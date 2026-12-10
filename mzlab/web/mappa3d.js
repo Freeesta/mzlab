@@ -7,14 +7,14 @@
 // Only measures are shown here: no automatic labels, no candidates.
 /** @param {string} k @param {Record<string, any>} [o] */
 const T = (k, o) => I18N.t(k, o);
-import { scansIn, holdScans, floorAxis, blur } from "./mappa3d-data.js";
+import { scansIn, holdScans, floorAxis, blur, topCell } from "./mappa3d-data.js";
 const PREF_KEY = "d3";                                   // inside MAPPA.prefs ("qqq.map")
 const REDUCED = () => FRAME.calm();
 const SMALL = () => !!(window.MZLAB_PHONE || (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 900) || (/** @type {any} */ (navigator).deviceMemory && /** @type {any} */ (navigator).deviceMemory <= 4));
 const GRID = () => SMALL() ? 512 : 1024;                 // cells per side
 const AUTOQ = 0.9;
 const STICKS = () => SMALL() ? 50000 : 200000;           // most points drawn as sticks
-const DEF = { mode: "surf", hs: "sqrt", ex: 1, asp: 1.6, lt: true, fl: false, sig: /** @type {number | null} */ (null), side: true, thr: /** @type {number | null} */ (null), pal: /** @type {string | null} */ (null), bg: /** @type {boolean | null} */ (null) };
+const DEF = { more: false, mode: "surf", hs: "sqrt", ex: 1, asp: 1.6, lt: true, fl: false, sig: /** @type {number | null} */ (null), side: true, thr: /** @type {number | null} */ (null), pal: /** @type {string | null} */ (null), bg: /** @type {boolean | null} */ (null) };
 
 // ---------------------------------------------------------------- small maths (column-major 4x4)
 const m4 = {
@@ -113,12 +113,12 @@ dialog.m3d[open]{display:flex}dialog.m3d::backdrop{background:rgba(0,0,0,.5)}
 .m3d-main{position:relative;flex:1 1 0;min-width:0;height:100%;background:var(--panel)}
 .m3d-main canvas.m3d-gl,.m3d-main canvas.m3d-ov{position:absolute;inset:0;width:100%;height:100%;display:block}.m3d-ov{pointer-events:none}.m3d-gl{touch-action:none;cursor:grab}.m3d-gl:active{cursor:grabbing}
 .m3d-gl:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.m3d-read{position:absolute;left:12px;top:8px;right:12px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
-.m3d-side>.mznav{display:flex;gap:2px;margin:0 0 6px}.m3d-help{position:absolute;left:12px;bottom:6px;font-size:11px;color:var(--muted);max-width:55%;pointer-events:none;text-shadow:0 0 3px var(--panel)}
-.m3d-mini{position:absolute;right:10px;bottom:46px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.m3d-mini canvas{width:260px;height:104px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px}
-.m3d-time{position:absolute;left:12px;right:290px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
-.m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:12px;box-sizing:border-box}
+.m3d-read{position:absolute;left:12px;top:8px;right:12px;font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
+.m3d-side>.mznav{display:flex;gap:2px;margin:0 0 6px}.m3d-help{position:absolute;left:12px;bottom:6px;font-size:calc(11px*var(--tz,1));color:var(--muted);max-width:55%;pointer-events:none;text-shadow:0 0 3px var(--panel)}
+.m3d-mini{display:flex;flex-direction:column;gap:6px}
+.m3d-mini canvas{width:100%;height:104px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px}
+.m3d-time{position:absolute;left:12px;right:12px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
+.m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:calc(12px*var(--tz,1));box-sizing:border-box}
 dialog.m3d.hid .m3d-side{display:none}
 .m3d-side details{border-bottom:1px solid var(--line);padding:4px 0}.m3d-side summary{cursor:pointer;font-weight:700;padding:4px 0}
 .m3d-side .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.m3d-side .rw>label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
@@ -163,7 +163,6 @@ export function diagnose(gl, extra) {
 function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
   return `<div class="m3d-main"><canvas class="m3d-gl" tabindex="0" aria-label="${T("m3d.canvas")}"></canvas><canvas class="m3d-ov" aria-hidden="true"></canvas>
 <div class="m3d-read" aria-live="polite"></div><div class="m3d-help">${T("m3d.help")}</div>
-<div class="m3d-mini"><canvas class="m3d-xic" aria-label="${T("m3d.xic.aria")}"></canvas><canvas class="m3d-spc" aria-label="${T("m3d.spc.aria")}"></canvas></div>
 <div class="m3d-time"><button data-m="play" aria-label="${T("m3d.play")}" title="${T("m3d.play")}">&#9654;</button><input type="range" data-m="ti" min="0" max="0" value="0" aria-label="${T("m3d.time.aria")}"><span data-m="tt"></span></div>
 <button class="m3d-tog" data-m="tog" aria-label="${T("m3d.side.toggle")}" title="${T("m3d.side.toggle")}">&#9776;</button></div>
 <aside class="m3d-side" aria-label="${T("m3d.side.aria")}"><div class="m3d-top"><b>${T("m3d.title")}</b><button data-m="close">${T("m3d.close")} (Esc)</button></div>
@@ -171,24 +170,30 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
 <div class="rw"><label>${T("m3d.file")} <select data-m="file" aria-label="${T("m3d.file")}">${files.map((/** @type {MzFile} */ x) => opt(x.k, f.k, x.label)).join("")}</select></label><span class="muted">${V.pda ? "DAD" : `MS<sup>${lv}</sup>`}</span></div>
 <div class="rw"><label>${T("m3d.diff")} <select data-m="ref" aria-label="${T("m3d.diff")}"><option value="">${T("ctl.map.diff.none")}</option>${others.map((/** @type {MzFile} */ x) => opt(x.k, V.ref, x.label)).join("")}</select></label>
 <select data-m="norm" aria-label="${T("ctl.map.norm.title")}">${opt("abs", V.norm, T("ctl.map.norm.abs"))}${opt("max", V.norm, T("ctl.map.norm.max"))}${opt("tic", V.norm, T("ctl.map.norm.tic"))}</select></div>
-<div class="rw"><label>RT <input class="mzf" data-m="rt0" inputmode="decimal" aria-label="RT ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="rt1" inputmode="decimal" aria-label="RT ${T("ctl.range.to")}"> min</label></div>
-<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="m/z ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="m/z ${T("ctl.range.to")}"></label></div>
-<div class="rw"><button data-m="apply">${T("m3d.apply")}</button><button data-m="sync" title="${T("m3d.sync.title")}">${T("m3d.sync")}</button></div>
 <div class="rw muted" data-m="res" aria-live="polite"></div></details>
 <details open><summary>${T("m3d.g.rep")}</summary>
 <div class="rw"><label>${T("m3d.mode")} <select data-m="mode" aria-label="${T("m3d.mode")}">${opt("surf", P.mode, T("m3d.mode.surf"))}${opt("sticks", P.mode, T("m3d.mode.sticks"), !hr)}${opt("fall", P.mode, T("m3d.mode.fall"))}${opt("cont", P.mode, T("m3d.mode.cont"))}</select></label></div>
 <div class="rw"><label>${T("m3d.h")} <select data-m="hs" aria-label="${T("m3d.h")}">${opt("lin", P.hs, T("m3d.h.lin"))}${opt("sqrt", P.hs, T("m3d.h.sqrt"))}${opt("log", P.hs, T("m3d.h.log"))}</select></label></div>
+</details>
+<details open><summary>${T("m3d.g.bg")}</summary>
+<div class="rw"><label>${T("mappa.thr")} <input class="mzf" data-m="thr" data-num="0:99" inputmode="decimal" aria-label="${T("m3d.thr.title")}" title="${T("m3d.thr.title")}"> %</label><label><input type="checkbox" data-m="bg"${prefs.bg ? " checked" : ""}> ${T("mappa.bg")}</label></div>
+</details>
+<details open><summary>${T("m3d.g.cursor")}</summary>
+<div class="m3d-mini"><canvas class="m3d-xic" aria-label="${T("m3d.xic.aria")}"></canvas><canvas class="m3d-spc" aria-label="${T("m3d.spc.aria")}"></canvas></div></details>
+<details open><summary>${T("m3d.g.views")}</summary>
+<div class="rw"><button data-m="v1" title="${T("m3d.v.top.title")}">1 ${T("m3d.v.top")}</button><button data-m="v2" title="${T("m3d.v.rt.title")}">2 ${T("m3d.v.rt")}</button><button data-m="v3" title="${T("m3d.v.mz.title")}">3 ${T("m3d.v.mz")}</button><button data-m="v4">4 ${T("m3d.v.iso")}</button></div>
+<div class="rw"><button data-m="reset">${T("m3d.reset")} (R)</button><button data-m="png">${T("m3d.png")}</button></div></details>
+<details data-m="more"${P.more ? " open" : ""}><summary>${T("m3d.g.more")}</summary>
+<div class="rw"><label>RT <input class="mzf" data-m="rt0" inputmode="decimal" aria-label="RT ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="rt1" inputmode="decimal" aria-label="RT ${T("ctl.range.to")}"> min</label></div>
+<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="m/z ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="m/z ${T("ctl.range.to")}"></label></div>
+<div class="rw"><button data-m="apply">${T("m3d.apply")}</button><button data-m="sync" title="${T("m3d.sync.title")}">${T("m3d.sync")}</button></div>
 <div class="rw"><label>${T("m3d.ex")} <input type="range" data-m="ex" min="0.2" max="4" step="0.1" value="${P.ex}" aria-label="${T("m3d.ex")}"></label></div>
 <div class="rw"><label>${T("m3d.asp")} <input type="range" data-m="asp" min="0.5" max="3" step="0.1" value="${P.asp}" aria-label="${T("m3d.asp")}"></label></div>
 <div class="rw"><label>${T("m3d.pal")} <select data-m="pal" aria-label="${T("m3d.pal")}">${opt("slate", pal, T("m3d.pal.slate"))}${opt("viridis", pal, T("mappa.pal.viridis"))}${opt("cividis", pal, T("mappa.pal.cividis"))}</select></label></div>
-<div class="rw"><label><input type="checkbox" data-m="lt"${P.lt ? " checked" : ""}> ${T("m3d.light")}</label><label><input type="checkbox" data-m="fl"${P.fl ? " checked" : ""}> ${T("m3d.floor")}</label><label><input type="checkbox" data-m="pl"> ${T("m3d.plane")}</label></div></details>
-<details open><summary>${T("m3d.g.bg")}</summary>
-<div class="rw"><label>${T("mappa.thr")} <input class="mzf" data-m="thr" data-num="0:99" inputmode="decimal" aria-label="${T("m3d.thr.title")}" title="${T("m3d.thr.title")}"> %</label><label><input type="checkbox" data-m="bg"${prefs.bg ? " checked" : ""}> ${T("mappa.bg")}</label></div>
+<div class="rw"><label><input type="checkbox" data-m="lt"${P.lt ? " checked" : ""}> ${T("m3d.light")}</label><label><input type="checkbox" data-m="fl"${P.fl ? " checked" : ""}> ${T("m3d.floor")}</label><label><input type="checkbox" data-m="pl"> ${T("m3d.plane")}</label></div>
+<div class="rw"><label>${T("m3d.sig")} <input type="range" data-m="sig" min="0" max="4" step="0.5" value="${P.sig}" aria-label="${T("m3d.sig")}"></label></div>
 <canvas class="m3d-hist" data-m="hist" aria-label="${T("m3d.hist.aria")}" title="${T("m3d.hist.title")}"></canvas>
-<div class="rw"><label>${T("m3d.sig")} <input type="range" data-m="sig" min="0" max="4" step="0.5" value="${P.sig}" aria-label="${T("m3d.sig")}"></label></div></details>
-<details open><summary>${T("m3d.g.views")}</summary>
-<div class="rw"><button data-m="v1" title="${T("m3d.v.top.title")}">1 ${T("m3d.v.top")}</button><button data-m="v2" title="${T("m3d.v.rt.title")}">2 ${T("m3d.v.rt")}</button><button data-m="v3" title="${T("m3d.v.mz.title")}">3 ${T("m3d.v.mz")}</button><button data-m="v4">4 ${T("m3d.v.iso")}</button></div>
-<div class="rw"><button data-m="reset">${T("m3d.reset")} (R)</button><button data-m="png">${T("m3d.png")}</button></div></details></aside>`;
+</details></aside>`;
 }
 
 /** @param {HTMLCanvasElement} c @param {null} xs @param {ArrayLike<number>} ys @param {number} cx @param {string} label @param {string[]} xlab */
@@ -212,7 +217,7 @@ export function open(p, opener) {
   try { const x = c0.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) { /* the browser will collect it */ }
   if (!document.getElementById("m3d-css")) { const s = document.createElement("style"); s.id = "m3d-css"; s.textContent = CSS; document.head.appendChild(s); }
   const prefs = MAPPA.prefs, P = Object.assign({}, DEF, prefs[PREF_KEY] || {});
-  const savePrefs = () => { prefs[PREF_KEY] = { mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side, thr: P.thr, pal: P.pal, bg: P.bg }; MAPPA.prefSave(); };
+  const savePrefs = () => { prefs[PREF_KEY] = { more: P.more, mode: P.mode, hs: P.hs, ex: P.ex, asp: P.asp, lt: P.lt, fl: P.fl, sig: P.sig, side: P.side, thr: P.thr, pal: P.pal, bg: P.bg }; MAPPA.prefSave(); };
   const f = a.f, lv = f.lv || 1, hr = !a.pda && !!(window.HR && HR.isHr(f, lv));      // a DAD map is optical: axes in nm, no high-resolution mode
   prefs.bg = P.bg ?? true; const palName = () => P.pal ?? (prefs.pal === "viridis" || prefs.pal === "cividis" ? prefs.pal : "slate");
   /** @type {any} */
@@ -296,7 +301,7 @@ export function open(p, opener) {
     if (j.nrt < 2 || j.nmz < 2) { msg(T("m3d.err.small")); return; }
     V.g = j; V.raw = j.m; V.signed = V.ref != null; V.pts = null; V.held = sc ? holdScans(j.m, j.nrt, j.nmz, sc, rt0, rt1) : 0;
     Q("res").textContent = T("m3d.res", { nrt: j.nrt, nmz: j.nmz }) + (j.log ? " · " + T("m3d.res.log") : "");
-    const ti = Q("ti"); ti.max = String(j.nrt - 1); if (V.cur == null || V.cur.i >= j.nrt || V.cur.j >= j.nmz) V.cur = { i: Math.floor(j.nrt / 2), j: Math.floor(j.nmz / 2) };
+    const ti = Q("ti"); ti.max = String(j.nrt - 1); if (V.cur == null || V.cur.i >= j.nrt || V.cur.j >= j.nmz) V.cur = topCell(j.m, j.nmz);
     Q("rt0").value = +rt0.toFixed(3); Q("rt1").value = +rt1.toFixed(3); Q("mz0").value = +mz0.toFixed(hr ? 4 : 1); Q("mz1").value = +mz1.toFixed(hr ? 4 : 1);
     msg("");
     if (P.mode === "sticks" && (!hr || V.signed)) { P.mode = "surf"; Q("mode").value = "surf"; }
@@ -632,6 +637,7 @@ export function open(p, opener) {
   // ---- sidebar
   /** @param {string} k @param {string} ev @param {(e: MouseEvent & { target: Ctl3d }) => void} fn */
   const on = (k, ev, fn) => Q(k).addEventListener(ev, /** @type {EventListener} */ (fn));
+  const more = /** @type {HTMLDetailsElement} */ (dlg.querySelector("[data-m=more]")); more.addEventListener("toggle", () => { P.more = more.open; savePrefs(); });
   on("close", "click", () => close()); on("tog", "click", () => { dlg.classList.toggle("hid"); P.side = !dlg.classList.contains("hid"); savePrefs(); resize(); });
   on("file", "change", e => { V.k = +e.target.value; if (V.ref === V.k) { V.ref = null; Q("ref").value = ""; } load(); });
   on("ref", "change", e => { V.ref = e.target.value === "" ? null : +e.target.value; if (V.ref != null && P.mode === "sticks") { P.mode = "surf"; Q("mode").value = "surf"; } load(); });

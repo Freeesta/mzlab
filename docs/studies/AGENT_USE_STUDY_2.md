@@ -4,7 +4,7 @@ Part 1 (`AGENT_USE_STUDY.md`) holds the evidence (§0), the ranked roadmap and t
 
 ## R. Rules that hold for every roadmap item
 - **Parity**: every new step, reader, export or route exists in the site (`.wasm` + OPFS) and in the app (native + CLI) with a byte-for-byte parity test (`tests/test_parita_passi.py` lists it with both executors), or the PR body states the real technical limit. New code goes into lazy modules; a `.wasm` cap is never raised (`docs/studies/FLOW_GAPS.md`, `wasm-caps.md`).
-- **CLI for agents**: `--json` with stable keys and a versioned contract name, data on stdout, progress on stderr (`--progress jsonl` where it runs long), the exit codes of `cli-agenti.md` (0 ok, 1 data error with partial outputs, 2 usage, 3 plan/schema/integrity, 4 missing input, 5 selector not found, 6 output write, 7 internal, 8 input still being written), `--dry-run` where it writes, an entry in `commands/1`, `docs/schemi/` and the `tools/1` catalog (regenerated with their tool).
+- **CLI for agents**: `--json` with stable keys and a versioned contract name, data on stdout, progress on stderr (`--progress jsonl` where it runs long), the exit codes of `cli-agenti.md` (0 ok, 1 data error with partial outputs, 2 usage, 3 plan/schema/integrity, 4 missing input, 5 selector not found, 6 output write, 7 internal, 8 input still being written), `--dry-run` where it writes, an entry in `commands/2`, `docs/schemi/` and the `tools/1` catalog (regenerated with their tool).
 - **The user decides**: every automatic choice (a merge, an estimate, a dropped row) is in the output with its evidence and in `prov/1`; no result is hidden or blocked.
 - **Files never leave the user's computer**: no item opens the network; AU-11 is the only one that returns data to a model, and only within the sharing level the user set (§7).
 - **Tests**: synthetic data only (`tools/dati_sintetici.py`), never skipped.
@@ -40,7 +40,7 @@ Options:
 
 Recommendation: B. C conflicts with the rejected rule "never merge adduct or in-source rows silently". Each edge carries its score and the numbers behind it; the table gains a `companion_of` column (row id of the strongest parent candidate, empty if none) so a reviewer can filter, and the user removes rows by an explicit `table.filter` option if they choose.
 
-Cost: M-L. Risks: at unit mass +1 Da also catches unrelated co-eluting ions (the correlation and ratio stability are the guard: print both); a fragment list that matches by chance (score by correlation, never by mass alone). Parity: lazy `flowtab` module; byte-for-byte test on a synthetic table. CLI: `--json` summary with counts per edge type; listed in `commands/1` and `tools/1`.
+Cost: M-L. Risks: at unit mass +1 Da also catches unrelated co-eluting ions (the correlation and ratio stability are the guard: print both); a fragment list that matches by chance (score by correlation, never by mass alone). Parity: lazy `flowtab` module; byte-for-byte test on a synthetic table. CLI: `--json` summary with counts per edge type; listed in `commands/2` and `tools/1`.
 
 Acceptance tests:
 - A synthetic LR table with a compound at nominal m/z M, its +1 at 11 % for 10 carbons and an in-source loss of 18 gives one `isotope` edge (carbon range containing 10) and one `insource` edge, and no row is removed.
@@ -56,7 +56,7 @@ What an MCP server means for the hard rule: a tool result is sent by the client 
 
 Options:
 - A. No server: keep the shell route (works for Claude Code, Cowork with a shell).
-- B. `mzlab-cli mcp --root FOLDER --share LEVEL`, a thin stdio server inside the CLI binary: each tool is a CLI command run in-process (`mzlab_cli::execute`), so codes, JSON and bytes are the same as the shell; tools generated from `commands/1`, not hand-written.
+- B. `mzlab-cli mcp --root FOLDER --share LEVEL`, a thin stdio server inside the CLI binary: each tool is a CLI command run in-process (`mzlab_cli::execute`), so codes, JSON and bytes are the same as the shell; tools generated from `commands/2`, not hand-written.
 - C. A separate server in another language: rejected (a wrapper, `llm-choices.md`).
 
 Recommendation: B, after the go, with this flow:
@@ -67,12 +67,12 @@ Recommendation: B, after the go, with this flow:
 5. **Log**: every tool call and every returned payload's SHA-256 and size go to `--root/mcp-log.jsonl` (`llmlog/1` form), so the user sees what was shared.
 `--share` is set only on the command line that starts the server (the user's config), never by a tool call; there is no tool that changes it, deletes files, writes outside `--root` or opens the network.
 
-Cost: L (protocol, tool generation from `commands/1`, approval hash, log, tests).
-Risks: a new component to maintain (mitigated by generating tools from `commands/1`); prompt injection through file names or CSV text returned in summaries (escape and cap strings, mark them as data); a client that auto-approves tools (the `review_id` still binds execution to a reviewed plan).
+Cost: L (protocol, tool generation from `commands/2`, approval hash, log, tests).
+Risks: a new component to maintain (mitigated by generating tools from `commands/2`); prompt injection through file names or CSV text returned in summaries (escape and cap strings, mark them as data); a client that auto-approves tools (the `review_id` still binds execution to a reviewed plan).
 Parity: technical limit, stated: a stdio MCP server cannot run in a browser page; the site keeps the built-in assistant, and the desktop app can expose the same server through `mzlab cli mcp` (proposal in `llm-choices.md`). CLI: `mzlab-cli mcp --list-tools --json` prints the generated catalog for tests.
 
 Acceptance tests:
-- `--list-tools` contains exactly the commands marked agent-usable in `commands/1`; a new command appears without editing the server.
+- `--list-tools` contains exactly the commands marked agent-usable in `commands/2`; a new command appears without editing the server.
 - `plan_execute` with a stale `review_id` (an input changed after review) is refused with `err.mcp.review.stale` and runs nothing.
 - With `--share none`, no tool result contains a table row or a file name from outside `--root`; with `summary`, no result exceeds the cap; the log lists every payload hash.
 - Path traversal (`../`) in any argument is refused with exit-equivalent 2.

@@ -1,4 +1,4 @@
-"""tools/ci_cancello.py: the deploy step of pages.yml publishes unless a newer pages run on main will publish a newer site."""
+"""tools/ci_cancello.py: the deploy step of pages.yml publishes unless a newer pages run on main has already published a newer site."""
 import sys
 from pathlib import Path
 
@@ -12,9 +12,14 @@ def _pr(i, conclusion=None):
     return {"id": i, "conclusion": conclusion, "status": "completed" if conclusion else "in_progress"}
 
 
-def test_deploy_is_skipped_only_when_a_newer_pages_run_will_publish():
-    assert g.superseded(10, [_pr(11), _pr(10, "success")]) == "11"
+def test_deploy_is_skipped_only_when_a_newer_pages_run_has_already_published():
+    assert g.superseded(10, [_pr(11, "success"), _pr(10, "success")]) == "11"
     assert g.superseded(10, [_pr(12, "success")]) == "12"
+
+
+def test_a_newer_run_still_queued_or_running_does_not_starve_the_deploy():
+    """10 Dec 2026: every run saw a newer one in progress and skipped its deploy, so the site stayed on the 08:51 build for hours."""
+    assert g.superseded(10, [_pr(12), _pr(11)]) is None
 
 
 def test_deploy_proceeds_when_no_newer_pages_run_exists():
@@ -28,7 +33,8 @@ def test_a_newer_run_that_failed_or_was_cancelled_does_not_take_the_deploy():
 
 
 def test_deploy_decision_output_and_api_error_means_deploy():
-    assert g.deploy_decision(10, lambda: [_pr(11)]) == "stale=true"
+    assert g.deploy_decision(10, lambda: [_pr(11, "success")]) == "stale=true"
+    assert g.deploy_decision(10, lambda: [_pr(11)]) == "stale=false"
     assert g.deploy_decision(10, lambda: [_pr(9, "success")]) == "stale=false"
 
     def boom():

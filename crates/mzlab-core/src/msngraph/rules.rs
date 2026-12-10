@@ -250,7 +250,17 @@ fn globali(v: &Value) -> Result<Globali> {
     for x in v.arr() {
         only(
             x,
-            &["id", "value", "refs", "why", "origine", "da_calibrare"],
+            &[
+                "id",
+                "value",
+                "refs",
+                "why",
+                "origin",
+                "to_calibrate",
+                // the keys older tables were saved with
+                "origine",
+                "da_calibrare",
+            ],
             "globals",
         )?;
         let valore = x.get("value");
@@ -260,8 +270,12 @@ fn globali(v: &Value) -> Result<Globali> {
             g.thresholds.push(Threshold {
                 value: valore,
                 perche: text(x, "why", &id)?,
-                origin: opzionale(x.get("origine")),
-                to_calibrate: x.get("da_calibrare").and_then(Value::bool).unwrap_or(false),
+                origin: opzionale(x.get("origin").or_else(|| x.get("origine"))),
+                to_calibrate: x
+                    .get("to_calibrate")
+                    .or_else(|| x.get("da_calibrare"))
+                    .and_then(Value::bool)
+                    .unwrap_or(false),
                 refs: references(x, &id)?,
                 id: id.clone(),
             });
