@@ -60,3 +60,4 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | ISO-TABLE-XLSX | `docs/coda/prompt/ISO-TABLE-XLSX.md` | ISO-MATCH-TABLE | isotope comparison table as .xlsx |
 | ISO-FIT-FIGURE | `docs/coda/prompt/ISO-FIT-FIGURE.md` | ISO-MATCH-TABLE | SVG figure of the isotope comparison |
 | ISO-FIT-BATCH | `docs/coda/prompt/ISO-FIT-BATCH.md` | ISO-MATCH-TABLE | one formula over many spectra, table of scores |
+| SEC-WEB-MANIFEST-SIGN | `docs/coda/prompt/SEC-WEB-MANIFEST-SIGN.md` | needs owner decision: reuse the updater signing key for the web-part manifest | security check 9 Dec: signed web-part manifest (S3) |
