@@ -43,7 +43,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`spectrum`](ref-spectrum.md) | 6 | Single spectra, their comparison and export. |
 | [`peak`](ref-peak.md) | 8 | Peak detection, limits, areas and signal-to-noise. |
 | [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
-| [`ion`](ref-ion.md) | 5 | Masses, isotope patterns and formulas. |
+| [`ion`](ref-ion.md) | 6 | Masses, isotope patterns and formulas. |
 | [`mol`](ref-mol.md) | 19 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |
