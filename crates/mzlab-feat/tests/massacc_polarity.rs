@@ -98,6 +98,7 @@ fn run(p: &Params, table: Option<&[u8]>) -> (Value, Option<Vec<u8>>) {
         &[FileSpec {
             name: "s.mzML".into(),
             istd: false,
+            lock_mass: None,
         }],
         refs(),
         slice.as_mut().zip(table).map(|(s, t)| (s, t.len() as u64)),
