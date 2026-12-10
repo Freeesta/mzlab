@@ -168,7 +168,15 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
     }
+    if tagged(c) {
+        head.push("tags".into());
+    }
     head
+}
+
+/// The view carries user tags: the export gets a last `tags` column (words joined by `;`); a table without tags keeps its old bytes.
+fn tagged(c: &Ctx) -> bool {
+    c.view.is_some_and(|v| !v.tags.is_empty())
 }
 
 /// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
@@ -241,6 +249,10 @@ fn csv_rows(
                 }
             }
         }
+        if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
+            out.push(',');
+            out.push_str(&v.tags.of(t.id(r)).join(";"));
+        }
         out.push('\n');
         flush(&mut out, emit);
     }
@@ -309,11 +321,12 @@ pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     emit(&out);
 }
 
-/// One cell of a row of the sheet; text is always a state word.
-#[derive(Clone, Copy)]
+/// One cell of a row of the sheet; text is a state word, or (`Owned`) the tags of the row.
+#[derive(Clone)]
 enum Cell {
     Num(f64),
     Text(&'static str),
+    Owned(String),
 }
 
 /// Header of the sheet that the page writes as xlsx and as CSV with `;`: `id, mz, rt, rt_range:min, rt_range:max, charge` and, for every file,
@@ -328,6 +341,9 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     }
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
+    }
+    if tagged(c) {
+        head.push("tags".into());
     }
     head
 }
@@ -363,6 +379,9 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>, qc: Option<&[usize]
                 .into_iter()
                 .map(|v| v.map(Cell::Num)),
         );
+    }
+    if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
+        row.push(Some(Cell::Owned(v.tags.of(t.id(r)).join(";"))));
     }
 }
 
@@ -406,6 +425,9 @@ fn xlsx_rows_with(c: &Ctx, qc_rsd: bool, emit: &mut dyn FnMut(&str)) {
                 Some(Cell::Text(s)) => {
                     o.str(s);
                 }
+                Some(Cell::Owned(s)) => {
+                    o.str(s);
+                }
             }
         }
         o.0.push(']');
@@ -434,6 +456,7 @@ pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
             match cell {
                 Some(Cell::Num(v)) if v.is_finite() => write_sig8(&mut out, *v),
                 Some(Cell::Text(s)) => out.push_str(s),
+                Some(Cell::Owned(s)) => out.push_str(s),
                 _ => {}
             }
         }

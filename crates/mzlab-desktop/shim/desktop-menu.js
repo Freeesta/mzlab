@@ -55,5 +55,11 @@
       return;
     }
   };
-  T.core.invoke("menu_keys").then(keys => { if (Array.isArray(keys) && keys.length) addEventListener("keydown", e => down(keys, e)); }).catch(() => { /* no list: no keys */ });
+  // the chemical editor is a frame with its own keyboard: its window gets the same keys, or none would answer while a molecule is being drawn
+  const frame = (keys, f) => { try { if (f && f.id === "kframe" && f.contentWindow) f.contentWindow.addEventListener("keydown", e => down(keys, e)); } catch (_) { /* a frame that cannot be read has no keys */ } };
+  T.core.invoke("menu_keys").then(keys => {
+    if (!Array.isArray(keys) || !keys.length) return;
+    addEventListener("keydown", e => down(keys, e));
+    frame(keys, document.getElementById("kframe")); document.addEventListener("load", e => frame(keys, e.target), true);
+  }).catch(() => { /* no list: no keys */ });
 })();
