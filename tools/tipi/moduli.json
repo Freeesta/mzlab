@@ -206,6 +206,7 @@
     "../../mzlab/web/rust-xicbin.js",
     "../../mzlab/web/rust-sonda.js",
     "../../mzlab/web/memoria-avviso.js",
+    "../../mzlab/web/quit-jobs.js",
     "../../mzlab/web/rust-supervisor.js",
     "../../mzlab/web/engine-recupera.js",
     "../../mzlab/web/rust-budget.js",

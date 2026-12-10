@@ -78,6 +78,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim.py
       - name: mzFinder in the page of the desktop (native routes, no Pyodide, no wasm-feat/)
         run: python crates/mzlab-desktop/tests/e2e_shim_finder.py
+      - name: Quitting with a job running asks first (the page side of the quit guard)
+        run: python crates/mzlab-desktop/tests/e2e_shim_quit.py
       - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
         run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
 

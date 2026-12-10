@@ -3,6 +3,7 @@ try { localStorage.setItem("mzlab.upd.last", String(Date.now())); } catch (_) {}
 try { if (!window.__NEWRUN && !sessionStorage.getItem("mzlab.run")) sessionStorage.setItem("mzlab.run", "1"); } catch (_) {}    // a running app (the cold start has its own steps)
 window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "pick_files") return a.dam ? [] : (window.__PICK || __LR_PICK__);
+    (window.__CALLS = window.__CALLS || []).push(cmd);
     if (cmd === "update_check") { window.__UPD.calls.push(cmd); if (window.__UPD.delay) await new Promise(r => setTimeout(r, window.__UPD.delay)); return JSON.stringify(window.__UPD.check); }
     if (cmd === "update_apply") {
       window.__UPD.calls.push(cmd);
@@ -14,5 +15,5 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "register_paths") return window.__DROPPED || [];
     return [];
   } },
-  event: { listen: async (name, f) => { if (name === "update-progress") window.__UPD.listeners.push(f); if (name === "tauri://drag-drop") window.__DROP = f; return () => {}; } },
-  window: { getCurrentWindow: () => ({ setTitle: () => {} }) } };
+  event: { listen: async (name, f) => { if (name === "update-progress") window.__UPD.listeners.push(f); if (name === "tauri://drag-drop") window.__DROP = f; (window.__LISTEN = window.__LISTEN || {})[name] = f; return () => {}; } },
+  window: { getCurrentWindow: () => ({ setTitle: () => {}, close: async () => { window.__CLOSED = (window.__CLOSED || 0) + 1; } }) } };
