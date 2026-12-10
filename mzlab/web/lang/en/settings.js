@@ -70,6 +70,8 @@ I18N.add("en", {
   "settings.pal.cb": "Colour-blind safe (Okabe-Ito)",
   "settings.pal.bw": "Black & white",
   "settings.xiclens": "XIC lens on peak hover",
+  "settings.xicfull": "XIC lens shows the whole run",
+  "settings.xicfull.title": "On: the lens always shows the whole chromatogram. Off: it zooms on the peak",
   "settings.xiclens.title": "XIC preview on a peak; a click opens it",
   "pbar.aria": "Tools for panel {n}, {name}",
   "pbar.aria.none": "Panel tools",
