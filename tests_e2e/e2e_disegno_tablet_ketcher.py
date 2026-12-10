@@ -97,9 +97,9 @@ try:
             ctx.close()
         step("6 a tap on Copy reaches Copy, the triangle beside it", copy_tap)
         def pill():
-            ctx = r.b.new_context(viewport={"width": 1024, "height": 768}, has_touch=True, is_mobile=True)
+            ctx = r.b.new_context(viewport={"width": 1200, "height": 768}, has_touch=True, is_mobile=True)
             pg = open_draw(ctx)
-            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")       # the panels are hidden by the header button; no pill on the canvas
+            pg.click("#sb-toggle"); wait_for_js(pg, "document.getElementById('v-draw').classList.contains('noside')")       # at 1200 px the panels are open (below 1100 px they hide by themselves): the header button hides them; no pill on the canvas
             for w, h in ((1024, 768), (820, 1180), (768, 1024), (700, 1024), (640, 1024), (600, 1024), (507, 1024), (768, 1024), (1180, 820)):
                 pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"document.getElementById('kframe').contentWindow.innerWidth === {w}")
                 frames(pg, 3)

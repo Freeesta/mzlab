@@ -11,8 +11,8 @@ use std::sync::Arc;
 use tauri::http::{header, StatusCode};
 use tauri::{App, Manager, WebviewUrl, WebviewWindowBuilder};
 
-pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
-    open::queue_command_line(app.handle());
+/// The folders of the engine: indexes, converted files, the data folder and the library root.
+fn folders(app: &App) {
     // the indexes (.mzidx) built natively live in the cache folder of the app, where the system may clear them (they are rebuilt)
     if let Ok(cache) = app.path().app_cache_dir() {
         let _ = app
@@ -32,6 +32,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     {
         app.state::<Arc<State>>().libs.set_root(PathBuf::from(dir));
     }
+}
+
+pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    open::queue_command_line(app.handle());
+    folders(app);
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first
     // CI gate only (MZLAB_SMOKE_WEB): a new site applied as an update before the window opens
     smoke::apply_web(app.handle());
@@ -46,7 +51,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     });
     // as the window was closed (window.json); the first start fills the screen (not full screen), with the first-start size underneath
     let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("mzlab");
-    let (mut win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
+    let (win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
+    // the page's colours from the last run: no white flash in a dark theme (window_look_cmd.rs)
+    let mut win = crate::window_look_cmd::apply(win, data_dir(app.handle()).ok().as_deref());
     // macOS: header on the title bar line, lights level with its buttons (tao grows the bar by y only: 23 measured), see desktop-titlebar.css
     #[cfg(target_os = "macos")]
     {
@@ -82,10 +89,20 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     });
     let win = win.build()?;
     crate::window_keep::start(&win, plan);
+    crate::zoom_app::start(app, &win)?;
+    after_build(app, &win)
+}
+
+/// What starts once the window exists: the update trial, the self-update probe, the smoke gate, the menu bar.
+fn after_build(
+    app: &mut App,
+    win: &tauri::WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
-    crate::update_watch::start(&win);
-    crate::selfupdate_app::probe(app.handle(), &win);
-    smoke::start(&win);
+    crate::update_watch::start(win);
+    crate::selfupdate_app::probe(app.handle(), win);
+    smoke::start(win);
+    crate::menu::install(app.handle())?;
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

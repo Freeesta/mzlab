@@ -10,6 +10,7 @@ use crate::filters::{self, Rule};
 use crate::filters_blank::{self, BlankOpts, Labels, Subtraction};
 use crate::norm::{self, Method};
 use crate::samples::Sample;
+use crate::tags::Tags;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct View {
@@ -37,6 +38,8 @@ pub struct View {
     pub nearest: Option<crate::nearest::Nearest>,
     /// The `istd` object of the counts: per standard its row id, the rows it serves and the files without its peak.
     pub istd_evidence: Option<String>,
+    /// The user tags of the rows (`tags`), read by `Rule::Tag` and written by the table export; empty on most views.
+    pub tags: Tags,
 }
 
 /// The view of `t` under a method and a list of rules.
@@ -46,6 +49,11 @@ pub fn build(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule]) -
 
 /// `build` with the labels of the files (batch, matrix, series, group) that the matched blank and the replicate rules read.
 pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule], labels: Labels) -> Result<View> {
+    build_tagged(t, samples, method, rules, (labels, Tags::default()))
+}
+
+/// `build_with` with the user tags of the rows (`Rule::Tag` reads them; the export writes them).
+pub fn build_tagged(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule], (labels, tags): (Labels, Tags)) -> Result<View> {
     let nearest = match method {
         Method::IstdNearest(refs) => Some(crate::nearest::Nearest::build(t, samples, refs)?),
         _ => None,
@@ -62,7 +70,7 @@ pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rul
         Method::Istd(r) => Some(norm::standard(t, r)?),
         _ => None,
     };
-    let extra = filters::Extra { labels: Some(&labels), istd_row };
+    let extra = filters::Extra { labels: Some(&labels), istd_row, tags: Some(&tags) };
     let why = filters::apply_extra(t, samples, rules, Some(&factors), &extra)?;
     let rows = (0..why.len() as u32).filter(|&r| why[r as usize] == 0).collect();
     let sub = filters_blank::subtraction(t, &factors, rules, (samples, &labels))?;
@@ -76,7 +84,7 @@ pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rul
         _ => nearest.as_ref().map(|n| n.evidence_json(t, samples)),
     };
     let blank_evidence = blank_evidence(t, samples, rules, &factors, &why, &labels)?;
-    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, nearest, istd_evidence })
+    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags, nearest, istd_evidence })
 }
 
 /// The first blank rule with the index it has in `rules`, the fold it applies and its options.
@@ -201,7 +209,8 @@ impl View {
         let labels = if self.labels.is_empty() { String::new() } else { format!(",\"labels\":{}", self.labels.to_json()) };
         // written only when it is not the default, so the digest of every existing view stays the same
         let ddof = if self.cv_ddof == 1 { String::new() } else { format!(",\"cv_ddof\":{}", self.cv_ddof) };
-        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}}}", self.method.to_json(), filters::to_json(&self.rules))
+        let tags = if self.tags.is_empty() { String::new() } else { format!(",\"tags\":{}", self.tags.to_json()) };
+        format!("{{\"normalize\":{},\"filter\":{}{labels}{ddof}{tags}}}", self.method.to_json(), filters::to_json(&self.rules))
     }
 
     /// SHA-256 of the parameters and of the ids of the rows kept: two equal views have the same digest.
@@ -263,7 +272,8 @@ pub fn from_spec(t: &Aligned, samples: &[Sample], spec: &[u8]) -> Result<View> {
         Some(l) => Labels::from_json(l, t.n_files)?,
         None => Labels::default(),
     };
-    let mut view = build_with(t, samples, &method, &rules, labels)?;
+    let tags = v.get("tags").map_or(Ok(Tags::default()), Tags::from_value)?;
+    let mut view = build_tagged(t, samples, &method, &rules, (labels, tags))?;
     if let Some(d) = v.get("cv_ddof") {
         view.cv_ddof = match d.f64() {
             Some(0.0) => 0,

@@ -29,6 +29,8 @@ jobs:
       core: ${{ steps.diff.outputs.core }}
       deny: ${{ steps.diff.outputs.deny }}
       misca: ${{ steps.diff.outputs.misca }}
+      feat: ${{ steps.diff.outputs.feat }}
+      det: ${{ steps.diff.outputs.det }}
       wasm: ${{ steps.diff.outputs.wasm }}
     steps:
       # the diff compares two trees, so the head commit and the base commit are enough (a full clone took 130-215 s); a base that cannot be fetched falls through to "run everything"
@@ -45,11 +47,14 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi
           if [ -n "$BASE" ] && ! echo "$BASE" | grep -qE '^0+$'; then git fetch --no-tags --depth=1 origin "$BASE" || true; fi
           if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; exit 0
+            echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "feat=true" >> "$GITHUB_OUTPUT"; echo "det=true" >> "$GITHUB_OUTPUT"; echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # rust and core come from tools/ci_inputs.py: the crates and toolchain files, plus every file the crates embed (include_str!) or name in a path literal (tests/golden, tests/dati, tests/data, mzlab/web/lang, docs/schemi ...);
           # core is the same for the crates rust-core tests. A failure of the tool sets both to true.
           python3 tools/ci_inputs.py rust "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+          # feat: the job `rust` (tests of mzlab-feat) runs on a pull request only when the diff reaches the crates it builds (the app, a .wasm crate or mzlab-cli alone cannot change them).
+          # det: `rust-det` never runs on a pull request (2 red runs alone in 883, 19 Nov-9 Dec 2026; owner's choice): a break is seen on main. A push to main prints true for both, like a failure of the tool.
+          python3 tools/ci_inputs.py jobs "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
           # rust-misc-a tests Attributio, chem, llm: it runs only when one of its crates, or a crate they depend on, changed (tools/ci_crates_toccati.py; the stable toolchain of the runner is enough for `cargo metadata`,
           # the pinned one is not installed here). Any doubt (script failure, workflow or test-runner change) runs it.
           if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/rust\.yml|tools/ci_binari_test\.py|tools/ci_crates_toccati\.py|tools/ci_inputs\.py|tools/ci_pytest_aree\.py)$'; then
@@ -255,7 +260,7 @@ jobs:
   # Own job: the determinism proof (native vs WASI) used to run last in rust-wasm and made it the slowest job.
   rust-det:
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.det == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -313,7 +318,7 @@ jobs:
 
   rust:
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.feat == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -600,15 +605,21 @@ jobs:
           MISCA: ${{ needs.rust-misc-a.result }}
           WASM_DIFF: ${{ needs.changes.outputs.wasm }}
           WASM: ${{ needs.rust-wasm.result }} ${{ needs.rust-wasm-guardie.result }}
-          JOBS: ${{ needs.rust.result }} ${{ needs.rust-misc-b.result }} ${{ needs.rust-det.result }} ${{ needs.rust-lint.result }}
+          FEAT_DIFF: ${{ needs.changes.outputs.feat }}
+          FEAT: ${{ needs.rust.result }}
+          DET_DIFF: ${{ needs.changes.outputs.det }}
+          DET: ${{ needs.rust-det.result }}
+          JOBS: ${{ needs.rust-misc-b.result }} ${{ needs.rust-lint.result }}
         run: |
-          echo "changes: $CHANGES (rust=$RUST_DIFF core=$CORE_DIFF); rust-core: $CORE; rust-misc-a: $MISCA (misca=$MISCA_DIFF); rust rust-misc-b rust-det rust-lint: $JOBS; rust-wasm rust-wasm-guardie: $WASM (wasm=$WASM_DIFF); deny: $DENY (deny=$DENY_DIFF)"
+          echo "changes: $CHANGES (rust=$RUST_DIFF core=$CORE_DIFF); rust-core: $CORE; rust-misc-a: $MISCA (misca=$MISCA_DIFF); rust: $FEAT (feat=$FEAT_DIFF); rust-det: $DET (det=$DET_DIFF); rust-misc-b rust-lint: $JOBS; rust-wasm rust-wasm-guardie: $WASM (wasm=$WASM_DIFF); deny: $DENY (deny=$DENY_DIFF)"
           [ "$CHANGES" = "success" ] || exit 1
-          case "$JOBS $WASM $CORE $DENY $MISCA" in *failure*|*cancelled*) exit 1;; esac
-          # with a Rust diff nothing may be skipped, except rust-core when none of its paths changed
+          case "$JOBS $WASM $CORE $DENY $MISCA $FEAT $DET" in *failure*|*cancelled*) exit 1;; esac
+          # with a Rust diff nothing may be skipped, except the jobs whose own filter says that none of their paths changed
           if [ "$RUST_DIFF" = "true" ]; then
             case "$JOBS" in *skipped*) exit 1;; esac
             if [ "$CORE_DIFF" = "true" ]; then [ "$CORE" = "success" ] || exit 1; else [ "$CORE" = "skipped" ] || exit 1; fi
+            if [ "$FEAT_DIFF" = "true" ]; then [ "$FEAT" = "success" ] || exit 1; else [ "$FEAT" = "skipped" ] || exit 1; fi
+            if [ "$DET_DIFF" = "true" ]; then [ "$DET" = "success" ] || exit 1; else [ "$DET" = "skipped" ] || exit 1; fi
             if [ "$DENY_DIFF" = "true" ]; then [ "$DENY" = "success" ] || exit 1; else [ "$DENY" = "skipped" ] || exit 1; fi
             if [ "$MISCA_DIFF" = "true" ]; then [ "$MISCA" = "success" ] || exit 1; else [ "$MISCA" = "skipped" ] || exit 1; fi
             if [ "$WASM_DIFF" = "true" ]; then [ "$WASM" = "success success" ] || exit 1; else [ "$WASM" = "skipped skipped" ] || exit 1; fi

@@ -3,7 +3,8 @@
 
 Usage: tools/ci_binari_test.py [-j N] [--] <arguments of cargo test, e.g. --locked --release -p mzlab-core>
 It builds once (`cargo test --no-run`), then runs every unit/integration test binary as cargo would
-(working directory = package root, CARGO_MANIFEST_DIR set), N at a time, and finally the doctests with
+(working directory = package root, CARGO_MANIFEST_DIR set), N at a time (the timed ones of ALONE one by one
+afterwards), and finally the doctests with
 `cargo test --doc`. Each binary has its own log group; the total of passed/failed/ignored tests is printed
 at the end and the exit status is non-zero if any binary (or the doctests) failed.
 """
@@ -18,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 RESULT = re.compile(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored")
 # cargo skips the doctests when a target is selected, so do we
 SELECTORS = ("--test", "--lib", "--bin", "--bins", "--tests", "--example", "--examples", "--bench", "--benches")
+# test targets with a wall-clock limit: they run one at a time after the parallel round, when nothing else loads the machine
+ALONE = ("molecules_names",)
 
 
 def parse(argv):
@@ -76,19 +79,20 @@ def main():
     t0 = time.time()
     passed = failed = ignored = 0
     bad = []
+    alone = [t for t in items if any(f"::{n} [" in t[0] for n in ALONE)]
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        for label, code, out, secs in pool.map(run_binary, items):
-            p, f, i = totals(out)
-            passed, failed, ignored = passed + p, failed + f, ignored + i
-            ok = code == 0
-            if ok:
-                print(f"::group::{label}: {p} passed, {i} ignored, {secs:.1f} s")
-                print(out, end="")
-                print("::endgroup::", flush=True)
-            else:
-                bad.append(label)
-                print(f"::error::test binary {label} failed (exit {code})")
-                print(out, end="", flush=True)
+        done = list(pool.map(run_binary, [t for t in items if t not in alone]))
+    for label, code, out, secs in (*done, *map(run_binary, alone)):
+        p, f, i = totals(out)
+        passed, failed, ignored = passed + p, failed + f, ignored + i
+        if code == 0:
+            print(f"::group::{label}: {p} passed, {i} ignored, {secs:.1f} s")
+            print(out, end="")
+            print("::endgroup::", flush=True)
+        else:
+            bad.append(label)
+            print(f"::error::test binary {label} failed (exit {code})")
+            print(out, end="", flush=True)
     print(f"binaries: {passed} passed, {failed} failed, {ignored} ignored, {time.time() - t0:.1f} s", flush=True)
     if not any(a in SELECTORS for a in cargo_args):
         doc = subprocess.run(["cargo", "test", *cargo_args, "--doc"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")

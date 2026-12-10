@@ -365,3 +365,25 @@ fn a_run_killed_after_the_first_step_keeps_it() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// An index that is not JSON (cut short by a full disk, edited by hand) is not an empty cache without a word: the run says it starts again.
+#[test]
+fn an_unreadable_index_is_said_and_the_run_starts_again() {
+    use crate::flow_cache::Cache;
+    let (dir, _) = fixture("cache_bad_index");
+    let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
+    let args = [p(&plan), "--in", p(&data), "--out", p(&out)];
+    assert_eq!(flow_run(&args).code, 0);
+    let index = out.join("cache").join("index.json");
+    let (_, note) = Cache::open_noting(&out, false);
+    assert!(note.is_none(), "{note:?}");
+    std::fs::write(&index, b"{\"entries\":[").unwrap();
+    let (_, note) = Cache::open_noting(&out, false);
+    assert!(note.unwrap().contains("index.json cannot be read"));
+    let (_, note) = Cache::open_noting(&out, true);
+    assert!(note.is_none(), "--fresh never reads the index");
+    let o = flow_run(&args);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(cached(&out).iter().all(|(_, c)| !c));
+    let _ = std::fs::remove_dir_all(&dir);
+}

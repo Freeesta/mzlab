@@ -1,4 +1,4 @@
-"""Panels of the Data view (9/10): Correction outside the popover and with any file, RT interval, ruler anchored to labels and cancelled by zoom, isotope simulation off with the zoom, no Sight/Ridge."""
+"""Panels of the Data view (9/10): Correction outside the popover and with any file, RT interval, ruler anchored to labels and cancelled by zoom, isotope pattern kept through the zoom, no Sight/Ridge."""
 # covers: mzlab/web/mappa.js, mzlab/web/arrange.js, mzlab/web/layout.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -83,12 +83,13 @@ try:
             pg.evaluate(f"(()=>{{const p={SPEC};p.zoom=null;p.rul=false;draw(p)}})()")
         step("ruler: a new zoom cancels the measure", ruler)
         def iso():
-            pg.evaluate(f"(()=>{{const p={SPEC};p.iso={{formula:'C8H10NO2',ad:'[M]+'}};p.zoom=[145,165];p._isoKey=JSON.stringify(p.zoom);draw(p)}})()"); frames(pg, 3)
+            pg.evaluate(f"(()=>{{const p={SPEC};p.iso={{formula:'C8H10NO2',ad:'[M]+'}};p.zoom=[145,165];draw(p)}})()"); frames(pg, 3)
             assert pg.evaluate(f"!!{SPEC}.iso")
             pg.evaluate(f"(()=>{{const p={SPEC};p.zoom=[140,170];draw(p)}})()"); frames(pg, 3)
-            assert pg.evaluate(f"{SPEC}.iso") is None, "zoom changed: the simulation is off"
+            assert pg.evaluate(f"!!{SPEC}.iso"), "zoom changed: the pattern stays (iso-overlay.js)"
+            pg.evaluate(f"(()=>{{const p={SPEC};p.iso=null;draw(p)}})()"); frames(pg, 3)
             assert pg.evaluate("QADD.some(a=>a.n==='[M]-')")
-        step("isotope simulation switches off when the zoom changes; [M]- exists", iso)
+        step("isotope pattern stays when the zoom changes; [M]- exists", iso)
         def map_views():
             pg.click("#np-map"); wait_for_js(pg, "document.querySelectorAll('[data-o=view]').length > 0"); ready(pg)
             v = pg.evaluate("[...document.querySelectorAll('[data-o=view]')].map(b=>b.dataset.v)"); assert v == ["3d"], v

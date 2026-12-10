@@ -54,6 +54,7 @@ fn rt_map(d: &Value, nf: usize) -> RtMap {
         shift: nums(&m["shift"]),
         n_anchors: m["anchors"].as_u64().unwrap() as usize,
         rms: nums(&m["rms"]),
+        ..RtMap::default()
     }
 }
 
