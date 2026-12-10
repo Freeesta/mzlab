@@ -131,7 +131,7 @@ window.DESKUPD = (() => {
   const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
-  // Switch «Download updates in the background» (on by default; qqq.bg.off = "1" turns it off)
+  // Switch «Background updates» (on by default; qqq.bg.off = "1" turns it off)
   const bgOn = () => { try { return localStorage.getItem(NOMI.KEY("bg.off")) !== "1"; } catch (_) { return true; } };
   // Newer release of the app: aggiorna-app.js
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
