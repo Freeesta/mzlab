@@ -35,7 +35,7 @@ fn an_unknown_channel_names_the_ids_of_the_file_and_the_command_that_lists_them(
     let v = doc(&o);
     assert_eq!(
         v.get("error_key").and_then(Value::str),
-        Some("err.canali.unknown")
+        Some("err.channel.unknown")
     );
     assert_eq!(param(&v, "id"), "99");
     assert!(param(&v, "count").parse::<usize>().unwrap() > 0);

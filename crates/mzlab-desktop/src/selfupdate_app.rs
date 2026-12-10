@@ -201,7 +201,7 @@ static WATCHER: Mutex<Option<(Child, ChildStdin)>> = Mutex::new(None);
 /// installs and closes: the watcher starts the new version (on Windows the installer does). JSON `{status: "restarting"}` or `error`.
 #[tauri::command]
 pub async fn selfupdate_install(app: AppHandle) -> String {
-    match install(&app).await {
+    match install(&app, false).await {
         Ok(()) => {
             let h = app.clone();
             std::thread::spawn(move || {
@@ -214,7 +214,9 @@ pub async fn selfupdate_install(app: AppHandle) -> String {
     }
 }
 
-async fn install(app: &AppHandle) -> Result<(), String> {
+/// `quit`: the install of a closing app (`selfupdate_quit.rs`): only a download already kept is used, no watcher starts (the user starts the new
+/// version, and its guard takes over).
+pub(crate) async fn install(app: &AppHandle, quit: bool) -> Result<(), String> {
     let (Some(unit), Some(d)) = (unit().filter(|_| enabled(app)), dir(app)) else {
         return Err("this installation cannot update itself".into());
     };
@@ -237,6 +239,7 @@ async fn install(app: &AppHandle) -> Result<(), String> {
             );
             b
         }
+        None if quit => return Err("no downloaded update is waiting".into()),
         None => fetch(app, &u).await.map_err(|e| e.to_string())?,
     };
     let backup = selfupdate::backup(&d, &unit).map_err(|e| format!("copy of this version: {e}"))?;
@@ -250,10 +253,11 @@ async fn install(app: &AppHandle) -> Result<(), String> {
         to: u.version.clone(),
         unit,
         backup,
+        quit,
     };
     selfupdate::begin(&d, &t).map_err(|e| e.to_string())?;
     selfupdate::log(&d, &format!("install {} over {}", t.to, t.from));
-    if let Err(e) = start_watcher(&d, &t) {
+    if let Err(e) = (!quit).then(|| start_watcher(&d, &t)).transpose() {
         selfupdate::abandon(&d);
         return Err(format!("watcher: {e}"));
     }
@@ -294,6 +298,8 @@ fn start_watcher(d: &Path, t: &Trial) -> io::Result<()> {
 /// The real processes of the watcher.
 struct Procs {
     exe: String,
+    /// the guard stops the new version it watches by its pid (nobody holds its handle)
+    pid: Option<u32>,
 }
 
 impl Runner for Procs {
@@ -314,6 +320,7 @@ impl Runner for Procs {
                 let _ = c.wait();
             }
             // Windows: the installer started the new version; it carries the installed name, the watcher does not
+            None if self.pid.is_some() => kill_pid(self.pid.unwrap_or(0)),
             None if cfg!(windows) => {
                 let _ = Command::new("taskkill")
                     .args([
@@ -334,11 +341,18 @@ impl Runner for Procs {
 /// `mzlab --selfupdate-watch <dir>`: the copy of the old version watches the new one; exit 0 kept, 3 returned, 1 error.
 pub fn watch_mode() -> Option<i32> {
     let mut args = std::env::args_os().skip(1);
-    if args.next()? != selfupdate::WATCH_ARG {
+    let first = args.next()?;
+    if first == selfupdate::GUARD_ARG {
+        return Some(guard_mode(args));
+    }
+    if first != selfupdate::WATCH_ARG {
         return None;
     }
     let d = PathBuf::from(args.next()?);
-    let mut run = Procs { exe: exe_name() };
+    let mut run = Procs {
+        exe: exe_name(),
+        pid: None,
+    };
     Some(
         match selfupdate::watch(
             &d,
@@ -357,6 +371,85 @@ pub fn watch_mode() -> Option<i32> {
     )
 }
 
+/// `mzlab --selfupdate-guard <dir> <pid>`: the old copy watches the new version the user started (an install made at close); exit codes as the watcher's.
+fn guard_mode(mut args: impl Iterator<Item = std::ffi::OsString>) -> i32 {
+    let (Some(d), Some(pid)) = (
+        args.next().map(PathBuf::from),
+        args.next().and_then(|p| p.to_str()?.parse::<u32>().ok()),
+    ) else {
+        return 1;
+    };
+    let mut run = Procs {
+        exe: exe_name(),
+        pid: Some(pid),
+    };
+    match selfupdate::guard(
+        &d,
+        &mut || pid_alive(pid),
+        &mut run,
+        selfupdate::LIMIT,
+        Duration::from_millis(500),
+    ) {
+        Ok(selfupdate::Verdict::Keep) => 0,
+        Ok(_) => 3,
+        Err(e) => {
+            selfupdate::log(&d, &format!("guard failed: {e}"));
+            1
+        }
+    }
+}
+
+fn pid_alive(pid: u32) -> bool {
+    let out = if cfg!(windows) {
+        Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).contains(&pid.to_string()))
+    } else {
+        Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .status()
+            .map(|s| s.success())
+    };
+    out.unwrap_or(false)
+}
+
+fn kill_pid(pid: u32) {
+    let _ = if cfg!(windows) {
+        Command::new("taskkill")
+            .args(["/F", "/PID", &pid.to_string()])
+            .status()
+    } else {
+        Command::new("kill").args(["-9", &pid.to_string()]).status()
+    };
+}
+
+/// After an install made at close the new version, started by the user, asks the old copy to guard it (once per start).
+fn arm_guard(app: &AppHandle, d: &Path) {
+    let Some(t) = selfupdate::trial(d).filter(|t| t.quit) else {
+        return;
+    };
+    if !selfupdate::arm_guard(d) {
+        return;
+    }
+    let spawned = Command::new(selfupdate::program_in(&t.backup, &exe_name()))
+        .arg(selfupdate::GUARD_ARG)
+        .arg(d)
+        .arg(std::process::id().to_string())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+    selfupdate::log(
+        d,
+        &match spawned {
+            Ok(_) => format!("guard started for {}", t.to),
+            Err(e) => format!("guard did not start: {e}"),
+        },
+    );
+    let _ = app;
+}
+
 /// Confirmed by the page itself: its engine is up.
 #[tauri::command]
 pub fn selfupdate_ok(app: AppHandle) {
@@ -373,6 +466,7 @@ pub fn probe(app: &AppHandle, win: &WebviewWindow) {
     if selfupdate::trial(&d).is_none() {
         return;
     }
+    arm_guard(app, &d);
     let win = win.clone();
     std::thread::spawn(move || {
         for _ in 0..selfupdate::LIMIT.as_secs() {

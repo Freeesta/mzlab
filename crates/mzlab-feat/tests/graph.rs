@@ -169,6 +169,6 @@ fn json_for_the_page() {
         mzlab_feat::chem::graph::analyse_json("C1CC")
             .unwrap_err()
             .key,
-        "error.grafo.smiles"
+        "error.graph.smiles"
     );
 }

@@ -30,6 +30,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "uv", "/no/t", "--id", "1", "--pda", "/no/x"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
@@ -45,6 +46,13 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "items", "/nonexistent/x.mzML"],
     &["file", "method", "/nonexistent/x.mzML"],
     &["file", "info", "/nonexistent/x.mzML"],
+    &[
+        "file",
+        "unzip",
+        "/nonexistent/x.zip",
+        "--out",
+        "/nonexistent/o",
+    ],
     &[
         "file",
         "index",
@@ -176,6 +184,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/r.json",
     ],
     &["flow", "verify", "/nonexistent/r.json"],
+    &["flow", "bp4nta", "/nonexistent/r.json"],
     &["flow", "command", "/nonexistent/p.json"],
     &["mol", "label", "/nonexistent/r.json"],
     &["mol", "anal", "/nonexistent/r.json"],
@@ -275,6 +284,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "licenses",
     "spectrum link",
     "ion elements",
     "flow recipe",
@@ -304,7 +314,6 @@ mod schema_keys;
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }
-
 pub(crate) fn text(o: &Outcome) -> String {
     String::from_utf8_lossy(&o.stdout).into_owned()
 }

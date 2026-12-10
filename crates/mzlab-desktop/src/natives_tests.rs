@@ -34,3 +34,33 @@ fn the_app_lists_a_refused_sample_as_the_site_does() {
     assert_eq!(got, LISTING);
     assert_eq!(cheap, LISTING_CHEAP);
 }
+
+/// The SHA-1 an index build took of a member goes to the readers opened after it, so they do not read the whole file again; a file that changed
+/// since (another size) is hashed afresh.
+#[test]
+fn the_sha1_taken_by_an_index_build_is_kept_for_the_same_file_only() {
+    let d = tempfile::tempdir().expect("temp dir");
+    let path = d.path().join("run.raw");
+    std::fs::write(&path, vec![7u8; 5000]).expect("write");
+    let members = vec![("run.raw".to_string(), path.clone())];
+    let mut fs = crate::natives::fileset(&members).expect("mapped");
+    assert_eq!(fs.members[0].sha1, None, "nothing known before a build");
+    let prints = mzlab_core::upload::impronte(&mut fs).expect("fingerprints");
+    let taken: Vec<_> = prints.iter().map(|f| (f.dim, f.sha1.clone())).collect();
+    crate::natives::remember_sha1(&members, &taken);
+    let again = crate::natives::fileset(&members).expect("mapped");
+    assert_eq!(
+        again.members[0].sha1.as_deref(),
+        Some(prints[0].sha1.as_str())
+    );
+    assert_eq!(prints[0].sha1.len(), 40);
+
+    // a mapped file cannot be written on Windows: the maps go first
+    drop((fs, again));
+    std::fs::write(&path, vec![7u8; 5001]).expect("write");
+    let changed = crate::natives::fileset(&members).expect("mapped");
+    assert_eq!(
+        changed.members[0].sha1, None,
+        "a changed file is not given the old SHA-1"
+    );
+}

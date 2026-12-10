@@ -3,20 +3,20 @@
 // Classic script, loaded after pannelli.js (shared globals). The rows themselves (riga, quota, geometry) are in layout.js; here only the gestures.
 const ARR_T = (/** @type {string} */ k, /** @type {any} */ v = undefined) => I18N.t(k, v);
 const arrCss = document.createElement("style");
-arrCss.textContent = ".arrange-grip{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:1;min-width:24px;min-height:24px;padding:0;margin:0;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;opacity:0;line-height:1;font-size:14px}" +
+arrCss.textContent = ".arrange-grip{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:1;min-width:24px;min-height:24px;padding:0;margin:0;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;opacity:0;line-height:1;font-size:calc(14px*var(--tz,1))}" +
   ".pnl:hover .arrange-grip,.arrange-grip:focus-visible,.arrange-grip[aria-expanded=true]{opacity:1}.arrange-grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (pointer:coarse){.arrange-grip{position:static;transform:none;flex:none;opacity:1;min-width:44px;min-height:44px}}.pnl .hd{position:relative}.pnl.arrange-can .hd{cursor:grab}.pnl.arrange-drag .hd{cursor:grabbing}" +
-  ".pnl.arrange-drag{opacity:.7}.arrange-prev{position:absolute;z-index:5001;box-sizing:border-box;pointer-events:none;border:2px dashed var(--accent);background:var(--sel);opacity:.8;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:13px;font-weight:600}" +
+  ".pnl.arrange-drag{opacity:.7}.arrange-prev{position:absolute;z-index:5001;box-sizing:border-box;pointer-events:none;border:2px dashed var(--accent);background:var(--sel);opacity:.8;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:calc(13px*var(--tz,1));font-weight:600}" +
   ".arrange-prev.no{border-color:var(--muted);background:var(--soft);color:var(--muted)}" +
   // live preview: the others slide with a transform (no redraw), the held panel floats; reduced motion = the jump, no animation
   "#dpanels.arrange-live .pnl{transition:transform .2s cubic-bezier(.4,0,.2,1)}#dpanels.arrange-live .pnl.arrange-drag{transition:none;opacity:.7;box-shadow:0 6px 18px rgba(30,40,60,.25)}#dpanels.arrange-live .pnl.arrange-kb{opacity:.85}#dpanels.arrange-settle .pnl{transition:none!important}" +
   "@media (prefers-reduced-motion:reduce){#dpanels.arrange-live .pnl{transition:none}}:root[data-a11y-reduce] #dpanels.arrange-live .pnl{transition:none}" +
   ".arrange-menu{position:fixed;z-index:10005;min-width:200px;max-width:min(320px,94vw);max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);padding:4px}" +
   ".arrange-menu button{display:block;width:100%;min-height:28px;text-align:left;border:0;background:transparent;color:var(--ink);padding:3px 8px;border-radius:4px}.arrange-menu button:hover,.arrange-menu button:focus-visible{background:var(--sel);outline:2px solid var(--accent);outline-offset:-2px}.arrange-menu button[aria-disabled=true]{color:var(--muted);cursor:default}" +
-  ".arrange-menu .aff-lbl{display:block;padding:4px 8px 2px;font-size:11px;color:var(--muted)}" +
+  ".arrange-menu .aff-lbl{display:block;padding:4px 8px 2px;font-size:calc(11px*var(--tz,1));color:var(--muted)}" +
   ".arrange-sep{position:absolute;z-index:6;width:24px;cursor:col-resize;touch-action:none;display:flex;justify-content:center;align-items:stretch;border:0;padding:0;background:transparent}.arrange-sep::after{content:'';width:4px;border-radius:2px;background:var(--line)}" +
   ".arrange-sep:hover::after,.arrange-sep:focus-visible::after,.arrange-sep.on::after{background:var(--accent)}.arrange-sep:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (pointer:coarse){.arrange-sep{width:40px}}" +
   "#arrange-bar{position:fixed;z-index:100001;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--panel);padding:6px 12px;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25)}#arrange-bar button{min-height:24px;padding:0 8px}" +
-  "#arrange-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
+  "#arrange-live{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
 document.head.appendChild(arrCss);
 
 const arrEligible = (/** @type {any} */ p) => !!(p.full && p.el && !dockedP(p) && !hasDocked(p) && !p.el.classList.contains("max"));

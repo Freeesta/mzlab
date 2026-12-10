@@ -9,10 +9,12 @@
 )]
 
 mod blocking;
+mod menu;
 mod open;
 mod pick;
 mod quit_guard;
 mod selfupdate_app;
+mod selfupdate_quit;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
@@ -20,6 +22,7 @@ mod update_watch;
 #[cfg(target_os = "linux")]
 mod webkit_features;
 mod window_keep;
+mod window_look_cmd;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -452,11 +455,11 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, menu::menu_keys,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            smoke::smoke_report, smoke::smoke_mark
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
