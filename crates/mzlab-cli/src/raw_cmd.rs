@@ -110,11 +110,11 @@ pub(crate) fn error_entry(f: &Path, e: &Error, command: &str) -> String {
     )
 }
 
-/// Whether an error is the whole run's (a usage or selector error: exit 2 or 5), not one file's.
+/// Whether an error is the whole run's (a usage or selector error: exit 2 or 5, or the time limit: exit 9), not one file's.
 pub(crate) fn whole_run(e: &Error) -> bool {
     matches!(
         crate::exit::code_of(e),
-        crate::exit::USAGE | crate::exit::SELECTOR
+        crate::exit::USAGE | crate::exit::SELECTOR | crate::exit::TIMEOUT
     )
 }
 

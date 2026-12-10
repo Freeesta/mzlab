@@ -15,7 +15,7 @@ const BARRA = (() => {
   const K_HR = NOMI.KEY("bar.hr");
   const K_SIDE = NOMI.KEY("bar.side");
   const K_HINT = NOMI.KEY("bar.hint");   // first-visit hint under the toolbar: shown once per browser
-  const HR_PANELS = ["hdr", "lst", "fil", "alb", "gra", "cmp", "iso", "idn", "disp"];
+  const HR_PANELS = ["hdr", "lst", "alb", "gra", "cmp", "iso", "idn", "disp"];
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
   const AUTO_W = 1100;              // below this width the panel hides by itself (the first thing to go, before the charts); a tool button brings it back
@@ -106,13 +106,14 @@ const BARRA = (() => {
     
     { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => window.QQQRef && QQQRef.open("pt") },
     // HR only (after a separator): two menus and one direct button
-    { id: "scan", hr: true, items: ["hdr", "lst", "fil", "alb", "gra"], ic: () => ICONS[_last.scan] },
+    { id: "scan", hr: true, items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
     { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
-    { id: "fil", item: "scan", ic: () => ICONS.fil, panel: "fil", run: () => pick("scan", "fil") }, { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
+    { id: "fil", bar: false, group: "hr", visible: () => inData() && isHrMode(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
+    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
     { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", visible: () => !!window.INF && INF.single(), run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     { id: "iso", item: "form", ic: () => ICONS.iso, panel: "iso", run: () => pick("form", "iso") },
@@ -186,7 +187,7 @@ const BARRA = (() => {
     _landOpen = typeof s.open === "boolean" ? s.open : undefined;
     if (landing()) _open = !sheet();
     if (s.last && typeof s.last === "object") {
-      if (["hdr", "lst", "fil", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
+      if (["hdr", "lst", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
       if (["cmp", "iso"].includes(s.last.form)) _last.form = s.last.form;
     }
     let side = null;
@@ -337,11 +338,28 @@ const BARRA = (() => {
     if (id === "addloss") {
       dockCalc(true);
       setSub(opt.sub || _sub, opt);
-      if (typeof calcRun === "function") setTimeout(calcRun, 30);
+      if (typeof calcRun === "function") calcRun();                                   // now, not 30 ms later: the keypad and the result well settle before the first paint
+      holdUntilWarm(Q1("#sb-panel-addloss"));
     }
     else if (id === "lists") ensureListsMounted(opt);
     else if (id === "stat") { const pnl = Q1("#sb-panel-stat"); if (pnl && window.STAT) STAT.mount(pnl); }
     else if (id === "qaqc") { const pnl = Q1("#sb-panel-qaqc"); if (pnl && window.QAQC) QAQC.mount(pnl); }      // painted again at every opening: the files may have changed
+  }
+
+  /** The panel keeps its place but stays unpainted (class al-pend) until its tables are drawn: the page then appears whole, never in pieces. @param {HTMLElement | null} pnl @param {Promise<unknown>} [drawn] */
+  function holdUntilWarm(pnl, drawn) {
+    if (!pnl) return;
+    const p = drawn || (typeof CALCQUI !== "undefined" && CALCQUI.warm ? CALCQUI.warm() : null);
+    if (!p) return;
+    pnl.classList.add("al-pend");
+    const done = () => pnl.classList.remove("al-pend");
+    p.then(done, done);
+    setTimeout(done, 600);                                                             // never stays hidden if a table is slow
+  }
+  /** Draws the Adducts & losses page while the panel is not shown (idle time after the start), so that opening it costs nothing. */
+  function prewarmAddLoss() {
+    const go = () => { if (typeof CALCQUI !== "undefined" && CALCQUI.warm) { CALCQUI.warm(); if (typeof calcRun === "function") calcRun(); } };
+    setTimeout(go, 400);
   }
 
   /** Shows one tab of the Adducts & losses page (tabs on top, all bodies stay mounted). @param {string} sub @param {Bag} [opt] */
@@ -374,8 +392,9 @@ const BARRA = (() => {
     if (!pnl) return;
     // mounted again at every opening (as the old window was): a list added meanwhile shows up
     if (window.LISTE && typeof LISTE.mount === "function") {
-      LISTE.mount(pnl, opt);
+      const m = LISTE.mount(pnl, opt);
       pnl.dataset.mounted = "1";
+      if (m && m.drawn) holdUntilWarm(pnl, m.drawn);
     }
   }
 
@@ -1031,6 +1050,7 @@ const BARRA = (() => {
     bindAddLoss();
     bindGlobalEvents();
     dockCalc(true);
+    prewarmAddLoss();
     const bar = Q1("#stbar");
     if (bar) FRAME.ro(bar, () => schedFit());
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);

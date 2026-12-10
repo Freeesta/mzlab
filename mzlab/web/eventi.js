@@ -97,7 +97,7 @@ function attach(p) {
     const mk = (p._a && p._a.cmarks || []).find(c => Math.abs(rect(e) - c.x) <= 9 && Math.abs(recty(e) - c.y) <= 9);
     if (mk) { e.stopPropagation(); contMenu(p, e, mk); }
   });
-  const lb = document.createElement("div"); lb.className = "lbbox"; lb.hidden = true; p.el.appendChild(lb);   // box around the label under the mouse
+  const lb = document.createElement("div"); lb.className = "lbbox"; lb.hidden = true; p.el.appendChild(lb); p.lbBox = lb;   // box around the label under the mouse (p.lbBox: peak-info.js hides it when a click removes the label)
   const zr = document.createElement("div"); zr.className = "zr"; zr.hidden = true; p.el.appendChild(zr);   // area being zoomed (box)
   const zl = document.createElement("div"); zl.className = "zl"; zl.hidden = true; p.el.appendChild(zl);
   // over the numbers of an axis: a faint strip and the cursor say that a drag there zooms only that axis (the program's own label appears after TIP_DELAY)
@@ -461,7 +461,7 @@ async function showMethod(sel) {
   const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
   h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.loadDam")}</button>`}</div><div class="mgrid">`;
   h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
-  if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the «File and instrument» tab of the Scan menu)
+  if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
     const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
     if (fi && !fi.error) { await loadScript("m:banco-file.js"); h += sec(I18N.t("cmd.fil.name"), `<div class="hri-body">${BFIL.fileHtml(fi)}</div>`); }
   }
@@ -517,6 +517,14 @@ function loadDam() {
   inp.click();
 }
 Q("#np-method").onclick = () => showMethod();
+// the reads of the window start when the pointer or the focus reaches the button: the answers are kept (lr-method.js), the click finds them ready or under way
+let methodAhead = "";
+Q("#np-method").onpointerenter = Q("#np-method").onfocus = () => {
+  const f = E.files[E.cur], key = f ? `${f.k}:${f.label}` : "";
+  if (!f || key === methodAhead) return;      // once per item: a pointer that comes back finds the answers kept
+  methodAhead = key;
+  for (const u of ["api/method?k=", "api/metodo?k=", "api/filemethod?k="]) J(u + f.k).catch(() => { methodAhead = ""; });
+};
 
 // ------------------------------------------------------------------ BioTransformer
 function openBT() { window.open("https://biotransformer.ca/new", "_blank", "noopener"); }

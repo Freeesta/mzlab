@@ -67,6 +67,38 @@ function wcPrefetch(/** @type {any} */ rb, /** @type {(b: Box, state: string | n
   };
 }
 
+/** the one table of the dialog: one header row, one group (tbody) per file; fills `boxes` and `groups` */
+function wcTable(/** @type {Entry[]} */ entries, /** @type {Box[]} */ boxes, /** @type {{ cb: HTMLInputElement, e: Entry }[]} */ groups, /** @type {HTMLInputElement} */ master, /** @type {(of: Box[], v: boolean) => void} */ put, /** @type {(b: Box) => void} */ sync, /** @type {() => void} */ upd) {
+    const tb = wcEl("table", { className: "wc-tab" });
+    tb.setAttribute("aria-label", wcT("pick.table", { name: entries.length === 1 ? entries[0].name : wcT("pick.title") }));
+    const th = (/** @type {string} */ k, /** @type {string} */ cls = "", /** @type {Node[]} */ pre = []) => { const h = wcEl("th", { className: cls }, [...pre, wcEl("span", { text: wcT(k) })]); h.setAttribute("scope", "col"); return h; };
+    tb.append(wcEl("thead", {}, [wcEl("tr", {}, [th("pick.col.open", "wc-open", [master]), th("pick.col.name"), th("pick.col.kinds"), th("pick.col.scans", "n"), th("pick.col.size", "n")])]));
+    for (const e of entries) {
+      const tbody = wcEl("tbody", { className: "wc-file" });
+      if (entries.length > 1) {      // several files in one dialog: one group per file, its header row has the file box, the name and the sample count
+        const gcb = /** @type {HTMLInputElement} */ (wcEl("input", { type: "checkbox", id: `wc-g${groups.length}` }));
+        gcb.setAttribute("aria-label", wcT("pick.file.all.aria", { name: e.name }));
+        gcb.onchange = () => put(boxes.filter(b => b.e === e), gcb.checked);
+        groups.push({ cb: gcb, e });
+        const g = wcEl("tr", { className: "wc-grp" }, [wcEl("td", {}, [gcb]), wcEl("td", { colSpan: 4 }, [wcEl("label", { htmlFor: gcb.id }, [wcEl("span", { className: "wc-fname", text: e.name }), wcEl("span", { className: "wc-fn", text: wcT(e.samples.length === 1 ? "pick.grp.one" : "pick.grp.n", { n: e.samples.length }) })])])]);
+        tbody.append(g);
+      }
+      for (const s of e.samples) {
+        const cb = /** @type {HTMLInputElement} */ (wcEl("input", { type: "checkbox", checked: e.ticked.has(s.id), id: `wc-${boxes.length}` }));
+        cb.setAttribute("aria-label", s.name);
+        const box = /** @type {Box} */ ({ cb, e, s });
+        cb.onchange = () => { sync(box); upd(); };
+        boxes.push(box);
+        // `why` is the engine's: an `empty` sample acquired nothing (drawn dim, «empty» in place of a count); every sample with a `why` (empty, refused, rebuilt) keeps a marked reason next to the name
+        const empty = s.why === "empty", note = s.why ? wcT("pick.note", { why: wcT(WC_WHY[s.why] || "pick.why.refused") }) : "", types = (s.types || []).join(", ");      // the engine's own text of the scan types (`types` of samples_list/1)
+        const tr = wcEl("tr", { className: empty ? "wc-empty" : "" }, [wcEl("td", {}, [cb]), wcEl("td", {}, [wcEl("label", { htmlFor: cb.id, text: s.name + note })]), wcEl("td", { text: types }), wcEl("td", { className: "n", text: empty ? wcT("pick.empty") : s.scans.toLocaleString("en") }), wcEl("td", { className: "n", text: s.size ? wcMb(s.size) : "" })]);
+        box.tr = tr; tbody.append(tr);
+      }
+      tb.append(tbody);
+    }
+    return wcEl("div", { className: "wc-scroll" }, [tb]);
+}
+
 /** the dialog: resolves with `{ picks: Map(key -> ids), centroid }` or null (closed) */
 function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
   return new Promise(done => {
@@ -83,49 +115,30 @@ function wcDialog(/** @type {Entry[]} */ entries, /** @type {any} */ rb) {
       status.textContent = wcT("pick.sel", { n: on, total });
       status.setAttribute("aria-label", wcT("pick.sel.aria", { n: on, total }));
       ok.disabled = !on;
+      tri(master, boxes); groups.forEach(g => tri(g.cb, boxes.filter(b => b.e === g.e)));
     };
     // the copy ahead is silent: a row being copied carries aria-busy (no visible text), cleared when its copy is done, stopped or never started
     const mark = (/** @type {Box} */ b, /** @type {string | number} */ state) => { if (b.tr) { if (state === "" || state === "done") b.tr.removeAttribute("aria-busy"); else b.tr.setAttribute("aria-busy", "true"); } };
     const pf = rb && rb.nativePrefetch && rb.nativePlan && rb.nativeUnprefetch && !window.MZLAB_DESKTOP ? wcPrefetch(rb, mark) : null;
     const sync = (/** @type {Box} */ b) => { if (!pf || b.e.noPre) return; if (b.cb.checked) { if (!b.pre || !b.pre.live) pf.start(b); } else pf.stop(b); };
-    const setAll = (/** @type {boolean} */ v) => { boxes.forEach(b => { b.cb.checked = v; sync(b); }); upd(); };
-    const all = wcEl("button", { type: "button", text: wcT("pick.all") }), none = wcEl("button", { type: "button", text: wcT("pick.none") });
-    all.onclick = () => setAll(true); none.onclick = () => setAll(false);
+    // three-state boxes (all / some / none): the master one sits in the header of the Open column, each file has its own in its group row
+    const tri = (/** @type {HTMLInputElement} */ cb, /** @type {Box[]} */ of) => { const on = of.filter(b => b.cb.checked).length; cb.checked = on > 0 && on === of.length; cb.indeterminate = on > 0 && on < of.length; };
+    const groups = /** @type {{ cb: HTMLInputElement, e: Entry }[]} */ ([]);
+    const master = /** @type {HTMLInputElement} */ (wcEl("input", { type: "checkbox", id: "wc-all" }));
+    master.setAttribute("aria-label", wcT("pick.all.aria"));
+    const put = (/** @type {Box[]} */ of, /** @type {boolean} */ v) => { of.forEach(b => { b.cb.checked = v; sync(b); }); upd(); };
+    master.onchange = () => put(boxes, master.checked);
     const body = wcEl("div", { className: "wc-body" });
-    for (const e of entries) {
-      const tb = wcEl("table", { className: "wc-tab" });
-      tb.setAttribute("aria-label", wcT("pick.table", { name: e.name }));
-      if (entries.length > 1) {      // several files in one dialog: each has its own name and its own select all / none
-        const cap = wcEl("caption"), mine = () => boxes.filter(b => b.e === e), put = (/** @type {boolean} */ v) => { mine().forEach(b => { b.cb.checked = v; sync(b); }); upd(); };
-        const fa = wcEl("button", { type: "button", className: "wc-fb", text: wcT("pick.file.all") }), fn = wcEl("button", { type: "button", className: "wc-fb", text: wcT("pick.file.none") });
-        fa.setAttribute("aria-label", wcT("pick.file.all.aria", { name: e.name })); fn.setAttribute("aria-label", wcT("pick.file.none.aria", { name: e.name }));
-        fa.onclick = () => put(true); fn.onclick = () => put(false);
-        cap.append(wcEl("span", { className: "wc-fname", text: e.name }), fa, fn); tb.append(cap);
-      }
-      const th = (/** @type {string} */ k, /** @type {string} */ cls = "") => { const h = wcEl("th", { text: wcT(k), className: cls }); h.setAttribute("scope", "col"); return h; };
-      tb.append(wcEl("thead", {}, [wcEl("tr", {}, [th("pick.col.open"), th("pick.col.name"), th("pick.col.kinds"), th("pick.col.scans", "n"), th("pick.col.size", "n")])]));
-      const tbody = wcEl("tbody");
-      for (const s of e.samples) {
-        const cb = /** @type {HTMLInputElement} */ (wcEl("input", { type: "checkbox", checked: e.ticked.has(s.id), id: `wc-${boxes.length}` }));
-        cb.setAttribute("aria-label", s.name);
-        const box = /** @type {Box} */ ({ cb, e, s });
-        cb.onchange = () => { sync(box); upd(); };
-        boxes.push(box);
-        // `why` is the engine's: an `empty` sample acquired nothing (drawn dim, «empty» in place of a count); every sample with a `why` (empty, refused, rebuilt) keeps a marked reason next to the name
-        const empty = s.why === "empty", note = s.why ? wcT("pick.note", { why: wcT(WC_WHY[s.why] || "pick.why.refused") }) : "", types = (s.types || []).join(", ");      // the engine's own text of the scan types (`types` of samples_list/1)
-        const tr = wcEl("tr", { className: empty ? "wc-empty" : "" }, [wcEl("td", {}, [cb]), wcEl("td", {}, [wcEl("label", { htmlFor: cb.id, text: s.name + note })]), wcEl("td", { text: types }), wcEl("td", { className: "n", text: empty ? wcT("pick.empty") : s.scans.toLocaleString("en") }), wcEl("td", { className: "n", text: s.size ? wcMb(s.size) : "" })]);
-        box.tr = tr; tbody.append(tr);
-      }
-      tb.append(tbody); body.append(wcEl("div", { className: "wc-scroll" }, [tb]));
-    }
+    body.append(wcTable(entries, boxes, groups, master, put, sync, upd));
     const x = wcEl("button", { type: "button", className: "wc-x", text: "\u00d7" });
     x.setAttribute("aria-label", wcT("pick.close"));
     const head = wcEl("div", { className: "wc-head" }, [wcEl("h2", { id: "wc-title", text: entries.length === 1 ? wcT("pick.title.file", { name: entries[0].name }) : wcT("pick.title") }), x]);
     // ONE box, off unless the session ticked it before: the ticked samples are centroided at opening, else kept as profile. A sample with no scans has nothing to centroid.
     const canCen = entries.some(e => e.samples.some(s => !s.why && s.scans > 0));
     const cen = /** @type {HTMLInputElement} */ (wcEl("input", { type: "checkbox", id: "wc-cen", checked: canCen && !!window.MZLAB_WIFF_CENTROID, disabled: !canCen }));
-    if (!canCen) cen.title = wcT("pick.centroid.none");      // the one tooltip: it says why the box is off
-    dlg.append(head, wcEl("div", { className: "wc-bar" }, [all, none, status]), wcEl("p", { className: "wc-cen" }, [wcEl("label", {}, [cen, " " + wcT("pick.centroid")])]), body, wcEl("div", { className: "wc-act" }, [ok]));
+    cen.setAttribute("role", "switch");
+    const cenLab = wcEl("label", { className: "wc-cen", title: wcT(canCen ? "pick.centroid.tip" : "pick.centroid.none") }, [cen, wcEl("span", { text: wcT("pick.centroid") })]);      // one tooltip: what it does, or why it is off
+    dlg.append(head, wcEl("div", { className: "wc-bar" }, [status, cenLab]), body, wcEl("div", { className: "wc-act" }, [ok]));
     let result = /** @type {Map<string, number[]> | null} */ (null), centroid = false;
     const finish = () => { dlg.close(); dlg.remove(); if (prior && prior.isConnected) prior.focus(); if (pf && !result) pf.stopAll(boxes, entries); done(result ? { picks: result, centroid } : null); };
     ok.onclick = () => { centroid = canCen && cen.checked; window.MZLAB_WIFF_CENTROID = centroid; result = new Map(entries.map(e => [e.key, boxes.filter(b => b.e === e && b.cb.checked).map(b => b.s.id)])); if (pf) pf.keep(); finish(); };

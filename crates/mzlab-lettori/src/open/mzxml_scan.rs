@@ -171,19 +171,19 @@ pub(super) fn peaks(tag: Tag, text: &str, count: Option<usize>, limits: &Limits)
     let width = match attr(tag, "precision") {
         "" | "32" => 4usize,
         "64" => 8,
-        _ => return Err(xml("precision")),
+        _ => return Err(xml("unsupported <peaks> precision")),
     };
     if !matches!(attr(tag, "byteOrder"), "" | "network" | "big") {
-        return Err(xml("byteOrder"));
+        return Err(xml("unsupported <peaks> byteOrder"));
     }
     let order = [attr(tag, "contentType"), attr(tag, "pairOrder")];
     if order.iter().any(|o| !matches!(*o, "" | "m/z-int")) {
-        return Err(xml("contentType"));
+        return Err(xml("unsupported <peaks> contentType"));
     }
     let zlib = match attr(tag, "compressionType") {
         "" | "none" => false,
         "zlib" => true,
-        _ => return Err(xml("compressionType")),
+        _ => return Err(xml("unsupported <peaks> compressionType")),
     };
     let cap = match count {
         Some(n) => limits.ok_entries(n as u64)?,
