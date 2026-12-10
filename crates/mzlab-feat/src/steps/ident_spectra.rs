@@ -384,6 +384,7 @@ pub(super) fn insilico() -> Step {
             )
             .default_str("auto")
             .advanced()
+            .tip("auto reads each spectrum's ADDUCT, else the proton; a named ion applies to its polarity.")
             .doc("auto: the ADDUCT of each spectrum when it names an ion of this list, else the protonated (+) or deprotonated (-) ion; a name applies to the spectra of its polarity, the others keep the default. A hit names the ion used (ion) when it is not the default"),
             Param::boolean("score_terms", "Score terms")
                 .default_bool(false)
