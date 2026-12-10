@@ -248,7 +248,6 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
 
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
-  if (p.iso && p._isoKey != null && p._isoKey !== JSON.stringify(p.zoom)) { p.iso = null; p._isoKey = null; }      // the student moved the zoom: the isotope simulation switches off
   const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
   const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
@@ -295,8 +294,9 @@ async function drawSpec(p, snapped) {
   const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData(p, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d: rel && !d.diff ? relScale(d) : d }))));
   if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
-  /** @type {Bag[] | null} */ let isoSim = null, isoErr = null;      // the pattern drawn over the spectrum (fine structure, or the unit-resolution groups of api/ion_pattern), asked of the engine before the (synchronous) painting
-  if (p.iso && !p.iso.only && window.QQQRef) { try { isoSim = hrp ? await HR.isoPat(p.iso, HR.fwhmFn(p.iso, files[0], p.level)) : (await QQQRef.unitIon(p.iso.formula, p.iso.ad)).peaks.map((/** @type {Bag} */ q) => ({ ...q, rel: q.abundance_pct })); } catch (e) { isoErr = e; } if (tok !== p._tok) return false; }
+  // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
+  /** @type {any} */ let isoFit = null, isoErr = null; const isoCd = hrp && p.iso && p.iso.cd && (p.iso.cd.z0 > 1 || p.iso.cd.hw > 0);
+  if (p.iso && !p.iso.only && window.QQQRef) { try { if (isoCd) isoFit = await HR.isoPat(p.iso, HR.fwhmFn(p.iso, files[0], p.level)); else { await loadScript("iso-overlay.js"); isoFit = await ISOOVER.fits(p, data[0], hrp); } } catch (e) { isoErr = e; } if (tok !== p._tok) return false; }
   p._nCont = 0;
   if (p.noCont && hrp && window.LISTE) {                  // «remove contaminants»: centroids compatible with the Keller list leave the peaks shown (tolerance = ppm of the Banco)
     const km = LISTE.keller(files[0].polarity, UIP.hrPpm);
@@ -337,6 +337,7 @@ async function drawSpec(p, snapped) {
   if (lk) ymax = lk.ymax;
   let ymin = 0, negMax = 0;
   if (isDiff) { data.forEach(x => x.d.y.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (v < negMax && x.d.mz[i] >= x0 && x.d.mz[i] <= x1) negMax = v; })); if (negMax < 0) { ymin = negMax * 1.12; ymax = Math.max(ymax, -negMax * 0.3); } }
+  if (isoFit && !isoCd && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis
   const yfull0 = ymin;
   if (p.zoomY) { ymin = p.zoomY[0]; ymax = p.zoomY[1]; }   // zoom of the intensity axis (drag on the numbers at the left of the axis, or box)
   const { X, Y, yt } = axes(g, W, H, x0, x1, ymax, fmt, { xt: "m/z", yt: relY ? I18N.t("axis.relPct") : YT_I, tickMax: relY ? 100 : null, xn: Math.max(10, Math.round((W - M.l - M.r) / (48 * fz()))), ymin });
@@ -362,12 +363,12 @@ async function drawSpec(p, snapped) {
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge
   data.forEach(x => {
     const color = specColor(x);
-    g.strokeStyle = color; g.lineWidth = 1.4 + LWX();
+    g.strokeStyle = color; g.lineWidth = 1.4;
     if (x.multi) g.globalAlpha = 0.55; else g.globalAlpha = 1.0;
     g.beginPath();
     const [vis0, vis1] = spanOf(x.d.mz, x0, x1); let /** @type {number[] | null} */ tall = null;          // the bars, the cut-bar triangles and the labels visit only the peaks inside the window (`tall`: the bars drawn, when there are too many)
     if (p.dots && !x.d.diff) {                                           // «only points»: every point is a dot, nothing joins them (isolated peaks stay isolated)
-      const [mz, y] = x.d.pmz ? [x.d.pmz, x.d.py] : [x.d.mz, x.d.y], r = 2.5 + LWX(); g.fillStyle = color;
+      const [mz, y] = x.d.pmz ? [x.d.pmz, x.d.py] : [x.d.mz, x.d.y], r = 2.5; g.fillStyle = color;
       const [a0, a1] = spanOf(mz, x0, x1);
       for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || y[j] <= 0) continue; g.beginPath(); g.arc(X(m), Y(y[j]), r, 0, 6.2832); g.fill(); }
     } else if (lineOf(x)) {                                                     // profile: continuous line with a light fill under it
@@ -417,17 +418,13 @@ async function drawSpec(p, snapped) {
     let ay = 0, bd = 0.7; d0.mz.forEach((/** @type {number} */ m, /** @type {number} */ j) => { const dd = Math.abs(m - a.x); if (dd < bd) { bd = dd; ay = d0.y[j]; } });
     drawAnn(p, g, a, X(a.x), Math.max(M.t + 1, Math.min(H - M.b, Y(Math.min(ay, ymax)))), W, 28);
   }
+  drawWindow(p, g, X, d0, files[0], H);                    // the isolation window of one MS2 scan (spettro.js)
   if (window.DDA) DDA.decorate(p, g, X, Y, W, { x0, x1, ymax, d0, data, files });       // DDA: flags of the precursors, isolation band, line of the precursor
-  // theoretical isotope pattern of a formula chosen by the student (red circles), aligned on the nearest observed peak
+  // theoretical isotope pattern of a formula chosen by the user, over the measured one
   let isoNote = "";
   if (p.iso && !p.iso.only && window.QQQRef) {
-    try {
-      if (hrp) { if (!isoSim) throw isoErr; isoNote = HR.drawIso(p, g, X, Y, d0, ymax, W, files[0], isoSim); }          // high resolution: fine structure, error in ppm (hr.js)
-      else {
-      if (!isoSim) throw isoErr;
-      isoNote = drawIsoUnit(p, g, X, Y, d0, ymax, W, M, isoSim);
-      }
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
+    try { if (!isoFit) throw isoErr; isoNote = isoCd ? HR.drawIso(p, g, X, Y, d0, ymax, W, files[0], isoFit) : ISOOVER.draw(p, g, isoFit); }
+    catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
   }
   p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${scanLine(p, data, d0)}${FONDOSP.note(p, bgOf(files[0]))}${p._nCont ? I18N.t("spec.contRemoved", { n: p._nCont }) : ""}</span>`;       // on the row of the x axis title, to the right
   if (isDda) DDA.caption(p);                                // scan, parent, activation, NCE, isolation
@@ -442,6 +439,7 @@ async function drawSpec(p, snapped) {
     return `<span><i style="background:${color}"></i>${EH(lab)}${legPol(x.f)}${x.multi ? ` (prec. ${x.prec})` : ""}</span>`;
   }).join("") : "") + isoNote;
   contLegend(p);
+  if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
   if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
 }

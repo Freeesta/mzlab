@@ -182,6 +182,7 @@ pub mod suspects;
 pub mod suspects_listings;
 mod sweep;
 pub mod tabcheck;
+pub mod tags;
 pub mod table;
 pub mod tables;
 pub mod target;

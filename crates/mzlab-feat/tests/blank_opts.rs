@@ -140,26 +140,43 @@ fn each_feature_needs_every_sample_to_clear_the_blank() {
 }
 
 #[test]
-fn subtraction_reaches_zero_and_leaves_the_blanks() {
+fn subtraction_takes_the_blank_once_and_leaves_the_blanks() {
+    // blank 10 000, samples 60 000 and 120 000, fold 5: the rule needs 50 000, the view shows sample minus blank
+    let (t, s) = table(
+        &KINDS,
+        &[
+            vec![
+                (10000.0, 1.0),
+                (10000.0, 1.0),
+                (60000.0, 1.0),
+                (120000.0, 1.0),
+            ],
+            vec![
+                (10000.0, 1.0),
+                (10000.0, 1.0),
+                (4000.0, 1.0),
+                (120000.0, 1.0),
+            ],
+        ],
+    );
+    let rule = Rule::BlankWith(
+        5.0,
+        opts(Quantity::Area, Stat::Mean, Scope::MaxFeature, true),
+    );
+    let v = view::build(&t, &s, &Method::None, &[rule]).unwrap();
+    assert_eq!(v.rows, vec![0, 1]);
+    assert_eq!(v.area_at(&t, 0, 2), Some(50000.0));
+    assert_eq!(v.area_at(&t, 0, 3), Some(110000.0));
+    assert_eq!(
+        v.area_at(&t, 0, 0),
+        Some(10000.0),
+        "blanks stay as they are"
+    );
+    assert_eq!(v.area_at(&t, 1, 2), Some(0.0), "never below 0");
     let (t, s) = table(
         &KINDS,
         &[vec![(100.0, 1.0), (100.0, 1.0), (350.0, 1.0), (250.0, 1.0)]],
     );
-    let rule = Rule::BlankWith(
-        2.0,
-        opts(Quantity::Area, Stat::Mean, Scope::MaxFeature, true),
-    );
-    let v = view::build(&t, &s, &Method::None, &[rule]).unwrap();
-    assert_eq!(v.rows, vec![0]);
-    assert_eq!(v.area_at(&t, 0, 2), Some(150.0));
-    assert_eq!(v.area_at(&t, 0, 3), Some(50.0));
-    assert_eq!(v.area_at(&t, 0, 0), Some(100.0));
-    let rule = Rule::BlankWith(
-        3.0,
-        opts(Quantity::Area, Stat::Mean, Scope::MaxFeature, true),
-    );
-    let v = view::build(&t, &s, &Method::None, &[rule]).unwrap();
-    assert_eq!(v.area_at(&t, 0, 3), Some(0.0), "never below 0");
     // the subtraction on heights is accepted (it was refused before AU-7)
     let h = Rule::BlankWith(
         3.0,
@@ -169,7 +186,7 @@ fn subtraction_reaches_zero_and_leaves_the_blanks() {
     assert_eq!(
         v.height_at(&t, 0, 3),
         Some(0.0),
-        "heights 1 - 3 * 1 are floored at 0"
+        "heights 1 - 1 are floored at 0"
     );
 }
 

@@ -12,8 +12,8 @@ const MATCH = 0.6;   // Da: two precursors this close are the one the file lists
 
 const CSS = `<style>#spcmp{width:min(980px,96vw);max-width:96vw}#spcmp .sides{display:flex;gap:12px;flex-wrap:wrap}#spcmp fieldset{flex:1 1 300px;border:1px solid var(--line);border-radius:8px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
   #spcmp label{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#spcmp input[data-num]{width:84px}#spcmp input[data-f=off]{width:150px}#spcmp .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}
-  #spcmp table{border-collapse:collapse;width:100%}#spcmp td,#spcmp th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}#spcmp td.num,#spcmp th.num{text-align:right;font-variant-numeric:tabular-nums}
-  #spcmp .tbl{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px}#spcmp .cos{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}#spcmp .warn{color:var(--warn)}#spcmp .err{color:var(--bad)}
+  #spcmp table{border-collapse:collapse;width:100%}#spcmp td,#spcmp th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#spcmp td.num,#spcmp th.num{text-align:right;font-variant-numeric:tabular-nums}
+  #spcmp .tbl{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px}#spcmp .cos{font-size:calc(28px*var(--tz,1));font-weight:600;font-variant-numeric:tabular-nums}#spcmp .warn{color:var(--warn)}#spcmp .err{color:var(--bad)}
   #spcmp .lists{display:flex;gap:12px;flex-wrap:wrap}#spcmp .lists>div{flex:1 1 280px}#spcmp canvas.mirror{display:block;width:100%;height:280px;border:1px solid var(--line);border-radius:6px;margin:8px 0 4px}</style>`;
 
 /** The precursors a file lists for its MS² scans, ascending, those within 0.6 Da counted once. @param {any} f */

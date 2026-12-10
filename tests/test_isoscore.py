@@ -5,7 +5,7 @@ import random
 from mzlab.api import dispatch
 from mzlab.chem.composition import compose, ion_mass, parse_elements
 from mzlab.chem.elements import parse_formula
-from mzlab.chem.isoscore import fine_pattern, fragment_constraint, isotope_score, merge_res
+from mzlab.chem.isoscore import fine_pattern, fragment_constraint, isotope_score, merge_res, pattern_span
 from mzlab.chem.subformulas import subformulas
 
 TRUE = "C13H25N4O3S"
@@ -117,3 +117,15 @@ def test_normalisation_modes_and_thresholds():
     assert isotope_score(c, 1, bent, norm="mono")["score"] < isotope_score(c, 1, bent, norm="sum")["score"] + 0.5
     few = isotope_score(c, 1, obs, min_rel=50.0)
     assert len(few["peaks"]) < len(isotope_score(c, 1, obs, min_rel=0.1)["peaks"])
+
+
+def _at(pat, d):
+    return next((p["rel"] for p in pat if abs(p["mz"] - pat[0]["mz"] - d) < 0.01), 0.0)
+
+
+def test_long_halogen_and_tin_patterns_are_whole():
+    br6 = merge_res(fine_pattern({"C": 12, "H": 4, "Br": 6, "O": 1}, 1), 70000.0)              # crates/mzlab-core/tests/isoscore_span.rs
+    assert abs(_at(br6, 5.994) - 100) < 1e-9 and 72 < _at(br6, 7.992) < 75 and 28 < _at(br6, 9.990) < 30 and 4.5 < _at(br6, 11.988) < 5.2
+    sn = merge_res(fine_pattern({"C": 12, "H": 27, "Sn": 1}, 1), 70000.0)
+    assert abs(max(sn, key=lambda p: p["rel"])["mz"] - sn[0]["mz"] - 7.998) < 0.01 and _at(sn, 11.999) > 10      # 120Sn base, 124Sn kept
+    assert pattern_span({"C": 30, "H": 50, "N": 4, "O": 8}) == 6.5                                 # CHNO: the old cut, scores unchanged

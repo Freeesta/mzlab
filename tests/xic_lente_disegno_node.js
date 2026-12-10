@@ -31,3 +31,6 @@ console.log("ok");
   assert.strictEqual(D.peakWindow({ rt: [0, 1, 2], y: [1, 5, 1] }, 1), null);
   const v = D.slice({ rt, y }, w[0], w[1]); assert(v.rt.length > 50 && v.rt.length < 600, v.rt.length); }
 
+// the scan marker stays inside the window: a scan far from the apex widens it (background or a second peak stays comparable); a scan inside changes nothing
+{ const b = y.indexOf(Math.max(...y)), w0 = D.peakWindow({ rt, y }, b), w1 = D.peakWindow({ rt, y }, b, rt[b] + 0.1), w2 = D.peakWindow({ rt, y }, b, rt[b] - 3);
+  assert.deepStrictEqual(w1, w0); assert(w2 && w2[0] <= rt[b] - 3 && w2[1] >= rt[b], w2); }

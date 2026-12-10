@@ -1,0 +1,217 @@
+# `sample`: command reference
+
+Sample names, roles, groups and designs.
+
+Generated from `mzlab-cli commands --json sample`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
+
+## `sample vars`
+
+File names split into variables.
+
+```
+mzlab-cli sample vars NAME...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `NAME...` | value | yes |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 5 (selector not found).
+
+## `sample group`
+
+File names' group name.
+
+```
+mzlab-cli sample group NAME...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `NAME...` | value | yes |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 5 (selector not found).
+
+## `sample table`
+
+Sample table of file names.
+
+```
+mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--role` | set | role name words |
+| `--text` | bool | plain table, not JSON |
+| `--out` | path | output file |
+| `--names` | path | one file name per line (default: the NAMEs given, else the standard input) |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sample design propose`](#sample-design-propose), `tp.dig_lr`.
+
+## `sample import`
+
+Sample name, role, group from CSV.
+
+```
+mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `META.csv` | path | yes |
+| `FILE|DIR...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--dry-run` | bool | check only |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `sample-import/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), `tp.dig_lr`.
+
+## `sample pair`
+
+Sample-file pairs, roles proposed.
+
+```
+mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `SAMPLES.json` | path | yes |
+| `FILE...` | path | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--table` | string | aligned .mzfeat |
+| `--role` | set | role name words |
+
+Output: JSON, schema `sample-pair/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable).
+
+See also: [`sample table`](#sample-table), [`sample import`](#sample-import), `tp.dig_lr`.
+
+## `sample list`
+
+What a file holds per sample.
+
+```
+mzlab-cli sample list FILE...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--probe` | bool | scans read |
+
+Output: JSON, schema `sample-list/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 8 (input still being written).
+
+See also: [`sample select`](#sample-select), `file convert`, `file method`.
+
+## `sample select`
+
+Which samples LIST picks.
+
+```
+mzlab-cli sample select FILE [--sample LIST]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--ranges` | bool | with --sample: also the byte ranges of every member that those samples need (`bytes`, `total`, `tag`, `members[].ranges`, `[start, end)`): what the site copies into OPFS, the head of the .wiff.scan, the chosen sections and what follows the indexed part; any other member whole (the same bytes as the site's `sample_ranges`) |
+| `--default` | bool | the samples the site's chooser ticks at the start (`sample_default`): every sample with data when their section bytes are small against the budget, none otherwise |
+| `--budget-mb` | string | the memory budget for --default in MB (default 1024; 0 = the default) |
+
+Output: JSON, schema `sample-select/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+## `sample design propose`
+
+Propose a design from names.
+
+```
+mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `design_proposal/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `sample design validate`
+
+Check a design, name bad keys.
+
+```
+mzlab-cli sample design validate DESIGN.json [--samples S.json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `DESIGN.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--samples` | path | samples/1 file |
+
+Output: JSON, schema `design_check/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable).
+
+## `sample design canonical`
+
+Canonical bytes and SHA-256.
+
+```
+mzlab-cli sample design canonical DESIGN.json [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `DESIGN.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `design_canonical/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).

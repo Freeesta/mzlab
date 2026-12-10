@@ -315,6 +315,9 @@ impl Reader for SrmFromScans {
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
         self.inner.scan_extra(c, k, s)
     }
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.inner.row_extra(c, k, s)
+    }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {
         self.inner.variant(c)

@@ -23,6 +23,7 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.iso.fit.input",
     "err.cli.input.missing",
     "err.cli.rawcomp.list",
     "err.export.read",
@@ -39,6 +40,8 @@ const INPUT_KEYS: &[&str] = &[
     "err.compare.input",
     "err.compare.duplicate",
     "err.pfas.input",
+    "err.bp4nta.input",
+    "err.bp4nta.field",
     "err.kinclass.noTreated",
     "err.trend.points",
     "err.quant.targets.table",
@@ -60,7 +63,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.sample.unknown",
     "err.compare.selector",
     "error.rowNotFound",
-    "err.canali.unknown",
+    "err.channel.unknown",
     "err.raw.ms2.precursor",
     "err.scan.unknown",
     "err.parent.scan",
@@ -104,6 +107,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.normative.pin",
     "err.normative.sources",
     "err.pack.",
+    "err.zip.",
     "err.union.table",
     "err.union.empty",
     "err.union.request",
@@ -116,6 +120,9 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.pillars.table",
     "err.card.decisions",
     "err.card.uv",
+    "err.tags.read",
+    "err.tags.word",
+    "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
@@ -126,6 +133,8 @@ const DATA_KEYS: &[&str] = &[
     "err.dad.delayNoPeaks",
     "err.flow.cancelled",
     "err.run.data",
+    "err.zip.noKnown",
+    "err.zip.tooBig",
     "err.export.invalid",
     "err.pfas.empty",
     "err.raw.xic.rows",
@@ -311,7 +320,7 @@ mod tests {
             "err.formula.unreadable",
             "err.formula.element",
             "err.adduct.unknown",
-            "error.grafo.smiles",
+            "error.graph.smiles",
             "error.grafo.cut.mode",
             "error.sub.query",
         ] {
