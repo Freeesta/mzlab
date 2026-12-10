@@ -64,8 +64,10 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | SLD-SURFACES | `docs/coda/prompt/SLD-SURFACES.md` | SLD-READ-CORE | Thermo study: show the sequence in site, app and CLI (`file sequence`), parity |
 | USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
 | USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |
-| SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 3a: carry-over percent in the blanks after a loaded sample |
-| TABLE-DIFF-RUNS | `docs/coda/prompt/TABLE-DIFF-RUNS.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 2b: rows gained, lost, split, merged between two feature tables |
-| MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1a: shape similarity of a followed manual window |
-| MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1b: manual area next to the automatic one |
-| MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted |
+| RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |
+| SEARCH-MASS-PAIR | `docs/coda/prompt/SEARCH-MASS-PAIR.md` | TEXT-READ-CORE | search study: two masses give Δ Da, ppm, resolving power |
+| SEARCH-NAME-ADDUCT | `docs/coda/prompt/SEARCH-NAME-ADDUCT.md` | TEXT-READ-CORE | search study: `caffeine M+Na`, SMILES read as ions |
+| SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | TEXT-READ-CORE | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
+| SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | HALO-HOMOLOG-GROUPS | search study: CF2/CH2 series, KMD, mass-defect filter |
+| SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | TEXT-READ-CORE | search study: ng/mL to nM with the molar mass, dilutions |
+| SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | search study: actions per row, pinned searches (UI) |
