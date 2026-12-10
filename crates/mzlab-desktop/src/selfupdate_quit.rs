@@ -1,0 +1,36 @@
+//! Install at close (feature `app`, on by default, no setting): when the app closes with a verified download already kept
+//! (`selfupdate_pending`) and no job running, the new version is installed. Nothing starts it: the user does, and the old copy then guards it
+//! (`selfupdate::guard`, a new version that does not boot goes back). A file `no-install-on-quit` in the update folder turns it off.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use mzlab_desktop::selfupdate;
+use mzlab_desktop::State;
+use tauri::{AppHandle, Manager, RunEvent};
+
+/// A file with this name in the update folder turns the install at close off (no screen for it: on is the way the app works).
+const OFF: &str = "no-install-on-quit";
+
+fn is_on(dir: &Path) -> bool {
+    !dir.join(OFF).exists()
+}
+
+/// Called with every run event: on the first request to exit it installs a waiting update, if the switch is on and no job runs.
+pub fn run_event(app: &AppHandle, event: &RunEvent) {
+    if !matches!(event, RunEvent::ExitRequested { .. }) {
+        return;
+    }
+    let Some(d) = super::selfupdate_app::dir(app).filter(|d| is_on(d)) else {
+        return;
+    };
+    let jobs = app.state::<Arc<State>>().busy_jobs();
+    if jobs.total() > 0 {
+        selfupdate::log(&d, &format!("closing with {}: no install", jobs.describe()));
+        return;
+    }
+    match tauri::async_runtime::block_on(super::selfupdate_app::install(app, true)) {
+        Ok(()) => selfupdate::log(&d, "installed when the app closed"),
+        Err(e) => selfupdate::log(&d, &format!("nothing installed at close: {e}")),
+    }
+}

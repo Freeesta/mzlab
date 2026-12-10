@@ -13,6 +13,7 @@ mod open;
 mod pick;
 mod quit_guard;
 mod selfupdate_app;
+mod selfupdate_quit;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
