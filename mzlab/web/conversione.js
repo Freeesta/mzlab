@@ -266,7 +266,7 @@ const CONVROWS = {
     go(); arm();
   },
   // the part of the bar already done (the download of an example file): the next phase starts from here
-  base(/** @type {string} */ name, /** @type {number} */ pc) { const r = this.find(name); if (r) { r.floor = pc; r.mono = true; } },
+  base(/** @type {string} */ name, /** @type {number} */ pc) { const r = this.find(name); if (r) { r.floor = Math.max(pc, r.floor || 0); r.mono = true; } },   // never lower: the loading starts base(0) after the download set 40
   // the last message of the worker, for the diagnosis
   note(/** @type {string} */ name, /** @type {string | number} */ text) { const r = this.find(name); if (r) r.last = String(text).slice(0, 200); },
   // the end of a row: "done" ({ scans }), "fail" ({ msg, diag }) or "cancel"; it stays until «Close», the next loading or the removal of its file
@@ -349,7 +349,7 @@ const CONVROWS = {
       if (!el) { el = document.createElement("div"); el.id = "cvlive"; el.className = "sr-only"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       el.textContent = I18N.t("load.prog.count", { done, n });
     }
-    return going.length ? I18N.t("conv.row.ready", { done, n, time: convElapsed(Date.now() - t0) }) : I18N.t("conv.row.choosing");      // every file waits for the user's choice: no count, no clock
+    const ms = Date.now() - t0, left = going.length && typeof PROGRESSO !== "undefined" ? PROGRESSO.left(ms) : 0; return going.length ? I18N.t("conv.row.ready", { done, n, time: convElapsed(ms) }) + (left ? " · " + I18N.t("conv.row.left", { time: convElapsed(left) }) : "") : I18N.t("conv.row.choosing");      // the time left, once the model can tell it (progresso.js); every file waits for the user's choice: no count, no clock
   },
   // the bar over the table: the buttons of the converted files and the options. It is always there while a table is, so nothing appears or goes away at the phases; what is not
   // needed is invisible (data-off) and cannot be reached

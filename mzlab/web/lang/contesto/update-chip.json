@@ -1,6 +1,10 @@
 {
   "selfupdate.chip": "Label of the small pill at the bottom right of the desktop app while a newer version waits to be installed; clicking it reopens the update box.",
   "selfupdate.chip.aria": "Accessible name of that pill.",
+  "quit.jobs.title": "Title of the question when the user quits the app while a job is running.",
+  "quit.jobs.text": "Text of that question. {what} = the running jobs, such as '2 conversions, 1 index build'.",
+  "quit.jobs.keep": "Button (the safe default): do not quit, let the jobs go on.",
+  "quit.jobs.quit": "Button: quit now and lose the jobs in progress.",
   "selfupdate.busy": "Update box text when the app is converting, indexing or running something. {n} = number of jobs, {what} = their kinds, such as '2 conversions, 1 flow run'.",
   "selfupdate.busy.wait": "Button: keep the jobs running and install the new version by itself when the last one ends.",
   "selfupdate.busy.now": "Button: install at once and stop the running jobs. {n} = number of jobs.",

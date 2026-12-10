@@ -1,0 +1,243 @@
+# `table`: command reference
+
+Work on feature tables.
+
+Generated from `mzlab-cli commands --json table`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
+
+## `table compare`
+
+Each feature vs reference and blank.
+
+```
+mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--ref` | string | reference columns |
+| `--blank` | string | blank columns |
+| `--samples` | path | samples/1 file |
+| `--quantity` | area\|height | area or height |
+| `--factor` | string | ratio threshold |
+| `--pseudocount` | string | auto or a number |
+| `--format` | json\|csv | see usage line |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `compare/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `table.filter`, `tp.dig_lr`.
+
+## `table pfas`
+
+PFAS evidence per ion.
+
+```
+mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--ms2` | path | mzML with MS2 scans |
+| `--set` | set | NAME=VALUE |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `pfas/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table compare`](#table-compare), `spectrum get`.
+
+## `table row`
+
+A feature's row, XICs, MS1, MS2.
+
+```
+mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--samples` | path | samples/1 file |
+| `--links` | string | ms2links/1 file |
+| `--traces` | bool | traces JSON |
+| `--index` | path | .mzidx folder |
+| `--ppm` | string | ppm |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: JSON, schema `row/2`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`table compare`](#table-compare), `spectrum get`, `file index`.
+
+## `table slots`
+
+A feature's slots.
+
+```
+mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--samples` | path | samples/1 file |
+| `--links` | string | ms2links/1 file |
+| `--pillars` | string | pillars/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `feature-slots/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`table row`](#table-row), `dad spectrum`, `features.ms2_link`, `tp.pillars`.
+
+## `table card`
+
+A feature's HTML card.
+
+```
+mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--samples` | string | samples/1 file |
+| `--links` | string | ms2links/1 file |
+| `--index` | path | .mzidx folder |
+| `--ppm` | string | ppm |
+| `--decisions` | string | feature-decisions/1 file |
+| `--uv` | string | feature-uv/1 file |
+| `--out` | path | output file |
+
+Output: Text, schema `feature-card/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`table slots`](#table-slots), [`table row`](#table-row), [`table uv`](#table-uv).
+
+## `table kinetics`
+
+A feature over time.
+
+```
+mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `kin-series/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`table slots`](#table-slots), `quant.kinetics`.
+
+## `table uv`
+
+A row's UV spectrum.
+
+```
+mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--pda` | path | run with DAD |
+| `--blank` | path | blank columns |
+| `--delay` | string | minutes |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `feature-uv/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`table slots`](#table-slots), `dad spectrum`, `dad delay`, [`table card`](#table-card).
+
+## `table pair`
+
+Polarity pairs by mass, RT.
+
+```
+mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `POS.csv` | path | yes |
+| `NEG.csv` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: Text, schema `pair/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `features`.
+
+## `table polpair`
+
+Same neutral mass in ESI+ and ESI-.
+
+```
+mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `POS.mzfeat` | value | yes |
+| `NEG.mzfeat` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: JSON, schema `polpair/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table pair`](#table-pair), [`table row`](#table-row).

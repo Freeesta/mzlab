@@ -54,7 +54,7 @@ export function copyCommand(g, text) {
   const d = g.document; if (!d || !d.body || typeof d.execCommand !== "function") return false;
   const back = d.activeElement, t = d.createElement("textarea");
   t.value = text; t.setAttribute("readonly", ""); t.setAttribute("aria-hidden", "true");
-  t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+  t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:calc(16px*var(--tz,1))";
   (d.querySelector("dialog[open]") || d.body).appendChild(t); t.select();      // inside an open modal: the rest of the page is inert
   let ok = false; try { ok = !!d.execCommand("copy"); } catch (_) { ok = false; }
   t.remove(); if (back && typeof back.focus === "function") try { back.focus({ preventScroll: true }); } catch (_) { /* gone */ }
