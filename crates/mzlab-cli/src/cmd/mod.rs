@@ -8,6 +8,7 @@ mod docs;
 mod features;
 pub(crate) use features::card_docs_of;
 mod file;
+mod file_zip;
 mod flow;
 mod ion;
 pub(crate) mod mcp;
@@ -43,6 +44,7 @@ const JSON_FLAG: &[&str] = &[
     "file convert",
     "file pair",
     "file pack",
+    "file unzip",
     "file unpack",
     "file check-pack",
     "file list",
@@ -189,11 +191,12 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 10] = [
+static FAMILIES: [&[Entry]; 11] = [
     features::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    file_zip::TABLE,
     peak::TABLE,
     msn::TABLE,
     ion::TABLE,

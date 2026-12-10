@@ -289,6 +289,7 @@ pub mod upload;
 pub mod window;
 pub mod zip;
 pub mod zipstream;
+pub mod zipread;
 pub mod pack;
 pub mod pack_read;
 #[cfg(test)]
