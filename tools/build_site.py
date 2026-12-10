@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import css_min  # noqa: E402
 import js_min  # noqa: E402
+import startup_packs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 # The visible name of the program lives only in mzlab/web/appname.js
@@ -192,9 +193,10 @@ def file_hashes(out: Path) -> dict:
 def write_manifest(out: Path, version: str) -> None:
     """static/manifest.json: SHA-256 and size of every file of the site (the desktop app downloads only the ones that changed),
     the commit as `version` and `desktop_min`, the oldest native desktop binary this web part works with (crates/mzlab-desktop/DESKTOP_MIN).
-    sw.js is left out (the desktop app has no service worker) and so is the manifest itself."""
+    sw.js is left out (the desktop app has no service worker) and so is the manifest itself, and so are the start-up packs (the app's loader never reads them)."""
     desktop_min = (ROOT / "crates" / "mzlab-desktop" / "DESKTOP_MIN").read_text(encoding="utf-8").strip()
-    doc = {"version": version, "desktop_min": desktop_min, "files": file_hashes(out)}
+    files = {p: h for p, h in file_hashes(out).items() if not p.startswith("static/" + startup_packs.PREFIX)}
+    doc = {"version": version, "desktop_min": desktop_min, "files": files}
     (out / "static" / "manifest.json").write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
 
 
@@ -261,10 +263,6 @@ def write_build_json(out: Path, version: str, commit: str | None = None) -> None
     (static / "build.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
 
 
-# the example drawings the lab build keeps: the two figures of Draw's example link (draw.js, #ex-link)
-LAB_DRAWINGS = ("esempio-trasformazione.png", "esempio-frammentazione.png")
-
-
 def lab_expiry() -> str | None:
     """The expiry date (YYYY-MM-DD, UTC) of the lab variant, or None for the normal build. A lab build without a valid date is refused."""
     if os.environ.get("MZLAB_LAB") != "1":
@@ -279,19 +277,34 @@ def lab_expiry() -> str | None:
     return d
 
 
+_CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
+
+
 def lab_variant(html: str, out: Path, static: Path, lab: str) -> str:
     """The lab build: lab.js first in the head (before anything runs), not indexed, no link preview nor canonical address pointing at the main site;
-    no example data files (lab.js hides their entry points), and of the example drawings only the two Draw's «See an example drawing» opens (draw.js)."""
+    no example data files (lab.js hides their entry points)."""
     head = '<head><meta charset="utf-8">'
     assert head in html
-    html = html.replace(head, head + '<script src="static/lab.js"></script><meta name="robots" content="noindex,nofollow">', 1)
+    # the policy <meta> moves right behind lab.js: a browser that reads ahead while lab.js loads sends no request found after a policy the parser
+    # has not reached yet, so an expired page asks for no file of the app however the page arrives (before a policy it would send them)
+    csp = _CSP_META.search(html)
+    assert csp
+    html = html[:csp.start()] + html[csp.end():]
+    html = html.replace(head, head + '<script src="static/lab.js"></script>' + csp.group(0) + '<meta name="robots" content="noindex,nofollow">', 1)
     (static / "lab.js").write_text((ROOT / "tools" / "lab" / "lab.js").read_text(encoding="utf-8").replace("__LAB_EXPIRES__", lab), encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     shutil.rmtree(static / "esempi")
-    for png in static.glob("esempio-*.png"):
-        if png.name not in LAB_DRAWINGS:
-            png.unlink()
     return html
+
+
+def write_version_js(static: Path, release: bool) -> tuple[str, str]:
+    """version.js (returns the version and the commit): program version, display version (the plain one for a release, else version+commit as the CLI prints it), commit and commit date."""
+    commit = git_commit()
+    ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
+    ver = ver_match.group(1) if ver_match else "0.1.0"
+    build = ver if release else f"{ver}+{commit[:7] if re.fullmatch('[0-9a-f]{40}', commit) else 'dev'}"
+    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_BUILD = "{build}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    return ver, commit
 
 
 def main() -> None:
@@ -299,6 +312,7 @@ def main() -> None:
     ap.add_argument("--pyodide-dir", type=Path, help="accepted, no effect (the site carries no Python)")
     ap.add_argument("--no-pyodide", action="store_true", help="accepted, no effect (the site carries no Python)")
     ap.add_argument("--out", type=Path, default=ROOT / "site")
+    ap.add_argument("--release", action="store_true", help="a release build: MZLAB_BUILD is the plain version, else version+commit (X.Y.Z+abc1234, as the CLI and the app print it)")
     ap.add_argument("--build-json", action="store_true", help="only write static/build.json, seal the service worker and write the manifest again, once the .wasm files are in the site")
     a = ap.parse_args()
     out = a.out
@@ -315,7 +329,7 @@ def main() -> None:
     static = out / "static"
     shutil.copytree(ROOT / "mzlab" / "web", static)
     bundle_lang(static)
-    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices)
+    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "LEGAL.md"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices)
         if (ROOT / lic).exists():
             shutil.copy2(ROOT / lic, out / lic)
     # the page: same index.html, plus the bridge that answers api/... without a server
@@ -340,11 +354,7 @@ def main() -> None:
     (out / "index.html").write_text(html, encoding="utf-8")
     (static / "index.html").unlink()
     (out / ".nojekyll").write_text("", encoding="utf-8")
-    # program version and git commit for reproducibility (.mzflow)
-    commit = git_commit()
-    ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
-    ver = ver_match.group(1) if ver_match else "0.1.0"
-    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    ver, commit = write_version_js(static, a.release)
     pack_mzfinder(static)
     # the catalog of assistant tools beside its page (the module `llm/` reads it on first use)
     shutil.copy2(ROOT / "docs" / "schemi" / "tools-1.json", static / "llm" / "tools-1.json")
@@ -368,6 +378,7 @@ def main() -> None:
     print(f"scripts shrunk: {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB")
     before, after = css_min.shrink_site(static)
     print(f"style sheets shrunk: {before / 1e3:.0f} KB -> {after / 1e3:.0f} KB")
+    print("start-up packs: %d scripts in %d files, index.html +%d B" % startup_packs.pack_site(out))   # the classic start-up scripts also travel in packs (the files stay)
     seal_sw(out)
     write_build_json(out, ver, commit)
     write_manifest(out, commit)

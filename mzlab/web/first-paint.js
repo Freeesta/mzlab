@@ -41,6 +41,22 @@ if (!fp.MZLAB_PHONE) {
     }).catch(() => { warmed = false; /* a failed hint changes nothing: the editor loads its own files; the next trigger may retry */ });
   };
   fp.MZLAB_WARM_KETCHER = warm;
+  // Ketcher saves its settings with no try/catch: a full or blocked localStorage (QuotaExceededError) would stop its start. Its frame gets a Storage that never throws
+  // (what could not be saved lives in memory), in place before the bundle runs; the direct #/draw address starts the frame here, so this runs here too. Idempotent.
+  fp.MZLAB_STORAGE_GUARD = (/** @type {any} */ w) => {
+  const P = w.Storage && w.Storage.prototype, mem = new WeakMap();
+  if (!P || P.mzGuard) return;
+  P.mzGuard = true;
+  const bag = (/** @type {object} */ s) => { let m = mem.get(s); if (!m) { m = Object.create(null); mem.set(s, m); } return m; };
+  const get = P.getItem, set = P.setItem, del = P.removeItem;
+  P.getItem = function (/** @type {string} */ k) { const m = bag(this); if (k in m) return m[k]; try { return get.call(this, k); } catch (_) { return null; } };
+  P.setItem = function (/** @type {string} */ k, /** @type {unknown} */ v) { try { set.call(this, k, v); delete bag(this)[k]; } catch (_) { bag(this)[k] = String(v); } };
+  P.removeItem = function (/** @type {string} */ k) { delete bag(this)[k]; try { del.call(this, k); } catch (_) { /* nothing stored */ } };
+  try { void w.localStorage; } catch (_) {          // the property itself throws (storage blocked): an in-memory stand-in
+    const m = bag(w), store = { getItem: (/** @type {string} */ k) => (k in m ? m[k] : null), setItem: (/** @type {string} */ k, /** @type {unknown} */ v) => { m[k] = String(v); }, removeItem: (/** @type {string} */ k) => { delete m[k]; }, clear: () => { for (const k of Object.keys(m)) delete m[k]; }, key: (/** @type {number} */ i) => Object.keys(m)[i] || null, get length() { return Object.keys(m).length; } };
+    Object.defineProperty(w, "localStorage", { configurable: true, get: () => store });
+  }
+  };
   // Ketcher focuses its clipboard textarea while it mounts; in a sandboxed frame Chromium reports that without a gesture as a policy violation
   // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture). It must be in place before
   // the bundle runs: a direct #/draw address starts the frame here, before draw.js exists, so whoever starts the frame calls this on the frame window.
@@ -62,7 +78,7 @@ if (!fp.MZLAB_PHONE) {
       try {
         const w = /** @type {any} */ (fr.contentWindow);
         if (!w || w.ketcher || Date.now() - t0 > 90000) clearInterval(iv);
-        else if (w.location.href.includes("ketcher/index.html")) fp.MZLAB_FOCUS_GUARD(w);
+        else if (w.location.href.includes("ketcher/index.html")) { fp.MZLAB_FOCUS_GUARD(w); fp.MZLAB_STORAGE_GUARD(w); }
       } catch (_) { /* frame being replaced: next tick */ }
     }, 4);
     addEventListener("message", e => { if (e.source === fr.contentWindow && e.data && e.data.type === "ketcher-ready") fp.MZLAB_KETCHER_READY = true; });

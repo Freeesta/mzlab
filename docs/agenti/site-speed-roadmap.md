@@ -23,11 +23,20 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 - `wasm-opt` variants on the same engine (bytes / gzip -9): `-O3` 2,541,616 / 1,093,094 (the build); `-Oz` 2,525,235 / 1,092,050; `-Os` 2,532,621 / 1,092,363; `--converge` 2,541,259 / 1,092,050; `--generate-global-effects` 2,541,476 / 1,092,929; `--gufa-optimizing` 2,541,777 / 1,093,193; a second `-O3` 2,541,373 / 1,092,428; `-O4` 2,544,610 / 1,096,020; `--strip-target-features` -160 B.
 - So no flag moves the download by more than 0.1 % (the gzip is what travels), and `-O3` stays for its speed (`wasm-caps.md`). A new byte layout would also make every visitor download all the modules again, for nothing.
 - Only less code makes it smaller. Engine code by crate (name section before `wasm-opt`, 2.6 MB of code): `mzlab-core` 68.5 %, `core` + `alloc` + `std` 15 %, `zlib-rs` 2.5 %, `mzlab-picchi` 2.4 %, the `wasm-bindgen` bridge 3.4 %. Inside `mzlab-core` the vendor readers the engine opens by itself weigh about 0.41 MB (16 % of the code): `agilent` 148 KB, `wiff` 127 KB, `methodinfo` 65 KB, `method_wiff` 21 KB, `methodview` 20 KB, `chromeleon` 17 KB, `ole` 15 KB.
-- Next step (queue row ENGINE-READERS-STUDY): study moving the `.wiff` and Agilent `.D` readers of the engine behind the reader modules, as a `.raw` already is (`external.rs`, `readers-module.md`). Expected: an engine about 15 % smaller for everybody, one more module download at the first `.wiff` or `.D`. A product choice, so the owner decides after the study.
+- Studied (9 Dec, below): moving the `.wiff` and `.D` readers out of the engine saves 9.4 % of its gzip and about 40 ms of a first visit at 20 Mbit/s. Not worth a move now.
+
+### Engine without the `.wiff` and `.D` readers (study, nothing merged)
+- **Cut** (throw-away patch, not merged): the two entries of `LETTORI` (`readers.rs`), the `.wiff` branch of `open_listing` and the `wiff_sample` branch of `counted.rs` removed; the linker drops what only they reach. Same build as `pages.yml` (`wasm-bindgen`, `wasm_opt.sh ... @motore`, main 36f7d0f).
+- **Engine**: 2,547,432 B / 1,096,427 gzip -> 2,314,806 B / 993,225 gzip: -232,626 B (-9.1 %), -103,202 B gzip (-9.4 %). The 16 % of the name section is not all gone: the DAD matrix, the method views and `agilent::quant` stay, since mzML, `method/1` and the pages use them.
+- **Modules a user then needs at the first file** (`wasm_opt.sh @estesi`): `lettori-sciex` 525,867 B / 245,940 gzip, `lettori-agilent` 568,108 B / 261,987 gzip. A `.wiff` or `.D` user downloads about 2.4 times what everybody else saves (+143 to +159 KB gzip net, ~60 ms at 20 Mbit/s, ~0.1 s at 10); nobody else pays.
+- **First visit** (arithmetic on the link, not a browser run: `misura_h2.py` needs two full sites of ~15 min each and moves with the 4-vCPU noise): -103 KB at 20 Mbit/s is -41 ms of 1,513 ms (-2.7 %); at RTT 0 on a fast link the engine compile is the rest and was not separable from the noise.
+- **Routes that need the engine's own reader today**: all go through `open` and `open_listing` of `natives.rs`: samples list, scan index and scans, SRM, parent MS2, `build_mzidx_native`, "Download .mzML" (`native_to_mzml`), DAD of a `.wiff` and its method.
+  The module already has an answer for each: `probe`, `samples`, `open`/`index`/`scan`, `to_mzml_with`, `wiff_metodo`. The hook `native_external` (JS function) and `external.rs` formats `sciex-wiff` and `agilent-d` exist for it, as for `.raw`.
+- **Recommendation: leave as it is.** The gain is 2.7 % of a first visit on a slow link and nothing on a repeat visit, the price is a download plus a worker round trip at every `.wiff` and `.D`. No queue row; the owner may ask for it.
 
 ## 2. Persistent browser cache: in place
 - `sw.js` keeps every app file by SHA-256 (`service-worker.md`): a repeat visit downloads the page and the manifest only, an update only the changed files (52 KB and 6 files instead of 8.9 MB, `measurements-speed-site.md`).
-- One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. Queue row NAV-CACHE-DEFAULT, owner decision.
+- One step is left and it is a behaviour the visitor sees: serving the page itself from the cache (`?nav=cache`, built and tested, off by default). Measured in `measurements-navigation.md`: repeat visit at RTT 40 ms first paint 133 → 92 ms and ready 454 → 396 ms; at RTT 150 ms 239 → 101 ms and 503 → 376 ms; offline the page opens at once instead of after the 3 s wait. The price: a new version shows one load later, with the "New version ready" line. The owner said no (9 Dec 2026): a version that appears one load later confuses; not queued.
 
 ## 3. CSS, fonts, icons
 - **CSS: done.** The build drops the comments and the indentation of the four style sheets (`tools/css_min.py`, `startup.md`): 163,760 → 146,479 B, gzip 40,016 → 31,535 B (-21 %), all before the first paint; sources untouched, same parsed rules in the browser.
@@ -39,30 +48,25 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 - Top-level names cannot be renamed: the classic scripts of the page share one global scope and are called by name from the tests and from each other. Local names need a full scope analysis (closures, `eval`, shorthand properties, destructuring): a parser the repo does not carry (no bundler, `CLAUDE.md`), or a hand-written one whose mistakes change behaviour silently. Error stacks would name `a`, `b`, `c`.
 - Verdict: the gain is a tenth of what lever 5 gives and the risk is the highest of the five. Retry only if the repo adopts a real minifier for another reason.
 
-## 5. Fewer separate files: real gain, not safe as a plain join
-Variants of the same site (start-up list of 121 classic scripts + 29 modules; 117 classic ones are joined or packed, the 4 the head has already run stay as they are):
-- **A**: as served (one file per script).
-- **B**: the classic scripts joined into one file.
-- **C**, **D**: the classic scripts travel in 1 or 4 pack files; the loader makes each one its own script again from a `blob:` URL (allowed by the page's CSP), so nothing changes in how they run.
+## 5. Fewer separate files: done as start-up packs
+- **What ships** (`tools/startup_packs.py`, `carica.js`; `startup.md`): 105 of the 115 classic scripts of the start-up list the loader still has to run travel in 6 JSON packs. The loader runs each as its own inline `<script>`, in the order of the list and one task each, allowed by its SHA-256 in the page's CSP. Nothing is joined, so every script keeps its strictness, its hoisting, its errors and the microtask checkpoint after it: the page ends with the same 1,802 globals and the `load` event after the last start-up script.
+- The 10 kept as files depend on their own address: 9 have a dynamic `import()` (an inline script resolves it against the page, not against `static/`), one reads `document.currentScript`. They are preloaded and run at their turn. `shell.js`, `upload-helpers.js` and the 29 modules stay files too.
 
-| Scenario | RTT | A | B | C | D |
-|---|---|---|---|---|---|
-| first visit, ready | 0 | 888 [757-963] | 655 [617-702] | 787 [614-843] | 799 [722-861] |
-| first visit, ready | 40 | 1047 [998-1173] | 869 [839-1053] | 941 [865-1110] | 910 [869-1113] |
-| repeat visit, ready | 0 | 446 [426-463] | 387 [380-414] | 490 [434-546] | 484 [433-543] |
-| repeat visit, ready | 40 | 452 [431-520] | 391 [349-408] | 511 [489-596] | 471 [418-521] |
+| Scenario | one file per script | start-up packs |
+|---|---|---|
+| first visit, ready, RTT 0 | 814 [709-871] | 676 [585-796] (-17 %) |
+| first visit, ready, RTT 40 | 1107 [1037-1219] | 981 [869-1045] (-11 %) |
+| repeat visit, ready, RTT 0 | 442 [420-479] | 364 [345-399] (-18 %) |
+| repeat visit, ready, RTT 40 | 496 [479-551] | 410 [366-445] (-17 %) |
+| first visit, RTT 40, 20 Mbit/s link | 1459 [1454-1461] | 1436 [1421-1480] |
+| first visit, CPU ×4 (7 runs) | 1655 [1460-1820] | 1597 [1487-1960] |
+| repeat visit, CPU ×4 (3 runs) | 1111 [1091-1210] | 954 [897-1042] (-14 %) |
 
-- B: first visit -17 to -26 %, repeat visit -13 %; 250 → 152 requests; gzip of the 117 joined scripts 333 KB instead of 377 KB one by one. With a 20 Mbit/s link the first visit is 1513 → 1431 ms (-5 %): the engine download hides most of it.
-- C and D keep the exact behaviour but lose on the repeat visit (+4 to +13 %: a `blob:` script costs more than a cache hit of the service worker): discarded.
-- B is not the same program as A. Joined scripts share one hoisting scope and one strictness, and a static read of the list finds the places where that shows:
-  - 75 scripts are strict and 46 are not, in 26 runs along the list: one file means one strictness.
-  - 151 forward references of the kind hoisting changes: 31 `typeof name` and 120 `window.name` where `name` is declared by a later script of the list. Before the later script runs, `typeof` of its function says "undefined" with one file per script and "function" in a join; `typeof` of its `let`/`const` throws in a join.
-  - A script that throws while loading stops only itself with one file per script, and the whole join after it.
-  - `tpmine-loader.js` reads `document.currentScript`.
-  The joined prototype started without a page error on the default path; that does not cover a saved session, the phone card or the app.
-- A join that keeps the behaviour needs all of: one join per strictness run; top-level `function` declarations turned into `var name = function` at the head of their own script, so they exist only once that script runs; a build failure on `typeof` of a later `let`/`const`/`class`, on `"name" in window`, on a duplicate top-level name and on `document.currentScript`; a mark after each script so a throw resumes with the next one; an equivalence test in the browser (same globals, same order). Queue row STARTUP-JOIN-SAFE; with 26 runs the gain is a part of B's.
+- Requests before `ready` 250 → about 165; the packs are 319 KB of gzip against 352 KB for the same scripts one by one; `index.html` grows by 6.0 KB (4.6 KB of gzip) for the hashes. The first paint does not move. On a 20 Mbit/s link the first visit is bound by the engine download, so nothing changes there.
+- What it costs: the packed scripts are in the site twice (the files stay for every other reader, the service worker's fill and the app's manifest carry both: +0.9 MB); after a deploy that changes a packed script, the next visit downloads the whole pack that holds it (about 55 KB of gzip) instead of that script alone; the desktop app does not use the packs (its own CSP has no hashes for them).
+- **Routes tried first.** A plain join into one file is as fast (655 / 869 ms first visit, 387 / 391 ms repeat visit at RTT 0 / 40) but is not the same program: 75 scripts of the list are strict and 46 are not, in 26 runs; 151 forward references (`typeof name`, `window.name` of a later script) see hoisted names earlier; a script that throws stops the whole join. Packs whose scripts are made again from `blob:` URLs keep the behaviour but slow the repeat visit by 4 to 13 % (a `blob:` script costs more than a cache hit of the service worker).
+- **What had to be found.** `fetch()` and inline scripts do not hold the page's `load` event, and four start-up scripts start work on it: an inner frame with an open document holds it. A script asked by name during the run would jump the list: its tag waits for the end of the list. A dynamic `import("./x.js")` in an inline script looks for `x.js` beside the page: such scripts stay files.
 
 ## Order
-1. NAV-CACHE-DEFAULT (ready-made, the largest gain on real links for returning visitors; owner decision).
+1. NAV-CACHE-DEFAULT: declined by the owner (9 Dec 2026).
 2. ENGINE-READERS-STUDY (the only lever on the first-visit download; study first).
-3. STARTUP-JOIN-SAFE (repeat visit -13 % at most; the most delicate).

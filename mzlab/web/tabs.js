@@ -106,16 +106,21 @@ async function goMs2(/** @type {Bag} */ t) {
   pushLinked(c, t.rt - dt / 2, t.rt + dt / 2, t.k2); draw(c); uiSave();
 }
 
+/** heights of the chromatogram and the spectrum of a starting layout: 330 + 310 px when the window has room, else its height shared 50/50 (never below 190 px each) */
+function ticSpecHeights() {
+  // (not laid out yet while the loading screen is up: header + tabs + toolbar)
+  const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84, avail = innerHeight - top - 42;
+  const g = pnlGap(); let hc = 330, hs = 310; if (avail < hc + hs + g) { hc = Math.max(190, Math.round((avail - g) * 0.5)); hs = Math.max(190, Math.round(avail - g - hc)); }
+  return [hc, hs];
+}
 function defaultLayoutTab(/** @type {string} */ t) {
   const w = hostWidth();
   if (ESP.voce(t)?.vista === "tic-spettro") {
     const nodi = !!ESP.voce(t)?.nodi, f0 = tabFiles(t)[0];
-    // chromatogram + linked spectrum must both fit in the window (a laptop at 1280x720 would push the spectrum below the fold and the arrows need both in view):
-    // the usual 330 + 310 px when there is room, otherwise the height left in the window shared 50/50 (never below 190 px each)
-    // (not laid out yet while the loading screen is up: header + tabs + toolbar)
-    const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84, avail = innerHeight - top - 42;
-    const g = pnlGap(); let hc = 330, hs = 310; if (avail < hc + hs + g) { hc = Math.max(190, Math.round((avail - g) * 0.5)); hs = Math.max(190, Math.round(avail - g - hc)); }
-    const c = addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
+    // chromatogram + linked spectrum must both fit in the window (a laptop at 1280x720 would push the spectrum below the fold and the arrows need both in view)
+    const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights();
+    // the chromatogram drawn from the provisional TIC while the file was indexed (tic-provvisorio.js) becomes this panel: same canvas, same zoom
+    const c = (!nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc)) || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
     const sp = addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
     // a data-dependent file: the MS2 scans sit to the right of the Full Scan
     if (window.DDA && f0.dda && !nodi) DDA.make(c, sp);

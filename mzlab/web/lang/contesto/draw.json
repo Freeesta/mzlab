@@ -24,7 +24,6 @@
   "draw.mech.start": "Status row after \"Start from the selection\"; {end} = the chosen start (draw.mech.end.* texts).",
   "draw.mech.added": "Status row after a new arrow; {row} = its row of the list (draw.mech.row).",
   "draw.mech.all.bad": "Status row of the mechanism; {n} = number of arrows that are not well formed.",
-  "draw.cut.done": "Status row after cutting bonds. {pieces} = the pieces, each with formula, type (radical, cation...) and mass, separated by semicolons.",
   "draw.cut.hetero.row": "Menu row after a heterolytic cut: which piece takes the + charge. {cation} and {anion} = formula, type and m/z of the two pieces.",
   "draw.card.expand": "Accessible name of the arrow button of a closed box of the Drawing; {name} = title of the box.",
   "draw.card.collapse": "Accessible name of the arrow button of an open box of the Drawing; {name} = title of the box.",
@@ -45,8 +44,6 @@
   "draw.quick.invalid": "Notice below \"Quick draw\" for a SMILES rejected by Ketcher; {message} = Ketcher text (English).",
   "draw.quick.notFound": "Notice below \"Quick draw\" when the text is neither a SMILES nor an InChI and no compound in the database has that name (or when a name is pasted onto the drawing).",
   "draw.quick.count": "Status read by screen readers below the \"Quick draw\" field when the compound search has found results; {n} = how many suggestions.",
-  "draw.selection.slow": "Calm note in the SMILES tab of the selection when the Ketcher (Indigo) conversion does not answer within the time limit ({s} seconds): it names the limit, says what happened and the next step.",
-  "draw.selection.cuts": "Note below the SMILES of the selection: number of bonds cut by the selection ({n}).",
   "draw.export.filePrefix": "Prefix of the name of the downloaded files (drawing_YYYY-MM-DD_HHMM.png): only lowercase letters without accents.",
   "draw.export.transparentSuffix": "Suffix of the name of the files with a transparent background: only lowercase letters without accents.",
   "draw.error": "Text on the chart when the drawing fails; {message} = technical text."

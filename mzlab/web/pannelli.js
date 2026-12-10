@@ -71,7 +71,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       if (!(/** @type {Bag} */ (a.el))._pairBound) {
         /** @type {Bag} */ (a.el)._pairBound = true;
         const lit = (/** @type {boolean} */ on) => { const m = a._mate; if (m && m.el) m.el.classList.toggle("pair-hi", on); };
-        a.el.addEventListener("mouseenter", () => lit(true)); a.el.addEventListener("mouseleave", () => lit(false));
+        a.el.addEventListener("pointermove", e => { if (e.movementX || e.movementY) lit(true); }); a.el.addEventListener("mouseleave", () => lit(false));      // a real move, not mouseenter or the synthetic move after a layout: a panel that appears under a parked pointer must not thicken the line
         a.el.addEventListener("focusin", () => lit(true)); a.el.addEventListener("focusout", () => lit(false));
       }
       a._mate = b;
@@ -229,7 +229,7 @@ function cleanupOrphanPanels() {
         if (!f || !f.vis || f.gone) {
           toClose.push(p);
         }
-      } else if (p.type === "chrom" || p.type === "mrm" || p.type === "xic") {
+      } else if ((p.type === "chrom" || p.type === "mrm" || p.type === "xic") && !p._pre) {      // _pre: the provisional TIC waits for its file's first layout (tic-provvisorio.js)
         const tab = p.tab || E.tab;
         const fs = ms2PairFiles(p) || (tab && tab !== E.tab ? tabFiles(tab) : shownFor(p)).filter((/** @type {MzFile} */ f) => f.vis && !f.gone);
         if (fs.length === 0 && !ms2Rehome(p)) {
@@ -273,7 +273,7 @@ function addPanel(type, o, after) {
     p.etpk = typeof o.etpk === "boolean" ? o.etpk : undefined;  // peak labels (etichette-picchi.js): undefined = the default for the number of traces
     p.tl = o.tl ?? true;  // the chromatograms of a view are linked by default (one panel can be unlinked)
     const mate = p.tl && o.zoom === undefined ? E.panels.find((/** @type {Pannello} */ q) => q.tl && q.tab === p.tab && q.type !== "spec" && q.type !== "map" && q.zoom) : null;
-    if (mate) p.zoom = /** @type {[number, number]} */ ([...mate.zoom]); else if (o.zoom === undefined) p.zoom = /** @type {any} */ (window).TICPROV?.handover?.() ?? p.zoom;  // else: the window chosen on the provisional TIC (tic-provvisorio.js), once
+    if (mate) p.zoom = /** @type {[number, number]} */ ([...mate.zoom]);
   }  // linked time axis
   if (type === "chrom") p.ms2tri = !!o.ms2tri;  // triangles of the MS2 scans on the survey chromatogram
   if (type === "xic") p.adduct = o.adduct || defAdduct();
@@ -463,9 +463,15 @@ function placeLeg(/** @type {Pannello} */ p) {
   if (p.type === "spec") {
     const right = p.el.clientWidth - p.cv.offsetLeft - p.cv.offsetWidth + M.r;  // flush with the end of the x axis
     p.leg.style.right = right + "px"; p.leg.style.top = p.cv.offsetTop + p.cv.offsetHeight - 17 + "px";
+    p.leg.style.maxWidth = Math.max(0, (p.cv.offsetWidth - M.l - M.r) / 2 - 24) + "px";  // ends before the «m/z» title, which sits at the middle of the plot
   }
   const el = p.type === "spec" ? p.leg2 : p.leg;
   if (el && LEGENDE.place(p, el)) drawSoon(p);
+  const lst = el && el.querySelector(".lgc.on") && el.querySelector(".lgl"); if (lst) LEGENDE.fit(p, el, /** @type {HTMLElement} */ (lst));      // the legend moved: an open list is fitted again to the room it now has
+  const top = p.cv.offsetTop, hd = p.el.querySelector(".hd");      // the header can wrap after this draw (narrow screen): the canvas moves down, the legend follows (the next frame, and every later change of the header)
+  if (!p._legChk) p._legChk = FRAME.next(() => { p._legChk = 0; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); });
+  if (hd && !p._legRo) { const stop = FRAME.ro(hd, () => { if (!p.el.isConnected) { stop(); p._legRo = null; } else if (p.cv.offsetTop !== p._legTop) placeLeg(p); }); p._legRo = stop; }
+  p._legTop = top;
 }
 function rtLabel(/** @type {Pannello} */ p) {
   const rl = p.el.querySelector(".rtl");
@@ -558,7 +564,7 @@ function corrRows(/** @type {Pannello} */ p, /** @type {Bag} */ o) {  // the fil
     ...FONDOP.item(o),
     ...(o.snip ? [["snip", "snip", I18N.t("corr.snip"), o.snipDesc || I18N.t("corr.snip.desc")]] : [])].filter(i => (!o.parts || i[1] === "none" || o.parts.includes(i[1])) && (i[1] !== "blank" || subF));  // no second file: «Subtract file» cannot act, so it is not shown
   const now = items.find(i => i[1] === "blank" ? cfile : i[0] === o.cur && i[1] !== "none") || items[0];
-  const sel = subF ? `<select class="corrsel" data-o="corrf" aria-label="${EH(I18N.t("corr.file.pick"))}" title="${EH(I18N.t("corr.file.pick"))}">${fileOpts.map((/** @type {MzFile} */ x) => `<option value="${x.k}"${x.k === subK ? " selected" : ""}>${EH(x.label)}</option>`).join("")}</select>` : "";
+  const sel = subF ? `<select class="corrsel" data-o="corrf" aria-label="${EH(I18N.t("corr.file.pick"))}" title="${EH(fileOpts.find((/** @type {MzFile} */ x) => x.k === subK)?.label || I18N.t("corr.file.pick"))}">${fileOpts.map((/** @type {MzFile} */ x) => `<option value="${x.k}"${x.k === subK ? " selected" : ""}>${EH(x.label)}</option>`).join("")}</select>` : "";
   const CK = '<span class="corrck" aria-hidden="true">&#10003;</span>';  // hidden, not removed: the rows stay aligned
   const btn = (/** @type {string[]} */ i, /** @type {string} */ inner) => `<button type="button" class="corri${i === now ? " on" : ""}" aria-pressed="${i === now}" data-c="${EH(i[0])}"${i[0] === "" && i[1] === "blank" ? ` disabled title="${EH(I18N.t("corr.fileNone.desc"))}"` : i[5] ? ` title="${EH(i[5])}"` : ""}${i[1] === "blank" && subF ? ` aria-label="${EH(I18N.t("corr.file", { label: subF.label }))}"` : ""}>${CIC[i[1]]}${inner}</button>`;
   const row = (/** @type {string[]} */ i) => i[1] === "blank" && subF ? `<span class="corrrow${i === now ? " on" : ""}">${btn(i, `<span><b>${EH(I18N.t("corr.file.lab"))}</b></span>`)}${sel}${CK}</span>`  // fixed label · chooser · tick
@@ -573,8 +579,10 @@ function corrWidget(/** @type {Pannello} */ p, /** @type {Bag} */ o) {
 }
 function corrWire(/** @type {HTMLElement & { disabled: boolean }} */ x, /** @type {(v: string, g?: string) => void} */ pick) {  // pick("" | "f<k>" | "tract" | "snip", group of «Sottrazione»)
   const m = /** @type {HTMLElement} */ (/** @type {ParentNode} */ (x.parentNode).querySelector(".corrm")), items = () => [...m.querySelectorAll("button:not(:disabled),select")];
-  const shut = (/** @type {boolean} */ back) => { m.hidden = true; x.setAttribute("aria-expanded", "false"); if (back) x.focus(); };
-  x.onclick = () => { m.hidden = !m.hidden; x.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden) { PLACE.fit(m, 8); (m.querySelector(".corri.on:not(:disabled)") || items()[0] || m).focus(); } };  // kept in the page (clientWidth: an iPad zooms innerWidth out)
+  let tip0 = /** @type {string | null} */ (null);
+  const shut = (/** @type {boolean} */ back) => { m.hidden = true; if (tip0 != null) x.setAttribute("title", tip0); x.setAttribute("aria-expanded", "false"); if (back) x.focus(); };
+  x.onclick = () => { m.hidden = !m.hidden; x.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden) { tip0 = x.getAttribute("title"); x.removeAttribute("title"); } else if (tip0 != null) x.setAttribute("title", tip0);  // the tooltip would cover the first entry of the open menu
+   if (!m.hidden) { PLACE.fit(m, 8); (m.querySelector(".corri.on:not(:disabled)") || items()[0] || m).focus(); } };  // kept in the page (clientWidth: an iPad zooms innerWidth out)
   x.onkeydown = (/** @type {KeyboardEvent} */ e) => { if ((e.key === "ArrowDown" || e.key === "ArrowUp") && m.hidden && !x.disabled) { e.preventDefault(); x.click(); } };
   m.querySelectorAll("[data-c]").forEach((/** @type {HTMLElement} */ b) => b.onclick = () => { shut(false); pick(/** @type {string} */ (b.dataset.c), /** @type {HTMLElement} */ (b.closest("[data-g]"))?.dataset.g); });
   const cf = m.querySelector('[data-o="corrf"]'); if (cf) cf.onchange = () => { shut(false); pick("f" + cf.value); };
@@ -708,7 +716,7 @@ function ctl(/** @type {Pannello} */ p) {
     if (isF) mChips.push(I18N.t("corr.file.short", { label: (E.files[+mc.now.slice(1)] || {}).label || "" })); else if (mc.now === "tract") mChips.push(I18N.t("corr.tract")); else if (mc.now === "auto") mChips.push(I18N.t("corr.snip"));
     mChips.push(...MAPPA.optChips(p));
     const mPar = (/** @type {string} */ inner) => `<span class="cpar"><button class="bt cparl" type="button" data-a="cpar" aria-expanded="${!!p._parOpen}" title="${I18N.t("ctl.cpar.titleMap")}" aria-label="${I18N.t("ctl.cpar.map")}">${I18N.t("ctl.cpar.map.lab")} &#9662;</button>${mChips.map(t => `<button class="chip" type="button" data-a="cparchip" title="${I18N.t("ctl.cpar.titleMap")}">${EH(t)}</button>`).join("")}<span class="sp-pop cpop" ${p._parOpen ? "" : "hidden"}>${inner}</span></span>`;
-    const kindSel = cur.pda && pdaMapOk(cur) ? `<select data-o="mapKind" class="mzlv" title="${I18N.t("ctl.kind.pda.title")}"><option value="ms"${p.mapKind !== "pda" ? " selected" : ""}>MS</option><option value="pda"${p.mapKind === "pda" ? " selected" : ""}>${I18N.t("ctl.kind.pda")}</option></select>` : `<span class="muted mzlv" title="${I18N.t("ctl.map.level.title")}">MS<sup>${lvf}</sup></span>`;
+    const kindSel = cur.pda && pdaMapOk(cur) ? `<select data-o="mapKind" class="mzlv" title="${I18N.t("ctl.kind.pda.title")}" aria-label="${I18N.t("ctl.kind.pda.title")}"><option value="ms"${p.mapKind !== "pda" ? " selected" : ""}>MS</option><option value="pda"${p.mapKind === "pda" ? " selected" : ""}>${I18N.t("ctl.kind.pda")}</option></select>` : `<span class="muted mzlv" title="${I18N.t("ctl.map.level.title")}">MS<sup>${lvf}</sup></span>`;
     c.innerHTML = G(I18N.t("ctl.map.grp.file"), (sf.length < 2 ? "" : `<span class="mzfs">${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, -1)}<select data-o="k" aria-label="${I18N.t("ctl.map.file")}" title="${fol ? I18N.t("ctl.map.follow") : I18N.t("ctl.map.file")}">${sf.map((/** @type {MzFile} */ x) => opt(x.k, fol ? E.cur : p.k, x.label)).join("")}</select>${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, 1)}</span>`) + kindSel) + mCorr + corrInfo(p) +
       mPar(`<label class="muted" title="${isF ? "" : I18N.t("ctl.map.norm.need") + " "}${I18N.t("ctl.map.norm.title")}">${I18N.t("ctl.map.norm.lab")} <select data-o="norm"${isF ? "" : " disabled"}>${opt("abs", p.norm, I18N.t("ctl.map.norm.abs"))}${opt("max", p.norm, I18N.t("ctl.map.norm.max"))}${opt("tic", p.norm, I18N.t("ctl.map.norm.tic"))}${p.mapKind === "pda" ? opt("fit", p.norm, I18N.t("ctl.map.norm.fit")) : ""}</select></label>${p.mapKind === "pda" && window.MAPDAD ? MAPDAD.controls(p, num, opt, isF) : ""}<span data-mzslot="diff"></span>` +
         `<details class="mzcol"${p._colOpen ? " open" : ""}><summary>${I18N.t("ctl.map.colors")}</summary><label class="muted" title="${I18N.t("ctl.map.scale.title")}">${I18N.t("ctl.map.scale.lab")} <select data-o="scale">${opt("lin", p.scale, I18N.t("ctl.map.scale.lin"))}${opt("sqrt", p.scale, I18N.t("ctl.map.scale.sqrt"))}${opt("log", p.scale, I18N.t("ctl.map.scale.log"))}${opt("gamma", p.scale, I18N.t("ctl.map.scale.gamma"))}</select></label>` +
@@ -791,6 +799,7 @@ function fitHd(/** @type {Pannello} */ p) {
   const el = p.el; if (!el || !el.isConnected || p._fitBusy) return;
   const hd = el.querySelector(".hd"), more = el.querySelector(".hmore"), mb = el.querySelector('[data-a="more"]'); if (!hd || !more || !mb) return;
   p._fitBusy = true;
+  const top = p.cv && p.cv.offsetTop;
   try {
     const open = !more.hidden;
     hdRestore(p);
@@ -815,9 +824,16 @@ function fitHd(/** @type {Pannello} */ p) {
       if (!n.hidden && n.offsetWidth) put(n);
     }
     if (over()) hd.classList.add("hd-tight");  // last resort: title and selects shrink
+    // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
+    // not on a header that wraps (phone, app.css): there the X has its own row and the first control must stay in reach
+    const wraps = getComputedStyle(hd).flexWrap === "wrap";
+    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav")])) {
+      if (wraps || !over()) break;
+      if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
+    }
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; }
+  } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); }  // the header took or gave back a row: the legend follows the canvas (no new draw: the plot itself did not change)
 }
 function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
 // Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.
@@ -937,10 +953,11 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   };
   host.innerHTML = ""; err.textContent = "";
   const first = pre.formula ? { text: pre.formula, adduct: pre.adduct } : pre.mz != null ? { text: fmz(pre.mz), obs: !!pre.obs } : {};
-  addRow(first); addRow();
+  addRow(first);
+  if (pre.formula && pre.adducts && pre.adducts.length > 1) pre.adducts.slice(1, XIC_MAXROWS).forEach((/** @type {string} */ a) => addRow({ text: pre.formula, adduct: a })); else addRow();      // pre.adducts: one row per adduct of the same formula (Search)
   addB.onclick = () => { if (rows.length < XIC_MAXROWS) addRow().inp.focus(); };
   const ff = scanFiles(tabFiles(nt));
-  fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join("");
+  fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join(""); if (pre.file != null) fsel.value = String(pre.file);      // pre.file: the chosen file (Search: where is this m/z)
   Q("#xic-no").onclick = () => d.close();
   Q("#xic-go").onclick = async () => {
     await Promise.all(rows.map(r => r.pending));

@@ -5,6 +5,11 @@ use crate::catalog::related::RELATED;
 
 /// (task as an agent would say it, the command or step that does it): the audit of the PR that added the search.
 pub(crate) const TASKS: &[(&str, &str)] = &[
+    ("connect mzlab to claude desktop without a shell", "mcp"),
+    ("register the mzlab server in claude code", "mcp"),
+    ("version commit of this build to cite", "--version"),
+    ("stop a long run after a time limit", "flow run"),
+    ("maximum runtime of a batch run", "flow run"),
     ("inventory of a folder of raw files", "file list"),
     (
         "one zip of the run to keep with my thesis, readable without mzlab",
@@ -136,6 +141,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("centroid profile spectra", "spectra.centroid"),
     ("export the feature table as CSV", "export.table_csv"),
     ("NA for a cell the file did not measure in the table CSV", "export.table_csv"),
+    ("QC RSD columns of every feature", "export.table_csv"),
+    ("try parameter variants and score the tables", "estimate"),
     ("record the provenance of a run", "flow record"),
     ("list the feature tables a run made", "flow tables"),
     ("calibration curve with LOD and LOQ", "quant.curve"),
@@ -191,6 +198,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ),
     ("contaminant ions of the matrix blank", "table compare"),
     ("perfluoroalkyl fragments and CF2 ladder in the MS2", "table pfas"),
+    ("BP4NTA reporting sheet for a journal", "flow bp4nta"),
+    ("PFAS confidence level Charbonnet", "flow bp4nta"),
     ("subtract the blank spectrum from a sample", "spectrum get"),
     // the words of a user who does not know the measured-parameters, union and verdict commands exist
     ("which parameters", "estimate"),

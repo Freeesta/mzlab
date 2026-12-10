@@ -45,10 +45,10 @@ export function measure(/** @type {MapXic | null} */ xic, /** @type {MapSpec | n
 }
 
 // ---------------------------------------------------------------- the box
-function defaultBox(/** @type {PannelloMappa} */ p) {
-  const a = p._a, f = a.f, q = MAPPA.point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 };
+function defaultBox(/** @type {PannelloMappa} */ p, /** @type {{ rt: number, mz: number, w?: number } | null} */ at = null) {
+  const a = p._a, f = a.f, q = at || MAPPA.point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 };
   const hr = window.HR && HR.isHr(f, f.lv || 1), half = hr ? HR.tolDa(f, q.mz, f.lv || 1) : 0, win = hr ? [q.mz - half, q.mz + half] : xicWin(q.mz, true);
-  const w = Math.max(4 * scanStep(), (a.x1 - a.x0) / 20);
+  const w = at && at.w ? Math.max(at.w, 4 * scanStep()) : Math.max(4 * scanStep(), (a.x1 - a.x0) / 20);
   return { rt0: q.rt - w / 2, rt1: q.rt + w / 2, mz0: win[0], mz1: win[1] };
 }
 function clampBox(/** @type {PannelloMappa} */ p, /** @type {MapBox} */ b) {
@@ -218,6 +218,14 @@ function table(/** @type {PannelloMappa} */ p) {
 export function start(/** @type {PannelloMappa} */ p) {
   const m = MAPPA.st(p); if (m.ex || !p._a || !p._a.map) return;
   m.ex = { box: defaultBox(p), gen: 0, t: 0, xic: null, spec: null, num: null, win: null }; clampBox(p, m.ex.box);
+  MAPPA.layoutNow(p); MAPPA.redraw(p); table(p); load(p);
+}
+/** the box goes to a spot given from outside (a row of the feature table: its RT, m/z and RT width); the view opens if it was closed */
+export function startAt(/** @type {PannelloMappa} */ p, /** @type {{ rt: number, mz: number, w?: number }} */ at) {
+  const m = MAPPA.st(p); if (!p._a || !p._a.map) return;
+  const box = defaultBox(p, at); clampBox(p, box);
+  if (m.ex) { m.ex.box = box; m.ex.gen++; MAPPA.redraw(p); table(p); load(p); return; }
+  m.ex = { box, gen: 0, t: 0, xic: null, spec: null, num: null, win: null };
   MAPPA.layoutNow(p); MAPPA.redraw(p); table(p); load(p);
 }
 export function stop(/** @type {PannelloMappa} */ p) {

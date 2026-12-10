@@ -188,8 +188,8 @@ class Item:
                 md = r.__dict__["_md"] = r.metadata()
             return {"prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
-                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
-                    "acq": self._acq(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
+                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("", ""))[0] not in ("DIA", "PRM"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
+                    "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
                     "mode2": "profile" if any(s.profile for s in sc2[:50]) else "centroid" if sc2 else None}
         except Exception as e:  # noqa: BLE001 -- the fallback is the behaviour of today
             return {"prof1": dict(LOW), "prof2": dict(LOW), "instrument": "", "res1": None, "res2": None, "nce": False, "dda": False, "infusion": False,
@@ -203,24 +203,45 @@ class Item:
             out.append("SIM")
         if not sc2:
             return out
-        wins = [s.iso for s in sc2 if s.iso]
         if max(s.level for s in sc2) >= 3:
             out.append("MSn")                                           # infusion with several stages of fragmentation: not a DIA or PRM scheme
             return out
-        if not wins:
-            out.append("AIF")                                           # product ions without an isolation window: all ions fragmented together
-        else:
-            width = float(np.median([hi - lo for lo, hi in wins])); centres = [round((lo + hi) / 2, 1) for lo, hi in wins]
-            n, d = len(centres), len(set(centres))
-            if width >= 5 and n / max(d, 1) >= 3:
-                out.append("DIA")                                       # wide windows that come back cycle after cycle
-            elif sc1 and all(s.parent is not None for s in sc2):
-                out.append("DDA")
-            elif n / max(d, 1) >= 5 and max(s.level for s in sc2) == 2:
-                out.append("PRM")                                       # the same few targets again and again
-            else:
-                out.append("MS2")
+        why = Item._why(bool(sc1), sc2)
+        out.append(why[0] if why else "AIF")                            # no isolation window: all ions fragmented together
         return out
+
+    def _why_json(self, sc1, sc2):
+        w = self._why(bool(sc1), sc2) if sc2 and max(s.level for s in sc2) == 2 and all(s.level == 2 for s in sc2) else None
+        return {"mode": w[0], "reason": w[1]} if w else None
+
+    @staticmethod
+    def _cycling(sc2) -> bool:
+        """A fixed MS2 precursor list cycling over the run (the rule of `acquisition.rs`)."""
+        if not sc2 or any(s.level != 2 for s in sc2) or any(not s.precursor for s in sc2):
+            return False
+        by: dict = {}
+        for s in sc2:
+            lo, hi = by.get(round(s.precursor * 10), (s.rt, s.rt)); by[round(s.precursor * 10)] = (min(lo, s.rt), max(hi, s.rt))
+        span = max(s.rt for s in sc2) - min(s.rt for s in sc2)
+        return len(by) >= 2 and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
+
+    @staticmethod
+    def _why(survey, sc2):
+        """(mode, reason) of the plain MS2 scans, or None without isolation windows: the rule of `acquisition.rs`."""
+        wins = [s.iso for s in sc2 if s.iso]
+        if not wins:
+            return None
+        width = float(np.median([hi - lo for lo, hi in wins])); uniq = sorted({round((lo + hi) / 2, 1) for lo, hi in wins})
+        per = len(wins) / max(len(uniq), 1)
+        if per >= 3 and width >= 5:
+            return "DIA", "wide_windows_cycling"
+        if per >= 3 and len(uniq) >= 8 and all(b - a <= 1.5 * max(width, 0.1) for a, b in zip(uniq, uniq[1:])):
+            return "DIA", "tiled_windows_cycling"
+        if survey and all(s.parent is not None for s in sc2):
+            return ("PRM", "precursor_list_cycling") if Item._cycling(sc2) else ("DDA", "tied_to_survey")
+        if per >= 5 and all(s.level == 2 for s in sc2):
+            return "PRM", "precursor_list_cycling"
+        return "MS2", "no_rule"
 
     # ------------------------------------------------------------------ what the file says (information bar of the bench)
     def scan_header(self, sid: int) -> dict:
@@ -237,7 +258,7 @@ class Item:
                 pairs.append({"name": a["name"], "value": a.get("value", ""), "unit": a.get("unitName", "")})
         return {"sid": sid, "no": self._no(sc), "filter": sc.filter, "rt": round(float(sc.rt), 4), "level": sc.level,
                 "polarity": {1: "positive", -1: "negative"}.get(sc.polarity, "?"), "profile": bool(sc.profile),
-                "prec": round(float(sum(sc.iso) / 2), 5) if sc.iso else round(float(sc.precursor), 5) if sc.precursor else None,
+                "prec": round(float(sc.precursor), 5) if sc.precursor else round(float(sum(sc.iso) / 2), 5) if sc.iso else None,
                 "iso": [round(float(sc.iso[0]), 4), round(float(sc.iso[1]), 4)] if sc.iso else None, "act": sc.act, "ce": sc.collision_energy,
                 "res": sc.res, "analyzer": sc.an, "tic": sc.tic, "key": scan_key(sc), "pairs": pairs}
 
@@ -255,7 +276,7 @@ class Item:
             at = {int(i): k for k, i in enumerate(t.scan_ids)}
             sel = np.array([at[int(i)] for i in ids])
             bpm, bpi = m[sel], y[sel]
-        pr = lambda x: (float(sum(x.iso) / 2) if x.iso else float(x.precursor) if x.precursor else None)
+        pr = lambda x: (float(x.precursor) if x.precursor else float(sum(x.iso) / 2) if x.iso else None)
         return {"level": level, "n": int(n), "sid": [int(i) for i in ids], "no": [self._no(sc[int(i)]) for i in ids],
                 "rt": [round(float(sc[int(i)].rt), 4) for i in ids], "tic": [float(sc[int(i)].tic) for i in ids],
                 "prec": [None if pr(sc[int(i)]) is None else round(pr(sc[int(i)]), 5) for i in ids],
@@ -495,13 +516,13 @@ class Item:
                 rt, y = rt[fk], y[fk]
                 if prec is not None and level > 1 and len(rt):
                     ids = t.scan_ids[fk]
-                    pr = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in ids])
+                    pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in ids])
                     sm = np.abs(pr - prec) <= 0.6
                     return rt[sm], y[sm]
                 return rt, y
         if prec is not None and level > 1 and len(rt):
             t = self._tbl(level)
-            pr = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in t.scan_ids])
+            pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in t.scan_ids])
             sm = np.abs(pr - prec) <= 0.6
             if len(sm) == len(rt):
                 return rt[sm], y[sm]
@@ -513,7 +534,7 @@ class Item:
         t = self._tbl(level)
         if len(t.rt) == 0:
             return []
-        pr = np.array([sum(self.run.scans[i].iso) / 2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in t.scan_ids])
+        pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in t.scan_ids])
         pk = np.round(pr, 1)
         mz, pos, inten = np.asarray(t.mz, dtype=float), np.asarray(t.pos), np.asarray(t.inten, dtype=float)
         ok = pk[pos] > 0
@@ -744,7 +765,7 @@ class Item:
             return (*e, 0)
         ok = (t.rt >= min(rt0, rt1)) & (t.rt <= max(rt0, rt1))
         if level > 1 and precursor is not None:
-            prec = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in t.scan_ids])
+            prec = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in t.scan_ids])
             ok &= np.abs(prec - precursor) <= prec_tol
         if filt:
             ok &= self._fkeep(t.scan_ids, filt)
@@ -800,7 +821,7 @@ class Item:
         d = self.profile(s.level, hr)["dec"] + 1
         return {"sid": sid, "no": self._no(s), "parent_no": self._no(r.scans[s.parent]) if s.parent is not None else None,
                 "rt": round(float(s.rt), 4), "level": s.level, "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y],
-                "prec": round(float(sum(s.iso) / 2), d) if s.iso else round(float(s.precursor), d) if s.precursor else None, "lo": round(float(s.iso[0]), d) if s.iso else None, "hi": round(float(s.iso[1]), d) if s.iso else None,
+                "prec": round(float(s.precursor), d) if s.precursor else round(float(sum(s.iso) / 2), d) if s.iso else None, "lo": round(float(s.iso[0]), d) if s.iso else None, "hi": round(float(s.iso[1]), d) if s.iso else None,
                 "act": s.act, "ce": s.collision_energy, "nce": bool(r.nce), "res": s.res, "an": s.an, "parent": s.parent, "filter": s.filter,
                 "profile": bool(s.profile)}
 
@@ -835,7 +856,7 @@ class Item:
             fk = self._fkeep(ids, filt)
             ids, rt = ids[fk], rt[fk]
         if level > 1 and precursor is not None and len(ids):
-            pr = np.array([sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -1.0 for i in ids])
+            pr = np.array([self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -1.0) for i in ids])
             sm = np.abs(pr - precursor) <= prec_tol
             ids, rt = ids[sm], rt[sm]
         return ids, rt
@@ -876,7 +897,7 @@ class Item:
         if filter is not None:
             ids = [i for i in ids if self.run.scans[i].filter == filter or self._keys()[int(i)] == filter]
         elif precursor is not None:
-            ids = [i for i in ids if abs((sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else self.run.scans[i].precursor or -100.0) - precursor) <= 0.6]
+            ids = [i for i in ids if abs((self.run.scans[i].precursor or (sum(self.run.scans[i].iso)/2 if self.run.scans[i].iso else -100.0)) - precursor) <= 0.6]
         if len(ids) == 0:
             return None
         rts = np.array([self.run.scans[i].rt for i in ids])

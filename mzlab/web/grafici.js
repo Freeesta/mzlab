@@ -49,7 +49,7 @@ async function corrected(p, all) {
   }
   return out;
 }
-async function seriesOf(p) { return corrected(p, await rawSeries(p)); }
+async function seriesOf(p) { return p._pre ? [p._pre()] : corrected(p, await rawSeries(p)); }      // _pre: the provisional TIC of a file still being indexed (tic-provvisorio.js)
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
@@ -345,7 +345,7 @@ async function drawLines(p) {
   const U = (s, v) => s.off + v / s.sc;
   const yzf = !!p.zoomY && !stk && !logy;                       // y zoom (box, or drag on the numbers at the left of the axis): tall peaks are cut at the top
   const nrm = !stk && !!p.norm100 && !p.log;
-  let ymax = stk ? nrow : (nrm ? 100 : G) * (p.ints.length ? 1.2 : window.ETPK && ETPK.on(p, sr.length) ? 1.16 : 1.08) / (1 - (p._legPad || 0));   // room above the peaks for the area labels and the peak labels
+  let ymax = stk ? nrow : (nrm ? 100 : G) * (p.ints.length ? 1.2 : window.ETPK && ETPK.on(p, sr.length) ? 1.2 : 1.08) / (1 - (p._legPad || 0));   // room above the peaks for the area labels and the peak labels
   const ymaxAuto = ymax;
   let ymin = 0;                                          // PDA and baseline-corrected traces can be negative: extend the axis instead of drawing outside it
   if (!stk && !logy) for (const s of sr) ymin = DC.extent(s.x, s.ys, Math.max(x0, s.ze ?? -Infinity), x1, -Infinity, ymin)[1];
@@ -391,7 +391,7 @@ async function drawLines(p) {
       g.lineTo(last, z); g.closePath(); g.fillStyle = EXPORTING ? lightTint(s.color) : ecss("--panel"); g.fill();
       baseLine(g, z, X(x0) + sx, X(x1) + sx);
       g.beginPath(); for (let i = 0; i < v.length; i += 2) if (i) g.lineTo(v[i], v[i + 1]); else g.moveTo(v[0], v[1]);
-      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? 1 : TRACE_LW) + LWX(); g.setLineDash(s.dash); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? 1 : TRACE_LW) + LWX(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.stroke(); g.setLineDash([]);
       tags.push({ s, f, px: first, py: z });
     }
     g.restore(); g.save();                                       // time labels last (nothing draws over them), with a halo from --panel so they read on both themes
@@ -402,7 +402,7 @@ async function drawLines(p) {
     const V = (/** @type {number} */ val) => Y(U(s, val));
     const { v, thin } = p.smooth ? { v: DC.polyline(s.x, s.ys, x0, x1, X, V), thin: false } : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed, four vertices per pixel column; raw and dense, one per column, 1 px
     const lit = !EXPORTING && p._hl != null && sr.some(q => q.tk === p._hl || q.tf === p._hl), faded = lit && s.tk !== p._hl && s.tf !== p._hl;      // a row of a list under the mouse: the others fade (the line width never changes)
-    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? 1 : TRACE_LW) + LWX(); g.setLineDash(s.dash); g.beginPath();
+    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? 1 : TRACE_LW) + LWX(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]);
     g.stroke(); g.globalAlpha = 1;
   }
@@ -516,6 +516,8 @@ const palCss = (name, diff) => diff ? "linear-gradient(90deg,#D55E00,#fafaf6,#00
 const getMap = (k, lv, bg) => memo(`g${k}|${lv}|${bg}`, () => J(lv === "pda" ? `api/map?k=${k}&kind=pda${bg}` : `api/map?k=${k}&level=${lv}${bg}`).then(j => {
   return { ...j, m: b64F32(j.data, Number.isInteger(j.nrt) && Number.isInteger(j.nmz) ? j.nrt * j.nmz : null) };
 }));
+// Where another open file has data, for the whole view: the extent only (no map built or sent), or its map when it is already at hand or a DAD one.
+const getExtent = (k, lv, bg) => lv === "pda" || CACHE.has(`g${k}|${lv}|${bg}`) ? getMap(k, lv, bg) : memo(`e${k}|${lv}|${bg}`, () => J(`api/map?k=${k}&level=${lv}${bg}&extent=1`));
 // Whether a file has a DAD matrix (not a trace alone), probed once and kept in `_pdaMap`; true re-renders the map controls (the PDA choice).
 function pdaMapOk(f) {
   if (f._pdaMap === undefined) {
@@ -561,7 +563,12 @@ function mapView(A, B, rt0, rt1, mz0, mz1, others = []) {
   const a = lo(0, "rt"), b = hi(1, "rt"), c = lo(0, "mz"), d = hi(1, "mz"), pr = Math.max((b - a) * 0.01, 1e-3), pm = Math.max((d - c) * 0.01, 0.5);
   return { rt: [Math.max(rt0, a - pr), Math.min(rt1, b + pr)], mz: [Math.max(mz0, c - pm), Math.min(mz1, d + pm)] };
 }
+// A map that takes more than half a second says so in its panel until it is drawn (the engine may still be indexing the open files).
 async function drawMap(p) {
+  const t = setTimeout(() => { if (p.el.querySelector(".mapwait")) return; const w = Object.assign(document.createElement("div"), { className: "mapwait", role: "status", textContent: I18N.t("map.loading") }); w.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:6px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);pointer-events:none"; p.el.appendChild(w); }, 500);
+  try { return await drawMap1(p); } finally { clearTimeout(t); p.el.querySelector(".mapwait")?.remove(); }
+}
+async function drawMap1(p) {
   if (window.MAPPA) { MAPPA.corrInit(p); MAPPA.corrPick(p); }                // an old panel gets its «Correzione»; a stretch chosen with Alt + drag becomes the background
   const { g, W, H } = setup(p.cv);
   const say = async (/** @type {string} */ t) => { g.clearRect(0, 0, W, H); p.leg.innerHTML = ""; p._a = null; ((/** @type {any} */ (window)).EMPTYHINT ||= await import("./empty-hint.js")).note(p, t); };
@@ -572,9 +579,9 @@ async function drawMap(p) {
   const lv = isPda ? "pda" : f.lv, se = window.SUBREF ? SUBREF.eff(p) : null;
   let rf = isPda ? (se && se.k !== f.k ? E.files[se.k] : null) : se && E.files[se.k].kind !== "mrm" && E.files[se.k].lv === lv && se.k !== f.k ? E.files[se.k] : null;      // the reference: the one of the panel or the one of the session
   let sub = null, subErr = ""; if (isPda) { if (!window.MAPDAD) { window.MAPDAD = await import("./mappa-dad.js"); ctl(p); } if (rf) ({ sub, err: subErr, rf } = await window.MAPDAD.sub(p, f, rf)); }      // DAD minus DAD: the engine resamples the reference onto the grid of A (mappa-dad.js)
-  const A = sub ? { ...sub, k: f.k } : { ...(await getMap(f.k, lv, mapBg(p))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => getMap(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view
+  const A = sub ? { ...sub, k: f.k } : { ...(await getMap(f.k, lv, mapBg(p))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
   if (B && !sub && window.MAPPA) B.d = await MAPPA.diffMap(f.k, rf.k, lv, p.norm || "abs");       // mappa.js: A - B in numpy, with the tolerance in RT
-  const fix = !B && window.MAPPA && MAPPA.diffOpt(false).fix ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"))))) : 0;      // fixed colour scale: the top is the same on every file
+  const fix = fixed && !B ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"))))) : 0;      // fixed colour scale: the top is the same on every file
   const im = mapImage(p, A, B, p.scale, p.norm || "abs", fix);
   const rt0 = A.rt0, rt1 = A.rt1, mzA = A.mz0, mzB = A.mz0 + A.nmz * A.dmz;
   const ext = mapView(A, B, rt0, rt1, mzA, mzB, others);                     // the whole view is where the files have data (no empty bands at the sides)
@@ -587,7 +594,7 @@ async function drawMap(p) {
   const X = v => M.l + (v - x0) / (x1 - x0) * pw, Yv = v => H - M.b - (v - y0) / (y1 - y0) * ph;
   frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), +t.toFixed(2)]), nice(y0, y1, 6).map(t => [Yv(t), Math.round(t)]), XT_RT, isPda ? "nm" : "m/z");
   if (p.sel && !p._exp) { g.save(); g.globalAlpha = .16; g.fillStyle = ecss("--accent"); g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), ph); g.restore(); }
-  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(p.cur), M.t); g.lineTo(X(p.cur), H - M.b); g.stroke(); g.setLineDash([]); }
+  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(Math.round(X(p.cur)) + .5, M.t); g.lineTo(Math.round(X(p.cur)) + .5, H - M.b); g.stroke(); g.setLineDash([]); }
   const mzAt = py => y1 - (py - M.t) / ph * (y1 - y0);
   p._a = { x0, x1, y0, y1, X, Y: Yv, W, H, full: ext.rt, fullY: ext.mz, grid: { rt: [rt0, rt1], mz: [mzA, mzB] }, f, mzAt, map: true, pda: isPda, dmz: A.dmz, ref: rf,
     mat: B && !isPda ? null : { v: im.v, nrt: A.nrt, nmz: A.nmz, rt0, rt1, mz0: A.mz0, dmz: A.dmz },          // the matrix of the sight's preview (mappa.js)
@@ -597,8 +604,7 @@ async function drawMap(p) {
     const v = im.v[i * A.nmz + j];
     return { px, rt, html: isPda ? `<b>${I18N.t("hov.rt", { v: rt.toFixed(2) })} · ${I18N.t("hov.nm", { v: mz.toFixed(1) })}</b><div>${I18N.t(B ? "map.hov.diff" : "map.hov.mean")}: <b>${I18N.t("hov.mau", { v: (B && v > 0 ? "+" : "") + fmt(v) })}</b></div>` : I18N.t("map.hov", { rt: rt.toFixed(2), mz: mz.toFixed(mzd(p)), what: I18N.t(B ? "map.hov.diff" : "map.hov.mean"), v: (B && v > 0 ? "+" : "") + fmt(v) }) + `<div class="sm">${I18N.t("map.hov.bin", { lo: (A.mz0 + j * A.dmz).toFixed(0), hi: (A.mz0 + (j + 1) * A.dmz).toFixed(0) })}</div>` };
   };
-  const rng = B ? [`<span title="${EH(I18N.t("map.leg2d.up.tip"))}">${I18N.t("map.leg2d.up")}</span>`, `<span title="${EH(I18N.t("map.leg2d.down.tip"))}">${I18N.t("map.leg2d.down")}</span>`] : ["0", fmt(im.ref)];       // the colour bar ends: the 99.5th percentile (above it the colour saturates)
-  p.leg.innerHTML = `<span><i style="background:${f.color}"></i>${EH(f.label)}${B ? I18N.t("map.leg.minus", { label: EH(rf.label) }) : ""}</span><span class="sm">${rng[0]}</span><span class="cbar" style="background:${palCss(mapPal(), !!B)}"></span><span class="sm">${rng[1]}</span><span class="sm">${B ? "" : I18N.t("map.leg2d.mean", { scale: scTxt })}${nTxt}</span>`;
+  const L = B ? { a: EH(f.label), b: EH(rf.label) } : null; p.leg.innerHTML = B ? `<span><i class="sq" style="background:#D55E00"></i><b class="dl" title="${EH(I18N.t("map.leg2d.up.tip", L))}">${I18N.t("map.leg2d.up", L)}</b></span><span class="sm">+${fmt(im.ref)}</span><span class="cbar div" style="background:${palCss(mapPal(), true)}"></span><span class="sm">−${fmt(im.ref)}</span><span><b class="dl" title="${EH(I18N.t("map.leg2d.down.tip", L))}">${I18N.t("map.leg2d.down", L)}</b><i class="sq" style="background:#0072B2"></i></span><span class="sm">${I18N.t("map.leg2d.same", { scale: scTxt })}${nTxt}</span>` : `<span><i style="background:${f.color}"></i>${EH(f.label)}</span><span class="sm">0</span><span class="cbar" style="background:${palCss(mapPal(), false)}"></span><span class="sm">${fmt(im.ref)}</span><span class="sm">${I18N.t("map.leg2d.mean", { scale: scTxt })}${nTxt}</span>`;       // the colour bar ends: the 99.5th percentile (above it the colour saturates); difference: +end = more in the sample, 0 = same
   if (p.corrbar) p.corrbar.innerHTML = "";
   if (window.SUBREF && B) SUBREF.chip(p); if (sub || subErr) window.MAPDAD.show(p, sub, subErr, f, rf);       // what the subtraction did, or why it could not be done
   if (window.MAPPA) MAPPA.after(p);

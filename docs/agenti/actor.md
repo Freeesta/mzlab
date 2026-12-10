@@ -17,5 +17,8 @@ Every saved choice says who made it: `user` (a click or an edit of the chemist),
 - `crates/mzlab-core/src/actor.rs` (unit tests), `crates/mzlab-core/src/mzrun/tests.rs` (reader 2, the actor kept by `migrate`), `crates/mzlab-desktop/tests/parity_routes.rs` (`lr_oplog`: app and engine `.wasm` byte for byte, through `tests/test_parita_rotte_app.py`).
 
 ## Limits
-- No CLI command writes an operation-log line: the CLI has no session log, and the agent catalog is at its size guard. The CLI route of the actor is `flow record` / `flow verify` (the decisions of `mzrun/2`); `flow record` writes no decisions yet.
+- No CLI command writes an operation-log line: the CLI has no session log, and the agent catalog is at its size guard. The CLI route of the actor is `flow record` / `flow verify` (the decisions of `mzrun/2`); `flow record --decisions LOG` writes them (`mzrun::decisions`, `crates/mzlab-core/src/mzrun/decisions.rs`).
+- LOG is a session log, JSON lines or one array. A line is a decision (`kind` tpdec|feature|role|param, `target`, `before`, `after`, optional `note_sha256`, `input_sha256`, `actor`) or an `oplog/2` entry with `op` `decision_<kind>` and the same keys.
+- Other log lines are counted on stderr and left out; `seq` is the order. A bad entry is `err.mzrun.decision` (exit 3), an actor outside the three `err.oplog.actor`.
+- The site and the app have no `flow record` route yet, so the same bytes there wait for those routes (`mzrun.md`, "Planned").
 - `feature_decisions.csv` is AUDIT-ACTOR-CSV.

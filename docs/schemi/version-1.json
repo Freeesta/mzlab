@@ -4,14 +4,18 @@
   "title": "version/1: which build of mzlab-cli this is, `mzlab-cli --version --json`",
   "description": "The version and the git commit the binary was built from (MZLAB_COMMIT, else git at build time), with the citation. There is no build date, so two builds of one commit answer alike. `commit` is the full 40-character SHA, `commit_short` its first 7 characters; both are null for a build that knew no commit. Code: crates/mzlab-cli/src/citation.rs.",
   "type": "object",
-  "required": ["schema", "name", "version", "commit", "commit_short", "citation"],
+  "required": ["schema", "name", "version", "build", "release", "commit", "commit_short", "license", "legal", "citation"],
   "additionalProperties": false,
   "properties": {
     "schema": { "const": "version/1" },
     "name": { "const": "mzlab-cli" },
     "version": { "type": "string" },
+    "build": { "type": "string", "description": "The version a citation names: X.Y.Z for a release build, X.Y.Z+<7 hex commit> for any other (X.Y.Z+dev with no commit)." },
+    "release": { "type": "boolean", "description": "True for a build made by release.yml (MZLAB_RELEASE=1)." },
     "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
     "commit_short": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7}$" },
+    "license": { "const": "MIT" },
+    "legal": { "type": "string", "description": "The page of LEGAL.md (intended use, no warranty, trademarks, readers, privacy)." },
     "citation": { "type": "string" }
   }
 }

@@ -100,9 +100,10 @@ pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], sid: usize, mzml: &mut M)
         _ => "?",
     });
     o.raw(",\"profile\":").raw(if sc.profile { "true" } else { "false" });
+    // the selected ion, else the centre of the window
     let prec = match (sc.iso, sc.precursor) {
+        (_, Some(p)) if p != 0.0 => Some(p),
         (Some((a, b)), _) => Some((a + b) / 2.0),
-        (None, Some(p)) if p != 0.0 => Some(p),
         _ => None,
     };
     o.raw(",\"prec\":").opt(prec.map(|p| round(p, 5)));

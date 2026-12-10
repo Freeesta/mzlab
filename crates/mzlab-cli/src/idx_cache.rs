@@ -37,9 +37,10 @@ pub(crate) fn dir() -> Option<PathBuf> {
 
 /// `f` for a thread of a pool: it runs there with the cache of the thread that called `carry`.
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
-    let c = ctx();
+    let (c, l) = (ctx(), crate::flow_out::limit::current());
     move || {
         set(c);
+        crate::flow_out::limit::set(l);
         f()
     }
 }
@@ -52,7 +53,7 @@ pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Re
     };
     match dir() {
         Some(d) => make(&d, path, label, idx, false, build).map(|_| ()),
-        None => build(),
+        None => crate::flow_out::limit::guard().and_then(|_| build()),
     }
 }
 
@@ -71,6 +72,16 @@ pub(crate) fn take_notes() -> String {
     })
 }
 
+/// The global flags of the command `name`: `db normative` has its own `--cache` (sources folder), keeps it and never sets the index cache.
+pub(crate) fn start(name: &str, args: &mut Vec<String>) -> std::result::Result<(), String> {
+    if name.starts_with("db normative") {
+        set(None);
+    } else {
+        take_flag(args)?;
+    }
+    crate::flow_out::limit::start(name, args)
+}
+
 /// Takes `--cache DIR` out of `args` and sets the cache of this thread: the flag, else `MZLAB_CACHE`, else none.
 pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), String> {
     let mut found = None;
@@ -81,11 +92,12 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
             .ok_or("--cache needs a folder")?
             .clone();
         args.drain(i..i + 2);
-        found = Some(PathBuf::from(v));
+        found = Some(store::folder(&v)?);
     }
-    let env = std::env::var_os("MZLAB_CACHE")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from);
+    let env = match std::env::var_os("MZLAB_CACHE").filter(|v| !v.is_empty()) {
+        Some(v) => Some(store::folder(&v.to_string_lossy())?),
+        None => None,
+    };
     set(found.or(env).map(|dir| Ctx {
         dir,
         notes: Arc::default(),
@@ -93,23 +105,32 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
     Ok(())
 }
 
-/// `--cache DIR` written before the command name moves to just after it, where `take_flag` reads it; anything else is returned as it is.
+/// The global flags written before the command name (`--json`, `--cache DIR`) move to just after it, where every command reads them: the answer is
+/// the one the same flags after the command give. Anything else is returned as it is.
 pub(crate) fn hoist(args: &[String]) -> Vec<String> {
-    if args.len() < 3 || args[0] != "--cache" || args[1].starts_with("--") {
+    let (mut globals, mut i) = (Vec::new(), 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "--json" => i += 1,
+            "--cache" if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) => i += 2,
+            _ => break,
+        }
+        globals.extend(args[globals.len()..i].iter().cloned());
+    }
+    let rest = &args[i..];
+    if globals.is_empty() || rest.is_empty() {
         return args.to_vec();
     }
-    let rest = &args[2..];
-    let Some((_, n)) = crate::cmd::find(rest) else {
-        return rest.to_vec();
-    };
+    // an unknown command keeps the flags after it, so its error is still the JSON one under --json
+    let n = crate::cmd::find(rest).map_or(rest.len(), |(_, n)| n);
     let mut v = rest[..n].to_vec();
-    v.extend(args[..2].iter().cloned());
+    v.extend(globals);
     v.extend(rest[n..].iter().cloned());
     v
 }
 
 /// What the cache did for one index.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Entry {
     pub reused: bool,
     /// The entry's file name in the cache folder.
@@ -122,7 +143,7 @@ fn cache_error(what: &str, dir: &Path, e: impl std::fmt::Display) -> Error {
 }
 
 /// The SHA-256 of the dataset at `path`, always read from the file: an entry is only ever named by a hash that was taken now.
-fn sha_of(path: &Path) -> Result<String> {
+pub(crate) fn sha_of(path: &Path) -> Result<String> {
     crate::flow_set::digest_for(path, false).map(|(_, sha)| sha)
 }
 
@@ -149,12 +170,12 @@ fn sweep(dir: &Path) {
 }
 
 /// The checksum file of an entry: the SHA-256 of the entry's bytes, so a body damaged without changing its length is found before use.
-fn sum_of(entry: &Path) -> PathBuf {
+pub(crate) fn sum_of(entry: &Path) -> PathBuf {
     entry.with_extension("mzidx.sum")
 }
 
 /// `idx` copied to `entry` with its checksum, each renamed into place whole so that no reader sees half of either.
-fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
+pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
     sweep(dir);
     let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
     let made = std::fs::copy(idx, &tmp)
@@ -169,7 +190,7 @@ fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
 }
 
 /// Is `entry` a whole index of this program: its bytes are the ones its checksum file recorded and its header reads?
-fn is_sound(entry: &Path) -> bool {
+pub(crate) fn is_sound(entry: &Path) -> bool {
     let Ok(want) = std::fs::read_to_string(sum_of(entry)) else {
         return false;
     };
@@ -184,13 +205,32 @@ fn is_sound(entry: &Path) -> bool {
 }
 
 /// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version.
-fn key_of(sha: &str, label: &str) -> String {
+pub(crate) fn key_of(sha: &str, label: &str) -> String {
     format!(
         "{sha}-{}-f{}-e{}.mzidx",
         &sha256_hex(label.as_bytes())[..12],
         mzlab_core::idx_newer::VERSION_MAX,
         env!("CARGO_PKG_VERSION")
     )
+}
+
+/// A sound `entry` copied to `idx` (a copy, never a link: whatever writes `idx` must not reach the entry); false when it is damaged.
+fn reuse(entry: &Path, idx: &Path, name: &str) -> bool {
+    let _ = std::fs::remove_file(idx);
+    let ok = is_sound(entry) && std::fs::copy(entry, idx).is_ok();
+    if ok {
+        note(format!("index reused: {name}"));
+    }
+    ok
+}
+
+/// The index the app kept for the mzML `path` (`store::app_entry`) copied to `idx` and written as `entry`, so that the next call is a hit.
+fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
+    let Some(from) = store::app_entry(dir, path) else {
+        return false;
+    };
+    let _ = std::fs::remove_file(idx);
+    std::fs::copy(from, idx).is_ok() && keep(dir, idx, entry).is_ok()
 }
 
 /// What the cache of `dir` holds for (`path`, `label`), building and writing nothing: `reused` (a sound entry the next call reuses), `stale`
@@ -238,36 +278,38 @@ pub(crate) fn make(
                 "warn.cache.unusable: {name}: {}; index built without the cache",
                 crate::error_text::human_error(&e)
             ));
+            crate::flow_out::limit::guard()?;
             build()?;
-            return Ok(Entry {
-                reused: false,
-                key: String::new(),
-                sha256: String::new(),
-            });
+            return Ok(Entry::default());
         }
     };
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
     if entry.exists() {
-        if is_sound(&entry) {
-            let _ = std::fs::remove_file(idx);
-            // a copy, never a link: whatever writes `idx` must not reach the entry
-            if std::fs::copy(&entry, idx).is_ok() {
-                note(format!("index reused: {name}"));
-                return Ok(Entry {
-                    reused: true,
-                    key,
-                    sha256: sha,
-                });
-            }
+        if reuse(&entry, idx, &name) {
+            return Ok(Entry {
+                reused: true,
+                key,
+                sha256: sha,
+            });
         }
         note(format!(
             "warn.cache.stale: {name}: entry {key} is damaged or cannot be read; index rebuilt"
         ));
     }
-    build()?;
-    let kept = keep(dir, idx, &entry).map_err(|e| cache_error("cannot keep the index", dir, e));
+    let from_app = label.is_empty() && from_app(dir, path, idx, &entry);
+    if from_app {
+        note(format!("index reused: {name} (kept by the app)"));
+    } else {
+        crate::flow_out::limit::guard()?;
+        build()?;
+    }
+    let kept = match from_app {
+        true => Ok(()),
+        false => keep(dir, idx, &entry).map_err(|e| cache_error("cannot keep the index", dir, e)),
+    };
     match kept {
+        Ok(()) if from_app => {}
         Ok(()) => note(format!("index built: {name}")),
         // an entry that cannot be replaced (another process has it open) costs only this call's keeping
         Err(e) if strict && !entry.exists() => return Err(e),
@@ -277,11 +319,15 @@ pub(crate) fn make(
         )),
     }
     Ok(Entry {
-        reused: false,
+        reused: from_app,
         key,
         sha256: sha,
     })
 }
+
+/// The store the desktop app shares (`--cache app`).
+#[path = "idx_store.rs"]
+pub mod store;
 
 #[cfg(test)]
 #[path = "idx_cache_tests.rs"]

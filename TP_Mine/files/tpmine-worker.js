@@ -138,8 +138,11 @@ async function classifyRust(names) {
   const f = await finder(), ix = await openIdx(names);
   try { return f.finder_classify(names, ix.read, ix.sizes); } finally { ix.close(); }
 }
+/** the recipe of the Dig: the constants of the unit profile, not the levels measured on each file (a weak product must reach the hypotheses) */
+const FIXED = '{"levels":"fixed"}';
+
 /** L1-L3 of the files, reusing the .mzfeatf of a .mzidx already detected @param {any} p @param {{name: string, path: string}[]} files @param {File[]} idx @param {string} [recipe] */
-async function detect(p, files, idx, recipe = "") {
+async function detect(p, files, idx, recipe = FIXED) {
   const key = (/** @type {number} */ k) => `${files[k].name}|${idx[k].size}|${idx[k].lastModified}|${recipe}`;
   const todo = files.map((_, k) => k).filter(k => !detected.has(key(k)));
   if (todo.length) {
@@ -161,7 +164,7 @@ async function runRust(a) {
   /** a step of the run: label and fraction from the engine (`finder_progress`) @param {string} phase @param {number} [done] @param {number} [total] */
   const step = (phase, done = 0, total = 0) => { const r = JSON.parse(f.finder_progress("hr", phase, done, total)); if (r) postMessage({ type: "progress", text: r.label, frac: r.frac, phase, done: r.done, total: r.total, payload: null }); };
   step("features", 0, files.length);
-  const recipe = JSON.parse(parentJson).adduct?.endsWith("-") ? '{"polarity":-1}' : "";       // an anion parent: the negative scans
+  const recipe = JSON.parse(parentJson).adduct?.endsWith("-") ? '{"polarity":-1,"levels":"fixed"}' : FIXED;       // an anion parent: the negative scans
   const prev = p.onProgress;
   p.onProgress = (/** @type {any} */ i) => { if (i.phase === "detect") step("features", i.done, i.total); };
   let stored;
@@ -267,7 +270,7 @@ async function estimate(a) {
   const names = JSON.parse(a[0]), mz = +a[1];
   await ensureIdx(names).catch(() => { /* no index: no estimate */ });
   if (!(await waitIdx(names))) return "null";
-  const p = await pool(), r = await p.preview({ name: names[0], path: "mzlab/idx/" + idxBase(names[0]) + ".mzidx" }, "");
+  const p = await pool(), r = await p.preview({ name: names[0], path: "mzlab/idx/" + idxBase(names[0]) + ".mzidx" }, FIXED);
   const out = /** @type {any} */ ({ da: r.da, rt_tol: r.rt_tol, dead: r.dead, fwhm: r.fwhm });
   if (names.length > 1 && mz > 0) {
     const files = names.map((/** @type {string} */ n) => ({ name: n, path: "mzlab/idx/" + idxBase(n) + ".mzidx" })), idx = await idxFiles(names);

@@ -112,7 +112,26 @@ fn run(files: &[String], extra: &[&str]) -> Outcome {
     let mut a = vec!["features".to_string()];
     a.extend(files.iter().cloned());
     a.extend(extra.iter().map(|s| s.to_string()));
+    if !extra.contains(&"--params") {
+        a.extend(["--params".to_string(), pinned_levels()]);
+    }
     execute(&a)
+}
+
+/// The floor and the minimum height of the unit profile as the user's own values (an explicit value wins over the measured one): these synthetic series have
+/// no noise to measure, and the tests are about the screening switches, not the levels (`lr_measured.rs`).
+const PINNED: &str = r#""floor":3000,"min_height":7000"#;
+
+/// Written once per process: the tests run in parallel and all read this file, so writing it again on every call
+/// left a moment in which another test read it empty and detected with measured levels (no rows on these series).
+fn pinned_levels() -> String {
+    static FILE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    FILE.get_or_init(|| {
+        let f = std::env::temp_dir().join(format!("mzlab_flr_pinned_{}.json", std::process::id()));
+        std::fs::write(&f, format!("{{{PINNED}}}")).unwrap();
+        f.display().to_string()
+    })
+    .clone()
 }
 
 /// The rows of a features CSV: m/z, RT and the state of each sample.
@@ -148,7 +167,11 @@ fn off(dir: &Path, with_centroid: bool) -> String {
     } else {
         ""
     };
-    std::fs::write(&f, format!(r#"{{"recenter":"off","dedup":"off"{c}}}"#)).unwrap();
+    std::fs::write(
+        &f,
+        format!(r#"{{"recenter":"off","dedup":"off",{PINNED}{c}}}"#),
+    )
+    .unwrap();
     f.display().to_string()
 }
 
@@ -311,9 +334,9 @@ fn the_table_of_the_command_is_the_table_of_the_flow() {
     let plan = format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}}},
+        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}},"params":{{"floor":3000,"min_height":7000}}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
-        {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}}}},
+        {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}},"params":{{"floor":3000}}}},
         {{"id":"csv","step":"export.table_csv@1","in":{{"table":"gap.table","samples":"file:samples.json"}}}}]}}"#,
         raw.join(","),
         src.join(",")

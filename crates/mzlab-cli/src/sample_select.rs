@@ -86,11 +86,6 @@ pub(crate) fn resolve(path: &Path, wanted: &[u32]) -> Result<Vec<u32>> {
     selection::resolve(&present(path)?, wanted)
 }
 
-/// The exit code of a selection error: 5 for an unknown id, else 2 (usage).
-pub(crate) fn code_of(e: &Error) -> u8 {
-    crate::exit::code_of(e)
-}
-
 /// The failed `Outcome` of a selection error: the text on stderr, the key for `error/1` and the way out.
 pub(crate) fn fail(e: &Error) -> Outcome {
     let o = Outcome::fail_error(e);

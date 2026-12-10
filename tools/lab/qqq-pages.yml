@@ -1,11 +1,14 @@
 # Lab site of mzLab (copy of this file to .github/workflows/pages.yml in Freeesta/qqq; see tools/lab/README.md in Freeesta/mzlab).
-# Checks out Freeesta/mzlab main every day, builds it with the lab variant (only Data and Draw, expires on the date below) and publishes it.
+# Checks out Freeesta/mzlab main three times a day (03:17, 09:17, 15:17 UTC; an extra run is harmless), builds it with the lab variant (only Data and Draw, expires on the date below) and publishes it.
 # Same build steps as .github/workflows/pages.yml of mzlab. One-time setting: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: pages
 
 on:
   schedule:
-    - cron: "17 6 * * *"
+    # GitHub delays or drops scheduled runs under load (two nights in ten days had none): three times a day, so one missed run is made up the same day
+    - cron: "17 3 * * *"
+    - cron: "17 9 * * *"
+    - cron: "17 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -555,6 +558,7 @@ jobs:
         run: |
           # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
           python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
+          python tools/ci_apt_sources.py  # the Ubuntu archive must be visible to apt (runner image 20261207)
           python -m playwright install --with-deps chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

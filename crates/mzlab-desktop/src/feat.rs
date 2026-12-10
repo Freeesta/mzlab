@@ -149,7 +149,7 @@ impl State {
             .collect::<Result<Vec<_>>>()?;
         let recipe = p["recipe"].as_str().unwrap_or("");
         let r = match ix.first_mut() {
-            Some(first) => run::recipe_for(recipe, first),
+            Some(first) => run::recipe_for_fixed(recipe, first),
             None => run::recipe_from_json(recipe),
         }?;
         let rt = Some(num(&p["parent_rt"])).filter(|t| t.is_finite());
@@ -388,6 +388,7 @@ impl State {
 
     /// The routes of mzFinder (`feat/*`, `finder/*`).
     pub(crate) fn op_feat(&self, op: &str, p: &Value) -> Result<Answer> {
+        let _busy = crate::busy::for_op(op); // long calls hold a mark: an app update waits for them
         match op {
             "feat/detect" => self.feat_detect(p),
             "feat/estimate_detect" => self.feat_estimate_detect(p),

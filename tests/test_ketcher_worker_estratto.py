@@ -35,3 +35,11 @@ def test_macromolecules_mode_is_off_and_the_monomer_library_is_empty():
     assert "disableMacromoleculesEditor:!0," in main, "macromolecules mode is on again"
     assert '`{"root":{"nodes":[],"connections":[],"templates":[]}}`' in main, "the default monomer library is back"
     assert len(main) < 6_000_000, len(main)
+
+
+def test_no_eval_when_ketcher_starts():
+    """tools/ketcher_senza_monomeri.py: acorn's keyword test was built with `new Function` as the bundle loaded, so a frame CSP without
+    'unsafe-eval' (the desktop app up to 1.0.0) stopped Ketcher with «Ketcher did not start»; the browser check is e2e_draw_app_csp."""
+    main = next(p for p in ASSETS.glob("index-*.js") if p.stat().st_size > 1_000_000).read_text("utf8")
+    assert 'new Function("str",' not in main, "acorn's keyword test is built with eval again"
+    assert '.split(" "));return w=>s.has(w)}' in main, "the eval-free keyword test is missing"

@@ -1,0 +1,71 @@
+"""A version bump touches only the version files: no test fixture, golden file or pinned hash holds the current `X.Y.Z`.
+
+The rehearsal writes a fake `9.9.9` into the version files of a temp tree (`tools/versione.py` must accept it), then checks by bytes that no other
+tracked file carries the current version. The Rust tests that compare committed `.mzfeat` tables use `version_free` (crates/mzlab-feat/tests/version_free),
+so the tables are stored with `0.0.0`; this test keeps a new fixture from bringing the version back."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import versione  # noqa: E402
+
+# the files a bump rewrites (the first three are the ones `versione.py` compares; the others follow them by hand and by tests/test_lr_version.py)
+VERSION_FILES = [
+    "Cargo.toml", "crates/mzlab-desktop/tauri.conf.json", "CITATION.cff",
+    "mzlab/__init__.py", "pyproject.toml", "mzlab/web/version.js", "mzlab/web/lr.js",
+]
+# files that may name any version and are not a fixture the tests compare with the build
+ALLOWED = {
+    "Cargo.lock": "lists the workspace crates",
+    "CHANGELOG.md": "one section per version",
+    "tools/fukui_valida/Cargo.lock": "the dependency `equivalent` has a version equal to the mzLab one by chance",
+    "crates/mzlab-desktop/tests/release.rs": "invented tags for the update notice",
+    "TP_Mine/data/cancello.json": "the gate of quality is bound to the engine version it was measured on, by design (a bump makes it stale)",
+    "tests_e2e/fixtures/msngrafo_80.json": "stored graph, `motore` is read by no test",
+    "tests_e2e/fixtures/msngrafo_esempio.json": "stored graph, `motore` is read by no test",
+    "tests_e2e/fixtures/msngrafo_esempio_vista.json": "stored graph, `motore` is read by no test",
+    "tests_e2e/fixtures/msngrafo_grande.json": "stored graph, `motore` is read by no test",
+    "tests_e2e/fixtures/msngrafo_grande.py": "builder of the stored graph",
+}
+ALLOWED_PREFIXES = ("docs/", "mzlab/web/vendor/", "mzlab/web/esempi/", "crates/mzlab-core/vendor/", "vendor/")
+
+
+def _tracked():
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+    return [p for p in out.decode().split("\0") if p]
+
+
+def test_a_bump_of_the_version_files_alone_is_accepted(tmp_path):
+    v = versione.versioni()["Cargo.toml"]
+    for f in (*VERSION_FILES[:3], ".zenodo.json"):
+        p = tmp_path / f
+        p.parent.mkdir(parents=True, exist_ok=True)
+        text = (ROOT / f).read_text(encoding="utf-8")
+        p.write_text(text.replace(v, "9.9.9", 1) if f != ".zenodo.json" else text, encoding="utf-8")
+    assert versione.versioni(tmp_path)["Cargo.toml"] == "9.9.9"
+    assert versione.controlla(tmp_path, "v9.9.9") == []
+
+
+def test_the_version_files_are_the_ones_listed():
+    v = versione.versioni()["Cargo.toml"]
+    for f in VERSION_FILES:
+        assert v.encode() in (ROOT / f).read_bytes(), f"{f} does not say {v}: update VERSION_FILES in this test"
+
+
+def test_no_fixture_holds_the_current_version():
+    v = versione.versioni()["Cargo.toml"]
+    pat = re.compile(rb"(?<![\d.])" + re.escape(v.encode()) + rb"(?![\d])")
+    found = []
+    for f in _tracked():
+        if f in VERSION_FILES or f in ALLOWED or f.startswith(ALLOWED_PREFIXES):
+            continue
+        p = ROOT / f
+        if p.is_file() and not p.is_symlink() and pat.search(p.read_bytes()):
+            found.append(f)
+    assert not found, (
+        f"these files name the version {v}, so a bump would need them regenerated: {found}. Compare with the version taken out "
+        "(`version_free` for .mzfeat in Rust, the `{VERSION}` placeholder in text) or add the file to ALLOWED with the reason."
+    )

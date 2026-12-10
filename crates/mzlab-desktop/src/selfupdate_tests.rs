@@ -16,6 +16,7 @@ fn setup(tmp: &Path) -> (PathBuf, Trial) {
         to: "1.1.0".into(),
         unit,
         backup,
+        quit: false,
     };
     begin(&dir, &t).unwrap();
     (dir, t)
@@ -184,6 +185,7 @@ fn a_bundle_folder_is_copied_and_restored_whole() {
         to: "2".into(),
         unit: unit.clone(),
         backup,
+        quit: false,
     };
     restore(&t).unwrap();
     assert_eq!(fs::read(bin.join("mzlab")).unwrap(), b"old");
@@ -231,4 +233,114 @@ fn install_unit_per_system() {
             None
         );
     }
+}
+
+#[test]
+fn macos_app_installs_in_place_although_the_bundler_stamps_nothing() {
+    // the first macOS releases carried the unstamped placeholder, so the updater was off there
+    assert!(bundle_installs(true, ""));
+    assert!(bundle_installs(false, "appimage") && bundle_installs(false, "nsis"));
+    assert!(!bundle_installs(false, "") && !bundle_installs(false, "deb"));
+}
+
+fn quit_trial(tmp: &Path) -> (PathBuf, Trial) {
+    let (dir, mut t) = setup(tmp);
+    t.quit = true;
+    begin(&dir, &t).unwrap();
+    (dir, t)
+}
+
+#[test]
+fn a_trial_without_the_quit_field_reads_as_not_quit() {
+    let old = br#"{"from":"1","to":"2","unit":"/u","backup":"/b"}"#;
+    assert!(!serde_json::from_slice::<Trial>(old).unwrap().quit);
+}
+
+#[test]
+fn the_guard_keeps_a_new_version_that_confirms_and_never_launches_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = quit_trial(tmp.path());
+    assert!(arm_guard(&dir) && !arm_guard(&dir), "one guard per start");
+    let mut run = Fake {
+        dir: dir.clone(),
+        confirm: false,
+        exit_at_once: false,
+        launched: vec![],
+        stopped: 0,
+    };
+    let mut ticks = 0;
+    let mut alive = || {
+        ticks += 1;
+        if ticks == 3 {
+            confirm(&dir);
+        }
+        true
+    };
+    let v = guard(
+        &dir,
+        &mut alive,
+        &mut run,
+        Duration::from_secs(20),
+        Duration::from_millis(5),
+    )
+    .unwrap();
+    assert_eq!(v, Verdict::Keep);
+    assert!(
+        run.launched.is_empty(),
+        "the user started it, not the guard"
+    );
+    assert_eq!(fs::read(&t.unit).unwrap(), b"new binary");
+    assert!(trial(&dir).is_none() && !dir.join(GUARD).exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn the_guard_puts_the_previous_version_back_when_the_new_one_closes_unconfirmed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = quit_trial(tmp.path());
+    let mut run = Fake {
+        dir: dir.clone(),
+        confirm: false,
+        exit_at_once: false,
+        launched: vec![],
+        stopped: 0,
+    };
+    let mut gone = || false;
+    let v = guard(
+        &dir,
+        &mut gone,
+        &mut run,
+        Duration::from_secs(20),
+        Duration::from_millis(5),
+    )
+    .unwrap();
+    assert_eq!(v, Verdict::Rollback);
+    assert_eq!(fs::read(&t.unit).unwrap(), b"old binary");
+    assert_eq!(run.launched, vec![b"old binary".to_vec()]);
+    assert_eq!(run.stopped, 1);
+    assert_eq!(rolled(&dir).unwrap().version, "1.1.0");
+}
+
+#[test]
+fn the_guard_rolls_back_a_new_version_that_hangs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = quit_trial(tmp.path());
+    let mut run = Fake {
+        dir: dir.clone(),
+        confirm: false,
+        exit_at_once: false,
+        launched: vec![],
+        stopped: 0,
+    };
+    let mut up = || true;
+    let v = guard(
+        &dir,
+        &mut up,
+        &mut run,
+        Duration::from_millis(60),
+        Duration::from_millis(5),
+    )
+    .unwrap();
+    assert_eq!(v, Verdict::Rollback);
+    assert_eq!(fs::read(&t.unit).unwrap(), b"old binary");
 }

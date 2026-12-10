@@ -29,9 +29,9 @@ def fresh_start(pg):
 
 
 def example_tour(pg):
-    """Starts «Take tour with example file» from the gear on the empty start screen and waits for its first step."""
+    """Starts «Take tour» from the gear on the empty start screen and waits for its first step."""
     pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
-    assert "Take tour with example file" in pg.inner_text("#uip-tour")
+    assert pg.inner_text("#uip-tour").strip() == "Take tour"
     pg.click("#uip-tour")
     pg.wait_for_selector("#tour-dialog", timeout=60000)
     wait_for_js(pg, "E.files.filter(f => !f.gone).length === 1")
@@ -63,6 +63,11 @@ def asked(pg):
     for b in ("#tour-sc-resta", "#tour-sc-via"):
         assert len(pg.get_attribute(b, "title")) <= 60, (b, pg.get_attribute(b, "title"))
     assert pg.evaluate("document.activeElement.id") == "tour-sc-resta", "focus starts on the choice that destroys nothing"
+    # Both buttons are centred in the dialog and have the same width.
+    d, r1, r2 = (pg.locator(x).bounding_box() for x in ("#tour-scelta-dlg", "#tour-sc-resta", "#tour-sc-via"))
+    assert abs(r1["width"] - r2["width"]) < 1.5, (r1, r2)
+    for r in (r1, r2):
+        assert abs((r["x"] + r["width"] / 2) - (d["x"] + d["width"] / 2)) < 1.5, (r, d)
 
 
 with sync_playwright() as p:

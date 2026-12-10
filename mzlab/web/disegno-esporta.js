@@ -3,15 +3,9 @@
 // kind "sdf"; `mzlab-cli mol export` gives the same bytes). A .mol keeps the whole canvas in one record; an .sdf has one record per structure
 // with formula, exact mass, the m/z of the chosen ion and the mol1: identifier. This file builds the request and saves the returned text.
 import { molfileOf } from "./disegno-molfile.js";
-import { loadWasm } from "./disegno-verifica.js";
+import { loadWasm, message } from "./disegno-verifica.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
-
-/** the message of an engine error (`{error_key, params}` text) or of anything else */
-function message(/** @type {any} */ e) {
-  try { const j = JSON.parse(String(e)); if (j.error_key) return t(j.error_key, j.params || {}); } catch (_) { /* not JSON */ }
-  return e && e.message ? e.message : String(e);
-}
 
 /** `sdf/1` text of a request: the native engine in the app, the molkit .wasm on the site */
 async function ask(/** @type {string} */ request) {

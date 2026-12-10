@@ -176,6 +176,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/r.json",
     ],
     &["flow", "verify", "/nonexistent/r.json"],
+    &["flow", "bp4nta", "/nonexistent/r.json"],
     &["flow", "command", "/nonexistent/p.json"],
     &["mol", "label", "/nonexistent/r.json"],
     &["mol", "anal", "/nonexistent/r.json"],
@@ -288,6 +289,7 @@ const NO_FILE: &[&str] = &[
     "mol search",
     "mol find",
     "help-md",
+    "mcp",
     "commands",
     "schema",
     "completions bash",
@@ -297,6 +299,9 @@ const NO_FILE: &[&str] = &[
     "flow defaults",
     "file pair",
 ];
+#[path = "contract_schema_tests.rs"]
+mod schema_keys;
+
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }

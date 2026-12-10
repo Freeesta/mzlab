@@ -64,7 +64,8 @@ fn the_command_list_of_the_docs_is_current() {
 
 #[test]
 fn the_citation_is_in_help_version_catalogs_and_the_run_record() {
-    let text = crate::citation::text();
+    // help and the catalogs print the plain version (their bytes do not change with the commit); `--version` prints the build's
+    let text = mzlab_core::cite::text();
     assert!(
         text.contains(env!("CARGO_PKG_VERSION"))
             && text.contains("https://github.com/Freeesta/mzlab")
@@ -78,8 +79,12 @@ fn the_citation_is_in_help_version_catalogs_and_the_run_record() {
         assert_eq!(o.code, 0, "{a:?}");
         String::from_utf8(o.stdout).unwrap()
     };
-    for a in [&["--help"][..], &["-h"], &["--version"], &["-V"]] {
+    for a in [&["--help"][..], &["-h"]] {
         assert!(out(a).contains(&format!("please cite it: {text}")), "{a:?}");
+    }
+    for a in [&["--version"][..], &["-V"]] {
+        let want = format!("please cite it: {}", crate::citation::text());
+        assert!(out(a).contains(&want), "{a:?}");
     }
     // machine-readable catalogs carry it as a "citation" field and stay valid JSON
     let tools: serde_json::Value = serde_json::from_str(&out(&["llm", "tools"])).unwrap();

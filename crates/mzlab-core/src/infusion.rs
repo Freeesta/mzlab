@@ -6,7 +6,7 @@
 //! - C, long blocks: >= 80 % of the MSn scans lie in consecutive runs of the same key at least 5 long (the MS1 scans are a key of their own), with at least
 //!   two distinct keys (segments of time): a single key over the whole run is a targeted MS2 of an LC run.
 //!
-//! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`), or B and a name with
+//! Infusion = constant RT, or B and C (`blocks`), or B and a `.raw` method without LC (`method_without_lc`, unless it is a PRM: a cycling MS2 precursor list over >= 5 min), or B and a name with
 //! `infus`/`fia`/`direct`/`syringe` (`name`). A targeted LC run (PRM) has B but cycles its precursors (no C); a DDA run has neither.
 
 use std::collections::HashMap;
@@ -33,6 +33,8 @@ const MIN_SCANS: usize = 5;
 const MIN_COVER: f64 = 0.95;
 const MIN_RUN: usize = 5;
 const MIN_BLOCKS: f64 = 0.8;
+/// Minutes of run time from which a cycling precursor list is a PRM on a gradient, not an infusion.
+const MIN_GRADIENT: f64 = 5.0;
 const NAME_WORDS: [&str; 4] = ["infus", "fia", "direct", "syringe"];
 
 /// Key of an MSn scan: the path of the filter at nominal m/z with activation and energy of each stage; without a path, the precursor
@@ -149,13 +151,38 @@ pub fn infusione(scans: &[Scan], lc: Option<bool>, name: &str) -> Option<Infusio
     let segments = keys.iter().collect::<std::collections::HashSet<_>>().len();
     if segments >= 2 && long_blocks(&order, msn.len()) {
         out("blocks")
-    } else if lc == Some(false) {
+    } else if srm_only(&msn, scans.len()) {
+        // SRM scans cycling over transitions are an MRM run whatever the method says about the LC; only whole blocks of one precursor are an infusion
+        None
+    } else if lc == Some(false) && !gradient_prm(&msn) {
         out("method_without_lc")
     } else if name_says(name) {
         out("name")
     } else {
         None
     }
+}
+
+/// A fixed MS2 precursor list cycling over a gradient (PRM): a method without an LC part only means the pump was not Thermo's, so it does not
+/// make an infusion of a run at least `MIN_GRADIENT` minutes long.
+fn gradient_prm(msn: &[&Scan]) -> bool {
+    let (lo, hi) = msn
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
+            (a.min(s.rt), b.max(s.rt))
+        });
+    hi - lo >= MIN_GRADIENT && crate::acquisition::cycling(msn)
+}
+
+/// True when every scan of the run is an SRM/MRM scan (filter text of a triple quadrupole), with no survey scan.
+fn srm_only(msn: &[&Scan], n_scans: usize) -> bool {
+    msn.len() == n_scans && msn.iter().all(|s| srm_filter(&s.filter))
+}
+
+/// Whether a scan filter names a selected/multiple reaction monitoring scan.
+fn srm_filter(filter: &str) -> bool {
+    let f = filter.to_lowercase();
+    f.contains("srm") || f.contains("mrm") || f.contains("crm")
 }
 
 /// `"msn":{reason, levels, nodes, keys}` of an infusion, else `"msn":null` (`iteminfo`, `sniff`).

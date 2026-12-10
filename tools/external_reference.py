@@ -29,8 +29,7 @@ MS_LEVEL, MS_POS, MS_NEG = "MS:1000511", "MS:1000130", "MS:1000129"
 MS_CENTROID, MS_PROFILE = "MS:1000127", "MS:1000128"
 MS_RT, MS_ISO_TARGET, MS_ISO_LOW, MS_ISO_HIGH = "MS:1000016", "MS:1000827", "MS:1000828", "MS:1000829"
 MS_SEL_MZ, MS_CHARGE, MS_CE = "MS:1000744", "MS:1000041", "MS:1000045"
-# Energy terms are compared as a value, not as the dissociation method: msconvert writes Thermo's normalized energy
-# under MS:1000045, mzLab under MS:1000138 (normalized collision energy).
+# Energy terms are compared as a value, not as the dissociation method (MS:1000045 for Thermo's NCE, as msconvert writes it, or MS:1000138).
 ENERGY = {MS_CE, "MS:1000138", "MS:1000509", "MS:1002013", "MS:1002680"}
 MS_MZ_ARR, MS_INT_ARR, MS_TIME_ARR = "MS:1000514", "MS:1000515", "MS:1000595"
 MS_F32, MS_F64, MS_ZLIB = "MS:1000521", "MS:1000523", "MS:1000574"
@@ -38,7 +37,7 @@ NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747"
 MS_TIC_CHROM, MS_SRM_CHROM, MS_SIM_CHROM = "MS:1000235", "MS:1001473", "MS:1001472"
 UO_MIN, UO_SEC = "UO:0000031", "UO:0000010"
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "isolation", "selected_ion", "activation",
-          "collision_energy", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
+          "collision_energy", "scan_terms", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_q1q3", "chrom_polarity")
 
 
 def banner(text: str) -> None:
@@ -163,13 +162,14 @@ def _read_mzml(path: str) -> dict:
             p = _params(el, groups)
             s = {"id": el.get("id"), "level": int(p[MS_LEVEL][0]) if MS_LEVEL in p else None, "polarity": _polarity(p),
                  "representation": "centroid" if MS_CENTROID in p else "profile" if MS_PROFILE in p else None,
-                 "rt": None, "precursors": [], "mz": None, "intensity": None}
+                 "rt": None, "precursors": [], "mz": None, "intensity": None, "terms": {}}
             for ch in el.iter():
                 ct = _local(ch.tag)
                 if ct == "scan" and s["rt"] is None:
                     q = _params(ch, groups)
                     if MS_RT in q:
                         s["rt"] = _minutes(*q[MS_RT])
+                    s["terms"] = {k: float(q[k][0]) for k in ("MS:1000800", "MS:1000616") if k in q}  # resolving power, preset configuration
                 elif ct == "precursor":
                     s["precursors"].append(_precursor(ch, groups))
                 elif ct == "binaryDataArray":
@@ -230,8 +230,13 @@ _SCAN = re.compile(r"(?:^|\s)scan=(\d+)$")
 
 
 def pair_spectra(mine: list, ref: list) -> list:
-    """Pairs by the vendor scan number (`scan=N` at the end of the native id) when every spectrum on both sides has
-    one, otherwise by position; an extra or missing scan then shows in `count` without shifting every later pair."""
+    """Pairs by the whole native id when both sides share ids, else by the vendor scan number (`scan=N` at the end
+    of the id) when every spectrum has one, else by position; an extra or missing scan then shows in `count`
+    without shifting every later pair."""
+    by = {s["id"]: s for s in mine}
+    if len(by) == len(mine) and any(b["id"] in by for b in ref):
+        return [(by[b["id"]], b) for b in ref if b["id"] in by]
+
     def nums(lst):
         out = [_SCAN.search(s["id"] or "") for s in lst]
         return None if not all(out) else [int(m.group(1)) for m in out]
@@ -253,7 +258,9 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
         if arrays and b["representation"] is not None:
             res.add("representation", a["representation"] == b["representation"],
                     f"{where}: {a['representation']} vs {b['representation']}")
-        res.add("rt", _close(a["rt"], b["rt"], tol["rt_min"]), f"{where}: {a['rt']} vs {b['rt']} min")
+        if b["rt"] is not None:  # msconvert leaves the start time out of a SCIEX scan at time zero
+            res.add("rt", _close(a["rt"], b["rt"], tol["rt_min"]), f"{where}: {a['rt']} vs {b['rt']} min")
+        res.add("scan_terms", all(_close(a.get("terms", {}).get(k), v, 1e-6) for k, v in b.get("terms", {}).items()), f"{where}: {a.get('terms')} vs {b.get('terms')}")
         res.add("precursors", len(a["precursors"]) == len(b["precursors"]),
                 f"{where}: {len(a['precursors'])} vs {len(b['precursors'])}")
         for j, (pa, pb) in enumerate(zip(a["precursors"], b["precursors"])):
@@ -308,21 +315,23 @@ def _data_key(c: dict) -> tuple:
 def _q_class(a, b, tol: dict) -> str:
     if a is None or b is None:
         return "exact" if a is None and b is None else "missing"
-    d = abs(a - b)
+    d = abs(a - b) - 1e-9  # a reference rounded at half the last digit it prints still counts as exact
     return "exact" if d <= tol["q_exact"] else "rounded" if d <= tol["q_rounded"] else "wrong"
 
 
 def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None:
-    ref = [c for c in ref if c["ms"]]
+    seen = set()  # msconvert lists a transition that two scan events monitor twice, with the same points: one is compared
+    ref = [c for c in ref if c["ms"] and not ((k := (c["id"], _data_key(c))) in seen or seen.add(k))]
     mine = [c for c in mine if c["ms"]]
     res.add("chrom_count", len(mine) == len(ref), f"mzLab {len(mine)} vs reference {len(ref)} (SRM and SIM traces)")
     pool = {}
     for c in mine:
         pool.setdefault(_data_key(c), []).append(c)
     for b in ref:
+        # traces that are all zero pair among themselves, by their labels alone
         cands = pool.get(_data_key(b), [])
-        res.add("chrom_paired", bool(cands) and bool(_data_key(b)), f"{b['id']}: no mzLab trace with the same data")
-        if not cands or not _data_key(b):
+        res.add("chrom_paired", bool(cands), f"{b['id']}: no mzLab trace with the same data")
+        if not cands:
             continue
         # Among traces with equal data, the one whose labels are closest.
         a = min(cands, key=lambda c: abs((c["q1"] or 0) - (b["q1"] or 0)) + abs((c["q3"] or 0) - (b["q3"] or 0)))
@@ -353,7 +362,8 @@ def convert(cli: Path, src: Path, sample: str | None, peaks: str, out: Path) -> 
                         "--fresh", "--workers", "1", "--report", str(rep)], capture_output=True, text=True, timeout=1800)
     rows = report_items(json.loads(rep.read_text())) if rep.exists() else []
     good = [r for r in rows if r.get("output")]
-    if p.returncode != 0 or not good:
+    # exit 3 is a declared partial read (the output exists and the loss is in the report): it is compared, not refused
+    if p.returncode not in (0, 3) or not good:
         cause = "; ".join(f"{r.get('error')} {r.get('cause') or ''}".strip() for r in rows if r.get("error"))
         raise RuntimeError(f"convert exit {p.returncode}: {cause or p.stderr.strip()[-400:]}")
     return Path(good[0]["output"])
@@ -388,7 +398,7 @@ def run_dataset(d: dict, tol: dict, cli: Path, keep: Path | None) -> dict:
         what = d.get("compare", ["spectra", "chromatograms"])
         nz = bool(d.get("nonzero_points"))
         if "spectra" in what:
-            rs = refd["spectra"]
+            rs = [b for b in refd["spectra"] if b["level"] is not None]  # not the UV or PDA spectra of other detectors
             if "arrays" in what and ref_arr:
                 rs = with_centroid_arrays(mine["spectra"], rs, read_mzml(ref_arr)["spectra"])
             compare_spectra(mine["spectra"], rs, tol, res, "arrays" in what, nz)
