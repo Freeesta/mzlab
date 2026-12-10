@@ -383,7 +383,7 @@ function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ r
     return CartCarica.setDir(new File([f],n,{type:f.type,lastModified:f.lastModified}),CartCarica.dir(f))})}
 async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | undefined} */ into,/** @type {unknown} */ box,/** @type {AbortSignal} */ signal){
   const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},moved:{dam:[],data:[]},notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
-  files=hashRename(files,rep);
+  files=hashRename(clashRename(files,rep),rep);
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
   if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
