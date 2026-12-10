@@ -164,7 +164,7 @@ I18N.add("en", {
   "load.cols.p.note": "Comment",
   "load.samples.head": "{n} samples",
   "load.table.removeAll": "Remove all files",
-  "load.table.removeAll.ask": "Remove all {n} files? Undo on the notice brings them back.",
+  "load.table.removeAll.ask": "Remove all {n} files?",
   "load.table.open": "Open {name}",
   "load.hrmix.asideHr": "{n} high-resolution files set aside",
   "load.hrmix.asideLr": "{n} low-resolution files set aside",
