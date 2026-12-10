@@ -126,6 +126,7 @@ fn spec_labelled(job: &[(String, Value)], labels: &Labels) -> String {
     let method = match param(job, "normalize").and_then(|v| v.str()) {
         Some("sum") => "\"sum\"".to_string(),
         Some("median") => "\"median\"".to_string(),
+        Some("pqn") => "\"pqn\"".to_string(),
         Some("istd") => {
             let mut o = Out::default();
             o.raw("\"istd\",\"istd\":{");

@@ -315,10 +315,10 @@ fn filter_tail_params() -> Vec<Param> {
             .unit("min")
             .doc("RT distance under which two rows may be duplicates; used with the duplicate m/z window only"),
         Param::boolean("require_ms2", "Require MS2").doc("An MS2 is linked to the peak; left empty, the rule is off"),
-        Param::choice("normalize", "Normalisation", &["none", "sum", "median", "istd"])
+        Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd"])
             .default_str("none")
             .doc("Scale of the areas of each file: total area or median area")
-            .tip("Scale each file by its total area, its median area or the area of the internal standard."),
+            .tip("Scale each file by its total area, its median area, its dilution (pqn) or the area of the internal standard."),
         Param::integer("istd_id", "Internal standard row")
             .min(0.0)
             .doc("Id of the row of the internal standard; used with the normalisation istd"),
