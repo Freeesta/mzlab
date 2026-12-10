@@ -1,0 +1,319 @@
+{
+  "cases": [
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.12\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":305.12},{\"kind\":\"mz\",\"score\":60,\"mz\":305.12},{\"kind\":\"rt\",\"score\":30,\"rt\":305.12}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305.12\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305,12\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":305.12},{\"kind\":\"mz\",\"score\":60,\"mz\":305.12},{\"kind\":\"rt\",\"score\":30,\"rt\":305.12}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305,12\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"0.5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":0.5},{\"kind\":\"rt\",\"score\":30,\"rt\":0.5}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"0.5\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"-18\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"number\",\"score\":70,\"value\":-18}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"-18\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"m/z 305.12\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":100,\"mz\":305.12}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"m/z 305.12\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"mz: 305,12\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":100,\"mz\":305.12}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"mz: 305,12\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.12 5 ppm\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":90,\"mz\":305.12,\"tol\":{\"value\":5,\"unit\":\"ppm\"}}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305.12 5 ppm\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.12 ±0.01\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":90,\"mz\":305.12,\"tol\":{\"value\":0.01,\"unit\":\"da\"}}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305.12 ±0.01\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.12 +- 0.01 Da\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":90,\"mz\":305.12,\"tol\":{\"value\":0.01,\"unit\":\"da\"}}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305.12 +- 0.01 Da\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.12 10 mDa\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":90,\"mz\":305.12,\"tol\":{\"value\":10,\"unit\":\"mda\"}}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"305.12 10 mDa\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"rt 4.2\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"rt\",\"score\":100,\"rt\":4.2}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"rt 4.2\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"t 4.2\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"rt\",\"score\":100,\"rt\":4.2}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"t 4.2\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"4.2 min\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"rt\",\"score\":100,\"rt\":4.2}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"4.2 min\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"rt 4.2 min\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"rt\",\"score\":100,\"rt\":4.2}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"rt 4.2 min\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"250.8-251.5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"range\",\"score\":85,\"axis\":\"\",\"lo\":250.8,\"hi\":251.5},{\"kind\":\"expr\",\"score\":60,\"value\":-0.7,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"250.8-251.5\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"250.8 - 251.5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"range\",\"score\":85,\"axis\":\"\",\"lo\":250.8,\"hi\":251.5},{\"kind\":\"expr\",\"score\":60,\"value\":-0.7,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"250.8 - 251.5\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"rt 4-5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"range\",\"score\":100,\"axis\":\"rt\",\"lo\":4,\"hi\":5}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"rt 4-5\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"4-5 min\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"range\",\"score\":100,\"axis\":\"rt\",\"lo\":4,\"hi\":5}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"4-5 min\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"m/z 250.8-251.5\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"range\",\"score\":100,\"axis\":\"mz\",\"lo\":250.8,\"hi\":251.5}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"m/z 250.8-251.5\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"288.2+16\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":85,\"mz\":304.2,\"base\":288.2,\"offset_da\":16},{\"kind\":\"expr\",\"score\":60,\"value\":304.2,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"288.2+16\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"288.2-16\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":85,\"mz\":272.2,\"base\":288.2,\"offset_da\":-16},{\"kind\":\"expr\",\"score\":60,\"value\":272.2,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"288.2-16\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"2*3\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":6,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"2*3\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"(2+3)x4\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":20,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"(2+3)x4\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"10/4\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":2.5,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"10/4\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"Ans*2+1\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":1,\"ans\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"Ans*2+1\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"1,5×2\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":3,\"ans\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"1,5×2\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C6H12O6\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C6H12O6\",\"neutral_da\":180.0634,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C6H12O6\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C6H12O6+Na\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C6H12O6\",\"neutral_da\":180.0634,\"adduct\":\"[M+Na]+\",\"polarity\":1,\"mz\":203.0526,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C6H12O6+Na\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4 [M-H]-\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[M-H]-\",\"polarity\":-1,\"mz\":179.035,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4 [M-H]-\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4 [2M+H]+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[2M+H]+\",\"polarity\":1,\"mz\":361.0918,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4 [2M+H]+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4+2H\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[M+2H]2+\",\"polarity\":1,\"mz\":91.0284,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4+2H\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4+H-H2O\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[M+H-H2O]+\",\"polarity\":1,\"mz\":163.039,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4+H-H2O\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C8H11N4O2+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":85,\"formula\":\"C8H11N4O2\",\"neutral_da\":195.0882,\"adduct\":null,\"polarity\":1,\"mz\":195.0877,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C8H11N4O2+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4-18\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":null,\"polarity\":0,\"mz\":162.0423,\"offset_da\":-18,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4-18\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4+Na+16\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[M+Na]+\",\"polarity\":1,\"mz\":219.0315,\"offset_da\":16,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4+Na+16\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"co\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":50,\"formula\":\"CO\",\"neutral_da\":27.9949,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true},{\"kind\":\"formula\",\"score\":45,\"formula\":\"Co\",\"neutral_da\":58.9332,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"co\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CO\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"CO\",\"neutral_da\":27.9949,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false},{\"kind\":\"smiles\",\"score\":40,\"smiles\":\"CO\",\"atoms\":2}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"CO\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"no\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":50,\"formula\":\"NO\",\"neutral_da\":29.998,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true},{\"kind\":\"formula\",\"score\":45,\"formula\":\"No\",\"neutral_da\":259.101,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"no\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"ch3oh\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":50,\"formula\":\"CH4O\",\"neutral_da\":32.0262,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"ch3oh\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CCO\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C2O\",\"neutral_da\":39.9949,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false},{\"kind\":\"smiles\",\"score\":40,\"smiles\":\"CCO\",\"atoms\":3}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"CCO\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CC(=O)Oc1ccccc1C(=O)O\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":80,\"smiles\":\"CC(=O)Oc1ccccc1C(=O)O\",\"atoms\":13}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"CC(=O)Oc1ccccc1C(=O)O\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C1=CC=CC=C1\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":80,\"smiles\":\"C1=CC=CC=C1\",\"atoms\":6}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C1=CC=CC=C1\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"inchi\",\"score\":100,\"inchi\":\"InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3\",\"formula\":\"C2H6O\"}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"Zn(HCOO)2\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C2H2O4Zn\",\"neutral_da\":153.9245,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"Zn(HCOO)2\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.empty\",\"params\":{\"from\":0,\"to\":0}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"hello\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.unreadable\",\"params\":{\"text\":\"hello\",\"from\":0,\"to\":5}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"hello\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C6H12O6+Xq\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.formula.unreadable\",\"params\":{\"formula\":\"C6H12O6+XQ\",\"from\":0,\"to\":10}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C6H12O6+Xq\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C6H12Zz6\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.formula.element\",\"params\":{\"element\":\"Z\",\"formula\":\"C6H12ZZ6\",\"from\":5,\"to\":6}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C6H12Zz6\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"2+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.exprUnfinished\",\"params\":{\"from\":2,\"to\":2}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"2+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"(2+3\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.exprUnfinished\",\"params\":{\"from\":4,\"to\":4}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"(2+3\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"2)\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.exprClose\",\"params\":{\"from\":1,\"to\":2}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"2)\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"5/0\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.divZero\",\"params\":{\"from\":2,\"to\":3}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"5/0\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"m/z 0.2\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.mzLow\",\"params\":{\"mz\":\"0.2\",\"from\":4,\"to\":7}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"m/z 0.2\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"rt 4 5 ppm\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.rtForm\",\"params\":{\"text\":\"rt 4 5 ppm\",\"from\":3,\"to\":10}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"rt 4 5 ppm\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"InChI=2/x\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[],\"error\":{\"key\":\"err.read.inchi\",\"params\":{\"text\":\"InChI=2/x\",\"from\":0,\"to\":9}}}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"InChI=2/x\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"305.12\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":60,\"mz\":305.12}],\"not_wanted\":[\"number\",\"rt\"]}",
+      "error": null,
+      "request": "{\"text\":\"305.12\",\"want\":[\"mz\"]}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C6H12O6\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":0},\"readings\":[],\"not_wanted\":[\"formula\"],\"error\":{\"key\":\"err.read.notWanted\",\"params\":{\"kinds\":\"formula\",\"want\":\"mz\",\"from\":0,\"to\":7}}}",
+      "error": null,
+      "request": "{\"text\":\"C6H12O6\",\"want\":[\"mz\"]}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4\",\"context\":{\"hr\":false,\"pol\":-1,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":\"[M-H]-\",\"default_mz\":179.035,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"pol\":-1,\"text\":\"C9H8O4\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4\",\"context\":{\"hr\":false,\"pol\":1,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":\"[M+H]+\",\"default_mz\":181.0495,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":false,\"pol\":1,\"text\":\"C9H8O4\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"Ans*2\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":5},\"readings\":[{\"kind\":\"expr\",\"score\":80,\"value\":10,\"ans\":true}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"ans\":5,\"text\":\"Ans*2\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CCO\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"smiles\",\"score\":40,\"smiles\":\"CCO\",\"atoms\":3}],\"not_wanted\":[\"formula\"]}",
+      "error": null,
+      "request": "{\"text\":\"CCO\",\"want\":[\"smiles\",\"name\"]}"
+    },
+    {
+      "answer": null,
+      "error": "{\"error_key\":\"err.search.request\",\"params\":{\"field\":\"text\"}}",
+      "request": "{}"
+    },
+    {
+      "answer": null,
+      "error": "{\"error_key\":\"error.badIndex\",\"params\":{}}",
+      "request": "not json"
+    }
+  ]
+}

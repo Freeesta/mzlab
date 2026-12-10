@@ -41,12 +41,14 @@ interp = ["chem"]
 figura = ["dep:mzlab-mol"]
 
 [dependencies]
-mzlab-core = { path = "../mzlab-core" }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 libm = "0.2"
 mzlab-lib = { path = "../mzlab-lib", optional = true }
 mzlab-mol = { path = "../mzlab-mol", optional = true }
 
 [dev-dependencies]
+# the tests of this crate alone see the same `mzlab-core` as the CLI (the Thermo reader on); the library itself leaves it off
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 mzlab-lib = { path = "../mzlab-lib" }
 sha2 = { version = "0.11", default-features = false }

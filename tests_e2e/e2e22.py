@@ -20,7 +20,7 @@ try:
         pg.set_input_files("#pick", synth.make_series("/tmp/s22", [0, 15, 60])); pg.wait_for_timeout(1000)
         pg.click("text=Load data"); ready(pg)
         def legacy():
-            assert pg.evaluate("UIP.font") is None and pg.evaluate("fz()") == 1 and not pg.evaluate("'tips' in UIP") and pg.evaluate("document.querySelectorAll('.pnum:not([hidden])').length") >= 1
+            assert pg.evaluate("UIP.font") is None and abs(pg.evaluate("fz()") - 1.08) < 1e-9 and not pg.evaluate("'tips' in UIP") and pg.evaluate("document.querySelectorAll('.pnum:not([hidden])').length") >= 1
         step("an old saved value (font, tips/num false) is read: the removed options are ignored", legacy)
         def gear():
             pg.click("#np-set"); pg.wait_for_timeout(200); assert pg.is_visible("#uipset")
@@ -28,7 +28,7 @@ try:
             pg.check("input[name=uip-th][value=dark]", force=True); pg.wait_for_timeout(500)
             assert pg.evaluate("document.documentElement.dataset.theme") == "dark"
             saved = pg.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs'))"); print(saved)
-            assert saved == {"theme": "dark", "v": 2, "tone": "day"}, saved
+            assert saved == {"theme": "dark", "v": 2, "tone": "slate", "tv": 2}, saved
         step("gear: theme, saved in localStorage (theme, pal)", gear)
         def reload():
             pg.reload(); pg.wait_for_timeout(2500)

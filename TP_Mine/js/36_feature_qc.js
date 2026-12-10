@@ -113,6 +113,8 @@
       row: (/** @type {number} */ id) => JSON.parse(run(() => m.table_row(read, size, samples, id, a.links || ""))),
       slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || ""))); },   // its own .wasm, fetched at the first Slots tab
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
+      // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
+      tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
       // feature-card/1: the table's side from `slots`, the page drawn by `msnfigura` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
       // `dec` the feature-decisions/1 ('' none), whose structure `molkit` draws (loaded only then)
@@ -165,6 +167,7 @@
       row: async (/** @type {number} */ id) => JSON.parse(await V("row", "", { id, links: a.links || "" })),
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
+      tags: async (/** @type {string} */ request) => V("tags", "", { request }),
       uvQuery: async (/** @type {number} */ id) => V("uv_query", "", { id }),
       card: async (/** @type {number} */ id, uv = "", dec = "") => V("card", "", { id, output: a.output || "", links: a.links || "", traces: await cardTraces(a, bytes, samples, id), uv, decisions: dec, table_sha256: sha0 }),
       cardDocs: async (/** @type {number} */ id) => V("card_docs", "", { id, output: a.output || "", links: a.links || "" }),

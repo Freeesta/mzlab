@@ -1,0 +1,227 @@
+//! The header of a `<spectrum>` as `spechead` reads it back from the text `spectrum_head` writes, built from the scan itself with no text written or
+//! read: the same terms in the same order, each value the text the writer would write. The scan table of a vendor file is built from it
+//! (`mzidx_reader`), one header per scan.
+
+use super::head::totals;
+use super::*;
+use crate::spechead::{Head, Stage, Term};
+
+const MZ: (&str, &str) = ("MS:1000040", "m/z");
+
+/// A text that comes back from the header as it went in: nothing the writer escapes or replaces (`esc_into`), so also safe where it writes a text
+/// as it is (accessions, units).
+fn plain(t: &str) -> bool {
+    !t.bytes()
+        .any(|b| matches!(b, b'&' | b'<' | b'>' | b'"' | 0..=0x1F | 0xEF))
+}
+
+fn term(acc: &str, name: &str, value: impl ToString, unit: Option<(&str, &str)>) -> Term {
+    let (unit_acc, unit_name) = unit.unwrap_or_default();
+    Term {
+        acc: acc.into(),
+        name: name.into(),
+        value: value.to_string(),
+        unit_acc: unit_acc.into(),
+        unit_name: unit_name.into(),
+    }
+}
+
+#[cfg(feature = "precursori")]
+fn given(p: &CvPar) -> Term {
+    let unit = p.unit.as_ref().map(|(a, n)| (a.as_str(), n.as_str()));
+    term(&p.accession, &p.name, &p.value, unit)
+}
+
+#[cfg(feature = "precursori")]
+fn given_plain(list: &[CvPar]) -> bool {
+    list.iter().all(|p| {
+        let unit = p.unit.as_ref();
+        plain(&p.accession)
+            && plain(&p.name)
+            && plain(&p.value)
+            && unit.is_none_or(|(a, n)| plain(a) && plain(n))
+    })
+}
+
+/// Whether every text of the scan and its extras is `plain`.
+fn all_plain(sp: &Spectrum, extra: &SpectrumExtra) -> bool {
+    #[cfg(feature = "precursori")]
+    if !given_plain(&extra.cv_params)
+        || !given_plain(&extra.scan_params)
+        || !extra.precursors.iter().all(|p| {
+            p.spectrum_ref.as_deref().is_none_or(plain)
+                && p.activation.iter().all(|(a, n)| plain(a) && plain(n))
+        })
+    {
+        return false;
+    }
+    plain(&sp.id) && plain(&sp.filter) && extra.params.iter().all(|(k, v)| plain(k) && plain(v))
+}
+
+/// The terms of the element, its scan list and its scan, in the order `spectrum_head_into` writes them.
+fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
+    let (tic, base) = totals(sp, extra);
+    let mut t = Vec::with_capacity(16 + extra.params.len());
+    match sp.level {
+        0 => t.push(term("", "mzlab.ms_level_unknown", "true", None)),
+        1 => {
+            t.push(term("MS:1000511", "ms level", 1, None));
+            t.push(term("MS:1000579", "MS1 spectrum", "", None));
+        }
+        l => {
+            t.push(term("MS:1000511", "ms level", l, None));
+            t.push(term("MS:1000580", "MSn spectrum", "", None));
+        }
+    }
+    match sp.polarity {
+        1 => t.push(term("MS:1000130", "positive scan", "", None)),
+        -1 => t.push(term("MS:1000129", "negative scan", "", None)),
+        _ => {}
+    }
+    if sp.profile {
+        t.push(term("MS:1000128", "profile spectrum", "", None));
+    } else {
+        t.push(term("MS:1000127", "centroid spectrum", "", None));
+    }
+    if let Some((mz, int)) = base {
+        t.push(term("MS:1000504", "base peak m/z", mz, Some(MZ)));
+        let counts = ("MS:1000131", "number of detector counts");
+        t.push(term("MS:1000505", "base peak intensity", int, Some(counts)));
+    }
+    t.push(term("MS:1000285", "total ion current", tic, None));
+    if extra.sim {
+        t.push(term("MS:1000582", "SIM spectrum", "", None));
+    }
+    if let (true, Some(&lo), Some(&hi)) = (extra.observed, sp.mz.first(), sp.mz.last()) {
+        t.push(term("MS:1000528", "lowest observed m/z", lo, Some(MZ)));
+        t.push(term("MS:1000527", "highest observed m/z", hi, Some(MZ)));
+    }
+    #[cfg(feature = "precursori")]
+    t.extend(extra.cv_params.iter().map(given));
+    for (k, v) in &extra.params {
+        #[cfg(feature = "sciex")]
+        if let Some(acc) = k.strip_prefix("cv:") {
+            t.push(term(acc, v, "", None));
+            continue;
+        }
+        t.push(term("", k, v, None));
+    }
+    t.push(term("MS:1000795", "no combination", "", None));
+    let minute = ("UO:0000031", "minute");
+    t.push(term("MS:1000016", "scan start time", sp.rt, Some(minute)));
+    if !sp.filter.is_empty() {
+        t.push(term("MS:1000512", "filter string", &sp.filter, None));
+    }
+    #[cfg(feature = "precursori")]
+    t.extend(extra.scan_params.iter().map(given));
+    if let Some(v) = extra.declustering {
+        let volt = ("UO:0000218", "volt");
+        t.push(term("MS:1000875", "declustering potential", v, Some(volt)));
+    }
+    if let Some((lo, hi)) = extra.window {
+        t.push(term("MS:1000501", "scan window lower limit", lo, Some(MZ)));
+        t.push(term("MS:1000500", "scan window upper limit", hi, Some(MZ)));
+    }
+    t
+}
+
+/// The isolation window terms: the target and the offsets that are given.
+fn window(target: Option<f64>, lower: Option<f64>, upper: Option<f64>) -> Vec<Term> {
+    let names = [
+        ("MS:1000827", "isolation window target m/z", target),
+        ("MS:1000828", "isolation window lower offset", lower),
+        ("MS:1000829", "isolation window upper offset", upper),
+    ];
+    names
+        .into_iter()
+        .filter_map(|(a, n, v)| v.map(|v| term(a, n, v, Some(MZ))))
+        .collect()
+}
+
+/// One precursor the reader gave (`precursor_list_into`).
+#[cfg(feature = "precursori")]
+fn stage(p: &Precursore) -> Stage {
+    let mut ion = Vec::new();
+    if let Some(mz) = p.selected_mz {
+        ion.push(term("MS:1000744", "selected ion m/z", mz, Some(MZ)));
+        if let Some(z) = p.charge {
+            ion.push(term("MS:1000041", "charge state", z, None));
+        }
+        if let Some(i) = p.intensity {
+            ion.push(term("MS:1000042", "peak intensity", i, None));
+        }
+    }
+    let mut activation: Vec<Term> = p
+        .activation
+        .iter()
+        .map(|(a, n)| term(a, n, "", None))
+        .collect();
+    if let Some((a, v)) = &p.energy
+        && let Some((n, ua, un)) = spectrum::energy_term(a)
+    {
+        activation.push(term(a, n, v, Some((ua, un))));
+    }
+    Stage::built(
+        p.spectrum_ref.clone(),
+        window(p.iso_target, p.iso_lower, p.iso_upper),
+        ion,
+        activation,
+    )
+}
+
+/// The precursor of a scan whose reader gave only the selected m/z (`plain_precursor_into`).
+fn plain_stage(p: f64, extra: &SpectrumExtra) -> Stage {
+    let w = if extra.no_window {
+        Vec::new()
+    } else {
+        window(Some(p), extra.iso_half, extra.iso_half)
+    };
+    let ion = vec![term("MS:1000744", "selected ion m/z", p, Some(MZ))];
+    let mut activation = vec![term(
+        "MS:1000133",
+        "collision-induced dissociation",
+        "",
+        None,
+    )];
+    if let Some(ce) = extra.ce {
+        let ev = ("UO:0000266", "electronvolt");
+        activation.push(term("MS:1000045", "collision energy", ce, Some(ev)));
+    }
+    Stage::built(None, w, ion, activation)
+}
+
+/// What `spechead::parse` reads from `spectrum_head(index, sp, extra)`, without the text. `None` when a text of the scan would not come back as it
+/// is, or when the header holds more than the reader keeps (`spechead::MAX_TERMS`, `MAX_STAGES`): the caller then writes the text and reads it.
+pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra) -> Option<Head> {
+    if !all_plain(sp, extra) {
+        return None;
+    }
+    #[cfg(feature = "precursori")]
+    let (given, stages) = (
+        extra.cv_params.len() + extra.scan_params.len(),
+        extra.precursors.len(),
+    );
+    #[cfg(not(feature = "precursori"))]
+    let (given, stages) = (0, 0);
+    if extra.params.len() + given + 32 > crate::spechead::MAX_TERMS
+        || stages > crate::spechead::MAX_STAGES
+    {
+        return None;
+    }
+    #[cfg(feature = "precursori")]
+    let mut precursors: Vec<Stage> = extra.precursors.iter().map(stage).collect();
+    #[cfg(not(feature = "precursori"))]
+    let mut precursors: Vec<Stage> = Vec::new();
+    if let (true, Some(p)) = (precursors.is_empty(), sp.precursor) {
+        precursors.push(plain_stage(p, extra));
+    }
+    Some(Head {
+        id: sp.id.clone(),
+        index: Some(index),
+        length: Some(sp.mz.len()),
+        terms: crate::spechead::Terms(item_terms(sp, extra)),
+        scans: 1,
+        precursors,
+        ..Head::default()
+    })
+}

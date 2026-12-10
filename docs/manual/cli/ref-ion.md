@@ -27,7 +27,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 6 (output write o
 
 ## `ion pattern`
 
-Isotope pattern of an ion.
+Isotope pattern.
 
 ```
 mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
@@ -48,6 +48,28 @@ Output: JSON, schema `ion_pattern/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 6 (output write or external source failure).
 
 See also: `features.group`, [`ion mz`](#ion-mz).
+
+## `ion fit`
+
+Pattern vs spectrum.
+
+```
+mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `SPEC.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+
+Output: JSON, schema `iso-fit/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+See also: [`ion pattern`](#ion-pattern), `spectrum get`, `raw isotopes`.
 
 ## `ion formula`
 
@@ -100,7 +122,7 @@ See also: `features.group`, `features.companions`, [`ion mz`](#ion-mz).
 
 ## `ion elements`
 
-Periodic table (elements/1).
+Periodic table.
 
 ```
 mzlab-cli ion elements [--json]
