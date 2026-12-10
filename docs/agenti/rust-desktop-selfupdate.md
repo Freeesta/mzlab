@@ -16,10 +16,20 @@ The app installs a new release with the Tauri updater (`tauri-plugin-updater`, f
   «Wait and install when done» (`selfupdate_install_when_idle`: installs by itself when the last ends; `selfupdate_wait_cancel`),
   «Install now (stops N jobs)» (`selfupdate_install_now`) or «Later»; each choice goes to `selfupdate/log`. Open files return through
   the store (`files.json`), as after any restart. Live Flow (`flow/live/*`) is not counted.
+- **Install at close** (`src/selfupdate_quit.rs`, on by default, no setting; the file `selfupdate/no-install-on-quit` turns it off):
+  on the first exit request, with a verified kept download and no job running, `install(app, true)`
+  swaps the unit and writes a trial with `quit: true`; no watcher starts and nothing is downloaded at close. The user starts the new
+  version; its `probe` asks the old copy to run `--selfupdate-guard <dir> <pid>` (`selfupdate::guard`: keep on confirmation, else kill
+  the pid, restore, start the previous version, `rolled.json`). Not caught: a new binary that crashes before `main` (no guard runs).
 - **Safety net** (`src/selfupdate.rs`, data folder `selfupdate/`): the current unit (`.app`, AppImage, `.exe`) is copied to `prev/`; that copy is started as the watcher (`mzlab --selfupdate-watch <dir>`, no window). It waits for the old process to end (its stdin pipe closes), starts the new version (on Windows the installer does) and waits up to 180 s for the confirmation.
 - **Confirmation**: the new version's window is asked once a second whether `window.MZLAB_LR` is set (`probe`, script injected from Rust, so any web part works); the page answers with `selfupdate_ok` → `ok`. Confirmed: `prev/` and `trial.json` go.
 - **Return**: not confirmed (closed, crashed or out of time) = the new version is stopped, the copy is put back (`<unit>.bad` first, removed after), the previous version starts and `rolled.json` records it; the page says so once (`selfupdate.rolled`) and the silent check skips that version (a manual check still offers it). Every step goes to `selfupdate/watch.log` with a timestamp.
 - Network: only the updater (reqwest, rustls, system proxy). No user data in the requests.
+
+## Notice only
+Moved from `rust-desktop.md`.
+- **New app version notice** (`src/release.rs`, pure logic, test `tests/release.rs`; command `release_check` of `main.rs`; page: `release()` of `aggiorna.js`): without self-update (`rust-desktop-selfupdate.md`), at start, at most once a day (`qqq.rel.last`), the Rust asks `https://api.github.com/repos/Freeesta/mzlab/releases/latest` (5 s in all, no redirect, no user data) and compares `tag_name` with the binary's version (`CARGO_PKG_VERSION`, semver `X.Y.Z`; drafts, prereleases and tags with a suffix ignored). 
+  If a newer one exists the page shows `#relbox` ("New version X available", link to `releases/latest`, "Close"; closed = `qqq.rel.seen` for that version). Offline, error or a binary without the command: silence. The CSP does not change (network only in the Rust). Tests: `cargo test -p mzlab-desktop --test release`, "release" steps of `tests_e2e/e2e_aggiorna.py`. Opt-in newer build of main (`build_check`): `release.md`.
 
 ## Builds and the key
 - `tauri.conf.json` carries `plugins.updater` with an empty `pubkey`: such a binary registers no updater (`prepare` in `selfupdate_app.rs`). The key is added at build time by `desktop.yml` (step «Updater key», `--config updater.ci.json`): the owner's key when the secrets `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and the variable `TAURI_UPDATER_PUBKEY` exist; else, for installers users get (`published: true` from `release.yml` and `app-main.yml`), no key and a warning; else (pull requests, nightly, by hand) a throwaway key made in the job.

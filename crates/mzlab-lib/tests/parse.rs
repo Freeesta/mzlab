@@ -370,3 +370,23 @@ fn garbage_never_panics() {
         p.end();
     }
 }
+
+#[test]
+fn an_mgf_with_decimal_commas_keeps_its_decimals() {
+    use mzlab_lib::parse::{parse_all, Format};
+    let t = "BEGIN IONS\nPEPMASS=300,1 5000\nRTINSECONDS=60,5\n100,5 10,25\n200,75 20\nEND IONS\n";
+    let (v, _) = parse_all(Format::Mgf, t.as_bytes());
+    assert_eq!(v.len(), 1);
+    assert_eq!(v[0].prec, 300.1);
+    assert_eq!(v[0].mz, [100.5, 200.75]);
+    assert_eq!(v[0].it, [10.25, 20.0]);
+    // a point anywhere keeps the comma as a separator
+    let (v, _) = parse_all(
+        Format::Mgf,
+        b"BEGIN IONS\nPEPMASS=300.1\n100.5,10\nEND IONS\n",
+    );
+    assert_eq!(
+        (v[0].mz.clone(), v[0].it.clone()),
+        (vec![100.5], vec![10.0])
+    );
+}

@@ -7,7 +7,7 @@ use super::Entry;
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "campaign decide",
-    "mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision (actor user|auto|agent)",
+    "mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision (user|auto|agent)",
     campaign_decide_cmd::run,
 )
 .schema("decision-saved/1")
