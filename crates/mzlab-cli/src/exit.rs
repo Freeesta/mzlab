@@ -61,7 +61,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.sample.unknown",
     "err.compare.selector",
     "error.rowNotFound",
-    "err.canali.unknown",
+    "err.channel.unknown",
     "err.raw.ms2.precursor",
     "err.scan.unknown",
     "err.parent.scan",
@@ -315,7 +315,7 @@ mod tests {
             "err.formula.unreadable",
             "err.formula.element",
             "err.adduct.unknown",
-            "error.grafo.smiles",
+            "error.graph.smiles",
             "error.grafo.cut.mode",
             "error.sub.query",
         ] {
