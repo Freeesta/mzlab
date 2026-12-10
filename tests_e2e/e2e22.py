@@ -20,7 +20,7 @@ try:
         pg.set_input_files("#pick", synth.make_series("/tmp/s22", [0, 15, 60])); pg.wait_for_timeout(1000)
         pg.click("text=Load data"); ready(pg)
         def legacy():
-            assert pg.evaluate("UIP.font") is None and pg.evaluate("fz()") == 1 and not pg.evaluate("'tips' in UIP") and pg.evaluate("document.querySelectorAll('.pnum:not([hidden])').length") >= 1
+            assert pg.evaluate("UIP.font") is None and abs(pg.evaluate("fz()") - 1.08) < 1e-9 and not pg.evaluate("'tips' in UIP") and pg.evaluate("document.querySelectorAll('.pnum:not([hidden])').length") >= 1
         step("an old saved value (font, tips/num false) is read: the removed options are ignored", legacy)
         def gear():
             pg.click("#np-set"); pg.wait_for_timeout(200); assert pg.is_visible("#uipset")

@@ -42,6 +42,7 @@
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
 /* tints: a thin border on the choice and a plain check on the dot, no ring and no tinted box */
+.impset .chip.tone,.impset .opt:has(input:checked) .chip.tone{border:0}.impset .opt:has(.chip.tone){border-color:transparent}.impset .opt:has(.chip.tone):hover,.impset .opt:has(.chip.tone):has(input:checked){border-color:var(--accent)}
 .impset .opt:has(.chip.tone):has(input:checked){box-shadow:none;background:var(--bg)}.impset .opt:has(input:checked) .chip.tone{box-shadow:none;border-color:var(--muted);color:#fff}.impset .opt:has(input:checked) .chip.tone .tick{background:none;padding:0;width:16px;height:16px}
 .impset .swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:2px 0;cursor:pointer}
 .impset input[type=checkbox][role=switch]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;border:2px solid var(--muted);background:var(--bg);cursor:pointer}

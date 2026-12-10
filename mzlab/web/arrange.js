@@ -16,7 +16,7 @@ arrCss.textContent = ".arrange-grip{position:absolute;left:0;top:50%;transform:t
   ".arrange-sep{position:absolute;z-index:6;width:24px;cursor:col-resize;touch-action:none;display:flex;justify-content:center;align-items:stretch;border:0;padding:0;background:transparent}.arrange-sep::after{content:'';width:4px;border-radius:2px;background:var(--line)}" +
   ".arrange-sep:hover::after,.arrange-sep:focus-visible::after,.arrange-sep.on::after{background:var(--accent)}.arrange-sep:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (pointer:coarse){.arrange-sep{width:40px}}" +
   "#arrange-bar{position:fixed;z-index:100001;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--panel);padding:6px 12px;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25)}#arrange-bar button{min-height:24px;padding:0 8px}" +
-  "#arrange-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
+  "#arrange-live{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
 document.head.appendChild(arrCss);
 
 const arrEligible = (/** @type {any} */ p) => !!(p.full && p.el && !dockedP(p) && !hasDocked(p) && !p.el.classList.contains("max"));

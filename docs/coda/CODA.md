@@ -19,7 +19,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | id | prompt file | needs first | notes |
 |---|---|---|---|
 | ISO-PATTERN-SPAN | `docs/coda/prompt/ISO-PATTERN-SPAN.md` | - | HRMS audit B7: Br6 pattern cut at M+6 |
-| INSILICO-ADDUCT | `docs/coda/prompt/INSILICO-ADDUCT.md` | - | HRMS audit A: in silico reads every precursor as [M+H]+/[M-H]- |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
 | COMMUNITY-CONTRIB | `docs/coda/prompt/COMMUNITY-CONTRIB.md` | - | preprint invites a community: simple CONTRIBUTING, file-offer issue form, labels, send-files page |
 | AGILENT-EMPTY-WRITE | `docs/coda/prompt/AGILENT-EMPTY-WRITE.md` | - | write Agilent scans without peaks as empty spectra, like msconvert |
@@ -30,7 +29,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | NIGHT-SINGLE-REDS | `docs/coda/prompt/NIGHT-SINGLE-REDS.md` | - | five e2e reds, causes not found |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | - | `row_traces/2` 5 ppm vs 15 ppm of `row/2` summaries (owner rule 9 Dec: aligning bytes allowed) |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | detection proof names each file (owner rule 9 Dec) |
-| ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | - | S4: Italian saved keys (owner rule 9 Dec) |
 | DEB-CLI-HEADLESS | `docs/coda/prompt/DEB-CLI-HEADLESS.md` | - | `mzlab cli` from the .deb needs GTK |
 | HALO-HOMOLOG-GROUPS | `docs/coda/prompt/HALO-HOMOLOG-GROUPS.md` | - | Gemini idea 1: Cl/Br groups, CH2/CF2 series |
 | FEATURE-TRENDS-PRIORITY | `docs/coda/prompt/FEATURE-TRENDS-PRIORITY.md` | - | Gemini idea 3: trends and priority across samples |
@@ -39,7 +37,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | LIBSET-TABLE-MATCH | `docs/coda/prompt/LIBSET-TABLE-MATCH.md` | - | several libraries at once, duplicates grouped |
 | FBMN-BUNDLE | `docs/coda/prompt/FBMN-BUNDLE.md` | - | FLOW_GAPS: GNPS FBMN export bundle |
 | NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | several internal standards (PR 4289 open) |
-| ROW-TAGS | `docs/coda/prompt/ROW-TAGS.md` | - | user tags on rows, filter by tag |
 | BASELINE-ARPLS | `docs/coda/prompt/BASELINE-ARPLS.md` | - | arPLS baseline |
 | ION-RATIO-SITE | `docs/coda/prompt/ION-RATIO-SITE.md` | - | owner 8 Dec: show the EU ion-ratio check in the interface |
 | TEXT-READ-CORE | `docs/coda/prompt/TEXT-READ-CORE.md` | - | one `read/1` reader in Rust |
@@ -53,14 +50,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | ISO-MATCH-ENGINE | `docs/coda/prompt/ISO-MATCH-ENGINE.md` | - | isotope pattern vs measured spectrum, stick by stick (engine, CLI) |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
 | APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | links open in the system browser, one handler |
-| APP-MIN-SIZE-SNAP | `docs/coda/prompt/APP-MIN-SIZE-SNAP.md` | - | minimum size lets the window take half a laptop screen |
 | APP-INSTALL-OFFLINE | `docs/coda/prompt/APP-INSTALL-OFFLINE.md` | - | owner 9 Dec: install from a USB stick with no internet on Windows (offline installer, WebView2 inside), macOS, Linux |
 | APP-RECENT-FILES | `docs/coda/prompt/APP-RECENT-FILES.md` | - | recent files on the start page, Open Recent, Dock and jump list |
 | APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | - | owner 9 Dec: a «Reopen last session» button on the start page (app still starts empty) |
 | APP-WIN-CAPTION-NATIVE | `docs/coda/prompt/APP-WIN-CAPTION-NATIVE.md` | - | Windows header with Snap Layouts, system menu, inactive look |
 | APP-BUSY-AWAKE | `docs/coda/prompt/APP-BUSY-AWAKE.md` | - | no throttling or idle sleep while a job runs |
 | APP-JOB-DONE-SIGNAL | `docs/coda/prompt/APP-JOB-DONE-SIGNAL.md` | - | progress on the Dock / taskbar icon, one sign when a job ends |
-| APP-START-NO-FLASH | `docs/coda/prompt/APP-START-NO-FLASH.md` | - | window opens in the theme's colours, native parts follow the theme |
 | APP-THEME-DEFAULT-AUTO | `docs/coda/prompt/APP-THEME-DEFAULT-AUTO.md` | - | owner 9 Dec: new installs follow the system's light or dark mode, after a dark-theme check |
 | APP-SAVE-FEEDBACK | `docs/coda/prompt/APP-SAVE-FEEDBACK.md` | - | every export says where it went, Show in folder |
 | APP-LINUX-FRAME-CHECK | `docs/coda/prompt/APP-LINUX-FRAME-CHECK.md` | - | frameless window on GNOME / KDE (resize, shadow, tiling) |
@@ -71,7 +66,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | EXT-USER-KIT | `docs/coda/prompt/EXT-USER-KIT.md` | - | trial and issue form for external labs |
 | VALIDATION-STATUS | `docs/coda/prompt/VALIDATION-STATUS.md` | - | one page of what is validated, for lab users |
 | TUTORIAL-PUBLIC-DATA | `docs/coda/prompt/TUTORIAL-PUBLIC-DATA.md` | - | MRM tutorial on public QTRAP data, video script |
-| CODEMETA-REGISTRIES | `docs/coda/prompt/CODEMETA-REGISTRIES.md` | - | codemeta.json and bio.tools entry from CITATION.cff |
 | PRIVACY-ASSISTANT | `docs/coda/prompt/PRIVACY-ASSISTANT.md` | - | privacy text and CSP test ready before the assistant opens |
 | WIFF-PUBLIC-SET | `docs/coda/prompt/WIFF-PUBLIC-SET.md` | - | paper stage 2: manifest and download script of public .wiff (download on the owner's Mac) |
 | WIFF-PWIZ-REPORT | `docs/coda/prompt/WIFF-PWIZ-REPORT.md` | - | paper stage 2: mzLab vs msconvert report per .wiff sample |
@@ -85,6 +79,10 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | - | default point cap of `trace chrom`, a flag for the whole trace |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
+| APP-ENGINE-WASM-GAP | `docs/coda/prompt/APP-ENGINE-WASM-GAP.md` | - | engine audit 3.1: peak labels, peak quality and background in an offline app need the site's engine module, which the binary lacks |
+| COMP-GRID-INNER | `docs/coda/prompt/COMP-GRID-INNER.md` | - | engine audit 4.1: formula search spends its time in the carbon loop (15 ms per m/z), same bytes several times faster |
+| CENTROID-SAMPLE-DECODE | `docs/coda/prompt/CENTROID-SAMPLE-DECODE.md` | - | engine audit 4.2: profile to centroid decodes every spectrum twice, measure then decode the sample only |
+| RAW-SIDECAR-INDEX | `docs/coda/prompt/RAW-SIDECAR-INDEX.md` | - | engine audit 2.2: lazy raw modules reopen the .mzidx on every request, measure then keep it open |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
 | MAP-CASCADE-FIGURE | `docs/coda/prompt/MAP-CASCADE-FIGURE.md` | - | `trace cascade --figure`: ridgeline as SVG/PNG from the CLI, drawing moved to Rust |
 | MASSCAL-BOTH-POL | `docs/coda/prompt/MASSCAL-BOTH-POL.md` | - | Check calibration panel shows only the first polarity of a switching file |
@@ -92,7 +90,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | AGILENT-QQQ-SPECTRA | `docs/coda/prompt/AGILENT-QQQ-SPECTRA.md` | - | Agilent QqQ full-scan and product-ion scans written as spectra, like msconvert |
 | AGILENT-FMT-BLOCKS | `docs/coda/prompt/AGILENT-FMT-BLOCKS.md` | - | Agilent format 2/3 blocks of other sizes (pwiz PIscan, NL, MS2 SIM runs refused) |
 | EXAMPLES-STORY-TEXT | `docs/coda/prompt/EXAMPLES-STORY-TEXT.md` | - | example chips tell one story (flufenacet on TiO2: see, identify, quantify, then a second compound at high resolution) with a short English line each; Italian LEGGIMI becomes English README |
-| EXAMPLES-MRM-SAMPLES | `docs/coda/prompt/EXAMPLES-MRM-SAMPLES.md` | - | MRM example gets the samples at 0-30 min so the calibration line can be used |
 | EXAMPLES-HR-SERIES | `docs/coda/prompt/EXAMPLES-HR-SERIES.md` | - | HRMS example cut to two centroided timolol files (0 and 10 min) so the compound shows, without the earlier meaningless signals |
 | WIFF-EPI-TIC | `docs/coda/prompt/WIFF-EPI-TIC.md` | - | 3200 QTRAP EPI file: msconvert writes a TIC chromatogram, mzLab does not (found by the rtmsEcho cross-check) |
 | DIALOG-DIRTY | `docs/coda/prompt/DIALOG-DIRTY.md` | - | dialogs with unsaved work ask before closing |
@@ -123,7 +120,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | LIB-WASM-ROOM | `docs/coda/prompt/LIB-WASM-ROOM.md` | - | `librerie` module room again (318 B under cap) |
 | SEC-APP-PATHS | `docs/coda/prompt/SEC-APP-PATHS.md` | - | security check 9 Dec: window opens only files of the native drop, app origin only (S1, S2, S6) |
 | SEC-FEEDBACK-WORKER | `docs/coda/prompt/SEC-FEEDBACK-WORKER.md` | - | security check 9 Dec: no-account form Worker with rate limit and defanged text; start after PR 4438 merges |
-| SEC-INPUT-BOUNDS | `docs/coda/prompt/SEC-INPUT-BOUNDS.md` | - | security check 9 Dec: Agilent declared counts and upload total checked before they size anything (S5) |
 | SEC-CSP-BLOB | `docs/coda/prompt/SEC-CSP-BLOB.md` | - | security check 9 Dec: no `blob:` in `script-src` |
 | SEC-PIP-PINS | `docs/coda/prompt/SEC-PIP-PINS.md` | - | security check 9 Dec: hashed pip pins in the release jobs (C4) |
 | APP-KEYS-HELP | `docs/coda/prompt/APP-KEYS-HELP.md` | - | shortcuts help shows the app keys with the right modifier per system |
@@ -133,10 +129,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | APP-WEBVIEW-REAL-WINDOW | `docs/coda/prompt/APP-WEBVIEW-REAL-WINDOW.md` | - | real-window checks of context menu, F5 and Print |
 | DOCS-HR-VIEWS-SHOTS | `docs/coda/prompt/DOCS-HR-VIEWS-SHOTS.md` | - | manual screenshots of the HR views (needs a browser run) |
 | DOCS-DRAW-SHOTS | `docs/coda/prompt/DOCS-DRAW-SHOTS.md` | - | manual screenshots of the Draw cards (needs a browser run) |
-| ESTIMATE-HINT-MEASURED | `docs/coda/prompt/ESTIMATE-HINT-MEASURED.md` | - | features.estimate and its hint use the measured levels |
-| TP-TEMPLATE-LEVELS | `docs/coda/prompt/TP-TEMPLATE-LEVELS.md` | - | TP study template levels: measured or fixed |
 | FT-LOBE-LOG | `docs/coda/prompt/FT-LOBE-LOG.md` | - | align log names the rows dropped as side lobes |
-| ITALIAN-RULE-KEYS | `docs/coda/prompt/ITALIAN-RULE-KEYS.md` | - | English keys origin and to_calibrate in the fragment rules |
 | RT-WARP-REPORT | `docs/coda/prompt/RT-WARP-REPORT.md` | - | the RT correction says what it did |
 | THIRD-PARTY-KETCHER | `docs/coda/prompt/THIRD-PARTY-KETCHER.md` | - | licence texts of the npm packages inside the Ketcher bundle |
 | ZIP-E2E | `docs/coda/prompt/ZIP-E2E.md` | - | browser test of a real .zip drop on the site |
@@ -145,3 +138,35 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MCP-APP-ENTRY | `docs/coda/prompt/MCP-APP-ENTRY.md` | - | desktop app starts the MCP server (check main first) |
 | BP4NTA-PAGE | `docs/coda/prompt/BP4NTA-PAGE.md` | - | BP4NTA sheet and PFAS levels in the site and app |
 | APP-SETTINGS-PROBE | `docs/coda/prompt/APP-SETTINGS-PROBE.md` | - | find every panel option that is not remembered |
+| SPEC-BG-SUBTRACT | `docs/coda/prompt/SPEC-BG-SUBTRACT.md` | - | Xcalibur study: spectrum minus averaged background spectrum of one or two RT ranges |
+| SPEC-CHARGE-DECONV | `docs/coda/prompt/SPEC-CHARGE-DECONV.md` | - | Xcalibur study: one HR spectrum to isotope clusters with charge and neutral mass |
+| DAD-PEAK-PURITY | `docs/coda/prompt/DAD-PEAK-PURITY.md` | - | Xcalibur study: UV peak purity across a DAD peak, numbers shown |
+| VIEW-LAYOUT-FILE | `docs/coda/prompt/VIEW-LAYOUT-FILE.md` | - | Xcalibur study: save a panel layout and apply it to other files; CLI layout render |
+| SPEC-AMPLIFY | `docs/coda/prompt/SPEC-AMPLIFY.md` | - | Xcalibur study: magnify one stretch of a spectrum or chromatogram (display only) |
+| QUAN-CURVE-VIEW | `docs/coda/prompt/QUAN-CURVE-VIEW.md` | - | Xcalibur study: Quan-like calibration view in the site (owner yes 9 Dec, Flow stays hidden) |
+| SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
+| METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | - | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
+| PRIVACY-NOTICE | `docs/coda/prompt/PRIVACY-NOTICE.md` | - | privacy page names every host of `connect-src` (report form) and a contact; after PR 4438 |
+| APP-NARROW-REAL-WINDOW | `docs/coda/prompt/APP-NARROW-REAL-WINDOW.md` | - | 500 px minimum and Snap Layouts in real Windows and macOS windows |
+| APP-START-FRAMES-REAL | `docs/coda/prompt/APP-START-FRAMES-REAL.md` | - | frames of the start flash from the real windows |
+| ITALIAN-SEARCH-KEYWORDS | `docs/coda/prompt/ITALIAN-SEARCH-KEYWORDS.md` | - | four search keyword keys still hold Italian words |
+| ZIP-OLD-NOTICE | `docs/coda/prompt/ZIP-OLD-NOTICE.md` | - | remove or reword the old 'cannot open .zip' notice |
+| RAW-OPEN-PREVIEW | `docs/coda/prompt/RAW-OPEN-PREVIEW.md` | - | Thermo open study: first TIC of a vendor file from the scan index alone, before hashing and decoding, CLI leg (after PRs 4502 and 4516) |
+| RAW-SCAN-BEFORE-INDEX | `docs/coda/prompt/RAW-SCAN-BEFORE-INDEX.md` | - | Thermo open study: vendor open: a click on the preview TIC shows the spectrum straight from the file before the index is ready |
+| RAW-XIC-BEFORE-INDEX | `docs/coda/prompt/RAW-XIC-BEFORE-INDEX.md` | - | Thermo open study: vendor open: an XIC asked before the index is ready is read straight from the file on every core and drawn as it fills |
+| INDEX-RANGES-PARALLEL | `docs/coda/prompt/INDEX-RANGES-PARALLEL.md` | - | Thermo open study: index of one large file built on every core over ranges of scans, same bytes |
+| RAW-TRAILER-ONCE | `docs/coda/prompt/RAW-TRAILER-ONCE.md` | - | Thermo open study: Thermo scan table: read of the scan trailer, the rest of the table time after PR 4515 |
+| APP-OPEN-ENTRY | `docs/coda/prompt/APP-OPEN-ENTRY.md` | - | Thermo open study: app: `lr_entry` takes 1.3 s on a large vendor sample after its index is built |
+| SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | - | cross-field ideas 3a: carry-over percent in the blanks after a loaded sample (owner yes 10 Dec) |
+| TABLE-DIFF-RUNS | `docs/coda/prompt/TABLE-DIFF-RUNS.md` | - | cross-field ideas 2b: rows gained, lost, split, merged between two feature tables (owner yes 10 Dec) |
+| MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
+| MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | - | cross-field ideas 1b: manual area next to the automatic one (owner yes 10 Dec) |
+| MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |
+| FEEDBACK-NO-ACCOUNT | `docs/coda/prompt/FEEDBACK-NO-ACCOUNT.md` | - | «Send» button that files a labelled issue with no GitHub account |
+| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | daily sorting of bug and suggestion issues, verdicts and queue rows |
+| SEARCH-ROUTE-CLI | `docs/coda/prompt/SEARCH-ROUTE-CLI.md` | - | search study 9 Dec: the search box answer as one route `search/1` + CLI |
+| SEARCH-MZ-WHERE | `docs/coda/prompt/SEARCH-MZ-WHERE.md` | - | search study: where an m/z is in the open files (apex, MS2) |
+| SEARCH-MS2-FRAGMENT | `docs/coda/prompt/SEARCH-MS2-FRAGMENT.md` | - | search study: MS2 scans by product ion or neutral loss |
+| SEARCH-SCAN-FILE-JUMP | `docs/coda/prompt/SEARCH-SCAN-FILE-JUMP.md` | - | search study: `scan 1234`, file and sample names (UI) |
+| SEARCH-SETTINGS-FIND | `docs/coda/prompt/SEARCH-SETTINGS-FIND.md` | - | search study: every setting found and changed (UI) |
+| SEARCH-HELP-ANSWERS | `docs/coda/prompt/SEARCH-HELP-ANSWERS.md` | - | search study: «how do I…» finds help notes and tour steps (UI) |

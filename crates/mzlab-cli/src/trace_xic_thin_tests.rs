@@ -65,9 +65,15 @@ fn subset(kept: &[(String, String)], all: &[(String, String)]) {
 fn n_thins_one_xic_and_logs_it() {
     let (d, p) = long_scan(6000);
     let base = ["trace", "xic", p.as_str(), "--mz", "241.3", "--da", "0.2"];
-    let (whole, err) = text(run(&base));
-    // without --n the trace is whole (no thinning member) and only the standard error hints at the flag
-    assert!(err.contains("trace xic: 6000 points; --n N"), "{err}");
+    // without a flag the default cap (2000) leaves a trace of 6000 points at 4000 and says how to get the rest
+    let (dflt, err) = text(run(&base));
+    assert!(
+        err.contains("trace xic: default cap 2000 kept 4000 of 6000 points (2000 dropped); --whole keeps every point"),
+        "{err}"
+    );
+    assert!(dflt.contains("\"points_dropped\":2000,\"cap\":\"default\"}"));
+    let (whole, err) = text(run(&[&base[..], &["--whole"]].concat()));
+    assert_eq!(err, "");
     assert!(!whole.contains("\"thinning\""));
     let all = doc_points(&whole);
     assert_eq!(all.len(), 6000);
@@ -97,6 +103,14 @@ fn n_thins_one_xic_and_logs_it() {
         "{plan}"
     );
     assert_eq!(run(&[&base[..], &["--n", "0"]].concat()).code, 2);
+    assert_eq!(run(&[&base[..], &["--n", "9", "--whole"]].concat()).code, 2);
+    let (plan, _) = text(run(&[&base[..], &["--dry-run"]].concat()));
+    assert!(
+        plan.contains("\"max_points_per_extreme\":2000,\"cap\":\"default\""),
+        "{plan}"
+    );
+    let (plan, _) = text(run(&[&base[..], &["--whole", "--dry-run"]].concat()));
+    assert!(plan.contains("\"cap\":\"whole\""), "{plan}");
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -117,7 +131,7 @@ fn n_thins_every_trace_of_a_set_and_the_ions_with_them() {
         "--set",
         "dwell_ms=10",
     ];
-    let (whole, _) = text(run(&base));
+    let (whole, _) = text(run(&[&base[..], &["--whole"]].concat()));
     let (thin, err) = text(run(&[&base[..], &["--n", "200"]].concat()));
     assert!(
         err.contains("trace xic: --n 200 kept 800 of 12000 points over 2 traces (11200 dropped)"),

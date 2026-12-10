@@ -150,4 +150,13 @@
     const el = document.querySelector("title");
     if (el) new MutationObserver(title).observe(el, { childList: true });
   });
+  // interface zoom: Ctrl + «=» / «+», «-», «0» (Windows, Linux; on macOS the View menu owns Cmd + the same keys). The chart keys «+», «-», «0»
+  // have no Ctrl, so this capture handler never takes them.
+  addEventListener("keydown", e => {
+    if (!e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key, a = k === "=" || k === "+" ? "in" : k === "-" || k === "_" ? "out" : k === "0" ? "reset" : "";
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    T.core.invoke("ui_zoom", { action: a }).catch(() => {});
+  }, true);
 })();

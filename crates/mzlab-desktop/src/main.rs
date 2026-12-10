@@ -20,6 +20,7 @@ mod selfupdate_wait;
 mod smoke;
 mod startup;
 mod update_watch;
+mod zoom_app;
 #[cfg(target_os = "linux")]
 mod webkit_features;
 mod window_keep;
@@ -32,7 +33,7 @@ use std::sync::Arc;
 use mzlab_desktop::download::{self, Policy};
 use mzlab_desktop::libraries::{self, Config};
 use mzlab_desktop::opening::Pending;
-use mzlab_desktop::release;
+use mzlab_desktop::{msstore, release};
 use mzlab_desktop::update::{self, Http, Source, UpdateError};
 use mzlab_desktop::{dialog, folder};
 use mzlab_desktop::{handle_body, State};
@@ -194,6 +195,9 @@ fn do_apply(app: &AppHandle) -> Result<String, UpdateError> {
 /// Compares the manifest of the site with the app's own (JSON of `update::Check` or `{status:"error", error_key}`).
 #[tauri::command]
 async fn update_check(app: AppHandle) -> String {
+    if msstore::store_install() {
+        return msstore::STORE_STATUS.to_string();
+    }
     tauri::async_runtime::spawn_blocking(move || json_or_error(do_check(&app)))
         .await
         .unwrap_or_else(|e| {
@@ -208,6 +212,9 @@ async fn update_check(app: AppHandle) -> String {
 /// Downloads and verifies the changed files and swaps the folder; progress as `update-progress` events.
 #[tauri::command]
 async fn update_apply(app: AppHandle) -> String {
+    if msstore::store_install() {
+        return msstore::STORE_STATUS.to_string();
+    }
     tauri::async_runtime::spawn_blocking(move || json_or_error(do_apply(&app)))
         .await
         .unwrap_or_else(|e| {
@@ -219,9 +226,12 @@ async fn update_apply(app: AppHandle) -> String {
         })
 }
 
-/// Is there a newer stable release of the app? JSON `{status:"newer", version, url}` or `{status:"none"}`; never an error.
+/// Is there a newer stable release of the app? JSON `{status:"newer", version, url}` or `{status:"none"}` (always in a Store install); never an error.
 #[tauri::command]
 async fn release_check() -> String {
+    if msstore::store_install() {
+        return r#"{"status":"none"}"#.to_string();
+    }
     tauri::async_runtime::spawn_blocking(|| release::check(release::API, env!("CARGO_PKG_VERSION")))
         .await
         .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
@@ -230,6 +240,9 @@ async fn release_check() -> String {
 /// Opt-in: is there a build of main newer than this binary? JSON `{status:"newer", commit, date, url}` or `{status:"none"}`; never an error.
 #[tauri::command]
 async fn build_check() -> String {
+    if msstore::store_install() {
+        return r#"{"status":"none"}"#.to_string();
+    }
     tauri::async_runtime::spawn_blocking(|| {
         release::check_build(release::BUILD_API, release::binary_commit())
     })
@@ -402,6 +415,23 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
     cancel.0.store(true, Ordering::Relaxed);
 }
 
+/// One `mzlab://` request, answered by the engine off the thread of the webview.
+fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+    std::thread::spawn(move || {
+        let _busy = smoke::Engine::enter();
+        let uri = request.uri();
+        let r = handle_body(&state, uri.path(), uri.query().unwrap_or(""), request.body());
+        responder.respond(
+            Response::builder()
+                .status(r.status)
+                .header(header::CONTENT_TYPE, r.content_type)
+                .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                .body(r.body)
+                .unwrap_or_default(),
+        );
+    });
+}
+
 fn main() {
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
@@ -448,30 +478,13 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, zoom_app::ui_zoom
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
             let state = for_protocol.clone();
             // the engine can take long on a big file: never on the thread of the webview
-            std::thread::spawn(move || {
-                let _busy = smoke::Engine::enter();
-                let uri = request.uri();
-                let r = handle_body(
-                    &state,
-                    uri.path(),
-                    uri.query().unwrap_or(""),
-                    request.body(),
-                );
-                responder.respond(
-                    Response::builder()
-                        .status(r.status)
-                        .header(header::CONTENT_TYPE, r.content_type)
-                        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
-                        .body(r.body)
-                        .unwrap_or_default(),
-                );
-            });
+            serve(state, request, responder);
         })
         .build(ctx)
         .expect("mzlab: the window could not start");

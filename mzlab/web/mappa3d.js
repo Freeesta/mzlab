@@ -302,7 +302,7 @@ export function open(p, opener) {
     V.g = j; V.raw = j.m; V.signed = V.ref != null; V.pts = null; V.held = sc ? holdScans(j.m, j.nrt, j.nmz, sc, rt0, rt1) : 0;
     Q("res").textContent = T("m3d.res", { nrt: j.nrt, nmz: j.nmz }) + (j.log ? " · " + T("m3d.res.log") : "");
     const ti = Q("ti"); ti.max = String(j.nrt - 1); if (V.cur == null || V.cur.i >= j.nrt || V.cur.j >= j.nmz) V.cur = topCell(j.m, j.nmz);
-    Q("rt0").value = +rt0.toFixed(3); Q("rt1").value = +rt1.toFixed(3); Q("mz0").value = +mz0.toFixed(hr ? 4 : 1); Q("mz1").value = +mz1.toFixed(hr ? 4 : 1);
+    for (const [k, v, d] of /** @type {[string, number, number][]} */ ([["rt0", V.rt[0], 3], ["rt1", V.rt[1], 3], ["mz0", V.mz[0], hr ? 4 : 3], ["mz1", V.mz[1], hr ? 4 : 3]])) if (document.activeElement !== Q(k)) Q(k).value = String(+v.toFixed(d)); // never over a field being typed in
     msg("");
     if (P.mode === "sticks" && (!hr || V.signed)) { P.mode = "surf"; Q("mode").value = "surf"; }
     Q("mode").querySelector('[value="sticks"]').disabled = !hr || V.signed;

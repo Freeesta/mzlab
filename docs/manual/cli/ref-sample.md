@@ -124,7 +124,7 @@ mzlab-cli sample list FILE...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--probe` | bool | scans to read |
+| `--probe` | bool | scans read |
 
 Output: JSON, schema `sample-list/1`.
 
