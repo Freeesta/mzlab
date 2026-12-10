@@ -14,6 +14,7 @@ The public documentation of mzLab, one page per function, published beside the p
 - `docs/manual/cli/reference.md` and `ref-<family>.md` are generated: `python3 tools/manual_cli.py` writes them from `mzlab-cli commands --json` (`--check` tells if they are stale; `tests/test_manual_cli.py` fails then). Flow and `llm` commands are left out while Flow is hidden. A new command family needs a line in `FAMILIES` and a line in `SUMMARY.md`.
 - Markdown subset (`tools/manual_md.py`): headings, paragraphs, `-`/`1.` lists of one level, fenced code, pipe tables, `>` notes, a line with only an image = figure with caption, inline code, bold, italic, links. Raw HTML is escaped. Links are written to the `.md` source and served as `.html`.
 - Checks (also `tests/test_manual.py`, in the docs-only selection of `tools/ci_solo_doc.py`): pages vs `SUMMARY.md`, links and `#anchors` between pages, images present, and `WORDS`: the hidden Flow interface, SignPath, the university name, comparisons with other software ("better than"). Never weaken the list to make a page pass.
+- Coverage: `tools/manual_coverage.py` (run by `build_manual.py` and `tests/test_manual.py`) fails when a `cmd.<id>.name` of `mzlab/web/lang/en/commands.js` is named on no page. A command whose toolbar item has `feature: "X"` is skipped while `X` is off by default in `features.js`. A new command: add its name to the table of `tools/search.md`.
 - `pages.yml` builds on a push that touches `docs/manual/**`.
 
 ## Content rules

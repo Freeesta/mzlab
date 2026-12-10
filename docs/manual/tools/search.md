@@ -9,3 +9,64 @@
 ![The search box with the list of tools](../img/search.png)
 
 Arrows move through the list, Enter runs the selected entry, Esc closes the box. The results show their evidence (mass error, tolerance); a coincidence of mass is a clue, not an identification.
+
+## Commands by name
+
+Each command is listed under the name the box shows. The commands of a panel work on the panel in use.
+
+### Adding panels
+
+| Command | What it does |
+|---|---|
+| Add chromatogram | Opens a chromatogram panel below the others. |
+| Add spectrum | Opens a mass spectrum panel below the others. |
+| Add RT-m/z map | Opens the [RT-m/z map](../data/map.md), where each pixel is an m/z at a given RT. |
+| Extract ion (XIC)… | Opens the [XIC](../data/xic.md) form. |
+| Add MRM transitions | Opens a panel with the [MRM transitions](../data/mrm.md). |
+
+### Layout
+
+| Command | What it does |
+|---|---|
+| Panel on left, Panel on right | Moves the side panel to the left (Alt+Shift+←) or to the right (Alt+Shift+→). |
+| Show or hide side panel | Shows or hides the side panel (Ctrl/⌘+B). |
+| Place panel side by side | Puts the panel in use beside another one, in the same row. |
+| Move panel up, Move panel down | Moves the panel in use one row up or down. |
+| Panel at full width | The panel in use leaves its row and takes the whole width. |
+| Equal widths | Gives the side-by-side panels of the row the same width. |
+
+### Chromatograms and spectra
+
+| Command | What it does |
+|---|---|
+| Smoothing of active chart | Smooths the active chromatogram. |
+| Display options | Sets the m/z decimals, the labels and the scale of the active chart. |
+| Scan markers on spectrum | Shows or hides the MS² scan triangles on the active spectrum. |
+| Remove contaminants from spectrum | Removes contaminant peaks from the active spectrum. |
+| Open MS² scan of peak | Opens the MS² scan of the peak chosen with the right button. |
+| Show gradient (%B) on chromatogram | Draws the %B gradient over the active chromatogram, with its axis on the right. |
+| Show pressure on chromatogram | Draws the pump pressure over the active chromatogram, with its axis on the right. |
+| Precursor tree | Shows the precursor tree of an MSn infusion file. |
+
+### RT-m/z map
+
+| Command | What it does |
+|---|---|
+| XIC from map | Opens the XIC of the sight's m/z in a new panel. |
+| Spectrum from map | Opens the spectrum of the scan closest to the sight in a new panel. |
+| Lock sight, Unlock sight | Freezes the sight where it is, so that the XIC and the spectrum stay (L); the second name frees it. |
+| Mark point, Unmark point | Marks the point with its number, RT and m/z in the table, or removes the mark. |
+| Reset zoom | Puts the axes back on the data range (0, Home or a double click). |
+| From above | Looks straight down on the RT × m/z plane (key 1). |
+| Side RT | Shows intensity against RT, like a chromatogram (key 2). |
+| Side m/z | Shows intensity against m/z, like a spectrum (key 3). |
+| Zoom out | Zooms the map out (key −, or the wheel). |
+| Copy coordinates | Copies RT, m/z and intensity of the sight as text. |
+
+### Series
+
+| Command | What it does |
+|---|---|
+| Subtract reference (blank or t0) | Subtracts the reference from every file. |
+| Series statistics | Opens the metadata, the time profile of an ion, the blank subtraction and the PCA. |
+| Study report | Writes a printable HTML report with the files, the instrument and the parameters. |

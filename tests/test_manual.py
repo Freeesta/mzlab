@@ -75,3 +75,17 @@ def test_site_links_to_the_documentation():
     assert url in (ROOT / "mzlab" / "web" / "help.js").read_text(encoding="utf-8")
     assert url in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
     assert "tools/build_manual.py --out site/docs" in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+
+
+def test_every_command_the_interface_shows_is_named_on_a_page():
+    import manual_coverage
+    assert manual_coverage.gaps(manual_coverage.pages_text()) == []
+
+
+def test_a_new_command_without_a_page_fails_and_a_dormant_one_does_not():
+    import manual_coverage as mc
+    cmds = '"cmd.alpha.name": "Alpha tool", "cmd.beta.name": "Beta tool", "cmd.gamma.name": "Gamma tool…"'
+    barra = '{ id: "beta", feature: "beta", run: f }'
+    feats = 'return { beta: on("beta"), lists: true }'
+    assert mc.gaps("the alpha tool is here", cmds, barra, feats) == [("gamma", "Gamma tool…")]   # beta is dormant, so it needs no page
+    assert mc.gaps("alpha tool, gamma tool", cmds, barra, feats) == []

@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import manual_coverage  # noqa: E402
 import manual_md  # noqa: E402
 import manual_search  # noqa: E402
 
@@ -166,6 +167,7 @@ def build(out: Path | None) -> list[str]:
     anchors = {p: {h[1] for h in r[2]} for p, r in rendered.items()}
     for p, (_, _, _, links) in rendered.items():
         problems += check_links(p, links, anchors)
+    problems += [f"command '{n}' (cmd.{i}.name) is named on no page" for i, n in manual_coverage.gaps(manual_coverage.pages_text())]
     if out is None or problems:
         return problems
     if out.exists():
