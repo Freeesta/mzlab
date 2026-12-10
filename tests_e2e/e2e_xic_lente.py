@@ -91,7 +91,7 @@ try:
         step("scroll closes the lens", wheel_closes)
         def grace():
             ps = pk(); t = ps[3]; pg.mouse.move(t["x"] - 30, t["y"]); pg.mouse.move(t["x"], t["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={t['mz']}", timeout=10000)
-            pg.mouse.move(t["x"], t["y"] + 40, steps=2)      # off the peak, into the empty part of the plot: the lens waits for the pointer to reach it
+            pg.mouse.move(t["x"], pg.evaluate(f"{SPEC}.cv.getBoundingClientRect().top") - 20, steps=2)      # off the spectrum: the lens waits for the pointer to reach it
             assert pg.query_selector(LENS), "the lens went at once when the pointer left the peak"
             pg.wait_for_function("!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
         step("the lens waits a moment after the pointer left its peak, then goes", grace)
