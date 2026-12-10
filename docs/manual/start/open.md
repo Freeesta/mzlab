@@ -1,0 +1,35 @@
+# Open mzLab
+
+## In the browser
+
+Open [freeesta.github.io/mzlab](https://freeesta.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 10-15 MB; after that the page also works without internet.
+
+You can install the site as an app: in Chrome or Edge use «Install» in the address bar, in Safari «Add to Dock» or «Add to Home Screen». On a phone, use a computer or a tablet for the Data and Drawing views.
+
+Chromium-based browsers get the most testing. Firefox and Safari pass the essential automated tests.
+
+## The desktop app
+
+The desktop app shows the same page in a window, with a native engine that opens large files faster. It is optional: the site works on its own.
+
+Download it from the [latest release](https://github.com/Freeesta/mzlab/releases/latest):
+
+| System | File |
+|---|---|
+| Windows | `mzLab-<version>-Windows.exe` |
+| Mac (Apple silicon and Intel) | `mzLab-<version>-Mac.dmg` |
+| Linux | `mzLab-<version>-Linux.AppImage` or `.deb` |
+
+`SHA256SUMS` on the release page lists the checksum of every file.
+
+Windows may show «Windows protected your PC» the first time: choose «More info», then «Run anyway», but only for a file downloaded from the official release page. On a Mac, if the app is not signed, hold Ctrl, click the icon and choose «Open».
+
+The app checks for updates when it starts and from «Check for updates» in Settings. An update of the page downloads only the files that changed and checks their SHA-256 hash. If a new version does not start, the previous one is put back.
+
+## The command line
+
+`mzlab-cli` is on the same release page, one file per system. See [mzlab-cli](../cli/index.md).
+
+## The guided tour
+
+The first time you open mzLab it offers a short tour on an example file. You can replay it from Settings (the gear) with «Replay tour». High-resolution files have a tour of their own.

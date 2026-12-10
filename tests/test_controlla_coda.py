@@ -15,7 +15,9 @@ def row(rid, needs="-"):
 def make(tmp_path, rows, prompts=None, brief=True):
     d = tmp_path / "docs" / "coda"
     (d / "prompt").mkdir(parents=True)
-    (d / "CODA.md").write_text("# queue\n\n" + HEAD + "".join(rows), encoding="utf-8")
+    free = [r for r in rows if "| - |" in r]
+    (d / "CODA.md").write_text("# queue\n\n" + HEAD + "".join(free), encoding="utf-8")
+    (d / "CODA-2.md").write_text("# queue 2\n\n" + HEAD + "".join(r for r in rows if r not in free), encoding="utf-8")
     if brief:
         (d / "BRIEF.md").write_text("brief\n", encoding="utf-8")
     for pid, body in (prompts or {}).items():
@@ -98,3 +100,27 @@ def test_a_missing_brief_or_queue_fails(tmp_path):
     root = make(tmp_path, [row("AA")], {"AA": OK}, brief=False)
     assert any("BRIEF.md: missing" in b for b in cc.peggiori(root))
     assert cc.peggiori(tmp_path / "nowhere") != []
+
+
+def test_rows_must_sit_in_the_right_file(tmp_path):
+    root = make(tmp_path, [row("AA"), row("BB", "AA")], {"AA": OK, "BB": OK})
+    two = root / "docs/coda/CODA-2.md"
+    one = root / "docs/coda/CODA.md"
+    one.write_text(one.read_text() + row("BB", "AA"), encoding="utf-8")
+    two.write_text(two.read_text().replace(row("BB", "AA"), ""), encoding="utf-8")
+    assert any("is waiting -> move it to CODA-2.md" in b for b in cc.peggiori(root))
+    one.write_text(one.read_text().replace(row("BB", "AA"), ""), encoding="utf-8")
+    two.write_text(two.read_text() + row("CC"), encoding="utf-8")
+    (root / "docs/coda/prompt/CC.md").write_text(OK, encoding="utf-8")
+    assert any("is free -> move it to CODA.md" in b for b in cc.peggiori(root))
+
+
+def test_ids_are_unique_across_both_files_and_each_file_has_its_cap(tmp_path):
+    root = make(tmp_path, [row("AA"), row("BB", "AA")], {"AA": OK, "BB": OK})
+    two = root / "docs/coda/CODA-2.md"
+    two.write_text(two.read_text() + row("AA", "BB"), encoding="utf-8")
+    assert any("appears twice" in b for b in cc.peggiori(root))
+    root = make(tmp_path / "y", [row("AA")], {"AA": OK})
+    with (root / "docs/coda/CODA-2.md").open("a", encoding="utf-8") as f:
+        f.write("y" * cc.MAX_CODA)
+    assert any("CODA-2.md" in b and "over 25600" in b for b in cc.peggiori(root))

@@ -7,6 +7,8 @@
 const CANVAS = '[class*="StructEditor-module_canvas"]';
 const wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
 const CHIP = "tp-paste-chip";
+/** @type {((e: KeyboardEvent) => void) | null} the page-level Esc of the latest mount: the next mount replaces it, never adds to it */
+let docEsc = null;
 
 /** state shared by the pieces below: the internal clipboard, a counter of copies, the paste-feed flag, the click-swallow deadline
  * @typedef {{ clip: Record<string, string> | null, stamp: number, lastWrite: number, feeding: boolean, holdClick: number }} AppState */
@@ -41,6 +43,8 @@ function touchPaste(d, w, fr, S, startPaste, fire) {
   /** @type {{ id: number, x: number, y: number, ready: Promise<boolean> } | null} */
   let g = null;
   let chip = /** @type {HTMLElement | null} */ (null);
+  document.getElementById(CHIP)?.remove();                  // a «Try again» mounts this again: the chip of the old frame goes, so there is one
+  if (docEsc) document.removeEventListener("keydown", docEsc, true);
   const W = /** @type {any} */ (window), tr = (/** @type {string} */ k) => (W.I18N ? W.I18N.t(k) : k);
   function showChip() {
     if (!chip) {
@@ -77,7 +81,8 @@ function touchPaste(d, w, fr, S, startPaste, fire) {
   // the browser's own click after the lift would select or clear what the drop has just placed
   w.addEventListener("click", (/** @type {Event} */ e) => { if (Date.now() < S.holdClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   d.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") disarm(); }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && armed) disarm(); }, true);
+  docEsc = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && armed) disarm(); };
+  document.addEventListener("keydown", docEsc, true);
   return { armed: () => armed, arm, disarm };
 }
 

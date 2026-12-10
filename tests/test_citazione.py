@@ -42,5 +42,7 @@ def test_keywords_are_the_same():
 def test_zenodo_file_has_no_version_and_documents_the_site_instead_of_being_identical():
     assert "version" not in ZEN, "the version of the deposit comes from the tag of the release"
     rels = {r["identifier"]: r["relation"] for r in ZEN["related_identifiers"]}
-    assert rels["https://freeesta.github.io/mzlab/"] == "isDocumentedBy"
+    assert rels["https://freeesta.github.io/mzlab/docs/"] == "isDocumentedBy"
+    assert rels["https://freeesta.github.io/mzlab/"] == "isSupplementedBy"
+    assert "https://freeesta.github.io/mzlab/docs/" in ZEN["description"]
     assert ZEN.get("language") == "eng"

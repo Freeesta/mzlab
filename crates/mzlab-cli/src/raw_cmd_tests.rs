@@ -9,7 +9,9 @@ use mzlab_core::routes::Query;
 /// The missing-input cases of the `raw` commands, run by `contract_tests` (exit 4, one `error/1` under `--json`).
 pub(crate) const MISSING: &[&[&str]] = &[
     &["raw", "info", "/nonexistent/x.mzML"],
+    &["raw", "info", "/nonexistent/x.raw", "--tic"],
     &["raw", "masscal", "/nonexistent/x.mzML"],
+    &["raw", "where", "/nonexistent/x.mzML", "--mz", "250"],
     &["raw", "log", "/nonexistent/x.raw", "--series", "TIC"],
     &[
         "raw",

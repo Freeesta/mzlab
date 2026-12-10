@@ -16,6 +16,8 @@ mod table_polpair_cmd;
 mod table_row_cmd;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
+#[path = "../table_tag_cmd.rs"]
+mod table_tag_cmd;
 #[path = "../table_uv_cmd.rs"]
 mod table_uv_cmd;
 
@@ -289,6 +291,7 @@ Entry::new(
 .schema("feature-slots/1")
 .exits(&[0, 2, 3, 4, 5, 6]),
 table_card_cmd::ENTRY,
+table_tag_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",
@@ -305,7 +308,7 @@ Entry::new(
 )
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
-Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI- (HR)", table_polpair_cmd::run)
+Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI-", table_polpair_cmd::run)
 .schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "quant targets",

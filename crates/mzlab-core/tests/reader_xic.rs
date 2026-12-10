@@ -1,0 +1,235 @@
+//! An XIC read straight from the scans of a reader (`readerxic`) equals bit for bit the XIC of the index built from that reader (`Routes::xic_raw`,
+//! `Routes::xic_into`): every level and polarity part, windows on equal m/z, out-of-range m/z, empty scans, a file whose survey is high-resolution
+//! and one that is not; and a trace of the first pieces is a prefix of the whole one.
+#![allow(clippy::indexing_slicing)]
+#![allow(clippy::disallowed_methods)]
+
+mod fake_reader;
+
+use std::io::Cursor;
+
+use fake_reader::Finto;
+use mzlab_core::idxread::Index;
+use mzlab_core::readers::Reader;
+use mzlab_core::readerxic::{piece, Ask, Trace};
+use mzlab_core::routes::Routes;
+use mzlab_core::{mzidx, upload};
+
+fn routes(l: &mut Finto) -> Routes<Vec<u8>> {
+    let p = upload::prepare_reader(l, 0, &[], "x.raw").unwrap();
+    let mut out = Cursor::new(Vec::new());
+    mzidx::build_reader(&p.table, l, 0, &mut out, mzidx::DEFAULT_BUDGET).unwrap();
+    let b = out.into_inner();
+    let size = b.len() as u64;
+    Routes::new(Index::open(b, size).unwrap())
+}
+
+fn bits(v: &[f64]) -> Vec<u64> {
+    v.iter().map(|x| x.to_bits()).collect()
+}
+
+/// The whole trace in pieces of `step` scans.
+fn whole(l: &mut Finto, ask: &Ask, step: usize) -> Trace {
+    let n = l.index(0).unwrap().len();
+    let mut t = Trace::new(ask);
+    let mut k = 0;
+    while k < n {
+        assert!(t.push(piece(l, 0, ask, k, k + step).unwrap()));
+        k += step;
+    }
+    t
+}
+
+fn windows() -> Vec<(f64, f64)> {
+    let mut w = Vec::new();
+    for k in 0..40 {
+        for tol in [0.0, 0.004, 0.35, 5.0] {
+            w.push((50.0 + f64::from(k) * 37.31, tol));
+        }
+    }
+    // the coarse grid of the made-up reader (equal m/z in many scans), its out-of-range values and a window with nothing
+    w.extend([
+        (100.0, 0.0),
+        (110.5, 0.25),
+        (-5.0, 0.5),
+        (12345.6, 0.01),
+        (99.999_999_9, 1e-7),
+        (1.0e6, 0.1),
+    ]);
+    w
+}
+
+fn compare(l: &mut Finto, hr: bool) {
+    let mut r = routes(l);
+    assert_eq!(r.idx.hr1(), hr);
+    let mut compared = 0;
+    for level in [1u8, 2, 3, 9] {
+        for pol in [None, Some(1), Some(-1)] {
+            r.pol = pol;
+            let ask = Ask {
+                windows: windows(),
+                level,
+                pol,
+            };
+            let t = whole(l, &ask, 37);
+            assert_eq!(t.hr(), hr && level == 1);
+            let n = r.xic_len(level);
+            for (w, &(mz, tol)) in ask.windows.iter().enumerate() {
+                let (rt, y) = r.xic_raw(mz, tol, level).unwrap();
+                let got = t.raw(w);
+                assert_eq!(bits(&got.0), bits(&rt), "rt, level {level} {pol:?}");
+                assert_eq!(
+                    bits(&got.1),
+                    bits(&y),
+                    "y at {mz} +- {tol}, level {level} {pol:?}"
+                );
+                let mut bin = vec![0.0; 2 * n];
+                assert_eq!(r.xic_into(mz, tol, level, &mut bin).unwrap(), n);
+                assert_eq!(bits(&t.rounded(w)), bits(&bin));
+                compared += n;
+            }
+        }
+    }
+    assert!(compared > 100_000, "{compared}");
+}
+
+#[test]
+fn the_trace_of_the_reader_is_the_trace_of_its_index() {
+    compare(&mut Finto::vario(600, 120, 90210), true);
+}
+
+#[test]
+fn a_file_that_is_not_high_resolution_sums_its_survey_as_f64() {
+    let mut l = Finto::vario(400, 80, 777);
+    for c in &mut l.cards {
+        c.spettro.filter = c.spettro.filter.replace("FTMS", "ITMS");
+        c.extra.params.retain(|p| p.0 != "opentfraw.resolution");
+    }
+    compare(&mut l, false);
+}
+
+#[test]
+fn a_partial_trace_is_a_prefix_and_a_piece_out_of_order_is_refused() {
+    let mut l = Finto::vario(500, 60, 4711);
+    let ask = Ask {
+        windows: vec![(110.5, 0.3), (700.0, 5.0)],
+        level: 1,
+        pol: None,
+    };
+    let all = whole(&mut l, &ask, 1000);
+    let mut t = Trace::new(&ask);
+    for (k0, k1) in [(0, 90), (90, 91), (91, 333)] {
+        assert!(t.push(piece(&mut l, 0, &ask, k0, k1).unwrap()));
+        for w in 0..2 {
+            let (part, full) = (t.raw(w), all.raw(w));
+            assert!(!part.0.is_empty() && part.0.len() < full.0.len());
+            assert_eq!(bits(&part.0), bits(&full.0[..part.0.len()]));
+            assert_eq!(bits(&part.1), bits(&full.1[..part.1.len()]));
+        }
+    }
+    assert_eq!(t.upto, 333);
+    assert!(!t.push(piece(&mut l, 0, &ask, 400, 500).unwrap()));
+    assert_eq!(t.upto, 333);
+    // unsorted m/z in a scan: the sum follows the stored order, as the index does
+    let mut l = Finto::vario(200, 50, 99);
+    for c in &mut l.cards {
+        c.spettro.mz.reverse();
+    }
+    compare_small(&mut l);
+}
+
+fn compare_small(l: &mut Finto) {
+    let mut r = routes(l);
+    let ask = Ask {
+        windows: windows(),
+        level: 1,
+        pol: None,
+    };
+    let t = whole(l, &ask, 64);
+    for (w, &(mz, tol)) in ask.windows.iter().enumerate() {
+        let (rt, y) = r.xic_raw(mz, tol, 1).unwrap();
+        assert_eq!(bits(&t.raw(w).0), bits(&rt));
+        assert_eq!(bits(&t.raw(w).1), bits(&y), "{mz} {tol}");
+    }
+}
+
+#[test]
+fn many_readers_give_the_trace_of_one() {
+    use mzlab_core::readerxic_par::Job;
+    let ask = Ask {
+        windows: vec![(110.5, 0.3), (700.0, 5.0)],
+        level: 1,
+        pol: None,
+    };
+    let one = whole(&mut Finto::vario(900, 60, 4711), &ask, 1000);
+    for threads in [1, 3, 8] {
+        let job = Job::new(ask.clone());
+        let open =
+            || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(Finto::vario(900, 60, 4711))) };
+        job.run(&open, 0, threads, None);
+        let s = job.state.lock().unwrap();
+        assert!(s.done && s.error.is_none());
+        assert_eq!(s.total, Some(900));
+        assert_eq!(s.trace, one, "{threads} threads");
+    }
+    // a reader that does not open is the error of the job, not a short trace
+    let job = Job::new(ask);
+    let open =
+        || -> mzlab_core::Result<Box<dyn Reader>> { Err(mzlab_core::Error::new("err.file.raw")) };
+    job.run(&open, 0, 2, None);
+    let s = job.state.lock().unwrap();
+    assert!(!s.done);
+    assert_eq!(s.error.as_ref().map(|e| e.key), Some("err.file.raw"));
+}
+
+/// `raw xic` with no index (`rawxic::reader::direct`) gives the members and rows of the index route, byte for byte; a question that needs the
+/// index is handed back.
+#[test]
+fn raw_xic_without_an_index_is_the_route_of_the_index() {
+    use mzlab_core::rawxic::{reader::direct, Ask as Question};
+    use mzlab_core::routes::Query;
+    let make = |hr: bool| {
+        let mut l = Finto::vario(500, 90, 31337);
+        if !hr {
+            for c in &mut l.cards {
+                c.spettro.filter = c.spettro.filter.replace("FTMS", "ITMS");
+                c.extra.params.retain(|p| p.0 != "opentfraw.resolution");
+            }
+        }
+        l
+    };
+    let mut compared = 0;
+    for hr in [true, false] {
+        let mut r = routes(&mut make(hr));
+        let open = || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(make(hr))) };
+        for q in [
+            "mz=110.5,100,700.25,12345.6&rt=0.5,1.5",
+            "mz=110.5,300&rt=0.2,0.9&da=0.02&mz_offset=0.013",
+            "mz=110.5&rt=1,2&ms_level=2&mz_offset=0&min_sn=2&min_points=2",
+            "mz=110.5&rt=1,2&ms_level=7",
+        ] {
+            let ask = Question::of(&Query::parse(q)).unwrap();
+            for pol in [None, Some(1), Some(-1)] {
+                r.pol = pol;
+                let want = r.raw_xic(&ask).unwrap();
+                for threads in [1, 4] {
+                    let got = direct(&open, 0, &ask, pol, threads, None).unwrap().unwrap();
+                    assert_eq!(got.members, want.members, "{q} {pol:?}");
+                    assert_eq!(got.rows, want.rows, "{q} {pol:?}");
+                    compared += got.rows.len();
+                }
+            }
+        }
+        for q in [
+            "mz=110.5&rt=1,2&ions=1",
+            "mz=110.5&rt=1,2&mz_offset=auto:110.5",
+        ] {
+            let ask = Question::of(&Query::parse(q)).unwrap();
+            assert!(
+                direct(&open, 0, &ask, None, 2, None).unwrap().is_none(),
+                "{q}"
+            );
+        }
+    }
+    assert!(compared >= 80, "{compared}");
+}

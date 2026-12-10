@@ -61,6 +61,7 @@ pub mod flow_formula_ms2;
 #[cfg(feature = "flow_formula")]
 pub mod flow_insilico;
 pub mod flow_kinetic_class;
+pub mod flow_trend;
 mod flow_kinetic_class_cells;
 pub mod flow_kinetic_cols;
 pub mod flow_level;
@@ -181,6 +182,7 @@ pub mod suspects;
 pub mod suspects_listings;
 mod sweep;
 pub mod tabcheck;
+pub mod tags;
 pub mod table;
 pub mod tables;
 pub mod target;

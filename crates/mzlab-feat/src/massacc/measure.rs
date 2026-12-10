@@ -37,25 +37,24 @@ pub struct FileMeasure {
     /// References that could be looked for in this file (their polarity is in it).
     pub searched: usize,
     pub traces: Vec<Trace>,
-    /// What the method of the file says of its lock mass, when the index carries it.
-    pub lock_mass: Option<Value>,
 }
 
-/// The MS1 group of a polarity: its position and its scans.
+/// The MS1 group of a polarity: its position and its scans (None when it has none).
 fn group<R: ReadAt>(index: &Index<R>, pol: Option<i8>) -> Option<(usize, usize)> {
     let si = index.section_of(1, pol)?;
-    Some((si, index.sections[si].n_scans))
+    let n = index.sections[si].n_scans;
+    (n > 0).then_some((si, n))
 }
 
-/// The lock-mass description of the method (`ms.calibrazione.lock_mass`) when the index holds the method; it is read, never applied.
-fn lock_mass<R: ReadAt>(index: &Index<R>) -> Option<Value> {
-    [&index.run, &index.source].into_iter().find_map(|v| {
-        v.get("metodo")?
-            .get("calibrazione")?
-            .get("lock_mass")
-            .filter(|l| !l.is_null())
-            .cloned()
-    })
+/// The lock mass the method record of a file declares (`method/1`, `ms.calibration.lock_mass`, as the Thermo and Waters readers write it); `None` when the text is empty, is not
+/// JSON or has no lock mass. It is reported, never applied.
+pub fn lock_mass(method: &str) -> Option<Value> {
+    let doc = mzlab_core::json::parse(method.trim().as_bytes()).ok()?;
+    doc.get("ms")?
+        .get("calibration")?
+        .get("lock_mass")
+        .filter(|l| !l.is_null())
+        .cloned()
 }
 
 /// The trace of one reference in the group `si` of `n_scans` scans (`rt` = their times), if it has enough scans over the intensity floor.
@@ -139,40 +138,51 @@ fn main_group(
     }
 }
 
-/// The traces of `refs` in `index`.
+/// The traces of `refs` in `index`: one measure per polarity group, the main group first. A file that switches polarity gives two, so the
+/// positive and the negative traces never share a fit; a reference that does not name its polarity is looked for in the main group only.
 pub fn measure<R: ReadAt>(
     index: &mut Index<R>,
     refs: &[RefIon],
     p: &Params,
-) -> Result<FileMeasure> {
+) -> Result<Vec<FileMeasure>> {
     let (pos, neg, all) = (
         group(index, Some(1)),
         group(index, Some(-1)),
         group(index, None),
     );
     let main = main_group(pos, neg, all);
-    let mut out = FileMeasure {
+    let base = FileMeasure {
         sha256: crate::series::source_sha256(index),
-        lock_mass: lock_mass(index),
         ..FileMeasure::default()
     };
-    let Some(((_, n_main), pol)) = main else {
-        return Ok(out);
+    let Some((g_main, pol_main)) = main else {
+        return Ok(vec![base]);
     };
-    (out.pol, out.n_scans) = (pol, n_main);
-    let mut rts: [Option<Vec<f64>>; 3] = [None, None, None];
-    for (r, reference) in refs.iter().enumerate() {
-        let (slot, found) = match reference.pol {
-            1 => (0, pos),
-            -1 => (1, neg),
-            _ => (2, main.map(|(g, _)| g)),
+    let mut groups = vec![(g_main, pol_main)];
+    if let (Some(a), Some(b)) = (pos, neg) {
+        groups.push(if pol_main == 1 { (b, -1) } else { (a, 1) });
+    }
+    let mut out = Vec::with_capacity(groups.len());
+    for (k, &((si, n), pol)) in groups.iter().enumerate() {
+        let mut m = FileMeasure {
+            pol,
+            n_scans: n,
+            ..base.clone()
         };
-        let Some((si, _)) = found else {
-            continue;
-        };
-        out.searched += 1;
-        out.traces
-            .extend(trace_of(index, si, reference, &mut rts[slot], r, p)?);
+        let mut rt: Option<Vec<f64>> = None;
+        for (r, reference) in refs.iter().enumerate() {
+            let here = match reference.pol {
+                0 => k == 0,
+                x => x == pol,
+            };
+            if !here {
+                continue;
+            }
+            m.searched += 1;
+            m.traces
+                .extend(trace_of(index, si, reference, &mut rt, r, p)?);
+        }
+        out.push(m);
     }
     Ok(out)
 }

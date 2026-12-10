@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release notes of the GitHub release: a download table (Windows / Mac / Linux) on top, then the CHANGELOG.md section.
+"""Release notes of the GitHub release: a download table (one row per kind of computer) on top, then the CHANGELOG.md section.
 Also the single place that names the release files, so release.yml and the table cannot drift apart. Used by release.yml (job `bozza`).
 
     python3 tools/note_release.py --tag v1.0.0 --repo Freeesta/mzlab --notes NOTE.md > RELEASE_NOTES.md
@@ -16,6 +16,8 @@ def nomi(version: str) -> dict[str, str]:
     p = f"mzLab-{version}-"
     return {
         "windows": p + "Windows.exe",
+        # native ARM64 build (Windows 11 on ARM); the x64 one above also runs there, emulated, only slower
+        "windows_arm": p + "Windows-ARM64.exe",
         "mac": p + "Mac.dmg",
         # what the app's self-update installs on macOS (tools/updater_manifest.py); the others install the .exe and the AppImage above
         "mac_update": p + "Mac.app.tar.gz",
@@ -27,6 +29,7 @@ def nomi(version: str) -> dict[str, str]:
         "cli_mac": "mzlab-cli-macos-aarch64",
         "cli_mac_intel": "mzlab-cli-macos-x86_64",
         "cli_win": "mzlab-cli-windows-x86_64.exe",
+        "cli_win_arm": "mzlab-cli-windows-aarch64.exe",
         "sito": p + "sito.zip",
         "sbom": p + "sicurezza-SBOM.zip",
     }
@@ -36,14 +39,17 @@ def testo(tag: str, repo: str, changelog: str) -> str:
     n = nomi(tag.removeprefix("v"))
     url = lambda k: f"https://github.com/{repo}/releases/download/{tag}/{n[k]}"  # noqa: E731
     return (
-        "| Windows | Mac | Linux |\n"
-        "|---|---|---|\n"
-        f"| [Installer (.exe)]({url('windows')}) | [Disk image (.dmg)]({url('mac')}) "
-        f"| [AppImage]({url('appimage')}) · [.deb]({url('deb')}) |\n\n"
+        "| Your computer | Download |\n"
+        "|---|---|\n"
+        f"| Windows 10 or 11, Intel or AMD (64-bit) | [Installer (.exe)]({url('windows')}) |\n"
+        f"| Windows 11 on ARM (Snapdragon) | [Installer ARM64 (.exe)]({url('windows_arm')}) |\n"
+        f"| Mac, Apple silicon (M1 or later) and Intel | [Disk image (.dmg)]({url('mac')}) (one file for both) |\n"
+        f"| Linux, Intel or AMD (x86_64) | [AppImage]({url('appimage')}) · [.deb]({url('deb')}) |\n"
+        "| Linux, ARM64 | command line only (below) |\n\n"
         f"Command line for AI agents and servers (static Linux binaries, any distro): [`{n['cli_x86_64']}`]({url('cli_x86_64')}) · "
         f"[`{n['cli_aarch64']}`]({url('cli_aarch64')}); macOS (unsigned): [`{n['cli_mac']}`]({url('cli_mac')}) on Apple silicon · "
-        f"[`{n['cli_mac_intel']}`]({url('cli_mac_intel')}) on Intel (macOS 10.12 or later); 64-bit Windows 10 or 11 (unsigned): "
-        f"[`{n['cli_win']}`]({url('cli_win')}); "
+        f"[`{n['cli_mac_intel']}`]({url('cli_mac_intel')}) on Intel (macOS 10.12 or later); Windows 10 or 11 (unsigned): "
+        f"[`{n['cli_win']}`]({url('cli_win')}) on Intel or AMD · [`{n['cli_win_arm']}`]({url('cli_win_arm')}) on ARM; "
         "verify with `SHA256SUMS`, or install with `tools/install.sh` (docs/agenti/cli-agenti.md).\n\n"
         f"On a Mac, make the command line runnable once, in Terminal: `chmod +x {n['cli_mac']}` and "
         f"`xattr -d com.apple.quarantine {n['cli_mac']}` (it is not inside the app; it is a separate file).\n\n"
