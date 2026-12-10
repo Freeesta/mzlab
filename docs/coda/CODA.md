@@ -164,3 +164,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | EXAMPLES-MRM-SAMPLES | `docs/coda/prompt/EXAMPLES-MRM-SAMPLES.md` | - | MRM example gets the samples at 0-30 min so the calibration line can be used |
 | EXAMPLES-HR-SERIES | `docs/coda/prompt/EXAMPLES-HR-SERIES.md` | - | HRMS example cut to two centroided timolol files (0 and 10 min) so the compound shows, without the earlier meaningless signals |
 | EXAMPLES-TOUR | `docs/coda/prompt/EXAMPLES-TOUR.md` | needs owner decision: the owner confirms the quality of the new example data on the site | guided tour that follows the story of the examples (Full Scan, MS2, MRM, HRMS) |
+| WIFF-EPI-TIC | `docs/coda/prompt/WIFF-EPI-TIC.md` | - | 3200 QTRAP EPI file: msconvert writes a TIC chromatogram, mzLab does not (found by the rtmsEcho cross-check) |
