@@ -36,21 +36,21 @@ function stdColor(u) {                                       // u in 0..1
 }
 function uipLoad() {
   QA11Y.apply(QA11Y.read());
-  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (UIP_TONES.includes(o.tone)) UIP.tone = o.tone; else if (Object.keys(o).length) UIP.tone = "day";   /* settings saved before the tints had a default keep Daylight */ if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal) && (o.v >= 2 || o.pal !== "time")) { UIP.pal = o.pal; UIP.palAuto = false; }   /* before v2 "time" was the default, not a choice; removed palettes (high contrast, rainbow) fall back to the automatic one */ if (o.xicLens === false) UIP.xicLens = false; if (o.xicFull === true) UIP.xicFull = true;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
+  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (UIP_TONES.includes(o.tone)) UIP.tone = o.tone; else if (Object.keys(o).length) UIP.tone = "day";   /* settings saved before the tints had a default keep Daylight */ if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal) && (o.v >= 2 || o.pal !== "time")) { UIP.pal = o.pal; UIP.palAuto = false; }   /* before v2 "time" was the default, not a choice; removed palettes (high contrast, rainbow) fall back to the automatic one */ if (o.xicLens === false) UIP.xicLens = false; if (o.uvLens === false) UIP.uvLens = false; if (o.xicFull === true) UIP.xicFull = true;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
   setPal(UIP.pal);
 }
 function uipSave() {
   const o = { v: 2, theme: UIP.theme }; if (!UIP.palAuto) o.pal = UIP.pal;      // no stored palette = automatic
-  if (!UIP.xicLens) o.xicLens = false; if (UIP.xicFull) o.xicFull = true; o.tone = UIP.tone;
+  if (!UIP.xicLens) o.xicLens = false; if (!UIP.uvLens) o.uvLens = false; if (UIP.xicFull) o.xicFull = true; o.tone = UIP.tone;
   if (UIP.hrPpm !== 5) o.hrPpm = UIP.hrPpm; if (UIP.hrDec !== 4) o.hrDec = UIP.hrDec;         // high resolution: only what differs from the defaults
   uipWrite(UIP_KEY, JSON.stringify(o));
 }
 // the preferences (theme, colours, reading, high-resolution options) are one undoable action (commands.js)
 COMMANDS.handler("app.settings", {
-  read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens, UIP.tone, UIP.palAuto, UIP.xicFull]),
+  read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens, UIP.tone, UIP.palAuto, UIP.xicFull, UIP.uvLens]),
   apply: (_p, snap) => {
-    const [theme, pal, hrPpm, hrDec, a11y, xicLens, tone, palAuto, xicFull] = JSON.parse(snap);
-    Object.assign(UIP, { theme, pal, palAuto: palAuto !== false, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "day", xicFull: xicFull === true }); QA11Y.write(a11y); uipSave(); uipApply();
+    const [theme, pal, hrPpm, hrDec, a11y, xicLens, tone, palAuto, xicFull, uvLens] = JSON.parse(snap);
+    Object.assign(UIP, { theme, pal, palAuto: palAuto !== false, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "day", xicFull: xicFull === true, uvLens: uvLens !== false }); QA11Y.write(a11y); uipSave(); uipApply();
     CACHE.clear(); SC.m.clear(); SC.n.clear();
     const open = Q("#uipset"), btn = Q("#np-set"); if (open && btn) { open.remove(); uipOpen(btn); }
   },
@@ -129,7 +129,7 @@ function uipContOn() { try { return localStorage.getItem(NOMI.KEY("contaminants.
 const UIP_GROUP_KEY = id => NOMI.KEY("set." + id);
 function uipGroupOpen(id, dflt) { try { const v = localStorage.getItem(UIP_GROUP_KEY(id)); return v === null ? dflt : v === "1"; } catch (_) { return dflt; } }
 function uipRestore() {            // theme, colours, reading and high-resolution options go back to the factory values; files and sessions are never touched
-  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, xicFull: false }); QA11Y.write({}); });
+  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); QA11Y.write({}); });
   uipSave(); uipApply();
 }
 function uipOpen(btn) {
@@ -147,7 +147,8 @@ function uipOpen(btn) {
   const size = C.section(T("settings.size.label"), C.opts("f4", C.radios("uip-size", [["sm", T("settings.size.sm")], ["", T("settings.size.default")], ["lg", T("settings.size.lg")], ["xl", T("settings.size.xl")]], a11y.size || "", "font"), T("settings.size.tip"), "uip-size-l"), "uip-size-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`
     + C.sw(T("settings.hc.label"), T("settings.hc.tip"), 'id="uip-hc"', a11y.bg === "hc", "hc")
-    + (hr1 ? C.sw(T("settings.xiclens"), T("settings.xiclens.title"), 'id="uip-xiclens"', UIP.xicLens, "side") + C.sw(T("settings.xicfull"), T("settings.xicfull.title"), 'id="uip-xicfull"', UIP.xicFull, "side") : "");      // the lens exists on MS1 spectra of any file (same level-1 test as lens.ok in xic-spettro.js); the stored choice is kept while hidden
+    + (hr1 ? C.sw(T("settings.xiclens"), T("settings.xiclens.title"), 'id="uip-xiclens"', UIP.xicLens, "side") + C.sw(T("settings.xicfull"), T("settings.xicfull.title"), 'id="uip-xicfull"', UIP.xicFull, "side") : "")
+    + (files.some(f => f.pda) ? C.sw(T("settings.uvlens"), T("settings.uvlens.title"), 'id="uip-uvlens"', UIP.uvLens, "side") : "");      // the lens exists on MS1 spectra of any file (same level-1 test as lens.ok in xic-spettro.js); the stored choice is kept while hidden
   const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}${size}<div class="imp-rows">${rows}</div></div>`;
   const cen = window.MZLAB_BROWSER && typeof centroidTargets === "function" && centroidTargets().length
     ? `<div class="imp-fld"><button id="uip-cen" type="button" title="${esc(T("settings.cen.title"))}">${T("settings.cen.btn")}</button><button id="uip-cen-x" type="button" title="${esc(T("settings.cen.stop.tip"))}" hidden>${T("settings.cen.stop")}</button></div><div class="hint" id="uip-cen-st" role="status" aria-live="polite"></div>` : "";
@@ -198,6 +199,7 @@ function uipOpen(btn) {
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
   pal.onchange = () => { uipDo(() => { UIP.palAuto = false; setPal(pal.value); }); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
   on("#uip-xiclens", "change", e => { uipDo(() => { UIP.xicLens = e.target.checked; }); uipSave(); if (window.XICBTN) XICBTN.setLens(UIP.xicLens); });
+  on("#uip-uvlens", "change", e => { uipDo(() => { UIP.uvLens = e.target.checked; }); uipSave(); if (!e.target.checked && window.XICLENS) XICLENS.closeAll(); });
   on("#uip-xicfull", "change", e => { uipDo(() => { UIP.xicFull = e.target.checked; }); uipSave(); if (window.XICLENS) XICLENS.resetFull(); });
   on("#uip-tour", "click", () => {      // the tour of Dati lives in Dati; in Disegno the button starts the tour of Disegno
     d.remove();
