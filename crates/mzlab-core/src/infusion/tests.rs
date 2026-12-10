@@ -85,6 +85,26 @@ fn cycled_fixed_precursors_need_a_hint() {
     assert_eq!(n.reason, "name");
 }
 
+/// The same cycled list over a 30 min gradient: a method without an LC part (another vendor's pump) does not make it an infusion.
+#[test]
+fn a_prm_over_a_gradient_is_not_an_infusion_for_a_method_without_lc() {
+    let long: Vec<Scan> = prm()
+        .into_iter()
+        .map(|s| Scan {
+            rt: s.rt * 20.0,
+            ..s
+        })
+        .collect();
+    assert_eq!(infusione(&long, Some(false), "run_t10.mzML"), None);
+    // only the name can still say infusion
+    assert_eq!(
+        infusione(&long, Some(false), "std_infusion.mzML")
+            .unwrap()
+            .reason,
+        "name"
+    );
+}
+
 #[test]
 fn dda_is_never_an_infusion() {
     let mut v = vec![];

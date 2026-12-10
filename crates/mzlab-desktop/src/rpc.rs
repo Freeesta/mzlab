@@ -54,7 +54,7 @@ impl State {
         }
         let part = dir.join(format!("{name}.part"));
         let mut f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&part).map_err(|e| io_error(&e))?;
-        f.seek(SeekFrom::Start(off)).map_err(|e| io_error(&e))?;
+        crate::rpc_upload::in_order(off, f.metadata().map_err(|e| io_error(&e))?.len())?; f.seek(SeekFrom::Start(off)).map_err(|e| io_error(&e))?;
         f.write_all(body).map_err(|e| io_error(&e))?;
         if off + body.len() as u64 >= total {
             f.set_len(total).map_err(|e| io_error(&e))?;
@@ -229,7 +229,7 @@ impl State {
                 text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
             }
             "msngrafo" => self.op_msngraph(eng, p),
-            "masscal" => self.op_masscal(p),
+            "masscal" => self.op_masscal(eng, p),
             "canali" => self.op_channels(eng, p),
             "fileinfo" => {
                 let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
@@ -278,7 +278,7 @@ impl State {
             },
             "filemethod" => text(mzlab_core::filemethod::document(p["sample"].as_u64().map(|x| x as u32), Some(s("method")).filter(|m| !m.is_empty()), s("items"))?), "rawprofile" => text(mzlab_core::rawprofile::route_text(s("answers"), s("samples"), s("query"))?),
             "ionfacts" => text(mzlab_core::ionfacts::read_json(s("method"), s("scan_type"))?), "ms2decide" => text(mzlab_feat::ms2links::decide_text(s("before").as_bytes(), s("decision").as_bytes())?),
-            "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?),
+            "isofit" => text(mzlab_core::isofit::fit_text(s("request"))?), "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?),
             "ticbg" => opt(mzlab_core::ticbg_route::route_files(&mut eng.idx, u("slot"), p["blank"].as_i64().unwrap_or(-1), &q())?),
             "map" => {
                 let metas = session_items(s("items"))?;
@@ -390,8 +390,8 @@ impl State {
             "lr_warm_claim" => return self.lr_warm_claim(p),
             "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
-            "natsame" => return self.nat_same(p),                                           // the same dataset given again
-            "nat2mzml" => return self.nat_to_mzml(p),
+            "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
+            "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p),
             "natregistro" => return self.nat_registry(p),                                   // one series of the instrument log of a .raw, read on request
             "natsrm" => return self.nat_srm(p),                                             // the traces of a sample for mzFinder (no mzML)
             "mzml2cen" => return self.mzml_to_cen(p),                                       // a centroid copy of a profile mzML: long, it does not hold the engine

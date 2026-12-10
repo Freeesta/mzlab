@@ -50,7 +50,8 @@ impl MassAcc {
     }
 }
 
-/// The check of the files whose `.mzidx` `index_read(k, offset, length)` serves. `names_json`: `[[name, sha256], ...]` in the order of the indexes; `samples` and `csv` are empty when
+/// The check of the files whose `.mzidx` `index_read(k, offset, length)` serves. `names_json`: `[[name, sha256, method], ...]` in the order of the indexes (`method`: the
+/// `method/1` text of the file, optional); `samples` and `csv` are empty when
 /// the port is not connected (`table_read(0, offset, length)` serves the `.mzfeat`, `table_size` 0 for none); `contaminants` is `contaminanti.json`; `params_json` is the object of the resolved parameters.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
@@ -74,6 +75,8 @@ pub fn mass_accuracy(
         .iter()
         .map(|n| (text(n, 0), text(n, 1)))
         .collect();
+    let methods: Vec<String> = list.arr().iter().map(|n| text(n, 2)).collect();
+    let methods: Vec<&str> = methods.iter().map(String::as_str).collect();
     // one file at a time (`massacc::run`), each read through the cache of `open_one`: a trace of every reference asks a few KB per slab, thousands of calls per file
     let mut open = |k: usize| {
         let size = *index_sizes
@@ -89,6 +92,7 @@ pub fn mass_accuracy(
     let out = massacc::check(
         &mut open,
         &names,
+        &methods,
         non_empty(samples),
         contaminants,
         non_empty(csv),

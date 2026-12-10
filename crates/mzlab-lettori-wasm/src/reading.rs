@@ -160,10 +160,10 @@ impl mzlab_core::idxread::ReadAt for JsMember {
 }
 
 /// The members of a dataset as the page describes them.
-struct Members {
-    names: Vec<String>,
-    sizes: Vec<f64>,
-    read: Function,
+pub(crate) struct Members {
+    pub(crate) names: Vec<String>,
+    pub(crate) sizes: Vec<f64>,
+    pub(crate) read: Function,
 }
 
 impl Members {
@@ -185,7 +185,7 @@ impl Members {
         })
     }
 
-    fn fileset(&self) -> FileSet {
+    pub(crate) fn fileset(&self) -> FileSet {
         let members = self
             .names
             .iter()

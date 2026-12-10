@@ -73,6 +73,15 @@ These two routes carry a guard against a write outside the run folder and a pani
 - Supply chain: every third-party `uses:` in `.github/workflows/` is pinned to a full commit SHA; the only tag references are the repo's own reusable workflows (`release.yml` → `desktop.yml`, `sbom.yml`), which is safe. Every workflow has a top-level `permissions:`; write grants are scoped to the job that needs them (`codeql` security-events, `pages` id-token, `metriche`/`stat-ci`/`release` contents). No `${{ github.event.* }}` or `head_ref` is interpolated into a `run:` shell; event values reach steps through `env:`.
 - `metriche.yml` (a `workflow_run`) checks `head_repository.full_name == github.repository` before running. `deny.toml` denies unknown registries and git sources; it ignores no advisory (a vulnerability is fixed by a lockfile bump).
 
+## Second check, 9 December 2026
+
+Scope: updates, the no-account report form, hostile files, dependencies. Read in the code unless said; nothing was exploited.
+- Updates, Tauri installer: signed (minisign), `requireSignedVersion` blocks replaying an old signed file; the public key is added by `desktop.yml`, so a binary built without the key registers no updater. Web part: every file name goes through `safe_rel`, size and SHA-256 are checked, a response is capped one byte over the declared size, a failed trial returns to the previous version. Gap: the manifest itself is unsigned (S3, row SEC-WEB-MANIFEST-SIGN).
+- Report form (PR 4438, Worker kept outside the repo): the text sent is the user's own description plus anonymised counts, shown before the press. Gaps: no rate limit, `Origin` is forgeable, `@name` and `#N` in the text notify or link, size is checked after reading (row SEC-FEEDBACK-WORKER; hardened draft in the project files). The `workers.dev` host name carries the owner's name. The assistant proxy has per-session, per-IP, daily and monthly spend caps (`assistant-proxy.md`); `proxy/` has no npm dependency.
+- Hostile files: the mutation test of the readers ran at `MZLAB_MUTAZIONI=10` (see the PR body for the result); the weekly `fuzz.yml` covers 15 targets. Two bounds missing: SEC-INPUT-BOUNDS (S5, upload `total`). `register_paths` still takes any path from the page (S1, row SEC-APP-PATHS).
+- Dependencies: `cargo deny check advisories` could not run in the cloud container (the RustSec database host is blocked); the daily `advisories.yml` is the check. `proxy/` and `proxy/test/` have no dependencies, so `npm audit` has nothing to audit.
+- Fixed in this check: a `:` in a stored file name is refused on Windows (S4); `cargo-cyclonedx` is pinned (C5). Still open: C4 (SEC-PIP-PINS), C6, the `blob:` in `script-src` (SEC-CSP-BLOB).
+
 ## How to regenerate the malformed inputs (none committed)
 
 - C3 (guard check): `python3 tools/agilent_sintetico.py OUT synt.D 12`, then edit `OUT/synt.D/AcqData/Contents.xml` so `AcquiredTime` has a multi-byte character at byte 19 (e.g. `2025-05-15T16:00:4é`); `mzlab-cli file convert OUT/synt.D --out X` finishes with the time read as absent, no abort.

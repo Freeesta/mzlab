@@ -45,14 +45,17 @@ try:
             pg.click("#hri-list .hd span[data-c=tic]"); pg.wait_for_timeout(300)
             a = pg.evaluate("[...document.querySelectorAll('#hri-list .r')].slice(0,4).map(r=>+r.children[3].innerText)"); assert a == sorted(a), a
         step("tab 2: the list of the scans (all of them, scrolling), a row moves the cell, a column sorts", lst)
-        def fil():
-            tab("fil"); t = body(); assert "Orbitrap Exploris 120" in t and "Scans by type" in t, t[:300]
-        step("tab 3: file and instrument as the mzML says them", fil)
         def meth():
             pg.evaluate("showMethod()"); pg.wait_for_function("document.querySelector('#bigdlg').open && document.querySelector('#bigdlg').innerText.includes('Orbitrap Exploris 120')", timeout=15000)
             t = pg.inner_text("#bigdlg"); assert "File and instrument" in t and "Scans by type" in t, t[:400]
             pg.evaluate("document.querySelector('#bigdlg').close()")
         step("the Method window carries the same file and instrument section", meth)
+        def pal():
+            ids = pg.evaluate("BARRA.commands.filter(c => c.item === 'scan').map(c => c.id)"); assert "fil" not in ids, ids
+            pg.evaluate("BARRA.commands.find(c => c.id === 'fil').run()")
+            pg.wait_for_function("document.querySelector('#bigdlg').open && document.querySelector('#bigdlg').innerText.includes('Scans by type')", timeout=15000)
+            pg.evaluate("document.querySelector('#bigdlg').close()")
+        step("the palette command «File and instrument» opens the Method window; the Scan menu no longer has it", pal)
         def launchers():
             tab("cmp"); pg.wait_for_selector("#cx-mz", timeout=10000); pg.click("#cx-exp"); pg.wait_for_selector("#cmp-mz", timeout=10000); pg.evaluate("document.querySelector('#bigdlg').close()")
             tab("iso"); pg.fill("#hri-f", "C13H24N4O3S"); pg.fill("#hri-r", "35000"); pg.click("#hri-go"); pg.wait_for_timeout(1500)
@@ -88,8 +91,8 @@ if MSN:
             pg = r.page(p); pg.set_viewport_size({"width": 1500, "height": 1500})
             load(pg, [MSN], 8000, 1)
             def msn():
-                pg.wait_for_timeout(2500); pg.evaluate("BARRA.setTab('fil')"); pg.wait_for_timeout(1500)
-                t = pg.inner_text("#hri-body"); assert "MS8" in t or "MS8:" in t.replace(" ", "") or "ms8" in t.lower(), t[:400]
+                pg.wait_for_timeout(2500); pg.evaluate("showMethod()"); pg.wait_for_timeout(1500)
+                t = pg.inner_text("#bigdlg"); assert "MS8" in t or "MS8:" in t.replace(" ", "") or "ms8" in t.lower(), t[:400]
                 assert "317 > 261 > 244" in t, t[-600:]
             step("infusion MSn: the file tab lists the scan types up to MS8, one per path", msn)
         r.close()
