@@ -162,3 +162,5 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
 | MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | - | cross-field ideas 1b: manual area next to the automatic one (owner yes 10 Dec) |
 | MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |
+| FEEDBACK-NO-ACCOUNT | `docs/coda/prompt/FEEDBACK-NO-ACCOUNT.md` | - | «Send» button that files a labelled issue with no GitHub account |
+| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | daily sorting of bug and suggestion issues, verdicts and queue rows |
