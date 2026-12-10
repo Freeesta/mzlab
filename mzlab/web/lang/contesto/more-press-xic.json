@@ -44,6 +44,7 @@
   "spec.scanLine.one": "{of} = \"/N\" (total number) or empty.",
   "spec.scanLine.avg": "Line above the spectrum when the average of several scans is shown; {n} = number of scans.",
   "spec.scanLine.ce": "Line above the spectrum: collision energy; {ce} = value in eV.",
+  "spec.scanLine.win": "Line under an MS2 spectrum: isolation window of the scan; {lo} and {hi} = its m/z limits.",
   "tbl.pt.monoOnly": "Line of the element card when only the monoisotopic mass is known; {m} = mass (number).",
   "tbl.pt.card": "Line of the element card in the periodic table; {w} = average mass, {m} = monoisotopic mass (numbers).",
   "tbl.pt.aria": "Screen-reader name of an element tile; starts with the visible text in its order (WCAG 2.5.3): {z} = atomic number, {s} = symbol, {shown} = mass as shown on the tile; then {name}, {cls} = class, {m} = monoisotopic mass, {w} = average mass.",

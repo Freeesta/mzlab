@@ -137,7 +137,7 @@ I18N.add("en", {
   "spec.par.reset": "Reset to defaults",
   "spec.scanLine.one": "scan {i}{of}",
   "spec.scanLine.avg": "average of {n} scans",
-  "spec.scanLine.ce": "CE {ce} eV",
+  "spec.scanLine.ce": "CE {ce} eV", "spec.scanLine.win": "isolation {lo}–{hi}",
   "touch.grip.title": "Drag to change the height of the chart",
   "tbl.na": "n/a",
   "tbl.pt.monoOnly": "Monoisotopic <b>{m}</b>",
