@@ -5,6 +5,10 @@
 // `anonimizza` (names of the loaded files and file-like words become «<file>»). The user's own description is the only free text. Run by node in tests/test_bug_report.py.
 
 export const REPO = "https://github.com/Freeesta/mzlab";
+/** the form endpoint (tools/feedback-worker/worker.js): one POST, only when the user presses «Send». Empty = no Send button. Same host as `connect-src` in index.html (tools/csp_hash.py) */
+export const FEEDBACK_URL = "https://mzlab-feedback.fedecrista.workers.dev";
+/** the Worker takes at most this many characters of body */
+export const FEEDBACK_MAX = 6000;
 /** longest link we open (characters, already percent-encoded); the rest of the report is only in «Copy report» */
 export const URL_MAX = 6000;
 /** the two kinds of report: the form of .github/ISSUE_TEMPLATE, its label (the form adds it for everyone; `labels=` only for people with triage rights), the title prefix and the id of the form field that gets the text */
