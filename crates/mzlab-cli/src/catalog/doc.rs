@@ -1,5 +1,5 @@
-//! The `commands/1` document: one object per command from the usage line. The whole listing is compact (what is shared or derivable is said once
-//! at the top); `commands PATH...` gives every command in full, so the 40 KB budget of `commands --json` holds as commands are added.
+//! The `commands/2` document: one object per command from the usage line. The whole listing is compact (what is shared or derivable is said once
+//! at the top, a lone stdout member and the exit codes are strings); `commands PATH...` gives every command in full, so the 32,000 B budget holds.
 
 use std::collections::BTreeMap;
 
@@ -42,7 +42,8 @@ fn shared_types() -> BTreeMap<String, &'static str> {
         .collect()
 }
 
-fn help_of(name: &str) -> &'static str {
+/// The one-line help of a flag by its name (empty when the table has none).
+pub(crate) fn help_of(name: &str) -> &'static str {
     FLAG_HELP
         .iter()
         .chain(GLOBAL)
@@ -134,7 +135,11 @@ fn stdout_json(e: &Entry, compact: bool) -> Value {
     if json_flag {
         o = o.b("json_flag", true);
     }
-    o.done()
+    // the compact listing writes a stdout that is only a schema or only a format as that string (`stdout_note`): a schema has a `/`, a format none
+    match o.done() {
+        Value::Obj(m) if compact && m.len() == 1 && m[0].0 != "json_flag" => m[0].1.clone(),
+        v => v,
+    }
 }
 
 /// The exit codes of `e`: the row's own list, else read from what the usage line shows: every command can end 0, 1 or 2; 3 for a plan or a verdict,
@@ -311,8 +316,13 @@ fn command_json(
         o = o.b("stdin", true);
     }
     if !compact || exits != derived_exits(e, &u) {
-        let v = exits.iter().map(|c| Value::Num(f64::from(*c))).collect();
-        o = o.put("exit_codes", Value::Arr(v));
+        // the compact listing writes the codes as one string of digits (`exit_codes_note`): every code is 0-9
+        let v = if compact {
+            text(&exits.iter().map(|c| c.to_string()).collect::<String>())
+        } else {
+            Value::Arr(exits.iter().map(|c| Value::Num(f64::from(*c))).collect())
+        };
+        o = o.put("exit_codes", v);
     }
     if !compact {
         o = related(o, e.name);
@@ -346,7 +356,7 @@ pub(super) fn under(e: &Entry, path: &[String]) -> bool {
     path.len() <= words.len() && path.iter().zip(&words).all(|(p, w)| p == w)
 }
 
-/// The `commands/1` document for the entries under `path`: all of them, compact, when `path` is empty; else each one in full.
+/// The `commands/2` document for the entries under `path`: all of them, compact, when `path` is empty; else each one in full.
 pub(crate) fn catalog_json(path: &[String]) -> String {
     let compact = path.is_empty();
     let meaning = EXIT_MEANING
@@ -358,7 +368,11 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .map(|(n, _)| {
             let f = Flag {
                 name: n.to_string(),
-                kind: if *n == "--cache" { "path" } else { "bool" },
+                kind: match *n {
+                    "--cache" => "path",
+                    "--max-runtime" => "string",
+                    _ => "bool",
+                },
                 ..Flag::default()
             };
             flag_json(
@@ -379,7 +393,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .map(|e| command_json(e, compact, &uses, &types))
         .collect();
     let mut doc = Obj::new()
-        .put("schema", text("commands/1"))
+        .put("schema", text("commands/2"))
         .put("citation", text(&mzlab_core::cite::text()))
         .put("exit_code_meaning", meaning)
         .put("global_flags", Value::Arr(global));
@@ -395,13 +409,13 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .done();
         doc = doc
             .b("compact", true)
-            .put("detail", text("commands --json PATH... gives each in full"))
+            .put("detail", text("commands --json PATH...: each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of synopsis, if more than a name"))
-            .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
+            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every synopsis --word, if more than a name"))
+            .put("exit_codes_note", text("exit_codes: a digit per code; none: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
             .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
-            .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));
+            .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema; a string: the schema if it has `/`, else the format"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

@@ -26,8 +26,8 @@ COMMANDS.handler("spec.ruler", {
 });
 // the isotope simulation with the zoom it sets is one undoable action
 COMMANDS.handler("spec.isotopes", {
-  read: p => JSON.stringify([p.iso || null, p.zoom || null, p._isoKey || null]),
-  apply: (p, snap) => { const [i, z, k] = JSON.parse(snap); p.iso = i; p.zoom = z; p._isoKey = k; },
+  read: p => JSON.stringify([p.iso || null, p.zoom || null, p.zoomY || null]),
+  apply: (p, snap) => { const [i, z, y] = JSON.parse(snap); p.iso = i; p.zoom = z; p.zoomY = y; },
 });
 function measClick(p, m) {
   COMMANDS.run("spec.ruler", p, () => {
@@ -64,25 +64,6 @@ function measCtx(p, px, py) {
   if (l) dmOpen(l.dm, l.hr, specPol(p));
   return !!l;
 }
-// theoretical isotope pattern of a unit-resolution spectrum (red circles aligned on the nearest observed peak); pat = the peaks of api/ion_pattern; returns the legend note
-function drawIsoUnit(/** @type {any} */ p, /** @type {any} */ g, /** @type {any} */ X, /** @type {any} */ Y, /** @type {any} */ d0, /** @type {number} */ ymax, /** @type {number} */ W, /** @type {any} */ M, /** @type {Bag[]} */ pat) {
-  const top = pat.reduce((/** @type {Bag} */ a, /** @type {Bag} */ b) => (b.rel > a.rel ? b : a));
-  /** @type {any} */ let obs = null; d0.mz.forEach((/** @type {number} */ m, /** @type {number} */ j) => { if (Math.abs(m - top.mz) <= 1.5 && d0.y[j] > 0 && (!obs || d0.y[j] > obs.y)) obs = { m, y: d0.y[j] }; });
-  if (obs) {                                         // profile data: several points per peak -> use the centroid of the peak (+-0.5 Da)
-    let sw = 0, sm = 0; d0.mz.forEach((/** @type {number} */ m, /** @type {number} */ j) => { if (Math.abs(m - obs.m) <= 0.5 && d0.y[j] > 0) { sw += d0.y[j]; sm += m * d0.y[j]; } });
-    if (sw > 0) obs.c = sm / sw;
-  }
-  const shift = obs ? (obs.c ?? obs.m) - top.mz : 0, h = obs ? obs.y : ymax / 1.12 * 0.9;
-  g.save(); g.strokeStyle = g.fillStyle = "#d62728"; g.lineWidth = 1.5;
-  for (const r of pat) {
-    const px = X(r.mz + shift) + 3, py = Y(h * r.rel / 100); if (px < M.l || px > W - M.r) continue;
-    g.setLineDash([3, 2]); g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke(); g.setLineDash([]);
-    g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.stroke();
-    if (r.rel >= 1) { g.font = fpx(12); g.textAlign = "left"; g.fillText((r.off ? "M+" + r.off : "M") + " " + (r.rel < 10 ? r.rel.toFixed(1) : Math.round(r.rel)) + "%", px + 5, py - 4); }
-  }
-  g.restore(); g.font = fpx(12);
-  return `<span><i style="background:#d62728"></i>${I18N.t("iso.note", { formula: fmtFormula(p.iso.formula), adduct: fmtAdduct(p.iso.ad), align: obs ? I18N.t("iso.align", { mz: (obs.c ?? obs.m).toFixed(mzd(p, p.level)), shift: Math.abs(shift) >= 0.05 ? I18N.t("iso.shift", { v: (shift > 0 ? "+" : "") + shift.toFixed(1) }) : "" }) : I18N.t("iso.noPeak", { mz: top.mz.toFixed(mzd(p)) }) })}</span>`;
-}
 function drawMeas(p, g, X, Y, W) {
   const m = p.meas; if (!m || p._exp && false) return;
   // zoom or scan changed: the measure is cancelled
@@ -90,11 +71,11 @@ function drawMeas(p, g, X, Y, W) {
   const ac = ecss("--accent"), x0 = M.l, x1 = W - M.r, hr = !!(p._a && p._a.hrp), lh = 13 * fz();
   g.save(); g.beginPath(); g.rect(x0, M.t - 1, x1 - x0, 400); g.clip();
   g.strokeStyle = g.fillStyle = ac; g.lineWidth = 1; g.font = fpx(12); g.textAlign = "center";
-  const refIn = m.ref != null && X(m.ref) >= x0 && X(m.ref) <= x1, refW = g.measureText("rif.").width;
+  const refIn = m.ref != null && X(m.ref) >= x0 && X(m.ref) <= x1, refW = g.measureText("ref.").width;
   // the labels of the peaks (already drawn) keep their place; the ruler looks for free ones
   const items = m.list.map((/** @type {Record<string, any>} */ q) => {
     const dd = Math.abs(q.b - q.a), ap = adductPair(dd, hr, specPol(p));
-    const num = dd.toFixed(hr ? p._a.dec : 1) + (hr ? ` (${(dd * 1000).toFixed(1)} mDa)` : "");
+    const num = dd.toFixed(hr ? p._a.dec : 1);
     // «m/z» is a symbol of a quantity: italic, with the Δ and the number upright
     /** @type {[string, string][]} */ const parts = ap ? [[ap.short, ""]] : [["Δ", ""], ["m/z", "italic "], [" " + num, ""]];
     const ws = parts.map(([t, st]) => { g.font = fpx(12, st); return g.measureText(t).width; });
@@ -106,7 +87,7 @@ function drawMeas(p, g, X, Y, W) {
   const vert = (/** @type {number} */ x, /** @type {[number, number][]} */ segs) => { g.beginPath(); for (const [a, b] of segs) { g.moveTo(x, a); g.lineTo(x, b); } g.stroke(); };
   if (refIn && L.ref) {
     g.setLineDash([4, 3]); vert(X(m.ref), RIGHELLO.pieces(X(m.ref), M.t + 2, Y(0), obs)); g.setLineDash([]);
-    g.textAlign = "left"; g.fillText("rif.", L.ref.x, L.ref.y);
+    g.textAlign = "left"; g.fillText("ref.", L.ref.x, L.ref.y);
   }
   items.forEach((it, i) => {
     const q = it.q, xa = X(q.a), xb = X(q.b), { y, bx, va, vb } = L.items[i];
@@ -190,12 +171,43 @@ function toggleTl(p) {
   uiSave();
 }
 
+// ---------------------------------------------------------------- the isolation window of the MS2 shown
+// One MS2 scan: a light band over its isolation window and a dashed line on its precursor, read from `/api/scan` (the engine's answer, cached by
+// file and scan). More than one scan (an average): no band, the windows may differ.
+const WIN_CACHE = /** @type {Map<string, Bag | null>} */ (new Map());
+/** @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} d0 @param {Bag} f @param {number} H */
+function drawWindow(p, g, X, d0, f, H) {
+  p._win = null;
+  if (!(p.level > 1) || d0.scans !== 1 || d0.sid == null || !f) return;
+  const key = f.k + "|" + d0.sid;
+  let j = d0.scan || WIN_CACHE.get(key);
+  if (j === undefined) {
+    WIN_CACHE.set(key, null);
+    J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
+    return;
+  }
+  if (!j || j.lo == null || j.hi == null) return;
+  p._win = j;
+  const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
+  g.save();
+  if (x1 > x0) { g.globalAlpha = 0.12; g.fillStyle = ecss("--accent"); g.fillRect(X(x0), M.t, Math.max(1, X(x1) - X(x0)), H - M.b - M.t); }
+  g.restore();
+  if (j.lo > a.x1 || j.hi < a.x0) {          // the window is outside the view: a mark on the edge that points to it, with its limits
+    const right = j.lo > a.x1, t = (right ? "" : "◀ ") + j.lo + "–" + j.hi + (right ? " ▶" : "");
+    g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left"; g.fillText(t, right ? X(a.x1) - 4 : X(a.x0) + 4, M.t + 12); g.restore();
+  }
+  if (!f.dda && j.prec != null && j.prec >= a.x0 && j.prec <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
+    g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(j.prec), H - M.b); g.lineTo(X(j.prec), M.t); g.stroke(); g.restore();
+  }
+}
+
 // ---------------------------------------------------------------- one line under the spectrum: which scan it is
 function scanLine(p, data, d0) {
   // only what the title does not say: which scan(s), and for MSn the collision energy (the title already names the precursor)
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
   parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce })); }
+  const w = p._win; if (w) parts.push(I18N.t("spec.scanLine.win", { lo: w.lo, hi: w.hi }));
   return parts.join(" · ");
 }
 
@@ -231,8 +243,10 @@ function scanLine(p, data, d0) {
     run: /** @param {any} c */ c => { if (window.LISTE) LISTE.open({ mz: c.m, polarity: c.pol, hr: !!c.a?.hrp }); } });
   reg({ id: "spec.annotate", group: "tools", available: /** @param {any} c */ c => c.has, name: () => T("ctx.spec.annotate"),
     run: /** @param {any} c */ async c => { const v = await ask(T("ctx.spec.annotate.prompt", { mz: c.lab }), ""); if (v) { COMMANDS.run("spec.annotation", c.p, () => c.p.anns.push({ x: c.m, text: v })); draw(c.p); } } });
-  reg({ id: "spec.iso", group: "tools", name: () => T("ctx.spec.iso"), run: /** @param {any} c */ c => isoAsk(c.p) });
-  reg({ id: "spec.isoRes", group: "tools", visible: /** @param {any} c */ c => !!window.HR && !!c.a?.hrp, available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoRes"), run: /** @param {any} c */ c => isoRes(c.p) });
+  reg({ id: "spec.iso", group: "tools", name: () => T("ctx.spec.iso"), run: /** @param {any} c */ c => isoAsk(c.p, c.e) });
+  reg({ id: "spec.isoView", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only, name: /** @param {any} c */ c => T(c.p.iso && c.p.iso.view === "mirror" ? "ctx.spec.isoOver" : "ctx.spec.isoMirror"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso.view = c.p.iso.view === "mirror" ? "overlay" : "mirror"; }); draw(c.p); } });
+  reg({ id: "spec.isoTable", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T("ctx.spec.isoTable"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); ISOTAB.open(c.p); } });
+  reg({ id: "spec.isoCsv", group: "tools", menu: false, download: true, available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T("iso.tab.dl"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); await ISOTAB.save(c.p); } });
   reg({ id: "spec.isoOff", group: "tools", available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoOff"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso = null; }); draw(c.p); } });
   // a spectrum that follows its chromatogram can be frozen; a frozen one can follow it again
   /** @param {any} p */
@@ -246,36 +260,8 @@ function scanLine(p, data, d0) {
   reg({ id: "spec.freeze", views: ["spec", "uv"], group: "link", order: 2, visible: /** @param {any} c */ c => !!c.p.link, name: () => T("ctx.spec.freeze"), run: /** @param {any} c */ c => { spLinkFreeze(c.p); uiSave(); } });
   reg({ id: "spec.relink", views: ["spec", "uv"], group: "link", order: 2, visible: /** @param {any} c */ c => !c.p.link && !!srcOf(c.p), name: () => T("ctx.spec.relink"), run: /** @param {any} c */ c => { const s = srcOf(c.p); if (s) spLinkFollow(c.p, s); } });
 })();
-// «Isotopic pattern…»: the formula (with its charge, or with the adduct) whose pattern is drawn over the spectrum, zoomed on it
-/** @param {any} p */
-async function isoAsk(p) {
-  await Promise.all([loadScript("ask-suggerisci.js"), loadScript("liste-nomi.js")]);
-  const a = p._a, sug = { rows: (/** @type {string} */ q) => LISTENOMI.suggest(q), text: (/** @type {Bag} */ r) => r.formula + " " + (r.adduct || defAdduct(a.data.map(/** @param {any} x */ x => x.f))), ready: () => LISTE.ready() };
-  const v = await ask(I18N.t("ctx.spec.iso.prompt", { adduct: EH(defAdduct(a.data.map(/** @param {any} x */ x => x.f))) }), p.iso ? p.iso.formula + " " + p.iso.ad : "", { suggest: sug, tip: I18N.t("ctx.spec.iso.tip") });
-  if (!v) return;
-  // a name of the list written in full (a pick not made) is read like the pick: its formula, the adduct of the text or of the list
-  const nm = await LISTE.ready().then(() => LISTENOMI.byName(v), () => null);
-  const mm = nm ? [v, nm.formula, nm.adduct || undefined] : v.match(/^\s*(\S+)\s*(\[.*\].*)?$/) || [v, v.trim(), undefined];      // neither a name nor «formula [adduct]»: the engine reads it and gives its usual error
-  let ftxt = mm[1], adt = mm[2];
-  // a formula written with its charge (C10H14N+, as copied from the drawing): the ion as it is, no proton added
-  const chg = ftxt.match(/^(.+?)([+\-−])$/);
-  if (chg) { ftxt = chg[1]; if (!adt) adt = chg[2] === "+" ? "[M]+" : "[M]-"; }
-  try { const r = await getFormula(ftxt, ""), ad = (adt || defAdduct(a.data.map(/** @param {any} x */ x => x.f))).trim();
-    const pat = (await QQQRef.unitIon(r.formula, ad)).peaks.map((/** @type {Bag} */ q) => ({ ...q, rel: q.abundance_pct }));
-    COMMANDS.run("spec.isotopes", p, () => {
-      p.iso = { formula: r.formula, ad };
-      // zoom on the pattern (double click: whole spectrum); a later change of zoom switches the simulation off
-      p.zoom = [pat[0].mz - 4, pat[pat.length - 1].mz + 4]; p._isoKey = JSON.stringify(p.zoom);
-    });
-    draw(p); }
-  catch (e) { info(I18N.t("ctx.spec.iso.fail", { message: EH(/** @type {any} */ (e).message) })); }
-}
-// «Resolution of the pattern…» (high resolution): a number or «auto»
-/** @param {any} p */
-async function isoRes(p) {
-  const v = await ask(I18N.t("ctx.spec.isoRes.prompt"), p.iso.R != null ? String(p.iso.R) : "auto");
-  if (v == null) return; const t = String(v).trim().replace(",", ".");
-  if (t === "auto") COMMANDS.run("spec.isotopes", p, () => { delete p.iso.R; });
-  else { const r = parseFloat(t); if (!(r >= 0)) { info(I18N.t("ctx.spec.isoRes.number")); return; } COMMANDS.run("spec.isotopes", p, () => { p.iso.R = r; }); }
-  draw(p);
-}
+// Esc, when nothing more urgent is open (azioni-esc.js): the pattern of the active spectrum goes, one undo step
+ESC.registra({ id: "isotopi", prio: 60, aperto: () => S.view === "data" && !!E.active && E.active.type === "spec" && !!E.active.iso && !!E.active.el?.isConnected, chiudi: () => { const p = E.active; COMMANDS.run("spec.isotopes", p, () => { p.iso = null; }); draw(p); } });
+// «Isotope pattern of formula…»: the form (iso-form.js) as a small window at the click
+/** @param {any} p @param {any} [e] */
+async function isoAsk(p, e) { await loadScript("iso-form.js"); ISOFORM.open(p, e); }

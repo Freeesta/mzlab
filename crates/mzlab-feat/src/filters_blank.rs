@@ -48,7 +48,7 @@ pub struct BlankOpts {
     pub quantity: Quantity,
     pub stat: Stat,
     pub scope: Scope,
-    /// The view shows `max(0, value - fold * blank)` for the files that are not blanks (needs `Area` or `NormArea`).
+    /// The view shows `max(0, value - blank)` for the files that are not blanks (needs `Area` or `NormArea`).
     pub subtract: bool,
     pub matching: Matching,
     /// The internal-standard row of the view's normalisation passes the rule (it is spiked in the blanks too).

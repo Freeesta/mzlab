@@ -96,10 +96,12 @@
     /** @type {[string, string, string][]} */ const det = [];
     /** @type {[string, string, string][]} */ const log = [];
     if (cx.hasPda) uv.push(["pda", T("ctl.kind.pda"), T("ctl.kind.pda.title")]);
-    cx.an.forEach(([v, a]) => det.push([v, v === "press" ? T("ctl.kind.press") : a.id, ""]));
+    cx.an.forEach(([v, a]) => det.push([v, v === "press" ? T("ctl.kind.press") : anName(a.id), v === "press" ? "" : a.id]));
     if (cx.reg) log.push(["reg", T("ctl.kind.reg"), T("ctl.kind.reg.title")]);
     return [uv, det, log];
   };
+  /** readable name of a detector trace the vendor names in code (CC_Temp = column compartment temperature); the original name stays in the hover text @param {string} id */
+  const anName = id => /^cc_temp$/i.test(id) ? I18N.t("ctl.an.cc_temp") : String(id).replace(/_/g, " ");
   /** a panel that plots a kind that is not a channel of scans (PDA, pressure, log of the instrument) @param {any} p */
   const isOther = p => ["pda", "press", "reg"].includes(p.kind) || (typeof p.kind === "string" && p.kind.startsWith("an:"));
   /** the rows of the tree the picker lists: the channels of the files, or TIC and BPC while they are not known @param {Nodo[]} tree @param {Ctx | null} cx @returns {Nodo[]} */
@@ -146,7 +148,7 @@
     const vis = tree.filter(n => !hidden.has(n.group) && (!onlySrm || isTr(n)));
     return vis.map(n => {
       const lv = onlySrm ? 1 : depth(n), has = n.kids.length > 0 && !onlySrm, open = has && !col.has(n.group), et = sim && n.family === "sim" ? simShort(n, mixed) : label(n);
-      const t = sim ? (n.n ? T("canali.row", { et: n.label, n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }) : n.label) : tip(n);
+      const t = sim ? (n.n ? T("canali.row", { et: n.label, n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }) : n.label) : tip(n) || n.label;
       const ck = onlySrm ? `<span class="can-hit" aria-hidden="true" title="${EH(T("canali.pick.ck", { et }))}"><span class="can-ck"${SIMUI.ckLook(p, key(n, onlySrm))}></span></span>` : `<span class="can-ck" aria-hidden="true"${SIMUI.ckLook(p, key(n, onlySrm))}></span>`;
       const head = `<div class="can-row" role="treeitem" aria-level="${lv}" aria-selected="${sel.has(n.group)}"${has ? ` aria-expanded="${open}"` : ""} tabindex="-1" data-group="${EH(n.group)}" ${sim ? ` aria-label="${EH(rowLabelOf(n, et))}"` : n.n ? ` aria-description="${EH(T("canali.row.desc", { n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }))}"` : ""}${t ? ` title="${EH(t)}"` : ""}>` +
         `<span class="can-in" style="padding-left:${(lv - 1) * 14}px"><span class="can-car" aria-hidden="true">${has ? (open ? "▾" : "▸") : ""}</span>${ck}<span class="can-et">${EH(et)}</span></span>`;

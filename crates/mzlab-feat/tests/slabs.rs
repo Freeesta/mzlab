@@ -433,3 +433,51 @@ fn families_whose_table_fits_once_keep_slabs_of_many_rows() {
         );
     }
 }
+
+/// The `drop_artefacts` lines of the evidence after aligning `src` under `mb` MB: one per file, with its number of side-lobe rows.
+fn lobe_log(src: &mut Counting, mb: f64, mode: Mode) -> Vec<String> {
+    let mut r = recipe(mode);
+    r.screen.evidence = Some(mzlab_feat::lrscreen::Evidence::new());
+    aligned_bytes(src, mb, &r).unwrap();
+    let log = r.screen.evidence.as_ref().unwrap().take();
+    log.choices
+        .iter()
+        .filter(|c| c.key == "drop_artefacts")
+        .map(|c| format!("{} {}", c.value, c.reason))
+        .collect()
+}
+
+#[test]
+fn the_side_lobes_dropped_are_logged_per_file_in_memory_and_in_slabs() {
+    for (mode, make, mb) in [
+        (Mode::Ion, series as fn() -> Counting, 0.3),
+        (Mode::Family, family_series as fn() -> Counting, 0.4),
+    ] {
+        let want: Vec<usize> = make()
+            .0
+            .iter()
+            .map(|b| {
+                read_file(b)
+                    .unwrap()
+                    .0
+                    .flags
+                    .iter()
+                    .filter(|&&f| f & 2 != 0)
+                    .count()
+            })
+            .collect();
+        assert!(
+            want.iter().all(|&n| n > 0),
+            "every file has side lobes: {want:?}"
+        );
+        let whole = lobe_log(&mut make(), 1024.0, mode);
+        assert_eq!(whole.len(), FILES, "{whole:?}");
+        for (k, line) in whole.iter().enumerate() {
+            assert!(
+                line.starts_with(&format!("{} file {}: ", want[k], k + 1)),
+                "{line}"
+            );
+        }
+        assert_eq!(lobe_log(&mut make(), mb, mode), whole, "{mb} MB");
+    }
+}

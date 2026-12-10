@@ -73,3 +73,21 @@ fn a_molfile_query_with_a_blank_header_line_matches() {
         serde_json::json!([0, 1, 2, 3, 4, 5, 6, 7])
     );
 }
+
+#[test]
+fn oversized_drawing_skips_with_too_big() {
+    let mut mf = String::from("\n  test\n\n401  0  0  0  0  0  0  0  0  0999 V2000\n");
+    for _ in 0..401 {
+        mf.push_str("    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n");
+    }
+    mf.push_str("M  END\n");
+    let req = serde_json::json!({
+        "molfile": mf,
+        "world": "hr",
+        "layers": [{"kind": "moiety", "label": "c", "query": "C"}]
+    });
+    let r: Value = serde_json::from_str(&hilite_json(&req.to_string()).unwrap()).unwrap();
+    assert_eq!(r["layers"][0]["skip"], "tooBig");
+    assert!(r["layers"][0]["atoms"].as_array().unwrap().is_empty());
+    assert!(r["layers"][0]["bonds"].as_array().unwrap().is_empty());
+}

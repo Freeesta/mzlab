@@ -69,6 +69,9 @@ pub struct RunReport {
     /// `engine.modules` of the record: name -> SHA-256, in the order of the record.
     pub modules: Vec<(String, String)>,
     pub plan_sha256: Option<String>,
+    /// `results_digest` of the files the run made (`instance.port` -> SHA-256, the entities of the record that are not inputs): the value `flow run --json`
+    /// ends with, so two runs compare by it whatever their `ms`. `None` when the record has no entities.
+    pub digest: Option<String>,
     pub inputs: Vec<Input>,
     pub lists: Vec<Input>,
     pub steps: Vec<Step>,
@@ -204,6 +207,46 @@ const OUTPUT_KEYS: &[&str] = &[
     "rows",
 ];
 
+/// The entities of a record: the files it read (data files and lists apart) and the digest of what it made.
+struct Entities {
+    inputs: Vec<Input>,
+    lists: Vec<Input>,
+    digest: Option<String>,
+}
+
+fn entities_of(prov: &Value) -> Entities {
+    let (mut inputs, mut lists, mut made) = (Vec::new(), Vec::new(), Vec::new());
+    let Some(Value::Obj(entities)) = prov.get("entity") else {
+        return Entities {
+            inputs,
+            lists,
+            digest: None,
+        };
+    };
+    for (key, e) in entities {
+        let Some(name) = key.strip_prefix("file:") else {
+            made.push((key.clone(), text(e, "sha256").unwrap_or_default()));
+            continue;
+        };
+        let f = Input {
+            name: name.to_string(),
+            bytes: e.get("bytes").and_then(|b| b.f64()).unwrap_or(0.0) as u64,
+            sha256: text(e, "sha256").unwrap_or_default(),
+            ty: text(e, "type").unwrap_or_default(),
+        };
+        if LIST_TYPES.contains(&f.ty.as_str()) {
+            lists.push(f);
+        } else {
+            inputs.push(f);
+        }
+    }
+    Entities {
+        inputs,
+        lists,
+        digest: Some(crate::mzrun::results_digest(&made)),
+    }
+}
+
 /// Builds the report from the `prov/1` of a run and the output files that go with it; a file that is not JSON of a known format is ignored.
 pub fn build(prov: &Value, uscite: &[Output]) -> Result<RunReport> {
     if prov.get("schema").and_then(|s| s.str()) != Some("prov/1") {
@@ -217,25 +260,11 @@ pub fn build(prov: &Value, uscite: &[Output]) -> Result<RunReport> {
         }
     }
     let modules = modules_of(agent);
-    let (mut inputs, mut lists) = (Vec::new(), Vec::new());
-    if let Some(Value::Obj(entities)) = prov.get("entity") {
-        for (key, e) in entities {
-            let Some(name) = key.strip_prefix("file:") else {
-                continue;
-            };
-            let f = Input {
-                name: name.to_string(),
-                bytes: e.get("bytes").and_then(|b| b.f64()).unwrap_or(0.0) as u64,
-                sha256: text(e, "sha256").unwrap_or_default(),
-                ty: text(e, "type").unwrap_or_default(),
-            };
-            if LIST_TYPES.contains(&f.ty.as_str()) {
-                lists.push(f);
-            } else {
-                inputs.push(f);
-            }
-        }
-    }
+    let Entities {
+        inputs,
+        lists,
+        digest,
+    } = entities_of(prov);
     let steps = match prov.get("activity") {
         Some(Value::Obj(a)) => a.iter().map(|(k, v)| passo(k, v)).collect(),
         _ => Vec::new(),
@@ -276,6 +305,7 @@ pub fn build(prov: &Value, uscite: &[Output]) -> Result<RunReport> {
         engine,
         modules,
         plan_sha256: text(prov, "plan_sha256"),
+        digest,
         inputs,
         lists,
         steps,
@@ -397,6 +427,9 @@ impl RunReport {
         o.raw("}");
         if let Some(p) = &self.plan_sha256 {
             o.raw(",\"plan_sha256\":").str(p);
+        }
+        if let Some(d) = &self.digest {
+            o.raw(",\"digest\":").str(d);
         }
         o.raw(",\"inputs\":");
         files(&mut o, &self.inputs);

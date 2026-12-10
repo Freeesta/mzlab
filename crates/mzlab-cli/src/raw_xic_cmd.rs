@@ -107,7 +107,74 @@ pub(crate) fn choices_of(
     choices
 }
 
+/// What was opened to answer one file.
+struct Opened {
+    name: String,
+    container: String,
+    sha: String,
+    sample: Option<u32>,
+    sname: String,
+    note: String,
+}
+
+/// The answer of one file from what its route gave (`out`), the same whether the index or the scans were read.
+fn answer_of(
+    f: &Path,
+    o: Opened,
+    out: &mzlab_core::rawxic::XicOut,
+    asked: Option<u32>,
+    a: &XicAsk,
+    extra: Vec<String>,
+) -> (Answer, String) {
+    let size = std::fs::metadata(f)
+        .ok()
+        .filter(|m| m.is_file())
+        .map(|m| m.len());
+    let sid = o.sample.map_or("null".into(), |i| i.to_string());
+    let entry = entry_json(
+        &o.name,
+        &o.container,
+        &o.sha,
+        size,
+        &sid,
+        &o.sname,
+        &out.members,
+    );
+    let rows = out
+        .rows
+        .iter()
+        .map(|r| format!("{{\"file\":{},\"sample\":{sid},{}", jstr(&o.name), &r[1..]))
+        .collect();
+    let mut warnings = Vec::new();
+    warnings_of(&o.name, o.sample, &out.members, &mut warnings);
+    let mut choices = choices_of(
+        &o.name,
+        &sid,
+        asked.is_none() && o.sample.is_some(),
+        &out.members,
+        a.ask.level,
+        a.ask.ions.is_some(),
+    );
+    choices.extend(extra);
+    let prov = prov_file(&o.name, &o.sha, size, o.sample);
+    (
+        Answer {
+            entry,
+            rows,
+            prov,
+            warnings,
+            choices,
+        },
+        o.note,
+    )
+}
+
 fn one(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<(Answer, String)> {
+    // a vendor file with no cache to keep an index in: the scans answer, no index is built (`raw_xic_direct.rs`)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some((o, out)) = direct::read(f, sample, a)? {
+        return Ok(answer_of(f, o, &out, sample, a, Vec::new()));
+    }
     extract::with_tmp("raw", |tmp| {
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
@@ -128,52 +195,20 @@ fn one(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<(Answer, String)> {
             .and_then(|v| v.str())
             .unwrap_or("")
             .to_string();
-        let size = std::fs::metadata(f)
-            .ok()
-            .filter(|m| m.is_file())
-            .map(|m| m.len());
-        let sid = s.sample.map_or("null".into(), |i| i.to_string());
         let sname = s
             .listing
             .iter()
             .find(|l| Some(l.0) == s.sample)
             .map_or(s.name.clone(), |l| l.1.clone());
-        let entry = entry_json(
-            &s.name,
-            &s.container,
-            &sha,
-            size,
-            &sid,
-            &sname,
-            &out.members,
-        );
-        let rows = out
-            .rows
-            .iter()
-            .map(|r| format!("{{\"file\":{},\"sample\":{sid},{}", jstr(&s.name), &r[1..]))
-            .collect();
-        let mut warnings = Vec::new();
-        warnings_of(&s.name, s.sample, &out.members, &mut warnings);
-        let mut choices = choices_of(
-            &s.name,
-            &sid,
-            sample.is_none() && s.sample.is_some(),
-            &out.members,
-            a.ask.level,
-            a.ask.ions.is_some(),
-        );
-        choices.extend(method_choices);
-        let prov = prov_file(&s.name, &sha, size, s.sample);
-        Ok((
-            Answer {
-                entry,
-                rows,
-                prov,
-                warnings,
-                choices,
-            },
-            s.note,
-        ))
+        let o = Opened {
+            name: s.name,
+            container: s.container,
+            sha,
+            sample: s.sample,
+            sname,
+            note: s.note,
+        };
+        Ok(answer_of(f, o, &out, sample, a, method_choices))
     })
 }
 
@@ -401,6 +436,11 @@ pub fn xic_run(args: Vec<String>) -> Outcome {
 /// `raw profile`: the rows of `gather` by time per series (declared here to keep `lib.rs` under its line limit).
 #[path = "raw_profile_cmd.rs"]
 pub(crate) mod profile;
+
+/// `raw xic` of a vendor file with no index (native only: its readers run on threads).
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "raw_xic_direct.rs"]
+mod direct;
 
 #[cfg(test)]
 #[path = "raw_xic_cmd_tests.rs"]

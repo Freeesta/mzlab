@@ -234,14 +234,14 @@ fn a_memory_refusal_reads_as_in_the_desktop_app() {
 #[test]
 fn a_value_with_name_words_stays_whole() {
     let id = "sim:SIM SIC Q1=237.1 sample=1 dwell=50 name=ionA";
-    let e = Error::new("err.canali.unknown")
+    let e = Error::new("err.channel.unknown")
         .with("id", id)
         .with("count", 2)
         .with("known", "tic, bpc")
         .with("at", 3);
     assert_eq!(
         human_error(&e),
-        format!("Channel {id} does not exist in this file. (err.canali.unknown, count=2, known=tic, bpc, at=3)")
+        format!("Channel {id} does not exist in this file. (err.channel.unknown, count=2, known=tic, bpc, at=3)")
     );
 }
 

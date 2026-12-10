@@ -245,6 +245,8 @@ pub const CONFIRMED_ACTIVATION_CODES: [u8; 2] = [1, 4];
 
 /// Marks `sizes` of `ScanEvent::read` for a v66 table of counted events (see `read_counted`).
 pub(crate) const COUNTED_BODY: usize = usize::MAX;
+/// Marks `sizes` of `ScanEvent::read` for a v66 table of events that give their own lengths (see `read_described`).
+pub(crate) const DESCRIBED_BODY: usize = usize::MAX - 1;
 /// Body of an event without reactions (an MS1 scan) and bytes added by each reaction.
 pub(crate) const COUNTED_BASE: usize = 96;
 pub(crate) const COUNTED_STEP: usize = 56;
@@ -337,6 +339,10 @@ impl ScanEvent {
         if version >= 66 && sizes == [COUNTED_BODY; 3] {
             return Self::read_counted(r, version);
         }
+        if version >= 66 && sizes == [DESCRIBED_BODY; 3] {
+            let bytes = r.read_bytes(ScanEventPreamble::size_for_version(version))?;
+            return Self::read_described(r, ScanEventPreamble { bytes }, true);
+        }
         let preamble_size = ScanEventPreamble::size_for_version(version);
         let preamble_bytes = r.read_bytes(preamble_size)?;
         let preamble = ScanEventPreamble {
@@ -363,7 +369,7 @@ impl ScanEvent {
                 && preamble.bytes.get(10).copied() == Some(1);
             Self::read_v66(r, preamble, body_size, is_tribrid_dep, 32)
         } else {
-            Self::read_pre_v66(r, preamble)
+            Self::read_described(r, preamble, false)
         }
     }
 
@@ -618,14 +624,23 @@ impl ScanEvent {
         })
     }
 
-    fn read_pre_v66<R: Read + Seek>(
+    /// An event that gives its own length: counted reactions, scan windows, coefficients and, last, the voltages the scan was taken at
+    /// (source fragmentation, FAIMS compensation), then a closing word. Every table before v66 is made of these; a v66 one (`wide`) pads each
+    /// reaction to `COUNTED_STEP` bytes and ends with the counted name of the event. The voltages are skipped: read as two plain words, an event with one
+    /// shifted every event after it.
+    fn read_described<R: Read + Seek>(
         r: &mut BinaryReader<R>,
         preamble: ScanEventPreamble,
+        wide: bool,
     ) -> Result<Self> {
         let np = r.read_u32()?;
+        r.check_count(np as u64, 32)?;
         let mut reactions = Vec::new();
         for _ in 0..np {
             reactions.push(Reaction::read(r)?);
+            if wide {
+                r.skip(COUNTED_STEP - 32)?;
+            }
         }
         // The scan windows: one, or several for a SIM event (the LTQ lists each range).
         let n_windows = r.read_u32()?;
@@ -640,8 +655,15 @@ impl ScanEvent {
         for _ in 0..nparam {
             coefficients.push(r.read_f64()?);
         }
-        let _unk2 = r.read_u32()?;
-        let _unk3 = r.read_u32()?;
+        let n_voltages = r.read_u32()?;
+        r.check_count(n_voltages as u64, 8)?;
+        r.skip(n_voltages as usize * 8 + 4)?;
+        if wide {
+            // the name of the event (a targeted scan carries its compound's), UTF-16
+            let name = r.read_u32()?;
+            r.check_count(name as u64, 2)?;
+            r.skip(name as usize * 2)?;
+        }
 
         Ok(Self {
             preamble,
@@ -703,6 +725,67 @@ mod pre_v66_tests {
             .map(|f| (f.low_mz, f.high_mz))
             .collect();
         assert_eq!(w, vec![(428.0, 438.0), (646.5, 651.5), (669.5, 684.5)]);
+        assert_eq!(r.position(), end);
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod described_tests {
+    use super::*;
+    use crate::reader::BinaryReader;
+    use std::io::Cursor;
+
+    /// The bytes of an event that gives its own length: MS level `power`, one reaction per precursor, one window, `coefficients` zeros and
+    /// the voltages; `version` 66 pads the reactions and closes with one more word.
+    pub(crate) fn described_event(
+        version: u32,
+        power: u8,
+        precursors: &[f64],
+        coefficients: u32,
+        voltages: &[f64],
+        name: &str,
+    ) -> Vec<u8> {
+        let mut b = vec![0u8; ScanEventPreamble::size_for_version(version)];
+        b[6] = power;
+        b.extend((precursors.len() as u32).to_le_bytes());
+        for mz in precursors {
+            b.extend(mz.to_le_bytes());
+            b.extend([0u8; 24]);
+            if version >= 66 {
+                b.extend([0u8; COUNTED_STEP - 32]);
+            }
+        }
+        b.extend(1u32.to_le_bytes());
+        b.extend(150.0f64.to_le_bytes());
+        b.extend(900.0f64.to_le_bytes());
+        b.extend(coefficients.to_le_bytes());
+        b.extend(vec![0u8; coefficients as usize * 8]);
+        b.extend((voltages.len() as u32).to_le_bytes());
+        for v in voltages {
+            b.extend(v.to_le_bytes());
+        }
+        b.extend([0u8; 4]);
+        if version >= 66 {
+            b.extend((name.len() as u32).to_le_bytes());
+            b.extend(name.encode_utf16().flat_map(u16::to_le_bytes));
+        }
+        b
+    }
+
+    /// An event taken with source fragmentation lists the voltage after its coefficients: the event after it is read where it begins (read as
+    /// two plain words, the voltage shifted every later event by 8 bytes).
+    #[test]
+    fn a_voltage_after_the_coefficients_keeps_the_next_event_aligned() {
+        let mut bytes = described_event(64, 1, &[], 7, &[10.0], "");
+        bytes.extend(described_event(64, 2, &[321.5], 0, &[10.0], ""));
+        let end = bytes.len() as u64;
+        let mut r = BinaryReader::new(Cursor::new(bytes));
+        let first = ScanEvent::read(&mut r, 64, [0, 0, 0]).unwrap();
+        let second = ScanEvent::read(&mut r, 64, [0, 0, 0]).unwrap();
+        assert_eq!((first.reactions.len(), first.coefficients.len()), (0, 7));
+        assert_eq!(second.preamble.bytes[6], 2);
+        assert_eq!(second.reactions[0].precursor_mz, 321.5);
+        assert_eq!(second.fraction_collectors[0].high_mz, 900.0);
         assert_eq!(r.position(), end);
     }
 }
