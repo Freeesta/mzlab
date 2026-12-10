@@ -40,7 +40,7 @@ try:
             for w in (683, 500):
                 for theme in ("light", "dark"):
                     def one(w=w, theme=theme, view=view):
-                        pg.set_viewport_size({"width": w, "height": 640}); pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme); pg.wait_for_timeout(300); pg.evaluate("() => scrollTo(0, 0)"); pg.wait_for_timeout(100)
+                        pg.set_viewport_size({"width": w, "height": 640}); pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme); wait_for_js(pg, "document.documentElement.clientWidth === %d" % w); frames(pg, 3); pg.evaluate("() => scrollTo(0, 0)"); frames(pg, 2)
                         bad = pg.evaluate(CHECK)
                         if view == "data": bad = bad + [m for m in [pg.evaluate(METHOD)] if m]
                         assert not bad, bad
@@ -49,7 +49,7 @@ try:
         pg.evaluate("() => { const d = document.documentElement; d.classList.remove('desk-custom'); d.classList.add('desk-mac'); document.querySelector('#win-ctl')?.remove(); }")
         for w in (683, 500):
             def mac(w=w):
-                pg.set_viewport_size({"width": w, "height": 640}); pg.wait_for_timeout(300)
+                pg.set_viewport_size({"width": w, "height": 640}); wait_for_js(pg, "document.documentElement.clientWidth === %d" % w); frames(pg, 3)
                 bad = pg.evaluate(CHECK); assert not bad, bad
                 assert pg.evaluate("() => document.querySelector('header').getBoundingClientRect().left === 0 && parseFloat(getComputedStyle(document.querySelector('header')).paddingLeft) >= 100"), "no traffic-light room"
             step(f"macOS {w} px", mac)
