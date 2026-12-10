@@ -15,17 +15,17 @@ const ogRole = r => (r.label_key ? I18N.t(r.label_key, r.params) : r.label || r.
   const st = document.createElement("style");
   st.textContent = `#ogdlg{width:min(1100px,96vw);max-width:96vw;max-height:92vh;border:1px solid var(--line);border-radius:8px;padding:0;background:var(--panel);color:var(--text)}
 #ogdlg::backdrop{background:rgba(0,0,0,.35)}#ogdlg .ogh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
-#ogdlg .ogh h3{margin:0;font-size:16px;flex:1}#ogdlg .ogb{padding:10px 14px 14px;overflow:auto;max-height:calc(92vh - 52px)}
-#ogdlg .ogf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}#ogdlg label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+#ogdlg .ogh h3{margin:0;font-size:calc(16px*var(--tz,1));flex:1}#ogdlg .ogb{padding:10px 14px 14px;overflow:auto;max-height:calc(92vh - 52px)}
+#ogdlg .ogf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}#ogdlg label{font-size:calc(12px*var(--tz,1));color:var(--muted);display:flex;flex-direction:column;gap:2px}
 #ogdlg input,#ogdlg select,#ogdlg textarea{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text)}
-#ogdlg input.mzf{width:90px}#ogdlg section{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}#ogdlg section h4{margin:0 0 2px;font-size:14px}
-#ogdlg .why{font-size:12px;color:var(--muted);margin:0 0 6px;max-width:80ch}#ogdlg canvas{width:100%;height:230px;display:block}
-#ogdlg table{border-collapse:collapse;font-size:12px;width:100%}#ogdlg th,#ogdlg td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}
+#ogdlg input.mzf{width:90px}#ogdlg section{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}#ogdlg section h4{margin:0 0 2px;font-size:calc(14px*var(--tz,1))}
+#ogdlg .why{font-size:calc(12px*var(--tz,1));color:var(--muted);margin:0 0 6px;max-width:80ch}#ogdlg canvas{width:100%;height:230px;display:block}
+#ogdlg table{border-collapse:collapse;font-size:calc(12px*var(--tz,1));width:100%}#ogdlg th,#ogdlg td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}
 #ogdlg th:first-child,#ogdlg td:first-child{text-align:left}#ogdlg tr.sel td{background:var(--sel)}#ogdlg tbody tr{cursor:pointer}
 #ogdlg .oggrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){#ogdlg .oggrid{grid-template-columns:1fr}}
-#ogdlg .ogw{background:rgba(230,159,0,.14);border-left:3px solid #E69F00;padding:5px 9px;margin:4px 0;font-size:12px}
-#ogdlg .chips{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:4px 0}#ogdlg .chips i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
-#ogdlg .kv{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;margin:4px 0}#ogdlg .kv b{font-variant-numeric:tabular-nums}
+#ogdlg .ogw{background:rgba(230,159,0,.14);border-left:3px solid #E69F00;padding:5px 9px;margin:4px 0;font-size:calc(12px*var(--tz,1))}
+#ogdlg .chips{display:flex;flex-wrap:wrap;gap:8px;font-size:calc(12px*var(--tz,1));margin:4px 0}#ogdlg .chips i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+#ogdlg .kv{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:calc(13px*var(--tz,1));margin:4px 0}#ogdlg .kv b{font-variant-numeric:tabular-nums}
 #ogdlg textarea{width:100%;min-height:70px;box-sizing:border-box}`;
   document.head.appendChild(st);
 })();

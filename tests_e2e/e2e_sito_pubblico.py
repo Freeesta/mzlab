@@ -22,8 +22,16 @@ try:
             assert not re.search(r'<a [^>]*href="[^"]*(teoria|BasePeak)', html), "link to the Teoria"
         step("the served page has no link to the rolling build or the Teoria (the releases page is linked by the download button)", served)
         def values():
-            assert pg.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":false}'
+            assert pg.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":false,"docs":false}'
         step("production values are off", values)
+        def docs_hidden():
+            assert pg.query_selector("#docslink") is None and pg.query_selector("a[data-docs]") is None
+            pg.click("button.hq[data-help=header]"); wait_for_js(pg, "!!document.querySelector('#helppop .hp-row')")
+            assert pg.query_selector("a[data-docs]") is None
+            q = r.b.new_page(); q.goto(U + "?sito=docs"); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
+            assert q.query_selector("#docslink") is not None
+            q.close()
+        step("the Documentation links are hidden, and come back with ?sito=docs", docs_hidden)
         def dom():
             ready(pg)
             assert pg.evaluate("""document.querySelectorAll('[data-v="theory"], #tframe, a[href*="releases/tag"], a[href*="static/teoria"], a[href*="installer"]').length""") == 0
@@ -32,8 +40,8 @@ try:
         def help_():
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
             html = pg.evaluate("(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script').forEach(s => s.remove()); return c.innerHTML; })()")   # the start-up packs put script text in the body (#4236): only the markup counts
-            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "code-signing-policy.md" in html
-        step("the help links the latest release (not the rolling build) with the code signing policy link", help_)
+            assert "releases/tag/app-prebuilt" not in html and "releases/latest" in html and "signing" not in html.lower()
+        step("the help links the latest release (not the rolling build) and no mention of code signing", help_)
         def desktop_no_download():
             q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(U); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
             assert q.query_selector("#dlrow") is None, "inside the desktop app the page has no download button"
@@ -51,7 +59,7 @@ try:
         step("#/theory and #/practice stay on the main page", hashes)
         def on():
             q = r.b.new_page(); q.goto(U + "?sito=tutto"); q.wait_for_function("window.SITO_PUBBLICO && window.SITO_PUBBLICO.scaricaApp === true", timeout=60000)
-            assert q.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":true}'
+            assert q.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":true,"docs":true}'
             assert q.query_selector("#tframe") is None
             q.close()
         step("with ?sito=tutto the download comes back", on)

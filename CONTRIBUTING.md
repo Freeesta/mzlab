@@ -4,6 +4,7 @@ mzLab is a professional free LC-MS analysis program (browser site plus desktop a
 
 ## Reporting
 - Errors and questions: [new issue](https://github.com/Freeesta/mzlab/issues/new/choose). **Never attach laboratory data or personal data**: the repository is public.
+- Questions, ideas and offers of instrument files: [GitHub Discussions](https://github.com/Freeesta/mzlab/discussions) (forms in `.github/DISCUSSION_TEMPLATE/`). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Vulnerabilities: not in a public issue, see [SECURITY.md](SECURITY.md).
 - Guides for people who use the program: [docs/users/](docs/users/README.md).
 

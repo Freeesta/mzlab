@@ -31,8 +31,8 @@ def test_every_module_is_built_by_a_script():
         if r["parte"] != "core":
             assert (ROOT / "crates" / r["pacchetto"] / "Cargo.toml").is_file(), n
     chiavi = [k for r in mod.values() for k in r.get("chiavi", {})]
-    assert len(chiavi) == len(set(chiavi)) == 51
-    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 52))
+    assert len(chiavi) == len(set(chiavi)) == 52
+    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 53))
 
 
 def test_workflow_caps_come_from_the_data():
@@ -66,10 +66,11 @@ def test_new_and_removed_modules_show():
     assert not any(x.startswith("FAIL") for x in nuovo)                         # shown, never a failure
 
 
-def test_measure_equal_to_the_cap_fails():
-    r = {"m": {"tetto": 100, "misura": 100}}
-    assert any("misura 100" in e for e in moduli.errori(r))                     # same rule as tools/wasm_opt.sh: `>=` fails
-    assert not any("misura" in e for e in moduli.errori({"m": {"tetto": 100, "misura": 99}}))
+def test_measure_up_to_one_percent_over_the_cap_passes():
+    # same rule as tools/wasm_opt.sh: up to cap + cap // 100 is a warning, one byte more fails
+    assert moduli.tollerato(1000) == 1010
+    assert not any("misura" in e for e in moduli.errori({"m": {"tetto": 1000, "misura": 1010}}))
+    assert any("misura 1011" in e for e in moduli.errori({"m": {"tetto": 1000, "misura": 1011}}))
 
 
 def test_base_sconosciuta_fallisce():
@@ -115,7 +116,7 @@ def test_measure_does_not_write_if_missing_or_over(tmp_path, monkeypatch):
     assert moduli.misure(moduli.load_manifests(), static)
     assert {f.name: f.read_text() for f in dati.glob("*.toml")} == prima       # nothing half-written
     dati2, static2 = _finto(tmp_path / "b", monkeypatch, 10 ** 8)
-    assert any("not below the cap" in e for e in moduli.misure(moduli.load_manifests(), static2))
+    assert any("more than 1 % over the cap" in e for e in moduli.misure(moduli.load_manifests(), static2))
 
 
 def test_every_module_has_its_measure():

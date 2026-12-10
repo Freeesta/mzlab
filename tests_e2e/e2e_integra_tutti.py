@@ -41,6 +41,7 @@ try:
             assert pg.evaluate("!document.querySelector('#qnote').hidden")
         step("one click integrates the three touching peaks of the jagged transition, split at the valleys", every_peak)
         def same_area():
+            wait_for_js(pg, f"{M}.ints.length>0&&{M}.ints.every(i=>Number.isFinite(i.area)&&Number.isFinite(i.below))", 30000)      # a record under load can still be waiting for its area (NaN)
             v = pg.evaluate(f"""(async()=>{{const p={M},a=p._a;const out=[];for(const s of a.sr){{const t=await QUALITA.lrAuto(s.x,s.y,a.x0,a.x1,INTTUTTI.engineParams(PK));
               const r=JSON.parse(t);const its=p.ints.filter(i=>i.key===s.key).sort((u,w)=>u.a-w.a);
               its.forEach((it,k)=>{{const q=r.peaks[k];out.push([it.area,(q.area-q.below),it.below,q.below,it.bm,it.snap&&it.snap.a,it.my&&it.my.a,q.b0,it.auto,q])}})}}return out}})()""")

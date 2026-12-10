@@ -80,9 +80,17 @@ fn centroid_param() -> Param {
     Param::choice("centroid", "Centroid profile scans", &["auto", "on", "off"])
         .default_str("auto")
         .doc("Unit resolution only: auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting; on does it for every unit-resolution file, off detects the profile points as they are. High-resolution files are never centroided here")
-        .tip("Unit resolution only: auto centroids mostly-profile files before detecting; on forces it, off keeps profile points.")
+        .tip("auto centroids mostly-profile files before detecting; on forces it, off keeps profile points.")
         .advanced()
 }
+
+/// `err.flow.detect.polarity`: polarity 0 on a file that switches polarity (`nature::one_polarity`).
+const DETECT_ERRORS: [&str; 4] = [
+    "error.memoryBudget",
+    "err.file.index",
+    "error.badRecipe",
+    "err.flow.detect.polarity",
+];
 
 pub(super) fn detect() -> Step {
     let mut params = vec![
@@ -149,7 +157,7 @@ pub(super) fn detect() -> Step {
         outs: vec![Port::new("peaks", DataType::Peaks, "Features of each file").many()],
         params,
         runs_in: feat_runs_in(),
-        errors: vec!["error.memoryBudget", "err.file.index", "error.badRecipe"],
+        errors: DETECT_ERRORS.to_vec(),
         algorithms: algorithms(),
         default_algorithm: Some("masstrace"),
         per_item: true,

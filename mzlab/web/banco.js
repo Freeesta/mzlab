@@ -8,7 +8,7 @@
 // The active cell (the last one clicked) has an outline. Nothing here exists in the low-resolution world: the functions return at once.
 const BANCO = (() => {
   const st = document.createElement("style");
-  st.textContent = `.hrw .pnl.act:not([data-pair]){box-shadow:inset 3px 0 0 var(--accent),0 1px 4px rgba(60,50,20,.08)}
+  st.textContent = `.hrw .pnl.act:not([data-pair]){--bar:inset 3px 0 0 var(--accent)}
 .bfw{display:inline-flex;align-items:center;gap:4px;margin-left:6px}.bfw select{max-width:21em;min-width:9em}.bfw .pin{padding:2px 5px}.bfw .pin.on{background:var(--sel);color:var(--accent);border-color:var(--accent)}
 .hrw #g-add{display:none}
 #hrbar{display:inline-flex;align-items:center;gap:var(--sp-4)}#hrbar[hidden]{display:none}
@@ -17,15 +17,15 @@ const BANCO = (() => {
 #tools.one{flex-wrap:nowrap;overflow:hidden;align-items:center}#tools.one .tbx{flex-wrap:nowrap}#tools.one #fsel{min-width:110px;max-width:min(34vw,340px)}#tools.one .sp{flex:1 1 0;min-width:0}#tools.one #navfile{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:nowrap}#tools.one .tbx,#tools.one #hrbar,#tools.one #np-method{flex:none}#tools.one #g-file{flex:0 1 auto}#tools.one #fsel{flex:0 1 auto}
 #hrinfo{margin-top:10px;display:flex;flex-direction:column;resize:vertical;overflow:hidden;height:340px;min-height:170px;max-height:80vh;padding:0}
 #hrinfo[hidden]{display:none}#sb-panels>#hrinfo{height:100%!important;min-height:0;max-height:none;resize:none;margin:0;border:0;border-radius:0}
-#hri-ttl{padding:4px 8px 0;font-weight:600;font-size:12px}#sb-panels>#hrinfo #hri-ttl{display:none}#hri-body{overflow:auto;flex:1;padding:6px 8px;font-size:12px;-webkit-user-select:text;user-select:text}
-:is(#hri-body,.hri-body) .row label{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}:is(#hri-body,.hri-body) .row input[type=text],:is(#hri-body,.hri-body) .row input:not([type]){min-width:0;padding:2px 6px}:is(#hri-body,.hri-body) select{padding:2px 4px;max-width:100%;min-width:0}:is(#hri-body,.hri-body) button{padding:2px 8px}:is(#hri-body,.hri-body) .muted.sm{font-size:11px;line-height:1.35}
+#hri-ttl{padding:4px 8px 0;font-weight:600;font-size:calc(12px*var(--tz,1))}#sb-panels>#hrinfo #hri-ttl{display:none}#hri-body{overflow:auto;flex:1;padding:6px 8px;font-size:calc(12px*var(--tz,1));-webkit-user-select:text;user-select:text}
+:is(#hri-body,.hri-body) .row label{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}:is(#hri-body,.hri-body) .row input[type=text],:is(#hri-body,.hri-body) .row input:not([type]){min-width:0;padding:2px 6px}:is(#hri-body,.hri-body) select{padding:2px 4px;max-width:100%;min-width:0}:is(#hri-body,.hri-body) button{padding:2px 8px}:is(#hri-body,.hri-body) .muted.sm{font-size:calc(11px*var(--tz,1));line-height:1.35}
 :is(#hri-body,.hri-body) table{border-collapse:collapse;width:100%}:is(#hri-body,.hri-body) td,:is(#hri-body,.hri-body) th{padding:1px 6px 1px 0;text-align:left;vertical-align:top;white-space:nowrap}:is(#hri-body,.hri-body) td.num,:is(#hri-body,.hri-body) th.num{text-align:right}
-:is(#hri-body,.hri-body) td.v{white-space:normal;word-break:break-all}:is(#hri-body,.hri-body) h2{margin:8px 0 2px;font-size:12px}:is(#hri-body,.hri-body) .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
+:is(#hri-body,.hri-body) td.v{white-space:normal;word-break:break-all}:is(#hri-body,.hri-body) h2{margin:8px 0 2px;font-size:calc(12px*var(--tz,1))}:is(#hri-body,.hri-body) .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
 :is(#hri-list,.hri-list){position:relative;overflow:auto;height:100%}:is(#hri-list,.hri-list) .hd{position:sticky;top:0;background:var(--panel);z-index:1;display:grid;grid-template-columns:44px 58px 74px 74px 78px 78px;font-weight:600;border-bottom:1px solid var(--line)}
 :is(#hri-list,.hri-list) .hd span{cursor:pointer;padding:2px 2px;text-align:right}:is(#hri-list,.hri-list) .r{display:grid;grid-template-columns:44px 58px 74px 74px 78px 78px;height:20px;line-height:20px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}:is(#hri-list,.hri-list) .r span{text-align:right;padding-right:2px}.sb-n{font-weight:400;color:var(--muted)}
 :is(#hri-list,.hri-list) .r:hover{background:var(--sel)}:is(#hri-list,.hri-list) .r.cur{background:var(--sel);font-weight:600}
 .hrw #flst{max-height:34vh;overflow:auto}
-.bsp{position:fixed;z-index:10005;width:min(420px,94vw);max-height:70vh;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:12px}
+.bsp{position:fixed;z-index:10005;width:min(420px,94vw);max-height:70vh;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:calc(12px*var(--tz,1))}
 .bsp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bsp select{min-height:24px;max-width:100%}
 .bsp .lst{position:relative;overflow:auto;height:264px;border:1px solid var(--line);border-radius:4px}.bsp .lst:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .bsp .r{position:absolute;left:0;right:0;height:22px;line-height:22px;padding:0 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -296,7 +296,7 @@ const BANCO = (() => {
   // ---------------------------------------------------------------- the toolbar of the bench (WP-H3b, master-prompt §3.3): in the place of the tabs of the experiments
   const svg = d => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
-    add: svg('<path d="M8 3v10M3 8h10"/>'), type: svg('<path d="M3 5h8M3 11h8"/><path d="M9 3l2 2-2 2M7 9l-2 2 2 2"/>'), lib: svg('<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>'), tree: svg('<path d="M8 2v4M8 6H4v3M8 6h4v3M4 9v3M12 9v3"/>'),
+    add: svg('<path d="M8 3v10M3 8h10"/>'), chrom: svg('<path d="M2 13l3-1 2-8 2 8 5 1"/>'), spec: svg('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), map: svg('<path d="M3 3h10v10H3zM3 8h10M8 3v10"/>'), lib: svg('<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>'), tree: svg('<path d="M8 2v4M8 6H4v3M8 6h4v3M4 9v3M12 9v3"/>'),
   };
   const act = () => (E.active && E.panels.includes(E.active) ? E.active : E.panels[0] || null);
   const tabOfAct = () => (act() && act().tab) || E.tab;
@@ -324,14 +324,6 @@ const BANCO = (() => {
     relayout(); fitHost(); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
   }
   function subXicCell() { let a = act(); if (!a || a.type !== "chrom") { addCell("chrom"); a = act(); } if (a && a.type === "chrom") subXic(a); }
-  function retype(type) {
-    const o = act(); if (!o || o.type === type) return;
-    if (!["chrom", "spec", "map"].includes(type) || !["chrom", "spec", "map", "xic"].includes(o.type)) return info(I18N.t("bn.noRetype"));
-    const f = tabFiles(o.tab)[0]; if (!f) return;
-    const g = { tab: o.tab, x: o.x, y: o.y, w: o.w, h: o.h, full: o.full };
-    const n = type === "spec" ? addPanel("spec", { ...g, k: o.k ?? f.k, level: o.level ?? (f.lv || 1) }) : addPanel(type, g);
-    o.el.querySelector(".x").click(); setActive(n); relayout(); fitHost(); uiSave();
-  }
   const FN = {
     tree: () => { const f = tabFiles("ms2")[0]; if (f && window.COMP) COMP.tree(f.k); else info(I18N.t("bn.treeOnly")); },
   };
@@ -352,7 +344,6 @@ const BANCO = (() => {
   // (composizione.js, libreria.js), without a second copy of their code. Peak detection, composite spectrum and the MSn tree are not in the bar.
   const I9 = [["hdr", I18N.t("bn.i9.hdr"), svg('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5 6h6M5 8.5h6M5 11h3"/>')],
     ["lst", I18N.t("bn.i9.lst"), svg('<path d="M3 4h10M3 8h10M3 12h10"/><circle cx="1.6" cy="4" r=".6"/><circle cx="1.6" cy="8" r=".6"/><circle cx="1.6" cy="12" r=".6"/>')],
-    ["fil", I18N.t("bn.i9.fil"), svg('<path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/>')],
     ["cmp", I18N.t("bn.i9.cmp"), svg('<path d="M2 12l3-8 3 8M3.2 9h3.6"/><path d="M10 5h4M10 8h4M10 11h4"/>')],
     ["iso", I18N.t("bn.i9.iso"), svg('<path d="M3 13V8M6 13V4M9 13V7M12 13V10"/>')],
     ["idn", I18N.t("bn.i9.idn"), ICON.lib],
@@ -510,7 +501,7 @@ const BANCO = (() => {
     host.classList.add("hri-body"); host.innerHTML = `<div class="muted">…</div>`;
     try { await FILE_TABS[tab](host, p, tok); } catch (e) { if (tok === ist.tok) host.innerHTML = `<span class="fail">${esc(/** @type {any} */ (e).message)}</span>`; }
   }
-  const BODY = { hdr: tHdr, lst: tLst, fil: tFil, cmp: tCmp, iso: tIso, idn: tIdn, disp: (b, p) => DISP.panel(b, p), alb: (b, p, tok) => INF.render(b, p, tok), gra: async (b, p, tok) => { await loadScript("m:infusione-grafo.js"); if (tok !== ist.tok) return; return INFG.render(b, p, tok); } };
+  const BODY = { hdr: tHdr, lst: tLst, cmp: tCmp, iso: tIso, idn: tIdn, disp: (b, p) => DISP.panel(b, p), alb: (b, p, tok) => INF.render(b, p, tok), gra: async (b, p, tok) => { await loadScript("m:infusione-grafo.js"); if (tok !== ist.tok) return; return INFG.render(b, p, tok); } };
   let infoRaf = 0;
   function renderInfo() {
     const card = Q("#hrinfo"); if (!card || card.hidden) return;
@@ -548,14 +539,14 @@ const BANCO = (() => {
     }
     if (window.BARRA) {
       BARRA.syncMode();
-      c.hidden = !(BARRA.isOpen() && ["hdr", "lst", "fil", "cmp", "iso", "idn", "disp", "alb", "gra"].includes(BARRA.curTab));
+      c.hidden = !(BARRA.isOpen() && ["hdr", "lst", "cmp", "iso", "idn", "disp", "alb", "gra"].includes(BARRA.curTab));
     } else {
       c.hidden = false;
     }
     renderInfo();
   }
   // one row: when the bench buttons do not fit, first the words go, then the last buttons move into «⋯», each with its name
-  const DROP = ["tree", "type", "add"];
+  const DROP = ["tree", "map", "spec", "chrom", "add"];
   // the MSn tree is one tool for every file with MS2 or higher scans (infusion or chromatographic); an MS1-only file has none, so the button is not there
   const hasMsn = () => tabFiles("ms2").length > 0;
   const noTree = x => x.dataset.hb === "tree" && !hasMsn();
@@ -585,7 +576,7 @@ const BANCO = (() => {
       // one row: the buttons of the bench sit in #tools, between the file arrows and «Method»
       const sp = host.querySelector(":scope > .sp"); host.insertBefore(b, sp);
       b.innerHTML = h`${raw(
-        `<span class="hg">${barBtn("add", I18N.t("bn.bar.addcell"), ICON.add, null, I18N.t("bn.cell"))}${barBtn("type", I18N.t("bn.bar.type"), ICON.type, null, I18N.t("bn.lab.type"))}</span>` +
+        `<span class="hg">${barBtn("add", I18N.t("bn.bar.addcell"), ICON.add, null, I18N.t("bn.cell"))}${barBtn("chrom", I18N.t("bn.bar.addchrom"), ICON.chrom, null, I18N.t("bn.btn.chrom"))}${barBtn("spec", I18N.t("bn.bar.addspec"), ICON.spec, null, I18N.t("bn.btn.spec"))}${barBtn("map", I18N.t("bn.bar.addmap"), ICON.map, null, I18N.t("bn.btn.map"))}</span>` +
         `<span class="hg">${barBtn("tree", I18N.t("bn.bar.tree"), ICON.tree, null, I18N.t("bn.lab.tree"))}</span>` +
         `<span class="hg" id="hr-moreg" hidden><button type="button" id="hr-more" aria-haspopup="menu" title="${EH(I18N.t("bn.more"))}" aria-label="${EH(I18N.t("bn.more"))}">\u22EF</button></span>`)}`;
       b.querySelectorAll("button[data-hb]").forEach(x => {
@@ -593,7 +584,7 @@ const BANCO = (() => {
         x.onclick = e => {
           e.stopPropagation();
           if (id === "add") return menu(e, [["chrom", I18N.t("bn.m.chrom")], ["spec", I18N.t("bn.m.spec")], ["map", I18N.t("bn.m.map")], ["xic", I18N.t("bn.m.xic")], ["sub", I18N.t("bn.m.sub")]].map(([t, l]) => ({ label: l, fn: () => (t === "xic" ? openXic() : t === "sub" ? subXicCell() : addCell(t)) })));
-          if (id === "type") return menu(e, [["chrom", I18N.t("bn.m.chrom")], ["spec", I18N.t("bn.m.spec")], ["map", I18N.t("bn.m.map")]].map(([t, l]) => ({ label: l, fn: () => retype(t) })));
+          if (id === "chrom" || id === "spec" || id === "map") return addCell(id);  // direct buttons: the three kinds of cell without a menu
           if (FN[id]) FN[id]();
         };
       });

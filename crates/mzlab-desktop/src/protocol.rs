@@ -5,7 +5,7 @@
 //!
 //! Routes (all GET): `open?slot&id`, `close?slot`, `reset`, `tic?slot&level&px`, `xic?slot&level&mz&tol&px`,
 //! `spectra?slot&level&i0&i1&bin`, `lookup?name&size` (the number of a file known by name and size),
-//! `rawprogress?id` (how far an mzML being written has got), `file?id&off&len` (also an mzML written by `nat2mzml`), and the folder of the libraries under `lib/` (see `lib_route`), and the regulatory-lists package under `normative/` (see `normative_route`).
+//! `rawprogress?id` (how far an mzML being written has got), `idxprogress?name` (how far the index build of a file has got, with its provisional TIC once: `idx_progress.rs`), `file?id&off&len` (also an mzML written by `nat2mzml`), and the folder of the libraries under `lib/` (see `lib_route`), and the regulatory-lists package under `normative/` (see `normative_route`).
 
 use std::collections::HashMap;
 
@@ -116,6 +116,10 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
                 bin(state.spectra(slot, level as u8, i0, i1, f("bin").unwrap_or(0.1)))
             }
             _ => bad(),
+        },
+        "idxprogress" => match (q.get("name"), state.indexer()) {
+            (Some(name), Ok(b)) => json(200, b.progress(&decode(name))),
+            _ => json(200, "{}".into()),
         },
         "rawprogress" => match u("id").and_then(|id| state.raw_progress(id)) {
             Some((total, read, written, scans, scans_total)) => json(

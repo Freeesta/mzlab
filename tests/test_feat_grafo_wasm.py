@@ -38,7 +38,7 @@ def test_parent_through_wasm(pkg):
 
 
 def test_error_is_json(pkg):
-    assert analyse(pkg, "C1CC")["error_key"] == "error.grafo.smiles"
+    assert analyse(pkg, "C1CC")["error_key"] == "error.graph.smiles"
     assert analyse(pkg, "C.C")["error_key"] == "error.grafo.mixture"
 
 
