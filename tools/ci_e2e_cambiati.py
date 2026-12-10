@@ -3,7 +3,8 @@
 The map from files to tests is `changed_tests` of tools/verifica.py (the `# covers:` header lines of the tests); the smoke tests (job `browser`) and the tests that need the site build, the CI .wasm build (`wasm`), a .dam
 or the lab data (sito-e2e and notte.yml) are left out. A core file selects every e2e: the complete round is too long for this job (30 min) and runs in notte.yml, so the job runs the tests the
 pull request names itself (the e2e files it adds or changes and the e2e that cover its other files: PR #3924 merged red without them) plus a fixed safety set: tests that cover as many `# covers:` prefixes as the time budget allows (`core_set`, from the allow list tools/ci_e2e_verdi.json: the e2e that passed on the runner in the latest full nightly, with their seconds there; `--verdi <ultimo.md of each shard>` rewrites it from the artifacts `notte-completa-K`).
-The job is a matrix of SHARDS parts: `--shard K/N` keeps part K of the choice, split by the nightly seconds so that no part is long; a short choice is all in part 1 and the others run nothing."""
+The job is a matrix of SHARDS parts: `--shard K/N` keeps part K of the choice, split by the nightly seconds so that no part is long; a short choice is all in part 1.
+`--parts N` (job `browser-site`) appends `parti=<JSON list>` instead, the parts that have a test: the matrix starts a job for those only, none for an empty choice."""
 import json
 import os
 import re
@@ -111,6 +112,14 @@ def main(argv: list[str]) -> int:
         tests, why = [], "no base commit (not a pull request): nothing to choose"
     else:
         tests, why = pick(changed(argv[0]))
+    if "--parts" in argv:
+        n = int(argv[argv.index("--parts") + 1])
+        full = [k for k in range(1, n + 1) if shard(tests, k, n)]
+        print(f"{why}; parts with a test: {full}")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                f.write(f"parti={json.dumps(full, separators=(',', ':'))}\n")
+        return 0
     if "--shard" in argv:
         k, n = (int(x) for x in argv[argv.index("--shard") + 1].split("/"))
         part = shard(tests, k, n)

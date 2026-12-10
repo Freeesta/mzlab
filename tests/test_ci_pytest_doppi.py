@@ -39,3 +39,11 @@ def test_a_pull_request_never_runs_the_wasm_jobs_and_main_always_does():
     rust = (ROOT / ".github/workflows/rust.yml").read_text(encoding="utf-8")
     assert 'if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi' in rust
     assert not re.search(r'wasm=\$PRW" >> "\$GITHUB_OUTPUT"; else', rust)
+
+
+def test_rust_det_runs_on_main_only_like_the_guards():
+    """The determinism test is skipped in the pull request pytest because rust-det runs it on every push to main that reaches a Rust input."""
+    import ci_inputs
+    assert ci_inputs.job_flags(["crates/mzlab-cli/src/main.rs"], True)["det"] == "false" and ci_inputs.job_flags(["crates/mzlab-cli/src/main.rs"], False)["det"] == "true"
+    rust = (ROOT / ".github/workflows/rust.yml").read_text(encoding="utf-8")
+    assert "if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.det == 'true'" in rust

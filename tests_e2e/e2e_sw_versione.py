@@ -108,11 +108,13 @@ def wait_cache(pg, app, timeout=150):
     why = pg.evaluate("""async app => { const j = await (await fetch('static/sw-manifest.json', {cache: 'no-store'})).json(), k = await caches.keys(), n = 'mzlab-app-' + app;
         const have = k.includes(n) ? new Set((await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)) : new Set();
         const miss = Object.keys(j.files).filter(f => !have.has(new URL(f, location.href).pathname));
-        return {caches: k, manifest_app: j.app, stored: have.size, of: Object.keys(j.files).length, missing: miss.slice(0, 8)}; }""", app)
+        return {light: window.LEGGERA && window.LEGGERA.state(), caches: k, manifest_app: j.app, stored: have.size, of: Object.keys(j.files).length, missing: miss.filter(f => !(j.nofill || []).includes(f)).slice(0, 8), n_missing: miss.length}; }""", app)
     raise AssertionError("the cache of " + app + " was not filled in time: " + json.dumps(why))
 
 
-SKIP = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
+# a machine of the usual kind whatever the runner is: Light mode (leggera.js) stops the background fill of the cache on 2 cores, 2 GB, battery or data saving, and this test is about the cache
+NORMAL = "Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:()=>8,configurable:true});Object.defineProperty(Navigator.prototype,'deviceMemory',{get:()=>8,configurable:true});if(navigator.getBattery)navigator.getBattery=()=>Promise.resolve({charging:true,level:1,addEventListener(){}});"
+SKIP = NORMAL + "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 try:
     if not (SITE / "sw.js").is_file(): raise SystemExit("build the site first: python tools/build_site.py")
     shutil.copytree(SITE, work / "n0")

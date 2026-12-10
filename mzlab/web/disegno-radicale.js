@@ -25,6 +25,8 @@ export async function toggleRadicals(/** @type {any} */ K, /** @type {number[]} 
   return true;
 }
 
+/** @type {((e: KeyboardEvent) => void) | null} */ let docEsc = null;
+
 /**
  * The tool in Ketcher's document `d`. `changed` runs after every mark (labels, bar state).
  * @param {{ d: Document, K: () => any, changed: () => void }} o
@@ -53,7 +55,9 @@ export function mountRadical(o) {
   // another tool of Ketcher (its own buttons, or an item of the bar that clicks one) ends this one
   o.d.addEventListener("click", e => { if (on && other(e.target)) set(false); }, true);
   o.d.addEventListener("keydown", e => { if (on && e.key === "Escape") set(false); }, true);                 // before Ketcher, which keeps its own Esc
-  document.addEventListener("keydown", e => { if (on && e.key === "Escape") set(false); });
+  if (docEsc) document.removeEventListener("keydown", docEsc);       // a «Try again» mounts the tool again: one page-level Esc, the latest
+  docEsc = (/** @type {KeyboardEvent} */ e) => { if (on && e.key === "Escape") set(false); };
+  document.addEventListener("keydown", docEsc);
   return {
     on: () => on,
     off: () => { if (on) set(false); },

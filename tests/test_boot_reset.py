@@ -302,6 +302,24 @@ def test_reset_opfs_parallel_deadline_and_errors():
     assert res["ms"] < 1000 + 1500
 
 
+def test_files_reset_forgets_the_manual_experiment_type_of_the_files():
+    code = f"""
+    global.window = global;
+    const removed = [];
+    Object.defineProperty(global, 'navigator', {{ value: {{ storage: {{ getDirectory: async () => ({{ entries: async function* () {{}} }}) }} }}, configurable: true }});
+    global.localStorage = {{ clear() {{}}, removeItem(k) {{ removed.push(k); }} }};
+    global.sessionStorage = {{ clear() {{}}, setItem() {{}}, getItem() {{ return null; }}, removeItem() {{}} }};
+    global.location = {{ href: 'https://example.com/mzlab/', replace() {{}} }};
+    global.NOMI = {{ DB: 'a', DB_OLD: 'b', KEY: k => 'mzlab.' + k, OLD_KEY: k => 'qqq.' + k }};
+    global.I18N = {{ t: k => k }};
+    global.document = {{ getElementById() {{ return null; }} }};
+    eval(fs.readFileSync({json.dumps(str(WEB / "reset.js"))}, 'utf8'));
+    await window.QQRESET.wipe('files');
+    console.log(JSON.stringify({{ removed }}));
+    """
+    assert run_node(code)["removed"] == ["mzlab.session", "mzlab.filekind"]
+
+
 def test_reset_opfs_listing_failure_is_reported():
     code = f"""
     global.window = global;
