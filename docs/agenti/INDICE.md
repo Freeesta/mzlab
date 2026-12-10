@@ -149,7 +149,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | mzFinder (`TP_Mine/`, `tpmine-loader.js`) | `docs/agenti/mzfinder.md` |
 | `.mzidx` format | `docs/agenti/mzidx.md` |
 | mzML conformance matrix (variants, `tools/mzml_variants.py` fixtures, known gaps) | `docs/agenti/mzml-matrix.md` |
-| `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`) | `docs/agenti/mzrun.md` |
+| `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`); BP4NTA sheet and PFAS levels (`flow bp4nta`, `bp4nta/1`) | `docs/agenti/mzrun.md` |
 | native reading of `.raw`, `.wiff`, `.D` in the site (samples, OPFS, progress, mzML on request) | `docs/agenti/native-reading.md` |
 | product network (`crates/mzlab-feat/src/network/`, `rete/1`: edges by rule on `tp/2`, steps, coordinates, edge reason) | `docs/agenti/network.md` |
 | derived files (`.mzidx`, `.mzfeat`, `.mzfeatf`) of a newer format than the program: `error.newerFormat`, read-only | `docs/agenti/new-format.md` |
@@ -183,13 +183,14 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | "aperti" module (mzML with numpress, mzXML: `crates/mzlab-lettori/src/open/`, `numpress.rs`) | `docs/agenti/readers-open.md` |
 | Thermo `.raw`: activation, "unknown", rejected event table, damaged scans and controllers (`warn.raw.damaged`), precursors (target, selected ion, MSn chains, SPS, MSX, SRM from the event) | `docs/agenti/readers-thermo-precursors.md` |
 | recipes for whole campaigns: kinetic LR campaign (vendor files, `--name sample`, roles, `quant.targets`, `peak auto-lr` check, `tp.dig_lr` per condition, LR export; plan template `docs/recipes/`, `workflow_kinetic_tests.rs`) | `docs/agenti/recipes.md` |
+| reference library of big and vendor files (raw + msconvert mzML, release assets of the private data repo, `tools/library.py`), cold/warm bench on a slowed disk (`tools/bench_cold.py`) | `docs/agenti/reference-library.md` |
 | Known contaminants panel: Add list (CSV, template, row errors), provenance of the lists, `reflist/1`, `mzlab-cli db ref-list` | `docs/agenti/reference-lists.md` |
 | release: tag `vX.Y.Z`, `release.yml`, `CHANGELOG.md`, single version, SBOM, gate (`gate_release.py`), rolling `cli-prebuilt` and `app-prebuilt` builds of main (`cli-main.yml`, `app-main.yml`); Dependabot, CodeQL, security settings to turn on by hand | `docs/agenti/release.md` |
 | minimum computer for the site, the desktop app and the CLI (OS, CPU, cores, memory, disk) with sources; old-PC measurement of CLI and app under core, memory and CPU limits (`tools/measure_old_pc.py`, `measure_old_pc_app.py`, `tests/test_old_pc_limits.py`) | `docs/agenti/requirements.md` |
 | full reset and Files mode of the browser reset: what is left in OPFS and storage, how to measure (`tools/prepara_sito.py`, `tests_e2e/misura_reset.py`) | `docs/agenti/reset.md` |
 | role words of a lab (`sample table --role ROLE=W1,W2`, `roles` of the samples `model` op, lazy `.wasm` `rolewords`) | `docs/agenti/role-words.md` |
 | native mzFinder (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-desktop-finder.md` |
-| desktop app installs a new version of itself: Tauri updater, updater key and secrets, `latest.json` (`tools/updater_manifest.py`), safety net and return to the previous version (`selfupdate.rs`, `crates/mzlab-desktop/tests/e2e_selfupdate.py`) | `docs/agenti/rust-desktop-selfupdate.md` |
+| desktop app installs a new version of itself: Tauri updater, updater key and secrets, `latest.json` (`tools/updater_manifest.py`), safety net and return, notice only (`release.rs`, `selfupdate.rs`, `crates/mzlab-desktop/tests/e2e_selfupdate.py`) | `docs/agenti/rust-desktop-selfupdate.md` |
 | desktop app update of the web part: manifest, changed files only, swap, trial after an update, return to the previous version (`update.rs`, `update_trial.rs`, `update_watch.rs`, `aggiorna.js`) | `docs/agenti/rust-desktop-update.md` |
 | desktop app window opens as it was closed: size, place, maximised, first-start size, off-screen rescue (`window_state.rs`, `window_keep.rs`, `window.json`) | `docs/agenti/rust-desktop-window-state.md` |
 | desktop (area: Rust engine (`crates/`, golden data `tools/golden.py`)); study of desktop manners: `docs/studies/DESKTOP_UX_STUDY.md` | `docs/agenti/rust-desktop.md` |
@@ -233,3 +234,4 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff.md` |
 | XIC before the index: `readerxic`, `readerxic_par` (`Job`, `Warm`), op `natxic` (site `xic-nativo.js`, app `nat_xic.rs`), «XIC m/z» field of the provisional TIC (`xic-provvisorio.js`), `raw xic` with no index (`rawxic_reader.rs`) | `docs/agenti/xic-before-index.md` |
 | signed offset after the m/z or formula in the "Extract ions" window (`288.2+16`), `split_offset`, `mzlab-cli ion mz`, `err.formula.offset`, `err.formula.mzLow`; "m/z from / to" fields and m/z / RT pairs (`xic-bordi.js`, `ctl.range.order`); `tabNuovo`, `msg.noFiles` | `docs/agenti/xic-discard.md` |
+| `file unzip` / a `.zip` dropped: spectrometry files inside a zip (`zipread.rs`, `.wasm` `zip`, `pick_zip`) | `docs/agenti/zip-open.md` |

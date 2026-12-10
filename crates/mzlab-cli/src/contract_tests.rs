@@ -47,6 +47,13 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "info", "/nonexistent/x.mzML"],
     &[
         "file",
+        "unzip",
+        "/nonexistent/x.zip",
+        "--out",
+        "/nonexistent/o",
+    ],
+    &[
+        "file",
         "index",
         "/nonexistent/x.mzML",
         "--cache",
@@ -176,6 +183,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/r.json",
     ],
     &["flow", "verify", "/nonexistent/r.json"],
+    &["flow", "bp4nta", "/nonexistent/r.json"],
     &["flow", "command", "/nonexistent/p.json"],
     &["mol", "label", "/nonexistent/r.json"],
     &["mol", "anal", "/nonexistent/r.json"],

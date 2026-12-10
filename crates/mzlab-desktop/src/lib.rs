@@ -46,6 +46,7 @@ mod llm;
 pub mod mapped;
 #[cfg(unix)]
 mod mapped_guard;
+pub mod menu_table;
 mod nat_xic;
 mod natives;
 mod natives_slots;
@@ -71,6 +72,7 @@ pub mod store;
 mod temp_mzml;
 pub mod update;
 pub mod window_state;
+mod zip_pick;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};
