@@ -56,7 +56,7 @@ I18N.add("en", {
   "lib.dl.err.nocatalog": "This site offers no library packages.",
   "lib.dl.err.io": "Write error in the folder ({detail}).",
   "lib.dl.err.host": "Address not allowed ({detail}).",
-  "lib.dl.err.externalOff": "External sources are off: turn on “Download public libraries from external sources” in the Settings.",
+  "lib.dl.err.externalOff": "External sources are off: turn on “External libraries” in the Settings.",
   "lib.drop": "Drop MSP, MGF or JSON files here.",
   "lib.pick": "Choose files…",
   "lib.col.library": "Library",

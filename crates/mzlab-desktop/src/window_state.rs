@@ -7,7 +7,7 @@ use std::fs;
 use std::path::Path;
 
 /// The smallest window, in logical pixels (the same numbers the builder gets).
-pub const MIN: (f64, f64) = (900.0, 600.0);
+pub const MIN: (f64, f64) = (500.0, 400.0);
 /// The largest first window, in logical pixels.
 const FIRST_MAX: (f64, f64) = (1400.0, 900.0);
 /// Logical pixels of the top strip that must stay on a screen: with less the window cannot be dragged back.

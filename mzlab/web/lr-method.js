@@ -3,9 +3,24 @@
 // /api/delay, /api/chrom?kind=pda, /api/gradient (GET and POST), /api/gradient_parse, POST /api/pdauv (the UV-Vis slot of a feature, feature-uv/1: `file` and `blank` are file names,
 // `query` the table's answer (table_uv_query), `delay` minutes or null = the engine's estimate). `get` and `post` return { status, text }, or undefined when the route is
 // not theirs, or null when it is not served (a part of a mixed file with a PDA for the delay, a reference file).
+// The answers the Method window asks each time it opens. `method`: /api/method (a Thermo .raw reads hundreds of spectra for it) stays until the methods (.dam) change
+// (clear) or the session's items do (a file opened again may have other bytes). `metodo`: method/1 is only shared while in flight (filemethod and metodo ask it together;
+// a lone .wiff may give an open mzML its method later). A failed read is never kept.
+function keptAnswers(items, rpc) {
+  const done = new Map(), flying = new Map();
+  let seen = null;
+  const hold = (map, key, make, keep) => {
+    if (items() !== seen) { seen = items(); done.clear(); }
+    let p = map.get(key);
+    if (!p) { p = make(); map.set(key, p); p.then(() => { if (!keep) map.delete(key); }, () => { if (map.get(key) === p) map.delete(key); }); }
+    return p;
+  };
+  return { method: name => hold(done, name, () => rpc({ op: "lr_method", name }), true), metodo: name => hold(flying, name, () => rpc({ op: "lr_metodo", name }), false), clear: () => done.clear() };
+}
+
 export function createMethodRoutes({ rpc, json, items }) {
-  let methods = []; const gradients = new Map();   // methods = App.methods(): [{name, size, info}], oldest first; gradients: item file -> the gradient typed, pasted or imported for it (the model)
-  const api = { gradients, list: () => methods, clear: () => { methods = []; } };
+  let methods = []; const gradients = new Map(), memo = keptAnswers(items, rpc);   // methods = App.methods(): [{name, size, info}], oldest first; gradients: item file -> the gradient typed, pasted or imported for it (the model)
+  const api = { gradients, list: () => methods, clear: () => { methods = []; memo.clear(); } };
   const num = (q, k, d) => (q.get(k) === null || q.get(k) === "" ? d : Number(q.get(k)));
   // an error of the engine with a key: the JSON of Python's _fail (the page words it from the key); 500 for a GET, as Python's
   const fail = (e, status) => {
@@ -17,7 +32,7 @@ export function createMethodRoutes({ rpc, json, items }) {
   const item = q => { const k = num(q, "k", NaN), it = items(); return it && Number.isInteger(k) && it[k] ? it[k] : null; };
   const raw = r => ({ status: 200, text: r.info }), uvOp = b => ({ op: "lr_pda_uv", name: b.file, blank: b.blank || "", query: b.query, delay: Number.isFinite(b.delay) ? b.delay : null });
 
-  api.refresh = async () => { methods = JSON.parse((await rpc({ op: "lr_dam_sync" })).info); };
+  api.refresh = async () => { memo.clear(); methods = JSON.parse((await rpc({ op: "lr_dam_sync" })).info); };
 
   api.get = async (path, q) => {
     if (path === "/api/method_warnings") {
@@ -42,12 +57,12 @@ export function createMethodRoutes({ rpc, json, items }) {
         const g = JSON.parse((await rpc({ op: "lr_gradient", name })).info);
         return json({ gradient: g || gradients.get(name) || null });
       }
-      if (path === "/api/method") return raw(await rpc({ op: "lr_method", name }));
+      if (path === "/api/method") return raw(await memo.method(name));
       // method/1 of the item (docs/agenti/method.md)
-      if (path === "/api/metodo") return raw(await rpc({ op: "lr_metodo", name }));
+      if (path === "/api/metodo") return raw(await memo.metodo(name));
       // file_method/1 of the item (`mzlab-cli file method`): its method/1 and the precursors of its scans, in the lazy .wasm `filemethod`
       if (path === "/api/filemethod") {
-        const m = JSON.parse((await rpc({ op: "lr_metodo", name })).info).method, base = name.split("#")[0];
+        const m = JSON.parse((await memo.metodo(name)).info).method, base = name.split("#")[0];
         const its = (items() || []).filter(x => x.file.split("#")[0] === base).map(x => ({ info: { file: x.file, ms2_exps: x.ms2_exps || [] }, hr: !!x.hr }));
         return raw(await rpc({ op: "filemethod", sample: null, method: m ? JSON.stringify(m) : "", items: JSON.stringify({ schema: "items/1", items: its }) }));
       }

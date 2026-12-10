@@ -14,7 +14,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
-    r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data", &["file info", "raw cache", "trace xic"]),
+    r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data tic total ion current at once without index", &["file info", "raw cache", "trace xic"]),
     r("raw cache", "index cache build check prebuild entries", &["file index", "raw info"]),
     r("raw log", "instrument log status log trailer pressure trace pump pressure spray voltage capillary temperature injection time agc over the run tune diagnostics series of a raw thermo", &["file method", "raw info", "trace chrom"]),
     r("raw masscal", "lock mass calibration check background contaminant ions mass accuracy error ppm offset spread drift is the mass axis calibrated", &["qc.mass_accuracy", "raw info", "raw xic"]),
@@ -23,6 +23,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("raw scan", "spectrum mean window background subtracted what is in the spectrum here that is not in the background ions masses bins net unknown contaminant interference ratio", &["raw xic", "spectrum get", "raw info"]),
     r("raw ms2", "ms2 msms product ion epi precursors fragmented list per precursor one precursor only product spectrum neutral loss water nh3 co co2 product xic does the fragment follow the parent correlation tandem", &["spectrum get", "raw xic", "spectrum compare"])
         .ex("mzlab-cli raw ms2 spectrum run.mzML --precursor 229.1 --rt 6.5,7.5"),
+    r("raw where", "where is this mass which sample has this m/z in the open files apex retention time intensity scans above the noise fragmented ms2 count found nowhere not found locate an ion in every file", &["raw xic", "raw ms2", "trace xic"])
+        .ex("mzlab-cli raw where a.mzML b.mzML --mz 305.1234 --ppm 5"),
     r("raw isotopes", "isotope pattern ratio m+1 m+2 carbon count formula check counting error sigma z score chlorine bromine sulfur interference coelution agrees with the formula 13c spill over spillover instrument channel plus one bin large molecule figure picture plot svg draw traces by eye", &["ion pattern", "raw xic", "raw scan"]),
     r("raw companions", "companion ions rise and fall with this mass coelute correlated adduct sodium ammonium potassium dimer in-source loss fragment water neutral loss mass difference table relation which other masses follow", &["features.companions", "raw isotopes", "raw scan"]),
     r("raw profile", "time course kinetics formation curve rise decay carryover wash rinse intermediate rise fall shape trend series over time spearman sporadic flat absent each series samples.json figure picture plot svg by eye", &["raw xic", "sample table", "quant.kinetics"]),
@@ -78,6 +80,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum get f.mzML --rt 6,7 --ms-level 2 --sum"),
     r("spectrum compare", "compare two ms2 spectra cosine similarity match sample against standard reference library fragments matched ions explained unmatched collision energy same ce product ion spectrum identity confirm calibration", &["spectrum get", "spectrum list", "spectra.match"]).ex("mzlab-cli spectrum compare sample.mzML std.mzML --a-rt 6.2 --b-rt 6.3 --a-precursor 253.1"),
     r("ion pattern", "isotope pattern chlorine bromine", &["features.group", "ion mz"]),
+    r("ion fit", "isotope pattern fit spectrum measured observed theoretical difference stick m+1 m+2 chlorine bromine confirm formula score unit high resolution", &["ion pattern", "spectrum get", "raw isotopes"]).ex("mzlab-cli spectrum get f.mzML --rt 6,7 | mzlab-cli ion fit - --set 'formula=C10H12Cl2N2O,adduct=[M+H]+'"),
     r("ion formula", "elemental composition molecular formula candidates exact mass high resolution raw spectrum centroid noise cut isotope fit", &["ion pattern", "raw isotopes"]),
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])
@@ -90,10 +93,11 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
+    r("flow bp4nta", "bp4nta study reporting tool srt nta reporting sheet checklist journal methods paper supporting information pfas confidence level charbonnet schymanski scale", &["flow record", "table pfas"]),
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),
-    r("flow run", "stop after a time limit max runtime maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
+    r("flow run", "stop after a time limit max runtime MZLAB_MAX_RUNTIME maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),

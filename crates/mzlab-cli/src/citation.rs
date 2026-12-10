@@ -4,6 +4,10 @@
 
 pub use mzlab_core::cite::{DOI, URL};
 
+/// The licence of mzLab and the page of `LEGAL.md` (intended use, no warranty, trademarks): the About box of the site and the app shows the same link.
+pub const LICENSE: &str = "MIT";
+pub const LEGAL: &str = "https://github.com/Freeesta/mzlab/blob/main/LEGAL.md";
+
 /// The version of this build.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -37,6 +41,11 @@ pub fn version_line() -> String {
     )
 }
 
+/// The legal line of `--version`: licence, intended use and where the notes are.
+pub fn legal_line() -> String {
+    format!("Licence {LICENSE}; research and teaching software, not for diagnostic or clinical use: {LEGAL}")
+}
+
 /// `--version --json` (`version/1`): the same facts with stable keys (`version` is the plain `X.Y.Z`, `build` the display version, `release` whether it is a
 /// release build); `commit` and `commit_short` are `null` for a build that knew no commit.
 pub fn version_json() -> String {
@@ -52,6 +61,8 @@ pub fn version_json() -> String {
             None => o.raw("null"),
         };
     }
+    o.raw(",\"license\":").str(LICENSE);
+    o.raw(",\"legal\":").str(LEGAL);
     o.raw(",").raw(&member()).raw("}\n");
     o.0
 }
@@ -132,6 +143,9 @@ mod tests {
         );
         assert!(super::text().starts_with(&format!("mzLab {},", super::build())));
         assert_eq!(v["citation"], super::text());
+        assert_eq!(v["license"], "MIT");
+        assert!(v["legal"].as_str().unwrap().ends_with("/LEGAL.md"));
+        assert_eq!(text.lines().nth(2).unwrap(), super::legal_line());
         // the keys are the ones of the schema, and the commit is the one the line shows
         let schema: serde_json::Value =
             serde_json::from_str(&run(&["schema", "version/1"])).unwrap();

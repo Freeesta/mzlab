@@ -19,7 +19,7 @@ pub const TOP: usize = 20;
 pub const CE_TOL: f64 = 0.5;
 
 /// The words of an analyzer that make the default tolerance the high-resolution one.
-const HR_WORDS: [&str; 7] = [
+pub(crate) const HR_WORDS: [&str; 7] = [
     "orbitrap",
     "ftms",
     "fourier",
@@ -58,6 +58,8 @@ pub enum Op {
     List,
     Spectrum,
     Xic,
+    /// Where an m/z is in the sample: its MS1 apex and the MS2 scans fragmenting it (`rawms2_where.rs`).
+    Where,
 }
 
 /// The question of `raw ms2` as the route reads it; `xic` keeps the question of `raw xic` (products as `mz`, its window and thresholds).
@@ -68,6 +70,8 @@ pub struct Ask {
     /// `None`: chosen from the analyzer of the scans (`tolerance.source`).
     pub tol: Option<Tol>,
     pub precursor: Option<f64>,
+    /// The m/z of `op=where`.
+    pub mz: Option<f64>,
     pub ce: Option<f64>,
     pub top: usize,
     pub bin: crate::rawscan::Bin,
@@ -105,6 +109,7 @@ impl Ask {
             Some("list") => Op::List,
             Some("spectrum") => Op::Spectrum,
             Some("xic") => Op::Xic,
+            Some("where") => Op::Where,
             v => return Err(bad("op", v.unwrap_or(""))),
         };
         let tol = match (num("tol", 1e-6, 5.0)?, num("ppm", 1e-3, 1e4)?) {
@@ -114,7 +119,11 @@ impl Ask {
             (None, None) => None,
         };
         let precursor = num("precursor", 1e-6, 1e6)?;
-        if op != Op::List && precursor.is_none() {
+        let mz = num("mz", 1e-6, 1e6)?;
+        if op == Op::Where && mz.is_none() {
+            return Err(bad("mz", ""));
+        }
+        if !matches!(op, Op::List | Op::Where) && precursor.is_none() {
             return Err(bad("precursor", ""));
         }
         let bin = match q.some("bin") {
@@ -142,6 +151,7 @@ impl Ask {
             rt: q.some("rt").map(|v| pair("rt", v)).transpose()?,
             tol,
             precursor,
+            mz,
             ce: num("ce", 0.0, 1e4)?,
             top,
             bin,
@@ -218,6 +228,7 @@ impl<R: ReadAt> Routes<R> {
             Op::List => self.ms2_list(ask),
             Op::Spectrum => self.ms2_spectrum(ask),
             Op::Xic => self.ms2_xic(ask),
+            Op::Where => self.ms2_where(ask),
         }
     }
 
@@ -349,6 +360,7 @@ pub(crate) fn members_head(ask: &Ask, g: &Groups) -> String {
         Op::List => "list",
         Op::Spectrum => "spectrum",
         Op::Xic => "xic",
+        Op::Where => "where",
     });
     o.raw(",\"ms_level\":")
         .int(i64::from(LEVEL))

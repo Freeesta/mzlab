@@ -63,27 +63,27 @@ const LISTE_TARGET = (function() {
     return `
       <div class="target-panel" style="display:flex;flex-direction:column;gap:8px;padding:8px 10px;height:100%;box-sizing:border-box;overflow:auto">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft,#f1f5f9);padding:8px 10px;border-radius:6px">
-          <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
+          <label style="font-size:calc(12px*var(--tz,1));display:inline-flex;align-items:center;gap:4px">
             <b>Target list:</b>
-            <select id="ts-list-sel" style="font-size:12px;padding:2px 4px">
+            <select id="ts-list-sel" style="font-size:calc(12px*var(--tz,1));padding:2px 4px">
               <option value="psychoactive">Psychoactive substances (645)</option>
               <option value="keller">Known contaminants and LC-MS background</option>
               <option value="upload">Upload custom CSV...</option>
             </select>
           </label>
           <input type="file" id="ts-csv-file" accept=".csv,.txt" style="display:none">
-          <button type="button" id="ts-upload-btn" style="font-size:12px" title="${I18N.t("lst.tgt.upload.tip")}">Upload CSV</button>
+          <button type="button" id="ts-upload-btn" style="font-size:calc(12px*var(--tz,1))" title="${I18N.t("lst.tgt.upload.tip")}">Upload CSV</button>
 
-          <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
+          <label style="font-size:calc(12px*var(--tz,1));display:inline-flex;align-items:center;gap:4px">
             <span>Tol &plusmn; ppm</span>
-            <input id="ts-tol-ppm" data-num="0.1:" value="5" step="0.5" min="0.1" style="width:50px;font-size:12px">
+            <input id="ts-tol-ppm" data-num="0.1:" value="5" step="0.5" min="0.1" style="width:50px;font-size:calc(12px*var(--tz,1))">
           </label>
-          <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
+          <label style="font-size:calc(12px*var(--tz,1));display:inline-flex;align-items:center;gap:4px">
             <span>Min S/N</span>
-            <input id="ts-min-sn" data-num="1:" value="3" step="0.5" min="1" style="width:45px;font-size:12px">
+            <input id="ts-min-sn" data-num="1:" value="3" step="0.5" min="1" style="width:45px;font-size:calc(12px*var(--tz,1))">
           </label>
 
-          <span style="font-size:12px;display:inline-flex;gap:6px;align-items:center">
+          <span style="font-size:calc(12px*var(--tz,1));display:inline-flex;gap:6px;align-items:center">
             <b>Adducts:</b>
             <label><input type="checkbox" id="ts-ad-mh" checked> [M+H]+</label>
             <label><input type="checkbox" id="ts-ad-mna" checked> [M+Na]+</label>
@@ -93,15 +93,15 @@ const LISTE_TARGET = (function() {
           </span>
 
           <div style="display:inline-flex;gap:6px;margin-left:auto">
-            <button type="button" id="ts-start" class="go" style="font-size:12px;font-weight:bold">Start Screening</button>
-            <button type="button" id="ts-stop" style="display:none;font-size:12px">Stop</button>
-            <button type="button" id="ts-export" style="font-size:12px">Export CSV</button>
+            <button type="button" id="ts-start" class="go" style="font-size:calc(12px*var(--tz,1));font-weight:bold">Start Screening</button>
+            <button type="button" id="ts-stop" style="display:none;font-size:calc(12px*var(--tz,1))">Stop</button>
+            <button type="button" id="ts-export" style="font-size:calc(12px*var(--tz,1))">Export CSV</button>
           </div>
         </div>
 
-        <div id="ts-status" style="display:none;font-size:12px;padding:4px 8px;background:var(--panel,#fff);border:1px solid var(--line,#cbd5e1);border-radius:4px"></div>
+        <div id="ts-status" style="display:none;font-size:calc(12px*var(--tz,1));padding:4px 8px;background:var(--panel,#fff);border:1px solid var(--line,#cbd5e1);border-radius:4px"></div>
 
-        <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+        <div style="display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--tz,1))">
           <input type="text" id="ts-filter-txt" placeholder="Filter targets (name, Neutral formula)..." style="flex:1;padding:4px 6px">
           <span class="seg" id="ts-filter-prop">
             <button type="button" data-prop="all" class="on">All</button>
@@ -113,7 +113,7 @@ const LISTE_TARGET = (function() {
         </div>
 
         <div style="flex:1;min-height:220px;overflow:auto;border:1px solid var(--line,#cbd5e1);border-radius:6px;background:var(--panel,#fff)">
-          <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--tz,1))">
             <thead>
               <tr style="position:sticky;top:0;background:var(--soft,#f1f5f9);z-index:2;border-bottom:1px solid var(--line,#cbd5e1)">
                 <th style="width:72px;text-align:left;padding:4px 6px">Proposal</th>
@@ -145,7 +145,7 @@ const LISTE_TARGET = (function() {
     const deltaStr = (m.ppm_error >= 0 ? "+" : "") + m.ppm_error.toFixed(1);
     const ms2Badge = m.ms2_matched ? "<span style='color:#166534'>Yes</span>" : "<span class='muted'>No</span>";
     return `<tr data-m-idx="${idx}" style="cursor:pointer" title="${I18N.t("lst.tgt.row.tip", { rt: m.rt_apex.toFixed(2) })}">
-      <td><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;${badgeStyle}">${EH(m.proposal)}</span></td>
+      <td><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:calc(11px*var(--tz,1));${badgeStyle}">${EH(m.proposal)}</span></td>
       <td><b>${EH(m.name_en)}</b></td>
       <td class="font-mono">${EH(m.neutral_formula) || "&ndash;"}</td>
       <td>${EH(m.adduct)}</td>

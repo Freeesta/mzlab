@@ -247,7 +247,7 @@ try:
         def hr_menu():
             pg.focus("#stbar [data-cmd-car=scan]"); pg.keyboard.press("ArrowDown"); pg.wait_for_selector("#stmenu")
             items = pg.evaluate("[...document.querySelectorAll('#stmenu [role^=menuitem]')].map(b=>b.innerText.trim())")
-            assert items == ["Header of the scan", "List of the scans", "File and instrument", "Precursor tree"], items
+            assert items == ["Header of the scan", "List of the scans", "Precursor tree"], items
             pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'lst' && document.querySelector('#sb-title').innerText.startsWith('List of the scans')")
             assert pg.is_visible("#hrinfo") and pg.evaluate("BARRA.curTab") == "lst" and pg.inner_text("#sb-title").startswith("List of the scans")
             assert pg.evaluate("document.querySelector('#stbar [data-cmd-main=scan]').getAttribute('aria-label')") == "Scan: List of the scans"
@@ -266,10 +266,10 @@ try:
             assert pg.evaluate("BARRA.curTab") == "iso" and pg.is_visible("#hrinfo")
             pg.click("#stbar [data-cmd=idn]"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'idn'"); assert pg.evaluate("BARRA.curTab") == "idn" and pg.is_visible("#hrinfo")
             pg.click("#stbar [data-cmd=idn]"); wait_for_js(pg, "BARRA.curTab === 'iso'"); assert pg.is_visible("#hrinfo"), "a second click goes back to the previous tool"
-            for t in ("hdr", "fil", "cmp"):
+            for t in ("hdr", "lst", "cmp"):
                 pg.evaluate(f"BARRA.setTab('{t}')"); shown("#hrinfo"); wait_for_js(pg, f"BARRA.curTab === '{t}'"); assert pg.is_visible("#hrinfo") and pg.evaluate("BARRA.curTab") == t, t
             close_side(pg)
-        step("HR menus from the keyboard (↓ opens, ↓ Enter chooses), last item kept on the button and reopened by a click, 6 tools in all", hr_menu)
+        step("HR menus from the keyboard (↓ opens, ↓ Enter chooses), last item kept on the button and reopened by a click, 5 tools in all", hr_menu)
 
         def hr_stato():
             pg.click("#stbar [data-cmd=addloss]"); pg.evaluate("BARRA.setWidth(400)")
