@@ -31,3 +31,12 @@ The pytest shards of `test.yml`: `target` cache, diff-based exclusions (`doppi`,
   The guard files `test_guardie_memoria.py` and `test_feat_wasm.py` are left out of the pull request pytest whenever `rust.yml` runs (`tools/ci_pytest_doppi.py`), main runs them in `rust-wasm-guardie`. The price: a WASM break or a new tsc error is seen on main, after the merge, not on the pull request. `prebuilt` already skips a pull request with no cargo-calling test selected (`ci_pytest_aree.py --build`); nothing else to cut there.
 - **Site published after a smoke round, not after the checks of main** (7 Dec, owner's choice): the `gate` job of `pages.yml` waited for `test`, `rust` and `sito-rust` on the commit, 17 min a run in the median and up to 117 min on 7 Dec with the runners busy, and 10 of 48 runs left the site unpublished (stat-ci, 6-7 Dec). `smoke` runs the Chromium smoke round on the unpacked Pages artifact instead; on main that round was red 5 times in about 1,300 shard jobs (25 Nov-7 Dec).
   The price: a break that only pytest, the Rust tests or `sito-e2e` see can reach the public site before main shows it red; the next green commit publishes over it.
+- **Where the cancelled pull-request hours go (stat-ci, 8-9 Dec 2026, CI-CANCELLED-RUNS)**: runner-hours are the sum of job durations of `run` events with `main=false`; a cause is read from the `annullamento` event of the run and its failed jobs.
+  | Cause | Hours | Share of 846 PR hours |
+  |---|---|---|
+  | Cancelled by a newer push on the same PR | 316 | 37 % |
+  | Cancelled, a job of the run was red (the red job cancels the rest) | 78 | 9 % |
+  | Cancelled, no push and no red job (API, group, by hand) | 18 | 2 % |
+  | All cancelled | 411 | 49 % |
+  Of the runs cancelled by a push, the successor push was a real change for 118 h, docs only for 25 h, a "merge main" push for 15 h; for 256 h the successor push is not in the events. 299 pushes on 168 PRs (1.8 a PR); 49 pushes (16 %) were "merge main", and the runs of their heads cost 89 h; 60 of 131 gaps between two pushes of one PR were under 30 minutes. Most cancelled hours: PRs 4478, 4505 (28 runs), 4475, 4541, 4540, 4423. The data carry no chat name, only the PR.
+  Rows to act on: CI-PUSH-WAIT and CI-MERGE-MAIN-GUARD (see the PR body).
