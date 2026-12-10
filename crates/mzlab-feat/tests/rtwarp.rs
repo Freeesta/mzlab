@@ -191,3 +191,47 @@ fn a_low_intensity_batch_still_finds_its_anchors() {
     let sref: Vec<&FileFeatures> = strong.iter().collect();
     assert!(warp_map(&sref, &p.ion, &rt, &p.warp).unwrap().ok());
 }
+
+/// 0.04 min per file: twelve files stay within the widest spread of an anchor.
+fn small_drift(k: usize, t: f64) -> f64 {
+    0.04 * k as f64 + 0.005 * (t / 2.5).sin()
+}
+
+/// Twelve files, four of them blanks that show a handful of features: presence of an anchor is counted over the eight real files, so the
+/// anchors are found, the blanks are left out of the count and the answer names the anchors of every file.
+#[test]
+fn blanks_do_not_count_for_the_presence_of_an_anchor() {
+    let files: Vec<FileFeatures> = (0..12)
+        .map(|k| {
+            let mut f = file(k, small_drift, &|_, _| false);
+            f.height.iter_mut().for_each(|h| *h = 3e5);
+            if k % 3 == 2 {
+                let mut b = FileFeatures::default();
+                for i in 0..4 {
+                    b.push_lean(&f, i);
+                }
+                b
+            } else {
+                f
+            }
+        })
+        .collect();
+    let refs: Vec<&FileFeatures> = files.iter().collect();
+    let p = params(Method::Piecewise);
+    let rt = RtParams {
+        min_height: 1e5,
+        ..RtParams::default()
+    };
+    let map = warp_map(&refs, &p.ion, &rt, &p.warp).unwrap();
+    assert!(map.ok(), "{} anchors", map.n_anchors);
+    assert_eq!(map.n_active, 8);
+    assert_eq!(map.per_file.len(), 12);
+    assert!(
+        map.per_file[2] < 5 && map.per_file[0] > 100,
+        "{:?}",
+        map.per_file
+    );
+    let (state, why) = map.evidence();
+    assert_eq!(state, "applied");
+    assert!(why.contains("per file"), "{why}");
+}
