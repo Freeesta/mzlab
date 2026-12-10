@@ -53,6 +53,9 @@ pub mod normative;
 pub mod opening;
 pub mod protocol;
 mod ram;
+pub mod recent;
+#[cfg(test)]
+mod recent_tests;
 pub mod release;
 pub mod rpc;
 #[cfg(test)]
