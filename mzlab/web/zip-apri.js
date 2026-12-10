@@ -62,5 +62,5 @@ async function sweep() {
 }
 
 export const ZIPAPRI = { expand, sweep };
-W.ZIPAPRI = ZIPAPRI;
+/** @type {any} */ (window).ZIPAPRI = ZIPAPRI;
 export default ZIPAPRI;
