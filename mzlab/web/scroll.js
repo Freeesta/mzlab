@@ -131,7 +131,8 @@ function cursorLine(p) {
   if (p.tl && p.cur != null && !p._cs && isLine(p)) tabPanels(p.tab).forEach(q => { if (q !== p && q.tl && isLine(q) && q.cur !== p.cur) { q.cur = p.cur; q._cs = true; cursorLine(q); q._cs = false; } });
   const bar = () => (typeof BARRE === "undefined" ? null : BARRE); if (bar()) bar().sync(p); else if (p.ints.length) loadScript("barre-maniglie.js").then(() => bar() && bar().sync(p));          // loaded when a window exists
   if (!a || !a.X || p.type === "spec" || p.type === "map" || p.cur == null || p.cur < a.x0 || p.cur > a.x1) { c.hidden = true; if (h) h.hidden = true; return; }
-  const l = p.cv.offsetLeft + a.X(p.cur) + "px", y = p.cv.offsetTop + M.t + "px";      // both read before the writes: one layout
+  // on the pixel of the axis tick (frame() rounds it): a fractional left put the line up to a pixel off the tick, worse on a 2x screen
+  const l = p.cv.offsetLeft + Math.round(a.X(p.cur)) + "px", y = p.cv.offsetTop + M.t + "px";      // both read before the writes: one layout
   c.hidden = false; c.style.left = l; c.style.top = y; c.style.height = a.H - M.t - M.b + "px";
   // the peak labels sit in front of the line: it is cut where a label box crosses it
   const gaps = (a.lbls || []).filter((/** @type {any} */ l) => l.etpk && l.w && l.x <= a.X(p.cur) && a.X(p.cur) <= l.x + l.w).sort((u, v) => u.y - v.y);

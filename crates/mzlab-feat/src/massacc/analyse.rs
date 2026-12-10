@@ -110,7 +110,7 @@ pub fn analyse_file(spec: &FileSpec, m: &FileMeasure, refs: &[RefIon], p: &Param
         istds: Vec::new(),
         warnings: Vec::new(),
         tolerance_ppm: None,
-        lock_mass: m.lock_mass.clone(),
+        lock_mass: spec.lock_mass.clone(),
     };
     let obs: Vec<Obs> = m
         .traces

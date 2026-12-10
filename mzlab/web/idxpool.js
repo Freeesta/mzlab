@@ -68,9 +68,9 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
     }
   }
   function run(job) {
-    active++; if (gate) gate.used++;
+    const n = job.side ? 0 : 1; active += n; if (gate) gate.used += n;      // a `side` job runs beside the pool: it takes no place
     let w, ended = false, inited = false;           // per run: a late event of a worker already ended must not end it twice
-    const end = () => { if (ended) return; ended = true; if (running.get(job) === w) running.delete(job); try { w.terminate(); } catch (_) { /* gone */ } active--; if (gate) gate.used--; };
+    const end = () => { if (ended) return; ended = true; if (running.get(job) === w) running.delete(job); try { w.terminate(); } catch (_) { /* gone */ } active -= n; if (gate) gate.used -= n; };
     // the worker is lost: once more at the front of the queue, then the error
     const retry = (reason, text) => {
       end();
@@ -105,10 +105,10 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
   }
   if (gate) gate.pumps.push(pump);
   return {
-    // job: { name, blob, inputs | prep: { size, prints }, part, budget?, stages? } (prep: the worker makes the scan table itself) or { name, nat, part } (a dataset of a maker, rust-nativo.js) or { name, msg, transfer?, onProgress? }
+    // job: { name, blob, inputs | prep: { size, prints }, part, budget?, stages? } (prep: the worker makes the scan table itself) or { name, nat, part } (a dataset of a maker, rust-nativo.js) or { name, msg, transfer?, onProgress?, side? }
     build(job) {
       return new Promise(resolve => {
-        const j = { ...job, resolve, tried: false, done: false };
+        const j = { ...job, resolve, tried: false, done: false }; if (j.side) return run(j);      // side: beside the pool, at once (an XIC asked while every worker builds an index, xic-nativo.js)
         queue.push(j); wake();
         // no free worker: the page says the file is queued, not stuck
         if (queue.includes(j) && j.onProgress) j.onProgress({ op: "progress", wait: true });
@@ -121,7 +121,7 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
     },
     cancel(name) {
       for (let i = queue.length - 1; i >= 0; i--) if (queue[i].name === name) finish(queue.splice(i, 1)[0], { ok: false, reason: "cancelled" });
-      for (const [job, w] of [...running]) if (job.name === name) { running.delete(job); try { w.terminate(); } catch (_) { /* gone */ } active--; if (gate) gate.used--; finish(job, { ok: false, reason: "cancelled" }); }
+      for (const [job, w] of [...running]) if (job.name === name) { running.delete(job); try { w.terminate(); } catch (_) { /* gone */ } if (!job.side) { active--; if (gate) gate.used--; } finish(job, { ok: false, reason: "cancelled" }); }
       wake();
     },
     unavailable: () => off,

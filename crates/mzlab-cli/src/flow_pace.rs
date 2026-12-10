@@ -380,7 +380,7 @@ impl ReadAt for HaltingAt {
 }
 
 /// A reader that tells `pace` how many scans of sample `c` it has decoded (as many as the sample has in pass 1; a later pass counts past the total and is clamped).
-pub(crate) struct Scans<'a, 'b> {
+pub struct Scans<'a, 'b> {
     l: Box<dyn Reader>,
     c: usize,
     n: usize,
@@ -390,7 +390,7 @@ pub(crate) struct Scans<'a, 'b> {
 }
 
 impl<'a, 'b> Scans<'a, 'b> {
-    pub(crate) fn new(mut l: Box<dyn Reader>, c: usize, pace: &'a mut Pace<'b>) -> Self {
+    pub fn new(mut l: Box<dyn Reader>, c: usize, pace: &'a mut Pace<'b>) -> Self {
         let n = l.index(c).map_or(0, |v| v.len());
         pace.at(0, n);
         Scans {

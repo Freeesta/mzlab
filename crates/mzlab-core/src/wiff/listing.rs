@@ -176,7 +176,12 @@ impl WiffReader {
 
 /// The name of the `.wiff` of `fs`, its container read within `limits` and the index of its `.wiff.scan` member.
 pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String, Ole, usize)> {
-    let wi = wiff_member(fs).ok_or_else(|| Error::new("err.file.notWiff").with("name", "?"))?;
+    let wi = wiff_member(fs).ok_or_else(|| {
+        // named by what was given (its first member), never by a placeholder
+        let first = fs.members.first().map_or("", |m| m.name.as_str());
+        Error::new("err.file.notWiff")
+            .with("name", first.rsplit(['/', '\\']).next().unwrap_or(first))
+    })?;
     let name = member(fs, wi)?
         .name
         .rsplit(['/', '\\'])

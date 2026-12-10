@@ -3,7 +3,7 @@
 //! their bytes: a CSV with PubChemLite columns, a `screen/1` text (the structures of its hits) or the catalogue of an `insilico/1` package, whose mass-range pieces are
 //! read only where a query's `db_ppm` window overlaps them (`pieces_needed` says which, the caller hands each one over inflated).
 
-use crate::attributio::ms2_engine::insilico::{rank, read_candidates, Candidate, InSilicoOpts};
+use crate::attributio::ms2_engine::insilico::{rank_ion, read_candidates, Candidate, InSilicoOpts};
 use crate::flow_ms2::num;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, round, Out, Value};
@@ -134,9 +134,32 @@ fn list_candidates(bytes: &[u8]) -> Vec<Candidate> {
 }
 
 /// The queries of the spectra: `(id, precursor, polarity, peaks)`, those without a precursor or peaks left out.
-type Query = (String, f64, &'static str, Vec<(f64, f64)>);
+type Query = (String, f64, &'static str, Vec<(f64, f64)>, Option<Ion>);
 
-fn queries(spectra: Named) -> Result<Vec<Query>> {
+/// An ion that is not the plain `[M+H]+` / `[M-H]-`: its name and the mass it adds to the neutral molecule.
+#[derive(Clone)]
+struct Ion {
+    name: &'static str,
+    shift: f64,
+}
+
+/// The ion a query is read as: the step's `adduct` when it fits the polarity, else the `ADDUCT` field of the spectrum when it names one of the table, else
+/// `None` (the protonated or deprotonated ion). A name of the wrong polarity or outside the table is not used.
+fn ion_of(asked: &str, meta: &str, neg: bool) -> Option<Ion> {
+    let fit = |name: &str| {
+        mzlab_core::elements::adducts()
+            .into_iter()
+            .find(|(n, _)| *n == name.trim())
+            .filter(|(n, _)| !matches!(*n, "[M+H]+" | "[M-H]-") && n.ends_with('-') == neg)
+            .map(|(name, shift)| Ion { name, shift })
+    };
+    if asked != "auto" {
+        return fit(asked);
+    }
+    fit(meta)
+}
+
+fn queries(spectra: Named, asked: &str) -> Result<Vec<Query>> {
     let mut out = Vec::new();
     for (k, s) in read_spectra(spectra)?.iter().enumerate() {
         if s.prec <= 0.0 || s.mz.is_empty() {
@@ -144,13 +167,16 @@ fn queries(spectra: Named) -> Result<Vec<Query>> {
         }
         let pol = if s.pol < 0 { "NEG" } else { "POS" };
         let peaks = s.mz.iter().copied().zip(s.it.iter().copied()).collect();
-        out.push((query_id(k, s), s.prec, pol, peaks));
+        let ion = ion_of(asked, &s.meta.adduct, s.pol < 0);
+        out.push((query_id(k, s), s.prec, pol, peaks, ion));
     }
     Ok(out)
 }
 
-fn neutral(prec: f64, pol: &str) -> f64 {
-    if pol == "POS" {
+fn neutral(prec: f64, pol: &str, ion: &Option<Ion>) -> f64 {
+    if let Some(i) = ion {
+        prec - i.shift
+    } else if pol == "POS" {
         prec - PROTON
     } else {
         prec + PROTON
@@ -160,7 +186,7 @@ fn neutral(prec: f64, pol: &str) -> f64 {
 /// The mass window `[lo, hi]` of the candidates of a precursor: the neutral mass ± `db_ppm`, widened by `SLACK` so a row on its edge is never missed
 /// (`rank` applies the exact `db_ppm` anyway).
 fn window(q: &Query, db_ppm: f64) -> (f64, f64) {
-    let n = neutral(q.1, q.2);
+    let n = neutral(q.1, q.2, &q.4);
     (
         n * (1.0 - db_ppm * 1e-6) * (1.0 - SLACK),
         n * (1.0 + db_ppm * 1e-6) * (1.0 + SLACK),
@@ -177,7 +203,7 @@ pub fn pieces_needed(
     let pkg = Package::parse(catalogue)?;
     let db_ppm = num(params, "db_ppm");
     let mut need = vec![false; pkg.pieces.len()];
-    for q in queries(spectra)? {
+    for q in queries(spectra, &adduct(params))? {
         let (lo, hi) = window(&q, db_ppm);
         for i in pkg.select(lo, hi) {
             need[i] = true;
@@ -187,6 +213,15 @@ pub fn pieces_needed(
         .filter(|&i| need[i])
         .map(|i| pkg.pieces[i].file.clone())
         .collect())
+}
+
+/// The `adduct` parameter: `auto` (the `ADDUCT` field of each spectrum, else the proton) or a name of the adduct table.
+fn adduct(params: &[(String, Value)]) -> String {
+    params
+        .iter()
+        .find(|(k, _)| k == "adduct")
+        .and_then(|(_, v)| v.str().map(str::to_string))
+        .unwrap_or_else(|| "auto".into())
 }
 
 fn opts(params: &[(String, Value)]) -> InSilicoOpts {
@@ -255,7 +290,7 @@ pub fn insilico_text(
     } else {
         Vec::new()
     };
-    let qs = queries(spectra)?;
+    let qs = queries(spectra, &adduct(params))?;
     let per = match &pkg {
         Some(p) => package_candidates(p, &qs, o.db_ppm, piece)?,
         None => Vec::new(),
@@ -264,9 +299,10 @@ pub fn insilico_text(
     s.raw("{\"format\":\"candidates/1\",\"step\":\"spectra.insilico@1\",\"algorithm\":\"fragmenter\",\"hits\":[");
     let mut first = true;
     for (k, q) in qs.iter().enumerate() {
-        let ranked = rank(
+        let ranked = rank_ion(
             q.1,
             q.2,
+            q.4.as_ref().map(|i| i.shift),
             &q.3,
             if pkg.is_some() { &per[k] } else { &list },
             &o,
@@ -280,6 +316,9 @@ pub fn insilico_text(
             s.raw("{\"query\":").str(&q.0);
             s.raw(",\"id\":").str(&c.id);
             s.raw(",\"name\":").str(&c.name);
+            if let Some(i) = &q.4 {
+                s.raw(",\"ion\":").str(i.name);
+            }
             s.raw(",\"inchikey\":\"\",\"smiles\":").str(&c.smiles);
             s.raw(",\"formula\":").str(&c.formula);
             s.raw(",\"score\":").num(round(h.score, 6));
