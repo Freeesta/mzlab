@@ -145,3 +145,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MCP-APP-ENTRY | `docs/coda/prompt/MCP-APP-ENTRY.md` | - | desktop app starts the MCP server (check main first) |
 | BP4NTA-PAGE | `docs/coda/prompt/BP4NTA-PAGE.md` | - | BP4NTA sheet and PFAS levels in the site and app |
 | APP-SETTINGS-PROBE | `docs/coda/prompt/APP-SETTINGS-PROBE.md` | - | find every panel option that is not remembered |
+| PRIVACY-NOTICE | `docs/coda/prompt/PRIVACY-NOTICE.md` | - | privacy page names every host of `connect-src` (report form) and a contact; after PR 4438 |

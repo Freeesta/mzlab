@@ -30,6 +30,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "uv", "/no/t", "--id", "1", "--pda", "/no/x"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
@@ -313,7 +314,6 @@ mod schema_keys;
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }
-
 pub(crate) fn text(o: &Outcome) -> String {
     String::from_utf8_lossy(&o.stdout).into_owned()
 }

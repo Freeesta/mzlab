@@ -143,6 +143,35 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 See also: [`table slots`](#table-slots), [`table row`](#table-row), [`table uv`](#table-uv).
 
+## `table tag`
+
+Tags on rows.
+
+```
+mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--add` | string | tag word |
+| `--remove` | string | tag word |
+| `--undo` | bool | last edit |
+| `--list` | bool | list names |
+| `--tags` | string | tags/1 file |
+| `--actor` | string | user, auto, agent |
+| `--dry-run` | bool | check only |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `tags/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
 ## `table kinetics`
 
 A feature over time.
