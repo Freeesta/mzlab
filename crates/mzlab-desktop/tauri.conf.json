@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "mzlab",
-  "version": "1.0.2",
+  "productName": "mzLab",
+  "mainBinaryName": "mzlab",
+  "version": "1.0.3",
   "identifier": "io.github.freeesta.mzlab",
   "build": {
     "frontendDist": "dist"
@@ -28,7 +29,10 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
     "category": "Education",
     "shortDescription": "mzLab desktop",
-    "macOS": { "minimumSystemVersion": "11.0" },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "dmg": { "background": "dmg-background.png", "windowSize": { "width": 660, "height": 400 }, "appPosition": { "x": 180, "y": 170 }, "applicationFolderPosition": { "x": 480, "y": 170 } }
+    },
     "fileAssociations": [
       { "ext": ["mzML"], "name": "mzML", "description": "mzML mass spectrometry data", "mimeType": "application/x-mzml", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzXML"], "name": "mzXML", "description": "mzXML mass spectrometry data", "mimeType": "application/x-mzxml", "role": "Viewer", "rank": "Default" },

@@ -227,7 +227,10 @@ fn the_level_of_sharing_limits_what_a_result_carries() {
         .unwrap()
         .arr()
         .len();
-    assert_eq!(head, 10, "the first rows only");
+    // the first rows only, as many as fit the 32 KB the summary promises (the rows of the step catalog are about 4 KB each)
+    assert!((1..=10).contains(&head), "{head} rows");
+    assert!(steps(Share::Summary).len() <= super::share::SUMMARY_CAP);
+    assert_eq!(summary.get("truncated").is_some(), head < 10);
     assert_eq!(summary.get("sha256"), none.get("sha256"));
     let tables = parse(steps(Share::Tables).as_bytes()).unwrap();
     assert_eq!(

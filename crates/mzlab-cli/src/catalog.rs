@@ -1,4 +1,4 @@
-//! `mzlab-cli commands [--json] [PATH...]`: the catalog `commands/1` of every command, built from the rows of the command table. The usage line of
+//! `mzlab-cli commands [--json] [PATH...]`: the catalog `commands/2` of every command, built from the rows of the command table. The usage line of
 //! `--help` is the one source: arguments and flags are read from it, so the help and the catalog cannot drift (`catalog_tests.rs`).
 
 use crate::cmd::{entries, Entry};
@@ -12,6 +12,7 @@ mod related_rows;
 pub(crate) use doc::catalog_json;
 #[cfg(test)]
 pub(crate) use doc::exits_of;
+pub(crate) use doc::help_of;
 use doc::under;
 
 use crate::{exit, Outcome};
@@ -21,9 +22,10 @@ const GLOBAL: &[(&str, &str)] = &[
     ("--json", "JSON on stdout"),
     (
         "--cache",
-        "index cache folder or MZLAB_CACHE; not db normative",
+        "index cache dir or MZLAB_CACHE; not db normative",
     ),
-    ("--help", "usage on stdout, exit 0"),
+    ("--max-runtime", "time limit: 90s, 20m"),
+    ("--help", "usage, exit 0"),
 ];
 
 /// What a flag means, by name; the usage line says only its value.
@@ -44,13 +46,16 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--links", "ms2links/1 file"),
     ("--pillars", "pillars/1 file"),
     ("--ms2", "mzML with MS2 scans"),
+    ("--pfas", "pfas/1 file"),
+    ("--fields", "JSON field id -> text"),
+    ("--min-fragments", "F fragments for PFAS 5b"),
     ("--table", "aligned .mzfeat"),
     ("--read", "result file"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),
-    ("--at", "retention time, min"),
-    ("--in", "input files or folders"),
-    ("--id", "flow step or channel id"),
+    ("--at", "RT, min"),
+    ("--in", "input files, folders"),
+    ("--id", "step or channel id"),
     ("--budget", "size budget"),
     ("--hide-names", "neutral names"),
     ("--estimate", "quote estimate/1"),
@@ -73,14 +78,14 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--strict", "also check hashes"),
     ("--rules", "use the rules"),
     ("--roles", "JSON file roles"),
-    ("--role", "name words of a role"),
-    ("--name", "answer name; convert: file or sample"),
+    ("--role", "role name words"),
+    ("--name", "answer name; convert: file/sample"),
     ("--text", "plain table, not JSON"),
     ("--match", "also list compatible"),
     ("--full", "every part + SHA-256"),
     ("--probe", "scans to read"),
     ("--limit", "max rows, default 50"),
-    ("--offset-ion", "known ion for the offset"),
+    ("--offset-ion", "known ion for offset"),
     ("--rt", "min: A,B or A"),
     ("--ms-level", "MS level, default 1"),
     ("--baseline", "baseline mode"),
@@ -96,7 +101,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--windows", "JSON file of windows"),
     ("--auto", "engine peaks, as JSON"),
     ("--with-table", "with --auto: the table too"),
-    ("--traces", "JSON file of traces"),
+    ("--traces", "traces JSON"),
     ("--background", "background SPEC"),
     ("--columns", "sn, fig, quality, state"),
     ("--max-shift", "max window shift, min"),
@@ -115,9 +120,9 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--gap", "window-side gap, min"),
     ("--bin", "bins: nominal or 0.1"),
     ("--top", "bins kept by net, 0 = all"),
-    ("--mz-range", "m/z range kept: LO,HI"),
+    ("--mz-range", "m/z range LO,HI"),
     ("--channel", "channel id, e.g. ms:ms1"),
-    ("--series", "log series: status:..., trailer:..."),
+    ("--series", "status:... or trailer:..."),
     ("--tol", "10ppm or 0.2da"),
     ("--smooth", "3 or 5 points"),
     ("--n", "points per extreme"),
@@ -140,12 +145,12 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--fill-ms", "fill time, ms"),
     ("--bin", "mass bins"),
     ("--sum", "add the window's scans"),
-    ("--format", "values: the usage line"),
+    ("--format", "see usage line"),
     ("--formula", "start ion formula"),
     ("--decoy", "decoy spectra seed"),
     ("--conv", "conversation"),
     ("--cache", "sources folder"),
-    ("--adduct", "adduct with signed shift"),
+    ("--adduct", "adduct, signed shift"),
     ("--compact", "compact form"),
     ("--list", "list names"),
     ("--template", "a one-step plan"),
@@ -165,16 +170,16 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--min-sn", "lowest detected S/N"),
     ("--offset", "m/z offset"),
     ("--blank-pattern", "blank file name globs"),
-    ("--rt-ref", "RT reference: off, auto, id"),
+    ("--rt-ref", "RT ref: off, auto, id"),
     ("--log", "log file"),
-    ("--index", "folder of .mzidx files"),
+    ("--index", ".mzidx folder"),
     ("--workers", "files at once"),
     ("--rt-warp", "RT map: off or piecewise"),
     ("--rt-gap", "max anchor RT gap, min"),
     ("--min-series", "targets in >=N series"),
-    ("--pad", "widen every window, min"),
+    ("--pad", "widen windows, min"),
     ("--axis", "m/z axis: da or ppm"),
-    ("--emit-set", "plan to name the instances"),
+    ("--emit-set", "plan naming instances"),
     ("--level", "MS level of the scans"),
     ("--nm", "wavelength(s), nm"),
     ("--scale", "blank scale"),

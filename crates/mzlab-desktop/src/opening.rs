@@ -37,6 +37,8 @@ pub fn dialog_extensions() -> Vec<String> {
         v.push(b.to_ascii_uppercase());
         v.push(b);
     }
+    v.push("ZIP".to_string());
+    v.push("zip".to_string());
     v.sort();
     v.dedup();
     v
@@ -65,6 +67,11 @@ fn lower_name(p: &Path) -> String {
         .unwrap_or_default()
 }
 
+/// Is it a `.zip` that exists? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
+pub fn is_zip(p: &Path) -> bool {
+    lower_name(p).ends_with(".zip") && p.is_file()
+}
+
 /// Is it a drawing file (`.ket`) that exists?
 pub fn is_drawing(p: &Path) -> bool {
     lower_name(p).ends_with(DRAWING) && p.is_file()
@@ -82,6 +89,7 @@ pub fn is_openable(p: &Path) -> bool {
     (file_extensions().iter().any(|e| name.ends_with(e.as_str())) && p.is_file())
         || is_folder_dataset(p)
         || is_drawing(p)
+        || is_zip(p)
 }
 
 /// The files among the command line arguments (program name already removed); relative paths are taken from `cwd`. Options and anything else are ignored.

@@ -1,6 +1,7 @@
 //! `--max-runtime` of `flow run`: a time limit that never cuts a step. Once the limit has passed, a job that has not started ends with `err.cli.timeout`
 //! instead of running (the ones running finish whole); a rerun takes the finished steps from the cache. The clock is injected, so tests never sleep.
 
+use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -133,6 +134,63 @@ pub(crate) fn json(s: &Stopped) -> String {
         ",\"stopped\":{{\"reason\":\"max_runtime\",\"limit_s\":{},\"elapsed_s\":{:.1},\"done\":{},\"left\":{}}}",
         s.limit_s, s.elapsed_s, s.done, s.left
     )
+}
+
+thread_local! {
+    /// The limit of the command running on this thread (`--max-runtime` / `MZLAB_MAX_RUNTIME` of the commands other than `flow run`).
+    static LIMIT: RefCell<Option<Arc<Limit>>> = const { RefCell::new(None) };
+}
+
+/// The limit of this thread, for a pool worker (`idx_cache::carry`).
+pub(crate) fn current() -> Option<Arc<Limit>> {
+    LIMIT.with(|l| l.borrow().clone())
+}
+
+pub(crate) fn set(l: Option<Arc<Limit>>) {
+    LIMIT.with(|c| *c.borrow_mut() = l);
+}
+
+/// The limit of the command `name`; `flow run` reads its own `--max-runtime`.
+pub(crate) fn start(name: &str, args: &mut Vec<String>) -> Result<(), String> {
+    if name == "flow run" {
+        set(None);
+        return Ok(());
+    }
+    take_flag(args)
+}
+
+/// Takes `--max-runtime TIME` out of `args` and starts the limit of this command: the flag, else `MZLAB_MAX_RUNTIME`, else none.
+pub(crate) fn take_flag(args: &mut Vec<String>) -> Result<(), String> {
+    take_flag_env(args, std::env::var("MZLAB_MAX_RUNTIME").ok())
+}
+
+/// `take_flag` with the value of the variable given (a test never sets the real one: the tests run side by side).
+pub(crate) fn take_flag_env(args: &mut Vec<String>, env: Option<String>) -> Result<(), String> {
+    let mut text = None;
+    while let Some(i) = args.iter().position(|a| a == "--max-runtime") {
+        let v = args
+            .get(i + 1)
+            .filter(|v| !v.starts_with("--"))
+            .ok_or("--max-runtime needs a time: 90s, 20m or 2h")?
+            .clone();
+        args.drain(i..i + 2);
+        text = Some(v);
+    }
+    let text = text.or(env.filter(|v| !v.is_empty()));
+    let secs = text.map(|t| parse(&t).map_err(|m| m.replace("--max-runtime", "max runtime")));
+    set(match secs {
+        Some(s) => Some(Arc::new(Limit::new(s?, wall()))),
+        None => None,
+    });
+    Ok(())
+}
+
+/// Called before a piece of work that is kept when it ends (an index build): the error of the limit once the time is up, else nothing.
+pub(crate) fn guard() -> mzlab_core::error::Result<()> {
+    match current().and_then(|l| l.expired()) {
+        Some(e) => Err(e),
+        None => Ok(()),
+    }
 }
 
 #[cfg(test)]

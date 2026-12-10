@@ -3,7 +3,7 @@
 cargo is selected, so the `prebuilt` jobs have nothing to build. Only a `pull_request` is reduced: push, merge_group, no base or a git failure keep every test.
 The table is derived from the sources, so it cannot go stale: a test calls cargo when it (or a tests/ or tools/ module it imports) names cargo_util, build_example, the prebuilt helpers or
 "cargo" as a string (a command); it depends on RUST_INPUTS, on the files the crates embed (include_str!/include_bytes!) and on the area of every path-like word its source or its helpers (node scripts, imported modules) mention (AREAS). A new test therefore
-selects itself by default. Any changed file outside KNOWN and RUST_INPUTS (workflows, the Python package, tools/ ...) or any non-test file under tests/ selects everything; a changed test selects itself."""
+selects itself by default. The native sources of the desktop app (DESKTOP_NATIVE: no crate depends on it) select only the tests whose sources name the app or walk the crates. Any changed file outside KNOWN and RUST_INPUTS (workflows, the Python package, tools/ ...) or any non-test file under tests/ selects everything; a changed test selects itself."""
 import os
 import re
 import subprocess
@@ -24,6 +24,9 @@ AREAS = {
 }
 # areas that, changed alone, reduce the selection (everything else selects all)
 KNOWN = [re.compile(p) for p in (r"mzlab/web/", r"TP_Mine/", r"docs/", r"tests_e2e/", r"\.claude/", r"[^/]+\.md$")]
+# the app is a leaf of the workspace (tests/test_ci_inputs.py checks cargo's graph): these files change no other build, so only a test that names its crate, walks crates/ or builds the workspace reads them
+DESKTOP_NATIVE = re.compile(r"crates/mzlab-desktop/((src|tests|examples|capabilities|icons)/|build\.rs$)")
+DESKTOP_WORDS = re.compile(r"mzlab[-_]desktop|crates[\"']\s*\)?\s*\.(?:rglob|glob|iterdir)|crates/\*|[\"']crates[\"']|--workspace")
 CARGO = re.compile(r"cargo_util|build_example|ci_prebuilt|MZLAB_PREBUILT|[\"']cargo[\"']|\bcu\.(build|cli|example|installed)\b")
 EMBED = re.compile(r"include(?:_str|_bytes)?!\(\s*\"([^\"]+)\"")
 
@@ -84,7 +87,13 @@ def selected(test: Path, files: list[str], embed: set[str]) -> bool:
     rel = test.relative_to(ROOT).as_posix()
     text = helpers_text(test)
     prefixes = [rx for words, rx in AREAS.items() if re.search(words, text)]
-    return any(f == rel or f in embed or any(rx.match(f) for rx in RUST_INPUTS) or any(rx.match(f) for rx in prefixes) for f in files)
+    app = bool(DESKTOP_WORDS.search(text))
+    return any(f == rel or f in embed or rust_input(f, app) or any(rx.match(f) for rx in prefixes) for f in files)
+
+
+def rust_input(f: str, app: bool) -> bool:
+    """A Rust input of a test: any of RUST_INPUTS, except the native sources of the desktop app for a test that never names it."""
+    return any(rx.match(f) for rx in RUST_INPUTS) and (app or not DESKTOP_NATIVE.match(f))
 
 
 def tests() -> list[Path]:

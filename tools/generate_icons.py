@@ -1,6 +1,6 @@
 """Make the logo and every icon from the picture of the m/z logo (tools/logo_sorgente.jpg).
 
-Writes into mzlab/web/: logo.png (transparent), logo.svg / favicon.svg / app-icon.svg (the PNG embedded, so they work as
+Writes into mzlab/web/: logo.png (transparent), logo.svg / favicon.svg / app-icon.svg (the PNG embedded; the favicons sit on a white tile, so they work as
 <img> and as icons), favicon-32.png, favicon.ico, apple-touch-icon.png, app-icon-192/512.png, app-icon-maskable-512.png (site and PWA icons; the PWA ones and the apple-touch-icon carry the «web» badge). Only needs Pillow, scipy and numpy. From the project root:  python3 tools/generate_icons.py
 """
 import base64, io
@@ -56,6 +56,22 @@ def app_icon(core: Image.Image, size: int, rounded: bool = True) -> Image.Image:
     return bg.resize((size, size), Image.LANCZOS)
 
 
+def tile(core: Image.Image, size: int) -> Image.Image:
+    """Browser-tab icon: the logo on a white rounded tile with a thin grey edge, so it reads on dark and light tab bars (the bare logo vanished on dark ones)."""
+    S = size * 8
+    bg = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(bg)
+    r = int(S * 0.2); w = max(2, int(S * 0.03))
+    d.rounded_rectangle((0, 0, S - 1, S - 1), radius=r, fill=(150, 150, 150, 255))
+    d.rounded_rectangle((w, w, S - 1 - w, S - 1 - w), radius=r - w, fill=(255, 255, 255, 255))
+    m = int(S * 0.1); bg.alpha_composite(core.resize((S - 2 * m, S - 2 * m), Image.LANCZOS), (m, m))
+    return bg.resize((size, size), Image.LANCZOS)
+
+
+def favicon_svg(core: Image.Image) -> str:
+    b64 = base64.b64encode(png(tile(core, 64))).decode()
+    return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100"><image x="0" y="0" width="100" height="100" xlink:href="data:image/png;base64,{b64}"/></svg>\n'
+
+
 def web_badge(im: Image.Image, rounded: bool = True) -> Image.Image:
     """The icon of the installed web app (PWA «mzLab Web»): the same icon with a small «web» badge at the bottom right, so it differs from the desktop app's.
     The badge stays inside the maskable safe zone (inner 80%)."""
@@ -77,11 +93,11 @@ def main():
     core = cutout()
     (WEB / "logo.png").write_bytes(png(core.resize((256, 256), Image.LANCZOS)))
     (WEB / "logo.svg").write_text(svg_with(core, 128), encoding="utf-8")
-    (WEB / "favicon.svg").write_text(svg_with(core, 64), encoding="utf-8")
+    (WEB / "favicon.svg").write_text(favicon_svg(core), encoding="utf-8")
     (WEB / "app-icon.svg").write_text(svg_with(core, 160, True), encoding="utf-8")
-    (WEB / "favicon-32.png").write_bytes(png(core.resize((32, 32), Image.LANCZOS)))
+    (WEB / "favicon-32.png").write_bytes(png(tile(core, 32)))
     (WEB / "logo-64.png").write_bytes(png(core.resize((64, 64), Image.LANCZOS)))   # headers (28-32 px on screen): 6 kB instead of 110
-    core.resize((256, 256), Image.LANCZOS).save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    tile(core, 256).save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
     (WEB / "apple-touch-icon.png").write_bytes(png(web_badge(app_icon(core, 180, rounded=False), False).convert("RGB")))
     big = {}
     for s in (32, 64, 128, 192, 256, 512, 1024):
