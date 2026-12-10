@@ -1,6 +1,6 @@
 # Desktop app: update of the web part
 
-How the desktop app updates its pages (HTML, JS, `.wasm`) from the published site, and how it goes back when an update does not start. The native binary is not updated here (notice only: `rust-desktop.md`, "New app version notice").
+How the desktop app updates its pages (HTML, JS, `.wasm`) from the published site, and how it goes back when an update does not start. The native binary is not updated here (notice only: `rust-desktop-selfupdate.md`, "Notice only").
 
 - **Update of the web part** (`src/update.rs`, pure logic with tests; `main.rs` has only the commands `update_check`, `update_apply`, `update_restart` and the event `update-progress`). `tools/build_site.py` writes `site/static/manifest.json` (path → SHA-256 and size of every file except `sw.js`, `version` = commit, `desktop_min` = `crates/mzlab-desktop/DESKTOP_MIN`: to be raised when the web part asks for a newer native binary; never beyond the version of `Cargo.toml`).
   The manifest is written last: `build_site.py --build-json` (after the `.wasm` files and `seal_sw`) rewrites it, so it describes `build.json` and every `.wasm` as they are on the site; `pages.yml` (`assemble`) and `tests/test_manifest_sito.py` check it again byte for byte.

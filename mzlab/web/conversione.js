@@ -349,7 +349,7 @@ const CONVROWS = {
       if (!el) { el = document.createElement("div"); el.id = "cvlive"; el.className = "sr-only"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       el.textContent = I18N.t("load.prog.count", { done, n });
     }
-    return going.length ? I18N.t("conv.row.ready", { done, n, time: convElapsed(Date.now() - t0) }) : I18N.t("conv.row.choosing");      // every file waits for the user's choice: no count, no clock
+    const ms = Date.now() - t0, left = going.length && typeof PROGRESSO !== "undefined" ? PROGRESSO.left(ms) : 0; return going.length ? I18N.t("conv.row.ready", { done, n, time: convElapsed(ms) }) + (left ? " · " + I18N.t("conv.row.left", { time: convElapsed(left) }) : "") : I18N.t("conv.row.choosing");      // the time left, once the model can tell it (progresso.js); every file waits for the user's choice: no count, no clock
   },
   // the bar over the table: the buttons of the converted files and the options. It is always there while a table is, so nothing appears or goes away at the phases; what is not
   // needed is invisible (data-off) and cannot be reached

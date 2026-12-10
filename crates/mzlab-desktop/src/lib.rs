@@ -35,6 +35,7 @@ mod flow_run;
 mod flow_stage;
 mod flow_tables;
 pub mod folder;
+mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;
 pub mod insilico;
@@ -45,6 +46,7 @@ mod llm;
 pub mod mapped;
 #[cfg(unix)]
 mod mapped_guard;
+pub mod menu_table;
 mod natives;
 mod natives_slots;
 #[cfg(test)]

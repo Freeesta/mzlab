@@ -39,6 +39,8 @@ const INPUT_KEYS: &[&str] = &[
     "err.compare.input",
     "err.compare.duplicate",
     "err.pfas.input",
+    "err.bp4nta.input",
+    "err.bp4nta.field",
     "err.kinclass.noTreated",
     "err.quant.targets.table",
     "err.quant.targets.empty",
