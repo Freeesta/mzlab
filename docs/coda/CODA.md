@@ -48,12 +48,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ESTIMATE-PRESET-CURRENT | `docs/coda/prompt/ESTIMATE-PRESET-CURRENT.md` | - | `estimate` shows the value a named preset writes (owner rule 9 Dec) |
 | RUN-DIGEST-REPORT | `docs/coda/prompt/RUN-DIGEST-REPORT.md` | - | `digest` in `run-report/2` (owner rule 9 Dec) |
 | CLI-GLOBAL-JSON | `docs/coda/prompt/CLI-GLOBAL-JSON.md` | - | CLI audit: `--json` before the subcommand |
-| CLI-MESSAGES-POLISH | `docs/coda/prompt/CLI-MESSAGES-POLISH.md` | - | CLI audit: `?` as file name, `--cache` hint |
 | CLI-SCHEMA-KEYS | `docs/coda/prompt/CLI-SCHEMA-KEYS.md` | - | CLI audit: `schema` key in every JSON answer |
 | MCP-TYPED-FLAGS | `docs/coda/prompt/MCP-TYPED-FLAGS.md` | - | CLI audit: typed flag schemas in MCP `tools/list` |
-| MCP-SUMMARY-CAP | `docs/coda/prompt/MCP-SUMMARY-CAP.md` | - | CLI audit: `--share summary` over 32 KB |
 | DEB-CLI-HEADLESS | `docs/coda/prompt/DEB-CLI-HEADLESS.md` | - | CLI audit: `mzlab cli` from the .deb needs GTK |
-| DOWNLOAD-CLI-STEPS | `docs/coda/prompt/DOWNLOAD-CLI-STEPS.md` | - | CLI audit: install steps of the CLI in DOWNLOAD.md |
 | HALO-HOMOLOG-GROUPS | `docs/coda/prompt/HALO-HOMOLOG-GROUPS.md` | - | Gemini idea 1 (owner yes 9 Dec): Cl/Br groups, CH2/CF2 series |
 | BP4NTA-REPORT | `docs/coda/prompt/BP4NTA-REPORT.md` | - | Gemini idea 2 (owner yes 9 Dec): BP4NTA sheet, PFAS confidence scale |
 | FEATURE-TRENDS-PRIORITY | `docs/coda/prompt/FEATURE-TRENDS-PRIORITY.md` | - | Gemini idea 3 (owner yes 9 Dec): trends and priority across samples |
@@ -80,7 +77,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | TEXT-READ-CORE | text fields: no mass sums in JS |
 | COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
 | M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | - | 3D: background off, one colour (UI) |
-| M3D-LAYOUT | `docs/coda/prompt/M3D-LAYOUT.md` | M3D-CLEAN-DEFAULTS | 3D: calmer window (UI) |
 | M3D-MAC-TITLEBAR | `docs/coda/prompt/M3D-MAC-TITLEBAR.md` | - | 3D: Mac traffic lights over the read-out |
 | M3D-APPLY-RANGE | `docs/coda/prompt/M3D-APPLY-RANGE.md` | - | 3D: typed m/z range ignored? check |
 | MAP-FEATURE-TABLE | `docs/coda/prompt/MAP-FEATURE-TABLE.md` | - | feature table built from the map (UI) |
@@ -94,7 +90,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | ISO-OVERLAY-FORM | `docs/coda/prompt/ISO-OVERLAY-FORM.md` | ISO-OVERLAY-ONE | one form for the isotope pattern, LR too (UI) |
 | ISO-MATCH-TABLE | `docs/coda/prompt/ISO-MATCH-TABLE.md` | ISO-OVERLAY-ONE | isotope comparison table, CSV, xlsx, figure |
 | PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | ISO-OVERLAY-ONE | periodic table formula to the pattern on the spectrum (UI) |
-| SCAN-MENU-FILE-ITEM | `docs/coda/prompt/SCAN-MENU-FILE-ITEM.md` | - | drop «File and instrument» from the Scan menu (UI) |
 | APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | - | app update: optional install on close |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
 | APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | desktop study: links open in the system browser, one handler |
