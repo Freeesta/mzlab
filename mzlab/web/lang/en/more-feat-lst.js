@@ -216,6 +216,7 @@ I18N.add("en", {
   "help.header.build": "Version {version} · {commit} · {date}",
   "help.header.legal": "Research and teaching software, provided as is under the MIT licence. Not for diagnostic or clinical use.",
   "help.header.legal.link": "Licences and legal notes",
+  "help.header.community": "Questions, ideas, instrument files to share: join the community on GitHub Discussions",
   "help.header.cite": "How to cite",
   "help.header.cite.tip": "Copies the citation of mzLab, with its DOI",
   "help.header.copied": "Copied",
