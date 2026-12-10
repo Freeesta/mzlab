@@ -15,12 +15,14 @@ try:
         pg = r.page(p)
         def change():
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
-            for name, value in (("uip-th", "dark"), ("uip-tone", "sage"), ("uip-font", "atkinson")):
-                pg.evaluate("([n, v]) => document.querySelector(`input[name='${n}'][value='${v}']`).click()", [name, value]); pg.wait_for_timeout(700)
+            for name, value, attr in (("uip-th", "dark", "data-theme"), ("uip-tone", "sage", "data-tone"), ("uip-font", "atkinson", "data-a11y-font")):
+                pg.evaluate("([n, v]) => document.querySelector(`input[name='${n}'][value='${v}']`).click()", [name, value])
+                wait_for_js(pg, f"document.documentElement.getAttribute('{attr}') === '{value}'")
             a = pg.evaluate(ATTRS); assert a[0] == "dark" and a[2] == "atkinson", a
         step("three settings changed in the dialog", change)
         def kept():
-            pg.reload(); pg.wait_for_selector("#np-set", timeout=120000); pg.wait_for_timeout(800)
+            pg.reload(); pg.wait_for_selector("#np-set", timeout=120000)
+            wait_for_js(pg, "document.documentElement.getAttribute('data-theme') === 'dark'")
             a = pg.evaluate(ATTRS)
             assert a[0] == "dark" and a[2] == "atkinson", a
             assert pg.locator("#askdlg:visible").count() == 0, "a question was asked on reload"
