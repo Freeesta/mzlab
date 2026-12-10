@@ -50,13 +50,15 @@ pub enum Rule {
     /// In at least one group of replicates (`replicate_groups`) the row is detected in at least this fraction of the files, rounded to a whole file and at
     /// least one.
     MinReplicates(f64),
+    /// The row has (`true`) or does not have (`false`) the user tag `.0` (`tags`; the tags come with the view).
+    Tag(String, bool),
 }
 
 /// QC files needed when the rule does not say.
 pub const QC_MIN_FILES: usize = 3;
 
 /// Names of the rules in the `filter` operation, in the order of `Rule`.
-const NAMES: [&str; 11] = [
+const NAMES: [&str; 12] = [
     "min_detected",
     "min_area",
     "min_height",
@@ -68,6 +70,7 @@ const NAMES: [&str; 11] = [
     "duplicates",
     "broad_blank",
     "min_replicates",
+    "tag",
 ];
 
 impl Rule {
@@ -84,6 +87,7 @@ impl Rule {
             Rule::Duplicates(..) => 8,
             Rule::BroadBlank(_) => 9,
             Rule::MinReplicates(_) => 10,
+            Rule::Tag(..) => 11,
         }]
     }
 }
@@ -99,6 +103,7 @@ struct Ctx {
     blank_groups: Vec<Vec<fb::Group>>,
     replicates: Vec<Vec<usize>>,
     istd_row: Option<usize>,
+    tags: crate::tags::Tags,
 }
 
 /// Whether `row` passes the rule (the blank mean is computed once by the caller).
@@ -160,6 +165,7 @@ fn passes(
         Rule::Mz(lo, hi) => (lo..=hi).contains(&t.mz[row]),
         Rule::Rt(lo, hi) => (lo..=hi).contains(&t.rt[row]),
         Rule::Ms2 => t.meta.ms2_file[row] != NO_FILE,
+        Rule::Tag(ref w, has) => cx.tags.has(t.id(row), w) == has,
         Rule::QcCv(max, min_files) => qc_cv(t, row, qc, min_files).is_some_and(|cv| cv <= max),
         Rule::Duplicates(..) => !cx.dup[nth.1][row],
         Rule::BroadBlank(ratio) => {
@@ -326,6 +332,7 @@ pub fn apply_extra(
         blank,
         qc,
         istd_row: extra.istd_row,
+        tags: extra.tags.cloned().unwrap_or_default(),
     };
     let nth: Vec<(usize, usize)> = rules
         .iter()
@@ -372,6 +379,12 @@ pub fn to_json(rules: &[Rule]) -> String {
                 &mut j
             }
             Rule::Ms2 => &mut j,
+            Rule::Tag(ref w, has) => {
+                j.raw(",\"word\":")
+                    .str(w)
+                    .raw(",\"has\":")
+                    .raw(if has { "true" } else { "false" })
+            }
             Rule::QcCv(x, n) => j
                 .raw(",\"value\":")
                 .num(x)
@@ -422,6 +435,11 @@ pub fn from_json(v: &Value) -> Result<Vec<Rule>> {
                 Some("mz") => Rule::Mz(num(o, "from")?, num(o, "to")?),
                 Some("rt") => Rule::Rt(num(o, "from")?, num(o, "to")?),
                 Some("ms2") => Rule::Ms2,
+                Some("tag") => Rule::Tag(
+                    crate::tags::word(o.get("word").and_then(Value::str).ok_or_else(bad)?)?,
+                    o.get("has")
+                        .map_or(Ok(true), |h| h.bool().ok_or_else(bad))?,
+                ),
                 Some("qc_cv_max") => {
                     let n = o
                         .get("qc_min_files")
