@@ -781,10 +781,9 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 .mzlive-l{left:0;top:0;width:0;border-left:1px solid var(--muted);opacity:.7}.mzlive-l[hidden]{display:none}
 .mzlive-d{left:-4.5px;width:9px;height:9px;margin-top:-4.5px;box-sizing:border-box;border-radius:50%;background:var(--accent);border:2px solid var(--ink)}
 @media (forced-colors:active){.mzchip{border-color:CanvasText;background:Canvas;color:CanvasText;opacity:1}.mzlive-d{background:Highlight;border-color:CanvasText}}
-/* mark | snap | sight: one segmented control as tall as the 3D button beside it; two active neighbours are one continuous fill (the divider takes the fill colour) */
+/* mark | snap | sight: one segmented control as tall as the 3D button beside it; the active one is the tint fill, with no darker line on its left */
 .pnl .mzg{align-items:stretch}.pnl .mzg .seg{box-sizing:border-box;align-items:stretch}
 .pnl .mzg .seg button{box-sizing:border-box;margin:0;line-height:1.2;padding-top:0;padding-bottom:0}
-.pnl .mzg .seg button.on,.pnl .mzg .seg button.on+button{border-left-color:var(--accent)}
 /* forced colours: an active button is the page pair inverted (CanvasText on Canvas always contrasts; Highlight/HighlightText is the system's pair and fell under 4.5:1 in Firefox) */
 @media (forced-colors:active){.pnl .mzg .seg button.on{forced-color-adjust:none;background:CanvasText;color:Canvas;border-left-color:CanvasText}}
 /* file chooser of a panel header: the chip never wraps (its caret stays inside; its 44 px touch size comes from the header rule above); the list scrolls inside and fits the viewport */
