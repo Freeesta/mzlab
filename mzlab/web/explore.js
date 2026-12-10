@@ -54,7 +54,7 @@ window.avvisoAuto = function(el, o = {}) {
 
 "use strict";
 // user preferences (settings gear): text size, theme, chart colours, high resolution (hr: automatic | off, tolerance in ppm, decimals; see hr.js). Filled from localStorage by uipLoad() (settings.js).
-const UIP = { theme: "light", tone: "", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true };      // tone: "" (Daylight), "paper", "sage", "lavender" (light theme only)
+const UIP = { theme: "light", tone: "", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, xicFull: false };      // tone: "" (Daylight), "paper", "sage", "lavender" (light theme only)
 const UIP_DEFAULT = Object.freeze({ ...UIP });          // for the bug report: which settings the user changed (names only)
 // peak labels, background levels and axis ticks: at least 3 decimals (2.243e+6); area and height columns use I18N.sciE
 const fmtA = (/** @type {number} */ v) => !Number.isFinite(v) || v === 0 ? "0" : Math.abs(v) >= 1e4 || Math.abs(v) < 0.01 ? v.toExponential(3) : (+v.toPrecision(4)).toString();
@@ -459,7 +459,7 @@ async function bootSession0() {
     return;
   }
   if (first > 0 && isFirstLoad) STATO.file(first, "first"); renderFileList();
-  const pre = /** @type {any} */ (window).TICPROV?.panel() || null; STATO.pannelli(pre ? [pre] : [], "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre || c !== pre.el) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel stays: the first layout of its file takes it over (tic-provvisorio.js)
+  const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
   if (!restoreUi()) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
