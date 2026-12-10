@@ -116,3 +116,10 @@ def test_the_stages_of_an_mzml_weigh_their_cost_and_only_go_forward():
     assert bg["index"] > 0.3 and bg["read"] > 0.3 and bg["load"] > 0.15 and bg["start"] < 0.02
     # an unknown stage (a queued notice) counts as nothing, a local fraction out of 0..1 is clamped
     assert mzml("console.log(JSON.stringify([F(1e6,'?',1),F(1e6,undefined,1),F(1e6,'load',-1),F(1e6,'list',9)]))") == [0, 0, 0, 1]
+
+
+def test_the_time_left_comes_from_the_share_done_and_is_not_told_too_early():
+    # nothing running, below 5 %, before 3 s, after the end: no estimate; else elapsed * (100 - pc) / pc
+    out = run("""P.reset();const a=P.left(10000);P.begin('a',10);P.set('a',0.04);const b=P.left(10000);P.set('a',0.25);
+const o=[a,b,P.left(2000),P.left(10000),P.left(4000)];P.end('a');o.push(P.left(10000));console.log(JSON.stringify(o))""")
+    assert out == [0, 0, 0, 30000, 12000, 0]

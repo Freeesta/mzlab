@@ -23,6 +23,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("raw scan", "spectrum mean window background subtracted what is in the spectrum here that is not in the background ions masses bins net unknown contaminant interference ratio", &["raw xic", "spectrum get", "raw info"]),
     r("raw ms2", "ms2 msms product ion epi precursors fragmented list per precursor one precursor only product spectrum neutral loss water nh3 co co2 product xic does the fragment follow the parent correlation tandem", &["spectrum get", "raw xic", "spectrum compare"])
         .ex("mzlab-cli raw ms2 spectrum run.mzML --precursor 229.1 --rt 6.5,7.5"),
+    r("raw where", "where is this mass which sample has this m/z in the open files apex retention time intensity scans above the noise fragmented ms2 count found nowhere not found locate an ion in every file", &["raw xic", "raw ms2", "trace xic"])
+        .ex("mzlab-cli raw where a.mzML b.mzML --mz 305.1234 --ppm 5"),
     r("raw isotopes", "isotope pattern ratio m+1 m+2 carbon count formula check counting error sigma z score chlorine bromine sulfur interference coelution agrees with the formula 13c spill over spillover instrument channel plus one bin large molecule figure picture plot svg draw traces by eye", &["ion pattern", "raw xic", "raw scan"]),
     r("raw companions", "companion ions rise and fall with this mass coelute correlated adduct sodium ammonium potassium dimer in-source loss fragment water neutral loss mass difference table relation which other masses follow", &["features.companions", "raw isotopes", "raw scan"]),
     r("raw profile", "time course kinetics formation curve rise decay carryover wash rinse intermediate rise fall shape trend series over time spearman sporadic flat absent each series samples.json figure picture plot svg by eye", &["raw xic", "sample table", "quant.kinetics"]),
@@ -90,10 +92,11 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
+    r("flow bp4nta", "bp4nta study reporting tool srt nta reporting sheet checklist journal methods paper supporting information pfas confidence level charbonnet schymanski scale", &["flow record", "table pfas"]),
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),
-    r("flow run", "stop after a time limit max runtime maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
+    r("flow run", "stop after a time limit max runtime MZLAB_MAX_RUNTIME maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),

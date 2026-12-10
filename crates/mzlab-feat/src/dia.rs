@@ -6,6 +6,8 @@ use crate::sortc::SortC;
 pub struct DiaScan<'a> {
     pub rt_s: f64,
     pub level: u8,
+    /// 1, -1, or 0 when the scan does not say: a window and the MS1 trace are read in one polarity.
+    pub pol: i8,
     pub iso: Option<(f64, f64)>,
     pub mz: &'a [f64],
     pub int: &'a [f64],
@@ -93,9 +95,9 @@ fn apex(v: &[f64]) -> usize {
 }
 
 /// The window of the MS2 scans that holds `mz`: the one whose centre is the closest (a scan without window holds every ion, last choice).
-fn window_of(scans: &[DiaScan], mz: f64) -> Option<Option<(f64, f64)>> {
+fn window_of(scans: &[DiaScan], mz: f64, pol: i8) -> Option<Option<(f64, f64)>> {
     let mut best: Option<(f64, Option<(f64, f64)>)> = None;
-    for s in scans.iter().filter(|s| s.level == 2) {
+    for s in scans.iter().filter(|s| s.level == 2 && s.pol == pol) {
         let dist = match s.iso {
             Some((lo, hi)) if lo <= mz && mz <= hi => ((lo + hi) / 2.0 - mz).abs(),
             Some(_) => continue,
@@ -109,10 +111,10 @@ fn window_of(scans: &[DiaScan], mz: f64) -> Option<Option<(f64, f64)>> {
 }
 
 /// The trace of the precursor in the MS1 scans, interpolated linearly to the times of the cycles.
-fn precursor_trace(scans: &[DiaScan], mz: f64, ppm: f64, times: &[f64]) -> Vec<f64> {
+fn precursor_trace(scans: &[DiaScan], mz: f64, ppm: f64, times: &[f64], pol: i8) -> Vec<f64> {
     let mut ms1: Vec<(f64, f64)> = scans
         .iter()
-        .filter(|s| s.level == 1)
+        .filter(|s| s.level == 1 && s.pol == pol)
         .map(|s| (s.rt_s, max_near(s, mz, ppm)))
         .collect();
     ms1.sortc_by(|a, b| a.0.total_cmp(&b.0));
@@ -130,11 +132,12 @@ fn precursor_trace(scans: &[DiaScan], mz: f64, ppm: f64, times: &[f64]) -> Vec<f
         .collect()
 }
 
-fn one(scans: &[DiaScan], prec: &Prec, p: &DiaParams) -> Option<Pseudo> {
-    let win = window_of(scans, prec.mz)?;
+/// The pseudo spectrum of `prec` in the scans of polarity `pol`, with the height of the precursor at its apex.
+fn one(scans: &[DiaScan], prec: &Prec, p: &DiaParams, pol: i8) -> Option<(Pseudo, f64)> {
+    let win = window_of(scans, prec.mz, pol)?;
     let mut cycles: Vec<&DiaScan> = scans
         .iter()
-        .filter(|s| s.level == 2 && s.iso == win)
+        .filter(|s| s.level == 2 && s.pol == pol && s.iso == win)
         .filter(|s| s.rt_s >= prec.rt_lo_s && s.rt_s <= prec.rt_hi_s)
         .collect();
     if cycles.len() < p.min_points.max(2) {
@@ -142,7 +145,7 @@ fn one(scans: &[DiaScan], prec: &Prec, p: &DiaParams) -> Option<Pseudo> {
     }
     cycles.sortc_by(|a, b| a.rt_s.total_cmp(&b.rt_s));
     let times: Vec<f64> = cycles.iter().map(|s| s.rt_s).collect();
-    let xic = precursor_trace(scans, prec.mz, p.frag_ppm, &times);
+    let xic = precursor_trace(scans, prec.mz, p.frag_ppm, &times, pol);
     let top = apex(&xic);
     if xic[top] <= 0.0 {
         return None;
@@ -166,18 +169,39 @@ fn one(scans: &[DiaScan], prec: &Prec, p: &DiaParams) -> Option<Pseudo> {
     if peaks.is_empty() {
         return None;
     }
-    Some(Pseudo {
-        id: prec.id.clone(),
-        apex_rt_s: times[top],
-        peaks,
-    })
+    Some((
+        Pseudo {
+            id: prec.id.clone(),
+            apex_rt_s: times[top],
+            peaks,
+        },
+        xic[top],
+    ))
 }
 
 /// The pseudo spectra of the precursors that have one, in the order of `precs`. A precursor with fewer than `min_points` cycles, no trace in the
 /// MS1 scans or no correlated fragment has none. Isomers that elute together share their fragments: the traces cannot tell them apart.
+/// Windows are grouped per polarity: in a run that switches, a precursor takes the polarity where its MS1 trace is the highest (the first on a tie).
 pub fn pseudo_ms2(scans: &[DiaScan], precs: &[Prec], p: &DiaParams) -> Vec<Pseudo> {
+    let mut pols: Vec<i8> = Vec::new();
+    for s in scans {
+        if !pols.contains(&s.pol) {
+            pols.push(s.pol);
+        }
+    }
+    pols.sortc_by(|a, b| b.cmp(a));
     precs
         .iter()
-        .filter_map(|prec| one(scans, prec, p))
+        .filter_map(|prec| {
+            let mut best: Option<(Pseudo, f64)> = None;
+            for &pol in &pols {
+                if let Some(x) = one(scans, prec, p, pol)
+                    && best.as_ref().is_none_or(|b| x.1 > b.1)
+                {
+                    best = Some(x);
+                }
+            }
+            best.map(|b| b.0)
+        })
         .collect()
 }

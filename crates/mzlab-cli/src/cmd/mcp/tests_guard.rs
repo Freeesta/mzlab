@@ -1,0 +1,84 @@
+//! Hardening found in the security review: the server's own files cannot be written by a tool, a flag value that is a path is kept inside the
+//! root even when the usage line does not declare it, and a line that is not UTF-8 does not end the server.
+
+use super::tests::{call, server, text_of};
+use super::{serve, Share};
+
+#[test]
+fn a_tool_cannot_overwrite_the_log_or_the_review_records() {
+    let mut s = server("guard_own", Share::Summary);
+    std::fs::create_dir_all(s.root.join("reviews")).unwrap();
+    for target in [
+        "mcp-log.jsonl",
+        "reviews/forged.json",
+        "./reviews/../mcp-log.jsonl",
+    ] {
+        let args = format!(r#"{{"args":["x.mzML"],"flags":{{"format":"csv","out":"{target}"}}}}"#);
+        let r = call(&mut s, "spectrum_list", &args);
+        assert_eq!(r.get("isError").unwrap().bool(), Some(true), "{target}");
+        assert!(text_of(&r).contains("err.mcp.path.outside"), "{target}");
+    }
+    assert!(!s.root.join("reviews/forged.json").exists());
+}
+
+#[test]
+fn an_undeclared_flag_value_that_looks_like_a_path_is_confined() {
+    let mut s = server("guard_flag", Share::Summary);
+    for v in ["../x", "./../x", "a\\\\..\\\\x"] {
+        let args = format!(r#"{{"args":["plan.json"],"flags":{{"no-such-flag":"{v}"}}}}"#);
+        let r = call(&mut s, "flow_check", &args);
+        assert!(text_of(&r).contains("err.mcp.path.outside"), "{v}");
+    }
+}
+
+#[test]
+fn a_line_that_is_not_utf8_gets_a_parse_error_and_the_server_goes_on() {
+    let mut s = server("guard_utf8", Share::Summary);
+    let mut input = br#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#.to_vec();
+    input.extend_from_slice(b"\n\xff\xfe\n");
+    input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
+    input.push(b'\n');
+    let mut out = Vec::new();
+    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    let out = String::from_utf8(out).unwrap();
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 3, "{out}");
+    assert!(lines[1].contains("-32700"));
+    assert!(lines[2].contains(r#""id":2"#));
+}
+
+#[test]
+fn a_request_line_over_the_limit_is_refused_and_the_server_goes_on() {
+    let mut s = server("guard_long", Share::Summary);
+    let mut input = vec![b'x'; super::MAX_LINE as usize + 10];
+    input.push(b'\n');
+    input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
+    input.push(b'\n');
+    let mut out = Vec::new();
+    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    let out = String::from_utf8(out).unwrap();
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 2, "{out}");
+    assert!(lines[0].contains("too large"));
+    assert!(lines[1].contains(r#""id":2"#));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlink_in_an_input_folder_that_leaves_the_root_is_refused() {
+    let mut s = server("guard_link", Share::Summary);
+    let outside = std::env::temp_dir().join(format!("mzlab_mcp_lk_{}", std::process::id()));
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("secret.csv"), "a\n1\n").unwrap();
+    let dir = s.root.join("inputs");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink(outside.join("secret.csv"), dir.join("s.csv")).unwrap();
+    let plan = r#"{"name":"p","plan":{"schema":"mzflow/2","steps":[]}}"#;
+    call(&mut s, "plan_propose", plan);
+    let r = call(&mut s, "plan_review", r#"{"name":"p","inputs":["inputs"]}"#);
+    assert!(
+        text_of(&r).contains("err.mcp.path.outside"),
+        "{}",
+        text_of(&r)
+    );
+}

@@ -40,8 +40,9 @@ fn has_long_string(v: &Value) -> bool {
     }
 }
 
-/// The counts of a document, and at `summary` its scalars and the first rows of every list.
-fn digest(doc: &Value, share: Share, bytes: usize, sha: &str, rows: usize) -> String {
+/// The counts of a document, and at `summary` its scalars and the first rows of every list. `cut` is the number of rows kept when the
+/// document had to be cut below `rows` to fit the cap: the digest then says so and how to get the rest.
+fn digest(doc: &Value, share: Share, bytes: usize, sha: &str, rows: usize, cut: bool) -> String {
     let schema = doc.get("schema").and_then(|s| s.str()).unwrap_or("json");
     let (mut counts, mut scalars, mut head) = (Obj::new(), Obj::new(), Obj::new());
     // a document that is a bare list counts as one member, `items`
@@ -72,7 +73,43 @@ fn digest(doc: &Value, share: Share, bytes: usize, sha: &str, rows: usize) -> St
     if share != Share::None {
         d.set("head", head.done());
     }
+    if cut {
+        d.set(
+            "truncated",
+            Obj::new()
+                .put("head_rows", int(rows as i64))
+                .put("why", text("the rows of this document are too long for the summary cap (32 KB)"))
+                .put(
+                    "more",
+                    text("narrow the call (an id, a window, fewer files), write it with --out and read_output, or start the server with --share tables"),
+                )
+                .done(),
+        );
+    }
     write(&d.done())
+}
+
+/// A digest that fits `cap`: the first rows of every list, halved until it does (a list of 4 KB rows is 40 KB at ten).
+fn digest_within(
+    doc: &Value,
+    share: Share,
+    bytes: usize,
+    sha: &str,
+    rows: usize,
+    cap: usize,
+) -> String {
+    let first = digest(doc, share, bytes, sha, rows, false);
+    if share != Share::Summary || first.len() <= cap {
+        return first;
+    }
+    let mut n = rows;
+    loop {
+        n /= 2;
+        let d = digest(doc, share, bytes, sha, n, true);
+        if d.len() <= cap || n == 0 {
+            return d;
+        }
+    }
 }
 
 /// The same for text that is not JSON (a CSV): lines instead of members.
@@ -113,7 +150,7 @@ pub(crate) fn filter_rows(share: Share, body: &[u8], rows: usize) -> String {
         Some(d) if bytes <= cap && (share == Share::Tables || !has_long_string(d)) => {
             shown.trim_end().to_string()
         }
-        Some(d) => digest(d, share, bytes, &sha, rows),
+        Some(d) => digest_within(d, share, bytes, &sha, rows, SUMMARY_CAP),
         None if bytes <= cap && body.len() <= TABLES_CAP => shown.trim_end().to_string(),
         None => text_digest(&shown, share, bytes, &sha, rows),
     }
