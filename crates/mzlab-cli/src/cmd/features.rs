@@ -99,6 +99,7 @@ fn parse(mut a: impl Iterator<Item = String>) -> std::result::Result<Option<Args
             "--params" => {
                 let p = value("a JSON file")?;
                 r.params = std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?;
+                crate::error_text::refuse_blank(&p, &r.params)?;
                 set = true;
             }
             s if s.starts_with("--") => return Err(format!("unknown option {s}")),

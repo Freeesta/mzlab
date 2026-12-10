@@ -228,3 +228,38 @@ fn the_nominal_profile_is_found_from_the_task() {
         .collect();
     assert!(names.iter().any(|n| n == "features.detect"), "{names:?}");
 }
+
+/// An empty or blank `--params` file is a usage error (exit 2) naming the file, for `features` and `peak table --auto`; `{}` still runs.
+
+fn run_params(cmd: &[&str], file: &std::path::Path, params: &std::path::Path) -> Outcome {
+    let mut a: Vec<String> = cmd.iter().map(|s| s.to_string()).collect();
+    a.push(file.to_string_lossy().into_owned());
+    a.extend(["--params".into(), params.to_string_lossy().into_owned()]);
+    if cmd[0] == "peak" {
+        a.push("--auto".into());
+    }
+    execute(&a)
+}
+
+#[test]
+fn an_empty_or_blank_params_file_is_a_usage_error_naming_the_file() {
+    let d = std::env::temp_dir().join(format!("mzlab_cli_pempty_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join("a.mzML");
+    std::fs::write(&f, mzml(5)).unwrap();
+    for (name, body) in [("empty.json", ""), ("blank.json", " \n\t\n")] {
+        let p = d.join(name);
+        std::fs::write(&p, body).unwrap();
+        for cmd in [&["features"][..], &["peak", "table"][..]] {
+            let o = run_params(cmd, &f, &p);
+            assert_eq!(o.code, 2, "{cmd:?} {name}: {}", o.stderr);
+            assert!(o.stderr.contains(name), "{cmd:?} {name}: {}", o.stderr);
+            assert!(o.stderr.contains("params file is empty"), "{}", o.stderr);
+        }
+    }
+    let ok = d.join("braces.json");
+    std::fs::write(&ok, "{}").unwrap();
+    assert_ne!(run_params(&["features"], &f, &ok).code, 2);
+    let _ = std::fs::remove_dir_all(&d);
+}
