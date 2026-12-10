@@ -19,5 +19,14 @@ function dropDups(/** @type {FileCarica[]} */ files){
   const msg=dups.length===1?I18N.t("load.dup.one",{name:dups[0].name}):I18N.t("load.dup.many",{n:dups.length});CartCarica.note(msg);setTimeout(()=>{const n=$("#cartinfo");if(n&&n.textContent===msg)CartCarica.note("")},5000);
   dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===f.name);if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
   return files.filter(f=>!dups.includes(f))}
+/** A loose file with the name of a row of the list (another size: the same size is a duplicate, dropDups) must not replace that row and inherit its role, time and
+ * type: it enters under the next free name ("x_2.mzML"), and so does a second one of the batch with a name. Hash names and .wiff pairs keep their own rules. */
+function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){
+  const used=new Set((ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name.toLowerCase()));
+  return files.map(f=>{const key=f.name.toLowerCase();
+    if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.name.includes("#")||/\.wiff(\.scan)?$/i.test(f.name)||!used.has(key)){used.add(key);return f}
+    const m=/^(.*?)((?:\.[A-Za-z0-9]+)?(?:\.gz)?)$/.exec(f.name)||[f.name,f.name,""];let i=2,n=m[1]+"_2"+m[2];
+    while(used.has(n.toLowerCase()))n=m[1]+"_"+(++i)+m[2];used.add(n.toLowerCase());rep.notes.push(I18N.t("load.note.nameClash",{from:f.name,to:n}));
+    return CartCarica.setDir(new File([f],n,{type:f.type,lastModified:f.lastModified}),CartCarica.dir(f))})}
 // the members of a file without their names, for the diagnosis: ".wiff 1.2 MB + .wiff.scan 57.0 MB"
 const memDesc=(/** @type {{ name: string, size: number }[]} */ fs)=>fs.map(b=>`${(String(b.name).match(/\.[^./\\]+(\.scan)?$/i)||["?"])[0]} ${(b.size/1048576).toFixed(1)} MB`).join(" + ");

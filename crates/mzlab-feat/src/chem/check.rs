@@ -137,7 +137,27 @@ fn isotopes(d: &Drawing, out: &mut Vec<Warning>) {
 /// Wedges: on a multiple bond (`wedgeMultiple`), from an atom that is no stereo centre (`wedgeNoCentre`), or at a centre whose wedges
 /// leave its arrangement open (`wedgeUndecided`). Wavy marks say "unknown" on purpose and are only checked for the centre.
 fn wedges(d: &Drawing, out: &mut Vec<Warning>) {
-    let centre = |c: u32| d.sites.contains(&Site::Tetra(c));
+    if d.wedges.is_empty() {
+        return;
+    }
+    // Only test candidate tetrahedral sites at the narrow end of non-multiple wedges.
+    let mut wanted: Vec<Site> = Vec::new();
+    for w in &d.wedges {
+        if !w.multiple {
+            let s = Site::Tetra(w.from);
+            if !wanted.contains(&s) {
+                wanted.push(s);
+            }
+        }
+    }
+    let sites = if wanted.is_empty() {
+        Vec::new()
+    } else {
+        d.site_record()
+            .stereo_sites_among(&wanted, u64::MAX)
+            .unwrap_or_default()
+    };
+    let centre = |c: u32| sites.contains(&Site::Tetra(c));
     let defined = |c: u32| {
         d.mol
             .stereo
@@ -173,7 +193,7 @@ pub fn check_json(request: &str) -> Result<String> {
         .get("molfile")
         .and_then(json::Value::str)
         .ok_or_else(|| Error::new("error.check.request"))?;
-    let d = Mol::drawing_from_molfile(mf).map_err(|_| Error::new("error.check.molfile"))?;
+    let d = Mol::drawing_unsited(mf).map_err(|_| Error::new("error.check.molfile"))?;
     if d.mol.atoms.len() > MAX_ATOMS {
         return Err(Error::new("error.check.tooBig").with("max", MAX_ATOMS));
     }

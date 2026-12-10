@@ -42,6 +42,7 @@ I18N.add("en", {
   "conv.row.idx": "Indexing",
   "conv.row.readn": "Reading {done} of {total} scans",
   "conv.row.ready": "{done} of {n} ready · {time}",
+  "conv.row.left": "about {time} left",
   "conv.row.wait": "Queued",
   "conv.row.engine": "Waiting for the calculation engine",
   "conv.row.run": "Converting {pc}%",

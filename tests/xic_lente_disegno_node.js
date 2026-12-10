@@ -25,3 +25,12 @@ assert.strictEqual(tx.length, 5); assert(calls.filter(c => c[0] === "text").ever
 D.trace(g, { rt, y }, X, v => 80 - v / 1000 * 60, 80, 150, "#e69f00");
 assert.deepStrictEqual(calls.pop(), ["fill", "#e69f00", 0.3]);
 console.log("ok");
+// the lens window: a 0.05 min peak on a 20 min run gets about 10 widths (0.65 min) around the apex; a flat or short trace gets none (the whole run)
+{ const b = y.indexOf(Math.max(...y)), w = D.peakWindow({ rt, y }, b);
+  assert(w && w[1] - w[0] >= 0.3 && w[1] - w[0] < 2 && w[0] < 14.3 && w[1] > 14.3, w);
+  assert.strictEqual(D.peakWindow({ rt: [0, 1, 2], y: [1, 5, 1] }, 1), null);
+  const v = D.slice({ rt, y }, w[0], w[1]); assert(v.rt.length > 50 && v.rt.length < 600, v.rt.length); }
+
+// the scan marker stays inside the window: a scan far from the apex widens it (background or a second peak stays comparable); a scan inside changes nothing
+{ const b = y.indexOf(Math.max(...y)), w0 = D.peakWindow({ rt, y }, b), w1 = D.peakWindow({ rt, y }, b, rt[b] + 0.1), w2 = D.peakWindow({ rt, y }, b, rt[b] - 3);
+  assert.deepStrictEqual(w1, w0); assert(w2 && w2[0] <= rt[b] - 3 && w2[1] >= rt[b], w2); }

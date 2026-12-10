@@ -158,10 +158,23 @@ pub fn rank(
     cands: &[Candidate],
     o: &InSilicoOpts,
 ) -> Vec<Ranked> {
-    let neutral = if pol == "POS" {
-        precursor_mz - PROTON
-    } else {
-        precursor_mz + PROTON
+    rank_ion(precursor_mz, pol, None, peaks, cands, o)
+}
+
+/// `rank` for a precursor whose ion is not the protonated or deprotonated one: `shift` is the mass the ion adds to the neutral molecule (`[M+Na]+`:
+/// 22.9892), `None` the proton of the polarity. The fragments are still matched as `[M+H]+` / `[M-H]-` pieces.
+pub fn rank_ion(
+    precursor_mz: f64,
+    pol: &str,
+    shift: Option<f64>,
+    peaks: &[(f64, f64)],
+    cands: &[Candidate],
+    o: &InSilicoOpts,
+) -> Vec<Ranked> {
+    let neutral = match shift {
+        Some(s) => precursor_mz - s,
+        None if pol == "POS" => precursor_mz - PROTON,
+        None => precursor_mz + PROTON,
     };
     let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
     let mut out: Vec<Ranked> = Vec::new();

@@ -1,0 +1,172 @@
+"""The reference library tool (tools/library.py) against a fake `gh` that keeps the release in a folder: an item goes up cut in
+parts and comes back with every byte and hash unchanged, several files travel as a tar, a damaged copy is refused."""
+import hashlib
+import importlib.util
+import json
+import os
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "tools" / "library.py"
+
+FAKE_GH = r'''#!/usr/bin/env python3
+import json, os, re, shutil, sys
+from pathlib import Path
+d = Path(os.environ["FAKE_GH_DIR"]); state = d / "state.json"
+s = json.loads(state.read_text()) if state.exists() else {"releases": {}, "assets": []}
+a = sys.argv[1:]
+assert a[0] == "api", a
+def save(): state.write_text(json.dumps(s))
+url = next(x for x in a[1:] if x.startswith(("repos/", "https://")))
+if m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/tags/(.+)", url):
+    r = s["releases"].get(m[1])
+    if r is None: print("gh: Not Found (HTTP 404)", file=sys.stderr); sys.exit(1)
+    print(json.dumps(r))
+elif re.fullmatch(r"repos/[^/]+/[^/]+/releases", url):
+    tag = next(x[9:] for x in a if x.startswith("tag_name="))
+    s["releases"][tag] = {"id": len(s["releases"]) + 1, "tag_name": tag}; save(); print(json.dumps(s["releases"][tag]))
+elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/(\d+)/assets\?per_page=100(&page=(\d+))?", url):
+    page = int(m[3] or 1); mine = [x for x in s["assets"] if x["rel"] == int(m[1])]
+    print(json.dumps(mine[(page - 1) * 100: page * 100]))
+elif "DELETE" in a and (m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url)):
+    s["assets"] = [x for x in s["assets"] if x["id"] != int(m[1])]; save()
+elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url):
+    sys.stdout.buffer.write((d / m[1]).read_bytes())
+elif m := re.fullmatch(r"https://uploads.github.com/repos/[^/]+/[^/]+/releases/(\d+)/assets\?name=(.+)", url):
+    src = a[a.index("--input") + 1]; i = max([x["id"] for x in s["assets"]], default=0) + 1
+    data = Path(src).read_bytes()
+    cuts = d / "cuts"  # uploads still to cut halfway, leaving a `starter` asset as GitHub does
+    left = int(cuts.read_text()) if cuts.exists() else 0
+    if left:
+        cuts.write_text(str(left - 1)); data = data[: len(data) // 2]
+    (d / str(i)).write_bytes(data)
+    s["assets"].append({"id": i, "rel": int(m[1]), "name": m[2], "size": len(data), "state": "starter" if left else "uploaded"}); save()
+    if left:
+        print("gh: connection reset", file=sys.stderr); sys.exit(1)
+    print(json.dumps(s["assets"][-1]))
+else:
+    print(f"fake gh: unknown {a}", file=sys.stderr); sys.exit(1)
+'''
+
+
+@pytest.fixture
+def lib(tmp_path, monkeypatch):
+    bin_dir, store, cache = tmp_path / "bin", tmp_path / "store", tmp_path / "cache"
+    for p in (bin_dir, store):
+        p.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text(FAKE_GH.replace("#!/usr/bin/env python3", f"#!{sys.executable}"))
+    gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("FAKE_GH_DIR", str(store))
+    monkeypatch.setenv("MZLAB_LIBRARY_CACHE", str(cache))
+    monkeypatch.setenv("MZLAB_LIBRARY_TAG", "library-test")
+
+    def run(*args):
+        r = subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True)
+        return r.returncode, r.stdout, r.stderr
+    run.cache, run.store = cache, store
+    return run
+
+
+def sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def test_a_big_file_goes_up_in_parts_and_comes_back_identical(lib, tmp_path):
+    raw = tmp_path / "in" / "run 1.raw"
+    raw.parent.mkdir()
+    raw.write_bytes(os.urandom(10_000))
+    code, out, err = lib("add", str(raw), "--access", "public", "--vendor", "Thermo", "--mode", "DDA", "--source", "invented",
+                         "--license", "CC0", "--part-size", "4096")
+    assert code == 0, err
+    item = json.loads(out)["item"]
+    assert [p["size"] for p in item["parts"]] == [4096, 4096, 1808] and item["files"][0]["sha256"] == sha(raw)
+    code, out, err = lib("fetch", "run 1.raw", "--json")
+    assert code == 0, err
+    got = Path(json.loads(out)[0]["files"][0])
+    assert got.read_bytes() == raw.read_bytes()
+    # the second fetch reuses the copy; a damaged copy is found by verify
+    assert lib("fetch", item["id"][:6])[0] == 0
+    with open(got, "r+b") as f:
+        f.write(b"\0")
+    code, out, _ = lib("verify")
+    assert code == 1 and json.loads(out)["bad"] == {item["id"]: ["run 1.raw"]}
+
+
+def test_several_files_travel_as_a_tar_with_their_tree(lib, tmp_path):
+    d = tmp_path / "in" / "sample.d"
+    (d / "sub").mkdir(parents=True)
+    (d / "analysis.tdf").write_bytes(os.urandom(3000))
+    (d / "sub" / "x.bin").write_bytes(b"x" * 10)
+    code, out, err = lib("add", str(d), "--access", "private", "--vendor", "Bruker", "--source", "invented", "--license", "none")
+    assert code == 0, err
+    item = json.loads(out)["item"]
+    assert item["packing"] == "tar" and {f["path"] for f in item["files"]} == {"sample.d/analysis.tdf", "sample.d/sub/x.bin"}
+    code, out, err = lib("fetch", item["id"], "--json")
+    assert code == 0, err
+    root = Path(json.loads(out)[0]["dir"])
+    assert (root / "sample.d" / "analysis.tdf").read_bytes() == (d / "analysis.tdf").read_bytes()
+
+
+def test_a_conversion_is_linked_to_its_original(lib, tmp_path):
+    raw, mzml = tmp_path / "a.wiff", tmp_path / "a.mzML"
+    raw.write_bytes(b"w" * 100)
+    mzml.write_bytes(b"<mzML/>")
+    code, out, _ = lib("add", str(raw), "--access", "private", "--vendor", "SCIEX", "--source", "own", "--license", "none")
+    rid = json.loads(out)["added"]
+    assert lib("add", str(mzml), "--access", "private", "--of", rid, "--tool", "msconvert 3", "--command", "msconvert a.wiff",
+               "--variant", "profile")[0] == 0
+    code, out, _ = lib("fetch", "a.wiff", "--with-conversions", "--json")
+    assert code == 0 and [o["kind"] for o in json.loads(out)] == ["original", "conversion"]
+    code, out, _ = lib("catalog")
+    assert "profile (1)" in out and "SCIEX" in out
+    # an upload of the same bytes again changes nothing
+    assert lib("add", str(raw), "--access", "private", "--vendor", "SCIEX", "--source", "own", "--license", "none")[0] == 0
+    assert len(json.loads((lib.store / "state.json").read_text())["assets"]) == 4
+
+
+def test_usage_errors_and_unknown_names(lib, tmp_path):
+    f = tmp_path / "x.raw"
+    f.write_bytes(b"1")
+    assert lib("add", str(f), "--access", "public", "--vendor", "Thermo")[0] == 2           # no source, no license
+    assert lib("add", str(f), "--access", "public", "--of", "abc")[0] == 2                  # a conversion without its command
+    assert lib("add", str(f), "--access", "public", "--vendor", "T", "--source", "s", "--license", "l")[0] == 0
+    assert lib("fetch", "nothing.raw")[0] == 3
+
+
+def test_a_cut_upload_is_retried_and_an_incomplete_item_is_found_and_removed(lib, tmp_path):
+    raw = tmp_path / "cut.raw"
+    raw.write_bytes(os.urandom(9000))
+    (lib.store / "cuts").write_text("1")
+    code, out, err = lib("add", str(raw), "--access", "public", "--vendor", "T", "--source", "s", "--license", "l", "--part-size", "4096")
+    assert code == 0 and "try 1 failed" in err
+    assert lib("verify", "--remote")[0] == 0
+    # an item whose part was left unfinished: fetch refuses it, verify --remote names it, remove deletes it
+    other = tmp_path / "half.raw"
+    other.write_bytes(os.urandom(5000))
+    (lib.store / "cuts").write_text("3")
+    assert lib("add", str(other), "--access", "public", "--vendor", "T", "--source", "s", "--license", "l")[0] == 1
+    state = json.loads((lib.store / "state.json").read_text())
+    assert [x["state"] for x in state["assets"] if x["name"].startswith(sha(other)[:16])] == []  # every cut copy was deleted
+    iid = sha(other)[:16]
+    meta = tmp_path / f"{iid}.json"
+    meta.write_text(json.dumps({"schema": "library-item/1", "id": iid, "kind": "original", "packing": "none",
+                                "files": [{"path": "half.raw", "size": 5000, "sha256": sha(other)}],
+                                "parts": [{"asset": f"{iid}.00", "size": 5000, "sha256": sha(other)}]}))
+    gh = lib.store.parent / "bin" / "gh"
+    subprocess.run([str(gh), "api", "-X", "POST", "https://uploads.github.com/repos/o/r/releases/1/assets?name=" + meta.name,
+                    "--input", str(meta)], check=True, capture_output=True)
+    code, out, _ = lib("verify", "--remote")
+    assert code == 1 and json.loads(out)["incomplete"] == {iid: [f"{iid}.00"]}
+    code, _, err = lib("fetch", iid)
+    assert code == 1 and "unfinished" in err
+    assert lib("remove", sha(raw)[:16])[0] == 2          # a complete item needs --force
+    code, out, _ = lib("remove", iid)
+    assert code == 0 and json.loads(out)["removed"] == [f"{iid}.json"]
+    assert lib("verify", "--remote")[0] == 0

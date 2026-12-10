@@ -42,6 +42,13 @@ try:
             pg.keyboard.press("Escape"); pg.click("#np-method"); pg.wait_for_selector("#grad-sec")
             assert pg.is_visible("#grad-sec .lct") or pg.is_visible("#grad-sec table")
         step("Method window shows the table of the gradient read from the file", shown)
+        def initial_hold():
+            pg.keyboard.press("Escape")
+            pg.evaluate("window.__gf.lc.gradient = window.__gf.lc.gradient.filter(q => q.t_min > 0); 0")
+            pg.click("#np-method"); pg.wait_for_selector("#bigdlg [data-mlc=start]", state="attached")
+            ln = pg.query_selector("#bigdlg [data-mlc=start]")
+            assert float(ln.get_attribute("x1")) < float(ln.get_attribute("x2")) and ln.get_attribute("y1") == ln.get_attribute("y2"), ln.evaluate("e => e.outerHTML")
+        step("a program whose first point is after 0 min starts with a dashed initial hold from 0", initial_hold)
         def readonly():
             for i in ("grad-new", "grad-edit", "grad-rm", "grad-raw", "grad-csv", "grad-course", "grad-last", "grad-ed"): assert not pg.query_selector("#" + i), i
             assert not pg.query_selector("#grad-sec button")

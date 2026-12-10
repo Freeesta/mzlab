@@ -25,6 +25,7 @@
   "conv.row.loadmb": "Row of a file in the list while it is copied into the browser memory: {done} and {total} are the MB copied and total.",
   "conv.row.readn": "Row of a file in the list while the scans are read: {done} scans read out of {total}.",
   "conv.row.ready": "Summary at the top of the list being loaded: {done} files ready out of {n}, {time} = elapsed time (m:ss).",
+  "conv.row.left": "Added to the summary of the list being loaded once it can be estimated: {time} = time left (m:ss).",
   "conv.row.scans": "Addition to the row of a sample during indexing: {done} scans read out of {total} of the sample.",
   "conv.row.done": "Outcome that stays on the row of a loaded sample; {read} = scans read of the sample, {secs} = seconds taken.",
   "conv.row.cached": "Outcome on the row of a sample already loaded with the same .wiff and .wiff.scan (same names, sizes and dates): nothing is copied or read again; {read} = scans read of the sample.",

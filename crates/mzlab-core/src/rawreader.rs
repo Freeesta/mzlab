@@ -13,10 +13,12 @@ use crate::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Position, Reader,
     ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRUNCATED,
 };
+pub use early::{early_tic, early_tic_or_index, from_head as early_tic_of_head};
 use stream::Stream;
 #[cfg(test)]
 use stream::{SKIP_WINDOW, WINDOW};
 
+mod early;
 mod extra;
 mod header;
 mod stream;
@@ -410,7 +412,10 @@ impl Reader for RawReader {
     }
 
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
-        extra::di_scansione(self, c, k, s)
+        extra::di_scansione(self, c, k, s, false)
+    }
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        extra::di_scansione(self, c, k, s, true)
     }
 }
 

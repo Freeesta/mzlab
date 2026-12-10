@@ -39,7 +39,11 @@ The `variante` method of the `Lettore` trait and the `cv:` parameters of `mzmlwr
 
 ## What is NOT read
 - Several periods (`Period1…`), for every scan type: `err.file.wiffPeriods` (`periods`) in the module (`extended::refine`) and in the engine (`one_period`), never folded onto Period0; no real file has them, the cycle layout is not verified. Test: `wiff_mrm_edges.rs` (`mrmperiods`, `fullperiods` of `tools/wiff_mrm_edges.py`).
-- The true precursor of a dependent EPI: the mass at +42 is the one saved with the method, not the one chosen by the IDA at every cycle, and `DDERealTimeData` is not read; for this reason a sample that has the `DDERealTimeData` stream writes its experiments 11 WITHOUT precursor (level 2, channel `dd:2:EPI`), in engine, reader and mzML (`wiff/mod.rs::dependent_scans`; test `crates/mzlab-core/tests/wiff_ida.rs`, file `ida` of `tools/wiff_riferimento.py`: one IDA sample and one fixed-mass sample). Without that stream the EPI keeps the header mass.
+- The true precursor of a dependent EPI: the mass at +42 is the one saved with the method, not the one chosen by the IDA at every cycle.
+  A sample that has the `DDERealTimeData` stream takes it from the slot `cycle * (experiments - 1) + experiment - 1` (`dad::dde_records`, `Wiff::precursor_of`): the m/z of the slot, none when the slot was not triggered (mass 0), in engine, reader and mzML.
+  The intensity and charge of the slot are decoded but not written (msconvert writes neither).
+  Checked against msconvert on a public QTRAP IDA file of the reference library: all 1170 precursors equal.
+  Without that stream the EPI keeps the header mass. Test `crates/mzlab-core/tests/wiff_ida.rs`, file `ida` of `tools/wiff_riferimento.py`.
   A public IDA sample with `DDERealTimeData` gives "partial read, 0 of 1170 scans" (`warn.wiff.damaged`): every scan block is counted as damaged by the block check [executed].
 - `.wiff2` (SCIEX OS) and TOF (codes 8, 9): rejected, another codec and no reference mzML.
 
