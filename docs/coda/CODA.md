@@ -134,6 +134,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MCP-APP-ENTRY | `docs/coda/prompt/MCP-APP-ENTRY.md` | - | desktop app starts the MCP server (check main first) |
 | BP4NTA-PAGE | `docs/coda/prompt/BP4NTA-PAGE.md` | - | BP4NTA sheet and PFAS levels in the site and app |
 | APP-SETTINGS-PROBE | `docs/coda/prompt/APP-SETTINGS-PROBE.md` | - | find every panel option that is not remembered |
+| SPEC-BG-SUBTRACT | `docs/coda/prompt/SPEC-BG-SUBTRACT.md` | - | Xcalibur study: spectrum minus averaged background spectrum of one or two RT ranges |
+| SPEC-CHARGE-DECONV | `docs/coda/prompt/SPEC-CHARGE-DECONV.md` | - | Xcalibur study: one HR spectrum to isotope clusters with charge and neutral mass |
+| DAD-PEAK-PURITY | `docs/coda/prompt/DAD-PEAK-PURITY.md` | - | Xcalibur study: UV peak purity across a DAD peak, numbers shown |
+| VIEW-LAYOUT-FILE | `docs/coda/prompt/VIEW-LAYOUT-FILE.md` | - | Xcalibur study: save a panel layout and apply it to other files; CLI layout render |
+| SPEC-AMPLIFY | `docs/coda/prompt/SPEC-AMPLIFY.md` | - | Xcalibur study: magnify one stretch of a spectrum or chromatogram (display only) |
+| QUAN-CURVE-VIEW | `docs/coda/prompt/QUAN-CURVE-VIEW.md` | - | Xcalibur study: Quan-like calibration view in the site (owner yes 9 Dec, Flow stays hidden) |
 | SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
 | METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | - | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
 | PRIVACY-NOTICE | `docs/coda/prompt/PRIVACY-NOTICE.md` | - | privacy page names every host of `connect-src` (report form) and a contact; after PR 4438 |
