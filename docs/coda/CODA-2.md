@@ -62,3 +62,8 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | DOCS-UNHIDE | `docs/coda/prompt/DOCS-UNHIDE.md` | needs owner decision: the owner's yes to show the documentation links | turn the documentation links on |
 | USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
 | USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |
+| SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 3a: carry-over percent in the blanks after a loaded sample |
+| TABLE-DIFF-RUNS | `docs/coda/prompt/TABLE-DIFF-RUNS.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 2b: rows gained, lost, split, merged between two feature tables |
+| MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1a: shape similarity of a followed manual window |
+| MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1b: manual area next to the automatic one |
+| MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted |
