@@ -179,4 +179,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
 | SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
 | SLD-SURFACES | `docs/coda/prompt/SLD-SURFACES.md` | SLD-READ-CORE | Thermo study: show the sequence in site, app and CLI (`file sequence`), parity |
-| METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | needs owner decision: upload a real `.meth` per instrument family to the private library | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
+| METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | - | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
