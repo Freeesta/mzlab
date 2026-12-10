@@ -66,7 +66,7 @@ type CaricaRep = { unopen: { name: string; ext: string; label: string; st: strin
 /** Loose record from the untyped engine: a panel, a session entry or a JSON reply (explore.js). */
 type Bag = Record<string, any>;
 /** One colour palette of explore.js PALS. */
-type Palette = { seq?: string[]; seqDark?: string[]; a?: number; b?: number; aDark?: number; bDark?: number; cat: string[]; catDark: string[]; blank: string; blankDark: string; std: string; stdDark: string; dash?: boolean; lw?: number; plain?: boolean; hc?: boolean; hue?: (u: number) => string };
+type Palette = { seq?: string[]; seqDark?: string[]; a?: number; b?: number; aDark?: number; bDark?: number; cat: string[]; catDark: string[]; blank: string; blankDark: string; std: string; stdDark: string; dash?: boolean; plain?: boolean };
 /** A (real or synthetic) event that opens the context menu of explore.js menu(). */
 type CtxEv = { preventDefault: () => void, clientX: number, clientY: number, kbd?: boolean, lp?: boolean };
 

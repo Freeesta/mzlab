@@ -58,6 +58,8 @@ I18N.add("en", {
   "ctl.log.title": "Logarithmic scale",
   "ctl.log.aria": "Log scale",
   "ctl.ms2tri": "show the MS2",
+  "ctl.ms2mk.title": "Show or hide a marker on every peak that started an MS2: click one to open its MS2 below",
+  "ctl.ms2mk.aria": "MS2 markers on the spectrum",
   "ctl.ms2tri.title": "One triangle per acquired MS2: click to open it",
   "ctl.xt.title": "Which XIC to edit",
   "ctl.xlab.title": "m/z and tolerance of the XIC",
