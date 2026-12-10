@@ -316,6 +316,7 @@ jobs:
     uses: ./.github/workflows/desktop.yml
     with:
       published: true
+      store: true                     # the Windows exe for the Microsoft Store package (store.yml, when the release is published)
     secrets: inherit                  # the updater key (TAURI_SIGNING_PRIVATE_KEY, _PASSWORD) signs the update artifacts
 
   # Prebuilt mzlab-cli for Linux (agents in Linux VMs cannot run the macOS binary or build from source). musl: a static-pie executable with no libc or distro

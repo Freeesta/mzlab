@@ -38,6 +38,7 @@ pub mod folder;
 mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;
+mod in_order;
 pub mod insilico;
 pub mod kept;
 mod kept_nat;
@@ -47,6 +48,7 @@ pub mod mapped;
 #[cfg(unix)]
 mod mapped_guard;
 pub mod menu_table;
+pub mod msstore;
 mod nat_xic;
 mod natives;
 mod natives_slots;

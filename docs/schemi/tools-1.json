@@ -66,6 +66,7 @@
           "table.pca",
           "table.plausible",
           "table.stats",
+          "table.trend",
           "tp.dig_lr",
           "tp.filter",
           "tp.generate",
@@ -145,6 +146,7 @@
               "table.pca@1",
               "table.plausible@1",
               "table.stats@1",
+              "table.trend@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -258,6 +260,7 @@
               "table.pca@1",
               "table.plausible@1",
               "table.stats@1",
+              "table.trend@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -3495,6 +3498,71 @@
           },
           {
             "properties":{
+              "step":{"const":"table.trend@1"},
+              "name":{
+                "enum":[
+                  "quantity",
+                  "min_fold",
+                  "min_fit",
+                  "full_fold",
+                  "w_trend",
+                  "w_intensity",
+                  "w_level",
+                  "pseudocount",
+                  "floor"
+                ]
+              },
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":2,
+                    "description":"Fold of the last point over the first that makes a row rising or falling"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":2,
+                    "default":4,
+                    "description":"Points a condition needs for the line of log2 area over time; with fewer the row says few_points"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":8,
+                    "description":"Fold at which the size of a trend counts in full"
+                  },
+                  {"type":"number","minimum":0,"default":0.5,"description":"Weight of the trend part in the priority"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.3,
+                    "description":"Weight of the intensity part in the priority"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"Weight of the identification level part (annot/1) in the priority"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to every mean before a ratio or a logarithm; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.dig_lr@1"},
               "name":{
                 "enum":[
@@ -4040,6 +4108,7 @@
                 "table.pca@1",
                 "table.plausible@1",
                 "table.stats@1",
+                "table.trend@1",
                 "tp.dig_lr@1",
                 "tp.filter@2",
                 "tp.generate@1",

@@ -9,3 +9,9 @@ The provisional TIC (`tic-provvisorio.js`, `map-loading.md` step 6) is the MS1 r
 - **Desktop**: the same code; the app sends `early_tic` from its own index progress (`idx_progress.rs`, PR 4502).
 - **Test**: `tests_e2e/e2e_tic_provvisorio.py` (panel before the session, zoom kept, same canvas, engine TIC = early TIC point by point, «Cancel»). Gesture measure: `python3 tools/bench_tic_provvisorio.py` (gestures on `.pnl.pre`).
 - **XIC while it waits**: for a vendor sample the header has an «XIC m/z» field that opens an XIC read from the scans under the TIC (`xic-provvisorio.js`, `xic-before-index.md`); `adopt` and `drop` take it along.
+- **Thermo `.raw` from the scan head** (RAW-OPEN-PREVIEW): `opentfraw::RawFileReader::scan_head` reads what `open` reads up to the scan events
+  (header, run header, scan index, events) and nothing else; `rawreader::early_tic` gives `readers::tic_ms1` of the index from it, bit for bit
+  (`crates/mzlab-core/tests/raw_early_tic.rs`: every `.raw` of the data repository, the synthetic TSQ `.raw` in every run, no read outside those regions).
+  A v66 SRM run whose levels need the transition table gets none (the index is read as before). Site: `early_tic` of the `thermo` module
+  (`crates/mzlab-lettori-wasm/src/early_tic.rs`), called by `idx-worker.js` `early` before `native_early_tic`; CLI: `raw info --tic`.
+  6916-scan Orbitrap file: 0.024 s and 35 blocks of 256 KB before, 0.004 s and 20 blocks (`raw_times`, phase «early TIC»).
