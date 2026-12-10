@@ -89,3 +89,12 @@ def test_a_new_command_without_a_page_fails_and_a_dormant_one_does_not():
     feats = 'return { beta: on("beta"), lists: true }'
     assert mc.gaps("the alpha tool is here", cmds, barra, feats) == [("gamma", "Gamma tool…")]   # beta is dormant, so it needs no page
     assert mc.gaps("alpha tool, gamma tool", cmds, barra, feats) == []
+
+
+def test_a_generated_command_page_keeps_its_headings_and_a_clipped_body():
+    body = "# `x`: command reference\n\n## `x run`\n\n" + "word " * 300 + "\n"
+    e = manual_search.sections("cli/ref-x.md", body)
+    run = [r for r in e if r[3] == "`x run`" or r[3] == "x run"]
+    assert run and len(run[0][4]) <= manual_search.GENERATED_BODY + 1 and run[0][4].endswith("…")
+    full = manual_search.sections("data/x.md", body)
+    assert max(len(r[4]) for r in full) > 1000   # a written page is never clipped
