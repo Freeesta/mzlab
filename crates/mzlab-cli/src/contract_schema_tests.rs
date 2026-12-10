@@ -3,12 +3,8 @@
 
 use super::{run, text};
 
-/// (command with `{F}` for the file, why its answer has no `schema` yet). The route is shared with the site and has a Python reference.
+/// (command with `{F}` for the file, why its answer has no `schema` yet). The delay route is shared with the site.
 const WITHOUT: &[(&str, &str)] = &[
-    (
-        "ion formula 241.3 --json",
-        "composition route: site, app and the Python reference share its bytes",
-    ),
     ("dad delay {E} --json", "delay route: shared with the site"),
     (
         "peak table {F} --auto",
@@ -28,6 +24,7 @@ const COMMANDS: &[&str] = &[
     "sample list {F} --json",
     "estimate {F} --json",
     "ion mz C6H12O6 --json",
+    "ion formula 241.3 --json",
     "ion pattern C6H12O6 [M+H]+",
     "commands --json",
     "schema --json",

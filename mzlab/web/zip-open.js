@@ -1,0 +1,66 @@
+// @ts-check
+// A .zip dropped on the site (docs/agenti/zip-open.md): the worker zip-worker.js unpacks the mass-spectrometry files it holds into OPFS (the .wasm `zip`, `mzlab_core::zipread`, the same
+// code as `mzlab-cli file unzip`), and each one goes on as if it had been dropped itself (a file of a .d or .raw folder with the folder it came from). Whatever the archive cannot give
+// is one error of the batch notice (rep.errs). The desktop app inflates the archive natively (`State::pick_zip`) and hands over a stand-in carrying `mzlabZipError` when it failed.
+// The temporary files are named gz~<page>~..., so a page that closed leaves nothing a later start does not remove (rust-carica.js gzClean). Loaded by shell.js.
+
+const W = /** @type {any} */ (window);
+const SID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let locked = false;
+const hold = () => {
+  if (locked || !navigator.locks) return;
+  locked = true;
+  navigator.locks.request("mzlab-gzses:" + SID, () => new Promise(() => {})).catch(() => { locked = false; });
+};
+let n = 0;
+/** @type {string[]} */ const temps = [];
+
+/** the room the browser still gives this site, the limit of what an archive may unpack to */
+async function room() {
+  try { const e = await navigator.storage.estimate(); return Math.max(0, Math.floor(0.9 * ((e.quota || 0) - (e.usage || 0)))) || Number.MAX_SAFE_INTEGER; } catch (_) { return Number.MAX_SAFE_INTEGER; }
+}
+
+/** one archive: its files, or the error (an `{error_key, params}`) @param {File} zip */
+function open(zip) {
+  return new Promise(async (ok, no) => {
+    const w = new Worker(new URL("zip-worker.js", import.meta.url), { type: "module" });
+    w.onmessage = e => { w.terminate(); e.data.error ? no(e.data.error) : ok(e.data); };
+    w.onerror = e => { w.terminate(); no({ error_key: "err.run.input", params: { detail: e.message || "the zip worker failed" } }); };
+    w.postMessage({ id: 1, blob: zip, tag: `${SID}~${++n}`, max: await room() });
+  });
+}
+
+/** the batch with every .zip replaced by the files it holds; a zip that fails is in `rep.errs` @param {File[]} files @param {{ errs: Record<string, string[]> }} rep */
+async function expand(files, rep) {
+  hold();
+  const out = [];
+  const fail = (/** @type {File} */ f, /** @type {any} */ j) => { const m = W.I18N.err(j).message; (rep.errs[m] = rep.errs[m] || []).push(f.name); };
+  for (const f of files) {
+    if (/** @type {any} */ (f).mzlabZipError) { try { fail(f, JSON.parse(/** @type {any} */ (f).mzlabZipError)); } catch (_) { fail(f, { error_key: "err.zip.bad", params: { detail: "unknown" } }); } continue; }
+    if (!/\.zip$/i.test(f.name)) { out.push(f); continue; }
+    try {
+      const r = await open(f);
+      for (const [name, file] of r.files) {
+        const slash = name.lastIndexOf("/"), base = name.slice(slash + 1), dir = slash < 0 ? "" : name.slice(0, slash + 1);
+        const g = new File([file], base, { lastModified: f.lastModified });
+        out.push(W.CartCarica.setDir(g, dir));
+        temps.push(file.name);
+      }
+    } catch (e) { fail(f, e); }
+  }
+  return out;
+}
+
+/** the temporary files of the archives, once nothing is loading any more */
+async function sweep() {
+  const names = temps.splice(0);
+  if (!names.length) return;
+  try {
+    const dir = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("conv");
+    for (const t of names) await dir.removeEntry(t).catch(() => {});
+  } catch (_) { /* gone, or a later start removes them */ }
+}
+
+export const ZIPOPEN = { expand, sweep };
+/** @type {any} */ (window).ZIPOPEN = ZIPOPEN;
+export default ZIPOPEN;

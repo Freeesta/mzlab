@@ -96,3 +96,31 @@ fn elements_beyond_the_formula_parser_are_in_the_table() {
     assert!(element_dist("Fe").is_ok() && element_dist("Hg").is_ok());
     assert_eq!(element_dist("Xx").unwrap_err().key, "err.iso.element");
 }
+
+#[cfg(feature = "isotopi-tutti")]
+#[test]
+fn every_natural_element_has_isotopes_that_sum_to_one() {
+    // the platinum-group, lanthanide and heavy elements of tools/generate_elements.py (IUPAC abundances)
+    for el in [
+        "Kr", "Zr", "Ru", "Pd", "In", "Te", "Xe", "La", "Ce", "Nd", "Sm", "Eu", "Gd", "Dy", "Er",
+        "Yb", "Lu", "Hf", "Ta", "W", "Re", "Os", "Ir", "Pt", "Th", "U",
+    ] {
+        let iso = isotopes_of(el).unwrap_or_else(|| panic!("{el} has no isotopes"));
+        let sum: f64 = iso.iter().map(|i| i.1).sum();
+        assert!((sum - 1.0).abs() < 2e-4, "{el}: {sum}");
+    }
+    assert_eq!(isotopes_of("Pt").unwrap().len(), 6);
+    assert_eq!(isotopes_of("Pd").unwrap().len(), 6);
+}
+
+#[cfg(feature = "isotopi-tutti")]
+#[test]
+fn palladium_and_platinum_formulas_give_a_pattern() {
+    // an invented dichloride of each: 102Pd + 2 x 35Cl, charge +1 (electron mass taken off)
+    let p = peaks("PdCl2", "[M]+");
+    assert!((p[0].1 - 171.8428).abs() < 2e-3, "{}", p[0].1);
+    assert!(p.len() >= 8, "{} sticks", p.len());
+    let pt = peaks("Pt(NH3)2Cl2", "[M]+");
+    assert!(pt.iter().map(|r| r.2).fold(0.0, f64::max) > 99.9);
+    assert!(pt.len() >= 9, "{} sticks", pt.len());
+}

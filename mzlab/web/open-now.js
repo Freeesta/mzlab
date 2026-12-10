@@ -38,12 +38,13 @@ const OPENNOW = /** @type {any} */ ((() => {
     fresh.forEach((/** @type {FileRiga} */ f) => sent.add(f.name));
     if (fresh.length) RUOLI.commit(fresh);
     showFirst();
+    /** @type {any} */ (window).TICPROV?.settle();      // the provisional TIC not taken over by the first layout (a blank, MS2 or MRM file, another file first) goes
     applyView(); FILETAB.soon(); uiSave();
   }
   /** the first file read of an upload opens by itself (its starting layout, as the first click on the list would); once the student has a file or a panel, or after the first show, nothing opens by itself */
   function showFirst() {
     if (!E.files.some((/** @type {FileAperto} */ f) => !f.gone)) autoShown = false;
-    if (E.panels.length || E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)) autoShown = true;
+    if (E.panels.some((/** @type {Pannello} */ p) => !p._pre) || E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)) autoShown = true;
     if (autoShown) return;
     const f = E.files[firstOpenK(S.sess)];
     if (!f || f.gone || isBlankFile(f)) return;
