@@ -24,6 +24,7 @@ mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format js
 | `--n` | string | points per extreme |
 | `--format` | json\|csv | see usage line |
 | `--out` | path | output file |
+| `--whole` | bool | every point, no cap |
 | `--background` | string | background SPEC |
 
 Output: JSON, schema `trace/1`.
@@ -47,7 +48,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | Flag | Type | Meaning |
 |---|---|---|
 | `--mz` | string | m/z |
-| `--sweep` | string | LO:HI:STEP; --tol default STEP/2 |
+| `--sweep` | string | LO:HI:STEP; --tol STEP/2 |
 | `--ppm` | string | ppm |
 | `--da` | string | tolerance, Da |
 | `--tol` | string | 10ppm or 0.2da |
@@ -63,6 +64,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--scan-type` | string | scan type |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
+| `--whole` | bool | every point, no cap |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--rt-ref` | string | RT ref: off, auto, id |
 | `--background` | string | background SPEC |

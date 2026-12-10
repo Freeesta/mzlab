@@ -45,6 +45,7 @@ pub mod insilico;
 pub mod kept;
 mod kept_nat;
 pub mod libraries;
+pub mod links;
 mod llm;
 pub mod mapped;
 #[cfg(unix)]
@@ -82,6 +83,7 @@ pub mod update;
 pub mod window_look;
 pub mod window_state;
 mod zip_pick;
+pub mod zoom_level;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};
