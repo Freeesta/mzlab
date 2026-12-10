@@ -83,7 +83,9 @@ def main() -> int:
     if installed(a.tool, version):
         print(f"{a.tool} {version} already installed")
         return 0
-    pin = json.loads(PINS.read_text(encoding="utf-8")).get(a.tool, {}).get(version, {}).get(platform_key())
+    pins = json.loads(PINS.read_text(encoding="utf-8")).get(a.tool, {}).get(version, {})
+    # Windows on ARM runs the x64 build of a tool (emulated), so the x64 pin serves it too; a cargo install there would take minutes
+    pin = pins.get(platform_key()) or (pins.get("windows-x86_64") if platform_key() == "windows-aarch64" else None)
     if not pin:
         print(f"::warning::no pinned {a.tool} {version} binary for {platform_key()}: compiling it with cargo install")
         r = subprocess.run(["cargo", "install", CRATE[a.tool], "--version", f"={version}", "--locked", "--force"])

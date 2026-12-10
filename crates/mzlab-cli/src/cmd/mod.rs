@@ -8,9 +8,11 @@ mod docs;
 mod features;
 pub(crate) use features::card_docs_of;
 mod file;
+mod file_zip;
 mod flow;
 mod ion;
-mod mcp;
+mod licenses;
+pub(crate) mod mcp;
 mod msn;
 mod peak;
 pub(crate) mod verb_help;
@@ -19,10 +21,13 @@ use crate::Outcome;
 
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
+    "mcp",
+    "licenses",
     "spectrum export",
     "flow run",
     "flow check",
     "flow verify",
+    "flow bp4nta",
     "flow archive",
     "flow command",
     "flow recipe",
@@ -41,6 +46,7 @@ const JSON_FLAG: &[&str] = &[
     "file convert",
     "file pair",
     "file pack",
+    "file unzip",
     "file unpack",
     "file check-pack",
     "file list",
@@ -65,6 +71,7 @@ const JSON_DEFAULT: &[&str] = &[
     "campaign decide",
     "table row",
     "table slots",
+    "table tag",
     "table kinetics",
     "table uv",
     "flow report",
@@ -187,11 +194,12 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 10] = [
+static FAMILIES: [&[Entry]; 11] = [
     features::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    file_zip::TABLE,
     peak::TABLE,
     msn::TABLE,
     ion::TABLE,
@@ -331,8 +339,8 @@ const TAIL: &str = "  FILE...            mzML, or any single file the app reads 
   --sample LIST      of a file with several samples (.wiff) only these, by id: 1,3,5 or 2-4, each one a member of the series (the others are
                      not read; an id the file does not have: exit 5); without it the first sample of such a file. A column is the sample name plus
                      the file's extension (NAME.wiff); two equal names become NAME (FILESTEM #ID).wiff; stderr logs every column
-  --centroid MODE    unit resolution: auto (default) centroids a file that is mostly profile scans before detecting, on does it for every such file, off
-                     detects the profile points as they are; high-resolution files are never centroided here
+  --centroid MODE    auto (default) centroids a file that is mostly profile scans before detecting, at unit and at high resolution; on does it
+                     for every file with profile scans, off detects the profile points as they are (and warns)
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
                      grouping (the report names each file's offset); default 0, nothing changes. +:SPEC,-:SPEC: one per polarity, the side
                      of --preset pos|neg or of each file's own scans (both polarities and no preset: exit 2)
@@ -374,9 +382,10 @@ fn version(json: bool) -> Outcome {
     }
     Outcome::ok(
         format!(
-            "{}\n{}\n",
+            "{}\n{}\n{}\n",
             crate::citation::version_line(),
-            crate::citation::reminder_build()
+            crate::citation::reminder_build(),
+            crate::citation::legal_line()
         )
         .into_bytes(),
     )

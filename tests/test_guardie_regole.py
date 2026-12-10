@@ -287,3 +287,15 @@ def test_guard_rustc_bootstrap_only_in_site_wasm_builds():
     others = [p for p in list((ROOT / ".github").rglob("*.yml")) + list((ROOT / "tools").rglob("*.sh"))
               if p.name != "cargo_wasm.sh" and "RUSTC_BOOTSTRAP" in p.read_text(encoding="utf-8")]
     assert not others, others
+
+
+def test_only_cli_and_app_take_core_defaults():
+    """The defaults of mzlab-core turn the Thermo reader on (`opentfraw`): only the CLI and the app take them,
+    every other crate says `default-features = false`, so a site module that reads no .raw does not compile the reader."""
+    allowed = {"mzlab-cli", "mzlab-desktop"}
+    bad = []
+    for toml in sorted((ROOT / "crates").glob("*/Cargo.toml")):
+        for line in toml.read_text(encoding="utf-8").splitlines():
+            if re.match(r"mzlab-core\s*=", line) and "default-features = false" not in line and toml.parent.name not in allowed:
+                bad.append(f"{toml.parent.name}: {line.strip()}")
+    assert not bad, "mzlab-core taken with its defaults (thermo): " + "; ".join(bad)

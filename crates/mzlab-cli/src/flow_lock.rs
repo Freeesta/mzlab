@@ -63,14 +63,18 @@ impl RunLock {
     }
 }
 
-/// Removes the `NAME.PID.part` files a killed run left in the folder; the lock is ours, so no live run owns one (a part of a step is written and renamed inside the lock).
+/// Removes the `NAME.PID.part` files a killed run left in the folder, and the `NAME.PID.mzidx.scratch` an index step keeps beside its part while it writes;
+/// the lock is ours, so no live run owns one (a part of a step is written and renamed inside the lock).
 fn sweep_parts(work: &Path) {
     let Ok(dir) = std::fs::read_dir(work) else {
         return;
     };
     for e in dir.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
-        let stale = name.strip_suffix(".part").is_some_and(|s| {
+        let stem = name
+            .strip_suffix(".part")
+            .or_else(|| name.strip_suffix(".mzidx.scratch"));
+        let stale = stem.is_some_and(|s| {
             s.rsplit_once('.')
                 .is_some_and(|(_, pid)| !pid.is_empty() && pid.bytes().all(|b| b.is_ascii_digit()))
         });

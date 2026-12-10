@@ -20,8 +20,9 @@ try:
         pg.click("text=Load data"); ready(pg)
         def interface():
             name = pg.evaluate("APP_NAME")
-            assert pg.get_attribute("header .logo", "alt") == name
+            assert pg.evaluate("document.querySelector('header .logo, header .wm')") is None, "no logo or name in the header"
             pg.click("button.hq[data-help=header]"); pg.wait_for_timeout(400)
+            assert pg.get_attribute("#helppop img.logo", "alt") == name
             t = pg.inner_text("#helppop"); assert OLD not in t and "free, open-source LC-MS tool" in t, t[:200]   # the (i) box has no title: only the one-line description
             pg.keyboard.press("Escape"); pg.mouse.click(5, 400); pg.wait_for_timeout(200)
             dom = pg.evaluate("""(() => { const bad = []; const old = "QqQ lab"; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

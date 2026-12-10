@@ -9,9 +9,10 @@ r = Run(port=8990, wd="/tmp/wd_logo_oro")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop img.logo")      # the logo lives in the Info box
         def bright(theme, hc=None):
             pg.evaluate("([t,h])=>{const d=document.documentElement;d.setAttribute('data-theme',t);h?d.setAttribute('data-a11y-bg',h):d.removeAttribute('data-a11y-bg');d.setAttribute('data-logo-gold','')}", [theme, hc]); pg.wait_for_timeout(200)
-            f = pg.evaluate("getComputedStyle(document.querySelector('header img.logo')).filter")
+            f = pg.evaluate("getComputedStyle(document.querySelector('#helppop img.logo')).filter")
             import re; return float(re.search(r"brightness\(([\d.]+)\)", f).group(1))
         def check():
             assert bright("light") < 1.5, "the light theme keeps its gold"

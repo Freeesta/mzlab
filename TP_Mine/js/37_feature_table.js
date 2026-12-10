@@ -16,7 +16,7 @@
 
   const num = (/** @type {HTMLInputElement} */ el) => (el.value.trim() === "" ? null : +el.value);
   /** the parameters of the view from the form and the chips (the text `normalize`/`filter` is the language of the engine) */
-  function specOf(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set()) {
+  function specOf(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set(), /** @type {Record<string, string[]>} */ tags = {}) {
     const filter = [], rule = (/** @type {any} */ o) => filter.push(o);
     const det = Math.max(num(q("#ft-det")) || 0, chips.has("det") ? DETECTED_CHIP : 0), area = num(q("#ft-area")), blank = num(q("#ft-blank")) || (chips.has("blank") ? BLANK_CHIP : null);
     const mz = [num(q("#ft-mz0")), num(q("#ft-mz1"))], rt = [num(q("#ft-rt0")), num(q("#ft-rt1"))];
@@ -26,12 +26,15 @@
     if (mz[0] != null || mz[1] != null) rule({ rule: "mz", from: mz[0] ?? 0, to: mz[1] ?? 1e9 });
     if (rt[0] != null || rt[1] != null) rule({ rule: "rt", from: rt[0] ?? 0, to: rt[1] ?? 1e9 });
     if (chips.has("ms2")) rule({ rule: "ms2" });
-    return JSON.stringify({ normalize: { method: q("#ft-norm").value }, filter });
+    // the tags of the rows (PIPETAG) ride in the spec; the filter «with / without the tag» is the rule `tag`
+    const tw = q("#ft-tagw"), th = q("#ft-tagh");
+    if (tw && tw.value) rule({ rule: "tag", word: tw.value, has: !th || th.value !== "not" });
+    return JSON.stringify({ normalize: { method: q("#ft-norm").value }, filter, ...(Object.keys(tags).length ? { tags } : {}) });
   }
   const html = () => `<details open><summary>Table</summary><div class="tp"><div class="ft-bar">
     <button type="button" class="tpt-chip" data-fc="blank" aria-pressed="false" data-tt="ft.chip.noblank">Not in blank</button><button type="button" class="tpt-chip" data-fc="det" aria-pressed="false" data-tt="ft.chip.det2">Detected in ≥ ${DETECTED_CHIP} files</button>
     <button type="button" class="tpt-chip" data-fc="ms2" aria-pressed="false" data-tt="ft.chip.ms2">With MS2</button><button type="button" class="tpt-chip" id="ft-moreb" aria-expanded="false" aria-controls="ft-more" data-tt="ft.more.filters">More filters</button>
-    <label data-tt="ft.norm">Normalisation<select id="ft-norm"><option value="none">none</option><option value="sum">sum of the areas</option><option value="median">median of the areas</option></select></label></div>
+    <label data-tt="ft.norm">Normalisation<select id="ft-norm"><option value="none">none</option><option value="sum">sum of the areas</option><option value="median">median of the areas</option></select></label>${G.PIPETAG ? G.PIPETAG.barHtml() : ""}</div>
     <div class="ft-more" id="ft-more" hidden><label>Detected in at least (files)<input id="ft-det" type="number" min="0" step="1"></label><label>Area at least<input id="ft-area" type="number" min="0" step="any"></label>
     <label>Blank ratio (area over blank)<input id="ft-blank" type="number" min="0" step="any"></label><label><i>m/z</i> from<input id="ft-mz0" type="number" step="any"></label><label>to<input id="ft-mz1" type="number" step="any"></label>
     <label>RT from (min)<input id="ft-rt0" type="number" step="any"></label><label>to<input id="ft-rt1" type="number" step="any"></label></div>
@@ -39,7 +42,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -47,7 +50,9 @@
     // the QC RSD cells (`xlsx_rows_qc`), found by their header: the norm one exists only with a normalisation
     const at = head.indexOf("qc_rsd_area"), nm = head.indexOf("qc_rsd_norm");
     const qc = at < 0 ? null : { area: r[at] ?? null, height: r[at + 1] ?? null, norm: nm < 0 ? null : r[nm] ?? null, n: r[head.indexOf("qc_n")] ?? 0 };
-    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, qc };
+    // the user tags (PIPETAG) come as the last column `tags`, words joined by `;`, only when the view has tags
+    const tg = head.indexOf("tags");
+    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), qc };
   }
 
   /** the columns of the table and the two readers they share (identity text, level) */
@@ -73,6 +78,7 @@
       { key: "qcrsd", label: "QC RSD (%)", help: "ft.col.qcrsd", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc && r.qc.area != null ? r.qc.area : null), cell: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.area, 1), text: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.area, 1) },
       { key: "qcrsdn", label: "QC RSD norm (%)", help: "ft.col.qcrsdn", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc && r.qc.norm != null ? r.qc.norm : null), cell: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.norm, 1), text: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.norm, 1) },
       { key: "qcn", label: "QC files", help: "ft.col.qcn", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc ? r.qc.n : null), cell: (/** @type {FtRow} */ r) => (r.qc ? String(r.qc.n) : ""), text: (/** @type {FtRow} */ r) => (r.qc ? String(r.qc.n) : "") },
+      { key: "tags", label: "Tags", help: "ft.col.tags", off: true, sort: (/** @type {FtRow} */ r) => r.tags, cell: (/** @type {FtRow} */ r) => esc(r.tags.split(";").join(" · ")), text: (/** @type {FtRow} */ r) => r.tags },
       { key: "edges", label: "Peak edges", help: "ft.peak.borders", num: true, off: true, sort: (/** @type {FtRow} */ r) => r.lo, cell: (/** @type {FtRow} */ r) => (r.lo == null || r.hi == null ? "" : `${r.lo.toFixed(2)}–${r.hi.toFixed(2)}`), text: (/** @type {FtRow} */ r) => (r.lo == null || r.hi == null ? "" : `${r.lo.toFixed(2)}-${r.hi.toFixed(2)}`) },
     ];
 
@@ -213,6 +219,7 @@
       tabs: hook.tabs,
       head: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ box) => { hook.head(r, box); draw(r, () => hook.head(r, box)); },
       onOpen: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ p, /** @type {string} */ tab) => {
+        if (tg) tg.openRow(r.id);
         if (r.id !== shownId) { shownId = r.id; window.dispatchEvent(new CustomEvent("featmap:open", { detail: r.id })); }
         const open = () => { hook.onOpen(r, p, tab); if (tab === "overview") compare(p, r, model(r), o, cmp); };
         open();
@@ -224,7 +231,8 @@
     q("#ft-host").insertAdjacentHTML("beforeend", TT.legend(["detected", "filled", "targeted", "absent"]));
 
     let timer = 0, seq = 0;
-    const spec = () => specOf(q, chips);
+    const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
+    const spec = () => specOf(q, chips, tg ? tg.tags() : {});
     const update = async () => {
       const mine = ++seq;
       try {
@@ -238,7 +246,7 @@
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
     };
     box.addEventListener("input", e => { if (!(/** @type {HTMLElement} */ (e.target)).closest("#ft-host")) { clearTimeout(timer); timer = window.setTimeout(update, 250); } });
-    box.addEventListener("change", e => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest("#ft-more") || t.id === "ft-norm") { clearTimeout(timer); timer = window.setTimeout(update, 0); } });
+    box.addEventListener("change", e => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest("#ft-more") || t.id === "ft-norm" || t.closest("#ft-tagf")) { clearTimeout(timer); timer = window.setTimeout(update, 0); } });
     box.querySelectorAll("[data-fc]").forEach(b => b.addEventListener("click", () => {
       const k = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.fc), on = !chips.has(k); if (on) chips.add(k); else chips.delete(k);
       b.setAttribute("aria-pressed", String(on)); clearTimeout(timer); timer = window.setTimeout(update, 0);
