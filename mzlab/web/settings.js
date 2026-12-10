@@ -4,6 +4,7 @@
 // (uses UIP, PALS, setPal, paintFiles, Q, redrawAll from there). Everything is stored in localStorage inside try/catch: it may be blocked
 // (private window, strict settings) and the page must work without it.
 const UIP_TONES = ["day", "paper", "sage", "lavender", "slate", "graphite"];      // the light tints: Daylight is "day"; Slate is the default
+const TONE_V = 2;      // saved with the tint: older settings are moved once to Slate
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
@@ -36,12 +37,12 @@ function stdColor(u) {                                       // u in 0..1
 }
 function uipLoad() {
   QA11Y.apply(QA11Y.read());
-  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (UIP_TONES.includes(o.tone)) UIP.tone = o.tone; else if (Object.keys(o).length) UIP.tone = "day";   /* settings saved before the tints had a default keep Daylight */ if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal) && (o.v >= 2 || o.pal !== "time")) { UIP.pal = o.pal; UIP.palAuto = false; }   /* before v2 "time" was the default, not a choice; removed palettes (high contrast, rainbow) fall back to the automatic one */ if (o.xicLens === false) UIP.xicLens = false; if (o.xicFull === true) UIP.xicFull = true;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
+  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (o.tv === TONE_V && UIP_TONES.includes(o.tone)) UIP.tone = o.tone;   /* settings saved before tone version 2 move once to the new default tint (Slate) */ if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal) && (o.v >= 2 || o.pal !== "time")) { UIP.pal = o.pal; UIP.palAuto = false; }   /* before v2 "time" was the default, not a choice; removed palettes (high contrast, rainbow) fall back to the automatic one */ if (o.xicLens === false) UIP.xicLens = false; if (o.xicFull === true) UIP.xicFull = true;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
   setPal(UIP.pal);
 }
 function uipSave() {
   const o = { v: 2, theme: UIP.theme }; if (!UIP.palAuto) o.pal = UIP.pal;      // no stored palette = automatic
-  if (!UIP.xicLens) o.xicLens = false; if (UIP.xicFull) o.xicFull = true; o.tone = UIP.tone;
+  if (!UIP.xicLens) o.xicLens = false; if (UIP.xicFull) o.xicFull = true; o.tone = UIP.tone; o.tv = TONE_V;
   if (UIP.hrPpm !== 5) o.hrPpm = UIP.hrPpm; if (UIP.hrDec !== 4) o.hrDec = UIP.hrDec;         // high resolution: only what differs from the defaults
   uipWrite(UIP_KEY, JSON.stringify(o));
 }
@@ -142,7 +143,7 @@ function uipOpen(btn) {
   const fld = (label, tip, inner) => `<div class="imp-fld" title="${esc(tip)}"><span>${label}</span>${inner}</div>`;
   // One flat list (no group headings), in order of use: Theme and Font as tile groups (radiogroups with a visible label), then rows with the control on the right.
   const theme = C.section(T("settings.theme"), C.opts("seg3", C.radios("uip-th", [["auto", T("settings.theme.auto")], ["light", T("settings.theme.light")], ["dark", T("settings.theme.dark")]], UIP.theme, "seg"), T("settings.theme.tip"), "uip-th-l"), "uip-th-l");
-  const tone = C.section(T("settings.tone"), C.opts("f4", C.radios("uip-tone", [["day", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")], ["slate", T("settings.tone.slate")], ["graphite", T("settings.tone.graphite")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
+  const tone = C.section(T("settings.tone"), C.opts("f3", C.radios("uip-tone", [["day", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")], ["slate", T("settings.tone.slate")], ["graphite", T("settings.tone.graphite")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
   const font = C.section(T("settings.font.label"), C.opts("f3", C.radios("uip-font", [["", T("settings.font.default"), T("settings.font.default.tip")], ["atkinson", T("settings.font.atkinson"), T("settings.font.atkinson.tip")], ["dyslexic", T("settings.font.dyslexic"), T("settings.font.dyslexic.tip")]], a11y.font || "", "font"), "", "uip-font-l"), "uip-font-l");
   const size = C.section(T("settings.size.label"), C.opts("f4", C.radios("uip-size", [["sm", T("settings.size.sm")], ["", T("settings.size.default")], ["lg", T("settings.size.lg")], ["xl", T("settings.size.xl")]], a11y.size || "", "font"), T("settings.size.tip"), "uip-size-l"), "uip-size-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`

@@ -96,7 +96,7 @@ try:
         step("3 palettes: colours change at once, cb has line styles, order by time kept", palettes)
         def persists():
             set_pal(pg, "cb"); pg.wait_for_timeout(300)
-            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs'))") == {"v": 2, "theme": "auto", "pal": "cb", "tone": "slate"}
+            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs'))") == {"v": 2, "theme": "auto", "pal": "cb", "tone": "slate", "tv": 2}
             pg.reload(); pg.wait_for_timeout(3500)
             assert pg.evaluate("UIP.pal") == "cb"
             c = [hexof(x[1]) for x in pg.evaluate(COLORS)]; assert c and c[0] == "#00204d", c       # cividis start: colours recomputed with the saved palette
