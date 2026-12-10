@@ -344,7 +344,6 @@ const BANCO = (() => {
   // (composizione.js, libreria.js), without a second copy of their code. Peak detection, composite spectrum and the MSn tree are not in the bar.
   const I9 = [["hdr", I18N.t("bn.i9.hdr"), svg('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5 6h6M5 8.5h6M5 11h3"/>')],
     ["lst", I18N.t("bn.i9.lst"), svg('<path d="M3 4h10M3 8h10M3 12h10"/><circle cx="1.6" cy="4" r=".6"/><circle cx="1.6" cy="8" r=".6"/><circle cx="1.6" cy="12" r=".6"/>')],
-    ["fil", I18N.t("bn.i9.fil"), svg('<path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/>')],
     ["cmp", I18N.t("bn.i9.cmp"), svg('<path d="M2 12l3-8 3 8M3.2 9h3.6"/><path d="M10 5h4M10 8h4M10 11h4"/>')],
     ["iso", I18N.t("bn.i9.iso"), svg('<path d="M3 13V8M6 13V4M9 13V7M12 13V10"/>')],
     ["idn", I18N.t("bn.i9.idn"), ICON.lib],
@@ -503,7 +502,7 @@ const BANCO = (() => {
     host.classList.add("hri-body"); host.innerHTML = `<div class="muted">…</div>`;
     try { await FILE_TABS[tab](host, p, tok); } catch (e) { if (tok === ist.tok) host.innerHTML = `<span class="fail">${esc(/** @type {any} */ (e).message)}</span>`; }
   }
-  const BODY = { hdr: tHdr, lst: tLst, fil: tFil, cmp: tCmp, iso: tIso, idn: tIdn, disp: (b, p) => DISP.panel(b, p), alb: (b, p, tok) => INF.render(b, p, tok), gra: async (b, p, tok) => { await loadScript("m:infusione-grafo.js"); if (tok !== ist.tok) return; return INFG.render(b, p, tok); } };
+  const BODY = { hdr: tHdr, lst: tLst, cmp: tCmp, iso: tIso, idn: tIdn, disp: (b, p) => DISP.panel(b, p), alb: (b, p, tok) => INF.render(b, p, tok), gra: async (b, p, tok) => { await loadScript("m:infusione-grafo.js"); if (tok !== ist.tok) return; return INFG.render(b, p, tok); } };
   let infoRaf = 0;
   function renderInfo() {
     const card = Q("#hrinfo"); if (!card || card.hidden) return;
@@ -541,7 +540,7 @@ const BANCO = (() => {
     }
     if (window.BARRA) {
       BARRA.syncMode();
-      c.hidden = !(BARRA.isOpen() && ["hdr", "lst", "fil", "cmp", "iso", "idn", "disp", "alb", "gra"].includes(BARRA.curTab));
+      c.hidden = !(BARRA.isOpen() && ["hdr", "lst", "cmp", "iso", "idn", "disp", "alb", "gra"].includes(BARRA.curTab));
     } else {
       c.hidden = false;
     }

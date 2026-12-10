@@ -33,13 +33,15 @@ try:
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         tab = lambda t: (pg.evaluate(f"BARRA.setTab('{t}')"), frames(pg, 3))
         def real():
-            tab("fil"); pg.wait_for_selector("#hri-body .fi-kv", timeout=15000)
-            dt = pg.evaluate("[...document.querySelectorAll('#hri-body .fi-kv dt')].map(e=>Math.round(e.getBoundingClientRect().width))"); assert len(dt) >= 4 and len(set(dt)) == 1, dt
-            assert pg.evaluate("[...document.querySelectorAll('#hri-body .fi-kv')].map(e=>Math.round(e.getBoundingClientRect().left)).every((v,i,a)=>v===a[0])"), "the same grid in every section"
-            assert pg.evaluate("document.querySelectorAll('#hri-body .fi-types li').length") >= 1 and "Orbitrap Exploris 120" in pg.inner_text("#hri-body")
-            assert pg.evaluate("document.querySelectorAll('#hri-body .fi-kv sup').length") >= 2, "MS levels with a superscript"
-        step("file and instrument: one grid for every section, superscript levels, scans by type as a list", real)
+            pg.evaluate("showMethod()"); pg.wait_for_selector("#bigdlg .fi-kv", timeout=15000)
+            dt = pg.evaluate("[...document.querySelectorAll('#bigdlg .fi-kv dt')].map(e=>Math.round(e.getBoundingClientRect().width))"); assert len(dt) >= 4 and len(set(dt)) == 1, dt
+            assert pg.evaluate("[...document.querySelectorAll('#bigdlg .fi-kv')].map(e=>Math.round(e.getBoundingClientRect().left)).every((v,i,a)=>v===a[0])"), "the same grid in every section"
+            assert pg.evaluate("document.querySelectorAll('#bigdlg .fi-types li').length") >= 1 and "Orbitrap Exploris 120" in pg.inner_text("#bigdlg")
+            assert pg.evaluate("document.querySelectorAll('#bigdlg .fi-kv sup').length") >= 2, "MS levels with a superscript"
+            pg.evaluate("document.querySelector('#bigdlg').close()")
+        step("file and instrument (Method window): one grid for every section, superscript levels, scans by type as a list", real)
         def mock():
+            tab("hdr")
             for theme in ("light", "dark"):
                 pg.evaluate(f"document.documentElement.dataset.theme='{theme}'")
                 for w in (320, 420, 900):
