@@ -194,6 +194,9 @@ impl Reader for Centroidato {
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
         self.l.scan_extra(c, k, s)
     }
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.l.row_extra(c, k, s)
+    }
 }
 
 /// `l` with its profile scans as centroids.

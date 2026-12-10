@@ -43,6 +43,7 @@ const INPUT_KEYS: &[&str] = &[
     "err.bp4nta.input",
     "err.bp4nta.field",
     "err.kinclass.noTreated",
+    "err.trend.points",
     "err.quant.targets.table",
     "err.quant.targets.empty",
     "err.quant.targets.noFiles",

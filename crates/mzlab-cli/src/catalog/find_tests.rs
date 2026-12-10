@@ -234,6 +234,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("excel", "export.table_csv"),
     ("xlsx", "export.table_csv"),
     ("make a plan", "flow recipe"),
+    ("rank the features that rise or fall over time", "table.trend"),
+    ("prioritise features by trend intensity and level", "table.trend"),
     ("turn the parameter proposals into set lines for my plan", "llm params"),
 ];
 

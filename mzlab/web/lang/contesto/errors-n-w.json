@@ -32,6 +32,7 @@
   "err.scan.maxRequest": "API error; {n} = maximum number of scans per request.",
   "err.scan.outsideN": "API error; {n} = number of scans in the file.",
   "err.scan.maxAverage": "API error; {n} = maximum number of scans for an average.",
+  "err.trend.points": "Engine error message of the trend and priority step (browser and terminal); {detail} = what to give: a samples file with times, or file names that carry a time.",
   "err.tree.formula": "{formula} = text typed by the user.",
   "err.tree.tooMany": "{n} = number of paths.",
   "err.pda.scale": "DAD subtraction error; {scale} = the scale text given (none, max, tic, fit or a number).",
