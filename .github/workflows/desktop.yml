@@ -82,6 +82,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_quit.py
       - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
         run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
+      - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
+        run: python crates/mzlab-desktop/tests/e2e_shim_keys.py
 
   plan:
     name: plan

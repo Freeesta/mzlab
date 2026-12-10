@@ -362,12 +362,12 @@ async function drawSpec(p, snapped) {
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge
   data.forEach(x => {
     const color = specColor(x);
-    g.strokeStyle = color; g.lineWidth = 1.4 + LWX();
+    g.strokeStyle = color; g.lineWidth = 1.4;
     if (x.multi) g.globalAlpha = 0.55; else g.globalAlpha = 1.0;
     g.beginPath();
     const [vis0, vis1] = spanOf(x.d.mz, x0, x1); let /** @type {number[] | null} */ tall = null;          // the bars, the cut-bar triangles and the labels visit only the peaks inside the window (`tall`: the bars drawn, when there are too many)
     if (p.dots && !x.d.diff) {                                           // «only points»: every point is a dot, nothing joins them (isolated peaks stay isolated)
-      const [mz, y] = x.d.pmz ? [x.d.pmz, x.d.py] : [x.d.mz, x.d.y], r = 2.5 + LWX(); g.fillStyle = color;
+      const [mz, y] = x.d.pmz ? [x.d.pmz, x.d.py] : [x.d.mz, x.d.y], r = 2.5; g.fillStyle = color;
       const [a0, a1] = spanOf(mz, x0, x1);
       for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || y[j] <= 0) continue; g.beginPath(); g.arc(X(m), Y(y[j]), r, 0, 6.2832); g.fill(); }
     } else if (lineOf(x)) {                                                     // profile: continuous line with a light fill under it

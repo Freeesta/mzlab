@@ -13,6 +13,9 @@ Rules and how to add files: `libreria/LEGGIMI.md` of the data repository; human 
   `variant` (`msconvert-default` = `--mzML --zlib`, `vendor-centroid` = plus `peakPicking vendor msLevel=1-`).
 - Bytes in assets `<id>.00`, `<id>.01`, ... of at most 1.9 GB (GitHub caps an asset at 2 GiB); several files go as one uncompressed
   tar. A fetched copy is accepted only when every file has its catalog SHA-256; nothing is ever rewritten.
+- A transfer cut halfway leaves a `starter` asset under the part's name: `add` deletes it and tries again (3 times), and checks every
+  part is `uploaded` with its size at the end. `verify --remote` lists incomplete items and stray assets without downloading;
+  `remove ID|ASSET` deletes an incomplete item or a stray asset (`--force` for a complete one; only where the release is writable).
 - Cache: `~/.cache/mzlab-library` or `MZLAB_LIBRARY_CACHE`; repo and tag: `MZLAB_LIBRARY_REPO`, `MZLAB_LIBRARY_TAG`.
 - Cloud sessions can download assets (about 25 MB/s) but cannot create releases or upload: `add` runs on the owner's Mac (a Remote
   Control session) or in a workflow. `gh` porcelain needs GraphQL (refused in cloud sessions): the tool uses `gh api` REST only.

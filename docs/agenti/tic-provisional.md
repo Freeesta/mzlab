@@ -8,3 +8,4 @@ The provisional TIC (`tic-provvisorio.js`, `map-loading.md` step 6) is the MS1 r
 - **Removal**: a saved layout (`restoreUi`), or a first file that is not this one, MS2, MRM, an infusion or a blank, removes it (`TICPROV.drop`, `settle` after `showFirst` in `open-now.js`). «Cancel» or a failed load removes it too. `uiSave` never saves it.
 - **Desktop**: the same code; the app sends `early_tic` from its own index progress (`idx_progress.rs`, PR 4502).
 - **Test**: `tests_e2e/e2e_tic_provvisorio.py` (panel before the session, zoom kept, same canvas, engine TIC = early TIC point by point, «Cancel»). Gesture measure: `python3 tools/bench_tic_provvisorio.py` (gestures on `.pnl.pre`).
+- **XIC while it waits**: for a vendor sample the header has an «XIC m/z» field that opens an XIC read from the scans under the TIC (`xic-provvisorio.js`, `xic-before-index.md`); `adopt` and `drop` take it along.
