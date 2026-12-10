@@ -6,13 +6,13 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
-r = Run(port=8834, wd="/tmp/wd_dlg")
+r = Run(port=8793, wd="/tmp/wd_dialog_comune")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz("B_FullMass-t15")]); ready(pg)
         pg.click("text=Load data"); ready(pg)
-        def open_ask(): pg.evaluate("window.__a = ask('Sample name', 'a-long-sample-name-for-this-test.mzML')"); wait_for_js(pg, "document.querySelector('#askdlg').open")
+        def open_ask(): pg.evaluate("(() => { window.__a = ask('Sample name', 'a-long-sample-name-for-this-test.mzML'); })()"); wait_for_js(pg, "document.querySelector('#askdlg').open")
         def wide():
             open_ask()
             w = pg.evaluate("document.querySelector('#askin').getBoundingClientRect().width")

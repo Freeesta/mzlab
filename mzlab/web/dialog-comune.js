@@ -22,9 +22,9 @@
     if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;   // padding of the box, not the backdrop
     void cancel(d);
   }, true);
-  /** the corner X every dialog gets once (the ones with their own `button.x` keep it) */
+  /** the corner X every dialog gets once (a dialog with its own close control keeps it) */
   const addX = (/** @type {HTMLDialogElement} */ d) => {
-    if (d.dataset.keep != null || d.querySelector("button.x, [data-dlgx]")) return;
+    if (d.dataset.keep != null || d.querySelector("button.x, [data-dlgx], [aria-label=\"Close\"], [title=\"Close\"]")) return;
     // a span, not a <button>: the dialogs' own rules and tests pick their action buttons with `button`
     const b = document.createElement("span");
     b.className = "dlgx"; b.dataset.dlgx = "1"; b.textContent = "\u00d7"; b.title = I18N.t("common.close"); b.setAttribute("aria-label", b.title); b.setAttribute("role", "button"); b.tabIndex = 0;
