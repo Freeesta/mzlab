@@ -1,0 +1,128 @@
+//! The input schema of a generated tool, read from the same catalog data as `commands --json` (type, enum, repeat, required of every flag and
+//! argument), never written by hand: `args` is the list of positional strings, `flags` has one typed property per flag. A tool with a required
+//! flag or argument says so, so a client sees `ion_mz --adduct A` before it calls.
+
+use mzlab_core::json::Value;
+use mzlab_core::jsonb::{text, Obj};
+
+use crate::catalog::{help_of, usage_of, Flag};
+use crate::cmd::Entry;
+
+/// The JSON schema of the value of one flag, with `note` as its description.
+fn flag_value(f: &Flag, note: &str) -> Value {
+    let base = |t: &str| Obj::new().put("type", text(t));
+    let one = match f.kind {
+        "bool" => base("boolean"),
+        "number" => base("number"),
+        "int" => base("integer"),
+        "enum" => base("string").put(
+            "enum",
+            Value::Arr(f.values.iter().map(|v| text(v)).collect()),
+        ),
+        _ => base("string"),
+    };
+    if f.repeat {
+        let o = Obj::new()
+            .put("type", text("array"))
+            .put("items", one.done());
+        described(o, note)
+    } else {
+        described(one, note)
+    }
+}
+
+fn described(o: Obj, note: &str) -> Value {
+    if note.is_empty() {
+        o.done()
+    } else {
+        o.put("description", text(note)).done()
+    }
+}
+
+/// `flags`: an object with one typed property per flag of the usage line, named without the dashes.
+fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
+    let u = usage_of(e);
+    if u.flags.is_empty() {
+        return None;
+    }
+    let (mut props, mut required) = (Obj::new(), Vec::new());
+    for f in &u.flags {
+        let name = f.name.trim_start_matches('-');
+        let mut note = f
+            .help
+            .clone()
+            .unwrap_or_else(|| help_of(&f.name).to_string());
+        match (f.kind, f.unit) {
+            ("set", _) if !note.contains("NAME=VALUE") => note += " (NAME=VALUE)",
+            (_, Some(unit)) => note += &format!(" ({unit})"),
+            _ => {}
+        }
+        if let Some(d) = &f.default {
+            note += &format!(" [default {d}]");
+        }
+        if f.kind == "path" {
+            note += " [a path inside the root]";
+        }
+        props = props.put(name, flag_value(f, note.trim()));
+        if f.required {
+            required.push(name.to_string());
+        }
+    }
+    let mut o = Obj::new()
+        .put("type", text("object"))
+        .put("properties", props.done());
+    if !required.is_empty() {
+        o = o.put(
+            "required",
+            Value::Arr(required.iter().map(|r| text(r)).collect()),
+        );
+    }
+    Some((o.done(), !required.is_empty()))
+}
+
+/// The `inputSchema` of the generated tool of `e`.
+pub(crate) fn input_schema(e: &Entry) -> Value {
+    let u = usage_of(e);
+    let names: Vec<String> = u
+        .args
+        .iter()
+        .map(|a| {
+            format!(
+                "{}{}{}",
+                a.name,
+                if a.required { "" } else { "?" },
+                if a.repeat { "..." } else { "" }
+            )
+        })
+        .collect();
+    let min = u.args.iter().filter(|a| a.required && !a.repeat).count();
+    let mut args = Obj::new()
+        .put("type", text("array"))
+        .put("items", Obj::new().put("type", text("string")).done())
+        .put(
+            "description",
+            text(&format!(
+                "positional arguments, in this order: {} (a path stays inside the root)",
+                names.join(" ")
+            )),
+        );
+    if min > 0 {
+        args = args.put("minItems", Value::Num(min as f64));
+    }
+    let mut props = Obj::new().put("args", args.done());
+    let mut required: Vec<&str> = if min > 0 { vec!["args"] } else { vec![] };
+    if let Some((flags, req)) = flags_schema(e) {
+        props = props.put("flags", flags);
+        if req {
+            required.push("flags");
+        }
+    }
+    Obj::new()
+        .put("type", text("object"))
+        .put("properties", props.done())
+        .put(
+            "required",
+            Value::Arr(required.iter().map(|r| text(r)).collect()),
+        )
+        .done()
+}

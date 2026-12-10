@@ -366,7 +366,8 @@ pub(super) fn insilico() -> Step {
                 .min(0.0)
                 .default_num(5.0)
                 .unit("ppm")
-                .doc("Candidates within this of the neutral mass of the precursor"),
+                .tip("The precursor is read as the ion of Precursor ion (the proton by default); candidates must fall within this window.")
+                .doc("Candidates within this of the neutral mass of the precursor, read as [M+H]+ (positive) or [M-H]- (negative); other ions are not converted"),
             Param::number("frag_ppm", "Fragment tolerance")
                 .min(0.0)
                 .default_num(10.0)
@@ -377,6 +378,15 @@ pub(super) fn insilico() -> Step {
                 .doc("A candidate is broken bond by bond up to this many bonds")
                 .advanced(),
             Param::integer("top", "Candidates kept").min(1.0).default_num(5.0),
+            Param::choice(
+                "adduct",
+                "Precursor ion",
+                &["auto", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M+Cl]-", "[M+HCOO]-"],
+            )
+            .default_str("auto")
+            .advanced()
+            .tip("auto reads each spectrum's ADDUCT, else the proton; a named ion applies to its polarity.")
+            .doc("auto: the ADDUCT of each spectrum when it names an ion of this list, else the protonated (+) or deprotonated (-) ion; a name applies to the spectra of its polarity, the others keep the default. A hit names the ion used (ion) when it is not the default"),
             Param::boolean("score_terms", "Score terms")
                 .default_bool(false)
                 .advanced()

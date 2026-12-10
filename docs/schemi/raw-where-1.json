@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raw-where/1",
+  "title": "raw-where/1: where is this m/z in these files? `mzlab-cli raw where`",
+  "description": "One row per file: the apex of the MS1 trace of the mass (the XIC extractor of `raw xic`), the scans above the noise, and the MS2 scans whose precursor is within the tolerance (count, first rt, the one nearest to the apex). The noise is the median of the non-zero points of the trace at or under half of its top (the top itself for a flat line); a scan is signal above 3 x noise; `found` is true when the top is. A file without signal keeps its row with found false. A mass found nowhere is exit 0 with `summary.found_anywhere` false. Code: crates/mzlab-core/src/rawms2_where.rs, crates/mzlab-cli/src/raw_where_cmd.rs; the same rows as `/api/rawms2?op=where`.",
+  "type": "object",
+  "required": ["schema", "query", "files", "summary", "rows", "warnings", "provenance"],
+  "properties": {
+    "schema": {"const": "raw-where/1"},
+    "query": {
+      "type": "object",
+      "required": ["mz", "tolerance", "polarity", "sample"]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file"],
+        "properties": {
+          "file": {"type": "string"},
+          "container": {"type": "string"},
+          "sha256": {"type": "string"},
+          "samples": {"type": "array"},
+          "error": {"type": "object"}
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["n_files", "n_found", "found_anywhere"],
+      "properties": {
+        "n_files": {"type": "integer"},
+        "n_found": {"type": "integer"},
+        "found_anywhere": {"type": "boolean"}
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "sample", "found", "apex_rt", "apex_intensity", "n_scans_above", "n_ms1_scans", "ms2_count", "ms2_first_rt", "ms2_nearest_rt", "ms2_nearest_precursor"],
+        "properties": {
+          "file": {"type": "string"},
+          "sample": {"type": ["integer", "null"]},
+          "found": {"type": "boolean"},
+          "apex_rt": {"type": ["number", "null"], "description": "minutes; null when the trace has no positive point"},
+          "apex_intensity": {"type": ["number", "null"]},
+          "n_scans_above": {"type": "integer", "description": "MS1 scans above 3 x noise"},
+          "n_ms1_scans": {"type": "integer"},
+          "ms2_count": {"type": "integer", "description": "MS2 scans whose precursor is within the tolerance of the mass"},
+          "ms2_first_rt": {"type": ["number", "null"]},
+          "ms2_nearest_rt": {"type": ["number", "null"], "description": "the MS2 scan nearest to the apex (the first one when the trace has no apex); null without MS2 scans"},
+          "ms2_nearest_precursor": {"type": ["number", "null"]}
+        }
+      }
+    },
+    "warnings": {"type": "array"},
+    "provenance": {"type": "object"}
+  },
+  "additionalProperties": false
+}

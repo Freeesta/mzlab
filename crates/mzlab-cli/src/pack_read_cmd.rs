@@ -44,9 +44,9 @@ impl PartSource for DirParts {
 }
 
 /// Files written under a folder through a temporary name, renamed only when the SHA-256 matched.
-struct DirFiles {
-    root: PathBuf,
-    cur: Option<(PathBuf, PathBuf, BufWriter<File>)>,
+pub(crate) struct DirFiles {
+    pub(crate) root: PathBuf,
+    pub(crate) cur: Option<(PathBuf, PathBuf, BufWriter<File>)>,
 }
 
 impl FileSink for DirFiles {

@@ -1,0 +1,126 @@
+"""file unzip answers the same on the site's .wasm (mzlab-zip-wasm, through Node) and in the app (mzlab-cli): the same unzip-run/1 document and the same files byte for byte,
+on synthetic archives made with Python's zipfile: stored and deflate entries, a .d folder kept together, loose files, a zip with only text, a zip bomb, a bad CRC, an unsafe name.
+Skipped without cargo, wasm-bindgen or node."""
+import json
+import subprocess
+import zipfile
+from pathlib import Path
+
+import pytest
+from cargo_util import build, cli_argv, wasm_leg
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
+
+
+def data(n, seed):
+    return bytes(((i * 2654435761 + seed) >> 11) & 255 for i in range(n))
+
+
+MZML = b"<?xml version='1.0'?><indexedmzML><mzML>" + b"<spectrum/>" * 4000 + b"</mzML></indexedmzML>"
+
+
+def make(path, entries, method=zipfile.ZIP_DEFLATED):
+    with zipfile.ZipFile(path, "w", method) as z:
+        for name, b in entries:
+            z.writestr(zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0)), b, compress_type=method)
+    return path
+
+
+def cli(*a, code=0):
+    r = subprocess.run(cli_argv(*a), cwd=ROOT, capture_output=True)
+    assert r.returncode == code, (a, r.returncode, r.stderr[-2000:])
+    return r.stdout.decode(), r.stderr.decode()
+
+
+@pytest.fixture(scope="module")
+def pkg(tmp_path_factory):
+    out = tmp_path_factory.mktemp("pkg")
+    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-zip-wasm")
+    subprocess.run(["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), str(ROOT / "target/wasm32-unknown-unknown/release/mzlab_zip_wasm.wasm")], check=True, capture_output=True)
+    build("-p", "mzlab-cli")
+    return out
+
+
+def wasm(pkg, tmp, **job):
+    jf = tmp / f"job-{len(list(tmp.glob('job-*')))}.json"
+    jf.write_text(json.dumps(job))
+    r = subprocess.run(["node", str(ROOT / "tests/zip_wasm_node.js"), str(pkg), str(jf)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    return json.loads(r.stdout)
+
+
+def tree(d):
+    return {str(p.relative_to(d)): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
+
+
+CAMPAIGN = [("run/a.mzML", MZML), ("run/S1.d/AcqData/MSScan.bin", data(9000, 1)), ("run/S1.d/sample.xml", data(700, 3)), ("run/notes.txt", b"hello"), ("__MACOSX/run/._a.mzML", b"fork")]
+
+
+@pytest.mark.parametrize("method", [zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED])
+def test_the_site_and_the_app_write_the_same_files_and_document(pkg, tmp_path, method):
+    z = make(tmp_path / "c.zip", CAMPAIGN, method)
+    app, site = tmp_path / "app", tmp_path / "site"
+    doc_app, _ = cli("file", "unzip", str(z), "--out", str(app), "--json")
+    out = wasm(pkg, tmp_path, zip=str(z), out=str(site))
+    assert out["doc"] == doc_app
+    assert tree(app) == tree(site)
+    assert set(tree(app)) == {"run/a.mzML", "run/S1.d/AcqData/MSScan.bin", "run/S1.d/sample.xml"}
+    assert tree(app)["run/a.mzML"] == MZML
+    d = json.loads(doc_app)
+    assert [f["name"] for f in d["files"]] == ["a.mzML", "S1.d/AcqData/MSScan.bin", "S1.d/sample.xml"] and d["ignored"] == 2
+
+
+def test_the_dry_run_lists_the_same_files_and_writes_nothing(pkg, tmp_path):
+    z = make(tmp_path / "c.zip", CAMPAIGN)
+    doc_app, _ = cli("file", "unzip", str(z), "--out", str(tmp_path / "none"), "--dry-run", "--json")
+    out = wasm(pkg, tmp_path, zip=str(z), out=str(tmp_path / "none2"), dry_run=True)
+    assert out["doc"] == doc_app and json.loads(doc_app)["dry_run"] is True
+    assert not (tmp_path / "none").exists() and not (tmp_path / "none2").exists()
+
+
+def refused(pkg, tmp_path, z, key, code, **job):
+    r = subprocess.run(cli_argv("file", "unzip", str(z), "--out", str(tmp_path / "app"), "--json", *(["--max-bytes", str(job["max_bytes"])] if "max_bytes" in job else [])), cwd=ROOT, capture_output=True)
+    assert r.returncode == code, r.stderr[-1000:]
+    assert f"[{key}]" in r.stderr.decode() or key in r.stderr.decode() + r.stdout.decode()
+    out = wasm(pkg, tmp_path, zip=str(z), out=str(tmp_path / "site"), **job)
+    assert json.loads(out["error"])["error_key"] == key
+    assert not (tmp_path / "app").exists() or not tree(tmp_path / "app")
+    assert not (tmp_path / "site").exists() or not tree(tmp_path / "site")
+
+
+def test_a_zip_with_only_text_is_refused_naming_its_first_entries(pkg, tmp_path):
+    z = make(tmp_path / "t.zip", [("a.txt", b"x"), ("b.csv", b"y"), ("c.pdf", b"z"), ("d.doc", b"w")])
+    refused(pkg, tmp_path, z, "err.zip.noKnown", 1)
+    assert json.loads(wasm(pkg, tmp_path, zip=str(z), out=str(tmp_path / "s"))["error"])["params"]["names"] == "a.txt, b.csv, c.pdf"
+
+
+def test_a_bomb_a_bad_crc_and_an_unsafe_name_are_refused_alike(pkg, tmp_path):
+    big = make(tmp_path / "b.zip", [("b.mzML", bytes(120 << 20))])
+    refused(pkg, tmp_path, big, "err.zip.tooBig", 1, max_bytes=1 << 20)
+    # the directory says 5 MB for what is 120 MB of zeros: stopped as soon as it passes what the header declared
+    raw = bytearray(big.read_bytes())
+    i = raw.index(b"PK\x01\x02")
+    raw[i + 24:i + 28] = (5 << 20).to_bytes(4, "little")
+    j = raw.index(b"PK\x03\x04")
+    raw[j + 22:j + 26] = (5 << 20).to_bytes(4, "little")
+    bomb = tmp_path / "bomb.zip"
+    bomb.write_bytes(bytes(raw))
+    refused(pkg, tmp_path, bomb, "err.zip.bomb", 3)
+    ok = bytearray(make(tmp_path / "k.zip", [("a.mzML", MZML)], zipfile.ZIP_STORED).read_bytes())
+    ok[ok.index(b"<mzML>")] ^= 1
+    (tmp_path / "crc.zip").write_bytes(bytes(ok))
+    refused(pkg, tmp_path, tmp_path / "crc.zip", "err.zip.crc", 3)
+    refused(pkg, tmp_path, make(tmp_path / "u.zip", [("../evil.mzML", b"x")]), "err.zip.unsafe", 3)
+
+
+def test_an_existing_file_stops_the_run_unless_forced(pkg, tmp_path):
+    z = make(tmp_path / "c.zip", CAMPAIGN)
+    app = tmp_path / "app"
+    cli("file", "unzip", str(z), "--out", str(app))
+    _, err = cli("file", "unzip", str(z), "--out", str(app), code=6)
+    assert "err.pack.exists" in err
+    cli("file", "unzip", str(z), "--out", str(app), "--force")
+    out = wasm(pkg, tmp_path, zip=str(z), out=str(app))
+    assert json.loads(out["error"])["error_key"] == "err.pack.exists"
+    assert "doc" in wasm(pkg, tmp_path, zip=str(z), out=str(app), force=True)

@@ -64,7 +64,9 @@ fn old_background(buf: &mut Buf, wb: usize, mean: bool) -> Vec<f64> {
         let (lo, hi) = (c.saturating_sub(half), (c + half).min(n - 1));
         let mut tmp = buf.s[lo..=hi].to_vec();
         cen.push(c);
-        let q = lower(&mut tmp, 0.25);
+        // sorted in full here: the mean below reads the lowest values, and `lower` only selects
+        crate::sortc::by(&mut tmp, f64::total_cmp);
+        let q = tmp[((tmp.len() - 1) as f64 * 0.25).floor() as usize];
         val.push(if mean {
             let k = ((tmp.len() - 1) as f64 * 0.75).floor() as usize;
             tmp[..=k].iter().sum::<f64>() / (k + 1) as f64
@@ -114,6 +116,45 @@ fn the_sliding_background_has_the_same_bits_as_sorting_every_window() {
                     want.iter().map(|v| v.to_bits()).collect(),
                 );
                 assert_eq!(x, y, "n={n} wb={wb} mean={mean}");
+            }
+        }
+    }
+}
+
+/// The selection gives, bit for bit, the value at that index of the sorted values: runs of equal values, both zeros, infinities and NaN included.
+#[test]
+fn rank_is_the_value_the_sort_puts_at_that_index() {
+    let mut seed = 7u64;
+    let mut next = || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as u32
+    };
+    let odd = [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        -f64::NAN,
+    ];
+    for n in [1usize, 2, 3, 5, 16, 17, 60, 61, 500] {
+        for spread in [1u32, 4, 1000] {
+            let v: Vec<f64> = (0..n)
+                .map(|_| match next() % 9 {
+                    0 => odd[(next() % 6) as usize],
+                    _ => f64::from(next() % spread) * 0.25 - 3.0,
+                })
+                .collect();
+            let mut sorted = v.clone();
+            crate::sortc::by(&mut sorted, f64::total_cmp);
+            for k in [0, (n - 1) / 4, (n - 1) / 2, n - 1] {
+                assert_eq!(
+                    rank(&mut v.clone(), k).to_bits(),
+                    sorted[k].to_bits(),
+                    "n {n} spread {spread} k {k}"
+                );
             }
         }
     }

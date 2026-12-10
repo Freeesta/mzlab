@@ -11,7 +11,7 @@ const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) =
 /** @type {Record<string, string>} */ const SKIP = { noMatch: "draw.ev.skip.noMatch", lr: "draw.ev.skip.lr", tooBig: "draw.ev.skip.tooBig" };
 /** @type {any} */ let last = null;           // the last highlight/1 answer with the names of its atoms
 /** @type {{kind: string, atoms: number[], bonds: number[]}[]} */ let strokes = [];   // what is painted, in Ketcher ids, for a repaint in new colours
-let painted = false, listening = false;
+let painted = false, watching = /** @type {any} */ (null), themed = false;   // the editor listened to (a «Try again» brings a new one) and the page-wide listeners, added once
 
 /** HR world: a high-resolution file open with the HR tools on (as the bar decides) */
 const hrWorld = () => !!(/** @type {any} */ (window).HR && typeof BANCO !== "undefined" && BANCO.on());
@@ -74,6 +74,17 @@ function dataTable() {
   /** @type {any} */ (window).TDATI.table({ title: t("draw.ev.table.caption"), head: [t("draw.ev.col.kind"), t("draw.ev.col.label"), t("draw.ev.col.what"), t("draw.ev.col.where")], rows });
 }
 
+/** an edit of the drawing clears the colours; once per editor (a reloaded frame has a new one), the theme listeners once per page */
+export function watchEdits(/** @type {any} */ K) {
+  if (watching !== K.editor) { watching = K.editor; K.editor.subscribe("change", () => { if (painted) clear().catch(() => { /* the canvas went away */ }); }); }
+  if (themed) return;
+  themed = true;
+  // the colours are read when painting: a theme change paints the same atoms again in the colours of the new theme
+  const again = () => { if (painted) ketcher().then(paint).catch(() => { /* the canvas went away */ }); };
+  new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-a11y-bg"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", again);
+}
+
 /** paints `strokes` with Ketcher's highlights in the current colours of their kind */
 function paint(/** @type {any} */ K) {
   try { K.editor.highlights.clear(); } catch (_) { /* nothing painted */ }
@@ -118,14 +129,7 @@ export async function highlight(/** @type {any[]} */ layers) {
     const n = r.layers.filter((/** @type {any} */ l) => !l.skip).length;
     paint(K);
     status.textContent = t("draw.ev.painted", { n, total: r.layers.length });
-    if (!listening) {
-      listening = true;
-      K.editor.subscribe("change", () => { if (painted) clear().catch(() => { /* the canvas went away */ }); });
-      // the colours are read when painting: a theme change paints the same atoms again in the colours of the new theme
-      const again = () => { if (painted) ketcher().then(paint).catch(() => { /* the canvas went away */ }); };
-      new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-a11y-bg"] });
-      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", again);
-    }
+    watchEdits(K);
     return r;
   } catch (e) {
     status.textContent = t("draw.ev.fail", { message: message(e) });

@@ -44,7 +44,7 @@ pub struct FinalReaction {
 
 impl Reaction {
     /// Activation coded in `unknown_long1`: bit 0 says the energy is set, the rest is the Thermo activation type (0 CID, 1 MPD, 2 ECD, 3 PQD, 4 ETD,
-    /// 5 HCD, 11 UVPD). Only CID (1) and HCD (11) are seen in the corpus, the others come from the public Thermo enumeration and are
+    /// 5 HCD, 8 PTR, 9 NETD, 10 NPTR, 11 UVPD). Only CID (1) and HCD (11) are seen in the corpus, the others come from the public Thermo enumeration and are
     /// unverified against RFR (tests build one event per code).
     pub fn activation(&self) -> Option<Activation> {
         if self.unknown_long1 & 1 == 0 {
@@ -57,6 +57,9 @@ impl Reaction {
             3 => Activation::PQD,
             4 => Activation::ETD,
             5 => Activation::HCD,
+            8 => Activation::PTR,
+            9 => Activation::NETD,
+            10 => Activation::NPTR,
             11 => Activation::UVPD,
             _ => return None,
         })
