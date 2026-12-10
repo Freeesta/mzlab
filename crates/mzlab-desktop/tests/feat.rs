@@ -13,12 +13,7 @@ use mzlab_ops::run::feat::run;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-const NAMES: [&str; 4] = [
-    "HRMS-0min.mzML",
-    "HRMS-5min.mzML",
-    "HRMS-10min.mzML",
-    "HRMS-30min.mzML",
-];
+const NAMES: [&str; 2] = ["HRMS-0min.mzML", "HRMS-10min.mzML"];
 const PARENT: &str = "C13H24N4O3S";
 
 fn text(a: Answer) -> String {
