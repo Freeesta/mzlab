@@ -209,7 +209,7 @@ let filled = false, retry = FILL_RETRY_MS, notBefore = 0;
  * incomplete, and the site broken offline, for the whole life of the worker. */
 const arrancar = () => fill || (Date.now() < notBefore ? Promise.resolve() : (fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(ligeraDe).then(async l => /** @type {boolean | "light"} */ (l ? "light" : await llenar())).then(done => {
   if (done === "light") { fill = null; return; }                     // Light mode: nothing fetched ahead; the switch to off starts it (ponerLigera)
-  if (done) { filled = true; return; }
+  if (done) { filled = true; sw.skipWaiting(); return; }                 // asked again: a worker still waiting after its first skipWaiting (the older held an event) takes over now
   notBefore = Date.now() + retry; retry = Math.min(retry * 2, FILL_RETRY_MAX_MS); fill = null;
 })));
 sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil((async () => {
@@ -328,7 +328,11 @@ const grande = async (/** @type {Request} */ req) => {
     throw err;
   }
 };
+let nudged = 0;
+/** A newer worker waits although it asked to skip waiting (it asked while this one held an event open, and the browser looks again only when asked again): ask once more, at most once a second. Not in nav=cache, where the newer one waits on purpose. */
+const empujar = () => { const w = sw.registration.waiting; if (!w || Date.now() - nudged < 1000) return; nudged = Date.now(); navCache().then(on => { if (!on) w.postMessage({ op: "sw-attiva" }); }); };
 sw.addEventListener("fetch", (/** @type {FetchEvent} */ e) => {
+  empujar();
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || req.headers.has("range")) return;
   if (req.cache === "only-if-cached" && req.mode !== "same-origin") return;

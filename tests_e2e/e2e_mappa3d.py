@@ -39,7 +39,23 @@ def honest(pg):
     assert pg.evaluate("document.querySelector('.m3d-read').title").startswith("Height reference"), "the reference is logged"
 
 
+def layout(pg):
+    # calmer window: six groups of controls in view, the rest under a closed «More» that stays as it was left; the XIC and spectrum live in the side panel
+    # (none over the scene, so no axis label hides under them); one hint line; the cursor starts on the highest cell
+    vis = pg.evaluate("""(()=>{const m=document.querySelector('dialog.m3d [data-m=more]');
+      return {open:m.open,
+        help:document.querySelector('.m3d-help').textContent,helpH:document.querySelector('.m3d-help').getBoundingClientRect().height,
+        side:document.querySelectorAll('.m3d-side .m3d-xic,.m3d-side .m3d-spc').length,scene:document.querySelectorAll('.m3d-main .m3d-xic,.m3d-main .m3d-spc').length}})()""")
+    shown = [pg.locator(f"dialog.m3d [data-m={k}]").is_visible() for k in ["file", "ref", "mode", "hs", "thr", "bg", "v1"]]
+    hidden = [pg.locator(f"dialog.m3d [data-m={k}]").is_visible() for k in ["rt0", "mz0", "apply", "ex", "asp", "pal", "lt", "fl", "pl", "sig", "hist"]]
+    assert all(shown) and not any(hidden) and vis["open"] is False, (shown, hidden, vis)
+    assert vis["help"] == "drag: rotate · ?: all gestures" and vis["helpH"] < 20, vis
+    assert vis["side"] == 2 and vis["scene"] == 0, vis
+    pg.click("dialog.m3d [data-m=more] > summary"); pg.locator("dialog.m3d [data-m=pal]").wait_for(state="visible")
+
+
 def defaults(pg, hr):
+    layout(pg)
     # new-user defaults: slate palette, no floor map, background removed (low and high resolution); a stored choice survives a reopen
     d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked, tip: document.querySelector('.m3d-read').title})")
     assert d["pal"] == "slate" and d["fl"] is False and d["bg"] is True, d
@@ -50,6 +66,7 @@ def defaults(pg, hr):
     pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click(); pg.wait_for_function("window.__m3d && window.__m3d.V.g && window.__m3d.V.Z", timeout=60000); wait_for_js(pg, INK + " > 4")   # a frame is drawn: the next steps project points
     d = pg.evaluate("({pal: document.querySelector('dialog.m3d [data-m=pal]').value, fl: document.querySelector('dialog.m3d [data-m=fl]').checked, bg: document.querySelector('dialog.m3d [data-m=bg]').checked})")
     assert d == {"pal": "cividis", "fl": True, "bg": False}, d
+    assert pg.evaluate("document.querySelector('dialog.m3d [data-m=more]').open") is True, "the «More» group stays open once opened"
 
 
 def scan_rows(pg, tip):
@@ -93,6 +110,9 @@ def viewer(pg, tag, hr):
         pg.wait_for_function("document.querySelector('dialog.m3d[open]') && window.__m3d && window.__m3d.V.g && window.__m3d.V.Z", timeout=60000); wait_for_js(pg, INK + " > 6")
         assert pg.evaluate("document.querySelector('dialog.m3d').matches(':modal')")
         assert pg.evaluate(INK) > 6, "the canvas draws something"
+        # the read-out cursor starts on the highest cell of the region
+        c = pg.evaluate("(()=>{const V=window.__m3d.V;let b=-1,x=0;for(let k=0;k<V.raw.length;k++){const a=Math.abs(V.raw[k]);if(a>x){x=a;b=k}}return [[V.cur.i,V.cur.j],[Math.floor(b/V.g.nmz),b%V.g.nmz]]})()")
+        assert c[0] == c[1], c
         pg.screenshot(path=SH + f"m3d_{tag}_surf.png")
     step(f"{tag}: «Open in 3D» opens the modal viewer and the surface draws", opens)
     def region():

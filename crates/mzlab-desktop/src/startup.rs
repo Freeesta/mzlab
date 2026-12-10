@@ -82,10 +82,19 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     });
     let win = win.build()?;
     crate::window_keep::start(&win, plan);
+    after_build(app, &win)
+}
+
+/// What starts once the window exists: the update trial, the self-update probe, the smoke gate, the menu bar.
+fn after_build(
+    app: &mut App,
+    win: &tauri::WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
-    crate::update_watch::start(&win);
-    crate::selfupdate_app::probe(app.handle(), &win);
-    smoke::start(&win);
+    crate::update_watch::start(win);
+    crate::selfupdate_app::probe(app.handle(), win);
+    smoke::start(win);
+    crate::menu::install(app.handle())?;
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

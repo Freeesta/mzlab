@@ -49,7 +49,7 @@ async function corrected(p, all) {
   }
   return out;
 }
-async function seriesOf(p) { return corrected(p, await rawSeries(p)); }
+async function seriesOf(p) { return p._pre ? [p._pre()] : corrected(p, await rawSeries(p)); }      // _pre: the provisional TIC of a file still being indexed (tic-provvisorio.js)
 // chromatograms from an analog trace of the file: pump pressure ("press"), another device trace ("an:<id>"), an instrument log series ("reg", registro-serie.js)
 const isAnalog = k => k === "press" || k === "reg" || (typeof k === "string" && k.startsWith("an:"));
 const analogOf = (f, kind) => (f.analog || []).find(a => (kind === "press" ? a.kind === "pressure" : a.id === String(kind).slice(3)));
@@ -594,7 +594,7 @@ async function drawMap1(p) {
   const X = v => M.l + (v - x0) / (x1 - x0) * pw, Yv = v => H - M.b - (v - y0) / (y1 - y0) * ph;
   frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), +t.toFixed(2)]), nice(y0, y1, 6).map(t => [Yv(t), Math.round(t)]), XT_RT, isPda ? "nm" : "m/z");
   if (p.sel && !p._exp) { g.save(); g.globalAlpha = .16; g.fillStyle = ecss("--accent"); g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), ph); g.restore(); }
-  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(p.cur), M.t); g.lineTo(X(p.cur), H - M.b); g.stroke(); g.setLineDash([]); }
+  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(Math.round(X(p.cur)) + .5, M.t); g.lineTo(Math.round(X(p.cur)) + .5, H - M.b); g.stroke(); g.setLineDash([]); }
   const mzAt = py => y1 - (py - M.t) / ph * (y1 - y0);
   p._a = { x0, x1, y0, y1, X, Y: Yv, W, H, full: ext.rt, fullY: ext.mz, grid: { rt: [rt0, rt1], mz: [mzA, mzB] }, f, mzAt, map: true, pda: isPda, dmz: A.dmz, ref: rf,
     mat: B && !isPda ? null : { v: im.v, nrt: A.nrt, nmz: A.nmz, rt0, rt1, mz0: A.mz0, dmz: A.dmz },          // the matrix of the sight's preview (mappa.js)
@@ -604,8 +604,7 @@ async function drawMap1(p) {
     const v = im.v[i * A.nmz + j];
     return { px, rt, html: isPda ? `<b>${I18N.t("hov.rt", { v: rt.toFixed(2) })} · ${I18N.t("hov.nm", { v: mz.toFixed(1) })}</b><div>${I18N.t(B ? "map.hov.diff" : "map.hov.mean")}: <b>${I18N.t("hov.mau", { v: (B && v > 0 ? "+" : "") + fmt(v) })}</b></div>` : I18N.t("map.hov", { rt: rt.toFixed(2), mz: mz.toFixed(mzd(p)), what: I18N.t(B ? "map.hov.diff" : "map.hov.mean"), v: (B && v > 0 ? "+" : "") + fmt(v) }) + `<div class="sm">${I18N.t("map.hov.bin", { lo: (A.mz0 + j * A.dmz).toFixed(0), hi: (A.mz0 + (j + 1) * A.dmz).toFixed(0) })}</div>` };
   };
-  const rng = B ? [`<span title="${EH(I18N.t("map.leg2d.up.tip"))}">${I18N.t("map.leg2d.up")}</span>`, `<span title="${EH(I18N.t("map.leg2d.down.tip"))}">${I18N.t("map.leg2d.down")}</span>`] : ["0", fmt(im.ref)];       // the colour bar ends: the 99.5th percentile (above it the colour saturates)
-  p.leg.innerHTML = `<span><i style="background:${f.color}"></i>${EH(f.label)}${B ? I18N.t("map.leg.minus", { label: EH(rf.label) }) : ""}</span><span class="sm">${rng[0]}</span><span class="cbar" style="background:${palCss(mapPal(), !!B)}"></span><span class="sm">${rng[1]}</span><span class="sm">${B ? "" : I18N.t("map.leg2d.mean", { scale: scTxt })}${nTxt}</span>`;
+  const L = B ? { a: EH(f.label), b: EH(rf.label) } : null; p.leg.innerHTML = B ? `<span><i class="sq" style="background:#D55E00"></i><b class="dl" title="${EH(I18N.t("map.leg2d.up.tip", L))}">${I18N.t("map.leg2d.up", L)}</b></span><span class="sm">+${fmt(im.ref)}</span><span class="cbar div" style="background:${palCss(mapPal(), true)}"></span><span class="sm">−${fmt(im.ref)}</span><span><b class="dl" title="${EH(I18N.t("map.leg2d.down.tip", L))}">${I18N.t("map.leg2d.down", L)}</b><i class="sq" style="background:#0072B2"></i></span><span class="sm">${I18N.t("map.leg2d.same", { scale: scTxt })}${nTxt}</span>` : `<span><i style="background:${f.color}"></i>${EH(f.label)}</span><span class="sm">0</span><span class="cbar" style="background:${palCss(mapPal(), false)}"></span><span class="sm">${fmt(im.ref)}</span><span class="sm">${I18N.t("map.leg2d.mean", { scale: scTxt })}${nTxt}</span>`;       // the colour bar ends: the 99.5th percentile (above it the colour saturates); difference: +end = more in the sample, 0 = same
   if (p.corrbar) p.corrbar.innerHTML = "";
   if (window.SUBREF && B) SUBREF.chip(p); if (sub || subErr) window.MAPDAD.show(p, sub, subErr, f, rf);       // what the subtraction did, or why it could not be done
   if (window.MAPPA) MAPPA.after(p);

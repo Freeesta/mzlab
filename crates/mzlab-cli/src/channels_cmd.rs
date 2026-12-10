@@ -2,10 +2,9 @@
 //! any other file the app reads gives the channels of one sample (`--sample ID`, else the first): its scans and its chromatograms (the mzML shell the site
 //! reads), what the site and the app list for that sample. The traces themselves are `trace chrom`.
 
-use std::path::PathBuf;
-
 use mzlab_core::error::Result;
 
+use crate::extract::SampleRequest as Request;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli file channels: the channels of a file (TIC, BPC, one per scan type or precursor, one per SRM transition, UV, analog) as JSON (channels/1).
@@ -18,44 +17,6 @@ usage: mzlab-cli file channels FILE [--sample LIST] [--out PATH]
   --out PATH  write there instead of the standard output
 the trace of a channel is `mzlab-cli trace chrom FILE --id ID`";
 
-/// What was asked: the file, its sample and where to write.
-struct Request {
-    file: PathBuf,
-    sample: Option<Vec<u32>>,
-    out: Option<PathBuf>,
-}
-
-fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
-    let (mut file, mut out, mut sample) = (None, None, None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Ok(None),
-            "--out" => out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
-            "--sample" => {
-                let v = it.next().ok_or("--sample needs a sample id or list")?;
-                sample = Some(
-                    crate::sample_select::parse(&v)
-                        .map_err(|e| crate::error_text::human_error(&e))?,
-                )
-            }
-            o if o.starts_with("--") => return Err(format!("unknown option {o}")),
-            _ if file.is_none() => file = Some(PathBuf::from(a)),
-            _ => return Err("channels takes one file".into()),
-        }
-    }
-    if sample.is_some() && file.as_ref().is_some_and(|f| crate::extract::is_mzml(f)) {
-        return Err(
-            "--sample is for a file of several samples (.wiff, ...), an mzML holds one".into(),
-        );
-    }
-    Ok(Some(Request {
-        file: file.ok_or("channels needs a file")?,
-        sample,
-        out,
-    }))
-}
-
 /// The JSON of `api/channels` for `file`, indexes kept in `tmp`. The note names the other samples when `--sample` was not given.
 fn read(c: &Request, sample: Option<u32>, tmp: &std::path::Path) -> Result<(String, String)> {
     let mut s = crate::extract::open_sample(&c.file, sample, tmp)?;
@@ -63,7 +24,7 @@ fn read(c: &Request, sample: Option<u32>, tmp: &std::path::Path) -> Result<(Stri
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let c = match parse(args) {
+    let c = match crate::extract::sample_request(args, "channels", false) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),

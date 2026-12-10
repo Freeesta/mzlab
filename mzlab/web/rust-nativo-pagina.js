@@ -17,7 +17,7 @@ function prefetchApi(/** @type {any} */ h) {
   };
 }
 
-/** @param {{ rpc: (m: any, onp?: (p: any) => void) => Promise<any>, base: (n: string) => string, current: () => any, abort: (w: any) => void }} h */
+/** @param {{ rpc: (m: any, onp?: (p: any) => void) => Promise<any>, base: (n: string) => string, current: () => any, abort: (w: any, dest?: string) => void }} h */
 export function makeNativo(h) {
   // the files of the session that are samples of a maker's file
   const names = new Set();
@@ -83,10 +83,10 @@ export function makeNativo(h) {
         try { await ensureRoom(size * 1.1); if (signal && signal.aborted) throw cancelled(); }      // a Cancel during the quota check starts no job
         catch (q) { if (/** @type {any} */ (q).cancelled) throw q; const j = JSON.parse(String(q)); throw Object.assign(new Error(j.error_key), { json: { error: j.error_key, ...j } }); }
       }
-      const onAbort = () => { if (w && w === h.current()) h.abort(w); };
-      if (signal) signal.addEventListener("abort", onAbort, { once: true });
       // in OPFS mzlab/conv/
       const dest = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mzML`;
+      const onAbort = () => { if (w && w === h.current()) h.abort(w, dest); };
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
       const drop = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle("mzlab")).then(d => d.getDirectoryHandle("conv")).then(d => d.removeEntry(dest)).catch(() => {});
       const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off
       if (signal) signal.removeEventListener("abort", onAbort);

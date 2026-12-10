@@ -69,12 +69,19 @@ def test_the_mass_is_the_same_and_has_the_zinc(pkg):
     assert cli("ion", "mz", "Zn(HCOO)(CH3CN)2", "--adduct", "[M+H]+").stdout.strip() == got.strip()
 
 
-@pytest.mark.parametrize("formula,key", [("Zn(HCOO", "err.formula.unreadable"), ("Xx2", "err.formula.element"), ("Zn)", "err.formula.parens")])
+@pytest.mark.parametrize("formula,key", [("(", "err.formula.unreadable"), ("Xx2", "err.formula.element"), ("Zn)", "err.formula.parens")])
 def test_an_unreadable_formula_has_the_same_error_key(pkg, formula, key):
     assert key in site(pkg, "pattern", formula, "[M]+")
     with pytest.raises(CommandError) as e:
         cli("ion", "pattern", formula, "[M]+", "--json")
     assert key in e.value.stdout
+
+
+@pytest.mark.parametrize("typed,closed", [("(ZnO", "ZnO"), ("Zn(HCOO", "Zn(HCOO)"), ("Ca(OH", "Ca(OH)")])
+def test_a_group_left_open_is_closed_at_the_end(pkg, typed, closed):
+    got = site(pkg, "pattern", typed, "[M]+")
+    assert got == site(pkg, "pattern", closed, "[M]+")
+    assert cli("ion", "pattern", typed, "[M]+", "--json").stdout.strip() == got.strip()
 
 
 @pytest.mark.parametrize("formula,hill", [("Fe(C5H5)2", "C10H10Fe"), ("CoCl2", "Cl2Co"), ("CuSO4", "CuO4S"), ("CO", "CO"), ("CH3OH", "CH4O"), ("HCN", "CHN"), ("NO", "NO")])
