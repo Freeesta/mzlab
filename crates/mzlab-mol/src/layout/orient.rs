@@ -89,10 +89,10 @@ pub fn orient(p: &[V], bonds: &[(usize, usize)], ring: &[bool], mass: &[f64]) ->
         let w: Vec<f64> = (0..n).filter(|&i| f(i)).map(|i| q[i][k]).collect();
         (!w.is_empty()).then(|| w.iter().sum::<f64>() / w.len() as f64)
     };
-    if let (Some(r), Some(s)) = (mean(&q, 1, &|i| ring[i]), mean(&q, 1, &|i| !ring[i])) {
-        if r < s - 1e-6 {
-            q.iter_mut().for_each(|v| v[1] = -v[1]);
-        }
+    if let (Some(r), Some(s)) = (mean(&q, 1, &|i| ring[i]), mean(&q, 1, &|i| !ring[i]))
+        && r < s - 1e-6
+    {
+        q.iter_mut().for_each(|v| v[1] = -v[1]);
     }
     let mx = q.iter().map(|v| v[0]).sum::<f64>() / nf;
     let left = if ring.iter().any(|&r| r) {
