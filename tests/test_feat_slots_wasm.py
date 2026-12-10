@@ -102,7 +102,7 @@ def test_an_id_the_table_does_not_have_is_the_same_error_for_kinetics(built):
 
 
 NODE_TAGS = """const [dir, table, samples, request] = process.argv.slice(2);
-const { table_tags } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
+const { table_tags } = require(dir + '/mzlab_feat_table_wasm.js'), fs = require('fs');
 const bytes = fs.readFileSync(table);
 let out; try { out = { s: table_tags((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), fs.readFileSync(request, 'utf8')) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
@@ -113,6 +113,8 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
     a row the table does not have is `error.rowNotFound` (CLI exit 5) in the three."""
     root, pkg, table = built
     (root / "run_tags.js").write_text(NODE_TAGS, encoding="utf-8")
+    tpkg = root / "pkg_table"   # `table_tags` lives in the `table` .wasm (the `slots` one is at its cap)
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tpkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
     before = table.read_bytes()
     tags = tmp_path / "t.tags.json"
     doc = ""
@@ -120,7 +122,7 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
         req = {"doc": doc, "op": op, "actor": "agent", **({"id": rid, "word": word} if rid else {})}
         (root / "req.json").write_text(json.dumps(req))
         nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "tags", str(root / "req.json")).stdout
-        got = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(pkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+        got = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat
         args = ["table", "tag", str(table), "--tags", str(tags), "--samples", str(root / "samples.json"), "--actor", "agent"]
         args += {"add": ["--id", str(rid), "--add", str(word)], "remove": ["--id", str(rid), "--remove", str(word)], "undo": ["--undo"]}[op]
@@ -132,7 +134,7 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
     d = json.loads(doc)
     assert d["schema"] == "tags/1" and d["tags"] == {"3": ["TP?", "check"], "5": ["IS"]} and len(d["log"]) == 3 and table.read_bytes() == before
     (root / "req.json").write_text(json.dumps({"doc": "", "op": "add", "id": 99999999, "word": "x"}))
-    w = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(pkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+    w = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
     bad = subprocess.run([*cli_argv("table", "tag", str(table), "--id", "99999999", "--add", "x", "--tags", str(tags), "--dry-run")], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"

@@ -1,5 +1,5 @@
 //! `mzlab-cli table tag`: free tags on the rows of a feature table (`tags/1`): add or remove a word on a row id, list, or take back the last edit. The tags sit in
-//! a document beside the table, never in the `.mzfeat`; every edit is logged with its actor. The bytes are those of the browser (`table_tags` of `slots`) and
+//! a document beside the table, never in the `.mzfeat`; every edit is logged with its actor. The bytes are those of the browser (`table_tags` of `table`) and
 //! of the app (`feat/table` `tags`): one engine, `mzlab_ops::run::table::core::tags_json`.
 
 use mzlab_core::error::{Error, Result};
