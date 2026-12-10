@@ -4,6 +4,7 @@ try { if (!window.__NEWRUN && !sessionStorage.getItem("mzlab.run")) sessionStora
 window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "pick_files") return a.dam ? [] : (window.__PICK || __LR_PICK__);
     (window.__CALLS = window.__CALLS || []).push(cmd);
+    if (cmd === "menu_keys") return window.__MENU_KEYS || [];
     if (cmd === "update_check") { window.__UPD.calls.push(cmd); if (window.__UPD.delay) await new Promise(r => setTimeout(r, window.__UPD.delay)); return JSON.stringify(window.__UPD.check); }
     if (cmd === "update_apply") {
       window.__UPD.calls.push(cmd);
@@ -16,4 +17,4 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     return [];
   } },
   event: { listen: async (name, f) => { if (name === "update-progress") window.__UPD.listeners.push(f); if (name === "tauri://drag-drop") window.__DROP = f; (window.__LISTEN = window.__LISTEN || {})[name] = f; return () => {}; } },
-  window: { getCurrentWindow: () => ({ setTitle: () => {}, close: async () => { window.__CLOSED = (window.__CLOSED || 0) + 1; } }) } };
+  window: { getCurrentWindow: () => ({ setTitle: () => {}, isFullscreen: async () => !!window.__FS, setFullscreen: async on => { window.__FS = on; }, close: async () => { window.__CLOSED = (window.__CLOSED || 0) + 1; } }) } };

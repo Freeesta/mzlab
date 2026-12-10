@@ -12,3 +12,6 @@ html.desk-mac :is(header,nav,button,summary,label,select,.bar,.hd,.tbs,.chip,#st
 html.desk-mac :is(button,summary,select,label,[role=button]),html.desk-custom :is(button,summary,select,label,[role=button]){cursor:default!important}
 html.desk-mac :is(input,textarea,table,td,th,pre,.mono),html.desk-custom :is(input,textarea,table,td,th,pre,.mono){-webkit-user-select:text;user-select:text}
 html.desk-mac :is(img,svg,a),html.desk-custom :is(img,svg,a){-webkit-user-drag:none}
+/* full screen on Windows and Linux (F11): the window buttons go away and the header gives their room back */
+html.desk-custom.desk-fs #win-ctl{display:none}
+html.desk-custom.desk-fs header{padding-right:12px}

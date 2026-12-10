@@ -54,7 +54,7 @@ window.avvisoAuto = function(el, o = {}) {
 
 "use strict";
 // user preferences (settings gear): text size, theme, chart colours, high resolution (hr: automatic | off, tolerance in ppm, decimals; see hr.js). Filled from localStorage by uipLoad() (settings.js).
-const UIP = { theme: "light", tone: "", pal: "file", hrPpm: 5, hrDec: 4, xicLens: true };      // tone: "" (Daylight), "paper", "sage", "lavender" (light theme only)
+const UIP = { theme: "light", tone: "", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true };      // tone: "" (Daylight), "paper", "sage", "lavender" (light theme only)
 const UIP_DEFAULT = Object.freeze({ ...UIP });          // for the bug report: which settings the user changed (names only)
 // peak labels, background levels and axis ticks: at least 3 decimals (2.243e+6); area and height columns use I18N.sciE
 const fmtA = (/** @type {number} */ v) => !Number.isFinite(v) || v === 0 ? "0" : Math.abs(v) >= 1e4 || Math.abs(v) < 0.01 ? v.toExponential(3) : (+v.toPrecision(4)).toString();
@@ -71,16 +71,14 @@ function isDark() {
 }
 window.isDark = isDark;
 
-const VIRIDIS = ["#440154", "#472d7b", "#3b528b", "#2c728e", "#21918c", "#28ae80", "#5ec962", "#addc30", "#fde725"];
-const VIRIDIS_DARK = ["#38bdf8", "#06b6d4", "#14b8a6", "#10b981", "#84cc16", "#eab308", "#fde047"];
 const CIVIDIS = ["#00204d", "#00336f", "#39486b", "#575c6d", "#707173", "#8a8779", "#a69d75", "#c4b56c", "#e4cf5b", "#ffea46"];
 const CIVIDIS_DARK = ["#7dd3fc", "#93c5fd", "#c7d2fe", "#e0e7ff", "#fef08a", "#fde047"];
 const OKABE = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#000000", "#7a3b9b", "#8a8a8a"];
 const OKABE_DARK = ["#56B4E9", "#F0E442", "#34d399", "#fb923c", "#f472b6", "#38bdf8", "#fde047", "#f8fafc", "#c084fc", "#cbd5e1"];
 const PALS = /** @type {Record<string, Palette>} */ ({
-  // viridis cut at 72% (the yellow end is almost invisible on white); in dark mode uses luminous tones
+  // by time: one blue hue, light (first) to dark (last); the dark theme keeps every step visible on the dark ground
   time: {
-    seq: VIRIDIS, seqDark: VIRIDIS_DARK, a: 0, b: 0.72, aDark: 0, bDark: 1.0,
+    seq: ["#a9cbf2", "#6fa3e0", "#3a74bf", "#1d4a8f", "#0b2a5c"], seqDark: ["#e6f0ff", "#a9cbf2", "#6fa3e0", "#4a7fc4", "#3a68a8"], a: 0, b: 1, aDark: 0, bDark: 1,
     cat: ["#1f77b4", "#e6550d", "#2ca02c", "#9467bd", "#d62728", "#17becf", "#bcbd22", "#e377c2", "#8c564b", "#0b6e4f", "#f2a900", "#5b5fc7"],
     catDark: ["#60a5fa", "#fb923c", "#4ade80", "#c084fc", "#f87171", "#38bdf8", "#facc15", "#f472b6", "#2dd4bf", "#a3e635", "#fbbf24", "#818cf8"],
     blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
@@ -90,20 +88,6 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     seq: CIVIDIS, seqDark: CIVIDIS_DARK, a: 0, b: 0.75, aDark: 0, bDark: 1.0,
     cat: OKABE, catDark: OKABE_DARK,
     dash: true, blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
-  },
-  // every colour >= 4.5:1 on white (dark half on white, bright and vibrant on dark)
-  hc: {
-    seq: CIVIDIS, seqDark: CIVIDIS_DARK, a: 0, b: 0.45, aDark: 0.2, bDark: 1.0,
-    cat: ["#003f9e", "#b30000", "#006b2e", "#6a1b9a", "#8a4b00", "#00727f", "#a1006b", "#000000"],
-    catDark: ["#60a5fa", "#f87171", "#4ade80", "#c084fc", "#fb923c", "#38bdf8", "#f472b6", "#ffffff"],
-    dash: true, lw: 1, blank: "#6e6e6e", blankDark: "#9ca3af", std: "#333333", stdDark: "#cbd5e1"
-  },
-  // well separated hues; on time series the hue order still follows the time
-  rainbow: {
-    hue: (/** @type {number} */ u) => isDark() ? `hsl(${Math.round(265 - 250 * u)} 85% 65%)` : `hsl(${Math.round(265 - 250 * u)} 80% 40%)`,
-    cat: ["#d62728", "#1f77b4", "#2ca02c", "#9467bd", "#ff7f0e", "#17becf", "#e377c2", "#bcbd22", "#8c564b", "#0b6e4f", "#f2a900", "#5b5fc7"],
-    catDark: ["#f87171", "#60a5fa", "#4ade80", "#c084fc", "#fb923c", "#38bdf8", "#f472b6", "#facc15", "#2dd4bf", "#a3e635", "#fbbf24", "#818cf8"],
-    blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
   },
   // Monochrome black & white with dashes for distinct traces
   bw: {
@@ -129,7 +113,6 @@ setPal(UIP.pal);
 // u in 0..1 -> colour of the current palette's sequential scale
 function seqColor(/** @type {number} */ u) {
   const P = PALS[UIP.pal], dark = isDark();
-  if (P.hue) return P.hue(u);
   const seq = /** @type {string[]} */ (dark && P.seqDark ? P.seqDark : P.seq);
   const a = /** @type {number} */ (dark && P.aDark != null ? P.aDark : P.a);
   const b = /** @type {number} */ (dark && P.bDark != null ? P.bDark : P.b);
@@ -140,7 +123,6 @@ function seqColor(/** @type {number} */ u) {
 const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3], [14, 4], [6, 3, 2, 3, 2, 3]];   // the first four: the sample ranks (fdash, canali.js); all six: the rounds of an MRM panel of more ions than the palette (sim-ui.js)
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10 3L5 8l5 5" : "M6 3l5 5-5 5"}"/></svg>`;
-const LWX = () => PALS[UIP.pal].lw || 0;                      // extra line width (px) of the high contrast palette
 // line style of a file: solid, so that blanks and standards read as plain traces (neutral grey carries the distinction); with the colour-blind /
 // high-contrast palettes the files of the time scale are also told apart by line style (second code besides the colour)
 // true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
@@ -310,7 +292,7 @@ function uiSave(now = false) {
     NB.ui = {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
-      tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone,
+      tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, rowOrder: ST.order,
       panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map(panelRec)
     };
     nbSave(now);
@@ -521,7 +503,7 @@ function reopenPanel(sp) {
   });
 }
 function restoreUi() {
-  const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; }
+  const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; if (u.rowOrder) { ST.order = u.rowOrder; sortFiles(); renderFiles(); } }
   // the contaminant exclusions travel with the session
   if (u && u.contEx && window.LISTE) LISTE.exclImport(u.contEx);
   // the grouping of the MSn tree travels with the session
@@ -555,12 +537,14 @@ function restoreUi() {
 // the categorical colours (MRM: transition, not time). A colour chosen by the student (colorSet) is never overwritten.
 function paintFiles() {
   if (E.files.length) queueMicrotask(renderNav);
+  const byTime = (/** @type {string} */ kind) => E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === kind && f.type === "sample" && f.time != null && !(window.SAMPLES_DOC && SAMPLES_DOC.kindOf(f) === "dark")).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.time - b.time || a.k - b.k);
+  const scales = [byTime("full"), byTime("mrm")], inScale = new Set(scales.flat());
+  // until the student picks a palette, a file set with times (name or sample table) is coloured by time, any other by file
+  if (UIP.palAuto) UIP.pal = inScale.size ? "time" : "file";
   setPal(UIP.pal);
   const P = PALS[UIP.pal], dark = isDark();
   const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
   const stdCol = dark && P.stdDark ? P.stdDark : P.std;
-  const byTime = (/** @type {string} */ kind) => E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === kind && f.type === "sample" && f.time != null && !(window.SAMPLES_DOC && SAMPLES_DOC.kindOf(f) === "dark")).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.time - b.time || a.k - b.k);
-  const scales = [byTime("full"), byTime("mrm")], inScale = new Set(scales.flat());
   E.files.forEach((/** @type {FileAperto} */ f) => { f.rank = null; });
   const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === "mrm" && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.conc - b.conc || a.k - b.k), inCal = new Set(cal);
   PLAIN = !!P.plain || (UIP.pal === "time" && !inScale.size && !cal.length);
