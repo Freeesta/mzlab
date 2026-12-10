@@ -441,10 +441,11 @@ fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) 
         let points = if r.cut(scan_len) {
             None
         } else {
-            let b = scan::read_block(&mut win, scan_len, r, Some(&mut tally))?;
+            let b = scan::read_block_counted(&mut win, scan_len, r, Some(&mut tally))?;
             #[cfg(feature = "sciex")]
             {
-                other |= matches!(&b, scan::Block::Scan(p) if p.version != 2 && !p.mz.is_empty());
+                other |=
+                    matches!(&b, scan::Block::Counted { n, version } if *version != 2 && *n > 0);
             }
             b.count()
         };

@@ -323,7 +323,7 @@ pub(super) fn block_count(
     scan_len: u64,
     r: &super::Record,
 ) -> Result<Option<u32>> {
-    Ok(scan::read_block(scan, scan_len, r, None)?.count())
+    Ok(scan::read_block_counted(scan, scan_len, r, None)?.count())
 }
 
 #[cfg(feature = "estesi")]
