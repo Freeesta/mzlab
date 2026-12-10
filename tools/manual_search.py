@@ -27,6 +27,17 @@ def plain(text: str) -> str:
     return text.strip()
 
 
+# The generated command pages (cli/ref-*.md) are most of the index; their entries keep the heading and the first words of the text.
+GENERATED_BODY = 400
+
+
+def clip(text: str, page: str) -> str:
+    """The body of an entry: whole for a written page, cut at a word for a generated command page."""
+    if not page.startswith("cli/ref-") or len(text) <= GENERATED_BODY:
+        return text
+    return text[:GENERATED_BODY].rsplit(" ", 1)[0] + "…"
+
+
 def sections(page: str, source: str) -> list[list[str]]:
     """The entries of one page. Heading ids come from manual_md.render, so a result link always lands on a real anchor."""
     title, _, heads, _ = manual_md.render(source)
@@ -47,7 +58,7 @@ def sections(page: str, source: str) -> list[list[str]]:
             out.append([url, next(ids), title, plain(m.group(2)), []])  # type: ignore[list-item]
             continue
         out[-1][4].append(line)  # type: ignore[union-attr]
-    return [[u, i, t, h, plain("\n".join(body))] for u, i, t, h, body in out if h or body]
+    return [[u, i, t, h, clip(plain("\n".join(body)), page)] for u, i, t, h, body in out if h or body]
 
 
 def data_js(entries: list[list[str]]) -> str:
