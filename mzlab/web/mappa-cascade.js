@@ -43,9 +43,9 @@ export function open(p, opener) {
   if (!document.getElementById("casc-css")) { const s = document.createElement("style"); s.id = "casc-css"; s.textContent = CSS; document.head.appendChild(s); }
   const f = a.f, lv = f.lv || 1, hr = !!(window.HR && HR.isHr(f, lv)), st = { n: 15, bg: true };
   const dlg = document.createElement("dialog"); dlg.className = "casc"; dlg.setAttribute("aria-label", T("casc.title"));
-  dlg.innerHTML = `<div class="casc-bar"><b>${T("casc.title")}</b><label>${T("casc.n")} <input data-c="n" class="mzf" type="number" min="1" max="100" value="${st.n}" aria-label="${T("casc.n")}"></label>` +
-    `<label><input type="checkbox" data-c="bg"${st.bg ? " checked" : ""}> ${T("casc.bg")}</label><button data-c="png">PNG</button><button data-c="close">${T("m3d.close")} (Esc)</button></div>` +
-    `<div class="casc-msg muted" role="status"></div><canvas class="casc-cv" aria-label="${T("casc.canvas")}"></canvas>`;
+  dlg.innerHTML = h`<div class="casc-bar"><b>${T("casc.title")}</b><label>${T("casc.n")} <input data-c="n" class="mzf" type="number" min="1" max="100" value="${st.n}" aria-label="${T("casc.n")}"></label>` +
+    h`<label><input type="checkbox" data-c="bg"${raw(st.bg ? " checked" : "")}> ${T("casc.bg")}</label><button data-c="png">PNG</button><button data-c="close">${T("m3d.close")} (Esc)</button></div>` +
+    h`<div class="casc-msg muted" role="status"></div><canvas class="casc-cv" aria-label="${T("casc.canvas")}"></canvas>`;
   document.body.appendChild(dlg);
   const Q = (/** @type {string} */ k) => /** @type {any} */ (dlg.querySelector(`[data-c="${k}"]`)), cv = /** @type {HTMLCanvasElement} */ (dlg.querySelector(".casc-cv")), msg = /** @type {HTMLElement} */ (dlg.querySelector(".casc-msg"));
   /** @type {Record<string, any> | null} */ let last = null; let gen = 0;
@@ -62,8 +62,8 @@ export function open(p, opener) {
   Q("png").addEventListener("click", () => cv.toBlob(b => { if (b) saveBlob(b, `${f.label}_cascade.png`); }, "image/png"));
   // the same numbers as a table («Dati», tdati.js): m/z, RT of the apex, height
   if (window.TDATI) TDATI.addButton(cv, () => last && { title: T("casc.canvas"), head: ["m/z", T("tdati.col.rt"), T("tdati.col.int")], rows: last.channels.map((/** @type {Record<string, number>} */ c) => [TDATI.num(c.mz, hr ? 4 : 1), TDATI.num(c.rt_apex, 3), TDATI.num(c.height, 1)]), note: T("casc.found", { n: last.channels.length }) });
-  const ro = new ResizeObserver(redraw);
-  dlg.addEventListener("close", () => { ro.disconnect(); dlg.remove(); if (opener && opener.isConnected) opener.focus(); });
+  const stopRo = FRAME.ro(cv, redraw);
+  dlg.addEventListener("close", () => { stopRo(); dlg.remove(); if (opener && opener.isConnected) opener.focus(); });
   window.__casc = { paint, get last() { return last; } };
-  dlg.showModal(); ro.observe(cv); load();
+  dlg.showModal(); load();
 }

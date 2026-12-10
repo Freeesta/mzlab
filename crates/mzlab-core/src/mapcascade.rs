@@ -9,13 +9,8 @@ pub struct Pick {
     pub row: usize,
 }
 
-/// The top `n` columns of the `nrt x nmz` row-major grid `m` by their highest value (the grid is background-free when the caller asked for it): a column
-/// must be a local maximum of the column heights (a peak spread over neighbour cells is one channel), at least `sep` cells away from a higher pick,
-/// and above zero. Ties go to the lower column. The result is sorted by column (m/z ascending).
-pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick> {
-    if nrt == 0 || nmz == 0 || m.len() < nrt * nmz {
-        return Vec::new();
-    }
+/// For each column its highest value and the first row that holds it.
+fn column_tops(m: &[f32], nrt: usize, nmz: usize) -> Vec<(f32, usize)> {
     let mut top = vec![(0.0f32, 0usize); nmz];
     for i in 0..nrt {
         for (j, t) in top.iter_mut().enumerate() {
@@ -25,6 +20,17 @@ pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick
             }
         }
     }
+    top
+}
+
+/// The top `n` columns of the `nrt x nmz` row-major grid `m` by their highest value (the grid is background-free when the caller asked for it): a column
+/// must be a local maximum of the column heights (a peak spread over neighbour cells is one channel), at least `sep` cells away from a higher pick,
+/// and above zero. Ties go to the lower column. The result is sorted by column (m/z ascending).
+pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick> {
+    if nrt == 0 || nmz == 0 || m.len() < nrt * nmz {
+        return Vec::new();
+    }
+    let top = column_tops(m, nrt, nmz);
     let h = |j: usize| top[j].0;
     let mut cand: Vec<usize> = (0..nmz)
         .filter(|&j| {
