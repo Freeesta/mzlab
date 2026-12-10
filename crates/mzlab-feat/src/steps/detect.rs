@@ -84,6 +84,14 @@ fn centroid_param() -> Param {
         .advanced()
 }
 
+/// `err.flow.detect.polarity`: polarity 0 on a file that switches polarity (`nature::one_polarity`).
+const DETECT_ERRORS: [&str; 4] = [
+    "error.memoryBudget",
+    "err.file.index",
+    "error.badRecipe",
+    "err.flow.detect.polarity",
+];
+
 pub(super) fn detect() -> Step {
     let mut params = vec![
         polarity(),
@@ -149,7 +157,7 @@ pub(super) fn detect() -> Step {
         outs: vec![Port::new("peaks", DataType::Peaks, "Features of each file").many()],
         params,
         runs_in: feat_runs_in(),
-        errors: vec!["error.memoryBudget", "err.file.index", "error.badRecipe"],
+        errors: DETECT_ERRORS.to_vec(),
         algorithms: algorithms(),
         default_algorithm: Some("masstrace"),
         per_item: true,

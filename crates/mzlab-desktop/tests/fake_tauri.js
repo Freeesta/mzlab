@@ -1,5 +1,5 @@
 window.__UPD = { check: {status: "uptodate", version: "x"}, calls: [], progress: [], restarted: false, listeners: [], delay: 0 };
-try { localStorage.setItem("mzlab.upd.last", String(Date.now())); } catch (_) {}       // the daily silent check stays out of the way: the steps drive it
+window.MZLAB_NO_AUTO_UPD = true;       // the silent start check stays out of the way: the steps drive it
 try { if (!window.__NEWRUN && !sessionStorage.getItem("mzlab.run")) sessionStorage.setItem("mzlab.run", "1"); } catch (_) {}    // a running app (the cold start has its own steps)
 window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "pick_files") return a.dam ? [] : (window.__PICK || __LR_PICK__);
