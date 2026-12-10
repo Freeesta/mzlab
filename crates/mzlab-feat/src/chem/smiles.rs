@@ -6,7 +6,7 @@ use mzlab_core::error::{Error, Result};
 use super::graph::{Atom, Bond};
 
 pub(super) fn bad(smiles: &str) -> Error {
-    Error::new("error.grafo.smiles").with("smiles", smiles)
+    Error::new("error.graph.smiles").with("smiles", smiles)
 }
 
 pub(super) fn normal_valence(el: &str) -> Option<u32> {

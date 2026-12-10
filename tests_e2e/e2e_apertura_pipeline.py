@@ -24,7 +24,7 @@ if not reuse:
     assert (src / "manifest.json").exists(), "build it: tools/build_lettori_wasm.sh site/static"
     shutil.copytree(src, site / "static" / "wasm-lettori", dirs_exist_ok=True)
 top = tmp / "serie"
-for name, n in (("a1.D", 60), ("b2.D", 40000), ("c3.D", 40000)):   # the first converts in a blink, the other two take long
+for name, n in (("a1.D", 60), ("b2.D", 40000), ("c3.D", 120000)):   # the first converts in a blink, the other two take long
     agilent_sintetico.write(top, name, n)
 
 PORT = lib.free_port()

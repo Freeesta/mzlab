@@ -1,0 +1,128 @@
+//! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
+//! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths);
+//! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run);
+//! DDA: every MSn scan is tied to a survey scan. The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
+
+use crate::idxread::Scan;
+
+/// A window at least this wide (m/z) is a DIA window.
+pub const DIA_WIDTH: f64 = 5.0;
+/// Narrower DIA: at least this many distinct centres, no further apart than this many widths.
+const TILED_CENTRES: usize = 8;
+const TILED_GAP: f64 = 1.5;
+/// A PRM list: scans per centre, and the share of the run each centre must span.
+const PRM_SCANS: f64 = 5.0;
+const PRM_SPAN: f64 = 0.5;
+
+/// Centres (rounded to 0.1) of the windows, one per scan, and the number of distinct ones.
+fn centres(sc2: &[&Scan]) -> Vec<f64> {
+    sc2.iter()
+        .filter_map(|s| s.iso)
+        .map(|(lo, hi)| ((lo + hi) / 2.0 * 10.0).round() / 10.0)
+        .collect()
+}
+
+fn distinct(mut v: Vec<f64>) -> Vec<f64> {
+    crate::sortc::by(&mut v, f64::total_cmp);
+    v.dedup();
+    v
+}
+
+/// A fixed precursor list cycling over the whole run: MS2 only, several precursors, each seen often and spread over the run.
+pub fn cycling(sc2: &[&Scan]) -> bool {
+    if sc2.is_empty() || sc2.iter().any(|s| s.level != 2) {
+        return false;
+    }
+    let key = |s: &Scan| {
+        s.precursor
+            .filter(|p| *p != 0.0)
+            .map(|p| (p * 10.0).round() as i64)
+    };
+    let mut by: std::collections::BTreeMap<i64, (f64, f64, usize)> = Default::default();
+    for s in sc2 {
+        let Some(k) = key(s) else { return false };
+        let e = by.entry(k).or_insert((s.rt, s.rt, 0));
+        (e.0, e.1, e.2) = (e.0.min(s.rt), e.1.max(s.rt), e.2 + 1);
+    }
+    let (lo, hi) = sc2
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
+            (a.min(s.rt), b.max(s.rt))
+        });
+    by.len() >= 2
+        && sc2.len() as f64 / by.len() as f64 >= PRM_SCANS
+        && by
+            .values()
+            .filter(|(a, b, _)| b - a >= PRM_SPAN * (hi - lo))
+            .count()
+            * 2
+            > by.len()
+}
+
+/// `(mode, reason)` of the plain MS2+ scans; `survey` = the file has MS1 scans. `None` when there are no windows to judge (AIF).
+pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static str)> {
+    let wins: Vec<(f64, f64)> = sc2.iter().filter_map(|s| s.iso).collect();
+    if wins.is_empty() {
+        return None;
+    }
+    let mut widths: Vec<f64> = wins.iter().map(|(lo, hi)| hi - lo).collect();
+    let width = crate::iteminfo::median(&mut widths).unwrap_or(0.0);
+    let uniq = distinct(centres(sc2));
+    let per = wins.len() as f64 / uniq.len().max(1) as f64;
+    let tiled = uniq.len() >= TILED_CENTRES
+        && uniq
+            .windows(2)
+            .all(|w| w[1] - w[0] <= TILED_GAP * width.max(0.1));
+    if per >= 3.0 && width >= DIA_WIDTH {
+        return Some(("DIA", "wide_windows_cycling"));
+    }
+    if per >= 3.0 && tiled {
+        return Some(("DIA", "tiled_windows_cycling"));
+    }
+    let linked = survey && sc2.iter().all(|s| s.parent.is_some());
+    if linked {
+        return Some(if cycling(sc2) {
+            ("PRM", "precursor_list_cycling")
+        } else {
+            ("DDA", "tied_to_survey")
+        });
+    }
+    if per >= 5.0 && sc2.iter().all(|s| s.level == 2) {
+        return Some(("PRM", "precursor_list_cycling"));
+    }
+    Some(("MS2", "no_rule"))
+}
+
+/// `(why, dda)` of a file from its physical MS1 and MS2+ scans: the rule that named the plain MS2 kind, and whether the MS2 scans are DDA (all tied
+/// to a survey scan and not a DIA or PRM run, which are tied to it too).
+pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'static str)>, bool) {
+    let plain: Vec<&Scan> = phys2
+        .iter()
+        .copied()
+        .filter(|s| s.kind_name().is_none() && s.level == 2)
+        .collect();
+    let why = if plain.len() == phys2.len() {
+        classify(!phys1.is_empty(), &plain)
+    } else {
+        None
+    };
+    let tied = !phys1.is_empty() && !phys2.is_empty() && phys2.iter().all(|s| s.parent.is_some());
+    (why, tied && !matches!(why, Some(("DIA" | "PRM", _))))
+}
+
+/// `"acq_why":{mode, reason}` of the file info, `null` when no rule applied.
+pub fn why_json(o: &mut crate::json::Out, why: Option<(&str, &str)>) {
+    o.raw(",\"acq_why\":");
+    match why {
+        Some((mode, reason)) => o
+            .raw("{\"mode\":")
+            .str(mode)
+            .raw(",\"reason\":")
+            .str(reason)
+            .raw("}"),
+        None => o.raw("null"),
+    };
+}
+
+#[cfg(test)]
+mod tests;

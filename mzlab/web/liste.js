@@ -496,31 +496,31 @@ const LISTE = (() => {
           <div id="lst-ctl"></div>
         </div>
 
-        <div role="group" aria-labelledby="lst-src-lbl" style="display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap">
+        <div role="group" aria-labelledby="lst-src-lbl" style="display:flex;align-items:center;gap:6px;font-size:calc(12px*var(--tz,1));flex-wrap:wrap">
           <span class="muted" id="lst-src-lbl">${I18N.t("lst.active")}</span>
           <span id="lst-src-checks" class="lst-chips"></span>
         </div>
 
-        <div style="display:${compact ? "none" : "flex"};align-items:center;font-size:12px">
+        <div style="display:${compact ? "none" : "flex"};align-items:center;font-size:calc(12px*var(--tz,1))">
           <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer" title="${I18N.t("lst.contSigns.title")}">
             <input type="checkbox" id="lst-cont-signs" ${isOn() ? "checked" : ""}>
             <span>${I18N.t("lst.contSigns")}</span>
           </label>
         </div>
 
-        <div id="lst-add" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;padding:4px 8px;border:1px dashed var(--line,#cbd5e1);border-radius:6px">
+        <div id="lst-add" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:calc(12px*var(--tz,1));padding:4px 8px;border:1px dashed var(--line,#cbd5e1);border-radius:6px">
           <button type="button" id="lst-add-btn">${I18N.t("lst.add.btn")}</button>
           <button type="button" id="lst-add-tpl">${I18N.t("lst.add.tpl")}</button>
           <span class="muted">${I18N.t("lst.add.drop")}</span>
           <input type="file" id="lst-add-file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden aria-label="${I18N.t("lst.add.btn")}">
           <div id="lst-add-err" role="alert" style="flex:1 1 100%" hidden></div>
         </div>
-        <details id="lst-about" style="font-size:12px"><summary>${I18N.t("lst.info.h")}</summary><div id="lst-lists"></div></details>
+        <details id="lst-about" style="font-size:calc(12px*var(--tz,1))"><summary>${I18N.t("lst.info.h")}</summary><div id="lst-lists"></div></details>
         <div id="lst-excl" class="sm" style="padding:4px 8px;border:1px dashed var(--line,#cbd5e1);border-radius:6px" hidden></div>
         <span id="lst-count" class="sm muted" role="status" aria-live="polite"></span>
 
         <div id="lst-table-wrap" role="region" tabindex="0" aria-label="${I18N.t("lst.tableName")}" style="flex:1;min-height:220px;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:6px;background:var(--panel,#fff)">
-          <table class="lct" style="width:100%;border-collapse:collapse;font-size:12px">
+          <table class="lct" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--tz,1))">
             <caption class="sr-only">${I18N.t("lst.title")}</caption>
             <thead>
               <tr style="position:sticky;top:0;background:var(--soft,#f1f5f9);z-index:2">
@@ -592,7 +592,7 @@ const LISTE = (() => {
   const listRowHtml = (/** @type {Bag} */ it, /** @type {boolean} */ compact, /** @type {boolean} */ hasMz, /** @type {boolean} */ byDa) => {
     const delta = hasMz ? (byDa ? (it.diffDa != null ? (it.diffDa >= 0 ? "+" : "") + it.diffDa.toFixed(3) + " Da" : "")
                                 : (it.err != null ? (it.err >= 0 ? "+" : "") + it.err.toFixed(1) + " ppm" : "")) : "";
-    const polBadge = it.pol === 1 ? `<span class="pol pos" title="${I18N.t("lst.pol.pos")}" style="font-size:12px">+</span>` : it.pol === -1 ? `<span class="pol neg" title="${I18N.t("lst.pol.neg")}" style="font-size:12px">&minus;</span>` : `<span class="pol both" title="${I18N.t("lst.pol.both")}" style="font-size:12px">&plusmn;</span>`;
+    const polBadge = it.pol === 1 ? `<span class="pol pos" title="${I18N.t("lst.pol.pos")}" style="font-size:calc(12px*var(--tz,1))">+</span>` : it.pol === -1 ? `<span class="pol neg" title="${I18N.t("lst.pol.neg")}" style="font-size:calc(12px*var(--tz,1))">&minus;</span>` : `<span class="pol both" title="${I18N.t("lst.pol.both")}" style="font-size:calc(12px*var(--tz,1))">&plusmn;</span>`;
     const seriesInfo = it.series ? `<span class="sm" title="${I18N.t("lst.member", { n: it.series.n })}">${I18N.t(it.series.n === 1 ? "lst.unitShort.one" : "lst.unitShort.many", { n: it.series.n })}</span>` : "";
     if (compact) return `<tr>
       <td class="num font-mono"><b>${it.mz.toFixed(4)}</b></td>
@@ -786,12 +786,12 @@ const LISTE = (() => {
     // Bind event listeners
     elQ.oninput = (/** @type {Event} */ e) => { state.q = /** @type {HTMLInputElement} */ (e.target).value; if (tolView) CALCQUI.sync(tolView); render(); };
 
-    ready().then(() => {
+    const drawn = ready().then(() => {
       renderSourceChecks();
-      render();
+      return render();
     });
 
-    return { render, state };
+    return { render, state, drawn };               // `drawn`: the table is in place (the drawer holds the panel unpainted until then)
   }
 
   // Opens the reference lists: the Liste panel of the drawer in the Dati view, the large reference dialog #refdlg elsewhere

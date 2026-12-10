@@ -16,17 +16,21 @@ pub(crate) mod masscal;
 // `raw log` (one instrument log series of a .raw), for the same reason
 #[path = "raw_log_cmd.rs"]
 pub(crate) mod log;
+// `raw info --tic` (the declared TIC without an index), for the same reason
+#[path = "raw_tic_cmd.rs"]
+pub(crate) mod tic;
 
 pub const INFO_HELP: &str = "mzlab-cli raw info: what kind of data a file holds and whether its ions can be counted, as JSON (raw-info/1), from its index:
 per sample polarity, RT, scans per MS level, scan types, mass range, and on probed scans the m/z grid, the ion quantum and the spectrum-type label
 against the data (warn.raw.labelMismatch when they differ); `provenance` names the program, files, parameters and automatic choices.
 
-usage: mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]
+usage: mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]
 
   FILE        an mzML, or any file the app reads (raw scans of any format, not only Thermo .raw); several files give one entry each, in order
   --sample ID one sample of a file with several (.wiff); default the first; an id the file does not have: exit 5
   --probe N   scans looked at for the grid, the quantum and the spectrum type, equally spaced over the lowest MS level (default 64, at most 4096)
   --offset-ion MZ[@RT] measure the m/z offset on this known ion (near RT min): `mass_offset` carries the evidence; default not measured
+  --tic       only the TIC each file declares (raw-tic/1), without an index or a hash: a Thermo .raw from its scan index and events alone
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
   --out PATH  write there instead of the standard output
 exit 0 answered, 1 a file could not be read (its entry has `error`, the others are answered), 2 usage, 4 a file is missing, 5 unknown sample";
@@ -106,11 +110,11 @@ pub(crate) fn error_entry(f: &Path, e: &Error, command: &str) -> String {
     )
 }
 
-/// Whether an error is the whole run's (a usage or selector error: exit 2 or 5), not one file's.
+/// Whether an error is the whole run's (a usage or selector error: exit 2 or 5, or the time limit: exit 9), not one file's.
 pub(crate) fn whole_run(e: &Error) -> bool {
     matches!(
         crate::exit::code_of(e),
-        crate::exit::USAGE | crate::exit::SELECTOR
+        crate::exit::USAGE | crate::exit::SELECTOR | crate::exit::TIMEOUT
     )
 }
 
@@ -358,16 +362,18 @@ fn params_json(p: &Parsed, a: &Ask) -> String {
     params.0
 }
 
+/// The command as given, for `provenance.command`.
+fn command_of(sub: &str, args: &[String]) -> Vec<String> {
+    let head = ["mzlab-cli", "raw", sub].map(String::from);
+    head.into_iter().chain(args.iter().cloned()).collect()
+}
+
 pub fn info_run(args: Vec<String>) -> Outcome {
-    let command: Vec<String> = ["mzlab-cli", "raw", "info"]
-        .iter()
-        .map(|s| s.to_string())
-        .chain(args.iter().cloned())
-        .collect();
+    let command = command_of("info", &args);
     let p = match extract::parse(
         args,
         &["--sample", "--probe", "--offset-ion", "--out"],
-        &["--dry-run"],
+        &["--dry-run", "--tic"],
     ) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{INFO_HELP}\n").into_bytes()),
@@ -379,6 +385,9 @@ pub fn info_run(args: Vec<String>) -> Outcome {
     };
     if let Some(e) = missing(&a.files) {
         return crate::sample_select::fail(&e);
+    }
+    if p.flag("--tic") {
+        return tic::run(&p, &a.files, &command);
     }
     if p.flag("--dry-run") {
         return plan(&p, &a);

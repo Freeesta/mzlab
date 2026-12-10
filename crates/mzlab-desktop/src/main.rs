@@ -9,16 +9,20 @@
 )]
 
 mod blocking;
+mod menu;
 mod open;
 mod pick;
 mod quit_guard;
 mod selfupdate_app;
+mod selfupdate_quit;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
 mod update_watch;
 #[cfg(target_os = "linux")]
 mod webkit_features;
+mod window_keep;
+mod window_look_cmd;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,7 +31,7 @@ use std::sync::Arc;
 use mzlab_desktop::download::{self, Policy};
 use mzlab_desktop::libraries::{self, Config};
 use mzlab_desktop::opening::Pending;
-use mzlab_desktop::release;
+use mzlab_desktop::{msstore, release};
 use mzlab_desktop::update::{self, Http, Source, UpdateError};
 use mzlab_desktop::{dialog, folder};
 use mzlab_desktop::{handle_body, State};
@@ -189,6 +193,9 @@ fn do_apply(app: &AppHandle) -> Result<String, UpdateError> {
 /// Compares the manifest of the site with the app's own (JSON of `update::Check` or `{status:"error", error_key}`).
 #[tauri::command]
 async fn update_check(app: AppHandle) -> String {
+    if msstore::store_install() {
+        return msstore::STORE_STATUS.to_string();
+    }
     tauri::async_runtime::spawn_blocking(move || json_or_error(do_check(&app)))
         .await
         .unwrap_or_else(|e| {
@@ -203,6 +210,9 @@ async fn update_check(app: AppHandle) -> String {
 /// Downloads and verifies the changed files and swaps the folder; progress as `update-progress` events.
 #[tauri::command]
 async fn update_apply(app: AppHandle) -> String {
+    if msstore::store_install() {
+        return msstore::STORE_STATUS.to_string();
+    }
     tauri::async_runtime::spawn_blocking(move || json_or_error(do_apply(&app)))
         .await
         .unwrap_or_else(|e| {
@@ -214,9 +224,12 @@ async fn update_apply(app: AppHandle) -> String {
         })
 }
 
-/// Is there a newer stable release of the app? JSON `{status:"newer", version, url}` or `{status:"none"}`; never an error.
+/// Is there a newer stable release of the app? JSON `{status:"newer", version, url}` or `{status:"none"}` (always in a Store install); never an error.
 #[tauri::command]
 async fn release_check() -> String {
+    if msstore::store_install() {
+        return r#"{"status":"none"}"#.to_string();
+    }
     tauri::async_runtime::spawn_blocking(|| release::check(release::API, env!("CARGO_PKG_VERSION")))
         .await
         .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
@@ -225,6 +238,9 @@ async fn release_check() -> String {
 /// Opt-in: is there a build of main newer than this binary? JSON `{status:"newer", commit, date, url}` or `{status:"none"}`; never an error.
 #[tauri::command]
 async fn build_check() -> String {
+    if msstore::store_install() {
+        return r#"{"status":"none"}"#.to_string();
+    }
     tauri::async_runtime::spawn_blocking(|| {
         release::check_build(release::BUILD_API, release::binary_commit())
     })
@@ -439,11 +455,11 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, menu::menu_keys,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            smoke::smoke_report, smoke::smoke_mark
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {

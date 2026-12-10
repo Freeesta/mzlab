@@ -41,9 +41,9 @@ try:
             pg.evaluate("document.querySelector('#ctx').hidden=true")
         step("«Options…» with the gear", options)
         def isotopes():
-            ids = rows(); assert "spec.isoRes" not in ids and "spec.isoOff" not in ids, ids
+            ids = rows(); assert "spec.isoOff" not in ids and "spec.isoView" not in ids, ids
             pg.evaluate(f"{MS2}.iso = {{formula:'C10H10O', ad:'[M+H]+'}}; 0"); ids = rows()
-            assert "spec.isoOff" in ids, ids
+            assert "spec.isoOff" in ids and "spec.isoView" in ids and "spec.isoRes" not in ids, ids      # the resolution is a field of the form (iso-form.js)
             pg.evaluate(f"{MS2}.iso = null; 0")
         step("isotope entries only while a pattern is drawn", isotopes)
         def hidden():

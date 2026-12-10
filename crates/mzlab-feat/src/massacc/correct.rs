@@ -16,16 +16,24 @@ fn corrected(mz: f64, err_ppm: f64) -> f64 {
     mz / (1.0 + err_ppm * 1e-6)
 }
 
-/// The result for each column of the table: by the SHA-256 of the file, else by position when the table and the check have the same number of files.
+/// The result for each column of the table: by the SHA-256 of the file and the polarity the table was detected in (`pol`; a file that switches
+/// polarity has a result for each), else by position when the table and the check have the same number of files.
 fn by_column<'a>(
     inputs: &[(String, String)],
     results: &'a [FileResult],
+    pol: Option<i8>,
 ) -> Vec<Option<&'a FileResult>> {
     inputs
         .iter()
         .enumerate()
         .map(|(k, (_, sha))| {
-            let hit = results.iter().find(|r| !sha.is_empty() && r.sha256 == *sha);
+            let mut same = results
+                .iter()
+                .filter(|r| !sha.is_empty() && r.sha256 == *sha);
+            let hit = match pol {
+                Some(p) => same.find(|r| r.pol == p),
+                None => same.next(),
+            };
             hit.or_else(|| (inputs.len() == results.len()).then(|| &results[k]))
                 .filter(|r| r.fitted)
         })
@@ -51,7 +59,8 @@ pub(super) fn correct<T: ReadAt>(
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badMzfeat"));
     }
-    let cols = by_column(&inputs, results);
+    let pol = crate::recipe::polarity_text(meta.get("recipe").and_then(|x| x.str()).unwrap_or(""));
+    let cols = by_column(&inputs, results, pol);
     let mut mz = t.mz.clone();
     for (row, m) in mz.iter_mut().enumerate() {
         let (mut mean, mut any) = (AreaMean::default(), false);

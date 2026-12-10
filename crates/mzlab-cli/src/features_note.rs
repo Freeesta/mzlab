@@ -10,15 +10,16 @@ use mzlab_ops::run::feat::lr_note::{note_of, notices_text, Note};
 
 use crate::convert::Notice;
 
-/// The lines for stderr, none for a ppm-axis file: the progress-style line of the recipe and, for each notice, its warning text.
+/// The lines for stderr: on the unit axis the progress-style line of the recipe; for each notice (a ppm-axis file has one only when it is mostly
+/// profile scans), its warning text.
 pub(crate) fn lines(name: &str, n: &Note) -> Vec<String> {
-    if !n.unit {
-        return Vec::new();
+    let mut out = Vec::new();
+    if n.unit {
+        out.push(format!(
+            "recipe {name}: unit resolution (1 Da channels centred on n{:+.3}), floor {} counts, minimum height {} counts, {} of {} MS1 scans in profile mode",
+            n.defect, n.floor, n.min_height, n.profile, n.scans
+        ));
     }
-    let mut out = vec![format!(
-        "recipe {name}: unit resolution (1 Da channels centred on n{:+.3}), floor {} counts, minimum height {} counts, {} of {} MS1 scans in profile mode",
-        n.defect, n.floor, n.min_height, n.profile, n.scans
-    )];
     for e in &n.notices {
         let notice = Notice {
             key: e.key,
