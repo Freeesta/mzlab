@@ -147,3 +147,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | APP-SETTINGS-PROBE | `docs/coda/prompt/APP-SETTINGS-PROBE.md` | - | find every panel option that is not remembered |
 | SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
 | METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | - | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
+| PRIVACY-NOTICE | `docs/coda/prompt/PRIVACY-NOTICE.md` | - | privacy page names every host of `connect-src` (report form) and a contact; after PR 4438 |

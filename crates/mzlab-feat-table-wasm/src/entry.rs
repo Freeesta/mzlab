@@ -1,9 +1,9 @@
-//! The export `table_entry` of the table bridge: one entry of the list of feature tables (`tables/1`), the same bytes as `mzlab-cli flow tables`.
+//! The exports `table_entry` (one entry of the list of feature tables, `tables/1`, the same bytes as `mzlab-cli flow tables`) and `table_tags` (the user tags of the rows) of the table bridge.
 
 use js_sys::Function;
 use wasm_bindgen::prelude::*;
 
-use crate::{js_err, table_reader};
+use crate::{core, js_err, table_reader};
 
 /// The `tables/1` entry of a table (`mzlab_feat::tables::entry`, what `mzlab-cli flow tables` lists): its facts from the meta, then the step that made it
 /// when `made_json` (`{instance, step, status?, ms?, warnings?, final?}`) is not empty.
@@ -25,6 +25,23 @@ pub fn table_entry(
         &mut table_reader(table_read),
         size as u64,
         made.as_ref(),
+    )
+    .map_err(js_err)
+}
+
+/// The `tags/1` after one edit of the user tags of the rows (`request`: `{doc, op, id, word, actor}`, `mzlab_feat::tags::route`); the table is read only to check the row.
+#[wasm_bindgen]
+pub fn table_tags(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    request: &str,
+) -> std::result::Result<String, JsValue> {
+    core::tags_json(
+        &mut table_reader(table_read),
+        size as u64,
+        samples_json,
+        request,
     )
     .map_err(js_err)
 }

@@ -15,6 +15,8 @@ I18N.add("en", {
   "err.normative.io": "A file could not be written: {message}.",
   "err.normative.input": "A file could not be read: {message}.",
   "err.module.reply": "The readers module gave an answer this page cannot read ({detail}). Reload the page; if it happens again, the module and the page come from different versions.",
+  "err.tags.read": "This is not a tags/1 document: it needs the keys schema, tags and log.",
+  "err.tags.word": "A tag is 1 to {max} characters with no space, comma or quote.",
   "err.transitions.empty": "The transition table has no rows.",
   "err.transitions.manifest": "The list of mzML files of the step is not valid.",
   "err.transitions.noChannel": "No file of the step has a SIM or SRM chromatogram.",

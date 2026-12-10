@@ -118,6 +118,9 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.pillars.table",
     "err.card.decisions",
     "err.card.uv",
+    "err.tags.read",
+    "err.tags.word",
+    "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
