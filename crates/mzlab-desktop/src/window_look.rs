@@ -29,7 +29,7 @@ pub fn parse(css: &str) -> Option<Look> {
             .or_else(|| s.strip_prefix("rgb("))?
             .strip_suffix(')')?;
         let p: Vec<&str> = body
-            .split(|c| c == ',' || c == ' ' || c == '/')
+            .split([',', ' ', '/'])
             .filter(|x| !x.is_empty())
             .collect();
         if p.len() < 3
