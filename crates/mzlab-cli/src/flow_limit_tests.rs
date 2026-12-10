@@ -128,3 +128,69 @@ fn a_run_stops_at_the_limit_and_the_rerun_finishes_it() {
         &b[at.saturating_sub(80)..(at + 80).min(b.len())]
     );
 }
+
+/// `raw cache` of the three files of the fixture with `extra` after the cache folder; the clock ticks once per look.
+fn cache_run(dir: &std::path::Path, cache: &str, extra: &[&str]) -> crate::Outcome {
+    let data = dir.join("data");
+    let mut a: Vec<String> = ["raw", "cache"].iter().map(|s| s.to_string()).collect();
+    for n in ["s_t000.mzML", "s_t010.mzML", "s_t030.mzML"] {
+        a.push(p(&data.join(n)).to_string());
+    }
+    a.extend(["--cache".into(), p(&dir.join(cache)).to_string()]);
+    a.extend(extra.iter().map(|s| s.to_string()));
+    crate::execute(&a)
+}
+
+#[test]
+fn another_command_stops_before_the_next_index_and_the_rerun_resumes_from_the_cache() {
+    let (dir, _) = fixture("limit_other");
+    ticking();
+    // the limit is read first (1 s), then each build looks once: the first is on time, the second is not
+    let cut = cache_run(&dir, "c", &["--max-runtime", "2s"]);
+    real();
+    assert_eq!(cut.code, 9, "{}", cut.stderr);
+    assert!(cut.stderr.contains("time limit"), "{}", cut.stderr);
+    let kept = std::fs::read_dir(dir.join("c")).unwrap().count();
+    assert!((1..3).contains(&kept), "{kept} entries kept");
+    // the rerun without a limit builds the rest and reuses what was kept
+    let whole = cache_run(&dir, "c", &["--json"]);
+    assert_eq!(whole.code, 0, "{}", whole.stderr);
+    let text = String::from_utf8(whole.stdout).unwrap();
+    assert!(
+        text.contains("\"reused\"") && text.contains("\"built\""),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_error_of_the_limit_is_exit_9_in_json_and_a_bad_value_is_usage() {
+    let (dir, _) = fixture("limit_json");
+    ticking();
+    let cut = cache_run(&dir, "c", &["--max-runtime", "1s", "--json"]);
+    real();
+    assert_eq!(cut.code, 9, "{}", cut.stderr);
+    let v = parse(&cut.stdout).unwrap();
+    assert_eq!(
+        v.get("error_key").and_then(Value::str),
+        Some("err.cli.timeout")
+    );
+    assert_eq!(cache_run(&dir, "c", &["--max-runtime", "soon"]).code, 2);
+    assert_eq!(cache_run(&dir, "c", &["--max-runtime"]).code, 2);
+}
+
+#[test]
+fn the_variable_sets_the_limit_and_the_flag_wins() {
+    let (dir, _) = fixture("limit_env");
+    let mut a = vec!["x".to_string()];
+    ticking();
+    super::take_flag_env(&mut a, Some("1s".into())).unwrap();
+    assert!(super::guard().is_err(), "the variable gives a limit of 1 s");
+    let mut b = vec!["--max-runtime".to_string(), "2h".to_string()];
+    super::take_flag_env(&mut b, Some("1s".into())).unwrap();
+    assert!(b.is_empty() && super::guard().is_ok(), "the flag wins");
+    assert!(super::take_flag_env(&mut a, Some("soon".into())).is_err());
+    super::take_flag_env(&mut a, None).unwrap();
+    assert!(super::guard().is_ok(), "no flag and no variable: no limit");
+    real();
+    let _ = dir;
+}

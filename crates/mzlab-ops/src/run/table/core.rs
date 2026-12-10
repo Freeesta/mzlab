@@ -14,7 +14,7 @@ use mzlab_feat::tabcheck;
 use mzlab_feat::table::Aligned;
 use mzlab_feat::view::{self, View};
 
-pub use super::feature::{card_docs, card_html, kinetics_json, row_json, slots_json};
+pub use super::feature::{card_docs, card_html, kinetics_json, row_json, slots_json, tags_json};
 
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.
 pub(crate) fn load<R: ReadAt>(
@@ -118,7 +118,7 @@ pub fn view_json<R: ReadAt>(
     Ok(o.0)
 }
 
-/// `view_json` of a `table.filter` step: the same view with `"origine":{"tabella":<SHA-256 of the table>,"spec":<the rules>,"samples":<the samples>}` after it,
+/// `view_json` of a `table.filter` step: the same view with `"origin":{"table":<SHA-256 of the table>,"spec":<the rules>,"samples":<the samples>}` after it,
 /// so that an export that reads the view finds the table in the run and writes the rows the view keeps, and any other step reads `table_of_view`.
 pub fn view_json_origin<R: ReadAt>(
     r: &mut R,
@@ -130,7 +130,7 @@ pub fn view_json_origin<R: ReadAt>(
     let sha = mzlab_core::budget::sha256_hex_at(r, size)?;
     text.pop();
     let mut o = Out::default();
-    o.raw(&text).raw(",\"origine\":{\"tabella\":").str(&sha);
+    o.raw(&text).raw(",\"origin\":{\"table\":").str(&sha);
     o.raw(",\"spec\":").str(spec);
     o.raw(",\"samples\":").str(samples_json).raw("}}");
     Ok(o.0)

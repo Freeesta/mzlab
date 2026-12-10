@@ -1,6 +1,6 @@
 # Roadmap queue (CODA)
 
-The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
+The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This file holds the FREE rows (`needs first` is `-`); rows waiting on an owner decision, the owner's Mac or another row live in `docs/coda/CODA-2.md` (own 25,600 B cap, same columns, ids unique across both). When a row becomes free, move it here.
 
 ## How it works
 1. One row is one task; the table below is in launch order, by impact: correctness, lost data, discoverability, the rest, follow-ups, the `raw` commands.
@@ -18,125 +18,147 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| MS2-PREC-SELECTED | `docs/coda/prompt/MS2-PREC-SELECTED.md` | - | HRMS audit B8: MS2 precursor from the selected ion, not the window centre |
 | ISO-PATTERN-SPAN | `docs/coda/prompt/ISO-PATTERN-SPAN.md` | - | HRMS audit B7: Br6 pattern cut at M+6 |
-| NEUTRAL-LOSS-PAIRS | `docs/coda/prompt/NEUTRAL-LOSS-PAIRS.md` | - | HRMS audit B8: H2O+NH3, 2 HF, 2 NH3 read as impossible losses |
-| IONNET-DIMER-TIE | `docs/coda/prompt/IONNET-DIMER-TIE.md` | - | HRMS audit B10: monomer/dimer pair gets no ion edge |
-| FT-LOBE-SCOPE | `docs/coda/prompt/FT-LOBE-SCOPE.md` | - | HRMS audit B5: side-lobe drop also on TOF files |
-| GAPFILL-HEIGHT | `docs/coda/prompt/GAPFILL-HEIGHT.md` | - | HRMS audit B9: gap-filled cells have height 0 |
-| BLANK-SUBTRACT-ONCE | `docs/coda/prompt/BLANK-SUBTRACT-ONCE.md` | - | HRMS audit B9: subtract one blank level, not fold x blank |
-| RT-WARP-ANCHORS | `docs/coda/prompt/RT-WARP-ANCHORS.md` | - | HRMS audit B13: RT correction silent under 2e6 counts |
-| POLARITY-MIXED-WARN | `docs/coda/prompt/POLARITY-MIXED-WARN.md` | - | HRMS audit B1: polarity 0 mixes both polarities silently |
-| HR-PROFILE-GUARD | `docs/coda/prompt/HR-PROFILE-GUARD.md` | - | HRMS audit B2: HR profile scans detected uncentroided |
-| MASSACC-LOCK-MASS | `docs/coda/prompt/MASSACC-LOCK-MASS.md` | - | HRMS audit B3: lock mass read under dead Italian keys |
-| INSILICO-ADDUCT | `docs/coda/prompt/INSILICO-ADDUCT.md` | - | HRMS audit A: in silico reads every precursor as [M+H]+/[M-H]- |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
-| QUANT-CURVE-EXCLUDE | `docs/coda/prompt/QUANT-CURVE-EXCLUDE.md` | - | suspect of 7 Dec: exclude ignored for rows absent from the log |
-| RAW-UNKNOWN-EVENT-WARN | `docs/coda/prompt/RAW-UNKNOWN-EVENT-WARN.md` | - | Orbitrap study: unknown event layout writes MS2/MS3 as MS1 silently |
-| RAW-QE-NCE | `docs/coda/prompt/RAW-QE-NCE.md` | - | Orbitrap study: Q Exactive energy in eV instead of NCE, filter rewritten |
-| RAW-PRECURSOR-REF | `docs/coda/prompt/RAW-PRECURSOR-REF.md` | - | Orbitrap study: spectrumRef from Master Scan Number |
-| RAW-FAIMS-FILTER | `docs/coda/prompt/RAW-FAIMS-FILTER.md` | - | Orbitrap study: FAIMS CV=0 without FAIMS, filter tokens lost |
-| RAW-PRM-DIA-KIND | `docs/coda/prompt/RAW-PRM-DIA-KIND.md` | - | Orbitrap study: PRM read as infusion, DIA as DDA |
-| RAW-SCAN-HEADERS-HR | `docs/coda/prompt/RAW-SCAN-HEADERS-HR.md` | - | Orbitrap study: resolving power, observed m/z range, fileContent, PDA |
-| RAW-EVENT-LAYOUTS | `docs/coda/prompt/RAW-EVENT-LAYOUTS.md` | needs owner decision: run on the owner's Mac (public .raw of the Orbitrap study) or copy them to the data repo | decode Eclipse, LTQ Velos, LTQ XL event tables |
-| RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | one file converts in 26 s instead of 0.7 s |
+| COMMUNITY-CONTRIB | `docs/coda/prompt/COMMUNITY-CONTRIB.md` | - | preprint invites a community: simple CONTRIBUTING, file-offer issue form, labels, send-files page |
 | AGILENT-EMPTY-WRITE | `docs/coda/prompt/AGILENT-EMPTY-WRITE.md` | - | write Agilent scans without peaks as empty spectra, like msconvert |
-| AGILENT-QQQ-META | `docs/coda/prompt/AGILENT-QQQ-META.md` | - | Agilent QqQ model name and SRM polarity (AG-09) |
-| SITE-RESTORE-VALIDATE | `docs/coda/prompt/SITE-RESTORE-VALIDATE.md` | - | bug hunt 7 Dec: restored colours and lookups unchecked |
-| SITE-STALE-KEYS | `docs/coda/prompt/SITE-STALE-KEYS.md` | - | bug hunt 7 Dec: `annota`/`annotate`, Italian keys in the export filter |
-| CARD-SVG-ALLOWLIST | `docs/coda/prompt/CARD-SVG-ALLOWLIST.md` | - | bug hunt 7 Dec: card SVG checked by a denylist |
-| SITE-CANCEL-REST | `docs/coda/prompt/SITE-CANCEL-REST.md` | - | bug hunt 7 Dec: Cancel leftovers; start after the worker Cancel PR merges |
-| SITE-NAME-SUSPECTS | `docs/coda/prompt/SITE-NAME-SUSPECTS.md` | - | bug hunt 7 Dec: two suspected file-name bugs |
-| DRAW-FAIL-FAST | `docs/coda/prompt/DRAW-FAIL-FAST.md` | - | Ketcher report: start failure shown after 60 s |
-| DRAW-HIDDEN-START | `docs/coda/prompt/DRAW-HIDDEN-START.md` | - | Ketcher report: lazy frame when Draw is hidden |
-| DRAW-RETRY-LEAKS | `docs/coda/prompt/DRAW-RETRY-LEAKS.md` | - | Ketcher report: doubles after Try again |
-| EXAMPLE-VALIDATE | `docs/coda/prompt/EXAMPLE-VALIDATE.md` | - | CLI audit: the public FullScan example fails `file validate` |
+| SITE-CANCEL-REST | `docs/coda/prompt/SITE-CANCEL-REST.md` | - | Cancel leftovers (the worker Cancel PR is on main, PR 4255) |
 | NIGHT-FLAKES-RECHECK | `docs/coda/prompt/NIGHT-FLAKES-RECHECK.md` | - | night-only reds named in PRs 4225, 4242, 4281 |
+| NIGHT-SW-CACHE-FILL | `docs/coda/prompt/NIGHT-SW-CACHE-FILL.md` | - | `e2e_sw_versione`, `e2e_motore_recupero` red alone (cache 755 of 872 files) |
+| NIGHT-HEADER-SHIFT | `docs/coda/prompt/NIGHT-HEADER-SHIFT.md` | - | header/first drawing moves (4 e2e); Flow tab appears at 1.2 s though Flow must stay hidden |
+| NIGHT-SINGLE-REDS | `docs/coda/prompt/NIGHT-SINGLE-REDS.md` | - | five e2e reds, causes not found |
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | - | `row_traces/2` 5 ppm vs 15 ppm of `row/2` summaries (owner rule 9 Dec: aligning bytes allowed) |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | detection proof names each file (owner rule 9 Dec) |
-| ITALIAN-SAVED-KEYS | `docs/coda/prompt/ITALIAN-SAVED-KEYS.md` | - | S4: Italian saved keys (owner rule 9 Dec) |
-| ESTIMATE-PRESET-CURRENT | `docs/coda/prompt/ESTIMATE-PRESET-CURRENT.md` | - | `estimate` shows the value a named preset writes (owner rule 9 Dec) |
-| RUN-DIGEST-REPORT | `docs/coda/prompt/RUN-DIGEST-REPORT.md` | - | `digest` in `run-report/2` (owner rule 9 Dec) |
-| CLI-GLOBAL-JSON | `docs/coda/prompt/CLI-GLOBAL-JSON.md` | - | CLI audit: `--json` before the subcommand |
-| CLI-MESSAGES-POLISH | `docs/coda/prompt/CLI-MESSAGES-POLISH.md` | - | CLI audit: `?` as file name, `--cache` hint |
-| CLI-SCHEMA-KEYS | `docs/coda/prompt/CLI-SCHEMA-KEYS.md` | - | CLI audit: `schema` key in every JSON answer |
-| MCP-TYPED-FLAGS | `docs/coda/prompt/MCP-TYPED-FLAGS.md` | - | CLI audit: typed flag schemas in MCP `tools/list` |
-| MCP-SUMMARY-CAP | `docs/coda/prompt/MCP-SUMMARY-CAP.md` | - | CLI audit: `--share summary` over 32 KB |
-| DEB-CLI-HEADLESS | `docs/coda/prompt/DEB-CLI-HEADLESS.md` | - | CLI audit: `mzlab cli` from the .deb needs GTK |
-| DOWNLOAD-CLI-STEPS | `docs/coda/prompt/DOWNLOAD-CLI-STEPS.md` | - | CLI audit: install steps of the CLI in DOWNLOAD.md |
-| HALO-HOMOLOG-GROUPS | `docs/coda/prompt/HALO-HOMOLOG-GROUPS.md` | - | Gemini idea 1 (owner yes 9 Dec): Cl/Br groups, CH2/CF2 series |
-| BP4NTA-REPORT | `docs/coda/prompt/BP4NTA-REPORT.md` | - | Gemini idea 2 (owner yes 9 Dec): BP4NTA sheet, PFAS confidence scale |
-| FEATURE-TRENDS-PRIORITY | `docs/coda/prompt/FEATURE-TRENDS-PRIORITY.md` | - | Gemini idea 3 (owner yes 9 Dec): trends and priority across samples |
-| SEMIQUANT-STUDY | `docs/coda/prompt/SEMIQUANT-STUDY.md` | HALO-HOMOLOG-GROUPS, BP4NTA-REPORT, FEATURE-TRENDS-PRIORITY | Gemini idea 4 (owner yes 9 Dec, after 1-3): standard-free semi-quantification, study |
-| SEMIQUANT-ENGINE | `docs/coda/prompt/SEMIQUANT-ENGINE.md` | SEMIQUANT-STUDY | semi-quantification in the engine |
-| SEMIQUANT-REPORT | `docs/coda/prompt/SEMIQUANT-REPORT.md` | SEMIQUANT-ENGINE | semi-quantified values shown with their interval |
+| DEB-CLI-HEADLESS | `docs/coda/prompt/DEB-CLI-HEADLESS.md` | - | `mzlab cli` from the .deb needs GTK |
+| HALO-HOMOLOG-GROUPS | `docs/coda/prompt/HALO-HOMOLOG-GROUPS.md` | - | Gemini idea 1: Cl/Br groups, CH2/CF2 series |
+| FEATURE-TRENDS-PRIORITY | `docs/coda/prompt/FEATURE-TRENDS-PRIORITY.md` | - | Gemini idea 3: trends and priority across samples |
 | PQN-NORM | `docs/coda/prompt/PQN-NORM.md` | - | FLOW_GAPS: PQN normalisation |
 | HAZARD-EXECUTOR | `docs/coda/prompt/HAZARD-EXECUTOR.md` | - | FLOW_GAPS: `annot.hazard` executor |
 | LIBSET-TABLE-MATCH | `docs/coda/prompt/LIBSET-TABLE-MATCH.md` | - | several libraries at once, duplicates grouped |
 | FBMN-BUNDLE | `docs/coda/prompt/FBMN-BUNDLE.md` | - | FLOW_GAPS: GNPS FBMN export bundle |
-| NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | mzmine 4.11: several internal standards (PR 4289 open) |
-| NORM-ISTD-WINDOWS | `docs/coda/prompt/NORM-ISTD-WINDOWS.md` | NORM-MULTI-ISTD | one standard per RT window |
-| NORM-ISTD-CLI | `docs/coda/prompt/NORM-ISTD-CLI.md` | NORM-MULTI-ISTD | `table istd` proposal command (catalog room) |
-| ROW-TAGS | `docs/coda/prompt/ROW-TAGS.md` | - | mzmine 4.11: user tags on rows, filter by tag |
-| BASELINE-ARPLS | `docs/coda/prompt/BASELINE-ARPLS.md` | - | mzmine 4.11: arPLS baseline |
+| NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | several internal standards (PR 4289 open) |
+| BASELINE-ARPLS | `docs/coda/prompt/BASELINE-ARPLS.md` | - | arPLS baseline |
 | ION-RATIO-SITE | `docs/coda/prompt/ION-RATIO-SITE.md` | - | owner 8 Dec: show the EU ion-ratio check in the interface |
-| ISOTOPES-ALL-NATURAL | `docs/coda/prompt/ISOTOPES-ALL-NATURAL.md` | - | isotopes of Pt, Pd, W, Gd and ~20 more natural elements |
-| TEXT-READ-CORE | `docs/coda/prompt/TEXT-READ-CORE.md` | - | text fields: one `read/1` reader in Rust |
-| FORMULA-GRAMMAR | `docs/coda/prompt/FORMULA-GRAMMAR.md` | TEXT-READ-CORE | text fields: hydrates, isotopes, [2M+Na]+, [M+2H]2+ |
-| FIELD-COMPONENT | `docs/coda/prompt/FIELD-COMPONENT.md` | chat:COMMANDS-FUZZY | text fields: one combobox for the page (UI) |
-| FIELDS-USE-READER | `docs/coda/prompt/FIELDS-USE-READER.md` | TEXT-READ-CORE, FIELD-COMPONENT | text fields: fields use the reader (UI) |
-| FORMULA-READERS-ONE | `docs/coda/prompt/FORMULA-READERS-ONE.md` | FORMULA-GRAMMAR | text fields: one formula and adduct reader |
-| TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | TEXT-READ-CORE, FIELD-COMPONENT | text fields: one filter rule (UI) |
-| JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | TEXT-READ-CORE | text fields: no mass sums in JS |
-| COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
-| M3D-HONEST-SCALE | `docs/coda/prompt/M3D-HONEST-SCALE.md` | - | 3D: heights to the true maximum (UI) |
-| M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | M3D-HONEST-SCALE | 3D: background off, one colour (UI) |
-| M3D-LAYOUT | `docs/coda/prompt/M3D-LAYOUT.md` | M3D-CLEAN-DEFAULTS | 3D: calmer window (UI) |
+| TEXT-READ-CORE | `docs/coda/prompt/TEXT-READ-CORE.md` | - | one `read/1` reader in Rust |
+| M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | - | 3D: background off, one colour (UI) |
 | M3D-MAC-TITLEBAR | `docs/coda/prompt/M3D-MAC-TITLEBAR.md` | - | 3D: Mac traffic lights over the read-out |
 | M3D-APPLY-RANGE | `docs/coda/prompt/M3D-APPLY-RANGE.md` | - | 3D: typed m/z range ignored? check |
 | MAP-FEATURE-TABLE | `docs/coda/prompt/MAP-FEATURE-TABLE.md` | - | feature table built from the map (UI) |
 | MAP-TREND-MARKERS | `docs/coda/prompt/MAP-TREND-MARKERS.md` | - | map markers by trend against time 0 (UI) |
-| MARKS-TO-ROWS | `docs/coda/prompt/MARKS-TO-ROWS.md` | - | hand-marked map points become rows (UI) |
 | FILE-RESPONSE-EVIDENCE | `docs/coda/prompt/FILE-RESPONSE-EVIDENCE.md` | - | per-file response factor as evidence |
-| TABLE-RT-GROUPS | `docs/coda/prompt/TABLE-RT-GROUPS.md` | MAP-FEATURE-TABLE | rows of one RT under a group (UI) |
 | PARAM-OPTIMIZE-SITE | `docs/coda/prompt/PARAM-OPTIMIZE-SITE.md` | - | «Try variants» in the estimate panel |
-| PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | - | periodic table formula to the pattern on the spectrum (UI) |
-| SCAN-MENU-FILE-ITEM | `docs/coda/prompt/SCAN-MENU-FILE-ITEM.md` | - | drop «File and instrument» from the Scan menu (UI) |
-| APP-UPDATE-SAFE-RELAUNCH | `docs/coda/prompt/APP-UPDATE-SAFE-RELAUNCH.md` | - | app update: wait for jobs, reopen the same files |
-| APP-UPDATE-ON-QUIT | `docs/coda/prompt/APP-UPDATE-ON-QUIT.md` | APP-UPDATE-SAFE-RELAUNCH | app update: optional install on close |
-| STARTUP-PACKS-APP | `docs/coda/prompt/STARTUP-PACKS-APP.md` | - | app ships start-up packs it never reads |
+| ISO-MATCH-ENGINE | `docs/coda/prompt/ISO-MATCH-ENGINE.md` | - | isotope pattern vs measured spectrum, stick by stick (engine, CLI) |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
-| ENGINE-READERS-STUDY | `docs/coda/prompt/ENGINE-READERS-STUDY.md` | - | study: readers are ~16 % of the engine download |
+| APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | links open in the system browser, one handler |
+| APP-INSTALL-OFFLINE | `docs/coda/prompt/APP-INSTALL-OFFLINE.md` | - | owner 9 Dec: install from a USB stick with no internet on Windows (offline installer, WebView2 inside), macOS, Linux |
+| APP-RECENT-FILES | `docs/coda/prompt/APP-RECENT-FILES.md` | - | recent files on the start page, Open Recent, Dock and jump list |
+| APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | - | owner 9 Dec: a «Reopen last session» button on the start page (app still starts empty) |
+| APP-WIN-CAPTION-NATIVE | `docs/coda/prompt/APP-WIN-CAPTION-NATIVE.md` | - | Windows header with Snap Layouts, system menu, inactive look |
+| APP-BUSY-AWAKE | `docs/coda/prompt/APP-BUSY-AWAKE.md` | - | no throttling or idle sleep while a job runs |
+| APP-JOB-DONE-SIGNAL | `docs/coda/prompt/APP-JOB-DONE-SIGNAL.md` | - | progress on the Dock / taskbar icon, one sign when a job ends |
+| APP-THEME-DEFAULT-AUTO | `docs/coda/prompt/APP-THEME-DEFAULT-AUTO.md` | - | owner 9 Dec: new installs follow the system's light or dark mode, after a dark-theme check |
+| APP-SAVE-FEEDBACK | `docs/coda/prompt/APP-SAVE-FEEDBACK.md` | - | every export says where it went, Show in folder |
+| APP-LINUX-FRAME-CHECK | `docs/coda/prompt/APP-LINUX-FRAME-CHECK.md` | - | frameless window on GNOME / KDE (resize, shadow, tiling) |
+| APP-A11Y-OS-FOLLOW | `docs/coda/prompt/APP-A11Y-OS-FOLLOW.md` | - | app follows OS contrast, motion, text scale; window buttons by keyboard |
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | split Rust files at the 500-line cap |
-| CONTROLLA-BASE-NARROW | `docs/coda/prompt/CONTROLLA-BASE-NARROW.md` | - | shrink the size base of `controlla.py` |
-| TLS-PROVIDER-DEPRECATED | `docs/coda/prompt/TLS-PROVIDER-DEPRECATED.md` | - | deprecated rustls provider call |
-| CLI-ARGS-PAIRS | `docs/coda/prompt/CLI-ARGS-PAIRS.md` | - | one argument reader for three command pairs |
-| RELEASE-CHECKLIST-MINOR | `docs/coda/prompt/RELEASE-CHECKLIST-MINOR.md` | - | hand checklist only for X.Y.0 (PR 4324 open) |
-| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | RELEASE-CHECKLIST-MINOR | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
+| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | - | automatic release; owner 8 Dec: daily for now, cadence as a parameter |
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | - | Software Heritage save after each release |
-| EXT-USER-KIT | `docs/coda/prompt/EXT-USER-KIT.md` | - | paper stage 4: trial and issue form for external labs |
+| EXT-USER-KIT | `docs/coda/prompt/EXT-USER-KIT.md` | - | trial and issue form for external labs |
+| VALIDATION-STATUS | `docs/coda/prompt/VALIDATION-STATUS.md` | - | one page of what is validated, for lab users |
+| TUTORIAL-PUBLIC-DATA | `docs/coda/prompt/TUTORIAL-PUBLIC-DATA.md` | - | MRM tutorial on public QTRAP data, video script |
+| PRIVACY-ASSISTANT | `docs/coda/prompt/PRIVACY-ASSISTANT.md` | - | privacy text and CSP test ready before the assistant opens |
 | WIFF-PUBLIC-SET | `docs/coda/prompt/WIFF-PUBLIC-SET.md` | - | paper stage 2: manifest and download script of public .wiff (download on the owner's Mac) |
 | WIFF-PWIZ-REPORT | `docs/coda/prompt/WIFF-PWIZ-REPORT.md` | - | paper stage 2: mzLab vs msconvert report per .wiff sample |
 | QUANT-COMPARE | `docs/coda/prompt/QUANT-COMPARE.md` | - | paper stage 3: MRM areas vs Skyline and instrument software |
-| PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | paper stage 5: one command rebuilds the figures |
-| THERMO-IT-ISOLATION | `docs/coda/prompt/THERMO-IT-ISOLATION.md` | needs owner decision: run on the owner's Mac (a second public ion-trap .raw with msconvert reference) | isolation width of Thermo ion-trap MS2 |
-| WIFF-HEADERS-REF-PUBLIC | `docs/coda/prompt/WIFF-HEADERS-REF-PUBLIC.md` | needs owner decision: run on the owner's Mac (public SCIEX IDA, PI, EPI files) | four open SCIEX header items of PR 4270 |
-| COVERAGE-MORE-FILES | `docs/coda/prompt/COVERAGE-MORE-FILES.md` | needs owner decision: run on the owner's Mac (downloads from data sites) | public files for the gaps of the coverage table |
-| THREADS-CORES-MEASURE | `docs/coda/prompt/THREADS-CORES-MEASURE.md` | needs owner decision: run on the owner's Mac (8+ cores) or a larger runner | measure the thread pools of PR 4249 |
-| MAP-CASCADE | `docs/coda/prompt/MAP-CASCADE.md` | - | 3D study: chromatogram cascade view of the map, an extra view (owner yes 9 Dec) (UI) |
-| AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: not before March 2027 (owner 9 Dec) | tasks with known answers for AI agents (paper B) |
-| NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | - | AU-3: per-cell S/N in the aligned CSV and the `.mzfeat` store (owner yes 9 Dec) |
-| TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | - | default point cap of `trace chrom`, a flag for the whole trace (owner yes 9 Dec) |
+| READ-SAME-RESULT | `docs/coda/prompt/READ-SAME-RESULT.md` | - | paper study 10 Dec: same areas and features from the vendor file and its msconvert mzML |
+| PAPER-SPEED-TABLE | `docs/coda/prompt/PAPER-SPEED-TABLE.md` | - | paper study 10 Dec: times and memory vs msconvert and ThermoRawFileParser (msconvert run on the owner's Mac if no Docker) |
+| FEAT-COMPARE-MIX | `docs/coda/prompt/FEAT-COMPARE-MIX.md` | - | paper study 10 Dec: HR features vs MZmine and MS-DIAL on a public standard mixture (journal version) |
+| THERMO-SCAN-TERMS | `docs/coda/prompt/THERMO-SCAN-TERMS.md` | - | per-scan terms msconvert writes and mzLab does not (resolving power, observed m/z range, fileContent) |
+| MAP-CASCADE | `docs/coda/prompt/MAP-CASCADE.md` | - | chromatogram cascade view of the map, an extra view (UI) |
+| NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | - | AU-3: per-cell S/N in the aligned CSV and the `.mzfeat` store |
+| TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | - | default point cap of `trace chrom`, a flag for the whole trace |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
-| CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
-| WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after SignPath approves the project | signature check in the Windows job |
-| APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |
-| BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | browser notice in real Safari and Firefox |
-| ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | fill time and Q1 scan facts of `raw xic --ions` |
-| FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
-| BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
-| RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
-| APP-QUIT-JOBS | `docs/coda/prompt/APP-QUIT-JOBS.md` | - | app close: ask before quitting while a conversion, feature run, Flow run or export is running |
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
-| APP-SETTINGS-KEPT | `docs/coda/prompt/APP-SETTINGS-KEPT.md` | - | app and site: every setting remembered by itself, inventory and a pin test |
+| APP-ENGINE-WASM-GAP | `docs/coda/prompt/APP-ENGINE-WASM-GAP.md` | - | engine audit 3.1: peak labels, peak quality and background in an offline app need the site's engine module, which the binary lacks |
+| COMP-GRID-INNER | `docs/coda/prompt/COMP-GRID-INNER.md` | - | engine audit 4.1: formula search spends its time in the carbon loop (15 ms per m/z), same bytes several times faster |
+| CENTROID-SAMPLE-DECODE | `docs/coda/prompt/CENTROID-SAMPLE-DECODE.md` | - | engine audit 4.2: profile to centroid decodes every spectrum twice, measure then decode the sample only |
+| RAW-SIDECAR-INDEX | `docs/coda/prompt/RAW-SIDECAR-INDEX.md` | - | engine audit 2.2: lazy raw modules reopen the .mzidx on every request, measure then keep it open |
 | APP-QUIT-REAL-WINDOW | `docs/coda/prompt/APP-QUIT-REAL-WINDOW.md` | - | app close: test the Draw close question in a real window and write the hand check for Cmd+Q |
+| MAP-CASCADE-FIGURE | `docs/coda/prompt/MAP-CASCADE-FIGURE.md` | - | `trace cascade --figure`: ridgeline as SVG/PNG from the CLI, drawing moved to Rust |
+| MASSCAL-BOTH-POL | `docs/coda/prompt/MASSCAL-BOTH-POL.md` | - | Check calibration panel shows only the first polarity of a switching file |
+| DOCS-SHOTS-MORE | `docs/coda/prompt/DOCS-SHOTS-MORE.md` | - | user docs: scripted screenshots for integration, isotopes, Draw, contaminants, MRM table |
+| AGILENT-QQQ-SPECTRA | `docs/coda/prompt/AGILENT-QQQ-SPECTRA.md` | - | Agilent QqQ full-scan and product-ion scans written as spectra, like msconvert |
+| AGILENT-FMT-BLOCKS | `docs/coda/prompt/AGILENT-FMT-BLOCKS.md` | - | Agilent format 2/3 blocks of other sizes (pwiz PIscan, NL, MS2 SIM runs refused) |
+| EXAMPLES-STORY-TEXT | `docs/coda/prompt/EXAMPLES-STORY-TEXT.md` | - | example chips tell one story (flufenacet on TiO2: see, identify, quantify, then a second compound at high resolution) with a short English line each; Italian LEGGIMI becomes English README |
+| EXAMPLES-HR-SERIES | `docs/coda/prompt/EXAMPLES-HR-SERIES.md` | - | HRMS example cut to two centroided timolol files (0 and 10 min) so the compound shows, without the earlier meaningless signals |
+| WIFF-EPI-TIC | `docs/coda/prompt/WIFF-EPI-TIC.md` | - | 3200 QTRAP EPI file: msconvert writes a TIC chromatogram, mzLab does not (found by the rtmsEcho cross-check) |
+| DIALOG-DIRTY | `docs/coda/prompt/DIALOG-DIRTY.md` | - | dialogs with unsaved work ask before closing |
+| RAW-MS2-FIND-FILES | `docs/coda/prompt/RAW-MS2-FIND-FILES.md` | - | `raw ms2 find` over many files in one call |
+| SEARCH-NAMES-ROUTE | `docs/coda/prompt/SEARCH-NAMES-ROUTE.md` | - | formula-dialog names and search box read through one route |
+| STORE-MSIX-E2E | `docs/coda/prompt/STORE-MSIX-E2E.md` | - | Windows job installs the MSIX and starts the app through it |
+| CI-CARGO-TESTS-BY-CRATE | `docs/coda/prompt/CI-CARGO-TESTS-BY-CRATE.md` | - | cargo tests by changed crate, not all 183 |
+| CI-LEVERS-MEASURE | `docs/coda/prompt/CI-LEVERS-MEASURE.md` | - | measure the CI levers of PR 4449 after 3 days |
+| EXT-ROW-EXTRA | `docs/coda/prompt/EXT-ROW-EXTRA.md` | - | site `.raw` index asks the module for light extras only |
+| ERR-REPORT-CLI | `docs/coda/prompt/ERR-REPORT-CLI.md` | - | `mzlab-cli report` prints the same anonymous text, opt in |
+| DEB-CLI-FIRST-RUN | `docs/coda/prompt/DEB-CLI-FIRST-RUN.md` | - | check the .deb with the static CLI on the first main run |
+| PARAMS-EMPTY-FILE | `docs/coda/prompt/PARAMS-EMPTY-FILE.md` | - | an empty `--params` file is a usage error, exit 2 |
+| APP-WINDOW-STATE-MAC-WIN | `docs/coda/prompt/APP-WINDOW-STATE-MAC-WIN.md` | - | window size and place kept: check on real macOS and Windows |
+| SEARCH-MZ-IN-SPECTRUM | `docs/coda/prompt/SEARCH-MZ-IN-SPECTRUM.md` | - | typed m/z: say if the open spectrum holds it |
+| APP-METHOD-DOC | `docs/coda/prompt/APP-METHOD-DOC.md` | - | app Method window lacks the file's recorded method |
+| DOI-ORCID-FILL | `docs/coda/prompt/DOI-ORCID-FILL.md` | - | set the DOI and ORCID in cite.rs and CITATION.cff |
+| RUST-IMAGE-META | `docs/coda/prompt/RUST-IMAGE-META.md` | - | citation metadata in engine-written SVGs |
+| APP-LINKS-MAC-WIN-CHECK | `docs/coda/prompt/APP-LINKS-MAC-WIN-CHECK.md` | - | outside links in the real macOS and Windows windows |
+| THERMO-SCAN-TERMS-REST | `docs/coda/prompt/THERMO-SCAN-TERMS-REST.md` | - | Thermo mzML: resolving power, PDA, precursor intensity, LTQ FT |
+| THERMO-FILTER-REST | `docs/coda/prompt/THERMO-FILTER-REST.md` | - | Thermo filter: Stellar decimals, GC TSQ 9000 filter, lock |
+| APP-QUIT-REAL-APPIMAGE | `docs/coda/prompt/APP-QUIT-REAL-APPIMAGE.md` | - | real AppImage: install at close, reopen, rollback |
+| APP-QUIT-CRASH-GUARD | `docs/coda/prompt/APP-QUIT-CRASH-GUARD.md` | - | guard a new version that crashes before main |
+| APP-FILE-GONE-WINDOWS | `docs/coda/prompt/APP-FILE-GONE-WINDOWS.md` | - | Windows: a mapped file whose disk goes away |
+| CLI-SCHEMA-REST | `docs/coda/prompt/CLI-SCHEMA-REST.md` | - | `schema` key in `dad delay`, `peak table --auto` |
+| KINCLASS-TEST-TIMES | `docs/coda/prompt/KINCLASS-TEST-TIMES.md` | - | kinetic-class tests give the treated file a time |
+| RAW-OPEN-PREVIEW-APP | `docs/coda/prompt/RAW-OPEN-PREVIEW-APP.md` | - | app: early TIC of a `.raw` from the scan head |
+| XIC-BEFORE-INDEX-ASK | `docs/coda/prompt/XIC-BEFORE-INDEX-ASK.md` | - | several ions and formulas in the XIC before the index |
+| LIB-WASM-ROOM | `docs/coda/prompt/LIB-WASM-ROOM.md` | - | `librerie` module room again (318 B under cap) |
+| SEC-APP-PATHS | `docs/coda/prompt/SEC-APP-PATHS.md` | - | security check 9 Dec: window opens only files of the native drop, app origin only (S1, S2, S6) |
+| SEC-FEEDBACK-WORKER | `docs/coda/prompt/SEC-FEEDBACK-WORKER.md` | - | security check 9 Dec: no-account form Worker with rate limit and defanged text; start after PR 4438 merges |
+| SEC-CSP-BLOB | `docs/coda/prompt/SEC-CSP-BLOB.md` | - | security check 9 Dec: no `blob:` in `script-src` |
+| SEC-PIP-PINS | `docs/coda/prompt/SEC-PIP-PINS.md` | - | security check 9 Dec: hashed pip pins in the release jobs (C4) |
+| APP-KEYS-HELP | `docs/coda/prompt/APP-KEYS-HELP.md` | - | shortcuts help shows the app keys with the right modifier per system |
+| APP-KEYS-REAL-WINDOW | `docs/coda/prompt/APP-KEYS-REAL-WINDOW.md` | - | hand check of the app keys in real Windows and Linux windows |
+| APP-QUIT-JOBS-SITE | `docs/coda/prompt/APP-QUIT-JOBS-SITE.md` | - | site: beforeunload prompt while a job runs |
+| APP-QUIT-JOBS-REAL | `docs/coda/prompt/APP-QUIT-JOBS-REAL.md` | - | try the quit question in real windows |
+| APP-WEBVIEW-REAL-WINDOW | `docs/coda/prompt/APP-WEBVIEW-REAL-WINDOW.md` | - | real-window checks of context menu, F5 and Print |
+| DOCS-HR-VIEWS-SHOTS | `docs/coda/prompt/DOCS-HR-VIEWS-SHOTS.md` | - | manual screenshots of the HR views (needs a browser run) |
+| DOCS-DRAW-SHOTS | `docs/coda/prompt/DOCS-DRAW-SHOTS.md` | - | manual screenshots of the Draw cards (needs a browser run) |
+| FT-LOBE-LOG | `docs/coda/prompt/FT-LOBE-LOG.md` | - | align log names the rows dropped as side lobes |
+| RT-WARP-REPORT | `docs/coda/prompt/RT-WARP-REPORT.md` | - | the RT correction says what it did |
+| THIRD-PARTY-KETCHER | `docs/coda/prompt/THIRD-PARTY-KETCHER.md` | - | licence texts of the npm packages inside the Ketcher bundle |
+| ZIP-E2E | `docs/coda/prompt/ZIP-E2E.md` | - | browser test of a real .zip drop on the site |
+| CI-PUSH-WAIT | `docs/coda/prompt/CI-PUSH-WAIT.md` | - | pre-push hook warns when the last run is still queued |
+| CI-MERGE-MAIN-GUARD | `docs/coda/prompt/CI-MERGE-MAIN-GUARD.md` | - | fondi_main.py refuses without a real conflict |
+| MCP-APP-ENTRY | `docs/coda/prompt/MCP-APP-ENTRY.md` | - | desktop app starts the MCP server (check main first) |
+| BP4NTA-PAGE | `docs/coda/prompt/BP4NTA-PAGE.md` | - | BP4NTA sheet and PFAS levels in the site and app |
+| APP-SETTINGS-PROBE | `docs/coda/prompt/APP-SETTINGS-PROBE.md` | - | find every panel option that is not remembered |
+| SPEC-BG-SUBTRACT | `docs/coda/prompt/SPEC-BG-SUBTRACT.md` | - | Xcalibur study: spectrum minus averaged background spectrum of one or two RT ranges |
+| SPEC-CHARGE-DECONV | `docs/coda/prompt/SPEC-CHARGE-DECONV.md` | - | Xcalibur study: one HR spectrum to isotope clusters with charge and neutral mass |
+| DAD-PEAK-PURITY | `docs/coda/prompt/DAD-PEAK-PURITY.md` | - | Xcalibur study: UV peak purity across a DAD peak, numbers shown |
+| VIEW-LAYOUT-FILE | `docs/coda/prompt/VIEW-LAYOUT-FILE.md` | - | Xcalibur study: save a panel layout and apply it to other files; CLI layout render |
+| SPEC-AMPLIFY | `docs/coda/prompt/SPEC-AMPLIFY.md` | - | Xcalibur study: magnify one stretch of a spectrum or chromatogram (display only) |
+| QUAN-CURVE-VIEW | `docs/coda/prompt/QUAN-CURVE-VIEW.md` | - | Xcalibur study: Quan-like calibration view in the site (owner yes 9 Dec, Flow stays hidden) |
+| SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
+| METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | - | Thermo study: open a standalone `.meth` through the `.raw` method decoder |
+| PRIVACY-NOTICE | `docs/coda/prompt/PRIVACY-NOTICE.md` | - | privacy page names every host of `connect-src` (report form) and a contact; after PR 4438 |
+| APP-NARROW-REAL-WINDOW | `docs/coda/prompt/APP-NARROW-REAL-WINDOW.md` | - | 500 px minimum and Snap Layouts in real Windows and macOS windows |
+| APP-START-FRAMES-REAL | `docs/coda/prompt/APP-START-FRAMES-REAL.md` | - | frames of the start flash from the real windows |
+| ITALIAN-SEARCH-KEYWORDS | `docs/coda/prompt/ITALIAN-SEARCH-KEYWORDS.md` | - | four search keyword keys still hold Italian words |
+| ZIP-OLD-NOTICE | `docs/coda/prompt/ZIP-OLD-NOTICE.md` | - | remove or reword the old 'cannot open .zip' notice |
+| RAW-OPEN-PREVIEW | `docs/coda/prompt/RAW-OPEN-PREVIEW.md` | - | Thermo open study: first TIC of a vendor file from the scan index alone, before hashing and decoding, CLI leg (after PRs 4502 and 4516) |
+| RAW-SCAN-BEFORE-INDEX | `docs/coda/prompt/RAW-SCAN-BEFORE-INDEX.md` | - | Thermo open study: vendor open: a click on the preview TIC shows the spectrum straight from the file before the index is ready |
+| RAW-XIC-BEFORE-INDEX | `docs/coda/prompt/RAW-XIC-BEFORE-INDEX.md` | - | Thermo open study: vendor open: an XIC asked before the index is ready is read straight from the file on every core and drawn as it fills |
+| INDEX-RANGES-PARALLEL | `docs/coda/prompt/INDEX-RANGES-PARALLEL.md` | - | Thermo open study: index of one large file built on every core over ranges of scans, same bytes |
+| RAW-TRAILER-ONCE | `docs/coda/prompt/RAW-TRAILER-ONCE.md` | - | Thermo open study: Thermo scan table: read of the scan trailer, the rest of the table time after PR 4515 |
+| APP-OPEN-ENTRY | `docs/coda/prompt/APP-OPEN-ENTRY.md` | - | Thermo open study: app: `lr_entry` takes 1.3 s on a large vendor sample after its index is built |
+| SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | - | cross-field ideas 3a: carry-over percent in the blanks after a loaded sample (owner yes 10 Dec) |
+| TABLE-DIFF-RUNS | `docs/coda/prompt/TABLE-DIFF-RUNS.md` | - | cross-field ideas 2b: rows gained, lost, split, merged between two feature tables (owner yes 10 Dec) |
+| MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
+| MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | - | cross-field ideas 1b: manual area next to the automatic one (owner yes 10 Dec) |
+| MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |

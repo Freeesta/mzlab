@@ -1,0 +1,100 @@
+# `trace`: command reference
+
+Chromatograms, extracted ion chromatograms and background traces.
+
+Generated from `mzlab-cli commands --json trace`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
+
+## `trace chrom`
+
+Channel trace, JSON or CSV.
+
+```
+mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--rt` | string | min: A,B or A |
+| `--n` | string | points per extreme |
+| `--format` | json\|csv | see usage line |
+| `--out` | path | output file |
+| `--whole` | bool | every point, no cap |
+| `--background` | string | background SPEC |
+
+Output: JSON, schema `trace/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `file channels`, `peak table`, [`trace xic`](#trace-xic).
+
+## `trace xic`
+
+XICs of m/z lists; --ions adds ions.
+
+```
+mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--mz` | string | m/z |
+| `--sweep` | string | LO:HI:STEP; --tol default STEP/2 |
+| `--ppm` | string | ppm |
+| `--da` | string | tolerance, Da |
+| `--tol` | string | 10ppm or 0.2da |
+| `--smooth` | string | 3 or 5 points |
+| `--rt` | string | min: A,B or A |
+| `--n` | string | points per extreme |
+| `--ms-level` | string | MS level, default 1 |
+| `--polarity` | string | + or - |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--format` | json\|csv | see usage line |
+| `--out` | path | output file |
+| `--ions` | bool | also in ions |
+| `--scan-type` | string | scan type |
+| `--set` | set | NAME=VALUE |
+| `--dry-run` | bool | check only |
+| `--whole` | bool | every point, no cap |
+| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--rt-ref` | string | RT ref: off, auto, id |
+| `--background` | string | background SPEC |
+
+Output: JSON, schema `trace/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `peak table`, [`trace chrom`](#trace-chrom), `chrom.transitions`, `raw xic`, `quant targets`, `peak noise`.
+
+## `trace background`
+
+A file's background trace as JSON.
+
+```
+mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--set` | set | NAME=VALUE |
+| `--blank` | path | blank columns |
+| `--blank-sample` | string | blank's sample |
+| `--out` | path | output file |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).

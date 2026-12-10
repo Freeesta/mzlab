@@ -61,7 +61,7 @@ export function mount(/** @type {Helpers} */ h) {
     if (cur.error) { body.innerHTML = note(cur.error); return; }
     const s = cur.structure, ion = s.charge !== 0, xl = ion ? "m/z" : t("draw.anal.mass");
     const row = (/** @type {string} */ k, /** @type {string} */ v) => `<tr><th scope="row" style="text-align:left;font-weight:400">${esc(t(k))}</th><td class="num">${v}</td></tr>`;
-    let html = `<div style="display:flex;gap:6px;align-items:center;margin:2px 0 4px"><span id="anal-formula" style="flex:1;font-size:15px">${formulaHtml(s)}</span>`
+    let html = `<div style="display:flex;gap:6px;align-items:center;margin:2px 0 4px"><span id="anal-formula" style="flex:1;font-size:calc(15px*var(--tz,1))">${formulaHtml(s)}</span>`
       + `<button type="button" class="sm" id="anal-copy" data-text="${esc(s.text)}" style="min-height:24px">${esc(t("draw.anal.copy"))}</button></div>`
       + `<table class="sm" id="anal-nums">${row("draw.anal.monoisotopic", s.mass.toFixed(5))}${ion ? row("draw.anal.mz", s.mz.toFixed(5)) : ""}${row("draw.anal.nominal", String(s.nominal))}${row("draw.anal.average", cur.average.toFixed(4))}</table>`
       + `<table class="sm" id="anal-comp" style="margin-top:4px"><caption style="text-align:left;font-weight:600">${esc(t("draw.anal.composition"))}</caption><tr><th scope="col">${esc(t("draw.anal.element"))}</th><th scope="col" class="num">${esc(t("draw.anal.count"))}</th><th scope="col" class="num">${esc(t("draw.anal.pct"))}</th></tr>`
@@ -70,7 +70,7 @@ export function mount(/** @type {Helpers} */ h) {
     const W_ = /** @type {any} */ (window), hr = !!(W_.HR && W_.COMP && W_.E && W_.HR.anyHr(W_.E.files));
     if (showPattern) {
       const title = t("draw.anal.title", { formula: s.text });
-      html += `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(title)}</div><div class="muted sm">${esc(t("draw.anal.theory"))}</div>`
+      html += `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(title)}</div>`
         + chartSvg(cur.pattern, xl, t)
         + `<div class="bar" style="margin-top:4px"><button type="button" class="sm" id="anal-table" style="min-height:24px">${esc(t("draw.anal.table"))}</button>`
         + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>";

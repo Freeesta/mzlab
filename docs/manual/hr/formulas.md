@@ -1,0 +1,13 @@
+# Formulas and isotopes
+
+Search lists both tools under «Formulas»; a right click on a spectrum peak opens them with that m/z.
+
+## Elemental composition
+
+Give an m/z and mzLab lists candidate formulas with their mass error, the evidence for each (observed isotopes, rules) and the parameters used. The list is ordered by the evidence, and every candidate stays visible: the choice is yours.
+
+## Isotope pattern
+
+Give a formula and an adduct: mzLab simulates the isotope pattern at the resolution of the instrument and draws it over the spectrum, so you can compare M+1, M+2 and the chlorine or bromine clusters with what was measured.
+
+The same calculations are available from the command line (`mzlab-cli ion formula`, `mzlab-cli ion pattern`).

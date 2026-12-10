@@ -266,3 +266,13 @@ fn the_reset_files_backstop_forgets_the_files_and_keeps_the_drawing() {
     assert!(r("lr_molecules_archive", json!({"mop": "read", "body": ""})).contains("Exampline"), "the molecules stay");
     assert!(ex.exists(), "the file of the student is never touched");
 }
+
+#[test]
+fn an_upload_piece_past_what_is_held_is_refused() {
+    let data = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    assert_eq!(st.upload_chunk("big.mzML", 0, 6, None, b"abc").unwrap(), None, "the first piece of two");
+    assert!(st.upload_chunk("big.mzML", 1_000_000, 1_000_003, None, b"xyz").is_err(), "a piece that would leave a hole");
+    assert!(st.upload_chunk("big.mzML", 3, 6, None, b"def").unwrap().is_some(), "the next piece in order closes the file");
+}

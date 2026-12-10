@@ -256,13 +256,21 @@
      "why": {
       "type": "string"
      },
-     "origine": {
+     "origin": {
       "type": "string",
       "description": "Where the value of a numeric threshold comes from (literature or a choice of mzLab); shown next to it in the rule detail"
      },
-     "da_calibrare": {
+     "to_calibrate": {
       "type": "boolean",
       "description": "The threshold is still to be calibrated on spectra: the page says so"
+     },
+     "origine": {
+      "type": "string",
+      "description": "Deprecated spelling of origin, still read"
+     },
+     "da_calibrare": {
+      "type": "boolean",
+      "description": "Deprecated spelling of to_calibrate, still read"
      }
     }
    }

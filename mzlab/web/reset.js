@@ -86,6 +86,8 @@ const RESET = (function () {
       try {
         const sk = NOMI.KEY("session");
         try { localStorage.removeItem(sk); } catch (_) {}
+        // the manual experiment type is kept per file name (tipo-file.js): files that leave take it with them
+        try { localStorage.removeItem(NOMI.KEY("filekind")); } catch (_) {}
         if (mode === "cold") {
           const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^(qqq|mzlab)/i.test(k) && !KEEP_LS.test(k)) ks.push(k); }
           ks.forEach(k => localStorage.removeItem(k)); rep.keys = ks.length;

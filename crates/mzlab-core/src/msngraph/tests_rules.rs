@@ -265,3 +265,17 @@ fn a_single_spectrum_is_a_graph_of_one_level_with_the_precursor_as_root() {
         .any(|p| (p.1 - 100.0).abs() < 1e-9 && p.2.is_some()));
     assert!(g.nodes[g.edges[0].to].formula.is_some());
 }
+
+#[test]
+fn the_threshold_keys_read_in_english_and_in_the_spelling_of_older_tables() {
+    let g = |origin: &str, calibrate: &str| {
+        let t = format!(
+            "{{\"format\":\"fragrules/1\",\"rules\":[],\"globals\":[{{\"id\":\"trap_cutoff\",\"value\":0.3,\"refs\":[],\"why\":\"test\",\"{origin}\":\"a choice\",\"{calibrate}\":true}}]}}"
+        );
+        read_table(&t).unwrap().globali.thresholds
+    };
+    let (new, old) = (g("origin", "to_calibrate"), g("origine", "da_calibrare"));
+    assert_eq!(new, old);
+    assert_eq!(new.len(), 1);
+    assert!(new[0].to_calibrate && new[0].origin.as_deref() == Some("a choice"));
+}
