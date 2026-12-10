@@ -93,6 +93,7 @@ embed!(
     "raw-xic-1.json",
     "pack-run-1.json",
     "unpack-run-1.json",
+    "unzip-run-1.json",
     "verify-pack-1.json",
     "kinetic-class-1.json",
     "pillars-1.json",
@@ -179,6 +180,7 @@ embed!(
     "union-1.json",
     "uvband-1.json",
     "verify-1.json",
+    "licenses-1.json",
     "version-1.json",
     "xicplan-1.json",
 );

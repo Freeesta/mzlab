@@ -67,7 +67,7 @@ fn open_mzml(
 }
 
 /// The stderr line of a file with several samples when none was asked for.
-fn several_note(name: &str, ids: &[u32], k: usize) -> String {
+pub(crate) fn several_note(name: &str, ids: &[u32], k: usize) -> String {
     if ids.len() < 2 {
         return String::new();
     }
@@ -278,6 +278,51 @@ pub(crate) fn parse(
         }
     }
     Ok(Some(p))
+}
+
+/// What `file channels` and `file method` ask: the file, its samples and where to write.
+pub(crate) struct SampleRequest {
+    pub file: PathBuf,
+    pub sample: Option<Vec<u32>>,
+    pub out: Option<PathBuf>,
+}
+
+/// The arguments of the two commands that read one file and answer per sample (`cmd` names the command in the messages; `json` accepts `--json`);
+/// `Ok(None)` for `--help`.
+pub(crate) fn sample_request(
+    args: Vec<String>,
+    cmd: &str,
+    json: bool,
+) -> std::result::Result<Option<SampleRequest>, String> {
+    let (mut file, mut out, mut sample) = (None, None, None);
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--help" | "-h" => return Ok(None),
+            "--json" if json => {}
+            "--out" => out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
+            "--sample" => {
+                let v = it.next().ok_or("--sample needs a sample id or list")?;
+                sample = Some(
+                    crate::sample_select::parse(&v)
+                        .map_err(|e| crate::error_text::human_error(&e))?,
+                )
+            }
+            o if o.starts_with("--") => return Err(format!("unknown option {o}")),
+            _ if file.is_none() => file = Some(PathBuf::from(a)),
+            _ => return Err(format!("{cmd} takes one file")),
+        }
+    }
+    if sample.is_some() && file.as_ref().is_some_and(|f| is_mzml(f)) {
+        return Err(
+            "--sample is for a file of several samples (.wiff, ...), an mzML holds one".into(),
+        );
+    }
+    Ok(Some(SampleRequest {
+        file: file.ok_or(format!("{cmd} needs a file"))?,
+        sample,
+        out,
+    }))
 }
 
 /// The tokens of the array `"key":[...]` of a flat JSON text, exactly as written.

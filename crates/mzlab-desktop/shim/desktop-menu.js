@@ -38,4 +38,22 @@
     "help.suggest": () => form("sug"),
   };
   T.event.listen("menu-action", ev => { const f = ACT[ev.payload]; if (f) f(); });
+  // Windows and Linux have no menu bar: the keys of the macOS menu (Cmd -> Ctrl, from the same table: `menu_keys`) run the same entries. The system's own items go to the window.
+  const W = T.window && T.window.getCurrentWindow && T.window.getCurrentWindow();
+  const full = async () => { if (!W) return; const on = !(await W.isFullscreen()); await W.setFullscreen(on); document.documentElement.classList.toggle("desk-fs", on); };
+  const STD = { std_fullscreen: full, std_close: () => W && W.close(), std_quit: () => W && W.close() };
+  const down = (keys, e) => {
+    if (e.defaultPrevented || e.altKey || e.isComposing) return;
+    for (const k of keys) {
+      const p = k.combo.split("+"), key = p[p.length - 1];
+      const mods = p.slice(0, -1);
+      if ((mods.includes("Ctrl") !== (e.ctrlKey || e.metaKey)) || (mods.includes("Shift") !== e.shiftKey)) continue;
+      if (e.key.toLowerCase() !== key.toLowerCase()) continue;
+      const run = k.id.startsWith("std.") ? STD[k.id.replace(".", "_")] : ACT[k.id];
+      if (!run) continue;
+      e.preventDefault(); run();
+      return;
+    }
+  };
+  T.core.invoke("menu_keys").then(keys => { if (Array.isArray(keys) && keys.length) addEventListener("keydown", e => down(keys, e)); }).catch(() => { /* no list: no keys */ });
 })();

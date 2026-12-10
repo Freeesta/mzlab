@@ -255,7 +255,8 @@ jobs:
           path: ${{ runner.temp }}/binaryen-133.tar.gz
           key: ${{ steps.cache2.outputs.cache-primary-key }}
 
-  packages:
+  # the three package jobs run beside each other (they were one job of 12-26 minutes, the longest of the build): spectral libraries, suspect index, regulatory lists + in-silico candidates
+  packages-lib:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -270,6 +271,21 @@ jobs:
       - name: Toolchain (version pinned in rust-toolchain.toml)
         run: rustup show
       - run: mkdir -p site/static
+      # the native release builds of native-e2e (its cache `pages-e2e-`, which it saves on every Rust change): mzlab-cli and the mzlab-lib builder are not compiled from nothing here
+      - id: rcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          restore-keys: |
+            pages-e2e-${{ runner.os }}-
+      - name: Reuse the compiled crates of the cache
+        run: python3 tools/ci_cargo_mtime.py restore
+        env:
+          MZLAB_CACHE_JOB: native-e2e
       - name: Restore the spectral-library packages from the cache (pinned MassBank release, built with the Rust builder, never committed)
         id: libcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -331,6 +347,39 @@ jobs:
         with:
           path: site/static/librerie
           key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-packages-lib
+          # librerie only
+          path: site/static
+          if-no-files-found: ignore
+          retention-days: 1
+
+
+  packages-sus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Freeesta/mzlab
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: mkdir -p site/static
+      # The pinned downloads (MassBank 240 MB, the suspect sources 330 MB; 10-25 minutes from Zenodo) are kept in a cache of their own,
+      # keyed by their pinned SHA-256: a new builder or a new package format rebuilds from the cached files in about a minute.
+      - name: Keys of the pinned downloads (their SHA-256 in tools/librerie_pacchetti.py and tools/genera_sospetti.py)
+        id: pin
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib, sys
+          sys.path.insert(0, "tools")
+          import librerie_pacchetti as l, genera_sospetti as g
+          print("massbank=" + l.ZIP_SHA256[:20])
+          print("fonti=" + hashlib.sha256(" ".join(h for s in g.SOURCES for _, h, _ in s["files"]).encode()).hexdigest()[:20])
+          PY
       - name: Restore the suspect index from the cache (pinned CC BY sources, never committed)
         id: suscache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -360,6 +409,57 @@ jobs:
         with:
           path: site/static/mzfinder/sospetti
           key: sospetti-${{ hashFiles('tools/genera_sospetti.py') }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-packages-sus
+          # mzfinder/sospetti only
+          path: site/static
+          if-no-files-found: ignore
+          retention-days: 1
+
+
+  packages-cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Freeesta/mzlab
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # the builder of the packages is a native example of mzlab-lib: cargo builds it when the cache of the packages is cold
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: rustup show
+      - run: mkdir -p site/static
+      # the native release builds of native-e2e (its cache `pages-e2e-`, which it saves on every Rust change): mzlab-cli and the mzlab-lib builder are not compiled from nothing here
+      - id: rcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          restore-keys: |
+            pages-e2e-${{ runner.os }}-
+      - name: Reuse the compiled crates of the cache
+        run: python3 tools/ci_cargo_mtime.py restore
+        env:
+          MZLAB_CACHE_JOB: native-e2e
+      # The pinned downloads (MassBank 240 MB, the suspect sources 330 MB; 10-25 minutes from Zenodo) are kept in a cache of their own,
+      # keyed by their pinned SHA-256: a new builder or a new package format rebuilds from the cached files in about a minute.
+      - name: Keys of the pinned downloads (their SHA-256 in tools/librerie_pacchetti.py and tools/genera_sospetti.py)
+        id: pin
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib, sys
+          sys.path.insert(0, "tools")
+          import librerie_pacchetti as l, genera_sospetti as g
+          print("massbank=" + l.ZIP_SHA256[:20])
+          print("fonti=" + hashlib.sha256(" ".join(h for s in g.SOURCES for _, h, _ in s["files"]).encode()).hexdigest()[:20])
+          PY
       # the regulatory lists are committed text (normative/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
       - name: Restore the regulatory-list package from the cache
         id: normcache
@@ -411,8 +511,8 @@ jobs:
           key: insilico-${{ steps.pin.outputs.fonti }}-${{ hashFiles('crates/mzlab-cli/src/insilico_pack.rs', 'crates/mzlab-feat/src/flow_insilico.rs', 'crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs', 'tools/pubchemlite_pacchetto.py', 'Cargo.lock') }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pages-packages
-          # site/static holds only librerie, normative, insilico and mzfinder/sospetti here, so the prefix stays
+          name: pages-packages-cli
+          # normative and insilico only
           path: site/static
           if-no-files-found: ignore
           retention-days: 1
@@ -466,7 +566,7 @@ jobs:
           key: ${{ steps.rcache.outputs.cache-primary-key }}
 
   assemble:
-    needs: [wasm-core, wasm-feat-a, wasm-feat-b, packages]
+    needs: [wasm-core, wasm-feat-a, wasm-feat-b, packages-lib, packages-sus, packages-cli]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -509,6 +609,9 @@ jobs:
           assert not bad, f"manifest differs from the site: {bad[:5]}"
           print(f"manifest ok: {len(m['files'])} files")
           PY
+      # the user documentation (docs/manual/) beside the program, at /docs/; outside the manifest, so the offline copy and the app updater never carry it
+      - name: Build the documentation
+        run: python3 tools/build_manual.py --out site/docs
       # the built modules, for .github/workflows/metriche.yml (sizes per commit, measured off this critical path; small, kept 1 day)
       - name: .wasm modules for the metrics
         if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
@@ -597,6 +700,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Freeesta/mzlab
+          ref: main
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"

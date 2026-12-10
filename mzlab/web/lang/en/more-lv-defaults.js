@@ -2,7 +2,7 @@ I18N.add("en", {
   "nav.data": "Data",
   "nav.draw": "Drawing",
   "pal.title": "Search",
-  "pal.placeholder": "Search a number (18), a formula (C6H12O6+Na) or a command…",
+  "pal.placeholder": "Number, formula or command…",
   "pal.empty": "Nothing found",
   "pal.grp.tools": "Tools",
   "pal.grp.hr": "High resolution",
