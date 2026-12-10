@@ -21,3 +21,4 @@ The public documentation of mzLab, one page per function, published beside the p
 
 ## Links from the program
 The «i» popup (`help.js`, key `help.header.docs`) and the start page row `#dlrow` (`files.docs.btn`) open the absolute URL, also from the desktop app and the lab copy.
+- Style: `docs/agenti/writing-style.md` (grep the words and the em dash before pushing a page).

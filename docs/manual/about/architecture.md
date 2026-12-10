@@ -16,12 +16,12 @@ The page holds no calculation of its own, so a result never depends on how it wa
 
 ## From file to screen
 
-1. A **reader** opens the instrument file (mzML, Thermo, SCIEX, Agilent, Waters, Shimadzu, Bruker) and presents every format in the same way: a list of scans with their time, level and peaks.
-2. For large files an **index** of the scans is built once and kept, so later views read only the blocks they need. Your files stay on your disk: the site reads them in place and keeps only the index in the browser's storage.
-3. The **engine** answers the questions the page asks: the TIC, the XIC of an m/z, the spectrum of a scan, the integral of a peak.
-4. The **page** draws the answer. Every error comes back as a coded message, translated into the language of the interface.
+1. A reader opens the instrument file (mzML, Thermo, SCIEX, Agilent, Waters, Shimadzu, Bruker) and presents every format in the same way: a list of scans with their time, level and peaks.
+2. For large files an index of the scans is built once and kept, so later views read only the blocks they need. Your files stay on your disk: the site reads them in place and keeps only the index in the browser's storage.
+3. The engine answers the questions the page asks: the TIC, the XIC of an m/z, the spectrum of a scan, the integral of a peak.
+4. The page draws the answer. Every error comes back as a coded message, translated into the language of the interface.
 
-## Reproducible by design
+## Reproducible
 
 - Automatic choices (the parameters of a feature table, a peak edge, a centroiding decision) are logged with their reason, and the command line writes them beside the result.
 - mzML written by mzLab is always indexed and complete, the same bytes from the site, the app and the CLI.
