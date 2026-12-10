@@ -120,7 +120,7 @@ fn the_key_list_is_the_one_the_shim_test_reads() {
         std::fs::write(path, &want).unwrap();
     }
     assert_eq!(
-        std::fs::read_to_string(path).unwrap(),
+        std::fs::read_to_string(path).unwrap().replace("\r\n", "\n"),
         want,
         "run with MZLAB_WRITE_GOLDEN=1 to rewrite it"
     );
