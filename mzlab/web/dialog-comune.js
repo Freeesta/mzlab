@@ -25,9 +25,11 @@
   /** the corner X every dialog gets once (the ones with their own `button.x` keep it) */
   const addX = (/** @type {HTMLDialogElement} */ d) => {
     if (d.dataset.keep != null || d.querySelector("button.x, [data-dlgx]")) return;
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "x dlgx"; b.dataset.dlgx = "1"; b.textContent = "×"; b.title = I18N.t("common.close"); b.setAttribute("aria-label", b.title);
+    // a span, not a <button>: the dialogs' own rules and tests pick their action buttons with `button`
+    const b = document.createElement("span");
+    b.className = "dlgx"; b.dataset.dlgx = "1"; b.textContent = "\u00d7"; b.title = I18N.t("common.close"); b.setAttribute("aria-label", b.title); b.setAttribute("role", "button"); b.tabIndex = 0;
     b.addEventListener("click", () => void cancel(d));
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void cancel(d); } });
     d.prepend(b);
   };
   new MutationObserver(list => {
