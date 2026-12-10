@@ -40,7 +40,7 @@ try:
                 assert bad.lower() not in t.lower(), bad
             assert pg.locator("#uipset input[type=checkbox]").count() == 3 and pg.locator("#uip-xiclens").count() == 1 and pg.locator("#uip-xicfull").count() == 1 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
             assert [o.strip() for o in pg.locator("#uip-pal option").all_inner_texts()] == ["By file", "By time", "Colour-blind safe (Okabe-Ito)", "Black & white"]
-            assert pg.input_value("#uip-pal") == "time", "the files have a time: the automatic palette is by time"
+            assert pg.input_value("#uip-pal") == "file", "the automatic palette is by file, times or not"
             pg.check("input[name=uip-th][value=dark]", force=True); pg.wait_for_timeout(400)
             pg.check("input[name=uip-th][value=auto]", force=True); pg.wait_for_timeout(300)
             assert pg.evaluate("UIP.tips") is None and pg.evaluate("UIP.num") is None and pg.evaluate("typeof TUT") == "undefined" and pg.evaluate("typeof tipOf") == "undefined"
@@ -48,7 +48,7 @@ try:
             assert pg.evaluate("document.querySelectorAll('[title]').length") > 40, "tooltips stay on"
         step("gear: exactly 3 controls (high contrast and the two XIC lens switches); tips and numbers are fixed on; no tutorial", gear)
         def time_scale():
-            pg.evaluate("paintFiles(); renderFileList()")             # the time scale is the automatic choice when the files have a time
+            pg.evaluate("UIP.palAuto = false; setPal('time'); paintFiles(); renderFileList()")             # the time scale is a choice (By time)
             c = pg.evaluate(COLORS); print(c)
             assert [x[0] for x in c] == [0, 5, 15, 30, 60], c
             hs = [hexof(x[1]) for x in c]; assert len(set(hs)) == 5, hs
@@ -116,7 +116,7 @@ try:
                 pg.keyboard.press("Escape"); pg.click("#newrun")
                 pg.click("#resetdlg [data-reset=files]")      # «Files» = «Remove all files»: in this page, no reload
                 wait_for_js(pg, "E.files.filter(f => !f.gone).length === 0", 30000); pg.wait_for_function("!HISTORY.stack.v.some(e => e.kind === 'removed')", timeout=20000); pg.wait_for_timeout(1500)
-                load(pg, times, str(n)); pg.evaluate("paintFiles()")      # the scale is the automatic choice
+                load(pg, times, str(n)); pg.evaluate("UIP.palAuto = false; setPal('time'); paintFiles()")      # the scale is a choice (By time)
                 c = pg.evaluate(COLORS); hs = [hexof(x[1]) for x in c]; ls = [lum(h) for h in hs]
                 assert len(c) == n and len(set(hs)) == n and all(ls[i] > ls[i + 1] for i in range(n - 1)), (n, hs)
                 pg.screenshot(path=SH + f"250_scale_{n}.png", clip={"x": 0, "y": 60, "width": 400, "height": 500})

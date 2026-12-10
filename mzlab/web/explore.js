@@ -54,7 +54,7 @@ window.avvisoAuto = function(el, o = {}) {
 
 "use strict";
 // user preferences (settings gear): text size, theme, chart colours, high resolution (hr: automatic | off, tolerance in ppm, decimals; see hr.js). Filled from localStorage by uipLoad() (settings.js).
-const UIP = { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, xicFull: false };      // tone: "slate" (default), "day" (Daylight), "paper", "sage", "lavender", "graphite" (light theme only)
+const UIP = { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false };      // tone: "slate" (default), "day" (Daylight), "paper", "sage", "lavender", "graphite" (light theme only)
 const UIP_DEFAULT = Object.freeze({ ...UIP });          // for the bug report: which settings the user changed (names only)
 // peak labels, background levels and axis ticks: at least 3 decimals (2.243e+6); area and height columns use I18N.sciE
 const fmtA = (/** @type {number} */ v) => !Number.isFinite(v) || v === 0 ? "0" : Math.abs(v) >= 1e4 || Math.abs(v) < 0.01 ? v.toExponential(3) : (+v.toPrecision(4)).toString();
@@ -539,8 +539,8 @@ function paintFiles() {
   if (E.files.length) queueMicrotask(renderNav);
   const byTime = (/** @type {string} */ kind) => E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === kind && f.type === "sample" && f.time != null && !(window.SAMPLES_DOC && SAMPLES_DOC.kindOf(f) === "dark")).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.time - b.time || a.k - b.k);
   const scales = [byTime("full"), byTime("mrm")], inScale = new Set(scales.flat());
-  // until the student picks a palette, a file set with times (name or sample table) is coloured by time, any other by file
-  if (UIP.palAuto) UIP.pal = inScale.size ? "time" : "file";
+  // until the student picks a palette the files are coloured by file (the soft palette): the same colours for any tint and any set of files; «By time» is a choice
+  if (UIP.palAuto) UIP.pal = "file";
   setPal(UIP.pal);
   const P = PALS[UIP.pal], dark = isDark();
   const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
