@@ -84,3 +84,15 @@ fn solvents_come_from_the_equate_lines_before_the_first_timed_row() {
     assert_eq!(a[0].get("channel"), Some(&V::s("A")));
     assert_eq!(a[0].get("name"), Some(&V::s("Water + 0.1% FA")));
 }
+
+#[test]
+fn solvents_drop_the_bottle_tag_the_unnamed_bottles_and_the_repeats() {
+    let sc = "---- Script ----\ninitial     Instrument Setup\n            PumpModule.Pump.%A1_Equate: \"%A1 Water_FA\"\n            PumpModule.Pump.%A2_Equate: \"%A2 Water_FA\"\n            PumpModule.Pump.%A3_Equate: \"%A3\"\n            PumpModule.Pump.%B1_Equate: \"%B1\"\n            PumpModule.Pump.%B2_Equate: \"Acetonitrile\"\n0.000 [min] Run\n";
+    let V::Arr(a) = solvents(&script_pairs(sc)).expect("solvents") else {
+        panic!()
+    };
+    assert_eq!(a.len(), 2);
+    assert_eq!(a[0].get("name"), Some(&V::s("Water_FA")));
+    assert_eq!(a[1].get("channel"), Some(&V::s("B")));
+    assert_eq!(a[1].get("name"), Some(&V::s("Acetonitrile")));
+}

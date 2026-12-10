@@ -9,7 +9,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-mzlab-core = { path = "../mzlab-core" }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 # only the figure: no feature besides `figura`
 mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["figura"] }
 wasm-bindgen = "0.2"

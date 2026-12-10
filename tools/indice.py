@@ -32,6 +32,7 @@ GROUPS = [  # (title, path prefix, one line per file?)
     ("Test (`tests/`, `tests_e2e/`)", "tests", False),
     ("Parser fuzzing (`fuzz/`)", "fuzz/", False),
     ("Independent checks (`docs/controlli/`)", "docs/controlli/", False),
+    ("Documentation site (`docs/manual/`)", "docs/manual/", False),
 ]
 JS_DEF = re.compile(r"^( {0,2})(?:export\s+)?(?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>)")
 RS_DEF = re.compile(r"^( {0,4})(?:pub(?:\([a-z]+\))?\s+)?(?:async\s+)?(?:unsafe\s+)?(fn|struct|enum|trait)\s+([A-Za-z_]\w*)")

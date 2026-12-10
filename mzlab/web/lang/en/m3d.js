@@ -28,6 +28,8 @@ I18N.add("en", {
   "m3d.g.rep": "Representation",
   "m3d.g.bg": "Background",
   "m3d.g.views": "Views",
+  "m3d.g.cursor": "Cursor",
+  "m3d.g.more": "More",
   "m3d.file": "file",
   "m3d.diff": "comparison A − B with",
   "m3d.apply": "Apply",
@@ -48,6 +50,12 @@ I18N.add("en", {
   "m3d.ex": "vertical exaggeration",
   "m3d.asp": "RT:m/z proportion",
   "m3d.pal": "palette",
+  "m3d.pal.slate": "palette: slate",
+  "m3d.auto.bg": "constant background removed (median of each m/z along RT)",
+  "m3d.auto.pal": "slate palette",
+  "m3d.auto.hold": "{n} RT rows without a scan repeat the scan before",
+  "m3d.auto.thr": "threshold at the 90th percentile of the signals",
+  "m3d.read.auto": "Automatic defaults: {l}",
   "m3d.light": "light",
   "m3d.floor": "map on the floor",
   "m3d.plane": "time plane",
@@ -74,5 +82,5 @@ I18N.add("en", {
   "m3d.xic.uv": "UV trace at {mz} nm",
   "m3d.spc.uv": "UV spectrum at RT {rt}",
   "m3d.spc.aria": "Spectrum at the RT under the cursor",
-  "m3d.help": "drag: rotate · Shift+drag: pan · wheel: zoom · double click: centre (on a point: spectrum) · click: mark the point · right click: menu · L: lock · ?: gestures · arrows: cursor · 1-4: views · R: reset · Esc: close"
+  "m3d.help": "drag: rotate · ?: all gestures"
 });

@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
-use crate::jsonb::{int, msg, opt, text, write, Obj};
+use crate::jsonb::{int, msg, num, opt, text, write, Obj};
 
 #[path = "estimates_drift.rs"]
 mod drift;
@@ -18,7 +18,8 @@ mod targets;
 
 use proposal::proposal;
 pub use targets::targets;
-use targets::{Target, Via, TARGETS};
+pub use targets::PRESET_VALUES;
+use targets::{preset_value, Target, Via, TARGETS};
 
 /// Fewer files than this: the median rests on little data and a note says so (nothing is refused).
 pub const FEW_FILES: usize = 3;
@@ -138,6 +139,14 @@ fn algorithm_of<'a>(plan: Option<&'a Value>, id: &str) -> &'a str {
         .find(|s| s.get("id").and_then(Value::str) == Some(id))
         .and_then(|s| s.get("algorithm").and_then(Value::str))
         .unwrap_or("")
+}
+
+/// The preset a step of the plan names (`""` none).
+fn preset_of<'a>(plan: Option<&'a Value>, id: &str) -> Option<&'a str> {
+    plan.map_or(&[][..], |p| p.get("steps").map_or(&[][..], Value::arr))
+        .iter()
+        .find(|s| s.get("id").and_then(Value::str) == Some(id))
+        .and_then(|s| s.get("preset").and_then(Value::str))
 }
 
 /// The `(instance id, step id, params)` of the steps of a plan.
@@ -305,7 +314,14 @@ fn proposals(
             continue;
         }
         for (id, current) in instances {
-            let now = current.as_ref().and_then(|p| p.get(t.param)).cloned();
+            let preset = preset_of(plan, &id);
+            let own = current.as_ref().and_then(|p| p.get(t.param)).cloned();
+            // the plan's own value wins; else the value of the preset the instance names
+            let now = match (own, preset) {
+                (Some(v), _) => Some((v, "plan")),
+                (None, Some(p)) => preset_value(t.step, p, t.param).map(|v| (num(v), "preset")),
+                (None, None) => None,
+            };
             params.push(proposal(t, f, cycle, &id, now, group));
         }
     }

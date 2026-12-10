@@ -34,6 +34,16 @@ export function sliceUv(A, r0, r1) {
   for (let j = 0; j < A.nmz; j++) mau[j] /= n;
   return { nm: A._nm, mau, rt0: t(i0), rt1: t(i1), n };
 }
+/** The trace of file k at the band nm ± hw (mean of the matrix columns inside it, one point per matrix row), from the matrix held in memory: no request. Null without a matrix or a column in the band.
+ * @param {number} k @param {number} nm @param {number} hw @returns {{ rt: number[], y: number[] } | null} */
+export function bandTrace(k, nm, hw) {
+  const A = MAT[k]; if (!A || !(A.nrt > 0 && A.nmz > 0) || !A.m) return null;
+  const c = []; for (let j = 0; j < A.nmz; j++) { const w = A.mz0 + j * A.dmz; if (Math.abs(w - nm) <= hw + 1e-9) c.push(j); }
+  if (!c.length) return null;
+  const rt = [], y = [];
+  for (let i = 0; i < A.nrt; i++) { let a = 0; for (const j of c) a += A.m[i * A.nmz + j]; y.push(a / c.length); rt.push(A.nrt > 1 ? A.rt0 + i * (A.rt1 - A.rt0) / (A.nrt - 1) : A.rt0); }
+  return { rt, y };
+}
 /** Loads the matrix of file k into MAT once; false when the file has none (a lone 1D trace, a non-wiff file). @param {number} k */
 async function ensureMat(k) {
   if (MAT[k]) return true;
@@ -79,8 +89,8 @@ function provenance(p, rt) {
   const src = p.src != null ? E.panels.find((/** @type {any} */ q) => q.id === p.src) : null;
   if (!src) return "";
   const how = p.via === "dbl" ? T("uv.how.dbl") : p.via === "menu" ? T("uv.how.menu") : "", sh = window.DISP ? DISP.pdaShift(src) : 0, live = p.link === src.id;
-  const where = T("uv.leg.from", { n: src.num || "?", title: src.title && window.TITOLI ? TITOLI.di(src) : String(src.title || ""), how: how ? ` · ${how}` : "", live: T(live ? "uv.leg.live" : "uv.leg.fixed") });
-  return h`<span class="uvsrc">${where}</span>` + (sh ? h`<span class="uvsrc">${T("uv.leg.shift", { t: (rt + sh).toFixed(2), d: sh.toFixed(2), rt: rt.toFixed(2) })}</span>` : "");
+  const n = src.num || "?", tip = T("uv.leg.tip", { n, title: src.title && window.TITOLI ? TITOLI.di(src) : String(src.title || ""), how: how ? ` · ${how}` : "", live: T(live ? "uv.leg.live" : "uv.leg.fixed") }), where = T(live ? "uv.leg.from" : "uv.leg.unlinked", { n });      // the short subtitle; how it was asked for and whether it follows the cursor are the tooltip
+  return h`<span class="uvsrc" title="${tip}">${where}</span>` + (sh ? h`<span class="uvsrc">${T("uv.leg.shift", { t: (rt + sh).toFixed(2), d: sh.toFixed(2), rt: rt.toFixed(2) })}</span>` : "");
 }
 /** The PDA files the panel `src` shows (its overlaid samples), `k` first; just [k] for a map or a lone file. @param {any} src @param {number} k @returns {number[]} */
 function pdaKs(src, k) {

@@ -35,7 +35,7 @@
   // ---------------------------------------------------------------- the page in the drawer
   const SUBS = ["adducts", "losses"];
   const CALC_KEY = () => (NOMI.KEY("addloss.calc"));
-  /** @type {{ q: HTMLInputElement, views: any[], losses: { setQ: (q: string) => void } | null } | null} */
+  /** @type {{ q: HTMLInputElement, views: any[], losses: { setQ: (q: string) => void } | null, warm?: Promise<void> } | null} */
   let page = null;
   const field = () => /** @type {HTMLInputElement | null} */ (Q1("#calcin"));
   /** Builds the page once: the field (the calculator's), the choices row (drawn by the Adducts view), the two tab bodies. */
@@ -54,6 +54,14 @@
     setCalc(calcStored(), false);
     refreshPage();
     return page;
+  }
+  /** Builds the page and draws both tabs now, so that showing the panel paints it whole in one frame (nothing arrives 30-90 ms later and pushes the calculator). Resolves when drawn; never rejects. */
+  function warm() {
+    const pg = ensurePage();
+    if (!pg) return Promise.resolve();
+    if (pg.warm) return pg.warm;
+    pg.warm = Promise.all(pg.views.map(v => CALCQUI.render(v))).catch(() => { /* the debounced render shows the error */ }).then(() => { if (pg.losses) pg.losses.setQ(lossQ(pg.q)); });
+    return pg.warm;
   }
   /** The tabs follow the field: called by the calculator at every change of its text (typed, keypad, tape, «=»). */
   function refreshPage() { if (page) { page.views.forEach(v => CALCQUI.later(v)); if (page.losses) page.losses.setQ(lossQ(page.q)); } }
@@ -106,5 +114,5 @@
   function openLosses(q) {
     if (window.BARRA) BARRA.setTab("losses", { q: String(q) }); else if (window.QQQRef) QQQRef.open("ls", { q: String(q) });
   }
-  Object.assign(CALCQUI, { ensureAdducts, mountAdducts, showSub, refreshPage, search, setCalc, calcOpen, openAdducts, openLosses, numberOf, SUBS });
+  Object.assign(CALCQUI, { warm, ensureAdducts, mountAdducts, showSub, refreshPage, search, setCalc, calcOpen, openAdducts, openLosses, numberOf, SUBS });
 })();

@@ -1,0 +1,24 @@
+title: "[Question] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about using mzLab. **Never attach laboratory or personal data**: this space is public. Describe the file type instead (instrument, vendor, low or high resolution).
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what happens instead?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where do you use mzLab?
+      description: Site in the browser, desktop app or command line, and the version shown in the (i) box.
+  - type: input
+    id: instrument
+    attributes:
+      label: Instrument and file type
+      description: For example "triple quadrupole, .wiff" or "Orbitrap, .raw".

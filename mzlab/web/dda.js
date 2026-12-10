@@ -109,6 +109,8 @@ const DDA = (() => {
   }
   // the MS2 panel reads its scans by id from the Full Scan item above it (ctl() keeps a spectrum on a ticked Full Scan item; another DDA file may be shown since)
   const own = (/** @type {Pannello} */ s2, /** @type {FileAperto} */ f) => { if (s2.k !== f.k) { s2.k = f.k; ctl(s2); } };
+  // a marker clicked on the Full Scan: the MS2 panel is brought to the middle of the view, so it is seen whole (smooth unless the system asks for less motion)
+  const reveal = (/** @type {Bag} */ s2) => { try { s2.el?.scrollIntoView({ block: "center", inline: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { /* no scrolling area: nothing to do */ } };
   async function selectMs2(/** @type {Pannello} */ s2, /** @type {string | number} */ sid, /** @type {Bag} */ o = {}) {
     try {
       const s1 = byId(s2.dda); if (!s1) return false;
@@ -221,9 +223,9 @@ const DDA = (() => {
       const l = p._a.lbls.find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
       const s2 = target(p), D = ready(E.files[p.k].k); if (!s2 || !D) return false;
       if (!l) return peak(p, s2, D, px, py);
-      if (l.fl != null) { selectMs2(s2, D.sid[l.fl], l.keep ? { parent: false, zoom: false } : {}); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
+      if (l.fl != null) { selectMs2(s2, D.sid[l.fl], l.keep ? { parent: false, zoom: false } : {}).then(() => reveal(s2)); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
       s2.ion = D.prec[l.nb[0]]; s2._mixed = null;                                // a peak fragmented in another scan: the closest MS2 in time, the Full Scan stays where it is
-      selectMs2(s2, D.sid[l.nb[0]], { parent: false }); return true;
+      selectMs2(s2, D.sid[l.nb[0]], { parent: false }).then(() => reveal(s2)); return true;
     } catch (e) { return fail("click", e); }
   }
 
@@ -234,7 +236,7 @@ const DDA = (() => {
     const b = p._a.snap(px), h = b && DDAMARK.peak(_in, p, b.m); if (!h) return false;
     if (X) X.click(p, px, py);                                                // the peak is also the one of the XIC button, as a plain click makes it
     if (h.near) { s2.ion = D.prec[h.j]; s2._mixed = null; nearMsg(I18N.t("dda.peak.near", { d: Math.abs(D.rt[h.j] - h.rt).toFixed(2) })); }
-    selectMs2(s2, D.sid[h.j], h.keep ? { parent: false, zoom: false } : h.near ? { parent: false } : {}); return true;
+    selectMs2(s2, D.sid[h.j], h.keep ? { parent: false, zoom: false } : h.near ? { parent: false } : {}).then(() => reveal(s2)); return true;
   }
   function lowerBound(/** @type {number[]} */ a, /** @type {number} */ v) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; }
   function nearest(/** @type {number[]} */ a, /** @type {number} */ v) { if (!a.length) return -1; const i = lowerBound(a, v); if (i <= 0) return 0; if (i >= a.length) return a.length - 1; return Math.abs(a[i] - v) < Math.abs(a[i - 1] - v) ? i : i - 1; }

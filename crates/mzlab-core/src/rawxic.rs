@@ -14,6 +14,11 @@ use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 
 use crate::rawxic_judge::step_seconds;
+
+/// `raw xic` with no index (native: one reader per thread).
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "rawxic_reader.rs"]
+pub mod reader;
 pub use crate::rawxic_judge::{judge, z_of, Counts, Judged};
 
 /// Defaults of the verdict thresholds (`--set`): the S/N on the one-ion floor, the run of scans with an ion, the one-sided error of the Currie

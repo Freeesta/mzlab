@@ -63,9 +63,10 @@ def run(width, port):
         def legend():
             open_uv()
             t = pg.evaluate(f"{UV}.leg2.textContent"); n = pg.evaluate(f"{MRM}.num"); rt = f"{TRUE['a']['rt']:.2f}"
-            assert "double click" in t and f"panel {n}" in t and "follows its dashed cursor" in t, t
+            tip = pg.evaluate(f"{UV}.leg2.querySelector('.uvsrc').title")
+            assert t.strip().startswith("\u2190") and f"panel {n}" in t and "double click" not in t and "double click" in tip and "follows its dashed cursor" in tip, (t, tip)
             assert pg.evaluate(f"{UV}.r0.toFixed(2)") == pg.evaluate(f"{MRM}.cur.toFixed(2)") == rt or abs(pg.evaluate(f"{UV}.r0 - {MRM}.cur")) < 0.05, t
-        step(f"{width}px: the subtitle of the UV spectrum names its source panel, the double click and the cursor", legend)
+        step(f"{width}px: the subtitle of the UV spectrum names its source panel, the tooltip says how and that it follows the cursor", legend)
         def badges():
             m, s = pg.evaluate(f"({MRM}.num)"), pg.evaluate(f"({UV}.num)")
             to = pg.evaluate(f"{MRM}.el.querySelector('.ppair').title"); fr = pg.evaluate(f"{UV}.el.querySelector('.ppair').title")

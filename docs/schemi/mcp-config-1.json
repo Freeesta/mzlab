@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mcp-config/1",
+  "title": "mcp-config/1: what registers this program as the mzlab MCP server, `mzlab-cli mcp --config desktop|code --root FOLDER --json`",
+  "description": "The paste-ready text for Claude Desktop (`desktop`: the mcpServers block of claude_desktop_config.json) or Claude Code (`code`: the `claude mcp add` line), with its parts. `program` is the running program (the app program, with `cli` first in `args`, when it was started as `mzlab cli`); `root` is absolute. Nothing is started or read. Code: crates/mzlab-cli/src/cmd/mcp/config.rs.",
+  "type": "object",
+  "required": ["schema", "client", "program", "args", "root", "share", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mcp-config/1" },
+    "client": { "enum": ["desktop", "code"] },
+    "program": { "type": "string" },
+    "args": { "type": "array", "items": { "type": "string" } },
+    "root": { "type": "string" },
+    "share": { "enum": ["none", "summary", "tables"] },
+    "text": { "type": "string" }
+  }
+}
