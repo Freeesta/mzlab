@@ -45,7 +45,7 @@ try:
         wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('opening a table')")
         href = pg.get_attribute("#errrep .er-go", "href")
         assert href.startswith("https://github.com/Freeesta/mzlab/issues/new?template=bug.yml") and "labels=bug" in href, href
-        pg.click("#errrep .er-close"); assert pg.locator("#errrep").count() == 0
+        pg.click("#errrep .er-close"); pg.wait_for_selector("#errrep", state="detached", timeout=5000)      # the dialog removes itself on its close event
         assert not sent, sent
         steps.append(("send report: text shown first, public bug form link, nothing sent", "ok"))
 
