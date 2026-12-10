@@ -23,6 +23,10 @@
   2) write the changelog section (`tools/changelog_prs.py`), raise the version in the three files, merge into `main`
   3) without a terminal: on GitHub, **Actions** tab → **release** workflow → **Run workflow**, branch `main`, in "version" type `1.0.0` (without `v`), in "confirm" retype `1.0.0`, **Run workflow** (if the two lines differ the workflow stops immediately and does nothing); with a terminal: `git tag v1.0.0 && git push origin v1.0.0`
   3b) from a session (no click): the same dispatch through `gh api .../actions/workflows/release.yml/dispatches` with `-F inputs[pubblica]=true` makes the last step of `bozza` publish the draft with the workflow token (default off; a session's own `gh release edit` gets 403)
+  3c) without clicks (what the Coordinator uses): a PR that adds or changes `docs/release/RELEASE` with `X.Y.Z` (draft only) or `X.Y.Z publish` (draft, then publication once every job is green).
+    Its merge to `main` runs `release-start.yml`, which starts `release.yml` as in 3) with the version typed twice (`GITHUB_TOKEN`, `actions: write`).
+    With `publish` it passes `pubblica` (3b), so the last step of `bozza` publishes the draft.
+    An older DRAFT of the same version is replaced; a published release is never touched. Merge the PR only when changelog, checklist and version are on `main`.
   4) wait for all jobs to be green (about 30 minutes), then **Releases**: you find the **draft** "mzLab v1.0.0" with the files, `SHA256SUMS` and the changelog notes; check them and press **Publish release**: at that moment the tag `v1.0.0` is born on the `main` commit that was at the head at start, and Zenodo (if activated as in `docs/zenodo.md`) archives by itself and creates the DOI
   5) Software Heritage: at <https://archive.softwareheritage.org/save/> "Save code now" with the repository address (one click, needed once and after each release if you want the SWHID updated)
   6) fill in `doi` and `date-released` in `CITATION.cff` as in `docs/zenodo.md`.
