@@ -3,10 +3,11 @@
 // Lazy (loadScript("groups-dnd.js")): explore.js and lista-file.js call it on the first pointer down, drag or Ctrl+Shift+Arrow. The pure parts (hit test, companions) are tested by node.
 // explore.js fetches it on the first pointer down and starts a drag when it is there (a mouse drag that began earlier joins at once); a native mouse drag also fires pointercancel, so
 // only finger drags are cancelled by it; over a group header the header takes the highlight, not a row; a drag held by the finger or Esc ends without a reorder.
+// The loading table (cfg.reorder) also places a file: the upper or lower third of a row = before / after it (a line shows where), in any group; the middle third groups.
 window.GDND = (() => {
   const EDGE = 40, STEP = 14, STALE = 4000, DWELL = 600, TALL = 40;
   /** @typedef {{ kind: string, key: string, el: Element | null, top: number, bottom: number }} Box */
-  /** @typedef {{ list: HTMLElement, host: HTMLElement, rowSel: string, headSel: string, keyOf: (row: Element) => string, headKey: (head: Element) => string, valid: (head: Element, bases: string[]) => boolean, ticked: () => string[], onDrop: (d: { bases: string[], target: { kind: string, key: string } }) => any }} Cfg */
+  /** @typedef {{ list: HTMLElement, host: HTMLElement, rowSel: string, headSel: string, keyOf: (row: Element) => string, reorder?: boolean, headKey: (head: Element) => string, valid: (head: Element, bases: string[]) => boolean, ticked: () => string[], onDrop: (d: { bases: string[], target: { kind: string, key: string } }) => any }} Cfg */
   /** @type {{ base: string, touch: boolean, last: number, shown: string, cancelled: boolean, y: number, dwell: { key: string, t0: number } | null } | null} */ let drag = null;
   /** @type {Cfg | null} */ let cfg = null;
   let pending = false, scrollTimer = 0, scrollDir = 0, docBound = false;
@@ -35,7 +36,7 @@ window.GDND = (() => {
     return n;
   };
   const say = (/** @type {string} */ s) => { live().textContent = s; };
-  const where = (/** @type {{ kind: string, key: string }} */ t) => t.key || GROUPS.noneName();
+  const nice = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
 
   const boxes = (/** @type {Cfg} */ c = /** @type {Cfg} */ (cfg)) => {
     return [...c.list.querySelectorAll(c.headSel + "," + c.rowSel)].map(el => {
@@ -48,6 +49,7 @@ window.GDND = (() => {
   function hit(y, touch) {
     const t = resolve(boxes(), y), c = /** @type {Cfg} */ (cfg), d = /** @type {NonNullable<typeof drag>} */ (drag);
     d.y = y;
+    if (t?.kind === "row" && c.reorder && t.zone !== "onto") { d.dwell = null; return basesNow().includes(t.key) ? null : { kind: /** @type {string} */ (t.zone), key: t.key, box: t.box }; }
     if (t?.kind === "row") return onto(t, touch);
     d.dwell = null;
     if (!t || (t.kind === "gap" && touch)) return null;
@@ -66,9 +68,9 @@ window.GDND = (() => {
   }
   /** @param {{ kind: string, key: string, box?: Box } | null} t */
   function mark(t, c = /** @type {Cfg} */ (cfg)) {
-    c.list.querySelectorAll(".gdnd-over,.gdnd-onto").forEach(x => x.classList.remove("gdnd-over", "gdnd-onto")); c.list.classList.remove("gdnd-gap");
+    c.list.querySelectorAll(".gdnd-over,.gdnd-onto,.gdnd-before,.gdnd-after").forEach(x => x.classList.remove("gdnd-over", "gdnd-onto", "gdnd-before", "gdnd-after")); c.list.classList.remove("gdnd-gap");
     if (!t) return;
-    if (t.kind === "gap") c.list.classList.add("gdnd-gap"); else t.box?.el?.classList.add(t.kind === "onto" ? "gdnd-onto" : "gdnd-over");
+    if (t.kind === "gap") c.list.classList.add("gdnd-gap"); else t.box?.el?.classList.add(t.kind === "onto" ? "gdnd-onto" : t.kind === "before" || t.kind === "after" ? "gdnd-" + t.kind : "gdnd-over");
   }
   /** Highlights the target and says it once per change. @param {{ kind: string, key: string, box?: Box } | null} t */
   function show(t) {
@@ -77,6 +79,7 @@ window.GDND = (() => {
     if (id === drag.shown) return;
     drag.shown = id; if (!t) return;
     const n = basesNow().length;
+    if (t.kind === "before" || t.kind === "after") { say(I18N.t(t.kind === "before" ? "groups.order.overBefore" : "groups.order.overAfter", { f: nice(t.key) })); return; }
     if (t.kind === "onto") { const g = window.GROUPS?.labelOf(t.key); say(g ? I18N.t("groups.dnd.over", { g, n }) : I18N.t("groups.dnd.overOnto", { f: t.key.replace(/\.[^.]+$/, "") })); return; }
     say(t.key ? I18N.t("groups.dnd.over", { g: t.key, n }) : I18N.t("groups.dnd.overNone", { n }));
   }
@@ -100,6 +103,7 @@ window.GDND = (() => {
   async function finish(t) {
     const bases = basesNow(); drag = null; pending = false; stopScroll(); mark(null);
     const g = await /** @type {Cfg} */ (cfg).onDrop({ bases, target: { kind: t.kind, key: t.key } });
+    if (t.kind === "before" || t.kind === "after") { say(I18N.t(t.kind === "before" ? "groups.order.before" : "groups.order.after", { n: bases.length, f: nice(t.key) })); return; }
     say(t.kind === "onto" ? I18N.t("groups.dnd.done", { g }) : t.key ? I18N.t("groups.dnd.done", { g: t.key }) : I18N.t("groups.dnd.doneNone"));
   }
   function cancel() { if (!drag) return; release(); say(I18N.t("groups.dnd.cancel")); }
@@ -150,9 +154,28 @@ window.GDND = (() => {
     if (g) { E._grpOpen["u:" + g] = true; return; }
     for (const f of E.files) if (!f.gone && bases.includes(fileBase(f.file))) E._grpOpen[lrTog() ? f.kind : E.tab] = true;
   };
+  /** Puts the files of the table just before / after the row `target`: they take its group, the new order is kept (ST.order, the session) and the open files follow in the list, the legends and the exports; one undo step. @param {string[]} bases @param {string} target @param {boolean} after */
+  function place(bases, target, after) {
+    const row = ST.files.find(/** @param {any} f */ f => f.name === target); if (!row) return "";
+    const dom = [...document.querySelectorAll("#flist tr[data-nm]")].map(r => /** @type {HTMLElement} */ (r).dataset.nm || ""), seq = [...dom, ...ST.files.map(/** @param {any} f */ f => f.name).filter(/** @param {string} n */ n => !dom.includes(n))];
+    const rest = seq.filter(n => !bases.includes(n)), at = rest.indexOf(target) + (after ? 1 : 0), moved = seq.filter(n => bases.includes(n)), g = row.ugrp || "";
+    fileViewDo(() => {
+      if (ST.files.some(/** @param {any} f */ f => bases.includes(f.name) && (f.ugrp || "") !== g)) {
+        const tag = /** @param {any} f @param {string} n */ (f, n) => { if (bases.includes(n)) f.ugrp = g || undefined; };
+        E.files.forEach(/** @param {any} f */ f => tag(f, fileBase(f.file))); ST.files.forEach(/** @param {any} f */ f => tag(f, f.name)); E.ugBy = { by: "custom" };
+      }
+      ST.order = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+      // the open files take the same place in E.files (what the legends, the colours and the exports follow)
+      const mine = (/** @type {string} */ n) => E.files.filter(/** @param {any} f */ f => !f.gone && fileBase(f.file) === n), tf = mine(target);
+      if (tf.length) { const anchor = after ? tf[tf.length - 1] : tf[0], mv = moved.flatMap(mine); (after ? mv.reverse() : mv).forEach(f => reorderFilesRaw(f.k, anchor.k, !after)); }
+    });
+    CONVROWS.thaw(); sortFiles(); renderFiles(); renderFileList(); uiSave();
+    return g;
+  }
   /** A drop (or a keyboard move): ONTO a file = new group or join, else into the header's group; returns the group. @param {{ bases: string[], target: { kind?: string, key: string } }} d */
   const drop = async d => {
     await loadScript("groups.js");
+    if (d.target.kind === "before" || d.target.kind === "after") return place(d.bases, d.target.key, d.target.kind === "after");
     if (d.target.kind === "onto") { const t = E.files.find(/** @param {any} x */ x => !x.gone && fileBase(x.file) === d.target.key); if (t && t.ugrp) openFor(d.bases, t.ugrp); return GROUPS.onto(d.bases, d.target.key); }
     openFor(d.bases, d.target.key); GROUPS.set(d.bases, d.target.key); return d.target.key;
   };
@@ -169,7 +192,7 @@ window.GDND = (() => {
   /** The loading table: a row is dragged alone (the ticks there mean «open it»), any group header takes it, «Ungrouped» (key "") frees it. */
   const tabOpts = () => ({
     host: /** @type {HTMLElement} */ (Q("#flist")), rowSel: "tr[data-nm]", headSel: "tr.tg-head", ticked: () => /** @type {string[]} */ ([]),
-    keyOf: (/** @type {Element} */ row) => /** @type {HTMLElement} */ (row).dataset.nm || "",
+    keyOf: (/** @type {Element} */ row) => /** @type {HTMLElement} */ (row).dataset.nm || "", reorder: true,
     onDrop: drop,
   });
   function tab() {
@@ -250,6 +273,14 @@ window.GDND = (() => {
       await c.onDrop({ bases, target: { kind: "head", key: to } });
       say(to ? I18N.t("groups.dnd.done", { g: to }) : I18N.t("groups.dnd.doneNone"));
       [...c.list.querySelectorAll(c.rowSel)].find(r => c.keyOf(r) === base)?.querySelector("input")?.focus();
+    },
+    /** Alt+↑/↓ on a table row: the file moves one place up or down (past the end of a group it joins the next one), the keyboard way of the drag. @param {HTMLElement} tr @param {number} dir */
+    async stepRow(tr, dir) {
+      tab(); await loadScript("groups.js"); const rows = [...document.querySelectorAll("#flist tr[data-nm]:not([hidden])")], i = rows.indexOf(tr), to = rows[i + dir], name = tr.dataset.nm || "";
+      if (!to) { say(I18N.t("groups.dnd.edge")); return; }
+      const g = await drop({ bases: [name], target: { kind: dir < 0 ? "before" : "after", key: /** @type {HTMLElement} */ (to).dataset.nm || "" } });
+      say(I18N.t("groups.order.moved", { f: nice(name), pos: [...document.querySelectorAll("#flist tr[data-nm]")].findIndex(r => /** @type {HTMLElement} */ (r).dataset.nm === name) + 1, g: g || GROUPS.noneName() }));
+      /** @type {HTMLElement | null} */ (document.querySelector(`#flist tr[data-nm="${CSS.escape(name)}"] input`))?.focus();
     },
     /** «Move to group ▸» for a table row: the same menu, anchored to the click. @param {any} ev @param {string} name */
     async moveMenuT(ev, name) {

@@ -264,8 +264,11 @@ pub fn fill_file(al: &mut Aligned, file: usize, traces: &[Srm], p: &MrmParams) -
             min_points: base.min_points,
             ..FillParams::default()
         };
-        if let Some(area) = trace_area(&s.y, 0, i0, i1, interval(&s.t), &fp).filter(|&a| a > 0.0) {
+        if let Some((area, height)) =
+            trace_area(&s.y, 0, i0, i1, interval(&s.t), &fp).filter(|&(a, _)| a > 0.0)
+        {
             al.area[row * nf + file] = area;
+            al.height[row * nf + file] = height as f32;
             al.state[row * nf + file] = CELL_FILLED;
             filled += 1;
         }

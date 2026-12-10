@@ -1,6 +1,6 @@
 //! What the files of a series say of themselves: the polarity of their MS1 scans and whether they are unit resolution. `tp.generate`, `tp.link@2` and
 //! `tp.dig_lr` use it for what the plan leaves unwritten (`polarity`, `nominal`), the same rule in `flow run` (`mzlab-cli`) and in the browser (the proofs .wasm);
-//! `features.align` refuses a series that mixes them (`one_kind_of`).
+//! `features.align` refuses a series that mixes them (`one_kind_of`), `features.detect` with polarity 0 a file that mixes them (`one_polarity`).
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{FileInput, Observed, Plan};
@@ -72,6 +72,23 @@ pub fn one_kind_of<R: ReadAt>(indexes: &[Index<R>]) -> Result<()> {
         })
         .collect();
     one_kind(&files)
+}
+
+/// `features.detect` with polarity 0 (`None`) on a file that has MS1 scans of both polarities would interleave them in one trace (runs reset, areas
+/// halve, positive adducts named on negative ions): `err.flow.detect.polarity` names the two counts and the user picks 1 or -1.
+pub fn one_polarity<R: ReadAt>(index: &Index<R>, polarity: Option<i8>) -> Result<()> {
+    let scans = |p: i8| {
+        index
+            .section_of(1, Some(p))
+            .map_or(0, |si| index.sections[si].n_scans)
+    };
+    let (pos, neg) = (scans(1), scans(-1));
+    if polarity.is_none() && pos > 0 && neg > 0 {
+        return Err(Error::new("err.flow.detect.polarity")
+            .with("positive", pos)
+            .with("negative", neg));
+    }
+    Ok(())
 }
 
 /// The polarity of the link or the Dig when the detection took both (or no) polarities: the files', so a negative series is not read as positive.

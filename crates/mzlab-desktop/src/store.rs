@@ -309,7 +309,7 @@ impl Store {
 
 /// A name that is only a file name (the page never chooses a path).
 pub fn clean(name: &str) -> Result<&str> {
-    if name.is_empty() || name.contains(['/', '\\', '\0']) || name == "." || name == ".." || name.starts_with('.') {
+    if name.is_empty() || name.contains(['/', '\\', '\0']) || name == "." || name == ".." || name.starts_with('.') || crate::idxbuild::colon_unsafe(name) {
         return Err(Error::new("err.file.notAccepted").with("name", name));
     }
     Ok(name)

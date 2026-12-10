@@ -193,3 +193,10 @@ def test_a_trace_the_reference_lists_twice_is_compared_once():
 def test_a_reference_rounded_at_half_its_last_digit_is_exact():
     assert re_._q_class(1234.5675, 1234.568, TOL) == "exact"
     assert re_._q_class(876.54, 876.541, TOL) == "rounded"
+
+
+def test_scan_terms_compare_where_the_reference_writes_them():
+    res = re_.Result()
+    re_.compare_spectra([_s("a", terms={"MS:1000800": 60000.0}), _s("b", terms={})],
+                        [_s("a", terms={"MS:1000800": 60000.0, "MS:1000616": 2.0}), _s("b", terms={})], TOL, res, arrays=False)
+    assert res.bad == {"scan_terms": 1} and res.n["scan_terms"] == 2

@@ -4,18 +4,12 @@ use std::process::Command;
 
 use crate::cmd::entries;
 use crate::{
-    execute, pack_cmd_tests::MISSING as PACK, raw_cmd::tests::MISSING as RAW,
-    samples_import::tests::MISSING as IMPORT, samples_pair::tests::MISSING as PAIR, Outcome,
+    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
+    raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
+    samples_pair::tests::MISSING as PAIR, Outcome,
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
-    &[
-        "ion",
-        "fit",
-        "/nonexistent/s.json",
-        "--set",
-        "formula=C2H6O,adduct=[M+H]+",
-    ],
     &["estimate", "/nonexistent/x.mzML"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
@@ -52,6 +46,13 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "items", "/nonexistent/x.mzML"],
     &["file", "method", "/nonexistent/x.mzML"],
     &["file", "info", "/nonexistent/x.mzML"],
+    &[
+        "file",
+        "unzip",
+        "/nonexistent/x.zip",
+        "--out",
+        "/nonexistent/o",
+    ],
     &[
         "file",
         "index",
@@ -183,6 +184,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/r.json",
     ],
     &["flow", "verify", "/nonexistent/r.json"],
+    &["flow", "bp4nta", "/nonexistent/r.json"],
     &["flow", "command", "/nonexistent/p.json"],
     &["mol", "label", "/nonexistent/r.json"],
     &["mol", "anal", "/nonexistent/r.json"],
@@ -282,6 +284,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "licenses",
     "spectrum link",
     "ion elements",
     "flow recipe",
@@ -311,11 +314,9 @@ mod schema_keys;
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }
-
 pub(crate) fn text(o: &Outcome) -> String {
     String::from_utf8_lossy(&o.stdout).into_owned()
 }
-
 /// Every command path of the table: one per entry.
 fn paths() -> Vec<Vec<String>> {
     entries()
@@ -414,6 +415,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         .chain(RAW)
         .chain(IMPORT)
         .chain(PAIR)
+        .chain(FIT)
         .collect();
     for a in &cases {
         let o = run(a);
