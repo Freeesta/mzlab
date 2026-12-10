@@ -92,12 +92,28 @@ ${classCss}
   const hill = n => Object.keys(n).filter(s => n[s] > 0).sort((a, b) => (("C" in n ? { C: 0, H: 1 }[a] : undefined) ?? 2) - (("C" in n ? { C: 0, H: 1 }[b] : undefined) ?? 2) || (a < b ? -1 : 1))
     .map(s => EH(s) + (n[s] > 1 ? `<sub>${n[s]}</sub>` : "")).join("");
   /** @typedef {(key: string, params?: Record<string, unknown>) => string} TavText */
-  /** The pattern of the engine as sticks (m/z against % of the highest) beside its table. @param {TavPattern} d @param {TavText} t */
-  function patternView(d, t) {
+  /** A charge as a superscript: 1 -> +, -2 -> 2\u2212. @param {number} z */
+  const chargeSup = z => `<sup>${Math.abs(z) > 1 ? Math.abs(z) : ""}${z > 0 ? "+" : "\u2212"}</sup>`;
+  /** The molecule inside its adduct name (`[M+H]+` with ZnO -> [ZnO+H]+): numbers after an element or a closing bracket are subscripts, the charge is a superscript.
+   * A group left open is closed. @param {string} mol @param {string} adduct */
+  function ionLabel(mol, adduct) {
+    let open = 0;
+    for (const ch of mol) open += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+    const m = adduct.match(/^(.*\])(\d*)([+\u2212-])$/);
+    if (!m) return EH(adduct);
+    const sub = (/** @type {string} */ x) => EH(x).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>");
+    const body = m[1].replace("M", () => mol + ")".repeat(Math.max(open, 0)));
+    return sub(body) + chargeSup((m[3] === "+" ? 1 : -1) * (+m[2] || 1));
+  }
+  /** The default adduct for a formula: an element beyond the organic non-metals (a metal) forms the ion itself, [M]+; else [M+H]+. @param {string} f */
+  const defaultAdduct = f => ([...f.matchAll(TOKEN)].some(m => m[1] && !PLAIN.has(m[1])) ? "[M]+" : "[M+H]+");
+  const PLAIN = new Set(["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I", "Si", "B", "Se"]);
+  /** The pattern of the engine as sticks (m/z against % of the highest) beside its table. @param {TavPattern} d @param {TavText} t @param {string} [mol] @param {string} [adduct] @param {boolean} [auto] */
+  function patternView(d, t, mol, adduct, auto) {
     const ps = d.peaks, lo = ps[0].mz - 1, hi = ps[ps.length - 1].mz + 1, W = 360, x = (/** @type {number} */ m) => (12 + (m - lo) / (hi - lo) * (W - 24)).toFixed(1);
     const top = ps.reduce((a, b) => (b.abundance_pct > a.abundance_pct ? b : a)), marks = new Set([ps[0], top, ps[ps.length - 1]]);
-    const ion = hill(d.n) + (d.z > 0 ? "+" : "\u2212").repeat(Math.abs(d.z));
-    return `<div><b style="font-size:13px">${ion}</b>${d.rest ? ` <span class="pt-cls">${t("tbl.pt.pat.rest", { rest: hill(d.rest) || "0" })}</span>` : ""}</div>
+    const ion = mol && adduct && !d.rest ? ionLabel(mol, adduct) : hill(d.n) + chargeSup(d.z);
+    return `<div><b style="font-size:13px">${ion}</b>${auto ? ` <span class="pt-cls">${EH(t("tbl.pt.pat.auto", { adduct }))}</span>` : ""}${d.rest ? ` <span class="pt-cls">${t("tbl.pt.pat.rest", { rest: hill(d.rest) || "0" })}</span>` : ""}</div>
       <div class="pt-pat"><svg viewBox="0 0 ${W} 96" role="img" aria-label="${EH(t("tbl.pt.pat.aria"))}"><line class="ax" x1="4" y1="80" x2="${W - 4}" y2="80"/>` +
       ps.map(p => `<line x1="${x(p.mz)}" y1="80" x2="${x(p.mz)}" y2="${(80 - 0.72 * p.abundance_pct).toFixed(1)}"/>` + (marks.has(p) ? `<text x="${x(p.mz)}" y="92">${Math.round(p.mz)}</text>` : "")).join("") +
       `</svg><table class="sm"><tr><th class="num">${t("tbl.pt.col.mz")}</th><th class="num">${t("tbl.pt.col.abund")}</th></tr>` +
@@ -108,7 +124,7 @@ ${classCss}
    * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void }} arg */
   function builder({ root, t, pattern, read, tiles, box, home }) {
     const fb = /** @type {HTMLElement | null} */ (root.querySelector("#pt-fb")), fi = /** @type {HTMLInputElement} */ (root.querySelector("#pt-f")), fm = /** @type {HTMLInputElement} */ (root.querySelector("#pt-mass")), fa = /** @type {HTMLSelectElement} */ (root.querySelector("#pt-ion"));
-    let building = false, ask = 0, /** @type {number | undefined} */ timer;
+    let picked = false, building = false, ask = 0, /** @type {number | undefined} */ timer;
     const none = () => `<div class="pt-cls">${EH(t("tbl.pt.pat.none"))}</div>`;
     const draw = async () => {
       const f = fi.value.trim(), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
@@ -118,7 +134,11 @@ ${classCss}
       if (f && pattern) try {
         const ion = read ? await read(f) : null;
         if (ion && [...fa.options].some(o => o.value === ion.adduct)) fa.value = ion.adduct;
-        html = patternView(await pattern(ion ? ion.formula : f, ion ? ion.adduct : fa.value, fm.value.trim().replace(",", ".")), t);
+        // without an adduct typed or picked, the default follows the kind of formula (metal -> [M]+)
+        const auto = !ion && !picked && [...fa.options].some(o => o.value === defaultAdduct(f));
+        if (auto) fa.value = defaultAdduct(f);
+        const mol = ion ? ion.formula : f;
+        html = patternView(await pattern(mol, fa.value, fm.value.trim().replace(",", ".")), t, mol, fa.value, auto && fa.value === "[M]+");
       } catch (e) { html = `<div>${EH(/** @type {Error} */ (e).message)}</div>`; }
       if (my === ask && building) box.innerHTML = html;
     };
@@ -131,8 +151,8 @@ ${classCss}
     };
     if (fb) {
       fb.onclick = () => setBuild(!building);
-      fi.oninput = () => { setBuild(true); later(); }; fm.oninput = later; fa.onchange = () => { if (building) draw(); };
-      /** @type {HTMLElement} */ (root.querySelector("#pt-fc")).onclick = () => { fi.value = fm.value = ""; if (building) draw(); };
+      fi.oninput = () => { setBuild(true); later(); }; fm.oninput = later; fa.onchange = () => { picked = true; if (building) draw(); };
+      /** @type {HTMLElement} */ (root.querySelector("#pt-fc")).onclick = () => { fi.value = fm.value = ""; picked = false; if (building) draw(); };
     }
     return { on: () => building, atom: (/** @type {HTMLElement} */ c, /** @type {number} */ d) => { fi.value = bump(fi.value, /** @type {string} */ (c.dataset.s), d); draw(); } };
   }
