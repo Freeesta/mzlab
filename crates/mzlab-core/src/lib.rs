@@ -73,6 +73,10 @@ pub mod idxsource;
 pub mod idxwalk;
 pub mod ionpattern;
 pub mod isofine;
+pub mod isofit;
+pub mod isofit_csv;
+pub mod isofit_json;
+pub mod isofit_peaks;
 pub mod isoscore;
 #[cfg(feature = "isotopi-tutti")]
 pub mod isotable;
@@ -252,6 +256,7 @@ pub mod roi_cluster;
 pub mod roles;
 pub mod reflist;
 pub mod search;
+pub mod textread;
 pub mod jsonround;
 pub mod channels;
 pub mod channels_uv;

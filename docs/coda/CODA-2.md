@@ -36,6 +36,7 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
 | WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after a Windows signing route is chosen and the first signing works | signature check in the Windows job |
 | APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |
+| APP-UPDATE-SKIP-WASM | `docs/coda/prompt/APP-UPDATE-SKIP-WASM.md` | APP-ENGINE-WASM-GAP | engine audit 3.1: the app's page update downloads every site module the native engine replaces |
 | BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | browser notice in real Safari and Firefox |
 | ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | fill time and Q1 scan facts of `raw xic --ions` |
 | FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
@@ -60,9 +61,7 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | needs owner decision: starts only after PR 4411 (zoom keys) is merged | zoom keys in the app key list once PR 4411 is in |
 | DOCS-SIDE-PANEL | `docs/coda/prompt/DOCS-SIDE-PANEL.md` | needs owner decision: whether the documentation opens in a side panel | docs in a side panel inside the app |
 | DOCS-UNHIDE | `docs/coda/prompt/DOCS-UNHIDE.md` | needs owner decision: the owner's yes to show the documentation links | turn the documentation links on |
-| SEARCH-MASS-PAIR | `docs/coda/prompt/SEARCH-MASS-PAIR.md` | TEXT-READ-CORE | search study: two masses give Δ Da, ppm, resolving power |
-| SEARCH-NAME-ADDUCT | `docs/coda/prompt/SEARCH-NAME-ADDUCT.md` | TEXT-READ-CORE | search study: `caffeine M+Na`, SMILES read as ions |
-| SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | TEXT-READ-CORE | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
-| SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | HALO-HOMOLOG-GROUPS | search study: CF2/CH2 series, KMD, mass-defect filter |
-| SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | TEXT-READ-CORE | search study: ng/mL to nM with the molar mass, dilutions |
-| SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | search study: actions per row, pinned searches (UI) |
+| SLD-SURFACES | `docs/coda/prompt/SLD-SURFACES.md` | SLD-READ-CORE | Thermo study: show the sequence in site, app and CLI (`file sequence`), parity |
+| USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
+| USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |
+| RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |

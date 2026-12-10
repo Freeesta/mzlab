@@ -27,6 +27,7 @@ I18N.add("en", {
   "bug.what.tip": "What you did and what happened",
   "bug.info.tip": "Shows the diagnostics added, with no file names",
   "bug.open.tip": "New public GitHub issue with this text: anyone can read it",
+  "bug.send.tip": "Sends this text only, no account needed",
   "bug.copy.tip": "Copies the whole report",
   "sug.title.empty": "describe the idea",
   "sug.what": "What would you like to see improved?",

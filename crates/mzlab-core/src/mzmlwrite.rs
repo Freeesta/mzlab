@@ -440,6 +440,8 @@ use encoding::{Encoding, Data};
 mod pool;
 mod head;
 pub(crate) use head::{spectrum_head, spectrum_head_into};
+mod head_terms;
+pub(crate) use head_terms::spectrum_terms;
 #[cfg(feature = "precursori")]
 mod spectrum;
 #[cfg(feature = "precursori")]
@@ -484,5 +486,7 @@ mod tests_xsd;
 mod tests_xsd_instrument;
 #[cfg(test)]
 mod tests_xmlchar;
+#[cfg(test)]
+mod tests_head_terms;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests_pool;

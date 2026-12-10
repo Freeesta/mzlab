@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 Each feature vs reference and blank.
 
 ```
-mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]
+mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -23,7 +23,8 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
-| `--pseudocount` | string | auto or a number |
+| `--pseudocount` | string | rule or number |
+| `--index` | list | .mzidx folder |
 | `--format` | json\|csv | see usage line |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -142,6 +143,35 @@ Output: Text, schema `feature-card/1`.
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`table slots`](#table-slots), [`table row`](#table-row), [`table uv`](#table-uv).
+
+## `table tag`
+
+Tags on rows.
+
+```
+mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--tags F] [--actor A] [--dry-run]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--id` | string | step or channel id |
+| `--add` | string | tag word |
+| `--remove` | string | tag word |
+| `--undo` | bool | last edit |
+| `--list` | bool | list names |
+| `--tags` | string | tags/1 file |
+| `--actor` | string | user, auto, agent |
+| `--dry-run` | bool | check only |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `tags/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 ## `table kinetics`
 

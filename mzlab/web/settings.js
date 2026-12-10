@@ -3,6 +3,7 @@
 // Settings gear: one flat list (theme, font, chart colours, contrast, motion, XIC lens), then data and app groups. Classic script, loaded after explore.js/tabs.js
 // (uses UIP, PALS, setPal, paintFiles, Q, redrawAll from there). Everything is stored in localStorage inside try/catch: it may be blocked
 // (private window, strict settings) and the page must work without it.
+const UIP_DIR = document.currentScript instanceof HTMLScriptElement ? new URL(".", document.currentScript.src).href : "";      // where the sibling modules live (the built site keeps them under static/)
 const UIP_TONES = ["day", "paper", "sage", "lavender", "slate", "graphite"];      // the light tints: Daylight is "day"; Slate is the default
 const TONE_V = 2;      // saved with the tint: older settings are moved once to Slate
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
@@ -15,8 +16,8 @@ function a11yApply(o) {
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
   const sz = ["sm", "lg", "xl"].includes(o.size) ? o.size : "";      // text size: the CSS reads the attribute (--tz), the canvas labels read QTZ
   if (sz) r.setAttribute("data-a11y-size", sz); else r.removeAttribute("data-a11y-size");
-  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.1 : 1);      // the desktop app starts a little larger than the site
-  window.QTZ = z; if (z === 1) r.style.removeProperty("--tz"); else r.style.setProperty("--tz", String(z));
+  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.15 : 1.08);      // «Normal» is a notch larger than 13 px (screens that are not very sharp); the desktop app starts a little larger still
+  window.QTZ = z; r.style.setProperty("--tz", String(z));
   if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
@@ -133,6 +134,10 @@ function uipRestore() {            // theme, colours, reading and high-resolutio
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); QA11Y.write({}); });
   uipSave(); uipApply();
 }
+/** fetch (not run) the three form modules as soon as the panel opens: the field then shows at the click, not after a network round trip */
+function uipPreload() {
+  if (UIP_DIR) for (const f of ["bug-report.js", "bug-report-testo.js", "bug-report-dati.js"]) if (!document.querySelector(`link[rel=modulepreload][href="${UIP_DIR + f}"]`)) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = UIP_DIR + f; document.head.appendChild(l); }
+}
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
@@ -173,6 +178,7 @@ function uipOpen(btn) {
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
   C.bugBind(d, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
+  uipPreload();
   if (window.DESKUPD) DESKUPD.bind(d);
   const keptSt = d.querySelector("#uip-kept-st"), keptAsk = (/** @type {boolean} */ clear) => {
     const rb = /** @type {any} */ (window).MZLAB_RUST;

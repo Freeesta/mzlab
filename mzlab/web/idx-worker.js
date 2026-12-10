@@ -27,11 +27,14 @@ onmessage = async ev => {
   await (m.op === "early" ? early(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
 };
 
-// The provisional TIC of a sample of a .raw (tic-nativo.js): its scan index read from the dropped files, while the engine's worker copies them; nothing is written.
+// The provisional TIC of a sample of a .raw (tic-nativo.js): its scan index (and events) read from the dropped files, while the engine's worker copies them; nothing is written.
 async function early(m) {
   try {
     await ext.prepara(m.names, undefined);
-    const v = native_early_tic(m.names, Float64Array.from(m.files.map(f => f.size)), reader(m.files, undefined), m.c), n = v.length / 2;
+    const sizes = Float64Array.from(m.files.map(f => f.size)), fromHead = ext.earlyTic("thermo");
+    // a .raw from its scan index and events alone (`early_tic` of the module): empty when the head cannot say it, then the index as before
+    const head = m.c === 0 && fromHead ? fromHead(m.names, sizes, reader(m.files, undefined)) : null;
+    const v = head && head.length ? head : native_early_tic(m.names, sizes, reader(m.files, undefined), m.c), n = v.length / 2;
     const rt = Array.from(v.subarray(0, n)), tic = Array.from(v.subarray(n));
     postMessage({ op: "done", stats: { rt, tic, y: tic }, ms: 0 });
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }

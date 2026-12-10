@@ -85,7 +85,11 @@
     "max_points_per_extreme": {
       "type": "integer",
       "minimum": 1,
-      "description": "--n: each trace keeps at most about 2N points; absent without --n."
+      "description": "--n N, or 2000 with the default cap: each trace keeps at most about 2N points; absent with --whole."
+    },
+    "cap": {
+      "enum": ["default", "whole"],
+      "description": "default: no --n and no --whole, the default cap applies; whole: --whole, every point. Absent with --n."
     },
     "traces": {
       "type": "array",

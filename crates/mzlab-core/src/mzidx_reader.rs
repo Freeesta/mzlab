@@ -34,8 +34,9 @@ pub(crate) fn cut(mut s: Spectrum) -> Result<Spectrum> {
 }
 
 /// The scan table of sample `c`: every scan is decoded once and its row is built from the scan itself (`Rows::lettore`), the row that `Rows::spectrum`
-/// reads from the header text `mzmlwrite::spectrum_head` would write (the writer is only used for a scan whose extras could change that text: precursors
-/// and cvParams of `precursori`, accessions in ids, filters or userParams).
+/// reads from the header text `mzmlwrite::spectrum_head` would write. A scan whose extras say more than that row (precursors and cvParams of
+/// `precursori`, accessions in ids, filters or userParams) gets the header as `spechead` would read it, built with no text
+/// (`mzmlwrite::spectrum_terms`); the writer is only used for a scan with a text it would escape or replace.
 /// `n_chromatograms` counts, as in the mzML, the chromatograms the writer writes (a kind it knows, at least one point).
 pub fn righe(l: &mut dyn Reader, c: usize) -> Result<Table> {
     table(l, c, None)
@@ -87,14 +88,18 @@ pub(crate) fn row(
     s: &Spectrum,
     before: Option<&mut First<'_>>,
 ) -> Result<()> {
-    // what the writer asks (`scan_extra`: a Thermo `.raw` gives its totals and precursors only there); the total `spectrum_head` writes: the maker's,
-    // else the sum of the points
-    let extra = l.scan_extra(c, k, s);
+    // what the writer asks, less what no row reads (`row_extra`: a Thermo `.raw` gives its totals and precursors only there); the total
+    // `spectrum_head` writes: the maker's, else the sum of the points
+    let extra = l.row_extra(c, k, s);
     let tic = extra
         .tic
         .unwrap_or_else(|| (0..s.mz.len()).map(|i| s.intensity_f64(i)).sum());
     if !rows.reader(s, &extra, tic) {
-        rows.spectrum(0, 0, &mzmlwrite::spectrum_head(k, s, &extra));
+        // the header as its text would be read, with no text; the text only for a scan whose strings the writer would change
+        match mzmlwrite::spectrum_terms(k, s, &extra) {
+            Some(h) => rows.parsed(0, 0, &h),
+            None => rows.spectrum(0, 0, &mzmlwrite::spectrum_head(k, s, &extra)),
+        }
     }
     if let Some(p) = before {
         // the level and polarity of the row, as `build` reads them from the table
@@ -105,6 +110,22 @@ pub(crate) fn row(
         p.add(level, pol, s)?;
     }
     Ok(())
+}
+
+/// `righe` the long way, the oracle of the tests: every row read from the header text `mzmlwrite::spectrum_head` writes for the whole `scan_extra`.
+#[doc(hidden)]
+pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
+    let mut rows = empty_rows(l, c)?;
+    let n = l.index(c)?.len();
+    let mut skips = Skips::default();
+    for k in 0..n {
+        let s = l.scan(c, k);
+        let s = cut(skips.take(l, (c, k), s)?)?;
+        let extra = l.scan_extra(c, k, &s);
+        rows.spectrum(0, 0, &mzmlwrite::spectrum_head(k, &s, &extra));
+    }
+    skips.end(n)?;
+    Ok(rows.finish(chromatograms_written(l, c)?, None))
 }
 
 fn chromatograms_written(l: &mut dyn Reader, c: usize) -> Result<usize> {

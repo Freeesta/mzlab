@@ -30,6 +30,7 @@ window.DESKUPD = (() => {
   function offer(r, silent) {
     if (r.version) ver = r.version;
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [closeBtn()]); }
+    else if (r.status === "store") { if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
     else if (r.status === "available") {
       if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
       show(EH(I18N.t("update.notice")), [["go", I18N.t("update.download")], closeBtn()]);
