@@ -12,6 +12,10 @@ function a11yRead() { return lsObj(NOMI.KEY("a11y")); }
 function a11yApply(o) {
   const r = document.documentElement;
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
+  const sz = ["sm", "lg", "xl"].includes(o.size) ? o.size : "";      // text size: the CSS reads the attribute (--tz), the canvas labels read QTZ
+  if (sz) r.setAttribute("data-a11y-size", sz); else r.removeAttribute("data-a11y-size");
+  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.1 : 1);      // the desktop app starts a little larger than the site
+  window.QTZ = z; if (z === 1) r.style.removeProperty("--tz"); else r.style.setProperty("--tz", String(z));
   if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
@@ -140,10 +144,11 @@ function uipOpen(btn) {
   const theme = C.section(T("settings.theme"), C.opts("seg3", C.radios("uip-th", [["auto", T("settings.theme.auto")], ["light", T("settings.theme.light")], ["dark", T("settings.theme.dark")]], UIP.theme, "seg"), T("settings.theme.tip"), "uip-th-l"), "uip-th-l");
   const tone = C.section(T("settings.tone"), C.opts("f4", C.radios("uip-tone", [["", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
   const font = C.section(T("settings.font.label"), C.opts("f3", C.radios("uip-font", [["", T("settings.font.default"), T("settings.font.default.tip")], ["atkinson", T("settings.font.atkinson"), T("settings.font.atkinson.tip")], ["dyslexic", T("settings.font.dyslexic"), T("settings.font.dyslexic.tip")]], a11y.font || "", "font"), "", "uip-font-l"), "uip-font-l");
+  const size = C.section(T("settings.size.label"), C.opts("f4", C.radios("uip-size", [["sm", T("settings.size.sm")], ["", T("settings.size.default")], ["lg", T("settings.size.lg")], ["xl", T("settings.size.xl")]], a11y.size || "", "font"), T("settings.size.tip"), "uip-size-l"), "uip-size-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`
     + C.sw(T("settings.hc.label"), T("settings.hc.tip"), 'id="uip-hc"', a11y.bg === "hc", "hc")
     + (hr1 ? C.sw(T("settings.xiclens"), T("settings.xiclens.title"), 'id="uip-xiclens"', UIP.xicLens, "side") : "");      // the lens exists on MS1 spectra of any file (same level-1 test as lens.ok in xic-spettro.js); the stored choice is kept while hidden
-  const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}<div class="imp-rows">${rows}</div></div>`;
+  const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}${size}<div class="imp-rows">${rows}</div></div>`;
   const cen = window.MZLAB_BROWSER && typeof centroidTargets === "function" && centroidTargets().length
     ? `<div class="imp-fld"><button id="uip-cen" type="button" title="${esc(T("settings.cen.title"))}">${T("settings.cen.btn")}</button><button id="uip-cen-x" type="button" title="${esc(T("settings.cen.stop.tip"))}" hidden>${T("settings.cen.stop")}</button></div><div class="hint" id="uip-cen-st" role="status" aria-live="polite"></div>` : "";
   const dataItems = [
@@ -187,6 +192,7 @@ function uipOpen(btn) {
   }
   radio("uip-th", v => { uipDo(() => { UIP.theme = v; }); uipSave(); TEMASOFT.run(uipApply); });
   radio("uip-tone", v => { uipDo(() => { UIP.tone = v; }); uipSave(); TEMASOFT.run(uipApply); });
+  radio("uip-size", v => { const c = QA11Y.read(); c.size = v; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); window.dispatchEvent(new Event("resize")); });
   radio("uip-font", v => { const c = QA11Y.read(); c.font = v; uipDo(() => QA11Y.write(c)); });
   on("#uip-hc", "change", e => { const c = QA11Y.read(); c.bg = e.target.checked ? "hc" : ""; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); });
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
