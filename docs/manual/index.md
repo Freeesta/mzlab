@@ -16,6 +16,10 @@ Your files never leave your computer. The site sends them to no server: the brow
 
 [Open mzLab](start/open.md) explains each one.
 
+## Step by step
+
+[The guides](guides/index.md) follow a whole job: [a first look at a run](guides/first-look.md), [finding a compound](guides/find-compound.md), [quantifying with MRM](guides/quantify-mrm.md), [high-resolution screening](guides/screening-hrms.md), [export and report](guides/export.md) and [the command line](guides/cli-run.md). [How mzLab is built](about/architecture.md) explains the engine behind the site, the app and the CLI.
+
 ## Everything it does
 
 ### Look at the data

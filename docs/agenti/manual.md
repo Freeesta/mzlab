@@ -4,7 +4,7 @@ The public documentation of mzLab, one page per function, published beside the p
 
 ## Files
 - `docs/manual/SUMMARY.md`: sections and page order of the sidebar; every page is listed once (the build fails otherwise).
-- `docs/manual/<area>/<page>.md`: the pages (`start/`, `data/`, `hr/`, `tools/`, `files/`, `cli/`, `about/`); `index.md` is the overview that lists everything.
+- `docs/manual/<area>/<page>.md`: the pages (`start/`, `guides/` (step-by-step jobs), `data/`, `hr/`, `tools/`, `files/`, `cli/`, `about/`); `index.md` is the overview that lists everything.
 - `docs/manual/manual.css`: the Slate theme colours of the site (light) and its dark colours; no web font.
 - `docs/manual/img/*.png`: screenshots, only from `tools/manual_shots.py` (synthetic example files of `mzlab/web/esempi/`, 1400 px, scale 1). Never drawn or edited by hand.
 

@@ -8,6 +8,15 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Load your files](start/load.md)
 - [The workspace](start/workspace.md)
 
+## Step by step
+- [Overview of the guides](guides/index.md)
+- [First look at a run](guides/first-look.md)
+- [Find a compound](guides/find-compound.md)
+- [Quantify with MRM](guides/quantify-mrm.md)
+- [High-resolution screening](guides/screening-hrms.md)
+- [Export and report](guides/export.md)
+- [Run it from the command line](guides/cli-run.md)
+
 ## Look at the data
 - [Chromatograms (TIC, BPC)](data/chromatograms.md)
 - [Mass spectra](data/spectra.md)
@@ -39,6 +48,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [AI assistants (MCP)](cli/mcp.md)
 
 ## Reference
+- [How mzLab is built](about/architecture.md)
 - [Keyboard and mouse](about/keys.md)
 - [Privacy](about/privacy.md)
 - [Known limits](about/limits.md)
