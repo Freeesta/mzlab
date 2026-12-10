@@ -121,7 +121,7 @@
   "warn.msngrafo.userConflict": "Warning: the formula chosen by the user conflicts with the precursor; {node} = m/z of the node.",
   "tdati.note.uv": "Note above the UV spectrum table; {a}-{b} nm, {n} = maximum rows.",
   "uv.leg.mean": "Legend of the mean UV spectrum; {rt} = RT interval (min), {n} = number of averaged spectra.",
-  "uv.leg.from": "Subtitle of a UV spectrum: the chromatogram panel it was read from; {how} is empty or starts with ' · ' and says how it was asked for; {live} says whether it follows the cursor.",
+  "uv.leg.from": "Short subtitle of a UV spectrum linked to a chromatogram panel; an arrow and the number of the panel it was read from, {n} = panel number. The full wording is the tooltip (uv.leg.tip).",
   "uv.leg.live": "Subtitle of a UV spectrum linked to a chromatogram: it is read at the cursor of that chromatogram.",
   "uv.leg.fixed": "Subtitle of a UV spectrum no longer linked to a chromatogram.",
   "uv.how.dbl": "How the UV spectrum was asked for: a double click on the chromatogram.",

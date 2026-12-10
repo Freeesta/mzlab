@@ -18,12 +18,16 @@ try:
             window.__bars += document.querySelectorAll('.avanza, .loadbar').length; }).observe(document.querySelector('#flst'), { childList: true, subtree: true }); }""")
         pg.evaluate("""() => { window.__t = {}; document.addEventListener('click', e => { if (e.target.closest('[data-demo=full]')) window.__t.c = performance.now(); }, true);
             new MutationObserver(() => { if (!window.__t.r && document.querySelector('#fl-up [data-up]')) window.__t.r = performance.now(); }).observe(document.querySelector('#flst'), { childList: true, subtree: true }); }""")
+        # the bar of a row never goes back (the download is its first 40 %, the loading fills the rest)
+        pg.evaluate("""() => { window.__pc = {}; window.__back = []; const f = () => { for (const r of document.querySelectorAll('#fl-up [data-up]')) { const n = r.dataset.up, b = r.querySelector('[role=progressbar]'), v = b ? +b.getAttribute('aria-valuenow') : null;
+            if (v != null) { if (v < (window.__pc[n] || 0)) window.__back.push([n, window.__pc[n], v]); window.__pc[n] = Math.max(v, window.__pc[n] || 0); } } requestAnimationFrame(f); }; f(); }""")
         pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#fl-up [data-up]').length===5", timeout=5000)
         assert pg.evaluate("[...document.querySelectorAll('#fl-up [data-up]')].map(x => x.dataset.up)") == [f"FullScan-{t}min.mzML" for t in (0, 5, 10, 15, 30)]
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=30000); pg.wait_for_timeout(500)
         o = pg.evaluate("[...new Set(window.__ord)]"); assert in_order(o, [f"FullScan-{t}min.mzML" for t in (0, 5, 10, 15, 30)]), o
         dt = pg.evaluate("window.__t.r - window.__t.c"); print("   click to the list of rows: %.0f ms" % dt); assert 0 <= dt < 1000, dt
+        assert pg.evaluate("window.__back") == [], ("a row bar went back", pg.evaluate("window.__back"))
         assert pg.evaluate("window.__bars") == 0, "never a second bar (panel of the download, bar of the card)"
         t = pg.inner_text("#flist"); assert t.count("Full Scan") >= 1 and "FullScan-30min" in t, t
         tm = pg.evaluate("[...document.querySelectorAll('#flist [data-k=time]')].map(x=>+x.value)"); assert sorted(tm) == [0, 5, 10, 15, 30], tm

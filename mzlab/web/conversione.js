@@ -266,7 +266,7 @@ const CONVROWS = {
     go(); arm();
   },
   // the part of the bar already done (the download of an example file): the next phase starts from here
-  base(/** @type {string} */ name, /** @type {number} */ pc) { const r = this.find(name); if (r) { r.floor = pc; r.mono = true; } },
+  base(/** @type {string} */ name, /** @type {number} */ pc) { const r = this.find(name); if (r) { r.floor = Math.max(pc, r.floor || 0); r.mono = true; } },   // never lower: the loading starts base(0) after the download set 40
   // the last message of the worker, for the diagnosis
   note(/** @type {string} */ name, /** @type {string | number} */ text) { const r = this.find(name); if (r) r.last = String(text).slice(0, 200); },
   // the end of a row: "done" ({ scans }), "fail" ({ msg, diag }) or "cancel"; it stays until «Close», the next loading or the removal of its file

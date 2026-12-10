@@ -59,6 +59,12 @@ window.GROUPSTAB = (() => {
         const th = /** @type {Element} */ (e.target).closest(".tg-head th");
         if (th && !/** @type {Element} */ (e.target).closest("button.tg-fold")) { e.preventDefault(); loadScript("groups-name.js").then(() => GRUNOME.edit(/** @type {HTMLElement} */ (th))); }
       });
+      // Alt+↑/↓ on a row moves the file one place (the keyboard way of the drag; not inside a text field, where the keys belong to the caret)
+      el.addEventListener("keydown", e => {
+        const tr = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest?.("tr[data-nm]"));
+        if (!tr || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || /** @type {Element} */ (e.target).closest("input:not([type=checkbox]),select,textarea")) return;
+        e.preventDefault(); loadScript("groups-dnd.js").then(() => GDND.stepRow(tr, e.key === "ArrowDown" ? 1 : -1));
+      });
       el.addEventListener("keydown", e => {
         const n = /** @type {Element} */ (e.target).closest?.(".tg-name");
         if (n && (e.key === "F2" || e.key === "Enter")) { e.preventDefault(); loadScript("groups-name.js").then(() => GRUNOME.edit(/** @type {HTMLElement} */ (n.closest("th")))); }
