@@ -285,6 +285,7 @@ impl TraceReplies {
                 .iter()
                 .map(|c| (text(c.at(0)), text(c.at(1)), text(c.at(2))))
                 .collect(),
+            no_ms1: v.get("no_ms1").and_then(Value::bool).unwrap_or(false),
             centroided: v.get("centroided").and_then(Value::bool).unwrap_or(false),
             ..Header::default()
         }))

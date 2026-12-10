@@ -263,7 +263,7 @@ fn the_json_texts_equal_serde_json() {
         "software": [t.software.0, t.software.1], "acquired": t.acquired, "serial": t.serial,
         "source_sha1": t.source_sha1, "source_cv": t.source_cv, "sample": t.sample,
         "run_params": t.run_params, "content": t.content, "extra_software": t.extra_software,
-        "centroided": t.centroided,
+        "no_ms1": t.no_ms1, "centroided": t.centroided,
     });
     assert_eq!(parse(s.file_header(h, 0).unwrap()), json(old));
     assert_eq!(s.file_header(h, 1).unwrap(), "null");

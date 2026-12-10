@@ -120,7 +120,7 @@ impl Sessions {
 
     /// The header of the mzML of sample `c` (`Lettore::mzml_header`), `null` when the reader has none: `{run, sources, instrument:[acc,name]|null, components:[[kind,acc,name]],
     /// software:[name,version], acquired, serial, source_sha1, source_cv:[[acc,name]], sample:[id,name]|null, run_params:[[name,value]], content:[[acc,name]],
-    /// extra_software:[[acc,name,version]], centroided}`.
+    /// extra_software:[[acc,name,version]], no_ms1, centroided}`.
     pub fn file_header(&mut self, h: u32, c: usize) -> Result<String> {
         Ok(self
             .reader(h)?
