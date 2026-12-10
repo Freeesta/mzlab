@@ -52,6 +52,10 @@ serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 name = "isofine_parity"
 required-features = ["isotopi-tutti"]
 
+[[test]]
+name = "isoscore_span"
+required-features = ["isotopi-tutti"]
+
 [[example]]
 name = "raw2mzml"
 required-features = ["thermo"]
