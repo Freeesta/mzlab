@@ -69,3 +69,4 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1a: shape similarity of a followed manual window |
 | MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 1b: manual area next to the automatic one |
 | MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | needs owner decision: yes to this idea (asked 9 Dec 2026) | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted |
+| RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |
