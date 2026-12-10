@@ -65,7 +65,6 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | export of all user data: browser storage inventory, ZIP writer (`zip.rs`); chunked exports in OPFS (`dl()`, `export-pezzi.js`, `export-worker.js`, provenance, `export/` cleanup) | `docs/agenti/export-data.md` |
 | contract of the vendor readers (`readers.rs`, `Lettore` trait, registry, `Limiti`), adding a format | `docs/agenti/extending.md` |
 | "XIC" button in the spectrum bar, XIC lens on peak hover (`xic-lente.js`), bench and baseline table of viewer times (`tools/bench_viewer.py`, `viewer_times.rs`) | `docs/agenti/fast-viewer.md` |
-| `file unzip` / a `.zip` dropped: spectrometry files inside a zip (`zipread.rs`, `.wasm` `zip`, `pick_zip`) | `docs/agenti/zip-open.md` |
 | `file pack` / `file unpack` / `file check-pack`: split archives (`pack/1` manifest, parts, SHA-256, exit codes, ZIP64, `.wasm` `pack` over OPFS) | `docs/agenti/file-pack.md` |
 | graphical Flow (tab: step palette `step/1`, chain, modules, `meta.compare`, `mzflow/2`; `flow/`; feature-table column: `tables/1`, `flow tables`, `flow-tables.js`) | `docs/agenti/flow-graphics.md` |
 | Flow hidden from the interface (switch `?flow=1` / `mzlab.dev.flow`, `flowOn()` in `tpmine-loader.js`, tests keep it on, show it again) | `docs/agenti/flow-hidden.md` |
@@ -234,3 +233,4 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | other SCIEX instruments, sMRM, PIS/NL, feature `estesi` (area: `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff-variants.md` |
 | `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff.md` |
 | signed offset after the m/z or formula in the "Extract ions" window (`288.2+16`), `split_offset`, `mzlab-cli ion mz`, `err.formula.offset`, `err.formula.mzLow`; "m/z from / to" fields and m/z / RT pairs (`xic-bordi.js`, `ctl.range.order`); `tabNuovo`, `msg.noFiles` | `docs/agenti/xic-discard.md` |
+| `file unzip` / a `.zip` dropped: spectrometry files inside a zip (`zipread.rs`, `.wasm` `zip`, `pick_zip`) | `docs/agenti/zip-open.md` |

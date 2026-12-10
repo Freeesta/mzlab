@@ -18,7 +18,7 @@ pub(crate) struct PickedFile {
 }
 
 /// The files of the paths the page gave. A `.zip` is inflated first (`State::pick_zip`); one that cannot be opened is a stand-in of its own name with `err`
-/// (id 0), so the page tells it in its own notice like any other file that failed (`zip-apri.js`).
+/// (id 0), so the page tells it in its own notice like any other file that failed (`zip-open.js`).
 
 pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     let mut out = Vec::new();

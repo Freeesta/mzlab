@@ -16,7 +16,7 @@
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
   // holds its bytes) and says its real size, which is all the page looks at.
   function toFile(f) {
-    // a file inflated from a .zip keeps its path from its .d folder (`S1.d/AcqData/x.bin`), as a picked folder does; a .zip that failed is a stand-in carrying the error (zip-apri.js)
+    // a file inflated from a .zip keeps its path from its .d folder (`S1.d/AcqData/x.bin`), as a picked folder does; a .zip that failed is a stand-in carrying the error (zip-open.js)
     const base = f.name.split("/").pop();
     const file = new File([], base, { type: tag(f.id) });
     Object.defineProperty(file, "size", { value: f.size });

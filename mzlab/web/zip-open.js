@@ -61,6 +61,6 @@ async function sweep() {
   } catch (_) { /* gone, or a later start removes them */ }
 }
 
-export const ZIPAPRI = { expand, sweep };
-/** @type {any} */ (window).ZIPAPRI = ZIPAPRI;
-export default ZIPAPRI;
+export const ZIPOPEN = { expand, sweep };
+/** @type {any} */ (window).ZIPOPEN = ZIPOPEN;
+export default ZIPOPEN;
