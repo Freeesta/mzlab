@@ -171,7 +171,7 @@ Options:
 
 Recommendation: B. C would make a plan that `flow check` must accept with `null` values, changing the `mzflow/2` contract.
 
-Cost: S (the data is all in `step/1`). Risks: none beyond keeping the names equal to `--set` (CONTRACT-ENGLISH). Parity: descriptors are Rust data shared by both halves; the page's parameter modules already read them (no site change needed beyond a parity test that both print the same `step-params/1`). CLI: exit 5 for an unknown step id, listed in `commands/1`.
+Cost: S (the data is all in `step/1`). Risks: none beyond keeping the names equal to `--set` (CONTRACT-ENGLISH). Parity: descriptors are Rust data shared by both halves; the page's parameter modules already read them (no site change needed beyond a parity test that both print the same `step-params/1`). CLI: exit 5 for an unknown step id, listed in `commands/2`.
 
 Acceptance tests:
 - For every step of `steps-1.json`, `flow defaults` lists exactly the keys of `params.properties`.
