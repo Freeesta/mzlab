@@ -33,12 +33,21 @@ elif re.fullmatch(r"repos/[^/]+/[^/]+/releases", url):
 elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/(\d+)/assets\?per_page=100(&page=(\d+))?", url):
     page = int(m[3] or 1); mine = [x for x in s["assets"] if x["rel"] == int(m[1])]
     print(json.dumps(mine[(page - 1) * 100: page * 100]))
+elif "DELETE" in a and (m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url)):
+    s["assets"] = [x for x in s["assets"] if x["id"] != int(m[1])]; save()
 elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url):
     sys.stdout.buffer.write((d / m[1]).read_bytes())
 elif m := re.fullmatch(r"https://uploads.github.com/repos/[^/]+/[^/]+/releases/(\d+)/assets\?name=(.+)", url):
-    src = a[a.index("--input") + 1]; i = len(s["assets"]) + 1
-    shutil.copyfile(src, d / str(i))
-    s["assets"].append({"id": i, "rel": int(m[1]), "name": m[2], "size": (d / str(i)).stat().st_size}); save()
+    src = a[a.index("--input") + 1]; i = max([x["id"] for x in s["assets"]], default=0) + 1
+    data = Path(src).read_bytes()
+    cuts = d / "cuts"  # uploads still to cut halfway, leaving a `starter` asset as GitHub does
+    left = int(cuts.read_text()) if cuts.exists() else 0
+    if left:
+        cuts.write_text(str(left - 1)); data = data[: len(data) // 2]
+    (d / str(i)).write_bytes(data)
+    s["assets"].append({"id": i, "rel": int(m[1]), "name": m[2], "size": len(data), "state": "starter" if left else "uploaded"}); save()
+    if left:
+        print("gh: connection reset", file=sys.stderr); sys.exit(1)
     print(json.dumps(s["assets"][-1]))
 else:
     print(f"fake gh: unknown {a}", file=sys.stderr); sys.exit(1)
@@ -129,3 +138,35 @@ def test_usage_errors_and_unknown_names(lib, tmp_path):
     assert lib("add", str(f), "--access", "public", "--of", "abc")[0] == 2                  # a conversion without its command
     assert lib("add", str(f), "--access", "public", "--vendor", "T", "--source", "s", "--license", "l")[0] == 0
     assert lib("fetch", "nothing.raw")[0] == 3
+
+
+def test_a_cut_upload_is_retried_and_an_incomplete_item_is_found_and_removed(lib, tmp_path):
+    raw = tmp_path / "cut.raw"
+    raw.write_bytes(os.urandom(9000))
+    (lib.store / "cuts").write_text("1")
+    code, out, err = lib("add", str(raw), "--access", "public", "--vendor", "T", "--source", "s", "--license", "l", "--part-size", "4096")
+    assert code == 0 and "try 1 failed" in err
+    assert lib("verify", "--remote")[0] == 0
+    # an item whose part was left unfinished: fetch refuses it, verify --remote names it, remove deletes it
+    other = tmp_path / "half.raw"
+    other.write_bytes(os.urandom(5000))
+    (lib.store / "cuts").write_text("3")
+    assert lib("add", str(other), "--access", "public", "--vendor", "T", "--source", "s", "--license", "l")[0] == 1
+    state = json.loads((lib.store / "state.json").read_text())
+    assert [x["state"] for x in state["assets"] if x["name"].startswith(sha(other)[:16])] == []  # every cut copy was deleted
+    iid = sha(other)[:16]
+    meta = tmp_path / f"{iid}.json"
+    meta.write_text(json.dumps({"schema": "library-item/1", "id": iid, "kind": "original", "packing": "none",
+                                "files": [{"path": "half.raw", "size": 5000, "sha256": sha(other)}],
+                                "parts": [{"asset": f"{iid}.00", "size": 5000, "sha256": sha(other)}]}))
+    gh = lib.store.parent / "bin" / "gh"
+    subprocess.run([str(gh), "api", "-X", "POST", "https://uploads.github.com/repos/o/r/releases/1/assets?name=" + meta.name,
+                    "--input", str(meta)], check=True, capture_output=True)
+    code, out, _ = lib("verify", "--remote")
+    assert code == 1 and json.loads(out)["incomplete"] == {iid: [f"{iid}.00"]}
+    code, _, err = lib("fetch", iid)
+    assert code == 1 and "unfinished" in err
+    assert lib("remove", sha(raw)[:16])[0] == 2          # a complete item needs --force
+    code, out, _ = lib("remove", iid)
+    assert code == 0 and json.loads(out)["removed"] == [f"{iid}.json"]
+    assert lib("verify", "--remote")[0] == 0

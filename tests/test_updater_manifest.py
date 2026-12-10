@@ -15,7 +15,7 @@ def _dist(tmp: Path, which: list[str]) -> Path:
 
 def test_every_platform_points_at_its_release_file(tmp_path, capsys):
     v = "1.2.0"
-    names = [f"mzLab-{v}-Mac.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage"]
+    names = [f"mzLab-{v}-Mac.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage", f"mzLab-{v}-Windows-ARM64.exe"]
     _dist(tmp_path, names)
     assert um.main(["--tag", "v1.2.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 0
     m = json.loads(capsys.readouterr().out)
@@ -24,7 +24,8 @@ def test_every_platform_points_at_its_release_file(tmp_path, capsys):
     assert m["platforms"]["darwin-aarch64"] == m["platforms"]["darwin-x86_64"] == {"url": base + names[0], "signature": f"sig-of-{names[0]}"}
     assert m["platforms"]["windows-x86_64"]["url"] == base + names[1]
     assert m["platforms"]["linux-x86_64"]["signature"] == f"sig-of-{names[2]}"
-    assert sorted(m["platforms"]) == ["darwin-aarch64", "darwin-x86_64", "linux-x86_64", "windows-x86_64"]
+    assert m["platforms"]["windows-aarch64"]["url"] == base + names[3]
+    assert sorted(m["platforms"]) == ["darwin-aarch64", "darwin-x86_64", "linux-x86_64", "windows-aarch64", "windows-x86_64"]
 
 
 def test_no_signature_means_no_manifest(tmp_path):
