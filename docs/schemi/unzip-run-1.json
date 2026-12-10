@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "unzip-run/1",
+  "title": "unzip-run/1: the result of `mzlab-cli file unzip`",
+  "description": "The files of a .zip that mzLab reads (mzML, mzXML, .raw, .wiff + .wiff.scan, .d folders, ...), with their inflated sizes; under `dry_run` they are the files that would be written. `ignored` counts the entries left out. Code: crates/mzlab-core/src/zipread.rs.",
+  "type": "object",
+  "required": ["schema", "ok", "dry_run", "files", "bytes", "ignored"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "unzip-run/1" },
+    "ok": { "type": "boolean" },
+    "dry_run": { "type": "boolean" },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "name", "size"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string" },
+          "name": { "type": "string" },
+          "size": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "bytes": { "type": "integer", "minimum": 0 },
+    "ignored": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -169,4 +169,4 @@ pub fn run(args: Vec<String>) -> Outcome {
 
 #[cfg(test)]
 #[path = "ion_fit_cmd_tests.rs"]
-mod tests;
+pub(crate) mod tests;

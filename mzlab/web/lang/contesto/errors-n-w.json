@@ -16,6 +16,7 @@
   "error.newerFormat": "Error when an index (.mzidx) or a pipeline table (.mzfeat, .mzfeatf) is in a newer format than the program; {version} = format version found (the engine also adds {kind}, {file}). The file is not touched.",
   "err.suspects.registry": "Error of tp.suspects: the input is not a hypotheses/3 registry (the output of tp.generate).",
   "err.suspects.empty": "Error of tp.suspects: the registry holds no hypothesis with a positive m/z.",
+  "err.tags.word": "Error of the row tags (tags/1, table tag): a word is empty, longer than {max} characters or has a space, comma or quote; {max} = the longest tag.",
   "err.suspects.param": "Error of tp.suspects: rt, rt_win or rt_end is not a number of minutes, zero or more; {name} = the parameter.",
   "err.session.fileNotFound": "{name} = file name.",
   "err.scan.level": "CLI error of spectrum get: --ms-level is absent and the file has several MS levels, none of them 1; {levels} = the levels present, {hint} = the flag to give (--ms-level N).",

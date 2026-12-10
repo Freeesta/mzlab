@@ -3,6 +3,15 @@
 
 use crate::execute;
 
+/// `ion fit` with a spectrum that does not exist (`contract_tests` runs it under the missing-input contract: exit 4, one `error/1`).
+pub(crate) const MISSING: &[&[&str]] = &[&[
+    "ion",
+    "fit",
+    "/nonexistent/s.json",
+    "--set",
+    "formula=C2H6O,adduct=[M+H]+",
+]];
+
 fn run(a: &[&str]) -> crate::Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }

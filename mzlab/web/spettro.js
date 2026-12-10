@@ -170,12 +170,43 @@ function toggleTl(p) {
   uiSave();
 }
 
+// ---------------------------------------------------------------- the isolation window of the MS2 shown
+// One MS2 scan: a light band over its isolation window and a dashed line on its precursor, read from `/api/scan` (the engine's answer, cached by
+// file and scan). More than one scan (an average): no band, the windows may differ.
+const WIN_CACHE = /** @type {Map<string, Bag | null>} */ (new Map());
+/** @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} d0 @param {Bag} f @param {number} H */
+function drawWindow(p, g, X, d0, f, H) {
+  p._win = null;
+  if (!(p.level > 1) || d0.scans !== 1 || d0.sid == null || !f) return;
+  const key = f.k + "|" + d0.sid;
+  let j = d0.scan || WIN_CACHE.get(key);
+  if (j === undefined) {
+    WIN_CACHE.set(key, null);
+    J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
+    return;
+  }
+  if (!j || j.lo == null || j.hi == null) return;
+  p._win = j;
+  const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
+  g.save();
+  if (x1 > x0) { g.globalAlpha = 0.12; g.fillStyle = ecss("--accent"); g.fillRect(X(x0), M.t, Math.max(1, X(x1) - X(x0)), H - M.b - M.t); }
+  g.restore();
+  if (j.lo > a.x1 || j.hi < a.x0) {          // the window is outside the view: a mark on the edge that points to it, with its limits
+    const right = j.lo > a.x1, t = (right ? "" : "◀ ") + j.lo + "–" + j.hi + (right ? " ▶" : "");
+    g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left"; g.fillText(t, right ? X(a.x1) - 4 : X(a.x0) + 4, M.t + 12); g.restore();
+  }
+  if (!f.dda && j.prec != null && j.prec >= a.x0 && j.prec <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
+    g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(j.prec), H - M.b); g.lineTo(X(j.prec), M.t); g.stroke(); g.restore();
+  }
+}
+
 // ---------------------------------------------------------------- one line under the spectrum: which scan it is
 function scanLine(p, data, d0) {
   // only what the title does not say: which scan(s), and for MSn the collision energy (the title already names the precursor)
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
   parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce })); }
+  const w = p._win; if (w) parts.push(I18N.t("spec.scanLine.win", { lo: w.lo, hi: w.hi }));
   return parts.join(" · ");
 }
 
