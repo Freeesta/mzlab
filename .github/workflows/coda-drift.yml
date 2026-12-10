@@ -1,0 +1,29 @@
+# Queue drift (tools/coda_drift.py): keeps one open issue "Queue drift" listing the rows of docs/coda/CODA.md and CODA-2.md that recent pull requests
+# finished or promised but nobody applied. Reads the API with GITHUB_TOKEN, runs no code of a pull request, one short job.
+name: coda-drift
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: coda-drift
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read         # the checkout
+      pull-requests: read    # /pulls
+      issues: write          # the "Queue drift" issue
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Compare the pull requests of the last 3 days with the queue
+        run: python3 tools/coda_drift.py --days 3
