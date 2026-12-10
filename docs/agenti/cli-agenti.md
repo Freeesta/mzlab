@@ -61,7 +61,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 
 ## Look at a file first
 - `file info FILE...` answers in one call what a file holds (container, samples, `items/1`, `channels/1`, proposed kind). Then `trace chrom FILE --id ID [--n N | --whole] --format csv | peak auto-lr -`, `trace xic --mz M1,M2,.. --ppm P [--smooth 3|5] [--n N | --whole] [--dry-run]` (one XIC per ion, `trace-set/1` or a wide CSV), `spectrum get|list`: JSON starts with `"schema"`, CSV is `rt_min,intensity`; unknown channel or scan: exit 5. Wiff inventory: `file inventory`.
-- The JSON of a trace over 4000 points is capped by default (lowest and highest of 2000 intervals, `evidence.thinning` with `"cap":"default"` and a stderr line); `--n N` changes the cap, `--whole` keeps every point. The CSV and every calculation (`peak`, areas, S/N, `--background`) use every point; `peak table --traces` refuses a thinned JSON.
+- A trace JSON over 4000 points is thinned (`evidence.thinning`); `--n N` sets the cap, `--whole` keeps all.
 - `--json` and `--cache DIR` may come before the command name (`mzlab-cli --json file info X`): the same bytes and exit code as after it (`idx_cache::hoist`).
 
 ## Prebuilt binaries (no Rust needed)
