@@ -79,8 +79,8 @@ mod temp_mzml;
 pub mod update;
 pub mod window_look;
 pub mod window_state;
-pub mod zoom_level;
 mod zip_pick;
+pub mod zoom_level;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};
