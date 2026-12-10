@@ -29,6 +29,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
 | RAW-PRM-DIA-KIND | `docs/coda/prompt/RAW-PRM-DIA-KIND.md` | - | Orbitrap study: PRM read as infusion, DIA as DDA |
 | RAW-SCAN-HEADERS-HR | `docs/coda/prompt/RAW-SCAN-HEADERS-HR.md` | - | Orbitrap study: resolving power, observed m/z range, fileContent, PDA |
+| COMMUNITY-CONTRIB | `docs/coda/prompt/COMMUNITY-CONTRIB.md` | - | preprint invites a community: simple CONTRIBUTING, file-offer issue form, labels, send-files page |
 | RAW-EVENT-LAYOUTS | `docs/coda/prompt/RAW-EVENT-LAYOUTS.md` | needs owner decision: run on the owner's Mac (public .raw of the Orbitrap study) or copy them to the data repo | decode Eclipse, LTQ Velos, LTQ XL event tables |
 | RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | one file converts in 26 s instead of 0.7 s |
 | AGILENT-EMPTY-WRITE | `docs/coda/prompt/AGILENT-EMPTY-WRITE.md` | - | write Agilent scans without peaks as empty spectra, like msconvert |
@@ -163,3 +164,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | EXAMPLES-MRM-SAMPLES | `docs/coda/prompt/EXAMPLES-MRM-SAMPLES.md` | - | MRM example gets the samples at 0-30 min so the calibration line can be used |
 | EXAMPLES-HR-SERIES | `docs/coda/prompt/EXAMPLES-HR-SERIES.md` | - | HRMS example cut to two centroided timolol files (0 and 10 min) so the compound shows, without the earlier meaningless signals |
 | EXAMPLES-TOUR | `docs/coda/prompt/EXAMPLES-TOUR.md` | needs owner decision: the owner confirms the quality of the new example data on the site | guided tour that follows the story of the examples (Full Scan, MS2, MRM, HRMS) |
+| WIFF-EPI-TIC | `docs/coda/prompt/WIFF-EPI-TIC.md` | - | 3200 QTRAP EPI file: msconvert writes a TIC chromatogram, mzLab does not (found by the rtmsEcho cross-check) |
