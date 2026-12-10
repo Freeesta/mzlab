@@ -30,7 +30,7 @@ try:
             assert pg.evaluate("[...document.querySelectorAll('.pnl[data-pair] .ppair')].every(x=>/^\\d+$/.test(x.textContent.trim()) && !!x.querySelector('svg.plk'))")
             b = pg.evaluate("(() => { const r = document.querySelector('.pnl[data-pair]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
             pg.mouse.move(b[0] - 20, b[1]); pg.mouse.move(b[0], b[1], steps=4)      # a real move: a parked pointer must not light the pair (#4339)
-            assert pg.evaluate("document.querySelectorAll('.pnl.pair-hi').length") == 1
+            wait_for_js(pg, "document.querySelectorAll('.pnl.pair-hi').length === 1", timeout=5000)      # the pair lights on the next frame: wait for that state, never read it at once
         step("a spectrum and its chromatogram are paired (bar, tag, hover)", pairs)
         def mrm_click():
             pg.evaluate("E.files.forEach(f=>{if(f)f.vis=false});cleanupOrphanPanels();renderFileList();redrawAll()")

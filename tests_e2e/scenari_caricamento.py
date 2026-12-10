@@ -7,7 +7,7 @@ Arms (one run = one fresh persistent Chromium profile, a normal window as the st
   interazione   during `dieci`, once the first chart is drawn: 20 Ctrl+wheel zooms, 20 Shift+drags (3 pointermoves each), 5 clicks on the TIC (-> spectrum); `uno+gesti` = the same with nothing else loading
   memoria       `dieci` with measureUserAgentSpecificMemory every 500 ms, and the RSS of the browser's processes (read from /proc)
   copie, raw-copie, copie-mem, cinquanta   the copy gate (lr.js `copiesOf`): `dieci-kK` = ten files with K copies at once (0 = all at once); `cinquanta-kK` = fifty mzML of ~10 MB (480 scans)
-Metrics per run, ms from the `change` of the file input: provisional TIC (`#ticprov` drawn), first chart (a panel drawn), all indexed (nothing read or opened any more), start of the copy
+Metrics per run, ms from the `change` of the file input: provisional TIC (the chromatogram panel drawn from the early TIC, `p._pre`), first chart (a panel drawn), all indexed (nothing read or opened any more), start of the copy
 (first `mzlab-index` of the first file), main-thread long tasks and server requests between the drop and the first chart, rAF delta p95 and Event Timing p50/p98 from the first chart on,
 input -> next frame of wheel and drag, click -> last spectrum draw, memory peaks. CPU throttling is the page's main thread (workers run at full speed)."""
 import json, os, shutil, statistics, subprocess, sys, tempfile, threading, time
@@ -48,9 +48,9 @@ PROBE = r"""(() => { if (window.__s) return; const T0 = performance.timeOrigin, 
   addEventListener('click', e => { window.__click = now(); }, true);
   let last = 0; const tick = () => { const t = now(); if (S.tchart && !S.tall) S.fr.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   setInterval(() => { if (!window.qqReady || S.tready) { if (!ok() || !S.t0) return; } else S.tready = now();
-    if (!S.t0) return; const t = now() - S.t0, tp = document.getElementById('ticprov');
-    if (!S.tprov && tp && !tp.hidden && tp.querySelector('canvas') && tp.querySelector('canvas').width > 0) S.tprov = t;
-    if (!S.tchart && E.panels.some(p => p._a)) S.tchart = t;
+    if (!S.t0) return; const t = now() - S.t0;
+    if (!S.tprov && E.panels.some(p => p._pre && p._a)) S.tprov = t;
+    if (!S.tchart && E.panels.some(p => p._a && !p._pre)) S.tchart = t;
     if (S.tchart && !S.tall && UPBUSY === 0 && OPENNOW.busy() === 0) { S.n = (S.n || 0) + 1; if (S.n >= 2) S.tall = t; } else if (!S.tall) S.n = 0; }, 20);
   S.wrapDraw = () => { const o = window.draw; if (typeof o !== 'function' || o.__w) return; const w = function (p) { try { return o.apply(this, arguments); } finally { if (S.t0) S.draws.push([now(), p && p.type]); } }; w.__w = 1; for (const k of Object.keys(o)) w[k] = o[k]; window.draw = w; };
   // measureUserAgentSpecificMemory resolves seconds after the call, so calls overlap: a sample is [ms of the call, bytes at the answer, JS heap of the page at the call]
