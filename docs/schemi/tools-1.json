@@ -2438,7 +2438,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":5,
-                    "description":"Candidates within this of the neutral mass of the precursor"
+                    "description":"Candidates within this of the neutral mass of the precursor, read as [M+H]+ (positive) or [M-H]- (negative); other ions are not converted"
                   },
                   {"type":"number","minimum":0,"default":10,"description":"Fragment tolerance"},
                   {

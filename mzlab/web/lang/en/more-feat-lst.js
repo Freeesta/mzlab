@@ -214,6 +214,8 @@ I18N.add("en", {
   "help.losses.title": "Neutral losses (Δm)",
   "help.losses.body": "In the collision cell (q2), a fragment is almost always formed by <b>loss of a neutral species</b> (without charge) from the precursor:<br><code>Δm = m/z precursor − m/z fragment</code><br>This table lists the most common losses in mass spectrometry. A neutral loss is only a hypothesis that must always be verified against the chemical structure.",
   "help.header.build": "Version {version} · {commit} · {date}",
+  "help.header.legal": "Research and teaching software, provided as is under the MIT licence. Not for diagnostic or clinical use.",
+  "help.header.legal.link": "Licences and legal notes",
   "help.header.cite": "How to cite",
   "help.header.cite.tip": "Copies the citation of mzLab, with its DOI",
   "help.header.copied": "Copied",

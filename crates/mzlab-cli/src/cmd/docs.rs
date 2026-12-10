@@ -16,7 +16,7 @@ fn run(args: Vec<String>) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("commands", "mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task", crate::catalog::run)
-        .schema("commands/1")
+        .schema("commands/2")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli commands --find sim snr"]),
     Entry::new("schema", "mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list", crate::schema_cmd::run)

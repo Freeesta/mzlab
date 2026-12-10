@@ -561,6 +561,7 @@ jobs:
         run: |
           # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
           python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
+          python tools/ci_apt_sources.py  # the Ubuntu archive must be visible to apt (runner image 20261207)
           python -m playwright install --with-deps chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

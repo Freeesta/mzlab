@@ -95,7 +95,11 @@ fn missing(what: &Path) -> Error {
 }
 
 /// The files under `p` (itself when a file), sorted, with their SHA-256.
-fn hashed(p: &Path, out: &mut Vec<(String, String)>) -> Result<(), Error> {
+fn hashed(root: &Path, p: &Path, out: &mut Vec<(String, String)>) -> Result<(), Error> {
+    // a symlink in an input folder may not lead out of the root
+    if !p.canonicalize().is_ok_and(|r| r.starts_with(root)) {
+        return Err(Error::new("err.mcp.path.outside").with("path", p.display()));
+    }
     if p.is_dir() {
         let mut kids: Vec<PathBuf> = std::fs::read_dir(p)
             .map_err(|_| missing(p))?
@@ -103,7 +107,7 @@ fn hashed(p: &Path, out: &mut Vec<(String, String)>) -> Result<(), Error> {
             .collect();
         kids.sort();
         for k in kids {
-            hashed(&k, out)?;
+            hashed(root, &k, out)?;
         }
         return Ok(());
     }
@@ -114,7 +118,12 @@ fn hashed(p: &Path, out: &mut Vec<(String, String)>) -> Result<(), Error> {
 }
 
 /// The review id: SHA-256 of the plan bytes, the `--set` list and every input file by name and SHA-256.
-fn fingerprint(plan: &Path, inputs: &[String], sets: &[String]) -> Result<String, Error> {
+fn fingerprint(
+    root: &Path,
+    plan: &Path,
+    inputs: &[String],
+    sets: &[String],
+) -> Result<String, Error> {
     let bytes = std::fs::read(plan).map_err(|_| missing(plan))?;
     let mut m = format!("mzlab-mcp-review/1\nplan {}\n", sha256_hex(&bytes));
     for s in sets {
@@ -122,7 +131,7 @@ fn fingerprint(plan: &Path, inputs: &[String], sets: &[String]) -> Result<String
     }
     let mut files = Vec::new();
     for i in inputs {
-        hashed(Path::new(i), &mut files)?;
+        hashed(root, Path::new(i), &mut files)?;
     }
     for (n, h) in files {
         m += &format!("in {n} {h}\n");
@@ -190,7 +199,7 @@ fn review(server: &Server, args: &Value) -> Result<Reply, Error> {
         .to_string_lossy()
         .into_owned();
     let plan_s = plan.to_string_lossy().into_owned();
-    let id = fingerprint(&plan, &inputs, &sets)?;
+    let id = fingerprint(&server.root, &plan, &inputs, &sets)?;
     let mut reply = run_argv(server, &run_line(&plan_s, &inputs, &sets, &out, true));
     if reply.is_error {
         return Ok(reply);
@@ -247,7 +256,7 @@ fn execute(server: &Server, args: &Value) -> Result<Reply, Error> {
     {
         confine(&server.root, p)?;
     }
-    let now = fingerprint(Path::new(&plan), &inputs, &sets)?;
+    let now = fingerprint(&server.root, Path::new(&plan), &inputs, &sets)?;
     if now != id {
         return Err(Error::new("err.mcp.review.stale").with("review_id", id));
     }

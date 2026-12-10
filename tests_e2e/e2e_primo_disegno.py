@@ -149,7 +149,7 @@ def run_measurement(port):
         url = f"http://127.0.0.1:{port}/"
         for w, h, loc, warm in matrix:
             # reduced motion: the empty-state leaf (app.css .empty-leaf) floats forever, which is not a first-paint change
-            ctx = b.new_context(viewport={"width": w, "height": h}, locale=loc, reduced_motion="reduce")
+            ctx = b.new_context(viewport={"width": w, "height": h}, locale=loc, reduced_motion="reduce", flow_hidden=True)      # the real default: Flow off (with it on, its tab appears late by design)
             if warm:
                 warm_pg = ctx.new_page()
                 warm_pg.goto(url, wait_until="networkidle")
