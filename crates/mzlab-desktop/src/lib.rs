@@ -45,6 +45,7 @@ mod llm;
 pub mod mapped;
 #[cfg(unix)]
 mod mapped_guard;
+pub mod menu_table;
 mod natives;
 mod natives_slots;
 #[cfg(test)]
