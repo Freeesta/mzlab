@@ -8,6 +8,9 @@ use mzlab_core::json::{parse, Out, Value};
 use mzlab_core::mzrun::{build, decisions, results_digest, verify, Parts, Verdict};
 use mzlab_core::samples;
 
+#[path = "flow_bp4nta.rs"]
+pub(crate) mod bp4nta;
+
 use crate::convert::Notice;
 use crate::Outcome;
 
