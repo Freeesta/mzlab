@@ -22,3 +22,8 @@ Current state of how the app window is sized and placed (`crates/mzlab-desktop`)
   resize and reopen, maximised and reopen, a kept place on no screen.
 - **Not run in CI**: macOS and Windows windows (same rules; the traffic-light position and the page's maximise icon are set by the
   code that was there before and read the state at start).
+
+## First frame colours
+- The shim sends the page's computed background (`window_look`, after a change of `data-theme`/`data-tone`, of the system scheme, and at load); `window_look.rs` keeps it
+  (`look.json`: rgb + dark by luminance) and `window_look_cmd.rs` applies it to the open window and to the next builder (`background_color`, `theme`).
+  First start: no file, the window keeps its default. Tests: `window_look_tests.rs`, `crates/mzlab-desktop/tests/e2e_shim_look.py` (Chromium, fake Tauri). Real-window frames: not run.

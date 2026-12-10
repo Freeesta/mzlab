@@ -154,6 +154,21 @@ impl Wiff {
         Ok(self.chromatograms_of(blocks))
     }
 
+    /// The precursor m/z of the scan of record `r`: the one the survey picked in that cycle when the sample is IDA (`DDERealTimeData`, a slot not triggered
+    /// holds 0 and gives none), else the one of its experiment.
+    pub(super) fn precursor_of(&self, r: &super::Record) -> Option<f64> {
+        let e = self.experiments.get(r.experiment)?;
+        if self.dde.is_empty() || e.code != Some(super::modes::CODE_PRODUCT) {
+            return e.precursor;
+        }
+        let dep = self.experiments.len().saturating_sub(1).max(1);
+        let k = r.cycle * dep + r.experiment.saturating_sub(1);
+        self.dde
+            .get(k)
+            .map(|d| d.precursor_mz)
+            .filter(|m| m.is_finite() && *m > 0.0)
+    }
+
     /// The spectrum `n` (counting the non-empty scans) made of the block `r` and its points: the one `visit` gives and `lettore::WiffReader::scansione` serves.
     pub(super) fn spectrum_of(&self, n: usize, r: &super::Record, p: scan::Points) -> Spectrum {
         let e = self
@@ -174,7 +189,7 @@ impl Wiff {
             polarity: self.polarity_of(&e),
             profile: true,
             filter: String::new(),
-            precursor: e.precursor,
+            precursor: self.precursor_of(r),
             mz: p.mz,
             intensity: p.intensity.iter().map(|&v| v as f32).collect(),
             wide: Some(p.intensity),
@@ -323,7 +338,7 @@ pub(super) fn block_count(
     scan_len: u64,
     r: &super::Record,
 ) -> Result<Option<u32>> {
-    Ok(scan::read_block(scan, scan_len, r, None)?.count())
+    Ok(scan::read_block_counted(scan, scan_len, r, None)?.count())
 }
 
 #[cfg(feature = "estesi")]

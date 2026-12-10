@@ -1,9 +1,10 @@
-//! The catalog `commands/1` and `schema` agree with the command table, the help, the schema files and the size budgets.
+//! The catalog `commands/2` and `schema` agree with the command table, the help, the schema files and the size budgets.
 
 use std::collections::BTreeSet;
 
 use crate::catalog_implied_tests::flags_of;
 use crate::catalog_restore_tests::{path_from_synopsis, path_of, restored_args, type_of};
+use crate::catalog_strings_tests::{exits_of, stdout_of};
 use crate::cmd::entries;
 use crate::execute;
 
@@ -20,7 +21,7 @@ fn json(text: &str) -> serde_json::Value {
 #[test]
 fn every_entry_is_in_the_catalog_with_its_usage_line() {
     let text = out(&["commands", "--json"]);
-    assert!(text.ends_with('\n') && text.starts_with("{\"schema\":\"commands/1\""));
+    assert!(text.ends_with('\n') && text.starts_with("{\"schema\":\"commands/2\""));
     let doc = json(&text);
     let cmds = doc["commands"].as_array().unwrap();
     assert_eq!(cmds.len(), entries().count());
@@ -36,7 +37,7 @@ fn every_entry_is_in_the_catalog_with_its_usage_line() {
             .unwrap()
             .trim_start_matches("mzlab-cli ");
         assert_eq!(c["synopsis"], if e.help.is_empty() { e.name } else { want });
-        assert_eq!(c["stdout"]["schema"].as_str().unwrap_or(""), e.schema);
+        assert_eq!(stdout_of(c)["schema"].as_str().unwrap_or(""), e.schema);
     }
 }
 
@@ -123,7 +124,7 @@ fn every_named_schema_is_listed_and_the_folder_is_embedded() {
         "design/1",
         "error/1",
         "prov/1",
-        "commands/1",
+        "commands/2",
         "schemas/1",
     ] {
         assert!(names.contains(n), "{n}");
@@ -261,7 +262,7 @@ fn flags_are_described_and_typed_like_the_usage_line() {
 #[test]
 fn the_documents_have_schema_first_and_a_newline() {
     for (a, schema) in [
-        (&["commands", "--json"][..], "commands/1"),
+        (&["commands", "--json"][..], "commands/2"),
         (&["schema", "--list"], "schemas/1"),
         (&["flow", "steps", "--compact"], "steps-compact/1"),
         (&["llm", "tools", "--compact"], "tools-compact/1"),
@@ -395,8 +396,9 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
             );
         } else {
             // a command that lists its codes lists others than the derived ones (the rest leave the member out)
-            assert_ne!(c["exit_codes"], serde_json::json!(derived), "{}", e.name);
-            assert_eq!(c["exit_codes"], whole["exit_codes"]);
+            let own = exits_of(c).unwrap();
+            assert_ne!(own, serde_json::json!(derived), "{}", e.name);
+            assert_eq!(own, whole["exit_codes"]);
         }
         if c.get("examples").is_none() {
             let want = format!(
@@ -480,7 +482,7 @@ fn a_json_stdout_is_said_once_in_the_compact_listing() {
         let json_out = whole["format"] == "json";
         let text_json_flag = whole["format"] == "text" && whole["json_flag"] == true;
         assert_eq!(
-            c["stdout"].get("format").is_none(),
+            stdout_of(c).get("format").is_none(),
             json_out || text_json_flag,
             "{}",
             e.name

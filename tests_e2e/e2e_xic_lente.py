@@ -43,6 +43,9 @@ try:
             assert same(got, api_trace(pg, SPEC, t["mz"], K)), "the lens differs from api/xic"
             box = pg.evaluate("(()=>{const b=document.querySelector('.pnl .xl:not([hidden])').getBoundingClientRect();return [b.width,b.height]})()")
             assert box[0] >= 160 and box[1] >= 90, box
+            cvb = pg.evaluate("(()=>{const l=document.querySelector('.pnl .xl:not([hidden])'),c=l.querySelector('canvas'),d=window.devicePixelRatio||1;return [c.width/d,c.height/d,l.getBoundingClientRect().width,l.getBoundingClientRect().height]})()")
+            assert abs(cvb[0] - cvb[2]) <= 2 and cvb[1] <= cvb[3], ("the canvas is not drawn at the size of the lens", cvb)     # a canvas left at its default 300 px was scaled and clipped: no axis, a hairline peak
+            assert pg.query_selector(".pnl .xl:not([hidden]) .xl-z"), "no button for the whole run"
             assert pg.evaluate(f"(()=>{{const l=document.querySelector('.pnl .xl').getBoundingClientRect();return l.left>{t['x']}+2||l.right<{t['x']}-2||l.bottom<{t['y']}-8}})()"), "the lens covers the peak under the pointer"
         step("LR: hovering a peak shows the lens, same traces as api/xic (Object.is), size, not over the peak", hover_lr)
         def fixed_place():
@@ -86,10 +89,21 @@ try:
         def wheel_closes():
             pg.mouse.wheel(0, 120); frames(pg, 3); assert not pg.query_selector(LENS), "the wheel closes it"
         step("scroll closes the lens", wheel_closes)
+        def grace():
+            ps = pk(); t = ps[3]; pg.mouse.move(t["x"] - 30, t["y"]); pg.mouse.move(t["x"], t["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={t['mz']}", timeout=10000)
+            pg.mouse.move(t["x"], pg.evaluate(f"{SPEC}.cv.getBoundingClientRect().top") - 20, steps=2)      # off the spectrum: the lens waits for the pointer to reach it
+            assert pg.query_selector(LENS), "the lens went at once when the pointer left the peak"
+            pg.wait_for_function("!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
+        step("the lens waits a moment after the pointer left its peak, then goes", grace)
         def commit():
             ps = pk(); t = ps[3]; pg.mouse.move(t["x"] - 30, t["y"]); pg.mouse.move(t["x"], t["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={t['mz']}&&XICLENS.trace({SPEC})", timeout=10000); frames(pg, 2)
             b = pg.evaluate("(()=>{const b=document.querySelector('.pnl .xl:not([hidden])').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
-            pg.mouse.move(b[0], b[1], steps=4); frames(pg, 2); assert pg.query_selector(LENS), "the lens stays while the pointer is on it"
+            for _ in range(4):      # the way to the lens may cross other peaks and the lens may move to the other corner: follow it until the pointer is on it
+                pg.mouse.move(b[0], b[1], steps=4); frames(pg, 2)
+                b2 = pg.evaluate("(()=>{const b=document.querySelector('.pnl .xl:not([hidden])').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.left,b.right,b.top,b.bottom]})()")
+                if b2[2] <= b[0] <= b2[3] and b2[4] <= b[1] <= b2[5]: break
+                b = b2[:2]
+            assert pg.query_selector(LENS), "the lens stays while the pointer is on it"
             # the lens is in a corner: the way to it may cross other peaks, the click opens what the lens shows
             pg.wait_for_function(f"XICLENS.trace({SPEC})", timeout=10000)
             t = {"mz": pg.evaluate(f"XICLENS.shown({SPEC})")}

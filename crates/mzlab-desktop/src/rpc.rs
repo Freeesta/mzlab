@@ -54,7 +54,7 @@ impl State {
         }
         let part = dir.join(format!("{name}.part"));
         let mut f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&part).map_err(|e| io_error(&e))?;
-        f.seek(SeekFrom::Start(off)).map_err(|e| io_error(&e))?;
+        crate::rpc_upload::in_order(off, f.metadata().map_err(|e| io_error(&e))?.len())?; f.seek(SeekFrom::Start(off)).map_err(|e| io_error(&e))?;
         f.write_all(body).map_err(|e| io_error(&e))?;
         if off + body.len() as u64 >= total {
             f.set_len(total).map_err(|e| io_error(&e))?;
@@ -229,7 +229,7 @@ impl State {
                 text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
             }
             "msngrafo" => self.op_msngraph(eng, p),
-            "masscal" => self.op_masscal(p),
+            "masscal" => self.op_masscal(eng, p),
             "canali" => self.op_channels(eng, p),
             "fileinfo" => {
                 let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
@@ -390,8 +390,8 @@ impl State {
             "lr_warm_claim" => return self.lr_warm_claim(p),
             "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
-            "natsame" => return self.nat_same(p),                                           // the same dataset given again
-            "nat2mzml" => return self.nat_to_mzml(p),
+            "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
+            "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p),
             "natregistro" => return self.nat_registry(p),                                   // one series of the instrument log of a .raw, read on request
             "natsrm" => return self.nat_srm(p),                                             // the traces of a sample for mzFinder (no mzML)
             "mzml2cen" => return self.mzml_to_cen(p),                                       // a centroid copy of a profile mzML: long, it does not hold the engine
@@ -477,7 +477,7 @@ impl ReadAt for MapAt {
         let a = off as usize;
         let src = a.checked_add(buf.len()).and_then(|e| b.get(a..e)).ok_or_else(|| mzlab_core::idxread::read_error(off, buf.len()))?;
         buf.copy_from_slice(src);
-        Ok(())
+        self.0.check() // after the copy: a file that shrank under the map is an error, not zeros
     }
 }
 

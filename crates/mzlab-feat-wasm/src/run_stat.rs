@@ -1,4 +1,5 @@
-//! The statistics steps of the Flow in the browser (`.wasm` `flowstat`): `table.stats`, `table.pca` and `table.kmd`, the texts of `mzlab_feat::flow_stat`, the functions `flow run` calls.
+//! The statistics steps of the Flow in the browser (`.wasm` `flowstat`): `table.stats`, `table.pca` and `table.kmd`, the texts of `mzlab_feat::flow_stat`, the functions `flow run` calls;
+//! also the BP4NTA sheet of a run record (`bp4nta_sheet`, `mzlab_core::bp4nta`), small enough to share the module.
 //! A module of its own (the PCA engine and Welch/ANOVA do not fit `flowtab`), loaded by the page only when one of these steps runs.
 
 use mzlab_feat::flow_ms2::json_params;
@@ -46,4 +47,23 @@ pub fn flow_pca(
 pub fn flow_kmd(params_json: &str, table: &[u8]) -> std::result::Result<String, JsValue> {
     let params = json_params(params_json).map_err(crate::js_err)?;
     mzlab_feat::flow_stat::kmd_text(&params, table).map_err(crate::js_err)
+}
+
+/// The BP4NTA sheet of a run (`bp4nta/1`, or its CSV with `csv`): `mzlab_core::bp4nta`, the bytes of `mzlab-cli flow bp4nta`. `pfas` and `notes` empty = not given.
+#[wasm_bindgen]
+pub fn bp4nta_sheet(
+    record: &[u8],
+    pfas: &[u8],
+    notes: &[u8],
+    min_fragments: u32,
+    csv: bool,
+) -> std::result::Result<String, JsValue> {
+    use mzlab_core::bp4nta::{sheet_csv, sheet_text, Inputs};
+    let i = Inputs {
+        record,
+        pfas: (!pfas.is_empty()).then_some(pfas),
+        notes: (!notes.is_empty()).then_some(notes),
+        min_fragments,
+    };
+    if csv { sheet_csv(&i) } else { sheet_text(&i) }.map_err(crate::js_err)
 }

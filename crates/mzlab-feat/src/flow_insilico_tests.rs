@@ -104,3 +104,40 @@ fn the_structures_of_a_screen_text_are_the_candidates() {
     .unwrap_err();
     assert_eq!(none.key, "err.flow.insilico.suspects");
 }
+
+/// A sodiated precursor: the neutral mass is the precursor minus Na+, so the candidate 150.068 is found with `adduct` or with the spectrum's ADDUCT field and
+/// missed by the default; the hit names the ion, and a default run carries no `ion` key (same bytes as before).
+#[test]
+fn a_sodium_adduct_moves_the_window_and_the_hit_names_the_ion() {
+    let na = mzlab_core::elements::adducts()[2].1;
+    let prec = format!("{:.4}", 150.06808 + na);
+    let mgf = format!(
+        "BEGIN IONS\nTITLE=q0\nPEPMASS={prec}\nCHARGE=1+\nIONMODE=Positive\n105.0335 1000\n77.0386 400\n123.0441 300\nEND IONS\n"
+    );
+    let with_field = mgf.replace("IONMODE=Positive\n", "IONMODE=Positive\nADDUCT=[M+Na]+\n");
+    let csv = full_csv();
+    let run = |p: &[(String, Value)], m: &str| {
+        insilico_text(p, ("q.mgf", m.as_bytes()), csv.as_bytes(), &mut no_piece).unwrap()
+    };
+    let default = run(&params(""), &mgf);
+    assert!(
+        !default.contains("\"id\":\"A1\"") && !default.contains("\"ion\""),
+        "{default}"
+    );
+    let asked = run(&params(",\"adduct\":\"[M+Na]+\""), &mgf);
+    assert!(
+        asked.contains("\"id\":\"A1\"") && asked.contains("\"ion\":\"[M+Na]+\""),
+        "{asked}"
+    );
+    assert_eq!(run(&params(""), &with_field), asked);
+    let neg_name = run(&params(",\"adduct\":\"[M+Cl]-\""), &mgf);
+    assert_eq!(
+        neg_name, default,
+        "an ion of the other polarity is not used"
+    );
+    let p = params(",\"adduct\":\"[M+Na]+\"");
+    assert_eq!(
+        pieces_needed(&p, ("q.mgf", mgf.as_bytes()), CATALOGUE.as_bytes()).unwrap(),
+        ["001.bin"]
+    );
+}
