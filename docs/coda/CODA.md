@@ -123,6 +123,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | WIFF-PUBLIC-SET | `docs/coda/prompt/WIFF-PUBLIC-SET.md` | - | paper stage 2: manifest and download script of public .wiff (download on the owner's Mac) |
 | WIFF-PWIZ-REPORT | `docs/coda/prompt/WIFF-PWIZ-REPORT.md` | - | paper stage 2: mzLab vs msconvert report per .wiff sample |
 | QUANT-COMPARE | `docs/coda/prompt/QUANT-COMPARE.md` | - | paper stage 3: MRM areas vs Skyline and instrument software |
+| READ-SAME-RESULT | `docs/coda/prompt/READ-SAME-RESULT.md` | - | paper study 10 Dec: same areas and features from the vendor file and its msconvert mzML |
+| PAPER-SPEED-TABLE | `docs/coda/prompt/PAPER-SPEED-TABLE.md` | - | paper study 10 Dec: times and memory vs msconvert and ThermoRawFileParser (msconvert run on the owner's Mac if no Docker) |
+| FEAT-COMPARE-MIX | `docs/coda/prompt/FEAT-COMPARE-MIX.md` | - | paper study 10 Dec: HR features vs MZmine and MS-DIAL on a public standard mixture (journal version) |
 | PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | paper stage 5: one command rebuilds the figures |
 | THERMO-IT-ISOLATION | `docs/coda/prompt/THERMO-IT-ISOLATION.md` | needs owner decision: run on the owner's Mac (a second public ion-trap .raw with msconvert reference) | isolation width of Thermo ion-trap MS2 |
 | THERMO-FILTER-FLAGS | `docs/coda/prompt/THERMO-FILTER-FLAGS.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | Orbitrap study: the rewritten Thermo filter loses `w`, `sid=`, `cv=`, `lock`, `@ptr` |
