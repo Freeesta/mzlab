@@ -54,7 +54,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
-       mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid
+       mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid
        mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass check: ion m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one instrument log series of a .raw
@@ -104,7 +104,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
-       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
+       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragment rules vs library spectra
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M
@@ -211,7 +211,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
-       mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid
+       mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid
        mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass check: ion m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one instrument log series of a .raw
@@ -261,7 +261,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
-       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
+       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragment rules vs library spectra
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M
@@ -368,7 +368,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
-       mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]   data kind, ion quantum, grid
+       mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid
        mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache entries
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass check: ion m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one instrument log series of a .raw
@@ -418,7 +418,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build the MSn library
        mzlab-cli msn lib export LIB.json   export the library spectra
        mzlab-cli msn lib search ...   search the library of MSn trees
-       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragmentation rules vs library spectra
+       mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragment rules vs library spectra
        mzlab-cli msn rules sum DOC...   msn-rules/1 documents summed
        mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]   M+1, M+2 vs a formula
        mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]   masses rising and falling with M

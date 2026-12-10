@@ -14,7 +14,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
-    r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data", &["file info", "raw cache", "trace xic"]),
+    r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data tic total ion current at once without index", &["file info", "raw cache", "trace xic"]),
     r("raw cache", "index cache build check prebuild entries", &["file index", "raw info"]),
     r("raw log", "instrument log status log trailer pressure trace pump pressure spray voltage capillary temperature injection time agc over the run tune diagnostics series of a raw thermo", &["file method", "raw info", "trace chrom"]),
     r("raw masscal", "lock mass calibration check background contaminant ions mass accuracy error ppm offset spread drift is the mass axis calibrated", &["qc.mass_accuracy", "raw info", "raw xic"]),

@@ -13,6 +13,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("stop a long run after a time limit", "flow run"),
     ("maximum runtime of a batch run", "flow run"),
     ("inventory of a folder of raw files", "file list"),
+    ("tic of a thermo raw at once without an index", "raw info"),
     (
         "one zip of the run to keep with my thesis, readable without mzlab",
         "flow archive",
