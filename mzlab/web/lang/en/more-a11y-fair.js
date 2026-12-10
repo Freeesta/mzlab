@@ -1,6 +1,7 @@
 I18N.add("en", {
   "app.title": "MS Analysis · {app}",
   "common.close": "Close",
+  "dialog.discard": "Close and lose your unsaved changes?",
   "common.cancel": "Cancel",
   "common.help": "Help",
   "busy.aria": "Working",
@@ -463,5 +464,6 @@ I18N.add("en", {
   "blank.col.blank": "Blank",
   "blank.col.thr": "Threshold",
   "blank.col.max": "Highest in samples",
-  "blank.col.n": "Above threshold"
+  "blank.col.n": "Above threshold",
+  "tbl.pt.pat.auto": "{adduct} chosen for you: a metal-containing formula is already the ion, not a protonated molecule. Change it in the list."
 });

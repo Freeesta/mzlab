@@ -188,8 +188,8 @@ class Item:
                 md = r.__dict__["_md"] = r.metadata()
             return {"prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
-                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
-                    "acq": self._acq(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
+                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("", ""))[0] not in ("DIA", "PRM"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
+                    "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
                     "mode2": "profile" if any(s.profile for s in sc2[:50]) else "centroid" if sc2 else None}
         except Exception as e:  # noqa: BLE001 -- the fallback is the behaviour of today
             return {"prof1": dict(LOW), "prof2": dict(LOW), "instrument": "", "res1": None, "res2": None, "nce": False, "dda": False, "infusion": False,
@@ -203,24 +203,45 @@ class Item:
             out.append("SIM")
         if not sc2:
             return out
-        wins = [s.iso for s in sc2 if s.iso]
         if max(s.level for s in sc2) >= 3:
             out.append("MSn")                                           # infusion with several stages of fragmentation: not a DIA or PRM scheme
             return out
-        if not wins:
-            out.append("AIF")                                           # product ions without an isolation window: all ions fragmented together
-        else:
-            width = float(np.median([hi - lo for lo, hi in wins])); centres = [round((lo + hi) / 2, 1) for lo, hi in wins]
-            n, d = len(centres), len(set(centres))
-            if width >= 5 and n / max(d, 1) >= 3:
-                out.append("DIA")                                       # wide windows that come back cycle after cycle
-            elif sc1 and all(s.parent is not None for s in sc2):
-                out.append("DDA")
-            elif n / max(d, 1) >= 5 and max(s.level for s in sc2) == 2:
-                out.append("PRM")                                       # the same few targets again and again
-            else:
-                out.append("MS2")
+        why = Item._why(bool(sc1), sc2)
+        out.append(why[0] if why else "AIF")                            # no isolation window: all ions fragmented together
         return out
+
+    def _why_json(self, sc1, sc2):
+        w = self._why(bool(sc1), sc2) if sc2 and max(s.level for s in sc2) == 2 and all(s.level == 2 for s in sc2) else None
+        return {"mode": w[0], "reason": w[1]} if w else None
+
+    @staticmethod
+    def _cycling(sc2) -> bool:
+        """A fixed MS2 precursor list cycling over the run (the rule of `acquisition.rs`)."""
+        if not sc2 or any(s.level != 2 for s in sc2) or any(not s.precursor for s in sc2):
+            return False
+        by: dict = {}
+        for s in sc2:
+            lo, hi = by.get(round(s.precursor * 10), (s.rt, s.rt)); by[round(s.precursor * 10)] = (min(lo, s.rt), max(hi, s.rt))
+        span = max(s.rt for s in sc2) - min(s.rt for s in sc2)
+        return len(by) >= 2 and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
+
+    @staticmethod
+    def _why(survey, sc2):
+        """(mode, reason) of the plain MS2 scans, or None without isolation windows: the rule of `acquisition.rs`."""
+        wins = [s.iso for s in sc2 if s.iso]
+        if not wins:
+            return None
+        width = float(np.median([hi - lo for lo, hi in wins])); uniq = sorted({round((lo + hi) / 2, 1) for lo, hi in wins})
+        per = len(wins) / max(len(uniq), 1)
+        if per >= 3 and width >= 5:
+            return "DIA", "wide_windows_cycling"
+        if per >= 3 and len(uniq) >= 8 and all(b - a <= 1.5 * max(width, 0.1) for a, b in zip(uniq, uniq[1:])):
+            return "DIA", "tiled_windows_cycling"
+        if survey and all(s.parent is not None for s in sc2):
+            return ("PRM", "precursor_list_cycling") if Item._cycling(sc2) else ("DDA", "tied_to_survey")
+        if per >= 5 and all(s.level == 2 for s in sc2):
+            return "PRM", "precursor_list_cycling"
+        return "MS2", "no_rule"
 
     # ------------------------------------------------------------------ what the file says (information bar of the bench)
     def scan_header(self, sid: int) -> dict:

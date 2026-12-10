@@ -27,6 +27,7 @@ function workState() {
   const fs = typeof E !== "undefined" ? E.files : [];
   const built = E.panels.some((/** @type {Pannello} */ p) => p.el);
   if (built) closedAll = false;
+  if (built && E.panels.some((/** @type {Pannello} */ p) => p._pre)) return "panels";      // the provisional TIC of a first loading, before the session (tic-provvisorio.js)
   if (S.sess && (built || (!closedAll && fs.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)))) return "panels";
   return "landing";
 }

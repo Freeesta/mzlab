@@ -1,5 +1,5 @@
 """Flow form texts: the label shown for a parameter (x-label or title) has at most 8 words and its tooltip (x-tip or description) is one sentence of at most 20
-words; the help of the CLI (title and description) is the one of origin/main. Parameters that still break the first rule are listed in EXCEPTIONS, which can only shrink."""
+words; the help of the CLI (title and description) is the one this branch started from on origin/main. Parameters that still break the first rule are listed in EXCEPTIONS, which can only shrink."""
 import json
 import re
 import subprocess
@@ -58,8 +58,10 @@ def test_labels_and_tips_are_short():
 
 
 def _main(path):
+    # the point where this branch left main: on a branch behind main, a text that main changed later is not a change of the branch
+    base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True).stdout.strip() or "origin/main"
     try:
-        out = subprocess.run(["git", "show", f"origin/main:{path}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(["git", "show", f"{base}:{path}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("origin/main not available")
     return out
