@@ -77,6 +77,7 @@ pub fn registry() -> Vec<Step> {
         halogen::halogen(),
         stats::compare(),
         stats::kinetic_class(),
+        stats::trend(),
         pillars::pillars(),
         stats::plausible(),
         detect::ms2_link(),

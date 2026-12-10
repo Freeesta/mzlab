@@ -168,13 +168,15 @@ fn an_srm_trace_is_the_mrm_route_and_feeds_peak_auto_lr() {
     let mrm = mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms).unwrap();
     let p = f.to_string_lossy().into_owned();
     let id = "srm:364.1>194.1@20";
-    let doc = text(run(&["trace", "chrom", &p, "--id", id]));
+    let doc = text(run(&["trace", "chrom", &p, "--id", id, "--whole"]));
     assert_eq!(doc_points(&doc), route_points(&mrm, "rt"));
     assert!(
         doc.contains("\"source\":\"mzml:chromatogram\"") && doc.contains("\"family\":\"srm\""),
         "{doc}"
     );
-    let csv = text(run(&["trace", "chrom", &p, "--id", id, "--format", "csv"]));
+    let csv = text(run(&[
+        "trace", "chrom", &p, "--id", id, "--format", "csv", "--whole",
+    ]));
     let t = d.join("srm.csv");
     std::fs::write(&t, &csv).unwrap();
     let o = run(&["peak", "auto-lr", &t.to_string_lossy()]);

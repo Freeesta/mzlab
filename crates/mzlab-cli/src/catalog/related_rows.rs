@@ -67,7 +67,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .bulk("one call per file: --mz M1,M2,... (or --sweep) gives every ion; never one call per ion")
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
-    r("trace chrom", "chromatogram channel tic bpc sim srm trace csv", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
+    r("trace chrom", "chromatogram channel tic bpc sim srm trace csv whole trace every point cap thinned points dropped", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
         .bulk("mzlab-cli features FILE... --out table.csv: every high-resolution peak of many files in one call (peak table --auto is the low-resolution engine)"),
@@ -122,6 +122,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio observed isotopes record raw isotopes generations rule file cap study template recipe saved plan tp-study biotransformer imported list provenance", &["tp.dig_lr", "tp.filter", "tp.network", "mol biot"]),
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
     r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network", "table slots"]),
+    r("table.trend", "trend priority rank prioritise rising falling flat increase decrease over time ordered samples before after treatment fold change log2 spearman monotonic slope fit points intensity identification level score weights", &["table.kinetic_class", "table compare", "annot.level"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
     r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),

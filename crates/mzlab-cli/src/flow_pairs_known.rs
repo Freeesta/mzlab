@@ -91,6 +91,10 @@ const KNOWN: &[(&str, &str)] = &[
         "err.flow.port.missing",
     ),
     (
+        "table.trend.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
         "table.match.table <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),
@@ -145,6 +149,11 @@ const BY_DATA: &[(&str, &str)] = &[
     (
         "table.compare.table <- table of one sample",
         "err.compare.selector",
+    ),
+    // a table of one sample has no two points in time for `table.trend`
+    (
+        "table.trend.table <- table of one sample",
+        "err.trend.points",
     ),
     // the files of a table are matched by the sample name its columns record; a file named like no column is a fact of the data
     (

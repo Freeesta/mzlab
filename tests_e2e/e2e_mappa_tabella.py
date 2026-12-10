@@ -1,0 +1,90 @@
+"""«Feature table» button of the 2D map (mappa-tabella-run.js): on two unit-resolution example files open in Data, the panel under the map lists what will run (profile, floor,
+minimum height, tolerances) with the origin of each value (measured for each file, default, typed here), a typed value is kept as typed and cleared back to the default, Run
+gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`.
+Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
+# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa.js, flow/js/flow-tool.js
+import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+EX = ROOT / "mzlab" / "web" / "esempi"
+FILES = [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"]
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+_man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
+if not (_man.is_file() and '"feat"' in _man.read_text(encoding="utf-8")): build_feat(ROOT / "site" / "static")   # the .wasm of mzFinder the Flow runner of the page loads (built once in the shared site)
+r = Run(port=8897, wd="/tmp/wd_mappa_tabella")
+M = "E.panels.find(q=>q.type==='map')"
+FT = M + "._mz.ft"
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(); r.b = b
+        ctx = b.new_context(locale="en-US", viewport={"width": 1440, "height": 950}, accept_downloads=True)
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
+        pg.add_init_script("try{localStorage.setItem('mzlab.dev.flow','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+        pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
+        pg.set_input_files("#pick", [str(f) for f in FILES]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
+        pg.click("#opbtn"); ready(pg)
+        pg.click("#np-map"); ready(pg)
+        pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")
+        pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
+        txt = lambda sel: pg.evaluate(f"(document.querySelector('.pnl.map {sel}')||{{}}).textContent||''")
+        def opens():
+            wait_for_js(pg, "!!window.QTOOLS && !!QTOOLS.flowBoot")
+            assert pg.evaluate("!!document.querySelector('.pnl.map [data-mz=ftab]')"), "the button is there with the package on"
+            assert pg.evaluate("!document.querySelector('.pnl.map .mzft')")
+            pg.evaluate("document.querySelector('.pnl.map [data-mz=ftab]').click()")
+            wait_for_js(pg, "!!document.querySelector('.pnl.map .mzft-t tbody tr')"); frames(pg, 2)
+            assert "unit resolution" in txt(".mzft"), txt(".mzft")[:200]
+            rows = pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-t tbody tr')].map(t => [t.cells[1].textContent, t.cells[3].textContent])")
+            names = [x[0] for x in rows]; assert {"floor", "min_height", "min_points", "tol_da", "rt_gap", "rt_tol"} <= set(names), names
+            org = dict(rows); assert org["floor"] == "measured for each file" and org["min_height"] == "measured for each file" and org["min_points"] == "default", org
+            assert pg.evaluate("document.querySelector('.pnl.map .mzft').getAttribute('role')") == "region"
+            assert "mzlab-cli flow run" in txt(".mzft")
+        step("the button opens the panel: profile, values and the origin of each", opens)
+        def typed():
+            pg.evaluate("(() => { const i = [...document.querySelectorAll('.pnl.map .mzft-t tbody tr')].find(t => t.cells[1].textContent === 'min_points').querySelector('input'); i.value = '7'; i.dispatchEvent(new Event('change', { bubbles: true })); })()")
+            wait_for_js(pg, "[...document.querySelectorAll('.pnl.map .mzft-t tbody tr')].find(t => t.cells[1].textContent === 'min_points').cells[3].textContent === 'typed here'")
+            assert pg.evaluate("(" + FT + ".F.findStep(" + FT + ".S.plan, 'features.detect').params || {}).min_points") == 7
+            pg.evaluate("(() => { const i = [...document.querySelectorAll('.pnl.map .mzft-t tbody tr')].find(t => t.cells[1].textContent === 'min_points').querySelector('input'); i.value = ''; i.dispatchEvent(new Event('change', { bubbles: true })); })()")
+            wait_for_js(pg, "[...document.querySelectorAll('.pnl.map .mzft-t tbody tr')].find(t => t.cells[1].textContent === 'min_points').cells[3].textContent === 'default'")
+        step("a typed value is marked typed and goes back to the default when cleared", typed)
+        def run_it():
+            wait_for_js(pg, "(async () => { const d = await navigator.storage.getDirectory(); try { const i = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); let n = 0; for await (const k of i.keys()) if (/\\.mzidx$/.test(k) && !/\\.cen\\.mzidx$/.test(k)) n++; return n >= 2; } catch (e) { return false; } })()")
+            pg.evaluate("document.querySelector('.pnl.map [data-ft=run]').click()")
+            wait_for_js(pg, "/^Done/.test((document.querySelector('.pnl.map .mzft-s')||{}).textContent||'') || /stopped/.test((document.querySelector('.pnl.map .mzft-s')||{}).textContent||'')")
+            assert txt(".mzft-s").startswith("Done"), txt(".mzft-s")
+            wait_for_js(pg, "!!document.querySelector('.pnl.map .mzft-h #ft-t tbody tr')")
+            assert pg.evaluate("MAPPA.prefs.feat === true") and pg.evaluate("document.querySelector('.pnl.map [data-mz=feat]').getAttribute('aria-pressed')") == "true"
+            wait_for_js(pg, f"!!window.MAPFEAT && ({M}._mz.fmn || '') !== ''")
+            assert pg.evaluate("!document.querySelector('.pnl.map [data-ft=run]').disabled && document.querySelector('.pnl.map [data-ft=cancel]').disabled")
+            assert pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-l li')].every(l => !/waiting/.test(l.textContent))"), txt(".mzft-l")
+        step("Run: the table is under the map and the markers are on", run_it)
+        def again():
+            pg.evaluate("document.querySelector('.pnl.map [data-ft=run]').click()")
+            wait_for_js(pg, "(() => { const t = (document.querySelector('.pnl.map .mzft-s')||{}).textContent||''; return /^Done/.test(t); })()")
+            assert "reused" in txt(".mzft-l"), txt(".mzft-l")
+        step("a second Run reuses the steps", again)
+        def cli():
+            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
+            tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
+            for f in FILES: shutil.copy2(f, data / f.name)
+            with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
+            plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
+            web = pg.evaluate("(async () => { const b = " + FT + ".table; return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''); })()")
+            out = tmp / "run"
+            subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(plan), "--in", str(data), "--out", str(out)], cwd=ROOT, check=True, capture_output=True, text=True)
+            shas = {hashlib.sha256(f.read_bytes()).hexdigest() for f in out.rglob("*.mzfeat")}
+            assert web in shas, (web, shas)
+        step("the plan the button gives makes the same table bytes with mzlab-cli flow run", cli)
+        def closes():
+            pg.evaluate("document.querySelector('.pnl.map [data-ft=off]').click()")
+            wait_for_js(pg, "!document.querySelector('.pnl.map .mzft')")
+        step("Close removes the panel", closes)
+        b.close()
+    r.close()
+except Exception as e:
+    steps.append(("run", "FAIL " + str(e)[:300])); r.close()
+for s in steps: print(" ", s)
+r.report()

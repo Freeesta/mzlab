@@ -67,6 +67,7 @@
           "table.pca",
           "table.plausible",
           "table.stats",
+          "table.trend",
           "tp.dig_lr",
           "tp.filter",
           "tp.generate",
@@ -147,6 +148,7 @@
               "table.pca@1",
               "table.plausible@1",
               "table.stats@1",
+              "table.trend@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -2864,7 +2866,9 @@
           {
             "properties":{
               "step":{"const":"table.compare@1"},
-              "name":{"enum":["ref","blank","quantity","factor","pseudocount","floor","rho_min","states"]},
+              "name":{
+                "enum":["ref","blank","quantity","factor","pseudocount","pseudocount_rule","floor","rho_min","states"]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -2885,6 +2889,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {
+                    "enum":["auto","noise","median"],
+                    "default":"auto",
+                    "description":"Auto judges presence by the noise of each row in the time-0 files when there is no blank"
                   },
                   {"type":"number","minimum":0,"description":"Smallest estimated pseudocount (default 1000)"},
                   {
@@ -3170,7 +3179,7 @@
           {
             "properties":{
               "step":{"const":"table.kinetic_class@1"},
-              "name":{"enum":["quantity","factor","pseudocount","floor","drop","columns"]},
+              "name":{"enum":["quantity","factor","pseudocount","pseudocount_rule","floor","drop","columns"]},
               "value":{
                 "anyOf":[
                   {
@@ -3188,6 +3197,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {
+                    "enum":["auto","noise","median"],
+                    "default":"auto",
+                    "description":"Auto judges presence by the noise of each row in the time-0 files when there is no blank"
                   },
                   {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
                   {
@@ -3504,6 +3518,71 @@
                     "type":"string",
                     "description":"Comma list of the cell states whose area counts, the others being missing; the default is every table state"
                   }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"table.trend@1"},
+              "name":{
+                "enum":[
+                  "quantity",
+                  "min_fold",
+                  "min_fit",
+                  "full_fold",
+                  "w_trend",
+                  "w_intensity",
+                  "w_level",
+                  "pseudocount",
+                  "floor"
+                ]
+              },
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":2,
+                    "description":"Fold of the last point over the first that makes a row rising or falling"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":2,
+                    "default":4,
+                    "description":"Points a condition needs for the line of log2 area over time; with fewer the row says few_points"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":8,
+                    "description":"Fold at which the size of a trend counts in full"
+                  },
+                  {"type":"number","minimum":0,"default":0.5,"description":"Weight of the trend part in the priority"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.3,
+                    "description":"Weight of the intensity part in the priority"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"Weight of the identification level part (annot/1) in the priority"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to every mean before a ratio or a logarithm; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"}
                 ]
               }
             },
@@ -4012,6 +4091,7 @@
                 "table.pca@1",
                 "table.plausible@1",
                 "table.stats@1",
+                "table.trend@1",
                 "tp.dig_lr@1",
                 "tp.filter@2",
                 "tp.generate@1",
