@@ -149,7 +149,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | mzFinder (`TP_Mine/`, `tpmine-loader.js`) | `docs/agenti/mzfinder.md` |
 | `.mzidx` format | `docs/agenti/mzidx.md` |
 | mzML conformance matrix (variants, `tools/mzml_variants.py` fixtures, known gaps) | `docs/agenti/mzml-matrix.md` |
-| `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`) | `docs/agenti/mzrun.md` |
+| `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`); BP4NTA sheet and PFAS levels (`flow bp4nta`, `bp4nta/1`) | `docs/agenti/mzrun.md` |
 | native reading of `.raw`, `.wiff`, `.D` in the site (samples, OPFS, progress, mzML on request) | `docs/agenti/native-reading.md` |
 | product network (`crates/mzlab-feat/src/network/`, `rete/1`: edges by rule on `tp/2`, steps, coordinates, edge reason) | `docs/agenti/network.md` |
 | derived files (`.mzidx`, `.mzfeat`, `.mzfeatf`) of a newer format than the program: `error.newerFormat`, read-only | `docs/agenti/new-format.md` |
@@ -183,6 +183,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | "aperti" module (mzML with numpress, mzXML: `crates/mzlab-lettori/src/open/`, `numpress.rs`) | `docs/agenti/readers-open.md` |
 | Thermo `.raw`: activation, "unknown", rejected event table, damaged scans and controllers (`warn.raw.damaged`), precursors (target, selected ion, MSn chains, SPS, MSX, SRM from the event) | `docs/agenti/readers-thermo-precursors.md` |
 | recipes for whole campaigns: kinetic LR campaign (vendor files, `--name sample`, roles, `quant.targets`, `peak auto-lr` check, `tp.dig_lr` per condition, LR export; plan template `docs/recipes/`, `workflow_kinetic_tests.rs`) | `docs/agenti/recipes.md` |
+| reference library of big and vendor files (raw + msconvert mzML, release assets of the private data repo, `tools/library.py`), cold/warm bench on a slowed disk (`tools/bench_cold.py`) | `docs/agenti/reference-library.md` |
 | Known contaminants panel: Add list (CSV, template, row errors), provenance of the lists, `reflist/1`, `mzlab-cli db ref-list` | `docs/agenti/reference-lists.md` |
 | release: tag `vX.Y.Z`, `release.yml`, `CHANGELOG.md`, single version, SBOM, gate (`gate_release.py`), rolling `cli-prebuilt` and `app-prebuilt` builds of main (`cli-main.yml`, `app-main.yml`); Dependabot, CodeQL, security settings to turn on by hand | `docs/agenti/release.md` |
 | minimum computer for the site, the desktop app and the CLI (OS, CPU, cores, memory, disk) with sources; old-PC measurement of CLI and app under core, memory and CPU limits (`tools/measure_old_pc.py`, `measure_old_pc_app.py`, `tests/test_old_pc_limits.py`) | `docs/agenti/requirements.md` |
@@ -216,7 +217,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | test structure, new tests | `docs/agenti/test.md` |
 | Thermo `.raw` reader speed: criteria A1-A7 and B1-B5, bench `thermo_bench`, `tools/bench/thermo_velocita.py`, baseline numbers against RFR (T-7) | `docs/agenti/thermo-speed.md` |
 | chemical background of the TIC/BPC (persistent background ions, per-ion baseline, quiet window, blank, excluded m/z windows: `ticbg.rs`, `api/tic_background`, `mzlab-cli trace background`) | `docs/agenti/tic-background.md` |
-| provisional TIC: zoom/pan of the RT axis while the index is being built, window handoff to the first panel | `docs/agenti/tic-provisional.md` |
+| provisional TIC: the chromatogram panel drawn from the early TIC while the index is being built, taken over by the first layout | `docs/agenti/tic-provisional.md` |
 | SIM/MRM transition table of a triple quadrupole (`chrom.transitions`, `transitions/`, per-sample integration, RT candidates, example presets) | `docs/agenti/transitions.md` |
 | value states of quantities (AU-3): vocabulary (detected, forced, filled, below_loq, absent, na), `state` + S/N in concentrations, Dig, `peak`, `chrom.transitions`, `raw xic`, audit of surfaces, `quant.targets` shape gates `min_half`, `max_fwhm`, `max_asym` | `docs/agenti/value-states.md` |
 | log of the `.wasm` cap changes of November 2026 (23-30 Nov, moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-11.md` |

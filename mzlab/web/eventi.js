@@ -113,8 +113,7 @@ function attach(p) {
   };   // line being dragged on an axis (zooms that axis only)
   cv.addEventListener("mousemove", e => pendHint(p, e));
   if (p.type === "spec" && window.PEAKINFO) PEAKINFO.attach(p);
-  cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no keyboard ring until a key is used
-  cv.addEventListener("keydown", () => { delete cv.dataset.ptr; });
+  cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no ring for as long as the click keeps it (arrow keys and +/- on it must not draw a box); Tab to it later shows the ring
   cv.addEventListener("blur", () => { delete cv.dataset.ptr; });
   cv.onmouseleave = e => { if (p.type === "spec" && window.XICLENS) XICLENS.leave(p, e); if (p._mk != null) { p._mk = null; drawSoon(p); } axisHint(null, {}); pendHint(p, {}); hideHover(p); lb.hidden = true; if (p.rd) p.rd.textContent = p._msg && p.cur != null ? p._msg : ""; if (p.type === "map" && window.MAPPA) MAPPA.leave(p); };   // no leftover "m/z 289.2": only the useful scan message stays while the cursor is there
   cv.onmousedown = e => {
