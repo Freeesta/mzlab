@@ -912,7 +912,7 @@ function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({
     Q("#askno").onclick = () => done(null);
     i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (sug && sug.key(e)) return; if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
     d.oncancel = () => done(null);
-    d.showModal(); i.focus(); i.select();
+    d.showModal(); i.focus(); const dot = opts.stem ? def.lastIndexOf(".") : -1; if (dot > 0) i.setSelectionRange(0, dot); else i.select();
   });
 }
 function yesno(/** @type {string} */ html) {
@@ -925,8 +925,7 @@ function yesno(/** @type {string} */ html) {
 function info(/** @type {string} */ html) {
   const d = Q("#askdlg");
   Q("#asktxt").innerHTML = html; Q("#askin").hidden = true; Q("#askno").hidden = true;
-  Q("#askok").onclick = () => { d.close(); Q("#askin").hidden = false; Q("#askno").hidden = false; };
-  d.showModal();
+  const back = () => { d.close(); Q("#askin").hidden = false; Q("#askno").hidden = false; }; Q("#askok").onclick = back; d.oncancel = back; d.showModal();
 }
 /** @param {string} title @param {string} html @param {() => void} [onopen] */ function big(title, html, onopen) {
   Q("#bigtt").textContent = title; Q("#bigbody").innerHTML = html;
