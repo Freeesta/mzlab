@@ -202,7 +202,7 @@ fn run_digest(v: &Value) -> (Option<&str>, String) {
     (v.get("digest").and_then(Value::str), results_digest(&made))
 }
 
-/// One file: an `mzrun/2` record (its fingerprints) or a saved `flow run --json` (`flowrun/1`: its `digest`, `self_sha256` = SHA-256 of the file).
+/// One file: an `mzrun/2` record (its fingerprints), a saved `flow run --json` (`flowrun/1`: its `digest`, `self_sha256` = SHA-256 of the file) or a `report.json` (`run-report/2`: its stated `digest`).
 /// The digest of the outputs comes back with the verdict, recomputed.
 fn one(file: &str) -> Result<(Verdict, String), String> {
     let bytes = read(file)?;
@@ -224,6 +224,25 @@ fn one(file: &str) -> Result<(Verdict, String), String> {
                 problems,
             },
             got,
+        ));
+    }
+    if let Some(v) = doc
+        .as_ref()
+        .filter(|v| v.get("schema").and_then(Value::str) == Some("run-report/2"))
+    {
+        // a `report.json` keeps the digest of the run, not the outputs behind it: it is compared as stated
+        let said = v.get("digest").and_then(Value::str).unwrap_or("");
+        let ok = said.len() == 64 && said.bytes().all(|b| b.is_ascii_hexdigit());
+        return Ok((
+            Verdict {
+                self_sha256: mzlab_core::budget::sha256_hex(&bytes),
+                problems: if ok {
+                    Vec::new()
+                } else {
+                    vec!["digest".to_string()]
+                },
+            },
+            said.to_string(),
         ));
     }
     let verdict = verify(&bytes).map_err(|e| e.to_string())?;
