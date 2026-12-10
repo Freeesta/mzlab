@@ -25,16 +25,29 @@ pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     for p in paths {
         if opening::is_zip(&p) {
             match state.pick_zip(&p) {
-                Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile { id, name, size, err: None })),
+                Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile {
+                    id,
+                    name,
+                    size,
+                    err: None,
+                })),
                 Err(e) => out.push(PickedFile {
                     id: 0,
-                    name: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                    name: p
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default(),
                     size: 0,
                     err: Some(e.to_json()),
                 }),
             }
         } else if let Ok((id, f)) = state.pick(p) {
-            out.push(PickedFile { id, name: f.name, size: f.size, err: None });
+            out.push(PickedFile {
+                id,
+                name: f.name,
+                size: f.size,
+                err: None,
+            });
         }
     }
     out
@@ -86,7 +99,12 @@ pub(crate) async fn pick_folder(
         .map_err(|e| e.to_json())?;
     Ok(files
         .into_iter()
-        .map(|(id, name, size)| PickedFile { id, name, size, err: None })
+        .map(|(id, name, size)| PickedFile {
+            id,
+            name,
+            size,
+            err: None,
+        })
         .collect())
 }
 

@@ -51,7 +51,10 @@ impl FileSink for Files {
         if let Some(d) = to.parent() {
             fs::create_dir_all(d).map_err(out)?;
         }
-        self.cur = Some((to.clone(), BufWriter::with_capacity(1 << 20, File::create(&to).map_err(out)?)));
+        self.cur = Some((
+            to.clone(),
+            BufWriter::with_capacity(1 << 20, File::create(&to).map_err(out)?),
+        ));
         Ok(())
     }
     fn write(&mut self, bytes: &[u8]) -> Result<()> {
@@ -61,7 +64,9 @@ impl FileSink for Files {
         }
     }
     fn end(&mut self, keep: bool) -> Result<()> {
-        let Some((path, mut w)) = self.cur.take() else { return Ok(()) };
+        let Some((path, mut w)) = self.cur.take() else {
+            return Ok(());
+        };
         let flushed = w.flush();
         drop(w);
         if !keep {
@@ -72,10 +77,17 @@ impl FileSink for Files {
 }
 
 fn sweep(base: &Path) {
-    let Ok(rd) = fs::read_dir(base.parent().unwrap_or(base)) else { return };
+    let Ok(rd) = fs::read_dir(base.parent().unwrap_or(base)) else {
+        return;
+    };
     for e in rd.flatten() {
         let n = e.file_name().to_string_lossy().into_owned();
-        let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|d| d > STALE);
+        let old = e
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| SystemTime::now().duration_since(t).ok())
+            .is_some_and(|d| d > STALE);
         if n.starts_with("mzlab-zip-") && e.path() != base && old {
             let _ = fs::remove_dir_all(e.path());
         }
@@ -91,9 +103,16 @@ impl State {
             sweep(&base);
         }
         let root = base.join(COUNT.load(Ordering::Relaxed).to_string());
-        let f = File::open(zip).map_err(|e| Error::new("err.cli.file").with("path", zip.display()).with("detail", e))?;
-        let len = f.metadata().map_err(|e| out(e))?.len();
-        let mut sink = Files { root: root.clone(), cur: None };
+        let f = File::open(zip).map_err(|e| {
+            Error::new("err.cli.file")
+                .with("path", zip.display())
+                .with("detail", e)
+        })?;
+        let len = f.metadata().map_err(out)?.len();
+        let mut sink = Files {
+            root: root.clone(),
+            cur: None,
+        };
         let r = zipread::unzip(&mut Disk(f), len, &mut sink, MAX_BYTES, true, false);
         let (entries, plan) = match r {
             Ok(v) => v,

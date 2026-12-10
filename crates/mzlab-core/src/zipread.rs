@@ -163,7 +163,7 @@ pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
         .iter()
         .map(|e| (e.offset, e.offset.saturating_add(30 + e.csize)))
         .collect();
-    spans.sort_unstable();
+    crate::sortc::slice_ord(&mut spans);
     if spans.windows(2).any(|w| w[1].0 < w[0].1) {
         return Err(bad("entries overlap"));
     }
@@ -242,7 +242,7 @@ pub fn plan(entries: &[Entry], max_bytes: u64) -> Result<Plan> {
         .iter()
         .map(|&i| display_name(&entries[i].name).to_ascii_lowercase())
         .collect();
-    names.sort_unstable();
+    crate::sortc::slice_ord(&mut names);
     if let Some(w) = names.windows(2).find(|w| w[0] == w[1]) {
         return Err(Error::new("err.zip.duplicate").with("name", &w[0]));
     }

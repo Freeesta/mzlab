@@ -45,7 +45,13 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "items", "/nonexistent/x.mzML"],
     &["file", "method", "/nonexistent/x.mzML"],
     &["file", "info", "/nonexistent/x.mzML"],
-    &["file", "unzip", "/nonexistent/x.zip", "--out", "/nonexistent/o"],
+    &[
+        "file",
+        "unzip",
+        "/nonexistent/x.zip",
+        "--out",
+        "/nonexistent/o",
+    ],
     &[
         "file",
         "index",
