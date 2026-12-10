@@ -19,7 +19,7 @@ def test_table_links_every_installer_and_keeps_the_changelog():
     assert t.startswith("| Your computer | Download |")
     for k in ("windows", "windows_arm", "mac", "appimage", "deb"):
         assert f"https://github.com/Freeesta/mzlab/releases/download/v1.0.0/{note_release.nomi('1.0.0')[k]})" in t
-    assert "- x" in t and t.index("- x") < t.index("## Other files") and t.index("## Download") < t.index("- x")
+    assert t.rstrip().endswith("- x")
 
 
 def test_table_links_the_linux_cli_binaries():
