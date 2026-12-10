@@ -56,7 +56,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |
 | first-order rate constant k of a time series, with UV injection check | Flow step `quant.kinetics` (`docs/agenti/kinetics-series.md`) |
 | export | `export.table_csv`, `export.mztab`, `export.annotations` (steps); `peak table --columns sn,fig,quality` |
-| provenance | `flow record RUN --roles roles.json`, `flow verify`, BP4NTA sheet `flow bp4nta`; `prov.json` is in every run; one ZIP to keep: `flow archive RUN --out a.zip` |
+| provenance | `flow record RUN --roles roles.json`, `flow verify`, `flow bp4nta` (BP4NTA); `prov.json` is in every run; one ZIP to keep: `flow archive RUN --out a.zip` |
 
 A Flow step runs from the shell too: `mzlab-cli flow steps --id ID --template > plan.json`, edit, `flow check plan.json --json`, `flow run plan.json --in DIR --out RUN`.
 
