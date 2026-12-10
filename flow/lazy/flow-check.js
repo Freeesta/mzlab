@@ -232,6 +232,7 @@
       if (w && !written(src, s, w)) return add(i, port.name, "err.flow.port.unwritten", { ref: text, input: w.input, param: w.param ? w.param + "=" + w.not : "" }), null;
       return { ty: out.type, list: !!out.many, format: out.format || F.defaultFormat(out.type), text };
     };
+    const untypedFile = (/** @type {any} */ r) => r.file != null && plan.inputs.some((/** @type {any} */ x) => x.name === r.file && !x.type);
     const portsOf = (/** @type {any} */ i, /** @type {any} */ step, /** @type {any[]} */ seen) => {
       const declared = F.ports(step.in);
       for (const [name, refs] of i.ins) {
@@ -240,7 +241,7 @@
         if (!port.many && refs.length > 1) add(i, name, "err.flow.cardinality", { port: name, count: String(refs.length) });
         for (const r of refs) {
           const s = sourceType(i, port, r);
-          if (!s) continue;
+          if (!s) { if (port.type === "mzidx" && untypedFile(r)) add(i, name, "err.flow.type", { from: "untyped", to: "mzidx" }); continue; }   // a file with no declared type cannot be an index
           if (s.list && !port.many) add(i, name, "err.flow.cardinality", { port: name, count: "many" });
           const fit = F.fit(reg, s.ty, port), miss = fit === "ok" && formatMiss(port, s);
           if (fit === "no") add(i, name, "err.flow.type", { from: s.ty, to: port.type });

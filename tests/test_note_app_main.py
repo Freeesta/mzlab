@@ -47,9 +47,9 @@ def test_cli_exit_codes():
 
 
 def test_artifacts_match_what_desktop_yml_uploads():
-    # the upload step names them `mzlab-desktop-${{ runner.os }}`
-    assert "name: mzlab-desktop-${{ runner.os }}" in DESKTOP
-    assert {a for a, _, _ in n.FILES} == {"mzlab-desktop-macOS", "mzlab-desktop-Windows", "mzlab-desktop-Linux"}
+    # the upload step names them `mzlab-desktop-<runner.os>`, or the matrix suffix (Windows ARM64 would clash with the x64 name)
+    assert "name: mzlab-desktop-${{ matrix.suffix || runner.os }}" in DESKTOP and '"suffix":"Windows-arm64"' in DESKTOP
+    assert {a for a, _, _ in n.FILES} == {"mzlab-desktop-macOS", "mzlab-desktop-Windows", "mzlab-desktop-Windows-arm64", "mzlab-desktop-Linux"}
 
 
 def test_workflow_is_a_rolling_prerelease_not_a_release():

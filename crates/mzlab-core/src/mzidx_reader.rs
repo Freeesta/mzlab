@@ -67,16 +67,20 @@ fn table(l: &mut dyn Reader, c: usize, mut before: Option<&mut First<'_>>) -> Re
 }
 
 /// The rows of a table with no scan yet, from the header of the reader.
-fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
-    let h = readers_mzml::table_header(l, c)?;
-    Ok(match Rows::da_testata(&h) {
+pub(crate) fn empty_rows(l: &mut dyn Reader, c: usize) -> Result<Rows> {
+    rows_of_header(&readers_mzml::table_header(l, c)?)
+}
+
+/// `empty_rows` from a header already read (`readerxic::Walker` keeps it: one read of the header, one empty table per piece).
+pub(crate) fn rows_of_header(h: &crate::mzmlwrite::Header) -> Result<Rows> {
+    Ok(match Rows::da_testata(h) {
         Some(r) => r,
-        None => Rows::from_head(&MzmlWriter::new(Vec::new(), &h)?.finish()?),
+        None => Rows::from_head(&MzmlWriter::new(Vec::new(), h)?.finish()?),
     })
 }
 
 /// The row of scan `k` (`s`), and the scan given to the groups of the builder.
-fn row(
+pub(crate) fn row(
     rows: &mut Rows,
     l: &mut dyn Reader,
     (c, k): (usize, usize),

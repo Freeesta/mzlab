@@ -122,10 +122,16 @@ fn run(files: &[String], extra: &[&str]) -> Outcome {
 /// no noise to measure, and the tests are about the screening switches, not the levels (`lr_measured.rs`).
 const PINNED: &str = r#""floor":3000,"min_height":7000"#;
 
+/// Written once per process: the tests run in parallel and all read this file, so writing it again on every call
+/// left a moment in which another test read it empty and detected with measured levels (no rows on these series).
 fn pinned_levels() -> String {
-    let f = std::env::temp_dir().join(format!("mzlab_flr_pinned_{}.json", std::process::id()));
-    std::fs::write(&f, format!("{{{PINNED}}}")).unwrap();
-    f.display().to_string()
+    static FILE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    FILE.get_or_init(|| {
+        let f = std::env::temp_dir().join(format!("mzlab_flr_pinned_{}.json", std::process::id()));
+        std::fs::write(&f, format!("{{{PINNED}}}")).unwrap();
+        f.display().to_string()
+    })
+    .clone()
 }
 
 /// The rows of a features CSV: m/z, RT and the state of each sample.

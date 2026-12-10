@@ -163,8 +163,13 @@ fn invalid_hint(problems: &[Problem]) -> String {
     let params = problems
         .iter()
         .any(|p| p.error_key.starts_with("err.flow.param."));
+    let key = |k: &str| problems.iter().any(|p| p.error_key == k);
     if no_samples {
         crate::samples_import::say("err.cli.samples.missing", &[])
+    } else if key("err.flow.type") {
+        "fix the plan in the Flow page or with --set; a step that reads an index takes the output of index.mzidx, not a file: wire the file into index.mzidx (input `type` \"raw\" for an mzML or a maker's file); ports and types: mzlab-cli flow steps --id STEP".to_string()
+    } else if key("err.flow.port.unknown") {
+        "fix the plan in the Flow page or with --set; the output ports of a step are in mzlab-cli flow steps --id STEP (`out`)".to_string()
     } else if params {
         "fix the plan in the Flow page or with --set; values measured on your files: mzlab-cli estimate FILE... --emit-set PLAN.json; limits and defaults: mzlab-cli flow defaults STEP".to_string()
     } else {

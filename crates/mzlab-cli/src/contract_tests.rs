@@ -54,6 +54,13 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "info", "/nonexistent/x.mzML"],
     &[
         "file",
+        "unzip",
+        "/nonexistent/x.zip",
+        "--out",
+        "/nonexistent/o",
+    ],
+    &[
+        "file",
         "index",
         "/nonexistent/x.mzML",
         "--cache",
@@ -183,6 +190,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/r.json",
     ],
     &["flow", "verify", "/nonexistent/r.json"],
+    &["flow", "bp4nta", "/nonexistent/r.json"],
     &["flow", "command", "/nonexistent/p.json"],
     &["mol", "label", "/nonexistent/r.json"],
     &["mol", "anal", "/nonexistent/r.json"],
@@ -282,6 +290,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "licenses",
     "spectrum link",
     "ion elements",
     "flow recipe",
