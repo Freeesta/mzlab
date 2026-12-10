@@ -267,5 +267,5 @@ fn a_channel_sum_is_a_part_of_its_level_and_an_unknown_channel_is_exit_5() {
         "spectrum", "get", &p, "--rt", "0,20", "--id", "ms:nope", "--sum",
     ]);
     assert_eq!(o.code, 5, "{}", o.stderr);
-    assert!(o.stderr.contains("err.canali.unknown"), "{}", o.stderr);
+    assert!(o.stderr.contains("err.channel.unknown"), "{}", o.stderr);
 }

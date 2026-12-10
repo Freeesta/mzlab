@@ -4,8 +4,7 @@
 use mzlab_core::error::Result;
 use mzlab_ops::run::table::core;
 
-use super::table_row_cmd::{read, samples_of};
-use crate::extract;
+use super::table_row_cmd::{read, row_job, samples_of, RowJob};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table kinetics: area and height of one feature over time, per condition (kin-series/1).
@@ -23,33 +22,10 @@ largest value of the row. `mean`, `sd` (sample SD, null for n below 2) and `n` c
 `decisions` lists every choice. The kinetic fit is `quant.kinetics`.
 Exit codes: 0 ok; 2 usage (no --id); 4 table or samples missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
 
-struct Job {
-    table: std::path::PathBuf,
-    id: u32,
-    samples: Option<std::path::PathBuf>,
-    out: Option<std::path::PathBuf>,
-}
+type Job = RowJob;
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
-    let Some(p) = extract::parse(args, &["--id", "--samples", "--out"], &[])? else {
-        return Ok(Err(HELP));
-    };
-    let table = match p.pos.as_slice() {
-        [t] => std::path::PathBuf::from(t),
-        [] => return Err("table kinetics needs a table".into()),
-        _ => return Err("table kinetics takes one table".into()),
-    };
-    let id = p
-        .get("--id")
-        .ok_or("table kinetics needs --id")?
-        .parse::<u32>()
-        .map_err(|_| "--id needs a row id (a whole number)")?;
-    Ok(Ok(Job {
-        table,
-        id,
-        samples: p.get("--samples").map(Into::into),
-        out: p.out(),
-    }))
+    row_job(args, "table kinetics", HELP, &[])
 }
 
 fn answer(j: &Job) -> Result<(String, bool)> {

@@ -9,7 +9,7 @@ const S = /** @type {{ ticks: Map<string, boolean>, res: any, key: string, auto:
 /** What the last load left out: files not read (`miss`: [name, why]) and files read with spectra skipped (`part`: [name, why]); `n` = files loaded. */
 /** @typedef {{ n: number, miss: [string, string][], part: [string, string][] }} Ign */
 const READABLE = /\.(msp|mgf|json|jsonl|ndjson|mzlib)$/i;
-const css = `.idn{display:flex;flex-direction:column;gap:6px;font-size:12px}.idn-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.idn-sc{overflow-x:auto}.idn table{border-collapse:collapse;width:100%}
+const css = `.idn{display:flex;flex-direction:column;gap:6px;font-size:calc(12px*var(--tz,1))}.idn-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.idn-sc{overflow-x:auto}.idn table{border-collapse:collapse;width:100%}
 .idn th,.idn td{border-bottom:1px solid var(--line);padding:2px 6px;text-align:left}.idn .num{text-align:right}.idn tr.off{color:var(--muted)}.idn .bt,.idn button{min-height:24px;min-width:24px}
 .idn input[type=checkbox]{width:18px;height:18px}.idn input:disabled{opacity:.5;cursor:not-allowed}.idn .st{white-space:nowrap}.idn .ign{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:2px 8px}.idn .ign ul{margin:2px 0;padding-left:18px}.idn .lnk{background:none;border:0;border-bottom:1px dotted currentColor;border-radius:0;padding:0;cursor:pointer}.idn [aria-busy=true]{opacity:.6}@media (pointer:coarse){.idn button,.idn input[type=checkbox]{min-height:40px;min-width:40px}}`;
 

@@ -113,6 +113,7 @@
     "../../mzlab/web/infusione-grafo-apri.js",
     "../../mzlab/web/formati-noti.js",
     "../../mzlab/web/gz-flusso.js",
+    "../../mzlab/web/zip-open.js",
     "../../mzlab/web/infusione-grafo-svg.js",
     "../../mzlab/web/infusione-grafo-mol.js",
     "../../mzlab/web/msngrafo-vista.js",
@@ -206,6 +207,7 @@
     "../../mzlab/web/rust-xicbin.js",
     "../../mzlab/web/rust-sonda.js",
     "../../mzlab/web/memoria-avviso.js",
+    "../../mzlab/web/quit-jobs.js",
     "../../mzlab/web/rust-supervisor.js",
     "../../mzlab/web/engine-recupera.js",
     "../../mzlab/web/rust-budget.js",
@@ -223,6 +225,8 @@
     "../../mzlab/web/dda-elenco.js",
     "../../mzlab/web/dda-naviga.js",
     "../../mzlab/web/transizioni.js",
-    "../../mzlab/web/workflow.js"
+    "../../mzlab/web/workflow.js",
+    "../../mzlab/web/xic-nativo.js",
+    "../../mzlab/web/xic-provvisorio.js"
   ]
 }

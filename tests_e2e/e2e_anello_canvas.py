@@ -10,8 +10,8 @@ OUT = "(sel)=>{const c=document.querySelector(sel),s=getComputedStyle(c);return 
 r = Run(port=8981, wd="/tmp/wd_anello_canvas")
 try:
     with sync_playwright() as p:
-        pg = r.page(p);
-        open_first(pg)
+        pg = r.page(p)
+        stage(pg, [mz("B_FullMass-t0"), mz("B_MS2-t15")]); open_first(pg); ready(pg)      # a chromatogram and a spectrum: without files there is no canvas to click
         sel = ".pnl canvas"
         def clicked():
             n = pg.evaluate("document.querySelectorAll('.pnl canvas').length"); assert n > 0
@@ -22,8 +22,12 @@ try:
                 for k in ("ArrowRight", "ArrowLeft", "Equal", "Minus"): pg.keyboard.press(k)
                 res = pg.evaluate("(i)=>{const c=document.querySelectorAll('.pnl canvas')[i],s=getComputedStyle(c);return {st:s.outlineStyle,fv:c.matches(':focus-visible'),f:document.activeElement===c}}", i)
                 if res["f"]: assert res["st"] == "none", (i, res)
+            # focus that drops for a moment and is given back by code (a panel drawn again, a window over the graph closed) is still the focus of the click
+            back = pg.evaluate("()=>{const c=document.activeElement;if(!c||c.tagName!=='CANVAS')return 'no canvas';c.blur();c.focus();return getComputedStyle(c).outlineStyle}")
+            assert back == "none", back
         step("clicked canvas: no outline after arrow keys and +/-", clicked)
         def tabbed():
+            pg.keyboard.press("Tab")                                                          # Tab ends the mark a click left on the canvas
             pg.evaluate("document.activeElement&&document.activeElement.blur()")
             pg.evaluate("document.querySelector('.pnl canvas').focus({focusVisible:true})")
             d = pg.evaluate(OUT, sel); assert d["st"] == "solid" and d["w"] <= 2 and "color(" in d["col"] or "rgba" in d["col"], d
@@ -34,3 +38,4 @@ except Exception as e:
     try: r.close()
     except Exception: pass
 for n, s in steps: print(s.split(" ")[0].upper(), n, s if s != "ok" else "")
+if any(s != "ok" for _, s in steps): sys.exit(1)

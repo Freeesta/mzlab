@@ -68,6 +68,20 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The keys the page binds itself on Windows and Linux, where there is no menu bar (empty on macOS: the menu has them).
+#[tauri::command]
+pub fn menu_keys() -> Vec<t::Key> {
+    if cfg!(target_os = "macos") {
+        Vec::new()
+    } else {
+        t::keys(if cfg!(target_os = "windows") {
+            t::Os::Windows
+        } else {
+            t::Os::Linux
+        })
+    }
+}
+
 pub fn on_event(app: &AppHandle, id: &str) {
     let run = t::items().into_iter().find(|i| i.id == id).map(|i| i.run);
     match run {

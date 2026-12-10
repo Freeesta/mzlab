@@ -4,7 +4,8 @@ of the private data repository, so any chat, cloud container or workflow can fet
 
     python3 tools/library.py list [--vendor V] [--mode M] [--kind original|conversion] [--json]
     python3 tools/library.py fetch ID|NAME... [--with-conversions] [--json]   # prints the cached paths
-    python3 tools/library.py verify [ID...]                                   # re-hash cached copies against the catalog
+    python3 tools/library.py verify [ID...] [--remote]                        # re-hash cached copies; --remote: check the release
+    python3 tools/library.py remove ID|ASSET... [--force] [--dry-run]         # delete an incomplete item or a stray asset
     python3 tools/library.py add PATH... --vendor V --instrument I --mode M --source S --license L [--of ID --tool T --command C --variant X] [--dry-run]
     python3 tools/library.py catalog [--write FILE.md]                       # the human catalog, from the release
 
@@ -159,12 +160,30 @@ def download(asset: dict, dst: Path) -> None:
     tmp.rename(dst)
 
 
-def upload(rel_id: int, path: Path) -> None:
-    """REST upload (the `gh release` porcelain needs GraphQL, refused in cloud sessions); `--input` streams the file."""
+def drop(asset: dict) -> None:
+    gh("api", "-X", "DELETE", f"repos/{REPO}/releases/assets/{asset['id']}")
+
+
+def upload(rel_id: int, path: Path, tries: int = 3) -> None:
+    """REST upload (the `gh release` porcelain needs GraphQL, refused in cloud sessions); `--input` streams the file. A transfer cut
+    halfway leaves an asset in the `starter` state under the same name: it is deleted before the next try."""
     url = f"https://uploads.github.com/repos/{REPO}/releases/{rel_id}/assets?name={path.name}"
-    got = json.loads(gh("api", "-X", "POST", url, "-H", "Content-Type: application/octet-stream", "--input", str(path.resolve())))
-    if got.get("size") != path.stat().st_size:
-        raise Fail(f"{path.name}: uploaded {got.get('size')} bytes instead of {path.stat().st_size}")
+    for i in range(tries):
+        try:
+            got = json.loads(gh("api", "-X", "POST", url, "-H", "Content-Type: application/octet-stream", "--input", str(path.resolve())))
+            if got.get("state") == "uploaded" and got.get("size") == path.stat().st_size:
+                return
+            log(f"{path.name}: {got.get('state')} {got.get('size')} bytes instead of {path.stat().st_size}")
+        except Fail as e:
+            log(f"{path.name}: try {i + 1} failed: {e}")
+        if (left := assets().get(path.name)) is not None:
+            drop(left)
+    raise Fail(f"{path.name}: not uploaded after {tries} tries")
+
+
+def incomplete(item: dict, have: dict[str, dict]) -> list[str]:
+    """Parts of an item missing from the release, unfinished (`starter`) or of another size."""
+    return [p["asset"] for p in item["parts"] if (a := have.get(p["asset"])) is None or a["state"] != "uploaded" or a["size"] != p["size"]]
 
 
 def items(have: dict[str, dict] | None = None) -> list[dict]:
@@ -174,7 +193,7 @@ def items(have: dict[str, dict] | None = None) -> list[dict]:
     meta.mkdir(parents=True, exist_ok=True)
     out = []
     for name, a in sorted(have.items()):
-        if not name.endswith(".json"):
+        if not name.endswith(".json") or a["state"] != "uploaded":
             continue
         p = meta / name
         if not p.exists() or p.stat().st_size != a["size"]:
@@ -218,6 +237,8 @@ def fetch(item: dict, have: dict[str, dict]) -> Path:
     root = place(item)
     if root.exists() and not check(item, False):
         return root
+    if bad := incomplete(item, have):
+        raise Fail(f"{item['id']}: {', '.join(bad)} missing or unfinished in the release; upload the item again with add")
     root.mkdir(parents=True, exist_ok=True)
     (root / ".verified").unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -273,13 +294,19 @@ def cmd_add(a) -> int:
             print(json.dumps({"dry_run": True, "item": item}, indent=1))
             return 0
         rel = release(create=True)
-        have = set(assets())  # every page: a release holds hundreds of assets
+        have = assets()  # every page: a release holds hundreds of assets
         for p in [*parts, meta]:
-            if p.name in have:
+            a = have.get(p.name)
+            if a and a["state"] == "uploaded" and a["size"] == p.stat().st_size:
                 log(f"{p.name} already in the release: kept")
                 continue
+            if a:
+                log(f"{p.name}: unfinished copy in the release ({a['state']}, {a['size']} bytes): replaced")
+                drop(a)
             log(f"uploading {p.name}")
             upload(rel["id"], p)
+        if bad := incomplete(item, assets()):
+            raise Fail(f"{iid}: {', '.join(bad)} not complete in the release after the upload")
     print(json.dumps({"added": iid, "item": item}, indent=1))
     return 0
 
@@ -317,11 +344,44 @@ def cmd_fetch(a) -> int:
 
 
 def cmd_verify(a) -> int:
+    if a.remote:
+        have = assets()
+        every = items(have)
+        chosen = pick(every, a.keys) if a.keys else every
+        bad = {i["id"]: b for i in chosen if (b := incomplete(i, have))}
+        known = {p["asset"] for i in every for p in i["parts"]} | {f"{i['id']}.json" for i in every}
+        stray = sorted(n for n in have if n not in known)  # parts of an item whose metadata never arrived
+        print(json.dumps({"checked": len(chosen), "incomplete": bad, "stray_assets": stray}, indent=1))
+        return 1 if bad or stray else 0
     every = items()
     chosen = pick(every, a.keys) if a.keys else [i for i in every if place(i).exists()]
     bad = {i["id"]: b for i in chosen if (b := check(i, True))}
     print(json.dumps({"checked": len(chosen), "bad": bad}, indent=1))
     return 1 if bad else 0
+
+
+def cmd_remove(a) -> int:
+    """Deletes the assets of items (or stray assets by name): only incomplete ones unless --force, never a conversion's original."""
+    have = assets()
+    every = items(have)
+    gone = []
+    for k in a.keys:
+        if k in have and not k.endswith(".json") and not any(p["asset"] == k for i in every for p in i["parts"]):
+            gone.append(k)  # a stray part
+            continue
+        for i in pick(every, [k]):
+            if not a.force and not incomplete(i, have):
+                raise Fail(f"{i['id']} is complete: --force to remove it anyway", 2)
+            if any(c.get("of") == i["id"] for c in every):
+                raise Fail(f"{i['id']} has conversions: remove them first", 2)
+            gone += [p["asset"] for p in i["parts"] if p["asset"] in have] + [f"{i['id']}.json"]
+    if a.dry_run:
+        print(json.dumps({"dry_run": True, "would_remove": gone}, indent=1))
+        return 0
+    for n in gone:
+        drop(have[n])
+    print(json.dumps({"removed": gone}, indent=1))
+    return 0
 
 
 def cmd_catalog(a) -> int:
@@ -358,8 +418,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("keys", nargs="+", help="id (or its start) or a file name")
     p.add_argument("--with-conversions", action="store_true", help="also the conversions of the items named")
     p.add_argument("--json", action="store_true")
-    p = sub.add_parser("verify", help="re-hash the cached copies")
+    p = sub.add_parser("verify", help="re-hash the cached copies; --remote: check the release itself, downloading nothing")
     p.add_argument("keys", nargs="*")
+    p.add_argument("--remote", action="store_true", help="parts missing, unfinished or of another size, and stray assets")
+    p = sub.add_parser("remove", help="delete an incomplete item or a stray asset from the release (where it can be written)")
+    p.add_argument("keys", nargs="+")
+    p.add_argument("--force", action="store_true", help="also a complete item")
+    p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("add", help="upload one item (a run, or one conversion of a run) without changing a byte")
     p.add_argument("paths", nargs="+", help="the files of the run: one file, a .wiff and its .wiff.scan, a .d folder")
     for k in FIELDS[1:]:
@@ -386,7 +451,7 @@ def main(argv=None) -> int:
         print("add: a conversion needs --tool, --command and --variant", file=sys.stderr)
         return 2
     try:
-        return {"list": cmd_list, "fetch": cmd_fetch, "verify": cmd_verify, "add": cmd_add, "catalog": cmd_catalog}[a.cmd](a)
+        return {"list": cmd_list, "fetch": cmd_fetch, "verify": cmd_verify, "add": cmd_add, "catalog": cmd_catalog, "remove": cmd_remove}[a.cmd](a)
     except Fail as e:
         print(f"error: {e}", file=sys.stderr)
         return e.code

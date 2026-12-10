@@ -127,6 +127,11 @@ async function handle(m) {
           postMessage({ id, op: m.op, srm: b.length ? b : null }, b.length ? [b.buffer] : []);
           return;
         }
+        if (m.op === "natxic") {                                                      // [state, scans read, scans, n, rt(n), y(n)] as doubles, like the worker of the site; nothing: not a maker's sample
+          buf = await r.arrayBuffer(); len = buf.byteLength / 8;
+          postMessage({ id, op: m.op, n: len ? new Float64Array(buf, 24, 1)[0] : 0, info: null, buf: len ? buf : null, len }, len ? [buf] : []);
+          return;
+        }
         if (m.op === "idxxicbin") {                                                   // [rt(n), y(n)] as doubles, like the worker of the site
           buf = await r.arrayBuffer(); len = buf.byteLength / 8; n = len / 2;
           postMessage({ id, op: m.op, n, info: null, buf: len ? buf : null, len }, len ? [buf] : []);
