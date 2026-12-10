@@ -82,6 +82,7 @@ pub mod itemroutes;
 pub mod pdapeaks;
 #[cfg(feature = "mappa-dad")]
 pub mod uvfeat;
+pub mod acquisition;
 pub mod infusion;
 pub mod iteminfo;
 pub mod chromlist;
@@ -273,6 +274,7 @@ pub mod estimate;
 pub mod estimates;
 pub mod estimates_blank;
 pub mod flow;
+pub mod bp4nta;
 pub mod mzrun;
 pub mod step;
 pub mod scantable;

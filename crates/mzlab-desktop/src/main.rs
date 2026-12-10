@@ -9,6 +9,7 @@
 )]
 
 mod blocking;
+mod menu;
 mod open;
 mod pick;
 mod quit_guard;
