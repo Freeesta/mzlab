@@ -82,10 +82,10 @@ try:
         def upd(): return pg.evaluate("__calls.filter(c => c.startsWith('update'))")       # the page makes other desktop calls on load (the data folder)
         def every_start():
             # every start asks (in the background); up to date or offline shows nothing, an update shows the proposal
-            pg.evaluate("window.MZLAB_NO_AUTO_UPD = false; window.__calls=[]; window.__reply={update_check:{status:'uptodate'}}")
+            pg.evaluate("document.getElementById('updbox')?.remove(); window.MZLAB_NO_AUTO_UPD = false; window.__calls=[]; window.__reply={update_check:{status:'uptodate'}}")
             pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
             assert upd() == ["update_check"], upd(); pg.evaluate("new Promise(r => setTimeout(r, 200))"); assert box() == "", "up to date: nothing shown"
-            pg.evaluate("window.__calls=[]; window.__reply={update_check:{status:'error',error_key:'update.error.offline'}}")
+            pg.evaluate("document.getElementById('updbox')?.remove(); window.__calls=[]; window.__reply={update_check:{status:'error',error_key:'update.error.offline'}}")
             pg.evaluate("window.dispatchEvent(new Event('load'))"); pg.wait_for_function("__calls.some(c => c === 'update_check')", timeout=15000)
             pg.evaluate("new Promise(r => setTimeout(r, 200))"); assert box() == "", "offline: nothing shown"
             pg.evaluate("window.__calls=[]; window.__reply={update_check:{status:'available',files:2,bytes:2000,version:'abc123'}}")
