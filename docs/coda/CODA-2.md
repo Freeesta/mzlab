@@ -61,3 +61,5 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | DOCS-SIDE-PANEL | `docs/coda/prompt/DOCS-SIDE-PANEL.md` | needs owner decision: whether the documentation opens in a side panel | docs in a side panel inside the app |
 | DOCS-UNHIDE | `docs/coda/prompt/DOCS-UNHIDE.md` | needs owner decision: the owner's yes to show the documentation links | turn the documentation links on |
 | APP-UPDATE-SKIP-WASM | `docs/coda/prompt/APP-UPDATE-SKIP-WASM.md` | APP-ENGINE-WASM-GAP | engine audit 3.1: the app's page update downloads every site module the native engine replaces |
+| USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
+| USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |

@@ -149,3 +149,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | COMP-GRID-INNER | `docs/coda/prompt/COMP-GRID-INNER.md` | - | engine audit 4.1: formula search spends its time in the carbon loop (15 ms per m/z), same bytes several times faster |
 | CENTROID-SAMPLE-DECODE | `docs/coda/prompt/CENTROID-SAMPLE-DECODE.md` | - | engine audit 4.2: profile to centroid decodes every spectrum twice, measure then decode the sample only |
 | RAW-SIDECAR-INDEX | `docs/coda/prompt/RAW-SIDECAR-INDEX.md` | - | engine audit 2.2: lazy raw modules reopen the .mzidx on every request, measure then keep it open |
+| PRIVACY-NOTICE | `docs/coda/prompt/PRIVACY-NOTICE.md` | - | privacy page names every host of `connect-src` (report form) and a contact; after PR 4438 |
