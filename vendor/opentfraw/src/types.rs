@@ -104,6 +104,11 @@ pub enum Activation {
     UVPD,
     /// Surface-induced dissociation (code 10).
     SID,
+    /// Proton transfer reaction, negative ETD and negative proton transfer: reaction codes 8, 9 and 10 of the public Thermo enumeration
+    /// (`ptr` checked against msconvert on an Orbitrap MS3 file; `netd` and `nptr` unverified). No preamble code is known for them.
+    PTR,
+    NETD,
+    NPTR,
     /// ETD with supplemental HCD (code 12).
     /// Filter string: `@etd<e>@hcd<se>` - two activation clauses.
     EThcD,
@@ -286,6 +291,9 @@ impl Activation {
             Self::PQD => "pqd",
             Self::UVPD => "uvpd",
             Self::SID => "sid",
+            Self::PTR => "ptr",
+            Self::NETD => "netd",
+            Self::NPTR => "nptr",
             Self::EThcD => "ethcd",
         }
     }

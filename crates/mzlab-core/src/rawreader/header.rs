@@ -73,6 +73,19 @@ fn acquisition_software(l: &RawReader) -> Vec<(String, String, String)> {
         .collect()
 }
 
+/// The kinds of spectra of `fileContent`, as msconvert lists them: MSn when a scan has level 2 or more, MS1 only when a scan has level 1 (a run whose
+/// levels are all unknown keeps the MS1 term the writer puts by default).
+fn spectrum_kinds(index: &[crate::readers::ScanEntry]) -> (bool, Vec<(String, String)>) {
+    let ms1 = index.iter().any(|r| r.livello == 1);
+    let msn = index.iter().any(|r| r.livello >= 2);
+    let content = if msn {
+        vec![("MS:1000580".into(), "MSn spectrum".into())]
+    } else {
+        Vec::new()
+    };
+    (msn && !ms1, content)
+}
+
 /// The header of the mzML: the instrument, the run terms the Thermo converter writes (`opentfraw.*`), the start of the acquisition, the SHA-1 of the
 /// file and the `method/1` document, so that the download of a `.raw` loses none of them.
 fn file_header(l: &mut RawReader) -> Header {
@@ -91,6 +104,7 @@ fn file_header(l: &mut RawReader) -> Header {
     let acquired = t
         .start_timestamp
         .or_else(|| crate::method_raw::fields::clock(l.raw.header.audit_start.time));
+    let (no_ms1, content) = spectrum_kinds(&l.indice);
     let mut run_params: Vec<(String, String)> = t.extra;
     run_params.push((method::USERPARAM.to_string(), document));
     Header {
@@ -107,6 +121,8 @@ fn file_header(l: &mut RawReader) -> Header {
         extra_software: acquisition_software(l),
         acquired,
         run_params,
+        no_ms1,
+        content,
         software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
         ..Header::default()
     }
@@ -116,6 +132,7 @@ fn file_header(l: &mut RawReader) -> Header {
 /// document: the table is the same, the header costs a fraction.
 fn table_header(l: &mut RawReader) -> Header {
     let t = opentfraw::mzml::run_terms(&l.raw);
+    let (no_ms1, content) = spectrum_kinds(&l.indice);
     Header {
         sources: vec![l.name.clone()],
         source_cv: vec![
@@ -125,6 +142,8 @@ fn table_header(l: &mut RawReader) -> Header {
         instrument: Some(t.instrument),
         components: components(source_of(l), &t.analyzers),
         extra_software: acquisition_software(l),
+        no_ms1,
+        content,
         ..Header::default()
     }
 }
@@ -141,7 +160,33 @@ pub(super) fn leggera(l: &mut RawReader, c: usize) -> Result<Option<Header>> {
 
 #[cfg(test)]
 mod tests {
-    use super::components;
+    use super::{components, spectrum_kinds};
+
+    #[test]
+    fn file_content_lists_the_levels_the_run_has() {
+        let rows = |levels: &[u8]| -> Vec<crate::readers::ScanEntry> {
+            levels
+                .iter()
+                .map(|&l| crate::readers::ScanEntry {
+                    livello: l,
+                    id: String::new(),
+                    rt: 0.0,
+                    polarita: 1,
+                    tic: 0.0,
+                    base_peak: None,
+                    filtro: String::new(),
+                    precursore: None,
+                    position: None,
+                })
+                .collect()
+        };
+        let msn = vec![("MS:1000580".to_string(), "MSn spectrum".to_string())];
+        assert_eq!(spectrum_kinds(&rows(&[1, 1])), (false, Vec::new()));
+        assert_eq!(spectrum_kinds(&rows(&[1, 2, 3])), (false, msn.clone()));
+        assert_eq!(spectrum_kinds(&rows(&[2, 2])), (true, msn));
+        // levels the file does not say: the writer's default stays
+        assert_eq!(spectrum_kinds(&rows(&[0, 0])), (false, Vec::new()));
+    }
 
     fn kinds(c: &[(String, String, String)]) -> Vec<(&str, &str)> {
         c.iter().map(|c| (c.0.as_str(), c.2.as_str())).collect()

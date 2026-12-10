@@ -24,7 +24,7 @@ function css() {
     ".eh-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:visible;pointer-events:none;z-index:45}" +
     ".eh-ln,.eh-hd{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
     ".eh-box{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:6px 10px;overflow:hidden}" +
-    ".eh-go{pointer-events:auto;font:inherit;font-size:15px;font-weight:600;line-height:1.3;color:var(--ink);background:var(--panel);border:1.5px dashed var(--accent);border-radius:10px;padding:8px 16px;min-height:36px;max-width:100%;cursor:pointer;text-align:center}" +
+    ".eh-go{pointer-events:auto;font:inherit;font-size:calc(15px*var(--tz,1));font-weight:600;line-height:1.3;color:var(--ink);background:var(--panel);border:1.5px dashed var(--accent);border-radius:10px;padding:8px 16px;min-height:36px;max-width:100%;cursor:pointer;text-align:center}" +
     ".eh-go:hover{background:var(--sel)}.eh-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}" +
     ".eh-go:disabled,.eh-go.eh-txt{pointer-events:none;cursor:default;border-color:transparent;background:none;color:var(--muted);font-weight:400}" +
     "@media (pointer:coarse){.eh-go{min-height:44px}}" +

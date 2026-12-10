@@ -1,0 +1,62 @@
+# Roadmap queue, part 2 (waiting rows)
+
+Rows that cannot start yet: they wait on an owner decision, on the owner's Mac or on another row. `docs/coda/CODA.md` holds the free rows. Same columns, same checks, own 25,600 B cap. When a row becomes free (its `needs first` is `-`), move it to CODA.md in the queue PR.
+
+| id | prompt file | needs first | notes |
+|---|---|---|---|
+| RAW-EVENT-LAYOUTS | `docs/coda/prompt/RAW-EVENT-LAYOUTS.md` | needs owner decision: run on the owner's Mac (public .raw of the Orbitrap study) or copy them to the data repo | decode Eclipse, LTQ Velos, LTQ XL event tables |
+| RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | one file converts in 26 s instead of 0.7 s |
+| SEMIQUANT-STUDY | `docs/coda/prompt/SEMIQUANT-STUDY.md` | HALO-HOMOLOG-GROUPS, FEATURE-TRENDS-PRIORITY | Gemini idea 4 (owner yes 9 Dec, after 1-3): standard-free semi-quantification, study |
+| SEMIQUANT-ENGINE | `docs/coda/prompt/SEMIQUANT-ENGINE.md` | SEMIQUANT-STUDY | semi-quantification in the engine |
+| SEMIQUANT-REPORT | `docs/coda/prompt/SEMIQUANT-REPORT.md` | SEMIQUANT-ENGINE | semi-quantified values shown with their interval |
+| NORM-ISTD-WINDOWS | `docs/coda/prompt/NORM-ISTD-WINDOWS.md` | NORM-MULTI-ISTD | one standard per RT window |
+| NORM-ISTD-CLI | `docs/coda/prompt/NORM-ISTD-CLI.md` | NORM-MULTI-ISTD | `table istd` proposal command (catalog room) |
+| FORMULA-GRAMMAR | `docs/coda/prompt/FORMULA-GRAMMAR.md` | TEXT-READ-CORE | hydrates, isotopes, [2M+Na]+, [M+2H]2+ |
+| FIELD-COMPONENT | `docs/coda/prompt/FIELD-COMPONENT.md` | chat:COMMANDS-FUZZY | one combobox for the page (UI) |
+| FIELDS-USE-READER | `docs/coda/prompt/FIELDS-USE-READER.md` | TEXT-READ-CORE, FIELD-COMPONENT | fields use the reader (UI) |
+| FORMULA-READERS-ONE | `docs/coda/prompt/FORMULA-READERS-ONE.md` | FORMULA-GRAMMAR | one formula and adduct reader |
+| TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | TEXT-READ-CORE, FIELD-COMPONENT | one filter rule (UI) |
+| JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | TEXT-READ-CORE | no mass sums in JS |
+| COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
+| MARKS-TO-ROWS | `docs/coda/prompt/MARKS-TO-ROWS.md` | MAP-FEATURE-TABLE | hand-marked map points become rows (UI) |
+| TABLE-RT-GROUPS | `docs/coda/prompt/TABLE-RT-GROUPS.md` | MAP-FEATURE-TABLE | rows of one RT under a group (UI) |
+| ISO-OVERLAY-ONE | `docs/coda/prompt/ISO-OVERLAY-ONE.md` | ISO-MATCH-ENGINE | pattern over the spectrum: tight zoom, differences, LR and HR (UI) |
+| ISO-OVERLAY-FORM | `docs/coda/prompt/ISO-OVERLAY-FORM.md` | ISO-OVERLAY-ONE | one form for the isotope pattern, LR too (UI) |
+| ISO-MATCH-TABLE | `docs/coda/prompt/ISO-MATCH-TABLE.md` | ISO-OVERLAY-ONE | isotope comparison table, CSV, xlsx, figure |
+| PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | ISO-OVERLAY-ONE | periodic table formula to the pattern on the spectrum (UI) |
+| JOSS-PAPER-PREP | `docs/coda/prompt/JOSS-PAPER-PREP.md` | needs owner decision: start after the preprint and first lab users (JOSS from 6 Apr 2027) | draft paper.md and review checklist |
+| PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | paper stage 5: one command rebuilds the figures |
+| THERMO-IT-ISOLATION | `docs/coda/prompt/THERMO-IT-ISOLATION.md` | needs owner decision: run on the owner's Mac (a second public ion-trap .raw with msconvert reference) | isolation width of Thermo ion-trap MS2 |
+| THERMO-FILTER-FLAGS | `docs/coda/prompt/THERMO-FILTER-FLAGS.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | the rewritten Thermo filter loses `w`, `sid=`, `cv=`, `lock`, `@ptr` |
+| THERMO-SPS-PRECURSOR | `docs/coda/prompt/THERMO-SPS-PRECURSOR.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | SPS-MS3 lists its MS2 precursor as msconvert does, SPS ions kept as userParams |
+| WIFF-HEADERS-REF-PUBLIC | `docs/coda/prompt/WIFF-HEADERS-REF-PUBLIC.md` | needs owner decision: run on the owner's Mac (public SCIEX IDA, PI, EPI files) | four open SCIEX header items of PR 4270 |
+| COVERAGE-MORE-FILES | `docs/coda/prompt/COVERAGE-MORE-FILES.md` | needs owner decision: run on the owner's Mac (downloads from data sites) | public files for the gaps of the coverage table |
+| THREADS-CORES-MEASURE | `docs/coda/prompt/THREADS-CORES-MEASURE.md` | needs owner decision: run on the owner's Mac (8+ cores) or a larger runner | measure the thread pools of PR 4249 |
+| AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: not before March 2027 (owner 9 Dec) | tasks with known answers for AI agents (paper B) |
+| CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
+| WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after a Windows signing route is chosen and the first signing works | signature check in the Windows job |
+| APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |
+| BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | browser notice in real Safari and Firefox |
+| ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | fill time and Q1 scan facts of `raw xic --ions` |
+| FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
+| BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
+| RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
+| EXAMPLES-TOUR | `docs/coda/prompt/EXAMPLES-TOUR.md` | needs owner decision: the owner confirms the quality of the new example data on the site | guided tour that follows the story of the examples (Full Scan, MS2, MRM, HRMS) |
+| SEARCH-MS2-FORMULA | `docs/coda/prompt/SEARCH-MS2-FORMULA.md` | TEXT-READ-CORE | search `frag C7H7+` and `nl CO2` read by the common reader |
+| RAW-PRM-DIA-SWEEP | `docs/coda/prompt/RAW-PRM-DIA-SWEEP.md` | needs owner decision: run on the owner's Mac (Orbitrap fixtures) | PRM/DIA kinds on the Orbitrap files |
+| CANVAS-SHARP-MAC | `docs/coda/prompt/CANVAS-SHARP-MAC.md` | needs owner decision: Mac on (real WKWebView) | chart text soft at normal zoom in the Mac app |
+| TEXT-READ-CLI | `docs/coda/prompt/TEXT-READ-CLI.md` | TEXT-READ-CORE | `ion read`: CLI route of the text reader |
+| XIC-BEFORE-INDEX-COLD | `docs/coda/prompt/XIC-BEFORE-INDEX-COLD.md` | needs owner decision: owner's Mac and a Windows PC | XIC-before-index timed on a cold external disk |
+| HELP-CENTROID-DESC | `docs/coda/prompt/HELP-CENTROID-DESC.md` | needs owner decision: how a step description may change on purpose | `centroid` step text still says HR is never centroided |
+| ISO-FIT-FROM-FILE | `docs/coda/prompt/ISO-FIT-FROM-FILE.md` | ISO-MATCH-ENGINE | `ion fit FILE --rt T` straight from a data file |
+| ISO-FIT-SATURATION | `docs/coda/prompt/ISO-FIT-SATURATION.md` | ISO-MATCH-ENGINE | flag saturated sticks in the isotope fit |
+| ISO-FIT-CHARGE-STATES | `docs/coda/prompt/ISO-FIT-CHARGE-STATES.md` | ISO-OVERLAY-ONE | isotope fit for element counts and charge |
+| ISO-OVERLAY-PROFILE-UNIT | `docs/coda/prompt/ISO-OVERLAY-PROFILE-UNIT.md` | ISO-OVERLAY-ONE | theoretical profile line at unit resolution |
+| ISO-FORM-LR-PALETTE | `docs/coda/prompt/ISO-FORM-LR-PALETTE.md` | ISO-OVERLAY-FORM | palette "Isotope simulation" at unit resolution |
+| ISO-TABLE-XLSX | `docs/coda/prompt/ISO-TABLE-XLSX.md` | ISO-MATCH-TABLE | isotope comparison table as .xlsx |
+| ISO-FIT-FIGURE | `docs/coda/prompt/ISO-FIT-FIGURE.md` | ISO-MATCH-TABLE | SVG figure of the isotope comparison |
+| ISO-FIT-BATCH | `docs/coda/prompt/ISO-FIT-BATCH.md` | ISO-MATCH-TABLE | one formula over many spectra, table of scores |
+| SEC-WEB-MANIFEST-SIGN | `docs/coda/prompt/SEC-WEB-MANIFEST-SIGN.md` | needs owner decision: reuse the updater signing key for the web-part manifest | security check 9 Dec: signed web-part manifest (S3) |
+| APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | needs owner decision: starts only after PR 4411 (zoom keys) is merged | zoom keys in the app key list once PR 4411 is in |
+| DOCS-SIDE-PANEL | `docs/coda/prompt/DOCS-SIDE-PANEL.md` | needs owner decision: whether the documentation opens in a side panel | docs in a side panel inside the app |
+| DOCS-UNHIDE | `docs/coda/prompt/DOCS-UNHIDE.md` | needs owner decision: the owner's yes to show the documentation links | turn the documentation links on |

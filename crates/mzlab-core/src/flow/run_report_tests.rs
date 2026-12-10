@@ -172,3 +172,16 @@ fn cites_each_imported_list_file_once_with_its_sha256() {
     assert!(j.contains("Lists you imported: imp.mzsus (SHA-256 abcdef01…)."));
     assert!(j.contains(r#""imported":[{"name":"imp.mzsus","sha256":"abcdef0123456789"}]"#));
 }
+
+#[test]
+fn the_digest_is_the_results_digest_of_the_files_the_run_made() {
+    // only `d.table` is made by the run: the `file:` entities are inputs and stay out; the same value in site, app and CLI (one `build`)
+    let want = crate::mzrun::results_digest(&[("d.table".to_string(), "33".to_string())]);
+    let c = run();
+    assert_eq!(c.digest.as_deref(), Some(want.as_str()));
+    assert!(c.json().contains(&format!("\"digest\":\"{want}\"")));
+    // a record with no entities has no digest, and the report says nothing
+    let bare = parse(br#"{"schema":"prov/1","agent":{"name":"mzLab"},"activity":{}}"#).unwrap();
+    let r = build(&bare, &[]).unwrap();
+    assert!(r.digest.is_none() && !r.json().contains("\"digest\""));
+}

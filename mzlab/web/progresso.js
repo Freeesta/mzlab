@@ -77,6 +77,8 @@ const PROGRESSO = (() => {
       return { pc: shown, phase: low ? low.phase : "", done: a.filter(i => i.end).length, n: a.length, over };
     },
     busy() { return items.size > 0 && !finished(); },
+    /** ms left of the batch after `ms` of loading, from the share done so far; 0 while it cannot be told (below 5 % or 3 s: the first percents say little, or nothing runs) */
+    left(ms) { const pc = this.busy() ? this.state().pc : 0, t = pc >= 5 && pc < 100 && ms >= 3000 ? ms * (100 - pc) / pc : 0; return t >= 1000 ? t : 0; },
     subscribe(fn) { views.add(fn); return () => views.delete(fn); },
     /** for tests: forget everything */
     reset() { items.clear(); shown = 0; tell(); },

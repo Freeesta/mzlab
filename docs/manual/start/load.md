@@ -1,0 +1,23 @@
+# Load your files
+
+Drag the files onto any part of the window, or click «browse» in the drop area. «Open folder» loads every file of a folder. With nothing loaded, «Try example files» opens a set of synthetic examples, and + at the top of the file list adds more files later.
+
+![The start page: drop area and the example files](../img/start.png)
+
+## What you can load
+
+- `.mzML` files, one or many at once: one file per treatment time, the blank, the standards.
+- Instrument files directly: Thermo `.raw`, SCIEX `.wiff` with its `.wiff.scan` (drop both, with the same name), Agilent `.D` folders, and the other formats listed in [File formats](../files/formats.md).
+- The SCIEX `.dam` method, next to the data, to compare the method settings with what the file holds.
+
+## The file table
+
+The type of experiment (Full Scan, MS² product ion, MRM, SIM) is read from the file content. From the file name mzLab proposes the role (sample, blank, standard), the time (`t15` = 15 min) and, for standards, the concentration (`std_0.5ppm`). These are guesses: check them in the table and correct them there. Nothing is drawn until you click a file.
+
+## Large files
+
+On the site, files above 50 MB are not copied into memory: they stay on disk and are read in blocks. Above 300 MB the browser does not keep them across a reload, so you load them again after reopening the page. The desktop app has no such limit. For high-resolution data, centroided files (the vendor's peak picking) are much lighter than profile files: see [High-resolution files](../hr/files.md).
+
+## What is kept
+
+The session, drawings and progress stay in the browser's storage and come back when you reopen the page on the same computer and browser. «New» in the header starts a new session; «Full reset» also removes the stored copies of large files. See [Privacy](../about/privacy.md).
