@@ -158,6 +158,12 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | MAP-CASCADE-FIGURE | `docs/coda/prompt/MAP-CASCADE-FIGURE.md` | - | `trace cascade --figure`: ridgeline as SVG/PNG from the CLI, drawing moved to Rust |
 | MASSCAL-BOTH-POL | `docs/coda/prompt/MASSCAL-BOTH-POL.md` | - | Check calibration panel shows only the first polarity of a switching file |
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
+| DOCS-SHOTS-MORE | `docs/coda/prompt/DOCS-SHOTS-MORE.md` | - | user docs: scripted screenshots for integration, isotopes, Draw, contaminants, MRM table |
+| DOCS-SEARCH | `docs/coda/prompt/DOCS-SEARCH.md` | - | user docs: a search box over all pages, small static index, no network |
+| DOCS-CLI-REFERENCE | `docs/coda/prompt/DOCS-CLI-REFERENCE.md` | - | user docs: one generated reference page per mzlab-cli command family |
+| DOCS-COVERAGE-CHECK | `docs/coda/prompt/DOCS-COVERAGE-CHECK.md` | DOCS-CLI-REFERENCE | user docs: check that every tool of the toolbar and of Search is documented |
+| DOCS-HR-VIEWS | `docs/coda/prompt/DOCS-HR-VIEWS.md` | - | user docs: pages for the high-resolution views reachable in the interface (blank, PCA, PFAS, MSn tree) |
+| DOCS-DRAW-TOOLS | `docs/coda/prompt/DOCS-DRAW-TOOLS.md` | - | user docs: Draw tools in depth (checks, CIP, substructure, evidence, fragments) |
 | AGILENT-QQQ-SPECTRA | `docs/coda/prompt/AGILENT-QQQ-SPECTRA.md` | - | Agilent QqQ full-scan and product-ion scans written as spectra, like msconvert |
 | AGILENT-FMT-BLOCKS | `docs/coda/prompt/AGILENT-FMT-BLOCKS.md` | - | Agilent format 2/3 blocks of other sizes (pwiz PIscan, NL, MS2 SIM runs refused) |
 | EXAMPLES-STORY-TEXT | `docs/coda/prompt/EXAMPLES-STORY-TEXT.md` | - | example chips tell one story (flufenacet on TiO2: see, identify, quantify, then a second compound at high resolution) with a short English line each; Italian LEGGIMI becomes English README |
