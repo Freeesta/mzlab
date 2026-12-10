@@ -200,5 +200,17 @@
   "warn.export.precMismatch": "Warning in the MassBank record (dialog and spectrum export); {ppm} = difference in ppm, already formatted, between the exact mass of the formula plus the adduct and the precursor of the spectrum.",
   "warn.export.adductAssumed": "Warning of spectrum export when no adduct was given: {polarity} = positive or negative, {adduct} = the adduct written in its place.",
   "warn.export.skipped": "Warning of the SIRIUS export: {n} = number of spectra left out.",
-  "err.msnfigura.png.render": "Engine error message; {detail} = technical detail."
+  "err.msnfigura.png.render": "Engine error message; {detail} = technical detail.",
+  "err.read.empty": "Engine error message of the text reader: the text is empty.",
+  "err.read.unreadable": "Engine error message of the text reader; {text} = the text typed.",
+  "err.read.notWanted": "Engine error message of the text reader: the text reads, but not as a kind the field accepts; {want} and {kinds} = lists of kinds.",
+  "err.read.exprUnfinished": "Engine error message of the text reader (calculator expression); {from} = character position.",
+  "err.read.exprSign": "Engine error message of the text reader (calculator expression); {from} = character position.",
+  "err.read.exprClose": "Engine error message of the text reader (calculator expression); {from} = character position.",
+  "err.read.divZero": "Engine error message of the text reader (calculator expression); {from} = character position.",
+  "err.read.exprTooBig": "Engine error message of the text reader (calculator expression).",
+  "err.read.quantity": "Engine error message of the text reader; {text} = the text typed after its m/z or rt word.",
+  "err.read.mzLow": "Engine error message of the text reader; {mz} = the m/z read.",
+  "err.read.rtForm": "Engine error message of the text reader; {text} = the text typed.",
+  "err.read.inchi": "Engine error message of the text reader; {text} = the text typed."
 }

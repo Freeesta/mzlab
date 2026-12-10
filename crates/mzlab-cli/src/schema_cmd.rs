@@ -143,6 +143,7 @@ embed!(
     "plausible-1.json",
     "polpair-1.json",
     "prov-1.json",
+    "read-1.json",
     "reading-1.json",
     "replay-1.json",
     "reflist-1.json",
