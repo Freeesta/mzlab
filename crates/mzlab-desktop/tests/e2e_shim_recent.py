@@ -45,6 +45,7 @@ try:
             assert "Recent" in txt and "run-a.mzML" in txt and "3 files from batch" in txt and "not found" in txt, txt
             assert pg.is_disabled("#recent li:nth-child(3) .recent-open"), "a missing entry must not open"
             assert not pg.is_disabled("#recent li:nth-child(1) .recent-open")
+            assert pg.evaluate("[...I18N.late]") == [], "a key of the list was asked for before the rest of the catalog"
             assert pg.query_selector("#recent li:nth-child(1) .recent-x") is None, "only a missing entry has a remove button"
         step("the list is drawn: file, group in words, missing entry greyed", listed)
         def opened():

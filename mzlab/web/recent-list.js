@@ -20,7 +20,10 @@ export function mount(tau, toFile, give) {
   anchor.after(box);
   const el = (/** @type {string} */ tag, /** @type {string} */ text = "", /** @type {string} */ cls = "") => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   const btn = (/** @type {string} */ text, /** @type {string} */ cls) => { const e = document.createElement("button"); e.type = "button"; e.textContent = text; e.className = cls; return e; };
+  // the texts of the list are not in the first part of the catalog: wait for the rest (I18N.rest is empty once it is in) so no key is asked for too early
+  const catalogIn = async () => { for (let i = 0; i < 200 && /** @type {any} */ (window).I18N.rest; i++) await new Promise(r => setTimeout(r, 50)); };
   async function draw() {
+    await catalogIn();
     /** @type {RecentView[]} */ let list = [];
     try { list = await tau.core.invoke("recent_list"); } catch (_) { /* no list: nothing shown */ }
     box.replaceChildren();
