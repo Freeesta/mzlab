@@ -77,6 +77,8 @@ pub mod run_compare;
 pub mod run_kinclass;
 #[cfg(feature = "flow_pillars")]
 pub mod run_pillars;
+#[cfg(feature = "flow_trend")]
+pub mod run_trend;
 #[cfg(feature = "quant_targets")]
 pub mod run_quant;
 
@@ -393,7 +395,7 @@ pub fn run_hypotheses(
 ) -> std::result::Result<Hypotheses, JsValue> {
     let mut ix = open_all(&read, &sizes).map_err(js_err)?;
     let r = match ix.first_mut() {
-        Some(first) => run::recipe_for(recipe, first),
+        Some(first) => run::recipe_for_fixed(recipe, first),
         None => run::recipe_from_json(recipe),
     }
     .map_err(js_err)?;

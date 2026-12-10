@@ -201,7 +201,7 @@ TOOLS = {
     "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
     "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic dl more max close",
     "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
-    "spec": "ddaw xicb xicl fit rul par rel lock dl xicp tabp more max close",
+    "spec": "ddaw ms2mk xicb xicl fit rul par rel lock dl xicp tabp more max close",
     "map": "fit xic dl more max close",
 }
 # the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
@@ -227,10 +227,10 @@ def hidden(html):
 
 
 @pytest.mark.parametrize("view", sorted(TOOLS))
-def test_header_keeps_only_expand_overflow_and_close(view):
+def test_header_keeps_only_download_expand_overflow_and_close(view):
     r = bar(view)
     ids = re.findall(r'data-a="(\w+)"', r["html"]) + (["close"] if 'class="x"' in r["html"] else [])
-    assert ids == ["more", "max", "close"], "no hidden copy of a tool button in the header"
+    assert ids == ["more", "dl", "max", "close"], "no hidden copy of a tool button in the header; download just left of expand (owner, 8 Dec)"
     assert sorted(i[len("panel."):] for i in r["ids"]) == sorted(TOOLS[view].split() + BAR_ONLY.get(view, "").split())
     assert all(i.startswith("panel.") for i in r["ids"])
 
@@ -250,6 +250,7 @@ def test_buttons_of_the_modules_are_actions_with_a_run():
     assert "ddaw" in hidden(spec) and "ms2tri" in hidden(bar("chrom", fn=PB)["html"]) and "ticbg" in hidden(bar("chrom", fn=PB)["html"])
     shown_ = bar("spec", "p._dws=true;", fn=PB)["html"]
     assert "ddaw" in shown(shown_) and 'aria-haspopup="listbox"' in tag(shown_, "ddaw")
+    assert "ms2mk" in hidden(spec) and "ms2mk" in shown(shown_), "the MS2 markers switch follows the DDA buttons"
     tri = bar("chrom", "p._tri=true;p.ms2tri=true;", fn=PB)["html"]
     assert 'aria-pressed="true"' in tag(tri, "ms2tri") and "ms2tri" in shown(tri)
     assert 'aria-pressed="true"' in tag(bar("spec", fn=PB)["html"], "xicp") and "xicp" in shown(bar("spec", fn=PB)["html"])

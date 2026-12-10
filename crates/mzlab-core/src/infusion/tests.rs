@@ -85,6 +85,26 @@ fn cycled_fixed_precursors_need_a_hint() {
     assert_eq!(n.reason, "name");
 }
 
+/// The same cycled list over a 30 min gradient: a method without an LC part (another vendor's pump) does not make it an infusion.
+#[test]
+fn a_prm_over_a_gradient_is_not_an_infusion_for_a_method_without_lc() {
+    let long: Vec<Scan> = prm()
+        .into_iter()
+        .map(|s| Scan {
+            rt: s.rt * 20.0,
+            ..s
+        })
+        .collect();
+    assert_eq!(infusione(&long, Some(false), "run_t10.mzML"), None);
+    // only the name can still say infusion
+    assert_eq!(
+        infusione(&long, Some(false), "std_infusion.mzML")
+            .unwrap()
+            .reason,
+        "name"
+    );
+}
+
 #[test]
 fn dda_is_never_an_infusion() {
     let mut v = vec![];
@@ -198,4 +218,26 @@ fn one_fixed_precursor_over_an_lc_run_is_not_an_infusion() {
     // the same structure in a file that says infusion in its name keeps the hint, with its reason
     let n = infusione(&v, None, "BTZ_infusion.mzML").unwrap();
     assert_eq!(n.reason, "name");
+}
+
+#[test]
+fn srm_scans_cycling_over_transitions_are_an_mrm_run_not_an_infusion() {
+    // a triple quadrupole LC-SRM run: transitions cycle, and its method has no LC module (the method says `lc = false`)
+    let cycled = |filter: &str| -> Vec<Scan> {
+        (0..300)
+            .map(|i| Scan {
+                filter: filter.to_string(),
+                ..msn(i as f64 * 0.01, &[([200.0, 300.0, 400.0][i % 3], 20.0)])
+            })
+            .collect()
+    };
+    let srm = cycled("+ c ESI SRM ms2 200.000 [100.0-100.1]");
+    assert_eq!(infusione(&srm, Some(false), "run.raw"), None);
+    assert_eq!(infusione(&srm, None, "infusion_run.raw"), None);
+    // the same structure with ordinary product-ion scans still takes the method's word
+    let plain = cycled("+ c ESI Full ms2 200.000 [50.0-250.0]");
+    assert_eq!(
+        infusione(&plain, Some(false), "run.raw").map(|m| m.reason),
+        Some("method_without_lc")
+    );
 }

@@ -10,6 +10,7 @@
   const ic = (/** @type {string} */ w, /** @type {string} */ d) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true" focusable="false">${d}</svg>`;
   const IC_LENS = ic("1.5", '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'), IC_TAB = ic("1.4", '<rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/>');
   const IC_PAR = ic("1.5", '<path d="M2.5 5h11M2.5 11h11" stroke-linecap="round"/><path d="M6 3v4M10 9v4" stroke-linecap="round"/>');   // sliders: the settings of the spectrum
+  const IC_MK = ic("1.5", '<path d="M2 13.5h12M8 13.5V7"/><path d="M5.2 2.2h5.6L8 6z" fill="currentColor"/>');      // a flag (triangle) over a peak
   const shift = (/** @type {Ctx} */ c) => !!(c.e && c.e.shiftKey), uv = (/** @type {Ctx} */ c) => !!c.p.uv, xw = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.press(c.p, shift(c))), lens = (/** @type {Ctx} */ c) => !!window.XICBTN && XICBTN.lens.ok(c.p);
   const pop = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.pop(c.p, c.b)), B = ' type="button"', P = ' aria-haspopup="dialog"';
   const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n];
@@ -25,6 +26,8 @@
   const ROWS = [
     ["ddaw", ["spec"], "dd", "dda.win.wait", "", "", "bt ddaw", { pop: 1, sp: 1, at: ' aria-haspopup="listbox"', available: c => !!c.p._dws, tip: c => dw(c)?.tip ?? T("dda.win.wait"), al: c => dw(c) ? dw(c).txt + ". " + dw(c).tip : "", tx: c => dw(c)?.txt ?? "", ad: c => !!dw(c) && !dw(c).n, run: c => W("DDAELENCO").open(c.p, c.b) }],
     ["ms2tri", ["chrom", "xic"], "dd", "ctl.ms2tri.title", "ctl.ms2tri", () => T("dda.tri.btn"), "bt tgl", { toggle: 1, at: B, available: c => !!c.p._tri, checked: c => !!c.p.ms2tri, run: c => { W("DDAELENCO").flip(c.p); AZIONI.refresh(c); } }],
+    ["ms2mk", ["spec"], "dd", "ctl.ms2mk.title", "ctl.ms2mk.aria", IC_MK, "bt tgl", { toggle: 1, at: B, available: c => !!c.p._dws, checked: c => !!c.p._a && c.p._a.markN != null && markOn(c.p),      // flags on the peaks that started an MS2; without the MS2 panel it brings the panel back and shows them
+      run: c => { const p = c.p; COMMANDS.run("spec.display", p, () => { if (p.duo == null && W("DDA")) W("DDA").ensure(p); p.mk = p._a && p._a.markN != null ? !markOn(p) : true; }); AZIONI.refresh(c); draw(p); uiSave(); } }],
     ["xicb", ["spec"], "xb", "xicbtn.title", "xicbtn.aria", "XIC", "bt xbb", { toggle: 1, sp: 1, available: c => XU(c).vis, dis: c => XU(c).off, checked: c => XU(c).pend, tip: c => XU(c).tip, run: c => XICBTN.press(c.p, shift(c)) }],
     ["xicl", ["spec"], "xb", "xicbtn.ion.title", "", "", "bt xbl", { pop: 1, at: P, gone: c => !XU(c).ion, tx: c => XU(c).ion || "", al: c => XU(c).ion ? I18N.t("xicbtn.ion.aria", { ion: XU(c).ion }) : "", run: c => XICBTN.openPop(c.p) }],
     ["xwc", ["spec"], "xb", "panel.wl.title", "", "XWC", "bt xbb", { visible: uv, at: B, gone: c => c.p._xwHas === false, run: xw }],
@@ -50,10 +53,10 @@
     ["xic", ["chrom", "xic", "map"], "x", "ctx.chrom.xic", "", c => c.p.kind === "pda" ? "XWC" : "XIC", "bt", { available: c => !MS(c) && (c.p.kind === "pda" || !!window.hasScanData?.()), gone: c => c.p.kind === "pda" && c.p._xwHas === false, ti0: c => T(c.p.kind === "pda" ? "panel.wl.title" : MS(c) ? "panel.xic.off" : "ctx.chrom.xic"), run: c => c.p.kind === "pda" ? xw(c) : AZIONI.run("data.xic", { ...c, view: "data" }) }],
     ["xwcl", ["chrom"], "x", "xwc.pop.open", "=", "▾", "bt xbl", { pop: 1, at: B + P, gone: c => !c.p._xwHas, run: pop }],
     ["ticbg", ["chrom"], "tb", "ctl.ticbg.on", "=", "", "bt tgl", { pop: 1, toggle: 1, at: B + P, available: c => W("TICBG")?.applies(c.p), checked: c => !!W("TICBG")?.on(c.p), tip: c => T(W("TICBG")?.on(c.p) ? "ctl.ticbg.off" : "ctl.ticbg.on"), tx: () => W("TICBG")?.icon || "", bind: (c, b) => W("TICBG")?.wire(c.p, b), run: c => W("TICBG").press(c.p) }],
-    ["dl", ALL, "o", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],
     ["xicp", ["spec"], "xp", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => !!UIP.xicLens && lens(c), available: lens, run: () => XICBTN.setLens(!UIP.xicLens) }],
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     ["more", ALL, "e", "panel.more.title", "=", "⋯", "bt hmb", { at: B + ' hidden aria-haspopup="true" aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
+    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
     ["close", ALL, "e", "panel.close", "", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
   ];
@@ -98,7 +101,7 @@
     return true;
   };
   /** the bar button `id` while the bar shows `p`, else null @param {any} p @param {string} id @returns {HTMLElement | null} */
-  AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || null;
+  AZIONI.btn = (p, id) => window.PBAR?.btn(p, id) || p?.el?.querySelector(`.hd [data-a="${id}"]`) || null;      // download and expand live in the panel header
   /** a popover opens or closes: aria-expanded is kept in p._xo @param {any} p @param {string} id @param {boolean} on */
   AZIONI.expanded = (p, id, on) => { (p._xo ||= {})[id] = !!on; AZIONI.refresh({ view: p.type, p }); };
   /** draws the state of p into the bar buttons (no-op while the bar shows another panel) @param {Ctx} c {view, p} */

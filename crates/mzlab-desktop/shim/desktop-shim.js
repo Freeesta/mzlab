@@ -5,16 +5,58 @@
   const T = window.__TAURI__;
   if (!T || !T.core) return;
   window.MZLAB_DESKTOP = true;
+  // the system class first of all: the header room for the macOS traffic lights (desktop-titlebar.css) must not depend on anything below
+  const mac = /Macintosh/.test(navigator.userAgent);
+  document.documentElement.classList.add(mac ? "desk-mac" : "desk-custom");
   const R = window.MZRESET || window.QQRESET;
   if (R && R.cold()) return;
   const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const tag = id => "application/x-mzlab-file;id=" + id;
 
+  // The window's own colours: what the page shows as its background goes to the app, which builds the next window (and sets this one) with it,
+  // so no first frame is white in a dark theme. Sent when a theme or tone changes (a mutation of <html>), when the system scheme changes, and once at start.
+  {
+    let last = "", t = 0;
+    const send = () => {
+      const bg = e => getComputedStyle(e).backgroundColor;
+      let c = bg(document.body);
+      if (/(, 0\)|transparent)$/.test(c)) c = bg(document.documentElement);          // a body with no colour of its own shows the page's
+      if (c && c !== last) { last = c; T.core.invoke("window_look", { css: c }).catch(() => {}); }
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(send, 150); };
+    new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tone", "data-pal", "class"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", soon);
+    addEventListener("load", soon);
+  }
+
+  // Manners of an app, not of a browser: no page menu, no browser-only keys, no page zoom, no ghost of a dragged image or link. Text fields keep their own menu
+  // and keys; a selection keeps its menu (Copy). The page's own menus and keys run first (their handlers sit lower in the tree), these only take away the default.
+  {
+    const editable = t => !!(t && t.closest && t.closest("input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable=''], [contenteditable=true]"));
+    const selected = () => { const g = getSelection && getSelection(); return !!g && !g.isCollapsed && String(g).trim() !== ""; };
+    addEventListener("contextmenu", e => { if (!editable(e.target) && !selected()) e.preventDefault(); });
+    addEventListener("keydown", e => {
+      const k = e.key, c = e.ctrlKey || e.metaKey;
+      const browserKey = k === "F5" || (c && /^[rfpu]$/i.test(k) && !e.altKey) || (e.altKey && (k === "ArrowLeft" || k === "ArrowRight")) || (k === "Backspace" && !c && !editable(e.target));
+      if (browserKey) e.preventDefault();
+    });
+    // pinch and Ctrl + wheel: the charts zoom themselves (eventi.js); the page never does (the text size is the setting and the native zoom items)
+    addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    for (const g of ["gesturestart", "gesturechange", "gestureend"]) addEventListener(g, e => e.preventDefault());
+    addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("img, a, svg, canvas, button")) e.preventDefault(); });
+  }
+
+  import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
+
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
   // holds its bytes) and says its real size, which is all the page looks at.
   function toFile(f) {
-    const file = new File([], f.name, { type: tag(f.id) });
+    // a file inflated from a .zip keeps its path from its .d folder (`S1.d/AcqData/x.bin`), as a picked folder does; a .zip that failed is a stand-in carrying the error (zip-open.js)
+    const base = f.name.split("/").pop();
+    const file = new File([], base, { type: tag(f.id) });
     Object.defineProperty(file, "size", { value: f.size });
+    if (base !== f.name) Object.defineProperty(file, "webkitRelativePath", { value: f.name });
+    if (f.err) Object.defineProperty(file, "mzlabZipError", { value: f.err });
     return file;
   }
   window.MZLAB_TOFILE = toFile;                                                       // for the files opened from outside (predefinito.js)
@@ -46,32 +88,56 @@
 
   // files dropped on the window arrive as paths (the webview does not give File objects)
   if (T.event) T.event.listen("tauri://drag-drop", async ev => {
+    // the webview swallows the HTML drop, so this is the only drop the app gets: anywhere in the window, as on the site (drop-ovunque.js)
+    const paths = (ev.payload && ev.payload.paths) || [];
+    if (!paths.length) return;
+    const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
-    if (!d || !d.offsetParent) return;                                                // only on the loading screen
-    const files = await T.core.invoke("register_paths", { paths: (ev.payload && ev.payload.paths) || [] });
+    if ((!d || !d.offsetParent) && files.some(f => !/\.dam$/i.test(f.name)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
     await deliver(files.filter(f => !/\.dam$/i.test(f.name)), "data");
     await deliver(files.filter(f => /\.dam$/i.test(f.name)), "dam");
   });
 
-  // macOS: the title bar is an overlay, so the header is the title bar (desktop-titlebar.css): the empty part of it drags the window, a double click zooms it,
-  // and in full screen (traffic lights hidden) the room kept for them is given back
-  if (/Macintosh/.test(navigator.userAgent)) {
+  // The page's header is the title bar on every system. macOS: overlay title bar, the traffic lights sit at its left (desktop-titlebar.css), room is given back in full screen.
+  // Windows and Linux: no system bar; minimise / maximise / close are drawn at the right end of the header. Everywhere the empty part of the header drags the window, a double click zooms it.
+  {
     const de = document.documentElement, W = T.window && T.window.getCurrentWindow();
-    de.classList.add("desk-mac");
-    const fs = async () => {
-      let on = !!document.fullscreenElement;
-      try { on = on || await W.isFullscreen(); } catch (_) { /* optional */ }
-      de.classList.toggle("desk-fs", on);
+    if (mac) {
+      const fs = async () => {
+        let on = !!document.fullscreenElement;
+        try { on = on || await W.isFullscreen(); } catch (_) { /* optional */ }
+        de.classList.toggle("desk-fs", on);
+      };
+      document.addEventListener("fullscreenchange", fs);
+      try { W.onResized(fs); } catch (_) { /* optional */ }
+      fs();
+    }
+    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,nav,#stbar,.hq,#win-ctl"));
+    const ico = {
+      min: '<path d="M2.5 8h11"/>', max: '<rect x="3" y="3" width="10" height="10" rx="1"/>',
+      res: '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V3h7.5v7.5h-2.5"/>', cls: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
     };
-    document.addEventListener("fullscreenchange", fs);
-    try { W.onResized(fs); } catch (_) { /* optional */ }
-    fs();
-    const bare = e => e.target === e.currentTarget || !(e.target.closest && e.target.closest("button,a,input,select,textarea,label,nav,#stbar,.hq"));
+    const btn = (id, name, d) => `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
     addEventListener("DOMContentLoaded", () => {
       const h = document.querySelector("header");
       if (!h) return;
       h.addEventListener("mousedown", e => { if (e.button === 0 && e.detail === 1 && bare(e)) W.startDragging().catch(() => {}); });
       h.addEventListener("dblclick", e => { if (bare(e)) W.toggleMaximize().catch(() => {}); });
+      if (mac) return;
+      const c = document.createElement("div");
+      c.id = "win-ctl"; c.setAttribute("role", "group"); c.setAttribute("aria-label", "Window");
+      c.innerHTML = btn("min", "Minimise", ico.min) + btn("max", "Maximise", ico.max) + btn("cls", "Close", ico.cls);
+      h.appendChild(c);
+      const mx = c.querySelector("#win-max");
+      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? "Restore" : "Maximise"; mx.title = t; mx.setAttribute("aria-label", t); };
+      c.addEventListener("click", e => {
+        const b = e.target.closest && e.target.closest("button"); if (!b) return;
+        if (b.id === "win-min") W.minimize().catch(() => {});
+        else if (b.id === "win-max") W.toggleMaximize().then(() => setTimeout(paint, 80)).catch(() => {});
+        else if (b.id === "win-cls") W.close().catch(() => {});
+      });
+      try { W.onResized(paint); } catch (_) { /* optional */ }
+      paint();
     });
   }
 

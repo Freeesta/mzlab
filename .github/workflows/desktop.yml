@@ -1,25 +1,25 @@
-# Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal), Windows and Linux (AppImage, deb) and keeps them as artifacts of the run.
-# The installers are never committed and never published in the site. Unsigned, except the Windows one once the owner has enabled SignPath Foundation (docs/code-signing-policy.md).
-# Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml for every change of main
+# Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal: Apple silicon and Intel), Windows (x64 and ARM64) and Linux x86_64 (AppImage, deb) and keeps them as artifacts of the run.
+# The installers are never committed and never published in the site. They are not code-signed.
+# Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
-# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs when the engine or the page changed; the
-# installers of Linux and Windows, each with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
-# and only main saw it). macOS (universal, ~43 min) runs on main (app-main.yml), nightly and releases. Not a required check of the protected main branch.
+# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate or this workflow changed
+# (tools/ci_inputs.py shim; owner's choice, 9 Dec 2026: 5 red runs alone in 500, 82 runner-hours in three weeks, stat-ci): an engine or page change that breaks it is seen on main
+# (app-main.yml three times a day, the night, and the `app-gate` of pages.yml before every deploy); the
+# Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
+# and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
 name: desktop
 
 on:
   workflow_dispatch:
   workflow_call:                      # release.yml builds the installers of a tag by calling this workflow
     inputs:
-      sign:                           # true only from release.yml: every signing request needs a person's approval, so the rolling build is not signed
-        type: boolean
-        default: false
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
         type: boolean
         default: false
-    secrets:
-      SIGNPATH_API_TOKEN:             # optional: Windows signing, see docs/code-signing-policy.md
-        required: false
+      store:                          # release.yml: keeps the Windows mzlab.exe as artifact mzlab-store-exe-X.Y.Z for store.yml (Microsoft Store package)
+        type: boolean
+        default: false
   pull_request:                       # every pull request; `plan` skips the jobs a change cannot affect (a skipped job is no pending check)
   schedule:
     - cron: "43 3 * * *"              # 03:43 UTC, after notte.yml
@@ -58,7 +58,7 @@ jobs:
           key: desktop-shim-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: desktop-shim-${{ runner.os }}-
       - run: python -m pip install numpy
-      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - run: python -m pip install playwright && python tools/ci_apt_sources.py && python -m playwright install --with-deps chromium
       - name: Site
         run: python tools/build_site.py --no-pyodide
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
@@ -81,6 +81,14 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim.py
       - name: mzFinder in the page of the desktop (native routes, no Pyodide, no wasm-feat/)
         run: python crates/mzlab-desktop/tests/e2e_shim_finder.py
+      - name: The page's colours go to the window (no white first frame in a dark theme)
+        run: python crates/mzlab-desktop/tests/e2e_shim_look.py
+      - name: Quitting with a job running asks first (the page side of the quit guard)
+        run: python crates/mzlab-desktop/tests/e2e_shim_quit.py
+      - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
+        run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
+      - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
+        run: python crates/mzlab-desktop/tests/e2e_shim_keys.py
 
   plan:
     name: plan
@@ -90,13 +98,11 @@ jobs:
       shim: ${{ steps.m.outputs.shim }}
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
-      # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (trees only, no blobs)
+      # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (tools/ci_inputs.py is run from the checkout)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         with:
           fetch-depth: 2
-          filter: blob:none
-          sparse-checkout: .github
       - id: m
         shell: bash
         env:
@@ -105,14 +111,19 @@ jobs:
           linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
           mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
           win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$linux"
+          # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
+          # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
+          winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
+          shim=true; list="$mac,$win,$winarm,$linux"
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
-              grep -Eq '^(crates/|mzlab/web/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|tools/(build_site|prepara_sito)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files" || shim=false
-              if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win,$linux"; else list=""; fi
+              # any error of the tool prints shim=true
+              if [ "$(python3 tools/ci_inputs.py shim HEAD^1 HEAD)" = "shim=false" ]; then shim=false; fi
+              if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
+              if grep -Eq '^\.github/workflows/desktop\.yml$' <<<"$files"; then list="$list,$winarm"; fi
             else
-              list="$win,$linux"
+              list="$win"
             fi
           fi
           echo "shim=$shim" >> "$GITHUB_OUTPUT"
@@ -228,9 +239,10 @@ jobs:
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y webkit2gtk-driver xvfb
+          sudo apt-get install -y webkit2gtk-driver xvfb openbox
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
+          python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_trial.py --app target/desktop/mzlab
       # the real window on every system (WebView2, WKWebView, WebKitGTK): the engine starts, the file given on the command line opens and its TIC is drawn
       - name: App start check (real window, every system)
@@ -242,6 +254,33 @@ jobs:
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
           python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+      # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
+      - name: App as command line (mzlab cli, every system)
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) app=target/desktop/mzlab ;;
+            Windows) app=target/desktop/mzlab.exe ;;
+            macOS) app="$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)/Contents/MacOS/mzlab" ;;
+          esac
+          "$app" cli mcp --list-tools --json | grep -q '"tools"'
+          "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
+      # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
+      # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
+      - name: Microsoft Store package packs (Windows, MSIX)
+        id: storepkg
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python tools/store_msix.py --exe target/desktop/mzlab.exe --out target/store
+          echo "version=$(python -c 'import json; print(json.load(open("crates/mzlab-desktop/tauri.conf.json"))["version"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows' && inputs.store
+        with:
+          name: mzlab-store-exe-${{ steps.storepkg.outputs.version }}
+          path: target/desktop/mzlab.exe
+          if-no-files-found: error
+          retention-days: 30
       # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
       # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
       - name: App self-update (Linux AppImage, xvfb)
@@ -259,47 +298,9 @@ jobs:
             ~/.cargo/bin/wasm-bindgen
             ~/.cargo/bin/wasm-bindgen.exe
           key: desktop2-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}-driver-${{ env.TAURI_DRIVER }}
-      # Windows Authenticode through SignPath Foundation. Off (no step runs) until the owner sets the repository variables SIGNPATH_ORGANIZATION_ID,
-      # SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG and the secret SIGNPATH_API_TOKEN; only for a release (input `sign`). The request waits for the owner's approval.
-      - name: Upload the unsigned Windows installer (SignPath)
-        id: unsigned
-        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != '' && inputs.sign
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mzlab-installer-unsigned
-          path: target/desktop/bundle/nsis/*.exe
-          if-no-files-found: error
-          retention-days: 1
-      - name: Sign the Windows installer (SignPath)
-        if: steps.unsigned.outcome == 'success'
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
-          artifact-configuration-slug: installer
-          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
-          wait-for-completion-timeout-in-seconds: 86400   # a person approves each request
-          output-artifact-directory: signed
-      # the signature changes the bytes, so the updater .sig of the unsigned installer no longer matches: sign the signed file again with the updater key
-      - name: Put the signed installer in place of the unsigned one (and redo its updater .sig)
-        if: steps.unsigned.outcome == 'success'
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          set -e
-          n=$(ls signed/*.exe | wc -l); [ "$n" = 1 ] || { echo "::error::expected one signed .exe, found $n"; exit 1; }
-          cp signed/*.exe target/desktop/bundle/nsis/
-          for e in target/desktop/bundle/nsis/*.exe; do
-            rm -f "$e.sig"
-            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then cargo tauri signer sign "$e"; fi
-          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mzlab-desktop-${{ runner.os }}
+          name: mzlab-desktop-${{ matrix.suffix || runner.os }}     # the ARM64 Windows build must not share the name of the x64 one
           path: ${{ matrix.artifact }}
           if-no-files-found: error
           retention-days: 14

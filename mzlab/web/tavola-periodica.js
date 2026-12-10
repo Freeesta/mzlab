@@ -5,9 +5,9 @@
 // Periodic table for mass spectrometry: ONE place for the markup, the layout and the behaviour, used by the program (tables.js, dialog
 // "Tavola periodica"). The data is the Rust `elements/1` (route api/elements = `mzlab-cli ion elements --json`): names, classes, masses, isotopes.
 // Classic script (not an ES module).
-// TAVOLA.create({ data, t, ions, ask }) -> { periodic(), bindPeriodic(root), info(element) }
+// TAVOLA.create({ data, t, ions, ask, read }) -> { periodic(), bindPeriodic(root), info(element) }
 //   data: the parsed elements/1 document; t(key, params): the texts (keys tbl.pt.*, tbl.na; the program passes I18N.t).
-//   ions, ask (optional): the adduct names and the program's JSON fetch (for the engine's api/ion_pattern); with them «Build a formula» turns the clicks on the
+//   ions, ask (optional): the adduct names and the program's JSON fetch (for the engine's api/ion_pattern); read (optional): the search box's reading of an adduct written after the formula (RICERCA.ion); with them «Build a formula» turns the clicks on the
 //   elements into atoms of a formula whose isotope pattern (sticks and table) takes the place of the card.
 /** @typedef {{ a: number, mass: number, abund: number }} TavIso */
 /** @typedef {{ z: number, symbol: string, name: string, class: string, mono: number | null, avg: number | null, mono_only: boolean, m2_rel: number | null, isotopes: TavIso[] }} TavEl */
@@ -40,26 +40,26 @@ window.TAVOLA = (() => {
   }).join("\n");
   const CSS = `.pt{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(7,46px) 12px repeat(2,46px);gap:3px;margin:8px 0;padding:2px;position:relative}
 .pt-c{font:inherit;color:var(--ink);text-align:inherit;border:1px solid var(--line);border-radius:4px;padding:2px 3px;background:var(--panel);cursor:pointer;line-height:1.1;height:46px;min-width:24px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center}
-.pt-t{display:flex;justify-content:space-between;align-items:baseline;width:100%;min-width:0;font-size:8px;color:var(--ink)}.pt-c b{font-size:15px;line-height:1.05}.pt-c small{font-size:9px;color:var(--ink)}
-.pt-m{font-style:normal;font-size:8px;font-weight:600;color:var(--ink);opacity:0;white-space:nowrap}.pt-m::after{content:attr(data-m)}
+.pt-t{display:flex;justify-content:space-between;align-items:baseline;width:100%;min-width:0;font-size:calc(8px*var(--tz,1));color:var(--ink)}.pt-c b{font-size:calc(15px*var(--tz,1));line-height:1.05}.pt-c small{font-size:calc(9px*var(--tz,1));color:var(--ink)}
+.pt-m{font-style:normal;font-size:calc(8px*var(--tz,1));font-weight:600;color:var(--ink);opacity:0;white-space:nowrap}.pt-m::after{content:attr(data-m)}
 .pt-c:hover .pt-m,.pt-c:focus-visible .pt-m,.pt-c.pin .pt-m{opacity:1}
 .pt-c.org{box-shadow:inset 0 0 0 2px var(--accent)}.pt-c.org b{font-weight:800}
 .pt-c:hover,.pt-c.pin{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.pt-c:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
 ${classCss}
-.pt-info{grid-row:1/4;grid-column:3/13;height:144px;padding:2px 10px;font-size:11px;line-height:1.3;overflow:auto;scrollbar-gutter:stable}.pt-info table th,.pt-info table td{padding:0 6px}
-.pt-big{float:left;margin:0 10px 4px 0;border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center}.pt-big span{display:block;font-size:10px;color:var(--muted)}.pt-big b{font-size:26px}
+.pt-info{grid-row:1/4;grid-column:3/13;height:144px;padding:2px 10px;font-size:calc(11px*var(--tz,1));line-height:1.3;overflow:auto;scrollbar-gutter:stable}.pt-info table th,.pt-info table td{padding:0 6px}
+.pt-big{float:left;margin:0 10px 4px 0;border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center}.pt-big span{display:block;font-size:calc(10px*var(--tz,1));color:var(--muted)}.pt-big b{font-size:calc(26px*var(--tz,1))}
 .pt-bar{display:inline-block;height:8px;background:var(--accent);border-radius:2px}
-.pt-leg{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0 6px;font-size:10px;color:var(--ink)}
-.pt-key{font:inherit;font-size:10px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:2px 6px 2px 3px;min-height:24px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.pt-sw{display:inline-block;width:20px;height:14px;border-radius:2px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pt-leg{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0 6px;font-size:calc(10px*var(--tz,1));color:var(--ink)}
+.pt-key{font:inherit;font-size:calc(10px*var(--tz,1));color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:2px 6px 2px 3px;min-height:24px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.pt-sw{display:inline-block;width:20px;height:14px;border-radius:2px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .pt-cls{color:var(--muted)}.pt-key[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
 .pt-key:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.pt-fx{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0;font-size:11px}.pt-fx>*{min-height:24px;font:inherit;font-size:11px}
+.pt-fx{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0;font-size:calc(11px*var(--tz,1))}.pt-fx>*{min-height:24px;font:inherit;font-size:calc(11px*var(--tz,1))}
 .pt-fx #pt-f{flex:1 1 180px;min-width:120px}.pt-fx #pt-mass{width:90px}
 .pt-fb[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
 .pt-c.in{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.pt-c.in b{text-decoration:underline}.pt-c.in .pt-m{display:none}
 .pt-c.in::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .pt-pat{display:flex;gap:10px;align-items:flex-start;margin-top:4px}.pt-pat svg{flex:0 0 60%;min-width:0;height:96px}.pt-info .pt-pat table{flex:1 1 0;width:auto;min-width:0;margin:0}
-.pt-pat line{stroke:var(--accent);stroke-width:3}.pt-pat .ax{stroke:var(--line);stroke-width:1}.pt-pat text{fill:var(--ink);font-size:9px;text-anchor:middle}
+.pt-pat line{stroke:var(--accent);stroke-width:3}.pt-pat .ax{stroke:var(--line);stroke-width:1}.pt-pat text{fill:var(--ink);font-size:calc(9px*var(--tz,1));text-anchor:middle}
 @media (forced-colors:active){.pt-c,.pt-key,.pt-sw{border-color:CanvasText}.pt-c.pin,.pt-c.in,.pt-c:focus-visible,.pt-key[aria-pressed="true"],.pt-fb[aria-pressed="true"]{outline-color:Highlight}.pt-bar{background:CanvasText}.pt-c.org{box-shadow:inset 0 0 0 2px Highlight}.pt-pat line{stroke:CanvasText}.pt-c.in::after{background:Highlight}}`;
   let styled = false;
   /** Grid cell of an element: the 18 columns of the main table, the f-block (La-Yb, Ac-No) on rows 9 and 10, Lu and Lr under Y. @param {number} z */
@@ -92,12 +92,28 @@ ${classCss}
   const hill = n => Object.keys(n).filter(s => n[s] > 0).sort((a, b) => (("C" in n ? { C: 0, H: 1 }[a] : undefined) ?? 2) - (("C" in n ? { C: 0, H: 1 }[b] : undefined) ?? 2) || (a < b ? -1 : 1))
     .map(s => EH(s) + (n[s] > 1 ? `<sub>${n[s]}</sub>` : "")).join("");
   /** @typedef {(key: string, params?: Record<string, unknown>) => string} TavText */
-  /** The pattern of the engine as sticks (m/z against % of the highest) beside its table. @param {TavPattern} d @param {TavText} t */
-  function patternView(d, t) {
+  /** A charge as a superscript: 1 -> +, -2 -> 2\u2212. @param {number} z */
+  const chargeSup = z => `<sup>${Math.abs(z) > 1 ? Math.abs(z) : ""}${z > 0 ? "+" : "\u2212"}</sup>`;
+  /** The molecule inside its adduct name (`[M+H]+` with ZnO -> [ZnO+H]+): numbers after an element or a closing bracket are subscripts, the charge is a superscript.
+   * A group left open is closed. @param {string} mol @param {string} adduct */
+  function ionLabel(mol, adduct) {
+    let open = 0;
+    for (const ch of mol) open += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+    const m = adduct.match(/^(.*\])(\d*)([+\u2212-])$/);
+    if (!m) return EH(adduct);
+    const sub = (/** @type {string} */ x) => EH(x).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>");
+    const body = m[1].replace("M", () => mol + ")".repeat(Math.max(open, 0)));
+    return sub(body) + chargeSup((m[3] === "+" ? 1 : -1) * (+m[2] || 1));
+  }
+  /** The default adduct for a formula: an element beyond the organic non-metals (a metal) forms the ion itself, [M]+; else [M+H]+. @param {string} f */
+  const defaultAdduct = f => ([...f.matchAll(TOKEN)].some(m => m[1] && !PLAIN.has(m[1])) ? "[M]+" : "[M+H]+");
+  const PLAIN = new Set(["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I", "Si", "B", "Se"]);
+  /** The pattern of the engine as sticks (m/z against % of the highest) beside its table. @param {TavPattern} d @param {TavText} t @param {string} [mol] @param {string} [adduct] @param {boolean} [auto] */
+  function patternView(d, t, mol, adduct, auto) {
     const ps = d.peaks, lo = ps[0].mz - 1, hi = ps[ps.length - 1].mz + 1, W = 360, x = (/** @type {number} */ m) => (12 + (m - lo) / (hi - lo) * (W - 24)).toFixed(1);
     const top = ps.reduce((a, b) => (b.abundance_pct > a.abundance_pct ? b : a)), marks = new Set([ps[0], top, ps[ps.length - 1]]);
-    const ion = hill(d.n) + (d.z > 0 ? "+" : "\u2212").repeat(Math.abs(d.z));
-    return `<div><b style="font-size:13px">${ion}</b>${d.rest ? ` <span class="pt-cls">${t("tbl.pt.pat.rest", { rest: hill(d.rest) || "0" })}</span>` : ""}</div>
+    const ion = mol && adduct && !d.rest ? ionLabel(mol, adduct) : hill(d.n) + chargeSup(d.z);
+    return `<div><b style="font-size:calc(13px*var(--tz,1))">${ion}</b>${auto ? ` <span class="pt-cls">${EH(t("tbl.pt.pat.auto", { adduct }))}</span>` : ""}${d.rest ? ` <span class="pt-cls">${t("tbl.pt.pat.rest", { rest: hill(d.rest) || "0" })}</span>` : ""}</div>
       <div class="pt-pat"><svg viewBox="0 0 ${W} 96" role="img" aria-label="${EH(t("tbl.pt.pat.aria"))}"><line class="ax" x1="4" y1="80" x2="${W - 4}" y2="80"/>` +
       ps.map(p => `<line x1="${x(p.mz)}" y1="80" x2="${x(p.mz)}" y2="${(80 - 0.72 * p.abundance_pct).toFixed(1)}"/>` + (marks.has(p) ? `<text x="${x(p.mz)}" y="92">${Math.round(p.mz)}</text>` : "")).join("") +
       `</svg><table class="sm"><tr><th class="num">${t("tbl.pt.col.mz")}</th><th class="num">${t("tbl.pt.col.abund")}</th></tr>` +
@@ -105,16 +121,25 @@ ${classCss}
   }
   /** «Build a formula»: while it is on a click adds an atom (Shift + click, Backspace or Delete takes one away) and the card is the pattern of the
    * formula, asked of the engine. `home` puts the element card back. Without the engine's `pattern` there is no row and it stays off.
-   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void }} arg */
-  function builder({ root, t, pattern, tiles, box, home }) {
+   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void }} arg */
+  function builder({ root, t, pattern, read, tiles, box, home }) {
     const fb = /** @type {HTMLElement | null} */ (root.querySelector("#pt-fb")), fi = /** @type {HTMLInputElement} */ (root.querySelector("#pt-f")), fm = /** @type {HTMLInputElement} */ (root.querySelector("#pt-mass")), fa = /** @type {HTMLSelectElement} */ (root.querySelector("#pt-ion"));
-    let building = false, ask = 0, /** @type {number | undefined} */ timer;
+    let picked = false, building = false, ask = 0, /** @type {number | undefined} */ timer;
     const none = () => `<div class="pt-cls">${EH(t("tbl.pt.pat.none"))}</div>`;
     const draw = async () => {
       const f = fi.value.trim(), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
       tiles.forEach(c => c.classList.toggle("in", used.has(c.dataset.s || "")));
       let html = none();
-      if (f && pattern) try { html = patternView(await pattern(f, fa.value, fm.value.trim().replace(",", ".")), t); } catch (e) { html = `<div>${EH(/** @type {Error} */ (e).message)}</div>`; }
+      // an adduct written after the formula (C9H8O4 [M-H]-, C6H12O6+Na) is read as the search box reads it and wins over the ion list
+      if (f && pattern) try {
+        const ion = read ? await read(f) : null;
+        if (ion && [...fa.options].some(o => o.value === ion.adduct)) fa.value = ion.adduct;
+        // without an adduct typed or picked, the default follows the kind of formula (metal -> [M]+)
+        const auto = !ion && !picked && [...fa.options].some(o => o.value === defaultAdduct(f));
+        if (auto) fa.value = defaultAdduct(f);
+        const mol = ion ? ion.formula : f;
+        html = patternView(await pattern(mol, fa.value, fm.value.trim().replace(",", ".")), t, mol, fa.value, auto && fa.value === "[M]+");
+      } catch (e) { html = `<div>${EH(/** @type {Error} */ (e).message)}</div>`; }
       if (my === ask && building) box.innerHTML = html;
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(draw, 200); };
@@ -126,13 +151,13 @@ ${classCss}
     };
     if (fb) {
       fb.onclick = () => setBuild(!building);
-      fi.oninput = () => { setBuild(true); later(); }; fm.oninput = later; fa.onchange = () => { if (building) draw(); };
-      /** @type {HTMLElement} */ (root.querySelector("#pt-fc")).onclick = () => { fi.value = fm.value = ""; if (building) draw(); };
+      fi.oninput = () => { setBuild(true); later(); }; fm.oninput = later; fa.onchange = () => { picked = true; if (building) draw(); };
+      /** @type {HTMLElement} */ (root.querySelector("#pt-fc")).onclick = () => { fi.value = fm.value = ""; picked = false; if (building) draw(); };
     }
     return { on: () => building, atom: (/** @type {HTMLElement} */ c, /** @type {number} */ d) => { fi.value = bump(fi.value, /** @type {string} */ (c.dataset.s), d); draw(); } };
   }
-  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern> }} arg */
-  function create({ data, t, ions, ask }) {
+  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null> }} arg */
+  function create({ data, t, ions, ask, read }) {
     const enc = encodeURIComponent, pattern = ask && ((/** @type {string} */ f, /** @type {string} */ ad, /** @type {string} */ mass) => ask(`api/ion_pattern?f=${enc(f)}&adduct=${enc(ad)}${mass ? "&mass=" + enc(mass) : ""}`));
     if (!styled) { styled = true; const s = document.createElement("style"); s.id = "tavola-css"; s.textContent = CSS; document.head.appendChild(s); }
     const elements = data.elements, classes = data.classes;
@@ -142,7 +167,7 @@ ${classCss}
     const pct = (/** @type {number} */ a) => String(+a.toFixed(4));
     function info(/** @type {TavEl} */ e) {
       const main = e.isotopes.length ? e.isotopes.reduce((a, b) => (b.abund > a.abund ? b : a)) : null;
-      let h = `<div class="pt-big"><span>${e.z}</span><b>${EH(e.symbol)}</b></div><div><b style="font-size:15px">${EH(e.name)}</b></div><div class="pt-cls">${EH(t("tbl.pt.class", { cls: CL[e.class].name }))}</div>`;
+      let h = `<div class="pt-big"><span>${e.z}</span><b>${EH(e.symbol)}</b></div><div><b style="font-size:calc(15px*var(--tz,1))">${EH(e.name)}</b></div><div class="pt-cls">${EH(t("tbl.pt.class", { cls: CL[e.class].name }))}</div>`;
       const mark = e.m2_rel != null ? t("tbl.pt.tip.m2") : e.mono_only ? t("tbl.pt.tip.one") : "";
       if (e.mono == null) return h + `<div>${t("tbl.na")}</div>`;
       if (!main || e.avg == null) return h + `<div>${t("tbl.pt.monoOnly", { m: e.mono.toFixed(5) })}</div>` + (mark ? `<div class="pt-cls">${EH(mark)}</div>` : "");
@@ -181,7 +206,7 @@ ${classCss}
       /** @type {string | null | undefined} */ let pinned = null; const box = /** @type {HTMLElement} */ (root.querySelector("#pt-info")), grid = /** @type {HTMLElement} */ (root.querySelector(".pt"));
       /** @type {NodeListOf<HTMLElement>} */
       const tiles = root.querySelectorAll(".pt-c"), at = new Map([...tiles].map(c => [`${c.dataset.r},${c.dataset.c}`, c]));
-      const fx = builder({ root, t, pattern, tiles, box, home: () => { pinned = null; box.innerHTML = info(EL.C); } });
+      const fx = builder({ root, t, pattern, read, tiles, box, home: () => { pinned = null; box.innerHTML = info(EL.C); } });
       tiles.forEach(c => {
         c.onmouseenter = c.onfocus = () => { if (!pinned && !fx.on()) box.innerHTML = info(EL[/** @type {string} */ (c.dataset.s)]); };
         c.onclick = ev => { if (fx.on()) { fx.atom(c, ev.shiftKey ? -1 : 1); return; }

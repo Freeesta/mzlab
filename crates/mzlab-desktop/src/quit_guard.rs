@@ -1,0 +1,95 @@
+//! Quit guard: Cmd+Q, the app menu and a last window close all end in `RunEvent::ExitRequested`, which never reaches the page's
+//! `onCloseRequested`. While the page holds unsaved work (`quit_guard(true)`) the exit is held and the page is asked (`quit-requested`);
+//! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
+//! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as
+//! `quit-jobs`; «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
+
+static GUARD: AtomicBool = AtomicBool::new(false);
+static CONFIRMED: AtomicBool = AtomicBool::new(false);
+static JOBS_OK: AtomicBool = AtomicBool::new(false);
+
+/// The page says whether it holds work that a quit would lose.
+#[tauri::command]
+pub fn quit_guard(on: bool) {
+    GUARD.store(on, Ordering::SeqCst);
+}
+
+/// The user chose to leave (saved, or without saving): the next exit is not held.
+#[tauri::command]
+pub fn quit_confirmed() {
+    CONFIRMED.store(true, Ordering::SeqCst);
+}
+
+/// The user chose to quit with jobs running: they are not asked again; the page closes the window and the other question (a drawing) follows.
+#[tauri::command]
+pub fn quit_jobs_ok() {
+    JOBS_OK.store(true, Ordering::SeqCst);
+}
+
+/// Why an exit is held, if it is: the jobs first (their question comes before the drawing's).
+#[derive(Debug, PartialEq, Eq)]
+enum Hold {
+    No,
+    Jobs,
+    Drawing,
+}
+
+/// Only a user quit (no exit code) with a window left to ask in is held, and not after the user answered.
+fn must_hold(
+    guard: bool,
+    confirmed: bool,
+    user_quit: bool,
+    windows: usize,
+    jobs: usize,
+    jobs_ok: bool,
+) -> Hold {
+    if confirmed || !user_quit || windows == 0 {
+        Hold::No
+    } else if jobs > 0 && !jobs_ok {
+        Hold::Jobs
+    } else if guard {
+        Hold::Drawing
+    } else {
+        Hold::No
+    }
+}
+
+/// The jobs the engine is running now (none when the engine is not up yet).
+fn jobs_now(app: &AppHandle) -> mzlab_desktop::busy::Jobs {
+    app.try_state::<Arc<mzlab_desktop::State>>()
+        .map(|s| s.busy_jobs())
+        .unwrap_or_default()
+}
+
+pub fn run_event(app: &AppHandle, event: &RunEvent) {
+    let RunEvent::ExitRequested { code, api, .. } = event else {
+        return;
+    };
+    let jobs = jobs_now(app);
+    let held = must_hold(
+        GUARD.load(Ordering::SeqCst),
+        CONFIRMED.load(Ordering::SeqCst),
+        code.is_none(),
+        app.webview_windows().len(),
+        jobs.total(),
+        JOBS_OK.load(Ordering::SeqCst),
+    );
+    match held {
+        Hold::No => {}
+        Hold::Jobs => {
+            api.prevent_exit();
+            let _ = app.emit("quit-jobs", jobs.json());
+        }
+        Hold::Drawing => {
+            api.prevent_exit();
+            let _ = app.emit("quit-requested", ());
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "quit_guard_tests.rs"]
+mod tests;

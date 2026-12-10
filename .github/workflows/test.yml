@@ -321,6 +321,10 @@ jobs:
     timeout-minutes: 30
     env:
       MZLAB_CACHE_JOB: browser-shard
+    # what the jobs after this one start: nothing for documents only (`doc`), and only the parts of `e2e-cambiati` that have a test (`parti`, a JSON list)
+    outputs:
+      doc: ${{ steps.solo.outputs.kind }}
+      parti: ${{ steps.solo.outputs.parti }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -332,6 +336,8 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
+          # pull request only: the parts of e2e-cambiati that have a test to run; an error of the tool starts all three
+          if [ -n "$BASE" ]; then python3 tools/ci_e2e_cambiati.py "$BASE" --parts 3 || echo 'parti=[1,2,3]' >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.solo.outputs.solo != 'true'
         with:
@@ -396,6 +402,7 @@ jobs:
   browser-shard:
     name: browser shard ${{ matrix.parte }}/2
     needs: browser-site
+    if: needs.browser-site.outputs.doc != 'doc'   # documents only: no shard starts (they had nothing to install or run) and the gate below accepts it
     strategy:
       fail-fast: false
       matrix:
@@ -457,6 +464,7 @@ jobs:
         run: |
           # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
           python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
+          python tools/ci_apt_sources.py  # the Ubuntu archive must be visible to apt (runner image 20261207)
           python -m playwright install --with-deps chromium
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.solo.outputs.kind != 'doc' && github.ref == 'refs/heads/main' && matrix.parte == 1 && steps.pwcache.outputs.cache-hit != 'true'
@@ -478,12 +486,12 @@ jobs:
       - name: Smoke tests
         if: steps.solo.outputs.solo != 'true'
         run: python tools/verifica.py --browser chromium --smoke --part ${{ matrix.parte }}/2
-      # the site above has no feature modules (tools/prepara_sito.py does not build them): build molkit, flowcompare, flowkinclass, quanttargets and quantions with wasm-opt (tools/build_misura_ci.sh) so the size step below measures them; strict: no wasm-opt, no unoptimised figure
-      - name: Build molkit, flowcompare, flowkinclass, quanttargets and quantions with wasm-opt (for the size step)
+      # the site above has no feature modules (tools/prepara_sito.py does not build them): build molkit, flowcompare, flowkinclass, flowtrend, quanttargets and quantions with wasm-opt (tools/build_misura_ci.sh) so the size step below measures them; strict: no wasm-opt, no unoptimised figure
+      - name: Build molkit, flowcompare, flowkinclass, flowtrend, quanttargets and quantions with wasm-opt (for the size step)
         if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.parte == 2 }}
         env:
           MZLAB_WASM_OPT_STRICT: "1"
-        run: tools/build_misura_ci.sh molkit flowcompare flowkinclass quanttargets quantions
+        run: tools/build_misura_ci.sh molkit flowcompare flowkinclass flowtrend quanttargets quantions
       # size of every built .wasm against its cap, for tools/ci_metrics.py (small, kept 3 days)
       - name: Size of the .wasm
         if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.parte == 2 }}
@@ -512,19 +520,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # Gate with the name of the required check: green only when both shards are green (a skipped or cancelled shard is not).
+  # Gate with the name of the required check: green only when both shards are green (a skipped or cancelled shard is not), or when the pull request changes documents only
+  # (tools/ci_solo_doc.py, read by a green `browser-site`) and the shards were skipped for that reason.
   browser:
     name: browser (ubuntu-latest, chromium)
-    needs: browser-shard
+    needs: [browser-site, browser-shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           ESITO: ${{ needs.browser-shard.result }}
+          SITE: ${{ needs.browser-site.result }}
+          DOC: ${{ needs.browser-site.outputs.doc }}
         run: |
-          echo "browser-shard: $ESITO"
-          [ "$ESITO" = success ]
+          echo "browser-site: $SITE (doc=$DOC); browser-shard: $ESITO"
+          if [ "$DOC" = doc ]; then [ "$SITE" = success ] && [ "$ESITO" = skipped ]; else [ "$ESITO" = success ]; fi
 
   # Pull requests only, NOT a required check: the e2e of the changed files (tools/ci_e2e_cambiati.py, the map of tools/verifica.py) minus the smoke round of `browser`
   # and the tests of sito-e2e and the night. A core file selects every e2e: this job then runs the e2e the pull request names (those it adds or changes, those that cover its other
@@ -532,11 +543,12 @@ jobs:
   e2e-cambiati:
     name: e2e changed files (chromium) ${{ matrix.parte }}/3
     needs: browser-site
-    if: github.event_name == 'pull_request'
+    # only the parts that have a test start (`parti` of browser-site): one part for a short choice, none for documents only
+    if: github.event_name == 'pull_request' && needs.browser-site.outputs.parti != '[]'
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3]
+        parte: ${{ fromJSON(needs.browser-site.outputs.parti == '[]' && '[1]' || needs.browser-site.outputs.parti || '[1,2,3]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -590,6 +602,7 @@ jobs:
         run: |
           # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
           python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
+          python tools/ci_apt_sources.py  # the Ubuntu archive must be visible to apt (runner image 20261207)
           python -m playwright install --with-deps chromium
       # the .wasm of browser-site (none for documents only: then verifica.py builds the site itself, as before)
       - id: wasm

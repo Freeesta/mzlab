@@ -71,6 +71,7 @@
     "table.stats": ["Compare conditions", "process", "Tests each compound between the conditions of the design."],
     "table.compare": ["Compare with the reference", "process", "Puts each signal against the reference and the blank to flag candidate transformation products."],
     "table.kinetic_class": ["Kinetic class", "process", "Gives each signal a class from its time course (bell, rising, decreasing, background) and keeps every row."],
+    "table.trend": ["Trend and priority", "process", "Ranks each signal by how clearly it rises or falls over time, how intense it is and how confident its identity is."],
     "tp.dig_lr": ["Dig unit-resolution series", "search", "Scores the possible products of a parent in a series at unit resolution."],
     "table.plausible": ["Check the values", "process", "Runs seven sanity checks on the numbers of the table and reports what looks wrong."],
     "export.inclusion": ["Save inclusion list", "output", "Writes the m/z and time windows of the expected products as a CSV for the next acquisition."],
@@ -133,7 +134,7 @@
     { id: "tpstudy", name: "TP study", good: "Good for: the products of one parent in unit-resolution files with a sample list: the aligned table, a kinetic class per row, the hypotheses and their link, the suspects as a table, the targets with their origin, the kinetics and the three pillars of each link.", note: true, addons: ["tp", "tpfilter"],
       tail: ["table.kinetic_class", "tp.dig_lr", "tp.suspects", "features.union", "quant.targets", "quant.kinetics", "tp.pillars"],
       wire: { "table.kinetic_class": { table: ["features.gapfill.table"], samples: ["file:samples"] }, "tp.suspects": { hypotheses: ["tp.generate.hypotheses"] }, "features.union": { table: ["features.gapfill.table", "tp.suspects.table"] }, "quant.targets": { targets: ["features.union.targets"] }, "quant.kinetics": { areas: ["quant.targets.table"] }, "tp.dig_lr": { table: ["features.gapfill.table"] }, "tp.pillars": { tp: ["tp.link.tp"], samples: ["file:samples"] } },
-      params: { "features.union": { origin: "on" }, "quant.targets": { offset: "auto", blank_pattern: "blank*" } }, more: true },
+      params: { "features.detect": { floor: 3000, min_height: 7000 }, "features.gapfill": { floor: 3000 }, "features.union": { origin: "on" }, "quant.targets": { offset: "auto", blank_pattern: "blank*" } }, more: true },
     { id: "standards", name: "Standards check", good: "Good for: checking that the standards and the blanks behave before you trust a table (needs a sample list).", addons: ["reliable"], params: { "table.filter": { qc_cv_max: 30 } }, more: true },
     { id: "blankfree", name: "Blank-corrected table", good: "Good for: a table without what the blanks also show (needs a sample list with blanks).", addons: ["reliable"], params: { "table.filter": { blank_ratio: 3 } }, more: true },
   ];

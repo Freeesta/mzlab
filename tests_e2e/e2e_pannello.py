@@ -30,7 +30,7 @@ try:
             r, ctx, pg, errs = cold(p, 1440, 900)
             try:
                 assert pg.is_visible("#sb-toggle") and pg.is_visible("#dfiles"), "first start on a wide screen: File panel open"
-                assert pg.get_attribute("#sb-toggle", "aria-pressed") == "true" and pg.get_attribute("#sb-toggle", "aria-label") is None and pg.get_attribute("#sb-toggle", "title")
+                assert pg.get_attribute("#sb-toggle", "aria-pressed") == "true" and pg.get_attribute("#sb-toggle", "aria-label") == "Hide panels" and pg.get_attribute("#sb-toggle", "title")
                 b1 = pg.evaluate(BOX)
                 assert pg.evaluate("BARRA.curTab") == "file" and not overlap(b1), b1
                 assert b1["side"]["x"] < 20 and b1["side"]["h"] > 400, b1["side"]
@@ -99,11 +99,11 @@ try:
                 r, ctx, pg, errs = cold(p, 1440, 900, scheme=scheme)
                 try:
                     frames(pg, 4)
-                    bg = pg.evaluate("getComputedStyle(document.querySelector('#sb-toggle')).backgroundColor"); assert bg != "rgba(0, 0, 0, 0)", (scheme, bg)
+                    bg = pg.evaluate("getComputedStyle(document.querySelector('#sb-toggle')).backgroundColor"); assert bg == "rgba(0, 0, 0, 0)" and pg.get_attribute("#sb-toggle", "aria-pressed") == "true", (scheme, bg)      # a plain icon like the Claude app: the open panel shows the state, aria-pressed tells it
                     assert pg.is_visible("#dfiles") and not overlap(pg.evaluate(BOX))
                 finally: ctx.close(); r.close()
                 assert not errs, errs
-        step("light and dark theme: the pressed button is highlighted, panel docked", themes)
+        step("light and dark theme: the panel button is a plain pressed icon, panel docked", themes)
 finally: pass
 bad = [s for s in steps if s[1] != "ok"]
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n, "" if s == "ok" else s)

@@ -3,7 +3,6 @@
 //! "Pipeline"), the steps are `run::detect` and `run::align`, and the CSV is the export "full" of the table (`core::table_file`), so the numbers are the ones of the page.
 
 use mzlab_core::error::Error;
-
 mod argv;
 mod catalog;
 #[cfg(test)]
@@ -12,6 +11,8 @@ mod catalog_implied_tests;
 mod catalog_optional_tests;
 #[cfg(test)]
 mod catalog_restore_tests;
+#[cfg(test)]
+mod catalog_strings_tests;
 #[cfg(test)]
 mod catalog_tests;
 mod channels_cmd;
@@ -34,6 +35,7 @@ mod dad_ms;
 mod dad_msat;
 mod design_cmd;
 mod emit;
+pub mod entry;
 pub mod error_text;
 #[cfg(test)]
 mod json_stdout_tests;
@@ -156,7 +158,7 @@ mod flow_network;
 #[cfg(test)]
 pub(crate) mod flow_nominal_tests;
 mod flow_out;
-mod flow_pace;
+pub mod flow_pace;
 #[cfg(test)]
 mod flow_pace_tests;
 mod flow_pca;
@@ -195,7 +197,7 @@ mod flow_transitions;
 mod flow_union;
 #[cfg(test)]
 mod flow_union_tests;
-mod idx_cache;
+pub mod idx_cache;
 mod idx_open;
 pub mod insilico_pack;
 mod ion_pattern_cmd;
@@ -471,10 +473,8 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         return ("", renamed::unknown_command(args));
     };
     let mut rest = args[n..].to_vec();
-    // `db normative` has its own `--cache` (sources folder): it keeps it and never sets the index cache
-    if e.name.starts_with("db normative") {
-        idx_cache::set(None);
-    } else if let Err(m) = idx_cache::take_flag(&mut rest) {
+    // the global flags `--cache` and `--max-runtime` (and their variables) of the command
+    if let Err(m) = idx_cache::start(e.name, &mut rest) {
         return (e.name, Outcome::fail(&m));
     }
     if cmd::wants_help(&rest) {

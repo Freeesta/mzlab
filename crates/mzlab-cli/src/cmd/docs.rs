@@ -16,12 +16,16 @@ fn run(args: Vec<String>) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("commands", "mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task", crate::catalog::run)
-        .schema("commands/1")
+        .schema("commands/2")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli commands --find sim snr"]),
     Entry::new("schema", "mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list", crate::schema_cmd::run)
         .schema("schemas/1")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli schema mzflow/2"]),
+    Entry::new("licenses", "mzlab-cli licenses [--json]   licence notices of the crates compiled into mzLab", super::licenses::run)
+        .schema("licenses/1")
+        .exits(&[0, 2]),
+    Entry::new("mcp", "", super::mcp::run),
     Entry::new("help-md", "", run).exits(&[0, 2]),
 ];

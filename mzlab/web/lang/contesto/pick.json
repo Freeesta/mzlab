@@ -1,4 +1,10 @@
 {
+  "pick.title.file": "Title of the Choose samples dialog when it lists one file; {name} = the file name.",
+  "pick.file.all.aria": "Accessible name of the three-state box of one file group in the Choose samples dialog; {name} = the file name.",
+  "pick.grp.n": "Sample count shown after a file name in its group header; {n} = number of samples.",
+  "pick.grp.one": "Same, for a file with a single sample.",
+  "pick.all.aria": "Accessible name of the three-state box in the Open column header, which ticks or unticks every sample.",
+  "pick.centroid.tip": "Tooltip of the Centroid switch.",
   "pick.mb": "A size in megabytes: {n} = the number, already rounded.",
   "pick.kb": "A size in kilobytes: {n} = the number, already rounded.",
   "pick.note": "Reason shown after a sample name, after a warning sign, with a leading space: {why} = the reason.",

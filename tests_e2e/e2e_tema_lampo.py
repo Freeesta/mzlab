@@ -9,7 +9,7 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
-DARK, LIGHT_APP = (0x14, 0x17, 0x1b), (0xf7, 0xf8, 0xfa)
+DARK, LIGHT_APP = (0x14, 0x17, 0x1b), (0xf2, 0xf5, 0xf9)
 def near(a, b): return all(abs(x - y) <= 3 for x, y in zip(a, b))
 def early_pixel(b, url, scheme, pref):
     """Opens url with its stylesheets and external scripts held back and returns the computed background of <html> read before any of them ran

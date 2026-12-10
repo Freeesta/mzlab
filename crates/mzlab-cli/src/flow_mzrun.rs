@@ -1,12 +1,15 @@
-//! `mzlab-cli flow record RUNDIR --roles ROLES.json [--out FILE]` and `flow verify FILE [--json]`: the `mzrun/2` record of a finished run, and
+//! `mzlab-cli flow record RUNDIR --roles ROLES.json [--decisions FILE] [--out FILE]` and `flow verify FILE [--json]`: the `mzrun/2` record of a finished run, and
 //! the check of its fingerprints (`mzlab_core::mzrun`, `docs/agenti/mzrun.md`). Exit 0 ok, 3 refused (no commit, a role that cannot be matched, a record
 //! that does not match itself), 2 usage. Roles without a SHA-256 take it from the run's own inputs, named on stderr.
 
 use std::path::Path;
 
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_core::mzrun::{build, results_digest, verify, Parts, Verdict};
+use mzlab_core::mzrun::{build, decisions, results_digest, verify, Parts, Verdict};
 use mzlab_core::samples;
+
+#[path = "flow_bp4nta.rs"]
+pub(crate) mod bp4nta;
 
 use crate::convert::Notice;
 use crate::Outcome;
@@ -143,7 +146,7 @@ fn fill_roles(roles: &mut [samples::Sample], plan: &Value, log: &mut String) -> 
 pub fn record(args: Vec<String>) -> Outcome {
     let mut log = String::new();
     let go = |log: &mut String| -> Result<Vec<u8>, Fail> {
-        let (pos, got) = opts(args, &["--roles", "--out"])?;
+        let (pos, got) = opts(args, &["--roles", "--out", "--decisions"])?;
         let [dir] = &pos[..] else {
             return Err("one run folder only".into());
         };
@@ -153,12 +156,22 @@ pub fn record(args: Vec<String>) -> Outcome {
         let plan = parse(&read(&format!("{dir}/plan.json"))?).map_err(e)?;
         let mut roles = samples::from_json(&read(roles)?).map_err(e)?;
         fill_roles(&mut roles, &plan, log)?;
+        let mut list = Vec::new();
+        if let Some(p) = &got[2] {
+            let text = String::from_utf8(read(p)?).map_err(|_| format!("{p}: not UTF-8"))?;
+            let (d, skipped) = decisions(&text).map_err(refused)?;
+            log.push_str(&format!(
+                "decisions: {} taken from {p}, {skipped} other log lines left out\n",
+                d.len()
+            ));
+            list = d;
+        }
         let text = build(&Parts {
             plan: &plan,
             prov: &prov,
             roles: &roles,
             resources: Vec::new(),
-            decisions: Vec::new(),
+            decisions: list,
             limits: Vec::new(),
         })
         .map_err(refused)?;
@@ -189,7 +202,7 @@ fn run_digest(v: &Value) -> (Option<&str>, String) {
     (v.get("digest").and_then(Value::str), results_digest(&made))
 }
 
-/// One file: an `mzrun/2` record (its fingerprints) or a saved `flow run --json` (`flowrun/1`: its `digest`, `self_sha256` = SHA-256 of the file).
+/// One file: an `mzrun/2` record (its fingerprints), a saved `flow run --json` (`flowrun/1`: its `digest`, `self_sha256` = SHA-256 of the file) or a `report.json` (`run-report/2`: its stated `digest`).
 /// The digest of the outputs comes back with the verdict, recomputed.
 fn one(file: &str) -> Result<(Verdict, String), String> {
     let bytes = read(file)?;
@@ -211,6 +224,25 @@ fn one(file: &str) -> Result<(Verdict, String), String> {
                 problems,
             },
             got,
+        ));
+    }
+    if let Some(v) = doc
+        .as_ref()
+        .filter(|v| v.get("schema").and_then(Value::str) == Some("run-report/2"))
+    {
+        // a `report.json` keeps the digest of the run, not the outputs behind it: it is compared as stated
+        let said = v.get("digest").and_then(Value::str).unwrap_or("");
+        let ok = said.len() == 64 && said.bytes().all(|b| b.is_ascii_hexdigit());
+        return Ok((
+            Verdict {
+                self_sha256: mzlab_core::budget::sha256_hex(&bytes),
+                problems: if ok {
+                    Vec::new()
+                } else {
+                    vec!["digest".to_string()]
+                },
+            },
+            said.to_string(),
         ));
     }
     let verdict = verify(&bytes).map_err(|e| e.to_string())?;

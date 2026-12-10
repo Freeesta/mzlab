@@ -212,3 +212,50 @@ fn a_plan_with_a_samples_input_records_and_a_missing_scan_role_has_a_hint() {
     assert_eq!(o.code, 3);
     assert!(o.stderr.contains("hint: pass --roles"), "{}", o.stderr);
 }
+
+#[test]
+fn decisions_of_a_session_log_go_into_the_record_with_their_actor() {
+    let (out, roles) = run_folder("mzrun_dec", true);
+    let log = out.join("session.jsonl");
+    std::fs::write(
+        &log,
+        concat!(
+            "{\"actor\":\"user\",\"op\":\"stat_pca\",\"t\":\"T1\"}\n",
+            "{\"actor\":\"agent\",\"after\":\"blank\",\"before\":\"sample\",\"op\":\"decision_role\",\"t\":\"T2\",\"target\":\"S01\"}\n",
+            "{\"kind\":\"param\",\"target\":\"detect.ppm\",\"before\":5,\"after\":8,\"actor\":\"user\"}\n"
+        ),
+    )
+    .unwrap();
+    let run = |extra: &[&str]| {
+        let mut a = vec!["flow", "record", p(&out), "--roles", p(&roles)];
+        a.extend(extra);
+        cli(&a)
+    };
+    let o = run(&["--decisions", p(&log)]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("decisions: 2 taken"), "{}", o.stderr);
+    let rec = String::from_utf8(o.stdout.clone()).unwrap();
+    assert!(rec.contains("\"min_reader\":2"));
+    assert!(rec.contains("\"kind\":\"param\",\"seq\":2"));
+    let file = out.join("dec.mzrun.json");
+    std::fs::write(&file, &o.stdout).unwrap();
+    assert_eq!(cli(&["flow", "verify", p(&file)]).code, 0);
+    // the same log, the same bytes; no log, the bytes of reader 1
+    assert_eq!(run(&["--decisions", p(&log)]).stdout, o.stdout);
+    assert!(String::from_utf8(run(&[]).stdout)
+        .unwrap()
+        .contains("\"min_reader\":1"));
+    // a bad line is refused with exit 3 and the line named
+    std::fs::write(
+        &log,
+        "{\"kind\":\"colour\",\"target\":\"x\",\"before\":1,\"after\":2}\n",
+    )
+    .unwrap();
+    let o = run(&["--decisions", p(&log)]);
+    assert_eq!(o.code, 3);
+    assert!(
+        o.stderr.contains("err.mzrun.decision") || o.stderr.contains("decision"),
+        "{}",
+        o.stderr
+    );
+}

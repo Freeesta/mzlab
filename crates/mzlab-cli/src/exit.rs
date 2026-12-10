@@ -19,8 +19,11 @@ pub const OUTPUT: u8 = 6;
 pub const INTERNAL: u8 = 7;
 /// An input that is still being written (a `.wiff` pair whose size changes): nothing was read; try again when the acquisition has ended.
 pub const GROWING: u8 = 8;
+/// A run that stopped at its `--max-runtime`: whole steps are written, the rest runs again from the cache.
+pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.iso.fit.input",
     "err.cli.input.missing",
     "err.cli.rawcomp.list",
     "err.export.read",
@@ -37,7 +40,10 @@ const INPUT_KEYS: &[&str] = &[
     "err.compare.input",
     "err.compare.duplicate",
     "err.pfas.input",
+    "err.bp4nta.input",
+    "err.bp4nta.field",
     "err.kinclass.noTreated",
+    "err.trend.points",
     "err.quant.targets.table",
     "err.quant.targets.empty",
     "err.quant.targets.noFiles",
@@ -57,7 +63,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.sample.unknown",
     "err.compare.selector",
     "error.rowNotFound",
-    "err.canali.unknown",
+    "err.channel.unknown",
     "err.raw.ms2.precursor",
     "err.scan.unknown",
     "err.parent.scan",
@@ -74,6 +80,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.cli.schema.unknown",
     "err.flow.instance",
     "err.llm.tool.unknown",
+    "err.mcp.review.unknown",
 ];
 const INTEGRITY_PREFIXES: &[&str] = &[
     "err.flow.format",
@@ -93,12 +100,14 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.flow.unknownStep",
     "err.manint.windows",
     "err.mzrun.",
+    "err.mcp.review.stale",
     "err.design.",
     "err.llm.eval.case",
     "err.llm.replay.format",
     "err.normative.pin",
     "err.normative.sources",
     "err.pack.",
+    "err.zip.",
     "err.union.table",
     "err.union.empty",
     "err.union.request",
@@ -111,6 +120,9 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.pillars.table",
     "err.card.decisions",
     "err.card.uv",
+    "err.tags.read",
+    "err.tags.word",
+    "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",
@@ -121,6 +133,8 @@ const DATA_KEYS: &[&str] = &[
     "err.dad.delayNoPeaks",
     "err.flow.cancelled",
     "err.run.data",
+    "err.zip.noKnown",
+    "err.zip.tooBig",
     "err.export.invalid",
     "err.pfas.empty",
     "err.raw.xic.rows",
@@ -214,7 +228,9 @@ pub fn code_of_key(key: &str) -> u8 {
         "err.run.internal" => return INTERNAL,
         _ => {}
     }
-    if key == "err.file.wiffGrowing" || key == "err.pack.growing" {
+    if key == "err.cli.timeout" {
+        TIMEOUT
+    } else if key == "err.file.wiffGrowing" || key == "err.pack.growing" {
         GROWING
     } else if INPUT_KEYS.contains(&key)
         || key.starts_with("err.file.")
@@ -246,6 +262,7 @@ pub fn generic_key(code: u8) -> &'static str {
         OUTPUT => "err.run.output",
         INTERNAL => "err.run.internal",
         GROWING => "err.file.wiffGrowing",
+        TIMEOUT => "err.cli.timeout",
         USAGE => "err.cli.usage",
         _ => "err.run.data",
     }
@@ -283,8 +300,9 @@ mod tests {
         assert_eq!(code_of_key("err.normative.input"), INPUT);
         assert_eq!(code_of_key("err.flow.cancelled"), DATA);
         assert_eq!(code_of_key("err.file.wiffGrowing"), GROWING);
+        assert_eq!(code_of_key("err.cli.timeout"), TIMEOUT);
         for c in [
-            DATA, USAGE, INTEGRITY, INPUT, SELECTOR, OUTPUT, INTERNAL, GROWING,
+            DATA, USAGE, INTEGRITY, INPUT, SELECTOR, OUTPUT, INTERNAL, GROWING, TIMEOUT,
         ] {
             assert_eq!(code_of_key(generic_key(c)), c);
         }
@@ -302,7 +320,7 @@ mod tests {
             "err.formula.unreadable",
             "err.formula.element",
             "err.adduct.unknown",
-            "error.grafo.smiles",
+            "error.graph.smiles",
             "error.grafo.cut.mode",
             "error.sub.query",
         ] {

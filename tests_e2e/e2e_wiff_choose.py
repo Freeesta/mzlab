@@ -1,5 +1,5 @@
 """«Choose samples» dialog of a .wiff with several samples (wiff-choose.js, docs/agenti/wiff-sample-choice.md PR 4; the range copy of a partial choice, wiff-range-copy.md): shown only when the file has several samples, every non-empty sample ticked for a small
-set and an empty one (acquired nothing) not, a SIM-only sample listed with its cycles, Select all / Select none, Open selected (Enter too) opens only the ticked ones, X and Escape open nothing,
+set and an empty one (acquired nothing) not, a SIM-only sample listed with its cycles, the three-state box, Open selected (Enter too) opens only the ticked ones, X and Escape open nothing,
 phone width, the old setting gone (a stored value is ignored); the ticked samples are copied ahead while the dialog is open (start, untick, X, reuse by Open selected; mzlab/web/rust-prefetch.js). Synthetic pairs of tools/wiff_grande.py and the `tipi` pair of tools/wiff_tipi.py (MS, SIM-only and empty sample). Needs the site and the .wasm: python tools/build_site.py, and the .wasm built here when cargo and wasm-bindgen exist."""
 # covers: mzlab/web/archivio, crates/mzlab-core/src/readers/ranges, mzlab/web/wiff-choose, mzlab/web/settings, mzlab/web/shell, mzlab/web/rust-nativo, mzlab/web/rust-worker, mzlab/web/rust-prefetch, mzlab/web/rust-index-ahead, crates/mzlab-core/src/readers/selection
 import os, subprocess, sys, tempfile
@@ -26,7 +26,7 @@ run = Run(); PORT = run.port
 DLG = "dialog#wiffchoose[open]"
 def rows(pg): return pg.evaluate("Array.from(document.querySelectorAll('#flist input[data-k=use]')).length")
 def dlg(pg): pg.wait_for_selector(DLG, timeout=60000)
-def ticked(pg): return pg.evaluate("Array.from(document.querySelectorAll('#wiffchoose tbody input:checked')).length")
+def ticked(pg): return pg.evaluate("Array.from(document.querySelectorAll('#wiffchoose tbody tr:not(.wc-grp) input:checked')).length")
 def neutral(pg):
     t = pg.evaluate("document.querySelector('#fl-up [data-cvhead]')?.textContent || ''"); body = pg.evaluate("document.querySelector('#fl-up')?.innerText || ''")
     return t == "Choose samples" and "Opening" not in body and not __import__("re").search(r"\d:\d\d", body)
@@ -45,6 +45,8 @@ try:
             assert ticked(pg) == 3, ticked(pg)
             assert pg.get_attribute("#wiffchoose", "aria-labelledby") == "wc-title" and pg.evaluate("document.querySelector('#wiffchoose').matches(':modal')")
             assert pg.get_attribute("#wiffchoose .wc-sel", "role") == "status" and pg.evaluate("document.querySelectorAll('#wiffchoose tbody input[aria-label]').length") == 3
+            assert pg.inner_text("#wiffchoose h2") == "Choose samples of multi.wiff", pg.inner_text("#wiffchoose h2")      # the title names the file
+            assert "profile points are kept" not in pg.inner_text("#wiffchoose") and pg.inner_text("#wiffchoose .wc-cen").strip() == "Centroid"      # the box has no explanation text
             assert pg.inner_text("#wiffchoose .wc-sel") == "3/3" and pg.get_attribute("#wiffchoose .wc-sel", "aria-label") == "3 of 3 samples ticked", pg.inner_text("#wiffchoose .wc-sel")
             # the simple layout: no number box, no Cancel, no "No." column; X at the top right; Open selected centred at the bottom
             assert not pg.query_selector("#wiffchoose .wc-intro") and "Ticked samples start loading" not in pg.inner_text("#wiffchoose")      # no line about the loading
@@ -62,8 +64,8 @@ try:
             if shot: Path(shot).mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(Path(shot) / "wiff-choose-dialog.png"))
         step("several samples: the dialog opens with every sample ticked and is accessible", several)
         def none_then_all():
-            pg.click("#wiffchoose button:text('Select none')"); assert ticked(pg) == 0 and pg.is_disabled("#wiffchoose button.go") and pg.inner_text("#wiffchoose .wc-sel") == "0/3" and pg.get_attribute("#wiffchoose .wc-sel", "aria-label") == "0 of 3 samples ticked"
-            pg.click("#wiffchoose button:text('Select all')"); assert ticked(pg) == 3 and not pg.is_disabled("#wiffchoose button.go")
+            pg.click("#wc-all"); assert ticked(pg) == 0 and pg.is_disabled("#wiffchoose button.go") and pg.inner_text("#wiffchoose .wc-sel") == "0/3" and pg.get_attribute("#wiffchoose .wc-sel", "aria-label") == "0 of 3 samples ticked"
+            pg.click("#wc-all"); assert ticked(pg) == 3 and not pg.is_disabled("#wiffchoose button.go")
         step("Select none disables Open, Select all ticks every sample again", none_then_all)
         def phone():
             pg.set_viewport_size({"width": 390, "height": 780})
@@ -78,6 +80,16 @@ try:
         def cancel():
             pg.keyboard.press("Escape"); settle(pg); assert rows(pg) == 0, rows(pg)
         step("Escape cancels: nothing is opened", cancel)
+        def two_files():
+            # two files in one loading (a dropped folder): ONE dialog, a table per file with its own All / None, one Centroid box, one Open selected
+            pg.set_input_files("#pick", pair("multi") + pair("pre")); dlg(pg)
+            assert pg.evaluate("document.querySelectorAll('dialog#wiffchoose').length") == 1 and pg.inner_text("#wiffchoose h2") == "Choose samples"
+            assert pg.evaluate("document.querySelectorAll('#wiffchoose tr.wc-grp').length") == 2 and pg.evaluate("document.querySelectorAll('#wiffchoose thead').length") == 1 and pg.evaluate("document.querySelectorAll('#wiffchoose #wc-cen').length") == 1 and pg.evaluate("document.querySelectorAll('#wiffchoose button.go').length") == 1
+            n = ticked(pg); assert n == 7, n
+            pg.click("#wiffchoose input[aria-label='Select all samples of multi.wiff']"); assert ticked(pg) == 4 and pg.evaluate("document.querySelector('#wc-all').indeterminate") and pg.inner_text("#wiffchoose .wc-sel") == "4/7"
+            pg.click("#wiffchoose input[aria-label='Select all samples of multi.wiff']"); assert ticked(pg) == 7 and not pg.evaluate("document.querySelector('#wc-all').indeterminate")
+            pg.keyboard.press("Escape"); settle(pg)
+        step("two files in one loading: one dialog with a table per file and per-file three-state boxes", two_files)
         def close_x():
             pg.set_input_files("#pick", pair("multi")); dlg(pg)
             pg.click("#wiffchoose .wc-x"); settle(pg); assert rows(pg) == 0, rows(pg)
@@ -129,7 +141,7 @@ try:
             before = {g["n"]: g for g in pg.evaluate(js, src) if "multi" in g["n"]}
             assert before, before
             n = rows(pg); pg.set_input_files("#pick", pair("multi")); dlg(pg)
-            pg.click("#wiffchoose button:text('Select none')"); pg.click("#wiffchoose tbody tr:nth-child(2) input")
+            pg.click("#wc-all"); pg.click("#wiffchoose tbody tr:nth-child(2) input")
             assert ticked(pg) == 1
             pg.click("#wiffchoose button.go"); settle(pg)
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length > {n}", timeout=120000)

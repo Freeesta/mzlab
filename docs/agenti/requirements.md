@@ -5,7 +5,7 @@ The oldest computer mzLab is declared to run on, where each floor comes from, an
 ## Declared floor
 | | Site (browser) | Desktop app | CLI (`mzlab-cli`) |
 |---|---|---|---|
-| Windows | Chrome/Edge 111, Firefox 121 | 64-bit Windows 10 or 11 | prebuilt: 64-bit Windows 10 or 11 (static C runtime) |
+| Windows | Chrome/Edge 111, Firefox 121 | 64-bit Windows 10 or 11 | prebuilt: 64-bit Windows 10 or 11, Intel/AMD or ARM64 (static C runtime) |
 | macOS | Safari 16.4 (macOS 11 Big Sur or later), Chrome 111, Firefox 121 | macOS 11 Big Sur or later, Intel or Apple silicon (`bundle.macOS.minimumSystemVersion`) | prebuilt: macOS 11 on Apple silicon, macOS 10.12 on Intel |
 | Linux | Chrome 111, Firefox 121 | glibc 2.35 and WebKitGTK 4.1 (2.42+, as the distributions update it): Ubuntu 22.04, Debian 12 or later | prebuilt: any 64-bit Linux, x86_64 or ARM64 (static musl) |
 | CPU | any 64-bit | any 64-bit x86 (no `target-cpu`: baseline SSE2) or Apple silicon | as the app |
@@ -20,7 +20,7 @@ The browser floor is fixed in `wasm-potential.md` §8 (the only place that chang
 - **WebView2 on Windows 7/8.1**: the last runtime is 109 ([Microsoft](https://blogs.windows.com/msedgedev/2022/12/09/microsoft-edge-and-webview2-ending-support-for-windows-7-and-windows-8-8-1)), Chromium 109 < the page's floor 111, and Rust's Windows target is 10+: the app floor is Windows 10.
 - **macOS**: the page in the app runs in the system WebKit, and part of it is `.wasm` with SIMD (`mzlab-lib-wasm`, `desktop.yml`): it needs Safari 16.4's WebKit, which Apple ships for macOS Big Sur and later ([Safari 16.4](https://support.apple.com/en-gw/102843)). So the app floor is macOS 11, which the bundle declares (`minimumSystemVersion`), and macOS 10.13-10.15 refuses the app with the system's own message.
 - **Linux app**: built on `ubuntu-22.04` (`desktop.yml`) against `libwebkit2gtk-4.1`: the AppImage and `.deb` need the build's glibc 2.35 or newer and WebKitGTK 4.1. WebKitGTK ships `navigator.storage` and OPFS off, so the page's engine never started ("this browser is too old"); `webkit_features.rs` turns them on by name, which needs WebKitGTK 2.42 (Sept 2023; both distributions above carry newer security updates). Older: the app logs it and starts as before.
-- **Prebuilt CLI** (`release.yml`, `cli-main.yml`): `mzlab-cli-linux-x86_64` and `-linux-aarch64` (static musl: no glibc floor), `mzlab-cli-macos-aarch64` (`macos-latest`) and `mzlab-cli-macos-x86_64` (`macos-15-intel`), with `MACOSX_DEPLOYMENT_TARGET` pinned to Rust's default 11.0 and 10.12 and checked in the Mach-O header; `mzlab-cli-windows-x86_64.exe` (`windows-latest`, `+crt-static`: no Visual C++ Redistributable needed, checked). Release and manual runs only; `cli-main.yml` stays Linux x86_64.
+- **Prebuilt CLI** (`release.yml`, `cli-main.yml`): `mzlab-cli-linux-x86_64` and `-linux-aarch64` (static musl: no glibc floor), `mzlab-cli-macos-aarch64` (`macos-latest`) and `mzlab-cli-macos-x86_64` (`macos-15-intel`), with `MACOSX_DEPLOYMENT_TARGET` pinned to Rust's default 11.0 and 10.12 and checked in the Mach-O header; `mzlab-cli-windows-x86_64.exe` (`windows-latest`) and `mzlab-cli-windows-aarch64.exe` (`windows-11-arm`, native), both `+crt-static`: no Visual C++ Redistributable needed, checked. Release and manual runs only; `cli-main.yml` stays Linux x86_64.
 - **Memory budget**: the native engine takes a quarter of the RAM, never under 1024 MB (`budget_auto.rs`, `NATIVE_BUDGET_MB`); RAM comes from `/proc/meminfo` or `sysctl hw.memsize`, so on Windows it is unknown and the budget is the 1024 MB floor (`ramUnknown`). On a 4 GB computer the budget is 1024 MB; the chain below peaks far under it.
 
 ## Measurement (old computer imitated on Linux)
@@ -69,5 +69,17 @@ Machine: the same container, WebKitGTK 2.52.6, app built with `--profile desktop
 - `--memory rlimit` (the CLI's `RLIMIT_DATA`): 4 GB passes (20.9 s, the same peaks); with 2 GB the window starts but the files never finish opening: the ceiling counts WebKit's untouched reservations, not memory used.
 - The results block under the Flow canvas showed a raw `error.featState` after a run whose nodes all ended done: the app never held the table of a Flow run. Fixed by `feat/table` `hold` (`feat_held.rs`, proof `tests/flow_feattable.rs`); the tool still writes any raw key it sees in the cell.
 
+## Start and open times of the real window, every OS
+`e2e_smoke.py` opens 4 synthetic Full Scan files (15 min each) in the real window and prints, as a row of the job summary of `desktop.yml` (not a gate): the page ready (start of the app's setup to the page's engine up), the 4 files open (from ready until they are listed and the TIC is drawn), and the wall time the engine was busy during that (`mzlab://` calls in flight, `smoke.rs`). Polled every 0.1 s.
+
+| System (window) | Page ready | 4 files open | Engine busy in it | Runs |
+|---|---|---|---|---|
+| Linux, 4 vCPU cloud (WebKitGTK 2.52) | 1.67 s | 1.55 s | 0.13 s | median of 3 |
+| Windows runner (WebView2) | 3.29 s | 0.69 s | 0.20 s | 1 (`desktop.yml` run 48086818143) |
+| macOS runner (WKWebView) | 5.96 s | 2.98 s | 0.34 s | 1 (same run) |
+| Linux runner (WebKitGTK), same run | 5.67 s | 1.10 s | 0.17 s | 1 |
+
+On every system most of the open time is outside the engine (Linux 6.7 times the engine time, Windows 3.4, macOS 8.7): page, files list and drawing, not the transport. One run each on shared runners is too coarse to tell the custom protocol from the page work, so no transport change is proposed; the engine itself never exceeds 0.35 s.
+
 ## Gaps (follow-up rows, not raised silently)
-- `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; owner decision.
+- `WIN7-LAB-PCS`: Windows 7/8.1 instrument PCs cannot run the app (Rust, WebView2) nor the site (Chrome 109, Firefox ESR 115): only a tier-3 `x86_64-win7-windows-msvc` CLI could; the owner said no (9 Dec 2026).

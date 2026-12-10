@@ -18,7 +18,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         def header():
             assert "mzLab" not in pg.inner_text("header").replace("\n", " ").split("Data")[0]
-            assert pg.get_attribute("header .logo", "alt") == "mzLab"
+            assert pg.evaluate("document.querySelector('header .logo, header .wm')") is None, "no logo or name in the header"
             for w in (360, 768, 1500):
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 3)
                 if w < 600:      # very narrow: everything but File is in Search

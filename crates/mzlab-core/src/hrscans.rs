@@ -139,7 +139,7 @@ impl<R: ReadAt> Routes<R> {
         };
         o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64).raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").rounded(&y, 1);
         let at = |v: f64| round(v, d);
-        let prec = s.iso.map(|(a, b)| at((a + b) / 2.0)).or(s.precursor.filter(|p| *p != 0.0).map(at));
+        let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
         o.raw(",\"prec\":").opt(prec).raw(",\"lo\":").opt(s.iso.map(|i| at(i.0))).raw(",\"hi\":").opt(s.iso.map(|i| at(i.1)));
         o.raw(",\"act\":");
         match &s.act {

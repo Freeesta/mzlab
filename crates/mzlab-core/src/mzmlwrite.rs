@@ -97,7 +97,7 @@ impl<W: Write> MzmlWriter<W> {
     pub fn chromatogram(&mut self, c: &Chromatogram) -> Result<()> {
         let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), chromatogram_kind(c));
         if matches!(c.kind, ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda) && !c.unit.is_empty() {
-            s += &format!("<userParam name=\"unità\" value=\"{}\"/>", esc(&c.unit));
+            s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
         s += chromatogram_polarity(&c.id);
         match (c.q1, c.q3) {
@@ -107,7 +107,7 @@ impl<W: Write> MzmlWriter<W> {
         }
         s += "<binaryDataArrayList count=\"2\">\n";
         self.enc.array(&mut s, "time", "time", Data::F64(&c.time))?;
-        // a pressure in pascal is a `pressure array` with its unit (the term PSI-MS gives the unit to); every other trace keeps the counts and its unit in `unità`
+        // a pressure in pascal is a `pressure array` with its unit (the term PSI-MS gives the unit to); every other trace keeps the counts and its unit in `unit`
         let (kind, unit) = if c.kind == ChromKind::Pressure && c.unit == "pascal" { ("pressure", "pascal") } else { ("intensity", "counts") };
         self.enc.array(&mut s, kind, unit, Data::F64(&c.intensity))?;
         s += "</binaryDataArrayList></chromatogram>\n";
@@ -150,6 +150,8 @@ pub struct Header {
     pub run_params: Vec<(String, String)>,
     /// More terms of `fileContent`: (accession, name).
     pub content: Vec<(String, String)>,
+    /// The run has no MS1 spectrum: `fileContent` leaves out `MS:1000579` (a reader that does not know leaves it false).
+    pub no_ms1: bool,
     /// More software (the acquisition program of the maker): (accession, name, version).
     pub extra_software: Vec<(String, String, String)>,
     /// The spectra were reduced to one point per peak by mzLab (adds the `MS:1000035` processing step).
@@ -243,13 +245,14 @@ fn head_text(h: &Header, indexed: bool) -> String {
     if indexed { s += INDEXED_OPEN; }
     s += "<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\" id=\"mzlab\">\n";
     s += &format!("<cvList count=\"2\"><cv id=\"MS\" fullName=\"Proteomics Standards Initiative Mass Spectrometry Ontology\" version=\"{CV_VERSION}\" URI=\"https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo\"/><cv id=\"UO\" fullName=\"Unit Ontology\" version=\"09:04:2014\" URI=\"https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/master/unit.obo\"/></cvList>\n");
-    let content = cv("MS:1000579", "MS1 spectrum", "") + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
+    let ms1 = if h.no_ms1 { String::new() } else { cv("MS:1000579", "MS1 spectrum", "") };
+    let content = ms1 + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
     s += &format!("<fileDescription><fileContent>{content}</fileContent>{}</fileDescription>\n", source_list(h));
     if let Some((id, name)) = &h.sample {
         s += &format!("<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n", xml_id(id), esc(name));
     }
     s += &format!("<softwareList count=\"{}\"><software id=\"mzlab\" version=\"{}\">{}</software>{}</softwareList>\n", 1 + h.centroided as usize + h.extra_software.len() + h.steps.len(), esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", esc(&h.software.0)),
-        h.extra_software.iter().enumerate().map(|(i, (a, n, v))| format!("<software id=\"acq{}\" version=\"{}\">{}</software>", i + 1, esc(v), header_term(a, n))).collect::<String>() + &if h.centroided { format!("<software id=\"mzlab-centroidi\" version=\"{}\">{}</software>", esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", "mzLab centroidi")) } else { String::new() } + &step_software(&h.steps));
+        h.extra_software.iter().enumerate().map(|(i, (a, n, v))| format!("<software id=\"acq{}\" version=\"{}\">{}</software>", i + 1, esc(v), header_term(a, n))).collect::<String>() + &if h.centroided { format!("<software id=\"mzlab-centroids\" version=\"{}\">{}</software>", esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", "mzLab centroids")) } else { String::new() } + &step_software(&h.steps));
     s += "<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\">";
     s += &instrument_terms(h);
     s += &component_list(h);
@@ -257,7 +260,7 @@ fn head_text(h: &Header, indexed: bool) -> String {
     s += "<dataProcessingList count=\"1\"><dataProcessing id=\"conversion\"><processingMethod order=\"0\" softwareRef=\"mzlab\">";
     s += &cv("MS:1000544", "Conversion to mzML", "");
     if h.centroided {
-        s += &format!("</processingMethod><processingMethod order=\"1\" softwareRef=\"mzlab-centroidi\">{}", cv("MS:1000035", "peak picking", ""));
+        s += &format!("</processingMethod><processingMethod order=\"1\" softwareRef=\"mzlab-centroids\">{}", cv("MS:1000035", "peak picking", ""));
     }
     s += &step_methods(h);
     s += &format!("</processingMethod></dataProcessing></dataProcessingList>\n<run id=\"{}\" defaultInstrumentConfigurationRef=\"IC1\"{}>\n", xml_id(&h.run), h.acquired.as_ref().map(|t| format!(" startTimeStamp=\"{}\"", esc(t))).unwrap_or_default());
@@ -437,6 +440,8 @@ use encoding::{Encoding, Data};
 mod pool;
 mod head;
 pub(crate) use head::{spectrum_head, spectrum_head_into};
+mod head_terms;
+pub(crate) use head_terms::spectrum_terms;
 #[cfg(feature = "precursori")]
 mod spectrum;
 #[cfg(feature = "precursori")]
@@ -481,5 +486,7 @@ mod tests_xsd;
 mod tests_xsd_instrument;
 #[cfg(test)]
 mod tests_xmlchar;
+#[cfg(test)]
+mod tests_head_terms;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests_pool;

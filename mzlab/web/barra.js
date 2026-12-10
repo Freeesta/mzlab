@@ -15,7 +15,7 @@ const BARRA = (() => {
   const K_HR = NOMI.KEY("bar.hr");
   const K_SIDE = NOMI.KEY("bar.side");
   const K_HINT = NOMI.KEY("bar.hint");   // first-visit hint under the toolbar: shown once per browser
-  const HR_PANELS = ["hdr", "lst", "fil", "alb", "gra", "cmp", "iso", "idn", "disp"];
+  const HR_PANELS = ["hdr", "lst", "alb", "gra", "cmp", "iso", "idn", "disp"];
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
   const AUTO_W = 1100;              // below this width the panel hides by itself (the first thing to go, before the charts); a tool button brings it back
@@ -87,7 +87,7 @@ const BARRA = (() => {
     search: IC('<circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L14 14"/>'),
     ext: IC('<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>'),
     caret: IC('<path d="M4 6l4 4 4-4"/>'),
-    panel: IC('<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M9.5 2.5v11"/><path d="M11 5.5h1.5M11 8h1.5" stroke-width="1.2"/>'),
+    panel: IC('<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6.5 2.5v11"/><path d="M3.5 5.5H5M3.5 8H5" stroke-width="1.2"/>'),
     left: IC('<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6.5 2.5v11"/>'),
     right: IC('<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M9.5 2.5v11"/>')
   }; ICONS.gra = IC('<rect x="1.5" y="6" width="4" height="4" rx=".8"/><rect x="10.5" y="2" width="4" height="4" rx=".8"/><rect x="10.5" y="10" width="4" height="4" rx=".8"/><path d="M5.5 8h2.5V4h2.5M8 8v4h2.5"/>'); ICONS.alb = IC('<path d="M8 2v4M8 6H4v3M8 6h4v3M4 9v3M12 9v3"/>');         // alb: the precursor tree of an MSn infusion
@@ -106,13 +106,14 @@ const BARRA = (() => {
     
     { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => window.QQQRef && QQQRef.open("pt") },
     // HR only (after a separator): two menus and one direct button
-    { id: "scan", hr: true, items: ["hdr", "lst", "fil", "alb", "gra"], ic: () => ICONS[_last.scan] },
+    { id: "scan", hr: true, items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
     { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
-    { id: "fil", item: "scan", ic: () => ICONS.fil, panel: "fil", run: () => pick("scan", "fil") }, { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
+    { id: "fil", bar: false, group: "hr", visible: () => inData() && isHrMode(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
+    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
     { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", visible: () => !!window.INF && INF.single(), run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     { id: "iso", item: "form", ic: () => ICONS.iso, panel: "iso", run: () => pick("form", "iso") },
@@ -142,7 +143,7 @@ const BARRA = (() => {
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
-    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, listed by Search under "Not in the bar"
+    // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
     { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
@@ -186,7 +187,7 @@ const BARRA = (() => {
     _landOpen = typeof s.open === "boolean" ? s.open : undefined;
     if (landing()) _open = !sheet();
     if (s.last && typeof s.last === "object") {
-      if (["hdr", "lst", "fil", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
+      if (["hdr", "lst", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
       if (["cmp", "iso"].includes(s.last.form)) _last.form = s.last.form;
     }
     let side = null;
@@ -288,10 +289,12 @@ const BARRA = (() => {
     else if (change && inData() && window.TRANS) TRANS.layout({ aside, was, shown, moved }, apply); else apply();
     const tg = Q1("#sb-toggle");
     if (tg) {
-      tg.hidden = !(inDataOrOpening() || landing());
-      tg.setAttribute("aria-pressed", shown ? "true" : "false");
-      tg.classList.toggle("on", shown);
-      const tl = tg.querySelector(".tl"); if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
+      const drawing = typeof S !== "undefined" && S.view === "draw", dv = Q1("#v-draw");
+      tg.hidden = !(inDataOrOpening() || landing() || drawing);
+      const on = drawing ? !!dv && !dv.classList.contains("noside") : shown;
+      tg.setAttribute("aria-pressed", on ? "true" : "false");
+      tg.classList.toggle("on", on);
+      const tl = tg.querySelector(".tl"); if (tl) { if (sheet()) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
     }
     const h = Q1("#sidebar-resize-handle");
     if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(effW())); }
@@ -335,11 +338,28 @@ const BARRA = (() => {
     if (id === "addloss") {
       dockCalc(true);
       setSub(opt.sub || _sub, opt);
-      if (typeof calcRun === "function") setTimeout(calcRun, 30);
+      if (typeof calcRun === "function") calcRun();                                   // now, not 30 ms later: the keypad and the result well settle before the first paint
+      holdUntilWarm(Q1("#sb-panel-addloss"));
     }
     else if (id === "lists") ensureListsMounted(opt);
     else if (id === "stat") { const pnl = Q1("#sb-panel-stat"); if (pnl && window.STAT) STAT.mount(pnl); }
     else if (id === "qaqc") { const pnl = Q1("#sb-panel-qaqc"); if (pnl && window.QAQC) QAQC.mount(pnl); }      // painted again at every opening: the files may have changed
+  }
+
+  /** The panel keeps its place but stays unpainted (class al-pend) until its tables are drawn: the page then appears whole, never in pieces. @param {HTMLElement | null} pnl @param {Promise<unknown>} [drawn] */
+  function holdUntilWarm(pnl, drawn) {
+    if (!pnl) return;
+    const p = drawn || (typeof CALCQUI !== "undefined" && CALCQUI.warm ? CALCQUI.warm() : null);
+    if (!p) return;
+    pnl.classList.add("al-pend");
+    const done = () => pnl.classList.remove("al-pend");
+    p.then(done, done);
+    setTimeout(done, 600);                                                             // never stays hidden if a table is slow
+  }
+  /** Draws the Adducts & losses page while the panel is not shown (idle time after the start), so that opening it costs nothing. */
+  function prewarmAddLoss() {
+    const go = () => { if (typeof CALCQUI !== "undefined" && CALCQUI.warm) { CALCQUI.warm(); if (typeof calcRun === "function") calcRun(); } };
+    setTimeout(go, 400);
   }
 
   /** Shows one tab of the Adducts & losses page (tabs on top, all bodies stay mounted). @param {string} sub @param {Bag} [opt] */
@@ -372,8 +392,9 @@ const BARRA = (() => {
     if (!pnl) return;
     // mounted again at every opening (as the old window was): a list added meanwhile shows up
     if (window.LISTE && typeof LISTE.mount === "function") {
-      LISTE.mount(pnl, opt);
+      const m = LISTE.mount(pnl, opt);
       pnl.dataset.mounted = "1";
+      if (m && m.drawn) holdUntilWarm(pnl, m.drawn);
     }
   }
 
@@ -470,6 +491,7 @@ const BARRA = (() => {
 
   // the header button: show the last tool used (first start: File) or hide the panel
   function toggleDrawer() {
+    if (typeof S !== "undefined" && S.view === "draw") { const sd = Q1("#side-toggle"); if (sd) sd.click(); return; }      // Drawing: the same header button shows or hides its panels column
     if (_open && (inDataOrOpening() || landing())) { _opener = Q1("#sb-toggle"); close(true); }      // the focus stays on the button that was pressed
     else if (landing() && !inData()) { _open = true; applyLayout(); updateButtons(); }
     else show(validTab(_tab) ? _tab : "file", { opener: Q1("#sb-toggle") });
@@ -1028,6 +1050,7 @@ const BARRA = (() => {
     bindAddLoss();
     bindGlobalEvents();
     dockCalc(true);
+    prewarmAddLoss();
     const bar = Q1("#stbar");
     if (bar) FRAME.ro(bar, () => schedFit());
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
@@ -1057,7 +1080,7 @@ const BARRA = (() => {
     hintClose,
     commands: CMD,
     // the commands that are not a button of the bar at this width: the two web links and the tools that fit() dropped; Search lists them first
-    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && (c.link || _dropped.has(c.id))),
+    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && _dropped.has(c.id)),
     late: lateCmds,
     setTab: show,
     show,

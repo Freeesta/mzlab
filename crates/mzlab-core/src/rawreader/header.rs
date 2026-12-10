@@ -5,6 +5,87 @@ use crate::error::Result;
 use crate::method::{self, sha1_hex};
 use crate::mzmlwrite::Header;
 
+/// The ion source the scan filter names, as its PSI-MS term.
+fn source_term(kind: &str) -> Option<(&'static str, &'static str)> {
+    Some(match kind {
+        "ESI" => ("MS:1000073", "electrospray ionization"),
+        "NSI" => ("MS:1000398", "nanoelectrospray"),
+        "APCI" => ("MS:1000070", "atmospheric pressure chemical ionization"),
+        "APPI" => ("MS:1000382", "atmospheric pressure photoionization"),
+        "MALDI" => ("MS:1000075", "matrix-assisted laser desorption ionization"),
+        "EI" => ("MS:1000389", "electron ionization"),
+        "CI" => ("MS:1000071", "chemical ionization"),
+        _ => return None,
+    })
+}
+
+/// The detector that goes with an analyzer of a Thermo instrument: image current for the Orbitrap, an electron multiplier for traps and quadrupoles.
+fn detector_term(analyzer: &str) -> Option<(&'static str, &'static str)> {
+    match analyzer {
+        "MS:1000484" => Some(("MS:1000624", "inductive detector")),
+        "MS:1000264" | "MS:1000081" => Some(("MS:1000253", "electron multiplier")),
+        _ => None,
+    }
+}
+
+/// The components of the instrument: the source of the first scan filter, the analyzers the scan events use, one detector per kind of analyzer.
+/// A kind the file does not say stays out (the writer then puts the generic term).
+fn components(
+    source: Option<&str>,
+    analyzers: &[(&'static str, &'static str)],
+) -> Vec<(String, String, String)> {
+    let mut out: Vec<(String, String, String)> = Vec::new();
+    let mut put = |kind: &str, t: (&str, &str)| {
+        let c = (kind.to_string(), t.0.to_string(), t.1.to_string());
+        if !out.contains(&c) {
+            out.push(c);
+        }
+    };
+    if let Some(t) = source.and_then(source_term) {
+        put("source", t);
+    }
+    for a in analyzers {
+        put("analyzer", *a);
+    }
+    for a in analyzers {
+        if let Some(t) = detector_term(a.0) {
+            put("detector", t);
+        }
+    }
+    out
+}
+
+fn source_of(l: &mut RawReader) -> Option<&'static str> {
+    crate::method_raw::source_type(&l.raw, &mut l.src)
+}
+
+/// String `n` of the instrument identification (2 = serial number, 3 = software version), when the file fills it.
+fn inst_id(l: &RawReader, n: usize) -> Option<String> {
+    let s = l.raw.inst_id_strings.get(n)?.trim();
+    (!s.is_empty()).then(|| s.to_string())
+}
+
+/// The acquisition program with the version the file states.
+fn acquisition_software(l: &RawReader) -> Vec<(String, String, String)> {
+    inst_id(l, 3)
+        .map(|v| ("MS:1000532".into(), "Xcalibur".into(), v))
+        .into_iter()
+        .collect()
+}
+
+/// The kinds of spectra of `fileContent`, as msconvert lists them: MSn when a scan has level 2 or more, MS1 only when a scan has level 1 (a run whose
+/// levels are all unknown keeps the MS1 term the writer puts by default).
+fn spectrum_kinds(index: &[crate::readers::ScanEntry]) -> (bool, Vec<(String, String)>) {
+    let ms1 = index.iter().any(|r| r.livello == 1);
+    let msn = index.iter().any(|r| r.livello >= 2);
+    let content = if msn {
+        vec![("MS:1000580".into(), "MSn spectrum".into())]
+    } else {
+        Vec::new()
+    };
+    (msn && !ms1, content)
+}
+
 /// The header of the mzML: the instrument, the run terms the Thermo converter writes (`opentfraw.*`), the start of the acquisition, the SHA-1 of the
 /// file and the `method/1` document, so that the download of a `.raw` loses none of them.
 fn file_header(l: &mut RawReader) -> Header {
@@ -23,6 +104,7 @@ fn file_header(l: &mut RawReader) -> Header {
     let acquired = t
         .start_timestamp
         .or_else(|| crate::method_raw::fields::clock(l.raw.header.audit_start.time));
+    let (no_ms1, content) = spectrum_kinds(&l.indice);
     let mut run_params: Vec<(String, String)> = t.extra;
     run_params.push((method::USERPARAM.to_string(), document));
     Header {
@@ -34,13 +116,13 @@ fn file_header(l: &mut RawReader) -> Header {
             ("MS:1000768".into(), "Thermo nativeID format".into()),
         ],
         instrument: Some(t.instrument),
-        components: t
-            .analyzers
-            .into_iter()
-            .map(|(a, n)| ("analyzer".to_string(), a.to_string(), n.to_string()))
-            .collect(),
+        components: components(source_of(l), &t.analyzers),
+        serial: inst_id(l, 2),
+        extra_software: acquisition_software(l),
         acquired,
         run_params,
+        no_ms1,
+        content,
         software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
         ..Header::default()
     }
@@ -50,6 +132,7 @@ fn file_header(l: &mut RawReader) -> Header {
 /// document: the table is the same, the header costs a fraction.
 fn table_header(l: &mut RawReader) -> Header {
     let t = opentfraw::mzml::run_terms(&l.raw);
+    let (no_ms1, content) = spectrum_kinds(&l.indice);
     Header {
         sources: vec![l.name.clone()],
         source_cv: vec![
@@ -57,11 +140,10 @@ fn table_header(l: &mut RawReader) -> Header {
             ("MS:1000768".into(), "Thermo nativeID format".into()),
         ],
         instrument: Some(t.instrument),
-        components: t
-            .analyzers
-            .into_iter()
-            .map(|(a, n)| ("analyzer".to_string(), a.to_string(), n.to_string()))
-            .collect(),
+        components: components(source_of(l), &t.analyzers),
+        extra_software: acquisition_software(l),
+        no_ms1,
+        content,
         ..Header::default()
     }
 }
@@ -74,4 +156,75 @@ pub(super) fn complete(l: &mut RawReader, c: usize) -> Result<Option<Header>> {
 pub(super) fn leggera(l: &mut RawReader, c: usize) -> Result<Option<Header>> {
     l.one(c)?;
     Ok(Some(table_header(l)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{components, spectrum_kinds};
+
+    #[test]
+    fn file_content_lists_the_levels_the_run_has() {
+        let rows = |levels: &[u8]| -> Vec<crate::readers::ScanEntry> {
+            levels
+                .iter()
+                .map(|&l| crate::readers::ScanEntry {
+                    livello: l,
+                    id: String::new(),
+                    rt: 0.0,
+                    polarita: 1,
+                    tic: 0.0,
+                    base_peak: None,
+                    filtro: String::new(),
+                    precursore: None,
+                    position: None,
+                })
+                .collect()
+        };
+        let msn = vec![("MS:1000580".to_string(), "MSn spectrum".to_string())];
+        assert_eq!(spectrum_kinds(&rows(&[1, 1])), (false, Vec::new()));
+        assert_eq!(spectrum_kinds(&rows(&[1, 2, 3])), (false, msn.clone()));
+        assert_eq!(spectrum_kinds(&rows(&[2, 2])), (true, msn));
+        // levels the file does not say: the writer's default stays
+        assert_eq!(spectrum_kinds(&rows(&[0, 0])), (false, Vec::new()));
+    }
+
+    fn kinds(c: &[(String, String, String)]) -> Vec<(&str, &str)> {
+        c.iter().map(|c| (c.0.as_str(), c.2.as_str())).collect()
+    }
+
+    #[test]
+    fn a_hybrid_names_its_source_and_one_detector_per_analyzer() {
+        let c = components(
+            Some("NSI"),
+            &[("MS:1000484", "orbitrap"), ("MS:1000264", "ion trap")],
+        );
+        assert_eq!(
+            kinds(&c),
+            [
+                ("source", "nanoelectrospray"),
+                ("analyzer", "orbitrap"),
+                ("analyzer", "ion trap"),
+                ("detector", "inductive detector"),
+                ("detector", "electron multiplier"),
+            ]
+        );
+    }
+
+    #[test]
+    fn what_the_file_does_not_say_is_left_to_the_generic_term() {
+        // No filter word for the source, an analyzer with no known detector: nothing is made up.
+        let c = components(None, &[("MS:1000084", "time-of-flight")]);
+        assert_eq!(kinds(&c), [("analyzer", "time-of-flight")]);
+        let c = components(
+            Some("XYZ"),
+            &[("MS:1000081", "quadrupole"), ("MS:1000081", "quadrupole")],
+        );
+        assert_eq!(
+            kinds(&c),
+            [
+                ("analyzer", "quadrupole"),
+                ("detector", "electron multiplier")
+            ]
+        );
+    }
 }

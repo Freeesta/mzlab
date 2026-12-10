@@ -2,7 +2,7 @@
 // «Drawing check» card of Draw: sends the molfile of the canvas to the Rust check (`check` of the molkit .wasm, `check/1`; the app asks `feat/grafo`) and
 // lists its remarks, each with a text row (role=status, level written out, not only a colour), a click that selects its atoms on the canvas and a «Why?»
 // that opens the three parts (problem, why it matters, next step). It speaks of the drawing only; auto-run after each change is off by default.
-import { featManifest } from "./feat-manifesto.js";
+import { featModule } from "./feat-manifesto.js";
 import { molfileOf } from "./disegno-molfile.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
@@ -11,23 +11,13 @@ let auto = false, timer = 0, run = 0;
 
 /** @type {Map<string, Promise<any>>} */ const modules = new Map();
 
-/** hex SHA-256 of some bytes */
-async function sha256(/** @type {ArrayBuffer} */ b) {
-  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
-}
-
 /** the .wasm `key` of the manifest (molkit: the kit of Draw, loaded on the first check; parentcard: the parent card of the Flow; proofs: the hr module, for the BioTransformer exchange),
  * checked against its SHA-256 and the bridge version `version` (null: the SHA-256 alone, as the Flow opens the hr module) */
 function load(/** @type {string} */ key, /** @type {string | null} */ version) {
   const seen = modules.get(key);
   if (seen) return seen;
   const loaded = (async () => {
-    const base = new URL("./wasm-feat/", import.meta.url), e = (await featManifest(base))[key];
-    if (!e) throw new Error(key);
-    const bytes = await (await fetch(new URL(e.wasm, base))).arrayBuffer();
-    if ((await sha256(bytes)) !== e.sha256) throw new Error("sha");
-    const mod = await import(new URL(e.js, base).href);
-    await mod.default({ module_or_path: bytes });
+    const mod = await featModule(new URL("./wasm-feat/", import.meta.url), key);
     if (version !== null && mod.version() !== version) throw new Error(key + " version");
     return mod;
   })();

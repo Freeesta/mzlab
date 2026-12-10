@@ -22,12 +22,19 @@ fn med(mut v: Vec<f64>) -> Option<f64> {
     }
 }
 
+/// The header texts already read, by scan number (maker's file) and offset: the window, injection time and range of one scan are read from one text, not three
+/// (on a maker's file every text decodes the whole spectrum).
+type Heads = std::collections::HashMap<(Option<usize>, u64), String>;
+
 /// The numbers `acc` takes in the headers of the scans sampled at about 300 (`sample` and `vals` of Python).
-fn vals<M: ReadAt>(sc: &[&crate::idxread::Scan], acc: &str, mzml: &mut M) -> Result<Vec<f64>> {
+fn vals<M: ReadAt>(sc: &[&crate::idxread::Scan], acc: &str, mzml: &mut M, heads: &mut Heads) -> Result<Vec<f64>> {
     let mut out = Vec::new();
     for s in sc.iter().step_by((sc.len() / 300).max(1)) {
-        let h = crate::source::scan_text(mzml, s)?;
-        if let Some(v) = cv_value(&h, acc).and_then(|v| v.trim().parse::<f64>().ok()) {
+        let h = match heads.entry((s.k, s.start)) {
+            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::hash_map::Entry::Vacant(e) => e.insert(crate::source::scan_text(mzml, s)?),
+        };
+        if let Some(v) = cv_value(h, acc).and_then(|v| v.trim().parse::<f64>().ok()) {
             out.push(v);
         }
     }
@@ -51,14 +58,15 @@ pub(crate) fn write<R: ReadAt, M: ReadAt>(idx: &Index<R>, mzml: &mut M, instrume
     if sc1.is_empty() || !(group_is_hr(&idx.scans, true) || group_is_hr(&idx.scans, false)) {
         return Ok(());
     }
+    let mut heads = Heads::new();
     let res = |sc: &[&crate::idxread::Scan]| med(sc.iter().filter_map(|s| s.res).filter(|r| *r != 0.0).collect());
-    let (lo, hi) = (vals(&sc1, "MS:1000501", mzml)?, vals(&sc1, "MS:1000500", mzml)?);
+    let (lo, hi) = (vals(&sc1, "MS:1000501", mzml, &mut heads)?, vals(&sc1, "MS:1000500", mzml, &mut heads)?);
     o.raw(",\"scan_params\":{\"ms1\":{\"n\":").int(sc1.len() as i64).raw(",\"window\":");
     match (extremes(&lo).0, extremes(&hi).1) {
         (Some(a), Some(b)) if !lo.is_empty() && !hi.is_empty() => o.raw("[").num(a).raw(",").num(b).raw("]"),
         _ => o.raw("null"),
     };
-    o.raw(",\"res\":").opt(res(&sc1)).raw(",\"inject\":").opt(med(vals(&sc1, "MS:1000927", mzml)?)).raw(",\"an\":").str(&group_an(&idx.scans, true)).raw("},\"ms2\":");
+    o.raw(",\"res\":").opt(res(&sc1)).raw(",\"inject\":").opt(med(vals(&sc1, "MS:1000927", mzml, &mut heads)?)).raw(",\"an\":").str(&group_an(&idx.scans, true)).raw("},\"ms2\":");
     if sc2.is_empty() {
         o.raw("null");
     } else {
@@ -71,13 +79,13 @@ pub(crate) fn write<R: ReadAt, M: ReadAt>(idx: &Index<R>, mzml: &mut M, instrume
         let nce = idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false);
         let ces = sorted_set(sc2.iter().filter_map(|s| s.collision_energy));
         let iso: Vec<f64> = sorted_set(sc2.iter().filter_map(|s| s.iso).map(|(a, b)| round((b - a) / 2.0, 3))).into_iter().take(4).collect();
-        let lo2 = vals(sc2.get(..sc2.len().min(50)).unwrap_or_default(), "MS:1000501", mzml)?;
+        let lo2 = vals(sc2.get(..sc2.len().min(50)).unwrap_or_default(), "MS:1000501", mzml, &mut heads)?;
         o.raw("{\"n\":").int(sc2.len() as i64).raw(",\"per_cycle\":").num(round(sc2.len() as f64 / sc1.len() as f64, 2)).raw(",\"act\":[");
         for (i, a) in acts.iter().enumerate() {
             o.raw(if i > 0 { "," } else { "" }).str(a);
         }
         o.raw("],\"nce\":").raw(if nce { "true" } else { "false" }).raw(",\"ce\":").floats(&ces).raw(",\"iso\":").floats(&iso);
-        o.raw(",\"res\":").opt(res(&sc2)).raw(",\"inject\":").opt(med(vals(&sc2, "MS:1000927", mzml)?)).raw(",\"an\":").str(&group_an(&idx.scans, false));
+        o.raw(",\"res\":").opt(res(&sc2)).raw(",\"inject\":").opt(med(vals(&sc2, "MS:1000927", mzml, &mut heads)?)).raw(",\"an\":").str(&group_an(&idx.scans, false));
         o.raw(",\"window_lo\":").opt(extremes(&lo2).0).raw("}");
     }
     o.raw(",\"instrument\":").str(instrument).raw("}");

@@ -7,6 +7,8 @@ const intAll = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then((
 const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.runFiles(p), () => nearMsg(I18N.t("int.autoOff")));
 const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
+// Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring
+document.addEventListener("keydown", e => { if (e.key === "Tab") document.querySelectorAll("canvas[data-ptr]").forEach(c => c.removeAttribute("data-ptr")); }, true);
 function attach(p) {
   const cv = p.cv;
   let drag = null;
@@ -97,7 +99,7 @@ function attach(p) {
     const mk = (p._a && p._a.cmarks || []).find(c => Math.abs(rect(e) - c.x) <= 9 && Math.abs(recty(e) - c.y) <= 9);
     if (mk) { e.stopPropagation(); contMenu(p, e, mk); }
   });
-  const lb = document.createElement("div"); lb.className = "lbbox"; lb.hidden = true; p.el.appendChild(lb);   // box around the label under the mouse
+  const lb = document.createElement("div"); lb.className = "lbbox"; lb.hidden = true; p.el.appendChild(lb); p.lbBox = lb;   // box around the label under the mouse (p.lbBox: peak-info.js hides it when a click removes the label)
   const zr = document.createElement("div"); zr.className = "zr"; zr.hidden = true; p.el.appendChild(zr);   // area being zoomed (box)
   const zl = document.createElement("div"); zl.className = "zl"; zl.hidden = true; p.el.appendChild(zl);
   // over the numbers of an axis: a faint strip and the cursor say that a drag there zooms only that axis (the program's own label appears after TIP_DELAY)
@@ -113,9 +115,8 @@ function attach(p) {
   };   // line being dragged on an axis (zooms that axis only)
   cv.addEventListener("mousemove", e => pendHint(p, e));
   if (p.type === "spec" && window.PEAKINFO) PEAKINFO.attach(p);
-  cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no keyboard ring until a key is used
-  cv.addEventListener("keydown", () => { delete cv.dataset.ptr; });
-  cv.addEventListener("blur", () => { delete cv.dataset.ptr; });
+  cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no ring for as long as the click keeps it (arrow keys and +/- on it must not draw a box); Tab to it later shows the ring
+  cv.addEventListener("blur", e => { if (e.relatedTarget) delete cv.dataset.ptr; });        // focus that only drops (the canvas moved or hidden for a moment) and is given back by code keeps the mark; Tab clears it
   cv.onmouseleave = e => { if (p.type === "spec" && window.XICLENS) XICLENS.leave(p, e); if (p._mk != null) { p._mk = null; drawSoon(p); } axisHint(null, {}); pendHint(p, {}); hideHover(p); lb.hidden = true; if (p.rd) p.rd.textContent = p._msg && p.cur != null ? p._msg : ""; if (p.type === "map" && window.MAPPA) MAPPA.leave(p); };   // no leftover "m/z 289.2": only the useful scan message stays while the cursor is there
   cv.onmousedown = e => {
     if (e.button !== 0 || !p._a) return; const bb = cv.getBoundingClientRect(), px = e.clientX - bb.left, py = e.clientY - bb.top, a = p._a;
@@ -443,7 +444,10 @@ async function editAnn(p, ann) {
 async function showMethod(sel) {
   const f = E.files[E.cur], held = METODO_M.any();      // the Agilent *.m method folders loaded outside any run (metodo-m.js) show here too
   if (!f) return held ? showHeldMethods("") : info(I18N.t("method.none"));
-  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
+  // the window opens at once with a placeholder; the contents (several reads of the file) replace it when ready
+  const dlg = Q("#bigdlg");
+  if (!dlg.open) big(I18N.t("method.dialog.title"), `<div class="muted sm" role="status" data-mfile="loading">${EH(I18N.t("method.loading"))}</div>`);
+  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); dlg.close(); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
   const row = (a, b) => b == null || b === "" ? "" : `<tr><td class="muted">${EH(a)}</td><td>${EH(String(b))}</td></tr>`;   // values come from the file: always escaped here
   const pol = ["positive", "negative", "mixed", "unknown"].includes(m.polarity) ? I18N.t(`method.pol.${m.polarity}`) : m.polarity;
   const labs = m.lab || [], li = labs.length ? Math.min(Math.max(sel ?? m.lab_pick ?? 0, 0), labs.length - 1) : -1, lab = labs[li];
@@ -458,6 +462,10 @@ async function showMethod(sel) {
   const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
   h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.loadDam")}</button>`}</div><div class="mgrid">`;
   h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
+  if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
+    const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
+    if (fi && !fi.error) { await loadScript("m:banco-file.js"); h += sec(I18N.t("cmd.fil.name"), `<div class="hri-body">${BFIL.fileHtml(fi)}</div>`); }
+  }
   if (sp && !lab) {
     const n1 = sp.ms1, n2 = sp.ms2, nf = (v, d = 0) => v == null ? "" : (+v).toFixed(d), join = a => a.join(", ");
     const t1 = `<table>${row(I18N.t("method.row.analyzer"), n1.an)}${row(I18N.t("method.row.massRange"), n1.window ? `m/z ${N(n1.window[0])}-${N(n1.window[1])}` : "")}${row(I18N.t("method.row.resolution"), n1.res ? nf(n1.res) : "")}${row(I18N.t("method.row.inject"), n1.inject != null ? N(n1.inject) + " ms" : "")}${row(I18N.t("method.row.scansN"), nf(n1.n))}</table>`;
@@ -482,12 +490,13 @@ async function showMethod(sel) {
   if (held) h += await METODO_M.html();
   h += await METODO_DOC.html(f, fm.seg);       // what the file itself says (method/1)
   h = h.replace(/m\/z/g, "<i>m/z</i>");   // m/z is always in italics
-  const d = Q("#bigdlg"); if (d.open) d.close();
-  big(I18N.t("method.dialog.title"), h, () => {
+  if (!dlg.open) return;                             // closed meanwhile (Esc): the result is dropped
+  Q("#bigtt").textContent = I18N.t("method.dialog.title"); Q("#bigbody").innerHTML = h;
+  {
     const sl = Q("#m-sel"); if (sl) sl.onchange = () => showMethod(+sl.value);
     const ld = Q("#m-load"); if (ld) ld.onclick = loadDam;
     METODO_DOC.bind(f);
-  });
+  }
 }
 // only the Agilent *.m method folders (no data file selected, or the method of the file could not be read): `note` is already escaped HTML
 async function showHeldMethods(note) {
@@ -509,6 +518,14 @@ function loadDam() {
   inp.click();
 }
 Q("#np-method").onclick = () => showMethod();
+// the reads of the window start when the pointer or the focus reaches the button: the answers are kept (lr-method.js), the click finds them ready or under way
+let methodAhead = "";
+Q("#np-method").onpointerenter = Q("#np-method").onfocus = () => {
+  const f = E.files[E.cur], key = f ? `${f.k}:${f.label}` : "";
+  if (!f || key === methodAhead) return;      // once per item: a pointer that comes back finds the answers kept
+  methodAhead = key;
+  for (const u of ["api/method?k=", "api/metodo?k=", "api/filemethod?k="]) J(u + f.k).catch(() => { methodAhead = ""; });
+};
 
 // ------------------------------------------------------------------ BioTransformer
 function openBT() { window.open("https://biotransformer.ca/new", "_blank", "noopener"); }

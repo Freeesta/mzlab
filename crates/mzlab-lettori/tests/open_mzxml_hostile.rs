@@ -331,3 +331,21 @@ fn real_mzxmls_open_and_the_counts_match() {
         assert!(l.method(0).unwrap().contains("\"mzxml\""), "{name}");
     }
 }
+
+#[test]
+fn a_peaks_attribute_it_cannot_read_is_named_in_the_error() {
+    let b = text(Opz {
+        zlib: false,
+        index: false,
+        ..FLAT
+    });
+    let odd = b.replacen("precision=\"64\"", "precision=\"16\"", 1);
+    let mut l = mzlab_lettori::open(
+        file_set("campione.mzXML", odd.into_bytes()),
+        &Limits::sito(),
+    )
+    .unwrap();
+    let e = l.scan(0, 0).err().unwrap();
+    let d = e.params.iter().find(|(k, _)| *k == "detail").unwrap();
+    assert_eq!(d.1, "unsupported <peaks> precision");
+}

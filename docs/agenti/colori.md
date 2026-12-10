@@ -1,0 +1,18 @@
+# Colour rules
+
+One colour, one meaning. Read before you add or change a colour in the site or the app.
+
+## Rules
+1. **Interface**: one neutral slate, the CSS variable `--accent` (always six hex digits: `mappa3d.js` reads it as `#rrggbb`). Text on an accent fill uses `--on-accent`, never `#fff`. The blue stays only in the logo.
+2. **Files**: one colour everywhere (list, traces, legend, selector), from `PALS.file` in `explore.js`. The palette is checked by `tests/test_palette_file.py` (OKLab distance with protanopia and deuteranopia simulated, line contrast 3:1). Blanks stay grey.
+3. **Ions, transitions, multiple XICs, UV channels**: the same palette by position, only inside the panel that has a legend; samples differ by dash. With one sample the first ion takes the file colour (`SIMUI.style`).
+3b. **Active controls** (pressed tool, side-bar toggle, `.ovb.on`): soft fill `--tint` with `--accent` text and a border of 35 % accent over `--line`, never a solid accent fill; Ketcher takes the same two values (`disegno-tinta.js`). The file palette `PALS.file` is the soft one of the same theme.
+4. **States**: green `--ok`, amber `--warn`, red `--bad`, always with an icon or a word, never colour alone.
+5. **Panel pairs**: no colour; the chain and the number tell them apart.
+6. **Polarity labels**: neutral, the sign says it.
+7. **Gradient curve** over a chromatogram: grey (`--muted`), dashed, never a data colour (`GRADIENTE.colorOf`).
+8. **Unchanged by design**: integrations (trace colour, dashed when manual), identification levels (Okabe-Ito with the level code), RT-m/z maps (viridis, cividis), periodic table and drawing highlights, the six palettes of the settings (only the default changed).
+9. **Themes**: the default light theme is «Luce» with the Slate tint (`data-tone=slate`, slate-blue accent `#2f4b7c`, `--bg` `#f2f5f9`; the other tints in Settings are Daylight (petrol accent `#1f5f6d`, `--bg` `#f7f7f5`), Paper, Sage, Lavender, Graphite; settings saved before Slate became the default keep Daylight); every colour has a light and a dark version; high contrast uses black on white (white in the dark theme).
+
+## Checks
+`python3 -m pytest tests/test_palette_file.py`; MRM colours: `tests_e2e/e2e_sim_colore_file.py`.

@@ -471,6 +471,7 @@ fn card_route_draws_the_accepted_structure_as_the_cli_does() {
             "",
             &drawn,
             &digest,
+            &mzlab_desktop::release::build(),
         )
         .unwrap()
     };
@@ -491,3 +492,5 @@ fn card_route_draws_the_accepted_structure_as_the_cli_does() {
     let alone = card(&accepted.replace("\"level\":\"3a\"", "\"level\":\"\""));
     assert!(alone.contains(line) && !alone.contains("Decided level"));
 }
+
+mod feat_tags;

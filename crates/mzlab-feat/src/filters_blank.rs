@@ -48,7 +48,7 @@ pub struct BlankOpts {
     pub quantity: Quantity,
     pub stat: Stat,
     pub scope: Scope,
-    /// The view shows `max(0, value - fold * blank)` for the files that are not blanks (needs `Area` or `NormArea`).
+    /// The view shows `max(0, value - blank)` for the files that are not blanks (needs `Area` or `NormArea`).
     pub subtract: bool,
     pub matching: Matching,
     /// The internal-standard row of the view's normalisation passes the rule (it is spiked in the blanks too).
@@ -321,9 +321,7 @@ pub fn qc_cv_percent(t: &Aligned, row: usize, qc: &[usize]) -> Option<f64> {
         .iter()
         .map(|&k| measured(t, row, k).unwrap_or(0.0))
         .collect();
-    let mean = a.iter().sum::<f64>() / a.len() as f64;
-    let var = a.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (a.len() - 1) as f64;
-    (mean > 0.0).then(|| 100.0 * var.sqrt() / mean)
+    crate::qc_rsd::cv_percent(&a)
 }
 
 const QUANTITY: [(&str, Quantity); 3] = [

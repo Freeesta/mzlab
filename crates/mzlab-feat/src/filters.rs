@@ -50,13 +50,15 @@ pub enum Rule {
     /// In at least one group of replicates (`replicate_groups`) the row is detected in at least this fraction of the files, rounded to a whole file and at
     /// least one.
     MinReplicates(f64),
+    /// The row has (`true`) or does not have (`false`) the user tag `.0` (`tags`; the tags come with the view).
+    Tag(String, bool),
 }
 
 /// QC files needed when the rule does not say.
 pub const QC_MIN_FILES: usize = 3;
 
 /// Names of the rules in the `filter` operation, in the order of `Rule`.
-const NAMES: [&str; 11] = [
+const NAMES: [&str; 12] = [
     "min_detected",
     "min_area",
     "min_height",
@@ -68,6 +70,7 @@ const NAMES: [&str; 11] = [
     "duplicates",
     "broad_blank",
     "min_replicates",
+    "tag",
 ];
 
 impl Rule {
@@ -84,6 +87,7 @@ impl Rule {
             Rule::Duplicates(..) => 8,
             Rule::BroadBlank(_) => 9,
             Rule::MinReplicates(_) => 10,
+            Rule::Tag(..) => 11,
         }]
     }
 }
@@ -93,11 +97,13 @@ impl Rule {
 struct Ctx {
     blank: Vec<usize>,
     qc: Vec<usize>,
-    dup: Vec<bool>,
+    /// For each `Duplicates` rule, in order, the rows it drops (judged among the rows that passed the rules before it).
+    dup: Vec<Vec<bool>>,
     /// For each `BlankWith` rule, in order, its comparison groups.
     blank_groups: Vec<Vec<fb::Group>>,
     replicates: Vec<Vec<usize>>,
     istd_row: Option<usize>,
+    tags: crate::tags::Tags,
 }
 
 /// Whether `row` passes the rule (the blank mean is computed once by the caller).
@@ -107,10 +113,10 @@ fn passes(
     row: usize,
     rule: &Rule,
     cx: &Ctx,
-    nth_blank: usize,
+    nth: (usize, usize),
     factors: Option<&[f64]>,
 ) -> bool {
-    let (blank, qc, dup) = (&cx.blank[..], &cx.qc[..], &cx.dup[..]);
+    let (blank, qc) = (&cx.blank[..], &cx.qc[..]);
     let files = || (0..t.n_files).filter(|&k| decides(&samples[k]));
     match *rule {
         Rule::MinDetected(n) => {
@@ -145,7 +151,7 @@ fn passes(
         }
         Rule::BlankWith(fold, ref o) => {
             (o.keep_istd && cx.istd_row == Some(row))
-                || fb::passes_groups(t, factors, o, fold, row, &cx.blank_groups[nth_blank])
+                || fb::passes_groups(t, factors, o, fold, row, &cx.blank_groups[nth.0])
                     .unwrap_or(false)
         }
         Rule::MinReplicates(f) => cx.replicates.iter().any(|g| {
@@ -159,8 +165,9 @@ fn passes(
         Rule::Mz(lo, hi) => (lo..=hi).contains(&t.mz[row]),
         Rule::Rt(lo, hi) => (lo..=hi).contains(&t.rt[row]),
         Rule::Ms2 => t.meta.ms2_file[row] != NO_FILE,
+        Rule::Tag(ref w, has) => cx.tags.has(t.id(row), w) == has,
         Rule::QcCv(max, min_files) => qc_cv(t, row, qc, min_files).is_some_and(|cv| cv <= max),
-        Rule::Duplicates(..) => !dup[row],
+        Rule::Duplicates(..) => !cx.dup[nth.1][row],
         Rule::BroadBlank(ratio) => {
             let broad = t.meta.len() == t.len() && t.meta.get(row).qreason & REASON_BROAD != 0;
             if !broad || blank.is_empty() {
@@ -180,13 +187,17 @@ fn qc_cv(t: &Aligned, row: usize, qc: &[usize], min_files: usize) -> Option<f64>
     if a.len() < min_files.max(2) {
         return None;
     }
-    let mean = a.iter().sum::<f64>() / a.len() as f64;
-    let var = a.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (a.len() - 1) as f64;
-    (mean > 0.0).then(|| 100.0 * var.sqrt() / mean)
+    crate::qc_rsd::cv_percent(&a)
 }
 
-/// Rows dropped by `Rule::Duplicates`: strongest first, a row is dropped when a kept row lies in its m/z and RT window.
-fn duplicates(t: &Aligned, samples: &[Sample], ppm: f64, rt_min: f64) -> Vec<bool> {
+/// Rows dropped by `Rule::Duplicates`: strongest first, a row is dropped when a kept row lies in its m/z and RT window. Only the `alive` rows (those
+/// that passed the earlier rules) take part: a row another rule rejected never hides its neighbour.
+fn duplicates(
+    t: &Aligned,
+    samples: &[Sample],
+    (ppm, rt_min): (f64, f64),
+    alive: &[bool],
+) -> Vec<bool> {
     let n = t.len();
     let peak = |row: usize| {
         (0..t.n_files)
@@ -201,7 +212,7 @@ fn duplicates(t: &Aligned, samples: &[Sample], ppm: f64, rt_min: f64) -> Vec<boo
     for (i, &r) in by_mz.iter().enumerate() {
         pos[r] = i;
     }
-    let mut order: Vec<usize> = (0..n).collect();
+    let mut order: Vec<usize> = (0..n).filter(|&r| alive[r]).collect();
     order.sortc_by(|&a, &b| strength[b].total_cmp(&strength[a]).then(a.cmp(&b)));
     let (mut kept, mut dropped) = (vec![false; n], vec![false; n]);
     for &row in &order {
@@ -306,11 +317,7 @@ pub fn apply_extra(
         .filter(|&k| samples[k].kind == "qc")
         .collect();
     check_rules(t, rules, factors, extra, (&blank, &qc))?;
-    let dup = rules.iter().find_map(|r| match *r {
-        Rule::Duplicates(ppm, rt) => Some(duplicates(t, samples, ppm, rt)),
-        _ => None,
-    });
-    let cx = Ctx {
+    let mut cx = Ctx {
         blank_groups: rules
             .iter()
             .filter_map(|r| match r {
@@ -321,28 +328,34 @@ pub fn apply_extra(
             })
             .collect(),
         replicates: replicate_groups(samples, labels),
-        dup: dup.unwrap_or_default(),
+        dup: Vec::new(),
         blank,
         qc,
         istd_row: extra.istd_row,
+        tags: extra.tags.cloned().unwrap_or_default(),
     };
-    let nth: Vec<usize> = rules
+    let nth: Vec<(usize, usize)> = rules
         .iter()
-        .scan(0usize, |n, r| {
+        .scan((0usize, 0usize), |n, r| {
             let here = *n;
-            *n += usize::from(matches!(r, Rule::BlankWith(..)));
+            n.0 += usize::from(matches!(r, Rule::BlankWith(..)));
+            n.1 += usize::from(matches!(r, Rule::Duplicates(..)));
             Some(here)
         })
         .collect();
-    Ok((0..t.len())
-        .map(|row| {
-            rules
-                .iter()
-                .enumerate()
-                .position(|(i, r)| !passes(t, samples, row, r, &cx, nth[i], factors))
-                .map_or(0, |i| i as u8 + 1)
-        })
-        .collect())
+    let mut why = vec![0u8; t.len()];
+    for (i, r) in rules.iter().enumerate() {
+        if let Rule::Duplicates(ppm, rt) = *r {
+            let alive: Vec<bool> = why.iter().map(|&w| w == 0).collect();
+            cx.dup.push(duplicates(t, samples, (ppm, rt), &alive));
+        }
+        for (row, w) in why.iter_mut().enumerate() {
+            if *w == 0 && !passes(t, samples, row, r, &cx, nth[i], factors) {
+                *w = i as u8 + 1;
+            }
+        }
+    }
+    Ok(why)
 }
 
 /// The `filter` operation: `[{"rule":"min_detected","value":3}, {"rule":"mz","from":100,"to":500}, ...]`.
@@ -366,6 +379,12 @@ pub fn to_json(rules: &[Rule]) -> String {
                 &mut j
             }
             Rule::Ms2 => &mut j,
+            Rule::Tag(ref w, has) => {
+                j.raw(",\"word\":")
+                    .str(w)
+                    .raw(",\"has\":")
+                    .raw(if has { "true" } else { "false" })
+            }
             Rule::QcCv(x, n) => j
                 .raw(",\"value\":")
                 .num(x)
@@ -416,6 +435,11 @@ pub fn from_json(v: &Value) -> Result<Vec<Rule>> {
                 Some("mz") => Rule::Mz(num(o, "from")?, num(o, "to")?),
                 Some("rt") => Rule::Rt(num(o, "from")?, num(o, "to")?),
                 Some("ms2") => Rule::Ms2,
+                Some("tag") => Rule::Tag(
+                    crate::tags::word(o.get("word").and_then(Value::str).ok_or_else(bad)?)?,
+                    o.get("has")
+                        .map_or(Ok(true), |h| h.bool().ok_or_else(bad))?,
+                ),
                 Some("qc_cv_max") => {
                     let n = o
                         .get("qc_min_files")

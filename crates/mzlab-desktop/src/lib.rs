@@ -2,6 +2,8 @@
 //! Files are memory-mapped from the disk (`memmap2` lives only in this crate, never in the WASM graph); the answers are binary
 //! (little-endian `f64` arrays with the layout of `mzlab-wasm`, no JSON) except errors and file summaries.
 
+pub mod busy;
+pub mod cli_mode;
 mod conv_ensure;
 mod conv_queue;
 #[cfg(test)]
@@ -33,13 +35,21 @@ mod flow_run;
 mod flow_stage;
 mod flow_tables;
 pub mod folder;
+mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;
+mod in_order;
 pub mod insilico;
 pub mod kept;
+mod kept_nat;
 pub mod libraries;
 mod llm;
 pub mod mapped;
+#[cfg(unix)]
+mod mapped_guard;
+pub mod menu_table;
+pub mod msstore;
+mod nat_xic;
 mod natives;
 mod natives_slots;
 #[cfg(test)]
@@ -48,6 +58,9 @@ pub mod normative;
 pub mod opening;
 pub mod protocol;
 mod ram;
+pub mod recent;
+#[cfg(test)]
+mod recent_tests;
 pub mod release;
 pub mod rpc;
 #[cfg(test)]
@@ -57,11 +70,16 @@ mod rpc_masscal;
 mod rpc_msn;
 mod rpc_nat;
 mod rpc_pfas;
+mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
+pub mod selfupdate_pending;
 pub mod store;
 mod temp_mzml;
 pub mod update;
+pub mod window_look;
+pub mod window_state;
+mod zip_pick;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};

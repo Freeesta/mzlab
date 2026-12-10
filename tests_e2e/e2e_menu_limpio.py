@@ -41,9 +41,9 @@ try:
             pg.evaluate("document.querySelector('#ctx').hidden=true")
         step("«Options…» with the gear", options)
         def isotopes():
-            ids = rows(); assert "spec.isoRes" not in ids and "spec.isoOff" not in ids, ids
+            ids = rows(); assert "spec.isoOff" not in ids and "spec.isoView" not in ids, ids
             pg.evaluate(f"{MS2}.iso = {{formula:'C10H10O', ad:'[M+H]+'}}; 0"); ids = rows()
-            assert "spec.isoOff" in ids, ids
+            assert "spec.isoOff" in ids and "spec.isoView" in ids and "spec.isoRes" not in ids, ids      # the resolution is a field of the form (iso-form.js)
             pg.evaluate(f"{MS2}.iso = null; 0")
         step("isotope entries only while a pattern is drawn", isotopes)
         def hidden():
@@ -54,7 +54,7 @@ try:
         step("unavailable entries are not shown; no orphan or doubled separator", hidden)
         def dl_button():
             pg.evaluate(f"{MS2}.el.scrollIntoView({{block:'center'}})")
-            pg.evaluate(f"setActive({MS2})"); wait_for_js(pg, f"E.active==={MS2} && document.querySelector('#pbar [data-a=dl]')"); pg.click("#pbar [data-a=dl]"); pg.wait_for_selector("#ctx")
+            pg.evaluate(f"setActive({MS2})"); wait_for_js(pg, f"E.active==={MS2} && !!{MS2}.el.querySelector('.hd [data-a=dl]')"); pg.evaluate(f"{MS2}.el.querySelector('.hd [data-a=dl]').click()"); pg.wait_for_selector("#ctx")
             t = pg.inner_text("#ctx"); assert "MGF" in t.upper() or ".mgf" in t, t
             pg.evaluate("document.querySelector('#ctx').hidden=true")
         step("the downloads are in the download button of the panel", dl_button)

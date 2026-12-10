@@ -9,13 +9,14 @@
 
 mod conv_help;
 mod mzidx_meta;
+mod rows_equal;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
-use mzlab_core::scantable::{Row, Table};
 use mzlab_core::{mzidx_reader, scantable};
+use rows_equal::compare;
 
 struct One {
     campioni: Vec<Sample>,
@@ -175,73 +176,18 @@ fn reader(n: usize, seed: u64, finished: bool, to_text: bool) -> One {
     }
 }
 
-fn bits(v: Option<f64>) -> Option<u64> {
-    v.map(f64::to_bits)
-}
-
-/// Every field of the two rows but the bytes of the scan in the mzML (a reader's row has none); the floats by their bits.
-fn equal(k: usize, a: &Row, b: &Row) {
-    assert_eq!(a.level, b.level, "row {k}: level");
-    assert_eq!(a.rt.to_bits(), b.rt.to_bits(), "row {k}: rt");
-    assert_eq!(a.polarity, b.polarity, "row {k}: polarity");
-    assert_eq!(
-        a.tic.to_bits(),
-        b.tic.to_bits(),
-        "row {k}: tic {} vs {}",
-        a.tic,
-        b.tic
-    );
-    assert_eq!(a.filter, b.filter, "row {k}: filter");
-    assert_eq!(a.profile, b.profile, "row {k}: profile");
-    assert_eq!(a.an, b.an, "row {k}: analyzer");
-    assert_eq!(a.native, b.native, "row {k}: native id");
-    assert_eq!(a.kind, b.kind, "row {k}: kind");
-    assert_eq!(
-        a.mob.map(|(v, u)| (v.to_bits(), u)),
-        b.mob.map(|(v, u)| (v.to_bits(), u)),
-        "row {k}: mobility"
-    );
-    assert_eq!(
-        bits(a.resolving_power()),
-        bits(b.resolving_power()),
-        "row {k}: resolution"
-    );
-    assert_eq!(
-        bits(a.precursor()),
-        bits(b.precursor()),
-        "row {k}: precursor"
-    );
-    // the private parts (parent, the precursor detail) by their text, which writes every finite float exactly
-    let without = |r: &Row| {
-        let mut r = r.clone();
-        (r.start, r.end, r.at) = (0, 0, None);
-        format!("{r:?}")
-    };
-    assert_eq!(without(a), without(b), "row {k}");
-}
-
-fn compare(label: &str, a: &Table, b: &Table) {
-    assert_eq!(a.rows.len(), b.rows.len(), "{label}: rows");
-    for (k, (x, y)) in a.rows.iter().zip(&b.rows).enumerate() {
-        equal(k, x, y);
-    }
-    assert_eq!(a.hr1, b.hr1, "{label}: hr1");
-    // the chromatogram list is the mzML's own: a reader has none
-    let run = |t: &Table| {
-        mzidx_meta::run_without_list(&mzlab_core::json::parse(t.run_json().as_bytes()).unwrap())
-    };
-    assert_eq!(run(a), run(b), "{label}: run");
-}
-
 const CASI: [(usize, u64); 4] = [(1, 1), (40, 2), (500, 3), (3000, 4)];
 
-/// Any total, against the header text `righe` writes and reads back for a scan it cannot build straight.
+/// Any total, against the header as its text would be read, built with no text for a scan `righe` cannot build straight (a userParam that names an
+/// accession), and against the header text itself, written and read back.
 #[test]
 fn reader_tic_as_from_text() {
     for (n, seed) in CASI {
         let direct = mzidx_reader::righe(&mut reader(n, seed, false, false), 0).unwrap();
-        let text = mzidx_reader::righe(&mut reader(n, seed, false, true), 0).unwrap();
-        compare(&format!("{n} scans"), &direct, &text);
+        let built = mzidx_reader::righe(&mut reader(n, seed, false, true), 0).unwrap();
+        compare(&format!("{n} scans"), &direct, &built);
+        let text = mzidx_reader::rows_by_text(&mut reader(n, seed, false, true), 0).unwrap();
+        compare(&format!("{n} scans, text"), &built, &text);
     }
 }
 

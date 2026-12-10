@@ -101,6 +101,45 @@ def test_an_id_the_table_does_not_have_is_the_same_error_for_kinetics(built):
     w = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "99999999", "", "kinetics"], capture_output=True, encoding="utf-8", check=True).stdout)
 
 
+NODE_TAGS = """const [dir, table, samples, request] = process.argv.slice(2);
+const { table_tags } = require(dir + '/mzlab_feat_table_wasm.js'), fs = require('fs');
+const bytes = fs.readFileSync(table);
+let out; try { out = { s: table_tags((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), fs.readFileSync(request, 'utf8')) }; } catch (x) { out = { e: String(x) }; }
+process.stdout.write(JSON.stringify(out));"""
+
+
+def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_function_and_the_cli(built, tmp_path):
+    """ROW-TAGS: `table_tags` of the .wasm, the native example (the app's `feat/table` `tags`) and `mzlab-cli table tag` write the same `tags/1`, edit after edit; the table is not changed;
+    a row the table does not have is `error.rowNotFound` (CLI exit 5) in the three."""
+    root, pkg, table = built
+    (root / "run_tags.js").write_text(NODE_TAGS, encoding="utf-8")
+    tpkg = root / "pkg_table"   # `table_tags` lives in the `table` .wasm (the `slots` one is at its cap)
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tpkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
+    before = table.read_bytes()
+    tags = tmp_path / "t.tags.json"
+    doc = ""
+    for op, rid, word in [("add", 3, "check"), ("add", 3, "TP?"), ("add", 5, "IS"), ("remove", 3, "check"), ("undo", None, None)]:
+        req = {"doc": doc, "op": op, "actor": "agent", **({"id": rid, "word": word} if rid else {})}
+        (root / "req.json").write_text(json.dumps(req))
+        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "tags", str(root / "req.json")).stdout
+        got = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+        assert got["s"] == nat
+        args = ["table", "tag", str(table), "--tags", str(tags), "--samples", str(root / "samples.json"), "--actor", "agent"]
+        args += {"add": ["--id", str(rid), "--add", str(word)], "remove": ["--id", str(rid), "--remove", str(word)], "undo": ["--undo"]}[op]
+        if not tags.exists():
+            tags.write_text("")
+        cli(*args)
+        assert tags.read_text() == nat + "\n"
+        doc = nat
+    d = json.loads(doc)
+    assert d["schema"] == "tags/1" and d["tags"] == {"3": ["TP?", "check"], "5": ["IS"]} and len(d["log"]) == 3 and table.read_bytes() == before
+    (root / "req.json").write_text(json.dumps({"doc": "", "op": "add", "id": 99999999, "word": "x"}))
+    w = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+    bad = subprocess.run([*cli_argv("table", "tag", str(table), "--id", "99999999", "--add", "x", "--tags", str(tags), "--dry-run")], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
+
+
 def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_function(built):
     """FEATURE-UV: the table's side of the UV-Vis slot (`table_uv_query`) gives the bytes of the native example (the app's `feat/table` `uv_query`); `item_pda_uv`, `lr_pda_uv` and
     `mzlab-cli table uv` run the one `uvfeat` function on it (tests `parity_dad_uv.rs`, `table_uv_cmd_tests.rs`)."""
@@ -136,13 +175,19 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
 
 
+@pytest.fixture(autouse=True)
+def cli_build(monkeypatch):
+    """The display version the CLI prints (`X.Y.Z+commit` in a dev build): the site passes its own `MZLAB_BUILD`, which must give the same card bytes."""
+    monkeypatch.setenv("MZLAB_TEST_BUILD", json.loads(cli("--version", "--json").stdout)["build"])
+
+
 NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv, dec, mol] = process.argv.slice(2);
 const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
 // the user's feature-decisions/1, its structure drawn by molkit as 36_feature_qc.js does
 const drawn = dec && dec !== '-' ? require(mol + '/mzlab_mol_wasm.js').card_decisions(fs.readFileSync(dec, 'utf8')) : undefined;
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
 let out; try { const docs = table_card_docs((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output);
-  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv && uv !== '-' ? fs.readFileSync(uv, 'utf8') : undefined, drawn, output, sha) }; } catch (x) { out = { e: String(x) }; }
+  out = { d: docs, s: card_page(docs, traces === '-' ? undefined : fs.readFileSync(traces, 'utf8'), uv && uv !== '-' ? fs.readFileSync(uv, 'utf8') : undefined, drawn, output, sha, process.env.MZLAB_TEST_BUILD) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
 

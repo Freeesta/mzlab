@@ -343,7 +343,9 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         .collect::<Vec<_>>()
         .join(" ");
     let n_q = low.matches("quadrupole").count();
-    if low.contains("orbitrap") {
+    // an FT-ICR cell (MS:1000079 "fourier transform ion cyclotron resonance mass spectrometer") is high resolution like the Orbitrap,
+    // also behind a quadrupole (Q-FT-ICR) or a linear trap
+    if low.contains("orbitrap") || low.contains("cyclotron") {
         "FTMS"
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS"
@@ -360,12 +362,17 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
 
 /// `mass_profile(scans)["hr"]` of the survey scans.
 fn is_hr(rows: &[&Row]) -> bool {
+    hr_of(&rows.iter().map(|r| (r.an, r.res)).collect::<Vec<_>>())
+}
+
+/// `is_hr` on the analyzer and resolving power of each survey row: what `readerxic` keeps of the rows it does not hold.
+pub(crate) fn hr_of(rows: &[(&'static str, Option<f64>)]) -> bool {
     if rows.is_empty() {
         return false;
     }
     let mut counts: Vec<(&str, usize)> = Vec::new();
     for r in rows {
-        let a = if r.an.is_empty() { "?" } else { r.an };
+        let a = if r.0.is_empty() { "?" } else { r.0 };
         match counts.iter_mut().find(|(k, _)| *k == a) {
             Some(c) => c.1 += 1,
             None => counts.push((a, 1)),
@@ -382,7 +389,7 @@ fn is_hr(rows: &[&Row]) -> bool {
         "?" => {
             let mut res: Vec<f64> = rows
                 .iter()
-                .filter_map(|r| r.res)
+                .filter_map(|r| r.1)
                 .filter(|v| *v != 0.0)
                 .collect();
             crate::sortc::by(&mut res, |a, b| a.total_cmp(b));
@@ -463,7 +470,7 @@ impl<R: ReadAt> Source<'_, R> {
 }
 
 mod source;
-use source::{find, find_tag, is_spectrum_tag, Source};
+use source::{find, find_spectrum, find_tag, is_spectrum_tag, Source};
 
 /// Largest index list that is read (128 MiB, about 3 million scans); a longer one is taken as a stale offset and the file is walked.
 const INDEX_LIST_CAP: u64 = 128 << 20;
@@ -483,11 +490,15 @@ pub(crate) use rows::Rows;
 
 /// A spectrum of the optical detector (`MS:1000804`) is not a scan: the DAD reader of `mzml_dad` takes it.
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if h.windows(10).any(|w| w == b"MS:1000804") {
+    if find(h, b"MS:1000804").is_some() {
         rows.optical_spectrum();
         return;
     }
-    rows.spectrum(a, b, &String::from_utf8_lossy(h));
+    // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
+    match std::str::from_utf8(h) {
+        Ok(text) => rows.spectrum(a, b, text),
+        Err(_) => rows.spectrum(a, b, &String::from_utf8_lossy(h)),
+    }
 }
 
 /// Reads the headers of the spectra whose offsets the file lists: the end of the last spectrum, or `None` when it cannot be found.
@@ -585,7 +596,7 @@ fn read_walked<R: ReadAt>(
             let rel = pos.saturating_sub(buf_off) as usize;
             if buf_off <= pos
                 && rel <= buf.len()
-                && let Some(p) = find_tag(&buf[rel..], b"<spectrum")
+                && let Some(p) = find_spectrum(&buf[rel..])
             {
                 break Some(pos + p as u64);
             }

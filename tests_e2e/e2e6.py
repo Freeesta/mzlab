@@ -34,7 +34,7 @@ try:
         def helpq():
             assert pg.locator(".hq:visible").count() == 1, "only the general (i) is left"
             pg.locator('button.hq[data-help=header]').click(); shown("#helppop")
-            tx = pg.inner_text("#helppop"); assert pg.is_visible("#helppop") and "fedecrista@gmail.com" in tx, tx[:200]
+            tx = pg.inner_text("#helppop"); assert pg.is_visible("#helppop") and "free, open-source LC-MS tool" in tx, tx[:200]
             pg.screenshot(path=SH + "71_help.png")
             pg.keyboard.press("Escape"); gone("#helppop"); assert not pg.is_visible("#helppop")
             tt = pg.evaluate("document.querySelector('.pnl.chrom .ttl').title"); assert pg.evaluate("I18N.t('panel.rename.hint')") in tt and "F2" in tt, tt
@@ -99,12 +99,12 @@ try:
         step("no Isotopes tab; fixed-size periodic table", isotopes)
         def overlay():
             sp = pg.evaluate("E.panels.findIndex(p=>p.type==='spec')")
-            pg.evaluate(f"(()=>{{const p=E.panels[{sp}];p.iso={{formula:'C14H13F4N3O2S',ad:'[M+H]+'}};p.zoom=[360,372];draw(p)}})()"); wait_for_js(pg, "(l => l.includes('theoretical pattern') && l.includes('aligned to the peak'))([...document.querySelectorAll('.pnl.spec .leg2')].map(e=>e.textContent).join(' '))")
+            pg.evaluate(f"(()=>{{const p=E.panels[{sp}];p.iso={{formula:'C14H13F4N3O2S',ad:'[M+H]+'}};p.zoom=[360,372];draw(p)}})()"); wait_for_js(pg, "(l => l.includes('theoretical') && l.includes('score'))([...document.querySelectorAll('.pnl.spec .leg2')].map(e=>e.textContent).join(' '))")
             leg = pg.evaluate("[...document.querySelectorAll('.pnl.spec .leg2')].map(e=>e.textContent).join(' ')"); print("ISO LEG:", leg.replace("\n", " | "))
-            assert "theoretical pattern" in leg and "aligned to the peak" in leg, leg
+            assert "theoretical" in leg and "score" in leg and " Da" in leg, leg      # the mass difference of M is written, the pattern is not moved onto the peak
             pg.screenshot(path=SH + "70_iso_overlay.png")
             pg.evaluate(f"(()=>{{const p=E.panels[{sp}];p.iso=null;draw(p)}})()")
-        step("isotope overlay on the spectrum, aligned to the observed peak", overlay)
+        step("isotope overlay on the spectrum, with its score and the mass difference of M", overlay)
         pg.click("#nav button[data-v=draw]"); pg.wait_for_function("window.TPDraw && TPDraw.ready()", timeout=60000)
         def labels():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); lbl(["C8H9NO2", "nominal mass 151"])
@@ -138,7 +138,6 @@ try:
         step("caption / adduct table / fragment-calculation boxes and cream option removed", no_boxes)
         def sel_smiles():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); lbl(["C8H9NO2", "nominal mass 151"])
-            assert not pg.is_visible("#sel-card")
             # no selection: only the hint; the table appears once the molecule is selected
             assert pg.is_visible("#prop-card") and "Select a molecule" in pg.inner_text("#prop-body") and pg.locator("#prop-body table").count() == 0
             pg.evaluate(SELALL); wait_for_js(pg, "(c => !!c && !isNaN(parseFloat(c.textContent)))(document.querySelector('#prop-body tr:nth-child(2) td:nth-child(2)'))")
@@ -149,19 +148,8 @@ try:
                st.bonds.forEach(b=>{const a=st.atoms.get(b.begin),c=st.atoms.get(b.end);if(b.type===2&&(a.label==='O'||c.label==='O')){acyl.add(b.begin);acyl.add(b.end)}});
                const co=[...acyl].find(i=>st.atoms.get(i).label==='C');st.bonds.forEach(b=>{if(b.begin===co&&st.atoms.get(b.end).label==='C')acyl.add(b.end);if(b.end===co&&st.atoms.get(b.begin).label==='C')acyl.add(b.begin)});
                st.atoms.forEach((a,i)=>{if(!acyl.has(i))keep.push(i)});k.editor.selection({atoms:keep})})()""" % KQ)
-            wait_for_js(pg, "document.querySelector('#sel-body').innerText.includes('1 bond cut') && document.querySelector('#prop-body').innerText.includes('Selection')")
-            assert pg.is_visible("#sel-card"); t = pg.inner_text("#sel-body"); print("SEL:", t.replace("\n", " | "))
-            assert "Nc1ccc(O)cc1" in t or "Oc1ccc(N)cc1" in t, t
-            assert "1 bond cut" in t, t
-            assert pg.is_visible("#prop-card") and "Selection" in pg.inner_text("#prop-body")
-            pg.screenshot(path=SH + "66_sel_smiles.png")
-            # whole molecule selected: its full SMILES; the copy button works on the text
-            pg.evaluate("(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()]})})()" % KQ); wait_for_js(pg, "(t => t.length > 0 && !t.includes('bond cut'))(document.querySelector('#sel-body').innerText)")
-            whole = pg.evaluate("(async()=>%s.getSmiles())()" % KQ)      # the selection of everything = the SMILES Ketcher gives for the canvas
-            t = pg.inner_text("#sel-body"); assert whole in t and "bond cut" not in t, (whole, t)
-            assert pg.get_attribute("#sel-body [data-cp]", "data-cp") == whole
-            pg.evaluate(KQ + ".editor.selection(null)"); gone("#sel-card"); assert not pg.is_visible("#sel-card")
-        step("selection shows its SMILES (also a piece); properties table (logP...)", sel_smiles)
+            wait_for_js(pg, "document.querySelector('#prop-body').innerText.includes('Selection')")
+        step("properties table (logP...) of a selected piece; none without a selection", sel_smiles)
         def props_ion():
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1.Oc1ccc([NH3+])cc1')"); wait_for_js(pg, f"{LBL}.length === 4"); pg.evaluate(SELALL); pg.wait_for_function("document.querySelectorAll('#prop-body tr').length===3", timeout=20000)
             rows = pg.evaluate("[...document.querySelectorAll('#prop-body tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"); print("PROPS:", rows)
@@ -180,16 +168,15 @@ try:
             corner = """async()=>{const b=await TPDraw.image('png');const i=await createImageBitmap(b);const c=document.createElement('canvas');c.width=i.width;c.height=i.height;
                 const g=c.getContext('2d');g.drawImage(i,0,0);return Array.from(g.getImageData(2,2,1,1).data)}"""
             assert pg.evaluate(corner) == [255, 255, 255, 255], "default: white background"
-            assert pg.is_enabled("#ex-jpg")
-            pg.check("#ex-nobg"); wait_for_js(pg, "document.getElementById('ex-jpg').disabled")
-            assert not pg.is_enabled("#ex-jpg"), "JPEG must be off without background"
+            pg.click("#ex-open"); pg.select_option("#ex-fmt", "jpg"); assert not pg.is_visible("#ex-nobg"), "JPEG has no Transparent option"
+            pg.select_option("#ex-fmt", "png"); pg.check("#ex-nobg"); pg.click("#ex-cancel")
             assert pg.evaluate(corner)[3] == 0, "transparent PNG"
-            with pg.expect_download() as d: pg.click("#ex-svg")
+            with pg.expect_download() as d: export_click(pg, "svg")
             svg = open(d.value.path(), encoding="utf-8").read()
             assert "rgb(100%, 100%, 100%)" not in svg and "<text" in svg, "SVG: no background rectangle, labels kept"
-            pg.uncheck("#ex-nobg"); wait_for_js(pg, "!document.getElementById('ex-jpg').disabled")
-            assert pg.is_enabled("#ex-jpg") and pg.evaluate(corner) == [255, 255, 255, 255]
-        step("\"without background\": transparent PNG and SVG, JPEG disabled; off = white", nobg)
+            pg.click("#ex-open"); pg.select_option("#ex-fmt", "png"); pg.uncheck("#ex-nobg"); pg.click("#ex-cancel")
+            assert pg.evaluate(corner) == [255, 255, 255, 255]
+        step("\"without background\": transparent PNG and SVG, no option for JPEG; off = white", nobg)
         def ion_choice():
             pg.evaluate(KQ + ".setMolecule('CC(=O)[NH2+]c1ccc(O)cc1')"); lbl(["C8H10NO2+", "m/z 152"])       # the charge drawn by the student gives the ion label (there is no Ion menu any more)
             t = pg.evaluate(LBL); assert " ".join(t) == "C8H10NO2+ m/z 152", t
@@ -210,8 +197,8 @@ try:
         step("right click on the label under a molecule: copy formula and mass", labelmenu)
         def side():
             assert pg.is_visible("#v-draw aside")
-            pg.click("#side-toggle"); gone("#v-draw aside"); assert not pg.is_visible("#v-draw aside")
-            pg.click("#side-toggle"); shown("#v-draw aside"); assert pg.is_visible("#v-draw aside")
+            pg.click("#sb-toggle"); gone("#v-draw aside"); assert not pg.is_visible("#v-draw aside")
+            pg.click("#sb-toggle"); shown("#v-draw aside"); assert pg.is_visible("#v-draw aside")
         step("the side cards can be hidden and shown again", side)
         def nh3():
             pg.check("#lb-a")
@@ -226,16 +213,12 @@ try:
             pg.screenshot(path=SH + "68_arrow.png")
             ket = pg.evaluate("(async()=>{const k=%s;return k.getKet()})()" % KQ); assert "\u0394m" not in ket and "+16" not in ket
         step("arrow label shows the change (+O, +16)", arrow)
-        def smiles_and_examples():
+        def smiles_warning():
             pg.fill("#ex-smi", "not a smiles((("); pg.click("#ex-load"); shown("#smi-warn")
             assert pg.is_visible("#smi-warn") and "SMILES" in pg.inner_text("#smi-warn"), "warning line missing"
             pg.fill("#ex-smi", "Nc1ccc(O)cc1"); pg.click("#ex-load"); gone("#smi-warn")
             assert not pg.is_visible("#smi-warn"), "warning should disappear after a valid SMILES"
-            pg.click("#ex-link"); wait_for_js(pg, "(l => l.length >= 2 && l.every(i => i.naturalWidth > 500))([...document.querySelectorAll('#bigbody img')])")
-            w = pg.evaluate("[...document.querySelectorAll('#bigbody img')].map(i=>[i.getAttribute('src'),i.naturalWidth])")
-            assert [x[0] for x in w] == ["static/esempio-trasformazione.png", "static/esempio-frammentazione.png"] and all(x[1] > 500 for x in w), w
-            pg.screenshot(path=SH + "69_examples.png"); pg.click("#bigx"); wait_for_js(pg, "!document.getElementById('bigdlg').open")
-        step("invalid SMILES warning line; example link shows the two schemes", smiles_and_examples)
+        step("invalid SMILES warning line", smiles_warning)
         def macro():
             n = pg.evaluate("[...document.getElementById('kframe').contentDocument.querySelectorAll('[data-testid=polymer-toggler]')].filter(e=>e.getBoundingClientRect().width>0).length")
             assert n == 0, n
@@ -255,7 +238,7 @@ try:
         def export():
             ket = pg.evaluate("(async()=>{const k=%s;return k.getKet()})()" % KQ)
             assert '"text"' not in ket, "label leaked into the drawing"
-            with pg.expect_download() as d: pg.click("#ex-png")
+            with pg.expect_download() as d: export_click(pg, "png")
             d.value.save_as(SH + "64_export.png")
         step("labels exported but not stored in the drawing", export)
 finally:

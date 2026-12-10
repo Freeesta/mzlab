@@ -195,18 +195,12 @@ pub fn scan_metadata_with(
     let event = raw.scan_event(idx as usize);
     let event = event.as_ref();
 
-    // A v66 flat-peak run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) is a full scan, as RawFileReader reports it; the older TSQ layouts without a readable transition table stay SRM.
-    let q3_scan = raw.flat_peaks && raw.version >= 66 && raw.srm_q1_by_event.is_empty();
-    let is_srm = raw.flat_peaks && !q3_scan;
-    // SRM is MS2 by construction, and a Q3 full scan is MS1 as RawFileReader reports it; any other scan says its level only through its event
-    let event_level = event.and_then(|e| e.preamble.ms_power()).and_then(ms_level);
-    let level = if is_srm {
-        Some(2)
-    } else if q3_scan {
-        event_level.or(Some(1))
-    } else {
-        event_level
-    };
+    let (is_srm, level) = scan_level(
+        raw.flat_peaks,
+        raw.version,
+        !raw.srm_q1_by_event.is_empty(),
+        event,
+    );
     // an SRM run without scan events (older TSQ layouts) does not say its polarity: unknown, not positive
     let polarity = event.and_then(|e| e.preamble.polarity());
     let scan_mode = if is_srm {
@@ -552,6 +546,29 @@ pub fn iter_spectra<'a, R: Read + Seek>(
 }
 // -- Helpers used by extract_spectrum --
 
+/// Whether a scan is SRM, and its MS level, from the run's layout (`flat_peaks`, `version`, whether the transition table names a Q1) and its event:
+/// the one rule of [`scan_metadata`] and of [`crate::reader::ScanHead`].
+pub fn scan_level(
+    flat_peaks: bool,
+    version: u32,
+    srm_q1_named: bool,
+    event: Option<&crate::scan_event::ScanEvent>,
+) -> (bool, Option<u32>) {
+    // A v66 flat-peak run that names no Q1 transition (GC-MS/MS with Q1 RF only, scanning in Q3) is a full scan, as RawFileReader reports it; the older TSQ layouts without a readable transition table stay SRM.
+    let q3_scan = flat_peaks && version >= 66 && !srm_q1_named;
+    let is_srm = flat_peaks && !q3_scan;
+    // SRM is MS2 by construction, and a Q3 full scan is MS1 as RawFileReader reports it; any other scan says its level only through its event
+    let event_level = event.and_then(|e| e.preamble.ms_power()).and_then(ms_level);
+    let level = if is_srm {
+        Some(2)
+    } else if q3_scan {
+        event_level.or(Some(1))
+    } else {
+        event_level
+    };
+    (is_srm, level)
+}
+
 fn ms_level(power: MsPower) -> Option<u32> {
     Some(match power {
         MsPower::Undefined => return None,
@@ -647,65 +664,107 @@ fn native_id_format_cv() -> msc::CvTerm {
     msc::CvTerm::new("MS:1000768", "Thermo nativeID format")
 }
 
-/// Resolve the instrument CV term for `raw` (lookup mirrors the historical
-/// in-crate writer; expands as new Thermo models appear in the corpus).
+/// The PSI-MS term of each model the registry of `device` can name: (model, accession, term name). A registry model with no term of its own
+/// (a family name such as "Orbitrap Exploris", "LCQ", "LCQ Deca XP", "LCQ DUO", "TSQ Quantum Discovery", "Orbitrap Exploris MX") is absent.
+const MODEL_TERMS: &[(&str, &str, &str)] = &[
+    ("Orbitrap Astral", "MS:1003378", "Orbitrap Astral"),
+    ("Orbitrap Ascend", "MS:1003356", "Orbitrap Ascend"),
+    (
+        "Orbitrap Fusion Lumos",
+        "MS:1002732",
+        "Orbitrap Fusion Lumos",
+    ),
+    ("Orbitrap Eclipse", "MS:1003029", "Orbitrap Eclipse"),
+    ("Orbitrap Fusion", "MS:1002416", "Orbitrap Fusion"),
+    (
+        "Orbitrap Exploris 480",
+        "MS:1003028",
+        "Orbitrap Exploris 480",
+    ),
+    (
+        "Orbitrap Exploris 240",
+        "MS:1003094",
+        "Orbitrap Exploris 240",
+    ),
+    (
+        "Orbitrap Exploris 120",
+        "MS:1003095",
+        "Orbitrap Exploris 120",
+    ),
+    (
+        "Orbitrap Exploris GC 240",
+        "MS:1003423",
+        "Orbitrap Exploris GC 240",
+    ),
+    ("Q Exactive HF-X", "MS:1002877", "Q Exactive HF-X"),
+    ("Q Exactive UHMR", "MS:1003245", "Q Exactive UHMR"),
+    ("Q Exactive Plus", "MS:1002634", "Q Exactive Plus"),
+    ("Q Exactive HF", "MS:1002523", "Q Exactive HF"),
+    ("Q Exactive GC", "MS:1003395", "Q Exactive GC Orbitrap"),
+    ("Q Exactive Focus", "MS:1002993", "Q Exactive Focus"),
+    ("Q Exactive", "MS:1001911", "Q Exactive"),
+    ("LTQ Orbitrap Velos Pro", "MS:1003096", "Orbitrap Velos Pro"),
+    (
+        "LTQ Orbitrap Velos ETD",
+        "MS:1003499",
+        "LTQ Orbitrap Velos/ETD",
+    ),
+    ("LTQ Orbitrap Velos", "MS:1001742", "LTQ Orbitrap Velos"),
+    ("LTQ Orbitrap Elite", "MS:1001910", "Orbitrap Elite"),
+    (
+        "LTQ Orbitrap Discovery",
+        "MS:1000555",
+        "LTQ Orbitrap Discovery",
+    ),
+    ("LTQ Orbitrap XL ETD", "MS:1000639", "LTQ Orbitrap XL ETD"),
+    ("LTQ Orbitrap XL", "MS:1000556", "LTQ Orbitrap XL"),
+    ("LTQ Orbitrap", "MS:1000449", "LTQ Orbitrap"),
+    ("Orbitrap Elite", "MS:1001910", "Orbitrap Elite"),
+    ("Orbitrap Velos Pro", "MS:1003096", "Orbitrap Velos Pro"),
+    ("Orbitrap Velos", "MS:1001742", "LTQ Orbitrap Velos"),
+    ("Orbitrap Discovery", "MS:1000555", "LTQ Orbitrap Discovery"),
+    ("Orbitrap XL", "MS:1000556", "LTQ Orbitrap XL"),
+    ("LTQ FT Ultra", "MS:1000557", "LTQ FT Ultra"),
+    ("LTQ FT", "MS:1000448", "LTQ FT"),
+    ("LTQ Velos Pro", "MS:1003495", "Velos Pro"),
+    ("LTQ Velos ETD", "MS:1000856", "LTQ Velos/ETD"),
+    ("LTQ Velos", "MS:1000855", "LTQ Velos"),
+    ("LTQ XL ETD", "MS:1000638", "LTQ XL ETD"),
+    ("LTQ XL", "MS:1000854", "LTQ XL"),
+    ("LTQ", "MS:1000447", "LTQ"),
+    ("LCQ Fleet", "MS:1000578", "LCQ Fleet"),
+    ("LCQ Advantage", "MS:1000167", "LCQ Advantage"),
+    ("LCQ Deca XP Plus", "MS:1000169", "LCQ Deca XP Plus"),
+    ("LCQ Deca", "MS:1000554", "LCQ Deca"),
+    ("LCQ Classic", "MS:1000168", "LCQ Classic"),
+    ("TSQ Quantiva", "MS:1002418", "TSQ Quantiva"),
+    ("TSQ Quantum Ultra AM", "MS:1000743", "TSQ Quantum Ultra AM"),
+    ("TSQ Quantum Ultra", "MS:1000751", "TSQ Quantum Ultra"),
+    ("TSQ Quantum Access", "MS:1000644", "TSQ Quantum Access"),
+    ("TSQ Quantum", "MS:1000199", "TSQ Quantum"),
+    ("TSQ Vantage", "MS:1001510", "TSQ Vantage"),
+    ("TSQ Endura", "MS:1002419", "TSQ Endura"),
+    ("TSQ Altis Plus", "MS:1003292", "TSQ Altis Plus"),
+    ("TSQ Altis", "MS:1002874", "TSQ Altis"),
+    ("TSQ 8000 Evo", "MS:1002525", "TSQ 8000 Evo"),
+    ("TSQ 9000", "MS:1002876", "TSQ 9000"),
+    ("TSQ", "MS:1000750", "TSQ"),
+];
+
+/// The term of the exact model `model`, when the vocabulary has one.
+pub(crate) fn model_term(model: &str) -> Option<(&'static str, &'static str)> {
+    MODEL_TERMS
+        .iter()
+        .find(|(m, _, _)| *m == model)
+        .map(|(_, acc, name)| (*acc, *name))
+}
+
+/// The instrument CV term of `raw`: the term of the model the file names, else the generic Thermo term.
 fn instrument_cv(raw: &RawFileReader) -> msc::CvTerm {
-    if let Some(model) = raw.instrument_model {
-        let known: &[(&str, &str, &str)] = &[
-            ("Orbitrap Astral", "MS:1003378", "Orbitrap Astral"),
-            ("Orbitrap Ascend", "MS:1003356", "Orbitrap Ascend"),
-            ("Orbitrap Eclipse", "MS:1003029", "Orbitrap Eclipse"),
-            (
-                "Orbitrap Fusion Lumos",
-                "MS:1002732",
-                "Orbitrap Fusion Lumos",
-            ),
-            ("Orbitrap Fusion", "MS:1002416", "Orbitrap Fusion"),
-            (
-                "Orbitrap Exploris 480",
-                "MS:1003028",
-                "Orbitrap Exploris 480",
-            ),
-            (
-                "Orbitrap Exploris 240",
-                "MS:1003094",
-                "Orbitrap Exploris 240",
-            ),
-            (
-                "Orbitrap Exploris 120",
-                "MS:1003095",
-                "Orbitrap Exploris 120",
-            ),
-            ("Q Exactive HF-X", "MS:1002877", "Q Exactive HF-X"),
-            ("Q Exactive HF", "MS:1002523", "Q Exactive HF"),
-            ("Q Exactive Plus", "MS:1002634", "Q Exactive Plus"),
-            ("Q Exactive UHMR", "MS:1003245", "Q Exactive UHMR"),
-            ("Q Exactive", "MS:1001911", "Q Exactive"),
-            ("LTQ Orbitrap Velos Pro", "MS:1001742", "LTQ Orbitrap Velos"),
-            ("LTQ Orbitrap Velos", "MS:1001742", "LTQ Orbitrap Velos"),
-            ("LTQ Orbitrap Elite", "MS:1001910", "Orbitrap Elite"),
-            ("LTQ Orbitrap XL", "MS:1000556", "LTQ Orbitrap XL"),
-            ("LTQ Orbitrap", "MS:1000449", "LTQ Orbitrap"),
-            ("LTQ Velos Pro", "MS:1003495", "Velos Pro"),
-            ("LTQ Velos", "MS:1000855", "LTQ Velos"),
-            ("LTQ XL", "MS:1000854", "LTQ XL"),
-            ("LTQ FT", "MS:1000448", "LTQ FT"),
-            ("LTQ", "MS:1000447", "LTQ"),
-            ("TSQ Altis", "MS:1002874", "TSQ Altis"),
-            ("TSQ Quantiva", "MS:1002418", "TSQ Quantiva"),
-            ("TSQ Endura", "MS:1002419", "TSQ Endura"),
-            ("TSQ Vantage", "MS:1001510", "TSQ Vantage"),
-            ("LCQ Classic", "MS:1000168", "LCQ Classic"),
-            ("LCQ Deca", "MS:1000554", "LCQ Deca"),
-            ("LCQ Advantage", "MS:1000167", "LCQ Advantage"),
-        ];
-        for (prefix, acc, name) in known {
-            if model.starts_with(prefix) {
-                return msc::CvTerm::new(acc, *name);
-            }
-        }
+    match raw.instrument_model.and_then(model_term) {
+        Some((acc, name)) => msc::CvTerm::new(acc, name),
+        None => msc::CvTerm::new("MS:1000483", "Thermo Fisher Scientific instrument model"),
     }
-    msc::CvTerm::new("MS:1000483", "Thermo Fisher Scientific instrument model")
 }
 
 /// Acquisition start timestamp (RFC 3339), when the RAW file's info
@@ -741,19 +800,23 @@ fn convert_analyzer(a: Option<crate::Analyzer>) -> Option<msc::Analyzer> {
     })
 }
 
+/// None for the reactions PSI-MS and msconvert give no term (proton transfer and the negative-mode ones: msconvert writes an empty activation).
 fn convert_activation(a: Option<Activation>) -> Option<msc::Activation> {
-    a.map(|a| match a {
-        Activation::HCD => msc::Activation::HCD,
-        Activation::MPID => msc::Activation::MPID,
-        Activation::ETD => msc::Activation::ETD,
-        Activation::CID => msc::Activation::CID,
-        Activation::ECD => msc::Activation::ECD,
-        Activation::IRMPD => msc::Activation::IRMPD,
-        Activation::PD => msc::Activation::PD,
-        Activation::PQD => msc::Activation::PQD,
-        Activation::UVPD => msc::Activation::UVPD,
-        Activation::SID => msc::Activation::SID,
-        Activation::EThcD => msc::Activation::EThcD,
+    a.and_then(|a| {
+        Some(match a {
+            Activation::HCD => msc::Activation::HCD,
+            Activation::MPID => msc::Activation::MPID,
+            Activation::ETD => msc::Activation::ETD,
+            Activation::CID => msc::Activation::CID,
+            Activation::ECD => msc::Activation::ECD,
+            Activation::IRMPD => msc::Activation::IRMPD,
+            Activation::PD => msc::Activation::PD,
+            Activation::PQD => msc::Activation::PQD,
+            Activation::UVPD => msc::Activation::UVPD,
+            Activation::SID => msc::Activation::SID,
+            Activation::EThcD => msc::Activation::EThcD,
+            Activation::PTR | Activation::NETD | Activation::NPTR => return None,
+        })
     })
 }
 
@@ -1298,6 +1361,50 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
+    #[test]
+    fn every_registry_model_has_its_own_term_or_is_a_listed_family_name() {
+        // Models the vocabulary has no term for: they keep the generic Thermo term.
+        const NO_TERM: [&str; 6] = [
+            "Orbitrap Exploris MX",
+            "Orbitrap Exploris",
+            "LCQ Deca XP",
+            "LCQ DUO",
+            "LCQ",
+            "TSQ Quantum Discovery",
+        ];
+        for model in crate::device::registry_models() {
+            assert_eq!(
+                model_term(model).is_none(),
+                NO_TERM.contains(&model),
+                "{model}"
+            );
+        }
+        // A longer name is never answered with the term of its prefix.
+        assert_eq!(
+            model_term("Q Exactive Focus"),
+            Some(("MS:1002993", "Q Exactive Focus"))
+        );
+        assert_eq!(model_term("Q Exactive"), Some(("MS:1001911", "Q Exactive")));
+        assert_eq!(
+            model_term("Orbitrap Elite"),
+            Some(("MS:1001910", "Orbitrap Elite"))
+        );
+        assert_eq!(
+            model_term("Orbitrap Velos Pro"),
+            Some(("MS:1003096", "Orbitrap Velos Pro"))
+        );
+        assert_eq!(
+            model_term("TSQ Altis Plus"),
+            Some(("MS:1003292", "TSQ Altis Plus"))
+        );
+        assert_eq!(model_term("TSQ 9000"), Some(("MS:1002876", "TSQ 9000")));
+        // Accessions are unique per term name.
+        let mut seen: HashMap<&str, &str> = HashMap::new();
+        for (_, acc, name) in MODEL_TERMS {
+            assert_eq!(*seen.entry(*acc).or_insert(*name), *name, "{acc}");
+        }
+    }
+
     fn trailer(values: &[(&str, crate::generic_data::GenericValue)]) -> crate::ScanParams<'static> {
         crate::ScanParams(std::borrow::Cow::Owned(
             crate::generic_data::GenericRecord {
@@ -1331,6 +1438,12 @@ mod tests {
         ]);
         assert_eq!(sps_masses(&p), vec![410.21, 520.33, 633.40]);
         assert_eq!(trailer(&[]).faims_cv(), None);
+        // an instrument without FAIMS writes the voltage off and a compensation voltage of 0: no voltage
+        use crate::generic_data::GenericValue::Bool;
+        let cv = |on: bool| {
+            trailer(&[("FAIMS Voltage On:", Bool(on)), ("FAIMS CV:", Float32(0.0))]).faims_cv()
+        };
+        assert_eq!((cv(false), cv(true)), (None, Some(0.0)));
     }
 
     #[test]

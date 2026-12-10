@@ -128,9 +128,26 @@ fn conv(a: &[(f64, f64)], b: &[(f64, f64)], floor: f64, cut: f64) -> Vec<(f64, f
     join(r).into_iter().filter(|(m, _)| *m <= cut).collect()
 }
 
-/// Fine isotope structure of an ion formula: (m/z, % of the most intense isotopologue), sorted by m/z.
+/// Da above the lightest isotopologue that a pattern spans: MAX_SHIFT for CHNO, plus, per atom, the reach of its heavy isotopes
+/// (>= 1 % and >= 1.5 Da above the lightest: 2 for Cl, Br, S; 12 for Sn), so a Br6 pattern runs to M+12 instead of stopping at M+6.
+pub fn pattern_span(counts: &Counts) -> f64 {
+    let mut s = MAX_SHIFT + 0.5;
+    for (el, k) in counts.iter().filter(|(_, k)| *k > 0) {
+        if let Some(iso) = isotopes_of(el) {
+            let reach = iso
+                .iter()
+                .filter(|(m, p)| *p >= 0.01 && m - iso[0].0 >= 1.5)
+                .map(|(m, _)| m - iso[0].0)
+                .fold(0.0, f64::max);
+            s += *k as f64 * reach;
+        }
+    }
+    s
+}
+
+/// Fine isotope structure of an ion formula: (m/z, % of the most intense isotopologue), sorted by m/z, over [`pattern_span`].
 pub fn fine_pattern(counts: &Counts, z: i32, min_rel: f64) -> Result<Vec<Peak>> {
-    fine_pattern_cut(counts, z, min_rel, MAX_SHIFT + 0.5)
+    fine_pattern_cut(counts, z, min_rel, pattern_span(counts))
 }
 
 /// [`fine_pattern`] keeping the isotopologues up to `cut` Da above the lightest one (infinity keeps them all: macromolecules).
@@ -245,9 +262,18 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
     let mut matched: Vec<Option<usize>> = vec![];
     for p in &th {
         let win = p.mz * (3.0 * o.sigma_ppm).max(1e-9) * 1e-6 + 0.0005;
+        // the closest free peak in m/z (the more intense on a tie): with the fine structure resolved, 15N or 33S sits a few mDa from 13C
+        // and the most intense peak of the window would be the wrong isotopologue
         let mut best: Option<usize> = None;
         for (j, (m, i)) in ob.iter().enumerate() {
-            if !used[j] && (m - p.mz).abs() <= win && best.is_none_or(|b| *i > ob[b].1) {
+            let d = (m - p.mz).abs();
+            if !used[j]
+                && d <= win
+                && best.is_none_or(|b| {
+                    let db = (ob[b].0 - p.mz).abs();
+                    d < db || (d == db && *i > ob[b].1)
+                })
+            {
                 best = Some(j);
             }
         }
@@ -295,13 +321,14 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
         }
     }
     let zf = (z.abs()) as f64;
+    let span = pattern_span(counts);
     let mut extra: Vec<Extra> = vec![];
     if let Some(sc) = scale.filter(|s| *s != 0.0) {
         for (j, (m, i)) in ob.iter().enumerate() {
             let r = i / sc;
             if !used[j]
                 && r >= o.min_rel
-                && (0.0..=MAX_SHIFT + 0.5).contains(&((m - th[0].mz) * zf))
+                && (0.0..=span).contains(&((m - th[0].mz) * zf))
                 && *m >= th[0].mz - 0.3 / zf
             {
                 extra.push(Extra {

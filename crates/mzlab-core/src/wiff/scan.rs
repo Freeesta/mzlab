@@ -189,13 +189,29 @@ pub fn read_scan<R: ReadAt>(
     at: u64,
     end: u64,
 ) -> Result<Option<Points>> {
-    read_sized(scan, scan_len, at, end, 0)?.map_err(Cause::error)
+    Ok(read_sized(scan, scan_len, at, end, 0, true)?
+        .map_err(Cause::error)?
+        .and_then(|s| match s {
+            Scanned::Points(p) => Some(p),
+            Scanned::Counted { .. } => None,
+        }))
+}
+
+/// What `read_sized` returns for a scan: its points, or only their count when the caller does not need them.
+enum Scanned {
+    Points(Points),
+    Counted { n: usize, version: usize },
 }
 
 /// What the bytes of a block hold (`read_block`): no scan head (an MRM block), a scan, or a scan head they contradict.
 pub enum Block {
     Other,
     Scan(Points),
+    /// A scan checked against its bytes but not decoded into m/z and intensity (`read_block_counted`): its point count and head version.
+    Counted {
+        n: usize,
+        version: usize,
+    },
     Damaged,
 }
 
@@ -204,6 +220,7 @@ impl Block {
     pub fn count(&self) -> Option<u32> {
         match self {
             Block::Scan(p) => Some(u32::try_from(p.mz.len()).unwrap_or(u32::MAX)),
+            Block::Counted { n, .. } => Some(u32::try_from(*n).unwrap_or(u32::MAX)),
             Block::Other => None,
             Block::Damaged => Some(0),
         }
@@ -238,9 +255,30 @@ pub fn read_block(
     r: &crate::wiff::Record,
     tally: Option<&mut Tally>,
 ) -> Result<Block> {
+    read_block_with(scan, scan_len, r, tally, true)
+}
+
+/// As `read_block`, but a scan comes back as `Block::Counted`: the same checks of its bytes, without the m/z and intensity vectors (the index needs only the count).
+pub fn read_block_counted(
+    scan: &mut dyn ReadAt,
+    scan_len: u64,
+    r: &crate::wiff::Record,
+    tally: Option<&mut Tally>,
+) -> Result<Block> {
+    read_block_with(scan, scan_len, r, tally, false)
+}
+
+fn read_block_with(
+    scan: &mut dyn ReadAt,
+    scan_len: u64,
+    r: &crate::wiff::Record,
+    tally: Option<&mut Tally>,
+    keep: bool,
+) -> Result<Block> {
     // a block is never read past its own length (the last block of a file runs to the end of the file)
-    let b = match read_sized(scan, scan_len, r.at, r.data_end(), r.size as usize)? {
-        Ok(Some(p)) => Block::Scan(p),
+    let b = match read_sized(scan, scan_len, r.at, r.data_end(), r.size as usize, keep)? {
+        Ok(Some(Scanned::Points(p))) => Block::Scan(p),
+        Ok(Some(Scanned::Counted { n, version })) => Block::Counted { n, version },
         Ok(None) => Block::Other,
         Err(c) => {
             if let Some(t) = tally {
@@ -263,7 +301,8 @@ fn read_sized(
     at: u64,
     end: u64,
     size: usize,
-) -> Result<Shape<Points>> {
+    keep: bool,
+) -> Result<Shape<Scanned>> {
     let h = match head(scan, scan_len, at, end)? {
         Ok(Some(h)) => h,
         Ok(None) => return Ok(Ok(None)),
@@ -300,7 +339,14 @@ fn read_sized(
     let Some(&r0) = h.ranges.first() else {
         return Ok(Ok(None));
     };
-    let mz: Vec<f64> = pts.iter().map(|&(b, _)| r0[0] + b as f64 * r0[2]).collect();
+    if !keep {
+        return Ok(Ok(Some(Scanned::Counted {
+            n: pts.len(),
+            version: h.ranges.len(),
+        })));
+    }
+    let start = truncate_milli(r0[0]);
+    let mz: Vec<f64> = pts.iter().map(|&(b, _)| start + b as f64 * r0[2]).collect();
     let intensity = pts
         .iter()
         .zip(&mz)
@@ -314,11 +360,21 @@ fn read_sized(
                     .map_or(r0[3], |r| r[3])
         })
         .collect();
-    Ok(Ok(Some(Points {
+    Ok(Ok(Some(Scanned::Points(Points {
         mz,
         intensity,
         version: h.ranges.len(),
-    })))
+    }))))
+}
+
+/// The start mass cut down to 0.001 as the vendor library does (msconvert agrees with it): a start stored one float step under a round value, such as
+/// 49.99999, gives 49.999, not 50.000. The 1e-6 of a thousandth keeps a value that only a rounding error puts under its thousandth (100.05 stored as
+/// 100.04999999999999) on that thousandth.
+fn truncate_milli(x: f64) -> f64 {
+    if !x.is_finite() {
+        return x;
+    }
+    ((x * 1000.0 + 1e-6).floor()) / 1000.0
 }
 
 /// The cps of each of `n` transitions of an MRM block starting at `at`.
@@ -351,7 +407,17 @@ pub fn read_mrm<R: ReadAt>(
 
 #[cfg(test)]
 mod tests {
-    use super::decode;
+    use super::{decode, truncate_milli};
+
+    #[test]
+    fn start_mass_is_cut_to_a_thousandth() {
+        // one float step under 50 gives 49.999; exact and rounding-noise values keep their thousandth
+        assert_eq!(truncate_milli(f64::from(50.0_f32 - 4.0e-6)), 49.999);
+        assert_eq!(truncate_milli(50.0), 50.0);
+        assert_eq!(truncate_milli(100.05), 100.05);
+        assert_eq!(truncate_milli(100.049_999_999_999_99), 100.05);
+        assert_eq!(truncate_milli(200.0004), 200.0);
+    }
 
     #[test]
     fn nibble_stream() {
