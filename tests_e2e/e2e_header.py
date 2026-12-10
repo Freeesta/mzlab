@@ -20,19 +20,19 @@ try:
             b = pg.locator("button.hq[data-help=header]"); assert b.count() == 1 and b.get_attribute("title") == "About mzLab" and b.locator("svg").count() == 1 and b.inner_text().strip() == ""
             b.click(); pg.wait_for_timeout(300)
             assert pg.is_visible("#helppop") and pg.locator("#helppop .hp-t b").inner_text().strip() == "", "no title"
-            ps = pg.locator("#helppop p"); assert ps.count() == 3, ps.count()
+            ps = pg.locator("#helppop p"); assert ps.count() == 4, ps.count()
             assert "{" not in pg.inner_text("#helppop") and ps.first.inner_text() == pg.evaluate("APP_NAME") + " is a free, open-source LC-MS tool. Your files never leave your computer.", "the name of the program fills {app}"
             assert "fedecrista" not in pg.inner_text("#helppop"), "no address in the box: suggestions go through Settings > Suggest"
             # one compact build line, then the links (download, the rolling build when it is on) and the How to cite button
             assert ps.nth(1).inner_text().startswith("Version ") and "{" not in ps.nth(1).inner_text() and "commit" not in ps.nth(1).inner_text()
             assert ps.nth(2).inner_text().startswith("Research and teaching software") and ps.nth(2).locator("a").inner_text() == "Licences and legal notes"
-            assert pg.locator("#helppop a").count() == 4 and pg.get_attribute("#helppop a >> nth=0", "href") == "https://github.com/Freeesta/mzlab/blob/main/LEGAL.md" and pg.get_attribute("#helppop a >> nth=1", "href") == "https://freeesta.github.io/mzlab/docs/" and pg.inner_text("#helppop a >> nth=1") == "Documentation"
-            assert pg.get_attribute("#helppop a >> nth=2", "href") == "https://github.com/Freeesta/mzlab/releases/latest"
-            assert pg.get_attribute("#helppop a >> nth=3", "href") == "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt"
+            assert pg.locator("#helppop a").count() == 5 and pg.get_attribute("#helppop a >> nth=0", "href") == "https://github.com/Freeesta/mzlab/blob/main/LEGAL.md" and pg.get_attribute("#helppop a >> nth=1", "href") == "https://github.com/Freeesta/mzlab/discussions" and pg.get_attribute("#helppop a >> nth=2", "href") == "https://freeesta.github.io/mzlab/docs/" and pg.inner_text("#helppop a >> nth=2") == "Documentation"
+            assert pg.get_attribute("#helppop a >> nth=3", "href") == "https://github.com/Freeesta/mzlab/releases/latest"
+            assert pg.get_attribute("#helppop a >> nth=4", "href") == "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt"
             assert pg.inner_text("#helppop [data-cite]") == "How to cite"
             q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(q, "window.qqReady")   # the box is built at load: the flag must be there first
             q.click("button.hq[data-help=header]"); wait_for_js(q, "!document.querySelector('#helppop').hidden")
-            assert q.locator("#helppop a", has_text="Download").count() == 0 and q.locator("#helppop a").count() == 2, "inside the desktop app the box offers no download, only the legal and documentation links"
+            assert q.locator("#helppop a", has_text="Download").count() == 0 and q.locator("#helppop a").count() == 3, "inside the desktop app the box offers no download, only the legal, community and documentation links"
             q.close()
             assert "Minimum computer" not in pg.inner_text("#helppop"), "no minimum line: a notice shows only when the browser or computer is below it"
             g = pg.evaluate("(() => { const p = document.querySelector('#helppop'), q = p.querySelector('p'); return [q.getBoundingClientRect().top - p.getBoundingClientRect().top, parseFloat(getComputedStyle(p).paddingTop) + parseFloat(getComputedStyle(p).borderTopWidth)]; })()")
