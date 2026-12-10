@@ -41,8 +41,8 @@ fn base_window(app: &mut App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
         })
 }
 
-pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
-    open::queue_command_line(app.handle());
+/// The folders of the engine: indexes, converted files, the data folder and the library root.
+fn folders(app: &App) {
     // the indexes (.mzidx) built natively live in the cache folder of the app, where the system may clear them (they are rebuilt)
     if let Ok(cache) = app.path().app_cache_dir() {
         let _ = app
@@ -62,6 +62,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     {
         app.state::<Arc<State>>().libs.set_root(PathBuf::from(dir));
     }
+}
+
+pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    open::queue_command_line(app.handle());
+    folders(app);
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first
     // CI gate only (MZLAB_SMOKE_WEB): a new site applied as an update before the window opens
     smoke::apply_web(app.handle());
@@ -114,6 +119,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     });
     let win = win.build()?;
     crate::window_keep::start(&win, plan);
+    crate::zoom_app::start(app, &win)?;
     after_build(app, &win)
 }
 
