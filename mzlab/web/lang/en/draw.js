@@ -11,7 +11,7 @@ I18N.add("en", {
   "draw.labels.mass": "Mass",
   "draw.labels.decimals": "decimals",
   "draw.labels.decimals0": "0 (to the unit)",
-  "draw.labels.arrows": "Neutral loss and Δm above the arrows",
+  "draw.labels.arrows": "Δm on arrows",
   "draw.labels.arrows.title": "Writes neutral loss and Δm above each arrow",
   "draw.labels.sameFormula": "same formula (isomer)",
   "draw.labels.nominalMass": "nominal mass",

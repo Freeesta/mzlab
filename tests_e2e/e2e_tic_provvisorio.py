@@ -1,5 +1,6 @@
-# e2e_tic_provvisorio: while the first file of a loading is still being indexed, the work area shows its provisional TIC (tic-provvisorio.js: the MS1 rt/tic of the scan table,
-# event mzlab-index with early_tic) with its data table; the box goes when the real panel opens, and «Cancel» of the loading takes it away with no panel left behind.
+# e2e_tic_provvisorio: while the first file of a loading is still being indexed, the chromatogram panel it will open in is already drawn from its provisional TIC
+# (tic-provvisorio.js: the MS1 rt/tic of the scan table, event mzlab-index with early_tic), marked «Indexing»; when the file opens the same panel (same canvas, same zoom)
+# becomes the real one and its trace from the engine equals the provisional one point by point. «Cancel» of the loading takes it away with no panel left behind.
 # Synthetic file (tools/mzml_msconvert_synthetic.py), no laboratory data. Needs the site and the .wasm: python3 tools/build_site.py, then python3 tests_e2e/e2e_tic_provvisorio.py
 import os, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -9,15 +10,21 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
-# records the first moment #ticprov is visible: whether a panel was already drawn, its title, the data table button; `cancel` clicks «Cancel» of the loading at that moment
-WATCH = """(cancel) => { window.__tp = null; const look = () => { const b = document.getElementById('ticprov'); if (window.__tp || !b || b.hidden) return;
-  const cv = b.querySelector('canvas');
-  window.__tp = { panel: E.panels.some(p => p._a), title: b.querySelector('h3').textContent, label: cv.getAttribute('aria-label'), desc: !!cv.getAttribute('aria-describedby'), btn: !!b.querySelector('.tdbtn'), w: cv.width };
-  if (cancel) document.querySelector('[data-up-all]').click(); };
-  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); }"""
+# at the first draw of the provisional panel: its state, a Ctrl+wheel zoom on it, and the early TIC as the event brought it; `cancel` clicks «Cancel» of the loading then
+WATCH = """(cancel) => { window.__tp = null; window.__early = null;
+  addEventListener('mzlab-index', e => { const d = e.detail; if (d && d.early_tic && !window.__early) window.__early = { rt: Array.from(d.early_tic.rt), y: Array.from(d.early_tic.y || d.early_tic.tic) }; });
+  const look = () => { if (window.__tp) return; const p = E.panels.find(q => q._pre && q._a); if (!p) return requestAnimationFrame(look);
+    const cv = p.cv, r = cv.getBoundingClientRect(), ix = p.el.querySelector('.pre-ix');
+    window.__tp = { sess: !!S.sess, pre: p.el.classList.contains('pre'), busy: p.el.getAttribute('aria-busy'), ix: ix ? ix.textContent : '', work: document.getElementById('v-workspace').dataset.work,
+      tbs: !!p.el.querySelector('.tbs').inert, err: p.rd.textContent, line: !!p._a.sr && p._a.sr.length === 1, n: E.panels.length, tab: p.tab, w: cv.width, start: document.getElementById('start').hidden };
+    window.__p = p; window.__cv = cv;
+    if (cancel) { document.querySelector('[data-up-all]').click(); return; }
+    cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -600, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
+    window.__tp.zoom = p.zoom ? [...p.zoom] : null; };
+  requestAnimationFrame(look); }"""
 d = tempfile.mkdtemp(prefix="ticprov_"); f = os.path.join(d, "tic_lento.mzML")
 gen.scrivi(f, scans=2400, peaks1=1500, peaks2=150)
-def shown_then_replaced():
+def same_panel_same_trace():
     r = Run(port=8853, wd="/tmp/wd_tic_provvisorio")
     try:
         with sync_playwright() as p:
@@ -27,17 +34,30 @@ def shown_then_replaced():
             pg.set_input_files("#pick", [f])
             wait_for_js(pg, "window.__tp !== null", 120000)
             tp = pg.evaluate("window.__tp")
-            assert not tp["panel"], "the provisional TIC must show before the first panel"
-            assert "tic_lento.mzML" in tp["title"] and tp["label"] == tp["title"], tp
-            assert tp["desc"] and tp["btn"] and tp["w"] > 0, f"the chart needs its description and «Data» table: {tp}"
+            assert not tp["sess"] and tp["n"] == 1 and tp["tab"] == "pre", f"the panel must be drawn before the session opens: {tp}"
+            assert tp["pre"] and tp["busy"] is not None and "%" in tp["ix"] and tp["tbs"], f"the panel must say it is indexing and keep its tools for later: {tp}"
+            assert not tp["err"] and tp["line"], f"the provisional trace was not drawn: {tp}"
+            assert tp["work"] == "panels" and tp["start"] and tp["w"] > 0, f"the panel takes the place of the landing: {tp}"
+            assert tp["zoom"] and tp["zoom"][1] > tp["zoom"][0], f"Ctrl+wheel did not zoom the provisional panel: {tp}"
             open_first(pg)
             ready(pg)
-            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0")
-            assert pg.evaluate("document.getElementById('ticprov').hidden"), "the box stays once the real panel is open"
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
+            got = pg.evaluate("""() => { const c = E.panels.find(q => q.type === 'chrom'); return { same: c === window.__p, cv: !!c && c.cv === window.__cv && c.el.contains(window.__cv),
+              pre: !!c && (!!c._pre || c.el.classList.contains('pre') || !!c.el.querySelector('.pre-ix')), tab: c && c.tab, zoom: c && c.zoom, spec: E.panels.some(q => q.type === 'spec' && q.link === c.id),
+              chroms: E.panels.filter(q => q.type === 'chrom').length, inert: !!c.el.querySelector('.tbs').inert || !!document.getElementById('pbar').inert }; }""")
+            assert got["same"] and got["cv"], f"the chromatogram panel or its canvas was made again: {got}"
+            assert not got["pre"] and got["tab"] == "full" and got["spec"] and got["chroms"] == 1 and not got["inert"], f"the panel did not become the real one: {got}"
+            z = tp["zoom"]; assert got["zoom"] and abs(got["zoom"][0] - z[0]) < 1e-9 and abs(got["zoom"][1] - z[1]) < 1e-9, f"the zoom chosen while indexing was lost: {z} {got}"
+            eq = pg.evaluate("""async () => { const e = window.__early, j = await (await fetch('api/chrom?k=0&kind=tic&level=1')).json(), s = E.panels.find(q => q.type === 'chrom')._a.sr[0];
+              const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]), close = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1e-6 * Math.abs(b[i]));
+              return { n: e.rt.length, rt: same(e.rt, j.rt), y: close(e.y, j.y), drawn: same(j.rt, Array.from(s.x)) && same(j.y, Array.from(s.y)), prov: !!s.provvisorio }; }""")
+            # the early trace is the TIC each scan declares (the writer's float32 sum), the engine's is the sum of the peaks: same scans, same values within 1 ppm
+            assert eq["n"] > 100 and eq["rt"] and eq["y"], f"the engine's TIC differs from the provisional one: {eq}"
+            assert eq["drawn"] and not eq["prov"], f"the panel does not show the engine's TIC: {eq}"
             assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
     finally:
         r.close()
-step("the provisional TIC shows before the first panel, with its data table, and goes when the panel opens", shown_then_replaced)
+step("the chromatogram panel opens on the provisional TIC and becomes the real one: same canvas, same zoom, same scans and TIC within 1 ppm", same_panel_same_trace)
 def cancel_hides():
     r = Run(port=8854, wd="/tmp/wd_tic_provvisorio2")
     try:
@@ -47,52 +67,14 @@ def cancel_hides():
             pg.evaluate(WATCH, True)
             pg.set_input_files("#pick", [f])
             wait_for_js(pg, "window.__tp !== null && UPBUSY === 0 && OPENNOW.busy() === 0", 120000)
-            assert pg.evaluate("document.getElementById('ticprov').hidden"), "the box stays after «Cancel»"
+            wait_for_js(pg, "E.panels.length === 0")
             assert pg.evaluate("E.files.filter(f => !f.gone).length") == 0, "a cancelled file was opened"
+            assert pg.evaluate("!window.__cv.isConnected"), "the provisional panel stays after «Cancel»"
             assert pg.is_visible("#start")
             assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
     finally:
         r.close()
-step("«Cancel» during the index takes the provisional TIC away and opens nothing", cancel_hides)
-# The gestures are dispatched from inside the page at the moment #ticprov first shows (a 2400-scan file is indexed in about a second, faster than a round trip of the test):
-# the handlers are the real ones, only the injection of the events differs. `mode`: "mouse" = Ctrl+wheel, drag, double click; "keys" = + + and an arrow.
-GESTURES = """(mode) => { window.__g = null; let done = false;
-  const look = () => { const b = document.getElementById('ticprov'); if (done || !b || b.hidden) return; done = true;
-    const cv = b.querySelector('canvas'), r = cv.getBoundingClientRect(), W = () => TICPROV.window(), g = { full: W() };
-    const pe = (t, x) => cv.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: r.top + 60, pointerId: 7, button: 0, bubbles: true }));
-    const key = k => cv.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-    if (mode === 'mouse') {
-      cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -600, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + 60, bubbles: true, cancelable: true })); g.wheel = W();
-      pe('pointerdown', r.left + 200); pe('pointermove', r.left + 240); pe('pointerup', r.left + 240); g.drag = W();
-      cv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); g.reset = W();
-      cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -900, ctrlKey: true, clientX: r.left + r.width / 3, clientY: r.top + 60, bubbles: true, cancelable: true }));
-    } else { key('+'); key('+'); key('ArrowRight'); }
-    g.final = W(); window.__g = g; };
-  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); }"""
-def zoom_handover(mode, port):
-    r = Run(port=port, wd=f"/tmp/wd_tic_provvisorio_{mode}")
-    try:
-        with sync_playwright() as p:
-            pg = r.page(p)
-            pg.wait_for_selector("#start:not([hidden])", timeout=60000)
-            pg.evaluate(GESTURES, mode)
-            pg.set_input_files("#pick", [f])
-            wait_for_js(pg, "window.__g !== null", 120000)
-            g = pg.evaluate("window.__g"); full, fin = g["full"], g["final"]
-            assert fin[1] - fin[0] < (full[1] - full[0]) * 0.95, ("the axis range did not change", g)
-            if mode == "mouse":
-                assert g["wheel"][1] - g["wheel"][0] < (full[1] - full[0]) * 0.95, ("Ctrl+wheel did not zoom", g)
-                assert abs(g["drag"][0] - g["wheel"][0]) > 1e-9, ("drag did not pan", g)
-                assert abs(g["reset"][0] - full[0]) < 1e-9 and abs(g["reset"][1] - full[1]) < 1e-9, ("double click did not reset", g)
-            wait_for_js(pg, "document.getElementById('ticprov-w').textContent.length > 0", 5000)
-            open_first(pg); ready(pg)
-            z = pg.evaluate("(E.panels.find(q => q.type === 'chrom') || {}).zoom")
-            assert z and abs(z[0] - fin[0]) < 1e-6 and abs(z[1] - fin[1]) < 1e-6, ("the first panel did not open on the chosen window", fin, z)
-            assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
-    finally:
-        r.close()
-step("wheel zoom, drag and double click on the provisional TIC; the first panel opens on that window", lambda: zoom_handover('mouse', 8855))
-step("keyboard zoom and pan on the provisional TIC; the first panel opens on that window", lambda: zoom_handover('keys', 8856))
+step("«Cancel» during the index takes the provisional panel away and opens nothing", cancel_hides)
 shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)

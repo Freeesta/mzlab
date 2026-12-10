@@ -13,11 +13,50 @@
   const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const tag = id => "application/x-mzlab-file;id=" + id;
 
+  // The window's own colours: what the page shows as its background goes to the app, which builds the next window (and sets this one) with it,
+  // so no first frame is white in a dark theme. Sent when a theme or tone changes (a mutation of <html>), when the system scheme changes, and once at start.
+  {
+    let last = "", t = 0;
+    const send = () => {
+      const bg = e => getComputedStyle(e).backgroundColor;
+      let c = bg(document.body);
+      if (/(, 0\)|transparent)$/.test(c)) c = bg(document.documentElement);          // a body with no colour of its own shows the page's
+      if (c && c !== last) { last = c; T.core.invoke("window_look", { css: c }).catch(() => {}); }
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(send, 150); };
+    new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tone", "data-pal", "class"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", soon);
+    addEventListener("load", soon);
+  }
+
+  // Manners of an app, not of a browser: no page menu, no browser-only keys, no page zoom, no ghost of a dragged image or link. Text fields keep their own menu
+  // and keys; a selection keeps its menu (Copy). The page's own menus and keys run first (their handlers sit lower in the tree), these only take away the default.
+  {
+    const editable = t => !!(t && t.closest && t.closest("input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable=''], [contenteditable=true]"));
+    const selected = () => { const g = getSelection && getSelection(); return !!g && !g.isCollapsed && String(g).trim() !== ""; };
+    addEventListener("contextmenu", e => { if (!editable(e.target) && !selected()) e.preventDefault(); });
+    addEventListener("keydown", e => {
+      const k = e.key, c = e.ctrlKey || e.metaKey;
+      const browserKey = k === "F5" || (c && /^[rfpu]$/i.test(k) && !e.altKey) || (e.altKey && (k === "ArrowLeft" || k === "ArrowRight")) || (k === "Backspace" && !c && !editable(e.target));
+      if (browserKey) e.preventDefault();
+    });
+    // pinch and Ctrl + wheel: the charts zoom themselves (eventi.js); the page never does (the text size is the setting and the native zoom items)
+    addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    for (const g of ["gesturestart", "gesturechange", "gestureend"]) addEventListener(g, e => e.preventDefault());
+    addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("img, a, svg, canvas, button")) e.preventDefault(); });
+  }
+
+  import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
+
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
   // holds its bytes) and says its real size, which is all the page looks at.
   function toFile(f) {
-    const file = new File([], f.name, { type: tag(f.id) });
+    // a file inflated from a .zip keeps its path from its .d folder (`S1.d/AcqData/x.bin`), as a picked folder does; a .zip that failed is a stand-in carrying the error (zip-open.js)
+    const base = f.name.split("/").pop();
+    const file = new File([], base, { type: tag(f.id) });
     Object.defineProperty(file, "size", { value: f.size });
+    if (base !== f.name) Object.defineProperty(file, "webkitRelativePath", { value: f.name });
+    if (f.err) Object.defineProperty(file, "mzlabZipError", { value: f.err });
     return file;
   }
   window.MZLAB_TOFILE = toFile;                                                       // for the files opened from outside (predefinito.js)

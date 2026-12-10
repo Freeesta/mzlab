@@ -508,7 +508,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
     let mo: Vec<f64> = others.iter().map(|(s, _)| sym_mass(s)).collect();
     let empty = |ion: &str| {
         let mut e = Out::default();
-        e.raw("{\"mz\":")
+        e.raw("{\"schema\":\"composition/1\",\"mz\":")
             .num(mz)
             .raw(",\"charge\":")
             .int(z as i64)
@@ -810,7 +810,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
         dropped = n - res.len();
     }
     let mut out = Out::default();
-    out.raw("{\"mz\":")
+    out.raw("{\"schema\":\"composition/1\",\"mz\":")
         .num(mz)
         .raw(",\"charge\":")
         .int(z as i64)

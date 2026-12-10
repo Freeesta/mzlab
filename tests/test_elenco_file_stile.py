@@ -16,5 +16,5 @@ def test_name_gets_room_and_meta_is_compact():
     css = (WEB / "app.css").read_text(encoding="utf-8")
     assert ".fl .nm{flex:1 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" in css
     m = re.search(r"\.fl \.fmeta\{([^}]*)\}", css)
-    assert m and all(x in m.group(1) for x in ("flex:none", "margin-left:auto", "white-space:nowrap", "font-size:11px"))
+    assert m and all(x in m.group(1) for x in ("flex:none", "margin-left:auto", "white-space:nowrap", "font-size:calc(11px*var(--tz,1))"))
     assert 'class="fmeta"' in (WEB / "explore.js").read_text(encoding="utf-8")

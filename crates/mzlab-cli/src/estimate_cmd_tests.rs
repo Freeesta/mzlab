@@ -294,7 +294,7 @@ mod drift;
 mod nominal;
 
 /// Three synthetic `estimates/1` of one axis: FWHM 0.12 min (7.2 s) as the median, dead time 0.5 min.
-fn synthetic_body(axis: &str, plan: &str) -> String {
+pub(crate) fn synthetic_body(axis: &str, plan: &str) -> String {
     let file = |name: &str, k: f64| {
         format!(
             "{{\"schema\":\"estimates/1\",\"file\":\"{name}\",\"polarity\":1,\"axis\":\"{axis}\",\"n\":90,\
@@ -447,3 +447,6 @@ fn the_cycle_of_the_files_gives_min_points_as_half_the_points_of_a_peak() {
         _ => panic!("min_points is proposed exactly when the FWHM is measured"),
     }
 }
+
+#[path = "estimate_preset_tests.rs"]
+mod preset;

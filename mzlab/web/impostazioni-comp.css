@@ -1,7 +1,7 @@
 /* Building blocks of the settings panel (settings.js), built by impostazioni-comp.js: sections with a small-caps title,
    big option buttons (segmented, font, background), wide switches, groups that fold. Linked from index.html; every rule is under .impset. */
-.impset{font-size:15px;line-height:1.5;letter-spacing:normal;word-spacing:normal}
-.impset fieldset{border:0;margin:0;padding:10px 0 0;min-width:0}.impset legend{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0;margin:0 0 6px}
+.impset{font-size:calc(15px*var(--tz,1));line-height:1.5;letter-spacing:normal;word-spacing:normal}
+.impset fieldset{border:0;margin:0;padding:10px 0 0;min-width:0}.impset legend{font-size:calc(12.5px*var(--tz,1));font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0;margin:0 0 6px}
 .impset details.imp-g{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
 .impset details.imp-g>summary{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;font-weight:700;list-style:none}
 .impset details.imp-g>summary::-webkit-details-marker{display:none}
@@ -13,31 +13,31 @@
 @media (prefers-reduced-motion:reduce){.impset details.imp-g>summary .car,.impset input[role=switch]::before{transition:none}.impset details.imp-g>.imp-b{animation:none}}
 :root[data-a11y-reduce] .impset details.imp-g>.imp-b{animation:none}
 .impset .imp-s{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
-.impset .imp-h{display:flex;align-items:center;gap:8px;min-height:32px;margin:0;font-size:15px;font-weight:700}.impset .imp-h .gi{color:var(--accent);display:inline-flex;flex:none}
+.impset .imp-h{display:flex;align-items:center;gap:8px;min-height:32px;margin:0;font-size:calc(15px*var(--tz,1));font-weight:700}.impset .imp-h .gi{color:var(--accent);display:inline-flex;flex:none}
 .impset .imp-rows{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
 .impset .imp-solo{margin-top:10px}
 /* the tour, bug and suggestion buttons share one row and wrap on a narrow screen */
-.impset .imp-acts{display:flex;flex-wrap:wrap;gap:0 8px}.impset .imp-acts .imp-solo{flex:0 1 auto;min-width:0}.impset .imp-acts button[aria-pressed=true] .ic{color:inherit}.impset .imp-acts button[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);font-weight:600}.impset .imp-acts button{font-size:13px;padding-left:8px;padding-right:8px}
+.impset .imp-acts{display:flex;flex-wrap:wrap;gap:0 8px}.impset .imp-acts .imp-solo{flex:0 1 auto;min-width:0}.impset .imp-acts button[aria-pressed=true] .ic{color:inherit}.impset .imp-acts button[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);font-weight:600}.impset .imp-acts button{font-size:calc(13px*var(--tz,1));padding-left:8px;padding-right:8px}
 .impset .ic{display:inline-flex;vertical-align:middle;margin-right:6px;color:var(--accent)}
-.impset .hint{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.impset .hint{margin:4px 0 0;font-size:calc(13px*var(--tz,1));color:var(--muted)}
 .impset .imp-fld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
 .impset .imp-pal>label{flex:none;cursor:pointer}.impset .imp-pal select{min-width:0;flex:0 1 auto;max-width:100%;text-overflow:ellipsis}
 .impset .imp-fld select,.impset .imp-fld input[type=number]{font:inherit;min-height:32px}
 @media (pointer:coarse){.impset .imp-fld :is(select,input[type=number],button),.impset .imp-acts button,#uip-reset{min-height:40px}}   /* 40 px for a finger */
 .impset .opts{display:grid;gap:6px}.impset .seg3{grid-template-columns:repeat(3,1fr)}.impset .f3{grid-template-columns:repeat(3,1fr)}.impset .f4{grid-template-columns:repeat(4,1fr)}
-.impset .opt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.2;text-align:center;cursor:pointer}
+.impset .opt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:calc(13px*var(--tz,1));line-height:1.2;text-align:center;cursor:pointer}
 .impset .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .impset .opt>:not(input){pointer-events:none}
 .impset .opt:hover{border-color:var(--accent)}
 .impset .opt:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--sel)}
 .impset .opt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
 .impset .seg svg{color:var(--accent)}
-.impset .aa{font-size:22px;line-height:1;font-weight:600}
+.impset .aa{font-size:calc(22px*var(--tz,1));line-height:1;font-weight:600}
 .impset .aa[data-f=atkinson]{font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}.impset .aa[data-f=dyslexic]{font-family:"OpenDyslexic","Comic Sans MS",system-ui,sans-serif}
 .impset .bg{padding-top:8px}
 .impset .chip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--muted);background:var(--c,var(--bg));color:transparent}
 .impset .chip[data-v=""]{background:linear-gradient(135deg,var(--bg) 50%,var(--panel) 50%)}
-.impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=""]{--c:#4a4f5a}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
+.impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=""]{--c:#1f5f6d}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=slate]{--c:#2f4b7c}.impset .chip[data-v=graphite]{--c:#262b35}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
 
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
@@ -47,5 +47,6 @@
 .impset input[role=switch]:checked{background:var(--accent);border-color:var(--accent)}
 .impset input[role=switch]:checked::before{transform:translateX(18px);background:var(--on-accent)}
 .impset input[role=switch]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.impset button{font:inherit;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--ink);cursor:pointer}
+.impset button{font:inherit;font-size:calc(14px*var(--tz,1));background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--ink);cursor:pointer}
 .impset button:hover,.impset button:focus-visible{border-color:var(--accent);outline:2px solid var(--accent)}
+.impset .aa[data-f=sm]{font-size:16px}.impset .aa[data-f=lg]{font-size:26px}.impset .aa[data-f=xl]{font-size:30px}
