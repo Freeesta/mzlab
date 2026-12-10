@@ -3,6 +3,7 @@
 
 use super::{data_dir, open, smoke, NATIVE};
 use mzlab_desktop::libraries;
+use mzlab_desktop::links;
 use mzlab_desktop::update;
 use mzlab_desktop::State;
 use std::borrow::Cow;
@@ -10,6 +11,35 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::http::{header, StatusCode};
 use tauri::{App, Manager, WebviewUrl, WebviewWindowBuilder};
+
+/// True when the webview may load `url` itself; an outside link is opened by the system here.
+fn leave(url: &str) -> bool {
+    match links::decide(url) {
+        links::Verdict::Stay => true,
+        links::Verdict::Outside(u) => {
+            if let Err(e) = links::open_outside(&u) {
+                eprintln!("mzlab: the link {u} could not be opened: {e}");
+            }
+            false
+        }
+        links::Verdict::Refuse => {
+            eprintln!("mzlab: refused to open {url}");
+            false
+        }
+    }
+}
+
+/// The main window before the per-system title bar: title and the rule of the outside links. The window shows only the app:
+/// a link to the outside goes to the system browser, anything else foreign is refused (`links.rs`).
+fn base_window(app: &mut App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+        .title("mzlab")
+        .on_navigation(|url| leave(url.as_str()))
+        .on_new_window(|url, _features| {
+            leave(url.as_str());
+            tauri::webview::NewWindowResponse::Deny
+        })
+}
 
 /// The folders of the engine: indexes, converted files, the data folder and the library root.
 fn folders(app: &App) {
@@ -50,7 +80,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         d.join("web")
     });
     // as the window was closed (window.json); the first start fills the screen (not full screen), with the first-start size underneath
-    let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("mzlab");
+    let win = base_window(app);
     let (win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
     // the page's colours from the last run: no white flash in a dark theme (window_look_cmd.rs)
     let mut win = crate::window_look_cmd::apply(win, data_dir(app.handle()).ok().as_deref());
