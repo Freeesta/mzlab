@@ -301,6 +301,8 @@ I18N.add("en", {
   "warn.raw.isotopes.noExpected": "{file}: the formula {formula} gives no pattern for the adduct, so there are no z scores.",
   "warn.raw.isotopes.spillover": "{file}: the +1 bin holds {ratio} of M (band {spill_min} to {spill_max}) and follows it (r {r}): it is instrument spill-over, not an isotope.",
   "warn.raw.isotopes.noPeak": "{file}: no peak of M was found in the window, so the counts are over the whole window.",
+  "warn.iso.fit.noMono": "No observed peak at the monoisotopic stick (m/z {mz}): the other sticks are compared without it.",
+  "warn.iso.fit.fewSticks": "Only {found} stick of the pattern has an observed peak: the scale and the score rest on too little.",
   "warn.raw.companions.noPeak": "{file}: no peak of M was found in the window, so the correlations and counts are over the whole window.",
   "warn.raw.companions.mOutside": "{file}: the mass of M is outside --mz-range, so nothing was compared with it.",
   "warn.raw.noQuantum": "{file}: the intensities are not multiples of one ion (an analog detector or processed data), so ion counts do not apply to it.",

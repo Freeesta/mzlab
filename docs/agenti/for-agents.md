@@ -13,7 +13,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | what is in a window's spectrum and not in the background (net per m/z bin, ratio, verdict) | `raw scan FILE... --rt A,B` (`raw-scan/1`), `--bin 0.1`, `--top N`, `--full DIR` |
 | MS2 by precursor: list, spectrum, product XIC | `raw ms2 list\|spectrum\|xic FILE --precursor P` (`raw-ms2/1`) |
 | where an m/z is in each file (apex, MS2 scans) | `raw where FILE... --mz X` (`raw-where/1`) |
-| do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`; `--figure`: an SVG to check by eye); expected pattern alone: `ion pattern FORMULA ADDUCT` |
+| do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`; `--figure`: an SVG to check by eye); pattern alone: `ion pattern`; vs a spectrum: `ion fit` |
 | which masses rise and fall with this one (adducts, losses) | `raw companions FILE... --mz M --rt A,B` (`raw-companions/1`) |
 | which formulas fit this exact m/z, from the raw spectrum (centroid, S/N cut, M+1/M, minimum fit) | `ion formula MZ --spectrum F [--ms2 F] --set cent=max --set sn=3` (`prep` names what was applied) |
 | which noise floor, minimum height, ppm or RT tolerance fit my files (before choosing a threshold) | `estimate FILE... --axis da\|ppm --emit-set PLAN.json` (`estimate/1`: median, range, evidence, the `--set` lines); limits: `flow defaults STEP` |

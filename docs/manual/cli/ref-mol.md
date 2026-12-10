@@ -352,7 +352,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol mech`
 
-Mechanism curved arrows well formed.
+Curved arrows well formed.
 
 ```
 mzlab-cli mol mech REQUEST.json|-

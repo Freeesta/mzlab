@@ -187,6 +187,8 @@
   "warn.raw.isotopes.noExpected": "raw isotopes warning: the formula gives no expected M; {file} = the file, {formula} = the formula.",
   "warn.raw.isotopes.spillover": "raw isotopes warning: the +1 bin is instrument spill-over; {file} = the file, {ratio} = N1/N0, {spill_min} and {spill_max} = the band, {r} = the correlation of M+1 with M.",
   "warn.raw.isotopes.noPeak": "raw isotopes warning: no peak of M inside the window; {file} = the file.",
+  "warn.iso.fit.noMono": "Warning of the isotope comparison (ion fit), on stderr and in the document: {mz} = theoretical m/z of the monoisotopic stick.",
+  "warn.iso.fit.fewSticks": "Warning of the isotope comparison: {found} = number of sticks with an observed peak, 0 or 1.",
   "warn.raw.companions.noPeak": "raw companions warning: no peak of M inside the window; {file} = the file.",
   "warn.raw.companions.mOutside": "raw companions warning: the bin of M is not inside the mass range; {file} = the file.",
   "warn.raw.oneSide": "raw scan warning: the window has scans on one side only; {file} = the file, {side} = the side that has scans (left, right, or none for neither).",

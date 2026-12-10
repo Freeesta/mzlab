@@ -1,4 +1,4 @@
-//! The `msn` group: fragmentation graph of an MSn infusion, the library of MSn trees and the fragmentation rules.
+//! The `msn` group: graph of an MSn infusion, the library of MSn trees and the fragmentation rules.
 
 use super::{pre, Entry};
 

@@ -4,8 +4,9 @@ use std::process::Command;
 
 use crate::cmd::entries;
 use crate::{
-    execute, pack_cmd_tests::MISSING as PACK, raw_cmd::tests::MISSING as RAW,
-    samples_import::tests::MISSING as IMPORT, samples_pair::tests::MISSING as PAIR, Outcome,
+    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
+    raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
+    samples_pair::tests::MISSING as PAIR, Outcome,
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
@@ -317,14 +318,12 @@ pub(crate) fn run(a: &[&str]) -> Outcome {
 pub(crate) fn text(o: &Outcome) -> String {
     String::from_utf8_lossy(&o.stdout).into_owned()
 }
-
 /// Every command path of the table: one per entry.
 fn paths() -> Vec<Vec<String>> {
     entries()
         .map(|e| e.name.split(' ').map(String::from).collect())
         .collect()
 }
-
 /// One error/1 document on stdout, with the code, and nothing else there (kept beside the verdict tests).
 pub(crate) use crate::contract_verdict_tests::one_error;
 
@@ -416,6 +415,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         .chain(RAW)
         .chain(IMPORT)
         .chain(PAIR)
+        .chain(FIT)
         .collect();
     for a in &cases {
         let o = run(a);

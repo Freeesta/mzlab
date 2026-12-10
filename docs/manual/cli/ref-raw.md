@@ -81,7 +81,7 @@ See also: `qc.mass_accuracy`, [`raw info`](#raw-info), [`raw xic`](#raw-xic).
 
 ## `raw log`
 
-One instrument log series of a .raw.
+One log series of a .raw.
 
 ```
 mzlab-cli raw log FILE --series ID [--out PATH]

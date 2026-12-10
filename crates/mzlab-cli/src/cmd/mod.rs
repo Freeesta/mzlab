@@ -122,6 +122,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum dda-window",
     "spectrum link",
     "ion pattern",
+    "ion fit",
     "ion mz",
     "ion match",
     "trace background",
