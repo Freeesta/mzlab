@@ -75,6 +75,7 @@ try:
         pg.click("#demobtn"); pg.click("#demochoice [data-demo=mrm]"); pg.wait_for_function("document.querySelectorAll('#flist [data-k=conc]').length===4", timeout=30000); pg.wait_for_timeout(500)
         cc = pg.evaluate("[...document.querySelectorAll('#flist [data-k=conc]')].map(x=>+x.value)"); assert sorted(cc) == [0.6, 2.4, 7.2, 18], cc
         assert all("MRM" in u for u in reqs), reqs
+        pg.wait_for_function("[...document.querySelectorAll('#flist [data-k=time]')].filter(x=>x.value).length===5", timeout=30000)      # the five samples are read: the rows fill one after the other
         tt = pg.evaluate("[...document.querySelectorAll('#flist [data-k=time]')].map(x=>x.value).filter(Boolean).map(Number)"); assert sorted(tt) == [0, 5, 10, 15, 30], tt
         pg.click("text=Load data"); ready(pg); assert pg.evaluate("tabFiles('mrm').length") == 9 and "flufenacet" not in pg.inner_text("body").lower()
         steps.append(("choice MRM: 4 standards with concentrations 0.6/2.4/7.2/18 and 5 samples with times 0/5/10/15/30, MRM tab, only that set downloaded", "ok"))
