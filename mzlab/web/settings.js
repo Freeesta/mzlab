@@ -134,6 +134,10 @@ function uipRestore() {            // theme, colours, reading and high-resolutio
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); QA11Y.write({}); });
   uipSave(); uipApply();
 }
+/** fetch (not run) the three form modules as soon as the panel opens: the field then shows at the click, not after a network round trip */
+function uipPreload() {
+  if (UIP_DIR) for (const f of ["bug-report.js", "bug-report-testo.js", "bug-report-dati.js"]) if (!document.querySelector(`link[rel=modulepreload][href="${UIP_DIR + f}"]`)) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = UIP_DIR + f; document.head.appendChild(l); }
+}
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
@@ -174,8 +178,7 @@ function uipOpen(btn) {
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
   C.bugBind(d, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
-  // fetch (not run) the three form modules as soon as the panel opens: the field then shows at the click, not after a network round trip
-  if (UIP_DIR) for (const f of ["bug-report.js", "bug-report-testo.js", "bug-report-dati.js"]) if (!document.querySelector(`link[rel=modulepreload][href="${UIP_DIR + f}"]`)) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = UIP_DIR + f; document.head.appendChild(l); }
+  uipPreload();
   if (window.DESKUPD) DESKUPD.bind(d);
   const keptSt = d.querySelector("#uip-kept-st"), keptAsk = (/** @type {boolean} */ clear) => {
     const rb = /** @type {any} */ (window).MZLAB_RUST;
