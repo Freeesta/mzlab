@@ -89,6 +89,12 @@ try:
         def wheel_closes():
             pg.mouse.wheel(0, 120); frames(pg, 3); assert not pg.query_selector(LENS), "the wheel closes it"
         step("scroll closes the lens", wheel_closes)
+        def grace():
+            ps = pk(); t = ps[3]; pg.mouse.move(t["x"] - 30, t["y"]); pg.mouse.move(t["x"], t["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={t['mz']}", timeout=10000)
+            pg.mouse.move(t["x"], t["y"] + 40, steps=2)      # off the peak, into the empty part of the plot: the lens waits for the pointer to reach it
+            assert pg.query_selector(LENS), "the lens went at once when the pointer left the peak"
+            pg.wait_for_function("!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
+        step("the lens waits a moment after the pointer left its peak, then goes", grace)
         def commit():
             ps = pk(); t = ps[3]; pg.mouse.move(t["x"] - 30, t["y"]); pg.mouse.move(t["x"], t["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={t['mz']}&&XICLENS.trace({SPEC})", timeout=10000); frames(pg, 2)
             b = pg.evaluate("(()=>{const b=document.querySelector('.pnl .xl:not([hidden])').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
