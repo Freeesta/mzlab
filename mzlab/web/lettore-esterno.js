@@ -72,5 +72,7 @@ export function createEsterno(native_external) {
     /** a session of the module over the members of a dataset, for the page's own reads (the series of the instrument log); `prepara` first */
     open,
     loaded: () => [...loaded.keys()],
+    /** `early_tic(names, sizes, read)` of the module of `fam` once loaded (`prepara`): the TIC of a `.raw` from its scan head; null for a module of an older build */
+    earlyTic(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_tic ? trapGuard(fam, w.early_tic, () => loaded.delete(fam)) : null; },
   };
 }

@@ -1,0 +1,373 @@
+//! The part of a `.raw` that says what each scan is without reading any scan data or trailer: header, run header, scan index and scan events
+//! ([`RawFileReader::scan_head`]). [`RawFileReader::open`] starts with it and reads the rest (logs, trailer schema, model, SRM tables) after;
+//! a caller that only wants the declared TIC of each scan stops here.
+use std::io::{Read, Seek};
+
+use super::*;
+
+/// What [`read`] gives: the structures in file order up to the scan events, as `open` keeps them ([`RawFileReader::scan_head`]).
+pub struct ScanHead {
+    pub(super) warnings: Vec<Warning>,
+    pub(super) header: FileHeader,
+    pub(super) seq_row: SeqRow,
+    pub(super) as_info: AsInfo,
+    pub(super) raw_file_info: RawFileInfo,
+    pub(super) run_header: RunHeader,
+    pub(super) run_header_end: u64,
+    pub(super) scan_index: Vec<ScanIndexEntry>,
+    pub(super) damaged: Vec<u32>,
+    pub(super) num_scans: u32,
+    pub(super) data_addr: u64,
+    pub(super) flat_peaks: bool,
+    pub(super) scan_format: crate::scan_format::ScanDataFormat,
+    pub(super) scan_events: ScanEventTable,
+}
+
+/// Steps 1 to 8 of `open`: same reads, same errors and warnings.
+pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
+    let file_len = r.length()?;
+    let mut warnings: Vec<Warning> = Vec::new();
+
+    // 1. FileHeader
+    let header =
+        FileHeader::read(r).map_err(|e| robust::stage_error("FileHeader", 0, file_len, e))?;
+    let version = header.version;
+    let stage = |name: &'static str, e: Error| robust::stage_error(name, version, file_len, e);
+
+    // 2. SeqRow
+    let seq_row = SeqRow::read(r, version).map_err(|e| stage("SeqRow", e))?;
+
+    // 3. ASInfo (autosampler): 24-byte preamble and a text, kept as they are
+    let as_preamble = r.read_bytes(24).map_err(|e| stage("ASInfo", e))?;
+    let as_text = r.read_pascal_string().map_err(|e| stage("ASInfo", e))?;
+    let as_info = AsInfo {
+        preamble: as_preamble,
+        text: as_text,
+    };
+
+    // 4. RawFileInfo
+    let raw_file_info = RawFileInfo::read(r, version).map_err(|e| stage("RawFileInfo", e))?;
+
+    // 5. Extract addresses
+    let data_addr = raw_file_info.preamble.data_addr;
+    // no controller (all run-header addresses zero): the RawFileInfo of an acquisition that was never closed; reading a run header at 0 would read the header as one
+    if raw_file_info
+        .preamble
+        .run_header_addrs
+        .iter()
+        .all(|&a| a == 0)
+    {
+        return Err(Error::NoRun {
+            reason: "no controller",
+            file_len,
+        });
+    }
+
+    // 6. Select the MS controller RunHeader.
+    // Multi-controller files (e.g. UV + MS) have one RunHeader per controller.
+    // The MS controller has ntrailer > 0 (v64+) or first_scan <= last_scan with
+    // nsegs > 0 (v63 and earlier). We iterate all addresses and pick the best.
+    let (run_header, run_header_end) = {
+        let addrs = &raw_file_info.preamble.run_header_addrs;
+        let mut chosen = None;
+        // a run header that cannot be read is another controller's (UV, pump) only once the MS one is found; else its error refuses the file
+        let mut unread: Option<(u64, Error)> = None;
+        for &addr in addrs {
+            if addr == 0 {
+                continue;
+            }
+            let read = cut_check("RunHeader", addr, file_len, SampleInfo::SIZE as u64, 0)
+                .and_then(|()| r.seek_to(addr))
+                .and_then(|()| RunHeader::read(r, version).map_err(|e| stage("RunHeader", e)));
+            let rh = match read {
+                Ok(rh) => rh,
+                Err(e) => {
+                    unread.get_or_insert((addr, e));
+                    continue;
+                }
+            };
+            // Heuristic for identifying the MS controller:
+            // 1. For v64+: ntrailer > 0 (scan events present) - catches most instruments.
+            // 2. For all versions: RunHeader.data_addr == preamble.data_addr - the MS
+            //    controller's scan data begins at the same address the preamble declares.
+            //    This catches TSQ/triple-quad instruments where ntrailer=0 (no scan events).
+            // 3. Pre-v64 fallback: valid scan range with nsegs > 0.
+            let is_ms = if version >= 64 {
+                rh.ntrailer > 0 || rh.data_addr == data_addr
+            } else {
+                rh.sample_info.last_scan_number >= rh.sample_info.first_scan_number && rh.nsegs > 0
+            };
+            if is_ms {
+                chosen = Some((rh, r.position()));
+                break;
+            }
+        }
+        // Fall back to first address if no MS controller found
+        match (chosen, unread) {
+            (Some(found), Some((addr, e))) => {
+                skipped(&mut warnings, "RunHeader", addr, &e);
+                found
+            }
+            (Some(found), None) => found,
+            (None, Some((_, e))) => return Err(e),
+            (None, None) => {
+                let addr = addrs.first().copied().unwrap_or(0);
+                cut_check("RunHeader", addr, file_len, SampleInfo::SIZE as u64, 0)?;
+                r.seek_to(addr)?;
+                let rh = RunHeader::read(r, version).map_err(|e| stage("RunHeader", e))?;
+                (rh, r.position())
+            }
+        }
+    };
+
+    let first_scan = run_header.sample_info.first_scan_number;
+    let last_scan = run_header.sample_info.last_scan_number;
+    let num_scans = compute_num_scans(first_scan, last_scan);
+    if num_scans == 0 {
+        return Err(Error::NoRun {
+            reason: "the run header declares no scan",
+            file_len,
+        });
+    }
+
+    // 7. Scan index. A file cut inside the index keeps the entries that are whole.
+    let entry_size = ScanIndexEntry::min_size_for_version(version);
+    let first_entry = if num_scans > 0 { entry_size } else { 0 };
+    cut_check(
+        "ScanIndex",
+        run_header.scan_index_addr,
+        file_len,
+        first_entry,
+        num_scans,
+    )?;
+    r.seek_to(run_header.scan_index_addr)?;
+    let on_disk = r.remaining()? / entry_size.max(1);
+    if on_disk < u64::from(num_scans) {
+        warnings.push(Warning::Truncated {
+            file_len,
+            cut_at: run_header.scan_index_addr + on_disk * entry_size,
+            scans_declared: num_scans,
+            scans_readable: on_disk as u32,
+        });
+    }
+    let n_index = u64::from(num_scans).min(on_disk) as u32;
+    let mut scan_index = Vec::with_capacity(n_index as usize);
+    for _ in 0..n_index {
+        scan_index.push(ScanIndexEntry::read(r, version).map_err(|e| stage("ScanIndex", e))?);
+    }
+    if n_index < num_scans {
+        // bytes after a cut index belong to other structures: keep the entries that are in order
+        scan_index.truncate(robust::ordered_prefix(&scan_index));
+        if let Some(Warning::Truncated { scans_readable, .. }) = warnings.last_mut() {
+            *scans_readable = scan_index.len() as u32;
+        }
+        if scan_index.is_empty() {
+            return Err(Error::Truncated {
+                stage: "ScanIndex",
+                file_len,
+                needed: run_header.scan_index_addr + u64::from(num_scans) * entry_size,
+                readable: 0,
+                declared: num_scans,
+            });
+        }
+    }
+
+    // Flat-peak (TSQ/SRM) layout: a run without scan events, or a first record too small to be a packet.
+    let flat_peaks = run_header.ntrailer == 0
+        || scan_index
+            .first()
+            .map(|e| e.data_size < 100)
+            .unwrap_or(false);
+    let scan_format = crate::scan_format::ScanDataFormat::detect(version, flat_peaks);
+
+    // Scans whose data the file does not hold whole (a copy or an acquisition that stopped early) are left out of the index.
+    let streams = [
+        run_header.scan_index_addr,
+        run_header.inst_log_addr,
+        run_header.error_log_addr,
+        run_header.unk_addr,
+        run_header.scan_trailer_addr,
+        run_header.scan_params_addr,
+    ];
+    let (whole, cut_at, damaged) =
+        robust::kept_prefix(&scan_index, scan_format, data_addr, &streams, file_len);
+    if let Some(&first) = damaged.first() {
+        let at = scan_index
+            .get(first as usize)
+            .map_or(0, |e| data_addr.saturating_add(e.offset));
+        warnings.push(Warning::Skipped {
+            stage: "ScanData",
+            offset: at,
+            detail: format!(
+                "{} of {} scans point past the end of the file: left without data",
+                damaged.len(),
+                num_scans
+            ),
+        });
+    }
+    if let Some(cut_at) = cut_at {
+        if whole == 0 {
+            return Err(Error::Truncated {
+                stage: "ScanData",
+                file_len,
+                needed: cut_at,
+                readable: 0,
+                declared: num_scans,
+            });
+        }
+        warnings.retain(|w| !matches!(w, Warning::Truncated { .. }));
+        warnings.push(Warning::Truncated {
+            file_len,
+            cut_at,
+            scans_declared: num_scans,
+            scans_readable: whole as u32,
+        });
+        scan_index.truncate(whole);
+    }
+    let num_scans = scan_index.len() as u32;
+
+    // 8. Scan event trailer. Without it the scans keep their index (time, size) and lose level, polarity and filter.
+    let events_start = r.seek_to(run_header.scan_trailer_addr).and_then(|()| {
+        if version >= 64 {
+            // v64+: first u32 is a preamble (not count); use ntrailer from RunHeader
+            r.read_u32().map(|_| run_header.ntrailer)
+        } else {
+            r.read_u32()
+        }
+    });
+    let n_events = match events_start {
+        Ok(n) => n,
+        Err(e) => {
+            skipped(
+                &mut warnings,
+                "ScanEvents",
+                run_header.scan_trailer_addr,
+                &e,
+            );
+            0
+        }
+    };
+    // For v66, compute per-event body sizes from the stream's address range.
+    // The scan event stream spans [scan_trailer_addr+4 .. scan_params_addr).
+    // Each event = preamble (136 bytes) + body.
+    //
+    // Simple instruments (Q Exactive, Exploris): all events are identical in
+    // size so stream_bytes divides evenly by n_events.
+    //
+    // Tribrid instruments (Eclipse, Fusion Lumos): primary (MS1) scans and
+    // dependent (MS2+) scans have different body layouts:
+    //   Primary event:   232 bytes total (preamble 136 + body 96)
+    //   Dependent event: 344 bytes total (preamble 136 + body 208)
+    // Confirmed empirically across Orbitrap Eclipse (EThcD) and Fusion Lumos
+    // (DIA, MS3) files.
+    let preamble_size = ScanEventPreamble::size_for_version(version);
+    let stream_bytes = run_header
+        .scan_params_addr
+        .saturating_sub(run_header.scan_trailer_addr)
+        .saturating_sub(4);
+    // Body sizes of the three kinds of events of a v66 file: primary (MS1), dependent (MS2+ chosen from a
+    // survey scan) and independent MS2+ (DIA windows). Instruments with uniform events (Q Exactive, Exploris)
+    // have one size; the tribrid ones (Eclipse, Fusion Lumos) mix several, and the sizes are found by walking
+    // the table with each known layout until one ends exactly where the next stream begins.
+    // A table no known layout walks to its end is refused by name: its events would be read with the wrong sizes.
+    let (sizes, n_events): ([usize; 3], u32) = if version >= 66 && n_events > 0 {
+        match v66_body_sizes(r, n_events as u64, preamble_size, stream_bytes) {
+            Ok(s) => (s, n_events),
+            Err(e) => {
+                skipped(
+                    &mut warnings,
+                    "ScanEvents",
+                    run_header.scan_trailer_addr,
+                    &e,
+                );
+                ([0, 0, 0], 0)
+            }
+        }
+    } else {
+        ([0, 0, 0], n_events)
+    };
+    // Each event consumes at least its preamble on disk (the body may add
+    // more, but the preamble alone is a safe lower bound for the count check).
+    let mut scan_events = ScanEventTable::with_capacity(0);
+    match r.check_count(n_events as u64, preamble_size as u64) {
+        Ok(()) => {
+            scan_events = ScanEventTable::with_capacity(n_events as usize);
+            for _ in 0..n_events {
+                match ScanEvent::read(r, version, sizes) {
+                    Ok(ev) => scan_events.push(ev),
+                    Err(e) => {
+                        skipped(&mut warnings, "ScanEvents", r.position(), &e);
+                        break;
+                    }
+                }
+            }
+        }
+        Err(e) => skipped(&mut warnings, "ScanEvents", r.position(), &e),
+    }
+    Ok(ScanHead {
+        warnings,
+        header,
+        seq_row,
+        as_info,
+        raw_file_info,
+        run_header,
+        run_header_end,
+        scan_index,
+        damaged,
+        num_scans,
+        data_addr,
+        flat_peaks,
+        scan_format,
+        scan_events,
+    })
+}
+
+impl RawFileReader {
+    /// The scan index and the scan events of a file, read as [`Self::open`] reads them and nothing after: no log, trailer, model or SRM table.
+    /// Same errors as `open` for the structures it reads.
+    pub fn scan_head<R: Read + Seek>(source: R) -> Result<ScanHead> {
+        read(&mut BinaryReader::new(source))
+    }
+}
+
+impl ScanHead {
+    /// The scans `open` keeps (a cut file loses the ones past its end), in order: what [`crate::scan_metadata`] takes time, TIC and base peak from.
+    pub fn scans(&self) -> &[ScanIndexEntry] {
+        &self.scan_index
+    }
+
+    /// The file format version.
+    pub fn version(&self) -> u32 {
+        self.header.version
+    }
+
+    /// What the reading left out (a cut file, a refused event table).
+    pub fn warnings(&self) -> &[Warning] {
+        &self.warnings
+    }
+
+    /// The MS level of scan `idx` as [`crate::scan_metadata`] gives it when the transition table names a Q1 (`srm_q1_named`) or not;
+    /// only a v66 flat-peak run (TSQ) depends on it, and only `open` reads that table.
+    pub fn level(&self, idx: usize, srm_q1_named: bool) -> Option<u32> {
+        let row = self.scan_index.get(idx)?;
+        let slot = event_slot(
+            self.scan_events.len(),
+            self.scan_index.len(),
+            idx,
+            row.scan_event,
+        );
+        let event = self.scan_events.get(slot);
+        crate::mzml::scan_level(
+            self.flat_peaks,
+            self.header.version,
+            srm_q1_named,
+            event.as_ref(),
+        )
+        .1
+    }
+
+    /// Whether the levels depend on the transition table (a v66 flat-peak run): [`Self::level`] then needs it named.
+    pub fn level_needs_table(&self) -> bool {
+        self.flat_peaks && self.header.version >= 66
+    }
+}

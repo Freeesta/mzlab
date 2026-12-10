@@ -21,12 +21,13 @@ pub struct Subtraction {
 }
 
 impl Subtraction {
+    /// What is taken off a cell: the blank level of its group once. `fold` is the threshold of the rule (it drops rows), not a multiplier here.
     fn cut(&self, row: usize, file: usize) -> Option<f64> {
         let g = self.group[file]?;
-        Some(self.fold * self.level[row * self.n_groups + g])
+        Some(self.level[row * self.n_groups + g])
     }
 
-    /// The cell as the view shows it: the area (normalised) minus `fold` times the blank level, not below 0. With `Height` the area is not touched
+    /// The cell as the view shows it: the area (normalised) minus the blank level, not below 0. With `Height` the area is not touched
     /// (the heights are: `height_cell`).
     pub fn cell(&self, t: &Aligned, factors: &[f64], row: usize, file: usize) -> Option<f64> {
         let a = measured(t, row, file)?;
@@ -42,7 +43,7 @@ impl Subtraction {
         })
     }
 
-    /// The height of the cell as the view shows it: with `Height` the measured height minus `fold` times the blank height of its group, not below 0;
+    /// The height of the cell as the view shows it: with `Height` the measured height minus the blank height of its group, not below 0;
     /// else the measured height.
     pub fn height_cell(&self, t: &Aligned, row: usize, file: usize) -> Option<f64> {
         measured(t, row, file)?;

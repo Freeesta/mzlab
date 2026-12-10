@@ -64,7 +64,7 @@ try:
             assert pg.evaluate("JSON.stringify(Object.keys(" + M + ")) && " + M + "._img.key.includes('bg=1')")
             hd_click(pg, ".pnl.map [data-o=corr]", keep=True); pg.click(".pnl.map .corrm [data-c^=f]"); wait_for_js(pg, M + ".corr === 'file' && !!" + M + "._a.ref"); ready(pg)
             assert pg.evaluate(M + ".corr") == "file" and pg.evaluate("!!" + M + "._a.ref")
-            leg = pg.evaluate(M + ".leg.textContent"); assert "▲" in leg and "SUB" not in leg
+            leg = pg.evaluate(M + ".leg.textContent"); assert "More in " in leg and "SUB" not in leg
             d = pg.evaluate("(async()=>{const p=" + M + "; const j=await MAPPA.diffMap(p._a.f.k, p._a.ref.k, p._a.f.lv, 'abs'); let s=0; for (const v of j) s+=v; return [s, j.length]})()")
             api = pg.evaluate(API, q + f"&ref={pg.evaluate(M + '.ref')}&norm=abs&rttol=0.1"); assert abs(d[0] - api[0]) < 1e-3 * max(1, abs(api[0])) and d[1] == api[1], (d, api)
         step("automatic background and subtract file: the same numbers as the API requests of before", numbers)

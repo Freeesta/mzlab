@@ -305,6 +305,7 @@ fn proposals(plan: Option<&Value>, w: &Warp) -> Vec<Value> {
             _ => ("piecewise", ""),
         };
         for (id, now) in instances {
+            let current = now.and_then(|p| p.get("rt_warp").cloned());
             out.push(
                 Obj::new()
                     .put("set", text(&format!("{id}.rt_warp={value}")))
@@ -313,10 +314,10 @@ fn proposals(plan: Option<&Value>, w: &Warp) -> Vec<Value> {
                     .put("param", text("rt_warp"))
                     .put("value", text(value))
                     .put("unit", Value::Null)
+                    .put("current", current.clone().unwrap_or(Value::Null))
                     .put(
-                        "current",
-                        now.and_then(|p| p.get("rt_warp").cloned())
-                            .unwrap_or(Value::Null),
+                        "current_from",
+                        if current.is_some() { text("plan") } else { Value::Null },
                     )
                     .put("from", text("drift"))
                     .put(

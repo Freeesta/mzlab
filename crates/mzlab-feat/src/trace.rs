@@ -116,7 +116,8 @@ pub fn detect_with<R: ReadAt>(
     let Some((rows, dt)) = grid_rows(index, p, progress)? else {
         return Ok(FileFeatures::default());
     };
-    finish(rows, dt, p.axis, (p.merge_overlap, p.grid_touch))
+    let fourier = crate::post::is_fourier(index, p.polarity);
+    finish(rows, dt, p.axis, (p.merge_overlap, p.grid_touch), fourier)
 }
 
 /// The rows of the two grids before they are merged and the median scan interval (seconds); `None` when the file has no MS1 scans of the polarity.

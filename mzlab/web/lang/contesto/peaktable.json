@@ -1,3 +1,4 @@
 {
+  "iso.tab.facts": "Line above the isotope comparison table of a spectrum panel; {formula} and {adduct} = the ion, {score}, {mass}, {intensity} = 0-1 (the score and its two terms, – when no peak was found), {found}/{sticks} = counts, {scale} = one of the iso.fit.scale texts.",
   "tabp.rows": "Row counter of the peak table; {n} = number of rows."
 }

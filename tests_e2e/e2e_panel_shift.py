@@ -1,0 +1,45 @@
+# e2e_panel_shift: a side panel opens whole in one paint: no layout shift, nothing arrives later and moves the calculator or the tabs
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+# frames after the opening: the top of the elements that must not move, and whether the panel was painted
+WATCH = """(id) => new Promise(done => {
+  const sel = {addloss: ['#calcin', '#al-tabs', '#sb-panel-adducts'], lists: ['#lst-q', '#lst-ctl'], qaqc: ['#sb-panel-qaqc > *'], stat: ['#sb-panel-stat > *']}[id];
+  let shift = 0, who = []; const po = new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) { shift += e.value; (e.sources || []).forEach(x => who.push(x.node && (x.node.id || x.node.className || x.node.nodeName))); } })); po.observe({ type: 'layout-shift', buffered: false });
+  const snap = () => sel.map(s => { const e = document.querySelector(s); if (!e) return null; if (getComputedStyle(e).visibility === 'hidden') return 'held'; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; });
+  const frames = []; let n = 0;
+  BARRA.setTab(id);
+  const tick = () => { frames.push(snap()); if (++n < 30) requestAnimationFrame(tick); else { po.disconnect(); done({ who: who.join(','), shift, frames, vis: getComputedStyle(document.querySelector('#sb-pane')).visibility }); } };
+  requestAnimationFrame(tick);
+})"""
+r = Run(port=8884, wd="/tmp/wd_panel_shift")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        pg.set_input_files("#pick", [mz("B_FullMass-t0")])
+        pg.click("text=Load data"); ready(pg); wait_for_js(pg, "!!S.sess && document.querySelector('#sb-panel-adducts').children.length > 0")      # the page of Adducts & losses is drawn in the background after the start
+        def check(pid):
+            def f():
+                if pid == "qaqc" and not pg.evaluate("!!document.querySelector('#np-qaqc')"): return          # the panel is a development feature (?qaqc=1)
+                pg.evaluate("BARRA.setTab('file')"); wait_for_js(pg, "document.querySelector('#sb-panel-file') && !document.querySelector('#sb-panel-file').hidden"); frames(pg, 3)
+                res = pg.evaluate(WATCH, pid)
+                assert res["shift"] < 0.001, f"layout shift {res['shift']:.4f} on {res['who']}"
+                shown = [fr for fr in res["frames"] if "held" not in fr]                      # a held panel is not painted: only what the student sees counts
+                assert shown, "never shown"
+                first = shown[0]
+                assert all(x is not None for x in first), f"first painted frame incomplete {first}"
+                assert all(fr == first for fr in shown), f"moved after the first painted frame: {first} -> {[fr for fr in shown if fr != first][0]}"
+            return f
+        for pid in ("addloss", "lists", "qaqc", "stat"):
+            step(f"{pid}: opens whole, nothing moves", check(pid))
+        def rows():
+            pg.evaluate("BARRA.setTab('addloss')")
+            n = pg.evaluate("document.querySelectorAll('#sb-panel-adducts tr, #sb-panel-adducts .cq-row').length"); assert n >= 4, n
+            assert pg.evaluate("!document.querySelector('#sb-panel-addloss').classList.contains('al-pend')"), "still held"
+        step("addloss: the adduct rows are in the first frame and the hold is gone", rows)
+finally:
+    r.close(); r.report()
+print("\nSTEPS"); [print(" ", s) for s in steps]
