@@ -202,6 +202,63 @@ pub fn items() -> Vec<Item> {
     out
 }
 
+/// The systems without a menu bar: they get the same keys through the page (`shim/desktop-menu.js`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Os {
+    Windows,
+    Linux,
+}
+
+/// One key of Windows / Linux: the item it runs (`std.*` for the system's own items) and the combination, `Ctrl+Shift+O` style.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Key {
+    pub id: &'static str,
+    pub combo: String,
+}
+
+/// Items whose key the page already has everywhere (`mzlab/web/azioni-tasti.js`: Ctrl+O, Ctrl+E), so the shim must not run them a second time.
+pub const PAGE_OWNS: &[&str] = &["file.open", "file.export"];
+/// Items with a key on macOS and none here, and why (a test fails for any other).
+pub const NO_KEY_HERE: &[(&str, &str)] = &[
+    (
+        "view.zoom.in",
+        "the zoom of the interface is the page's own (Ctrl and +)",
+    ),
+    (
+        "view.zoom.out",
+        "the zoom of the interface is the page's own (Ctrl and -)",
+    ),
+    (
+        "view.zoom.reset",
+        "the zoom of the interface is the page's own (Ctrl and 0)",
+    ),
+];
+
+/// The keys of Windows or Linux, derived from the table: Cmd becomes Ctrl; the system's own items have the keys written here
+/// (F11 full screen, Ctrl+W close, Ctrl+Q quit on Linux only; Alt+F4 is the system's).
+pub fn keys(os: Os) -> Vec<Key> {
+    let mut out: Vec<Key> = items()
+        .into_iter()
+        .filter(|i| i.run == Run::Page && !PAGE_OWNS.contains(&i.id))
+        .filter_map(|i| {
+            i.accel.map(|a| Key {
+                id: i.id,
+                combo: a.replace("CmdOrCtrl", "Ctrl"),
+            })
+        })
+        .collect();
+    let std = |id, combo: &str| Key {
+        id,
+        combo: combo.to_string(),
+    };
+    out.push(std("std.fullscreen", "F11"));
+    out.push(std("std.close", "Ctrl+W"));
+    if os == Os::Linux {
+        out.push(std("std.quit", "Ctrl+Q"));
+    }
+    out
+}
+
 /// The zoom the next «Zoom In/Out» gives (a step of 10 %, between 50 % and 300 %); 1.0 is the actual size.
 pub fn zoom_step(now: f64, dir: i32) -> f64 {
     if dir == 0 {
@@ -214,56 +271,5 @@ pub fn zoom_step(now: f64, dir: i32) -> f64 {
 pub const SITE: &str = "https://freeesta.github.io/mzlab/";
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::HashSet;
-
-    #[test]
-    fn ids_and_keys_are_unique() {
-        let all = items();
-        let ids: HashSet<_> = all.iter().map(|i| i.id).collect();
-        assert_eq!(ids.len(), all.len(), "an id is used twice");
-        let keys: Vec<_> = all.iter().filter_map(|i| i.accel).collect();
-        let set: HashSet<_> = keys.iter().collect();
-        assert_eq!(set.len(), keys.len(), "a key is used twice");
-    }
-
-    #[test]
-    fn no_flow_entry() {
-        for i in items() {
-            assert!(
-                !i.id.contains("flow") && !i.label.to_lowercase().contains("flow"),
-                "{}",
-                i.id
-            );
-        }
-    }
-
-    /// Every item the page must answer has its line in the shim, and the shim has no line that the menu never sends.
-    #[test]
-    fn page_items_match_the_shim() {
-        let js =
-            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/shim/desktop-menu.js"))
-                .expect("shim/desktop-menu.js");
-        let in_shim: HashSet<String> = js
-            .lines()
-            .filter_map(|l| l.trim().strip_prefix("\"")) // a table line: `"file.open": ...`
-            .filter_map(|l| l.split_once("\":").map(|(id, _)| id.to_string()))
-            .collect();
-        let page: HashSet<String> = items()
-            .iter()
-            .filter(|i| i.run == Run::Page)
-            .map(|i| i.id.to_string())
-            .collect();
-        assert_eq!(page, in_shim);
-    }
-
-    #[test]
-    fn zoom_steps_stay_in_range() {
-        assert!((zoom_step(1.0, 1) - 1.1).abs() < 1e-9);
-        assert!((zoom_step(1.1, -1) - 1.0).abs() < 1e-9);
-        assert_eq!(zoom_step(3.0, 1), 3.0);
-        assert_eq!(zoom_step(0.5, -1), 0.5);
-        assert_eq!(zoom_step(2.3, 0), 1.0);
-    }
-}
+#[path = "menu_table_tests.rs"]
+mod tests;
