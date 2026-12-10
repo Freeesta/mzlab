@@ -8,6 +8,7 @@ declare var MZLAB_COMMIT: string;
 declare var canvasScale: (w: number, h: number, s: number) => number;
 declare var MZLAB_PHONE: boolean;
 declare var MZLAB_DESKTOP: boolean;
+declare var MZLAB_NO_AUTO_UPD: boolean | undefined;
 declare var MZLAB_LAB: any;
 declare var TOURCARICA: any;
 declare var SITO_PUBBLICO: { readonly scaricaApp: boolean };
