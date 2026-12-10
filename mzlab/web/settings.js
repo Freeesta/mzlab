@@ -4,7 +4,8 @@
 // (uses UIP, PALS, setPal, paintFiles, Q, redrawAll from there). Everything is stored in localStorage inside try/catch: it may be blocked
 // (private window, strict settings) and the page must work without it.
 const UIP_DIR = document.currentScript instanceof HTMLScriptElement ? new URL(".", document.currentScript.src).href : "";      // where the sibling modules live (the built site keeps them under static/)
-const UIP_TONES = ["paper", "sage", "lavender"];      // the light tints besides the default Daylight ("")
+const UIP_TONES = ["day", "paper", "sage", "lavender", "slate", "graphite"];      // the light tints: Daylight is "day"; Slate is the default
+const TONE_V = 2;      // saved with the tint: older settings are moved once to Slate
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
@@ -13,6 +14,10 @@ function a11yRead() { return lsObj(NOMI.KEY("a11y")); }
 function a11yApply(o) {
   const r = document.documentElement;
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
+  const sz = ["sm", "lg", "xl"].includes(o.size) ? o.size : "";      // text size: the CSS reads the attribute (--tz), the canvas labels read QTZ
+  if (sz) r.setAttribute("data-a11y-size", sz); else r.removeAttribute("data-a11y-size");
+  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.15 : 1.08);      // «Normal» is a notch larger than 13 px (screens that are not very sharp); the desktop app starts a little larger still
+  window.QTZ = z; r.style.setProperty("--tz", String(z));
   if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
@@ -27,27 +32,27 @@ const STD_SEQ_LIGHT = ["#fdae6b", "#e6550d", "#a63603", "#5a1d02"];     // one o
 const STD_SEQ_DARK  = ["#ffedd5", "#fed7aa", "#fba94b", "#f97316", "#ff5722"]; // luminous peach to bright orange/coral on dark
 function stdColor(u) {                                       // u in 0..1
   const seq = isDark() ? STD_SEQ_DARK : STD_SEQ_LIGHT;
-  const P = PALS[UIP.pal], x = (P.hc ? 0.45 + 0.55 * u : u) * (seq.length - 1), i = Math.min(Math.floor(x), seq.length - 2), f = x - i;
+  const x = u * (seq.length - 1), i = Math.min(Math.floor(x), seq.length - 2), f = x - i;
   const c = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = c(seq[i]), B = c(seq[i + 1]);
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
 function uipLoad() {
   QA11Y.apply(QA11Y.read());
-  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (UIP_TONES.includes(o.tone)) UIP.tone = o.tone; if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal)) UIP.pal = o.v >= 2 || o.pal !== "time" ? o.pal : "file";   /* before v2 "time" was the default, not a choice */ if (o.xicLens === false) UIP.xicLens = false;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
+  try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); if (["auto", "light", "dark"].includes(o.theme)) UIP.theme = o.theme; if (o.tv === TONE_V && UIP_TONES.includes(o.tone)) UIP.tone = o.tone;   /* settings saved before tone version 2 move once to the new default tint (Slate) */ if (typeof o.pal === "string" && Object.hasOwn(PALS, o.pal) && (o.v >= 2 || o.pal !== "time")) { UIP.pal = o.pal; UIP.palAuto = false; }   /* before v2 "time" was the default, not a choice; removed palettes (high contrast, rainbow) fall back to the automatic one */ if (o.xicLens === false) UIP.xicLens = false; if (o.uvLens === false) UIP.uvLens = false; if (o.xicFull === true) UIP.xicFull = true;  if (o.hrPpm >= 1 && o.hrPpm <= 50) UIP.hrPpm = +o.hrPpm; if ([3, 4, 5].includes(o.hrDec)) UIP.hrDec = o.hrDec; } catch (e) { /* corrupt value: defaults */ }
   setPal(UIP.pal);
 }
 function uipSave() {
-  const o = { v: 2, theme: UIP.theme, pal: UIP.pal };
-  if (!UIP.xicLens) o.xicLens = false; if (UIP.tone) o.tone = UIP.tone;
+  const o = { v: 2, theme: UIP.theme }; if (!UIP.palAuto) o.pal = UIP.pal;      // no stored palette = automatic
+  if (!UIP.xicLens) o.xicLens = false; if (!UIP.uvLens) o.uvLens = false; if (UIP.xicFull) o.xicFull = true; o.tone = UIP.tone; o.tv = TONE_V;
   if (UIP.hrPpm !== 5) o.hrPpm = UIP.hrPpm; if (UIP.hrDec !== 4) o.hrDec = UIP.hrDec;         // high resolution: only what differs from the defaults
   uipWrite(UIP_KEY, JSON.stringify(o));
 }
 // the preferences (theme, colours, reading, high-resolution options) are one undoable action (commands.js)
 COMMANDS.handler("app.settings", {
-  read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens, UIP.tone]),
+  read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens, UIP.tone, UIP.palAuto, UIP.xicFull, UIP.uvLens]),
   apply: (_p, snap) => {
-    const [theme, pal, hrPpm, hrDec, a11y, xicLens, tone] = JSON.parse(snap);
-    Object.assign(UIP, { theme, pal, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "" }); QA11Y.write(a11y); uipSave(); uipApply();
+    const [theme, pal, hrPpm, hrDec, a11y, xicLens, tone, palAuto, xicFull, uvLens] = JSON.parse(snap);
+    Object.assign(UIP, { theme, pal, palAuto: palAuto !== false, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "day", xicFull: xicFull === true, uvLens: uvLens !== false }); QA11Y.write(a11y); uipSave(); uipApply();
     CACHE.clear(); SC.m.clear(); SC.n.clear();
     const open = Q("#uipset"), btn = Q("#np-set"); if (open && btn) { open.remove(); uipOpen(btn); }
   },
@@ -57,7 +62,7 @@ const uipDo = f => COMMANDS.run("app.settings", COMMANDS.GLOBAL, f);
 function uipApply() {
   const r = document.documentElement;
   if (UIP.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", UIP.theme);
-  if (UIP.tone) r.setAttribute("data-tone", UIP.tone); else r.removeAttribute("data-tone");
+  if (UIP.tone && UIP.tone !== "day") r.setAttribute("data-tone", UIP.tone); else r.removeAttribute("data-tone");
   if (typeof setPal === "function") setPal(UIP.pal);
   if (typeof paintFiles === "function" && typeof E !== "undefined") {
     paintFiles();
@@ -126,37 +131,39 @@ function uipContOn() { try { return localStorage.getItem(NOMI.KEY("contaminants.
 const UIP_GROUP_KEY = id => NOMI.KEY("set." + id);
 function uipGroupOpen(id, dflt) { try { const v = localStorage.getItem(UIP_GROUP_KEY(id)); return v === null ? dflt : v === "1"; } catch (_) { return dflt; } }
 function uipRestore() {            // theme, colours, reading and high-resolution options go back to the factory values; files and sessions are never touched
-  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "", pal: "file", hrPpm: 5, hrDec: 4, xicLens: true }); QA11Y.write({}); });
+  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); QA11Y.write({}); });
   uipSave(); uipApply();
 }
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
   const mem = window.MZLAB_RUST && window.MZLAB_RUST.budgetRow && uipAdminOn() ? window.MZLAB_RUST.budgetRow() : null;      // memory budget of the engine: only a read-only record, in the administrator's diagnostics
-  const files = typeof E !== "undefined" && E.files ? E.files : [], hr = files.some(f => window.HR && HR.isHr(f)), hr1 = files.some(f => window.HR && HR.isHr(f, 1)), a11y = QA11Y.read();
+  const files = typeof E !== "undefined" && E.files ? E.files : [], hr = files.some(f => window.HR && HR.isHr(f)), hr1 = files.length > 0, a11y = QA11Y.read();
   const d = document.createElement("div"); d.id = "uipset"; d.className = "impset"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", T("settings.title"));
   const pals = ["file", ...Object.keys(PALS).filter(k => k !== "file")].map(k => `<option value="${k}">${I18N.t(`settings.pal.${k}`)}</option>`).join("");
   const fld = (label, tip, inner) => `<div class="imp-fld" title="${esc(tip)}"><span>${label}</span>${inner}</div>`;
   // One flat list (no group headings), in order of use: Theme and Font as tile groups (radiogroups with a visible label), then rows with the control on the right.
   const theme = C.section(T("settings.theme"), C.opts("seg3", C.radios("uip-th", [["auto", T("settings.theme.auto")], ["light", T("settings.theme.light")], ["dark", T("settings.theme.dark")]], UIP.theme, "seg"), T("settings.theme.tip"), "uip-th-l"), "uip-th-l");
-  const tone = C.section(T("settings.tone"), C.opts("f4", C.radios("uip-tone", [["", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
+  const tone = C.section(T("settings.tone"), C.opts("f3", C.radios("uip-tone", [["day", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")], ["slate", T("settings.tone.slate")], ["graphite", T("settings.tone.graphite")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
   const font = C.section(T("settings.font.label"), C.opts("f3", C.radios("uip-font", [["", T("settings.font.default"), T("settings.font.default.tip")], ["atkinson", T("settings.font.atkinson"), T("settings.font.atkinson.tip")], ["dyslexic", T("settings.font.dyslexic"), T("settings.font.dyslexic.tip")]], a11y.font || "", "font"), "", "uip-font-l"), "uip-font-l");
+  const size = C.section(T("settings.size.label"), C.opts("f4", C.radios("uip-size", [["sm", T("settings.size.sm")], ["", T("settings.size.default")], ["lg", T("settings.size.lg")], ["xl", T("settings.size.xl")]], a11y.size || "", "font"), T("settings.size.tip"), "uip-size-l"), "uip-size-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`
     + C.sw(T("settings.hc.label"), T("settings.hc.tip"), 'id="uip-hc"', a11y.bg === "hc", "hc")
-    + (hr1 ? C.sw(T("settings.xiclens"), T("settings.xiclens.title"), 'id="uip-xiclens"', UIP.xicLens, "side") : "");      // the lens exists only on MS1 spectra of high-resolution files (same level-1 test as lens.ok in xic-spettro.js); the stored choice is kept while hidden
-  const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}<div class="imp-rows">${rows}</div></div>`;
+    + (hr1 ? C.sw(T("settings.xiclens"), T("settings.xiclens.title"), 'id="uip-xiclens"', UIP.xicLens, "side") + C.sw(T("settings.xicfull"), T("settings.xicfull.title"), 'id="uip-xicfull"', UIP.xicFull, "side") : "")
+    + (files.some(f => f.pda) ? C.sw(T("settings.uvlens"), T("settings.uvlens.title"), 'id="uip-uvlens"', UIP.uvLens, "side") : "");      // the lens exists on MS1 spectra of any file (same level-1 test as lens.ok in xic-spettro.js); the stored choice is kept while hidden
+  const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}${size}<div class="imp-rows">${rows}</div></div>`;
   const cen = window.MZLAB_BROWSER && typeof centroidTargets === "function" && centroidTargets().length
     ? `<div class="imp-fld"><button id="uip-cen" type="button" title="${esc(T("settings.cen.title"))}">${T("settings.cen.btn")}</button><button id="uip-cen-x" type="button" title="${esc(T("settings.cen.stop.tip"))}" hidden>${T("settings.cen.stop")}</button></div><div class="hint" id="uip-cen-st" role="status" aria-live="polite"></div>` : "";
   const dataItems = [
     ...(hr ? [fld(`<span class="ic">${C.GICON.lib}</span>${T("settings.libs.label")}`, T("settings.libs.title"), `<button id="uip-lib" type="button">${T("settings.libs.button")}</button>`),
       fld(T("settings.hrPpm"), T("settings.hrPpm.title"), `<input id="uip-ppm" data-num="1:50" value="${UIP.hrPpm}" style="width:64px" aria-label="${esc(T("settings.hrPpm"))}">`),
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
-  const tourOn = !(window.BANCO && BANCO.on());
+  const hrTour = !!(window.BANCO && BANCO.on());      // the tour follows the world of the open files: low resolution, or the high-resolution bench
   const prof = uipProfile();
   const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : "",
     // desktop app: the indexes kept between runs (crates/mzlab-desktop/src/kept.rs), their size and a button that removes them
     window.MZLAB_DESKTOP ? fld(T("settings.kept"), T("settings.kept.title"), `<button id="uip-kept" type="button">${T("settings.kept.btn")}</button>`) + '<div class="hint" id="uip-kept-st" role="status" aria-live="polite"></div>' : ""];
-  const tour = tourOn ? `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(window.MZLAB_LAB ? "tour.settings.do" : files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>` : "";
+  const tour = `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(window.MZLAB_LAB ? "tour.settings.do" : files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>`;
   const flat = (id, icon, title, items) => C.flatOrRow(id, icon, T(title), items);          // a fold or a title only for a real group of several controls
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
   d.innerHTML = `<div class="a-hd"><h2>${T("settings.title")}</h2><button type="button" class="x" id="uip-x" aria-label="${esc(T("settings.close"))}" title="${esc(T("settings.close.tip"))}"></button></div>`
@@ -190,15 +197,18 @@ function uipOpen(btn) {
   }
   radio("uip-th", v => { uipDo(() => { UIP.theme = v; }); uipSave(); TEMASOFT.run(uipApply); });
   radio("uip-tone", v => { uipDo(() => { UIP.tone = v; }); uipSave(); TEMASOFT.run(uipApply); });
+  radio("uip-size", v => { const c = QA11Y.read(); c.size = v; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); window.dispatchEvent(new Event("resize")); });
   radio("uip-font", v => { const c = QA11Y.read(); c.font = v; uipDo(() => QA11Y.write(c)); });
   on("#uip-hc", "change", e => { const c = QA11Y.read(); c.bg = e.target.checked ? "hc" : ""; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); });
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
-  pal.onchange = () => { uipDo(() => setPal(pal.value)); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
+  pal.onchange = () => { uipDo(() => { UIP.palAuto = false; setPal(pal.value); }); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
   on("#uip-xiclens", "change", e => { uipDo(() => { UIP.xicLens = e.target.checked; }); uipSave(); if (window.XICBTN) XICBTN.setLens(UIP.xicLens); });
+  on("#uip-uvlens", "change", e => { uipDo(() => { UIP.uvLens = e.target.checked; }); uipSave(); if (!e.target.checked && window.XICLENS) XICLENS.closeAll(); });
+  on("#uip-xicfull", "change", e => { uipDo(() => { UIP.xicFull = e.target.checked; }); uipSave(); if (window.XICLENS) XICLENS.resetFull(); });
   on("#uip-tour", "click", () => {      // the tour of Dati lives in Dati; in Disegno the button starts the tour of Disegno
     d.remove();
     if (window.TOUR && typeof S !== "undefined" && S.view === "draw") { TOUR.disegno(); return; }
-    const go = () => { if (!window.TOUR) return; if (files.length || window.MZLAB_LAB) TOUR.inizia(1, 0); else TOUR.caricaEsempio(); };
+    const go = () => { if (!window.TOUR) return; if (hrTour) TOUR.hr(); else if (files.length || window.MZLAB_LAB) TOUR.inizia(1, 0); else TOUR.caricaEsempio(); };
     if (typeof S !== "undefined" && S.view !== "data" && typeof setView === "function") { setView("data"); setTimeout(go, 150); } else go();
   });
   uipReset(d);

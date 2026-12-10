@@ -6,7 +6,7 @@
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
 import { applyFont, mountFont } from "./disegno-font.js";
-import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js";
+import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
@@ -19,6 +19,8 @@ let AP = /** @type {any} */ (null);                       // clipboard and molec
 let K = /** @type {DrawKet} */ (null), starting = /** @type {Promise<DrawKet> | null} */ (null), restored = false, timer = /** @type {number | undefined} */ (undefined), startTimeout = /** @type {number | undefined} */ (undefined), reload = false, attempt = 0;
 let onReady = () => {}; const everReady = /** @type {Promise<void>} */ (new Promise(r => { onReady = r; }));   // the first good start, whatever attempt it was
 
+let fitOnShow = false;                                     // Ketcher started while Draw was hidden: its zoom is fitted once more when the page is shown
+new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden || !fitOnShow) return; fitOnShow = false; if (K) setTimeout(() => { try { if (kFit) kFit(); fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
 let kldTimer = /** @type {number | undefined} */ (undefined), kldN = 0, retried = false;
 function start() {
   if (starting) return starting;
@@ -31,8 +33,10 @@ function start() {
     const on = (/** @type {MessageEvent} */ e) => { if (!done && e.source === fr.contentWindow && e.data && e.data.type === "ketcher-ready") ready(); };
     addEventListener("message", on);
     const fail = () => { if (done) return; end(); reject(new Error(I18N.t("draw.error.ketcherNotStarted"))); };
-    const watch = () => { unwatch(); unwatch = watchLoad(fr, fail); };
+    const watch = (/** @type {boolean} */ renew = false) => { unwatch(); unwatch = watchLoad(fr, fail, renew); };
     const early = () => { try { mountTablet(/** @type {Document} */ (fr.contentDocument)); } catch (_) { /* not ready */ } }, loaded = () => { watch(); early(); };
+    if (Q("#v-draw").hidden) fitOnShow = true;
+    Q("#v-draw").classList.add("kpre");                    // while the page is hidden it is laid out off screen at full size (app.css): Ketcher fits its bars to a real size
     Q("#kload").hidden = false; Q("#kfail").hidden = true; dnote("");
     const dots = Q("#kld-dots");
     if (dots) {
@@ -44,8 +48,8 @@ function start() {
       }, 400);
     }
     // first-paint.js already started the frame on a direct #/draw address (and may have seen the ready message before this listener existed)
-    if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; }   // «Try again»: the frame is loaded anew
-    else if (!fr.getAttribute("src")) { fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; }   // a lazy frame inside the hidden Draw page never loads (Chromium), and start() also runs from other pages
+    if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; watch(true); }   // «Try again»: the frame is loaded anew
+    else if (!fr.getAttribute("src")) { fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; watch(true); }
     else queueMicrotask(watch);                            // started by first-paint.js: it may have failed already (looked at once `starting` holds this attempt)
     early(); fr.addEventListener("load", loaded, { once: true });   // before Ketcher focuses its clipboard textarea
     // a slow first download must not break the editor for good: after the wait the attempt is dropped and the next call (Quick draw, export, the tab) starts it again
@@ -68,7 +72,7 @@ function start() {
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
   whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) Q("#kfail-retry").focus(); retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
   whole.then(() => FRAME.next(() => FRAME.next(() => fr.classList.remove("kwait"))), () => {});
-  whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) Q("#kload").hidden = true; }))).catch(() => {});
+  whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) { Q("#kload").hidden = true; Q("#v-draw").classList.remove("kpre"); } }))).catch(() => {});
   return whole;
 }
 // Ketcher's macromolecule mode (peptides, RNA, DNA) is not needed here and confuses: its switch is hidden
@@ -331,14 +335,14 @@ const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textC
   return out.sort((a, b) => a.x - b.x || a.y - b.y);
 }
 /** @param {number[]} ids @param {Set<number>} [noCharge] */ const pieceMolfile = (ids, noCharge) => molfileOf(K.editor.struct(), ids, noCharge, isElement);
-// a piece whose conversion is stopped at SMILES_MS is told apart from a piece without a formula: the selection card names the limit
-const SMILES_MS = 20000; let smilesSlow = false;
+// a piece whose conversion does not answer within SMILES_MS gives no SMILES
+const SMILES_MS = 20000;
 /** @param {number[]} ids @param {Set<number>} [noCharge] */ async function pieceSmiles(ids, noCharge) {
   const mf = pieceMolfile(ids, noCharge); if (!mf) return null;
   try {
     const r = await Promise.race([indigo(() => K.structService.convert({ struct: mf, output_format: "chemical/x-daylight-smiles" }, {})), new Promise((_, ko) => setTimeout(() => ko(new Error("timeout")), SMILES_MS))]);
     return String(r.struct || "").trim().split(/\s+/)[0] || null;
-  } catch (e) { if (e instanceof Error && e.message === "timeout") smilesSlow = true; return null; }
+  } catch (_) { return null; }
 }
 // Neutral form of a charged piece: drop |net charge| charges of the same sign from atoms that can take the H back (COO- -> COOH, NH3+ -> NH2,
 // pyridinium NH+ -> pyridine). A charge that cannot be dropped (quaternary ammonium, O+ ...) is permanent: null. Nitro and N-oxide groups (+ and -
@@ -390,8 +394,6 @@ function markBonds(/** @type {[number, number][]} */ pairs) {
 }
 
 // cut bonds of a piece selection: bonds between a selected and an unselected atom
-function cutBonds(/** @type {Set<number>} */ set) { let n = 0; K.editor.struct().bonds.forEach((/** @type {DrawKet} */ b) => { if (set.has(b.begin) !== set.has(b.end)) n++; }); return n; }
-const copyBtn = /** @type {(text: string, label?: string) => string} */ ((text, label) => `<button class="sm" data-cp="${EH(text)}" title="${EH(I18N.t("draw.copy.title"))}">${label || EH(I18N.t("draw.copy.button"))}</button>`);
 let infoRun = 0;
 // One run at a time: Ketcher's structure service (Indigo) can hang when several conversions overlap, so a change that arrives while a run is going
 // only marks "again" and the run repeats once with the final selection.
@@ -407,15 +409,15 @@ async function showInfo() {
   } finally { infoBusy = false; }
 }
 async function showInfo1() {
-  const sc = Q("#sel-card"), pc = Q("#prop-card"); if (!K || !sc || !pc) return;
+  const pc = Q("#prop-card"); if (!K || !pc) return;
   await loadOCL(); if (!K.editor) return;
   const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
-  if (!set.size) { sc.hidden = true; pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
+  if (!set.size) { pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
   const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => p.ids.map((/** @type {number} */ i) => atomOf(st.atoms.get(i)))), arrows: [] });
   const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null }; }));
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
-    smilesSlow = false; p.smi = await pieceSmiles(p.ids); p.slow = smilesSlow; p.mol = null;
+    p.smi = await pieceSmiles(p.ids); p.mol = null;
     if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi); } catch (_) { /* no properties */ } }
     p.counter = !!p.c && p.c.q !== 0 && p.ids.length === 1;                     // Cl-, Na+ ... counter-ion: not a molecule of its own
     p.nmol = null;
@@ -425,17 +427,7 @@ async function showInfo1() {
     }
   }
   if (run !== infoRun) return;                                                 // the selection changed meanwhile: a newer call wins
-  // 1) SMILES of the selection (also a piece, not a whole molecule)
-  if (!set.size) sc.hidden = true;
-  else {
-    sc.hidden = false;
-    const cuts = cutBonds(set);
-    Q("#sel-body").innerHTML = all.map(p => {
-      const smi = p.smi || "";                                                  // written by Ketcher (Indigo): the same SMILES as for the whole canvas
-      return smi ? `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><code style="word-break:break-all;flex:1;-webkit-user-select:all;user-select:all">${EH(smi)}</code>${copyBtn(smi)}</div>` : p.slow ? '<div class="muted sm" role="status">' + EH(I18N.t("draw.selection.slow", { s: SMILES_MS / 1000 })) + '</div>' : '<div class="muted sm">' + EH(I18N.t("draw.selection.noFormula")) + '</div>';
-    }).join("") + (cuts ? `<div class="muted sm">${EH(I18N.t("draw.selection.cuts", { n: cuts }))}</div>` : "");
-  }
-  // 2) property estimates: the selected pieces, or every structure of the drawing
+  // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
   const rows = []; let usedNeutral = false, perm = false;
   for (const p of all) {
@@ -789,16 +781,19 @@ function labelMenu(/** @type {any} */ ev, /** @type {DrawStruct} */ d, /** @type
 }
 // ------------------------------------------------------------------ side cards: hide / show (more room to draw), remembered in this browser
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
-function sideApply(/** @type {boolean} */ hidden) {
+function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
+  if (!auto) sideAuto.byPerson(hidden);
   Q("#v-draw").classList.toggle("noside", hidden);
   const b = Q("#side-toggle"); Q("#side-toggle .tl").textContent = I18N.t(hidden ? "draw.side.show" : "draw.side.hide"); b.setAttribute("aria-label", Q("#side-toggle .tl").textContent);
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
   const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
-  try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
+  if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
   setTimeout(() => { if (kFit) kFit(); if (K) { try { fitZoom(K, Q("#kframe")); } catch (_) { /* not critical */ } } }, 60);
 }
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));
+const sideAuto = sideAutoHide(() => Q("#v-draw").classList.contains("noside"), sideApply);
 try { if (localStorage.getItem(SKEY) === "0") { Q("#v-draw").classList.add("noside"); Q("#side-toggle .tl").textContent = I18N.t("draw.side.show"); Q("#side-toggle").setAttribute("aria-label", I18N.t("draw.side.show")); Q("#side-corner").appendChild(Q("#side-toggle")); } } catch (_) { /* default: visible */ }
+everReady.then(() => sideAuto.start());       // after the first good start: the catalog is complete, the button texts are real
 // ------------------------------------------------------------------ trackpad: a two-finger swipe sideways moves the drawing; it must not go back in the page history
 function frameExtras(/** @type {HTMLIFrameElement} */ fr) {
   const d = fr.contentDocument; if (!d) return;

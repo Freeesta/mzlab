@@ -7,7 +7,7 @@ use mzlab_core::error::Result;
 use mzlab_core::flow::value_text;
 use mzlab_core::json::{Out, Value};
 use mzlab_feat::axis::MassAxis;
-use mzlab_feat::lrscreen::{centroid_wanted, label_reason, LabelCheck, Log};
+use mzlab_feat::lrscreen::{centroid_wanted, is_profile, label_reason, LabelCheck, Log};
 use mzlab_feat::nominal_hint::{signature, Cuts, Signature};
 use mzlab_feat::recipe::Recipe;
 use mzlab_ops::run::feat::lr_note::{self, note_of, Note};
@@ -349,7 +349,7 @@ fn measured_levels(
     }
 }
 
-/// The `choices` array of the report: the axis, the centroid switch of each unit-resolution file and what the screening logged by itself.
+/// The `choices` array of the report: the axis, the centroid switch of each unit-resolution or profile file and what the screening logged by itself.
 fn choices_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log) {
     o.raw("],\"choices\":[");
     let mut first = true;
@@ -408,7 +408,9 @@ fn choices_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log) {
             );
         }
     }
-    for x in m.iter().filter(|x| x.note.unit) {
+    // a high-resolution file enters only when it is mostly profile, so the report of a centroid file keeps its bytes
+    let screened = |x: &&Member| x.note.unit || is_profile(x.note.profile, x.note.scans);
+    for x in m.iter().filter(screened) {
         let why = centroid_why(x);
         choice(o, "centroid", if x.centroid { "on" } else { "off" }, &why);
     }

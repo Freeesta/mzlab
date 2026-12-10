@@ -10,7 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-sys = "0.3.106"
-mzlab-core = { path = "../mzlab-core" }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 # `interp`: only to read the rows of the block `interp/1` for the network of the products (`rete`); no default features, so not `legacy`
 mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["interp"] }
 mzlab-ops = { path = "../mzlab-ops", features = ["table"] }
