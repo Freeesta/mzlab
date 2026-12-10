@@ -99,10 +99,12 @@ impl State {
     /// from the folder on, any other by its own name). Errors are the `err.zip.*` keys.
     pub fn pick_zip(&self, zip: &Path) -> Result<Vec<(u32, String, u64)>> {
         let base = std::env::temp_dir().join(format!("mzlab-zip-{}", std::process::id()));
-        if COUNT.fetch_add(1, Ordering::Relaxed) == 0 {
+        // one number per call, taken once: two picks at the same moment must not share (and then remove) a folder
+        let n = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+        if n == 1 {
             sweep(&base);
         }
-        let root = base.join(COUNT.load(Ordering::Relaxed).to_string());
+        let root = base.join(n.to_string());
         let f = File::open(zip).map_err(|e| {
             Error::new("err.cli.file")
                 .with("path", zip.display())
