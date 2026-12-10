@@ -42,7 +42,8 @@ fn shared_types() -> BTreeMap<String, &'static str> {
         .collect()
 }
 
-fn help_of(name: &str) -> &'static str {
+/// The one-line help of a flag by its name (empty when the table has none).
+pub(crate) fn help_of(name: &str) -> &'static str {
     FLAG_HELP
         .iter()
         .chain(GLOBAL)
@@ -358,7 +359,11 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .map(|(n, _)| {
             let f = Flag {
                 name: n.to_string(),
-                kind: if *n == "--cache" { "path" } else { "bool" },
+                kind: match *n {
+                    "--cache" => "path",
+                    "--max-runtime" => "string",
+                    _ => "bool",
+                },
                 ..Flag::default()
             };
             flag_json(

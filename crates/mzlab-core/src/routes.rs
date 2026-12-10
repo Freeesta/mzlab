@@ -306,7 +306,8 @@ impl<R: ReadAt> Routes<R> {
         o.raw("],\"rt\":");
         o.rounded(&sel.iter().map(|&j| sc(j).rt).collect::<Vec<_>>(), 4);
         o.raw(",\"tic\":");
-        o.floats(&sel.iter().map(|&j| sc(j).tic).collect::<Vec<_>>());
+        // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
+        o.floats(&sel.iter().map(|&j| if sc(j).tic == 0.0 { ar.sumint[j] } else { sc(j).tic }).collect::<Vec<_>>());
         o.raw(",\"prec\":[");
         for (i, &j) in sel.iter().enumerate() {
             o.raw(if i > 0 { "," } else { "" });

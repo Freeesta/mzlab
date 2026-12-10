@@ -463,9 +463,15 @@ function placeLeg(/** @type {Pannello} */ p) {
   if (p.type === "spec") {
     const right = p.el.clientWidth - p.cv.offsetLeft - p.cv.offsetWidth + M.r;  // flush with the end of the x axis
     p.leg.style.right = right + "px"; p.leg.style.top = p.cv.offsetTop + p.cv.offsetHeight - 17 + "px";
+    p.leg.style.maxWidth = Math.max(0, (p.cv.offsetWidth - M.l - M.r) / 2 - 24) + "px";  // ends before the «m/z» title, which sits at the middle of the plot
   }
   const el = p.type === "spec" ? p.leg2 : p.leg;
   if (el && LEGENDE.place(p, el)) drawSoon(p);
+  const lst = el && el.querySelector(".lgc.on") && el.querySelector(".lgl"); if (lst) LEGENDE.fit(p, el, /** @type {HTMLElement} */ (lst));      // the legend moved: an open list is fitted again to the room it now has
+  const top = p.cv.offsetTop, hd = p.el.querySelector(".hd");      // the header can wrap after this draw (narrow screen): the canvas moves down, the legend follows (the next frame, and every later change of the header)
+  if (!p._legChk) p._legChk = FRAME.next(() => { p._legChk = 0; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); });
+  if (hd && !p._legRo) { const stop = FRAME.ro(hd, () => { if (!p.el.isConnected) { stop(); p._legRo = null; } else if (p.cv.offsetTop !== p._legTop) placeLeg(p); }); p._legRo = stop; }
+  p._legTop = top;
 }
 function rtLabel(/** @type {Pannello} */ p) {
   const rl = p.el.querySelector(".rtl");
@@ -793,6 +799,7 @@ function fitHd(/** @type {Pannello} */ p) {
   const el = p.el; if (!el || !el.isConnected || p._fitBusy) return;
   const hd = el.querySelector(".hd"), more = el.querySelector(".hmore"), mb = el.querySelector('[data-a="more"]'); if (!hd || !more || !mb) return;
   p._fitBusy = true;
+  const top = p.cv && p.cv.offsetTop;
   try {
     const open = !more.hidden;
     hdRestore(p);
@@ -817,9 +824,14 @@ function fitHd(/** @type {Pannello} */ p) {
       if (!n.hidden && n.offsetWidth) put(n);
     }
     if (over()) hd.classList.add("hd-tight");  // last resort: title and selects shrink
+    // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
+    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav")])) {
+      if (!over()) break;
+      if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
+    }
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; }
+  } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) drawSoon(p); }  // the header took or gave back a row: the graph and its legend follow
 }
 function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
 // Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.
@@ -943,7 +955,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   if (pre.formula && pre.adducts && pre.adducts.length > 1) pre.adducts.slice(1, XIC_MAXROWS).forEach((/** @type {string} */ a) => addRow({ text: pre.formula, adduct: a })); else addRow();      // pre.adducts: one row per adduct of the same formula (Search)
   addB.onclick = () => { if (rows.length < XIC_MAXROWS) addRow().inp.focus(); };
   const ff = scanFiles(tabFiles(nt));
-  fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join("");
+  fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join(""); if (pre.file != null) fsel.value = String(pre.file);      // pre.file: the chosen file (Search: where is this m/z)
   Q("#xic-no").onclick = () => d.close();
   Q("#xic-go").onclick = async () => {
     await Promise.all(rows.map(r => r.pending));

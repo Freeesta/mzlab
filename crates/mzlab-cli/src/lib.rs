@@ -471,10 +471,8 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         return ("", renamed::unknown_command(args));
     };
     let mut rest = args[n..].to_vec();
-    // `db normative` has its own `--cache` (sources folder): it keeps it and never sets the index cache
-    if e.name.starts_with("db normative") {
-        idx_cache::set(None);
-    } else if let Err(m) = idx_cache::take_flag(&mut rest) {
+    // the global flags `--cache` and `--max-runtime` (and their variables) of the command
+    if let Err(m) = idx_cache::start(e.name, &mut rest) {
         return (e.name, Outcome::fail(&m));
     }
     if cmd::wants_help(&rest) {
