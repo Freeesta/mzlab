@@ -41,8 +41,8 @@ fn le(b: &[u8], at: usize, n: usize) -> Result<u64> {
     Ok(s.iter().rev().fold(0u64, |a, &x| (a << 8) | x as u64))
 }
 
-/// The entries of the archive (folders left out), in the order of the central directory. `len` is the size of the archive.
-pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
+/// Where the central directory is: (entries, bytes, offset), from the end record or the ZIP64 one.
+fn directory(src: &mut dyn ReadAt, len: u64) -> Result<(u64, u64, u64)> {
     let tail = len.min(22 + u16::MAX as u64 + 20);
     let mut t = vec![0u8; tail as usize];
     src.read_at(len - tail, &mut t)?;
@@ -50,84 +50,119 @@ pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
         .rev()
         .find(|&i| t[i..i + 4] == [0x50, 0x4B, 5, 6])
         .ok_or_else(|| bad("not a zip"))?;
-    let (mut n, mut size, mut at) = (
+    let (n, size, at) = (
         le(&t, end + 10, 2)?,
         le(&t, end + 12, 4)?,
         le(&t, end + 16, 4)?,
     );
-    if n == 0xFFFF || size == 0xFFFF_FFFF || at == 0xFFFF_FFFF {
-        let loc = end.checked_sub(20).ok_or_else(|| bad("ZIP64 locator"))?;
-        if t[loc..loc + 4] != [0x50, 0x4B, 6, 7] {
-            return Err(bad("ZIP64 locator"));
-        }
-        let mut z = [0u8; 56];
-        src.read_at(le(&t, loc + 8, 8)?, &mut z)?;
-        if z[..4] != [0x50, 0x4B, 6, 6] {
-            return Err(bad("ZIP64 end record"));
-        }
-        (n, size, at) = (le(&z, 32, 8)?, le(&z, 40, 8)?, le(&z, 48, 8)?);
+    if n != 0xFFFF && size != 0xFFFF_FFFF && at != 0xFFFF_FFFF {
+        return Ok((n, size, at));
     }
-    if n as usize > MAX_ENTRIES || size > MAX_DIRECTORY || at.checked_add(size).is_none_or(|e| e > len) {
+    let loc = end.checked_sub(20).ok_or_else(|| bad("ZIP64 locator"))?;
+    if t[loc..loc + 4] != [0x50, 0x4B, 6, 7] {
+        return Err(bad("ZIP64 locator"));
+    }
+    let mut z = [0u8; 56];
+    src.read_at(le(&t, loc + 8, 8)?, &mut z)?;
+    if z[..4] != [0x50, 0x4B, 6, 6] {
+        return Err(bad("ZIP64 end record"));
+    }
+    Ok((le(&z, 32, 8)?, le(&z, 40, 8)?, le(&z, 48, 8)?))
+}
+
+/// The entry at `p` of the directory `d` and the offset of the next one; folders come back as `None`.
+fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
+    if le(d, p, 4)? != 0x0201_4B50 {
+        return Err(bad("central directory"));
+    }
+    let (flags, method) = (le(d, p + 8, 2)?, le(d, p + 10, 2)? as u16);
+    let (crc, mut csize, mut size, mut off) = (
+        le(d, p + 16, 4)?,
+        le(d, p + 20, 4)?,
+        le(d, p + 24, 4)?,
+        le(d, p + 42, 4)?,
+    );
+    let (nl, el, cl) = (
+        le(d, p + 28, 2)? as usize,
+        le(d, p + 30, 2)? as usize,
+        le(d, p + 32, 2)? as usize,
+    );
+    let raw = d.get(p + 46..p + 46 + nl).ok_or_else(|| bad("truncated"))?;
+    // ZIP64 extra field: the values that read 0xFFFFFFFF, in the order size, packed size, offset
+    let ex = d
+        .get(p + 46 + nl..p + 46 + nl + el)
+        .ok_or_else(|| bad("truncated"))?;
+    let mut q = 0;
+    while q + 4 <= ex.len() {
+        let (id, l) = (le(ex, q, 2)?, le(ex, q + 2, 2)? as usize);
+        if id == 1 {
+            let mut k = q + 4;
+            for v in [&mut size, &mut csize, &mut off] {
+                if *v == 0xFFFF_FFFF {
+                    *v = le(ex, k, 8)?;
+                    k += 8;
+                }
+            }
+        }
+        q += 4 + l;
+    }
+    let next = p + 46 + nl + el + cl;
+    if flags & 1 != 0 {
+        return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
+    }
+    if method != 0 && method != 8 {
+        return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
+    }
+    let name = String::from_utf8_lossy(raw).replace('\\', "/");
+    if !safe(&name) {
+        return Err(Error::new("err.zip.unsafe").with("name", name));
+    }
+    if name.ends_with('/') {
+        return Ok((None, next));
+    }
+    let impossible = if method == 0 {
+        size != csize
+    } else {
+        size > csize.saturating_mul(RATIO) + 1024
+    };
+    if impossible {
+        return Err(Error::new("err.zip.bomb").with("name", name));
+    }
+    Ok((
+        Some(Entry {
+            name,
+            method,
+            csize,
+            size,
+            crc: crc as u32,
+            offset: off,
+        }),
+        next,
+    ))
+}
+
+/// The entries of the archive (folders left out), in the order of the central directory. `len` is the size of the archive.
+pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
+    let (n, size, at) = directory(src, len)?;
+    if n as usize > MAX_ENTRIES
+        || size > MAX_DIRECTORY
+        || at.checked_add(size).is_none_or(|e| e > len)
+    {
         return Err(bad("central directory"));
     }
     let mut d = vec![0u8; size as usize];
     src.read_at(at, &mut d)?;
     let (mut p, mut out) = (0usize, Vec::new());
     for _ in 0..n {
-        if le(&d, p, 4)? != 0x0201_4B50 {
-            return Err(bad("central directory"));
-        }
-        let (flags, method) = (le(&d, p + 8, 2)?, le(&d, p + 10, 2)? as u16);
-        let (crc, mut csize, mut usize_, mut off) = (
-            le(&d, p + 16, 4)?,
-            le(&d, p + 20, 4)?,
-            le(&d, p + 24, 4)?,
-            le(&d, p + 42, 4)?,
-        );
-        let (nl, el, cl) = (
-            le(&d, p + 28, 2)? as usize,
-            le(&d, p + 30, 2)? as usize,
-            le(&d, p + 32, 2)? as usize,
-        );
-        let raw = d.get(p + 46..p + 46 + nl).ok_or_else(|| bad("truncated"))?;
-        // ZIP64 extra field: the values that read 0xFFFFFFFF, in the order size, packed size, offset
-        let ex = d.get(p + 46 + nl..p + 46 + nl + el).ok_or_else(|| bad("truncated"))?;
-        let mut q = 0;
-        while q + 4 <= ex.len() {
-            let (id, l) = (le(ex, q, 2)?, le(ex, q + 2, 2)? as usize);
-            if id == 1 {
-                let mut k = q + 4;
-                for v in [&mut usize_, &mut csize, &mut off] {
-                    if *v == 0xFFFF_FFFF {
-                        *v = le(ex, k, 8)?;
-                        k += 8;
-                    }
-                }
-            }
-            q += 4 + l;
-        }
-        p += 46 + nl + el + cl;
-        if flags & 1 != 0 {
-            return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
-        }
-        if method != 0 && method != 8 {
-            return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
-        }
-        let name = String::from_utf8_lossy(raw).replace('\\', "/");
-        if !safe(&name) {
-            return Err(Error::new("err.zip.unsafe").with("name", name));
-        }
-        if name.ends_with('/') {
-            continue;
-        }
-        let impossible = if method == 0 { usize_ != csize } else { usize_ > csize.saturating_mul(RATIO) + 1024 };
-        if impossible {
-            return Err(Error::new("err.zip.bomb").with("name", name));
-        }
-        out.push(Entry { name, method, csize, size: usize_, crc: crc as u32, offset: off });
+        let (e, next) = one(&d, p)?;
+        out.extend(e);
+        p = next;
     }
     // entries that share bytes (a "quine" zip) would be read many times over
-    let mut spans: Vec<(u64, u64)> = out.iter().map(|e| (e.offset, e.offset.saturating_add(30 + e.csize))).collect();
+    let mut spans: Vec<(u64, u64)> = out
+        .iter()
+        .map(|e| (e.offset, e.offset.saturating_add(30 + e.csize)))
+        .collect();
     spans.sort_unstable();
     if spans.windows(2).any(|w| w[1].0 < w[0].1) {
         return Err(bad("entries overlap"));
@@ -145,7 +180,18 @@ fn safe(n: &str) -> bool {
 
 /// Suffixes of the files the readers open (the page's table `formati-noti.js`, the readers' `estensioni`).
 const KNOWN: &[&str] = &[
-    ".mzml", ".mzxml", ".mzml.gz", ".mzxml.gz", ".raw", ".wiff", ".wiff.scan", ".cdf", ".nc", ".lcd", ".qgd", ".dam",
+    ".mzml",
+    ".mzxml",
+    ".mzml.gz",
+    ".mzxml.gz",
+    ".raw",
+    ".wiff",
+    ".wiff.scan",
+    ".cdf",
+    ".nc",
+    ".lcd",
+    ".qgd",
+    ".dam",
 ];
 
 /// An entry kept: a file the readers open, or any file inside a `.d` or `.raw` folder (kept together). Mac resource forks are never kept.
@@ -156,7 +202,9 @@ pub fn known(name: &str) -> bool {
         return false;
     }
     let (last, dirs) = c.split_last().unwrap_or((&"", &[]));
-    dirs.iter().any(|d| d.ends_with(".d") || d.ends_with(".raw")) || KNOWN.iter().any(|k| last.ends_with(k))
+    dirs.iter()
+        .any(|d| d.ends_with(".d") || d.ends_with(".raw"))
+        || KNOWN.iter().any(|k| last.ends_with(k))
 }
 
 /// The name the page and the app show for a kept entry: a file inside a `.d` or `.raw` folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, as
@@ -180,22 +228,37 @@ pub struct Plan {
 
 /// `max_bytes`: the most the kept files may inflate to (`err.zip.tooBig` beyond). An archive with no known file is `err.zip.noKnown` with its first names.
 pub fn plan(entries: &[Entry], max_bytes: u64) -> Result<Plan> {
-    let keep: Vec<usize> = (0..entries.len()).filter(|&i| known(&entries[i].name)).collect();
+    let keep: Vec<usize> = (0..entries.len())
+        .filter(|&i| known(&entries[i].name))
+        .collect();
     if keep.is_empty() {
         let first: Vec<&str> = entries.iter().take(3).map(|e| e.name.as_str()).collect();
-        return Err(Error::new("err.zip.noKnown").with("names", first.join(", ")).with("count", entries.len()));
+        return Err(Error::new("err.zip.noKnown")
+            .with("names", first.join(", "))
+            .with("count", entries.len()));
     }
     // two files that would carry one name (`a/run.mzML` and `b/run.mzML`) cannot both be opened: the archive is refused, not one of them picked
-    let mut names: Vec<String> = keep.iter().map(|&i| display_name(&entries[i].name).to_ascii_lowercase()).collect();
+    let mut names: Vec<String> = keep
+        .iter()
+        .map(|&i| display_name(&entries[i].name).to_ascii_lowercase())
+        .collect();
     names.sort_unstable();
     if let Some(w) = names.windows(2).find(|w| w[0] == w[1]) {
         return Err(Error::new("err.zip.duplicate").with("name", &w[0]));
     }
-    let bytes = keep.iter().fold(0u64, |a, &i| a.saturating_add(entries[i].size));
+    let bytes = keep
+        .iter()
+        .fold(0u64, |a, &i| a.saturating_add(entries[i].size));
     if bytes > max_bytes {
-        return Err(Error::new("err.zip.tooBig").with("need", bytes).with("limit", max_bytes));
+        return Err(Error::new("err.zip.tooBig")
+            .with("need", bytes)
+            .with("limit", max_bytes));
     }
-    Ok(Plan { ignored: entries.len() - keep.len(), keep, bytes })
+    Ok(Plan {
+        ignored: entries.len() - keep.len(),
+        keep,
+        bytes,
+    })
 }
 
 /// Writes into the sink while counting, checking the CRC and refusing more than the entry declared (a bomb is stopped at the first byte over).
@@ -226,7 +289,13 @@ impl Write for Fwd<'_> {
 }
 
 /// Inflates `e` into `sink` under `path`: kept (`end(true)`) only when the size and the CRC-32 are the ones the directory names.
-pub fn extract(src: &mut dyn ReadAt, len: u64, e: &Entry, path: &str, sink: &mut dyn FileSink) -> Result<()> {
+pub fn extract(
+    src: &mut dyn ReadAt,
+    len: u64,
+    e: &Entry,
+    path: &str,
+    sink: &mut dyn FileSink,
+) -> Result<()> {
     sink.begin(path)?;
     match run(src, len, e, sink) {
         Ok(()) => sink.end(true),
@@ -237,7 +306,8 @@ pub fn extract(src: &mut dyn ReadAt, len: u64, e: &Entry, path: &str, sink: &mut
     }
 }
 
-fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Result<()> {
+/// Where the data of `e` starts, from its local header (the lengths of its name and extra field may differ from the directory's).
+fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
     let mut h = [0u8; 30];
     if e.offset.checked_add(30).is_none_or(|x| x > len) {
         return Err(bad("truncated"));
@@ -250,8 +320,19 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
     if start.checked_add(e.csize).is_none_or(|x| x > len) {
         return Err(bad("truncated"));
     }
+    Ok(start)
+}
+
+fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Result<()> {
+    let start = data_start(src, len, e)?;
     let name = e.name.clone();
-    let mut f = Fwd { sink, n: 0, max: e.size, crc: Crc32::new(), err: None };
+    let mut f = Fwd {
+        sink,
+        n: 0,
+        max: e.size,
+        crc: Crc32::new(),
+        err: None,
+    };
     let (mut at, mut buf) = (0u64, vec![0u8; STEP]);
     let mut fail: Option<io::Error> = None;
     let mut st = InflateState::new_boxed(DataFormat::Raw);
@@ -279,7 +360,9 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
                     ended = true;
                     break 'read;
                 }
-                Ok(_) | Err(MZError::Buf) if (r.bytes_consumed > 0 || r.bytes_written > 0) && (!input.is_empty() || r.bytes_written == o.len()) => {}
+                Ok(_) | Err(MZError::Buf)
+                    if (r.bytes_consumed > 0 || r.bytes_written > 0)
+                        && (!input.is_empty() || r.bytes_written == o.len()) => {}
                 Ok(_) | Err(MZError::Buf) => break,
                 Err(x) => {
                     fail = Some(io::Error::other(format!("{x:?}")));
@@ -312,7 +395,14 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
 
 /// The whole job of `file unzip` and of the page: list, plan, refuse existing files without `force` (`err.pack.exists`, nothing written), then write the kept
 /// entries one by one. With `dry_run` nothing is written. Returns the entries and the plan for `run_json`.
-pub fn unzip(src: &mut dyn ReadAt, len: u64, sink: &mut dyn FileSink, max_bytes: u64, force: bool, dry_run: bool) -> Result<(Vec<Entry>, Plan)> {
+pub fn unzip(
+    src: &mut dyn ReadAt,
+    len: u64,
+    sink: &mut dyn FileSink,
+    max_bytes: u64,
+    force: bool,
+    dry_run: bool,
+) -> Result<(Vec<Entry>, Plan)> {
     let entries = list(src, len)?;
     let p = plan(&entries, max_bytes)?;
     if !force {
@@ -323,7 +413,9 @@ pub fn unzip(src: &mut dyn ReadAt, len: u64, sink: &mut dyn FileSink, max_bytes:
             }
         }
         if let Some(first) = there.first() {
-            return Err(Error::new("err.pack.exists").with("path", first).with("count", there.len()));
+            return Err(Error::new("err.pack.exists")
+                .with("path", first)
+                .with("count", there.len()));
         }
     }
     if !dry_run {
@@ -349,7 +441,11 @@ pub fn run_json(entries: &[Entry], p: &Plan, dry_run: bool) -> String {
             .int(entries[k].size as i64)
             .raw("}");
     }
-    o.raw("],\"bytes\":").int(p.bytes as i64).raw(",\"ignored\":").int(p.ignored as i64).raw("}\n");
+    o.raw("],\"bytes\":")
+        .int(p.bytes as i64)
+        .raw(",\"ignored\":")
+        .int(p.ignored as i64)
+        .raw("}\n");
     o.0
 }
 

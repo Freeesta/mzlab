@@ -120,7 +120,10 @@ fn a_zip_with_only_text_says_what_it_holds() {
     let (mut m, l) = open(zip(&[("a.txt", 0, b"x"), ("b.csv", 0, b"y")], 0));
     let e = plan(&list(&mut m, l).unwrap(), 1 << 30).unwrap_err();
     assert_eq!(e.key, "err.zip.noKnown");
-    assert!(e.params.iter().any(|(k, v)| *k == "names" && v == "a.txt, b.csv"));
+    assert!(e
+        .params
+        .iter()
+        .any(|(k, v)| *k == "names" && v == "a.txt, b.csv"));
 }
 
 #[test]
@@ -128,7 +131,10 @@ fn a_bomb_is_stopped_by_the_declared_size_and_by_the_real_one() {
     // 100 MB of zeros in a few KB: the directory declares more than deflate can give
     let big = vec![0u8; 100 << 20];
     let (mut m, l) = open(zip(&[("b.mzML", 8, &big)], 0));
-    assert_eq!(plan(&list(&mut m, l).unwrap(), 1 << 20).unwrap_err().key, "err.zip.tooBig");
+    assert_eq!(
+        plan(&list(&mut m, l).unwrap(), 1 << 20).unwrap_err().key,
+        "err.zip.tooBig"
+    );
     // declared small, real big: stops at the first byte over
     let (mut m, l) = open(zip(&[("b.mzML", 8, &big)], 0));
     let mut es = list(&mut m, l).unwrap();
@@ -156,7 +162,12 @@ fn damaged_and_unsafe_archives_are_refused() {
     let (mut m, l) = open(z);
     let es = list(&mut m, l).unwrap();
     let mut s = Sink::default();
-    assert_eq!(extract(&mut m, l, &es[0], "a.mzML", &mut s).unwrap_err().key, "err.zip.crc");
+    assert_eq!(
+        extract(&mut m, l, &es[0], "a.mzML", &mut s)
+            .unwrap_err()
+            .key,
+        "err.zip.crc"
+    );
     assert!(s.files.is_empty());
 }
 
@@ -174,8 +185,14 @@ fn the_dry_run_document_lists_the_kept_files() {
 #[test]
 fn names_follow_the_folder_rule_and_clashes_are_refused() {
     assert_eq!(display_name("run/a.mzML"), "a.mzML");
-    assert_eq!(display_name("run/S1.d/AcqData/MSScan.bin"), "S1.d/AcqData/MSScan.bin");
+    assert_eq!(
+        display_name("run/S1.d/AcqData/MSScan.bin"),
+        "S1.d/AcqData/MSScan.bin"
+    );
     assert_eq!(display_name("x.RAW/_FUNC001.DAT"), "x.RAW/_FUNC001.DAT");
     let (mut m, l) = open(zip(&[("a/run.mzML", 0, b"x"), ("b/RUN.mzml", 0, b"y")], 0));
-    assert_eq!(plan(&list(&mut m, l).unwrap(), 1 << 20).unwrap_err().key, "err.zip.duplicate");
+    assert_eq!(
+        plan(&list(&mut m, l).unwrap(), 1 << 20).unwrap_err().key,
+        "err.zip.duplicate"
+    );
 }

@@ -190,8 +190,7 @@ async function rawToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} *
     if(!hit){out.push(f);continue}for(const x of hit){CONVROWS.add(x.name,"open");CONVROWS.finish(x.name,"done",{scans:x.n_spectra||x.scans||0,kind:x.kind,cached:true})}}
   return NATIVO.raws(out,(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name))}
 // an mzML with MS-Numpress arrays is read as it is by the engine through the `aperti` module (nativo.js numpress): no mzML is written, «Download .mzML» writes it on request
-// a .zip: its mass-spectrometry files take its place (zip-apri.js: the site's worker, or the app's stand-in of a zip that failed)
-async function zipToFiles(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){if(!files.some(f=>/\.zip$/i.test(f.name)||f.mzlabZipError))return files;await loadScript("m:zip-apri.js");return window.ZIPAPRI.expand(files,rep)}
+async function zipToFiles(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){if(!files.some(f=>/\.zip$/i.test(f.name)||f.mzlabZipError))return files;await loadScript("m:zip-apri.js");return window.ZIPAPRI.expand(files,rep)}      // a .zip: its mass-spectrometry files take its place (zip-apri.js)
 // a .mzML.gz on the site: a stand-in File that the worker of the engine inflates into OPFS piece by piece (gz-flusso.js); a numpress one, or one without the stream, goes to the module (in memory, with a notice for a big file); a .mzXML.gz without the stream cannot be read here
 async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){if(!files.some(f=>/\.gz$/i.test(f.name)))return files;await loadScript("m:gz-flusso.js");const G=window.GZFLUSSO,st=G.stream(),out=[];
   for(const f of files){if(!G.isGz(f.name)||f.mzlabNat||f.mzlabModulo){out.push(f);continue}

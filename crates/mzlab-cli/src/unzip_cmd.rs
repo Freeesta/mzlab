@@ -41,7 +41,9 @@ fn size_of(text: &str) -> Result<u64, String> {
     let t = text.trim();
     let at = t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len());
     let (n, unit) = t.split_at(at);
-    let n: u64 = n.parse().map_err(|_| format!("--max-bytes {text}: a number and a unit, like 8GB"))?;
+    let n: u64 = n
+        .parse()
+        .map_err(|_| format!("--max-bytes {text}: a number and a unit, like 8GB"))?;
     let mul: u64 = match unit.to_ascii_lowercase().as_str() {
         "" | "b" => 1,
         "k" | "kb" => 1_000,
@@ -50,9 +52,14 @@ fn size_of(text: &str) -> Result<u64, String> {
         "kib" => 1 << 10,
         "mib" => 1 << 20,
         "gib" => 1 << 30,
-        _ => return Err(format!("--max-bytes {text}: unit {unit} is not K, M, G, KiB, MiB or GiB")),
+        _ => {
+            return Err(format!(
+                "--max-bytes {text}: unit {unit} is not K, M, G, KiB, MiB or GiB"
+            ))
+        }
     };
-    n.checked_mul(mul).ok_or_else(|| "--max-bytes is too large".into())
+    n.checked_mul(mul)
+        .ok_or_else(|| "--max-bytes is too large".into())
 }
 
 pub fn unzip_run(args: Vec<String>) -> Outcome {
@@ -89,11 +96,15 @@ pub fn unzip_run(args: Vec<String>) -> Outcome {
     if !dry && let Err(e) = fs::create_dir_all(&out) {
         return fail(out_err(format!("{}: {e}", out.display())), log);
     }
-    let mut sink = DirFiles { root: out, cur: None };
-    let (entries, plan) = match zipread::unzip(&mut src, len, &mut sink, max, p.flag("--force"), dry) {
-        Ok(v) => v,
-        Err(e) => return fail(e, log),
+    let mut sink = DirFiles {
+        root: out,
+        cur: None,
     };
+    let (entries, plan) =
+        match zipread::unzip(&mut src, len, &mut sink, max, p.flag("--force"), dry) {
+            Ok(v) => v,
+            Err(e) => return fail(e, log),
+        };
     log.push_str(&format!(
         "{} of {} entries {} ({} bytes), {} left out: not files mzLab reads\n",
         plan.keep.len(),
@@ -102,6 +113,17 @@ pub fn unzip_run(args: Vec<String>) -> Outcome {
         plan.bytes,
         plan.ignored
     ));
-    let text = format!("{} files {}\n", plan.keep.len(), if dry { "ready" } else { "written" });
-    with_log(Outcome::ok(done_json_or_text(json, zipread::run_json(&entries, &plan, dry), text)), log)
+    let text = format!(
+        "{} files {}\n",
+        plan.keep.len(),
+        if dry { "ready" } else { "written" }
+    );
+    with_log(
+        Outcome::ok(done_json_or_text(
+            json,
+            zipread::run_json(&entries, &plan, dry),
+            text,
+        )),
+        log,
+    )
 }

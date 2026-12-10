@@ -19,13 +19,21 @@ pub fn version() -> String {
 #[wasm_bindgen(start)]
 pub fn start() {
     std::panic::set_hook(Box::new(|info| {
-        let _ = Reflect::set(&js_sys::global(), &"__mzlabPanic".into(), &info.to_string().into());
+        let _ = Reflect::set(
+            &js_sys::global(),
+            &"__mzlabPanic".into(),
+            &info.to_string().into(),
+        );
     }));
 }
 
 fn what(v: &JsValue) -> String {
     v.as_string()
-        .or_else(|| Reflect::get(v, &"message".into()).ok().and_then(|m| m.as_string()))
+        .or_else(|| {
+            Reflect::get(v, &"message".into())
+                .ok()
+                .and_then(|m| m.as_string())
+        })
         .unwrap_or_else(|| "callback failed".into())
 }
 
@@ -37,11 +45,19 @@ impl mzlab_core::idxread::ReadAt for JsZip {
         let input = |d: String| Error::new("err.run.input").with("detail", d);
         let v = self
             .0
-            .call2(&JsValue::NULL, &(off as f64).into(), &(buf.len() as f64).into())
+            .call2(
+                &JsValue::NULL,
+                &(off as f64).into(),
+                &(buf.len() as f64).into(),
+            )
             .map_err(|e| input(what(&e)))?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| input("read did not give a Uint8Array".into()))?;
+        let a: Uint8Array = v
+            .dyn_into()
+            .map_err(|_| input("read did not give a Uint8Array".into()))?;
         if a.length() as usize != buf.len() {
-            return Err(input("the archive is shorter than its directory says".into()));
+            return Err(input(
+                "the archive is shorter than its directory says".into(),
+            ));
         }
         a.copy_to(buf);
         Ok(())
@@ -74,7 +90,8 @@ impl FileSink for JsFiles {
         self.call("begin", &[path.into()]).map(|_| ())
     }
     fn write(&mut self, bytes: &[u8]) -> Result<()> {
-        self.call("write", &[Uint8Array::from(bytes).into()]).map(|_| ())
+        self.call("write", &[Uint8Array::from(bytes).into()])
+            .map(|_| ())
     }
     fn end(&mut self, keep: bool) -> Result<()> {
         self.call("end", &[keep.into()]).map(|_| ())
@@ -84,8 +101,22 @@ impl FileSink for JsFiles {
 /// `unzip-run/1` (`file unzip`): the mass-spectrometry files of a `.zip` of `len` bytes are written through `files` (`{exists, begin, write, end}`);
 /// `max_bytes` caps what they inflate to; without `force` an existing file is `err.pack.exists`; `dry_run` writes nothing.
 #[wasm_bindgen]
-pub fn unzip(len: f64, read: Function, files: JsValue, max_bytes: f64, force: bool, dry_run: bool) -> std::result::Result<String, JsValue> {
-    let (e, p) = zipread::unzip(&mut JsZip(read), len as u64, &mut JsFiles(files), max_bytes as u64, force, dry_run)
-        .map_err(|e| JsValue::from_str(&e.to_json()))?;
+pub fn unzip(
+    len: f64,
+    read: Function,
+    files: JsValue,
+    max_bytes: f64,
+    force: bool,
+    dry_run: bool,
+) -> std::result::Result<String, JsValue> {
+    let (e, p) = zipread::unzip(
+        &mut JsZip(read),
+        len as u64,
+        &mut JsFiles(files),
+        max_bytes as u64,
+        force,
+        dry_run,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_json()))?;
     Ok(zipread::run_json(&e, &p, dry_run))
 }
