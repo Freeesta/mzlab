@@ -710,6 +710,8 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #v-data.opn.riga #tools{visibility:visible}
 #flist .tg-head th{text-align:left;font-weight:600;padding:4px 8px;background:var(--surface-2,var(--bg))}#flist .tg-fold{min-width:24px;min-height:24px;padding:0;background:none;border:0;color:inherit;cursor:pointer}
 #flist .tg-head.gdnd-over th,#flist tr.gdnd-onto td{outline:2px solid var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 14%,transparent)}#flist.gdnd-gap{outline:2px dashed var(--accent);outline-offset:-2px}
+/* the line of insertion of a file dragged between two rows of the sample table */
+#flist tr.gdnd-before td{box-shadow:inset 0 3px 0 var(--accent)}#flist tr.gdnd-after td{box-shadow:inset 0 -3px 0 var(--accent)}
 #flist .tg-grip{display:inline-block;min-width:24px;min-height:24px;line-height:24px;text-align:center;cursor:grab;color:var(--muted)}.ldtab.tg-on col.c-use{width:64px}#tb-by{margin-left:10px}
 /* below 900 px the sample table is the file list: it keeps its columns and scrolls inside its box (the page never scrolls sideways) */
 @media(max-width:900px){#flist .ldtab{min-width:1060px}#wtable{min-width:0;max-width:100%}}
