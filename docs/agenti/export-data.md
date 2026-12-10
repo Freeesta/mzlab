@@ -59,4 +59,6 @@ Note: keys and folders are read BY NAME from the browser (like `reset.js`, no fi
 - In the app the table files reach `dl()` as the app's pieces (`tableFile` of `feat-desktop-pool.js`); the Excel rows and the FBMN zip join them (`PIPEX.blobOf`).
 
 ## Settings are kept by themselves
-Owner rule (9 Dec 2026): a setting is never lost at close or restart and never asks; only work (drawings, tables) asks. `tests/settings_kept.json` classifies every storage key the page code names (`setting`, `seen`, `work`, `run`, `admin`, `dev`); `tests/test_settings_kept.py` fails on a key that is not listed (and on a listed key no code names), so a new setting needs its place and kind. `tests_e2e/e2e_settings_kept.py` changes theme, tint and font, reloads and checks all three. Not covered by the pin: a control that keeps its value in a variable only; the runtime probe of every panel option is a queue row.
+Owner rule (9 Dec 2026): a setting is never lost at close or restart and never asks; only work (drawings, tables) asks. `tests/settings_kept.json` classifies every storage key the page code names (`setting`, `seen`, `work`, `run`, `admin`, `dev`); `tests/test_settings_kept.py` fails on a key that is not listed (and on a listed key no code names), so a new setting needs its place and kind.
+
+`tests_e2e/e2e_settings_kept.py` changes theme, tint and font, reloads and checks all three. Not covered by the pin: a control that keeps its value in a variable only; the runtime probe of every panel option is a queue row.
