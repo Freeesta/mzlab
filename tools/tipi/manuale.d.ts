@@ -11,7 +11,7 @@ declare var MZLAB_DESKTOP: boolean;
 declare var MZLAB_NO_AUTO_UPD: boolean | undefined;
 declare var MZLAB_LAB: any;
 declare var TOURCARICA: any;
-declare var SITO_PUBBLICO: { readonly scaricaApp: boolean };
+declare var SITO_PUBBLICO: { readonly scaricaApp: boolean; readonly docs: boolean };
 declare var MZLAB_TOFILE: ((f: { id: number; name: string; size: number }) => File) | undefined;
 declare var __TAURI__: any;
 // compat.js: a copy handed to the clipboard inside the click, its content still to come (Safari)
