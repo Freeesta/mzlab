@@ -70,6 +70,7 @@ pub mod selfupdate_pending;
 pub mod store;
 mod temp_mzml;
 pub mod update;
+pub mod window_look;
 pub mod window_state;
 
 pub use engine::State;

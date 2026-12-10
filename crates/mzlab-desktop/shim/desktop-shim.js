@@ -13,6 +13,21 @@
   const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const tag = id => "application/x-mzlab-file;id=" + id;
 
+  // The window's own colours: what the page shows as its background goes to the app, which builds the next window (and sets this one) with it,
+  // so no first frame is white in a dark theme. Sent when a theme or tone changes (a mutation of <html>), when the system scheme changes, and once at start.
+  {
+    let last = "", t = 0;
+    const send = () => {
+      const bg = e => getComputedStyle(e).backgroundColor;
+      let c = bg(document.body);
+      if (/(, 0\)|transparent)$/.test(c)) c = bg(document.documentElement);          // a body with no colour of its own shows the page's
+      if (c && c !== last) { last = c; T.core.invoke("window_look", { css: c }).catch(() => {}); }
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(send, 150); };
+    new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tone", "data-pal", "class"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", soon);
+    addEventListener("load", soon);
+  }
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
   // holds its bytes) and says its real size, which is all the page looks at.
   function toFile(f) {

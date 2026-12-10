@@ -11,6 +11,7 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
       return JSON.stringify({ status: "ready", files: 3 });
     }
     if (cmd === "update_restart") { window.__UPD.restarted = true; return null; }
+    if (cmd === "window_look") { (window.__LOOK = window.__LOOK || []).push(a.css); return null; }
     if (cmd === "register_paths") return window.__DROPPED || [];
     return [];
   } },
