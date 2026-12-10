@@ -1,6 +1,6 @@
 uscita = "wasm-feat/textread"
 pacchetto = "mzlab-textread-wasm"
-chiavi = { textread = 52 }
+chiavi = { textread = 53 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 172032
