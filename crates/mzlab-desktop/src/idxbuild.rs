@@ -249,13 +249,15 @@ impl IdxBuilder {
             };
             let table = table.unwrap_or_else(|| &read_back.as_ref().expect("read above").table);
             crate::ram::check_index(table)?;
-            mzidx::build_mzml_spill(
+            let built = mzidx::build_mzml_spill(
                 table,
                 Fermabile::new(Cursor::new(map.bytes()), stop),
                 out,
                 budget_auto::native_index_budget(),
                 Some(spill),
-            )
+            );
+            map.check()?; // an index built from a file that shrank meanwhile is thrown away
+            built
         })
     }
 

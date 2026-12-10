@@ -42,7 +42,8 @@ fn shared_types() -> BTreeMap<String, &'static str> {
         .collect()
 }
 
-fn help_of(name: &str) -> &'static str {
+/// The one-line help of a flag by its name (empty when the table has none).
+pub(crate) fn help_of(name: &str) -> &'static str {
     FLAG_HELP
         .iter()
         .chain(GLOBAL)
@@ -358,7 +359,11 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .map(|(n, _)| {
             let f = Flag {
                 name: n.to_string(),
-                kind: if *n == "--cache" { "path" } else { "bool" },
+                kind: match *n {
+                    "--cache" => "path",
+                    "--max-runtime" => "string",
+                    _ => "bool",
+                },
                 ..Flag::default()
             };
             flag_json(
@@ -395,10 +400,10 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .done();
         doc = doc
             .b("compact", true)
-            .put("detail", text("commands --json PATH... gives each in full"))
+            .put("detail", text("commands --json PATH...: each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every --word of synopsis, if more than a name"))
+            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every synopsis --word, if more than a name"))
             .put("exit_codes_note", text("no exit_codes: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
             .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
             .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema"));

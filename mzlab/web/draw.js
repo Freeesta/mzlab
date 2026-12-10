@@ -31,7 +31,7 @@ function start() {
     const on = (/** @type {MessageEvent} */ e) => { if (!done && e.source === fr.contentWindow && e.data && e.data.type === "ketcher-ready") ready(); };
     addEventListener("message", on);
     const fail = () => { if (done) return; end(); reject(new Error(I18N.t("draw.error.ketcherNotStarted"))); };
-    const watch = () => { unwatch(); unwatch = watchLoad(fr, fail); };
+    const watch = (/** @type {boolean} */ renew = false) => { unwatch(); unwatch = watchLoad(fr, fail, renew); };
     const early = () => { try { mountTablet(/** @type {Document} */ (fr.contentDocument)); } catch (_) { /* not ready */ } }, loaded = () => { watch(); early(); };
     Q("#kload").hidden = false; Q("#kfail").hidden = true; dnote("");
     const dots = Q("#kld-dots");
@@ -44,8 +44,8 @@ function start() {
       }, 400);
     }
     // first-paint.js already started the frame on a direct #/draw address (and may have seen the ready message before this listener existed)
-    if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; }   // «Try again»: the frame is loaded anew
-    else if (!fr.getAttribute("src")) { fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; }   // a lazy frame inside the hidden Draw page never loads (Chromium), and start() also runs from other pages
+    if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.src = "static/vendor/ketcher/index.html"; watch(true); }   // «Try again»: the frame is loaded anew
+    else if (!fr.getAttribute("src")) { fr.src = "static/vendor/ketcher/index.html"; watch(true); }
     else queueMicrotask(watch);                            // started by first-paint.js: it may have failed already (looked at once `starting` holds this attempt)
     early(); fr.addEventListener("load", loaded, { once: true });   // before Ketcher focuses its clipboard textarea
     // a slow first download must not break the editor for good: after the wait the attempt is dropped and the next call (Quick draw, export, the tab) starts it again
@@ -331,14 +331,14 @@ const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textC
   return out.sort((a, b) => a.x - b.x || a.y - b.y);
 }
 /** @param {number[]} ids @param {Set<number>} [noCharge] */ const pieceMolfile = (ids, noCharge) => molfileOf(K.editor.struct(), ids, noCharge, isElement);
-// a piece whose conversion is stopped at SMILES_MS is told apart from a piece without a formula: the selection card names the limit
-const SMILES_MS = 20000; let smilesSlow = false;
+// a piece whose conversion does not answer within SMILES_MS gives no SMILES
+const SMILES_MS = 20000;
 /** @param {number[]} ids @param {Set<number>} [noCharge] */ async function pieceSmiles(ids, noCharge) {
   const mf = pieceMolfile(ids, noCharge); if (!mf) return null;
   try {
     const r = await Promise.race([indigo(() => K.structService.convert({ struct: mf, output_format: "chemical/x-daylight-smiles" }, {})), new Promise((_, ko) => setTimeout(() => ko(new Error("timeout")), SMILES_MS))]);
     return String(r.struct || "").trim().split(/\s+/)[0] || null;
-  } catch (e) { if (e instanceof Error && e.message === "timeout") smilesSlow = true; return null; }
+  } catch (_) { return null; }
 }
 // Neutral form of a charged piece: drop |net charge| charges of the same sign from atoms that can take the H back (COO- -> COOH, NH3+ -> NH2,
 // pyridinium NH+ -> pyridine). A charge that cannot be dropped (quaternary ammonium, O+ ...) is permanent: null. Nitro and N-oxide groups (+ and -
@@ -390,8 +390,6 @@ function markBonds(/** @type {[number, number][]} */ pairs) {
 }
 
 // cut bonds of a piece selection: bonds between a selected and an unselected atom
-function cutBonds(/** @type {Set<number>} */ set) { let n = 0; K.editor.struct().bonds.forEach((/** @type {DrawKet} */ b) => { if (set.has(b.begin) !== set.has(b.end)) n++; }); return n; }
-const copyBtn = /** @type {(text: string, label?: string) => string} */ ((text, label) => `<button class="sm" data-cp="${EH(text)}" title="${EH(I18N.t("draw.copy.title"))}">${label || EH(I18N.t("draw.copy.button"))}</button>`);
 let infoRun = 0;
 // One run at a time: Ketcher's structure service (Indigo) can hang when several conversions overlap, so a change that arrives while a run is going
 // only marks "again" and the run repeats once with the final selection.
@@ -407,15 +405,15 @@ async function showInfo() {
   } finally { infoBusy = false; }
 }
 async function showInfo1() {
-  const sc = Q("#sel-card"), pc = Q("#prop-card"); if (!K || !sc || !pc) return;
+  const pc = Q("#prop-card"); if (!K || !pc) return;
   await loadOCL(); if (!K.editor) return;
   const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
-  if (!set.size) { sc.hidden = true; pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
+  if (!set.size) { pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
   const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => p.ids.map((/** @type {number} */ i) => atomOf(st.atoms.get(i)))), arrows: [] });
   const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null }; }));
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
-    smilesSlow = false; p.smi = await pieceSmiles(p.ids); p.slow = smilesSlow; p.mol = null;
+    p.smi = await pieceSmiles(p.ids); p.mol = null;
     if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi); } catch (_) { /* no properties */ } }
     p.counter = !!p.c && p.c.q !== 0 && p.ids.length === 1;                     // Cl-, Na+ ... counter-ion: not a molecule of its own
     p.nmol = null;
@@ -425,17 +423,7 @@ async function showInfo1() {
     }
   }
   if (run !== infoRun) return;                                                 // the selection changed meanwhile: a newer call wins
-  // 1) SMILES of the selection (also a piece, not a whole molecule)
-  if (!set.size) sc.hidden = true;
-  else {
-    sc.hidden = false;
-    const cuts = cutBonds(set);
-    Q("#sel-body").innerHTML = all.map(p => {
-      const smi = p.smi || "";                                                  // written by Ketcher (Indigo): the same SMILES as for the whole canvas
-      return smi ? `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><code style="word-break:break-all;flex:1;-webkit-user-select:all;user-select:all">${EH(smi)}</code>${copyBtn(smi)}</div>` : p.slow ? '<div class="muted sm" role="status">' + EH(I18N.t("draw.selection.slow", { s: SMILES_MS / 1000 })) + '</div>' : '<div class="muted sm">' + EH(I18N.t("draw.selection.noFormula")) + '</div>';
-    }).join("") + (cuts ? `<div class="muted sm">${EH(I18N.t("draw.selection.cuts", { n: cuts }))}</div>` : "");
-  }
-  // 2) property estimates: the selected pieces, or every structure of the drawing
+  // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
   const rows = []; let usedNeutral = false, perm = false;
   for (const p of all) {

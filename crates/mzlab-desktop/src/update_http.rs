@@ -4,6 +4,9 @@ use super::{safe_rel, Source, UpdateError, SITE};
 use std::io::Read;
 use std::time::Duration;
 
+/// Connections kept open for reuse: at least the download threads of `update.rs`.
+const POOL: usize = 16;
+
 /// The published site over HTTPS: no redirects (the host cannot change), time limits, size limit.
 pub struct Http {
     agent: ureq::Agent,
@@ -19,6 +22,10 @@ impl Http {
             .redirects(0)
             .timeout_connect(Duration::from_secs(10))
             .timeout_read(Duration::from_secs(60))
+            // ureq keeps ONE idle connection per host by default: with parallel downloads the others were
+            // closed after each file and every file paid a new TCP+TLS handshake (the slow "file 265 of 705")
+            .max_idle_connections(POOL)
+            .max_idle_connections_per_host(POOL)
             .user_agent("mzlab-desktop")
             .build();
         Http {

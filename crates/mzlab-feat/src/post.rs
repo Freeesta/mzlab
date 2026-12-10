@@ -109,12 +109,47 @@ fn fourier_artefacts(f: &[Row]) -> Result<Vec<bool>> {
             let c = c as usize;
             let d = (f[c].mz - m).abs() / m * 1e6;
             let da = (f[c].apex as f64 - f[r].apex as f64).abs();
-            if d >= ppm_lo && d <= ppm_hi && da <= 1.0 && f[r].height >= ratio * f[c].height {
+            if d >= ppm_lo
+                && d <= ppm_hi
+                && da <= 1.0
+                && f[r].height >= ratio * f[c].height
+                && !fine_structure(f[c].mz - m, m)
+            {
                 out[c] = true;
             }
         }
     }
     Ok(out)
+}
+
+/// Whether an m/z offset from a tall row is a resolved isotope fine-structure step (15N, 33S, 34S, 18O against 13C, charge 1 to 3): such a row is a
+/// real isotopologue, not a lobe. Tolerance: 3 ppm of m/z, at least 0.5 mDa.
+fn fine_structure(dmz: f64, mz: f64) -> bool {
+    // Da: 15N-13C, 33S-13C, 34S-13C2, 18O-13C2
+    const STEPS: [f64; 4] = [0.006326, 0.003968, 0.010914, 0.002463];
+    let tol = (mz * 3e-6).max(5e-4);
+    (1..=3).any(|z| {
+        STEPS
+            .iter()
+            .any(|s| (dmz.abs() - s / f64::from(z)).abs() <= tol / f64::from(z))
+    })
+}
+
+/// Whether most MS1 scans of `index` (one polarity, or all) come from a Fourier-transform analyzer (`FTMS`); only then are side lobes marked.
+pub(crate) fn is_fourier<R: mzlab_core::idxread::ReadAt>(
+    index: &mzlab_core::idxread::Index<R>,
+    polarity: Option<i8>,
+) -> bool {
+    let (mut ft, mut all) = (0usize, 0usize);
+    for s in index
+        .scans
+        .iter()
+        .filter(|s| s.level == 1 && polarity.is_none_or(|p| s.polarity == p || s.polarity == 0))
+    {
+        all += 1;
+        ft += usize::from(s.an.as_deref() == Some("FTMS"));
+    }
+    all > 0 && ft * 2 > all
 }
 
 pub(crate) fn median_interval(rt: &[f64]) -> f64 {
@@ -132,12 +167,13 @@ pub(crate) fn median_interval(rt: &[f64]) -> f64 {
     med * 60.0
 }
 
-/// The merged and sorted table: grids merged, side lobes marked, rows in m/z order.
+/// The merged and sorted table: grids merged, side lobes marked (when `fourier`), rows in m/z order.
 pub(crate) fn finish(
     rows: [Vec<Row>; 2],
     dt: f64,
     axis: MassAxis,
     (overlap, touch): (f64, f64),
+    fourier: bool,
 ) -> Result<FileFeatures> {
     let [r0, r1] = rows;
     let mut f = r0;
@@ -146,8 +182,8 @@ pub(crate) fn finish(
     let keep = merge_grids(&f, axis, overlap, touch)?;
     let mut k = keep.iter();
     f.retain(|_| *k.next().unwrap());
-    // no Fourier-transform side lobes at unit resolution
-    let art = if axis.is_da() {
+    // side lobes only where a Fourier transform made the spectrum (`FTMS`): none at unit resolution, none on TOF or ion-trap files
+    let art = if axis.is_da() || !fourier {
         vec![false; f.len()]
     } else {
         fourier_artefacts(&f)?

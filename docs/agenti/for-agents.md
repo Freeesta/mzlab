@@ -11,7 +11,8 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | peaks sit a fraction of a Da off (mass shift, m/z calibration), or the UV trace lags the MS | m/z: `trace xic`, `raw xic` or `features` with `--mz-offset DA\|auto:MZ@RT` (measured per file on a known ion; evidence: `raw info FILE --offset-ion MZ@RT`); many files and polarities: `quant targets --offset auto`; UV against MS: `dad delay FILE` (evidence) then `--offset MIN` of `dad ms-at` / `dad peaks` |
 | is there a peak at this m/z and time, in each file (verdict, rule, upper limit); its time course per series | `raw xic FILE... --mz LIST --rt A,B` (`raw-xic/1`); `--ions`: ions next to cps (factor: method dwell, `--set`, else 1 / quantum); `raw profile ... --samples S.json` (`shape` per series) |
 | what is in a window's spectrum and not in the background (net per m/z bin, ratio, verdict) | `raw scan FILE... --rt A,B` (`raw-scan/1`), `--bin 0.1`, `--top N`, `--full DIR` |
-| MS2 by precursor: the list, one spectrum (losses named), a product XIC | `raw ms2 list\|spectrum\|xic FILE --precursor P` (`raw-ms2/1`) |
+| MS2 by precursor: list, spectrum, product XIC | `raw ms2 list\|spectrum\|xic FILE --precursor P` (`raw-ms2/1`) |
+| where an m/z is in each file (apex, MS2 scans) | `raw where FILE... --mz X` (`raw-where/1`) |
 | do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`; `--figure`: an SVG to check by eye); expected pattern alone: `ion pattern FORMULA ADDUCT` |
 | which masses rise and fall with this one (adducts, losses) | `raw companions FILE... --mz M --rt A,B` (`raw-companions/1`) |
 | which formulas fit this exact m/z, from the raw spectrum (centroid, S/N cut, M+1/M, minimum fit) | `ion formula MZ --spectrum F [--ms2 F] --set cent=max --set sn=3` (`prep` names what was applied) |
@@ -27,7 +28,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | a fragment of unit-resolution (or HR profile) data split between two integers (106.7 and 107.0): one nominal-mass bin per ion, with the m/z offset taken off first | `spectrum get FILE --rt A,B --bin nominal [--mz-offset DA\|auto:MZ@RT]` (`spectrum-bins/1`: `bin`, centre of mass `mz`, `counts`, `points`; the rule and the offset are in the document and on stderr); `--bin 0.1` for tenths; also with `--minus BLANK` (both sides binned, then subtracted: no residue at the wrong bin) and `--sum` |
 | non-targeted feature table | `features FILE... --out table.csv`, or a plan `index.mzidx` → `features.detect` → `features.align` → `features.gapfill` |
 | target list of SIM ions / SRM transitions, area and S/N in every file | Flow step `chrom.transitions` (parameter `transitions` = CSV `name;q1;q3;...`) |
-| every peak of every channel of every file | `peak table FILE... --auto` (one call, all files); hand windows: `--windows W` (the `--auto --out W.json` object or a bare list; none: exit 3 `err.manint.windows`) |
+| every peak of every channel of every file | `peak table FILE... --auto` (all files); hand windows: `--windows W` (the `--auto --out W.json` object or a list; none: exit 3 `err.manint.windows`) |
 | list of targets (m/z + RT window) in many full-scan files: area, S/N, state per file and target | `quant targets FILE... --targets T.csv --json` (`quant-targets/1`; `--ions` adds area, height and S/N in ions with each file's factor); never one `peak auto-lr` per target and file; one list for many series: `quant union` |
 | a `.wiff` holding several samples (which ones, how to choose, one column per sample) | `sample list FILE --json` for the ids, then `quant targets --sample LIST` or `features --sample LIST`; without `--sample` the first sample is read and stderr says so |
 | RT drift between files | `trace xic`, `features` `--rt-ref MZ@RT` |
@@ -44,9 +45,9 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | which parts of one feature (structure, XIC, kinetics, MS2, isotopes, UV, SIM) the table already has, and what fills the rest | `table slots T.mzfeat --id N`: `feature-slots/1`, per slot `state`, `source` or `fill`; no such id: exit 5. UV spectrum, blank, co-elution: `table uv` |
 | correlated ions, isotopes, adducts of one compound | Flow step `features.group`; one ion: `ion pattern`, `ion match` |
 | centroid profile spectra | Flow step `spectra.centroid` |
-| products of a parent, unit resolution (kinetics) | Flow step `tp.dig_lr`: ONE run over the whole series (every file in `index`); other settings: rerun the same `--out` with `--set` (cached) |
+| products of a parent, unit resolution (kinetics) | Flow step `tp.dig_lr`: ONE run over the whole series (all files); other settings: rerun with `--set` (cached) |
 | kinetic LR campaign: names, roles, targets, products per condition | the 9-call recipe of `recipes.md`; the plan: `flow recipe kinetic-lr` |
-| a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `flow recipe tp-study` (`recipes.md`, "TP study"); the same plan is the "TP study" template of the Flow tab |
+| a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `flow recipe tp-study` (`recipes.md`); also the "TP study" template of the Flow tab |
 | hypotheses of the products, up to 3 generations, your own rule file | Flow step `tp.generate` (as a table: `tp.suspects`; `--set g.max_steps=3`, `rules` port, `max_per_generation`, `generation_log`; `mzfeat-tp.md`) |
 | BioTransformer: input file of the parent, its output as hypotheses with provenance | `mol biot SPEC`, `mol biot OUT.csv`, then `tp.generate` `imported` input (`biotransformer.md`) |
 | ECOSAR: input list of the structures, its results as `_pred` table columns | `mol ecosar T.csv`, `mol ecosar --read R.csv --table T.csv` (`ecosar.md`) |
