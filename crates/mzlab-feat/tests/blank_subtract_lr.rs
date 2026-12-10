@@ -1,5 +1,5 @@
-//! AU-7: the blank subtraction at unit mass: on heights, and with the blanks matched by batch or matrix; every cell is height (or area) minus the fold
-//! times the blank of its own group, not below 0, and the counts say why every row was dropped.
+//! AU-7: the blank subtraction at unit mass: on heights, and with the blanks matched by batch or matrix; every cell is height (or area) minus the blank of its
+//! own group (once; the fold only decides which rows stay), not below 0, and the counts say why every row was dropped.
 
 use mzlab_feat::filters::Rule;
 use mzlab_feat::filters_blank::{BlankOpts, Labels, Matching, Quantity};
@@ -77,11 +77,11 @@ fn heights_are_subtracted_by_batch_and_floored_at_zero() {
     )
     .unwrap();
     assert_eq!(v.rows, vec![0]);
-    // batch A blank height 100, batch B blank height 300, fold 2: cut 200 and 600
-    assert_eq!(v.height_at(&t, 0, 1), Some(700.0));
-    assert_eq!(v.height_at(&t, 0, 2), Some(500.0));
-    assert_eq!(v.height_at(&t, 0, 4), Some(400.0));
-    // the dark file takes all blanks (mean 200, cut 400): 50 - 400 -> 0
+    // batch A blank height 100, batch B blank height 300: cut 100 and 300
+    assert_eq!(v.height_at(&t, 0, 1), Some(800.0));
+    assert_eq!(v.height_at(&t, 0, 2), Some(600.0));
+    assert_eq!(v.height_at(&t, 0, 4), Some(700.0));
+    // the dark file takes all blanks (mean 200): 50 - 200 -> 0
     assert_eq!(v.height_at(&t, 0, 5), Some(0.0));
     // the blanks stay; the areas are not touched by a height subtraction
     assert_eq!(v.height_at(&t, 0, 0), Some(100.0));
@@ -98,9 +98,9 @@ fn with_all_blanks_one_level_serves_every_sample() {
         &[rule(Quantity::Height, Matching::All)],
     )
     .unwrap();
-    // mean of the blank heights 200, cut 400
-    assert_eq!(v.height_at(&t, 0, 1), Some(500.0));
-    assert_eq!(v.height_at(&t, 0, 4), Some(600.0));
+    // mean of the blank heights 200
+    assert_eq!(v.height_at(&t, 0, 1), Some(700.0));
+    assert_eq!(v.height_at(&t, 0, 4), Some(800.0));
 }
 
 #[test]
@@ -118,8 +118,8 @@ fn area_subtraction_by_matrix_uses_the_matrix_blank() {
         l,
     )
     .unwrap();
-    assert_eq!(v.area_at(&t, 0, 1), Some(480.0)); // 500 - 2 * 10
-    assert_eq!(v.area_at(&t, 0, 4), Some(540.0)); // 600 - 2 * 30
+    assert_eq!(v.area_at(&t, 0, 1), Some(490.0)); // 500 - 10
+    assert_eq!(v.area_at(&t, 0, 4), Some(570.0)); // 600 - 30
     assert_eq!(
         v.height_at(&t, 0, 1),
         Some(900.0),
@@ -250,10 +250,10 @@ fn the_csv_and_the_view_table_carry_the_subtracted_heights() {
     };
     let csv = csv_full(&c, false);
     let line = csv.lines().nth(1).unwrap();
-    // sample A1: area 500 untouched, height 900 - 2 * 100 = 700
-    assert!(line.contains(",500,700,DETECTED,"), "{line}");
+    // sample A1: area 500 untouched, height 900 - 100 = 800
+    assert!(line.contains(",500,800,DETECTED,"), "{line}");
     let out = mzlab_feat::view_table::table_of(&t, &v);
-    assert_eq!(out.height[1], 700.0);
+    assert_eq!(out.height[1], 800.0);
     assert_eq!(out.area[1], 500.0);
 }
 

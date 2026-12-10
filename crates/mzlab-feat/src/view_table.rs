@@ -23,7 +23,11 @@ fn bad() -> Error {
 
 fn origin(view: &str) -> Result<Value> {
     let v = parse(view.as_bytes()).map_err(|_| bad())?;
-    v.get("origine").cloned().ok_or_else(bad)
+    // `origine` / `tabella` are the keys older runs wrote (the view is read back from a run folder): still accepted
+    v.get("origin")
+        .or_else(|| v.get("origine"))
+        .cloned()
+        .ok_or_else(bad)
 }
 
 /// The SHA-256 of the table and the rules a view was made with; `err.flow.export.view` for any other text.
@@ -31,7 +35,7 @@ pub fn view_origin(view: &str) -> Result<(String, String)> {
     let o = origin(view)?;
     let get = |k: &str| o.get(k).and_then(|x| x.str()).map(str::to_string);
     Ok((
-        get("tabella").ok_or_else(bad)?,
+        get("table").or_else(|| get("tabella")).ok_or_else(bad)?,
         get("spec").ok_or_else(bad)?,
     ))
 }
@@ -115,4 +119,19 @@ pub fn table_of(t: &Aligned, v: &View) -> Aligned {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod origin_keys_tests {
+    use super::view_origin;
+
+    #[test]
+    fn the_origin_of_a_view_reads_in_english_and_in_the_keys_of_older_runs() {
+        let new = r#"{"rows":[],"origin":{"table":"aa","spec":"{}","samples":"[]"}}"#;
+        let old = r#"{"rows":[],"origine":{"tabella":"aa","spec":"{}","samples":"[]"}}"#;
+        for view in [new, old] {
+            assert_eq!(view_origin(view).unwrap(), ("aa".into(), "{}".into()));
+        }
+        assert!(view_origin(r#"{"rows":[]}"#).is_err());
+    }
 }

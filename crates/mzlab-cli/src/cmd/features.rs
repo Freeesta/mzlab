@@ -305,7 +305,7 @@ Entry::new(
 )
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
-Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI- (HR)", table_polpair_cmd::run)
+Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI-", table_polpair_cmd::run)
 .schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "quant targets",

@@ -783,19 +783,23 @@ fn convert_analyzer(a: Option<crate::Analyzer>) -> Option<msc::Analyzer> {
     })
 }
 
+/// None for the reactions PSI-MS and msconvert give no term (proton transfer and the negative-mode ones: msconvert writes an empty activation).
 fn convert_activation(a: Option<Activation>) -> Option<msc::Activation> {
-    a.map(|a| match a {
-        Activation::HCD => msc::Activation::HCD,
-        Activation::MPID => msc::Activation::MPID,
-        Activation::ETD => msc::Activation::ETD,
-        Activation::CID => msc::Activation::CID,
-        Activation::ECD => msc::Activation::ECD,
-        Activation::IRMPD => msc::Activation::IRMPD,
-        Activation::PD => msc::Activation::PD,
-        Activation::PQD => msc::Activation::PQD,
-        Activation::UVPD => msc::Activation::UVPD,
-        Activation::SID => msc::Activation::SID,
-        Activation::EThcD => msc::Activation::EThcD,
+    a.and_then(|a| {
+        Some(match a {
+            Activation::HCD => msc::Activation::HCD,
+            Activation::MPID => msc::Activation::MPID,
+            Activation::ETD => msc::Activation::ETD,
+            Activation::CID => msc::Activation::CID,
+            Activation::ECD => msc::Activation::ECD,
+            Activation::IRMPD => msc::Activation::IRMPD,
+            Activation::PD => msc::Activation::PD,
+            Activation::PQD => msc::Activation::PQD,
+            Activation::UVPD => msc::Activation::UVPD,
+            Activation::SID => msc::Activation::SID,
+            Activation::EThcD => msc::Activation::EThcD,
+            Activation::PTR | Activation::NETD | Activation::NPTR => return None,
+        })
     })
 }
 

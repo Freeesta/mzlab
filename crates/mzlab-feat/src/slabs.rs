@@ -253,7 +253,8 @@ fn ion_slabs(
     } else {
         RtMap::default()
     };
-    slabs(
+    let mut lobes = Vec::new();
+    let t = slabs(
         src,
         &cuts,
         budget,
@@ -262,7 +263,10 @@ fn ion_slabs(
         None,
         Plan::default(),
         prog,
-    )
+        Some(&mut lobes),
+    )?;
+    crate::series::log_lobes(r, &lobes);
+    Ok(t)
 }
 
 /// Units of progress `finish` reports after the alignment: a file of the weak tier and a file whose gaps are filled.
@@ -317,6 +321,7 @@ fn slabs(
     mut group_of: Option<&mut Vec<Vec<u32>>>,
     plan: Plan,
     prog: &mut Prog,
+    mut lobes: Option<&mut Vec<usize>>,
 ) -> Result<Aligned> {
     let n = src.count();
     let mut table = match plan.table_rows {
@@ -341,6 +346,12 @@ fn slabs(
             .collect::<Result<Vec<_>>>()?;
         let rows: usize = files.iter().map(FileFeatures::len).sum();
         let _g = budget.reserve("align", rows * (LEAN_ROW + WORK_ROW))?;
+        if let Some(l) = lobes.as_deref_mut() {
+            l.resize(n, 0);
+            for (k, f) in files.iter().enumerate() {
+                l[k] += crate::series::lobe_rows(f);
+            }
+        }
         let refs: Vec<&FileFeatures> = files.iter().collect();
         let g = align_grouped(&refs, &r.align.ion, adj, group_of.is_some())?;
         if plan.table_rows.is_some() && table.len() + g.table.len() > table.mz.capacity() {
@@ -390,6 +401,7 @@ fn first_map(
         None,
         plan,
         &mut Prog::off(),
+        None,
     )?;
     Ok(if w.on() {
         crate::rtwarp::map_from_table(&first, rt, w)
@@ -431,6 +443,7 @@ fn family_slabs(
         .iter()
         .map(|&m| filled(m, u32::MAX))
         .collect::<Result<Vec<_>>>()?;
+    let mut lobes = Vec::new();
     let ions = slabs(
         src,
         &cuts,
@@ -440,7 +453,9 @@ fn family_slabs(
         Some(&mut group_of),
         plan,
         prog,
+        Some(&mut lobes),
     )?;
+    crate::series::log_lobes(r, &lobes);
     // votes and links of the groups and one lean file in memory
     let widest = s.rows.iter().copied().max().unwrap_or(0);
     let _votes = budget.reserve("align", ions.len() * 24 + widest * LEAN_ROW)?;

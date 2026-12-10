@@ -46,10 +46,15 @@ fn run(files: &[String], extra: &[&str]) -> Outcome {
     a.extend(files.iter().cloned());
     a.extend(extra.iter().map(|s| s.to_string()));
     if !extra.contains(&"--params") {
-        let f =
-            std::env::temp_dir().join(format!("mzlab_dedup_pinned_{}.json", std::process::id()));
-        std::fs::write(&f, format!("{{{PINNED}}}")).unwrap();
-        a.extend(["--params".to_string(), f.display().to_string()]);
+        // written once per process: the tests run in parallel and a second write would leave the file empty for a moment under another test's read
+        static FILE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let f = FILE.get_or_init(|| {
+            let f = std::env::temp_dir()
+                .join(format!("mzlab_dedup_pinned_{}.json", std::process::id()));
+            std::fs::write(&f, format!("{{{PINNED}}}")).unwrap();
+            f.display().to_string()
+        });
+        a.extend(["--params".to_string(), f.clone()]);
     }
     execute(&a)
 }

@@ -2,13 +2,11 @@
 //! tool for the parent; a `.csv` file (its output) is turned into the `imported/1` list that the `imported` input of `tp.generate` takes (or hand `tp.generate` the
 //! CSV itself). The bytes of `mzlab_ops::run::feat::run_tp::biot_text`, which the hr `.wasm` (`tp_biot`) and the app (`feat/grafo`, kind `biot`) call too.
 
-use std::path::PathBuf;
-
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
 use mzlab_ops::run::feat::run_tp::biot_text;
 
-use crate::plain::mol_draw_cmd::resolve;
+use crate::plain::mol_draw_cmd::{parse_common, resolve, MolArgs};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol biot: BioTransformer by file exchange (nothing is run, bundled or sent anywhere).
@@ -24,29 +22,10 @@ usage: mzlab-cli mol biot SPEC [--out PATH] [--json]
 
 Exit codes: 1 the parent has no SMILES that BioTransformer can take; 2 bad option, SMILES or output file (no formula or mass column); 4 missing file; 6 --out.";
 
-#[derive(Default)]
-struct Args {
-    pos: Vec<String>,
-    out: Option<PathBuf>,
-    json: bool,
-}
+type Args = MolArgs;
 
 fn parse(args: Vec<String>) -> Result<Args, Outcome> {
-    let mut r = Args::default();
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Err(Outcome::ok(format!("{HELP}\n").into_bytes())),
-            "--json" => r.json = true,
-            "--out" => match it.next() {
-                Some(p) => r.out = Some(PathBuf::from(p)),
-                None => return Err(Outcome::fail("--out needs a path")),
-            },
-            o if o.starts_with("--") => return Err(Outcome::fail(&format!("unknown option {o}"))),
-            _ => r.pos.push(a),
-        }
-    }
-    Ok(r)
+    parse_common(args, HELP, |_, _| None)
 }
 
 fn read_file(path: &str) -> Result<String, Outcome> {
