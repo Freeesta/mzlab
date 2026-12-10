@@ -79,4 +79,19 @@ fn main() {
             (volume.get() - v0) as f64 / xics as f64 / 1e6
         );
     }
+    // `raw where` (op=where of /api/rawms2): the whole answer of one mass in this file, the pass of the XIC extractor plus the MS2 scan table
+    let mut routes = mzlab_core::routes::Routes::new(ix);
+    for mz in [lo + 0.25 * (hi - lo), lo + 0.75 * (hi - lo)] {
+        let (r0, v0) = (reads.get(), volume.get());
+        let t = Instant::now();
+        let q = mzlab_core::routes::Query::parse(&format!("op=where&mz={mz}&ppm=5"));
+        let out = routes.raw_ms2_route(&q).expect("where").unwrap_or_default();
+        println!(
+            "where m/z {mz:.3} +-5 ppm  {:>8.3} s, {} reads, {:.1} MB read, answer {} B",
+            t.elapsed().as_secs_f64(),
+            reads.get() - r0,
+            (volume.get() - v0) as f64 / 1e6,
+            out.len()
+        );
+    }
 }

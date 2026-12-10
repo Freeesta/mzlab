@@ -153,7 +153,7 @@ function fdash(/** @type {FileAperto} */ f) {
 const Q = s => document.querySelector(s);
 const EH = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c]);
 const fmtFormula = (/** @type {string | undefined} */ f) => !f ? "" : EH(f).replace(/([A-Z][a-z]?|\))(\d+)/g, "$1<sub>$2</sub>");
-const fmtAdduct = (/** @type {string|undefined} */ a) => !a ? "" : fmtFormula(a).replace(/([+-]+)$/, "<sup>$1</sup>");
+const fmtAdduct = (/** @type {string|undefined} */ a) => !a ? "" : fmtFormula(a).replace(/(\d*[+\-−]+)$/, "<sup>$1</sup>");
 // formula in plain text for the canvas (subscript digits)
 const subText = (/** @type {unknown} */ f) => String(f || "").replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[+d]);
 window.fmtFormula = fmtFormula; window.fmtAdduct = fmtAdduct;
@@ -311,7 +311,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone,
-      panels: E.panels.map(panelRec)
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map(panelRec)
     };
     nbSave(now);
   };
@@ -477,10 +477,10 @@ async function bootSession0() {
     return;
   }
   if (first > 0 && isFirstLoad) STATO.file(first, "first"); renderFileList();
-  STATO.pannelli([], "clear"); Q("#dpanels").innerHTML = ""; syncWorkEmpty();
+  const pre = /** @type {any} */ (window).TICPROV?.panel() || null; STATO.pannelli(pre ? [pre] : [], "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre || c !== pre.el) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
-  if (!restoreUi()) STATO.scheda(pickTab(E.tab), "reload");
+  if (!restoreUi()) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
   ensureLayout();
   // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
   toolbar(); uiSave();

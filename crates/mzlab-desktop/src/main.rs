@@ -9,16 +9,19 @@
 )]
 
 mod blocking;
+mod menu;
 mod open;
 mod pick;
 mod quit_guard;
 mod selfupdate_app;
+mod selfupdate_quit;
 mod selfupdate_wait;
 mod smoke;
 mod startup;
 mod update_watch;
 #[cfg(target_os = "linux")]
 mod webkit_features;
+mod window_keep;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -439,7 +442,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed,
+            open::take_opened, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,

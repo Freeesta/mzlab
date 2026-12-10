@@ -1,10 +1,13 @@
 # Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal), Windows and Linux (AppImage, deb) and keeps them as artifacts of the run.
 # The installers are never committed and never published in the site. They are not code-signed.
-# Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml for every change of main
+# Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
-# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs when the engine or the page changed; the
-# installers of Linux and Windows, each with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
-# and only main saw it). macOS (universal, ~43 min) runs on main (app-main.yml), nightly and releases. Not a required check of the protected main branch.
+# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate or this workflow changed
+# (tools/ci_inputs.py shim; owner's choice, 9 Dec 2026: 5 red runs alone in 500, 82 runner-hours in three weeks, stat-ci): an engine or page change that breaks it is seen on main
+# (app-main.yml three times a day, the night, and the `app-gate` of pages.yml before every deploy); the
+# Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
+# and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
 name: desktop
 
 on:
@@ -52,7 +55,7 @@ jobs:
           key: desktop-shim-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: desktop-shim-${{ runner.os }}-
       - run: python -m pip install numpy
-      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - run: python -m pip install playwright && python tools/ci_apt_sources.py && python -m playwright install --with-deps chromium
       - name: Site
         run: python tools/build_site.py --no-pyodide
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
@@ -75,6 +78,10 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim.py
       - name: mzFinder in the page of the desktop (native routes, no Pyodide, no wasm-feat/)
         run: python crates/mzlab-desktop/tests/e2e_shim_finder.py
+      - name: Quitting with a job running asks first (the page side of the quit guard)
+        run: python crates/mzlab-desktop/tests/e2e_shim_quit.py
+      - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
+        run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
 
   plan:
     name: plan
@@ -84,13 +91,11 @@ jobs:
       shim: ${{ steps.m.outputs.shim }}
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
-      # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (trees only, no blobs)
+      # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (tools/ci_inputs.py is run from the checkout)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         with:
           fetch-depth: 2
-          filter: blob:none
-          sparse-checkout: .github
       - id: m
         shell: bash
         env:
@@ -103,10 +108,11 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
-              grep -Eq '^(crates/|mzlab/web/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|tools/(build_site|prepara_sito)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files" || shim=false
-              if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win,$linux"; else list=""; fi
+              # any error of the tool prints shim=true
+              if [ "$(python3 tools/ci_inputs.py shim HEAD^1 HEAD)" = "shim=false" ]; then shim=false; fi
+              if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
             else
-              list="$win,$linux"
+              list="$win"
             fi
           fi
           echo "shim=$shim" >> "$GITHUB_OUTPUT"
@@ -225,6 +231,7 @@ jobs:
           sudo apt-get install -y webkit2gtk-driver xvfb openbox
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
+          python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_trial.py --app target/desktop/mzlab
       # the real window on every system (WebView2, WKWebView, WebKitGTK): the engine starts, the file given on the command line opens and its TIC is drawn
       - name: App start check (real window, every system)

@@ -44,12 +44,10 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
-    let mut win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("mzlab")
-        .inner_size(1400.0, 900.0)
-        .min_inner_size(900.0, 600.0)
-        .maximized(true);
-    // opens filling the screen (not full screen; a header double click restores 1400x900). macOS: header on the title bar line, lights level with its buttons (tao grows the bar by y only: 23 measured), see desktop-titlebar.css
+    // as the window was closed (window.json); the first start fills the screen (not full screen), with the first-start size underneath
+    let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default()).title("mzlab");
+    let (mut win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
+    // macOS: header on the title bar line, lights level with its buttons (tao grows the bar by y only: 23 measured), see desktop-titlebar.css
     #[cfg(target_os = "macos")]
     {
         win = win
@@ -83,10 +81,20 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let win = win.build()?;
+    crate::window_keep::start(&win, plan);
+    after_build(app, &win)
+}
+
+/// What starts once the window exists: the update trial, the self-update probe, the smoke gate, the menu bar.
+fn after_build(
+    app: &mut App,
+    win: &tauri::WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
-    crate::update_watch::start(&win);
-    crate::selfupdate_app::probe(app.handle(), &win);
-    smoke::start(&win);
+    crate::update_watch::start(win);
+    crate::selfupdate_app::probe(app.handle(), win);
+    smoke::start(win);
+    crate::menu::install(app.handle())?;
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

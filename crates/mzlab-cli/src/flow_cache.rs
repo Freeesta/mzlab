@@ -83,19 +83,39 @@ pub(crate) struct Cache {
 }
 
 impl Cache {
-    /// The cache of `work`; `fresh` forgets what is there (every job runs, the index is written again).
+    /// The cache of `work`; `fresh` forgets what is there (every job runs, the index is written again). An index that cannot be read is said on stderr.
     pub fn open(work: &Path, fresh: bool) -> Cache {
+        let (cache, note) = Cache::open_noting(work, fresh);
+        if let Some(n) = note {
+            eprintln!("note: {n}");
+        }
+        cache
+    }
+
+    /// `open`, with the note about an unreadable index handed back instead of printed.
+    pub fn open_noting(work: &Path, fresh: bool) -> (Cache, Option<String>) {
         let text = std::fs::read(index_path(work)).ok().filter(|_| !fresh);
-        let entries = text.and_then(|t| parse(&t).ok());
+        let mut note = None;
+        let entries = text.and_then(|t| match parse(&t) {
+            Ok(v) => Some(v),
+            Err(_) => {
+                note = Some(format!(
+                    "{} cannot be read as JSON; the cache is ignored and every step runs again",
+                    index_path(work).display()
+                ));
+                None
+            }
+        });
         let old = entries.map_or_else(HashMap::new, |v| {
             let list = v.get("entries").map(Value::arr).unwrap_or_default();
             list.iter().filter_map(|e| read_entry(work, e)).collect()
         });
-        Cache {
+        let cache = Cache {
             work: work.to_path_buf(),
             old,
             now: Mutex::new(Vec::new()),
-        }
+        };
+        (cache, note)
     }
 
     /// The key of `job`.

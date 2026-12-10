@@ -2087,16 +2087,8 @@ impl<'a> ScanParams<'a> {
     /// 4. `"HCD Energy eV:"` - eV variant
     /// 5. `"Collision Energy (eV):"` - ITMS CID eV
     pub fn activation_energy(&self) -> Option<f64> {
-        // NCE labels: preferred because they match the user-set method value.
-        // Skip 0.0 (sentinel for "not set").
-        for label in &["HCD Energy:", "HCD Energy V:", "CE:"] {
-            if let Some(s) = self.0.get_string(label) {
-                if let Ok(v) = s.trim().trim_end_matches('%').parse::<f64>() {
-                    if v > 0.0 {
-                        return Some(v);
-                    }
-                }
-            }
+        if let Some(v) = self.nce() {
+            return Some(v);
         }
         if let Some(v) = self
             .0
@@ -2115,6 +2107,22 @@ impl<'a> ScanParams<'a> {
         self.0
             .get_f64("Collision Energy (eV):")
             .filter(|&v| v > 0.0)
+    }
+
+    /// The NCE the method set, from the NCE labels (0 means "not set" and is skipped): the single value, or for a stepped NCE (`"20,35,60"`) the
+    /// mean of its steps, which is the energy the instrument writes in the scan filter. Without it a stepped scan fell to the eV label.
+    fn nce(&self) -> Option<f64> {
+        ["HCD Energy:", "HCD Energy V:", "CE:"]
+            .iter()
+            .filter_map(|label| self.0.get_string(label))
+            .find_map(|s| {
+                let steps: Vec<f64> = s
+                    .split([',', ';', '/', ' '])
+                    .filter_map(|t| t.trim().trim_end_matches('%').parse().ok())
+                    .collect();
+                let mean = steps.iter().sum::<f64>() / steps.len() as f64;
+                (mean > 0.0).then_some(mean)
+            })
     }
 
     /// Every step of a stepped NCE (`"20,35,60"`) in the NCE labels; empty for a single value, which `activation_energy` reads.
@@ -2141,15 +2149,8 @@ impl<'a> ScanParams<'a> {
     /// (`HCD Energy:`, `HCD Energy V:`, `CE:`, or `Normalized Collision Energy:`).
     /// Returns `false` when only eV labels were present or no energy was found.
     pub fn activation_energy_is_nce(&self) -> bool {
-        // Returns true if activation_energy() took the NCE path.
-        for label in &["HCD Energy:", "HCD Energy V:", "CE:"] {
-            if let Some(s) = self.0.get_string(label) {
-                if let Ok(v) = s.trim().trim_end_matches('%').parse::<f64>() {
-                    if v > 0.0 {
-                        return true;
-                    }
-                }
-            }
+        if self.nce().is_some() {
+            return true;
         }
         self.0
             .get_f64("Normalized Collision Energy:")
@@ -2195,8 +2196,12 @@ impl<'a> ScanParams<'a> {
         None
     }
 
-    /// FAIMS compensation voltage in V (Orbitrap Fusion/Lumos with FAIMS Pro).
+    /// FAIMS compensation voltage in V (Orbitrap Fusion/Lumos with FAIMS Pro); none when the trailer says the FAIMS voltage is off: an
+    /// instrument without the device still writes a compensation voltage of 0.
     pub fn faims_cv(&self) -> Option<f64> {
+        if self.faims_voltage_on() == Some(false) {
+            return None;
+        }
         self.0
             .get_f64("FAIMS CV:")
             .or_else(|| self.0.get_f32("FAIMS CV:").map(f64::from))
@@ -2709,6 +2714,62 @@ mod tests {
         }
     }
 
+    /// A stepped NCE is the mean of its steps and stays an NCE, the eV label beside it is not taken; a single value reads as before, a zero is
+    /// "not set" and the eV label is the energy.
+    #[test]
+    fn a_stepped_nce_is_the_mean_of_its_steps() {
+        use crate::generic_data::{GenericRecord, GenericValue};
+        let params = |nce: &str| {
+            ScanParams(std::borrow::Cow::Owned(GenericRecord {
+                values: vec![
+                    ("HCD Energy:".into(), GenericValue::String(nce.into())),
+                    ("HCD Energy eV:".into(), GenericValue::Float64(12.5)),
+                ],
+                index: None,
+            }))
+        };
+        let read = |nce: &str| {
+            let p = params(nce);
+            (p.activation_energy(), p.activation_energy_is_nce())
+        };
+        assert_eq!(read("20.00,40.00,90.00"), (Some(50.0), true));
+        assert_eq!(read("35.00"), (Some(35.0), true));
+        assert_eq!(read("0"), (Some(12.5), false));
+        assert_eq!(read(""), (Some(12.5), false));
+        assert_eq!(
+            params("20.00,40.00,90.00").activation_energy_steps(),
+            [20.0, 40.0, 90.0]
+        );
+    }
+
+    /// A v66 table of events that give their own lengths (a FAIMS voltage in each, an MS3 with two reactions) fits no fixed layout: it is read
+    /// event by event, each with its level and its reactions. The same holds when the lengths happen to average a whole number, and for an
+    /// event that ends with its name.
+    #[test]
+    fn a_table_of_events_that_give_their_own_lengths_is_read_event_by_event() {
+        use crate::scan_event::{described_tests::described_event, DESCRIBED_BODY};
+        let ms1 = described_event(66, 1, &[], 7, &[-45.0], "");
+        let ms2 = described_event(66, 2, &[512.25], 0, &[-45.0], "");
+        let ms3 = described_event(66, 3, &[512.25, 301.5], 7, &[-45.0], "");
+        let named = described_event(66, 2, &[512.25], 0, &[], "target one");
+        for events in [vec![&ms1, &ms2, &ms3], vec![&ms2, &ms3], vec![&named, &ms2]] {
+            let n = events.len() as u64;
+            let levels: Vec<(u8, usize)> =
+                events.iter().map(|e| (e[6], e[6] as usize - 1)).collect();
+            let bytes: Vec<u8> = events.into_iter().flatten().copied().collect();
+            let len = bytes.len() as u64;
+            let mut r = BinaryReader::new(Cursor::new(bytes));
+            let sizes = v66_body_sizes(&mut r, n, 136, len).unwrap();
+            assert_eq!(sizes, [DESCRIBED_BODY; 3], "{n} events in {len} bytes");
+            let read: Vec<(u8, usize)> = (0..n)
+                .map(|_| ScanEvent::read(&mut r, 66, sizes).unwrap())
+                .map(|e| (e.preamble.bytes[6], e.reactions.len()))
+                .collect();
+            assert_eq!(read, levels);
+            assert_eq!(r.position(), len);
+        }
+    }
+
     /// TH-02: an SRM event gives its own polarity to the filter; a polarity byte the format does not define leaves the sign out.
     #[test]
     fn an_srm_event_filter_takes_the_polarity_of_the_event() {
@@ -2808,8 +2869,16 @@ fn v66_body_sizes<R: Read + Seek>(
     if counted_uniform {
         return Ok([crate::scan_event::COUNTED_BODY; 3]);
     }
+    let described = [crate::scan_event::DESCRIBED_BODY; 3];
     if stream_bytes % n == 0 {
-        return Ok(uniform(stream_bytes));
+        // equal events on average only: events that give their own lengths, of several lengths
+        let varied = walk_described(r, n, start, stream_bytes) == Some(true);
+        r.seek_to(start)?;
+        return Ok(if varied {
+            described
+        } else {
+            uniform(stream_bytes)
+        });
     }
     let layouts: [[u64; 3]; 4] = [
         [232, 344, 344],
@@ -2823,15 +2892,43 @@ fn v66_body_sizes<R: Read + Seek>(
     });
     let counted =
         found.is_none() && walk_counted(r, n, preamble_size, start, stream_bytes).is_some();
+    let own = found.is_none() && !counted && walk_described(r, n, start, stream_bytes).is_some();
     r.seek_to(start)?;
     match found {
         Some(l) => Ok(l.map(|x| (x as usize).saturating_sub(preamble_size))),
         None if counted => Ok([crate::scan_event::COUNTED_BODY; 3]),
+        None if own => Ok(described),
         None => Err(Error::EventTableMisfit {
             events: n,
             bytes: stream_bytes,
         }),
     }
+}
+
+/// Whether `n` events of a v66 table give their own lengths (`ScanEvent::read_described`: LTQ Velos, the events of a run with FAIMS or
+/// source fragmentation) and the walk ends exactly `stream_bytes` after `start`; then whether they differ in length.
+fn walk_described<R: Read + Seek>(
+    r: &mut BinaryReader<R>,
+    n: u64,
+    start: u64,
+    stream_bytes: u64,
+) -> Option<bool> {
+    r.seek_to(start).ok()?;
+    let (mut at, mut first, mut varied) = (start, 0, false);
+    for _ in 0..n {
+        let e = ScanEvent::read(r, 66, [crate::scan_event::DESCRIBED_BODY; 3]).ok()?;
+        let pre = &e.preamble.bytes;
+        if pre[4] > 2 || pre[6] == 0 || pre[6] > 8 || r.position() > start + stream_bytes {
+            return None;
+        }
+        let len = r.position() - at;
+        at += len;
+        if first == 0 {
+            first = len;
+        }
+        varied |= len != first;
+    }
+    (at == start + stream_bytes).then_some(varied)
 }
 
 /// Whether `n` events of a v66 table are counted events (body = 96 + 56 bytes per reaction, the count opening the

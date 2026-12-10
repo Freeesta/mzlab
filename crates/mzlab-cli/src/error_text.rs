@@ -183,7 +183,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.card.decisions" => "give the feature-decisions/1 of this row: `mzlab-cli schema feature-decisions/1` shows its keys",
         "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
-        "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --json`)",
+        "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --cache DIR`, which keeps it for the next calls)",
         _ => "",
     }
 }
