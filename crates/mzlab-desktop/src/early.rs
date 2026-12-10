@@ -45,6 +45,8 @@ struct Ask {
 
 /// The members as they are now on the disk: a file written again under the same path is opened again.
 type Stamp = Vec<(PathBuf, u64, Option<SystemTime>)>;
+/// The reader kept open, with what it was opened for: dataset, sample, id, centroiding and the stamp of its files.
+type Kept = ((String, usize, u32, bool, Stamp), Box<dyn Reader>);
 
 fn stamp(nat: &Nat) -> Stamp {
     nat.members
@@ -82,7 +84,7 @@ impl Early {
         }
         let (tx, rx) = channel::<Ask>();
         std::thread::spawn(move || {
-            let mut held: Option<((String, usize, u32, bool, Stamp), Box<dyn Reader>)> = None;
+            let mut held: Option<Kept> = None;
             for a in rx {
                 let key = (
                     a.nat.ds.clone(),
