@@ -29,6 +29,7 @@
   "draw.tabs": "setting",
   "draw.tools": "setting",
   "fair": "setting",
+  "filekind": "setting",
   "flgrp": "setting",
   "int.split.depth": "setting",
   "kmd": "setting",
@@ -65,7 +66,6 @@
   "tour.lr": "seen",
   "tunit": "setting",
   "unopen": "run",
-  "upd.bad": "seen",
-  "upd.last": "seen"
+  "upd.bad": "seen"
  }
 }

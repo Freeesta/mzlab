@@ -40,7 +40,7 @@ One analysis in one canonical JSON file, in two modes: a `record` replicates a r
 
 ## Comparing two records
 - Verdicts come from `results_digest` only, the SHA-256 of the lines `name<TAB>sha256\n` sorted by name over `results.entities`. It leaves out `ms`, `heap_peak_bytes`, `cached` and the agent.
-- `flowrun/1` (`flow run --json`) ends with `digest`: the same `results_digest` over its outputs (`instance.port` → SHA-256), so a run compares to another run or to its record without `flow record` (`flow verify A B`); `prov.json` and `report.json` keep their `ms` and carry no digest.
+- `flowrun/1` (`flow run --json`) ends with `digest`: the same `results_digest` over its outputs (`instance.port` → SHA-256), so a run compares to another run or to its record without `flow record` (`flow verify A B`); `report.json` (`run-report/2`, site, app and CLI) carries the same `digest` (over the entities of `prov.json` that are not inputs) and `flow verify` takes it as a file; `prov.json` keeps its `ms` and carries none.
 - `identical`: both digests equal. `differs`: same plan and inputs, digests differ (the entities that differ are listed). `not_comparable`: a different plan or other inputs, so the question has no answer.
 
 ## Decisions taken

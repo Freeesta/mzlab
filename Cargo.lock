@@ -2459,6 +2459,7 @@ dependencies = [
  "base64 0.23.1",
  "flate2",
  "libm",
+ "miniz_oxide 0.9.1",
  "mzlab-picchi",
  "opentfraw",
  "quick-xml",
@@ -2899,6 +2900,15 @@ dependencies = [
 
 [[package]]
 name = "mzlab-wasm"
+version = "1.0.3"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "mzlab-zip-wasm"
 version = "1.0.3"
 dependencies = [
  "js-sys",

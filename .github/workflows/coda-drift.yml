@@ -1,4 +1,4 @@
-# Queue drift (tools/coda_drift.py): keeps one open issue "Queue drift" listing the rows of docs/coda/CODA.md that recent pull requests
+# Queue drift (tools/coda_drift.py): keeps one open issue "Queue drift" listing the rows of docs/coda/CODA.md and CODA-2.md that recent pull requests
 # finished or promised but nobody applied. Reads the API with GITHUB_TOKEN, runs no code of a pull request, one short job.
 name: coda-drift
 

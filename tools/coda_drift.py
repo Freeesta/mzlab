@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Queue drift: compare the `## Queue` sections of recent pull requests with docs/coda/CODA.md.
+"""Queue drift: compare the `## Queue` sections of recent pull requests with docs/coda/CODA.md and CODA-2.md.
 
 Task PRs never edit the queue, so a row they finish stays in CODA.md and a row they promise is never written
 unless somebody applies their `## Queue` section. This tool finds both gaps and keeps ONE open issue titled
@@ -48,9 +48,10 @@ def parse(body: str) -> dict | None:
 
 def queue_ids(root: Path = ROOT) -> tuple[set[str], set[str]]:
     rows = set()
-    for line in (root / "docs/coda/CODA.md").read_text().splitlines():
-        if line.startswith("| ") and "prompt/" in line:
-            rows.add(line.split("|")[1].strip())
+    for name in ("CODA.md", "CODA-2.md"):
+        for line in (root / "docs/coda" / name).read_text().splitlines():
+            if line.startswith("| ") and "prompt/" in line:
+                rows.add(line.split("|")[1].strip())
     files = {p.stem for p in (root / "docs/coda/prompt").glob("*.md")}
     return rows, files
 

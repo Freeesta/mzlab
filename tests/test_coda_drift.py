@@ -1,4 +1,4 @@
-"""tools/coda_drift.py: the Queue section of a PR against CODA.md (no network)."""
+"""tools/coda_drift.py: the Queue section of a PR against CODA.md and CODA-2.md (no network)."""
 import sys
 from pathlib import Path
 
@@ -50,3 +50,13 @@ def test_title_hint_and_missing_section():
     out = d.findings([pr(3, "nothing", title="Fix it"), pr(5, "## Queue\nRemove: none\n", title="Do ROW-ONE")], {"ROW-ONE"}, set())
     assert not [o for o in out if o.startswith("#3")]
     assert any("`ROW-ONE` is named by merged #5" in o for o in out)
+
+
+def test_queue_ids_reads_both_queue_files(tmp_path):
+    c = tmp_path / "docs/coda"
+    (c / "prompt").mkdir(parents=True)
+    (c / "CODA.md").write_text("| id | p | n | x |\n|---|---|---|---|\n| AA | `docs/coda/prompt/AA.md` | - | n |\n")
+    (c / "CODA-2.md").write_text("| id | p | n | x |\n|---|---|---|---|\n| BB | `docs/coda/prompt/BB.md` | AA | n |\n")
+    (c / "prompt/AA.md").write_text("x")
+    rows, files = d.queue_ids(tmp_path)
+    assert rows == {"AA", "BB"} and files == {"AA"}
