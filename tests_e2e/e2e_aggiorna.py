@@ -259,6 +259,7 @@ try:
         step("the build notice is off until the user turns it on; the switch is in Settings", build_off_by_default)
         def build_switch_on():
             pg.evaluate("window.__calls=[];window.__reply={build_check:{status:'newer',commit:'%s',date:'2026-12-05'}}" % C1)
+            pg.evaluate("['updbox','relbox','updchip'].forEach(i => document.getElementById(i)?.remove())")      # boxes of the earlier steps sit over the fake settings row
             pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
             pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox")
             assert pg.evaluate("localStorage.getItem('mzlab.build.on')") == "1"
