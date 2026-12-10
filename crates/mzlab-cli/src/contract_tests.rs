@@ -324,7 +324,6 @@ fn paths() -> Vec<Vec<String>> {
         .map(|e| e.name.split(' ').map(String::from).collect())
         .collect()
 }
-
 /// One error/1 document on stdout, with the code, and nothing else there (kept beside the verdict tests).
 pub(crate) use crate::contract_verdict_tests::one_error;
 
