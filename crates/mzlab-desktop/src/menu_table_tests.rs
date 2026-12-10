@@ -1,0 +1,136 @@
+//! Tests of the menu table and of the Windows/Linux key list.
+
+use super::*;
+use std::collections::HashSet;
+
+#[test]
+fn ids_and_keys_are_unique() {
+    let all = items();
+    let ids: HashSet<_> = all.iter().map(|i| i.id).collect();
+    assert_eq!(ids.len(), all.len(), "an id is used twice");
+    let keys: Vec<_> = all.iter().filter_map(|i| i.accel).collect();
+    let set: HashSet<_> = keys.iter().collect();
+    assert_eq!(set.len(), keys.len(), "a key is used twice");
+}
+
+#[test]
+fn no_flow_entry() {
+    for i in items() {
+        assert!(
+            !i.id.contains("flow") && !i.label.to_lowercase().contains("flow"),
+            "{}",
+            i.id
+        );
+    }
+}
+
+/// Every item the page must answer has its line in the shim, and the shim has no line that the menu never sends.
+#[test]
+fn page_items_match_the_shim() {
+    let js = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/shim/desktop-menu.js"))
+        .expect("shim/desktop-menu.js");
+    let in_shim: HashSet<String> = js
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("\"")) // a table line: `"file.open": ...`
+        .filter_map(|l| l.split_once("\":").map(|(id, _)| id.to_string()))
+        .collect();
+    let page: HashSet<String> = items()
+        .iter()
+        .filter(|i| i.run == Run::Page)
+        .map(|i| i.id.to_string())
+        .collect();
+    assert_eq!(page, in_shim);
+}
+
+#[test]
+fn every_key_of_the_mac_menu_has_one_here_or_a_reason() {
+    let here: HashSet<_> = keys(Os::Windows).into_iter().map(|k| k.id).collect();
+    for i in items().into_iter().filter(|i| i.accel.is_some()) {
+        let known = here.contains(i.id)
+            || PAGE_OWNS.contains(&i.id)
+            || NO_KEY_HERE
+                .iter()
+                .any(|(id, why)| *id == i.id && !why.is_empty());
+        assert!(
+            known,
+            "{} has a key on macOS and none here, with no reason",
+            i.id
+        );
+    }
+}
+
+#[test]
+fn combos_are_unique_and_follow_the_table() {
+    for os in [Os::Windows, Os::Linux] {
+        let ks = keys(os);
+        let set: HashSet<_> = ks.iter().map(|k| k.combo.clone()).collect();
+        assert_eq!(set.len(), ks.len(), "a combination is used twice");
+    }
+    let k = keys(Os::Windows);
+    assert!(k.iter().any(|k| k.id == "view.data" && k.combo == "Ctrl+1"));
+    assert!(k
+        .iter()
+        .any(|k| k.id == "app.settings" && k.combo == "Ctrl+,"));
+    assert!(k.iter().all(|k| k.id != "std.quit"), "Ctrl+Q is Linux only");
+    assert!(keys(Os::Linux).iter().any(|k| k.id == "std.quit"));
+}
+
+/// The page keeps its own keys: none of the combinations here is one of azioni-tasti.js, and the two items it owns are really its keys.
+#[test]
+fn page_keys_are_left_alone() {
+    let js = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../mzlab/web/azioni-tasti.js"
+    ))
+    .expect("azioni-tasti.js");
+    assert!(
+        js.contains("key: \"o\", mod: true") && js.contains("key: \"e\", mod: true"),
+        "the page no longer owns Ctrl+O / Ctrl+E"
+    );
+    let page_mod_keys: Vec<String> = js
+        .match_indices("mod: true")
+        .filter_map(|(at, _)| {
+            js[..at].rfind("key: \"").map(|k| {
+                js[k + 6..]
+                    .chars()
+                    .next()
+                    .map(|_| js[k + 6..].split('"').next().unwrap_or("").to_string())
+            })
+        })
+        .flatten()
+        .collect();
+    for k in keys(Os::Linux) {
+        let last = k.combo.rsplit('+').next().unwrap_or("").to_lowercase();
+        if k.combo.starts_with("Ctrl+") && !k.combo.contains("Shift") {
+            assert!(
+                !page_mod_keys.contains(&last),
+                "{} clashes with a key of the page",
+                k.combo
+            );
+        }
+    }
+}
+
+/// The same list is the answer the e2e gives its fake `menu_keys`: one truth for both sides.
+#[test]
+fn the_key_list_is_the_one_the_shim_test_reads() {
+    let want = serde_json::to_string_pretty(&keys(Os::Linux)).unwrap() + "\n";
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/menu_keys.json");
+    if std::env::var_os("MZLAB_WRITE_GOLDEN").is_some() {
+        std::fs::write(path, &want).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(path).unwrap(),
+        want,
+        "run with MZLAB_WRITE_GOLDEN=1 to rewrite it"
+    );
+}
+
+#[test]
+fn zoom_steps_stay_in_range() {
+    assert!((zoom_step(1.0, 1) - 1.1).abs() < 1e-9);
+    assert!((zoom_step(1.1, -1) - 1.0).abs() < 1e-9);
+    assert_eq!(zoom_step(3.0, 1), 3.0);
+    assert_eq!(zoom_step(0.5, -1), 0.5);
+    assert_eq!(zoom_step(2.3, 0), 1.0);
+}
