@@ -16,12 +16,17 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-        def selection_smiles(mol, want):                                # draw, select every atom, wait for the SMILES box of the selection to match `want` (a JS test on s)
+        OPEN = """(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"""
+        def selection_smiles(mol, want):                                # draw, select every atom, open the right-click menu and wait for the SMILES of «Copy SMILES (…)» to match `want` (a JS test on s)
             pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
             pg.evaluate(f"(() => {{ const K = {KJ}; K.editor.selection({{ atoms: [...K.editor.struct().atoms.keys()] }}); }})()")
-            try: pg.wait_for_function("(() => { const c = document.querySelector('#sel-body code'), s = c ? c.textContent.trim() : ''; return " + want + "; })()", timeout=30000)
-            except Exception: raise AssertionError(pg.inner_text("#sel-body"))
-            return pg.inner_text("#sel-body code").strip()
+            get = "(() => { const m = document.querySelector('#ctx'), r = m && !m.hidden && m.querySelector('[data-row=copy-smiles]'), x = r && /^Copy SMILES \\((.*)\\)$/.exec(r.textContent.trim()); return x ? x[1] : ''; })()"
+            for _ in range(40):                                         # under load Ketcher may need a moment before the menu answers
+                pg.evaluate("document.querySelector('#ctx').hidden = true"); pg.evaluate(OPEN)
+                try: pg.wait_for_function("(() => { const s = " + get + "; return s && (" + want + "); })()", timeout=1500); break
+                except Exception: pass
+            else: raise AssertionError(pg.inner_text("#ctx"))
+            s = pg.evaluate(get); pg.keyboard.press("Escape"); return s
         def ala():
             pg.evaluate(f"{KJ}.setMolecule('C[C@H](N)C(=O)O')"); canvas = pg.evaluate(f"{KJ}.getSmiles()").split(" ")[0]
             assert "@" in canvas, canvas
@@ -62,20 +67,6 @@ try:
             t = pg.inner_text("#ctx"); pg.keyboard.press("Escape")
             assert "([C3H2O4]2-)" in t, t
         step("malonate: the copied formula is [C3H2O4]2-", dianion)
-        def slow():                                                     # a conversion that never answers: after 20 s the card names the limit, not «no formula»
-            pg.keyboard.press("Escape")
-            pg.evaluate(f"(() => {{ const K = {KJ}; window.__conv = K.structService.convert; K.structService.convert = () => new Promise(() => {{}}); }})()")
-            try:
-                pg.evaluate(f"{KJ}.setMolecule('CCO')")
-                pg.evaluate(f"(() => {{ const K = {KJ}; K.editor.selection({{ atoms: [...K.editor.struct().atoms.keys()] }}); }})()")
-                want = pg.evaluate("I18N.t('draw.selection.slow', { s: 20 })")
-                assert "20" in want and not want.startswith("draw."), want
-                try: pg.wait_for_function("(document.querySelector('#sel-body') || {}).textContent.includes(" + json.dumps(want) + ")", polling=500, timeout=60000)
-                except Exception: raise AssertionError(pg.inner_text("#sel-body"))
-                assert pg.locator("#sel-body [role=status]").count() == 1
-            finally:
-                pg.evaluate(f"(() => {{ {KJ}.structService.convert = window.__conv; }})()")
-        step("a conversion that does not answer in 20 s gives one calm note with the limit and the next step", slow)
 finally:
     r.close()
 r.report()

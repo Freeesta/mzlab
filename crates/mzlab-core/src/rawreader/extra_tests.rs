@@ -145,3 +145,56 @@ fn a_run_with_no_level_above_has_no_parents_in_one_pass() {
     let rows: Vec<_> = (0..50_000).map(|_| row(2)).collect();
     assert!(super::parents(&rows).iter().all(Option::is_none));
 }
+
+#[test]
+fn the_scan_terms_are_those_msconvert_writes() {
+    let accs = |v: Vec<CvPar>| {
+        v.into_iter()
+            .map(|c| (c.accession, c.value))
+            .collect::<Vec<_>>()
+    };
+    let all = accs(super::scan_terms(
+        Some(60_000),
+        Some(2),
+        Some(12.5),
+        Some(-45.0),
+    ));
+    assert_eq!(
+        all,
+        [
+            ("MS:1000800".to_string(), "60000".to_string()),
+            ("MS:1000616".into(), "3".into()),
+            ("MS:1000927".into(), "12.5".into()),
+            ("MS:1001581".into(), "-45".into()),
+        ]
+    );
+    // an ion-trap scan has no resolving power; an index without the event number, or a scan without an event, has no preset configuration
+    assert!(accs(super::scan_terms(Some(0), Some(u16::MAX), None, None)).is_empty());
+    assert!(accs(super::scan_terms(None, None, None, None)).is_empty());
+}
+
+#[test]
+fn a_normalized_energy_is_written_as_msconvert_writes_it() {
+    let p = PrecursorInfo {
+        target_mz: Some(500.0),
+        collision_energy: Some(35.0),
+        ce_is_nce: true,
+        ..Default::default()
+    };
+    let v = precursors(&p, None, None);
+    assert_eq!(v[0].energy, Some(("MS:1000045".to_string(), 35.0)));
+}
+
+/// Two survey scans in a row, then the scans each one triggered: the trailer names the true master, which is not the last survey scan seen.
+#[test]
+fn the_master_the_trailer_names_is_the_parent_when_it_can_be_one() {
+    let rows: Vec<_> = [1, 1, 2, 2, 3].iter().map(|&l| row(l)).collect();
+    // scan numbers start at 1: scan 3 (row 2) was triggered by scan 1 (row 0), not by the survey scan just before it
+    assert_eq!(super::named_parent(&rows, 2, Some(1), 1), Some(0));
+    assert_eq!(super::parents(&rows)[2], Some(1));
+    assert_eq!(super::named_parent(&rows, 4, Some(4), 1), Some(3));
+    // no number, zero, a later scan, a scan of the same level: the rule of the last scan one level up stays
+    for master in [None, Some(0), Some(5), Some(4)] {
+        assert_eq!(super::named_parent(&rows, 3, master, 1), None, "{master:?}");
+    }
+}

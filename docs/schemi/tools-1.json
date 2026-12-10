@@ -66,6 +66,7 @@
           "table.pca",
           "table.plausible",
           "table.stats",
+          "table.trend",
           "tp.dig_lr",
           "tp.filter",
           "tp.generate",
@@ -145,6 +146,7 @@
               "table.pca@1",
               "table.plausible@1",
               "table.stats@1",
+              "table.trend@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -258,6 +260,7 @@
               "table.pca@1",
               "table.plausible@1",
               "table.stats@1",
+              "table.trend@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -2430,7 +2433,7 @@
           {
             "properties":{
               "step":{"const":"spectra.insilico@1"},
-              "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","score_terms"]},
+              "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","score_terms"]},
               "value":{
                 "anyOf":[
                   {"enum":["fragmenter"]},
@@ -2438,7 +2441,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":5,
-                    "description":"Candidates within this of the neutral mass of the precursor"
+                    "description":"Candidates within this of the neutral mass of the precursor, read as [M+H]+ (positive) or [M-H]- (negative); other ions are not converted"
                   },
                   {"type":"number","minimum":0,"default":10,"description":"Fragment tolerance"},
                   {
@@ -2448,6 +2451,11 @@
                     "description":"A candidate is broken bond by bond up to this many bonds"
                   },
                   {"type":"integer","minimum":1,"default":5,"description":"Candidates kept"},
+                  {
+                    "enum":["auto","[M+Na]+","[M+NH4]+","[M+K]+","[M+Cl]-","[M+HCOO]-"],
+                    "default":"auto",
+                    "description":"auto: the ADDUCT of each spectrum when it names an ion of this list, else the protonated (+) or deprotonated (-) ion; a name applies to the spectra of its polarity, the others keep the default. A hit names the ion used (ion) when it is not the default"
+                  },
                   {
                     "type":"boolean",
                     "default":false,
@@ -3502,6 +3510,71 @@
           },
           {
             "properties":{
+              "step":{"const":"table.trend@1"},
+              "name":{
+                "enum":[
+                  "quantity",
+                  "min_fold",
+                  "min_fit",
+                  "full_fold",
+                  "w_trend",
+                  "w_intensity",
+                  "w_level",
+                  "pseudocount",
+                  "floor"
+                ]
+              },
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":2,
+                    "description":"Fold of the last point over the first that makes a row rising or falling"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":2,
+                    "default":4,
+                    "description":"Points a condition needs for the line of log2 area over time; with fewer the row says few_points"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":1,
+                    "default":8,
+                    "description":"Fold at which the size of a trend counts in full"
+                  },
+                  {"type":"number","minimum":0,"default":0.5,"description":"Weight of the trend part in the priority"},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.3,
+                    "description":"Weight of the intensity part in the priority"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"Weight of the identification level part (annot/1) in the priority"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Added to every mean before a ratio or a logarithm; default 3 x the median of the positive blank values"
+                  },
+                  {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.dig_lr@1"},
               "name":{
                 "enum":[
@@ -4047,6 +4120,7 @@
                 "table.pca@1",
                 "table.plausible@1",
                 "table.stats@1",
+                "table.trend@1",
                 "tp.dig_lr@1",
                 "tp.filter@2",
                 "tp.generate@1",

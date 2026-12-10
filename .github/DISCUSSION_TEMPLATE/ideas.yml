@@ -1,0 +1,19 @@
+title: "[Idea] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest a feature or an improvement. **Never attach laboratory or personal data.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is hard today?
+      description: The work you are trying to do and where mzLab gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like instead?
+      description: A sketch is enough. Several ideas are welcome, one per discussion.

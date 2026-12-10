@@ -1,0 +1,38 @@
+[
+  {
+    "id": "app.settings",
+    "combo": "Ctrl+,"
+  },
+  {
+    "id": "file.folder",
+    "combo": "Ctrl+Shift+O"
+  },
+  {
+    "id": "file.closeall",
+    "combo": "Ctrl+Shift+W"
+  },
+  {
+    "id": "view.data",
+    "combo": "Ctrl+1"
+  },
+  {
+    "id": "view.draw",
+    "combo": "Ctrl+2"
+  },
+  {
+    "id": "view.sidebar",
+    "combo": "Ctrl+B"
+  },
+  {
+    "id": "std.fullscreen",
+    "combo": "F11"
+  },
+  {
+    "id": "std.close",
+    "combo": "Ctrl+W"
+  },
+  {
+    "id": "std.quit",
+    "combo": "Ctrl+Q"
+  }
+]

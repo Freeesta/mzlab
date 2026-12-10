@@ -12,3 +12,9 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_bridge_stale_open_and_overlapping_requests():
     r = subprocess.run(["node", str(ROOT / "tests" / "bridge_node.mjs")], capture_output=True, text=True, check=False)
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_cancel_of_one_conversion_keeps_the_other_requests():
+    r = subprocess.run(["node", str(ROOT / "tests" / "lettori_modulo_cancel_node.mjs")], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]

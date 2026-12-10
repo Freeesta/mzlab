@@ -54,7 +54,20 @@ mod tests {
     fn a_metal_and_nested_groups_are_read() {
         let f = parse_formula_any("zn(hcoo)(ch3cn)2").unwrap();
         assert_eq!(f[0], ("Zn".to_string(), 1));
-        assert!(parse_formula_any("Zn(HCOO").is_err() && parse_formula_any("Xx2").is_err());
+        assert!(parse_formula_any("Xx2").is_err() && parse_formula_any("(").is_err());
+        // a group left open while typing is closed at the end
+        assert_eq!(
+            parse_formula_any("Zn(HCOO").unwrap(),
+            parse_formula_any("Zn(HCOO)").unwrap()
+        );
+        assert_eq!(
+            parse_formula_any("(ZnO").unwrap(),
+            parse_formula_any("ZnO").unwrap()
+        );
+        assert_eq!(
+            parse_formula("C(OH").unwrap(),
+            parse_formula("C(OH)").unwrap()
+        );
         assert!((mass(&f) - 190.9799).abs() < 1e-3);
         // the strict reading (the Python one) is unchanged for the elements outside its table; Zn and Mn joined it (metal complexes of the catalogue)
         assert!(parse_formula("Fe").is_err());

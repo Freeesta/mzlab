@@ -11,10 +11,16 @@
 //   <name>.msp|.mgf|.json…      sources of the user (never modified)
 //   <name>.mzlib                 packages (downloaded and verified, or exported); the sidecar `.mzlab/<name>.pkg.json` says which version they are
 //   .mzlab/<name>.mzlib          the index of a source, written once (read by every browser and by the app)
-//   .mzlab/<name>.idx.json       { v, origine: { nome, size, mtime, sha256 }, info, bytes } of that index
+//   .mzlab/<name>.idx.json       { v, origin: { name, size, mtime, sha256 }, info, bytes } of that index (older folders say `origine` and `nome`: still read, rewritten as `origin` when the entry changes)
 // States of an entry: ready (pronta), to index (da_indicizzare), update available (aggiornamento), damaged (danneggiata). A SHA-256 is computed only when the size or
 // the date of a file changed since the last time it was seen.
 
+// An index written before the English keys says `origine` / `nome`: it is read as `origin` / `name`.
+const normIdx = (/** @type {any} */ m) => {
+  if (m && !m.origin) { m.origin = m.origine; delete m.origine; }
+  if (m && m.origin.nome != null && m.origin.name == null) { m.origin.name = m.origin.nome; delete m.origin.nome; }
+  return m;
+};
 const CARTELLA = (() => {
   const META = ".mzlab", SRC = /\.(msp|mgf|json|jsonl|ndjson)$/i, STATI = ["pronta", "da_indicizzare", "aggiornamento", "danneggiata"];
 
@@ -63,11 +69,11 @@ const CARTELLA = (() => {
 
   // ---------------------------------------------------------------- states (pure: the callbacks stand for «read the file»)
   // A source: `f` = { size, mtime } of the file, `meta` = the .idx.json (or null), `idxSize` = bytes of the index file (or null if missing), `sha()` = SHA-256 of the source.
-  async function statoSorgente(/** @type {{ size: number, mtime: number }} */ f, /** @type {{ origine: { size: number, mtime: number, sha256?: string }, bytes: number } | null} */ meta, /** @type {number | null | undefined} */ idxSize, /** @type {() => Promise<string>} */ sha) {
+  async function statoSorgente(/** @type {{ size: number, mtime: number }} */ f, /** @type {{ origin: { size: number, mtime: number, sha256?: string }, bytes: number } | null} */ meta, /** @type {number | null | undefined} */ idxSize, /** @type {() => Promise<string>} */ sha) {
     if (!meta) return { stato: "da_indicizzare" };
     // the index is missing or not what was written
     if (idxSize == null || idxSize !== meta.bytes) return { stato: "danneggiata" };
-    const o = /** @type {NonNullable<typeof meta.origine>} */ (meta.origine || {});
+    const o = /** @type {NonNullable<typeof meta.origin>} */ (meta.origin || {});
     if (o.size === f.size && o.mtime === f.mtime) return { stato: "pronta" };
     // touched, not changed
     if (o.size === f.size && o.sha256 && (await sha()) === o.sha256) return { stato: "pronta", mtime: f.mtime };
@@ -162,7 +168,7 @@ const CARTELLA = (() => {
   // ---------------------------------------------------------------- the inventory
   // sidecars come from a folder that may be shared: a size cap, no prototype keys, and a shape check (null = unreadable, so the entry shows as damaged instead of breaking the inventory)
   const MAX_SIDE = 16 << 20, plain = (/** @type {unknown} */ v) => !!v && typeof v === "object" && !Array.isArray(v), num = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFinite(v);
-  const okIdx = (/** @type {any} */ j) => plain(j) && plain(j.origine) && num(j.origine.size) && num(j.origine.mtime) && num(j.bytes);
+  const okIdx = (/** @type {any} */ j) => { const o = plain(j) && (j.origin || j.origine); return !!o && plain(o) && num(o.size) && num(o.mtime) && num(j.bytes); };
   const okPkg = (/** @type {any} */ j) => plain(j) && typeof j.id === "string";
   const readJson = async (/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {(j: any) => boolean} */ ok = plain) => {
     try {
@@ -183,9 +189,9 @@ const CARTELLA = (() => {
     for (const f of top) {
       if (f.name.startsWith(".")) continue;
       if (SRC.test(f.name)) {
-        const meta = subSize.has(f.name + ".idx.json") ? await readJson(dir, META + "/" + f.name + ".idx.json", okIdx) : null;
+        const meta = subSize.has(f.name + ".idx.json") ? normIdx(await readJson(dir, META + "/" + f.name + ".idx.json", okIdx)) : null;
         const st = await statoSorgente(f, meta, subSize.has(f.name + ".mzlib") ? subSize.get(f.name + ".mzlib") : null, async () => sha256Of(await dir.file(f.name)));
-        if (st.mtime != null && meta) { meta.origine.mtime = st.mtime; await dir.write(META + "/" + f.name + ".idx.json", JSON.stringify(meta)); }
+        if (st.mtime != null && meta) { meta.origin.mtime = st.mtime; await dir.write(META + "/" + f.name + ".idx.json", JSON.stringify(meta)); }
         seen.add(f.name);
         voci.push({ nome: f.name, tipo: "sorgente", id: idOf(f.name), size: f.size, mtime: f.mtime, stato: st.stato, info: st.stato === "pronta" || st.stato === "danneggiata" ? meta && meta.info : null });
       } else if (/\.mzlib$/i.test(f.name)) {
@@ -199,14 +205,14 @@ const CARTELLA = (() => {
     // indexes of files that are not in the folder (imported with the button or by drop): nothing to compare, ready while the index is whole
     for (const f of sub) {
       const m = /^(.*)\.idx\.json$/.exec(f.name); if (!m || seen.has(m[1])) continue;
-      const meta = await readJson(dir, META + "/" + f.name, okIdx), ok = meta && subSize.get(m[1] + ".mzlib") === meta.bytes;
-      voci.push({ nome: m[1], tipo: "importata", id: idOf(m[1]), size: meta ? meta.origine.size : 0, mtime: meta ? meta.origine.mtime : 0, stato: ok ? "pronta" : "danneggiata", info: meta && meta.info });
+      const meta = normIdx(await readJson(dir, META + "/" + f.name, okIdx)), ok = meta && subSize.get(m[1] + ".mzlib") === meta.bytes;
+      voci.push({ nome: m[1], tipo: "importata", id: idOf(m[1]), size: meta ? meta.origin.size : 0, mtime: meta ? meta.origin.mtime : 0, stato: ok ? "pronta" : "danneggiata", info: meta && meta.info });
     }
     return { voci: voci.sort((a, b) => a.nome.localeCompare(b.nome)) };
   }
   // the file the engine reads for an entry of the folder: the package itself, or the index of a source
   const blobPath = (/** @type {LibVoce} */ voce) => (voce.tipo === "pacchetto" ? voce.nome : META + "/" + voce.nome + ".mzlib");
-  const metaOf = (/** @type {string} */ name, /** @type {number} */ size, /** @type {number} */ mtime, /** @type {string} */ sha, /** @type {LibInfo | null | undefined} */ info, /** @type {number} */ bytes) => ({ v: 1, origine: { nome: name, size, mtime, sha256: sha }, info, bytes, date: Date.now() });
+  const metaOf = (/** @type {string} */ name, /** @type {number} */ size, /** @type {number} */ mtime, /** @type {string} */ sha, /** @type {LibInfo | null | undefined} */ info, /** @type {number} */ bytes) => ({ v: 1, origin: { name, size, mtime, sha256: sha }, info, bytes, date: Date.now() });
 
   return { Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, META, SRC, STATI };
 })();

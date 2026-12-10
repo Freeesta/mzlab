@@ -6,7 +6,7 @@
 
 1. The MassBank-data release below is downloaded and its SHA-256 is checked (a different file stops the build).
 2. Only the ESI-MS2 records whose licence is CC0, CC BY or CC BY-SA are kept (never NC, never the German data licence, never GNPS / MoNA / HMDB / NIST:
-   those only come from the user). The 61 records of the UniTO standards (tests/golden/librerie/massbank_unito, CC BY) are a package of their own.
+   those only come from the user). The 61 records of the lab standards (tests/golden/librerie/massbank_unito, CC BY) are a package of their own.
 3. The records of each polarity are built into a `.mzlib` by the Rust builder (crates/mzlab-lib, example `build`), cut into pieces of 4 MiB with a SHA-256
    each (resumable download without Range, checked piece by piece, no change to the CSP) and described in `catalogo.json` (format `libraries/2`: the packages plus `sources`, the hand-written list of tools/librerie_catalogo.json with the mode `site`|`external`|`link` of each source;
    `external` stays for the readers of `libraries/1`).
@@ -51,7 +51,7 @@ MERGED_DIR = ROOT / "tests" / "golden" / "librerie" / "massbank_unito"
 
 ATTRIBUTION = ("Spectra from MassBank Europe (https://massbank.eu), release " + VERSION + " (doi:" + DOI + "): each record keeps its authors, accession and licence "
                "(CC0, CC BY or CC BY-SA). The package as a whole is used under CC BY-SA 4.0.")
-MERGED_ATTRIBUTION = ("Spectra of the standards measured by Cristaudo F, Fabbri D, Calza P, University of Turin (MassBank format), licence CC BY 4.0: "
+MERGED_ATTRIBUTION = ("Spectra of the lab standards measured by Cristaudo F, Fabbri D, Calza P (MassBank format), licence CC BY 4.0: "
                      "cite the authors and the accession of the record.")
 
 
@@ -229,7 +229,7 @@ def default_builder() -> list[str]:
 
 
 def merged_records(dest: Path) -> tuple[int, dict]:
-    """The UniTO standards as one MassBank text; returns the count and the licences."""
+    """The lab standards as one MassBank text; returns the count and the licences."""
     files = sorted(MERGED_DIR.glob("MSBNK-UniTO-*.txt"))
     lics: dict = {}
     with open(dest, "w", encoding="utf-8", newline="\n") as o:
@@ -269,11 +269,11 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                               "Per record: CC0, CC BY or CC BY-SA 4.0; the package as a whole: CC BY-SA 4.0", s["licenses"], s["contributors"], mz, out_dir, ATTRIBUTION))
         n_merged, lic_merged = merged_records(work / "unito.txt")
         if n_merged:
-            print(f"UniTO standards: {n_merged} records")
+            print(f"Lab standards: {n_merged} records")
             mz = work / "unito.mzlib"
             build_mzlib(builder, work / "unito.txt", mz)
-            libs.append(entry("unito-standard", "University of Turin standards (HR example)", 0, "1", "University of Turin", "https://github.com/Freeesta/mzlab",
-                              "CC BY 4.0", lic_merged, {"UniTO": n_merged}, mz, out_dir, MERGED_ATTRIBUTION))
+            libs.append(entry("unito-standard", "Lab standards (HR example)", 0, "1", "Lab standards", "https://github.com/Freeesta/mzlab",
+                              "CC BY 4.0", lic_merged, {"Lab standards": n_merged}, mz, out_dir, MERGED_ATTRIBUTION))
         sources = load_sources()
         bad = check_sources(sources)
         if bad:

@@ -10,6 +10,7 @@ use mzlab_core::json::{parse, Value};
 use crate::samples::Sample;
 
 pub mod decide;
+mod safe;
 mod section;
 mod svg;
 mod uv;
@@ -228,7 +229,7 @@ fn files_of(d: &Value) -> Vec<Sample> {
 
 /// The `<head>` of the page: generator, schema, title and style.
 fn html_head(o: &mut H, id: f64, mz: Option<f64>, build: &str) {
-    o.t("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"generator\" content=\"mzLab ");
+    o.t("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"generator\" content=\"mzLab ");
     o.t(if build.is_empty() {
         mzlab_core::cite::VERSION
     } else {

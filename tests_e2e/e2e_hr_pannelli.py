@@ -10,7 +10,7 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hr_pannelli.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
-TABS = ("lists", "hdr", "lst", "fil", "cmp", "iso", "idn")
+TABS = ("lists", "hdr", "lst", "cmp", "iso", "idn")
 # text clipped by its own box (overflow hidden or ellipsis) or sticking out of the drawer, outside the containers that scroll on purpose
 CLIP = """() => { const root = document.querySelector('#dfiles'), R = root.getBoundingClientRect(), out = [];
   root.querySelectorAll('*').forEach(e => {
@@ -34,9 +34,9 @@ try:
                 if t != "lists":
                     shots = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots"); os.makedirs(shots, exist_ok=True)
                 pg.locator("#dfiles").screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots", f"hr_pannello_{t}_{w}.png"))
-        for w in (1280, 1440, 1680): step(f"no clipped text in the seven drawer panels at {w} px", lambda w=w: clip(w))
+        for w in (1280, 1440, 1680): step(f"no clipped text in the six drawer panels at {w} px", lambda w=w: clip(w))
         def one_title():
-            for t in ("fil", "iso", "cmp"):
+            for t in ("lst", "iso", "cmp"):
                 drawer(pg, t); ready(pg)
                 assert not pg.is_visible("#hri-ttl"), "the title of the panel is the one of the drawer, not repeated"
                 assert pg.is_visible("#sb-title")

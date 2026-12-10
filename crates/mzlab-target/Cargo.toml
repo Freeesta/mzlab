@@ -9,9 +9,11 @@ license.workspace = true
 crate-type = ["rlib"]
 
 [dependencies]
-mzlab-core = { path = "../mzlab-core" }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 # exp/ln/pow from libm on every target: the system library of a native build and the libm port of wasm32 differ in the last bit (docs/agenti/parity.md)
 libm = "0.2"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
+# the tests of this crate alone see the same `mzlab-core` as the CLI (the Thermo reader on); the library itself leaves it off
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo"] }
