@@ -359,6 +359,7 @@ impl State {
     pub(crate) fn off_engine(&self, op: &str, p: &Value) -> Option<Result<Answer>> {
         match op {
             "lr_put" => Some(self.lr_put(p)),
+            "natscan" => Some(self.nat_scan(p)),                                       // one scan straight from the file, before its index (`early.rs`)
             "lr_kept" => Some(self.lr_kept(p)),                                        // the indexes kept between runs: their size, or emptied (`kept.rs`)
             "pfas" => Some(self.op_pfas(p)),
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
@@ -370,6 +371,7 @@ impl State {
     /// `lr_put {name, fid | nat}`: registers the file. The copy of a temporary mzML (it can be GBs) runs before the engine is taken; the engine only drops the old slot.
     fn lr_put(&self, p: &Value) -> Result<Answer> {
         let name = clean(p["name"].as_str().unwrap_or(""))?;
+        self.early.close();                                                 // the early reader lets go of a file that may be replaced
         self.indexer()?.resume(name);                                       // a file cancelled before builds afresh
         if p["nat"].is_object() {
             return self.put_native(&mut self.eng.lock().unwrap_or_else(|e| e.into_inner()), name, &p["nat"]);
