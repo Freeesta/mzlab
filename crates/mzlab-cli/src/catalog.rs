@@ -127,6 +127,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--tol", "10ppm or 0.2da"),
     ("--smooth", "3 or 5 points"),
     ("--n", "points per extreme"),
+    ("--whole", "every point, no cap"),
     ("--scan", "scan number"),
     ("--card", "parent/1 card"),
     ("--a-rt", "A: min or A,B"),
