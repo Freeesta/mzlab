@@ -230,6 +230,7 @@ mod pack_cmd;
 mod pack_cmd_tests;
 #[cfg(not(target_family = "wasm"))]
 mod pack_read_cmd;
+mod unzip_cmd;
 mod pair_cmd;
 mod par;
 #[cfg(test)]

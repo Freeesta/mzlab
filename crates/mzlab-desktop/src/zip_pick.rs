@@ -1,0 +1,113 @@
+//! A `.zip` given to the app by path (file dialog, a drop on the window, the command line): its mass-spectrometry files are inflated by
+//! `mzlab_core::zipread` into a folder of the system temp dir and registered like the files of a picked folder (docs/agenti/zip-open.md).
+//! The same code, hence the same bytes, as `mzlab-cli file unzip` and the page's `.wasm`.
+
+use std::fs::{self, File};
+use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, SystemTime};
+
+use mzlab_core::error::Error;
+use mzlab_core::idxread::ReadAt;
+use mzlab_core::pack_read::FileSink;
+use mzlab_core::zipread;
+
+use crate::engine::{Result, State};
+
+/// The most the kept files may inflate to (`err.zip.tooBig` beyond), as the command's default.
+const MAX_BYTES: u64 = 64 << 30;
+/// Folders of earlier runs older than this are removed at the first `.zip` of a run.
+const STALE: Duration = Duration::from_secs(24 * 3600);
+
+static COUNT: AtomicU32 = AtomicU32::new(0);
+
+struct Disk(File);
+
+impl ReadAt for Disk {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+        let io = |e: std::io::Error| Error::new("err.run.input").with("detail", e);
+        self.0.seek(SeekFrom::Start(off)).map_err(io)?;
+        self.0.read_exact(buf).map_err(io)
+    }
+}
+
+/// Files written under a folder, kept only when the CRC matched.
+struct Files {
+    root: PathBuf,
+    cur: Option<(PathBuf, BufWriter<File>)>,
+}
+
+fn out(e: impl ToString) -> Error {
+    Error::new("err.run.output").with("detail", e)
+}
+
+impl FileSink for Files {
+    fn exists(&mut self, path: &str) -> Result<bool> {
+        Ok(self.root.join(path).exists())
+    }
+    fn begin(&mut self, path: &str) -> Result<()> {
+        let to = self.root.join(path);
+        if let Some(d) = to.parent() {
+            fs::create_dir_all(d).map_err(out)?;
+        }
+        self.cur = Some((to.clone(), BufWriter::with_capacity(1 << 20, File::create(&to).map_err(out)?)));
+        Ok(())
+    }
+    fn write(&mut self, bytes: &[u8]) -> Result<()> {
+        match self.cur.as_mut() {
+            Some((_, w)) => w.write_all(bytes).map_err(out),
+            None => Ok(()),
+        }
+    }
+    fn end(&mut self, keep: bool) -> Result<()> {
+        let Some((path, mut w)) = self.cur.take() else { return Ok(()) };
+        let flushed = w.flush();
+        drop(w);
+        if !keep {
+            let _ = fs::remove_file(&path);
+        }
+        flushed.map_err(out)
+    }
+}
+
+fn sweep(base: &Path) {
+    let Ok(rd) = fs::read_dir(base.parent().unwrap_or(base)) else { return };
+    for e in rd.flatten() {
+        let n = e.file_name().to_string_lossy().into_owned();
+        let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|d| d > STALE);
+        if n.starts_with("mzlab-zip-") && e.path() != base && old {
+            let _ = fs::remove_dir_all(e.path());
+        }
+    }
+}
+
+impl State {
+    /// Inflates the `.zip` at `zip` and registers its files: `(number, name, size)`, each named as `zipread::display_name` says (a file of a `.d` folder
+    /// from the folder on, any other by its own name). Errors are the `err.zip.*` keys.
+    pub fn pick_zip(&self, zip: &Path) -> Result<Vec<(u32, String, u64)>> {
+        let base = std::env::temp_dir().join(format!("mzlab-zip-{}", std::process::id()));
+        if COUNT.fetch_add(1, Ordering::Relaxed) == 0 {
+            sweep(&base);
+        }
+        let root = base.join(COUNT.load(Ordering::Relaxed).to_string());
+        let f = File::open(zip).map_err(|e| Error::new("err.cli.file").with("path", zip.display()).with("detail", e))?;
+        let len = f.metadata().map_err(|e| out(e))?.len();
+        let mut sink = Files { root: root.clone(), cur: None };
+        let r = zipread::unzip(&mut Disk(f), len, &mut sink, MAX_BYTES, true, false);
+        let (entries, plan) = match r {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = fs::remove_dir_all(&root);
+                return Err(e);
+            }
+        };
+        plan.keep
+            .iter()
+            .map(|&i| {
+                let (id, p) = self.pick(root.join(&entries[i].name))?;
+                Ok((id, zipread::display_name(&entries[i].name), p.size))
+            })
+            .collect()
+    }
+}

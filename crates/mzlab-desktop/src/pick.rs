@@ -12,20 +12,32 @@ pub(crate) struct PickedFile {
     id: u32,
     name: String,
     size: u64,
+    /// the error of a `.zip` that could not be opened (`{error_key, params}` as text)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    err: Option<String>,
 }
 
+/// The files of the paths the page gave. A `.zip` is inflated first (`State::pick_zip`); one that cannot be opened is a stand-in of its own name with `err`
+/// (id 0), so the page tells it in its own notice like any other file that failed (`zip-apri.js`).
+
 pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
-    paths
-        .into_iter()
-        .filter_map(|p| {
-            let (id, f) = state.pick(p).ok()?;
-            Some(PickedFile {
-                id,
-                name: f.name,
-                size: f.size,
-            })
-        })
-        .collect()
+    let mut out = Vec::new();
+    for p in paths {
+        if opening::is_zip(&p) {
+            match state.pick_zip(&p) {
+                Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile { id, name, size, err: None })),
+                Err(e) => out.push(PickedFile {
+                    id: 0,
+                    name: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                    size: 0,
+                    err: Some(e.to_json()),
+                }),
+            }
+        } else if let Ok((id, f)) = state.pick(p) {
+            out.push(PickedFile { id, name: f.name, size: f.size, err: None });
+        }
+    }
+    out
 }
 
 /// System file dialog (`dam`: only `.dam` files; otherwise every single-file format of the readers' registry).
@@ -74,7 +86,7 @@ pub(crate) async fn pick_folder(
         .map_err(|e| e.to_json())?;
     Ok(files
         .into_iter()
-        .map(|(id, name, size)| PickedFile { id, name, size })
+        .map(|(id, name, size)| PickedFile { id, name, size, err: None })
         .collect())
 }
 
