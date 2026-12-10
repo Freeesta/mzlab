@@ -214,7 +214,7 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
     fn format(&self) -> Format { Format::SciexWiff }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         use crate::conv::{IDENTITY, NOT_DECODED};
-        &[("DDERealTimeData, TripleTOF and ZenoTOF blocks, MSConfigInfo, MassSpecMethod, ExperimentHeader, PeriodStream and CycleDepParam binaries", NOT_DECODED), ("log state at start and end, CFR audit, acquisition time per sample", NOT_DECODED), ("user, computer, site and paths", IDENTITY)]
+        &[("DDERealTimeData intensity and charge, TripleTOF and ZenoTOF blocks, MSConfigInfo, MassSpecMethod, ExperimentHeader, PeriodStream and CycleDepParam binaries", NOT_DECODED), ("log state at start and end, CFR audit, acquisition time per sample", NOT_DECODED), ("user, computer, site and paths", IDENTITY)]
     }
     fn missing(&mut self, c: usize) -> usize { let n = self.scan_len; self.parts.get(c).map_or(0, |p| p.w.records.iter().filter(|r| r.cut(n)).count()) }
     fn refused(&mut self, c: usize) -> Option<Error> { self.parts.get(c).and_then(|p| p.w.readable().err()) }
@@ -477,7 +477,7 @@ fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) 
             tic: r.tic,
             base_peak: None,
             filtro: String::new(),
-            precursore: e.precursor,
+            precursore: w.precursor_of(r),
             position: Some(Position {
                 membro: member,
                 offset: r.at,
