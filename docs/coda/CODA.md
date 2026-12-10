@@ -154,3 +154,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SEC-INPUT-BOUNDS | `docs/coda/prompt/SEC-INPUT-BOUNDS.md` | - | security check 9 Dec: Agilent declared counts and upload total checked before they size anything (S5) |
 | SEC-CSP-BLOB | `docs/coda/prompt/SEC-CSP-BLOB.md` | - | security check 9 Dec: no `blob:` in `script-src` |
 | SEC-PIP-PINS | `docs/coda/prompt/SEC-PIP-PINS.md` | - | security check 9 Dec: hashed pip pins in the release jobs (C4) |
+| WIFF-IDA-PRECURSOR | `docs/coda/prompt/WIFF-IDA-PRECURSOR.md` | - | SCIEX audit 10 Dec: IDA product-ion scans get precursor m/z, intensity, charge (decoder exists, not called) |
+| WIFF-SCAN-FAST | `docs/coda/prompt/WIFF-SCAN-FAST.md` | - | SCIEX audit 10 Dec: faster `.wiff.scan` decoding, same bytes (slowest reader per MB) |
+| WIFF-PROBE-LIGHT | `docs/coda/prompt/WIFF-PROBE-LIGHT.md` | - | SCIEX audit 10 Dec: site probe reads heads only, not all of sample 0 |
+| WIFF-WEB-EXTERNAL | `docs/coda/prompt/WIFF-WEB-EXTERNAL.md` | - | SCIEX audit 10 Dec: site reads every SCIEX `.wiff` as binary, no intermediate mzML in OPFS |
+| WIFF-OLE-FAST | `docs/coda/prompt/WIFF-OLE-FAST.md` | - | SCIEX audit 10 Dec: OLE2 sector runs, indexed streams, one `method_no` |
+| WIFF-SMRM-MEMORY | `docs/coda/prompt/WIFF-SMRM-MEMORY.md` | - | SCIEX audit 10 Dec: scheduled MRM keeps one time vector, not one per transition |
