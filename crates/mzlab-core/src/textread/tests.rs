@@ -1,0 +1,247 @@
+//! Tests of `read/1`: a table of typed texts (invented values) and the kinds they read as, in rank order.
+
+use super::{read, Ctx};
+use crate::json::{parse, Value};
+
+fn ctx() -> Ctx {
+    Ctx {
+        hr: true,
+        pol: 0,
+        want: Vec::new(),
+        ans: 0.0,
+    }
+}
+
+fn answer(t: &str, c: &Ctx) -> Value {
+    parse(read(t, c).0.as_bytes()).unwrap()
+}
+
+fn kinds(t: &str) -> String {
+    let a = answer(t, &ctx());
+    a.get("readings")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|r| r.get("kind").unwrap().str().unwrap().to_string())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn first(t: &str) -> Value {
+    answer(t, &ctx())
+        .get("readings")
+        .unwrap()
+        .at(0)
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+fn num(v: &Value, k: &str) -> f64 {
+    v.get(k).and_then(Value::f64).unwrap_or(f64::NAN)
+}
+
+fn err_key(t: &str) -> String {
+    answer(t, &ctx())
+        .get("error")
+        .and_then(|e| e.get("key"))
+        .and_then(Value::str)
+        .unwrap_or("")
+        .to_string()
+}
+
+#[test]
+fn the_kinds_of_forty_typed_texts_in_rank_order() {
+    let table: &[(&str, &str)] = &[
+        ("305.12", "number,mz,rt"),
+        ("305,12", "number,mz,rt"),
+        ("0.5", "number,rt"),
+        ("-18", "number"),
+        ("+16", "number"),
+        ("m/z 305.12", "mz"),
+        ("mz: 305,12", "mz"),
+        ("M/Z=305.12", "mz"),
+        ("305.12 5 ppm", "mz"),
+        ("305.12 ±0.01", "mz"),
+        ("305.12 +- 0.01 Da", "mz"),
+        ("305.12±5ppm", "mz"),
+        ("305.12 10 mDa", "mz"),
+        ("rt 4.2", "rt"),
+        ("RT: 4,2", "rt"),
+        ("t 4.2", "rt"),
+        ("4.2 min", "rt"),
+        ("rt 4.2 min", "rt"),
+        ("250.8-251.5", "range,expr"),
+        ("250.8 - 251.5", "range,expr"),
+        ("250.8−251.5", "range,expr"),
+        ("rt 4-5", "range"),
+        ("4-5 min", "range"),
+        ("m/z 250.8-251.5", "range"),
+        ("288.2+16", "mz,expr"),
+        ("288.2-16", "mz,expr"),
+        ("2*3", "expr"),
+        ("(2+3)x4", "expr"),
+        ("10/4", "expr"),
+        ("Ans*2", "expr"),
+        ("C6H12O6", "formula"),
+        ("C6H12O6+Na", "formula"),
+        ("C9H8O4 [M-H]-", "formula"),
+        ("C9H8O4 [2M+H]+", "formula"),
+        ("C8H11N4O2+", "formula"),
+        ("C9H8O4-18", "formula"),
+        ("C9H8O4+Na+16", "formula"),
+        ("co", "formula,formula"),
+        ("CO", "formula,smiles"),
+        ("CCO", "formula,smiles"),
+        ("CC(=O)Oc1ccccc1C(=O)O", "smiles"),
+        ("C1=CC=CC=C1", "smiles"),
+        ("InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3", "inchi"),
+        ("Zn(HCOO)2", "formula"),
+        ("", ""),
+        ("hello", ""),
+        ("C6H12O6+Xq", ""),
+    ];
+    let wrong: Vec<String> = table
+        .iter()
+        .filter(|(t, want)| kinds(t) != *want)
+        .map(|(t, want)| format!("{t:?}: {} (want {want})", kinds(t)))
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn values_of_the_numeric_readings() {
+    let a = first("305.12 5 ppm");
+    assert_eq!(num(&a, "mz"), 305.12);
+    assert_eq!(num(a.get("tol").unwrap(), "value"), 5.0);
+    assert_eq!(
+        a.get("tol").unwrap().get("unit").unwrap().str(),
+        Some("ppm")
+    );
+    assert_eq!(
+        first("305.12 ±0.01")
+            .get("tol")
+            .unwrap()
+            .get("unit")
+            .unwrap()
+            .str(),
+        Some("da")
+    );
+    let r = first("250.8-251.5");
+    assert_eq!((num(&r, "lo"), num(&r, "hi")), (250.8, 251.5));
+    assert_eq!(first("rt 4-5").get("axis").unwrap().str(), Some("rt"));
+    let s = first("288.2-16");
+    assert_eq!((num(&s, "mz"), num(&s, "offset_da")), (272.2, -16.0));
+    assert_eq!(num(&first("4,2 min"), "rt"), 4.2);
+}
+
+#[test]
+fn an_expression_uses_ans_and_the_calculator_grammar() {
+    let c = Ctx { ans: 5.0, ..ctx() };
+    let a = answer("Ans*2+1", &c);
+    let r = a.get("readings").unwrap().at(0).unwrap();
+    assert_eq!(num(r, "value"), 11.0);
+    assert_eq!(r.get("ans").and_then(Value::bool), Some(true));
+    assert_eq!(num(&first("(2+3)x4"), "value"), 20.0);
+    assert_eq!(num(&first("1,5×2"), "value"), 3.0);
+}
+
+#[test]
+fn a_formula_carries_its_ion_and_the_ambiguity_stays_visible() {
+    let f = first("C6H12O6+Na");
+    assert_eq!(f.get("adduct").unwrap().str(), Some("[M+Na]+"));
+    assert!((num(&f, "mz") - 203.0526).abs() < 1e-3, "{f:?}");
+    let f = first("C9H8O4 [M-H]-");
+    assert_eq!(num(&f, "polarity"), -1.0);
+    assert!((num(&f, "mz") - 179.0350).abs() < 1e-3);
+    // 2M: twice the neutral mass
+    assert!((num(&first("C9H8O4 [2M+H]+"), "mz") - 361.0918).abs() < 1e-3);
+    // a shift moves the m/z of the ion
+    assert!((num(&first("C9H8O4+Na+16"), "mz") - 219.0315).abs() < 1e-3);
+    let a = answer("co", &ctx());
+    let names: Vec<&str> = a
+        .get("readings")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|r| r.get("formula").unwrap().str().unwrap())
+        .collect();
+    assert_eq!(names, ["CO", "Co"]);
+    assert_eq!(
+        first("co").get("case_guessed").and_then(Value::bool),
+        Some(true)
+    );
+    assert_eq!(
+        first("CO").get("case_guessed").and_then(Value::bool),
+        Some(false)
+    );
+}
+
+#[test]
+fn polarity_gives_the_default_adduct_without_hiding_the_neutral_formula() {
+    let c = Ctx { pol: -1, ..ctx() };
+    let a = answer("C9H8O4", &c);
+    let r = a.get("readings").unwrap().at(0).unwrap();
+    assert_eq!(r.get("default_adduct").unwrap().str(), Some("[M-H]-"));
+    assert!(r.get("mz").unwrap().is_null());
+    assert!((num(r, "default_mz") - 179.0350).abs() < 1e-3);
+}
+
+#[test]
+fn want_keeps_the_kinds_a_field_accepts_and_names_the_others() {
+    let c = Ctx {
+        want: vec!["mz".into()],
+        ..ctx()
+    };
+    let a = answer("305.12", &c);
+    assert_eq!(a.get("readings").unwrap().arr().len(), 1);
+    let dropped: Vec<&str> = a
+        .get("not_wanted")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert_eq!(dropped, ["number", "rt"]);
+    let a = answer("C6H12O6", &c);
+    assert_eq!(
+        a.get("error").unwrap().get("key").unwrap().str(),
+        Some("err.read.notWanted")
+    );
+}
+
+#[test]
+fn a_failure_names_its_key_and_the_span() {
+    assert_eq!(err_key(""), "err.read.empty");
+    assert_eq!(err_key("hello"), "err.read.unreadable");
+    assert_eq!(err_key("2+"), "err.read.exprUnfinished");
+    assert_eq!(err_key("(2+3"), "err.read.exprUnfinished");
+    assert_eq!(err_key("2)"), "err.read.exprClose");
+    assert_eq!(err_key("5/0"), "err.read.divZero");
+    assert_eq!(err_key("C6H12O6+Xq"), "err.formula.unreadable");
+    assert_eq!(err_key("C6H12Zz6"), "err.formula.element");
+    assert_eq!(err_key("m/z 0.2"), "err.read.mzLow");
+    assert_eq!(err_key("rt 4 5 ppm"), "err.read.rtForm");
+    assert_eq!(err_key("InChI=2/x"), "err.read.inchi");
+    let e = answer("5/0", &ctx());
+    let p = e.get("error").unwrap().get("params").unwrap();
+    assert_eq!((num(p, "from"), num(p, "to")), (2.0, 3.0));
+    let e = answer("C6H12Zz6", &ctx());
+    let p = e.get("error").unwrap().get("params").unwrap();
+    assert_eq!(num(p, "from"), 5.0);
+}
+
+#[test]
+fn the_route_reads_its_request_and_refuses_one_without_text() {
+    let out = super::route(r#"{"text":"m/z 305.12","hr":true,"want":["mz"]}"#).unwrap();
+    assert!(
+        out.starts_with(r#"{"schema":"read/1","text":"m/z 305.12","#),
+        "{out}"
+    );
+    assert!(super::route(r#"{"hr":true}"#).is_err());
+}
+
+#[test]
+fn the_count_tells_a_reading_from_none() {
+    assert_eq!(super::route_counted(r#"{"text":"305.12"}"#).unwrap().1, 3);
+    assert_eq!(super::route_counted(r#"{"text":"5/0"}"#).unwrap().1, 0);
+}

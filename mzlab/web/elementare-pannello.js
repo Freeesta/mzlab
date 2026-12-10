@@ -8,14 +8,14 @@
 // at most CX_MAX candidates are asked for, CX_DEF by default; the table shows six rows (header included) and scrolls beyond them
 const CX_MAX = 10, CX_DEF = 5;
 const cxCss = document.createElement("style");
-cxCss.textContent = `.cx{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.cx-title{font-size:14px;margin:0}
-.cx-sec{font-weight:600;font-size:12px;margin:var(--sp-2) 0 0;padding-top:var(--sp-3);border-top:1px solid var(--line)}
+cxCss.textContent = `.cx{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}.cx-title{font-size:calc(14px*var(--tz,1));margin:0}
+.cx-sec{font-weight:600;font-size:calc(12px*var(--tz,1));margin:var(--sp-2) 0 0;padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .cx-grid{display:grid;grid-template-columns:minmax(7em,40%) minmax(0,1fr);gap:var(--sp-3) var(--sp-4);align-items:center}.cx-grid>label{color:var(--muted)}
 .cx input:is([type=text],[type=number],[data-num]),.cx select{box-sizing:border-box;width:100%;min-width:0;min-height:var(--cx-row);padding:2px 5px}.cx input:is([type=number],[data-num]:not(#cx-mz)){text-align:right}
 .cx-pair{display:flex;gap:var(--sp-3);align-items:center;min-width:0}.cx-pair>*{flex:1 1 0}.cx-pair>span{flex:0 0 auto}
 .cx button{min-height:var(--cx-row);min-width:var(--cx-row);padding:2px 8px}.cx-btns{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center}.cx-set{padding-bottom:var(--sp-3)}
 .cx-out{max-height:calc(var(--cx-row) * 6 + 2px);overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
-.cx-out table{border-collapse:collapse;width:100%}.cx-out th,.cx-out td{padding:0 6px;text-align:left;white-space:nowrap;font-size:11px;height:var(--cx-row)}
+.cx-out table{border-collapse:collapse;width:100%}.cx-out th,.cx-out td{padding:0 6px;text-align:left;white-space:nowrap;font-size:calc(11px*var(--tz,1));height:var(--cx-row)}
 .cx-out th{position:sticky;top:0;background:var(--soft);z-index:1;font-weight:600}.cx-out td.num,.cx-out th.num{text-align:right;font-variant-numeric:tabular-nums}
 .cx-out tr[data-i]{cursor:pointer}.cx-out tr[data-i]:hover{background:var(--sel)}.cx-out tr[aria-selected=true]{background:var(--sel);font-weight:600;outline:1px solid var(--accent);outline-offset:-1px}
 .cx-out td[data-copy]{cursor:copy}.cx-out td:focus-visible,.cx-out tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.cx-out th[title]{cursor:help}`;

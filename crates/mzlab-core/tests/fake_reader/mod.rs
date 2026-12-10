@@ -80,6 +80,8 @@ pub struct Finto {
     pub traces: Vec<Chromatogram>,
     /// The extras only from `scan_extra`, as a Thermo `.raw` gives them (its trailer is read again), none from `extra_mzml`.
     pub trailer: bool,
+    /// `row_extra` without the userParams no row reads, as the `.raw` reader gives it.
+    pub lean: bool,
 }
 
 fn spettro(
@@ -283,6 +285,7 @@ impl Finto {
             testata: None,
             traces,
             trailer: false,
+            lean: false,
         }
     }
 
@@ -293,6 +296,12 @@ impl Finto {
                 s.spettro.intensity.push(1.0);
             }
         }
+        self
+    }
+
+    /// `row_extra` without the userParams no row of the scan table reads.
+    pub fn with_lean_rows(mut self) -> Finto {
+        self.lean = true;
         self
     }
 
@@ -369,5 +378,13 @@ impl Reader for Finto {
             .get(k)
             .map(|x| x.extra.clone())
             .unwrap_or_default()
+    }
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let mut e = self.scan_extra(c, k, s);
+        if self.lean {
+            e.params
+                .retain(|(n, _)| n == "opentfraw.resolution" || n.starts_with("cv:"));
+        }
+        e
     }
 }

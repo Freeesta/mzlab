@@ -368,5 +368,5 @@ fn a_channel_is_resolved_to_its_scans_and_summed_as_the_ranges() {
     assert_eq!(t.get("scans"), Some(&Value::Null));
     assert_eq!(t.get("query").unwrap().str(), Some("rt0=1&rt1=2&level=2"));
     let e = ask(&mut r, "/api/specsum", "rt0=1&rt1=2&channel=ms:nope").unwrap_err();
-    assert_eq!(e.key, "err.canali.unknown");
+    assert_eq!(e.key, "err.channel.unknown");
 }

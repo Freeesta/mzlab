@@ -335,7 +335,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The MS1 trace of `mz` (± `da`) over the scans inside `(a, b)`: times and intensities; `None` without MS1 scans.
-    fn ms1_trace(
+    pub(crate) fn ms1_trace(
         &mut self,
         mz: f64,
         da: f64,

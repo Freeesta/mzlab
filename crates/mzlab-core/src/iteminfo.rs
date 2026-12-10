@@ -332,7 +332,7 @@ pub fn hr_profile(scans: &[Scan], survey: bool, hr: bool) -> HrProfile {
     }
 }
 
-fn median(v: &mut [f64]) -> Option<f64> {
+pub(crate) fn median(v: &mut [f64]) -> Option<f64> {
     (!v.is_empty()).then(|| crate::signal::median_or_in(v, f64::NAN))
 }
 
@@ -363,35 +363,14 @@ fn acq(sc1: &[&Scan], sc2: &[&Scan]) -> Vec<&'static str> {
         return out;
     }
     let sc2 = &plain[..];
-    let wins: Vec<(f64, f64)> = sc2.iter().filter_map(|s| s.iso).collect();
     if sc2.iter().map(|s| s.level).max().unwrap() >= 3 {
         out.push("MSn");
         return out;
     }
-    if wins.is_empty() {
-        out.push("AIF");
-    } else {
-        let mut widths: Vec<f64> = wins.iter().map(|(lo, hi)| hi - lo).collect();
-        let width = median(&mut widths).unwrap();
-        let centres: Vec<f64> = wins
-            .iter()
-            .map(|(lo, hi)| round((lo + hi) / 2.0, 1))
-            .collect();
-        let n = centres.len() as f64;
-        let mut uniq = centres.clone();
-        crate::sortc::by(&mut uniq, f64::total_cmp);
-        uniq.dedup();
-        let d = uniq.len() as f64;
-        if width >= 5.0 && n / d.max(1.0) >= 3.0 {
-            out.push("DIA");
-        } else if !sc1.is_empty() && sc2.iter().all(|s| s.parent.is_some()) {
-            out.push("DDA");
-        } else if n / d.max(1.0) >= 5.0 && sc2.iter().map(|s| s.level).max().unwrap() == 2 {
-            out.push("PRM");
-        } else {
-            out.push("MS2");
-        }
-    }
+    out.push(match crate::acquisition::classify(!sc1.is_empty(), sc2) {
+        Some((mode, _)) => mode,
+        None => "AIF",
+    });
     out
 }
 
@@ -579,7 +558,7 @@ pub fn item_info<R: ReadAt>(
                 .collect::<Vec<_>>(),
         )
     };
-    let dda = !phys1.is_empty() && !phys2.is_empty() && phys2.iter().all(|s| s.parent.is_some());
+    let (why, dda) = crate::acquisition::of_file(&phys1, &phys2);
     let mode_of = |v: &[&Scan]| {
         if v.iter().take(50).any(|s| s.profile) {
             Some("profile")
@@ -718,6 +697,7 @@ pub fn item_info<R: ReadAt>(
         o.raw(if i > 0 { "," } else { "" }).str(a);
     }
     o.raw("]");
+    crate::acquisition::why_json(&mut o, why);
     if let Some(u) = ims_unit {
         o.raw(",\"ims\":{\"unit\":").str(u);
         if !mobs.is_empty() {

@@ -1,0 +1,281 @@
+//! `iso-fit/1`: the theoretical isotope pattern of a formula against ONE measured spectrum, stick by stick, at unit resolution (the groups of
+//! `ionpattern`) or at high resolution (the fine structure of `isoscore`, merged at the width of the instrument). Site (`.wasm` `librerie`), app and
+//! `mzlab-cli ion fit` call `fit_text` with the same request text, so the three answer the same bytes. Request and answer: `isofit_json.rs`.
+
+use crate::error::Result;
+use crate::ionpattern::ion_counts;
+use crate::isofit_peaks::{observed, Obs};
+use crate::isoscore::fine_pattern_cut;
+use crate::pysum::pysum;
+use std::collections::BTreeMap;
+
+pub use crate::isofit_json::fit_text;
+
+/// How wide a peak of the instrument is at an m/z: the sticks closer than that are one stick.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Width {
+    /// The whole fine structure.
+    None,
+    /// Resolving power at m/z 200, falling with the square root of m/z (Orbitrap).
+    R200(f64),
+    Da(f64),
+    Ppm(f64),
+}
+
+impl Width {
+    pub fn at(self, mz: f64) -> Option<f64> {
+        match self {
+            Width::None => None,
+            Width::R200(r) => Some(mz / (r * (200.0 / mz).sqrt())),
+            Width::Da(v) => Some(v),
+            Width::Ppm(v) => Some(mz * v * 1e-6),
+        }
+    }
+}
+
+/// The parameters of a comparison; `isofit_json::read` fills them and remembers which ones the caller gave.
+#[derive(Clone, Debug)]
+pub struct Params {
+    pub hr: bool,
+    pub width: Width,
+    /// `Some(true)` profile, `Some(false)` centroid, `None` decided from the spacing of the points.
+    pub profile: Option<bool>,
+    /// Lowest theoretical stick compared and lowest unexplained peak listed, % of the highest stick.
+    pub min_rel: f64,
+    pub tol_da: f64,
+    pub tol_ppm: f64,
+    /// Scale on the monoisotopic stick alone instead of the least-squares fit over the found sticks.
+    pub scale_mono: bool,
+    pub margin: f64,
+    pub sigma_da: f64,
+    pub sigma_ppm: f64,
+    pub sigma_int: f64,
+}
+
+impl Params {
+    pub fn defaults(hr: bool) -> Self {
+        Params {
+            hr,
+            width: Width::None,
+            profile: None,
+            min_rel: 1.0,
+            tol_da: 0.5,
+            tol_ppm: 5.0,
+            scale_mono: false,
+            margin: if hr { 0.5 } else { 1.5 },
+            sigma_da: 0.2,
+            sigma_ppm: 3.0,
+            sigma_int: 0.1,
+        }
+    }
+}
+
+/// One theoretical stick and the observed peak it took, if any.
+#[derive(Clone, Debug)]
+pub struct Stick {
+    pub off: i32,
+    pub mz: f64,
+    pub rel: f64,
+    pub obs: Option<Obs>,
+    pub t_mass: f64,
+    pub t_int: f64,
+}
+
+/// How the observed intensities were put on the scale of the pattern (100 = its highest stick).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum How {
+    Fit,
+    Mono,
+    /// Nothing was found: the highest observed point of the window stands for 100.
+    WindowTop,
+}
+
+#[derive(Debug)]
+pub struct Fit {
+    pub n: BTreeMap<String, i64>,
+    pub z: i32,
+    pub profile: bool,
+    /// Median distance between two points of the window, Da (the evidence of `profile` when it was not given).
+    pub step: Option<f64>,
+    pub sticks: Vec<Stick>,
+    pub unexplained: Vec<Obs>,
+    /// Counts per 1 % of the pattern.
+    pub factor: f64,
+    pub how: How,
+    pub window: (f64, f64, f64),
+    pub score: f64,
+    pub mono_missing: bool,
+}
+
+/// The sticks of the ion at the resolution asked, sorted by m/z, the highest = 100, those under `min_rel` left out.
+/// The limits of the unit pattern of `ionpattern` (`ion pattern`), so both routes show the same sticks.
+const UNIT_MIN_REL: f64 = 0.05;
+const UNIT_MAX_OFF: i32 = 40;
+
+fn sticks(n: &BTreeMap<String, i64>, z: i32, p: &Params) -> Result<Vec<Stick>> {
+    let blank = |off, mz, rel| Stick {
+        off,
+        mz,
+        rel,
+        obs: None,
+        t_mass: 0.0,
+        t_int: 0.0,
+    };
+    let counts: Vec<(String, i64)> = n.iter().map(|(e, k)| (e.clone(), *k)).collect();
+    let zf = f64::from(z.abs());
+    // unit resolution: every isotopologue (down to the floor of the convolution), one stick per nominal mass below;
+    // high resolution: the isotopologues of 0.001 % or more, neighbours merged at the peak width
+    let fine = fine_pattern_cut(&counts, z, if p.hr { 0.001 } else { 0.0 }, f64::INFINITY)?;
+    let lightest = fine.first().map_or(0.0, |r| r.mz);
+    let nominal = |mz: f64| ((mz - lightest) * zf).round();
+    let mut groups: Vec<[f64; 3]> = Vec::new();
+    for r in &fine {
+        let same = match groups.last() {
+            // the sum of the isotopologues of one nominal mass at their mean m/z (what a unit-resolution analyser sees)
+            Some(g) if !p.hr => nominal(g[2]) == nominal(r.mz),
+            // neighbours closer than the width at the peak are one peak (the rule the simulation of the page had: `HR.mergeBy`)
+            Some(g) => p.width.at(r.mz).is_some_and(|w| r.mz - g[2] <= w),
+            None => false,
+        };
+        match groups.last_mut() {
+            Some(g) if same => {
+                g[0] += r.mz * r.rel;
+                g[1] += r.rel;
+                g[2] = r.mz;
+            }
+            _ => groups.push([r.mz * r.rel, r.rel, r.mz]),
+        }
+    }
+    let top = groups.iter().map(|g| g[1]).fold(f64::MIN, f64::max);
+    let m0 = groups.first().map_or(0.0, |g| g[0] / g[1]);
+    // a unit pattern keeps what `ion pattern` keeps: 0.05 % or more, up to 40 units above the lightest ion
+    let (least, last) = if p.hr {
+        (p.min_rel, i32::MAX)
+    } else {
+        (p.min_rel.max(UNIT_MIN_REL), UNIT_MAX_OFF)
+    };
+    Ok(groups
+        .iter()
+        .map(|g| (g[0] / g[1], 100.0 * g[1] / top))
+        .filter(|(_, rel)| *rel >= least)
+        .map(|(mz, rel)| blank(((mz - m0) * zf).round() as i32, mz, rel))
+        .filter(|s| s.off <= last)
+        .collect())
+}
+
+/// The observed peak of each stick: the highest sticks choose first and a peak is taken once. Unit resolution takes the most intense peak within
+/// the tolerance (the mass scale of a quadrupole may sit off by tenths), high resolution the closest one (15N sits a few mDa from 13C).
+fn pair(sticks: &mut [Stick], obs: &[Obs], z: i32, p: &Params) -> Vec<bool> {
+    let mut used = vec![false; obs.len()];
+    let mut order: Vec<usize> = (0..sticks.len()).collect();
+    crate::sortc::slice_by(&mut order, |a, b| sticks[*b].rel.total_cmp(&sticks[*a].rel));
+    for i in order {
+        let s = &mut sticks[i];
+        let tol = if p.hr {
+            s.mz * p.tol_ppm * 1e-6
+        } else {
+            p.tol_da / f64::from(z.abs())
+        };
+        let mut best: Option<usize> = None;
+        for (j, o) in obs.iter().enumerate() {
+            let d = (o.mz - s.mz).abs();
+            if used[j] || d > tol {
+                continue;
+            }
+            let better = best.is_none_or(|b| {
+                let db = (obs[b].mz - s.mz).abs();
+                if p.hr {
+                    d < db || (d == db && o.y > obs[b].y)
+                } else {
+                    o.y > obs[b].y || (o.y == obs[b].y && d < db)
+                }
+            });
+            if better {
+                best = Some(j);
+            }
+        }
+        if let Some(b) = best {
+            used[b] = true;
+            s.obs = Some(obs[b]);
+        }
+    }
+    used
+}
+
+/// The comparison of `formula` + `adduct` with the points `(mz, y)` of one spectrum.
+pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Result<Fit> {
+    let (n, z) = ion_counts(formula, adduct)?;
+    let mut st = sticks(&n, z, p)?;
+    let (first, last) = (st[0].mz, st[st.len() - 1].mz);
+    let (mz0, mz1) = (first - p.margin, last + p.margin);
+    let zf = f64::from(z.abs());
+    // half the distance under which two points belong to one profile peak
+    let half = if p.hr {
+        p.width.at(first).map(|w| w / 2.0)
+    } else {
+        Some(0.25 / zf)
+    };
+    let seen = observed(mz, y, (mz0, mz1), half, p.profile);
+    let used = pair(&mut st, &seen.peaks, z, p);
+    let found: Vec<(f64, f64)> = st
+        .iter()
+        .filter_map(|s| s.obs.map(|o| (s.rel, o.y)))
+        .collect();
+    let mono_missing = st[0].obs.is_none();
+    let fit_factor = || {
+        let den = pysum(found.iter().map(|(t, _)| t * t));
+        (den > 0.0).then(|| pysum(found.iter().map(|(t, o)| t * o)) / den)
+    };
+    let (factor, how) = match (p.scale_mono, st[0].obs, fit_factor()) {
+        (true, Some(o), _) => (o.y / st[0].rel, How::Mono),
+        (_, _, Some(f)) if f > 0.0 => (f, How::Fit),
+        _ => (seen.top / 100.0, How::WindowTop),
+    };
+    let rel = |v: f64| if factor > 0.0 { v / factor } else { 0.0 };
+    for s in st.iter_mut() {
+        let Some(o) = s.obs else { continue };
+        let d = o.mz - s.mz;
+        s.t_mass = if p.hr {
+            libm::exp(-0.5 * (d / s.mz * 1e6 / p.sigma_ppm).powi(2))
+        } else {
+            libm::exp(-0.5 * (d * zf / p.sigma_da).powi(2))
+        };
+        let r = rel(o.y);
+        s.t_int = if r > 0.0 {
+            libm::exp(-0.5 * (libm::log(r / s.rel) / p.sigma_int).powi(2))
+        } else {
+            0.0
+        };
+    }
+    let tol = if p.hr {
+        last * p.tol_ppm * 1e-6
+    } else {
+        p.tol_da / zf
+    };
+    let unexplained: Vec<Obs> = seen
+        .peaks
+        .iter()
+        .zip(&used)
+        .filter(|(o, u)| !**u && o.mz >= first - tol && o.mz <= last + tol && rel(o.y) >= p.min_rel)
+        .map(|(o, _)| *o)
+        .collect();
+    let parts = (st.len() + unexplained.len()) as f64;
+    let score = pysum(st.iter().map(|s| s.t_mass * s.t_int)) / parts;
+    Ok(Fit {
+        n,
+        z,
+        profile: seen.profile,
+        step: seen.step,
+        window: (mz0, mz1, seen.top.max(factor * 100.0)),
+        sticks: st,
+        unexplained,
+        factor,
+        how,
+        score,
+        mono_missing,
+    })
+}
+
+#[cfg(test)]
+#[path = "isofit_tests.rs"]
+mod tests;

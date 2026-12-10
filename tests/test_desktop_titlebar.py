@@ -89,5 +89,9 @@ def test_empty_header_drags_and_double_click_zooms():
 
 
 def test_window_opens_maximised_not_fullscreen():
-    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
-    assert ".maximized(true)" in rs and ".fullscreen(true)" not in rs
+    # the first start (nothing kept yet); later starts open as the window was closed (window_state.rs, its own Rust tests)
+    rules = (ROOT / "crates/mzlab-desktop/src/window_state.rs").read_text(encoding="utf-8")
+    first = rules.split("let Some(sv) = saved else {", 1)[1].split("};", 1)[0]
+    assert "maximized: true" in first and "fullscreen: false" in first
+    keep = (ROOT / "crates/mzlab-desktop/src/window_keep.rs").read_text(encoding="utf-8")
+    assert ".center().maximized(true)" in keep and ".fullscreen(true)" not in keep

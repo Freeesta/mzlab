@@ -182,7 +182,7 @@ function sync(p) {
   st.textContent = ".ivl-mk{position:absolute;z-index:4;width:24px;margin-left:-12px;padding:0;border:0;background:transparent;cursor:ew-resize;touch-action:none}" +
     ".ivl-mk::after{content:\"\";position:absolute;left:11px;top:0;bottom:0;border-left:2px dashed currentColor}" +
     ".ivl-mk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.ivl-mk.on{background:color-mix(in srgb,var(--accent) 20%,transparent)}" +
-    ".ivl-bar{position:absolute;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:2px 6px;background:var(--panel);border:1px solid var(--line);border-radius:4px;font-size:12px;color:var(--ink);white-space:nowrap}" +
+    ".ivl-bar{position:absolute;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:2px 6px;background:var(--panel);border:1px solid var(--line);border-radius:4px;font-size:calc(12px*var(--tz,1));color:var(--ink);white-space:nowrap}" +
     ".ivl-guide{position:absolute;z-index:3;width:0;border-left:1px solid var(--accent);pointer-events:none}.ivl-bar input{width:4em;min-height:24px}.ivl-bar button{min-height:24px;min-width:24px}.ivl-none:empty{display:none}" +
     "@media (forced-colors:active){.ivl-mk::after{border-color:CanvasText}.ivl-mk:focus-visible{outline-color:Highlight}}";
   document.head.appendChild(st);

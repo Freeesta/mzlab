@@ -376,7 +376,7 @@ impl Channels {
         self.v.iter().position(|c| c.id == id)
     }
 
-    /// `err.canali.unknown` for `id`, naming the ids the file has (the first ten and the count) so the next call needs no lookup.
+    /// `err.channel.unknown` for `id`, naming the ids the file has (the first ten and the count) so the next call needs no lookup.
     pub fn unknown(&self, id: &str) -> Error {
         let known: Vec<&str> = self.v.iter().take(10).map(|c| c.id.as_str()).collect();
         let known = if known.is_empty() {
@@ -384,7 +384,7 @@ impl Channels {
         } else {
             known.join(", ")
         };
-        Error::new("err.canali.unknown")
+        Error::new("err.channel.unknown")
             .with("id", id)
             .with("count", self.v.len())
             .with("known", known)
