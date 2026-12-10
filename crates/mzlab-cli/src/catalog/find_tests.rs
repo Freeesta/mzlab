@@ -5,6 +5,8 @@ use crate::catalog::related::RELATED;
 
 /// (task as an agent would say it, the command or step that does it): the audit of the PR that added the search.
 pub(crate) const TASKS: &[(&str, &str)] = &[
+    ("tag rows of the feature table as check or internal standard", "table tag"),
+    ("put a tag on a row of the feature table", "table tag"),
     ("connect mzlab to claude desktop without a shell", "mcp"),
     ("register the mzlab server in claude code", "mcp"),
     ("version commit of this build to cite", "--version"),

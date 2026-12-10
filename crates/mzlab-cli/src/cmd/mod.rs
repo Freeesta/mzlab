@@ -67,6 +67,7 @@ const JSON_DEFAULT: &[&str] = &[
     "campaign decide",
     "table row",
     "table slots",
+    "table tag",
     "table kinetics",
     "table uv",
     "flow report",
