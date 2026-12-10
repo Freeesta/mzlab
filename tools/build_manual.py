@@ -1,4 +1,4 @@
-"""Builds the user documentation (docs/manual/, Markdown) into a static site: one HTML page per source page, no script.
+"""Builds the user documentation (docs/manual/, Markdown) into a static site: one HTML page per source page, plus a search box (docs/manual/search.js over search-data.js) with no network use.
 
     python3 tools/build_manual.py --out site/docs     # what .github/workflows/pages.yml runs: published at https://freeesta.github.io/mzlab/docs/
     python3 tools/build_manual.py --check             # only the checks, nothing written (exit 1 with the list of problems)
@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import manual_md  # noqa: E402
+import manual_search  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "manual"
@@ -31,7 +32,7 @@ WORDS = [
     (re.compile(r"\bunito\b|universit[yà] (of|di) tori?n", re.I), "no university name"),
     (re.compile(r"\bbetter than\b|\bfaster than\b|\bbest\b.*\bsoftware\b", re.I), "no comparison with other software"),
 ]
-CSP = ("default-src 'none'; style-src 'self'; img-src 'self' data:; script-src 'none'; base-uri 'none'; "
+CSP = ("default-src 'none'; style-src 'self'; img-src 'self' data:; script-src 'self'; base-uri 'none'; "
        "form-action 'none'")
 
 
@@ -87,6 +88,8 @@ def page_html(page: str, title: str, body: str, heads, sections, order: list[tup
 <title>{html.escape(head_title)}</title>
 <link rel="stylesheet" href="{rel(page, 'manual.css')}">
 <link rel="icon" href="{rel(page, '../static/app-icon.svg')}">
+<script src="{rel(page, 'search-data.js')}" defer></script>
+<script src="{rel(page, 'search.js')}" data-root="{rel(page, '')}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -169,6 +172,9 @@ def build(out: Path | None) -> list[str]:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     shutil.copyfile(SRC / "manual.css", out / "manual.css")
+    shutil.copyfile(SRC / "search.js", out / "search.js")
+    entries = [e for p in sorted(rendered) for e in manual_search.sections(p, (SRC / p).read_text(encoding="utf-8"))]
+    (out / "search-data.js").write_text(manual_search.data_js(entries), encoding="utf-8")
     if (SRC / "img").is_dir():
         shutil.copytree(SRC / "img", out / "img")
     for p, (title, body, heads, _) in rendered.items():

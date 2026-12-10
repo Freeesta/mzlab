@@ -98,7 +98,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | LLM assistant structure proposals for one feature card: `structure-task/1`, `structure-proposals/1` (actor agent, no level), `llm context REQUEST.json`; the accepted structure (card, exports, Slots tab, from Draw) | `docs/agenti/llm-structures.md` |
 | subagents, reads and reader runner on the `llm-agente.js` page (area: LLM assistant: `tools/1` catalog) | `docs/agenti/llm-subagents.md` |
 | LLM assistant: `tools/1` catalog | `docs/agenti/llm.md` |
-| user documentation site (`docs/manual/` Markdown, `tools/build_manual.py` to `site/docs/`, `tools/manual_shots.py` screenshots, words it never uses, link from the "i" and the start page) | `docs/agenti/manual.md` |
+| user documentation site (`docs/manual/` Markdown, `tools/build_manual.py` to `site/docs/`, `tools/manual_shots.py` screenshots, search box, words it never uses, link from the "i" and the start page) | `docs/agenti/manual.md` |
 | 3D map viewer (`mappa3d.js`, `failure3d`, viewer commands and menu, `preload3d` preload) | `docs/agenti/map-3d.md` |
 | map of the open path of every file (click → screen, site and app, by format), strategies present/absent, file batches for external assistants (`tools/batch_gemini.py`) | `docs/agenti/map-loading.md` |
 | the MCP server `mzlab-cli mcp` for Claude Desktop and other MCP clients (tools from the command table, `--share` levels, review before a run, log, setup) | `docs/agenti/mcp.md` |

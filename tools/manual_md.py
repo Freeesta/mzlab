@@ -2,7 +2,7 @@
 
 Blocks: headings (# to ####, with an id), paragraphs, `-` and `1.` lists (one level, wrapped lines continue the item), fenced code,
 tables, `>` notes, a line holding only an image (a figure with its caption), `---`. Inline: `code`, **bold**, *italic*, [text](url), ![alt](src).
-Anything else is plain text, escaped: a page never carries raw HTML, so the documentation needs no script and its CSP allows none.
+Anything else is plain text, escaped: a page never carries raw HTML, so the only scripts of the documentation are its two search files and its CSP allows no inline code.
 """
 from __future__ import annotations
 
