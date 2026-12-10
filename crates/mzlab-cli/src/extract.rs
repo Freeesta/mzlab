@@ -67,7 +67,7 @@ fn open_mzml(
 }
 
 /// The stderr line of a file with several samples when none was asked for.
-fn several_note(name: &str, ids: &[u32], k: usize) -> String {
+pub(crate) fn several_note(name: &str, ids: &[u32], k: usize) -> String {
     if ids.len() < 2 {
         return String::new();
     }
