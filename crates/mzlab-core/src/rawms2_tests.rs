@@ -212,3 +212,53 @@ fn an_unknown_precursor_names_the_nearest_and_bad_values_are_refused() {
         "err.raw.xic.param"
     );
 }
+
+#[test]
+fn where_gives_the_apex_the_scans_above_the_noise_and_the_ms2_scans() {
+    let v = route("op=where&mz=250.3").unwrap();
+    let r = &v.get("rows").unwrap().arr()[0];
+    assert_eq!(r.get("found").unwrap().bool(), Some(true), "{v:?}");
+    // the peak of 30 ions is at 4.0 min: cycle 100 (1.0 + 100 * 0.03), 30 ions x 400
+    assert!((num(r, "apex_rt") - 4.0).abs() < 0.05, "{v:?}");
+    assert_eq!(num(r, "apex_intensity"), 12000.0);
+    assert!(num(r, "n_scans_above") > 5.0 && num(r, "n_scans_above") < 40.0);
+    assert_eq!(num(r, "n_ms1_scans"), 200.0);
+    // every cycle fragments this precursor, 0.01 min after the MS1 scan: the nearest to the apex is the one of its cycle
+    assert_eq!(num(r, "ms2_count"), 200.0);
+    assert!((num(r, "ms2_first_rt") - 1.01).abs() < 1e-9);
+    assert!((num(r, "ms2_nearest_rt") - num(r, "apex_rt")).abs() <= 0.02);
+    let tol = v.get("tolerance").unwrap();
+    assert_eq!(tol.get("source").unwrap().str(), Some("unit"));
+    assert_eq!(num(tol, "value"), 0.5);
+    assert_eq!(
+        v.get("summary").unwrap().get("verdict").unwrap().str(),
+        Some("found")
+    );
+}
+
+#[test]
+fn where_lists_a_flat_trace_and_an_empty_mass_as_not_found() {
+    // 150.3 is a steady 200 in every scan: its top does not pass 3 x the median
+    let flat = route("op=where&mz=150.3").unwrap();
+    let r = &flat.get("rows").unwrap().arr()[0];
+    assert_eq!(r.get("found").unwrap().bool(), Some(false), "{flat:?}");
+    assert_eq!(num(r, "ms2_count"), 0.0);
+    let none = route("op=where&mz=500&ppm=5").unwrap();
+    let r = &none.get("rows").unwrap().arr()[0];
+    assert_eq!(r.get("found").unwrap().bool(), Some(false));
+    assert!(r.get("apex_rt").unwrap().is_null());
+    assert_eq!(num(none.get("tolerance").unwrap(), "value"), 5.0);
+    assert_eq!(
+        none.get("tolerance").unwrap().get("source").unwrap().str(),
+        Some("user")
+    );
+    // a precursor within 0.05 Da of the second group, found by a narrow tolerance
+    let p2 = route("op=where&mz=320.1&tol=0.06").unwrap();
+    assert_eq!(num(&p2.get("rows").unwrap().arr()[0], "ms2_count"), 200.0);
+    // no MS1 peak there: not found, no apex, and the first MS2 scan stands for the nearest
+    let r = &p2.get("rows").unwrap().arr()[0];
+    assert_eq!(r.get("found").unwrap().bool(), Some(false));
+    assert!(r.get("apex_rt").unwrap().is_null());
+    assert!((num(r, "ms2_nearest_rt") - 1.02).abs() < 1e-9, "{r:?}");
+    assert_eq!(route("op=where").unwrap_err().key, "err.raw.ms2.param");
+}

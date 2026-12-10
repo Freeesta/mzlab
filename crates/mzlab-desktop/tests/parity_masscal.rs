@@ -1,6 +1,6 @@
 //! The op `masscal` of the desktop engine (TIC menu «Check calibration (contaminants)…») gives the bytes of `mzlab_feat::massacc::check`, the function `flow run` and the site's
 //! `.wasm` call: here an `.mzidx` built apart from the app's own, the same lab list and the same parameters, and `mzlab-cli raw masscal` on the same file (the CLI leg; the site leg
-//! is `tests/test_masscal_wasm.py`). The file is synthetic: ions of the lab list seen at +3 ppm in every scan.
+//! is `tests/test_masscal_wasm.py`). The file is synthetic: ions of the lab list seen at +3 ppm in every scan, and a method record that declares an invented lock mass.
 use mzlab_core::idxread::Index;
 use mzlab_core::json::parse;
 use mzlab_core::mzidx::build_mzml_to_vec;
@@ -12,6 +12,13 @@ use serde_json::{json, Value};
 
 const LIST: &[u8] = include_bytes!("../../../mzlab/web/contaminanti.json");
 const SCANS: usize = 20;
+/// An invented lock mass, under the keys the Thermo and Waters readers write.
+const LOCK: &str = r#"{"mz":[321.0987],"tolerance_ppm":5}"#;
+
+/// The `method/1` record the file carries in its `<run>`.
+fn method() -> String {
+    format!(r#"{{"schema":"method/1","ms":{{"calibration":{{"lock_mass":{LOCK}}}}}}}"#)
+}
 
 fn b64(data: &[u8]) -> String {
     const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -66,7 +73,8 @@ fn ions() -> Vec<f64> {
 fn mzml() -> Vec<u8> {
     let (mz, y): (Vec<f64>, Vec<f64>) = ions().iter().map(|m| (m * (1.0 + 3e-6), 1e6)).unzip();
     let mut x = format!(
-        r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="{SCANS}">"#
+        r#"<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><userParam name="mzLab method/1" value="{}"/><spectrumList count="{SCANS}">"#,
+        method().replace('"', "&quot;")
     );
     for i in 0..SCANS {
         x += &format!(
@@ -102,6 +110,7 @@ fn direct(bytes: &[u8], name: &str, params: &str) -> String {
     massacc::check::<Vec<u8>, Vec<u8>>(
         &mut open,
         &[(name.to_string(), String::new())],
+        &[method().as_str()],
         None,
         LIST,
         None,
@@ -156,5 +165,10 @@ fn the_app_reports_the_bytes_of_the_shared_check() {
     assert!(
         found.to_string().contains("\"scans\":20"),
         "every ion is seen in all scans: {found}"
+    );
+    let lock: Value = serde_json::from_str(LOCK).unwrap();
+    assert_eq!(
+        found["files"][0]["lock_mass"], lock,
+        "the lock mass of the method record: {found}"
     );
 }

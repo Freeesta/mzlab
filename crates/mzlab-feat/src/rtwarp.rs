@@ -128,6 +128,11 @@ pub fn map_from_table(al: &Aligned, rt: &RtParams, w: &WarpParams) -> RtMap {
     let empty = RtMap {
         n_files: nf,
         rms: vec![0.0; nf],
+        per_file: vec![0; nf],
+        n_active: crate::rtmap::active_files(al)
+            .iter()
+            .filter(|&&a| a)
+            .count(),
         ..RtMap::default()
     };
     if al.is_empty() || nf < 2 {
@@ -179,6 +184,11 @@ pub fn map_from_table(al: &Aligned, rt: &RtParams, w: &WarpParams) -> RtMap {
         shift,
         n_anchors: rows.len(),
         rms,
+        per_file: crate::rtmap::per_file(al, &pick),
+        n_active: crate::rtmap::active_files(al)
+            .iter()
+            .filter(|&&a| a)
+            .count(),
     }
 }
 

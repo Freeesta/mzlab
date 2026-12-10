@@ -118,7 +118,8 @@ pub(crate) fn expected_window(
     Some((centre as f64 + d(file), width as f64 / 2.0 + p.rt_tol))
 }
 
-/// Area (counts x seconds) of the strongest trace whose apex lies in the scans `i0..i1`; `y` holds the summed intensity of the scans `s0..`.
+/// Area (counts x seconds) and apex height (counts) of the strongest trace whose apex lies in the scans `i0..i1`; `y` holds the summed intensity
+/// of the scans `s0..`. The height goes with the area so that a rule on `height` sees a filled cell as what was integrated, not as 0.
 pub(crate) fn trace_area(
     y: &[f64],
     s0: usize,
@@ -126,7 +127,7 @@ pub(crate) fn trace_area(
     i1: usize,
     dt: f64,
     p: &FillParams,
-) -> Option<f64> {
+) -> Option<(f64, f64)> {
     trace_area_in(y, (s0, None), i0, i1, dt, p, &mut Vec::new())
 }
 
@@ -140,7 +141,7 @@ fn trace_area_in(
     dt: f64,
     p: &FillParams,
     x: &mut Vec<f64>,
-) -> Option<f64> {
+) -> Option<(f64, f64)> {
     x.clear();
     x.extend(y.iter().map(|&v| if v >= p.floor { v } else { 0.0 }));
     let (a0, a1) = (i0 - s0, i1 - s0);
@@ -175,10 +176,11 @@ fn trace_area_in(
     if seg.iter().filter(|&&v| v > 0.0).count() < p.min_points || z - a + 1 > p.long_trace {
         return None;
     }
-    Some(match rt {
+    let area = match rt {
         Some(t) => crate::quality::trapezoid(&t[a..=z], seg, dt),
         None => seg.iter().sum::<f64>() * dt,
-    })
+    };
+    Some((area, x[apex]))
 }
 
 /// A cell to integrate: row, window of m/z of its reference ion and window of scans where the apex must lie.
@@ -244,7 +246,10 @@ pub fn fill_file<R: ReadAt>(
     Ok(fill_apply(al, file, &found))
 }
 
-/// The cells of `file` that `fill_file` fills, as (row, area): it reads the table (the cells of other files too, for the expected RT) and changes
+/// A cell `fill_find` fills: row, area and apex height (a NaN area: the file did not measure the cell).
+pub type Filled = (usize, f64, f32);
+
+/// The cells of `file` that `fill_file` fills, as (row, area, height): it reads the table (the cells of other files too, for the expected RT) and changes
 /// nothing, so the files can be searched at the same time and applied in file order.
 pub fn fill_find<R: ReadAt>(
     index: &mut Index<R>,
@@ -253,7 +258,7 @@ pub fn fill_find<R: ReadAt>(
     map: Option<&RtMap>,
     params: &Params,
     p: &FillParams,
-) -> Result<Vec<(usize, f64)>> {
+) -> Result<Vec<Filled>> {
     fill_find_in(index, al, file, map, params, p, &[])
 }
 
@@ -266,7 +271,7 @@ pub(crate) fn fill_find_in<R: ReadAt>(
     params: &Params,
     p: &FillParams,
     shifts: &[f64],
-) -> Result<Vec<(usize, f64)>> {
+) -> Result<Vec<Filled>> {
     let Some(si) = index.section_of(1, params.polarity) else {
         return Ok(Vec::new());
     };
@@ -284,7 +289,7 @@ pub(crate) fn fill_find_in<R: ReadAt>(
     );
     let pad = p.long_trace + p.max_gap + 2;
     let max_peaks = (params.budget / 24).clamp(1024, SLAB_PEAKS);
-    let mut found: Vec<(usize, f64)> = na.into_iter().map(|r| (r, NOT_MEASURED)).collect();
+    let mut found: Vec<Filled> = na.into_iter().map(|r| (r, NOT_MEASURED, 0.0)).collect();
     let (mut y, mut x) = (Vec::new(), Vec::new());
     windows(index, si, &ranges, max_peaks, |q, a, b, slab| {
         let t = &list[q];
@@ -293,7 +298,7 @@ pub(crate) fn fill_find_in<R: ReadAt>(
         reserve(&mut y, s1 - s0)?;
         y.resize(s1 - s0, 0.0f64);
         slab.add_trace(a, b, s0, &mut y)?;
-        if let Some(area) = trace_area_in(
+        if let Some((area, height)) = trace_area_in(
             &y,
             (s0, p.xic.then(|| &rt[s0..s1])),
             t.i0,
@@ -302,21 +307,22 @@ pub(crate) fn fill_find_in<R: ReadAt>(
             p,
             &mut x,
         )
-        .filter(|&v| v > 0.0)
+        .filter(|&(v, _)| v > 0.0)
         {
-            found.push((t.row, area));
+            found.push((t.row, area, height as f32));
         }
         Ok(())
     })?;
     Ok(found)
 }
 
-/// Writes the cells `fill_find` found (a NaN area is a cell the file did not measure: `CELL_NA`); returns how many were filled.
-pub fn fill_apply(al: &mut Aligned, file: usize, found: &[(usize, f64)]) -> usize {
+/// Writes the cells `fill_find` found, area and height (a NaN area is a cell the file did not measure: `CELL_NA`); returns how many were filled.
+pub fn fill_apply(al: &mut Aligned, file: usize, found: &[Filled]) -> usize {
     let nf = al.n_files;
     let mut filled = 0;
-    for &(row, area) in found {
+    for &(row, area, height) in found {
         al.area[row * nf + file] = area;
+        al.height[row * nf + file] = height;
         if area.is_nan() {
             al.state[row * nf + file] = CELL_NA;
         } else {
@@ -328,21 +334,5 @@ pub fn fill_apply(al: &mut Aligned, file: usize, found: &[(usize, f64)]) -> usiz
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A filled cell with `xic` is the trapezoid on the real times: scans twice as far apart at the apex count twice, the median does not.
-    #[test]
-    fn the_xic_fill_integrates_on_the_real_times() {
-        let y = [0.0, 3e4, 6e4, 1e5, 6e4, 3e4, 0.0];
-        let rt = [0.0, 0.01, 0.02, 0.04, 0.06, 0.07, 0.08];
-        let p = FillParams::default();
-        let sum = trace_area_in(&y, (0, None), 0, 7, 0.6, &p, &mut Vec::new()).unwrap();
-        let xic = trace_area_in(&y, (0, Some(&rt)), 0, 7, 0.6, &p, &mut Vec::new()).unwrap();
-        assert!((sum - 2.8e5 * 0.6).abs() < 1e-6, "{sum}");
-        let want = 60.0 * (0.5 * 9e4 * 0.01 + 0.5 * 1.6e5 * 0.02 * 2.0 + 0.5 * 9e4 * 0.01);
-        assert!((xic - want).abs() < 1e-6, "{xic} {want}");
-        assert!(format!("{p:?}").find("xic").is_none());
-        assert!(format!("{:?}", FillParams { xic: true, ..p }).contains("xic: true"));
-    }
-}
+#[path = "gapfill_tests.rs"]
+mod tests;

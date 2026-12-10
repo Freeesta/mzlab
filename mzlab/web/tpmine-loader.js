@@ -76,7 +76,7 @@
 #qt-host{position:fixed;inset:0;z-index:90;background:var(--bg,#fff);display:none;flex-direction:column}
 #qt-host.on{display:flex}
 #qt-host .qt-hd{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line,#ccc)}
-#qt-host .qt-hd b{font-size:15px}#qt-host .qt-hd .qt-x{margin-left:auto}
+#qt-host .qt-hd b{font-size:calc(15px*var(--tz,1))}#qt-host .qt-hd .qt-x{margin-left:auto}
 #qt-host .qt-bd{flex:1;overflow:auto;padding:14px}`;
   function ensureUi() {
     if (bar) return;
