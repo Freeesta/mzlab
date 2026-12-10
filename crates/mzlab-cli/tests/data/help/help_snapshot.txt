@@ -86,6 +86,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
+       mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
@@ -148,6 +149,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
+       mzlab-cli licenses [--json]   licence notices of the crates compiled into mzLab
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -240,6 +242,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
+       mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
@@ -302,6 +305,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
+       mzlab-cli licenses [--json]   licence notices of the crates compiled into mzLab
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -394,6 +398,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
+       mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   one-ion noise floor, peak S/N
@@ -456,6 +461,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
+       mzlab-cli licenses [--json]   licence notices of the crates compiled into mzLab
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr

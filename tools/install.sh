@@ -21,7 +21,7 @@ Usage: install.sh [--version X.Y.Z] [--dir DIR] [--dry-run]
   --version X.Y.Z  install that release (default: the latest published release; env MZLAB_VERSION)
   --dir DIR        install folder (default: \$HOME/.local/bin; env MZLAB_INSTALL_DIR)
   --dry-run        print the platform, URLs and target path, download nothing
-Env MZLAB_BASE_URL replaces the release download URL (a mirror). Binaries: linux x86_64 and aarch64 (static), macOS arm64 and x86_64 (Windows: fetch mzlab-cli-windows-x86_64.exe by hand).
+Env MZLAB_BASE_URL replaces the release download URL (a mirror). Binaries: linux x86_64 and aarch64 (static), macOS arm64 and x86_64 (Windows: fetch mzlab-cli-windows-x86_64.exe, or -aarch64 on ARM, by hand).
 EOF
 }
 
@@ -46,7 +46,7 @@ platform() {
 		*) die 3 "no mzlab-cli binary for macOS $m (built: arm64, x86_64); $FALLBACK" ;;
 		esac
 		;;
-	*) die 3 "no mzlab-cli binary for $s $m (built: Linux x86_64/aarch64, macOS arm64/x86_64; on 64-bit Windows fetch mzlab-cli-windows-x86_64.exe and SHA256SUMS by hand, docs/agenti/cli-agenti.md); $FALLBACK" ;;
+	*) die 3 "no mzlab-cli binary for $s $m (built: Linux x86_64/aarch64, macOS arm64/x86_64; on 64-bit Windows fetch mzlab-cli-windows-x86_64.exe (-aarch64 on ARM) and SHA256SUMS by hand, docs/agenti/cli-agenti.md); $FALLBACK" ;;
 	esac
 }
 

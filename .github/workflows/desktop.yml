@@ -1,4 +1,4 @@
-# Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal), Windows and Linux (AppImage, deb) and keeps them as artifacts of the run.
+# Desktop app (crates/mzlab-desktop, Tauri v2): builds the installers on macOS (universal: Apple silicon and Intel), Windows (x64 and ARM64) and Linux x86_64 (AppImage, deb) and keeps them as artifacts of the run.
 # The installers are never committed and never published in the site. They are not code-signed.
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
@@ -80,6 +80,12 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_finder.py
       - name: The page's colours go to the window (no white first frame in a dark theme)
         run: python crates/mzlab-desktop/tests/e2e_shim_look.py
+      - name: Quitting with a job running asks first (the page side of the quit guard)
+        run: python crates/mzlab-desktop/tests/e2e_shim_quit.py
+      - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
+        run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
+      - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
+        run: python crates/mzlab-desktop/tests/e2e_shim_keys.py
 
   plan:
     name: plan
@@ -102,13 +108,17 @@ jobs:
           linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
           mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
           win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$linux"
+          # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
+          # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
+          winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
+          shim=true; list="$mac,$win,$winarm,$linux"
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
               # any error of the tool prints shim=true
               if [ "$(python3 tools/ci_inputs.py shim HEAD^1 HEAD)" = "shim=false" ]; then shim=false; fi
               if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
+              if grep -Eq '^\.github/workflows/desktop\.yml$' <<<"$files"; then list="$list,$winarm"; fi
             else
               list="$win"
             fi
@@ -271,7 +281,7 @@ jobs:
           key: desktop2-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-tauri-${{ env.TAURI_CLI }}-driver-${{ env.TAURI_DRIVER }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mzlab-desktop-${{ runner.os }}
+          name: mzlab-desktop-${{ matrix.suffix || runner.os }}     # the ARM64 Windows build must not share the name of the x64 one
           path: ${{ matrix.artifact }}
           if-no-files-found: error
           retention-days: 14

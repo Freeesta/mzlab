@@ -82,6 +82,7 @@ pub mod itemroutes;
 pub mod pdapeaks;
 #[cfg(feature = "mappa-dad")]
 pub mod uvfeat;
+pub mod acquisition;
 pub mod infusion;
 pub mod iteminfo;
 pub mod chromlist;
@@ -181,6 +182,9 @@ pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
 pub mod rawxic;
+pub mod readerxic;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod readerxic_par;
 pub mod rawprofile;
 pub mod rawprofile_fig;
 pub mod shape_gates;
@@ -288,6 +292,7 @@ pub mod upload;
 pub mod window;
 pub mod zip;
 pub mod zipstream;
+pub mod zipread;
 pub mod pack;
 pub mod pack_read;
 #[cfg(test)]

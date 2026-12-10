@@ -7,6 +7,8 @@ const intAll = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then((
 const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.runFiles(p), () => nearMsg(I18N.t("int.autoOff")));
 const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
+// Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring
+document.addEventListener("keydown", e => { if (e.key === "Tab") document.querySelectorAll("canvas[data-ptr]").forEach(c => c.removeAttribute("data-ptr")); }, true);
 function attach(p) {
   const cv = p.cv;
   let drag = null;
@@ -114,7 +116,7 @@ function attach(p) {
   cv.addEventListener("mousemove", e => pendHint(p, e));
   if (p.type === "spec" && window.PEAKINFO) PEAKINFO.attach(p);
   cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no ring for as long as the click keeps it (arrow keys and +/- on it must not draw a box); Tab to it later shows the ring
-  cv.addEventListener("blur", () => { delete cv.dataset.ptr; });
+  cv.addEventListener("blur", e => { if (e.relatedTarget) delete cv.dataset.ptr; });        // focus that only drops (the canvas moved or hidden for a moment) and is given back by code keeps the mark; Tab clears it
   cv.onmouseleave = e => { if (p.type === "spec" && window.XICLENS) XICLENS.leave(p, e); if (p._mk != null) { p._mk = null; drawSoon(p); } axisHint(null, {}); pendHint(p, {}); hideHover(p); lb.hidden = true; if (p.rd) p.rd.textContent = p._msg && p.cur != null ? p._msg : ""; if (p.type === "map" && window.MAPPA) MAPPA.leave(p); };   // no leftover "m/z 289.2": only the useful scan message stays while the cursor is there
   cv.onmousedown = e => {
     if (e.button !== 0 || !p._a) return; const bb = cv.getBoundingClientRect(), px = e.clientX - bb.left, py = e.clientY - bb.top, a = p._a;
