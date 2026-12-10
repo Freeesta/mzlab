@@ -4,11 +4,14 @@
 // chromatogram panel (addPanel: same axes, colours, zoom, data table) on the tab "pre", marked «Indexing», fed by this trace (grafici.js rawSeries reads p._pre).
 // The first layout of its file takes it over (tabs.js defaultLayoutTab → adopt): the canvas and the zoom stay, the engine's TIC replaces the early one in place and the
 // spectrum, XIC and map arrive with the index. A blank, MS2, MRM or infusion file opened first leaves it (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
+import { createXicProv } from "./xic-provvisorio.js";
 const W = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
 /** @type {Map<string, { rt: number[], y: number[] }>} */ const tics = new Map();
 /** @type {any} */ let pre = null;     // the panel while it waits for the index
 let shownKey = "", lastPc = 0, busy = false;
+// an XIC asked while the file is indexed: the field in the panel header and its panel (xic-provvisorio.js)
+const XP = createXicProv({ pre: () => pre, name: () => shownKey });
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
 function pick() {
@@ -25,6 +28,7 @@ function series() {
 function mark() {
   const n = pre && pre.el.querySelector(".pre-ix");
   if (n) n.textContent = T("load.tprov.ix", { pc: I18N.fix(lastPc, 0) });
+  XP.sync();
 }
 // the tools of the panel and of the panel bar wait for the index (no spectrum, integration or export of a file the engine has not opened yet); zoom and pan work on the canvas
 function lock(/** @type {boolean} */ on) {
@@ -38,12 +42,12 @@ function create() {
   const hd = pre.el.querySelector(".hd"), n = document.createElement("span");
   n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
   hd.insertBefore(n, hd.querySelector(".ctl"));
-  lock(true); mark();
+  lock(true); mark(); XP.wire(pre);
   syncWork(); fitWidth();      // the panels take the place of the landing; the width is the real one from now on
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */
 function drop() {
-  const p = pre; pre = null; shownKey = "";
+  const p = pre; XP.drop(); pre = null; shownKey = "";
   if (!p) return;
   if (E.panels.includes(p)) closePanel(p);
   syncWork();
@@ -55,7 +59,7 @@ function sync() {
     const loading = (typeof UPBUSY !== "undefined" && UPBUSY > 0) || OPENNOW.busy() > 0;
     if (!loading) tics.clear();
     if (S.sess) return;      // from here the first layout of the session takes the panel (adopt) or settle removes it
-    const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q !== pre) ? pick() : null;
+    const r = loading && !E.panels.some((/** @type {Pannello} */ q) => q.tab !== "pre") ? pick() : null;      // its own panels (the TIC, the XIC asked from it) are on the tab "pre"
     if (!r) { drop(); return; }
     lastPc = r.state === "done" ? 100 : Math.round(r.pc || 0);
     if (pre && shownKey === r.name) { mark(); return; }
@@ -67,7 +71,7 @@ function sync() {
 function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type {number} */ w, /** @type {number} */ h) {
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
-  lock(false); p.el.querySelector(".pre-ix")?.remove();
+  lock(false); p.el.querySelector(".pre-ix")?.remove(); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
   pre = null; shownKey = ""; delete p._pre;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
@@ -79,4 +83,4 @@ function onIndex(/** @type {any} */ d) {
 }
 addEventListener("mzlab-index", (/** @type {any} */ e) => onIndex(e && e.detail));
 // feed: the events that arrived before this module was loaded (area-lavoro.js loads it at the first early_tic)
-W.TICPROV = { sync, adopt, drop, settle: () => { if (pre) drop(); }, panel: () => pre, feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
+W.TICPROV = { sync, adopt, drop, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };

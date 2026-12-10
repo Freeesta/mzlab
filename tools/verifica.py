@@ -381,7 +381,7 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         if rc:
             results.append(("site for the e2e (tools/prepara_sito.py)", "FAIL", dt, ["see .verifica/log/prepara_sito.log"])); return
     if shutil.which("cargo") and any(any(m in (E2E / f"{n}.py").read_text(encoding="utf-8") for m in CARGO_MARKS) for n in todo):      # the tests that call `cargo run` would each wait on cargo's build-folder lock, or rebuild a stale tree, inside the timeout of their own: build the two binaries once
-        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"]):
+        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"], *([["-p", "mzlab-lettori", "--example", "thermo_synthetic"]] if any("thermo_synthetic" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) else [])):      # the generator of the synthetic .raw only for the tests that run it
             rc, _out, dt = sh(["cargo", "build", "--release", "-q", *pkg], LOG / "precompila.log", 3000, env=env)
             print(f"[{time.time() - T0:5.0f} s] cargo build {' '.join(pkg)} before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)      # the CI log shows what the build cost
             if rc:
