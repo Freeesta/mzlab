@@ -2,7 +2,7 @@
 
 use opentfraw::extra::scan_extras_with;
 use opentfraw::mzml::scan_metadata_with;
-use opentfraw::{Activation, ExtraFields};
+use opentfraw::{Activation, ExtraFields, ScanParams};
 
 use super::{field, header_fields, raw_error, Field, RawReader, Stream};
 use crate::error::Result;
@@ -33,15 +33,18 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         Activation::PQD => &[("MS:1000599", "pulsed q dissociation")],
         Activation::UVPD => &[("MS:1003246", "ultraviolet photodissociation")],
         Activation::SID => &[("MS:1000136", "surface-induced dissociation")],
-        Activation::PD => &[],
+        // msconvert writes an empty activation for these (no PSI-MS term for proton transfer)
+        Activation::PD | Activation::PTR | Activation::NETD | Activation::NPTR => &[],
     };
     t.iter()
         .map(|(a, n)| (a.to_string(), n.to_string()))
         .collect()
 }
 
-fn energy_term(nce: bool) -> String {
-    if nce { "MS:1000138" } else { "MS:1000045" }.to_string()
+/// The energy of a step as msconvert writes it: `MS:1000045` collision energy, also when Thermo gives it normalized (owner's choice, 9 Dec 2026: the
+/// tools that read Thermo mzML expect the term msconvert uses).
+fn energy_term(v: f64) -> (String, f64) {
+    ("MS:1000045".to_string(), v)
 }
 
 /// The precursor of one reaction: its m/z is the target, the selected ion the step's own when known (else the target), its window, activation and
@@ -56,7 +59,7 @@ fn reaction_precursor(r: &opentfraw::ReactionInfo, spectrum_ref: Option<String>)
         iso_lower: half,
         iso_upper: half,
         activation: r.activation.map(activation_terms).unwrap_or_default(),
-        energy: r.energy.map(|v| (energy_term(r.energy_is_nce), v)),
+        energy: r.energy.map(energy_term),
         spectrum_ref,
     }
 }
@@ -105,17 +108,51 @@ fn precursors(
         iso_lower: half,
         iso_upper: half,
         activation: p.activation.map(activation_terms).unwrap_or_default(),
-        energy: p.collision_energy.map(|v| (energy_term(p.ce_is_nce), v)),
+        energy: p.collision_energy.map(energy_term),
         spectrum_ref,
     }]
 }
 
 /// `Lettore::scan_extra` of the `.raw`: nothing when the sample cannot be opened, the plain precursor of the spectrum when the scan cannot be read.
-pub(super) fn di_scansione(l: &mut RawReader, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+/// `row`: `Lettore::row_extra`, the same without the userParams no row of the scan table reads.
+pub(super) fn di_scansione(
+    l: &mut RawReader,
+    c: usize,
+    k: usize,
+    s: &Spectrum,
+    row: bool,
+) -> SpectrumExtra {
     if l.one(c).is_err() {
         return SpectrumExtra::default();
     }
-    scan_extra(l, k, s).unwrap_or_default()
+    scan_extra(l, k, s, row).unwrap_or_default()
+}
+
+/// The trailer labels past which a row is read from the whole header: `spechead` keeps a bounded number of terms, so a header that long could lose
+/// a term the row reads, and only the whole of it says which.
+const ROW_TRAILER_MAX: usize = 1024;
+
+/// The userParams of a scan. For a row of the scan table (`row`) only the one a row reads, `opentfraw.resolution`, from the trailer value
+/// `scan_extras_with` takes it from: the trailer of an Orbitrap scan has dozens of labels, each a text built and never read.
+fn user_params(
+    raw: &RawFileReader,
+    params: Option<ScanParams<'_>>,
+    m: &opentfraw::mzml::ScanMetadata,
+    row: bool,
+) -> Vec<(String, String)> {
+    let short = params
+        .as_ref()
+        .is_none_or(|p| p.record().values.len() <= ROW_TRAILER_MAX);
+    if row && short {
+        return params
+            .and_then(|p| p.orbitrap_resolution())
+            .map(|v| ("opentfraw.resolution".to_string(), v.to_string()))
+            .into_iter()
+            .collect();
+    }
+    scan_extras_with(raw, params, m, &ExtraFields::All)
+        .into_iter()
+        .collect()
 }
 
 /// The row of the parent of every row: the last row before it whose level is one below (none for level 1 or when no such row came before). One pass,
@@ -135,9 +172,58 @@ pub(super) fn parents(index: &[ScanEntry]) -> Vec<Option<u32>> {
         .collect()
 }
 
-/// What the mzML says of scan `k` besides its points. The parent of an MSn scan is the last scan of the level above that came before it (the "Master
-/// Index" of the trailer is not a scan number). `None` when the scan cannot be read: the writer then falls back to the plain precursor of the spectrum.
-fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra> {
+/// The cvParams of `<scan>` msconvert writes for a Thermo scan: the resolving power the trailer gives (an FT scan; none for an ion trap), the scan
+/// event of the method (`preset scan configuration`, one-based; none when the scan has no readable event or the index stores 0xFFFF, where msconvert
+/// writes 0 on some files and nothing on others), the injection time and the FAIMS voltage.
+fn scan_terms(
+    resolution: Option<i32>,
+    event: Option<u16>,
+    injection_ms: Option<f64>,
+    faims_cv: Option<f64>,
+) -> Vec<CvPar> {
+    let mut out = Vec::new();
+    if let Some(r) = resolution.filter(|&r| r > 0) {
+        out.push(CvPar::new("MS:1000800", "mass resolving power", r));
+    }
+    if let Some(e) = event.filter(|&e| e != u16::MAX) {
+        out.push(CvPar::new(
+            "MS:1000616",
+            "preset scan configuration",
+            u32::from(e) + 1,
+        ));
+    }
+    if let Some(v) = injection_ms {
+        out.push(
+            CvPar::new("MS:1000927", "ion injection time", v)
+                .with_unit("UO:0000028", "millisecond"),
+        );
+    }
+    if let Some(v) = faims_cv {
+        out.push(
+            CvPar::new("MS:1001581", "FAIMS compensation voltage", v)
+                .with_unit("UO:0000218", "volt"),
+        );
+    }
+    out
+}
+
+/// The row of the scan the trailer of row `k` names as its master (`master`, a scan number; `first` is the number of row 0): only an earlier row of
+/// a lower level, else none (the number is absent, zero on a scan with no master, or names a scan that cannot be a parent).
+pub(super) fn named_parent(
+    index: &[ScanEntry],
+    k: usize,
+    master: Option<i32>,
+    first: u32,
+) -> Option<usize> {
+    usize::try_from(i64::from(master?) - i64::from(first))
+        .ok()
+        .filter(|&j| j < k && index[j].livello < index[k].livello)
+}
+
+/// What the mzML says of scan `k` besides its points. The parent of an MSn scan is the scan its trailer names ("Master Scan Number", when that is an
+/// earlier scan of a lower level), else the last scan of the level above that came before it (the "Master Index" of older trailers is not a scan
+/// number). `None` when the scan cannot be read: the writer then falls back to the plain precursor of the spectrum.
+fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<SpectrumExtra> {
     let idx = l.row(k).ok()?;
     let first = l.raw.run_header.sample_info.first_scan_number;
     let params = l.raw.scan_params(&mut l.src, first + idx);
@@ -146,27 +232,25 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum) -> Option<SpectrumExtra
         tic: Some(m.total_ion_current),
         base_peak: Some((m.base_peak_mz, m.base_peak_intensity)),
         window: (m.high_mz > m.low_mz).then_some((m.low_mz, m.high_mz)),
+        observed: true,
         ..SpectrumExtra::default()
     };
-    if let Some(v) = m.ion_injection_time_ms {
-        e.scan_params.push(
-            CvPar::new("MS:1000927", "ion injection time", v)
-                .with_unit("UO:0000028", "millisecond"),
-        );
-    }
-    if let Some(v) = m.faims_cv {
-        e.scan_params.push(
-            CvPar::new("MS:1001581", "FAIMS compensation voltage", v)
-                .with_unit("UO:0000218", "volt"),
-        );
-    }
+    e.scan_params = scan_terms(
+        params.as_ref().and_then(|p| p.orbitrap_resolution()),
+        m.has_event.then_some(m.scan_event),
+        m.ion_injection_time_ms,
+        m.faims_cv,
+    );
     if let Some(p) = &m.precursor {
-        let parent = l.parents.get(k)?.map(|j| l.indice[j as usize].id.clone());
+        let master = params
+            .as_ref()
+            .and_then(|t| t.0.get_i32("Master Scan Number:"));
+        let parent = named_parent(&l.indice, k, master, first)
+            .or(l.parents.get(k)?.map(|j| j as usize))
+            .map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
     }
-    e.params = scan_extras_with(&l.raw, params, &m, &ExtraFields::All)
-        .into_iter()
-        .collect();
+    e.params = user_params(&l.raw, params, &m, row);
     Some(e)
 }
 

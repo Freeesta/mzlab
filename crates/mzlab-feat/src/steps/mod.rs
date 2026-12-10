@@ -75,6 +75,7 @@ pub fn registry() -> Vec<Step> {
         stats::kmd(),
         stats::compare(),
         stats::kinetic_class(),
+        stats::trend(),
         pillars::pillars(),
         stats::plausible(),
         detect::ms2_link(),

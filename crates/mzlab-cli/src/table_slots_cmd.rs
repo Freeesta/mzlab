@@ -4,8 +4,7 @@
 use mzlab_core::error::Result;
 use mzlab_ops::run::table::core;
 
-use super::table_row_cmd::{links_of, read, samples_of};
-use crate::extract;
+use super::table_row_cmd::{links_of, read, row_job, samples_of, RowJob};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table slots: what fills each slot of the feature view of one row (feature-slots/1).
@@ -24,42 +23,10 @@ Slots in a fixed order: structure, xic, kinetics, ms2, isotopes, uv, sim, link. 
 `evidence` (the numbers the table has, else null), `source` (output, step that writes it, input files with SHA-256) when filled, and `fill` (the Flow step and the command) when not.
 Exit codes: 0 ok; 2 usage (no --id); 3 --links or --pillars is not of this table (err.ms2links.table, err.pillars.table); 4 table, samples, links or pillars missing or unreadable; 5 the id is not in the table; 6 --out cannot be written.";
 
-struct Job {
-    table: std::path::PathBuf,
-    id: u32,
-    samples: Option<std::path::PathBuf>,
-    links: Option<std::path::PathBuf>,
-    pillars: Option<std::path::PathBuf>,
-    out: Option<std::path::PathBuf>,
-}
+type Job = RowJob;
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
-    let Some(p) = extract::parse(
-        args,
-        &["--id", "--samples", "--links", "--pillars", "--out"],
-        &[],
-    )?
-    else {
-        return Ok(Err(HELP));
-    };
-    let table = match p.pos.as_slice() {
-        [t] => std::path::PathBuf::from(t),
-        [] => return Err("table slots needs a table".into()),
-        _ => return Err("table slots takes one table".into()),
-    };
-    let id = p
-        .get("--id")
-        .ok_or("table slots needs --id")?
-        .parse::<u32>()
-        .map_err(|_| "--id needs a row id (a whole number)")?;
-    Ok(Ok(Job {
-        table,
-        id,
-        samples: p.get("--samples").map(Into::into),
-        links: p.get("--links").map(Into::into),
-        pillars: p.get("--pillars").map(Into::into),
-        out: p.out(),
-    }))
+    row_job(args, "table slots", HELP, &["--links", "--pillars"])
 }
 
 fn answer(j: &Job) -> Result<(String, bool)> {
@@ -75,8 +42,8 @@ fn answer(j: &Job) -> Result<(String, bool)> {
         &samples,
         j.id,
         &name,
-        &links_of(j.links.as_deref())?,
-        &links_of(j.pillars.as_deref())?,
+        &links_of(j.parsed.get("--links").map(std::path::Path::new))?,
+        &links_of(j.parsed.get("--pillars").map(std::path::Path::new))?,
     )?;
     Ok((text + "\n", proposed))
 }

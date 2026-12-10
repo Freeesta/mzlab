@@ -117,19 +117,20 @@ try:
             assert pg.evaluate("document.querySelector('.pnl.spec:not([style*=\"display: none\"]) canvas')") is not None
         step("S6/G2: MS2 spectrum starts in %, no lock, shows scan and CE", ms2)
         def thin_trace():
-            # the TIC is a thin line (like the vendor software): every stroke is 1 to 1.25 px; 1 px where the line is dense (decima.js hairline: a wider
-            # stroke of dense noise is slow in a software canvas), TRACE_LW = 1.25 px on a zoom of a few points
+            # the TIC is a clear thin line: TRACE_LW_DENSE = 1.3 px where the line is dense (decima.js hairline: a wider stroke of dense noise is slow in a
+            # software canvas), TRACE_LW = 1.6 px on a zoom of a few points, both a quarter thicker under 2 device pixels per CSS pixel (this page: 1)
             widths = lambda zoom: pg.evaluate("""(async () => { const p = %s, x = p._a.sr[0].x; p.zoom = %s; const seen = [], o = CanvasRenderingContext2D.prototype.stroke;
                 CanvasRenderingContext2D.prototype.stroke = function () { seen.push(this.lineWidth); return o.apply(this, arguments); };
                 try { await draw(p); } finally { CanvasRenderingContext2D.prototype.stroke = o; }
                 const z = p.zoom || [x[0], x[x.length - 1]], X = r => (r - z[0]) / (z[1] - z[0]) * p.cv.clientWidth, dense = DECIMA.hairline(x, z[0], z[1], X);
                 p.zoom = null; await draw(p); return [seen, dense]; })()""" % (CH, zoom))
+            k = pg.evaluate("lwk()"); dl, sl = 1.3 * k, 1.6 * k; has = lambda w, v: any(abs(x - v) < 1e-9 for x in w)
             w, dense = widths("null")
-            assert w and min(w) >= 1 and max(w) <= 1.25 and (1 in w if dense else 1.25 in w), (w, dense)
+            assert w and min(w) >= 1 and max(w) <= sl + 1e-9 and has(w, dl if dense else sl), (w, dense)
             w, dense = widths("[x[0], x[12]]")
-            assert not dense and min(w) >= 1 and 1.25 in w, (w, dense)
-            assert pg.evaluate("TRACE_LW") == 1.25
-        step("TIC line is thin (1 px dense, 1.25 px sparse)", thin_trace)
+            assert not dense and min(w) >= 1 and has(w, sl), (w, dense)
+            assert pg.evaluate("TRACE_LW") == 1.6 and pg.evaluate("TRACE_LW_DENSE") == 1.3
+        step("TIC line is clear (1.3 px dense, 1.6 px sparse, a quarter more under 2 device pixels per CSS pixel)", thin_trace)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

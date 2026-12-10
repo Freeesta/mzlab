@@ -79,13 +79,18 @@ try:
             pg.keyboard.press("Escape"); frames(pg, 2); assert tip(pg) == ""
         step("arrow keys walk the peaks, Shift by intensity, the live region says it, Esc closes", keys)
         def pin():
+            # a click copies the m/z and never touches the label; pinning and removing is Enter on the peak the arrows have focused (PEAKINFO.toggle)
             x, y, _ = where(pg, 150.1, 0.5); pg.mouse.click(x, y); frames(pg, 4)
-            assert pg.evaluate(f"{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-150.1)<0.01)"), "pinned"
-            assert pg.evaluate(f"JSON.stringify({S2}.lblOn)") != "undefined"
+            assert pg.evaluate(f"!{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-150.1)<0.01)"), "a click must not pin"
             x, y, _ = where(pg, 212.2, 0.5); pg.mouse.click(x, y); frames(pg, 4)
+            assert pg.evaluate(f"{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-212.2)<0.01)"), "a click must not remove"
+            pg.evaluate(f"PEAKINFO.toggle({S2}, 150.1)"); frames(pg, 4)
+            assert pg.evaluate(f"{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-150.1)<0.01)"), "pinned"
+            pg.evaluate(f"PEAKINFO.toggle({S2}, 212.2)"); frames(pg, 4)
             assert pg.evaluate(f"!{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-212.2)<0.01)"), "removed"
+            assert pg.evaluate(f"{S2}.lbBox.hidden"), "no empty hover frame left where the label was"
             pg.evaluate(f"COMMANDS.undo ? COMMANDS.undo() : 0")
-        step("a click pins the label of a small peak and removes the one of a labelled peak", pin)
+        step("a click leaves the labels alone; Enter on a focused peak pins a small one and removes a labelled one", pin)
         def msn3():
             pg.evaluate(f"(()=>{{const p={S2};p.level=3;p.prec=212.2;p.lblOn=[];p.lblOff=[];draw(p)}})()"); frames(pg, 6)
             wait_for_js(pg, f"{S2}._a&&{S2}._a.data[0].d.mz.length>0&&Math.abs({S2}._a.data[0].d.mz[0]-95.0)<0.1")

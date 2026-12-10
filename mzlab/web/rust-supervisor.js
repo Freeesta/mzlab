@@ -72,3 +72,20 @@ export function forgetFaults(/** @type {any} */ state) {
 export function off(/** @type {any} */ api, /** @type {any[]} */ slots, /** @type {(key: string) => void} */ notify, /** @type {string} */ key) {
   api.disabled = true; api.offKey = key; slots.forEach(s => { if (s) s.bad = true; }); notify(key);
 }
+
+// Cancel of ONE job of the worker: only the request of the job (`dest` = its output file) ends as cancelled; the opens of the slots (respawn() redoes them) and
+// the other jobs end as dead, as a restart always did; the plain reads that shared the worker are asked again of the new one under the same id.
+export function cancelJob(/** @type {any} */ w, /** @type {string} */ dest, /** @type {{ pending: Map<number, any>, api: any, respawn: () => void, current: () => any, drop: () => void }} */ h) {
+  const redo = [];
+  for (const [id, p] of h.pending) {
+    if (p.worker !== w) continue;
+    const m = p.msg || {};
+    if (m.dest || m.op === "open" || m.op === "idxopen") { h.pending.delete(id); p.res(m.dest === dest ? { dead: true, cancelled: true } : { dead: true }); }
+    else redo.push(id);
+  }
+  w.terminate(); h.drop();
+  if (h.api.disabled) { for (const id of redo) { const p = h.pending.get(id); h.pending.delete(id); p.res({ dead: true }); } return; }
+  h.respawn();
+  const nw = h.current();
+  for (const id of redo) { const p = h.pending.get(id); p.worker = nw; nw.send({ ...p.msg, id }); }
+}

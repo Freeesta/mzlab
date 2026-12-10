@@ -1,10 +1,9 @@
 I18N.add("en", {
   "pick.title": "Choose samples",
   "pick.title.file": "Choose samples of {name}",
-  "pick.file.all": "All",
-  "pick.file.none": "None",
   "pick.file.all.aria": "Select all samples of {name}",
-  "pick.file.none.aria": "Select no samples of {name}",
+  "pick.grp.n": "{n} samples",
+  "pick.grp.one": "1 sample",
   "pick.close": "Close",
   "pick.mb": "{n} MB",
   "pick.kb": "{n} KB",
@@ -15,8 +14,7 @@ I18N.add("en", {
   "pick.col.kinds": "Type",
   "pick.col.scans": "Scans",
   "pick.col.size": "Size",
-  "pick.all": "Select all",
-  "pick.none": "Select none",
+  "pick.all.aria": "Select all samples (or none)",
   "pick.sel": "{n}/{total}",
   "pick.sel.aria": "{n} of {total} samples ticked",
   "pick.open": "Open selected",
@@ -27,6 +25,7 @@ I18N.add("en", {
   "pick.why.inferred": "found in the data file, not in the index",
   "pick.why.refused": "cannot be read",
   "pick.centroid": "Centroid",
+  "pick.centroid.tip": "Reduce each peak to one point (centroid) when opening.",
   "pick.centroid.none": "Nothing to centroid: the samples have no scans.",
   "note.wiff.centroided": "{name}: centroided by mzLab, {scans} scans (profile points reduced to one point per peak)."
 });

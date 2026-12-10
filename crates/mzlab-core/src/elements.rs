@@ -163,8 +163,10 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
     let unreadable = || Error::new("err.formula.unreadable").with("formula", &s);
     let mut stack: Vec<Formula> = vec![vec![]];
     let mut i = 0;
-    while i < c.len() {
-        if c[i].is_ascii_uppercase() {
+    // a group still open at the end is closed there (`(ZnO` = ZnO, `Ca(OH` = Ca(OH)): the text is being typed
+    while i < c.len() || stack.len() > 1 {
+        let ch = c.get(i).copied().unwrap_or(')');
+        if ch.is_ascii_uppercase() {
             let mut el = c[i].to_string();
             i += 1;
             if i < c.len() && c[i].is_ascii_lowercase() {
@@ -178,10 +180,10 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                     .with("formula", &s));
             }
             add(stack.last_mut().unwrap(), &el, n);
-        } else if c[i] == '(' {
+        } else if ch == '(' {
             stack.push(vec![]);
             i += 1;
-        } else if c[i] == ')' {
+        } else if ch == ')' {
             i += 1;
             let k = num_at(&c, &mut i).unwrap_or(1);
             if stack.len() < 2 {
@@ -194,7 +196,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
             return Err(unreadable());
         }
     }
-    if stack.len() != 1 || stack[0].is_empty() {
+    if stack[0].is_empty() {
         return Err(unreadable());
     }
     Ok(stack.pop().unwrap())

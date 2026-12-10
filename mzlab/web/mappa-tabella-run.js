@@ -1,0 +1,98 @@
+// @ts-check
+// «Feature table» of the 2D map (module, loaded on the first press of the button; the button exists only where the Tabui package is on, as the markers do).
+// A panel under the map says what will run on the files open in Data (detect, align, gap fill: the plan Flow starts from), each value with where it comes from
+// (typed here, measured by the engine for each file, or the default), lets the user change them, runs the plan with the «This browser» runner of Flow and opens the
+// table under the map with the markers on. Nothing is computed here: the plan, the recipe and the bytes are Flow's; the page names the command that makes the same table.
+/** @typedef {{ rt: number, mz: number }} Pt */
+const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ o = {}) => I18N.t(k, o);
+const G = /** @type {any} */ (window);
+/** what the panel shows: the step, then the parameters of it that matter for a table ([unit resolution, high resolution]); `measured` = the engine measures it for each file when the plan sets none */
+const ROWS = [
+  { step: "features.detect", params: [["floor", true], ["min_height", true], ["min_points", false]] },
+  { step: "features.align", params: [["tol_da|ppm", false], ["rt_gap", false]] },
+  { step: "features.gapfill", params: [["rt_tol", false]] },
+];
+const st = (/** @type {any} */ p) => MAPPA.st(p);
+
+/** the panel of the map is shown or closed */
+export async function toggle(/** @type {any} */ p) {
+  const m = st(p); if (m.ft) { close(p); return; }
+  m.ft = { busy: false, seq: 0 };
+  const box = m.ft.box = document.createElement("div"); box.className = "mzft"; box.setAttribute("role", "region"); box.setAttribute("aria-label", T("mapft.region"));
+  box.textContent = T("mapft.loading"); (m.exBox || m.tab || m.grid).after(box); MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
+  try { await boot(p, m.ft); draw(p); } catch (e) { box.textContent = T("mapft.err.pkg"); console.error(e); MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4); }
+}
+function close(/** @type {any} */ p) {
+  const m = st(p), z = m.ft; if (!z) return; if (z.busy) cancel(z);
+  z.box.remove(); m.ft = null; MAPPA.grow(p, "ft", 0);
+}
+/** Flow's modules, the plan of the base and the state S that the runner needs (the plan and the registry; no Flow page) */
+async function boot(/** @type {any} */ p, /** @type {any} */ z) {
+  const Q = G.QTOOLS; if (!Q || !Q.flowBoot) throw new Error("no package");
+  await Q.ensure(); const { F, lists } = await Q.flowBoot(Q.ctx); F.goLate(); await F.whenLate;
+  const reg = F.registry(lists), plan = F.basePlan(reg), unit = !(G.HR && HR.isHr(p._a.f, p._a.f.lv || 1));
+  /** @type {any} */ const S = { plan, reg, problems: [], history: [], future: [], snap: "", cli: false, note: "" };
+  if (unit) F.setPreset(F.findStep(plan, "features.detect"), "lr");        // the profile of unit resolution, as the Flow template of the unit-resolution table
+  Object.assign(z, { F, S, unit });
+}
+/** the files the runner takes: those open in Data (their indexes in OPFS) */
+const filesOf = (/** @type {any} */ p) => E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.label || f.file);
+
+/** the plan reads the files open in Data by their names (the inputs `mzlab-cli flow run --in` looks for), as the Flow page names them */
+function syncInputs(/** @type {any} */ p, /** @type {any} */ z) {
+  const names = E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.file), plan = z.S.plan, src = z.F.findStep(plan, "spectra.centroid");
+  plan.inputs = names.map((/** @type {string} */ name) => ({ name, sha256: "", type: "mzml" })); if (src) src.in.source = names.map((/** @type {string} */ n) => "file:" + n);
+}
+/** value, origin and the input of one parameter */
+function cell(/** @type {any} */ z, /** @type {string} */ stepId, /** @type {string} */ spec, /** @type {boolean} */ measured) {
+  const { F, S } = z, inst = F.findStep(S.plan, stepId), step = S.reg.byId.get(stepId), name = spec.split("|")[z.unit ? 0 : spec.includes("|") ? 1 : 0];
+  const typed = !!(inst.params && inst.params[name] != null), def = F.defaults(inst, step)[name];
+  return { name, inst, step, typed, value: typed ? inst.params[name] : def, origin: typed ? "typed" : measured ? "measured" : "default" };
+}
+function draw(/** @type {any} */ p) {
+  const m = st(p), z = m.ft; if (!z || !z.F) return;
+  syncInputs(p, z); const { F, S } = z, box = z.box, files = filesOf(p);
+  const O = /** @type {Record<string, string>} */ ({ typed: T("mapft.o.typed"), measured: T("mapft.o.measured"), default: T("mapft.o.default") });
+  const rows = ROWS.flatMap(r => r.params.map(([spec, measured]) => ({ r, c: cell(z, r.step, /** @type {string} */ (spec), /** @type {boolean} */ (measured)) })));
+  const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const html = `<p class="mzft-d">${T("mapft.intro")}</p><p class="mzft-f"><b>${T("mapft.files", { n: files.length })}</b> ${esc(files.join(", "))}</p>` +
+    `<p class="mzft-f"><b>${T("mapft.profile")}</b> ${T(z.unit ? "mapft.profile.unit" : "mapft.profile.hr")}</p>` +
+    `<table class="mzft-t"><caption>${T("mapft.params")}</caption><thead><tr><th scope="col">${T("mapft.col.step")}</th><th scope="col">${T("mapft.col.param")}</th><th scope="col">${T("mapft.col.value")}</th><th scope="col">${T("mapft.col.origin")}</th></tr></thead><tbody>` +
+    rows.map(({ r, c }, i) => `<tr><th scope="row">${esc(F.nameOf(r.step)[0])}</th><td>${esc(c.name)}</td><td><input data-i="${i}" type="number" step="any" value="${c.value ?? ""}" placeholder="${T("mapft.recipe")}" aria-label="${esc(c.name)}"></td><td data-o="${c.origin}">${O[c.origin]}</td></tr>`).join("") +
+    `</tbody></table><p class="mzft-b"><button type="button" data-ft="run">${T("mapft.run")}</button> <button type="button" data-ft="cancel" disabled>${T("mapft.cancel")}</button> <button type="button" data-ft="plan">${T("mapft.plan")}</button> <button type="button" data-ft="off">${T("mapft.close")}</button></p>` +
+    `<p class="mzft-s" role="status"></p><ul class="mzft-l"></ul><p class="mzft-c"><code>mzlab-cli flow run plan.mzflow.json --in FOLDER --out RUN</code> — ${T("mapft.cli")}</p><div class="mzft-h"></div>`;
+  box.innerHTML = h`${raw(html)}`;   // every piece is a lang/ text or esc()aped
+  box.querySelectorAll("input[data-i]").forEach((/** @type {any} */ e) => { const i = +e.dataset.i; e.addEventListener("change", () => { const { c } = rows[i], v = /** @type {HTMLInputElement} */ (e).value.trim(); F.setParam(c.inst, c.step, c.name, v === "" ? null : +v); draw(p); }); });
+  const q = (/** @type {string} */ k) => /** @type {HTMLButtonElement} */ (box.querySelector(`[data-ft="${k}"]`));
+  q("run").onclick = () => run(p); q("cancel").onclick = () => cancel(z); q("off").onclick = () => close(p);
+  q("plan").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([F.exportText(S.plan)], { type: "application/json" })); a.download = "plan.mzflow.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
+}
+/** a press on «Cancel»: every job of the live session that runs is stopped in the pool */
+function cancel(/** @type {any} */ z) {
+  const live = z.F.live && z.F.live.state && z.F.live.state(), pool = z.F.runners.web.kit.poolIfAny();
+  z.cancelled = true; if (live && pool) for (const k of live.running.keys()) pool.cancelJob(k);
+}
+async function run(/** @type {any} */ p) {
+  const z = st(p).ft, { F, S } = z, box = z.box, q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (box.querySelector(s)), say = q(".mzft-s"), list = q(".mzft-l");
+  if (z.busy) return; z.busy = true; z.cancelled = false; syncInputs(p, z);
+  const bt = /** @type {HTMLButtonElement} */ (q('[data-ft="run"]')), cn = /** @type {HTMLButtonElement} */ (q('[data-ft="cancel"]')); bt.disabled = true; cn.disabled = false;
+  say.textContent = T("mapft.running"); list.textContent = "";
+  const slots = new Map(S.plan.steps.map((/** @type {any} */ i) => { const li = document.createElement("li"); li.textContent = `${F.nameOf(String(i.step).split("@")[0])[0]} — ${T("mapft.waiting")}`; list.append(li); return [i.id, li]; }));
+  const on = (/** @type {any} */ e) => { const ev = e.detail, li = slots.get(ev.passo); if (li) li.textContent = `${F.nameOf(String(S.plan.steps.find((/** @type {any} */ i) => i.id === ev.passo).step).split("@")[0])[0]} — ${F.webStepText(ev)}`; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4); };
+  document.addEventListener("flow:web-step", on);
+  try {
+    const res = await F.runners.web.run(S);
+    if (!res || !res.table) throw new Error("no table");
+    z.table = res.table;                                       // the bytes of the table, kept for the tests
+    // the markers are turned on before the table is read: the table announces its rows to the map when it mounts
+    MAPPA.prefs.feat = true; MAPPA.prefSave(); document.querySelectorAll('.pnl.map [data-mz="feat"]').forEach(b => { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); });
+    const item = { type: "table", label: "feature-table.mzfeat", file: new File([res.table], "feature-table.mzfeat") }, host = q(".mzft-h"), prev = F.current;
+    host.textContent = ""; F.current = S;
+    try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
+    if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
+    MAPPA.redraw(p); say.textContent = T("mapft.done");
+  } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }
+  document.removeEventListener("flow:web-step", on);
+  z.busy = false; bt.disabled = false; cn.disabled = true; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
+}

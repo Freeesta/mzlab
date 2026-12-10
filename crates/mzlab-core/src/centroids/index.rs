@@ -151,6 +151,9 @@ fn reduced<R: ReadAt>(
     (spectra, flagged)
 }
 
+/// The fallback peak width (Da) of a high-resolution file whose width could not be measured (`Estimate::peaks` 0).
+pub const HR_FALLBACK_FWHM: f64 = 0.02;
+
 /// The profile scans of `index` reduced to their centroids (`None` when it has no profile scan). `over` replaces the width and the threshold the
 /// estimate finds, as in the `spectra.centroid` step. The scans that are centroids already, and every other scan, keep their points.
 pub fn centroid_index<R: ReadAt>(index: &mut Index<R>, over: Over) -> Result<Option<Centroided>> {
@@ -177,7 +180,10 @@ pub fn centroid_index<R: ReadAt>(index: &mut Index<R>, over: Over) -> Result<Opt
         .iter()
         .map(|s| (s.0.as_slice(), s.1.as_slice()))
         .collect();
-    let mut e = estimate(&refs, 0.7);
+    // the fallback width when too few isolated peaks give one: 0.7 Da for a unit-resolution file; a high-resolution one at that width would melt
+    // every ion of a Da into one centroid, so it falls back to the width of a 40 ppm peak at m/z 500
+    let fallback = if index.hr1() { HR_FALLBACK_FWHM } else { 0.7 };
+    let mut e = estimate(&refs, fallback);
     if let Some(w) = over.fwhm {
         e.params.w = w;
         e.params.wm = None;
@@ -192,7 +198,8 @@ pub fn centroid_index<R: ReadAt>(index: &mut Index<R>, over: Over) -> Result<Opt
         scans_json: rows_without_profile(index)?,
         source_json: json_of(&index.source),
         run_json: json_of(&run_with_chroms(&index.run)),
-        hr1: false,
+        // a high-resolution file stays one: its centroids keep the f32 MS1 sections and the ppm axis the recipe reads from `hr1`
+        hr1: index.hr1(),
         declared: 0,
     };
     let mut out = Cursor::new(Vec::new());

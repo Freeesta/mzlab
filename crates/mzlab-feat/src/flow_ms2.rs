@@ -346,6 +346,7 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
             .map(|((s, e), int)| DiaScan {
                 rt_s: s.rt * 60.0,
                 level: s.level,
+                pol: s.polarity.signum(),
                 iso: if s.level == 2 { e.iso } else { None },
                 mz: &s.mz,
                 int,
