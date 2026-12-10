@@ -13,7 +13,7 @@ const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
 /** @type {any} */ let pre = null;     // the panel while it waits for the index
 let shownKey = "", lastPc = 0, busy = false;
 // an XIC asked while the file is indexed: the field in the panel header and its panel (xic-provvisorio.js)
-const XP = createXicProv({ pre: () => pre, name: () => shownKey });
+const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => { if (pre && scan) showScan(); } });
 /** @type {HTMLElement | null} */ let sbox = null;      // the scan read before the index, under the panel
 /** @type {null | { h: any, mz: Float64Array, y: Float64Array }} */ let scan = null;
 /** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
@@ -84,7 +84,7 @@ function drawScan() {
 }
 function showScan() {
   if (!pre || !scan) return;
-  const host = /** @type {HTMLElement} */ (document.getElementById("dpanels")), [, hs] = W.ticSpecHeights(), top = pre.y + pre.h + pnlGap();
+  const host = /** @type {HTMLElement} */ (document.getElementById("dpanels")), [, hs] = W.ticSpecHeights(), xp = XP.panel(), low = xp && E.panels.includes(xp) ? xp : pre, top = low.y + low.h + pnlGap();      // under the XIC asked meanwhile, when there is one
   if (!sbox || !sbox.isConnected) {
     sbox = document.createElement("section"); sbox.id = "scanprov"; sbox.className = "card";
     sbox.innerHTML = '<h3 class="sm" id="scanprov-h"></h3><p class="sm muted" id="scanprov-n"></p><canvas></canvas>';

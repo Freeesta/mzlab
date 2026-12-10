@@ -26,15 +26,18 @@ def run(p, root, dist_port, port, wr, fake_tauri, ua):
         q.goto(f"http://127.0.0.1:{dist_port}/index.html"); q.wait_for_selector("#drop", timeout=120000)
         q.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true && typeof E !== 'undefined'", timeout=30000)
         q.evaluate("document.getElementById('drop').click()")
-        q.wait_for_function("!!(window.TICPROV && TICPROV.scan())", timeout=60000)
+        q.wait_for_function("!!(window.TICPROV && TICPROV.scan() && TICPROV.panel() && TICPROV.panel()._a && TICPROV.panel()._a.sr)", timeout=60000)      # the scan can arrive before the panel is first drawn
         first = q.evaluate("""(() => { const p = TICPROV.panel(), s = p._a.sr[0], h = TICPROV.scan(); let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
           const r = p.cv.getBoundingClientRect(); return { sess: !!S.sess, h, apex: s.x[b], cur: p.cur, box: !!document.getElementById('scanprov'), title: document.getElementById('scanprov-h').textContent,
             x: [...s.x], at: [r.left, r.top, r.width, r.height], x0: p._a.X(s.x[0]), x1: p._a.X(s.x[s.x.length - 1]) }; })()""")
         assert not first["sess"] and first["box"] and first["title"], f"the scan must be shown before the index: {first}"
         assert first["h"]["schema"] == "early_scan/1" and first["h"]["rt"] == first["apex"] == first["cur"], f"the first scan is the one at the apex of the provisional TIC: {first}"
         # a click on the TIC at a third of the trace: the scan nearest to the cursor (the panel takes its final place a few frames after it appears)
-        q.wait_for_timeout(400)
-        at = first["at"]; q.mouse.click(at[0] + first["x0"] + (first["x1"] - first["x0"]) / 3, at[1] + at[3] / 2)
+        # and a click that lands while it settles is not taken: the click is given again until the cursor has moved (the asserts below still hold before the index)
+        at = first["at"]
+        for _ in range(8):
+            q.wait_for_timeout(400); q.mouse.click(at[0] + first["x0"] + (first["x1"] - first["x0"]) / 3, at[1] + at[3] / 2)
+            if q.evaluate(f"TICPROV.panel() && TICPROV.panel().cur !== {first['cur']!r}"): break
         q.wait_for_function(f"TICPROV.scan() && TICPROV.scan().k !== {first['h']['k']}", timeout=30000)
         second = q.evaluate("({ sess: !!S.sess, h: TICPROV.scan(), cur: TICPROV.panel().cur })")
         assert not second["sess"], f"the click was answered only after the index: {second}"
