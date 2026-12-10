@@ -3,14 +3,17 @@
 // module and reads the MS1 rt/tic of the scan index (`native_early_tic` of the engine) while the engine's worker copies the members to OPFS. The TIC reaches the page as
 // `early_tic` of the progress of the rpc that loads the sample at that moment (the copy, then the index), as the scan table of an mzML does (idx-aiuti.js earlyTicInputs).
 
-/** @param {() => { build: (job: any) => Promise<any> }} pool @param {(m: any) => void} post */
+import { createXicNativo } from "./xic-nativo.js";
+
+/** @param {() => { build: (job: any) => Promise<any>, cancel: (name: string) => void }} pool @param {(m: any) => void} post */
 export function createTicNativo(pool, post) {
+  const xic = createXicNativo(pool);      // an XIC asked while the sample loads is read from the same dropped files (xic-nativo.js)
   /** @type {Map<string, { id: number, p: any, tic: any }>} the samples being loaded: the rpc now loading each, its last progress, the TIC once read */
   const by = new Map();
   return {
     /** starts the read for the lr_put `m` of a sample of a .raw (nothing for the other makers: their open reads more than the scan index) */
     start(/** @type {any} */ m) {
-      const nat = m.nat;
+      const nat = m.nat; xic.start(m);
       if (!nat || !nat.members.some((/** @type {{ name: string }} */ x) => /\.raw$/i.test(x.name))) return;
       const e = { id: m.id, p: { frac: 0, phase: "read" }, tic: null };
       by.set(m.name, e);
@@ -22,6 +25,7 @@ export function createTicNativo(pool, post) {
     },
     /** the progress `p` of the rpc `id` that loads `name` now: a TIC read later goes with it */
     tell(/** @type {string} */ name, /** @type {number} */ id, /** @type {any} */ p) { const e = by.get(name); if (e) { e.id = id; e.p = p; } },
-    drop: (/** @type {string} */ name) => { by.delete(name); },
+    drop: (/** @type {string} */ name) => { by.delete(name); xic.drop(name); },
+    xic: xic.ask,
   };
 }

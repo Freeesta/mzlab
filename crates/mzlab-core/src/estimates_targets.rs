@@ -74,3 +74,30 @@ pub fn targets() -> Vec<(&'static str, &'static str, &'static str)> {
         .chain(drift)
         .collect()
 }
+
+/// What a named preset writes for a parameter a measure can set: `(step, preset, param, value)`. Core cannot see the registry of the steps (the
+/// `.wasm` that answers `estimate_set` has none), so the values are copied here; a test of the CLI checks every row against the registry.
+pub const PRESET_VALUES: &[(&str, &str, &str, f64)] = &[
+    ("features.detect", "lr", "floor", 3_000.0),
+    ("features.detect", "lr", "min_height", 7_000.0),
+    ("features.detect", "unit", "floor", 3_000.0),
+    ("features.detect", "unit", "min_height", 7_000.0),
+    ("features.detect", "hr", "floor", 20_000.0),
+    ("features.detect", "hr", "min_height", 200_000.0),
+    ("features.detect", "orbitrap", "floor", 20_000.0),
+    ("features.detect", "orbitrap", "min_height", 200_000.0),
+    ("features.detect", "nominal", "floor", 1_000.0),
+    ("features.detect", "nominal", "min_height", 2_500.0),
+    ("features.align", "unit", "tol_da", 0.5),
+    ("features.align", "orbitrap", "ppm", 5.0),
+    ("features.gapfill", "unit", "tol_da", 0.5),
+    ("features.gapfill", "orbitrap", "ppm", 5.0),
+];
+
+/// The value the preset a plan names writes for `param` of `step`, when it writes one.
+pub(super) fn preset_value(step: &str, preset: &str, param: &str) -> Option<f64> {
+    PRESET_VALUES
+        .iter()
+        .find(|r| r.0 == step && r.1 == preset && r.2 == param)
+        .map(|r| r.3)
+}

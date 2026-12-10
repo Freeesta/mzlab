@@ -119,11 +119,11 @@ fn channels_answer_what_the_old_routes_answer() {
     );
     assert_eq!(
         trace(&mut m, &chroms, "tic", 10).unwrap_err().key,
-        "err.canali.unknown"
+        "err.channel.unknown"
     );
     assert_eq!(
         spettro(&mut m, "an:1", 0.0, 0.0).unwrap_err().key,
-        "err.canali.unknown"
+        "err.channel.unknown"
     );
 }
 
