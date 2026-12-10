@@ -35,6 +35,8 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [High-resolution files](hr/files.md): survey and fragmentation scans, ppm windows, large files read from disk.
 - [Formulas and isotopes](hr/formulas.md): candidate elemental compositions for an m/z and simulated isotope patterns.
 - [Spectral libraries](hr/libraries.md): search of every MS² of a file in MSP, MGF, JSON and MassBank libraries.
+- [Series views](hr/series.md): feature table, blank subtraction, PCA, Kendrick mass defect, PFAS and the difference from the reference.
+- [MS2 views](hr/ms2.md): MS² scans of one precursor, comparison of two MS² spectra, precursor tree and fragmentation graph.
 
 ### Tools
 - [Search](tools/search.md) (Ctrl/⌘+K): a number, a formula, a command or a tool.
@@ -42,6 +44,7 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Known contaminants](tools/contaminants.md): built-in lists and your own CSV suspect lists.
 - [Periodic table](tools/periodic-table.md): exact masses and isotopic abundances.
 - [Draw molecules](tools/draw.md): the Ketcher editor with formula and mass under each structure and Δm on each arrow.
+- [Draw side cards](tools/draw-check.md): [check and CIP](tools/draw-check.md), [substructure search](tools/draw-search.md), [cuts and mechanism](tools/draw-pieces.md).
 
 ### Files
 - [File formats](files/formats.md): mzML, mzXML, Thermo `.raw`, SCIEX `.wiff`, Agilent `.D`, Waters, Shimadzu and Bruker files.

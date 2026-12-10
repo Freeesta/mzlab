@@ -1,4 +1,4 @@
-"""Checks the roadmap queue in docs/coda/: CODA.md (one table row per task), BRIEF.md and docs/coda/prompt/<id>.md.
+"""Checks the roadmap queue in docs/coda/: CODA.md (free rows) and CODA-2.md (waiting rows), one table row per task,, BRIEF.md and docs/coda/prompt/<id>.md.
 
 Every row has an existing prompt file, no prompt file is an orphan, every prompt's first line is exactly the BRIEF line, it has the five sections (goal, read first, done means, out of scope,
 follow-ups) and stays small,
@@ -38,47 +38,52 @@ def rows(text: str) -> list[tuple[int, list[str]]]:
 
 def peggiori(root: Path = ROOT) -> list[str]:
     coda_dir = root / "docs" / "coda"
-    coda = coda_dir / "CODA.md"
-    if not coda.is_file():
-        return ["docs/coda/CODA.md: missing -> the queue file is required"]
+    files = [coda_dir / "CODA.md", coda_dir / "CODA-2.md"]
     bad: list[str] = []
-    size = coda.stat().st_size
-    if size > MAX_CODA:
-        bad.append(f"docs/coda/CODA.md: {size} B over {MAX_CODA} B -> shorten the notes")
+    for f in files:
+        if not f.is_file():
+            return [f"docs/coda/{f.name}: missing -> the queue is CODA.md (free rows) plus CODA-2.md (waiting rows)"]
+        if f.stat().st_size > MAX_CODA:
+            bad.append(f"docs/coda/{f.name}: {f.stat().st_size} B over {MAX_CODA} B -> shorten the notes")
     brief = coda_dir / "BRIEF.md"
     if not brief.is_file():
         bad.append("docs/coda/BRIEF.md: missing -> every prompt starts from it")
     elif brief.stat().st_size > MAX_BRIEF:
         bad.append(f"docs/coda/BRIEF.md: {brief.stat().st_size} B over {MAX_BRIEF} B -> shorten it")
-    table = rows(coda.read_text(encoding="utf-8"))
-    ids = [c[0] for _, c in table]
+    tables = [(f.name, rows(f.read_text(encoding="utf-8"))) for f in files]
+    ids = [c[0] for _, t in tables for _, c in t]
     seen: set[str] = set()
-    for n, (rid, prompt, needs, _notes) in table:
-        where = f"docs/coda/CODA.md:{n}"
-        if not ID_RE.fullmatch(rid) or len(rid) > MAX_ID:
-            bad.append(f"{where}: id `{rid}` must be upper case words joined by hyphens, at most {MAX_ID} characters")
-        if rid in seen:
-            bad.append(f"{where}: id `{rid}` appears twice -> ids are unique")
-        seen.add(rid)
-        want = f"docs/coda/prompt/{rid}.md"
-        if prompt.strip("`") != want:
-            bad.append(f"{where}: prompt cell of {rid} must be `{want}`")
-        if not (root / want).is_file():
-            bad.append(f"{where}: {want} does not exist -> every row has a ready prompt")
-        if needs != "-" and not needs.startswith(OWNER):
-            for dep in (d.strip() for d in needs.split(",")):
-                if dep.startswith(CHAT):
-                    if not ID_RE.fullmatch(dep[len(CHAT):]):
-                        bad.append(f"{where}: `needs first` of {rid} has a bad chat id `{dep}`")
-                elif dep not in ids:
-                    bad.append(f"{where}: `needs first` of {rid} names `{dep}`, which is not a row -> remove it, or write `-`")
-                elif dep == rid:
-                    bad.append(f"{where}: {rid} needs itself")
+    for name, table in tables:
+        for n, (rid, prompt, needs, _notes) in table:
+            where = f"docs/coda/{name}:{n}"
+            if not ID_RE.fullmatch(rid) or len(rid) > MAX_ID:
+                bad.append(f"{where}: id `{rid}` must be upper case words joined by hyphens, at most {MAX_ID} characters")
+            if rid in seen:
+                bad.append(f"{where}: id `{rid}` appears twice -> ids are unique across both files")
+            seen.add(rid)
+            if name == "CODA.md" and needs != "-":
+                bad.append(f"{where}: {rid} is waiting -> move it to CODA-2.md")
+            if name == "CODA-2.md" and needs == "-":
+                bad.append(f"{where}: {rid} is free -> move it to CODA.md")
+            want = f"docs/coda/prompt/{rid}.md"
+            if prompt.strip("`") != want:
+                bad.append(f"{where}: prompt cell of {rid} must be `{want}`")
+            if not (root / want).is_file():
+                bad.append(f"{where}: {want} does not exist -> every row has a ready prompt")
+            if needs != "-" and not needs.startswith(OWNER):
+                for dep in (d.strip() for d in needs.split(",")):
+                    if dep.startswith(CHAT):
+                        if not ID_RE.fullmatch(dep[len(CHAT):]):
+                            bad.append(f"{where}: `needs first` of {rid} has a bad chat id `{dep}`")
+                    elif dep not in ids:
+                        bad.append(f"{where}: `needs first` of {rid} names `{dep}`, which is not a row -> remove it, or write `-`")
+                    elif dep == rid:
+                        bad.append(f"{where}: {rid} needs itself")
     folder = coda_dir / "prompt"
     for p in sorted(folder.glob("*.md")) if folder.is_dir() else []:
         rel = p.relative_to(root).as_posix()
         if p.stem not in ids:
-            bad.append(f"{rel}: orphan prompt, no row in CODA.md -> delete it or add the row")
+            bad.append(f"{rel}: orphan prompt, no row in CODA.md or CODA-2.md -> delete it or add the row")
         if p.stat().st_size > MAX_PROMPT:
             bad.append(f"{rel}: {p.stat().st_size} B over {MAX_PROMPT} B -> shorten it")
         body = p.read_text(encoding="utf-8")

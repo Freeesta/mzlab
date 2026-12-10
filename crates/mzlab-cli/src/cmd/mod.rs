@@ -11,6 +11,7 @@ mod file;
 mod file_zip;
 mod flow;
 mod ion;
+mod licenses;
 pub(crate) mod mcp;
 mod msn;
 mod peak;
@@ -21,6 +22,7 @@ use crate::Outcome;
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
     "mcp",
+    "licenses",
     "spectrum export",
     "flow run",
     "flow check",

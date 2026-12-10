@@ -30,6 +30,8 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [High-resolution files](hr/files.md)
 - [Formulas and isotopes](hr/formulas.md)
 - [Spectral libraries](hr/libraries.md)
+- [Series views](hr/series.md)
+- [MS2 views](hr/ms2.md)
 
 ## Tools
 - [Search and the command list](tools/search.md)
@@ -37,6 +39,9 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Known contaminants](tools/contaminants.md)
 - [Periodic table](tools/periodic-table.md)
 - [Draw molecules](tools/draw.md)
+- [Drawing check and stereodescriptors](tools/draw-check.md)
+- [Substructure search and evidence colours](tools/draw-search.md)
+- [Bond cuts, mechanism and formula analysis](tools/draw-pieces.md)
 
 ## Files
 - [File formats](files/formats.md)
@@ -46,6 +51,30 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [mzlab-cli](cli/index.md)
 - [Feature tables from the command line](cli/features.md)
 - [AI assistants (MCP)](cli/mcp.md)
+
+## Command reference
+- [All command families](cli/reference.md)
+- [campaign](cli/ref-campaign.md)
+- [commands](cli/ref-commands.md)
+- [completions](cli/ref-completions.md)
+- [dad](cli/ref-dad.md)
+- [db](cli/ref-db.md)
+- [estimate](cli/ref-estimate.md)
+- [features](cli/ref-features.md)
+- [file](cli/ref-file.md)
+- [ion](cli/ref-ion.md)
+- [licenses](cli/ref-licenses.md)
+- [mcp](cli/ref-mcp.md)
+- [mol](cli/ref-mol.md)
+- [msn](cli/ref-msn.md)
+- [peak](cli/ref-peak.md)
+- [quant](cli/ref-quant.md)
+- [raw](cli/ref-raw.md)
+- [sample](cli/ref-sample.md)
+- [schema](cli/ref-schema.md)
+- [spectrum](cli/ref-spectrum.md)
+- [table](cli/ref-table.md)
+- [trace](cli/ref-trace.md)
 
 ## Reference
 - [How mzLab is built](about/architecture.md)
