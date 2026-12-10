@@ -463,6 +463,7 @@ function placeLeg(/** @type {Pannello} */ p) {
   if (p.type === "spec") {
     const right = p.el.clientWidth - p.cv.offsetLeft - p.cv.offsetWidth + M.r;  // flush with the end of the x axis
     p.leg.style.right = right + "px"; p.leg.style.top = p.cv.offsetTop + p.cv.offsetHeight - 17 + "px";
+    p.leg.style.maxWidth = Math.max(0, (p.cv.offsetWidth - M.l - M.r) / 2 - 24) + "px";  // ends before the «m/z» title, which sits at the middle of the plot
   }
   const el = p.type === "spec" ? p.leg2 : p.leg;
   if (el && LEGENDE.place(p, el)) drawSoon(p);
@@ -798,6 +799,7 @@ function fitHd(/** @type {Pannello} */ p) {
   const el = p.el; if (!el || !el.isConnected || p._fitBusy) return;
   const hd = el.querySelector(".hd"), more = el.querySelector(".hmore"), mb = el.querySelector('[data-a="more"]'); if (!hd || !more || !mb) return;
   p._fitBusy = true;
+  const top = p.cv && p.cv.offsetTop;
   try {
     const open = !more.hidden;
     hdRestore(p);
@@ -822,9 +824,14 @@ function fitHd(/** @type {Pannello} */ p) {
       if (!n.hidden && n.offsetWidth) put(n);
     }
     if (over()) hd.classList.add("hd-tight");  // last resort: title and selects shrink
+    // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
+    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav")])) {
+      if (!over()) break;
+      if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
+    }
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; }
+  } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) drawSoon(p); }  // the header took or gave back a row: the graph and its legend follow
 }
 function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
 // Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.
