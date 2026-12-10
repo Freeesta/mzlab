@@ -1,0 +1,28 @@
+# AI assistants (MCP)
+
+`mzlab-cli mcp` serves the commands of mzLab as MCP tools, for Claude Desktop and other assistants that have no shell. It runs the same commands as the terminal, with the same JSON and exit codes. It opens no network connection, deletes nothing and writes only inside the folder you give it.
+
+## Start it
+
+```
+mzlab-cli mcp --root FOLDER [--share none|summary|tables]
+```
+
+For Claude Desktop, add a block to `claude_desktop_config.json` (Settings, Developer, Edit config):
+
+```
+{ "mcpServers": { "mzlab": { "command": "/path/to/mzlab-cli",
+    "args": ["mcp", "--root", "/path/to/work-folder", "--share", "summary"] } } }
+```
+
+With the desktop app installed you need nothing else: `mzlab cli --mcp-config --root FOLDER` prints the block with the path of the app.
+
+## What the assistant sees
+
+`--share` decides how much of the results goes back to the assistant, and so to the provider of its model: `none`, a `summary`, or whole `tables`. `--root` and `--share` are set in the configuration only; no tool can change them.
+
+`mzlab-cli mcp --list-tools --json` prints the tools without starting a server. There is one tool per command, named by its path (`file_info`, `trace_xic`, `quant_targets`).
+
+## Results stay yours
+
+The assistant proposes; mzLab computes with the rules written in its code and returns the evidence. Check what an assistant concludes from the numbers, as you would with any colleague.

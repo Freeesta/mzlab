@@ -76,7 +76,7 @@
       if (!dlg) {
         dlg = document.createElement("dialog"); dlg.id = "scorc"; dlg.setAttribute("aria-labelledby", "scorc-t");
         const st = document.createElement("style");
-        st.textContent = "#scorc{max-width:min(92vw,460px);width:100%}#scorc h2{margin:0 0 8px;font-size:16px}#scorc h3{margin:12px 0 4px;font-size:13px}#scorc ul{list-style:none;margin:0;padding:0}#scorc li{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 0}#scorc .sc-n{flex:1}#scorc .sc-i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;vertical-align:middle}#scorc kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:var(--panel)}";
+        st.textContent = "#scorc{max-width:min(92vw,460px);width:100%}#scorc h2{margin:0 0 8px;font-size:calc(16px*var(--tz,1))}#scorc h3{margin:12px 0 4px;font-size:calc(13px*var(--tz,1))}#scorc ul{list-style:none;margin:0;padding:0}#scorc li{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 0}#scorc .sc-n{flex:1}#scorc .sc-i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;vertical-align:middle}#scorc kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:var(--panel)}";
         document.head.appendChild(st); document.body.appendChild(dlg);
         dlg.addEventListener("close", () => { const b = /** @type {any} */ (dlg).prev; if (b && document.contains(b)) try { b.focus({ preventScroll: true }); } catch (_) { /* gone */ } });
       }

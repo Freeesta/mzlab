@@ -24,6 +24,7 @@ TITLE = "mzLab app built from main (NOT a release)"
 FILES = [
     ("mzlab-desktop-macOS", "*.dmg", "mzLab-latest-Mac.dmg"),
     ("mzlab-desktop-Windows", "*.exe", "mzLab-latest-Windows.exe"),
+    ("mzlab-desktop-Windows-arm64", "*.exe", "mzLab-latest-Windows-ARM64.exe"),
     ("mzlab-desktop-Linux", "*.AppImage", "mzLab-latest-Linux.AppImage"),
     ("mzlab-desktop-Linux", "*.deb", "mzLab-latest-Linux.deb"),
 ]
@@ -85,8 +86,11 @@ def notes(repo: str, sha: str, commit_date: str, built: str) -> str:
         f"- Commit date: {commit_date}\n"
         f"- Built: {built}\n"
         "- Unsigned and not notarised: see the steps below. The same commit and date are in the app's About box (the i button in the header).\n\n"
-        "| Mac (Apple silicon and Intel) | Windows | Linux |\n|---|---|---|\n"
-        f"| {link(FILES[0][2])} | {link(FILES[1][2])} | {link(FILES[2][2])} · {link(FILES[3][2])} |\n\n"
+        "| Your computer | Download |\n|---|---|\n"
+        f"| Mac, Apple silicon and Intel | {link(FILES[0][2])} |\n"
+        f"| Windows 10 or 11, Intel or AMD | {link(FILES[1][2])} |\n"
+        f"| Windows 11 on ARM | {link(FILES[2][2])} |\n"
+        f"| Linux, Intel or AMD (x86_64) | {link(FILES[3][2])} · {link(FILES[4][2])} |\n\n"
         f"Checksums: {link('SHA256SUMS')}. Command line for agents (Linux): the pre-release "
         f"[`cli-prebuilt`](https://github.com/{repo}/releases/tag/cli-prebuilt), built by its own workflow.\n\n"
         + steps() + "\n"
