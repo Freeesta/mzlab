@@ -25,7 +25,9 @@ pub fn estimate_json(src: &mut dyn Stored, r: &Recipe, budget_mb: f64) -> Result
 
 /// `Ok` when the detection of `index` under `r` fits in `cap` bytes (`trace_stima`), else `error.memoryBudget` with the phase `detect`: asked before
 /// `detect` by the page, the app and `flow run`, so a file too large is refused with its numbers instead of growing past the memory.
+/// A file with both polarities is refused first when the recipe takes all MS1 scans (`nature::one_polarity`).
 pub fn detect_fits<R: ReadAt>(index: &mut Index<R>, r: &Recipe, cap: usize) -> Result<()> {
+    mzlab_feat::nature::one_polarity(index, r.detect.polarity)?;
     let x = mzlab_feat::trace_estimate::inputs(index, r)?;
     mzlab_feat::trace_estimate::check(&x, r, cap)
 }
