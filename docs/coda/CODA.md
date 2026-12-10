@@ -156,3 +156,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file.
 | DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | Ketcher: start from a hidden Draw page with a real size, keep bars and zoom |
 | AGILENT-QQQ-SPECTRA | `docs/coda/prompt/AGILENT-QQQ-SPECTRA.md` | - | Agilent QqQ full-scan and product-ion scans written as spectra, like msconvert |
 | AGILENT-FMT-BLOCKS | `docs/coda/prompt/AGILENT-FMT-BLOCKS.md` | - | Agilent format 2/3 blocks of other sizes (pwiz PIscan, NL, MS2 SIM runs refused) |
+| EXAMPLES-STORY-TEXT | `docs/coda/prompt/EXAMPLES-STORY-TEXT.md` | - | example chips tell one story (flufenacet on TiO2: see, identify, quantify, then a second compound at high resolution) with a short English line each; Italian LEGGIMI becomes English README |
+| EXAMPLES-MRM-SAMPLES | `docs/coda/prompt/EXAMPLES-MRM-SAMPLES.md` | needs owner decision: publish five real MRM sample files (about 2.5 MB) next to the four standards | MRM example gets the samples at 0-30 min so the calibration line can be used |
+| EXAMPLES-HR-SERIES | `docs/coda/prompt/EXAMPLES-HR-SERIES.md` | needs owner decision: which points of the timolol series go public (0, 10, 20, 30 min proposed; Zenodo CC-BY) | HRMS example with a clean parent loss and product maximum, chosen by the engine |
