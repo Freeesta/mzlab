@@ -184,3 +184,18 @@ fn a_plain_precursor_keeps_its_energy_and_window_in_every_build() {
     assert!(head.contains("accession=\"MS:1000828\" name=\"isolation window lower offset\" value=\"0.35\""), "{head}");
     assert!(head.contains("accession=\"MS:1000829\" name=\"isolation window upper offset\" value=\"0.35\""), "{head}");
 }
+
+#[test]
+fn file_content_names_the_kinds_of_spectra_the_reader_gives() {
+    let content = |h: &Header| {
+        let t = head_text(h, false);
+        t[t.find("<fileContent>").unwrap()..t.find("</fileContent>").unwrap()].to_string()
+    };
+    let msn = vec![("MS:1000580".to_string(), "MSn spectrum".to_string())];
+    // a reader that says nothing keeps the MS1 term; MSn only adds; a run of MSn alone has no MS1 term
+    assert!(content(&Header::default()).contains("MS:1000579"));
+    let both = content(&Header { content: msn.clone(), ..Default::default() });
+    assert!(both.contains("MS:1000579") && both.contains("MS:1000580"));
+    let only = content(&Header { content: msn, no_ms1: true, ..Default::default() });
+    assert!(!only.contains("MS:1000579") && only.contains("MS:1000580"));
+}
