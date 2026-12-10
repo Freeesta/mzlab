@@ -15,6 +15,7 @@ Site loading (page, first paint, batches of files, first file of a batch) has it
 | whole plan (idx→det→ali→gap→lnk, same series) | 19.5 s | 14.5 s | −26 % |
 | `tools/golden.py --verify` (Python reference picker `ionfamily.detect_peaks`: ridges bucketed by last position, same links; peaks identical on 400 random traces) | 21.8 s | 3.1 s | −86 % |
 | tp.link, evidence: row identity on threads (native) | 3.80 s | 1.07 s | −72 % |
+| Centroids of a continuous profile scan, noise by selection (`rank` in `centroids/smooth.rs`, two medians per block of 10 widths found without a sort); 50 scans of 200,000 points with 400 synthetic peaks, 4 vCPU cloud, `cargo test --release`, same bits | 1.187 s | 0.98 s | -17 % |
 | tp.link, evidence phase (same series) | 4.2 s | 1.4 s | −67 % |
 | detection: traces, 1-peak channels skipped (sum over the 15 files) | 1.10 s | 1.01 s | −8 % |
 | index mzXML zlib (`MzxmlReader::complete`: TIC and base peak in one read; 12 files, 4 workers, 15 runs, `best`) | 2.41 s | 1.88 s | −22 % (total 1.14 → 0.98 s, −14 %) |
