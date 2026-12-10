@@ -32,6 +32,7 @@ FAMILIES = {
     "commands": "The list of every command, for people and for AI agents.",
     "schema": "The JSON Schema of every output document.",
     "mcp": "Serves the commands to AI assistants.",
+    "licenses": "The licences of the libraries mzLab is built with.",
 }
 
 

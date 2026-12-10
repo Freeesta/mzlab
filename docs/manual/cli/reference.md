@@ -49,4 +49,5 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |
 | [`commands`](ref-commands.md) | 1 | The list of every command, for people and for AI agents. |
 | [`schema`](ref-schema.md) | 1 | The JSON Schema of every output document. |
+| [`licenses`](ref-licenses.md) | 1 | The licences of the libraries mzLab is built with. |
 | [`mcp`](ref-mcp.md) | 1 | Serves the commands to AI assistants. |
