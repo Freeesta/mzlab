@@ -57,7 +57,6 @@ pub mod protocol;
 mod ram;
 pub mod release;
 pub mod rpc;
-mod zip_pick;
 #[cfg(test)]
 mod rpc_idx_tests;
 mod rpc_lr;
@@ -72,6 +71,7 @@ pub mod store;
 mod temp_mzml;
 pub mod update;
 pub mod window_state;
+mod zip_pick;
 
 pub use engine::State;
 pub use protocol::{handle, handle_body, Response};
