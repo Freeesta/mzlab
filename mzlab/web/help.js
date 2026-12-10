@@ -26,6 +26,8 @@ const HELP = {
   "header": ["", `<img class="logo" src="static/logo-64.png" width="32" height="32" alt="${window.APP_NAME || ""}" title="${window.APP_NAME || ""}" tabindex="0" role="button" style="float:left;margin:0 10px 4px 0">` + I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted">${I18N.t("help.header.build", { version: window.MZLAB_BUILD || window.MZLAB_VERSION || "?", commit: (window.MZLAB_COMMIT || "dev").slice(0, 7), date: window.MZLAB_DATE || "?" })}</p><p style="margin:8px 0 0" class="muted">${I18N.t("help.header.legal")} <a href="https://github.com/Freeesta/mzlab/blob/main/LEGAL.md" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></p><div class="hp-row">${window.MZLAB_DESKTOP ? "" : I18N.t("help.header.download")}${SITO_PUBBLICO.scaricaApp && !window.MZLAB_DESKTOP ? `<a href="https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}<button type="button" class="sec" data-cite title="${I18N.t("help.header.cite.tip")}">${I18N.t("help.header.cite")}</button></div>`],
 };
 
+// The logo of the Info box is fetched and decoded now, not at the first open (it showed up ~2 s after the text).
+const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WARM.decode) LOGO_WARM.decode().catch(() => {});
 (() => {
   const pop = document.createElement("div"); pop.id = "helppop"; pop.hidden = true; pop.setAttribute("role", "dialog");   // a named non-modal dialog: screen readers announce it and it is not loose content outside the landmarks
   document.body.appendChild(pop);
