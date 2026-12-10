@@ -2,11 +2,10 @@
 //! precursor, collision energy and its spread, declustering potential, fill time, Q1 resolution, each `null` with its reason when the format does not hold it,
 //! and the check of a mass in the name against the precursors (a warning, never a blocked result). The document is `mzlab_core::filemethod`, the same bytes the site gives.
 
-use std::path::PathBuf;
-
 use mzlab_core::error::Result;
 use mzlab_core::json::{parse, Value};
 
+use crate::extract::SampleRequest as Request;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli file method: per sample and scan segment, the precursor, collision energy (CE), its spread (CES), declustering potential (DP), fill time and Q1 resolution a file holds, as JSON (file_method/1).
@@ -27,44 +26,6 @@ has no field for it), unknown (not read for this format, not established that th
 `lc` (pump program held to the end of the run) and `dad`: every value has a `source`, read (stream, field) or inferred; eluents only if the file names them.
 warnings[] names a mass in the file or sample name that is not within 1 m/z of any precursor (also on the standard error); nothing is blocked.
 exit codes: 0 ok, 2 usage, 4 file unreadable, 5 unknown sample, 6 no usable data";
-
-struct Request {
-    file: PathBuf,
-    sample: Option<Vec<u32>>,
-    out: Option<PathBuf>,
-}
-
-fn parse_args(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
-    let (mut file, mut out, mut sample) = (None, None, None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Ok(None),
-            "--json" => {}
-            "--out" => out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
-            "--sample" => {
-                let v = it.next().ok_or("--sample needs a sample id or list")?;
-                sample = Some(
-                    crate::sample_select::parse(&v)
-                        .map_err(|e| crate::error_text::human_error(&e))?,
-                )
-            }
-            o if o.starts_with("--") => return Err(format!("unknown option {o}")),
-            _ if file.is_none() => file = Some(PathBuf::from(a)),
-            _ => return Err("method takes one file".into()),
-        }
-    }
-    if sample.is_some() && file.as_ref().is_some_and(|f| crate::extract::is_mzml(f)) {
-        return Err(
-            "--sample is for a file of several samples (.wiff, ...), an mzML holds one".into(),
-        );
-    }
-    Ok(Some(Request {
-        file: file.ok_or("method needs a file")?,
-        sample,
-        out,
-    }))
-}
 
 /// The document of one sample and the line of its name warnings for stderr.
 fn read(c: &Request, id: Option<u32>, tmp: &std::path::Path) -> Result<(String, String)> {
@@ -121,7 +82,7 @@ pub(crate) fn warning_lines(doc: &str) -> String {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let c = match parse_args(args) {
+    let c = match crate::extract::sample_request(args, "method", true) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
