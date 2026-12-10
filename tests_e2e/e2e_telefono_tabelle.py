@@ -132,7 +132,10 @@ try:
             width_ok(pg)
         step("with the .mztraces chosen beside the table the XIC and MS2 slots draw their charts from it", charts)
         def data_table():
-            pg.click("#phview .phv-tab[data-slot=xic]"); pg.evaluate("document.querySelector('#phview .tpsl-card[data-slot=xic] svg').focus()"); pg.keyboard.press("t")
+            pg.click("#phview .phv-tab[data-slot=xic]")
+            wait_for_js(pg, "(() => { const s = document.querySelector('#phview .tpsl-card[data-slot=xic] svg'); return !!s && s.getBoundingClientRect().width > 0; })()", timeout=10000)      # the tab redraws its card: focus the chart only once it is drawn and visible
+            wait_for_js(pg, "(() => { const s = document.querySelector('#phview .tpsl-card[data-slot=xic] svg'); s.focus(); return document.activeElement === s; })()", timeout=10000)
+            pg.keyboard.press("t")
             wait_for_js(pg, "document.querySelector('dialog[open] table, .tdati table')", timeout=10000)
             assert "Intensity" in pg.inner_text("dialog[open]:has(table), .tdati:has(table)"), pg.inner_text("body")[:300]      # the export dialog of Draw shares the .tdati class (#4367): take the one with a table
             pg.keyboard.press("Escape")
