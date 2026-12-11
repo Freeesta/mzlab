@@ -382,11 +382,9 @@ const getFormula = (/** @type {string} */ f, /** @type {string | undefined} */ a
 // polarity of the files (read from the mzML): a small sign next to the name, the default adduct of a graph follows ITS files
 const POLS = /** @type {Record<string, string[]>} */ ({ positive: ["+", "pol.positive"], negative: ["−", "pol.negative"], mixed: ["±", "pol.mixed"], unknown: ["?", "pol.unknown"] });
 // the polarity: beside a file only its sign (+, −, ±; the tooltip says "ESI positive"...), to leave the room to the name; "ESI+" / "ESI−" only in figure captions (polLabel).
-// In lists it appears ONLY when the files of the session do not all have the same polarity
-const polKnown = (/** @type {FileAperto[] | null | undefined} */ list) => new Set((list || []).map((/** @type {FileAperto} */ f) => f && f.polarity).filter((/** @type {unknown} */ x) => x && x !== "unknown"));
-const polAll = () => polKnown(E.files.filter((/** @type {FileAperto} */ f) => !f.gone));
+// Beside every file whose polarity is known, also when all the files share it (owner, 11 Dec: the polarity must be seen at a glance); list is kept for old callers
 const polLabel = (/** @type {Bag | null | undefined} */ f) => (/** @type {Record<string, string>} */ ({ positive: "ESI+", negative: "ESI\u2212", mixed: "ESI\u00b1" })[f && f.polarity] || "ESI?");
-const polSign = /** @type {(f: Bag | null | undefined, list?: FileAperto[] | null) => string} */ ((f, list) => { const q = POLS[f && f.polarity] || POLS.unknown; if ((list ? polKnown(list) : polAll()).size < 2) return ""; return `<span class="pol" title="${I18N.t(q[1])}" aria-label="${I18N.t(q[1])}">${q[0]}</span>`; });
+const polSign = /** @type {(f: Bag | null | undefined, list?: FileAperto[] | null) => string} */ ((f, list) => { const q = POLS[f && f.polarity]; if (!q || q === POLS.unknown) return ""; return `<span class="pol" title="${I18N.t(q[1])}" aria-label="${I18N.t(q[1])}">${q[0]}</span>`; });
 // the polarity written once in the heading of a group when all its files share it: " · ESI+"
 const polMixed = () => new Set(shown().map((/** @type {FileAperto} */ f) => f.polarity).filter((/** @type {unknown} */ x) => x && x !== "unknown")).size > 1;
 // the legend shows the sign only when positive and negative files are drawn together
