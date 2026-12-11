@@ -113,6 +113,13 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
+/// ChemStation files: the SIM half of a Scan/SIM run, and the file of an LC/MSD run («MSD Spectral File»), read as `data.ms` when that is missing.
+const DATA_SIM: &str = "dataSim.ms";
+const MSD: &str = "MSD1.MS";
+/// The members read whole as the run, before `OTHERS`.
+const RUN: [&str; 10] = [
+    SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS, DATA_SIM, MSD,
+];
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
 const OTHERS: [&str; 8] = [
     "AcqData/sample_info.xml",
@@ -159,7 +166,7 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
             _ => Fiducia::No,
         };
     }
-    match find(fs, DATA_MS) {
+    match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
         _ => Fiducia::No,
     }
@@ -319,12 +326,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
     let mut unread = Vec::new();
-    for n in [SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS]
-        .into_iter()
-        .chain(OTHERS)
-    {
+    for n in RUN.into_iter().chain(OTHERS) {
         // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        if let (Some(i), true) = (find(&fs, n), [SCAN, XSD, DATA_MS].contains(&n)) {
+        if let (Some(i), true) = (find(&fs, n), [SCAN, XSD, DATA_MS, MSD].contains(&n)) {
             small.push((n, lc::read_all(&mut fs, i, &mut left, limits)?));
         } else if let Some(b) = lc::side(&mut fs, n, &mut left, &mut unread, limits) {
             small.push((n, b));
@@ -355,7 +359,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .collect();
     let files = Files {
         ms_scan: get(SCAN).unwrap_or(&[]),
-        data_ms: get(DATA_MS),
+        data_ms: get(DATA_MS).or(get(MSD)),
+        data_name: if get(DATA_MS).is_none() { MSD } else { "" },
+        data_sim: get(DATA_SIM),
         ms_scan_xsd: get(XSD),
         ms_peak_len: peak_len,
         ms_ts: get(TS),

@@ -59,3 +59,110 @@ fn a_data_ms_record_that_does_not_frame_ends_the_read() {
     .unwrap();
     assert_eq!((d.records.len(), d.missing, d.damaged), (2, 1, 0));
 }
+
+/// `bytes` of `encode_data_ms` with every record flagged as a SIM scan (low byte of the flag word 3, as ChemStation writes `dataSim.ms`).
+fn as_sim(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
+    let mut at = 0x140;
+    for _ in 0..records {
+        bytes[at + 9] = 3;
+        at += 2 * u16::from_be_bytes([bytes[at], bytes[at + 1]]) as usize;
+    }
+    bytes
+}
+
+#[test]
+fn a_scan_sim_run_reads_both_files_in_time_order() {
+    use mzlab_core::agilent::{SCAN_FULL, SCAN_SIM};
+    let scan = encode_data_ms(&[
+        (60000, vec![(2000, 10), (2020, 11)]),
+        (60600, vec![(2040, 12)]),
+    ]);
+    let sim = as_sim(
+        encode_data_ms(&[(60300, vec![(2620, 5)]), (60900, vec![(2620, 6)])]),
+        2,
+    );
+    let d = AgilentD::open(
+        "scansim.D",
+        &Files {
+            data_ms: Some(&scan),
+            data_sim: Some(&sim),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let got: Vec<(f64, i32)> = d
+        .records
+        .iter()
+        .map(|r| (r.time_min, r.scan_type))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (1.0, SCAN_FULL),
+            (1.005, SCAN_SIM),
+            (1.01, SCAN_FULL),
+            (1.015, SCAN_SIM)
+        ]
+    );
+    assert_eq!((d.missing, d.damaged), (0, 0));
+    assert!(d
+        .metadata
+        .iter()
+        .any(|m| m.origin == "dataSim.ms" && m.name == "scans"));
+    assert!(d.file_sha1.iter().any(|(n, _)| n == "dataSim.ms"));
+    // a dataSim.ms that is not one leaves the scans of data.ms, and is named in the method document
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let member = |name: &str, b: &[u8]| Member {
+        name: name.into(),
+        dim: b.len() as u64,
+        data: Box::new(b.to_vec()),
+        sha1: None,
+    };
+    let set = FileSet {
+        members: vec![
+            member("scansim.D/data.ms", &scan),
+            member("scansim.D/dataSim.ms", b"not a ChemStation file"),
+        ],
+    };
+    let mut l = readers::open(set, &Limits::sito()).unwrap();
+    assert_eq!(l.index(0).unwrap().len(), 2);
+    let doc = l.method(0).unwrap();
+    assert!(doc.contains("dataSim.ms: could not be read"), "{doc}");
+}
+
+#[test]
+fn a_record_flagged_sim_is_a_sim_scan_without_a_method() {
+    use mzlab_core::agilent::SCAN_SIM;
+    let sim = as_sim(encode_data_ms(&[(60000, vec![(2620, 5)])]), 1);
+    let d = AgilentD::open(
+        "sim.D",
+        &Files {
+            data_ms: Some(&sim),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(d.records[0].scan_type, SCAN_SIM);
+}
+
+#[test]
+fn an_lc_msd_folder_opens_from_its_msd_file() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let msd = encode_data_ms(&[(60000, vec![(3000, 10)]), (60600, vec![(3020, 12)])]);
+    let set = |name: &str| FileSet {
+        members: vec![Member {
+            name: name.into(),
+            dim: msd.len() as u64,
+            data: Box::new(msd.clone()),
+            sha1: None,
+        }],
+    };
+    assert_eq!(
+        readers::riconosci(&mut set("lc.D/MSD1.MS")).map(|v| v.id),
+        Some("agilent-d")
+    );
+    let mut l = readers::open(set("lc.D/MSD1.MS"), &Limits::sito()).unwrap();
+    assert_eq!(l.index(0).unwrap().len(), 2);
+    assert_eq!(l.scan(0, 1).unwrap().mz, vec![151.0]);
+    assert!(l.method(0).unwrap().contains("MSD1.MS"));
+}

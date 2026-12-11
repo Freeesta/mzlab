@@ -29,6 +29,10 @@ pub struct Files<'a> {
     pub ms_scan: &'a [u8],
     /// `data.ms`, the ChemStation file: the data of an older `.D` that has no `AcqData` (`ms_scan` empty); with `AcqData` it only adds its header to the metadata.
     pub data_ms: Option<&'a [u8]>,
+    /// The member name of `data_ms` when it is not `data.ms` (`MSD1.MS` of an LC/MSD); empty for `data.ms`.
+    pub data_name: &'a str,
+    /// `dataSim.ms`, the SIM scans of a ChemStation Scan/SIM run next to `data.ms`: read with it when there is no `AcqData`.
+    pub data_sim: Option<&'a [u8]>,
     /// `AcqData/MSScan.xsd`: the record layout of this file (the built-in layout of the GC/MS runs when it is missing).
     pub ms_scan_xsd: Option<&'a [u8]>,
     pub ms_peak_len: u64,
@@ -179,12 +183,13 @@ fn metadata(f: &Files) -> Vec<meta::Item> {
 /// SHA-1 of the files given to `open` (path in the folder, hex).
 fn hashes(f: &Files) -> Vec<(String, String)> {
     use sha1::{Digest as _, Sha1};
-    let named: [(&str, Option<&[u8]>); 8] = [
+    let named: [(&str, Option<&[u8]>); 9] = [
         (
             "AcqData/MSScan.bin",
             Some(f.ms_scan).filter(|b| !b.is_empty()),
         ),
-        ("data.ms", f.data_ms),
+        (datams::main_file(f), f.data_ms),
+        (datams::SIM_FILE, f.data_sim),
         ("AcqData/MSScan.xsd", f.ms_scan_xsd),
         ("AcqData/MSTS.xml", f.ms_ts),
         ("AcqData/Devices.xml", f.devices),
