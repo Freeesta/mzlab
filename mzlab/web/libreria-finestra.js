@@ -75,7 +75,7 @@ function dialog() {
     d = document.createElement("dialog"); d.id = "libwhat"; d.setAttribute("aria-labelledby", "lw-t"); document.body.appendChild(d);
     const dd = d, sz = sizeRead();
     if (sz && sz.w > 0 && sz.h > 0) { d.style.width = Math.min(sz.w, innerWidth * 0.98) + "px"; d.style.height = Math.min(sz.h, innerHeight * 0.98) + "px"; }
-    // the size the user drags to is remembered (not the default one)
+    // the size the user drags to is remembered (not the default, not the maximised one)
     let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width || dd.classList.contains("lw-dock")) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
     d.addEventListener("cancel", e => { if (dd.querySelector("#li-big")) { e.preventDefault(); closeBig(dd); return; } const o = dd.querySelector(".lw-pop[open]"); if (o) { e.preventDefault(); o.removeAttribute("open"); /** @type {HTMLElement} */ (o.querySelector("summary")).focus(); } });
     // one popup at a time; a click outside closes it
@@ -84,12 +84,14 @@ function dialog() {
   }
   return d;
 }
+// Options is the gear alone (owner, 11 Dec 2026: an icon or a word, never both), named by its tooltip
+const gearIcon = () => (typeof AZIONI_ICONE !== "undefined" ? AZIONI_ICONE.svg("gear") : "⚙");
 const dlIcon = () => (typeof IC_DL === "string" ? IC_DL.replace(";margin-right:4px", "") : "↓");
 // `named`: the face has visible text, which is then the accessible name (the title only describes it).
 const pop = (/** @type {string} */ id, /** @type {string} */ face, /** @type {string} */ label, /** @type {string} */ body, named = false) =>
   `<details class="lw-pop" id="${id}"><summary title="${EHt(label)}"${named ? "" : ` aria-label="${EHt(label)}"`}>${face}</summary><div class="lw-menu">${body}</div></details>`;
 const head = (/** @type {string} */ title, /** @type {string} */ sub, /** @type {string} */ mid, /** @type {string} */ opts, /** @type {string} */ dls) => `<div class="lw-head"><h3 id="lw-t">${title}</h3><span class="lw-q sm muted" id="lw-q">${sub}</span>${mid}
-  ${pop("lw-opt", `<span aria-hidden="true">⚙</span><span class="sr-only">${t("lw.opt")}</span>`, t("lw.opt.title"), opts, true)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
+  ${pop("lw-opt", gearIcon(), t("lw.opt"), opts)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
 const thrHtml = () => { const T = LV().thresholds(); return `<b>${t("lv.thr.title")}</b>${THR_KEYS.map(k => `<label>${t(`lv.thr.${k}`)} <input data-thr="${k}" data-num="${THR_NUM[k]}" inputmode="decimal" value="${String(T[k])}"></label>`).join("")}<button type="button" id="lw-thr-reset">${t("lv.thr.reset")}</button>`; };
 function thrBind(/** @type {HTMLElement} */ root, /** @type {() => void} */ again) {
   root.querySelectorAll("[data-thr]").forEach(el => { const i = /** @type {HTMLInputElement} */ (el); i.onchange = () => { const v = numIt(i.value); if (v >= 0) { LV().setThreshold(i.dataset.thr, v); again(); } }; });
@@ -279,7 +281,7 @@ function bigStructure(/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ f
   closeBig(d, false); const smi = from.dataset.smi || ""; from.setAttribute("data-big", "1");
   const w = document.createElement("div"); w.className = "lw-big"; w.id = "li-big"; w.setAttribute("role", "dialog");
   w.innerHTML = h`<div class="lw-bigsvg" role="img" aria-label="${t("lw.th.bigAria", { name })}"><span class="sm muted">…</span></div><code tabindex="0">${smi}</code><button type="button" id="li-big-x">${raw(t("common.close"))}</button>`;
-  d.appendChild(w);
+  d.appendChild(w); window.CLOSABLE?.add(w, () => closeBig(d), from);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).onclick = () => closeBig(d);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).focus();
   thumb(smi, 360, 260, "lwb").then(svg => { const slot = w.querySelector(".lw-bigsvg"); if (slot && w.isConnected) slot.innerHTML = svg ? h`${raw(svg)}` : h`<span class="sm muted">${raw(t("lw.noStruct"))}</span>`; });

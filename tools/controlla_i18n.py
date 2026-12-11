@@ -164,6 +164,8 @@ def used_keys(catalog_keys: set[str] = frozenset()) -> tuple[dict[str, set[str]]
     keys: dict[str, set[str]] = {}
     prefixes: set[str] = set()
     extra = sorted((ROOT / "TP_Mine" / "js").glob("*.js")) + sorted((ROOT / "TP_Mine" / "files").glob("*.js")) + sorted((ROOT / "flow").rglob("*.js"))      # mzFinder shows its worker messages through the catalogs; the Flow files (the Pair view, the quant.targets card) read catalog keys of their own
+    for p in [(sb := ROOT / "crates" / "mzlab-core" / "src") / "search_box.rs", *sorted((sb / "search_box").glob("*.rs"))]:   # search/1 answers with catalog keys the page draws: its literals count as used
+        keys.update({k: keys.get(k, set()) | {p.relative_to(ROOT).as_posix()} for k in KEY_LITERAL.findall(p.read_text(encoding="utf-8")) if k in catalog_keys})
     for p in source_files((".js", ".html", ".py")) + extra:
         rel = p.relative_to(ROOT).as_posix()
         text = p.read_text(encoding="utf-8", errors="replace")
@@ -431,11 +433,11 @@ def check_catalog_italian(cat: dict, errs: list) -> None:
 NEVER_RE = re.compile(r"FreeStyle|Xcalibur|Analyst|MassHunter|Skyline|mzmine|MS-DIAL|XCMS|Keller|GNPS|MoNA|DataAnalysis", re.I)
 VENDOR_RE = re.compile(r"Thermo|Agilent|Bruker|Waters|Shimadzu|SCIEX", re.I)
 TOOL_RE = re.compile(r"MSConvert|ProteoWizard|PubChem|BioTransformer|Ketcher|OpenChemLib|MassBank", re.I)
-NAME_FORMAT_OK = {"cart.method", "cart.method.one", "cart.none", "conv.help.step1", "err.file.agilent", "err.file.agilentCalibration", "err.file.agilentNoEngine", "err.file.brukerBaf", "err.file.brukerCalibration", "err.file.brukerDamaged", "err.file.brukerFlex", "err.file.brukerFtms",
+NAME_FORMAT_OK = {"cart.method", "cart.method.one", "cart.none", "help.convert.body", "err.file.agilent", "err.file.agilentCalibration", "err.file.agilentNoEngine", "err.file.brukerBaf", "err.file.brukerCalibration", "err.file.brukerDamaged", "err.file.brukerFlex", "err.file.brukerFtms",
              "err.file.brukerNoBin", "err.file.brukerYep", "err.file.raw", "err.file.rawDamaged", "err.file.rawTruncated", "err.file.rawUnfinished", "err.file.rawVersion", "err.file.shimadzu", "err.file.wiff",
              "help.filegrandi.body", "method.m.title", "predef.guide.linux.cmd", "predef.settings.title", "predef.text", "uv.none"}
 NAME_TOOL_OK = {"pal.go.bio", "pal.go.pubchem", "error.biot.columns", "flow.card.biot.inputTip", "flow.card.biot.label", "flow.card.biot.pick", "error.biot.empty", "error.biot.format", "error.biot.smiles", "cmd.bio.kw", "cmd.bio.lab", "cmd.bio.name", "cmd.bio.tip", "cmd.pubchem.kw", "cmd.pubchem.lab", "cmd.pubchem.name",
-           "cmd.pubchem.tip", "conv.help.step1", "conv.help.step2", "ctx.spec.exportMassbank", "draw.error.ketcherNotStarted", "draw.tools.file",
+           "cmd.pubchem.tip", "help.convert.body", "ctx.spec.exportMassbank", "draw.error.ketcherNotStarted", "draw.tools.file",
            "err.file.notAccepted", "err.file.wiff", "err.file.wiffMassRange", "err.file.wiffNeeds2", "err.file.wiffPeriods", "err.file.wiffScanType", "err.memory.over4gb", "err.memory.tooBig",
            "fair.mb.note", "fair.mb.title", "help.filegrandi.body", "help.prop.body", "help.start.body", "lib.avail.intro", "lib.intro", "load.hrnote", "draw.link.pubchem", "draw.link.pubchem.title", "bn.idn.pubchem", "bn.idn.pubchemL", "draw.link.other.title", "draw.link.pubchem-exact", "draw.link.pubchem-similar", "draw.link.pubchem-sub", "draw.link.biotransformer", "draw.link.copied.pubchem-exact", "draw.link.copied.pubchem-similar", "draw.link.copied.pubchem-sub"}
 

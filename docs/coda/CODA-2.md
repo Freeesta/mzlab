@@ -4,63 +4,55 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| RAW-EVENT-LAYOUTS | `docs/coda/prompt/RAW-EVENT-LAYOUTS.md` | needs owner decision: run on the owner's Mac (public .raw of the Orbitrap study) or copy them to the data repo | decode Eclipse, LTQ Velos, LTQ XL event tables |
-| RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | one file converts in 26 s instead of 0.7 s |
-| SEMIQUANT-ENGINE | `docs/coda/prompt/SEMIQUANT-ENGINE.md` | SEMIQUANT-STUDY | semi-quantification in the engine |
-| SEMIQUANT-REPORT | `docs/coda/prompt/SEMIQUANT-REPORT.md` | SEMIQUANT-ENGINE | semi-quantified values shown with their interval |
-| NORM-ISTD-WINDOWS | `docs/coda/prompt/NORM-ISTD-WINDOWS.md` | NORM-MULTI-ISTD | one standard per RT window |
-| NORM-ISTD-CLI | `docs/coda/prompt/NORM-ISTD-CLI.md` | NORM-MULTI-ISTD | `table istd` proposal command (catalog room) |
-| FIELD-COMPONENT | `docs/coda/prompt/FIELD-COMPONENT.md` | chat:COMMANDS-FUZZY | one combobox for the page (UI) |
-| FIELDS-USE-READER | `docs/coda/prompt/FIELDS-USE-READER.md` | FIELD-COMPONENT | fields use the reader (UI) |
-| FORMULA-READERS-ONE | `docs/coda/prompt/FORMULA-READERS-ONE.md` | FORMULA-GRAMMAR | one formula and adduct reader |
-| TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | FIELD-COMPONENT | one filter rule (UI) |
-| COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
-| ISO-OVERLAY-ONE | `docs/coda/prompt/ISO-OVERLAY-ONE.md` | ISO-MATCH-ENGINE | pattern over the spectrum: tight zoom, differences, LR and HR (UI) |
-| ISO-OVERLAY-FORM | `docs/coda/prompt/ISO-OVERLAY-FORM.md` | ISO-OVERLAY-ONE | one form for the isotope pattern, LR too (UI) |
-| PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | ISO-OVERLAY-ONE | periodic table formula to the pattern on the spectrum (UI) |
-| JOSS-PAPER-PREP | `docs/coda/prompt/JOSS-PAPER-PREP.md` | needs owner decision: start after the preprint and first lab users (JOSS from 6 Apr 2027) | draft paper.md and review checklist |
-| PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | paper stage 5: one command rebuilds the figures |
-| THERMO-IT-ISOLATION | `docs/coda/prompt/THERMO-IT-ISOLATION.md` | needs owner decision: run on the owner's Mac (a second public ion-trap .raw with msconvert reference) | isolation width of Thermo ion-trap MS2 |
-| THERMO-FILTER-FLAGS | `docs/coda/prompt/THERMO-FILTER-FLAGS.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | the rewritten Thermo filter loses `w`, `sid=`, `cv=`, `lock`, `@ptr` |
-| THERMO-SPS-PRECURSOR | `docs/coda/prompt/THERMO-SPS-PRECURSOR.md` | needs owner decision: run on the owner's Mac (public Orbitrap fixtures of the study) | SPS-MS3 lists its MS2 precursor as msconvert does, SPS ions kept as userParams |
-| WIFF-HEADERS-REF-PUBLIC | `docs/coda/prompt/WIFF-HEADERS-REF-PUBLIC.md` | needs owner decision: run on the owner's Mac (public SCIEX IDA, PI, EPI files) | four open SCIEX header items of PR 4270 |
-| COVERAGE-MORE-FILES | `docs/coda/prompt/COVERAGE-MORE-FILES.md` | needs owner decision: run on the owner's Mac (downloads from data sites) | public files for the gaps of the coverage table |
-| THREADS-CORES-MEASURE | `docs/coda/prompt/THREADS-CORES-MEASURE.md` | needs owner decision: run on the owner's Mac (8+ cores) or a larger runner | measure the thread pools of PR 4249 |
-| AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: not before March 2027 (owner 9 Dec) | tasks with known answers for AI agents (paper B) |
-| CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | `preferred-citation` in CITATION.cff |
-| WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after a Windows signing route is chosen and the first signing works | signature check in the Windows job |
-| APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | sign the Mac app |
-| APP-UPDATE-SKIP-WASM | `docs/coda/prompt/APP-UPDATE-SKIP-WASM.md` | APP-ENGINE-WASM-GAP | engine audit 3.1: the app's page update downloads every site module the native engine replaces |
-| BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | browser notice in real Safari and Firefox |
-| ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | fill time and Q1 scan facts of `raw xic --ions` |
-| FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | fill time and Q1 resolution of `.wiff` |
-| BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
-| RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
-| EXAMPLES-TOUR | `docs/coda/prompt/EXAMPLES-TOUR.md` | needs owner decision: the owner confirms the quality of the new example data on the site | guided tour that follows the story of the examples (Full Scan, MS2, MRM, HRMS) |
-| RAW-PRM-DIA-SWEEP | `docs/coda/prompt/RAW-PRM-DIA-SWEEP.md` | needs owner decision: run on the owner's Mac (Orbitrap fixtures) | PRM/DIA kinds on the Orbitrap files |
-| CANVAS-SHARP-MAC | `docs/coda/prompt/CANVAS-SHARP-MAC.md` | needs owner decision: Mac on (real WKWebView) | chart text soft at normal zoom in the Mac app |
-| XIC-BEFORE-INDEX-COLD | `docs/coda/prompt/XIC-BEFORE-INDEX-COLD.md` | needs owner decision: owner's Mac and a Windows PC | XIC-before-index timed on a cold external disk |
-| HELP-CENTROID-DESC | `docs/coda/prompt/HELP-CENTROID-DESC.md` | needs owner decision: how a step description may change on purpose | `centroid` step text still says HR is never centroided |
-| ISO-FIT-FROM-FILE | `docs/coda/prompt/ISO-FIT-FROM-FILE.md` | ISO-MATCH-ENGINE | `ion fit FILE --rt T` straight from a data file |
-| ISO-FIT-SATURATION | `docs/coda/prompt/ISO-FIT-SATURATION.md` | ISO-MATCH-ENGINE | flag saturated sticks in the isotope fit |
-| ISO-FIT-CHARGE-STATES | `docs/coda/prompt/ISO-FIT-CHARGE-STATES.md` | ISO-OVERLAY-ONE | isotope fit for element counts and charge |
-| ISO-OVERLAY-PROFILE-UNIT | `docs/coda/prompt/ISO-OVERLAY-PROFILE-UNIT.md` | ISO-OVERLAY-ONE | theoretical profile line at unit resolution |
-| ISO-FORM-LR-PALETTE | `docs/coda/prompt/ISO-FORM-LR-PALETTE.md` | ISO-OVERLAY-FORM | palette "Isotope simulation" at unit resolution |
-| SEC-WEB-MANIFEST-SIGN | `docs/coda/prompt/SEC-WEB-MANIFEST-SIGN.md` | needs owner decision: reuse the updater signing key for the web-part manifest | security check 9 Dec: signed web-part manifest (S3) |
-| APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | needs owner decision: starts only after PR 4411 (zoom keys) is merged | zoom keys in the app key list once PR 4411 is in |
-| DOCS-SIDE-PANEL | `docs/coda/prompt/DOCS-SIDE-PANEL.md` | needs owner decision: whether the documentation opens in a side panel | docs in a side panel inside the app |
-| DOCS-UNHIDE | `docs/coda/prompt/DOCS-UNHIDE.md` | needs owner decision: the owner's yes to show the documentation links | turn the documentation links on |
-| SLD-SURFACES | `docs/coda/prompt/SLD-SURFACES.md` | SLD-READ-CORE | Thermo study: show the sequence in site, app and CLI (`file sequence`), parity |
-| USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
-| USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |
-| RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |
-| SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | search study: actions per row, pinned searches (UI) |
-| WIFF-TOF-READ | `docs/coda/prompt/WIFF-TOF-READ.md` | needs owner decision: run on the owner's Mac (a real TripleTOF/ZenoTOF `.wiff` with its msconvert mzML into the library) | SCIEX audit 10 Dec: read Q-TOF `.wiff` blocks (decoder exists, not called) |
-| WIFF-PERIODS | `docs/coda/prompt/WIFF-PERIODS.md` | needs owner decision: run on the owner's Mac (a real multi-period `.wiff` with its msconvert mzML) | SCIEX audit 10 Dec: methods with several periods |
-| LIB-WASM-UNDER-CAP | `docs/coda/prompt/LIB-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | libraries .wasm back under 614,400 B (not before 14 Dec) |
-| HR-WASM-UNDER-CAP | `docs/coda/prompt/HR-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | hr .wasm back under 1,945,600 B (not before 14 Dec) |
-| APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | recent files in the macOS Dock menu and Windows jump list |
-| LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | bio.tools, MS software lists, forum answer |
+| RAW-EVENT-LAYOUTS | `docs/coda/prompt/RAW-EVENT-LAYOUTS.md` | needs owner decision: run on the owner's Mac (public .raw of the Orbitrap study) or copy them to the data repo | A · decode Eclipse, LTQ Velos, LTQ XL event tables |
+| RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | A · one file converts in 26 s instead of 0.7 s |
+| THERMO-IT-ISOLATION | `docs/coda/prompt/THERMO-IT-ISOLATION.md` | needs owner decision: run on the owner's Mac (a second public ion-trap .raw with msconvert reference) | A · isolation width of Thermo ion-trap MS2 |
+| WIFF-HEADERS-REF-PUBLIC | `docs/coda/prompt/WIFF-HEADERS-REF-PUBLIC.md` | needs owner decision: run on the owner's Mac (public SCIEX IDA, PI, EPI files) | A · four open SCIEX header items of PR 4270 |
+| RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | A · Thermo versions beyond 57, 63, 64, 66 |
+| RAW-PRM-DIA-SWEEP | `docs/coda/prompt/RAW-PRM-DIA-SWEEP.md` | needs owner decision: run on the owner's Mac (Orbitrap fixtures) | A · PRM/DIA kinds on the Orbitrap files |
+| WIFF-TOF-READ | `docs/coda/prompt/WIFF-TOF-READ.md` | needs owner decision: run on the owner's Mac (a real TripleTOF/ZenoTOF `.wiff` with its msconvert mzML into the library) | A · SCIEX audit 10 Dec: read Q-TOF `.wiff` blocks (decoder exists, not called) |
+| WIFF-PERIODS | `docs/coda/prompt/WIFF-PERIODS.md` | needs owner decision: run on the owner's Mac (a real multi-period `.wiff` with its msconvert mzML) | A · SCIEX audit 10 Dec: methods with several periods |
+| FILE-METHOD-FIELDS | `docs/coda/prompt/FILE-METHOD-FIELDS.md` | needs owner decision: format facts of the real `.wiff` method streams | A · fill time and Q1 resolution of `.wiff` |
+| ION-COUNTS-LABELS | `docs/coda/prompt/ION-COUNTS-LABELS.md` | needs owner decision: real-file facts (counts and format only) | A · fill time and Q1 scan facts of `raw xic --ions` |
+| BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | A · reader aliases against a real output |
+| COVERAGE-MORE-FILES | `docs/coda/prompt/COVERAGE-MORE-FILES.md` | needs owner decision: run on the owner's Mac (downloads from data sites) | A · public files for the gaps of the coverage table |
+| WATERS-FUNC-NAME | `docs/coda/prompt/WATERS-FUNC-NAME.md` | chat:PR-4663 | A · Waters function names in the file list; starts after PR 4663 merges |
+| SLD-SURFACES | `docs/coda/prompt/SLD-SURFACES.md` | SLD-READ-CORE | A · Thermo study: show the sequence in site, app and CLI (`file sequence`), parity |
+| APP-UPDATE-SKIP-WASM | `docs/coda/prompt/APP-UPDATE-SKIP-WASM.md` | APP-ENGINE-WASM-GAP | B · engine audit 3.1: the app's page update downloads every site module the native engine replaces |
+| XIC-BEFORE-INDEX-COLD | `docs/coda/prompt/XIC-BEFORE-INDEX-COLD.md` | needs owner decision: owner's Mac and a Windows PC | C · XIC-before-index timed on a cold external disk |
+| RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | C · Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |
+| THREADS-CORES-MEASURE | `docs/coda/prompt/THREADS-CORES-MEASURE.md` | needs owner decision: run on the owner's Mac (8+ cores) or a larger runner | C · measure the thread pools of PR 4249 |
+| FIELD-COMPONENT | `docs/coda/prompt/FIELD-COMPONENT.md` | chat:COMMANDS-FUZZY | E · one combobox for the page (UI) |
+| FIELDS-USE-READER | `docs/coda/prompt/FIELDS-USE-READER.md` | FIELD-COMPONENT | E · fields use the reader (UI) |
+| FORMULA-READERS-ONE | `docs/coda/prompt/FORMULA-READERS-ONE.md` | FORMULA-GRAMMAR | E · one formula and adduct reader |
+| TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | FIELD-COMPONENT | E · one filter rule (UI) |
+| COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | E · CLI route of the fuzzy command search (catalog room) |
+| SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | E · search study: actions per row, pinned searches (UI) |
+| SEMIQUANT-ENGINE | `docs/coda/prompt/SEMIQUANT-ENGINE.md` | SEMIQUANT-STUDY | F · semi-quantification in the engine |
+| SEMIQUANT-REPORT | `docs/coda/prompt/SEMIQUANT-REPORT.md` | SEMIQUANT-ENGINE | F · semi-quantified values shown with their interval |
+| HELP-CENTROID-DESC | `docs/coda/prompt/HELP-CENTROID-DESC.md` | needs owner decision: how a step description may change on purpose | F · `centroid` step text still says HR is never centroided |
+| LIB-PACK-CHECK | `docs/coda/prompt/LIB-PACK-CHECK.md` | chat:PR-4683 | F · real MSnLib/GNPS package sizes after the first Pages build with them; after PR 4683 merges |
+| LIB-WASM-UNDER-CAP | `docs/coda/prompt/LIB-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | F · libraries .wasm back under 614,400 B (not before 14 Dec) |
+| HR-WASM-UNDER-CAP | `docs/coda/prompt/HR-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | F · hr .wasm back under 1,945,600 B (not before 14 Dec) |
+| MAP-CASCADE-FIGURE | `docs/coda/prompt/MAP-CASCADE-FIGURE.md` | MAP-CASCADE | G · `trace cascade --figure`: ridgeline as SVG/PNG from the CLI, drawing moved to Rust |
+| APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | APP-KEYS-HELP | I · zoom keys in the app key list once PR 4411 is in |
+| APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | I · recent files in the macOS Dock menu and Windows jump list |
+| CANVAS-SHARP-MAC | `docs/coda/prompt/CANVAS-SHARP-MAC.md` | needs owner decision: Mac on (real WKWebView) | I · chart text soft at normal zoom in the Mac app |
+| APP-SIGN-NOTARISE | `docs/coda/prompt/APP-SIGN-NOTARISE.md` | needs owner decision: Apple Developer account and notarisation credentials | I · sign the Mac app |
+| WINDOWS-SIGN-VERIFY | `docs/coda/prompt/WINDOWS-SIGN-VERIFY.md` | needs owner decision: after a Windows signing route is chosen and the first signing works | I · signature check in the Windows job |
+| BROWSER-NOTICE-REAL | `docs/coda/prompt/BROWSER-NOTICE-REAL.md` | needs owner decision: a real Safari test on the owner's Mac | I · browser notice in real Safari and Firefox |
+| SEC-WEB-MANIFEST-SIGN | `docs/coda/prompt/SEC-WEB-MANIFEST-SIGN.md` | needs owner decision: reuse the updater signing key for the web-part manifest | K · security check 9 Dec: signed web-part manifest (S3) |
+| USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | K · anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
+| USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | K · weekly table of slow steps, waits, repeats, errors from the usage data |
+| RELEASE-WEEKLY | `docs/coda/prompt/RELEASE-WEEKLY.md` | needs owner decision: releases are published by Claude each night (owner 9 Dec); automate them or drop the row | K · automatic release; owner 8 Dec: daily for now, cadence as a parameter |
+| EXAMPLES-TOUR | `docs/coda/prompt/EXAMPLES-TOUR.md` | needs owner decision: the owner confirms the quality of the new example data on the site | L · guided tour that follows the story of the examples (Full Scan, MS2, MRM, HRMS) |
+| DOCS-SIDE-PANEL | `docs/coda/prompt/DOCS-SIDE-PANEL.md` | needs owner decision: whether the documentation opens in a side panel | L · docs in a side panel inside the app |
+| DOCS-UNHIDE | `docs/coda/prompt/DOCS-UNHIDE.md` | needs owner decision: the owner's yes to show the documentation links | L · turn the documentation links on |
+| JOSS-PAPER-PREP | `docs/coda/prompt/JOSS-PAPER-PREP.md` | needs owner decision: start after the preprint and first lab users (JOSS from 6 Apr 2027) | M · draft paper.md and review checklist |
+| PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | M · paper stage 5: one command rebuilds the figures |
+| AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: not before March 2027 (owner 9 Dec) | M · tasks with known answers for AI agents (paper B) |
+| CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | M · `preferred-citation` in CITATION.cff |
+| LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | M · bio.tools, MS software lists, forum answer |
 | LIB-PANEL-ENGINE | `docs/coda/prompt/LIB-PANEL-ENGINE.md` | chat:LIB-PANEL-B | library tab search and grouping through libset/libmatch/1, CLI route |
 | LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | chat:LIB-PANEL-B | assign a candidate with its level, also from a feature-table row |
 | LIB-ANALOG-MODE | `docs/coda/prompt/LIB-ANALOG-MODE.md` | chat:LIB-PANEL-B | Exact / Analog switch, named mass shift |

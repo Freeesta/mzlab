@@ -48,6 +48,8 @@
   "iso.fit.shift": "End of the iso.fit.legend entry: the mass difference of the monoisotopic peak; {v} = formatted value with unit (Da or ppm).",
   "files.ugrp.name": "Name given at once to a new user group of the side file list (renamed later by the user); {n} = 1, 2, ... the first number not in use.",
   "files.ugrp.toggle": "Accessible name of the fold button of a user group header in the side file list; {g} = the group name.",
+  "help.convert.title": "Title of the help box opened by \"How to convert\" in the notice for files that cannot be opened.",
+  "help.convert.body": "Help text (guide) with the 5 MSConvert steps; contains HTML, a link and an ordered list.",
   "help.start.body": "Help text (guide) for the student; contains HTML. The names in quotation marks are interface labels: render them as in lang/en.js.",
   "lst.compatible": "Header row of the box that opens on the peak (high resolution).",
   "lst.count.cut": "Line above the known-contaminants table when the search has more matches than rows shown: m = all matches, n = rows shown; both are numbers.",
