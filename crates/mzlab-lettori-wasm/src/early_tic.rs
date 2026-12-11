@@ -23,3 +23,48 @@ pub fn early_tic(names: js_sys::Array, sizes: &[f64], read: Function) -> Vec<f64
         rt
     })
 }
+
+/// The first window on the `.raw` of the dataset from one reading of its head (`mzlab_core::rawreader::first`): `n`, `rt[n]`, `tic[n]` as doubles,
+/// then the bytes of `early_scan/1` of scan `k` (`k` < 0: the scan nearest to `rt`, or with `rt` not a number the one at the apex of the TIC), none
+/// when that scan is left to the reader. Empty when the head cannot say the TIC.
+#[wasm_bindgen]
+pub fn early_first(
+    names: js_sys::Array,
+    sizes: &[f64],
+    read: Function,
+    k: i32,
+    rt: f64,
+    on_tic: JsValue,
+) -> Vec<u8> {
+    let names: Vec<String> = names
+        .iter()
+        .map(|v| v.as_string().unwrap_or_default())
+        .collect();
+    if names.len() != sizes.len() {
+        return Vec::new();
+    }
+    let sizes = sizes.to_vec();
+    let mut fs = Members { names, sizes, read }.fileset();
+    use mzlab_core::rawreader::Which;
+    let which = match usize::try_from(k) {
+        Ok(k) => Which::K(k),
+        Err(_) if rt.is_nan() => Which::Apex,
+        Err(_) => Which::Rt(rt),
+    };
+    let mut tell = |rt: &[f64], tic: &[f64]| {
+        if let Some(f) = on_tic.dyn_ref::<Function>() {
+            let v: Vec<f64> = rt.iter().chain(tic).copied().collect();
+            let _ = f.call1(&JsValue::NULL, &js_sys::Float64Array::from(&v[..]));
+        }
+    };
+    let Some(f) = mzlab_core::rawreader::first(&mut fs, which, &mut tell) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(8 + 16 * f.rt.len() + f.scan.as_ref().map_or(0, Vec::len));
+    out.extend_from_slice(&(f.rt.len() as f64).to_le_bytes());
+    f.rt.iter()
+        .chain(&f.tic)
+        .for_each(|v| out.extend_from_slice(&v.to_le_bytes()));
+    out.extend_from_slice(f.scan.as_deref().unwrap_or_default());
+    out
+}

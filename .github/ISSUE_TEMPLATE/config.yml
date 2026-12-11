@@ -3,6 +3,6 @@ contact_links:
   - name: Security vulnerability
     url: https://github.com/Freeesta/mzlab/security/advisories/new
     about: Private report, not a public issue.
-  - name: Questions, ideas, files to offer
+  - name: Questions and ideas
     url: https://github.com/Freeesta/mzlab/discussions
-    about: Ask, suggest or offer an instrument file in GitHub Discussions.
+    about: Ask or suggest in GitHub Discussions. To offer an instrument file, use «Offer a file» above.

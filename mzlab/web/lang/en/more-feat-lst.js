@@ -311,8 +311,6 @@ I18N.add("en", {
   "lr.mirror.col.src": "Source",
   "lr.mirror.exp": "Experimental",
   "lr.mirror.lib": "Library",
-  "hint.testo": "The tools are here: click an icon to open the panel, or use the “Panel” button.",
-  "hint.chiudi": "Close hint",
   "feat.title": "Feature table",
   "feat.intro": "The program does not look for features: you bring the table. Import the CSV/TSV export of your feature table (one area column per file) or type a list of ions «m/z; RT» (one per line): each ion is measured in every open file with the chromatogram integration.",
   "feat.import": "Import table (CSV/TSV)",

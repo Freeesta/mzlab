@@ -1,0 +1,77 @@
+name: Offer a file
+description: A file from an instrument that mzLab refuses, reads in part or reads wrong.
+title: "[File] "
+labels: ["file-offer"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach the file here.** This page is public. Describe the file and we will reply with a private way to send it.
+
+        A donated file lets mzLab learn to read that instrument, for everyone. Before you offer one, read [what to send and what we do with it](https://github.com/Freeesta/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/Freeesta/mzlab/blob/main/LEGAL.md#files-you-share).
+  - type: input
+    id: instrument
+    attributes:
+      label: Instrument
+      description: Maker, model and acquisition software with its version, if you know them.
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Format and size
+      description: For example ".raw, 300 MB" or "Agilent .D folder, 1.2 GB".
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What did mzLab do?
+      options:
+        - Refused it or stopped with an error
+        - Opened it in part
+        - Opened it, but some values are wrong
+        - I have not tried
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: Message from mzLab
+      description: Filled in by the «Donate this file» link. It holds no file name or path; check it before you submit.
+  - type: textarea
+    id: content
+    attributes:
+      label: What is in the file?
+      description: Acquisition (full scan, MRM, DDA, DIA...), polarity, anything unusual. Do not write real sample names.
+  - type: dropdown
+    id: licence
+    attributes:
+      label: How may we use it?
+      description: CC0 lets anyone use the file for any purpose, with no conditions. Private means it stays in the maintainer's private test collection and is never published.
+      options:
+        - Public, CC0 (the file can go in the public examples and tests)
+        - Private (only for the maintainer's tests, never published)
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Name for the thanks page (optional)
+      description: Your name, your lab, or both, as you want it written. If you fill this in, you agree that it is published on the thanks page. Leave it empty to stay anonymous.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Your declaration
+      description: All boxes are needed. If one is not true, please do not offer the file.
+      options:
+        - label: I have the right to share this file. If it belongs to my lab, employer or a client, they agree.
+          required: true
+        - label: It holds no personal data. No patient or donor data, and no names of people in sample names, comments or the instrument log.
+          required: true
+        - label: It is not covered by a confidentiality agreement (NDA) or a contract that forbids sharing it.
+          required: true
+        - label: If I chose CC0, I understand the file becomes free for everyone, for any use, and that this cannot be withdrawn once it is published.
+          required: true
+        - label: I have read the legal notes (LEGAL.md, section «Files you share»).
+          required: true
