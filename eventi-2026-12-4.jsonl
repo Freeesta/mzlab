@@ -22293,3 +22293,8 @@
 {"v":1,"ts_utc":"2026-12-11T22:34:20Z","tipo":"conflitto_risolto","pr":4640,"sha":"267d84ce5d9790ccaf361a743499497f33789712"}
 {"v":1,"ts_utc":"2026-12-11T22:34:22Z","tipo":"conflitto_risolto","pr":4418,"sha":"267d84ce5d9790ccaf361a743499497f33789712"}
 {"v":1,"ts_utc":"2026-12-11T22:36:57Z","tipo":"coda","k":"2026-12-11T22:36:57Z","aperte":44,"indietro":30,"sporche":7,"verdi_in_attesa":0,"piu_vecchia_aperta_s":263947,"piu_vecchia_verde_s":null}
+{"v":1,"ts_utc":"2026-12-11T22:35:26Z","tipo":"conflitto","pr":4721,"sha":"c7804b929db79b3d406271309108f39c9a3b451b","pr_unita":4510,"file_comuni":["mzlab/web/app.css"],"n_file_comuni":1,"file_conflitto":["mzlab/web/bug-report.js","tests_e2e/e2e_bug_report.py","tests_e2e/e2e_hr_display.py"]}
+{"v":1,"ts_utc":"2026-12-11T22:35:44Z","tipo":"conflitto_risolto","pr":4640,"sha":"c7804b929db79b3d406271309108f39c9a3b451b"}
+{"v":1,"ts_utc":"2026-12-11T22:35:46Z","tipo":"conflitto_risolto","pr":4418,"sha":"c7804b929db79b3d406271309108f39c9a3b451b"}
+{"v":1,"ts_utc":"2026-12-11T22:38:54Z","tipo":"coda","k":"2026-12-11T22:38:54Z","aperte":44,"indietro":30,"sporche":7,"verdi_in_attesa":0,"piu_vecchia_aperta_s":264064,"piu_vecchia_verde_s":null}
+{"v":1,"ts_utc":"2026-12-11T21:30:54Z","azione":"push","titolo":"feat-worker: keep the two class ops on one line (file at its line limit)","merge_main":false,"aree":{"altro":1},"tipo":"pr","pr":4705,"sha":"e92b25f27d9d8bbdfe52b7f5de9ccbf44e7acfc4"}
