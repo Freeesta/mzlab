@@ -114,6 +114,7 @@
     "../../mzlab/web/formati-noti.js",
     "../../mzlab/web/gz-flusso.js",
     "../../mzlab/web/zip-open.js",
+    "../../mzlab/web/amplifica.js",
     "../../mzlab/web/infusione-grafo-svg.js",
     "../../mzlab/web/infusione-grafo-mol.js",
     "../../mzlab/web/msngrafo-vista.js",
