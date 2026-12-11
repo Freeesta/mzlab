@@ -67,6 +67,9 @@ impl Module for ViaSession {
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
         self.s.scan(self.h, c, k)
     }
+    fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+        self.s.scan_extra(self.h, c, k)
+    }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
         self.s.scan_header(self.h, c, k)
     }

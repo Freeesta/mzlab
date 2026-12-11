@@ -50,6 +50,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | load a folder, pointed and remembered folder (greyed list, "Others", desktop), background warm-up of the pointed folder's files (queue, `lr_warm`, `lr_warm_claim`) | `docs/agenti/data-folder.md` |
 | peak integration in the Data view (automatic tool, one click = all peaks in HR, parameters, `auto_integrate`) | `docs/agenti/data-integration.md` |
 | first load of several files (only the first opens), fields of the load table | `docs/agenti/data-loading.md` |
+| Feature table button of the 2D map (plan, origin of each value, run, table under the map) | `docs/agenti/data-map-feature-table.md` |
 | RT×m/z map, crosshair, navigation | `docs/agenti/data-map.md` |
 | lists, correction, workflow, QA/QC, statistics, report | `docs/agenti/data-tools.md` |
 | low-resolution Data view: loading, tabs, TIC/XIC/spectrum (default XIC window `xicWin`), integration | `docs/agenti/data.md` |
@@ -78,19 +79,20 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | "Group by" of the file list (`#sb-by`, `groups.js`, `groups-for.js`, key, "Then by", "Contains", follows new files, undo) | `docs/agenti/groups-by.md` |
 | experiment groups in Tabui: conditions, `groups/1`, `crates/mzlab-feat/src/groups/`; "Compare conditions" view (`TP_Mine/lazy/groups-view.js`: TP × condition matrix, UpSet, charts, exports) and graft into Tabui LR | `docs/agenti/groups.md` |
 | header (full screen, logo, (i)), loading area and table, progressive startup (`AVVIO`), "interface at once" rule; page audit (CLS, shifting panels, memory, errors; `tests_e2e/audit_pagine.py`, `e2e_giro_intestazione`) | `docs/agenti/header.md` |
-| statistics in HR: feature table, blank, difference from the reference, PCA; `table pfas` (`pfas/1`), `table compare` (each feature vs reference and blank, candidate products, `compare/1`), `table.kinetic_class` (classes, `kinetic-class/1`) | `docs/agenti/high-resolution-statistics.md` |
-| HR world: Banco, formulas, isotopes, libraries, MSn tree | `docs/agenti/high-resolution.md` |
+| statistics in HR: feature table, blank, difference from the reference, PCA; `table pfas` (`pfas/1`), `table compare` (vs reference and blank, `compare/1`), `table.kinetic_class` (`kinetic-class/1`), `table.trend` (`trend/1`) | `docs/agenti/high-resolution-statistics.md` |
+| HR world: Banco, formulas, isotopes, libraries, MSn tree; study of the isotope pattern over the spectrum: `docs/studies/ISOTOPE_OVERLAY_STUDY.md` | `docs/agenti/high-resolution.md` |
 | registry of state-changing actions (`commands.js`, generated `docs/actions.md`), undo/redo, "removed" entries (remove a file, close a panel, clear marks: no warning, `HISTORY` entries) | `docs/agenti/history-removed.md` |
 | fill time per scan (`MS:1000927`): `.mzidx` version 4 column 23, version 3 still read, the ions of `spectrum get --sum` without `--fill-ms`, rebuild hint (`specsum.rs`, `idxread::Scan::fill_ms`) | `docs/agenti/idx-fill-time.md` |
 | "XIC" button and XIC lens off on infusion files, `infusion.rs` data rule (keys, blocks, name), `infusion_diagnosis` command, drawing traces from the window (`decima.js`); "Fragmentation graph" tab in the Data view | `docs/agenti/infusion-graph.md` |
 | in silico candidate package (`mzlab-cli db insilico pack`, `insilico-scarica.js`, `flow-web-insilico.js`, `crates/mzlab-desktop/src/insilico.rs`, `spectra.insilico` in the browser) | `docs/agenti/insilico.md` |
 | per-row TP interpretation (`crates/mzlab-feat/src/interp/`, `interp/1`, `filtri/1`, `interp` block in the `.mzfeat`, `.wasm` `interp`, `table_interp` routes); three pillars of the parent link (`tp.pillars`, `pillars/1`) | `docs/agenti/interp.md` |
 | grouping the ions of a compound (`features.group`, `ionnet/1`: correlation, isotopes, GNPS edges; `ionnet/`) and companion ions at unit mass (`features.companions`, `companions/1`, AU-10; `companions/`) | `docs/agenti/ion-groups.md` |
+| `ion fit` (`iso-fit/1`, `isofit.rs`): the isotope pattern of a formula against one measured spectrum, stick by stick, unit and high resolution; site = app = CLI | `docs/agenti/isotope-fit.md` |
 | first-order rate of a time series (`quant.kinetics`: areas of fixed RT windows, UV injection check, k with its interval, `kinetics-series/1`, `kinetics.rs`, `flow_kinetics.rs`) | `docs/agenti/kinetics-series.md` |
 | texts, `lang/`, `help.js`, English only; marked-up texts (italic m/z, superscript MS2) written once, before first paint | `docs/agenti/languages.md` |
 | identification levels (Schymanski scale 2a/2b/3a/3b, prediction scale, "L3" and "Prev. 2" labels, Tabui, Attributio, untargeted) | `docs/agenti/levels.md` |
 | `.mzlib` format, library parsers, indexes and scores (`crates/mzlab-lib`) | `docs/agenti/libraries.md` |
-| Light mode (no setting: on by itself on battery, save-data, reduced motion, 2 GB or 2 cores): no background warm-up, cache fill or modules fetched ahead (`leggera.js`, `LEGGERA`, `light_mode` log entry) | `docs/agenti/light-mode.md` |
+| Light mode (no setting: on by itself on a low battery, save-data, 2 GB or 2 cores): no background warm-up, cache fill or modules fetched ahead (`leggera.js`, `LEGGERA`, `light_mode` log entry) | `docs/agenti/light-mode.md` |
 | user lists (transformations, adducts, suspects: CSV with per-row errors, `liste/1`, SHA-256 for `prov/1`) | `docs/agenti/lists.md` |
 | LLM assistant and external agents: principles, choices, risks, unrealized proposals | `docs/agenti/llm-choices.md` |
 | LLM assistant evaluation: case sets (G/U/R/smoke), metrics, thresholds, `mzlab-cli llm eval`, red-team attack classes (`tests/data/assist/`) | `docs/agenti/llm-eval.md` |
@@ -98,6 +100,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | LLM assistant structure proposals for one feature card: `structure-task/1`, `structure-proposals/1` (actor agent, no level), `llm context REQUEST.json`; the accepted structure (card, exports, Slots tab, from Draw) | `docs/agenti/llm-structures.md` |
 | subagents, reads and reader runner on the `llm-agente.js` page (area: LLM assistant: `tools/1` catalog) | `docs/agenti/llm-subagents.md` |
 | LLM assistant: `tools/1` catalog | `docs/agenti/llm.md` |
+| user documentation site (`docs/manual/` Markdown, `tools/build_manual.py` to `site/docs/`, `tools/manual_shots.py` screenshots, search box, words it never uses, link from the "i" and the start page) | `docs/agenti/manual.md` |
 | 3D map viewer (`mappa3d.js`, `failure3d`, viewer commands and menu, `preload3d` preload) | `docs/agenti/map-3d.md` |
 | map of the open path of every file (click → screen, site and app, by format), strategies present/absent, file batches for external assistants (`tools/batch_gemini.py`) | `docs/agenti/map-loading.md` |
 | the MCP server `mzlab-cli mcp` for Claude Desktop and other MCP clients (tools from the command table, `--share` levels, review before a run, log, setup) | `docs/agenti/mcp.md` |
@@ -116,6 +119,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | memory contract of the WASM modules (`mzlab-core::budget`, offset outputs, slabs, test flow) | `docs/agenti/memory.md` |
 | acquisition method (`method/1`, `method.rs`, `method_wiff`, `method_raw`, schema), `file method` (`file_method/1`, `filemethod.rs`, name-m/z warning), Method window honest view (`methodview.rs`: sources, hold, two-decimal `shown`, DAD rows) | `docs/agenti/method.md` |
 | main metrics over time (`tools/metriche.py`, `stat-ci` branch, trends) | `docs/agenti/metrics.md` |
+| desktop app in the Microsoft Store: MSIX from the release's `mzlab.exe` (`tools/store_msix.py`), Store install detection (`msstore.rs`), `store.yml` submission, owner's Partner Center and Entra ID steps | `docs/agenti/microsoft-store.md` |
 | own 2D layout (`mzlab-mol::layout`), `mol draw`: molfile, `draw/1` scene, KET/CDXML, SVG/PNG pictures (`chem/draw*.rs`), edit patch `--set edit=` (`chem/edit*.rs`, `draw_edit/1`), RDKit quality gates, `draw_d1/d3.json` parity | `docs/agenti/mol-draw.md` |
 | tests and goldens of the `mol/1` record (`mzlab-mol` `tests/*.rs`, golden data from RDKit, intended limits, OpenChemLib trap): read only to change a test or regenerate a golden file | `docs/agenti/mol-tests.md` |
 | chemical structure record `mol/1` (`crates/mzlab-mol`: types, JSON, core hash; SMILES/molfile readers; CIP R/S and E/Z descriptors, `cip/1`, `disegno-cip.js`) | `docs/agenti/mol.md` |
@@ -149,7 +153,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | mzFinder (`TP_Mine/`, `tpmine-loader.js`) | `docs/agenti/mzfinder.md` |
 | `.mzidx` format | `docs/agenti/mzidx.md` |
 | mzML conformance matrix (variants, `tools/mzml_variants.py` fixtures, known gaps) | `docs/agenti/mzml-matrix.md` |
-| `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`) | `docs/agenti/mzrun.md` |
+| `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`); BP4NTA sheet and PFAS levels (`flow bp4nta`, `bp4nta/1`) | `docs/agenti/mzrun.md` |
 | native reading of `.raw`, `.wiff`, `.D` in the site (samples, OPFS, progress, mzML on request) | `docs/agenti/native-reading.md` |
 | product network (`crates/mzlab-feat/src/network/`, `rete/1`: edges by rule on `tp/2`, steps, coordinates, edge reason) | `docs/agenti/network.md` |
 | derived files (`.mzidx`, `.mzfeat`, `.mzfeatf`) of a newer format than the program: `error.newerFormat`, read-only | `docs/agenti/new-format.md` |
@@ -171,7 +175,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | `qc.mass_accuracy` (mass accuracy, table correction, calibration check from the TIC right-click `masscal.js`: `crates/mzlab-feat/src/massacc/`, `flow_massacc.rs`, `flow-web-qc.js`, `flow-views-qc.js`) | `docs/agenti/qc-mass.md` |
 | target list over many files (`quant.targets`, `quant targets`: one sweep per file, `peak auto-lr` engine, flags, `--offset auto`, `--rt-ref`, `quant-targets-log/1`; `quant union` and step `features.union`: one list for many series, `union/1`, `rt_warp`, AU-4) | `docs/agenti/quant-targets.md` |
 | `raw info` / `cache` / `xic` / `scan` / `isotopes` / `companions`: what a raw file holds, a peak, a window, M+1/M+2 vs a formula, companions (`raw-*/1`; routes `/api/rawinfo`, `rawxic`, `rawscan`, `rawiso`, `rawcomp`) | `docs/agenti/raw-access.md` |
-| `raw ms2` (list, spectrum, xic, find): MS2 scans by precursor, the mean product spectrum with named losses, a product XIC, the scans that hold a fragment or a neutral loss (search box `frag`, `nl`) (`raw-ms2/1`, route `/api/rawms2`, lazy `.wasm` `rawms2`) | `docs/agenti/raw-ms2.md` |
+| `raw ms2` (list, spectrum, xic, find: MS2 by precursor, product spectrum with losses, product XIC, the scans holding a fragment or a neutral loss, search box `frag`, `nl`) and `raw where` (where an m/z is, search box "In the open files"); `raw-ms2/1`, `raw-where/1`, route `/api/rawms2`, lazy `.wasm` `rawms2` | `docs/agenti/raw-ms2.md` |
 | `.raw` → mzML conversion: bench `raw_mzml_bench`, `tools/bench/raw_mzml.py`, T_min, starting points V1-V9, causes of D8 and D11, synthetic dense case, parallel encoding (`convert_times`) | `docs/agenti/raw-mzml.md` |
 | register of raw-file fields: extracted or declared ("no loss" rule) | `docs/agenti/raw-not-extracted.md` |
 | `raw profile`: a mass over time per series, its shape class (rise, decay, ...) and `--figure` SVG (`raw-profile/1`, op and lazy `.wasm` `rawprofile`) | `docs/agenti/raw-profile.md` |
@@ -183,15 +187,19 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | "aperti" module (mzML with numpress, mzXML: `crates/mzlab-lettori/src/open/`, `numpress.rs`) | `docs/agenti/readers-open.md` |
 | Thermo `.raw`: activation, "unknown", rejected event table, damaged scans and controllers (`warn.raw.damaged`), precursors (target, selected ion, MSn chains, SPS, MSX, SRM from the event) | `docs/agenti/readers-thermo-precursors.md` |
 | recipes for whole campaigns: kinetic LR campaign (vendor files, `--name sample`, roles, `quant.targets`, `peak auto-lr` check, `tp.dig_lr` per condition, LR export; plan template `docs/recipes/`, `workflow_kinetic_tests.rs`) | `docs/agenti/recipes.md` |
+| reference library of big and vendor files (raw + msconvert mzML, release assets of the private data repo, `tools/library.py`), cold/warm bench on a slowed disk (`tools/bench_cold.py`) | `docs/agenti/reference-library.md` |
 | Known contaminants panel: Add list (CSV, template, row errors), provenance of the lists, `reflist/1`, `mzlab-cli db ref-list` | `docs/agenti/reference-lists.md` |
 | release: tag `vX.Y.Z`, `release.yml`, `CHANGELOG.md`, single version, SBOM, gate (`gate_release.py`), rolling `cli-prebuilt` and `app-prebuilt` builds of main (`cli-main.yml`, `app-main.yml`); Dependabot, CodeQL, security settings to turn on by hand | `docs/agenti/release.md` |
 | minimum computer for the site, the desktop app and the CLI (OS, CPU, cores, memory, disk) with sources; old-PC measurement of CLI and app under core, memory and CPU limits (`tools/measure_old_pc.py`, `measure_old_pc_app.py`, `tests/test_old_pc_limits.py`) | `docs/agenti/requirements.md` |
 | full reset and Files mode of the browser reset: what is left in OPFS and storage, how to measure (`tools/prepara_sito.py`, `tests_e2e/misura_reset.py`) | `docs/agenti/reset.md` |
 | role words of a lab (`sample table --role ROLE=W1,W2`, `roles` of the samples `model` op, lazy `.wasm` `rolewords`) | `docs/agenti/role-words.md` |
 | native mzFinder (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-desktop-finder.md` |
-| desktop app installs a new version of itself: Tauri updater, updater key and secrets, `latest.json` (`tools/updater_manifest.py`), safety net and return to the previous version (`selfupdate.rs`, `crates/mzlab-desktop/tests/e2e_selfupdate.py`) | `docs/agenti/rust-desktop-selfupdate.md` |
+| desktop app recent files and folders list: newest first, 12 at most, a group is one entry, missing flag (`recent.rs`, `recent.json`) | `docs/agenti/rust-desktop-recent.md` |
+| desktop app installs a new version of itself: Tauri updater, updater key and secrets, `latest.json` (`tools/updater_manifest.py`), safety net and return, notice only (`release.rs`, `selfupdate.rs`, `crates/mzlab-desktop/tests/e2e_selfupdate.py`) | `docs/agenti/rust-desktop-selfupdate.md` |
 | desktop app update of the web part: manifest, changed files only, swap, trial after an update, return to the previous version (`update.rs`, `update_trial.rs`, `update_watch.rs`, `aggiorna.js`) | `docs/agenti/rust-desktop-update.md` |
-| desktop (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-desktop.md` |
+| desktop app window opens as it was closed: size, place, maximised, first-start size, off-screen rescue (`window_state.rs`, `window_keep.rs`, `window.json`) | `docs/agenti/rust-desktop-window-state.md` |
+| desktop app window manners: links to the outside open in the system browser (`links.rs`, `on_navigation`, `on_new_window`) | `docs/agenti/rust-desktop-window.md` |
+| desktop (area: Rust engine (`crates/`, golden data `tools/golden.py`)); study of desktop manners: `docs/studies/DESKTOP_UX_STUDY.md` | `docs/agenti/rust-desktop.md` |
 | `mzflow/2` plans, check and `prov/1` (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-flow.md` |
 | mzidx (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-mzidx.md` |
 | routes (area: Rust engine (`crates/`, golden data `tools/golden.py`)) | `docs/agenti/rust-routes.md` |
@@ -207,15 +215,16 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | `spectrum get --bin` (bins of a spectrum, of a `--minus` blank and of a `--sum`, `--mz-offset`, `spectrum-bins/1`; m/z of a cell with no positive intensity) | `docs/agenti/spectrum-bins.md` |
 | MS² spectrum card header (`ms2c`), the removed info rows (notes, retention times, CE, sample) and where `p.note` is still stored, `mzlab-cli file items` | `docs/agenti/spectrum-rows.md` |
 | progressive startup (`AVVIO`), «interface at once» rule; start-up packs (`tools/startup_packs.py`, scripts of `carica.js` run inline by CSP hash); loading area and table (area: header (full screen, logo, (i)), loading area and table,…) | `docs/agenti/startup.md` |
-| statistics as steps: Welch/ANOVA with BH, PCA and KMD in Rust (`crates/mzlab-feat/src/stat/`, `table.stats`, `table.pca`, `table.kmd`, `stat/1`) | `docs/agenti/stat.md` |
+| statistics as steps: Welch/ANOVA with BH, PCA, KMD, Cl/Br groups and CH2/CF2 series in Rust (`crates/mzlab-feat/src/stat/`, `halogen/`, `table.stats`, `table.pca`, `table.kmd`, `table.halogen`, `stat/1`, `halogen/1`) | `docs/agenti/stat.md` |
 | scientific correctness study: fixed findings (one line each) and the open owner decisions A4, C2, D2 | `docs/agenti/study-science.md` |
 | security study: exploitable weaknesses with a crafted file or by probing the published site (Rust readers, front end, desktop app, supply chain), severity, `file:line`, how to reproduce, fix | `docs/agenti/study-security.md` |
 | spectral study on synthetic data: fragmentation tree generator, scenarios E0-E6, arms against the engine (calibrated null, coincidence p-value, sub-formulas, multi-shift analogs), MISURA studio_* rows | `docs/agenti/study-spectra.md` |
 | suspect index (area: mzFinder (`TP_Mine/`, `tpmine-loader.js`)) | `docs/agenti/suspects.md` |
 | test structure, new tests | `docs/agenti/test.md` |
+| typed-text reader `read/1` (`mzlab_core::textread`, `api/read`, `mzlab-cli ion read`): number, m/z with tolerance or shift, RT, range, expression, formula with adduct, SMILES, InChI; ranking rule, `want`, errors with spans | `docs/agenti/text-read.md` |
 | Thermo `.raw` reader speed: criteria A1-A7 and B1-B5, bench `thermo_bench`, `tools/bench/thermo_velocita.py`, baseline numbers against RFR (T-7) | `docs/agenti/thermo-speed.md` |
 | chemical background of the TIC/BPC (persistent background ions, per-ion baseline, quiet window, blank, excluded m/z windows: `ticbg.rs`, `api/tic_background`, `mzlab-cli trace background`) | `docs/agenti/tic-background.md` |
-| provisional TIC: zoom/pan of the RT axis while the index is being built, window handoff to the first panel | `docs/agenti/tic-provisional.md` |
+| provisional TIC: the chromatogram panel drawn from the early TIC while the index is being built, taken over by the first layout | `docs/agenti/tic-provisional.md` |
 | SIM/MRM transition table of a triple quadrupole (`chrom.transitions`, `transitions/`, per-sample integration, RT candidates, example presets) | `docs/agenti/transitions.md` |
 | value states of quantities (AU-3): vocabulary (detected, forced, filled, below_loq, absent, na), `state` + S/N in concentrations, Dig, `peak`, `chrom.transitions`, `raw xic`, audit of surfaces, `quant.targets` shape gates `min_half`, `max_fwhm`, `max_asym` | `docs/agenti/value-states.md` |
 | log of the `.wasm` cap changes of November 2026 (23-30 Nov, moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-11.md` |
@@ -230,4 +239,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | choosing samples of a `.wiff` (or other multi-sample file): listing, `selection::suggest`, `--sample LIST`, the page dialog `wiff-choose.js`, what is not built | `docs/agenti/wiff-sample-choice.md` |
 | other SCIEX instruments, sMRM, PIS/NL, feature `estesi` (area: `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff-variants.md` |
 | `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff.md` |
+| writing public text without the marks of AI prose (word lists, patterns, form; from Wikipedia's Signs of AI writing) | `docs/agenti/writing-style.md` |
+| XIC before the index: `readerxic`, `readerxic_par` (`Job`, `Warm`), op `natxic` (site `xic-nativo.js`, app `nat_xic.rs`), «XIC m/z» field of the provisional TIC (`xic-provvisorio.js`), `raw xic` with no index (`rawxic_reader.rs`) | `docs/agenti/xic-before-index.md` |
 | signed offset after the m/z or formula in the "Extract ions" window (`288.2+16`), `split_offset`, `mzlab-cli ion mz`, `err.formula.offset`, `err.formula.mzLow`; "m/z from / to" fields and m/z / RT pairs (`xic-bordi.js`, `ctl.range.order`); `tabNuovo`, `msg.noFiles` | `docs/agenti/xic-discard.md` |
+| `file unzip` / a `.zip` dropped: spectrometry files inside a zip (`zipread.rs`, `.wasm` `zip`, `pick_zip`) | `docs/agenti/zip-open.md` |

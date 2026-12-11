@@ -28,6 +28,8 @@ This document summarizes the accessibility conformance status (WCAG 2.1 level AA
   - Information redundancy: series in the charts are also distinguished by dashes (`stroke-dasharray`), and the quadrupole Mathieu stability zones are filled with diagonal hatching in addition to color.
 - **Layout adaptation and Reflow (WCAG 1.4.10)**:
   - Reflow support down to 320 CSS px (equivalent to 400% zoom on a standard desktop viewport) without horizontal scrolling of the main page.
+- **Text size (WCAG 1.4.4)**:
+  - Settings offer Small, Normal, Large and Extra large (0.9, 1, 1.15, 1.3), kept in the `a11y` preference (`size`). `settings.js` sets `--tz` on `<html>` (the desktop app starts 10% larger: Normal is 1.1 there); every `font-size` and the control heights are `calc(N px * var(--tz,1))`, so write new sizes that way. Chart labels read `QTZ` through `fz()` (`explore.js`), which is 1 while a figure is saved. A CSS `zoom` was tried and dropped: it shifts every pointer position. Test: `tests_e2e/e2e_dimensione_testo.py`.
 - **Reduced motion (WCAG 2.3.3)**:
   - Respect for the `prefers-reduced-motion: reduce` media query only (the in-app "Reduce animations" switch is gone; an old stored value is ignored): CSS animations and transitions disabled or zeroed, spinners stopped, physics simulations started paused. Scripts ask `FRAME.calm()` (`frame.js`): the system setting; smooth scrolls take `FRAME.behavior()`.
 - **Touch target (WCAG 2.5.8)**:

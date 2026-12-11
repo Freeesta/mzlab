@@ -374,10 +374,8 @@ fn tls_with_extra_roots() -> Option<std::sync::Arc<rustls::ClientConfig>> {
     for der in pem_certs(&pem) {
         let _ = roots.add(rustls::pki_types::CertificateDer::from(der));
     }
-    let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
-    let cfg = rustls::ClientConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .ok()?
+    // `ring` is the only backend compiled in, so `builder()` picks it: same provider, no deprecated call
+    let cfg = rustls::ClientConfig::builder()
         .with_root_certificates(roots)
         .with_no_client_auth();
     Some(std::sync::Arc::new(cfg))

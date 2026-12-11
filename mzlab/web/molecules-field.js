@@ -68,6 +68,8 @@ function originChip(/** @type {HTMLElement} */ li, /** @type {Found} */ m, /** @
   li.classList.add("molc-lv"); li.append(o);
 }
 
+/** The formula as html with its counts as subscripts: the page's formatter (fmtFormula, explore.js, escapes the text) when there is one. */
+const subFormula = (/** @type {string} */ f) => (typeof window !== "undefined" && typeof window.fmtFormula === "function" ? window.fmtFormula(f) : String(f).replace(/[&<>"]/g, "").replace(/([A-Z][a-z]?|\))(\d+)/g, "$1<sub>$2</sub>"));
 /**
  * Builds the search box inside `host`. Returns `input` (for the caller's focus), `set` (writes the text without searching) and `destroy`.
  * @param {HTMLElement} host
@@ -113,7 +115,7 @@ export function field(host, opts) {
       const li = document.createElement("li");
       li.id = `${id}-o${i}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
       const n = document.createElement("span"), f = document.createElement("span"), z = document.createElement("span");
-      n.textContent = display(m.name); n.className = "molc-n"; li.title = display(m.name); f.className = "molc-f"; f.textContent = m.formula; f.title = m.formula; z.className = "molc-m"; z.textContent = m.mass.toFixed(4);
+      n.textContent = display(m.name); n.className = "molc-n"; li.title = display(m.name); f.className = "molc-f"; f.innerHTML = subFormula(m.formula); f.title = m.formula; z.className = "molc-m"; z.textContent = m.mass.toFixed(4);
       li.append(n, f, z);
       originChip(li, m, texts);
       li.onmousedown = ev => ev.preventDefault();

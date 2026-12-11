@@ -1,4 +1,7 @@
 {
   "xiclens.say": "Short announcement of the XIC lens on hovering the peak; {ion} = ion and window, {rt} = RT of the maximum (min), {y} = intensity of the maximum.",
+  "xiclens.uv": "Title of the XIC lens on a UV spectrum: the wavelength under the pointer and the half width of the band, both in nm; {nm} = wavelength, {hw} = half width.",
+  "uv.leg.tip": "Tooltip of the subtitle of a UV spectrum: the chromatogram panel it was read from, {n} = number, {title} = its title; {how} is empty or starts with ' · ' and says how it was asked for; {live} says whether the spectrum follows the dashed cursor or is fixed.",
+  "uv.leg.unlinked": "Short subtitle of a UV spectrum no longer linked to a chromatogram panel, {n} = panel number.",
   "xiclens.table": "Title of the XIC lens data table; {ion} = ion and window."
 }

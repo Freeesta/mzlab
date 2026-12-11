@@ -135,3 +135,30 @@ def test_the_cli_documents_respect_the_schema(work):
         doc = json.loads(ms2(work, name, flags).stdout)
         errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(s).iter_errors(doc)]
         assert not errors, (name, flags, errors[:3])
+
+
+# `raw where` is the same route with `op=where` (the CLI word and the route query of the same question; FS.mzML has its peaks at 229.1 (7.06 min) and 305 (14.68 min))
+WHERE = [(["--mz", "229.1"], "op=where&mz=229.1"), (["--mz", "305", "--tol", "0.2"], "op=where&mz=305&tol=0.2"), (["--mz", "500", "--ppm", "5"], "op=where&mz=500&ppm=5")]
+
+
+@pytest.mark.parametrize("name", ["FS.mzML", "MS2.mzML", "IDA.mzML"])
+def test_where_gives_the_rows_of_the_route_and_validates_against_its_schema(work, name):
+    from jsonschema import Draft202012Validator
+    s = json.loads(cli("schema", "raw-where/1").stdout)
+    assert s == json.loads((ROOT / "docs/schemi/raw-where-1.json").read_text(encoding="utf-8"))
+    for (flags, query), got in zip(WHERE, answers(work, name, [q for _, q in WHERE]), strict=True):
+        out = cli("raw", "where", str(work / name), *flags).stdout
+        route = got["s"]
+        assert route[1:route.index(',"summary":{')] in out, f"{name} {query}:\nwasm {route[:400]}\ncli  {out[:900]}"
+        row = route[route.index('"rows":[{') + 9:-2]
+        assert row.split(",", 0)[0] in out and row in out, f"{name} {query}: {row}"
+        errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(s).iter_errors(json.loads(out))]
+        assert not errors, (name, flags, errors[:3])
+
+
+def test_where_finds_the_known_apex_and_lists_the_file_without_signal(work):
+    doc = json.loads(cli("raw", "where", str(work / "FS.mzML"), str(work / "MS2.mzML"), "--mz", "229.1").stdout)
+    full, none = doc["rows"]
+    assert full["found"] and abs(full["apex_rt"] - 7.06) < 0.1 and full["n_scans_above"] > 3
+    assert not none["found"] and none["apex_rt"] is None and none["ms2_count"] > 0
+    assert doc["summary"] == {"n_files": 2, "n_found": 1, "found_anywhere": True}

@@ -19,6 +19,11 @@ on:
         description: "Type the same version again to confirm"
         required: false
         default: ""
+      pubblica:
+        description: "Publish the draft at the end of this run (off: the draft stays a draft)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -58,7 +63,8 @@ jobs:
             [ "$CONFERMA" = "$VERSIONE" ] || { echo "::error::the confirmation must be the same version, typed again"; exit 1; }
             [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::run it on the main branch"; exit 1; }
             tag="v$VERSIONE"
-            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::error::the release $tag already exists"; exit 1; fi
+            # a leftover DRAFT of the same version is replaced by the `bozza` job; a published release never is
+            if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)" = false ]; then echo "::error::the release $tag is already published"; exit 1; fi
             if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then echo "::error::the tag $tag already exists"; exit 1; fi
             crea=true
           fi
@@ -310,8 +316,8 @@ jobs:
     needs: [controllo, versione]
     uses: ./.github/workflows/desktop.yml
     with:
-      sign: true
       published: true
+      store: true                     # the Windows exe for the Microsoft Store package (store.yml, when the release is published)
     secrets: inherit                  # the updater key (TAURI_SIGNING_PRIVATE_KEY, _PASSWORD) signs the update artifacts
 
   # Prebuilt mzlab-cli for Linux (agents in Linux VMs cannot run the macOS binary or build from source). musl: a static-pie executable with no libc or distro
@@ -414,19 +420,25 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-  # Prebuilt mzlab-cli for 64-bit Windows 10 and 11 (old lab PCs), built and smoke-tested on a Windows x64 runner. The C runtime is linked statically
+  # Prebuilt mzlab-cli for 64-bit Windows 10 and 11 (old lab PCs), each arch built natively and smoke-tested on a runner of its own arch (x64 on windows-latest, ARM64 on windows-11-arm). The C runtime is linked statically
   # (+crt-static), so a PC without the Visual C++ Redistributable runs it too; the smoke test fails if the .exe still names a runtime DLL. UNSIGNED:
   # SmartScreen may warn on a double click, a terminal runs it. Signing is the owner's decision (secrets in the `release` environment).
   cli-win:
-    name: mzlab-cli Windows (x86_64, unsigned)
+    name: mzlab-cli Windows (${{ matrix.arch }}, unsigned)
     needs: [controllo, versione]
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, runner: windows-latest, target: x86_64-pc-windows-msvc, pe: 'x86-64'}
+          - {arch: aarch64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, pe: 'Aarch64|ARM64'}
     defaults:
       run:
         shell: bash
     env:
       TAG: ${{ needs.controllo.outputs.tag }}
-      TARGET: x86_64-pc-windows-msvc
+      TARGET: ${{ matrix.target }}
       RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -436,11 +448,11 @@ jobs:
           rustup target add "$TARGET"
       - name: Build (profile cli, the one of the analysis binary in docs/agenti/release.md)
         run: cargo build --locked --profile cli --target "$TARGET" -p mzlab-cli
-      - name: Smoke test of the built binary (PE32+ x86-64, no Visual C++ runtime DLL; tools/cli_smoke.py)
+      - name: Smoke test of the built binary (PE32+ of the right architecture, no Visual C++ runtime DLL; tools/cli_smoke.py)
         run: |
           b="target/$TARGET/cli/mzlab-cli.exe"
           t=$(file "$b"); echo "$t"
-          grep -qE 'PE32\+ executable.*console.*x86-64' <<<"$t"
+          grep -qiE 'PE32\+ executable.*console.*(${{ matrix.pe }})' <<<"$t"
           if grep -aioE '(vcruntime|msvcp)[0-9]+[a-z_0-9]*\.dll|api-ms-win-crt-[a-z0-9-]+\.dll' "$b" | sort -u | grep .; then echo "::error::the .exe needs the Visual C++ runtime"; exit 1; fi
           python tools/cli_smoke.py "$b"
           if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
@@ -448,11 +460,11 @@ jobs:
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir out
-          cp "target/$TARGET/cli/mzlab-cli.exe" "out/mzlab-cli-${v}-windows-x86_64.exe"
-          (cd out && sha256sum * > "mzlab-cli-${v}-windows-x86_64.exe.sha256" && cat *.sha256)
+          cp "target/$TARGET/cli/mzlab-cli.exe" "out/mzlab-cli-${v}-windows-${{ matrix.arch }}.exe"
+          (cd out && sha256sum * > "mzlab-cli-${v}-windows-${{ matrix.arch }}.exe.sha256" && cat *.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mzlab-cli-windows-x86_64
+          name: mzlab-cli-windows-${{ matrix.arch }}
           path: out/*
           if-no-files-found: error
 
@@ -521,6 +533,7 @@ jobs:
             cp "$f" "dist/$3"
           }
           one mzlab-desktop-Windows '*.exe' "${p}Windows.exe"
+          one mzlab-desktop-Windows-arm64 '*.exe' "${p}Windows-ARM64.exe"
           one mzlab-desktop-macOS '*.dmg' "${p}Mac.dmg"
           one mzlab-desktop-Linux '*.AppImage' "${p}Linux.AppImage"
           one mzlab-desktop-Linux '*.deb' "${p}Linux.deb"
@@ -530,17 +543,19 @@ jobs:
           one mzlab-cli-macos-aarch64 'mzlab-cli-*-macos-aarch64' mzlab-cli-macos-aarch64
           one mzlab-cli-macos-x86_64 'mzlab-cli-*-macos-x86_64' mzlab-cli-macos-x86_64
           one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
+          one mzlab-cli-windows-aarch64 'mzlab-cli-*-windows-aarch64.exe' mzlab-cli-windows-aarch64.exe
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
           # The self-update (docs/agenti/rust-desktop-selfupdate.md): the signatures made with the owner's updater key and latest.json, which the
           # app reads at releases/latest/download/ once this draft is published. Without the key no .sig exists: no latest.json, the app keeps the notice.
           if find pezzi/mzlab-desktop-* -name '*.sig' | grep -q .; then
-            # the .app archive carries no version in its name (mzlab.app.tar.gz): exactly one is enough
+            # the .app archive carries no version in its name (mzLab.app.tar.gz): exactly one is enough
             for x in .app.tar.gz .app.tar.gz.sig; do
               f=$(find pezzi/mzlab-desktop-macOS -type f -name "*$x")
               [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one *$x; found: $f"; exit 1; }
               cp "$f" "dist/${p}Mac$x"
             done
             one mzlab-desktop-Windows '*.exe.sig' "${p}Windows.exe.sig"
+            one mzlab-desktop-Windows-arm64 '*.exe.sig' "${p}Windows-ARM64.exe.sig"
             one mzlab-desktop-Linux '*.AppImage.sig' "${p}Linux.AppImage.sig"
             python3 tools/updater_manifest.py --tag "$TAG" --repo "$GITHUB_REPOSITORY" --dist dist > dist/latest.json
           else
@@ -556,5 +571,19 @@ jobs:
           python3 tools/note_release.py --tag "$TAG" --repo "$GITHUB_REPOSITORY" --notes pezzi/note/NOTE.md > RELEASE_NOTES.md
           target=()
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then target=(--target "$GITHUB_SHA"); fi      # from the dispatch: the tag is created when the draft is published
+          # replace an older draft of this version (never a published release: `controllo` refused that)
+          if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)" = true ]; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
+          fi
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft "${target[@]}" \
             --title "mzLab ${TAG}" --notes-file RELEASE_NOTES.md
+      # Only when the run was started with "pubblica" on (never on a tag push): the files and latest.json are in the draft, so it is published
+      # with the workflow token, no click needed. Zenodo and the app's update notice react to the published release as before.
+      - name: Publish the draft (only if asked)
+        if: github.event_name == 'workflow_dispatch' && inputs.pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.controllo.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,publishedAt

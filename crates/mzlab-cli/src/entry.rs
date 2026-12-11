@@ -9,6 +9,11 @@ fn answer(o: &crate::Outcome) -> u8 {
     crate::error_text::write_stdout(o, &mut std::io::stdout().lock())
 }
 
+/// The desktop app calls this first: `mcp --config` then registers the app program with `cli` before the command.
+pub fn via_app() {
+    crate::cmd::mcp::via_app();
+}
+
 /// Runs the CLI on the arguments (without the program name) and returns the exit code.
 pub fn run_os(raw: Vec<OsString>) -> u8 {
     // read as raw OS strings, after the hook is set below: a non-UTF-8 argument is an answer (exit 2), never a panic of `env::args`

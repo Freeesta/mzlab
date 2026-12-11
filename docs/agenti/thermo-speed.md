@@ -2,6 +2,8 @@
 
 Oracle and dump format: `scandump.md`. Two levels with SEPARATE criteria and numbers, never one table that mixes them: **A** = faithful and fast reader against RFR (Thermo RawFileReader); **B** = the Flow on the centroids. Measured numbers live in `measurements-speed-raw.md` and the cumulative table `measurements-speed.md`.
 
+Opening a `.raw` against the vendor's programs (what they show first and why it is cheap, where mzLab's opening time goes, the plan as queue rows): `docs/studies/THERMO_OPEN_STUDY.md`.
+
 ## How a number is declared
 - Every number carries the SHA of the `main` commit it was measured on, the machine, the target (`native` or `wasm`) and the build profile (`cli` = `opt-level = 3`; `release` = `opt-level = "z"`, the one of the `.wasm`). A number without these four data does not enter the tables.
 - The comparison with RFR holds only on the same Mac and only on files that open with BOTH readers; the others are listed apart with the reason (never averaged).

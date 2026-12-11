@@ -95,6 +95,8 @@ pub struct State {
     pub(crate) queue: crate::conv_queue::Queue,
     /// the indexes built ahead for the files of the pointed folder, waiting for their file to be opened (`rpc_warm.rs`)
     pub(crate) warm: Mutex<std::collections::HashMap<String, crate::rpc_warm::Warm>>,
+    /// the reader of the first window on a maker's file, before its index (`early.rs`)
+    pub(crate) early: crate::early::Early,
     /// where the Flow keeps its `in`, `out` and `probe` folders (`set_flow_folder`; `mzlab-flow` in the system temp dir until then)
     flow_dir: Mutex<Option<std::path::PathBuf>>,
 }
@@ -240,11 +242,9 @@ impl State {
     pub fn open(&self, slot: u32, id: u32) -> Result<String> {
         let p = self.picked(id)?;
         let map = Mapped::open(&p.path).map_err(|e| io_error(&e))?;
-        let run = if is_raw(&p.name) {
-            raw::read(Cursor::new(map.bytes()))?
-        } else {
-            mzml::read(Cursor::new(map.bytes()))?
-        };
+        let run = if is_raw(&p.name) { raw::read(Cursor::new(map.bytes())) } else { mzml::read(Cursor::new(map.bytes())) };
+        map.check()?; // a file that shrank while it was parsed: that error first, not the parser's
+        let run = run?;
         let mut levels: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
         for s in &run.spectra {
             let e = levels.entry(s.level).or_default();
@@ -324,7 +324,9 @@ impl State {
         let b = map.bytes();
         let a = (off as usize).min(b.len());
         let z = (off.saturating_add(len) as usize).min(b.len());
-        Ok(b[a..z].to_vec())
+        let out = b[a..z].to_vec();
+        map.check()?;
+        Ok(out)
     }
 
     fn with_run<T>(&self, slot: u32, f: impl FnOnce(&mzml::Run) -> T) -> Result<T> {

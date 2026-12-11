@@ -124,5 +124,30 @@ for (const route of ["xic", "mrm"]) {
   held.forEach((m, i) => w.reply(i === 1 ? { id: m.id, error: "x" } : { id: m.id, info: "[1]" }));
   assert.equal(await p2, null);
 }
+// C1: Cancel of one conversion ends only that conversion; the read that shared the worker is asked again of the new one and still answers
+globalThis.navigator ??= {}; Object.defineProperty(globalThis.navigator, "storage", { value: { getDirectory: () => Promise.reject(new Error("no opfs")) }, configurable: true });
+{
+  const { b } = make();
+  session(b, 1);
+  const w1 = workers[0];
+  await until(() => sent(w1, "idxopen").length === 1);
+  w1.reply({ id: sent(w1, "idxopen")[0].id, info: JSON.stringify({ scans: 1 }) });
+  await b.ready([0]);
+  const p = b.handle("GET", "api/xic?k=0&mz=100&tol=0.35", {});
+  await until(() => sent(w1, "idxxic").length === 1);
+  const ac = new AbortController();
+  const conv = b.nativeToMzml("a.mzML", 1, undefined, ac.signal).then(() => "done", e => e && e.cancelled ? "cancelled" : "other");
+  await until(() => sent(w1, "nat2mzml").length === 1);
+  ac.abort();
+  assert.equal(await conv, "cancelled");
+  assert.ok(w1.terminated);
+  const w2 = workers[1];
+  await until(() => w2 && sent(w2, "idxxic").length === 1);
+  for (const m of sent(w2, "idxopen")) w2.reply({ id: m.id, info: JSON.stringify({ scans: 1 }) });
+  const m2 = sent(w2, "idxxic")[0];
+  assert.equal(m2.id, sent(w1, "idxxic")[0].id);
+  w2.reply({ id: m2.id, info: `{"s":0}` });
+  assert.ok(await p, "the read survived the Cancel of the conversion");
+}
 console.log(JSON.stringify(out));
 process.exit(0);

@@ -1,6 +1,6 @@
-"""Test files that rust.yml (job rust-wasm) already runs whenever it runs, so the 3.11 pytest job of test.yml can leave them out.
+"""Test files that rust.yml already runs on the same diff (rust-det; rust-wasm-guardie on main), so the 3.11 pytest job of test.yml can leave them out.
 `python3 tools/ci_pytest_doppi.py <base sha>` writes `ignore=--ignore=tests/a.py ...` (empty when the files must run here) to $GITHUB_OUTPUT.
-rust-wasm runs when the diff matches the Rust filter of rust.yml (tools/ci_inputs.py, the tool its `changes` job calls, so the two never drift); no base or a git failure keeps every test."""
+rust.yml runs when the diff matches its Rust filter (tools/ci_inputs.py, the tool its `changes` job calls, so the two never drift). No base or a git failure keeps every test."""
 import os
 import re
 import subprocess
@@ -11,7 +11,7 @@ import ci_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 DUPLICATES = ["tests/test_guardie_memoria.py", "tests/test_feat_wasm.py", "tests/test_flow_determinismo.py"]
-# rust-wasm-guardie runs on main only (a pull request skips it: never red in 3 weeks), so these guard files are left out of the pull request pytest too whenever rust.yml runs; main runs them there
+# rust-wasm-guardie and rust-det run on main only (a pull request skips them: no or almost no red in 3 weeks), so these files are left out of the pull request pytest too whenever rust.yml runs; main runs them there
 
 
 def rust_gira(files: list[str]) -> bool:

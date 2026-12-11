@@ -15,9 +15,9 @@ export function makeConvertCentroids(h) {
     }
     if (signal && signal.aborted) throw cancelled();
     // the worker is read when Cancel is pressed: it may have been recycled while the quota was checked
-    const onAbort = () => { const w = h.current(); if (w) h.abort(w); };
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
     const dest = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mzML`;
+    const onAbort = () => { const w = h.current(); if (w) h.abort(w, dest); };
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
     const drop = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle("mzlab")).then(d => d.getDirectoryHandle("conv")).then(d => d.removeEntry(dest)).catch(() => {});
     const r = await h.rpc({ op: "mzml2cen", name: h.base(name), dest }, onProgress);
     if (signal) signal.removeEventListener("abort", onAbort);

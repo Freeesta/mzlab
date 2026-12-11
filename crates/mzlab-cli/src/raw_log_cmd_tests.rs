@@ -2,7 +2,7 @@
 //! own writer, the error of a series the file lacks with the list hint, and the exit codes pinned: 2 usage, 4 missing or unreadable file, 5 unknown series, 6 `--out`.
 
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
-mod thermo;
+pub(crate) mod thermo;
 
 use crate::execute;
 
