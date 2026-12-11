@@ -77,15 +77,15 @@ See also: [`quant targets`](#quant-targets), `features`.
 
 ## `quant carryover`
 
-Blank carry-over.
+Carry-over.
 
 ```
-mzlab-cli quant carryover AREAS.csv --samples FILE [--set NAME=VALUE] [--json] [--dry-run] [--out PATH]
+mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `AREAS.csv` | path | yes |
+| `CSV` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|

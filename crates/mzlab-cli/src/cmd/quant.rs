@@ -8,7 +8,7 @@ use super::Entry;
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "quant carryover",
-    "mzlab-cli quant carryover AREAS.csv --samples FILE [--set NAME=VALUE] [--json] [--dry-run] [--out PATH]   blank carry-over",
+    "mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over",
     quant_carryover_cmd::run,
 )
 .schema("carryover/1")
