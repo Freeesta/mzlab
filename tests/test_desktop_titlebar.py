@@ -95,3 +95,17 @@ def test_window_opens_maximised_not_fullscreen():
     assert "maximized: true" in first and "fullscreen: false" in first
     keep = (ROOT / "crates/mzlab-desktop/src/window_keep.rs").read_text(encoding="utf-8")
     assert ".center().maximized(true)" in keep and ".fullscreen(true)" not in keep
+
+
+def test_mac_3d_readout_clears_the_traffic_lights():
+    """dialog.m3d covers the whole window (the only full-window dialog): its read-out starts right of the lights, full screen gives the room back."""
+    m = re.search(r"html\.desk-mac dialog\.m3d \.m3d-read\{left:(\d+)px\}", CSS)
+    assert m and int(m.group(1)) >= 78, "the lights end at about 72 px"
+    assert re.search(r"html\.desk-mac\.desk-fs dialog\.m3d \.m3d-read\{left:12px\}", CSS)
+    # the page rule it overrides is the one of mappa3d.js (left:12px): the specificity of the shim rule is higher
+    assert re.search(r"\.m3d-read\{position:absolute;left:12px", (ROOT / "mzlab/web/mappa3d.js").read_text(encoding="utf-8"))
+    # no other dialog of the page is full window (inset:0 with 100vw): a new one must be added to the shim
+    for js in (ROOT / "mzlab/web").glob("*.js"):
+        t = js.read_text(encoding="utf-8")
+        for sel in re.findall(r"(dialog[\w.#-]*)\{[^}]*(?:width:100vw|inset:0)", t):
+            assert sel == "dialog.m3d", (js.name, sel)
