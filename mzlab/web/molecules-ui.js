@@ -68,7 +68,7 @@ function build() {
   const d = document.createElement("div");
   d.id = "moldlg"; d.hidden = true;
   d.innerHTML = `<div class="mol-box" role="dialog" aria-modal="true" aria-labelledby="mol-h">
-<div class="mol-hd"><h2 id="mol-h"></h2><button type="button" id="mol-x"></button></div>
+<div class="mol-hd"><h2 id="mol-h"></h2><button type="button" id="mol-x" data-cl-x></button></div>
 <div id="mol-list">
 <div class="mol-bar"><div id="mol-q"><label for="mol-qi"></label><input id="mol-qi" type="search" autocomplete="off" spellcheck="false"></div><button type="button" id="mol-add" class="mol-go"></button><button type="button" id="mol-imp"></button><button type="button" id="mol-csv"></button><button type="button" id="mol-json"></button><input type="file" id="mol-file" accept=".csv,.json,text/csv,application/json" hidden></div>
 <div id="mol-errs" class="notice bad" role="alert" hidden></div>
@@ -243,7 +243,7 @@ export async function open() {
   texts();
   view("list");
   showErrors([], "");
-  dlg.hidden = false;
+  dlg.hidden = false; const box = /** @type {HTMLElement | null} */ (dlg.querySelector(".mol-box")); if (box) window.CLOSABLE?.add(box, close);
   status(t("mol.loading"));
   try { await A.ready(); } catch (_) { status(t("mol.err.load")); return; }
   const broken = A.errors();

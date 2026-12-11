@@ -179,6 +179,7 @@
     "../../mzlab/web/zoom-reset.js",
     "../../mzlab/web/eggs.js",
     "../../mzlab/web/menu-sotto.js",
+    "../../mzlab/web/closable.js",
     "../../mzlab/web/place.js",
     "../../mzlab/web/integrazioni-manuali.js",
     "../../mzlab/web/integrazioni-tracce.js",
