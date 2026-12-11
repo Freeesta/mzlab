@@ -3,7 +3,7 @@
 
 use mzlab_core::json::{round, Out};
 
-use super::{apex, ce_key, nominal, r4, Run};
+use super::{apex, ce_key, nominal, r4, same_polarity, Run};
 use crate::sortc::SortC;
 
 fn params(o: &mut Out, r: &Run) {
@@ -33,8 +33,15 @@ fn files(o: &mut Out, r: &Run) {
             .str(if f.dda { "dda" } else { "ms2" })
             .raw(",\"ms2_scans\":")
             .int(f.scans.len() as i64);
+        let other = f
+            .scans
+            .iter()
+            .filter(|s| !same_polarity(r.polarity, s.polarity))
+            .count();
         o.raw(",\"linked_scans\":")
             .int(linked as i64)
+            .raw(",\"other_polarity_scans\":")
+            .int(other as i64)
             .raw(",\"tol\":")
             .num(f.tol.0)
             .raw(",\"tol_unit\":")

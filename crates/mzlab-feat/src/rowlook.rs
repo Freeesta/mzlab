@@ -22,8 +22,9 @@ pub struct Look {
     pub pol: Option<i8>,
 }
 
-/// The default window of the XIC at high resolution, ppm (what the traces drew before the window followed the table).
-pub const DEFAULT_PPM: f64 = 5.0;
+/// The default window of the XIC at high resolution, ppm: the window of the summaries of the row (`rowmeta::WINDOW_PPM`), so the chart and the numbers beside it
+/// describe the same peak (it was 5 ppm, and an ion that wanders 8 ppm showed a thin XIC beside a full summary).
+pub const DEFAULT_PPM: f64 = crate::rowmeta::WINDOW_PPM;
 
 /// The `Look` of a table from the `recipe` text of its meta: `ppm` asked (positive ppm, negative Da) wins; `0` or a value that is not finite asks for the window of the
 /// table, which is the Da of the alignment on a unit-resolution table and `DEFAULT_PPM` on the other.
