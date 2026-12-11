@@ -20,7 +20,7 @@ try:
         pg.evaluate("() => { setTimeout(() => { throw new Error('prova-errore-uno'); }, 0); }")
         pg.wait_for_selector("#errbox[role=alert]")
         txt = pg.inner_text("#errbox")
-        assert "Something went wrong" in txt and "Copy details" in txt, txt
+        assert "Something went wrong" in txt and "Copy details" in txt and "Send report" in txt, txt
         assert "prova-errore-uno" not in txt, "the message stays short: details only in the copy"
         steps.append(("error -> short alert box", "ok"))
 
@@ -32,6 +32,34 @@ try:
         clip = pg.evaluate("window.__clip")
         assert "prova-errore-uno" in clip and "prova-rifiuto-due" in clip and "mzLab" in clip, clip
         steps.append(("copy details: version, route and stacks", "ok"))
+
+        # voluntary report: the dialog shows the whole text first, the link is the public bug form, nothing is sent by the page
+        sent = []
+        pg.on("request", lambda rq: sent.append(rq.url) if "github.com" in rq.url else None)
+        pg.click("#errbox .errsend"); pg.wait_for_selector("#errrep[open]")
+        wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('prova-errore-uno')")
+        rep = pg.input_value("#errrep-txt")
+        assert "mzLab" in rep or "Version" in rep, rep
+        assert "Loaded files" not in rep and "Recent actions" not in rep, rep
+        pg.fill("#errrep-note", "opening a table")
+        wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('opening a table')")
+        href = pg.get_attribute("#errrep .er-open", "href")
+        assert href.startswith("https://github.com/Freeesta/mzlab/issues/new?template=bug.yml") and "labels=bug" in href, href
+        # «Send» is the one POST, only after the press, with exactly the text shown (no account, same Worker as the settings panel)
+        posts = []
+        cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS"}
+        def fake(route):
+            if route.request.method == "OPTIONS": route.fulfill(status=204, headers=cors); return
+            posts.append(route.request.post_data_json); route.fulfill(status=201, content_type="application/json", headers=cors, body='{"number": 91}')
+        pg.route("https://mzlab-feedback.*/**", fake)
+        assert not posts, "nothing is sent before the press"
+        shown = pg.input_value("#errrep-txt")
+        pg.click("#errrep .er-send"); wait_for_js(pg, "document.querySelector('#errrep .er-st').textContent.includes('#91')")
+        assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == shown and posts[0]["title"].startswith("[Bug] "), posts
+        pg.unroute("https://mzlab-feedback.*/**")
+        assert not sent, sent      # the page never talks to github.com itself
+        pg.click("#errrep .er-close"); pg.wait_for_selector("#errrep", state="detached", timeout=5000)      # the dialog removes itself on its close event
+        steps.append(("send report: text shown first, Send posts only that text, bug form link", "ok"))
 
         pg.click("#errbox .errx")
         assert pg.locator("#errbox").count() == 0

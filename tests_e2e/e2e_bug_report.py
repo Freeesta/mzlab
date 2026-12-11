@@ -81,8 +81,9 @@ try:
             pg.route("https://mzlab-feedback.*/**", fake)
             pg.fill("#bug-what", "Send test"); assert not posts, "nothing is sent before the press"
             prev = pg.text_content("#bug-out"); assert prev.startswith("[Bug] Send test") and "## Diagnostics" in prev, "the preview is the text that goes out"
+            text = report()      # what the panel holds before the press: the field is emptied by the send, so it cannot be read after
             pg.click("#bug-send"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.includes('#77')")
-            assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == report() and prev == posts[0]["title"] + "\n\n" + posts[0]["body"]
+            assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == text and prev == posts[0]["title"] + "\n\n" + posts[0]["body"]
             assert pg.input_value("#bug-what") == "", "the field is emptied after a send"
             pg.unroute("https://mzlab-feedback.*/**")
             pg.fill("#bug-what", "Fail test"); pg.route("https://mzlab-feedback.*/**", lambda r: r.abort())
@@ -91,6 +92,7 @@ try:
             pg.unroute("https://mzlab-feedback.*/**"); pg.fill("#bug-what", "")
         step("Send: nothing before the press, one POST of exactly the preview, kind/title/body only; a failure keeps the text", send)
         def link():
+            pg.fill("#bug-what", "The chart " + SECRET + " does not open")      # the send steps above empty the field: this step writes its own text
             a = pg.locator("#bug-go"); href = a.get_attribute("href"); u = urlparse(href); q = parse_qs(u.query)
             assert u.netloc == "github.com" and u.path == "/Freeesta/mzlab/issues/new" and q["template"] == ["bug.yml"] and q["labels"] == ["bug"], href
             assert q["title"][0].startswith("[Bug] The chart") and "does not open" in q["cosa"][0] and len(href) <= 6000 and q["ambiente"][0].startswith("Mozilla/5.0")

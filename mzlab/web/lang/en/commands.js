@@ -251,5 +251,19 @@ I18N.add("en", {
   "cmd.gra.name": "Fragmentation graph",
   "cmd.gra.tip": "Fragments of a known molecule in an MSn infusion",
   "cmd.gra.kw": "graph fragmentation infusion msn fragments formula ion",
-  "al.q.aria": "Number or formula to search in adducts and neutral losses"
+  "al.q.aria": "Number or formula to search in adducts and neutral losses",
+  "why.scans": "The open files have no scans",
+  "why.full": "No full-scan file open",
+  "why.mrm": "No MRM or SIM file open",
+  "why.ms2": "No MS2 scans in the open files",
+  "why.msn": "This file has no MS2 or MSn scans",
+  "why.infOne": "Only with one MSn infusion file open alone",
+  "why.ms2f": "This file has no MS2 scans",
+  "why.grad": "No gradient in the open files",
+  "why.press": "No pressure trace in the open files",
+  "why.hr": "Only with high-resolution files",
+  "cmd.libs.lab": "Libraries",
+  "cmd.libs.name": "Spectral libraries: load and manage",
+  "cmd.libs.tip": "Load, download and choose the MS2 libraries",
+  "cmd.libs.kw": "library libraries spectral msp mgf load download manage"
 });

@@ -779,7 +779,7 @@ function renderFileList() {
     const prList = hasPr ? [...new Set(f.precursors)].sort((a, b) => a - b) : [];
     return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(f.label)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">
       <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color)}" title="${I18N.t("files.showHide")}" aria-label="${I18N.t("files.showHide")} ${EH(f.label)}"><div class="fi"><b class="nm" data-k="${f.k}">${nmMid(f.label)}</b><span class="fmeta">${polSign(f)}<small>${sub(f)}</small>${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}</span></div>
-      <button type="button" class="fl-x" data-rm="${f.k}" aria-label="${EH(I18N.t("files.row.remove", { name: f.label }))}" title="${EH(I18N.t("files.row.remove", { name: f.label }))}">×</button>
+      <button type="button" class="fl-x" data-rm="${f.k}" aria-label="${EH(I18N.t("files.row.remove", { name: f.label }))}" title="${EH(I18N.t("files.row.remove", { name: f.label }))}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       ${hasPr ? `<div class="pr-container" style="padding-left:22px;width:100%;box-sizing:border-box;margin-top:2px;${prOpen ? "" : "display:none;"}">` +
         prList.map(pr => `<div class="fl pr" style="padding-left:0;min-height:0;margin-bottom:2px;border-bottom:none"><input type="checkbox" data-pr="${pr}" data-pk="${f.k}" id="pr-${f.k}-${EH(pr)}" ${ms2RowOn(pr, f.k) ? "checked" : ""} style="--fc:${EH(precShade(f, pr))};--fc-on:${fcOn(precShade(f, pr))}" title="${I18N.t("files.addPair.title")}" aria-label="${EH(f.label)} · ${EH(I18N.t("files.prec.row", { mz: String(pr) }))}"><div class="fi"><b class="pn" data-pg="${pr}" data-pk="${f.k}" title="${I18N.t("files.precGo.title")}">${pr}</b></div></div>`).join("") +
         '</div>' : ""}
@@ -884,13 +884,25 @@ Q("#fsel").onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) =
 // ← → (scan by scan or file by file), Maiusc + ← →, Spazio and Esc: see scroll.js (scrollKeys)
 /** do the open files hold scan data (full scan, MS2 or infusion)? the test of the XIC action (data.xic), of the buttons of the work-area bar and of the panel-bar hint */
 const hasScanData = () => ["full", "ms2", "infusion"].some(t => tabFiles(t).length > 0); /** @type {any} */ (window).hasScanData = hasScanData;
+// the add buttons the open files cannot fill (data-why, toolbar()): a click does nothing
+Q("#g-add").addEventListener("click", (/** @type {MouseEvent} */ e) => { if (e.target instanceof Element && e.target.closest("[data-why]")) { e.stopPropagation(); e.preventDefault(); } }, true);
 // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom: the function declaration of a classic script wins at run time
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
   // the buttons follow the experiment types the files have
   const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm;
-  Q("#np-chrom").hidden = !scan; Q("#np-spec").hidden = !scan; Q("#np-map").hidden = !has("full"); if (window.PBAR) PBAR.sync();   // the panel-bar hint offers the XIC with scan data
-  Q("#np-mrm").hidden = !mrm; if (window.SIMUI) SIMUI.button();
+  // a panel the open files cannot fill: its button stays, grey, the reason as its tooltip (AZIONI.lacks); area-lavoro.js keeps it off, the guard below eats the click
+  const adds = [["#np-chrom", "scans"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].map(([q, n]) => {
+    const b = Q(q), w = AZIONI.lacks(n);
+    if (b.dataset.tip0 == null) b.dataset.tip0 = b.title;
+    b.hidden = false; if (w) b.dataset.why = w; else delete b.dataset.why;
+    b.title = w || b.dataset.tip0; b.setAttribute("aria-disabled", String(!!w || b.disabled));
+    return b;
+  });
+  // the usable ones first: on a narrow screen #g-add scrolls, the grey ones go out of sight before them
+  Q("#g-add").append(...adds.filter(b => !b.dataset.why), ...adds.filter(b => b.dataset.why));
+  if (window.PBAR) PBAR.sync();   // the panel-bar hint offers the XIC with scan data
+  if (window.SIMUI) SIMUI.button();
   Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
 }
 // ------------------------------------------------------------------ piccole finestre e menu
