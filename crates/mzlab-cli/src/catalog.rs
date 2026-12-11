@@ -105,7 +105,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--with-table", "with --auto: the table too"),
     ("--traces", "traces JSON"),
     ("--background", "background SPEC"),
-    ("--columns", "sn, fig, quality, state"),
+    ("--columns", "sn, fig, quality, state, auto"),
     ("--max-shift", "max window shift, min"),
     ("--polarity", "+ or -"),
     ("--mz", "m/z"),
