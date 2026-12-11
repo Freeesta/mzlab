@@ -91,12 +91,17 @@ impl Encoding {
     }
 }
 
+/// 2^e built from its bits: the value `2f64.powi(e)` gives (a power of two is exact), without the call, for the small exponents of a record.
+fn pow2(e: i32) -> f64 {
+    f64::from_bits(((1023 + i64::from(e)) as u64) << 52)
+}
+
 /// m/z of the word of the encodings D and E: bit 26 is the leading one of a 27-bit mantissa, the top 5 bits the exponent.
 fn mz_d(u: u32) -> Result<f64> {
     if u & (1 << 26) == 0 {
         return Err(damage("m/z word without the leading bit"));
     }
-    Ok(f64::from(u & 0x07FF_FFFF) / f64::from(1u32 << 27) * 2f64.powi((u >> 27) as i32))
+    Ok(f64::from(u & 0x07FF_FFFF) / f64::from(1u32 << 27) * pow2((u >> 27) as i32))
 }
 
 /// m/z of the 4 bytes of the encoding A (from byte 2): high nibble the exponent, then a normalised 24-bit mantissa.
@@ -105,7 +110,7 @@ fn mz_a(r: &[u8]) -> Result<f64> {
     if r[2] & 0x0F != 0 || m & 0x80_0000 == 0 {
         return Err(damage("m/z word of the 6-byte record"));
     }
-    Ok(f64::from(m) * 2f64.powi(i32::from(r[2] >> 4) - 24))
+    Ok(f64::from(m) * pow2(i32::from(r[2] >> 4) - 24))
 }
 
 /// One record: its m/z (not yet calibrated) and intensity, `None` for a record without intensity; an error for a word no acquisition writes.
@@ -128,18 +133,27 @@ fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
                 return Err(damage("intensity word of the record"));
             }
             let e = ((word >> 22) & 0x1F) as i32;
-            Some((
-                mz_d(u32_at(r, 4))?,
-                (f64::from(m) * 2f64.powi(e - 21)) as f32,
-            ))
+            Some((mz_d(u32_at(r, 4))?, (f64::from(m) * pow2(e - 21)) as f32))
         }
     })
+}
+
+/// Whether `point` would read record `r`: the same tests on its words, without the numbers (the check of a whole scan does no arithmetic).
+fn sound(c: Encoding, r: &[u8]) -> bool {
+    match c {
+        Encoding::A => u16_at(r, 0) == 0 || (r[2] & 0x0F == 0 && r[5] & 0x80 != 0),
+        Encoding::D | Encoding::E => {
+            let word = u32_at(r, 0);
+            word & 0x001F_FFFF == 0
+                || (word & (1 << 20) != 0 && word & (1 << 21) == 0 && u32_at(r, 4) & (1 << 26) != 0)
+        }
+    }
 }
 
 /// Whether every record of scan `b` is one an acquisition writes: a scan that is not is left out of the index (`warn.waters.damaged`).
 pub(super) fn whole(c: Encoding, b: &[u8]) -> bool {
     let w = c.width();
-    b.len().is_multiple_of(w) && b.chunks_exact(w).all(|r| point(c, r).is_ok())
+    b.len().is_multiple_of(w) && b.chunks_exact(w).all(|r| sound(c, r))
 }
 
 /// The points of one scan: calibrated m/z and intensity. Records without intensity are left out.
@@ -160,3 +174,7 @@ pub(super) fn decode(c: Encoding, b: &[u8], t: &Calibration) -> Result<(Vec<f64>
     }
     Ok((mz, it))
 }
+
+#[cfg(test)]
+#[path = "dat_tests.rs"]
+mod tests;
