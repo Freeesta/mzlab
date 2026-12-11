@@ -60,6 +60,15 @@ function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {H
   const w = lst.offsetWidth, x = Math.min(Math.max(B.right - w, P.left + g), Math.max(P.left + g, P.right - g - w));
   lst.style.right = "auto"; lst.style.left = x - B.left - L.clientLeft + "px";
 }
+// (called by legend in grafici.js) many traces, or a legend taller than the plot (a phone): a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
+function legCollapse(/** @type {any} */ p) {
+  const L = p.leg, n = L.querySelectorAll(".tg").length, tall = n > 1 && !!p.cv && L.offsetHeight > p.cv.offsetHeight - M.t - M.b - 10;
+  if (n <= 4 && !tall) return;
+  L.querySelectorAll(".tg").forEach((/** @type {any} */ t) => { const last = t.lastChild; if (last && last.nodeType === 3) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = last.textContent; last.replaceWith(nm); } if (!t.title) t.title = (t.textContent || "").trim(); });      // long names: ellipsis, the full name in the title
+  const lst = document.createElement("div"); lst.className = "lgl"; lst.append(...L.children);
+  const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst);      // the list opens inside the panel (legFit)
+  chip.onmouseenter = lst.onmouseenter = chip.onfocus = () => LEGENDE.fit(p, L, lst); chip.type = "button"; chip.className = "lgc"; chip.textContent = I18N.t("leg.traces", { n }); set(false); chip.onclick = () => set(!chip.classList.contains("on")); chip.onkeydown = lst.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && chip.classList.contains("on")) { e.stopPropagation(); set(false); chip.focus(); } };
+}
 const LEGENDE = { place: legPlace, fit: legFit };
 // saved kind "pda": its TWC or XWC on screen
 const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC" : "TWC" : (p.kind || "").toUpperCase();
