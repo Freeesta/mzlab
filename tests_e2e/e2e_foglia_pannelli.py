@@ -47,19 +47,34 @@ if __name__ == "__main__":
                     n = pg.evaluate("s => axe.run(document.querySelector(s)).then(r => r.violations.map(v => v.id))", S)
                     check(f"{which}: axe", not n, n)
                 pg.click('#stbar [data-cmd="%s"]' % ("lists" if which == "lists" else "addloss")); frames(pg, 6)
-            # motion allowed: the leaf falls and nothing around it moves (transform and opacity only)
+            # motion allowed: the home leaf falls lazily after qqReady, settles to 0% CPU, reacts to cursor wind gusts, and stays inside the 280px panel
             ctx = pg.context.browser.new_context(viewport={"width": 1100, "height": 800}, reduced_motion="no-preference")
             pm = ctx.new_page()
             pm.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');}catch(_){}")
-            pm.goto(f"http://127.0.0.1:{r.port}/?telefono=0"); wait_for_js(pm, "window.qqReady && document.querySelector('#fl-hint')"); frames(pm, 5)
-            pm.evaluate("document.getElementById('fl-hint').hidden = false; document.getElementById('dfiles').style.width = '280px'")      # the narrowest side panel (below 900 px the panel is not shown at all)
+            pm.goto(f"http://127.0.0.1:{r.port}/?telefono=0")
+            wait_for_js(pm, "window.qqReady && window.LEAFWIND && document.getElementById('fl-hint').dataset.leafLive === '1'")
+            pm.evaluate("document.getElementById('fl-hint').hidden = false; document.getElementById('dfiles').style.width = '280px'; window.LEAFWIND.replay('ginkgo')")
             samples = []
-            for _ in range(6):
-                samples.append(pm.evaluate("() => { const h = document.getElementById('fl-hint'), l = h.querySelector('svg.leaf'), r = h.getBoundingClientRect(), b = l.getBoundingClientRect(), p = document.getElementById('dfiles').getBoundingClientRect(); return [r.height, r.top, getComputedStyle(l).animationName, b.top, b.left, b.left >= p.left && b.right <= p.right]; }"))
-                frames(pm, 40)      # about 0.7 s of animation frames
+            for _ in range(8):
+                samples.append(pm.evaluate("() => { const h = document.getElementById('fl-hint'), l = h.querySelector('svg.leaf'), r = h.getBoundingClientRect(), b = l.getBoundingClientRect(), p = document.getElementById('dfiles').getBoundingClientRect(), s = window.LEAFWIND.state(); return [r.height, r.top, s.active, Math.round(b.top), Math.round(b.left), b.left >= p.left - 1 && b.right <= p.right + 1]; }"))
+                frames(pm, 18)
             check("motion: the box never moves", len({(s[0], s[1]) for s in samples}) == 1, samples)
-            check("motion: the leaf falls (animation runs, position changes)", samples[0][2] == "leaf-fall" and len({(s[3], s[4]) for s in samples}) > 1, samples)
+            check("motion: the leaf falls (active and position changes)", samples[0][2] is True and len({(s[3], s[4]) for s in samples}) > 2, samples)
             check("narrow panel (280 px): the swing stays inside", all(s[5] for s in samples), samples)
+            wait_for_js(pm, "window.LEAFWIND && !window.LEAFWIND.state().active", 8000)
+            check("idle: stops at rest (0% CPU)", pm.evaluate("!window.LEAFWIND.state().active && getComputedStyle(document.querySelector('#fl-hint svg.leaf')).opacity === '1'"))
+            box = pm.locator("#fl-hint svg.leaf").bounding_box()
+            assert box is not None
+            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            pm.mouse.move(cx - 50, cy)
+            frames(pm, 1)
+            for step in range(1, 6):
+                pm.mouse.move(cx - 50 + step * 22, cy - step * 3)
+                frames(pm, 1)
+            gust_state = pm.evaluate("() => { const l = document.querySelector('#fl-hint svg.leaf'), b = l.getBoundingClientRect(), p = document.getElementById('dfiles').getBoundingClientRect(); return [window.LEAFWIND.state().active, b.left >= p.left - 1 && b.right <= p.right + 1]; }")
+            check("pointer gust: reactivates and stays inside 280px panel", gust_state == [True, True], gust_state)
+            wait_for_js(pm, "window.LEAFWIND && !window.LEAFWIND.state().active", 8000)
+            check("pointer gust: settles back to 0% CPU", pm.evaluate("!window.LEAFWIND.state().active"))
             ctx.close()
             check("page errors", not [e for e in r.errs if e[0] == "pageerror"], r.errs[:3])
     finally:
