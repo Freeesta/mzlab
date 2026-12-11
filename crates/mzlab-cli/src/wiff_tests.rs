@@ -2,24 +2,31 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
+/// Written once per process: the tests run in parallel and a second writer would truncate the files another test is reading
+/// (the reader then sees a file "still being written").
 fn fixtures() -> Option<PathBuf> {
-    let out = std::env::temp_dir().join(format!("mzlab_cli_wiff_{}", std::process::id()));
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
-    let ok = Command::new("python3")
-        .arg(script)
-        .arg(&out)
-        .output()
-        .ok()
-        .filter(|o| o.status.success());
-    if ok.is_none() {
-        assert!(
-            std::env::var("MZLAB_GOLDEN_STRICT").is_err(),
-            "python3 not available"
-        );
-        eprintln!("SKIP wiff_cmd: python3 not available");
-    }
-    ok.map(|_| out)
+    static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let out = std::env::temp_dir().join(format!("mzlab_cli_wiff_{}", std::process::id()));
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
+        let ok = Command::new("python3")
+            .arg(script)
+            .arg(&out)
+            .output()
+            .ok()
+            .filter(|o| o.status.success());
+        if ok.is_none() {
+            assert!(
+                std::env::var("MZLAB_GOLDEN_STRICT").is_err(),
+                "python3 not available"
+            );
+            eprintln!("SKIP wiff_cmd: python3 not available");
+        }
+        ok.map(|_| out)
+    })
+    .clone()
 }
 
 fn run(args: &[&str]) -> crate::Outcome {
