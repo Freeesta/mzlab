@@ -148,10 +148,7 @@ fn notes(doc: &str) -> String {
 fn spectrum_part(src: &str, at: &[(String, String)]) -> Result<(String, Option<Value>), Outcome> {
     let data = src != "-" && !src.to_ascii_lowercase().ends_with(".json");
     let docs = if data {
-        match from_file(src, &at) {
-            Ok(d) => d,
-            Err(o) => return Err(o),
-        }
+        from_file(src, at)?
     } else {
         match crate::emit::text_in(src) {
             Ok(t) => vec![(String::new(), t)],
