@@ -498,6 +498,12 @@ impl RawFileReader {
     /// other error names the structure, the version and the file size.
     pub fn open<R: Read + Seek>(source: R) -> Result<Self> {
         let mut r = BinaryReader::new(source);
+        let head = head::read(&mut r)?;
+        Self::rest(head, r)
+    }
+
+    /// Steps 9 on of [`Self::open`], from the head and the reader where the head stopped.
+    fn rest<R: Read + Seek>(head: head::ScanHead, mut r: BinaryReader<R>) -> Result<Self> {
         let head::ScanHead {
             mut warnings,
             header,
@@ -513,7 +519,8 @@ impl RawFileReader {
             flat_peaks,
             scan_format,
             scan_events,
-        } = head::read(&mut r)?;
+            end_pos: _,
+        } = head;
         let version = header.version;
 
         // 9. Error log
@@ -1443,7 +1450,23 @@ impl RawFileReader {
         // Precursor m/z and activation energy come from the per-scan params
         // table (not the event body) for v66+. Fall back silently if missing.
         let precursor = params.and_then(|p| p.monoisotopic_mz());
-        let energy = params.and_then(|p| p.activation_energy());
+        // a Q Exactive trailer gives eV: the filter shows the NCE of the event, as the instrument writes it
+        let energy = crate::mzml::set_energy(
+            event
+                .final_reaction()
+                .map(|r| r.energy)
+                .filter(|&e| e > 0.0),
+            params.and_then(|p| p.activation_energy()),
+            params.is_some_and(|p| p.activation_energy_is_nce()),
+            event
+                .reactions
+                .iter()
+                .filter(|r| r.precursor_mz > 0.0)
+                .count()
+                >= 2,
+            event.activation() == Some(crate::types::Activation::HCD),
+        )
+        .0;
         let supplemental = params.and_then(|p| p.supplemental_activation_energy());
         // RawFileReader writes the m/z of a filter with 2 decimals on the LTQ family (checked on LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others.
         use crate::device::DeviceFamily::{LtqFt, LtqIonTrap, LtqOrbitrap};
@@ -2530,6 +2553,7 @@ mod tests {
                     high_mz: 100.5,
                 }],
                 coefficients: Vec::new(),
+                voltages: Vec::new(),
             }
         };
         assert_eq!(

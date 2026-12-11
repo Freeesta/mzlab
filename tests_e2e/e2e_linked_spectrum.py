@@ -79,20 +79,20 @@ def run(width, port):
             assert pg.evaluate(f"{MRM}.ch.getAttribute('aria-label')") == t
         step(f"{width}px: the cursor dot names the spectrum read at the dashed cursor", cursor_dot)
         def light():
-            lw = lambda: pg.evaluate(f"getComputedStyle({MRM}.cl).borderLeftWidth")
-            assert lw() == "1px", lw()
+            lw, lc = (lambda: pg.evaluate(f"getComputedStyle({MRM}.cl).borderLeftWidth")), (lambda: pg.evaluate(f"getComputedStyle({MRM}.cl).borderLeftColor"))
+            assert lw() == "1px", lw(); c0 = lc()
             pg.locator(f"#dpanels .pnl:has(.ppair.fol) .ppair.fol").first.hover()            # the badge of the spectrum lights the source
-            assert pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "2px", lw()
+            assert pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "1px" and lc() != c0, (lw(), lc(), c0)      # lit in colour, same thickness
             if SHOTS: pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'start'}})"); frames(pg, 2); pg.screenshot(path=f"{SHOTS}/linked-badge-{width}.png")
             pg.mouse.move(2, 2); frames(pg, 2)
-            assert not pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "1px"
+            assert not pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "1px" and lc() == c0
             bx = pg.evaluate(f"(() => {{ const r = {MRM}.el.querySelector('.ppair').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()")
             pg.mouse.move(*bx); frames(pg, 2)                                                  # the badge of the source itself (CSS :has)
-            assert lw() == "2px", lw()
+            assert lw() == "1px" and lc() != c0, (lw(), lc(), c0)
             pg.mouse.move(2, 2); frames(pg, 2)
             bb = pg.evaluate(f"(() => {{ const r = {UV}.el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 40]; }})()")
             pg.mouse.move(*bb); frames(pg, 2)
-            assert pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "2px", lw()
+            assert pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "1px" and lc() != c0, (lw(), lc(), c0)      # lit in colour, same thickness
             if SHOTS: pg.screenshot(path=f"{SHOTS}/linked-spectrum-{width}.png")
             pg.mouse.move(2, 2)
         step(f"{width}px: hovering the badge or the spectrum lights the dashed cursor of the source", light)

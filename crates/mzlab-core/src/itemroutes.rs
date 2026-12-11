@@ -300,10 +300,10 @@ impl<R: ReadAt> Routes<R> {
         self.delay(m, chroms)
     }
 
-    /// `/api/delay`: `{"delay": {delay, peaks, corr} | null}`; `kind_mrm` files read the TIC from their chromatograms.
+    /// `/api/delay`: `{"schema": "dad-delay/1", "delay": {delay, peaks, corr} | null}`; `kind_mrm` files read the TIC from their chromatograms.
     pub fn delay<M: ReadAt>(&mut self, m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String> {
         let mut o = Out::default();
-        o.raw("{\"delay\":");
+        o.raw("{\"schema\":\"dad-delay/1\",\"delay\":");
         let Some(pda) = chroms.iter().find(|c| c.kind == "pda") else { return Ok(o.raw("null}").0.clone()) };
         let (ta, ya) = m.chromatogram(pda)?;
         let (tb, yb) = if self.has_scans() {

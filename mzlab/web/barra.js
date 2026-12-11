@@ -14,7 +14,6 @@ const BARRA = (() => {
   const K_LR = NOMI.KEY("bar.lr");
   const K_HR = NOMI.KEY("bar.hr");
   const K_SIDE = NOMI.KEY("bar.side");
-  const K_HINT = NOMI.KEY("bar.hint");   // first-visit hint under the toolbar: shown once per browser
   const HR_PANELS = ["hdr", "lst", "alb", "gra", "cmp", "iso", "idn", "disp"];
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
@@ -435,7 +434,6 @@ const BARRA = (() => {
     if (id === "calc") { opt = { ...opt, calc: true }; id = "addloss"; }           // the calculator is the top of that page: unfolded and focused
     // the page lives only in the side panel: from another view (Disegno) it brings the student back to Dati, never a floating window
     if (id === "addloss" && !(inDataOrOpening() || landing()) && typeof setView === "function") setView("data");
-    hintClose(true);
     if (id === "ptable") { if (window.QQQRef) QQQRef.open("pt"); return false; }
     if (!(inDataOrOpening() || landing()) || !validTab(id)) return false;
     const wasOpen = _open;
@@ -472,7 +470,6 @@ const BARRA = (() => {
     applyLayout();
     updateButtons();
     saveState();
-    if (restoreFocus && !hintSeen()) SUGG.chiedi("bar", hintShow);      // the first time the user hides the tools (one hint at a time: suggerimenti.js)
     const o = _opener;
     _opener = null;
     if (restoreFocus && o && document.contains(o) && o.offsetParent !== null) o.focus({ preventScroll: true });
@@ -979,57 +976,6 @@ const BARRA = (() => {
     fit();
   }
 
-  // Hint anchored under the toolbar: shown only the first time the user hides the tools (marked seen at once, so never again), closes on Esc, ×, the first tool opened or after 10 s.
-  let /** @type {(() => void) | null} */ _hintRo = null, _hintMem = false, _hintTimer = 0;
-  function hintSeen() { try { return !!localStorage.getItem(K_HINT); } catch (_) { return _hintMem; } }
-  function hintMark() { _hintMem = true; try { localStorage.setItem(K_HINT, "1"); } catch (_) { /* none */ } }
-  function hintPlace() {
-    const el = document.getElementById("bar-hint"), bar = Q1("#stbar"), tg = Q1("#sb-toggle");
-    if (!el || !bar) return;
-    const r = bar.getBoundingClientRect(), tr = tg && tg.offsetParent ? tg.getBoundingClientRect() : null;      // the arrow points at the Panel button (else at the toolbar)
-    const aim = tr ? tr.left + tr.width / 2 : r.left + 24, w = el.offsetWidth, vw = document.documentElement.clientWidth;
-    const left = Math.max(8, Math.min(Math.round(tr ? Math.min(r.left, aim - 28) : r.left), vw - w - 8));
-    el.style.top = Math.round(Math.max(r.bottom, tr ? tr.bottom : 0) + 8) + "px";
-    el.style.left = left + "px";
-    el.style.setProperty("--ha", Math.round(Math.max(10, Math.min(aim - left, w - 20)) - 5) + "px");      // centre of the arrow (10 px wide) on the target
-  }
-  function hintOnKey(/** @type {KeyboardEvent} */ e) { if (e.key === "Escape") hintClose(true); }
-  function hintClose(/** @type {boolean} */ mark) {
-    const el = document.getElementById("bar-hint");
-    if (!el) return;             // not on screen
-    clearTimeout(_hintTimer);
-    el.remove();
-    document.removeEventListener("keydown", hintOnKey);
-    window.removeEventListener("resize", hintPlace);
-    document.removeEventListener("fullscreenchange", hintPlace);
-    if (_hintRo) { _hintRo(); _hintRo = null; }
-    if (mark) hintMark();
-  }
-  function hintShow() {
-    if (document.getElementById("bar-hint") || !inData() || window.MZLAB_PHONE) return false;
-    const bar = Q1("#stbar");
-    if (!bar || bar.offsetParent === null) return false;
-    const el = document.createElement("div");
-    el.id = "bar-hint";
-    el.setAttribute("role", "status");
-    el.setAttribute("aria-live", "polite");
-    const txt = document.createElement("span");
-    txt.textContent = t("hint.testo");
-    const x = document.createElement("button");
-    x.type = "button"; x.className = "x";      // the shared close X (index.html)
-    x.setAttribute("aria-label", t("hint.chiudi"));
-    x.onclick = () => hintClose(true);
-    el.append(txt, x);
-    document.body.appendChild(el);
-    hintPlace();
-    hintMark();
-    _hintTimer = setTimeout(() => hintClose(false), 10000);
-    document.addEventListener("keydown", hintOnKey);
-    window.addEventListener("resize", hintPlace);
-    document.addEventListener("fullscreenchange", hintPlace);
-    { const offs = [bar, document.querySelector("header"), el].map(x => x && FRAME.ro(x, hintPlace)); _hintRo = () => offs.forEach(f => f && f()); }      // the header or toolbar change size: the arrow follows
-    return true;
-  }
   function init() {
     if (_mounted) return;
     _mounted = true;
@@ -1076,8 +1022,6 @@ const BARRA = (() => {
   return {
     init,
     primo,
-    hintShow,
-    hintClose,
     commands: CMD,
     // the commands that are not a button of the bar at this width: the two web links and the tools that fit() dropped; Search lists them first
     notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && _dropped.has(c.id)),

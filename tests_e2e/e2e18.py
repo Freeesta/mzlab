@@ -88,11 +88,12 @@ try:
         step("right click on a peak of the spectrum extracts the XIC at once, no window", spec_menu)
         def groups():
             # the tool buttons live in the shared bar, in the groups View, Analyse, Extract; the header keeps only «⋯», download, expand and close (enlarge is not in the bar)
-            for sel, expect in [(".pnl.chrom", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic", "ticbg"]), (".pnl.xic", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic"]), (".pnl.spec", ["fit", "rul", "rel", "lock", "par", "tabp", "xicb", "xicp"])]:
+            for sel, expect in [(".pnl.chrom", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic", "ticbg"]), (".pnl.xic", ["izoom", "fit", "tlink", "smooth", "log", "iauto", "iall", "iman", "idel", "xic"]), (".pnl.spec", ["fit", "rul", "rel", "lock", "par", "tabp", "xicb"])]:
                 bar_loc(pg, sel, "fit")      # selects the panel: the bar is drawn for it
                 got = pg.evaluate("[...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(b=>b.tagName==='BUTTON'&&!b.hidden).map(b=>b.dataset.a)"); assert got == expect, (sel, got)
                 hd = pg.evaluate(f"[...document.querySelector('{sel}').querySelectorAll('.hd [data-a]')].map(b=>b.dataset.a)"); assert not [a for a in hd if a in expect and a != "max"], (sel, hd)      # no copy of a bar tool in the header (the range button cpar stays)
                 assert "max" in hd and hd.index("dl") + 1 == hd.index("max"), (sel, hd)      # enlarge lives in the header only, download just left of it
+                assert ("xicp" in hd) == (sel == ".pnl.spec"), (sel, hd)      # the XIC lens switch lives in the spectrum header (owner, 11 Dec)
             # hidden until needed
             bar_loc(pg, ".pnl.xic", "fit")
             assert pg.evaluate("[...document.querySelectorAll('#pbar [data-a=intf], #pbar [data-a=iclr]')].every(b=>b.hidden) && !document.querySelector('#pbar [data-a=itab]')")

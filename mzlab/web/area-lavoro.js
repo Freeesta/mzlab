@@ -101,12 +101,14 @@ workQ("#flst").addEventListener("click", (/** @type {MouseEvent} */ e) => {
 function tableToView() {
   const t = workQ("#wtable"), h = /** @type {HTMLElement | null} */ (t.querySelector(".samphead b")) || t;
   if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
-  if (S.sess && workState() === "panels") {
+  // from the panels the page is new: it is drawn already at the table (instant), a smooth scroll there would move the whole page up just after it appears
+  const fresh = S.sess && workState() === "panels";
+  if (fresh) {
     STATO.aggiunta(true, "sample-table");
     applyView(); window.scrollTo(0, 0);
   }
   h.tabIndex = -1;
-  t.scrollIntoView({ behavior: FRAME.behavior(), block: "start" });
+  t.scrollIntoView({ behavior: fresh ? "auto" : FRAME.behavior(), block: "start" });
   h.focus({ preventScroll: true });
 }
 workQ("#samptab").onclick = tableToView;
