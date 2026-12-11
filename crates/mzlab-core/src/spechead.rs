@@ -7,11 +7,14 @@ use std::borrow::Cow;
 
 mod groups;
 mod immediate;
+mod legacy;
 mod lookup;
+mod rtunit;
 pub mod tags;
 
 pub use groups::Groups;
 pub use immediate::immediate;
+pub use rtunit::RtUnit;
 
 /// One cvParam (or userParam: `acc` empty, the user name in `name`).
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -110,7 +113,10 @@ impl Stage {
     }
     #[inline(never)]
     pub fn selected(&self) -> Option<f64> {
-        self.ion.float("MS:1000744")
+        // `MS:1000040` is the selected m/z of the 0.9x drafts
+        self.ion
+            .float("MS:1000744")
+            .or_else(|| self.ion.float("MS:1000040"))
     }
     pub fn charge(&self) -> Option<f64> {
         self.ion.float("MS:1000041")
@@ -136,37 +142,6 @@ pub struct ArrayHead {
     pub terms: Terms,
     pub length: Option<usize>,
     pub text: String,
-}
-
-/// The unit of a retention time (`MS:1000016` requires one; a missing unit is read as minutes and said so).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RtUnit {
-    Minute,
-    Second,
-    Millisecond,
-    Hour,
-    Missing,
-}
-
-impl RtUnit {
-    pub fn of(t: &Term) -> RtUnit {
-        match (t.unit_acc.as_str(), t.unit_name.as_str()) {
-            ("UO:0000031", _) | (_, "minute") => RtUnit::Minute,
-            ("UO:0000010", _) | (_, "second") => RtUnit::Second,
-            ("UO:0000028", _) | (_, "millisecond") => RtUnit::Millisecond,
-            ("UO:0000032", _) | (_, "hour") => RtUnit::Hour,
-            _ => RtUnit::Missing,
-        }
-    }
-    /// Minutes per unit.
-    pub fn minutes(self) -> f64 {
-        match self {
-            RtUnit::Minute | RtUnit::Missing => 1.0,
-            RtUnit::Second => 1.0 / 60.0,
-            RtUnit::Millisecond => 1.0 / 60_000.0,
-            RtUnit::Hour => 60.0,
-        }
-    }
 }
 
 /// The header of one spectrum or chromatogram.
@@ -269,17 +244,20 @@ impl<'g> Reader<'g> {
 
     /// An open (or empty, `empty`) element `name` with its attributes.
     pub fn start(&mut self, name: &str, attrs: &[(&str, Cow<str>)], empty: bool) {
+        let name = legacy::name(name);
         let get = |k: &str| attrs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.as_ref());
         let top = self.stack.last().copied();
         let ctx = match name {
             "spectrum" | "chromatogram" => {
-                self.cur = Some(Head {
+                let mut h = Head {
                     chromatogram: name == "chromatogram",
                     id: get("id").unwrap_or("").to_string(),
                     index: get("index").and_then(|v| v.trim().parse().ok()),
                     length: get("defaultArrayLength").and_then(|v| v.trim().parse().ok()),
                     ..Head::default()
-                });
+                };
+                legacy::level(&mut h, get("msLevel"));
+                self.cur = Some(h);
                 Ctx::Item
             }
             "referenceableParamGroup" => {

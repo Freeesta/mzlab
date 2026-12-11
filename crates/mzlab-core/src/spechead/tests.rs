@@ -201,3 +201,26 @@ fn an_empty_spectrum_in_a_precursor_does_not_panic() {
     let t = r#"<spectrum id="s"><precursorList><precursor><spectrum/><selectedIonList><selectedIon><cvParam accession="MS:1000744" value="400"/></selectedIon></selectedIonList></precursor></precursorList>"#;
     let _ = parse(t, &Groups::new());
 }
+
+#[test]
+fn a_draft_0_99_spectrum_reads_like_its_1_1_twin() {
+    // the 0.9x drafts: `msLevel` attribute, `paramGroupRef`, `spectrumDescription` and `ionSelection` with the selected m/z as `MS:1000040`
+    let g = groups(
+        r#"<mzML><referenceableParamGroupList count="1"><referenceableParamGroup id="ms2">
+<cvParam cvLabel="MS" accession="MS:1000130" name="positive scan" value=""/></referenceableParamGroup></referenceableParamGroupList><run id="r">"#,
+    );
+    let h = parse(
+        r#"<spectrum id="S20" scanNumber="20" msLevel="2"><spectrumDescription>
+<cvParam cvLabel="MS" accession="MS:1000127" name="centroid mass spectrum" value=""/>
+<precursorList count="1"><precursor spectrumRef="S19"><ionSelection><cvParam cvLabel="MS" accession="MS:1000040" name="m/z" value="445.34"/></ionSelection>
+<activation><cvParam cvLabel="MS" accession="MS:1000045" name="collision energy" value="35"/></activation></precursor></precursorList>
+<scan instrumentRef="LCQ"><paramGroupRef ref="ms2"/><cvParam cvLabel="MS" accession="MS:1000016" name="scan time" value="5.99" unitName="minute"/></scan>
+</spectrumDescription></spectrum>"#,
+        &g,
+    )
+    .unwrap();
+    assert_eq!((h.level(), h.polarity(), h.rt_minutes()), (2, 1, 5.99));
+    assert!(h.terms.has("MS:1000127"));
+    let p = &h.precursors[0];
+    assert_eq!((p.selected(), p.energy()), (Some(445.34), Some(35.0)));
+}

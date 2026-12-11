@@ -1,0 +1,80 @@
+//! A list of offsets that skips a spectrum (a file cut or edited by hand with its index left as it was): the table holds every spectrum, as the walk
+//! of the file does, so it agrees with the engine's sequential read.
+
+use super::*;
+
+/// An indexed mzML of `n` spectra whose index lists the spectra of `listed` only, and where each spectrum starts.
+fn indexed(n: usize, listed: &[usize]) -> (Vec<u8>, Vec<u64>) {
+    let mut s = String::from(
+        "<?xml version=\"1.0\"?><indexedmzML><mzML><run id=\"r\"><spectrumList count=\"",
+    );
+    s.push_str(&format!("{n}\">\n"));
+    let mut starts = Vec::new();
+    for i in 0..n {
+        starts.push(s.len() as u64);
+        s.push_str(&format!(
+            "<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"0\"></binaryDataArrayList></spectrum>\n",
+            i + 1,
+            i as f64 * 0.5
+        ));
+    }
+    s.push_str("</spectrumList></run></mzML>\n");
+    let list = s.len();
+    s.push_str("<indexList count=\"1\"><index name=\"spectrum\">\n");
+    for &i in listed {
+        s.push_str(&format!(
+            "<offset idRef=\"scan={}\">{}</offset>\n",
+            i + 1,
+            starts[i]
+        ));
+    }
+    s.push_str(&format!(
+        "</index></indexList><indexListOffset>{list}</indexListOffset></indexedmzML>\n"
+    ));
+    (s.into_bytes(), starts)
+}
+
+fn rows_of(data: &[u8]) -> Vec<(u64, f64)> {
+    let mut d = data.to_vec();
+    let t = read(&mut d, data.len() as u64).unwrap();
+    t.rows.iter().map(|r| (r.start, r.rt)).collect()
+}
+
+#[test]
+fn a_whole_list_is_used_and_a_list_that_skips_a_spectrum_is_set_aside() {
+    let n = 6;
+    let all: Vec<usize> = (0..n).collect();
+    let (data, starts) = indexed(n, &all);
+    let want: Vec<(u64, f64)> = starts
+        .iter()
+        .enumerate()
+        .map(|(i, &a)| (a, i as f64 * 0.5))
+        .collect();
+    assert_eq!(rows_of(&data), want);
+    // the last one left out of the index, one in the middle, the first
+    for skip in [
+        vec![0, 1, 2, 3, 4],
+        vec![0, 1, 3, 4, 5],
+        vec![1, 2, 3, 4, 5],
+    ] {
+        let (data, _) = indexed(n, &skip);
+        assert_eq!(rows_of(&data), want, "index of {skip:?}");
+    }
+}
+
+#[test]
+fn the_index_attribute_is_read_only_as_a_whole_attribute() {
+    assert_eq!(
+        listed_check::index_attr(b"<spectrum index=\"7\" id=\"a\">"),
+        Some(7)
+    );
+    assert_eq!(
+        listed_check::index_attr(b"<spectrum\n  index='3'>"),
+        Some(3)
+    );
+    assert_eq!(
+        listed_check::index_attr(b"<spectrum scanIndex=\"9\" id=\"a\">"),
+        None
+    );
+    assert_eq!(listed_check::index_attr(b"<spectrum id=\"a\">"), None);
+}
