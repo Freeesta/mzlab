@@ -156,4 +156,25 @@ function ibEdgeLine(s, it) {
   return [s.x[i0], y(i0), s.x[i1], y(i1)];
 }
 const ibLineOf = (s, it) => { const c = IB_C.get(it); return c && c.r.line && !it.base ? c.r.line : ibEdgeLine(s, it); };
-const INTBASE = { edgesOf, endAt: ibEnd, edgeLine: ibEdgeLine, line: ibLineOf, own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, onBase: ibOnBase, edgeAt: ibEdgeAt };
+// a file chosen in the bar (‹ ›, the chooser) takes the windows the previous file had on the same trace of a chromatogram or XIC panel: same minutes, measured on
+// the new trace, one undoable step, so every file visited is one more row of «Manual integrations» (`p._carry` = {from, to}, set by activeFile in lista-file.js).
+// A trace that already has a window of its own keeps it; a hand-drawn line or an engine base becomes the edges line of the new trace (its counts are not those of the new file).
+function ibCarry(p, sr) {
+  const c = p._carry; if (!c || !sr.some(q => q.k === c.to)) return false;      // a drawing started before the switch: wait for the one with the new file
+  p._carry = null; if (c.from === c.to || ESP.mrm(p)) return false;
+  const add = [];
+  for (const s of sr.filter(q => q.k === c.to)) {
+    const ion = s.ion || s.name;
+    if (p.ints.some(i => i.key === s.key)) continue;
+    for (const src of p.ints.filter(i => i.k === c.from && !i.org && i.ion === ion)) add.push([s, src]);
+  }
+  if (!add.length) return false;
+  pushIh(p);
+  for (const [s, src] of add) {
+    const lo = Math.min(src.a, src.b), hi = Math.max(src.a, src.b), f = E.files[s.k];
+    const base = src.zero ? { zero: true } : src.bm === "zero" ? { bm: "zero" } : { bm: "edges" };
+    p.ints.push({ id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: src.ion, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...base, ...(src.nm ? { nm: src.nm } : {}) });
+  }
+  return true;
+}
+const INTBASE = { carry: ibCarry, edgesOf, endAt: ibEnd, edgeLine: ibEdgeLine, line: ibLineOf, own: ibOwn, area: ibArea, paint: ibPaint, sync: ibSync, open: ibOpen, lineAt: ibLine, onBase: ibOnBase, edgeAt: ibEdgeAt };

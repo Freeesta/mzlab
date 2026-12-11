@@ -152,7 +152,10 @@ fn auto_finds_the_peaks_of_every_sample_and_its_windows_are_the_table_rows() {
     let Some(d) = fixture("auto") else { return };
     let w = d.join("sim3.wiff");
     let j = text(&table(&[&w], &["--auto"]));
-    assert!(j.starts_with("{\"tol\":"), "{j}");
+    assert!(
+        j.starts_with("{\"schema\":\"peak-windows/1\",\"tol\":"),
+        "{j}"
+    );
     assert_eq!(j, text(&table(&[&w], &["--auto"])), "deterministic");
     let v = parse(j.as_bytes()).unwrap();
     let n = v.get("windows").unwrap().arr().len();
@@ -200,10 +203,10 @@ fn auto_with_table_answers_windows_and_table_in_one_call() {
         one.contains(
             plain
                 .trim_end()
-                .trim_start_matches('{')
+                .trim_start_matches("{\"schema\":\"peak-windows/1\",")
                 .trim_end_matches('}')
         ),
-        "the --auto keys are the same bytes"
+        "the --auto keys after its schema name are the same bytes"
     );
     let set = windows(
         &d,

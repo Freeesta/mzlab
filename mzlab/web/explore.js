@@ -212,7 +212,7 @@ let ldSlow = 0;
 })();
 
 // ------------------------------------------------------------------ notebook (saved next to the data)
-let nbTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), nbLast = "", nbBase = /** @type {Bag} */ ({}), nbRemote = /** @type {Bag | null} */ (null), nbGen = 0, nbQueue = /** @type {Promise<unknown>} */ (Promise.resolve());      // one save at a time; a save overtaken by a newer one is dropped (its stale read of the stored copy, merged after the newer save moved nbBase, would write the old notebook back)
+let nbTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), nbLast = "", nbBase = /** @type {Bag} */ ({}), nbRemote = /** @type {Bag | null} */ (null), nbGen = 0, nbQueue = /** @type {Promise<unknown>} */ (Promise.resolve()), nbFlight = /** @type {Promise<unknown>} */ (Promise.resolve());      // one save at a time; a save overtaken by a newer one is dropped (its stale read of the stored copy, merged after the newer save moved nbBase, would write the old notebook back)
 // schema of the notebook: bump it when a field changes meaning and migrate in nbLoad (2: NB.session in the format samples/1)
 const NB_V = 2;
 const nbPlain = (/** @type {unknown} */ v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -242,10 +242,11 @@ function nbSave(now = false) {
     // not read yet (a save would erase the stored notebook), or nothing changed: no request (fewer aborted saves on reload)
     if (gen !== nbGen || !nbEverLoaded || JSON.stringify(NB) === nbLast) return;
     let remote = nbRemote;
-    if (!now) { try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (gen !== nbGen) return; }
+    if (!now) { await nbFlight; try { remote = await (await fetch("api/notebook")).json(); } catch (_) { /* keep the last copy read */ } if (gen !== nbGen) return; }
     const out = nbMerge(remote || nbBase), body = JSON.stringify(out);
     const snap = JSON.stringify(NB); nbLast = snap; nbBase = JSON.parse(snap); nbRemote = out; if (now) NBP.keep(body);
-    return fetch("api/notebook", { method: "POST", body, keepalive: true }).then(r => { if (r && r.ok) NBP.done(body); }).catch(() => { nbLast = ""; });
+    // a queued save reads the stored copy only after this write lands (nbFlight): read before it, it lacks the fields this write adds and writes them away; a write not confirmed leaves nbLast empty, so the next save sends it again
+    return nbFlight = fetch("api/notebook", { method: "POST", body, keepalive: true }).then(r => { if (r && r.ok) NBP.done(body); else nbLast = ""; }).catch(() => { nbLast = ""; });
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
@@ -844,6 +845,7 @@ const follow = (/** @type {string} */ tab) => !!(E.browse && E.files[E.cur] && E
 const shown = () => E.browse && E.files[E.cur] && E.files[E.cur].kind === E.tab && E.files[E.cur].vis && !E.files[E.cur].gone ? [E.files[E.cur]] : ESP.soloUno(vis());   // an unticked current file is not drawn
 // the files a cell draws: those of ITS tab (the same as shown() unless, in the bench, the cell is not of the tab of the active cell)
 const shownFor = (/** @type {Bag} */ p) => {
+  if (p && p._only != null) return E.files[p._only] && !E.files[p._only].gone ? [E.files[p._only]] : [];      // seriesFor (grafici.js): one file, shown or not
   const l = p && p.tab && p.tab !== E.tab ? ESP.soloUno(tabFiles(p.tab).filter((/** @type {FileAperto} */ f) => f.vis)) : shown();
   // an MS2 precursor chromatogram ticked file by file (the sidebar rows) draws only the files ticked
   return p && p.type === "chrom" && p.ks ? l.filter((/** @type {FileAperto} */ f) => !(f.precursors || []).length || p.ks.includes(f.k)) : l;

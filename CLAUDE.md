@@ -1,6 +1,6 @@
 # CLAUDE.md - mzLab (Freeesta/mzlab)
 
-Professional free LC-MS analysis program: in the browser only (https://freeesta.github.io/mzlab/, Pages from `main`) plus a desktop/CLI app. Low-resolution triple-quad (ESI+) and HR non-targeted screening, feature tables, reproducible reports. Files never leave the user's computer. The `qqq` lab site is the only teaching edition. Area rules load by path from `.claude/rules/` (rust, frontend, docs).
+Professional free LC-MS analysis program: in the browser only (https://freeesta.github.io/mzlab/, Pages from `main`) plus a desktop/CLI app. Low-resolution triple-quad (ESI+) and HR non-targeted screening, feature tables, reproducible reports. Files never leave the user's computer. The `qqq` lab site is retired (Dec 2026): it shows only a notice that points here. Area rules load by path from `.claude/rules/` (rust, frontend, docs).
 
 ## Find things (read narrowly)
 - Docs: `grep -n '<word>' docs/agenti/INDICE.md`, then read only that area file (line ranges, `Read` offset/limit).

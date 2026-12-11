@@ -84,7 +84,7 @@ pub struct Activity {
     /// What each file used where the files disagree (a per-file step estimates on its own file): parameter (or `preset`) -> `(file, value, proof)` in input
     /// order. A name is here instead of in `params` and `estimates` when the files did not all use the same value.
     pub by_file: Vec<ByFile>,
-    /// Input of the plan, what the step says of it: only the per-file steps that tell write it.
+    /// Input of the plan, what the step says of it: only the per-file steps that tell write it; an alignment says it of its series under `""`.
     pub files: Vec<(String, Value)>,
     /// The value states a statistic accepted (`states::accepted`, a bit mask over the vocabulary; 0 = none): only the steps with a `states` parameter write it.
     pub states: u8,
