@@ -41,5 +41,18 @@ I18N.add("en", {
   "iso.tab.hint": "Click a row to zoom on that peak. Percentages are relative to the tallest theoretical peak.",
   "iso.tab.file": "isotopes",
   "iso.tab.dl": "Isotope comparison (CSV)",
+  "dc.title": "Charge deconvolution",
+  "dc.wait": "Deconvolving…",
+  "dc.facts": "{n} clusters from {peaks} peaks, {left} in none",
+  "dc.c.mono": "Mono m/z",
+  "dc.c.z": "z",
+  "dc.c.mass": "Neutral mass",
+  "dc.c.int": "Intensity",
+  "dc.c.n": "Peaks",
+  "dc.c.score": "Score",
+  "dc.labels": "Labels",
+  "dc.labels.tip": "Write z and neutral mass on the spectrum; again to remove",
+  "dc.label": "z={z} · M {m}",
+  "dc.file": "charges",
   "tabp.rows": "{n, plural, one {# row} other {# rows}}"
 });

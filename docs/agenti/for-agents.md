@@ -13,7 +13,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | what is in a window's spectrum and not in the background (net per m/z bin, ratio, verdict) | `raw scan FILE... --rt A,B` (`raw-scan/1`), `--bin 0.1`, `--top N`, `--full DIR` |
 | MS2 by precursor (list, spectrum, XIC), scans with a fragment | `raw ms2 list\|spectrum\|xic\|find FILE` (`raw-ms2/1`) |
 | where an m/z is, per file (apex, MS2) | `raw where FILE... --mz X` (`raw-where/1`) |
-| do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`; `--figure`: an SVG to check by eye); pattern alone: `ion pattern`; vs a spectrum: `ion fit` |
+| do M+1 and M+2 fit this formula, within counting error (observed ratios with sigma, z score, carbon range, interference) | `raw isotopes FILE... --mz M --rt A,B [--formula F --adduct A] [--figure PATH]` (`raw-isotopes/1`; `--figure` SVG); pattern alone: `ion pattern`; vs a spectrum: `ion fit` |
 | which masses rise and fall with this one (adducts, losses) | `raw companions FILE... --mz M --rt A,B` (`raw-companions/1`) |
 | which formulas fit this exact m/z, from the raw spectrum (centroid, S/N cut, M+1/M, minimum fit) | `ion formula MZ --spectrum F [--ms2 F] --set cent=max --set sn=3` (`prep` names what was applied) |
 | which noise floor, minimum height, ppm or RT tolerance fit my files (before choosing a threshold) | `estimate FILE... --axis da\|ppm --emit-set PLAN.json` (`estimate/1`: median, range, evidence, the `--set` lines); limits: `flow defaults STEP` |
@@ -42,8 +42,8 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | which features rise and fall, only rise, only fall or stay background in a time course, with tmax and t1/2, max/T0, max/blank, treated/dark | Flow step `table.kinetic_class` (`mzlab-cli flow run PLAN --set k.factor=3`): `kinetic-class/1`, one class per feature and condition, no row removed (`schema kinetic-class/1`) |
 | everything one feature of a `.mzfeat` knows (summaries, identity, a cell per file), its XIC in every file, MS1 at the apex, MS2 | `table row T.mzfeat --id N [--traces --index DIR]`: `row/2`, then `row_traces/2` on the next line (`schema row/2`); `--id 3,1,2|all --traces --index DIR --out T.mztraces`: the `row_traces_set/1` file a phone reads (`schema row_traces_set`); id not in the table: exit 5 |
 | Row MS2, also by hand | `features.ms2_link`; `spectrum link` |
-| which parts of one feature (structure, XIC, kinetics, MS2, isotopes, UV, SIM) the table already has, and what fills the rest | `table slots T.mzfeat --id N`: `feature-slots/1`, per slot `state`, `source` or `fill`; no such id: exit 5. UV spectrum, blank, co-elution: `table uv` |
-| correlated ions, isotopes, adducts of one compound | Flow step `features.group`; one ion: `ion pattern`, `ion match` |
+| which parts of one feature (structure, XIC, kinetics, MS2, isotopes, UV, SIM) the table already has, and what fills the rest | `table slots T.mzfeat --id N`: `feature-slots/1`, per slot `state`, `source` or `fill`. UV spectrum, blank, co-elution: `table uv` |
+| correlated ions, isotopes, adducts of one compound | Flow step `features.group`; one ion: `ion pattern`, `ion match`; HR charges: `spectrum get --deconvolve` |
 | centroid profile spectra | Flow step `spectra.centroid` |
 | products of a parent, unit resolution (kinetics) | Flow step `tp.dig_lr`: ONE run over the whole series (all files); other settings: rerun with `--set` (cached) |
 | kinetic LR campaign: names, roles, targets, products per condition | the 9-call recipe of `recipes.md`; the plan: `flow recipe kinetic-lr` |

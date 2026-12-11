@@ -24,6 +24,7 @@ pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
     "err.iso.fit.input",
+    "err.deconv.input",
     "err.cli.input.missing",
     "err.cli.rawcomp.list",
     "err.export.read",
@@ -144,6 +145,7 @@ const DATA_KEYS: &[&str] = &[
     "err.llm.replay.exhausted",
     "err.spectrum.minus",
     "err.spectrum.rebin.hr",
+    "err.deconv.unit",
     "err.spectrum.compare.empty",
     "err.noise.noBackground",
     "error.polpair.files",

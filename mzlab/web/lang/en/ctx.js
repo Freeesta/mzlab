@@ -24,6 +24,8 @@ I18N.add("en", {
   "ctx.ask.sug.label": "Contaminants of the list",
   "ctx.ask.sug.n": "{n} names suggested",
   "ctx.spec.isoTable": "Isotope comparison table",
+  "ctx.spec.deconv": "Deconvolve charges",
+  "ctx.spec.deconv.tip": "Isotope clusters with charge and neutral mass",
   "ctx.spec.isoOff": "Remove isotope pattern",
   "ctx.spec.isoMirror": "Mirror isotope pattern",
   "ctx.spec.isoOver": "Overlay isotope pattern",

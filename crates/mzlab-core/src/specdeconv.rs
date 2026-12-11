@@ -1,0 +1,303 @@
+//! `spectrum get --deconvolve`: one high-resolution spectrum into isotope clusters with their charge and neutral monoisotopic mass, as the Xtract tool of
+//! Xcalibur does. The grouping is the feature table's own (`isogroup::group`, the same steps, tolerance and abundance rule), so a spectrum and a
+//! table agree; each cluster then gets its neutral mass, summed intensity, a fit score against the averagine of that mass and the evidence (every
+//! peak with its isotope step and its error in ppm). Request `{"mz":[..],"y":[..]}` or `"points"`, plus `PARAMS`; answer `spec-deconv/1`.
+//! A unit-resolution spectrum (`"mode":"unit"`) is refused: its isotope steps cannot tell the charge apart.
+
+use crate::error::{Error, Result};
+use crate::isofit_json::points;
+use crate::isogroup::{averagine_nominal, group, Peaks, Rule, D_13C, ELECTRON_PROTON};
+use crate::json::{parse, round, Out};
+
+/// The parameters a request (and `--set` of the CLI) may carry, with their defaults: the highest charge, the m/z tolerance in ppm, the least
+/// intensity of a peak in % of the base peak, the least peaks of a cluster, the polarity (`pos`: M = (m/z - H+) x z; `neg`: (m/z + H+) x z).
+pub const PARAMS: [(&str, f64); 4] = [
+    ("max_charge", 6.0),
+    ("tol_ppm", 5.0),
+    ("min_rel", 0.5),
+    ("min_peaks", 2.0),
+];
+const OTHER: [&str; 6] = ["mz", "y", "points", "mode", "polarity", "format"];
+
+fn bad(name: &str) -> Error {
+    Error::new("err.deconv.value").with("name", name.to_string())
+}
+
+/// The request: the points, the numeric parameters (with the names given) and the polarity.
+struct Req {
+    mz: Vec<f64>,
+    y: Vec<f64>,
+    num: [f64; 4],
+    given: Vec<&'static str>,
+    neg: bool,
+    /// `"format":"csv"`: one row per peak (its cluster's columns repeated) instead of `spec-deconv/1`.
+    csv: bool,
+}
+
+fn read(text: &str) -> Result<Req> {
+    let v =
+        parse(text.as_bytes()).map_err(|_| Error::new("err.deconv.input").with("what", "json"))?;
+    for (k, _) in v.entries() {
+        if !OTHER.contains(&k.as_str()) && !PARAMS.iter().any(|(n, _)| n == k) {
+            return Err(Error::new("err.deconv.param").with("name", k.to_string()));
+        }
+    }
+    let text_of = |k: &str| v.get(k).map(|x| x.str().ok_or_else(|| bad(k))).transpose();
+    if text_of("mode")?.unwrap_or("hr") != "hr" {
+        return Err(Error::new("err.deconv.unit"));
+    }
+    let neg = match text_of("polarity")?.unwrap_or("pos") {
+        "pos" => false,
+        "neg" => true,
+        _ => return Err(bad("polarity")),
+    };
+    let csv = match text_of("format")?.unwrap_or("json") {
+        "json" => false,
+        "csv" => true,
+        _ => return Err(bad("format")),
+    };
+    let (mz, y) = points(&v).map_err(|_| Error::new("err.deconv.input").with("what", "points"))?;
+    let (mut num, mut given) = ([0.0; 4], Vec::new());
+    for (i, (name, def)) in PARAMS.iter().enumerate() {
+        num[i] = match v.get(name) {
+            None => *def,
+            Some(x) => {
+                given.push(*name);
+                let n = x
+                    .f64()
+                    .filter(|n| n.is_finite() && *n >= 0.0)
+                    .ok_or_else(|| bad(name))?;
+                // charge and peaks are whole numbers, at least 1 (charge at most 50)
+                if i != 1 && i != 2 && (n.fract() != 0.0 || n < 1.0 || (i == 0 && n > 50.0)) {
+                    return Err(bad(name));
+                }
+                if i == 1 && n <= 0.0 {
+                    return Err(bad(name));
+                }
+                n
+            }
+        };
+    }
+    Ok(Req {
+        mz,
+        y,
+        num,
+        given,
+        neg,
+        csv,
+    })
+}
+
+/// One cluster: its peaks (indices into the sorted, kept peaks), charge and monoisotopic peak.
+struct Cluster {
+    mono: usize,
+    z: i32,
+    members: Vec<usize>,
+}
+
+/// The cosine (0-1) of the observed abundance per isotope step against the averagine of `mass`, over the steps either one holds.
+fn score(steps: &[(usize, f64)], mass: f64) -> f64 {
+    let top = steps.iter().map(|s| s.0).max().unwrap_or(0);
+    let mut exp = averagine_nominal(mass, top + 8);
+    let peak = exp.iter().copied().fold(0.0, f64::max);
+    // the expected steps above 1 % of its top count too: a missing M+1 lowers the score
+    let last = exp
+        .iter()
+        .rposition(|v| *v >= 0.01 * peak)
+        .unwrap_or(0)
+        .max(top);
+    exp.resize(last + 1, 0.0);
+    let mut obs = vec![0.0; last + 1];
+    for &(k, y) in steps {
+        obs[k] += y;
+    }
+    let dot: f64 = obs.iter().zip(&exp).map(|(a, b)| a * b).sum();
+    let na = obs.iter().map(|a| a * a).sum::<f64>().sqrt();
+    let nb = exp.iter().map(|b| b * b).sum::<f64>().sqrt();
+    if na > 0.0 && nb > 0.0 {
+        dot / (na * nb)
+    } else {
+        0.0
+    }
+}
+
+/// `spec-deconv/1` for a request.
+pub fn deconvolve_text(request: &str) -> Result<String> {
+    let r = read(request)?;
+    let [max_charge, tol_ppm, min_rel, min_peaks] = r.num;
+    // the peaks kept: above `min_rel` % of the base peak, sorted by m/z (the walk of the grouping is fastest on a sorted list)
+    let top = r.y.iter().copied().fold(0.0, f64::max);
+    let mut keep: Vec<(f64, f64)> = r
+        .mz
+        .iter()
+        .zip(&r.y)
+        .filter(|(m, y)| m.is_finite() && **m > 0.0 && **y > 0.0 && **y >= top * min_rel / 100.0)
+        .map(|(m, y)| (*m, *y))
+        .collect();
+    crate::sortc::slice_by(&mut keep, |a, b| a.0.total_cmp(&b.0));
+    let (mz, y): (Vec<f64>, Vec<f64>) = keep.into_iter().unzip();
+    let rt = vec![0.0f32; mz.len()];
+    let rule = Rule {
+        max_charge: max_charge as i32,
+        rt_tol: 1.0,
+        tol: tol_ppm,
+        legacy_plus2_cap: false,
+    };
+    let g = group(
+        &Peaks {
+            mz: &mz,
+            rt: &rt,
+            area: &y,
+        },
+        &rule,
+    );
+    let mut clusters: Vec<Cluster> = Vec::new();
+    for (i, &gid) in g.gid.iter().enumerate() {
+        if gid == 0 {
+            continue;
+        }
+        let mono = gid as usize - 1;
+        match clusters.iter_mut().find(|c| c.mono == mono) {
+            Some(c) => c.members.push(i),
+            None => clusters.push(Cluster {
+                mono,
+                z: g.charge[i] as i32,
+                members: vec![i],
+            }),
+        }
+    }
+    clusters.retain(|c| c.members.len() as f64 >= min_peaks);
+    let assigned: usize = clusters.iter().map(|c| c.members.len()).sum();
+    let found: Vec<Found> = clusters.iter().map(|c| found(c, &mz, &y, r.neg)).collect();
+    if r.csv {
+        return Ok(csv(&found));
+    }
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"spec-deconv/1\",\"params\":[");
+    for (i, (name, _)) in PARAMS.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(name)
+            .raw(",\"value\":")
+            .num(r.num[i]);
+        o.raw(",\"source\":")
+            .str(if r.given.contains(name) {
+                "given"
+            } else {
+                "default"
+            })
+            .raw("}");
+    }
+    o.raw(",{\"name\":\"polarity\",\"value\":")
+        .str(if r.neg { "neg" } else { "pos" })
+        .raw("}],\"n_peaks\":")
+        .int(mz.len() as i64);
+    o.raw(",\"n_clusters\":")
+        .int(clusters.len() as i64)
+        .raw(",\"unassigned\":")
+        .int((mz.len() - assigned) as i64)
+        .raw(",\"clusters\":[");
+    for (ci, f) in found.iter().enumerate() {
+        o.raw(if ci > 0 { "," } else { "" })
+            .raw("{\"mono_mz\":")
+            .num(f.mono_mz)
+            .raw(",\"charge\":")
+            .int(f.z as i64);
+        o.raw(",\"neutral_mass\":")
+            .num(f.mass)
+            .raw(",\"intensity\":")
+            .num(f.sum)
+            .raw(",\"n_peaks\":")
+            .int(f.peaks.len() as i64);
+        o.raw(",\"score\":").num(f.score).raw(",\"peaks\":[");
+        for (j, p) in f.peaks.iter().enumerate() {
+            o.raw(if j > 0 { "," } else { "" })
+                .raw("{\"mz\":")
+                .num(p.0)
+                .raw(",\"step\":")
+                .int(p.1 as i64);
+            o.raw(",\"y\":").num(p.2).raw(",\"ppm\":").num(p.3).raw("}");
+        }
+        o.raw("]}");
+    }
+    o.raw("],\"averagine\":").str(AVERAGINE).raw("}");
+    Ok(o.0)
+}
+
+const AVERAGINE: &str = "C4.9384 H7.7583 N1.3577 O1.4773 S0.0417 per 111.1254 Da";
+
+/// A cluster as written: monoisotopic m/z, charge, neutral mass, summed intensity, score and its peaks (m/z, step, intensity, ppm), rounded.
+struct Found {
+    mono_mz: f64,
+    z: i32,
+    mass: f64,
+    sum: f64,
+    score: f64,
+    peaks: Vec<(f64, usize, f64, f64)>,
+}
+
+fn found(c: &Cluster, mz: &[f64], y: &[f64], neg: bool) -> Found {
+    let (m0, z) = (mz[c.mono], c.z as f64);
+    let mass =
+        (m0 + if neg {
+            ELECTRON_PROTON
+        } else {
+            -ELECTRON_PROTON
+        }) * z;
+    let steps: Vec<(usize, f64)> = c
+        .members
+        .iter()
+        .map(|&i| (((mz[i] - m0) * z / D_13C).round().max(0.0) as usize, y[i]))
+        .collect();
+    let peaks = c.members.iter().zip(&steps).map(|(&i, &(k, _))| {
+        let want = m0 + k as f64 * D_13C / z;
+        (
+            round(mz[i], 5),
+            k,
+            round(y[i], 1),
+            round((mz[i] - want) / want * 1e6, 2),
+        )
+    });
+    Found {
+        mono_mz: round(m0, 5),
+        z: c.z,
+        mass: round(mass, 5),
+        sum: round(c.members.iter().map(|&i| y[i]).sum(), 1),
+        score: round(score(&steps, mass), 3),
+        peaks: peaks.collect(),
+    }
+}
+
+/// The table: header, one row per peak of every cluster, then the citation line. Decimal point, `\n` line ends.
+fn csv(found: &[Found]) -> String {
+    let mut t = Out::default();
+    t.raw("cluster,mono_mz,charge,neutral_mass,intensity,score,peak_mz,step,peak_intensity,ppm\n");
+    for (ci, f) in found.iter().enumerate() {
+        for p in &f.peaks {
+            t.int(ci as i64 + 1)
+                .raw(",")
+                .num(f.mono_mz)
+                .raw(",")
+                .int(f.z as i64)
+                .raw(",")
+                .num(f.mass)
+                .raw(",")
+                .num(f.sum)
+                .raw(",")
+                .num(f.score);
+            t.raw(",")
+                .num(p.0)
+                .raw(",")
+                .int(p.1 as i64)
+                .raw(",")
+                .num(p.2)
+                .raw(",")
+                .num(p.3)
+                .raw("\n");
+        }
+    }
+    t.raw("\n\"")
+        .raw(&crate::cite::text().replace('"', "\"\""))
+        .raw("\"\n");
+    t.0
+}

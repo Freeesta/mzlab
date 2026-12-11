@@ -18,6 +18,8 @@ use help::GET_VALUES;
 pub use help::HELP_GET;
 #[path = "spectrum_compare.rs"]
 mod compare_cmd;
+#[path = "spectrum_deconv.rs"]
+mod deconv_cmd;
 #[path = "spectrum_export.rs"]
 mod export_cmd;
 #[path = "spectrum_level.rs"]
@@ -216,10 +218,18 @@ fn get_one(
         pairs.push(("mode", "sum".into()));
     }
     let (text, minus_ev) = match minus {
+        // as the site and the app: `mzml_route` first (a high-resolution centroid level is read from the file), then the index alone
         None => (
-            s.routes
-                .handle("/api/spectrum", &query(&pairs))?
-                .ok_or_else(|| Error::new("err.scan.none"))?,
+            match s
+                .routes
+                .mzml_route("/api/spectrum", &query(&pairs), &mut s.mzml.r)?
+            {
+                Some(t) => t,
+                None => s
+                    .routes
+                    .handle("/api/spectrum", &query(&pairs))?
+                    .ok_or_else(|| Error::new("err.scan.none"))?,
+            },
             String::new(),
         ),
         Some(m) => {
@@ -268,23 +278,31 @@ fn doc(
     Ok(extract::points_doc("spectrum/1", &head, pts, &ev))
 }
 
+/// Where `spectrum get` reads: `--rt T` (nearest), `--rt A,B` (window) or `--scan N`.
+fn at_of(p: &Parsed) -> std::result::Result<At, String> {
+    Ok(match (p.get("--rt"), p.get("--scan")) {
+        (Some(_), Some(_)) => return Err("give --rt or --scan, not both".into()),
+        (None, None) => return Err("spectrum get needs --rt or --scan".into()),
+        (Some(r), None) => match p.window()? {
+            Some((a, b)) if r.contains(',') => At::Window(a, b),
+            Some((a, _)) => At::Nearest(a),
+            None => unreachable!(),
+        },
+        (None, Some(n)) => At::Scan(n.parse().map_err(|_| "--scan needs a scan number")?),
+    })
+}
+
 pub fn get(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, GET_VALUES, &["--sum"])? else {
+        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve"])? else {
             return Ok(Err(HELP_GET));
         };
         let file = one_file(&p, "spectrum get")?;
-        let at = match (p.get("--rt"), p.get("--scan")) {
-            (Some(_), Some(_)) => return Err("give --rt or --scan, not both".into()),
-            (None, None) => return Err("spectrum get needs --rt or --scan".into()),
-            (Some(r), None) => match p.window()? {
-                Some((a, b)) if r.contains(',') => At::Window(a, b),
-                Some((a, _)) => At::Nearest(a),
-                None => unreachable!(),
-            },
-            (None, Some(n)) => At::Scan(n.parse().map_err(|_| "--scan needs a scan number")?),
-        };
+        let at = at_of(&p)?;
         let level = p.get("--ms-level").map(|_| p.level()).transpose()?;
+        if p.flag("--deconvolve") {
+            return Ok(Ok(Err((p, file, at, level))));
+        }
         let blank = blank_of(&p, &file)?;
         if blank.is_some() && p.get("--id").is_some() {
             return Err("--minus is not for --id (the blank is read at the same level)".into());
@@ -292,7 +310,7 @@ pub fn get(args: Vec<String>) -> Outcome {
         let flags = (blank.is_some(), p.get("--id").is_some());
         let (peak, sum) = peak::modes(&p, &at, flags)?;
         let bin = bins::options(&p, peak.is_some())?;
-        Ok(Ok((
+        Ok(Ok(Ok((
             p.sample(&file)?,
             p.csv()?,
             p.out(),
@@ -303,10 +321,11 @@ pub fn get(args: Vec<String>) -> Outcome {
             blank,
             (sum, peak),
             bin,
-        )))
+        ))))
     };
     let (sample, csv, out, file, at, level, chan, blank, modes, bin) = match go() {
-        Ok(Ok(a)) => a,
+        Ok(Ok(Ok(a))) => a,
+        Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
