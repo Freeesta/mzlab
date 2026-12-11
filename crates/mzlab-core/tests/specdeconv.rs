@@ -1,0 +1,120 @@
+//! `spectrum get --deconvolve` (`specdeconv::deconvolve_text`) on a synthetic high-resolution spectrum, numbers invented: clusters of charge 1, 2 and 3 drawn
+//! from the averagine of their neutral mass, a lone noise peak, and the refusals (unit resolution, unknown or bad parameter).
+
+use mzlab_core::isogroup::{averagine_nominal, D_13C, ELECTRON_PROTON};
+use mzlab_core::specdeconv::deconvolve_text;
+use serde_json::Value;
+
+/// (neutral monoisotopic mass, charge, height of the tallest peak).
+const IONS: [(f64, i32, f64); 3] = [
+    (523.28410, 1, 8.0e5),
+    (1236.61200, 2, 5.0e5),
+    (2410.05100, 3, 3.0e5),
+];
+
+fn spectrum(neg: bool) -> (Vec<f64>, Vec<f64>) {
+    let mut pts = vec![(301.14159, 2.0e4)];
+    for (m, z, h) in IONS {
+        let pat = averagine_nominal(m, 8);
+        let top = pat.iter().copied().fold(0.0, f64::max);
+        for (k, a) in pat.iter().enumerate() {
+            if *a >= 0.02 * top {
+                let h_plus = if neg {
+                    -ELECTRON_PROTON
+                } else {
+                    ELECTRON_PROTON
+                };
+                pts.push(((m + k as f64 * D_13C) / z as f64 + h_plus, h * a / top));
+            }
+        }
+    }
+    pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    pts.into_iter().unzip()
+}
+
+fn run(extra: &str, neg: bool) -> Value {
+    let (mz, y) = spectrum(neg);
+    let req = format!("{{\"mz\":{mz:?},\"y\":{y:?}{extra}}}");
+    serde_json::from_str(&deconvolve_text(&req).unwrap()).unwrap()
+}
+
+#[test]
+fn clusters_of_charge_1_2_3_come_back_with_their_neutral_mass_within_2_ppm() {
+    for neg in [false, true] {
+        let v = run(if neg { ",\"polarity\":\"neg\"" } else { "" }, neg);
+        let cl = v["clusters"].as_array().unwrap();
+        assert_eq!(cl.len(), 3, "{v}");
+        for ((m, z, _), c) in IONS.iter().zip(cl) {
+            assert_eq!(c["charge"].as_i64(), Some(*z as i64), "{c}");
+            let got = c["neutral_mass"].as_f64().unwrap();
+            assert!(((got - m) / m * 1e6).abs() < 2.0, "{got} against {m}");
+            assert!(c["score"].as_f64().unwrap() > 0.99, "{c}");
+            assert!(
+                c["peaks"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|p| p["ppm"].as_f64().unwrap().abs() < 1.0),
+                "{c}"
+            );
+            assert_eq!(c["peaks"][0]["step"].as_i64(), Some(0));
+        }
+        // the noise peak stays out, counted
+        assert_eq!(v["unassigned"].as_i64(), Some(1));
+        assert_eq!(v["params"][0]["name"], "max_charge");
+        assert_eq!(v["params"][0]["source"], "default");
+    }
+}
+
+#[test]
+fn a_cap_on_the_charge_leaves_the_higher_charges_out() {
+    let v = run(",\"max_charge\":2", false);
+    let z: Vec<i64> = v["clusters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["charge"].as_i64().unwrap())
+        .collect();
+    assert!(!z.contains(&3), "{v}");
+    assert_eq!(v["params"][0]["source"], "given");
+}
+
+#[test]
+fn unit_resolution_and_bad_requests_are_refused_with_their_key() {
+    let key = |req: &str| deconvolve_text(req).err().map(|e| e.key).unwrap_or("none");
+    assert_eq!(
+        key("{\"mz\":[100.1],\"y\":[1],\"mode\":\"unit\"}"),
+        "err.deconv.unit"
+    );
+    assert_eq!(
+        key("{\"mz\":[100.1],\"y\":[1],\"charge\":2}"),
+        "err.deconv.param"
+    );
+    assert_eq!(
+        key("{\"mz\":[100.1],\"y\":[1],\"max_charge\":2.5}"),
+        "err.deconv.value"
+    );
+    assert_eq!(
+        key("{\"mz\":[100.1],\"y\":[1],\"polarity\":\"up\"}"),
+        "err.deconv.value"
+    );
+    assert_eq!(key("{\"mz\":[100.1]}"), "err.deconv.input");
+    assert_eq!(key("not json"), "err.deconv.input");
+}
+
+#[test]
+fn the_table_has_one_row_per_peak_and_the_citation() {
+    let v = run("", false);
+    let (mz, y) = spectrum(false);
+    let t = deconvolve_text(&format!("{{\"mz\":{mz:?},\"y\":{y:?},\"format\":\"csv\"}}")).unwrap();
+    let rows = t.lines().take_while(|l| !l.is_empty()).count() - 1;
+    let peaks: usize = v["clusters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["peaks"].as_array().unwrap().len())
+        .sum();
+    assert_eq!(rows, peaks, "{t}");
+    assert!(t.starts_with("cluster,mono_mz,charge,neutral_mass"));
+    assert!(t.contains("mzLab"), "{t}");
+}

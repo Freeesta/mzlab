@@ -1,0 +1,70 @@
+// @ts-check
+"use strict";
+// Charge deconvolution of a high-resolution spectrum panel (right click «Deconvolve charges»): the engine's `spec-deconv/1` (the library .wasm `spec_deconv` on the
+// site, the `specdeconv` op in the app, `mzlab-cli spectrum get --deconvolve`) shown as a table under the panel header: one row per isotope cluster (monoisotopic
+// m/z, charge, neutral mass, intensity, peaks, score). Nothing is computed here. A click on a row zooms on the cluster; «Labels» writes «z=2 · M …» notes on
+// the spectrum (ordinary notes: undo, delete); the CSV is the engine's (`"format":"csv"`). Loaded on first use (spettro.js); window.SPECDC. State in p._dc.
+const dcT = (/** @type {string} */ k, /** @type {any} */ o) => I18N.t(k, o);
+const DC_APP = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+/** The engine's answer to one request, as text. @param {string} request @returns {Promise<string>} */
+async function dcText(request) {
+  if (/** @type {any} */ (window).MZLAB_DESKTOP) {
+    const r = await fetch(DC_APP + "rpc", { method: "POST", body: JSON.stringify({ op: "specdeconv", request }) }), x = await r.text();
+    if (r.status !== 200) { let j = null; try { j = JSON.parse(x); } catch (_) { /* plain text */ } throw j ? I18N.err(j) : new Error(x); }
+    return x;
+  }
+  return (await LIB.call("specdeconv", { request })).text;
+}
+/** The request for the spectrum the panel shows (its first file), with the polarity of that file. @param {any} p @param {boolean} csv */
+function dcRequest(p, csv) {
+  const x = p._a.data[0], d = x.d, pol = x.f && x.f.polarity < 0 ? "neg" : "pos";
+  const y = Array.prototype.map.call(d.y, (/** @type {number} */ v) => (v > 0 ? v : 0));
+  return `{"mz":[${Array.prototype.join.call(d.mz, ",")}],"y":[${y.join(",")}],"mode":"hr","polarity":"${pol}"${csv ? ',"format":"csv"' : ""}}`;
+}
+/** The table of the answer. @param {any} v spec-deconv/1 */
+function dcTable(v) {
+  const head = ["dc.c.mono", "dc.c.z", "dc.c.mass", "dc.c.int", "dc.c.n", "dc.c.score"].map(k => h`<th scope="col">${dcT(k, null)}</th>`).join("");
+  const rows = v.clusters.map((/** @type {any} */ c, /** @type {number} */ i) => h`<tr tabindex="0" data-i="${i}"><td class="num">${I18N.num(c.mono_mz, 5)}</td><td class="num">${c.charge}</td><td class="num">${I18N.num(c.neutral_mass, 5)}</td><td class="num">${I18N.num(c.intensity, 0)}</td><td class="num">${c.n_peaks}</td><td class="num">${I18N.num(c.score, 3)}</td></tr>`).join("");
+  return h`<div class="tp-facts"><b>${dcT("dc.facts", { n: v.n_clusters, peaks: v.n_peaks, left: v.unassigned })}</b></div><div class="tp-sc" tabindex="0" role="region" aria-label="${dcT("dc.title", null)}"><table><caption class="sr-only">${dcT("dc.title", null)}</caption>
+    <thead><tr>${raw(head)}</tr></thead><tbody>${raw(rows)}</tbody></table></div>`;
+}
+/** @param {any} p @param {boolean} back */
+function dcClose(p, back) { const s = p._dc; if (!s || !s.pop) return; s.pop.remove(); s.pop = null; if (back) p.el.focus({ preventScroll: true }); }
+/** The notes «z=2 · M …» on the monoisotopic peaks (one undo step), or off again. @param {any} p */
+function dcLabels(p) {
+  const v = p._dc && p._dc.v; if (!v) return;
+  const on = p.anns.some((/** @type {any} */ a) => a.dc);
+  COMMANDS.run("spec.annotation", p, () => {
+    p.anns = p.anns.filter((/** @type {any} */ a) => !a.dc);
+    if (!on) v.clusters.forEach((/** @type {any} */ c) => p.anns.push({ x: c.mono_mz, text: dcT("dc.label", { z: c.charge, m: I18N.num(c.neutral_mass, 4) }), dc: true }));
+  });
+  /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(p);
+}
+/** Opens the table (a second call closes it). @param {any} p */
+async function dcOpen(p) {
+  const s = p._dc || (p._dc = { pop: null, v: null }); if (s.pop) { dcClose(p, true); return; }
+  if (!p._a || !p._a.data || !p._a.data[0]) return;
+  const pop = document.createElement("div"); pop.className = "sp-pop tp-pop it-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", dcT("dc.title", null));
+  pop.innerHTML = h`<div class="it-body muted">${dcT("dc.wait", null)}</div>
+    <div class="tp-ft"><button type="button" class="bt" data-f="lbl" title="${dcT("dc.labels.tip", null)}">${dcT("dc.labels", null)}</button><button type="button" class="bt" data-f="csv">${dcT("tabp.csv", null)}</button><button type="button" class="bt" data-f="no">${dcT("tabp.close", null)}</button><span class="sm it-msg" role="status" aria-live="polite"></span></div>`;
+  p.el.appendChild(pop); s.pop = pop;
+  const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), hb = hd ? hd.getBoundingClientRect().bottom : pr.top;
+  pop.style.left = "6px"; pop.style.top = hb - pr.top + 4 + "px";
+  const body = /** @type {HTMLElement} */ (pop.querySelector(".it-body")), msg = /** @type {HTMLElement} */ (pop.querySelector(".it-msg"));
+  const fail = (/** @type {any} */ e) => { msg.textContent = String((e && e.message) || e); };
+  try { s.v = JSON.parse(await dcText(dcRequest(p, false))); body.classList.remove("muted"); body.innerHTML = dcTable(s.v); } catch (e) { body.textContent = ""; fail(e); }
+  const zoom = (/** @type {HTMLElement} */ tr) => {
+    const c = s.v && s.v.clusters[+(tr.dataset.i || 0)]; if (!c) return;
+    const last = c.peaks[c.peaks.length - 1].mz, w = 1 / c.charge;
+    pushZh(p); p.zoom = [c.mono_mz - w, last + w]; p.zoomY = null; /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(p);
+  };
+  const row = (/** @type {Event} */ e) => /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr[data-i]"));
+  pop.addEventListener("click", e => { const tr = row(e); if (tr) zoom(tr); });
+  pop.addEventListener("keydown", e => { const tr = row(e); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); zoom(tr); } });
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="lbl"]')).onclick = () => dcLabels(p);
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).onclick = () => { dcText(dcRequest(p, true)).then(t => dl(plotName(p) + "_" + dcT("dc.file", null) + ".csv", "﻿" + t, "text/csv;charset=utf-8", false)).catch(fail); };
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).onclick = () => dcClose(p, true);
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).focus();
+}
+const SPECDC = { open: dcOpen, close: dcClose, request: dcRequest };
+/** @type {any} */ (window).SPECDC = SPECDC;

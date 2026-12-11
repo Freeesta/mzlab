@@ -43,7 +43,7 @@ fn nums(v: &Value, key: &'static str) -> Result<Vec<f64>> {
 }
 
 /// The points of the request: `mz` and `y` of the same length, or `points`.
-fn points(v: &Value) -> Result<(Vec<f64>, Vec<f64>)> {
+pub(crate) fn points(v: &Value) -> Result<(Vec<f64>, Vec<f64>)> {
     if let Some(p) = v.get("points") {
         let pair = |x: &Value| {
             x.at(0)

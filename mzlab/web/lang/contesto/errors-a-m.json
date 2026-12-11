@@ -306,5 +306,8 @@
   "err.export.format": "Usage error of spectrum export: {format} = the format asked for, {formats} = the formats it takes, separated by commas.",
   "err.export.input": "Error of spectrum export, from the shared function: {what} = the member of the spectrum document that is missing.",
   "err.export.read": "Error of spectrum export --spectrum: {path} = the file and the reason it could not be read.",
-  "error.finder": "Engine error message; {detail} = technical detail."
+  "error.finder": "Engine error message; {detail} = technical detail.",
+  "err.deconv.input": "Error of the charge deconvolution (spectrum get --deconvolve, spec-deconv/1): {what} = the request member that is missing or unreadable (json, points).",
+  "err.deconv.param": "Error of the charge deconvolution: {name} = the unknown member of the request.",
+  "err.deconv.value": "Error of the charge deconvolution: {name} = the member whose value cannot be used."
 }
