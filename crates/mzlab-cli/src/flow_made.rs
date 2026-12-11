@@ -9,7 +9,7 @@ pub(crate) struct Made {
     pub artifact: Artifact,
     pub estimates: Vec<(String, Value, Value)>,
     pub warnings: Vec<String>,
-    /// What a per-file step says of its file (`{"via": "centroided" | "passthrough", ...}`).
+    /// What a per-file step says of its file (`{"via": "centroided" | "passthrough", ...}`), or an alignment of its series (`run_meta::lobes_note`).
     pub file: Option<Value>,
     pub mem: Option<Mem>, // the memory of an alignment, when its step already worked it out
     /// A second output of a step that has two (port, file), made and kept like the first.

@@ -241,6 +241,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("rank the features that rise or fall over time", "table.trend"),
     ("prioritise features by trend intensity and level", "table.trend"),
     ("turn the parameter proposals into set lines for my plan", "llm params"),
+    ("how many side lobes did the alignment drop", "features.align"),
 ];
 
 /// Short queries where a one-at-a-time command scores the same as the one call for many: the one call comes first.
