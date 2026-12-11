@@ -52,7 +52,7 @@ function cxHtml(/** @type {any} */ st0, /** @type {any} */ ctx, /** @type {strin
       <div class="cx-grid cx-set"><label for="cx-pre">${cxT("cx.set")}</label><select id="cx-pre">${Object.keys(presets).map(k => `<option>${EH(k)}</option>`).join("")}</select></div>
       <div class="cx-btns cx-set"><button id="cx-load" type="button" title="${cxT("cx.load.tip")}">${cxT("comp.load")}</button><button id="cx-save" type="button" title="${cxT("cx.save.tip")}">${cxT("comp.saveAs")}</button></div>
       <textarea id="cx-els" hidden>${EH(st0.els || ELEM.DEFAULT_ELS)}</textarea><div id="cx-elt"></div>
-      <div class="cx-btns"><button id="cx-apply" type="button" class="go">${cxT("cx.apply")}</button><button id="cx-exp" type="button" aria-label="${cxT("cx.expand")}" title="${cxT("cx.expand")}">⤢</button></div></div>`;
+      <div class="cx-btns"><button id="cx-apply" type="button" class="go">${cxT("cx.apply")}</button><button id="cx-exp" type="button" aria-label="${cxT("cx.expand")}" title="${cxT("cx.expand")}">${typeof IC_FS === "string" ? IC_FS : "⤢"}</button></div></div>`;
 }
 
 /** The results table: Δ in the unit asked for in Tolerance, Score only when there is one; every value cell carries the text it copies. */

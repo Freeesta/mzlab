@@ -31,8 +31,8 @@ def test_every_module_is_built_by_a_script():
         if r["parte"] != "core":
             assert (ROOT / "crates" / r["pacchetto"] / "Cargo.toml").is_file(), n
     chiavi = [k for r in mod.values() for k in r.get("chiavi", {})]
-    assert len(chiavi) == len(set(chiavi)) == 54
-    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 55))
+    assert len(chiavi) == len(set(chiavi)) == 55
+    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 56))
 
 
 def test_workflow_caps_come_from_the_data():
@@ -61,7 +61,7 @@ def test_ten_percent_rule():
 def test_new_and_removed_modules_show():
     base = _con(1000)
     nuovo = moduli.cambi({**_con(1000), "nuovo": {"tetto": 5}}, base)
-    assert nuovo == ["NEW nuovo: cap 5 — a new .wasm module is an owner decision"]
+    assert nuovo == ["NEW nuovo: cap 5 — a new .wasm module, see `Which module` in wasm-caps.md"]
     assert moduli.cambi({}, base) == ["REMOVED m"]
     assert not any(x.startswith("FAIL") for x in nuovo)                         # shown, never a failure
 

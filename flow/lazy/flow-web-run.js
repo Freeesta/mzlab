@@ -111,11 +111,11 @@
 
   /** runs the plan of S: every plan in the live session (flow-live.js), which starts the jobs the browser can do as soon as the plan allows and
    * here is only waited for. Resolves with { steps, table, llm }, rejects with {key, params}
-   * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [opts] */
+   * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean>, kind?: string }} [opts] `kind` = the page job it counts as (busy.rs kinds) */
   const run = async (S, opts = {}) => {
     const o = { askMore: G.mzlabAskMore, ...opts };
-    if (!F.live) await F.whenLate;
-    return F.live.run(S, o);
+    const L = G.LAVORI, off = L ? L.hold(opts.kind || "flow") : () => {};      // the site's leave prompt while the run works (progresso.js)
+    try { if (!F.live) await F.whenLate; return await F.live.run(S, o); } finally { off(); }
   };
 
   /** the estimate of the alignment when every detection of the live session is kept in OPFS, else null: lets the page refuse a series that no level of memory holds before it starts @param {any} S */
