@@ -18,7 +18,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| ISO-PATTERN-SPAN | `docs/coda/prompt/ISO-PATTERN-SPAN.md` | - | HRMS audit B7: Br6 pattern cut at M+6 |
 | MS2-LINK-POLARITY | `docs/coda/prompt/MS2-LINK-POLARITY.md` | - | suspect of 7 Dec: MS2 links of the opposite polarity |
 | COMMUNITY-CONTRIB | `docs/coda/prompt/COMMUNITY-CONTRIB.md` | - | preprint invites a community: simple CONTRIBUTING, file-offer issue form, labels, send-files page |
 | AGILENT-EMPTY-WRITE | `docs/coda/prompt/AGILENT-EMPTY-WRITE.md` | - | write Agilent scans without peaks as empty spectra, like msconvert |
@@ -30,8 +29,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | ROW-TRACES-HR-WINDOW | `docs/coda/prompt/ROW-TRACES-HR-WINDOW.md` | - | `row_traces/2` 5 ppm vs 15 ppm of `row/2` summaries (owner rule 9 Dec: aligning bytes allowed) |
 | PROV-PROOF-PER-FILE | `docs/coda/prompt/PROV-PROOF-PER-FILE.md` | - | detection proof names each file (owner rule 9 Dec) |
 | DEB-CLI-HEADLESS | `docs/coda/prompt/DEB-CLI-HEADLESS.md` | - | `mzlab cli` from the .deb needs GTK |
-| HALO-HOMOLOG-GROUPS | `docs/coda/prompt/HALO-HOMOLOG-GROUPS.md` | - | Gemini idea 1: Cl/Br groups, CH2/CF2 series |
-| FEATURE-TRENDS-PRIORITY | `docs/coda/prompt/FEATURE-TRENDS-PRIORITY.md` | - | Gemini idea 3: trends and priority across samples |
 | PQN-NORM | `docs/coda/prompt/PQN-NORM.md` | - | FLOW_GAPS: PQN normalisation |
 | HAZARD-EXECUTOR | `docs/coda/prompt/HAZARD-EXECUTOR.md` | - | FLOW_GAPS: `annot.hazard` executor |
 | LIBSET-TABLE-MATCH | `docs/coda/prompt/LIBSET-TABLE-MATCH.md` | - | several libraries at once, duplicates grouped |
@@ -39,19 +36,14 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | NORM-MULTI-ISTD | `docs/coda/prompt/NORM-MULTI-ISTD.md` | - | several internal standards (PR 4289 open) |
 | BASELINE-ARPLS | `docs/coda/prompt/BASELINE-ARPLS.md` | - | arPLS baseline |
 | ION-RATIO-SITE | `docs/coda/prompt/ION-RATIO-SITE.md` | - | owner 8 Dec: show the EU ion-ratio check in the interface |
-| TEXT-READ-CORE | `docs/coda/prompt/TEXT-READ-CORE.md` | - | one `read/1` reader in Rust |
 | M3D-CLEAN-DEFAULTS | `docs/coda/prompt/M3D-CLEAN-DEFAULTS.md` | - | 3D: background off, one colour (UI) |
 | M3D-MAC-TITLEBAR | `docs/coda/prompt/M3D-MAC-TITLEBAR.md` | - | 3D: Mac traffic lights over the read-out |
-| M3D-APPLY-RANGE | `docs/coda/prompt/M3D-APPLY-RANGE.md` | - | 3D: typed m/z range ignored? check |
-| MAP-FEATURE-TABLE | `docs/coda/prompt/MAP-FEATURE-TABLE.md` | - | feature table built from the map (UI) |
 | MAP-TREND-MARKERS | `docs/coda/prompt/MAP-TREND-MARKERS.md` | - | map markers by trend against time 0 (UI) |
 | FILE-RESPONSE-EVIDENCE | `docs/coda/prompt/FILE-RESPONSE-EVIDENCE.md` | - | per-file response factor as evidence |
 | PARAM-OPTIMIZE-SITE | `docs/coda/prompt/PARAM-OPTIMIZE-SITE.md` | - | «Try variants» in the estimate panel |
 | ISO-MATCH-ENGINE | `docs/coda/prompt/ISO-MATCH-ENGINE.md` | - | isotope pattern vs measured spectrum, stick by stick (engine, CLI) |
 | SELFUPDATE-MAC-WIN-E2E | `docs/coda/prompt/SELFUPDATE-MAC-WIN-E2E.md` | - | self-update test on macOS and Windows |
-| APP-EXTERNAL-LINKS | `docs/coda/prompt/APP-EXTERNAL-LINKS.md` | - | links open in the system browser, one handler |
 | APP-INSTALL-OFFLINE | `docs/coda/prompt/APP-INSTALL-OFFLINE.md` | - | owner 9 Dec: install from a USB stick with no internet on Windows (offline installer, WebView2 inside), macOS, Linux |
-| APP-RECENT-FILES | `docs/coda/prompt/APP-RECENT-FILES.md` | - | recent files on the start page, Open Recent, Dock and jump list |
 | APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | - | owner 9 Dec: a «Reopen last session» button on the start page (app still starts empty) |
 | APP-WIN-CAPTION-NATIVE | `docs/coda/prompt/APP-WIN-CAPTION-NATIVE.md` | - | Windows header with Snap Layouts, system menu, inactive look |
 | APP-BUSY-AWAKE | `docs/coda/prompt/APP-BUSY-AWAKE.md` | - | no throttling or idle sleep while a job runs |
@@ -76,7 +68,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | THERMO-SCAN-TERMS | `docs/coda/prompt/THERMO-SCAN-TERMS.md` | - | per-scan terms msconvert writes and mzLab does not (resolving power, observed m/z range, fileContent) |
 | MAP-CASCADE | `docs/coda/prompt/MAP-CASCADE.md` | - | chromatogram cascade view of the map, an extra view (UI) |
 | NA-CELL-SNR | `docs/coda/prompt/NA-CELL-SNR.md` | - | AU-3: per-cell S/N in the aligned CSV and the `.mzfeat` store |
-| TRACE-DEFAULT-CAP | `docs/coda/prompt/TRACE-DEFAULT-CAP.md` | - | default point cap of `trace chrom`, a flag for the whole trace |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
 | APP-ENGINE-WASM-GAP | `docs/coda/prompt/APP-ENGINE-WASM-GAP.md` | - | engine audit 3.1: peak labels, peak quality and background in an offline app need the site's engine module, which the binary lacks |
@@ -99,6 +90,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | CI-CARGO-TESTS-BY-CRATE | `docs/coda/prompt/CI-CARGO-TESTS-BY-CRATE.md` | - | cargo tests by changed crate, not all 183 |
 | CI-LEVERS-MEASURE | `docs/coda/prompt/CI-LEVERS-MEASURE.md` | - | measure the CI levers of PR 4449 after 3 days |
 | EXT-ROW-EXTRA | `docs/coda/prompt/EXT-ROW-EXTRA.md` | - | site `.raw` index asks the module for light extras only |
+| SITE-READ-DIRECT | `docs/coda/prompt/SITE-READ-DIRECT.md` | - | raw readers audit: Waters, Bruker, Agilent, Shimadzu in the site without the mzML copy in OPFS |
 | ERR-REPORT-CLI | `docs/coda/prompt/ERR-REPORT-CLI.md` | - | `mzlab-cli report` prints the same anonymous text, opt in |
 | DEB-CLI-FIRST-RUN | `docs/coda/prompt/DEB-CLI-FIRST-RUN.md` | - | check the .deb with the static CLI on the first main run |
 | PARAMS-EMPTY-FILE | `docs/coda/prompt/PARAMS-EMPTY-FILE.md` | - | an empty `--params` file is a usage error, exit 2 |
@@ -151,9 +143,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | APP-START-FRAMES-REAL | `docs/coda/prompt/APP-START-FRAMES-REAL.md` | - | frames of the start flash from the real windows |
 | ITALIAN-SEARCH-KEYWORDS | `docs/coda/prompt/ITALIAN-SEARCH-KEYWORDS.md` | - | four search keyword keys still hold Italian words |
 | ZIP-OLD-NOTICE | `docs/coda/prompt/ZIP-OLD-NOTICE.md` | - | remove or reword the old 'cannot open .zip' notice |
-| RAW-OPEN-PREVIEW | `docs/coda/prompt/RAW-OPEN-PREVIEW.md` | - | Thermo open study: first TIC of a vendor file from the scan index alone, before hashing and decoding, CLI leg (after PRs 4502 and 4516) |
-| RAW-SCAN-BEFORE-INDEX | `docs/coda/prompt/RAW-SCAN-BEFORE-INDEX.md` | - | Thermo open study: vendor open: a click on the preview TIC shows the spectrum straight from the file before the index is ready |
-| RAW-XIC-BEFORE-INDEX | `docs/coda/prompt/RAW-XIC-BEFORE-INDEX.md` | - | Thermo open study: vendor open: an XIC asked before the index is ready is read straight from the file on every core and drawn as it fills |
 | INDEX-RANGES-PARALLEL | `docs/coda/prompt/INDEX-RANGES-PARALLEL.md` | - | Thermo open study: index of one large file built on every core over ranges of scans, same bytes |
 | RAW-TRAILER-ONCE | `docs/coda/prompt/RAW-TRAILER-ONCE.md` | - | Thermo open study: Thermo scan table: read of the scan trailer, the rest of the table time after PR 4515 |
 | APP-OPEN-ENTRY | `docs/coda/prompt/APP-OPEN-ENTRY.md` | - | Thermo open study: app: `lr_entry` takes 1.3 s on a large vendor sample after its index is built |
@@ -162,3 +151,35 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
 | MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | - | cross-field ideas 1b: manual area next to the automatic one (owner yes 10 Dec) |
 | MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |
+| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | daily sorting of bug and suggestion issues, verdicts and queue rows |
+| SEARCH-ROUTE-CLI | `docs/coda/prompt/SEARCH-ROUTE-CLI.md` | - | search study 9 Dec: the search box answer as one route `search/1` + CLI |
+| SEARCH-MS2-FRAGMENT | `docs/coda/prompt/SEARCH-MS2-FRAGMENT.md` | - | search study: MS2 scans by product ion or neutral loss |
+| SEARCH-SCAN-FILE-JUMP | `docs/coda/prompt/SEARCH-SCAN-FILE-JUMP.md` | - | search study: `scan 1234`, file and sample names (UI) |
+| SEARCH-SETTINGS-FIND | `docs/coda/prompt/SEARCH-SETTINGS-FIND.md` | - | search study: every setting found and changed (UI) |
+| SEARCH-HELP-ANSWERS | `docs/coda/prompt/SEARCH-HELP-ANSWERS.md` | - | search study: «how do I…» finds help notes and tour steps (UI) |
+| WIFF-SCAN-FAST | `docs/coda/prompt/WIFF-SCAN-FAST.md` | - | SCIEX audit 10 Dec: faster `.wiff.scan` decoding, same bytes (slowest reader per MB) |
+| WIFF-PROBE-LIGHT | `docs/coda/prompt/WIFF-PROBE-LIGHT.md` | - | SCIEX audit 10 Dec: site probe reads heads only, not all of sample 0 |
+| WIFF-WEB-EXTERNAL | `docs/coda/prompt/WIFF-WEB-EXTERNAL.md` | - | SCIEX audit 10 Dec: site reads every SCIEX `.wiff` as binary, no intermediate mzML in OPFS |
+| WIFF-OLE-FAST | `docs/coda/prompt/WIFF-OLE-FAST.md` | - | SCIEX audit 10 Dec: OLE2 sector runs, indexed streams, one `method_no` |
+| WIFF-SMRM-MEMORY | `docs/coda/prompt/WIFF-SMRM-MEMORY.md` | - | SCIEX audit 10 Dec: scheduled MRM keeps one time vector, not one per transition |
+| DRAW-HIDDEN-LAYOUT | `docs/coda/prompt/DRAW-HIDDEN-LAYOUT.md` | - | start Ketcher from a hidden Draw page with a real size |
+| TP-TEMPLATE-LEVELS | `docs/coda/prompt/TP-TEMPLATE-LEVELS.md` | - | TP study template and card: measured or fixed levels |
+| ESTIMATE-HINT-MEASURED | `docs/coda/prompt/ESTIMATE-HINT-MEASURED.md` | - | features.estimate and its hint compare against measured levels |
+| ITALIAN-RULE-KEYS | `docs/coda/prompt/ITALIAN-RULE-KEYS.md` | - | English keys origin and to_calibrate in the fragment-rule file |
+| RAW-SCAN-EARLY-SITE-E2E | `docs/coda/prompt/RAW-SCAN-EARLY-SITE-E2E.md` | - | site browser test of the early scan before the index |
+| ZIP-OPEN | `docs/coda/prompt/ZIP-OPEN.md` | - | open spectrometry files inside a .zip (site, app, CLI) |
+| SEMIQUANT-STUDY | `docs/coda/prompt/SEMIQUANT-STUDY.md` | - | Gemini idea 4 (owner yes 9 Dec, after 1-3): standard-free semi-quantification, study |
+| FORMULA-GRAMMAR | `docs/coda/prompt/FORMULA-GRAMMAR.md` | - | hydrates, isotopes, [2M+Na]+, [M+2H]2+ |
+| JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | - | no mass sums in JS |
+| MARKS-TO-ROWS | `docs/coda/prompt/MARKS-TO-ROWS.md` | - | hand-marked map points become rows (UI) |
+| TABLE-RT-GROUPS | `docs/coda/prompt/TABLE-RT-GROUPS.md` | - | rows of one RT under a group (UI) |
+| SEARCH-MS2-FORMULA | `docs/coda/prompt/SEARCH-MS2-FORMULA.md` | - | search `frag C7H7+` and `nl CO2` read by the common reader |
+| TEXT-READ-CLI | `docs/coda/prompt/TEXT-READ-CLI.md` | - | `ion read`: CLI route of the text reader |
+| ISO-TABLE-XLSX | `docs/coda/prompt/ISO-TABLE-XLSX.md` | - | isotope comparison table as .xlsx |
+| ISO-FIT-FIGURE | `docs/coda/prompt/ISO-FIT-FIGURE.md` | - | SVG figure of the isotope comparison |
+| ISO-FIT-BATCH | `docs/coda/prompt/ISO-FIT-BATCH.md` | - | one formula over many spectra, table of scores |
+| SEARCH-MASS-PAIR | `docs/coda/prompt/SEARCH-MASS-PAIR.md` | - | search study: two masses give Δ Da, ppm, resolving power |
+| SEARCH-NAME-ADDUCT | `docs/coda/prompt/SEARCH-NAME-ADDUCT.md` | - | search study: `caffeine M+Na`, SMILES read as ions |
+| SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | - | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
+| SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | - | search study: CF2/CH2 series, KMD, mass-defect filter |
+| SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | - | search study: ng/mL to nM with the molar mass, dilutions |

@@ -1,0 +1,52 @@
+"""tools/crop_mzml.py: the RT window, the MS1 m/z clip (arrays and the numbers derived from them) and the MS2 precursor filter."""
+import base64
+import re
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import crop_mzml  # noqa: E402
+
+
+def arr(kind, vals):
+    name = "m/z array" if kind == "mz" else "intensity array"
+    enc = base64.b64encode(zlib.compress(struct.pack(f"<{len(vals)}d", *vals))).decode()
+    return (f'<binaryDataArray encodedLength="{len(enc)}"><cvParam name="64-bit float"/><cvParam name="zlib compression"/>'
+            f'<cvParam name="{name}"/><binary>{enc}</binary></binaryDataArray>')
+
+
+def spectrum(i, level, rt, mz, ints, prec=None, ref=None):
+    sel = (f'<precursorList count="1"><precursor spectrumRef="{ref}"><selectedIonList><selectedIon>'
+           f'<cvParam name="selected ion m/z" value="{prec}"/></selectedIon></selectedIonList></precursor></precursorList>') if prec else ""
+    return (f'<spectrum index="{i}" id="scan={i}" defaultArrayLength="{len(mz)}"><cvParam name="ms level" value="{level}"/>'
+            f'<cvParam name="base peak m/z" value="0"/><cvParam name="base peak intensity" value="0"/><cvParam name="total ion current" value="0"/>'
+            f'<cvParam name="lowest observed m/z" value="0"/><cvParam name="highest observed m/z" value="0"/>'
+            f'<scanList><scan><cvParam name="scan start time" value="{rt}" unitName="minute"/>'
+            f'<scanWindowList><scanWindow><cvParam name="scan window lower limit" value="100.0"/><cvParam name="scan window upper limit" value="1000.0"/></scanWindow></scanWindowList>'
+            f'</scan></scanList>{sel}<binaryDataArrayList count="2">{arr("mz", mz)}{arr("int", ints)}</binaryDataArrayList></spectrum>\n')
+
+
+def doc():
+    body = (spectrum(0, 1, 1.0, [150.0, 317.0, 500.0], [9.0, 5.0, 7.0])
+            + spectrum(1, 2, 1.1, [60.0], [1.0], prec=317.0, ref="scan=0")
+            + spectrum(2, 2, 1.2, [70.0], [1.0], prec=150.0, ref="scan=0")
+            + spectrum(3, 1, 5.0, [317.0], [5.0]))
+    return f'<mzML id="x"><run id="x"><spectrumList count="4">\n{body}</spectrumList></run></mzML>'
+
+
+def test_clip_and_precursor_filter():
+    out = crop_mzml.crop(doc(), 0.0, 2.0, "r", mz_range=(300.0, 400.0), precursors=[317.0])
+    assert out.count("<spectrum ") == 2 and 'scan=3' not in out        # RT window; the MS2 of precursor 150 is dropped
+    ms1 = re.search(r"<spectrum .*?</spectrum>", out, re.S).group(0)
+    assert 'defaultArrayLength="1"' in ms1                               # only the peak at 317 stays
+    assert 'name="base peak m/z" value="317.0"' in ms1 and 'name="total ion current" value="5.0"' in ms1
+    assert 'name="lowest observed m/z" value="317.0"' in ms1 and 'value="300.0"' in ms1 and 'value="400.0"' in ms1
+    kinds = [crop_mzml._decode(m.group(1)) for m in crop_mzml.ARRAY.finditer(ms1)]
+    assert kinds[0][:2] == ("mz", [317.0]) and kinds[1][:2] == ("int", [5.0])
+
+
+def test_plain_crop_keeps_everything_in_the_window():
+    out = crop_mzml.crop(doc(), 0.0, 2.0, "r")
+    assert out.count("<spectrum ") == 3 and 'defaultArrayLength="3"' in out

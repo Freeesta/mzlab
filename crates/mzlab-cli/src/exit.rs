@@ -39,6 +39,7 @@ const INPUT_KEYS: &[&str] = &[
     "err.cli.answer",
     "err.compare.input",
     "err.compare.duplicate",
+    "err.compare.noiseIndex",
     "err.pfas.input",
     "err.bp4nta.input",
     "err.bp4nta.field",

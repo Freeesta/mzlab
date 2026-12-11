@@ -67,7 +67,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .bulk("one call per file: --mz M1,M2,... (or --sweep) gives every ion; never one call per ion")
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
-    r("trace chrom", "chromatogram channel tic bpc sim srm trace csv", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
+    r("trace chrom", "chromatogram channel tic bpc sim srm trace csv whole trace every point cap thinned points dropped", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
         .bulk("mzlab-cli features FILE... --out table.csv: every high-resolution peak of many files in one call (peak table --auto is the low-resolution engine)"),
@@ -107,6 +107,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("table.filter", "blank subtraction subtract threshold background ions remove drop ions also in the blank sample carryover contaminant matrix blank ratio filter qc cv replicate", &["table compare", "features.align"]),
     r("features.group", "correlated correlation ions isotopes adducts in-source fragments group compound neutral mass", &["ion pattern", "ion match", "features.align"]),
     r("features.companions", "companions companion co-eluting coeluting adducts in-source fragments isotopes m+1 m+2 group isotope group spill-over spillover q1 unit mass nominal low resolution edges", &["features.group", "ion match", "features.align"]),
+    r("table.halogen", "halogen halogenated feature table rows chlorine bromine cl br chloro bromo m+2 m+4 isotope pattern homologous series homolog ch2 cf2 pfas perfluoro polyfluorinated repeating unit methylene difluoromethylene", &["table.kmd", "features.group", "ion pattern"]),
     r("features.union", "union join series conditions replicates one target list all targets many masses every ion many files campaign align rt map suspects polarity contaminant", &["quant union", "quant.targets", "features.align"]),
     r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables rt map two gradients dead time", &["features.pair", "table polpair", "quant union", "features"]),
     r("table polpair", "polarity proof same neutral mass esi+ esi- both polarities other polarity same course trend pearson tp card high resolution [m+h]+ [m-h]- [m+cl]-", &["table pair", "table row"]),

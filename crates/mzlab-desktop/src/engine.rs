@@ -95,6 +95,8 @@ pub struct State {
     pub(crate) queue: crate::conv_queue::Queue,
     /// the indexes built ahead for the files of the pointed folder, waiting for their file to be opened (`rpc_warm.rs`)
     pub(crate) warm: Mutex<std::collections::HashMap<String, crate::rpc_warm::Warm>>,
+    /// the reader of the first window on a maker's file, before its index (`early.rs`)
+    pub(crate) early: crate::early::Early,
     /// where the Flow keeps its `in`, `out` and `probe` folders (`set_flow_folder`; `mzlab-flow` in the system temp dir until then)
     flow_dir: Mutex<Option<std::path::PathBuf>>,
 }

@@ -4,7 +4,7 @@
 use mzlab_desktop::menu_table::{self as t, Entry, Run, Std};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{IsMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
@@ -52,11 +52,69 @@ fn fill(app: &AppHandle, sub: &Submenu<Wry>, entries: &[Entry]) -> tauri::Result
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let bar = Menu::new(app)?;
     for m in t::MENUS {
-        let sub = Submenu::new(app, m.title, true)?;
+        let sub = Submenu::with_id(app, format!("menu.{}", m.title), m.title, true)?;
         fill(app, &sub, m.entries)?;
+        if m.title == "File" {
+            let recent = Submenu::with_id(app, RECENT, "Open Recent", true)?;
+            fill_recent(app, &recent)?;
+            sub.insert(&recent, 2)?; // after Open Files and Open Folder
+        }
         bar.append(&sub)?;
     }
     Ok(bar)
+}
+
+const RECENT: &str = "menu.recent";
+const RECENT_OPEN: &str = "recent.open.";
+const RECENT_CLEAR: &str = "recent.clear";
+
+/// The entries of File > Open Recent: what `recent.json` holds (a missing file greyed), then «Clear Menu».
+fn fill_recent(app: &AppHandle, sub: &Submenu<Wry>) -> tauri::Result<()> {
+    let list = crate::recent_cmd::list(app);
+    for r in &list {
+        let name = if r.n > 1 {
+            format!("{} files from {}", r.n, r.parent)
+        } else {
+            r.name.clone()
+        };
+        sub.append(&MenuItem::with_id(
+            app,
+            format!("{RECENT_OPEN}{}", r.i),
+            name,
+            !r.missing,
+            None::<&str>,
+        )?)?;
+    }
+    if !list.is_empty() {
+        sub.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    sub.append(&MenuItem::with_id(
+        app,
+        RECENT_CLEAR,
+        "Clear Menu",
+        !list.is_empty(),
+        None::<&str>,
+    )?)?;
+    Ok(())
+}
+
+/// Draws File > Open Recent again after the list changed (macOS only; elsewhere there is no menu).
+pub fn refresh_recent(app: &AppHandle) {
+    if !cfg!(target_os = "macos") {
+        return;
+    }
+    let Some(MenuItemKind::Submenu(file)) = app.menu().and_then(|m| m.get("menu.File")) else {
+        return;
+    };
+    let Some(MenuItemKind::Submenu(sub)) = file.get(RECENT) else {
+        return;
+    };
+    if let Ok(items) = sub.items() {
+        for i in items {
+            let _ = sub.remove(&i);
+        }
+    }
+    let _ = fill_recent(app, &sub);
 }
 
 /// Sets the bar on macOS (the one place where the system draws it apart from the window).
@@ -83,6 +141,15 @@ pub fn menu_keys() -> Vec<t::Key> {
 }
 
 pub fn on_event(app: &AppHandle, id: &str) {
+    if let Some(i) = id
+        .strip_prefix(RECENT_OPEN)
+        .and_then(|n| n.parse::<usize>().ok())
+    {
+        return crate::recent_cmd::open_from_menu(app, i);
+    }
+    if id == RECENT_CLEAR {
+        return crate::recent_cmd::clear(app);
+    }
     let run = t::items().into_iter().find(|i| i.id == id).map(|i| i.run);
     match run {
         Some(Run::Page) => {
