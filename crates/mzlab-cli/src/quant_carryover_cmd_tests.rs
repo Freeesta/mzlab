@@ -19,7 +19,9 @@ fn the_json_is_the_route_answer_with_the_citation() {
     let o = go(&["--json"]);
     assert_eq!(o.code, 0);
     let out = String::from_utf8(o.stdout).unwrap();
-    let want = std::fs::read_to_string(format!("{DATA}carryover.json")).unwrap();
+    let want = std::fs::read_to_string(format!("{DATA}carryover.json"))
+        .unwrap()
+        .replace("\r\n", "\n"); // a Windows checkout writes CRLF
     let cut = out.find(",\"citation\":").unwrap();
     assert_eq!(format!("{}}}\n", &out[..cut]), want);
 }

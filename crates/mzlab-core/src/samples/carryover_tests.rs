@@ -6,7 +6,9 @@ use super::from_json;
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/data/carryover/");
 
 fn read(name: &str) -> String {
-    std::fs::read_to_string(format!("{DATA}{name}")).unwrap()
+    std::fs::read_to_string(format!("{DATA}{name}"))
+        .unwrap()
+        .replace("\r\n", "\n") // a Windows checkout writes CRLF
 }
 
 #[test]

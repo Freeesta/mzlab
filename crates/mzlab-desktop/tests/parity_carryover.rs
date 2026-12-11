@@ -14,6 +14,7 @@ fn data(name: &str) -> String {
             .join(name),
     )
     .unwrap()
+    .replace("\r\n", "\n") // a Windows checkout writes CRLF
 }
 
 /// The sequence with and without a threshold, a manual-integration table, and the refusals.
