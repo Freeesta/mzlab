@@ -647,9 +647,7 @@ window.MAPPA = (() => {
     if (ch) draw(p);
   }
   async function featLoad() { if (!window.MAPFEAT) { try { window.MAPFEAT = await import("./mappa-feat.js"); } catch (e) { console.error(e); nearMsg(T("mappa.feat.err")); } } } const featHas = () => !!(window.FEATMAP && FEATMAP.alive());
-  addEventListener("featmap", () => { document.querySelectorAll('[data-mz="feat"]').forEach(b => { /** @type {HTMLElement} */ (b).hidden = !featHas(); }); if (PREF.feat || featHas()) featLoad().then(featSlots); });
-  // the marker filters in «Options» of every map, once the table of the page is there
-  const featSlots = () => { if (window.MAPFEAT) for (const q of E.panels) { const sl = q.type === "map" && q.el && q.el.querySelector('[data-mzslot="feat"]'); if (sl) MAPFEAT.controls(q, sl); } };
+  addEventListener("featmap", () => { document.querySelectorAll('[data-mz="feat"]').forEach(b => { /** @type {HTMLElement} */ (b).hidden = !featHas(); }); if (PREF.feat || featHas()) featLoad().then(() => window.MAPFEAT && MAPFEAT.slots()); });
   const madNoise = MAPDATI.madNoise;
   function peakStep(/** @type {Record<string, any>} */ sp, /** @type {number} */ mz, /** @type {number} */ dir) {
     if (!sp || !sp.mz || !sp.mz.length) return null;
@@ -994,8 +992,7 @@ window.MAPPA = (() => {
     Q("mark").onclick = () => { const s = st(p); s.mark = !s.mark; markBtn(p); };
     Q("snap").onclick = (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.snap = PREF.snap === false; prefSave(); ev.currentTarget.classList.toggle("on", PREF.snap !== false); ev.currentTarget.setAttribute("aria-pressed", String(PREF.snap !== false)); };
     Q("feat").onclick = async (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.feat = !PREF.feat; prefSave(); ev.currentTarget.classList.toggle("on", !!PREF.feat); ev.currentTarget.setAttribute("aria-pressed", String(!!PREF.feat)); if (PREF.feat) await featLoad(); overlay(p); };
-    if (PREF.feat) featLoad().then(() => overlay(p));
-    const fsl = /** @type {HTMLElement | null} */ (c.querySelector('[data-mzslot="feat"]')); if (fsl && featHas()) featLoad().then(() => { if (window.MAPFEAT) MAPFEAT.controls(p, fsl); });
+    if (PREF.feat || featHas()) featLoad().then(() => { if (PREF.feat) overlay(p); if (window.MAPFEAT) MAPFEAT.slots(); });     // the markers, and their filters in «Options»
     Q("mir").onclick = () => { const s = st(p); s.mir = !mirOn(p); layout(p); draw(p); }; if (window.MZLAB_FLOW) Q("ftab").onclick = () => import("./mappa-tabella-run.js").then(m => m.toggle(p), console.error);
   }
 

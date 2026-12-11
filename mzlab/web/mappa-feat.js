@@ -30,10 +30,12 @@ function column(/** @type {FeatBridge} */ b, /** @type {any} */ p) {
 /** the columns of a role (t0, blank, dark) from the sample list of the table; empty without one */
 const roleCols = (/** @type {FeatBridge} */ b, /** @type {string} */ k) => (b.roles || []).flatMap((r, i) => (r === k ? [i] : []));
 const seen = (/** @type {FeatRow} */ r, /** @type {number[]} */ cols) => cols.some(i => r.states[i] === "detected");
+/** the label, tooltip and «cannot act» reason of each filter */
+const FK = /** @type {Record<string, string[]>} */ ({ t0: ["mappa.feat.f.t0", "mappa.feat.f.t0.title", "mappa.feat.f.not0"], bg: ["mappa.feat.f.bg", "mappa.feat.f.bg.title", "mappa.feat.f.noclass"],
+  blank: ["mappa.feat.f.blank", "mappa.feat.f.blank.title", "mappa.feat.f.noblank"], dark: ["mappa.feat.f.dark", "mappa.feat.f.dark.title", "mappa.feat.f.nodark"] });
 /** what each filter can act on now: the reason it cannot, or "" */
 function why(/** @type {FeatBridge} */ b, /** @type {string} */ f) {
-  if (f === "bg") return b.kin ? "" : T("mappa.feat.f.noclass");
-  return roleCols(b, f).length ? "" : T("mappa.feat.f.no" + f);
+  return (f === "bg" ? b.kin : roleCols(b, f).length) ? "" : T(FK[f][2]);
 }
 /** the rows present in the file and inside the view, with their pixels; cached until the view, the file, the filters or the table change */
 function visible(/** @type {any} */ p) {
@@ -85,9 +87,9 @@ export function controls(/** @type {any} */ p, /** @type {HTMLElement} */ slot) 
   const b = bridge(); panels.add(p); MAPPA.st(p).fslot = slot; if (!b) { slot.textContent = ""; return; }
   const F = flt(), esc = (/** @type {string} */ t) => t.replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   // «in the blank» and «in the dark control» only when the sample list holds such files
-  const box = (/** @type {string} */ f) => { const w = why(b, f); return (f === "blank" || f === "dark") && w ? "" : `<label class="muted" title="${esc(w || T("mappa.feat.f." + f + ".title"))}"><input type="checkbox" data-mzff="${f}"${F[f] && !w ? " checked" : ""}${w ? " disabled" : ""}> ${T("mappa.feat.f." + f)}</label>`; };
+  const box = (/** @type {string} */ f) => { const w = why(b, f); return (f === "blank" || f === "dark") && w ? "" : `<label class="muted" title="${esc(w || T(FK[f][1]))}"><input type="checkbox" data-mzff="${f}"${F[f] && !w ? " checked" : ""}${w ? " disabled" : ""}> ${esc(T(FK[f][0]))}</label>`; };
   const ft = MAPPA.st(p).ft, can = !!(ft && ft.F && !ft.busy), kin = b.kin ? "" : `<button type="button" data-mzff="kin"${can ? "" : " disabled"} title="${esc(can ? T("mappa.feat.kin.title") : T("mappa.feat.kin.need"))}">${T("mappa.feat.kin")}</button>`;
-  slot.innerHTML = `<span class="mzff" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center" role="group" aria-label="${esc(T("mappa.feat.f.grp"))}">${FILTERS.map(box).join("")}${kin}</span>`;
+  slot.innerHTML = h`<span class="mzff" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center" role="group" aria-label="${T("mappa.feat.f.grp")}">${raw(FILTERS.map(box).join("") + kin)}</span>`;   // every piece is a lang/ text or esc()aped
   slot.querySelectorAll("input[data-mzff]").forEach(i => i.addEventListener("change", () => {
     const e = /** @type {HTMLInputElement} */ (i); MAPPA.prefs.featF = { ...flt(), [/** @type {string} */ (e.dataset.mzff)]: e.checked }; MAPPA.prefSave(); MAPPA.st(p).fmc = null; MAPPA.redraw(p);
   }));
@@ -115,5 +117,7 @@ function chosen(/** @type {number} */ id) {
 }
 /** the table changed (new rows, new filters): the markers are drawn again */
 function changed() { for (const p of panels) { if (!p.el || !p.el.isConnected) { panels.delete(p); continue; } const s = MAPPA.st(p); s.fmc = null; if (s.fslot && s.fslot.isConnected) controls(p, s.fslot); MAPPA.redraw(p); } }
+/** the marker filters in «Options» of every map (called by mappa.js once the table of the page is there, and after the controls are drawn again) */
+export function slots() { for (const q of E.panels) { const sl = q.type === "map" && q.el && q.el.querySelector('[data-mzslot="feat"]'); if (sl) controls(q, sl); } }
 addEventListener("featmap", changed);
 addEventListener("featmap:open", (/** @type {any} */ e) => chosen(e.detail));

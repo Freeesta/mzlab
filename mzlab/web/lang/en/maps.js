@@ -41,7 +41,7 @@ I18N.add("en", {
   "mappa.feat.f.noblank": "No blank in the sample list",
   "mappa.feat.f.nodark": "No dark control in the sample list",
   "mappa.feat.kin": "Trends vs t0",
-  "mappa.feat.kin.title": "Classify each row against time 0 (step table.kinetic_class, class columns on): ▲ rising or bell, ▼ falling, ○ background",
+  "mappa.feat.kin.title": "Classify each row against time 0 (table.kinetic_class): ▲ rising, ▼ falling, ○ background",
   "mappa.feat.kin.need": "Build the table with «feature table» on this map first",
   "mapft.btn": "feature table",
   "mapft.btn.title": "Build the feature table from the open files: detect, align, gap fill",

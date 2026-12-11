@@ -88,7 +88,7 @@ async function run(/** @type {any} */ p) {
     if (!res || !res.table) throw new Error("no table");
     // the markers are turned on before the table is read: the table announces its rows to the map when it mounts
     MAPPA.prefs.feat = true; MAPPA.prefSave(); document.querySelectorAll('.pnl.map [data-mz="feat"]').forEach(b => { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); });
-    const kin = (res.files || []).find((/** @type {any} */ f) => f.id === z.kinId && f.key), bytes = kin ? await F.runners.web.kit.getPool().then((/** @type {any} */ pool) => pool.fs.read(F.liveJobs.DIR + kin.key + ".mzfeat")) : res.table;
+    const live = z.kinId && F.live.state(), kin = live && live.files.get(z.kinId + ".features"), bytes = kin ? await F.runners.web.kit.getPool().then((/** @type {any} */ pool) => pool.fs.read(F.liveJobs.DIR + kin.key + ".mzfeat")) : res.table;
     z.table = bytes;                                           // the bytes of the table shown, kept for the tests
     const item = { type: "table", label: "feature-table.mzfeat", file: new File([bytes], "feature-table.mzfeat") }, host = q(".mzft-h"), prev = F.current;
     host.textContent = ""; F.current = S;
