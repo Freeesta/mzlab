@@ -155,6 +155,7 @@ function specParams(p, btn) {
     };
   });
   closeOutside(pop, e => btn.contains(e.target), undefined, true);
+  window.CLOSABLE?.add(pop, () => pop.remove(), btn);
 }
 
 // ---------------------------------------------------------------- linked time axes: the panels with the chain on share the interval of time
