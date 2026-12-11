@@ -28,7 +28,7 @@ def js(code):
 def test_levels_from_the_library_candidate():
     r = js("""const a = M.assessRow(feat(), cand()), b = M.assessRow(feat({ nScans: 1 }), cand()), c = M.assessRow(feat(), cand({ ent: 0.65, shared: 3 })), d = M.assessRow(feat(), cand({ ent: 0.4, shared: 2 }));
       return { a: [a.level, a.name, a.ent, a.dppm], b: b.level, c: c.level, d: d.level, ev: a.evidence }""")
-    assert r["a"] == ["2a", "Alpha", 0.9, 1.2] and r["b"] == "3a" and r["c"] == "3a" and r["d"] == "5"
+    assert r["a"] == ["2a", "Alpha", 0.9, 1.2] and r["b"] == "2a" and r["c"] == "3a" and r["d"] == "5"
     assert len(r["ev"]) >= 4          # the gates are listed as evidence
 
 

@@ -293,6 +293,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     if (!q || !q.peaks.length) return info(I18N.t("lib.pickMs2"));
     // high resolution: «What is it?» (identity and analogs together, level and evidence)
     if (profOf(q.f).hr) return whatIs(p);
+    // no library loaded: «Libraries» opens straight away instead of an empty window
+    let nLib = 1; try { nLib = ((await call("list")).libs || []).length; } catch (_) { nLib = 1; }
+    if (!nLib) { say("lib.loadFirstToast"); return open(); }
     let d = /** @type {any} */ (document.getElementById("libres"));
     if (!d) { d = document.createElement("dialog"); d.id = "libres"; document.body.appendChild(d); }
     const prof = profOf(q.f), st = /** @type {any} */ ({ prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, unit: prof.unit, frag: 0.5, res: null, sel: 0 });

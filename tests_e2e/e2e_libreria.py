@@ -72,11 +72,11 @@ try:
             pg.click("#lr-x"); pg.evaluate("LIB.open()"); pg.wait_for_selector("#lib-list [data-rm]")
             pg.click("#lib-list [data-rm]"); wait_for_js(pg, LIST_EMPTY); assert "No library loaded" in pg.inner_text("#lib-list"); pg.click("#lib-x")
             c = pg.evaluate(f"(() => {{ const q = {SPEC}.cv.getBoundingClientRect(); return {{x: q.left + q.width * 0.5, y: q.top + q.height * 0.3}}; }})()")
-            pg.mouse.click(c["x"], c["y"], button="right"); pg.wait_for_selector("#ctx >> text=Search libraries"); pg.click("#ctx >> text=Search libraries"); wait_for_js(pg, "document.querySelector('#lr-body') && document.querySelector('#lr-body').innerText.includes('Load a library')")
-            assert "Load a library" in pg.inner_text("#lr-body"), pg.inner_text("#libres")
-        step("no library: «Load a library (gear → Libraries)»", none)
+            pg.mouse.click(c["x"], c["y"], button="right"); pg.wait_for_selector("#ctx >> text=Search libraries"); pg.click("#ctx >> text=Search libraries")
+            wait_for_js(pg, DLG_OPEN); assert not pg.evaluate("!!(document.querySelector('#libres') && document.querySelector('#libres').open)"), "no empty results window"
+        step("no library: «Libraries» opens straight away, no empty results window", none)
         def unsupported():
-            pg.click("#lr-x"); pg.evaluate("LIB.open()"); wait_for_js(pg, DLG_OPEN)
+            pg.evaluate("LIB.open()"); wait_for_js(pg, DLG_OPEN)
             pg.set_input_files("#lib-file", {"name": "x.lib", "mimeType": "application/octet-stream", "buffer": b"\x00\x01"}); wait_for_js(pg, "document.querySelector('#lib-st').innerText.includes('MSP')")
             assert "MSP" in pg.inner_text("#lib-st"), pg.inner_text("#lib-st")
             pg.click("#lib-x"); wait_for_js(pg, DLG_CLOSED)

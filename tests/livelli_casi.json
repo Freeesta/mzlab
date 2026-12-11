@@ -51,7 +51,7 @@
    "why": "2a"
   },
   {
-   "name": "weak library match",
+   "name": "one MS2 scan is enough (DDA excludes the ion after its MS2)",
    "profile": "mzlab",
    "input": {
     "cands": [
@@ -68,8 +68,8 @@
     ],
     "nScans": 1
    },
-   "level": "3a",
-   "why": "confirm"
+   "level": "2a",
+   "why": "2a"
   },
   {
    "name": "analogue only",

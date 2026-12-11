@@ -37,7 +37,7 @@ function groupsOf(/** @type {any[]} */ rs) {
 }
 
 const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-width:min(640px,96vw);min-height:420px;resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
-#libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat.max{width:98vw!important;height:96vh!important;resize:none}#libwhat .lw-mx{min-width:24px;min-height:24px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
+#libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
 #libwhat .lw-q{flex:1;min-width:120px}#libwhat .lw-prec input{width:96px}#libwhat button,#libwhat summary,#libwhat select,#libwhat input{min-height:24px}#libwhat input{margin:0}#libwhat input[type=checkbox]{width:auto}
 #libwhat .lw-pop{position:relative}#libwhat .lw-pop>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:2px 8px;display:inline-flex;align-items:center;min-width:24px;background:var(--panel)}
 #libwhat .lw-pop>summary::-webkit-details-marker{display:none}#libwhat .lw-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:260px;box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 18%,transparent);display:flex;flex-direction:column;gap:6px;font-size:calc(12px*var(--tz,1))}
@@ -47,7 +47,7 @@ const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-
 #libwhat .lw-right{overflow:auto}#libwhat [role=tablist]{display:flex;gap:4px;border-bottom:1px solid var(--line)}#libwhat [role=tab]{border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;padding:4px 12px;cursor:pointer;color:var(--muted)}
 #libwhat [role=tab][aria-selected=true]{border-color:var(--line);background:var(--panel);color:var(--ink);font-weight:600;margin-bottom:-1px}#libwhat .lw-tbl{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:6px}
 #libwhat table{border-collapse:collapse;width:100%}#libwhat .lw-tbl table{table-layout:fixed}#libwhat td,#libwhat th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1));vertical-align:top}
-#libwhat .lw-tbl td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#libwhat .lw-tbl td.nm{white-space:normal;overflow-wrap:anywhere}#libwhat .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#libwhat .lw-tbl td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#libwhat .lw-tbl td.nm{white-space:normal;overflow-wrap:anywhere}#libwhat .lw-sub{display:block;color:var(--muted);font-size:.92em}#libwhat .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #libwhat .lw-tbl th{position:sticky;top:0;background:var(--panel);z-index:1;font-weight:600;vertical-align:bottom}#libwhat th button{all:unset;cursor:pointer;display:inline-block;max-width:100%;white-space:normal;min-height:24px;line-height:1.2}
 #libwhat th button:focus-visible,#libwhat tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#libwhat tr.row{display:table-row;cursor:pointer}#libwhat tr.row:hover,#libwhat tr.row.sel{background:var(--sel)}
 #libwhat [data-grp]{font-size:calc(11px*var(--tz,1));padding:0 6px;margin-left:4px}#libwhat .lw-id{display:flex;gap:12px;align-items:flex-start}#libwhat .lw-mol{flex:none;width:240px;height:170px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:var(--panel)}
@@ -66,7 +66,6 @@ function ensureCss() {
 const SIZE = "mzlab.libwhat.size", CHUNK = 120;
 const sizeRead = () => { try { return JSON.parse(localStorage.getItem(SIZE) || "null"); } catch (_) { return null; } };
 const sizeSave = (/** @type {number} */ w, /** @type {number} */ hh) => { try { localStorage.setItem(SIZE, JSON.stringify({ w, h: hh })); } catch (_) { /* no storage */ } };
-const mxSet = (/** @type {Element} */ b, /** @type {boolean} */ on) => { b.setAttribute("aria-pressed", String(on)); b.setAttribute("title", t(on ? "lib.all.restore" : "lib.all.max")); b.setAttribute("aria-label", t(on ? "lib.all.restore" : "lib.all.max")); };
 
 /** The window (created once), emptied for a new use; Esc closes an open popup before the window. */
 function dialog() {
@@ -76,9 +75,8 @@ function dialog() {
     d = document.createElement("dialog"); d.id = "libwhat"; d.setAttribute("aria-labelledby", "lw-t"); document.body.appendChild(d);
     const dd = d, sz = sizeRead();
     if (sz && sz.w > 0 && sz.h > 0) { d.style.width = Math.min(sz.w, innerWidth * 0.98) + "px"; d.style.height = Math.min(sz.h, innerHeight * 0.98) + "px"; }
-    // the size the user drags to is remembered (not the default, not the maximised one)
-    let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width || dd.classList.contains("max")) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
-    d.addEventListener("click", e => { const b = /** @type {HTMLElement} */ (e.target).closest(".lw-mx"); if (!b) return; const on = dd.classList.toggle("max"); mxSet(b, on); });
+    // the size the user drags to is remembered (not the default one)
+    let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
     d.addEventListener("cancel", e => { if (dd.querySelector("#li-big")) { e.preventDefault(); closeBig(dd); return; } const o = dd.querySelector(".lw-pop[open]"); if (o) { e.preventDefault(); o.removeAttribute("open"); /** @type {HTMLElement} */ (o.querySelector("summary")).focus(); } });
     // one popup at a time; a click outside closes it
     d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (x.classList && x.classList.contains("lw-pop") && x.open) dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); }); }, true);
@@ -91,7 +89,7 @@ const dlIcon = () => (typeof IC_DL === "string" ? IC_DL.replace(";margin-right:4
 const pop = (/** @type {string} */ id, /** @type {string} */ face, /** @type {string} */ label, /** @type {string} */ body, named = false) =>
   `<details class="lw-pop" id="${id}"><summary title="${EHt(label)}"${named ? "" : ` aria-label="${EHt(label)}"`}>${face}</summary><div class="lw-menu">${body}</div></details>`;
 const head = (/** @type {string} */ title, /** @type {string} */ sub, /** @type {string} */ mid, /** @type {string} */ opts, /** @type {string} */ dls) => `<div class="lw-head"><h3 id="lw-t">${title}</h3><span class="lw-q sm muted" id="lw-q">${sub}</span>${mid}
-  ${pop("lw-opt", `<span aria-hidden="true">⚙</span> ${t("lw.opt")}`, t("lw.opt.title"), opts, true)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="lw-mx" aria-pressed="false">⤢</button><button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
+  ${pop("lw-opt", `<span aria-hidden="true">⚙</span><span class="sr-only">${t("lw.opt")}</span>`, t("lw.opt.title"), opts, true)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
 const thrHtml = () => { const T = LV().thresholds(); return `<b>${t("lv.thr.title")}</b>${THR_KEYS.map(k => `<label>${t(`lv.thr.${k}`)} <input data-thr="${k}" data-num="${THR_NUM[k]}" inputmode="decimal" value="${String(T[k])}"></label>`).join("")}<button type="button" id="lw-thr-reset">${t("lv.thr.reset")}</button>`; };
 function thrBind(/** @type {HTMLElement} */ root, /** @type {() => void} */ again) {
   root.querySelectorAll("[data-thr]").forEach(el => { const i = /** @type {HTMLInputElement} */ (el); i.onchange = () => { const v = numIt(i.value); if (v >= 0) { LV().setThreshold(i.dataset.thr, v); again(); } }; });
@@ -227,6 +225,7 @@ function showList(/** @type {View} */ V) {
 function showDetail(/** @type {View} */ V) {
   const { st, L, $, pics } = V;
   const box = $("#lw-detail"), r = selOf(st), an = st.sel.k === "an", tok = ++st.tok;
+  if (!box) return;   // a resize after the dialog moved to another view (the «All MS²» list) has no detail pane to draw
   if (!r) { box.innerHTML = ""; return; }
   const q2 = an ? { mz: r.qa.mz, it: r.qa.it } : { mz: st.res.query.mz, it: st.res.query.it }, lib = an ? r.la : r;
   const facts = an ? `<div>&Delta;m ${sgn(r.delta)} · <span data-dmd>${EHt(deltaKnown(r.delta) || "…")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</div>`
@@ -325,7 +324,7 @@ function showQuery(q, ctx) {
     <section class="lw-right" id="lw-detail" aria-live="polite"></section></div>`;
   const $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s));
   const msg = (/** @type {string | undefined} */ x) => { $("#lw-msg").textContent = x || ""; };
-  $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); }; mxSet($(".lw-mx"), d.classList.contains("max"));
+  $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
   if (ctx.back) { $("#lw-back").onclick = ctx.back; $("#lw-goto").onclick = ctx.show; }
   /** @type {View} */ const V = { q, ctx, d, L, st, $, msg, pics: new Map() };
   d.querySelectorAll("[role=tab]").forEach((/** @type {HTMLElement} */ b) => {
@@ -364,26 +363,39 @@ function showQuery(q, ctx) {
 }
 
 /** «What is it?» of the MS2 spectrum of the panel `p`. */
-function whatIs(/** @type {any} */ p) {
+async function whatIs(/** @type {any} */ p) {
   const q = LIB().queryOf(p);
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
+  if (await noLibrary()) return;
   showQuery(q, { p });
+}
+/** Without any loaded library the search windows have nothing to show: «Libraries» opens instead, with a toast that says why. */
+async function noLibrary() {
+  const L = LIB(); let n = 1;
+  try { n = ((await L.call("list")).libs || []).length; } catch (_) { n = 1; }
+  if (n) return false;
+  toast(t("lib.loadFirstToast")); L.open(); return true;
 }
 
 // «Identify all the MS2»: the MS2 of each scan are read in blocks of 60 (api/scanbin); the worker answers with the best library entry of each; the scans of
 // one precursor (10 ppm) and one peak (RT within 0.2 min) are one row; a row opens «What is it?» of its best scan in the same window, «← All MS²» comes back
 const phys = (/** @type {any} */ f) => (f && f.file ? f.file.split("#")[0] : "");
 const lvCell = (/** @type {any} */ res) => { const lv = LV().shown(res); return `<span class="lvb ${LV().cls(lv)}" title="${EHt(LV().sentence(lv) + " · " + res.decisive)}">${EHt(LV().tag(lv))}</span>`; };
+/** A library name without the adduct some sources append («… M+H», «… [M-H]-»): the adduct has its own field. */
+const cleanName = (/** @type {string | undefined} */ n) => String(n || "").replace(/\s+\[?M[+-][A-Za-z0-9]*\]?[+-]?\s*$/, "").trim();
+/** Library records with no real name («unknown», «NA», empty): shown only with «Show all». */
+const UNNAMED = /^(?:unknown\b.*|n\/?a|null|)$/i;
 async function identifyAll(/** @type {number} */ k) {
   const L = LIB(), f = E.files[k]; if (!f) return;
+  if (await noLibrary()) return;
   const k2 = (E.files.find((/** @type {any} */ x) => phys(x) === phys(f) && x.kind === ESP.ms2 && !x.gone) || {}).k;
   if (k2 == null) return info(t("lib.noMs2"));
   const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s));
   const shell = () => {
-    d.innerHTML = head(t("lib.all.title"), EHt(f.label || f.file) + " · " + t("lib.all.sub", { ppm: L.profOf(f).v }), `<span class="sm" id="li-st" role="status"></span>`,
+    d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", { ppm: L.profOf(f).v })}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>`,
       `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
       `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
-    $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); }; mxSet($(".lw-mx"), d.classList.contains("max"));
+    $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
   };
   shell(); if (!d.open) d.showModal();
   const say = (/** @type {string} */ x, /** @type {number} */ v, /** @type {number} */ m) => { $("#li-st").innerHTML = h`${x}${m ? raw(h` <progress max="${m}" value="${v}"></progress>`) : ""}`; };
@@ -408,18 +420,20 @@ async function identifyAll(/** @type {number} */ k) {
     const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows);
     const show = () => {
       const hidOf = (/** @type {any} */ g) => { const c = W_.LISTE ? W_.LISTE.compat(g.prec, f.polarity, UIP.hrPpm) : null; return !!(c && c.hid); };
-      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), k: W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : "", hid: hidOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0"));
+      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), k: W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : "", hid: hidOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
       const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = (showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
-      const val = (/** @type {any} */ x) => (so.key === "rt" ? x.g.rt : so.key === "prec" ? x.g.prec : so.key === "name" ? x.g.best.name || "" : so.key === "ent" ? x.g.best.ent : so.key === "shared" ? x.g.best.shared : so.key === "dprec" ? Math.abs(x.g.best.dprec) : so.key === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
+      const val = (/** @type {any} */ x) => (so.key === "rt" ? x.g.rt : so.key === "prec" ? x.g.prec : so.key === "name" ? x.g.best.name || "" : so.key === "ent" ? x.g.best.ent : so.key === "cos" ? x.g.best.cos : so.key === "shared" ? x.g.best.shared : so.key === "dprec" ? Math.abs(x.g.best.dprec) : so.key === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
       rows.sort((a, b) => so.dir * cmp(val(a), val(b)));
       const cnt = nHid ? h`<div class="sm cont-cnt" role="status">${raw(t(showHid ? "cont.cnt.shown" : "cont.cnt", { n: nHid }))} · <button type="button" id="li-chid">${raw(t(showHid ? "cont.hide" : "cont.show"))}</button></div>` : "";
-      const head = thSort("rt", "RT", so, "num") + thSort("prec", "<i>m/z</i>", so, "num") + h`<th scope="col">${raw(t("lw.col.struct"))}</th>` + thSort("name", t("lib.col.name"), so) + h`<th scope="col">${raw(t("lst.col.formula"))}</th><th scope="col">${raw(t("lib.col.adduct"))}</th><th scope="col">${raw(t("lib.col.library"))}</th><th scope="col">InChIKey</th>` + thSort("ent", t("lib.all.bestEntropy"), so, "num") + thSort("shared", t("lib.col.shared"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("n", t("lib.all.scans"), so, "num") + thSort("lv", t("lw.col.level"), so) + (hasK ? h`<th scope="col">${raw(t("lib.all.contaminant"))}</th>` : "");
+      const head = thSort("rt", "RT", so, "num") + thSort("prec", "<i>m/z</i>", so, "num") + h`<th scope="col">${raw(t("lw.col.struct"))}</th>` + thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("cos", t("lib.col.cosine"), so, "num") + thSort("shared", t("lib.col.peaks"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("lv", t("lw.col.level"), so) + (hasK ? h`<th scope="col">${raw(t("lib.all.contaminant"))}</th>` : "");
       const cell = (/** @type {any} */ x) => { const b = x.g.best, smi = String(b.smiles || ""); return smi ? h`<td class="st"><button type="button" class="lw-th" data-smi="${smi}" aria-label="${t("lw.th.aria", { name: b.name || "" })}"><span aria-hidden="true">…</span></button></td>` : h`<td class="st">–</td>`; };
-      const trs = rows.map((x, i) => h`<tr class="row${i === sel ? " sel" : ""}" tabindex="0" data-i="${i}" title="${raw(t("lib.all.openBest"))}"><td class="num">${x.g.rt.toFixed(2)}</td><td class="num">${x.g.prec.toFixed(4)}</td>${raw(cell(x))}<td class="nm">${x.g.best.name || ""}</td><td>${raw(x.g.best.formula ? fmtFormula(x.g.best.formula) : "")}</td><td title="${x.g.best.type || ""}">${x.g.best.type || ""}</td><td title="${x.g.best.lib || ""}">${x.g.best.lib || ""}</td><td title="${x.g.best.ik || ""}">${x.g.best.ik || ""}</td><td class="num">${x.g.best.ent != null ? x.g.best.ent.toFixed(2) : ""}</td><td class="num">${x.g.best.shared != null ? x.g.best.shared : ""}</td><td class="num">${x.g.best.dprec != null ? x.g.best.dprec.toFixed(1) : ""}</td><td class="num">${x.g.n}</td><td>${raw(lvCell(x.v))}</td>${raw(hasK ? h`<td title="${x.k || ""}">${x.k || ""}</td>` : "")}</tr>`);
+      const sub = (/** @type {any} */ x) => { const g = x.g.best; return h`<span class="lw-sub">${raw([g.formula ? fmtFormula(g.formula) : "", EHt(g.type || ""), EHt(g.lib || "")].filter(Boolean).join(" · "))}</span>`; };
+      const nm = (/** @type {any} */ x) => h`<td class="nm" title="${x.g.best.ik || ""}">${cleanName(x.g.best.name)}${raw(sub(x))}</td>`, f2 = (/** @type {number | null} */ v) => (v != null ? v.toFixed(2) : "");
+      const trs = rows.map((x, i) => h`<tr class="row${i === sel ? " sel" : ""}" tabindex="0" data-i="${i}" title="${raw(t("lib.all.openBest"))}"><td class="num">${x.g.rt.toFixed(2)}</td><td class="num">${x.g.prec.toFixed(4)}</td>${raw(cell(x))}${raw(nm(x))}<td class="num">${f2(x.g.best.ent)}</td><td class="num">${f2(x.g.best.cos)}</td><td class="num">${x.g.best.shared != null ? x.g.best.shared : ""}</td><td class="num">${x.g.best.dprec != null ? x.g.best.dprec.toFixed(1) : ""}</td><td title="${t("lib.all.lvTip", { why: x.v.decisive || "", n: x.g.n })}">${raw(lvCell(x.v))}</td>${raw(hasK ? h`<td title="${x.k || ""}">${x.k || ""}</td>` : "")}</tr>`);
       // hundreds of precursors: the rows arrive in chunks while scrolling (always up to the selected one)
       let n = Math.max(CHUNK, Math.ceil((sel + 1) / CHUNK) * CHUNK);
       const body = trs.slice(0, n).join("") || h`<tr><td colspan="14" class="muted">${raw(t("lib.all.noMatch"))}</td></tr>`;
-      $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:52px"><col style="width:72px"><col style="width:64px"><col><col style="width:96px"><col style="width:64px"><col style="width:84px"><col style="width:104px"><col style="width:58px"><col style="width:58px"><col style="width:56px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}</colgroup>
+      $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:52px"><col style="width:84px"><col style="width:74px"><col><col style="width:64px"><col style="width:64px"><col style="width:56px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}</colgroup>
         <thead><tr>${raw(head)}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
       $("#li-st").textContent = t("lib.all.summary", { q: queries.length, ms, g: groups.length, r: rows.length });
       const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; show(); };

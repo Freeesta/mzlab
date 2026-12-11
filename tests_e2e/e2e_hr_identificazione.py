@@ -20,12 +20,17 @@ try:
                 LIB.assess([{name:'x',ent:.3,shared:9,dprec:1}],{nScans:3}).proposed, LIB.assess([],{}).proposed,
                 LIB.groupAssess({n:1,best:{name:'x',ent:.9,shared:8,dprec:1}}).proposed, LIB.groupAssess({n:3,best:{name:'x',ent:.9,shared:8,dprec:1}}).proposed,
                 LIB.groupAssess({n:3,best:{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1,alt:{name:'y',ik:'BBBBBBBBBBBBBB-A',ent:.88,shared:8,dprec:1}}}).proposed]""")
-            assert v == ["2a", "3a", "3a", "5", "5", "3a", "2a", "3a"], v
-        step("levels: library match 2a, thresholds, a single scan or a close competitor gives 3a, nothing 5", verdicts)
+            assert v == ["2a", "3a", "3a", "5", "5", "2a", "2a", "3a"], v
+        step("levels: library match 2a (a single DDA scan is enough), thresholds, a close competitor gives 3a, nothing 5", verdicts)
         def grouping():
             g = pg.evaluate("""LIB.groupRows([{prec:300.0000,rt:1.00,ent:.5,name:'a'},{prec:300.0010,rt:1.10,ent:.9,name:'a'},{prec:300.0020,rt:3.00,ent:.4,name:'a'},{prec:400,rt:1.0,ent:null,name:''}]).map(x=>[x.n,Math.round(x.rt*100)/100,x.best.ent])""")
             assert g == [[2, 1.1, 0.9], [1, 1.0, None], [1, 3.0, 0.4]] or sorted(map(tuple, g)) == sorted([(2, 1.1, 0.9), (1, 1.0, None), (1, 3.0, 0.4)]), g
         step("the scans of one precursor (10 ppm) and one peak (RT within 0.2 min) are one row", grouping)
+        def nolib():
+            pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); wait_for_js(pg, "document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
+            assert not pg.evaluate("!!(document.querySelector('#libwhat') && document.querySelector('#libwhat').open)"), "no empty identification window"
+            pg.evaluate("document.querySelector('#libdlg').close()")
+        step("no library yet: «Identify all» opens «Libraries» straight away", nolib)
         # a library made of the file itself: the most frequent precursor, and an analogue 15.9949 lighter with the same fragments
         info = pg.evaluate("""(async()=>{const k=E.files.find(f=>f.kind==='ms2').k, d=await J('api/dda?k='+k), cnt={};d.tgt.forEach(t=>{if(t)cnt[t]=(cnt[t]||0)+1});
           const t=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], i=d.tgt.indexOf(t), s=await J('api/scan?k='+k+'&sid='+d.sid[i]);
@@ -46,10 +51,6 @@ try:
             assert len(xs) > 10 and all(len(x) == len(xs[0]) for x in xs), "header and rows have the same columns"
             assert all(all(abs(a - b) <= 1 for a, b in zip(x, xs[0])) for x in xs), ("the column x positions are the same in every row", xs[:3])
             assert pg.evaluate("(()=>{const h=document.querySelector('#li-list th'),sc=document.querySelector('#li-list');sc.scrollTop=200;return getComputedStyle(h).position==='sticky'&&Math.abs(h.getBoundingClientRect().top-sc.getBoundingClientRect().top)<=2&&getComputedStyle(document.querySelector('#li-list td.num')).textAlign==='right'})()"), "sticky header, numbers on the right"
-            w0 = pg.evaluate("document.querySelector('#libwhat').offsetWidth")
-            pg.click("#libwhat .lw-mx"); assert pg.evaluate("document.querySelector('#libwhat').offsetWidth") > w0 or w0 >= pg.evaluate("innerWidth*0.95"), "maximised"
-            assert pg.get_attribute("#libwhat .lw-mx", "aria-pressed") == "true"
-            pg.click("#libwhat .lw-mx"); assert pg.get_attribute("#libwhat .lw-mx", "aria-pressed") == "false"
             pg.evaluate("(()=>{const d=document.querySelector('#libwhat');d.style.width='900px';d.style.height='600px'})()"); pg.wait_for_function("(JSON.parse(localStorage.getItem('mzlab.libwhat.size')||'null')||{}).w===900", timeout=5000)
             pg.evaluate("(()=>{const d=document.querySelector('#libwhat');d.style.width='';d.style.height='';localStorage.removeItem('mzlab.libwhat.size')})()")
             pg.click("#lw-dl summary")
@@ -88,9 +89,10 @@ try:
             pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
             pg.evaluate("document.querySelector('#li-list').style.maxHeight='190px'")
             heads = pg.inner_text("#li-list thead")
-            for w in ("Structure", "Name", "Adduct", "Library", "InChIKey", "Best entropy", "Shared peaks", "Δ ppm"): assert w in heads, (w, heads)
+            for w in ("Structure", "Name", "Entropy", "Cosine", "Peaks", "Δ ppm", "Level"): assert w in heads, (w, heads)
+            assert pg.locator("#li-list .lw-sub").count() >= 1 and all(len(x.split(".")[-1]) == 4 for x in pg.locator("#li-list tr.row td.num:nth-child(2)").all_inner_texts()[:5]), "m/z with 4 decimals, formula · adduct · library under the name"
             geo = pg.evaluate("""(()=>{const L=document.querySelector('#li-list'),r=L.getBoundingClientRect(); const th=[...L.querySelectorAll('th')]; const by=t=>th.find(x=>x.innerText.includes(t)).getBoundingClientRect();
-              return {over:L.scrollWidth-L.clientWidth, name:by('Name').width, right:Math.max(...['entropy','peaks','Δ ppm'].map(t=>by(t).right))-r.right, left:Math.min(...['entropy','peaks','Δ ppm'].map(t=>by(t).left))}})()""")
+              return {over:L.scrollWidth-L.clientWidth, name:by('Name').width, right:Math.max(...['Entropy','Peaks','Δ ppm'].map(t=>by(t).right))-r.right, left:Math.min(...['Entropy','Peaks','Δ ppm'].map(t=>by(t).left))}})()""")
             assert geo["over"] <= 1 and geo["name"] >= 100 and geo["right"] <= 1, ("columns fit at 1280 px", geo)
             tot = pg.locator("#li-list .lw-th").count(); assert tot >= 8, tot
             wait_for_js(pg, "document.querySelectorAll('#li-list .lw-th svg').length > 0"); frames(pg, 3)
