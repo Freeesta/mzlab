@@ -28,6 +28,7 @@ I18N.add("en", {
   "mappa.feat.legend": "vs {ref}: ▲ rising or bell, ▼ falling, ○ background",
   "mappa.feat.legend.names": "vs time 0 (from the file names): ▲ rising or bell, ▼ falling, ○ background",
   "mappa.feat.f.grp": "Feature markers",
+  "mappa.feat.legend.grp": "□ ○ ✚ one shape per RT group",
   "mappa.feat.f.t0": "not at t0",
   "mappa.feat.f.t0.title": "Only the rows not detected in the time-0 files",
   "mappa.feat.f.bg": "hide background",

@@ -5,9 +5,9 @@
 // With the class columns of table.kinetic_class the shape says the trend against time 0; the filters of «Options» narrow what is drawn.
 // The table is read through window.FEATMAP (published by TP_Mine/js/37_feature_table.js); nothing is computed here: rows, states and RT edges come from the engine.
 /**
- * @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, states: string[], cls?: string }} FeatRow
- * @typedef {{ names: string[], roles?: string[] | null, kin?: { ref: string } | null, rows: () => FeatRow[], open: (id: number) => boolean, openId: () => number | null, alive: () => boolean }} FeatBridge
- * @typedef {{ row: FeatRow, x: number, y: number, filled: boolean, k: string }} FeatDot
+ * @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, states: string[], cls?: string, grp?: number | null }} FeatRow
+ * @typedef {{ names: string[], roles?: string[] | null, kin?: { ref: string } | null, groups?: boolean, rows: () => FeatRow[], open: (id: number) => boolean, openId: () => number | null, alive: () => boolean }} FeatBridge
+ * @typedef {{ row: FeatRow, x: number, y: number, filled: boolean, k: string, s: string }} FeatDot
  */
 /** @param {string} k @param {Record<string, any>} [o] */
 const T = (k, o) => I18N.t(k, o);
@@ -19,6 +19,8 @@ const base = (/** @type {string} */ s) => String(s || "").replace(/\.(mzml|mzidx
 const KIND = /** @type {Record<string, string>} */ ({ rising: "up", bell: "up", decreasing: "down", background: "bg" });
 /** the filters of the options (remembered): absent at time 0, hide background, in a blank, in the dark control */
 const FILTERS = ["t0", "bg", "blank", "dark"];
+/** the shapes of the RT groups, in turn (none of them is a shape of a class) */
+const GSHAPE = ["square", "circle", "cross"];
 const flt = () => /** @type {Record<string, boolean>} */ (MAPPA.prefs.featF || {});
 const bridge = () => /** @type {FeatBridge | null} */ ((/** @type {any} */ (window)).FEATMAP && FEATMAP.alive() ? FEATMAP : null);
 
@@ -41,7 +43,7 @@ function why(/** @type {FeatBridge} */ b, /** @type {string} */ f) {
 function visible(/** @type {any} */ p) {
   const b = bridge(), a = p._a, s = MAPPA.st(p); if (!b || !a) return null;
   const F = flt(), on = FILTERS.filter(f => F[f] && !why(b, f)), t0 = roleCols(b, "t0"), bl = roleCols(b, "blank"), dk = roleCols(b, "dark");
-  const j = column(b, p), rows = b.rows(), key = [j, a.x0, a.x1, a.y0, a.y1, a.W, a.H, on.join(), !!b.kin].join("|");
+  const j = column(b, p), rows = b.rows(), key = [j, a.x0, a.x1, a.y0, a.y1, a.W, a.H, on.join(), !!b.kin, !!b.groups].join("|");
   if (s.fmc && s.fmc.key === key && s.fmc.rows === rows) return s.fmc;
   /** @type {FeatDot[]} */ const dots = []; let hidden = 0;
   if (j >= 0) for (const r of rows) {
@@ -50,7 +52,8 @@ function visible(/** @type {any} */ p) {
     const k = (b.kin && KIND[r.cls || ""]) || "plain";
     if ((on.includes("bg") && k === "bg") || (on.includes("t0") && seen(r, t0)) || (on.includes("blank") && !seen(r, bl)) || (on.includes("dark") && !seen(r, dk))) continue;
     if (dots.length >= CAP) { hidden++; continue; }
-    dots.push({ row: r, x: a.X(r.rt), y: a.Y(r.mz), filled: st === "filled", k });
+    // the rows of one RT group (features.companions) share a shape, in turn; the colour stays the class
+    dots.push({ row: r, x: a.X(r.rt), y: a.Y(r.mz), filled: st === "filled", k, s: b.groups && r.grp != null ? GSHAPE[(r.grp - 1) % GSHAPE.length] : k });
   }
   return (s.fmc = { key, rows, dots, hidden, j, kin: !!b.kin, ref: b.kin ? b.kin.ref : "" });
 }
@@ -60,13 +63,16 @@ function path(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ x
   if (k === "up") { g.moveTo(x, y - r * 1.15); g.lineTo(x + r, y + r * .75); g.lineTo(x - r, y + r * .75); }
   else if (k === "down") { g.moveTo(x, y + r * 1.15); g.lineTo(x + r, y - r * .75); g.lineTo(x - r, y - r * .75); }
   else if (k === "bg") g.arc(x, y, r * .45, 0, 2 * Math.PI);
+  else if (k === "square") g.rect(x - r * .8, y - r * .8, r * 1.6, r * 1.6);
+  else if (k === "circle") g.arc(x, y, r * .9, 0, 2 * Math.PI);
+  else if (k === "cross") { const w = r * .35; g.moveTo(x - w, y - r); g.lineTo(x + w, y - r); g.lineTo(x + w, y - w); g.lineTo(x + r, y - w); g.lineTo(x + r, y + w); g.lineTo(x + w, y + w); g.lineTo(x + w, y + r); g.lineTo(x - w, y + r); g.lineTo(x - w, y + w); g.lineTo(x - r, y + w); g.lineTo(x - r, y - w); g.lineTo(x - w, y - w); }
   else { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); }
   g.closePath();
 }
 /** solid = detected, dashed = gap-filled; the shape carries the class and the colours of the difference map (orange more, blue less) repeat it: never colour alone.
  * A light halo under the line keeps it readable on viridis and on the difference map */
 function mark(/** @type {CanvasRenderingContext2D} */ g, /** @type {FeatDot} */ d, /** @type {boolean} */ on) {
-  const r = on ? 6.5 : 4.5; path(g, d.x, d.y, d.k, r);
+  const r = on ? 6.5 : 4.5; path(g, d.x, d.y, d.s, r);
   g.setLineDash([]); g.lineWidth = on ? 4.4 : 3.2; g.strokeStyle = css("--panel"); g.stroke();
   const col = on ? css("--accent") : d.k === "up" ? css("--diff-pos") : d.k === "down" ? css("--diff-neg") : d.k === "bg" ? css("--muted") : css("--ink");
   g.setLineDash(d.filled ? [2.5, 2] : []); g.lineWidth = on ? 2.4 : d.k === "plain" ? 1.4 : 1.8; g.strokeStyle = col; g.stroke(); g.setLineDash([]);
@@ -77,7 +83,8 @@ export function overlay(/** @type {any} */ p, /** @type {CanvasRenderingContext2
   g.save(); for (const d of v.dots) mark(g, d, d.row.id === sel); g.restore();
   const txt = v.j < 0 ? T("mappa.feat.nofile") : v.hidden ? T("mappa.feat.cap", { n: v.dots.length, h: v.hidden }) : T("mappa.feat.n", { n: v.dots.length });
   // the legend of the classes: the reference and the rule in one line (the sample list names time 0; without it the engine read it from the file names)
-  const leg = v.kin ? (v.ref ? T("mappa.feat.legend", { ref: v.ref }) : T("mappa.feat.legend.names")) : "";
+  const grp = v.dots.some((/** @type {FeatDot} */ d) => d.s !== d.k) ? T("mappa.feat.legend.grp") : "";
+  const leg = [v.kin ? (v.ref ? T("mappa.feat.legend", { ref: v.ref }) : T("mappa.feat.legend.names")) : "", grp].filter(Boolean).join("; ");
   g.save(); g.font = fpx(11); g.textAlign = "left"; g.fillStyle = css("--ink"); g.strokeStyle = css("--panel"); g.lineWidth = 3;
   [txt, leg].forEach((t, i) => { if (!t) return; const x = p._a.W - 8 - g.measureText(t).width, y = 14 + 14 * i; g.strokeText(t, x, y); g.fillText(t, x, y); }); g.restore();
   s.fmn = txt; s.fml = leg;

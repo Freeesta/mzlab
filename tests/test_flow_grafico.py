@@ -151,3 +151,7 @@ def test_every_registered_step_has_a_display_name():
 
 def test_the_class_columns_and_the_row_class_of_the_map_markers():
     assert node("flow_kin_cols.js").strip() == "ok"
+
+
+def test_rows_linked_by_companion_of_form_one_rt_group():
+    assert node("flow_groups.js").strip() == "ok"

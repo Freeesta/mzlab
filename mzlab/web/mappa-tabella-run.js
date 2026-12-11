@@ -90,7 +90,8 @@ async function run(/** @type {any} */ p) {
     MAPPA.prefs.feat = true; MAPPA.prefSave(); document.querySelectorAll('.pnl.map [data-mz="feat"]').forEach(b => { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); });
     const live = z.kinId && F.live.state(), kin = live && live.files.get(z.kinId + ".features"), bytes = kin ? await F.runners.web.kit.getPool().then((/** @type {any} */ pool) => pool.fs.read(F.liveJobs.DIR + kin.key + ".mzfeat")) : res.table;
     z.table = bytes;                                           // the bytes of the table shown, kept for the tests
-    const item = { type: "table", label: "feature-table.mzfeat", file: new File([bytes], "feature-table.mzfeat") }, host = q(".mzft-h"), prev = F.current;
+    const item = /** @type {any} */ ({ type: "table", label: "feature-table.mzfeat", file: new File([bytes], "feature-table.mzfeat") }), host = q(".mzft-h"), prev = F.current;
+    const comp = z.compId && live && live.files.get(z.compId); if (comp) item.companions = { label: comp.name, text: comp.text }; else if (z.unit) item.groupRun = () => groups(p);   // the rows of one RT
     host.textContent = ""; F.current = S;
     try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
@@ -105,5 +106,12 @@ export async function trends(/** @type {any} */ p) {
   const z = st(p).ft; if (!z || !z.F || z.busy) return;
   const { F, S } = z;
   if (!z.kinId) { const inst = F.addStep(S.plan, S.reg, "table.kinetic_class"); delete inst.in.samples; inst.params = { ...(inst.params || {}), columns: "on" }; z.kinId = inst.id; }
+  await run(p);
+}
+/** «Group by RT» of the table view (unit resolution): the plan gets features.companions on the gap-filled table and runs again; the view gathers the rows it links */
+async function groups(/** @type {any} */ p) {
+  const z = st(p).ft; if (!z || !z.F || z.busy) return;
+  const { F, S } = z;
+  if (!z.compId) { const gap = F.findStep(S.plan, "features.gapfill"), c = F.addStep(S.plan, S.reg, "features.companions"); c.in.table = gap.id + ".table"; z.compId = c.id; }
   await run(p);
 }

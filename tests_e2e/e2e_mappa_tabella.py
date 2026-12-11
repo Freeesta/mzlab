@@ -2,7 +2,7 @@
 minimum height, tolerances) with the origin of each value (measured for each file, default, typed here), a typed value is kept as typed and cleared back to the default, Run
 gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`; «Trends vs t0» adds the class step and the CLI makes the same class table.
 Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
-# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa.js, flow/js/flow-tool.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
+# covers: flow/lazy/flow-groups.js, TP_Mine/js/37_feature_table.js, mzlab/web/mappa-tabella-run.js, mzlab/web/mappa.js, flow/js/flow-tool.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
 import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -98,6 +98,32 @@ try:
             shas = {hashlib.sha256(f.read_bytes()).hexdigest() for f in out.rglob("*.mzfeat")}
             assert web in shas, (web, sorted(str(f.relative_to(out)) for f in out.rglob("*.mzfeat")))
         step("Trends vs t0: the class step runs, the markers take the shapes, the CLI makes the same table", trends)
+        def rt_groups():
+            # «Group by RT» of the table view: features.companions joins the plan; with two files the correlation needs min_corr_samples 2 (typed on the step, as a user would in Flow)
+            wait_for_js(pg, "!!document.querySelector('.pnl.map [data-companions=run]')")
+            pg.evaluate("document.querySelector('.pnl.map [data-companions=run]').click()")
+            wait_for_js(pg, f"!!{FT}.compId && /^Done/.test((document.querySelector('.pnl.map .mzft-s')||{{}}).textContent||'')")
+            pg.evaluate(f"(() => {{ const z = {FT}, c = z.F.findStep(z.S.plan, 'features.companions'); c.params = {{ ...(c.params || {{}}), min_corr_samples: 2 }}; document.querySelector('.pnl.map [data-ft=run]').click(); }})()")
+            wait_for_js(pg, "/groups/.test((document.querySelector('.pnl.map #ft-n')||{}).textContent||'')")
+            n_all = pg.evaluate("document.querySelector('.pnl.map #ft-n').textContent"); assert "groups" in n_all, n_all
+            assert pg.evaluate("FEATMAP.groups === true && FEATMAP.rows().some(r => r.grp === 1 && r.ghead)")
+            g1 = pg.evaluate("FEATMAP.rows().filter(r => r.grp === 1).length"); assert g1 >= 2, g1
+            wait_for_js(pg, f"(({M}._mz.fmc || {{}}).dots || []).some(d => ['square', 'circle', 'cross'].includes(d.s))")
+            assert "RT group" in pg.evaluate(f"{M}._mz.fml"), pg.evaluate(f"{M}._mz.fml")
+            heads = pg.evaluate("FEATMAP.rows().filter(r => r.grp == null || r.ghead).length")
+            pg.evaluate("document.querySelector('.pnl.map [data-fc=grp]').click()")
+            wait_for_js(pg, f"document.querySelector('.pnl.map [data-fc=grp]').getAttribute('aria-pressed') === 'true'")
+            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
+            tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
+            for f in FILES: shutil.copy2(f, data / f.name)
+            with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
+            plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
+            web = pg.evaluate(f"(() => {{ const z = {FT}; return z.F.live.state().files.get(z.compId).text; }})()")
+            out = tmp / "run"
+            subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(plan), "--in", str(data), "--out", str(out)], cwd=ROOT, check=True, capture_output=True, text=True)
+            cid = pg.evaluate(f"{FT}.compId"); cli = next(out.rglob(cid + ".json")).read_text(encoding="utf-8")
+            assert cli == web, (cli[:200], web[:200])
+        step("Group by RT: companions joins the plan, groups in the table and one shape per group on the map, same companions as the CLI", rt_groups)
         def closes():
             pg.evaluate("document.querySelector('.pnl.map [data-ft=off]').click()")
             wait_for_js(pg, "!document.querySelector('.pnl.map .mzft')")

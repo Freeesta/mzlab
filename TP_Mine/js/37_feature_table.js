@@ -42,7 +42,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, cls?: string, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -53,6 +53,16 @@
     // the user tags (PIPETAG) come as the last column `tags`, words joined by `;`, only when the view has tags
     const tg = head.indexOf("tags");
     return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), qc };
+  }
+
+  /** the groups of rows of one RT from `roots` (row id -> the end of its chain of companion_of, F.rtGroups): each row of a group of two or more gets its number (by the RT of
+   * its tallest ion), whether it is that tallest ion (largest area of any file), the size, the members and the class they share; returns how many groups @param {FtRow[]} rows @param {Map<number, number>} roots */
+  function groupRows(rows, roots) {
+    /** @type {Map<number, any[]>} */ const by = new Map(); const top = (/** @type {any} */ x) => Math.max(0, ...x.areas);
+    for (const x of /** @type {any[]} */ (rows)) { x.grp = null; x.ghead = false; const r = roots.get(x.id); if (r == null) continue; const m = by.get(r); if (m) m.push(x); else by.set(r, [x]); }
+    const gs = [...by.values()].filter(m => m.length > 1).map(m => ({ m, h: m.reduce((a, b) => (top(b) > top(a) ? b : a)) })).sort((a, b) => a.h.rt - b.h.rt);
+    gs.forEach(({ m, h }, i) => { const cl = new Set(m.map(x => x.cls || "")); for (const x of m) Object.assign(x, { grp: i + 1, ghead: x === h, gsize: m.length, gmembers: m, gcls: cl.size === 1 ? [...cl][0] : null }); });
+    return gs.length;
   }
 
   /** the columns of the table and the two readers they share (identity text, level) */
@@ -240,21 +250,24 @@
         if (mine !== seq) return;
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker
-        T.setRows(last);
+        const ng = o.groups ? groupRows(last, o.groups) : 0;             // the rows of one RT (features.companions): one shape on the map, one row per group on request
+        T.setRows(chips.has("grp") ? last.filter(x => x.grp == null || x.ghead) : last);
         window.dispatchEvent(new Event("featmap"));
-        q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows`;
+        q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows` + (ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "");
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
     };
     box.addEventListener("input", e => { if (!(/** @type {HTMLElement} */ (e.target)).closest("#ft-host")) { clearTimeout(timer); timer = window.setTimeout(update, 250); } });
     box.addEventListener("change", e => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest("#ft-more") || t.id === "ft-norm" || t.closest("#ft-tagf")) { clearTimeout(timer); timer = window.setTimeout(update, 0); } });
+    // with the groups of features.companions: the chip «One row per group» (nothing is removed: the other rows come back when it is off)
+    if (o.groups) q(".ft-bar").insertAdjacentHTML("afterbegin", `<button type="button" class="tpt-chip" data-fc="grp" aria-pressed="false" title="${o.gt("flow.grp.chip.title")}">${o.gt("flow.grp.chip")}</button>`);
     box.querySelectorAll("[data-fc]").forEach(b => b.addEventListener("click", () => {
       const k = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.fc), on = !chips.has(k); if (on) chips.add(k); else chips.delete(k);
       b.setAttribute("aria-pressed", String(on)); clearTimeout(timer); timer = window.setTimeout(update, 0);
     }));
     q("#ft-moreb").addEventListener("click", () => { const m = q("#ft-more"), open = m.hidden; m.hidden = !open; q("#ft-moreb").setAttribute("aria-expanded", String(open)); });
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
-    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, rows: () => last, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
+    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, rows: () => last, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
     return { update, spec, table: T, redraw: () => T.setRows(last) };
   }
