@@ -213,6 +213,7 @@ impl State {
             "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
             "lr_read" => text(mzlab_core::textread::route(s("body"))?),
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),
+            "lr_search" => text(mzlab_core::search_box::route(s("body"))?),
             "lr_reflist" => text(mzlab_core::reflist::route(s("body"))?),
             "lr_reflist_match" => text(mzlab_core::reflist::lookup::route(s("body"))?),
             "lr_provenance" => text(mzlab_core::provenance::build(s("ctx"))),

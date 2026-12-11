@@ -99,3 +99,15 @@ def test_lowercase_kebab_ids_and_function_names_built_from_a_name_are_hidden():
     assert out == ["<id>", "<id>", "#load", "button[data-v=draw]"], out
     fr = node(f"B.telai('at openPazienteRossi (https://x.io/mzlab/app.js:7:8)\\n    at paziente_rossi_t0 (https://x.io/mzlab/app.js:1:2)\\n    at f (https://x.io/mzlab/app.js:3:4)', 8, {names})")
     assert fr == ["<fn> app.js:7:8", "<fn> app.js:1:2", "f app.js:3:4"], fr
+
+
+def test_crash_report_keys_and_link():
+    """The error-box report holds only version, system, mode, engine and the recent errors (no view, files, settings, actions), and opens the bug form."""
+    out = node("""(() => { const d = {version:'1.2', commit:'abc', ua:'UA', mode:'web', engine:'wasm', view:'data', files:[{file:'Secret_Anna.mzML',size:5}], settings:['x'],
+      errors:[{where:'error', message:'Cannot read Secret_Anna.mzML', stack:'Error\\n at f (https://x/y/app.js:1:2)'}], actions:['#go']};
+      const f = B.campiDiagnostica(d, ['Secret_Anna.mzML'], s => s, B.TIPI.crash.keys), body = B.rapporto({what:'', kind:'crash', diag:B.righe(f)}, k => k);
+      const u = B.urlIssue({kind:'crash', title:B.titolo('', 'x', B.TIPI.crash.prefix), body, ambiente:'UA', cut:'cut'});
+      return {keys: f.map(x => x.key), body, url: u.url}; })()""")
+    assert out["keys"] == ["version", "ua", "mode", "engine", "errors"]
+    assert "Secret" not in out["body"] and ".mzML" not in out["body"] and "Files" not in out["body"] and "Recent actions" not in out["body"]
+    assert "template=bug.yml" in out["url"] and "labels=bug" in out["url"]

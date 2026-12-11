@@ -9,7 +9,7 @@ The core is in CLAUDE.md.
 - **A single warning per load** (`upload()` → `reportLoad()` in `shell.js`, `#unopen`, the only `aria-live=polite`): files of a recognised instrument format that cannot be opened (single table `formati-noti.js`, lazy, `FORMATI_NOTI.classify`: vendor, format, `read`/`unsupported`) give one row per format ("SCIEX .wiff2: recognised, not yet supported"; the `read` ones that the browser did not open: "convert it to mzML") and a collapsible list of names (5 + "and N more").
   Files that are not known mass spectrometry files (unknown format), identical read errors and files moved between boxes are one row per type.
 - **Folders**: pointed folder (`cartella-puntata.js`) or one-off (`cartella-carica.js`), details in `docs/agenti/data-folder.md`.
-  Warnings are deduplicated per session (`mzlab.unopen`); "How to convert" guide `<details id="convhelp">` (once per session, `mzlab.convopen`). Where the engine converts `.raw` files (desktop) the guide opens only if needed. Test `e2e_converti`.
+  Warnings are deduplicated per session (`mzlab.unopen`); the "How to convert" button opens the existing help box (`HELP.convert`, key `help.convert.body`, the 5 MSConvert steps). There is no section on the start page. Test `e2e_converti`.
 - "Try example files ▾": Full Scan (5 files), MS2 (2), MRM (4 standards), HRMS (4 Orbitrap DDA, opens in high resolution); only the chosen group is downloaded, on click: the group's rows are in the list at once, the download is the first 40 % of the bar; after "Cancel" nothing opens.
 - Loading screen (`#loading`): at engine start peak bars (`.ms`), while data load (`window.qqReady` true) three ions drawn as a dot with a trail (animation `base`; the `an-*.js` analysers are off, `docs/agenti/analyzers.md`);
   centred above the phrases (`#ldion`, `ldIon(on, mode)`; colours `--accent`, `--ok`, `--bad`, electrodes `--line`; a still frame with reduced motion). Phrases (`PHRASES`, `ldNext`) and `ldIon` live in `avvio.js`: do not move them to `explore.js`.
@@ -94,5 +94,5 @@ The central module `mzlab/web/nomi.js` (`NOMI`, classic script in `index.html` b
     `mzlab.profile`, `mzlab.fair`, `mzlab.flgrp`, `mzlab.tunit`, `mzlab.lib.thresholds`), tour and updates (`mzlab.tour.lr`,
     `mzlab.upd.last`, `mzlab.upd.seen`, `mzlab.logo.gold`, `mzlab.reset.note`), TP_Mine (`mzlab.attributio.reviewer`,
     `mzlab.tabui.decisioni`, `mzlab.pipeline.draft`).
-  - *sessionStorage*: phone flags (`mzlab.phone`, `mzlab.phone.scelto`), warning deduplication (`mzlab.unopen`, `mzlab.convopen`), tour (`mzlab.tour.step`).
+  - *sessionStorage*: phone flags (`mzlab.phone`, `mzlab.phone.scelto`), warning deduplication (`mzlab.unopen`), tour (`mzlab.tour.step`).
 - **Reset** (`reset.js`, `browser.js`): `wipe()` (and `qqHardReset()`, which calls it with `run("all")`) delete both the current `mzlab` data and the legacy `qqq` leftovers (databases `mzlab_lab` and `qqq_lab`, storage keys `mzlab.*` and `qqq.*`, caches `mzlab-*` and `qqq-*`).
