@@ -100,7 +100,7 @@ function open(p, b) {
   shape();
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(b) ? b : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // a button in the bar is far from the panel: the options go under the header
   pop.style.top = Math.round(br.bottom - pr.top + 4) + "px"; pop.style.left = Math.max(8, Math.round(Math.min(br.left - pr.left, pr.width - 250))) + "px";
-  p.el.append(pop); AZIONI.expanded(p, "ticbg", true); Q("mode").focus();
+  p.el.append(pop); AZIONI.expanded(p, "ticbg", true); window.CLOSABLE?.add(pop, () => close(p, true), b); Q("mode").focus();
   const ac = new AbortController(); p._tbOff = () => ac.abort();
   p._ac.signal.addEventListener("abort", () => ac.abort(), { once: true, signal: ac.signal });
   document.addEventListener("pointerdown", e => { const t = /** @type {HTMLElement} */ (e.target); if (!t.closest(".tb-pop") && !t.closest('[data-a="ticbg"]')) close(p); }, { capture: true, signal: ac.signal });

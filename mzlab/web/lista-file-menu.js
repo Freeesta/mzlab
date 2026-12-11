@@ -26,7 +26,7 @@ function colorFile(f, ev) {
   d.querySelector("input").onchange = e => set(e.target.value);
   d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); d.remove(); } });
   document.body.appendChild(d); (d.querySelector("[aria-pressed=true]") || d.querySelector("button"))?.focus(); PLACE.at(d, ev.clientX, ev.clientY, ev.clientY, COLOR_MARGIN);
-  closeOutside(d);
+  closeOutside(d); window.CLOSABLE?.add(d, () => d.remove());
 }
 async function fileCtx(e, f) {
   if (!f) return; e.stopPropagation(); e.preventDefault();
@@ -72,7 +72,7 @@ function fileMenu(btn) {
   const onResize = () => close(false), esc = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(true); } };
   Object.assign(d, { _close: close, _pnl: pnl });
   d.setAttribute("role", "dialog"); d.setAttribute("aria-label", I18N.t("ctl.files.title"));
-  paint(); document.body.appendChild(d); place();
+  paint(); document.body.appendChild(d); window.CLOSABLE?.add(d, () => close(true), btn); place();
   addEventListener("resize", onResize); document.addEventListener("keydown", esc, true);
   (d.querySelector("input") || d.querySelector("button"))?.focus({ preventScroll: true });
   closeOutside(d, e => !!/** @type {Element} */ (e.target).closest?.('[data-o="fpop"]'), () => close(false));      // a tap on a chip is its own toggle (the click that follows)
