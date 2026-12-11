@@ -6,6 +6,75 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-10
+
+### Added
+- legal notes (intended use, trademarks, privacy) in LEGAL.md; the bug report button says the issue is public.
+- the search box says where a typed m/z is in each open file (apex, intensity, MS2 scans) and `mzlab-cli raw where` does the same for agents.
+
+### Changed
+- Cancel of one job no longer ends the other requests of the worker
+- Thermo SRM traces: polarity in the trace id like msconvert
+- Time limit for the other CLI commands (--max-runtime, MZLAB_MAX_RUNTIME)
+- Scan list: total ion current from the points when the mzML header has none
+- Readers: comment before the run, decimal comma in MGF, mzXML error text
+- MCP server hardening: log and reviews protected, path flags confined, non-UTF-8 lines
+- Map points export: XIC window text with decimal points, through lang keys
+- Update pages: reuse connections, 12 parallel downloads, progress as percent and MB
+- App: ask to save the drawing on Cmd+Q and the menu too
+- MS2 precursor: selected ion first, window centre as fallback
+- Write the app name as mzLab in the desktop bundle
+- a downloaded update is installed when mzLab is closed, unless something is still running.
+- Draw: Ketcher starts when asked for from a hidden Draw page
+- Header: no logo and no name; logo only in the Info box
+- Hide the empty label frame after removing a peak label
+- Drawing toolbar: grey hover and aligned side groups
+- Choose samples: one-line controls, grouped files, fixed header
+- Put the cursor line on the pixel of its axis tick
+- the XIC preview on hover now works on low-resolution MS1 spectra too.
+- Round line joins on chromatogram traces
+- Neutral losses: the sum of two plausible neutrals is plausible
+- macOS app: lights level with header buttons, opens maximised
+- Draw: a Ketcher script that throws shows the failure at once
+- Thermo reader: scan events with voltages, master scan, stepped NCE, FAIMS off
+- Ion identity: a monomer and dimer pair that ties keeps one edge
+- CLI: --json before the command name
+- App: a mapped file that shrinks gives an error instead of ending the app
+- Remove the six-dot handle from panel headers
+- Center the buttons in the end-of-tour question
+- Open side panels whole, without layout jumps
+- Agilent triple-quad SRM chromatograms now carry their scan polarity in the mzML.
+- Search: one ion by default, typeset ions, clearer isotope row; no Quick draw header
+- mcp --config and a page: use mzLab from Claude in 5 minutes
+- CLI messages: name the non-wiff file, hint names --cache
+- Method: window opens at once, gradient starts at 0 min, clean eluent line
+- Spectrum: click copies the m/z, MS2 marks win over peaks, readable precursor caption
+- Add the high-resolution tour and show Take tour in HR mode
+- the Spectral libraries window is simpler: what is loaded first, two clear ways to add a library, direct links to the best open libraries, rare settings folded away.
+- Peak time labels: do not cover the trace, stay by their peak
+- Make the automatic XIC preview readable
+- CLI and MCP: schema key checks, typed flag schemas, summary within 32 KB
+- App: the window opens where and how it was closed
+- CLI: TLS config without the deprecated ring provider call
+- Light mode: on battery only when the level is under 25 %
+- the channel list shows full names, "BPC" is called "Base Peak", and the cell type menu became three "+" buttons.
+- Remove mDa from the spectrum ruler
+- Panels: the close X stays inside narrow MS2 panels
+- Scan menu: drop File and instrument, the Method window is the one place
+- the right-click menu of a panel no longer repeats «Enlarge panel»; use the button at the top right of the panel or the key F.
+- 3D viewer: calmer window (More group, insets in the side panel, one hint line)
+- the Method window opens faster on Thermo high-resolution files and instantly the second time.
+- CLI: compact command listing back under its 32,000 B cap (red on main)
+
+### Fixed
+- the export of my data no longer includes start counters and session markers.
+- the feature card page checks the structure drawing more strictly and forbids scripts and external resources.
+- resolved isotope peaks and co-eluters on time-of-flight and ion-trap files are no longer dropped as Fourier side lobes.
+- the RT correction now finds its anchors on low-intensity batches instead of silently doing nothing.
+- high-resolution files in profile mode are centroided before feature detection, so one ion gives one row instead of several pieces; the log says so.
+- the 3D map of a high-resolution file shows narrow peaks instead of walls (no empty rows between scans, background and noise removed by default) and its axis labels no longer sit on the ticks.
+- «Check calibration» and the mass-accuracy report now show the lock mass declared in the method of Thermo and Waters files.
+
 ## [1.0.2] - 2026-12-09
 
 New look, search and command-line features, and many reader and writer fixes since 1.0.1.
@@ -13,7 +82,7 @@ New look, search and command-line features, and many reader and writer fixes sin
 ### Added
 - Light theme «Luce» by default, with soft tints in Settings (Daylight, Paper, Sage, Lavender); light mode follows fixed rules and has no setting. The header is like a side bar app, with a fixed panels button, and Drawing panels sit on the left.
 - Search box: jump to an m/z or a retention time, extract the ions of a formula, show the isotope pattern and the PubChem and BioTransformer rows under a formula, and one tolerant name search over the molecules and the contaminant lists.
-- Desktop app: a lasting «New version available» chip, and updates download in the background. The site has a visible Download button with the SignPath Foundation credit.
+- Desktop app: a lasting «New version available» chip, and updates download in the background. The site has a visible Download button.
 - `mzlab-cli mcp`: a stdio MCP server over the command line for Claude Desktop; the desktop app is also the CLI and MCP server (`mzlab cli ...`). The app and the CLI can share one index store (`--cache app`).
 - Map: feature-table rows as markers, linked both ways with the table. QC RSD columns on every feature row. `estimate --optimize` scores a grid of parameter variants; `flow record --decisions` records the decisions and who made them.
 - MRM ion ratios: tolerance by relative intensity (EU 2021/808) beside the fixed 30 %. Measured noise floor and minimum height are the defaults at unit resolution.

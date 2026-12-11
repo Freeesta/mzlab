@@ -52,6 +52,7 @@ pub mod filters_nts;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod finder_base;
 pub mod flow_compare;
+pub mod presence_noise;
 pub mod flow_drift;
 pub mod flow_export_annot;
 #[cfg(feature = "untargeted")]
@@ -61,6 +62,7 @@ pub mod flow_formula_ms2;
 #[cfg(feature = "flow_formula")]
 pub mod flow_insilico;
 pub mod flow_kinetic_class;
+pub mod flow_trend;
 mod flow_kinetic_class_cells;
 pub mod flow_kinetic_cols;
 pub mod flow_level;
@@ -82,6 +84,7 @@ pub mod flow_stat;
 pub mod flow_suspects;
 pub mod gapfill;
 pub mod groups;
+pub mod halogen;
 mod histbin;
 pub mod hypo;
 pub mod iimn;
@@ -115,7 +118,9 @@ pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
 pub mod nominal_hint;
+pub mod nearest;
 pub mod norm;
+pub mod norm_propose;
 #[cfg(feature = "attributio")]
 pub mod normative;
 pub mod pair;
@@ -181,6 +186,7 @@ pub mod suspects;
 pub mod suspects_listings;
 mod sweep;
 pub mod tabcheck;
+pub mod tags;
 pub mod table;
 pub mod tables;
 pub mod target;

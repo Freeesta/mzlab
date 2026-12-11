@@ -49,6 +49,10 @@ tauri-plugin-single-instance = { version = "2.5.4", optional = true }
 tauri-plugin-updater = { version = "2.14.1", optional = true }
 
 # Linux: the webview's settings, to turn on the storage features WebKitGTK ships off (`webkit_features.rs`); the version wry already uses
+# the SIGBUS guard of mapped files (`mapped_guard.rs`); already in the tree through std's own dependencies
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "2.0.2", optional = true }
 

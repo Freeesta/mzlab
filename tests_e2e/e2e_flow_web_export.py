@@ -36,7 +36,7 @@ PLAN = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "ty
 # two branches over the same indexes, one with a preset and two gap fillings, the other with its own detection parameters: each table takes only its own line
 BRANCHES = {"format": "mzflow/2", "inputs": PLAN["inputs"], "steps": [PLAN["steps"][0],
             {"id": "detb", "step": "features.detect@1", "in": {"index": ["idx.index"]}, "params": {"min_points": 3}},
-            {"id": "deta", "step": "features.detect@1", "preset": "hr", "in": {"index": ["idx.index"]}},
+            {"id": "deta", "step": "features.detect@1", "preset": "hr", "in": {"index": ["idx.index"]}, "params": {"min_points": 4}},      # since #4288 the preset alone finds every feature in every file and a gap filling adds nothing: four points leave holes for the fillings to differ
             {"id": "alia", "step": "features.align@1", "in": {"peaks": ["deta.peaks"]}},
             {"id": "alib", "step": "features.align@1", "in": {"peaks": ["detb.peaks"]}, "params": {"rt_gap": 0.05}},
             {"id": "gapa", "step": "features.gapfill@1", "in": {"table": "alia.table", "index": ["idx.index"]}},

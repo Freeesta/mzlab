@@ -48,10 +48,11 @@ def test_uncited_area_file_fails(tmp_path):
 
 def test_open_box_or_missing_checklist_fails(tmp_path):
     root = tree(tmp_path)
-    (root / "docs/release/CHECKLIST-v1.2.3.md").write_text("- [x] a\n- [ ] b\n")
+    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "1.3.0"\n')
+    (root / "docs/release/CHECKLIST-v1.3.0.md").write_text("- [x] a\n- [ ] b\n")
     rc, out = run(root)
-    assert rc == 1 and "CHECKLIST-v1.2.3.md:2" in out
-    (root / "docs/release/CHECKLIST-v1.2.3.md").unlink()
+    assert rc == 1 and "CHECKLIST-v1.3.0.md:2" in out
+    (root / "docs/release/CHECKLIST-v1.3.0.md").unlink()
     assert run(root)[0] == 1
 
 
@@ -99,3 +100,26 @@ def test_the_real_index_has_one_row_per_area_file():
     assert g.check_index_rows(g.ROOT)[1] == []
     rows = [line for line in (g.ROOT / "docs/agenti/INDICE.md").read_text(encoding="utf-8").splitlines() if line.startswith("|") and "`docs/agenti/" in line.rsplit("|", 2)[-2]]
     assert sorted(line.rsplit("`", 2)[-2].rsplit("/", 1)[-1] for line in rows) == sorted(p.name for p in (g.ROOT / "docs/agenti").glob("*.md") if p.name not in ("INDICE.md", "mappa.md"))  # mappa.md is generated (tools/indice.py) and gitignored: the CI writes it before pytest
+
+
+def test_patch_release_needs_no_checklist(tmp_path):
+    root = tree(tmp_path)
+    (root / "docs/release/CHECKLIST-v1.2.3.md").unlink()
+    rc, out = run(root)
+    assert rc == 0 and "release checklist: skipped (patch release)" in out
+
+
+def test_minor_release_without_checklist_fails(tmp_path):
+    root = tree(tmp_path)
+    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "1.3.0"\n')
+    rc, out = run(root)
+    assert rc == 1 and "CHECKLIST-v1.3.0.md:1: missing" in out
+
+
+def test_changelog_section_and_unreleased(tmp_path):
+    root = tree(tmp_path)
+    (root / "CHANGELOG.md").write_text("## [Unreleased]\n\n## [1.2.3] - 2026-01-01\n- x\n")
+    assert run(root)[0] == 0
+    (root / "CHANGELOG.md").write_text("## [Unreleased]\n- left over\n\n## [1.2.2] - 2026-01-01\n- x\n")
+    rc, out = run(root)
+    assert rc == 1 and "no section '## [1.2.3]'" in out and "Unreleased still has entries" in out

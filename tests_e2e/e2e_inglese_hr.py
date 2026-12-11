@@ -42,11 +42,11 @@ try:
         def info_tabs():
             labs = pg.evaluate("[...document.querySelectorAll('#stbar button.tb')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.getAttribute('aria-label'))")
             for w in ("Scan: Header of the scan", "Formulas: Elemental composition", "Identification with the libraries"): assert w in labs, (w, labs)
-            for t in ("hdr", "lst", "fil", "cmp", "iso", "idn"):
+            for t in ("hdr", "lst", "cmp", "iso", "idn"):
                 pg.evaluate(f"BARRA.setTab('{t}')"); pg.wait_for_timeout(1000)
                 it = italian(pg); assert not it, (t, it)
             pg.evaluate("BARRA.close(false)")
-        step("information tools of the toolbar: the six panels", info_tabs)
+        step("information tools of the toolbar: the five panels", info_tabs)
         def stacked():
             pg.evaluate("addRangeTest = 1") if False else None
             btn = pg.locator("[data-bf=range]").first

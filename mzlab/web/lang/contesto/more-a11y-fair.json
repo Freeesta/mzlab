@@ -1,4 +1,5 @@
 {
+  "bug.sent": "Report panel, after Send: thanks line; {n} = the number of the issue just created",
   "export.canvasCap": "Warning after a PNG export that was scaled down below the canvas area cap of Safari/iPadOS; w and h are the final width and height in pixels.",
   "app.title": "Browser tab title; {app} = program name (from appname.js). Link previews use the title written by tools/build_site.py.",
   "av.cancel": "Button of the shared progress panel (avanzamento.js) that stops the operation.",
@@ -9,12 +10,12 @@
   "av.beat": "Sign of life of the progress panel after 2 s without news.",
   "av.stall": "Hint of the progress panel after 30 s without news.",
   "av.sum": "Summary of the progress panel once the operation is finished (errors and the m:ss duration follow); {done} = items that succeeded, {n} = total.",
-  "export.type.chrom": "Chart type in the Excel sheet; {kind} = TIC, BPC or PDA.",
+  "export.type.chrom": "Chart type in the Excel sheet; {kind} = TIC, Base Peak or PDA.",
   "export.type.spec": "Chart type in the Excel sheet; {ms} = MS¹ or MS².",
   "export.file.ions": "Part of a downloaded file name (no spaces or accents): number of ions.",
   "export.file.spectrumMsn": "Part of a downloaded file name (no spaces or accents): product spectrum; {n} = MSn level (2, 3).",
   "export.file.files": "Part of a downloaded file name (no spaces or accents): number of files.",
-  "export.desc.chrom": "Description in the PNG metadata; {kind} = TIC, BPC or PDA.",
+  "export.desc.chrom": "Description in the PNG metadata; {kind} = TIC, Base Peak or PDA.",
   "export.desc.spec": "Description in the PNG metadata; {ms} = MS1, MS2 or MS3.",
   "export.desc.ibk": "{text} = description of the internal blank.",
   "export.desc.fondoAuto": "{text} = description of the automatic background (window in min).",
@@ -129,5 +130,6 @@
   "diag.cause.unknown": "Diagnosis of a file reading error (\"Details\" block of the notice).",
   "blank.sum": "Summary of the blank subtraction. {k} = kept, {d} = discarded, {stat} = maximum/mean, {nb} = number of blanks, {thr} = factor, {min} = minimum detections.",
   "cartp.one.aria": "Screen reader label of the \"Load\" button of a row of the linked folder. {name} = file name.",
-  "a11y.uv": "Description of the UV spectrum read by screen readers; {title} title, {rt} RT in minutes, {a}-{b} nm, {y} maximum absorbance (mAU)."
+  "a11y.uv": "Description of the UV spectrum read by screen readers; {title} title, {rt} RT in minutes, {a}-{b} nm, {y} maximum absorbance (mAU).",
+  "tbl.pt.pat.auto": "Hint beside the ion in the periodic table when the engine picked [M]+ for a formula with a metal; {adduct} = the adduct name."
 }

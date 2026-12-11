@@ -93,6 +93,8 @@ function plot(/** @type {any} */ lc) {
   for (const v of [0, 25, 50, 75, 100]) svg += `<path d="M${l - 3} ${Y(v)}H${l}" stroke="${ink}"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" fill="${ink}">${v}</text>`;
   for (let v = 0; v <= max; v += stepOf(max)) svg += `<path d="M${X(v)} ${hh - b}v3" stroke="${ink}"/><text x="${X(v)}" y="${hh - b + 15}" text-anchor="middle" fill="${ink}">${v}</text>`;
   const pts = g.filter(q => q.B_pct != null);
+  // before the first point the program holds its first %B from the injection (t = 0): a dashed level, like the held end
+  if (pts.length && pts[0].t_min > 0) svg += `<line data-mlc="start" x1="${X(0)}" y1="${Y(pts[0].B_pct)}" x2="${X(pts[0].t_min)}" y2="${Y(pts[0].B_pct)}" stroke="${acc}" stroke-width="2" stroke-dasharray="5 4" opacity=".7"><title>${EH(t("method.lc.startTip", { b: pts[0].B_pct, to: pts[0].t_min }))}</title></line>`;
   svg += `<polyline fill="none" stroke="${acc}" stroke-width="2" points="${pts.map(q => X(q.t_min) + "," + Y(q.B_pct)).join(" ")}"><title>${EH(srcText(lc.sources && lc.sources.gradient))}</title></polyline>`;
   svg += pts.map(q => `<circle cx="${X(q.t_min)}" cy="${Y(q.B_pct)}" r="2.6" fill="${acc}"/>`).join("");
   if (hold) svg += `<line data-mlc="hold" x1="${X(hold.from_min)}" y1="${Y(hold.B_pct)}" x2="${X(hold.to_min)}" y2="${Y(hold.B_pct)}" stroke="${acc}" stroke-width="2" stroke-dasharray="5 4" opacity=".7"><title>${EH(ttl)}</title></line>`;
@@ -115,7 +117,7 @@ function lcSection(/** @type {any} */ lc, /** @type {string} */ id = "") {
   const eluents = /** @type {any[]} */ (lc.eluents || []).map(e => `<span${tipOf(s.eluents)}>${EH(e.channel)} = ${EH(e.name)}</span>`).join(EH(t("method.file.sep")));
   const list = sourceList([[t("method.src.gradient"), g.length ? s.gradient || null : undefined], [t("method.src.a"), g.length ? s.a_pct : undefined], [t("method.runTime"), lc.run_time_shown != null ? s.run_time || null : undefined],
     [t("method.flow"), lc.flow_shown != null ? s.flow || null : undefined], [t("method.oven"), lc.oven_shown != null ? s.oven || null : undefined], [t("method.src.hold"), hold ? s.hold : undefined], [t("method.src.eluents"), eluents ? s.eluents || null : undefined]]);
-  return `<section class="msec"${id ? ` id="${id}"` : ""} data-mlc="lc"><h4>${EH(t("method.lc.title"))}</h4>${eluents ? `<div class="sm" style="margin:0 0 8px" data-mlc="eluents">${eluents}</div>` : ""}
+  return `<section class="msec"${id ? ` id="${id}"` : ""} data-mlc="lc"><h4>${EH(t("method.lc.title"))}</h4>${eluents ? `<div class="sm" style="margin:0 0 8px;white-space:normal;overflow-wrap:anywhere" data-mlc="eluents">${eluents}</div>` : ""}
    <div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap">${g.length ? plot(lc) : ""}<div style="flex:1 1 300px;max-width:520px">${tbl}${chips ? `<div class="mchips" data-mlc="foot" style="justify-content:flex-end;margin-top:6px">${chips}</div>` : ""}</div></div>${list}</section>`;
 }
 

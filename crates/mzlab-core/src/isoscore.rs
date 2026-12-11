@@ -128,9 +128,26 @@ fn conv(a: &[(f64, f64)], b: &[(f64, f64)], floor: f64, cut: f64) -> Vec<(f64, f
     join(r).into_iter().filter(|(m, _)| *m <= cut).collect()
 }
 
-/// Fine isotope structure of an ion formula: (m/z, % of the most intense isotopologue), sorted by m/z.
+/// Da above the lightest isotopologue that a pattern spans: MAX_SHIFT for CHNO, plus, per atom, the reach of its heavy isotopes
+/// (>= 1 % and >= 1.5 Da above the lightest: 2 for Cl, Br, S; 12 for Sn), so a Br6 pattern runs to M+12 instead of stopping at M+6.
+pub fn pattern_span(counts: &Counts) -> f64 {
+    let mut s = MAX_SHIFT + 0.5;
+    for (el, k) in counts.iter().filter(|(_, k)| *k > 0) {
+        if let Some(iso) = isotopes_of(el) {
+            let reach = iso
+                .iter()
+                .filter(|(m, p)| *p >= 0.01 && m - iso[0].0 >= 1.5)
+                .map(|(m, _)| m - iso[0].0)
+                .fold(0.0, f64::max);
+            s += *k as f64 * reach;
+        }
+    }
+    s
+}
+
+/// Fine isotope structure of an ion formula: (m/z, % of the most intense isotopologue), sorted by m/z, over [`pattern_span`].
 pub fn fine_pattern(counts: &Counts, z: i32, min_rel: f64) -> Result<Vec<Peak>> {
-    fine_pattern_cut(counts, z, min_rel, MAX_SHIFT + 0.5)
+    fine_pattern_cut(counts, z, min_rel, pattern_span(counts))
 }
 
 /// [`fine_pattern`] keeping the isotopologues up to `cut` Da above the lightest one (infinity keeps them all: macromolecules).
@@ -304,13 +321,14 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
         }
     }
     let zf = (z.abs()) as f64;
+    let span = pattern_span(counts);
     let mut extra: Vec<Extra> = vec![];
     if let Some(sc) = scale.filter(|s| *s != 0.0) {
         for (j, (m, i)) in ob.iter().enumerate() {
             let r = i / sc;
             if !used[j]
                 && r >= o.min_rel
-                && (0.0..=MAX_SHIFT + 0.5).contains(&((m - th[0].mz) * zf))
+                && (0.0..=span).contains(&((m - th[0].mz) * zf))
                 && *m >= th[0].mz - 0.3 / zf
             {
                 extra.push(Extra {

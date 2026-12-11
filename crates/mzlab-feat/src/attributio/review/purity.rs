@@ -3,11 +3,9 @@
 //! none changes a level. A pure isolation window does not make the match right, a co-isolated ion that does not co-elute is not a chimera risk, a high
 //! reverse cosine only says the reference peaks are there, and the chance probability assumes peaks spread evenly over the m/z range.
 
-use super::explain::atom_mass;
 use super::isotopes::round_to;
 use super::matching::{match_spectra, Ms2};
 use crate::sortc::SortC;
-use std::sync::OnceLock;
 
 const C13: f64 = mzlab_core::elements::C13_STEP;
 const POS_STEPS: [(&str, f64); 6] = [
@@ -145,65 +143,7 @@ pub fn isolation_purity(
     })
 }
 
-const LOSS_ELEMENTS: [(&str, i64); 8] = [
-    ("C", 7),
-    ("N", 4),
-    ("O", 5),
-    ("S", 2),
-    ("P", 2),
-    ("Cl", 2),
-    ("F", 4),
-    ("Br", 2),
-];
-
-fn loss_table() -> Vec<f64> {
-    // (mass, [C, N, O, S, P, Cl, F, Br] counts)
-    let mut heavy: Vec<(f64, [i64; 8])> = vec![(0.0, [0; 8])];
-    for (e, (el, n_max)) in LOSS_ELEMENTS.iter().enumerate() {
-        let am = atom_mass(el).unwrap_or(0.0);
-        let mut new = Vec::with_capacity(heavy.len() * *n_max as usize);
-        for (m, d) in &heavy {
-            for n in 0..*n_max {
-                let mut d2 = *d;
-                d2[e] = n;
-                new.push((m + n as f64 * am, d2));
-            }
-        }
-        heavy = new;
-    }
-    let h_mass = atom_mass("H").unwrap_or(0.0);
-    let mut out = Vec::new();
-    for (m, d) in &heavy {
-        let (c, n, x) = (d[0], d[1] + d[4], d[5] + d[6] + d[7]);
-        let empty = d.iter().all(|&v| v == 0);
-        for h in 0..=(2 * c + n + 3 - x) {
-            let rdbe = c as f64 - (h + x) as f64 / 2.0 + n as f64 / 2.0 + 1.0;
-            if rdbe < -0.5 || (empty && h < 1) {
-                continue;
-            }
-            out.push(m + h as f64 * h_mass);
-        }
-    }
-    out.sortc_by(|a, b| a.partial_cmp(b).unwrap());
-    out
-}
-
-/// True when a neutral loss (Da) has an elemental composition of up to C6 N3 O4 S P Cl F3 Br with RDBE >= -0.5 (radicals included) within `tol_da`.
-/// Only small losses (<= 60 Da) are tested; larger ones count as plausible.
-pub fn plausible_loss(loss: f64, tol_da: f64) -> bool {
-    static LOSSES: OnceLock<Vec<f64>> = OnceLock::new();
-    if loss > 60.0 {
-        return true;
-    }
-    if loss < 0.9 {
-        return false;
-    }
-    let t = LOSSES.get_or_init(loss_table);
-    let j = t.partition_point(|&v| v < loss);
-    [j as i64 - 1, j as i64]
-        .iter()
-        .any(|&k| k >= 0 && (k as usize) < t.len() && (t[k as usize] - loss).abs() <= tol_da)
-}
+pub use super::losses::plausible_loss;
 
 /// A peak that cannot come from this precursor.
 #[derive(Clone, Debug, PartialEq)]

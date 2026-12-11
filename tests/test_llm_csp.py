@@ -22,7 +22,7 @@ def test_page_and_window_without_provider_hosts():
     page = csp((ROOT / "mzlab/web/index.html").read_text(encoding="utf-8"))
     conf = json.loads((ROOT / "crates/mzlab-desktop/tauri.conf.json").read_text(encoding="utf-8"))["app"]["security"]["csp"]
     connect = re.search(r"connect-src ([^;]+)", page).group(1)
-    assert connect == "'self' blob:"
+    assert connect == "'self' blob: https://mzlab-feedback.fedecrista.workers.dev"      # the one host: the report form's Worker (bug-report-testo.js FEEDBACK_URL)
     for p in json.loads((ROOT / "crates/mzlab-llm/data/fornitori-1.json").read_text(encoding="utf-8"))["providers"]:
         host = re.sub(r"^(https?://[^/]+).*", r"\1", p["base_url"])
         assert host not in page and host not in conf
