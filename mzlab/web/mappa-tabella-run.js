@@ -93,7 +93,7 @@ async function run(/** @type {any} */ p) {
     const item = { type: "table", label: "feature-table.mzfeat", file: new File([res.table], "feature-table.mzfeat") }, host = q(".mzft-h"), prev = F.current;
     host.textContent = ""; F.current = S;
     try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
-    if (z.markId) await showMarked(z, live || F.live.state());
+    if (z.markId) await showMarked(z, F.live.state());
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
     MAPPA.redraw(p); say.textContent = T("mapft.done");
   } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }

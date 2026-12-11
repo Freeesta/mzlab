@@ -2,7 +2,7 @@
 minimum height, tolerances) with the origin of each value (measured for each file, default, typed here), a typed value is kept as typed and cleared back to the default, Run
 gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`.
 Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
-# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa.js, flow/js/flow-tool.js
+# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa-tabella.js, flow/lazy/flow-web-union.js, mzlab/web/mappa.js, flow/js/flow-tool.js
 import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -78,6 +78,32 @@ try:
             shas = {hashlib.sha256(f.read_bytes()).hexdigest() for f in out.rglob("*.mzfeat")}
             assert web in shas, (web, shas)
         step("the plan the button gives makes the same table bytes with mzlab-cli flow run", cli)
+        def marked_rows():
+            # «Rows» of the marked points: one point on a detected row, one where the table has none; union with origin, then quant.targets in every file
+            r0 = pg.evaluate("FEATMAP.rows().find(r => r.states.every(s => s === 'detected'))")
+            pg.evaluate(f"MAPPA.addPointAt({M}, {r0['rt']}, {r0['mz']}, 0.5)"); pg.evaluate(f"MAPPA.addPointAt({M}, {M}._a.x0 + 0.37 * ({M}._a.x1 - {M}._a.x0), {M}._a.y0 + 0.63 * ({M}._a.y1 - {M}._a.y0), 0.5)")
+            wait_for_js(pg, f"({M}._mz.rows || []).length >= 2 && !!document.querySelector('.pnl.map [data-t=rows]')")
+            pg.evaluate("document.querySelector('.pnl.map [data-t=rows]').click()")
+            wait_for_js(pg, f"!!{FT} && !!{FT}.marked && /^Done/.test((document.querySelector('.pnl.map .mzft-s')||{{}}).textContent||'')")
+            q = pg.evaluate(f"{FT}.marked"); lines = q.strip().split("\n")
+            assert lines[0].startswith("file,id,area"), lines[0]
+            uni = pg.evaluate(f"(() => {{ const z = {FT}; return z.F.live.state().files.get(z.F.findStep(z.S.plan, 'features.union').id).text; }})()").strip().split("\n")
+            assert sum(1 for l in uni if l.endswith("+marked.csv")) == 1, uni[:3]
+            assert sum(1 for l in uni if l.endswith(",marked.csv")) == 1, [l for l in uni if "marked" in l]
+            assert len(lines) - 1 == 2 * (len(uni) - 1), (len(lines), len(uni))      # every target in both files
+            assert pg.evaluate("!!document.querySelector('.pnl.map .mzft-m table')"), "the rows are shown under the table"
+            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
+            tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
+            for f in FILES: shutil.copy2(f, data / f.name)
+            with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
+            plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
+            with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=marked]').click()")
+            d.value.save_as(str(data / "marked.csv"))
+            out = tmp / "run"
+            subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(plan), "--in", str(data), "--out", str(out)], cwd=ROOT, check=True, capture_output=True, text=True)
+            qid = pg.evaluate(f"{FT}.markId"); cli = next(out.rglob(qid + ".csv")).read_text(encoding="utf-8")
+            assert cli == q, (cli[:300], q[:300])
+        step("Rows of the marked points: union with origin and quant.targets, the same table as the CLI", marked_rows)
         def closes():
             pg.evaluate("document.querySelector('.pnl.map [data-ft=off]').click()")
             wait_for_js(pg, "!document.querySelector('.pnl.map .mzft')")
