@@ -191,3 +191,57 @@ fn the_state_column_is_the_engine_word_and_the_help_names_it() {
     assert!(crate::manual_table_cmd::help().contains("state"));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// `--columns auto` (MANINT-VS-AUTO): the engine's bytes, the numbers of `auto_params` read from the windows file, and the summary on stderr and in
+/// `--json`, the same text as `manint::auto_summary` (the page and the app call that function on the same table).
+#[test]
+fn the_automatic_columns_and_their_summary() {
+    let d = std::env::temp_dir().join(format!("mzlab_cli_vsauto_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let files = format!(
+        "[{{\"name\":\"a.mzML\",\"transitions\":[{}]}}]",
+        trace("XIC", "m/z 100.1")
+    );
+    let windows = "{\"windows\":[{\"file\":0,\"tr\":0,\"a\":1.2,\"b\":1.5},{\"file\":0,\"tr\":0,\"a\":2.4,\"b\":2.8}],\"auto_params\":{\"sn\":3}}";
+    let (tp, wp) = (d.join("traces.json"), d.join("windows.json"));
+    std::fs::write(&tp, &files).unwrap();
+    std::fs::write(&wp, windows).unwrap();
+    let args = |json: bool| {
+        let mut a = vec![
+            "--traces",
+            tp.to_str().unwrap(),
+            "--windows",
+            wp.to_str().unwrap(),
+            "--columns",
+            "auto",
+        ];
+        if json {
+            a.push("--json");
+        }
+        run(&a)
+    };
+    let o = args(false);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let doc = windows.replacen("{\"windows\"", "{\"columns\":[\"auto\"],\"windows\"", 1);
+    let want = mzlab_core::manint::table_text(&files, &doc, false).unwrap();
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), want);
+    assert!(want
+        .lines()
+        .next()
+        .unwrap()
+        .ends_with(mzlab_core::manint::AUTO_HEAD));
+    let sum = mzlab_core::manint::auto_summary(&want);
+    // the half peak cut by hand at 1.5 min and an empty window: one compared, one absent
+    assert!(
+        sum.starts_with("{\"rows\":2,\"compared\":1,\"absent\":1,"),
+        "{sum}"
+    );
+    assert!(o.stderr.contains(&format!("auto: {sum}")), "{}", o.stderr);
+    let j = args(true);
+    let v: serde_json::Value = serde_json::from_slice(&j.stdout).unwrap();
+    assert_eq!(
+        v["auto_summary"],
+        serde_json::from_str::<serde_json::Value>(&sum).unwrap()
+    );
+    assert!(v["auto_summary"]["median_abs_diff_pct"].as_f64().unwrap() > 50.0);
+}

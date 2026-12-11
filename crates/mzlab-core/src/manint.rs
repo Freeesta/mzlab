@@ -465,6 +465,7 @@ pub use ions::{choices_text, IONS_HEAD};
 #[cfg(test)]
 #[path = "manint_ions_tests.rs"]
 mod ions_tests;
+pub use fig::{auto_summary, AUTO_HEAD};
 pub use fig::{DEFINITIONS_JSON, FIG_HEAD, NEGATIVE_AREA, QUALITY_HEAD, SN_HEAD, STATE_HEAD};
 #[path = "manint_fig.rs"]
 mod fig;
@@ -475,7 +476,6 @@ pub use follow::follow_text;
 #[path = "manint_auto.rs"]
 mod auto;
 pub use auto::auto_text;
-
 #[cfg(test)]
 #[path = "manint_auto_tests.rs"]
 mod auto_tests;

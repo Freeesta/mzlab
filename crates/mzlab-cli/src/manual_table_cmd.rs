@@ -32,7 +32,7 @@ pub fn help() -> String {
     format!(
 "mzlab-cli peak table: the integrations drawn by hand on transition / SIM traces, measured again from the files, as CSV.
 
-usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
+usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums] [--times PATH] [--columns sn,fig,quality,state,engine,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--background SPEC] [--ions [--scan-type K] [--set NAME=VALUE,...]] [--json] [--out PATH]
        mzlab-cli peak table (FILE... | --traces PATH...) --shifts --windows PATH [--max-shift MIN]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
@@ -66,7 +66,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   --traces a.json --traces b.json (one channel per trace, an XIC by its m/z); \"corr\" on a window is a note kept in its row. With a panel on a trace the
                   table has more columns after origin: {ext}
   --columns LIST  more columns after the others, any of: state ({state}: forced for a window given or moved by you, detected for the engine's own peak, absent for no_peak), sn ({sn}: the height over the noise of the stretch a window names with \"noise\": [a, b], empty without), engine (area_pos = the area of `peak auto-lr`, the part above the window's line; sn_engine = its sn, the engine's S/N an --auto window carries; `area` here is signed = its area_signed, `snr` is peak1d's own S/N; --json adds definitions); a window with area < 0 is state forced with flag negative_area,
-                  fig ({fig}, on the window's own baseline), quality ({quality}); the bytes of the page's table
+                  fig ({fig}, on the window's own baseline), quality ({quality}), auto (auto_area, auto_start_min, auto_end_min, auto_diff_pct, auto_state: what peak auto-lr finds in the window, numbers from \"auto_params\" of the windows file, the keys of --params; --json adds auto_summary); the bytes of the page's table
   --background SPEC  the background correction of the Data view on every trace before integrating, logged on stderr: {bg}
   --ions      the ion scale, after every other column: area_ions, height_ions, noise_ions (the noise of the trace at one ion = 1 / the factor), sn_ions (Poisson S/N,
               the floor of one ion), ions_per_cps (the seconds one point accumulates ions), ion_source (method = a method value, data = 1 / the ion quantum of the
@@ -442,6 +442,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
 fn negative_note(csv: &str, warn: &mut String) {
     let neg = mzlab_core::manint::NEGATIVE_AREA;
     let n = csv.lines().filter(|l| l.contains(neg)).count();
+    one::auto_note(csv, warn);
     if n > 0 {
         *warn += &format!("note: {n} window(s) with a negative area (more under the baseline than above it) are state forced, flag negative_area; area_pos is the part above the line\n");
     }
