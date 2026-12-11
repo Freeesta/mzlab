@@ -191,7 +191,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 SIM/MRM/XIC peaks of many files, CSV.
 
 ```
-mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]
+mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]
 ```
 
 | Argument | Kind | Required |
@@ -204,7 +204,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--auto` | bool | engine peaks, as JSON |
 | `--windows` | path | JSON file of windows |
 | `--with-table` | bool | with --auto: the table too |
-| `--columns` | string | sn, fig, quality, state |
+| `--columns` | string | sn, fig, quality, state, auto |
 | `--max-shift` | number | max window shift, min |
 | `--rt-ref` | string | RT ref: off, auto, id |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |

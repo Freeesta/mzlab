@@ -28,10 +28,16 @@ onmessage = async ev => {
 };
 
 // The provisional TIC of a sample of a .raw (tic-nativo.js): its scan index (and events) read from the dropped files, while the engine's worker copies them; nothing is written.
+// With it, from the same reading of the head, the scan at the apex of the TIC (`early_first` of the module): the page shows it as soon as the TIC.
 async function early(m) {
   try {
     await ext.prepara(m.names, undefined);
-    const sizes = Float64Array.from(m.files.map(f => f.size)), fromHead = ext.earlyTic("thermo");
+    const sizes = Float64Array.from(m.files.map(f => f.size)), first = m.c === 0 && !m.centroid ? ext.earlyFirst("thermo") : null;
+    // the TIC goes out as soon as it is read (progress), the scan after it with the end of the job
+    const tell = (/** @type {Float64Array} */ v) => { const n = v.length / 2; postMessage({ op: "progress", tic: { rt: Array.from(v.subarray(0, n)), tic: Array.from(v.subarray(n)), y: Array.from(v.subarray(n)) } }); };
+    const got = first ? split(first(m.names, sizes, reader(m.files, undefined), -1, NaN, tell)) : null;
+    if (got) { postMessage({ op: "done", stats: { rt: got.rt, tic: got.tic, y: got.tic, scan: got.scan }, ms: 0 }, got.scan ? [got.scan] : []); return; }
+    const fromHead = ext.earlyTic("thermo");
     // a .raw from its scan index and events alone (`early_tic` of the module): empty when the head cannot say it, then the index as before
     const head = m.c === 0 && fromHead ? fromHead(m.names, sizes, reader(m.files, undefined)) : null;
     const v = head && head.length ? head : native_early_tic(m.names, sizes, reader(m.files, undefined), m.c), n = v.length / 2;
@@ -39,11 +45,21 @@ async function early(m) {
     postMessage({ op: "done", stats: { rt, tic, y: tic }, ms: 0 });
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
+/** the bytes of `early_first`: n, rt[n], tic[n] (doubles), then the scan (`early_scan/1`) or nothing; null when empty (the head cannot say the TIC) */
+function split(/** @type {Uint8Array} */ b) {
+  if (!b || b.length < 8) return null;
+  const n = new DataView(b.buffer, b.byteOffset, 8).getFloat64(0, true), v = new Float64Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + 16 * n));
+  return { rt: Array.from(v.subarray(0, n)), tic: Array.from(v.subarray(n)), scan: b.length > 8 + 16 * n ? b.buffer.slice(b.byteOffset + 8 + 16 * n, b.byteOffset + b.length) : null };
+}
 // One scan of a sample of a .raw before its index (tic-nativo.js scan): scan `k`, or the scan of the provisional TIC nearest to `rt`; the bytes of `early_scan/1`.
+// The module reads it from the head alone when it can (no trailer of the other scans), else the engine's reader.
 async function earlyScan(m) {
   try {
     await ext.prepara(m.names, undefined);
-    const b = native_early_scan(m.names, Float64Array.from(m.files.map(f => f.size)), reader(m.files, undefined), m.c, !!m.centroid, m.k == null ? -1 : m.k, m.rt == null ? -Infinity : m.rt);
+    const sizes = Float64Array.from(m.files.map(f => f.size)), k = m.k == null ? -1 : m.k, first = m.c === 0 && !m.centroid ? ext.earlyFirst("thermo") : null;
+    const got = first ? split(first(m.names, sizes, reader(m.files, undefined), k, m.rt == null ? -Infinity : m.rt, null)) : null;
+    if (got && got.scan) { postMessage({ op: "done", stats: { buf: got.scan }, ms: 0 }, [got.scan]); return; }
+    const b = native_early_scan(m.names, sizes, reader(m.files, undefined), m.c, !!m.centroid, k, m.rt == null ? -Infinity : m.rt);
     postMessage({ op: "done", stats: { buf: b.buffer }, ms: 0 }, [b.buffer]);
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }

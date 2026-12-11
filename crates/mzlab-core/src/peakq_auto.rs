@@ -5,6 +5,7 @@
 use crate::peakq::{detect_prominence, ProminenceParams};
 use crate::peaks::{noise_level, savgol};
 use crate::signal::asls_baseline;
+use crate::sortc;
 
 /// One integrated peak: limits (indices into the trace) and the baseline value at each limit; the area is the trapezoid of the raw trace
 /// above the straight line between the two baseline ends.
@@ -62,14 +63,20 @@ impl AutoParams {
 /// The background (AsLS, lambda 1e7, raised to the median of the points within 3 noise of it) and the trace above it.
 pub(crate) fn background(y: &[f64], noise: f64) -> (Vec<f64>, Vec<f64>) {
     let mut b = asls_baseline(y, 1e7, 0.01, 10, 160);
-    let mut bg: Vec<f64> = y
+    // the upper median in `total_cmp` order, by selection on order keys: the bits of a full sort at a fraction of its time
+    let mut bg: Vec<i64> = y
         .iter()
         .zip(&b)
         .map(|(v, w)| v - w)
         .filter(|r| *r < 3.0 * noise)
+        .map(sortc::total_key)
         .collect();
-    crate::sortc::by(&mut bg, |a, c| a.total_cmp(c));
-    let off = if bg.is_empty() { 0.0 } else { bg[bg.len() / 2] };
+    let off = if bg.is_empty() {
+        0.0
+    } else {
+        let k = bg.len() / 2;
+        sortc::from_total_key(sortc::nth(&mut bg, k))
+    };
     b.iter_mut().for_each(|v| *v += off);
     let yc = y.iter().zip(&b).map(|(v, w)| v - w).collect();
     (b, yc)

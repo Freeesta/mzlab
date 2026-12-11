@@ -73,8 +73,21 @@ pub(super) fn csv_to_json(csv: &str) -> String {
         }
         o.raw("}");
     }
-    o.raw("],\"definitions\":")
+    o.raw("]");
+    let sum = mzlab_core::manint::auto_summary(csv);
+    if sum != "null" {
+        o.raw(",\"auto_summary\":").raw(&sum);
+    }
+    o.raw(",\"definitions\":")
         .raw(mzlab_core::manint::DEFINITIONS_JSON)
         .raw("}\n");
     o.0
+}
+
+/// With `--columns auto`: the summary of the manual against the automatic areas, one line on stderr (the same numbers as `auto_summary` of `--json`).
+pub(super) fn auto_note(csv: &str, warn: &mut String) {
+    let sum = mzlab_core::manint::auto_summary(csv);
+    if sum != "null" {
+        *warn += &format!("auto: {sum}\n");
+    }
 }

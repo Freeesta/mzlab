@@ -55,6 +55,36 @@ fn decode_peaks_into(b: &[u8], wide_mz: bool, mz: &mut Vec<f64>, int: &mut Vec<f
     }
 }
 
+/// The stable order that puts `mz` ascending, `None` when it already is (the file's order is kept as it is). An Orbitrap Astral run stores a
+/// few centroids a few mDa apart in falling order (16 of 82,673 scans of a public DDA run); mzML wants the m/z of a spectrum ascending, so
+/// those peaks are put in order, each with its own intensity and label.
+fn ascending_order(mz: impl Fn(usize) -> f64, n: usize) -> Option<Vec<usize>> {
+    if (1..n).all(|i| !(mz(i) < mz(i - 1))) {
+        return None;
+    }
+    let mut p: Vec<usize> = (0..n).collect();
+    p.sort_by(|&a, &b| mz(a).total_cmp(&mz(b)));
+    Some(p)
+}
+
+/// `v` rearranged as `p` says (`v[i]` becomes the old `v[p[i]]`).
+fn permute<T: Clone>(v: &mut [T], p: &[usize]) {
+    let old = v.to_vec();
+    for (x, &i) in v.iter_mut().zip(p) {
+        *x = old[i].clone();
+    }
+}
+
+/// The peaks of a packet (and their resolutions, when there is one per peak) in ascending m/z: see `ascending_order`.
+fn peaks_ascending(peaks: &mut [Peak], resolutions: &mut [f32]) {
+    if let Some(p) = ascending_order(|i| peaks[i].mz, peaks.len()) {
+        permute(peaks, &p);
+        if resolutions.len() == p.len() {
+            permute(resolutions, &p);
+        }
+    }
+}
+
 /// Room for `n` more items in `v`; an empty vector gets exactly `n` (the common case of one array per scan), which is cheaper than the amortized growth of `reserve`.
 pub(crate) fn make_room<T>(v: &mut Vec<T>, n: usize) {
     if v.capacity() == 0 {
@@ -167,8 +197,9 @@ impl ScanDataPacket {
             None
         };
 
-        let peaks = Self::read_peaks(r, &header)?;
-        let (resolutions, noise_nodes) = Self::read_labels(r, &header, peaks.len())?;
+        let mut peaks = Self::read_peaks(r, &header)?;
+        let (mut resolutions, noise_nodes) = Self::read_labels(r, &header, peaks.len())?;
+        peaks_ascending(&mut peaks, &mut resolutions);
 
         Ok(Self {
             header,
@@ -207,8 +238,9 @@ impl ScanDataPacket {
             r.skip((header.profile_size as usize) * 4)?;
         }
 
-        let peaks = Self::read_peaks(r, &header)?;
-        let (resolutions, noise_nodes) = Self::read_labels(r, &header, peaks.len())?;
+        let mut peaks = Self::read_peaks(r, &header)?;
+        let (mut resolutions, noise_nodes) = Self::read_labels(r, &header, peaks.len())?;
+        peaks_ascending(&mut peaks, &mut resolutions);
 
         Ok(Self {
             header,
@@ -231,7 +263,9 @@ impl ScanDataPacket {
             r.skip((header.profile_size as usize) * 4)?;
         }
 
-        Self::read_peaks(r, &header)
+        let mut peaks = Self::read_peaks(r, &header)?;
+        peaks_ascending(&mut peaks, &mut []);
+        Ok(peaks)
     }
 
     /// Decode the centroid peak list. Assumes the cursor sits at the start of
@@ -297,10 +331,17 @@ impl ScanDataPacket {
             return Ok(());
         }
         let item_size: usize = if wide_mz { 12 } else { 8 };
+        let start = mz.len();
         for _ in 0..header.windows.max(1) {
             let count = r.read_u32()?;
             let n = r.block_len(count as u64, item_size as u64)?;
             con_blocco(r, n, |b| decode_peaks_into(b, wide_mz, mz, int))?;
+        }
+        // only the peaks of this packet: the vectors may already hold others
+        let (m, i) = (&mut mz[start..], &mut int[start..]);
+        if let Some(p) = ascending_order(|k| m[k], m.len()) {
+            permute(m, &p);
+            permute(i, &p);
         }
         Ok(())
     }
@@ -1525,6 +1566,61 @@ mod tests {
                 attesi
             );
         }
+    }
+
+    /// A packet that stores two centroids a few mDa apart in falling order (as an Orbitrap Astral run does) comes out in ascending m/z from every
+    /// entry point, each peak with its own intensity and resolution; a packet already in order is left as it is.
+    #[test]
+    fn falling_centroids_come_out_ascending_with_their_labels() {
+        for wide in [false, true] {
+            let (mut bytes, attesi) = pacchetto(12, wide);
+            // the fifth peak (102.0) moved 3 mDa below the fourth (101.5): invented values
+            let (old, new): (Vec<u8>, Vec<u8>) = if wide {
+                (
+                    102.0f64.to_le_bytes().to_vec(),
+                    101.497f64.to_le_bytes().to_vec(),
+                )
+            } else {
+                (
+                    102.0f32.to_le_bytes().to_vec(),
+                    101.497f32.to_le_bytes().to_vec(),
+                )
+            };
+            let at = bytes.windows(old.len()).position(|w| w == old).unwrap();
+            bytes[at..at + new.len()].copy_from_slice(&new);
+            let moved = if wide { 101.497 } else { f64::from(101.497f32) };
+            let mut want = attesi.clone();
+            want[4].0 = moved;
+            want.swap(3, 4);
+            let mut res: Vec<f32> = (0..12).map(|i| 1000.0 + i as f32).collect();
+            res.swap(3, 4);
+            let rd = || BinaryReader::new(Cursor::new(bytes.clone()));
+            let tutto = ScanDataPacket::read(&mut rd()).unwrap();
+            let got: Vec<(f64, f32)> = tutto.peaks.iter().map(|p| (p.mz, p.abundance)).collect();
+            assert_eq!(got, want);
+            assert_eq!(tutto.resolutions, res);
+            let senza = ScanDataPacket::read_skip_profile(&mut rd()).unwrap();
+            assert_eq!(senza.resolutions, res);
+            let solo = ScanDataPacket::read_peaks_only(&mut rd()).unwrap();
+            assert_eq!(
+                solo.iter().map(|p| (p.mz, p.abundance)).collect::<Vec<_>>(),
+                want
+            );
+            // appended after a peak already in the vectors, which stays first
+            let (mut mz, mut int) = (vec![2000.0f64], vec![1.0f32]);
+            ScanDataPacket::read_peaks_only_into(&mut rd(), &mut mz, &mut int).unwrap();
+            assert_eq!(mz[0], 2000.0);
+            assert!(mz[1..].windows(2).all(|w| w[0] <= w[1]));
+            assert_eq!(
+                mz[1..]
+                    .iter()
+                    .copied()
+                    .zip(int[1..].iter().copied())
+                    .collect::<Vec<_>>(),
+                want
+            );
+        }
+        assert_eq!(ascending_order(|i| [1.0, 2.0, 2.0, 3.0][i], 4), None);
     }
 
     /// The reads a scan costs do not depend on its peaks: before, every field was a read of its own (2 per peak).

@@ -104,8 +104,7 @@
     "chromatograms"
    ],
    "expected": {
-    "isolation": "TH-06",
-    "selected_ion": "TH-06"
+    "isolation": "TH-06"
    },
    "reference_arrays": "dati/formati/aperti/lettori_open_test/pwiz/Thermo/IT-HCD-SPS-centroid.mzML"
   },

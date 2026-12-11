@@ -89,6 +89,8 @@ fn precursor(r: &mut Case, plain: bool) -> Precursore {
             .one_in(2)
             .then(|| (ENERGY[(r.next() % 4) as usize].to_string(), r.number())),
         spectrum_ref: r.one_in(2).then(|| r.text(plain)),
+        // no ms_level: the random stream (and so the pinned cases) stays as it was
+        ms_level: None,
     }
 }
 

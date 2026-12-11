@@ -3,6 +3,7 @@ on the right sample at the largest size, no horizontal overflow, saved figures k
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth
+TZ = 1.12; NORMAL = 13 * TZ      # the site factor of «Normal» (settings.js a11yApply)
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -25,19 +26,19 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             assert pg.locator('#uipset input[name="uip-size"]').count() == 4 and pg.locator('#uipset input[name="uip-size"]:checked').get_attribute("value") == "", "four sizes, Normal by default"
             pg.click("#uip-x")
-            assert float(pg.evaluate(fs)[:-2]) == 13.0
+            assert abs(float(pg.evaluate(fs)[:-2]) - NORMAL) < .01      # «Normal» is 13 px times the site factor
         step("four sizes in Settings, Normal by default", four)
         def sizes():
             got = {}
             for v in ("sm", "lg", "xl", ""):
                 choose(v); got[v] = float(pg.evaluate(fs)[:-2])
-            assert got["sm"] < 13 < got["lg"] < got["xl"] and got[""] == 13.0, got
+            assert got["sm"] < got[""] < got["lg"] < got["xl"] and abs(got[""] - NORMAL) < .01, got
         step("body text follows the choice", sizes)
         def labels():
             def lab():       # tick-label font of the first chromatogram, as the canvas gets it
                 return pg.evaluate("fpx(12)")
             choose(""); a = lab(); choose("xl"); b = lab()
-            assert a == "12px system-ui" and b == "15.6px system-ui", (a, b)
+            assert abs(float(a.split("px")[0]) - 12 * TZ) < .06 and abs(float(b.split("px")[0]) - 12 * 1.3 * TZ) < .06 and a.endswith("px system-ui"), (a, b)
             pg.evaluate("EXPORTING = true"); c = pg.evaluate("fpx(12)"); pg.evaluate("EXPORTING = false")
             assert c == "12px system-ui", "saved figures keep their size"
         step("chart labels follow it, saved figures do not", labels)
@@ -74,8 +75,8 @@ try:
         def desktop():
             pg.evaluate("window.MZLAB_DESKTOP = true; QA11Y.apply({})"); n = float(pg.evaluate(fs)[:-2]); pg.evaluate("QA11Y.apply({ size: 'xl' })"); x = float(pg.evaluate(fs)[:-2])
             pg.evaluate("window.MZLAB_DESKTOP = false; QA11Y.apply({})")
-            assert abs(n - 14.3) < .05 and x > n, ("the desktop app starts 10% larger", n, x)
-        step("desktop app: Normal starts 10% larger", desktop)
+            assert abs(n - 13 * 1.15) < .05 and x > n, ("the desktop app starts 15% larger", n, x)
+        step("desktop app: Normal starts 15% larger", desktop)
         try: pg.evaluate("document.querySelector('#uipset')?.remove()")
         except Exception: pass
 finally:
