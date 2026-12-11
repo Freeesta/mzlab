@@ -87,16 +87,22 @@ pub(super) type Skipped = (String, usize, &'static str);
 
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
 /// `sum` rows of `chrom.transitions` are skipped and returned, so that the log can say so.
+/// `auto_area`: the signal is the `auto_area` column of `peak table --columns auto` (a row the engine made itself, `origin` auto or unmatched, keeps its `area`).
 pub(super) fn parse_responses(
     bytes: &[u8],
-    by_height: bool,
+    (by_height, auto_area): (bool, bool),
     accepted: u8,
 ) -> Result<(Vec<Resp>, Vec<Skipped>)> {
     let bad = |d: String| Error::new("err.flow.curve.responses").with("detail", d);
     let csv = Csv::read(bytes, bad)?;
     let need = |n: &str| csv.col(n).ok_or_else(|| bad(format!("no column {n}")));
     let sample = need("sample")?;
-    let signal = need(if by_height { "height" } else { "area" })?;
+    let own = need(if by_height { "height" } else { "area" })?;
+    let (signal, origin) = if auto_area {
+        (need("auto_area")?, csv.col("origin"))
+    } else {
+        (own, None)
+    };
     let names = ["analyte", "label", "name", "channel"].map(|n| csv.col(n));
     if names.iter().all(Option::is_none) {
         return Err(bad("no column analyte, name or channel".into()));
@@ -122,8 +128,9 @@ pub(super) fn parse_responses(
         }
         let status = cell(f, peak);
         let is_peak = peak.is_none() || states::has(accepted, flag_state(status));
+        let engine_row = matches!(cell(f, origin), "auto" | "unmatched");
         let value = csv
-            .num(cell(f, Some(signal)))
+            .num(cell(f, Some(if engine_row { own } else { signal })))
             .map_err(|_| row_err("responses", *n, "signal"))?;
         let sn = csv
             .num(cell(f, snr))
@@ -222,6 +229,8 @@ pub(super) fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
 /// The resolved parameters.
 pub(super) struct Settings {
     pub(super) by_height: bool,
+    /// The signal is the automatic area beside the manual one (`area=auto`).
+    pub(super) auto_area: bool,
     pub(super) model: Model,
     pub(super) weight: Weight,
     pub(super) zero: bool,
@@ -250,6 +259,11 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     let signal = text("signal", "area");
     if signal != "area" && signal != "height" {
         return Err(bad_param("signal", &signal));
+    }
+    // which area: the one of the table (manual, the default) or the automatic one beside it (`peak table --columns auto`)
+    let area = text("area", "manual");
+    if !(area == "manual" || area == "auto" && signal == "area") {
+        return Err(bad_param("area", &area));
     }
     let model = match text("model", "linear").as_str() {
         "linear" => Model::Linear,
@@ -302,6 +316,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     };
     Ok(Settings {
         by_height: signal == "height",
+        auto_area: area == "auto",
         model,
         weight,
         zero,
@@ -312,6 +327,16 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
 }
 
 impl Settings {
+    /// The start of `calibration/1`: the format and the signal, and `"area": "auto"` when the line is fitted on the automatic areas.
+    pub(super) fn head_json(&self) -> String {
+        let signal = if self.by_height { "height" } else { "area" };
+        let area = if self.auto_area {
+            ",\"area\":\"auto\""
+        } else {
+            ""
+        };
+        format!("{{\"format\":\"calibration/1\",\"signal\":\"{signal}\"{area}")
+    }
     /// The user's reason for leaving this analyte in this sample out (`*` = every analyte), when they did.
     pub(super) fn user_excluded(&self, a: &str, s: &str) -> Option<String> {
         let hit = self

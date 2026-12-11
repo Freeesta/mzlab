@@ -126,6 +126,13 @@ pub fn manual_table(files: &str, windows: &str, sums: bool) -> String {
     }
 }
 
+/// `api/mansummary`: the summary of a `manual_table` with the `auto` columns (`manint::auto_summary`): `{"rows", "compared", "absent",
+/// "median_abs_diff_pct", "max_abs_diff_pct"}`, `null` without them.
+#[wasm_bindgen]
+pub fn manual_auto_summary(csv: &str) -> String {
+    mzlab_core::manint::auto_summary(csv)
+}
+
 /// `api/manfollow`: where one window of `manual_table` lands in the other samples (`manint::follow_text`): `[{"file","tr","a","b","shift","origin"}]`;
 /// "E" + JSON = the user's error.
 #[wasm_bindgen]
