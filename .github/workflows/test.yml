@@ -10,6 +10,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release-auto.yml starts it on its bump PR (a PR opened by GITHUB_TOKEN starts no run by itself); no base, so every job runs
+  workflow_dispatch:
 
 permissions:
   contents: read
