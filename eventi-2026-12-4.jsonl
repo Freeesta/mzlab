@@ -18321,3 +18321,4 @@
 {"v":1,"ts_utc":"2026-12-11T18:04:45Z","tipo":"carico","k":"2026-12-11T18:0","job_in_coda":138,"job_in_corso":41}
 {"v":1,"ts_utc":"2026-12-11T18:06:57Z","tipo":"coda","k":"2026-12-11T18:06:57Z","aperte":32,"indietro":24,"sporche":8,"verdi_in_attesa":2,"piu_vecchia_aperta_s":247747,"piu_vecchia_verde_s":1225}
 {"v":1,"ts_utc":"2026-12-11T18:07:18Z","tipo":"coda","k":"2026-12-11T18:07:18Z","aperte":32,"indietro":24,"sporche":8,"verdi_in_attesa":2,"piu_vecchia_aperta_s":247768,"piu_vecchia_verde_s":1246}
+{"v":1,"ts_utc":"2026-12-11T18:08:46Z","tipo":"coda","k":"2026-12-11T18:08:46Z","aperte":32,"indietro":24,"sporche":8,"verdi_in_attesa":2,"piu_vecchia_aperta_s":247856,"piu_vecchia_verde_s":1334}
