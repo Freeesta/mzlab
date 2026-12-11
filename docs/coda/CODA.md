@@ -185,3 +185,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | - | search study: ng/mL to nM with the molar mass, dilutions |
 | AI-FINDABLE | `docs/coda/prompt/AI-FINDABLE.md` | - | llms.txt, clear README, question page, monthly check of AI answers |
 | ASTRAL-MZ-ORDER | `docs/coda/prompt/ASTRAL-MZ-ORDER.md` | - | public Astral TMT .raw: MS2 m/z out of order, mzML invalid (msconvert fine) |
+| READ-PARTIAL-ALL | `docs/coda/prompt/READ-PARTIAL-ALL.md` | - | owner rule: cut or damaged files flagged and opened with what is readable, all readers |

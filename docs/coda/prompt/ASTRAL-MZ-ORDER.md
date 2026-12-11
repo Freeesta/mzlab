@@ -13,7 +13,6 @@ Read docs/coda/BRIEF.md.
 2. Likely causes to test: two segments or two mass ranges concatenated instead of merged, a packet type read with the wrong stride, FAIMS CV scans with their own layout. The fix belongs in the reader, not in a sort after reading, unless msconvert itself sorts (then sort and log it).
 3. Compare all 82,673 spectra with the msconvert mzML (count, level, RT, points, m/z, intensity) with `tools/reader_coverage.py references` or `tools/reference_tree.py`.
 4. A synthetic test that builds the failing packet layout (invented values) and checks ascending m/z, same bytes in site, app and CLI.
-5. Same PR, small: the truncation warning on a cut Astral file printed a nonsense offset ("scan N starts at byte 4648476117298214657"), read from the missing part of the file. Clamp or drop offsets beyond the file length in the warning text.
 
 **Done means.** The file converts, every spectrum matches msconvert (except the declared centroid/profile label), synthetic test added, `python3 tools/pre_pr.py` green. No m/z, RT or intensity values from the file in the repo.
 
