@@ -10,5 +10,15 @@ I18N.add("en", {
   "selfupdate.busy.now": "Install now (stops {n} jobs)",
   "selfupdate.busy.later": "Later",
   "selfupdate.waiting": "Installs when the current job ends ({n} left).",
-  "update.store": "This copy comes from the Microsoft Store: the Store installs new versions."
+  "update.store": "This copy comes from the Microsoft Store: the Store installs new versions.",
+  "scorc.app": "In the app",
+  "scorc.app.app.settings": "Settings",
+  "scorc.app.file.folder": "Open folder",
+  "scorc.app.file.closeall": "Close all files",
+  "scorc.app.view.data": "Data",
+  "scorc.app.view.draw": "Draw",
+  "scorc.app.view.sidebar": "Show or hide side panels",
+  "scorc.app.std.fullscreen": "Full screen",
+  "scorc.app.std.close": "Close window",
+  "scorc.app.std.quit": "Quit"
 });
