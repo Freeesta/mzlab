@@ -81,7 +81,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   function open() {
     document.getElementById("colsdlg")?.remove();
     const dlg = /** @type {HTMLDialogElement} */ (document.createElement("dialog"));
-    dlg.id = "colsdlg"; dlg.className = "colsdlg"; dlg.setAttribute("aria-labelledby", "colshead");
+    dlg.id = "colsdlg"; dlg.className = "colsdlg"; dlg.setAttribute("aria-labelledby", "colshead"); dlg.dataset.track = "";      // a typed column not yet added asks before Esc, X or a click outside (dialog-comune.js)
     const shell = `<h2 id="colshead">${EH(t("load.cols.head"))}</h2><div class="colsbody"></div><div class="colsfoot"><button type="button" id="colsclose">${EH(t("load.cols.close"))}</button></div>`;
     dlg.innerHTML = h`${raw(shell)}`;
     document.body.append(dlg); drawDialog(dlg);
@@ -95,7 +95,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
         const name = /** @type {HTMLInputElement} */ (dlg.querySelector("#colsnew")).value.trim();
         if (!name) { dlg.querySelector("#colsnew")?.setAttribute("aria-invalid", "true"); /** @type {HTMLElement} */ (dlg.querySelector("#colsnew")).focus(); return; }
         const id = "c" + Date.now().toString(36), type = /** @type {HTMLSelectElement} */ (dlg.querySelector("#colstype")).value, unit = /** @type {HTMLInputElement} */ (dlg.querySelector("#colsunit")).value.trim();
-        save({ ...s, custom: [...s.custom, { id, name, type, unit }], on: [...s.on, id] }); drawDialog(dlg, "#colsnew"); redraw(); return;
+        save({ ...s, custom: [...s.custom, { id, name, type, unit }], on: [...s.on, id] }); delete dlg.dataset.dirty; drawDialog(dlg, "#colsnew"); redraw(); return;
       }
       const move = (/** @type {string} */ id, /** @type {number} */ d) => {
         const on = [...s.on], i = on.indexOf(id), j = i + d;

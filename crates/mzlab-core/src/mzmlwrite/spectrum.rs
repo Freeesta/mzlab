@@ -77,6 +77,9 @@ pub struct Precursore {
     pub energy: Option<(String, f64)>,
     /// `id` of the spectrum the ion was selected from (the parent in an MSn chain).
     pub spectrum_ref: Option<String>,
+    /// Level of the scan the ion was isolated from, for the steps of an MSn chain: the `ms level` userParam of the isolation window, as msconvert
+    /// writes it (1 on the precursor of the MS2, 2 on what was isolated from the MS2, ...).
+    pub ms_level: Option<u8>,
 }
 
 /// The dissociation term of a method named as the file formats name it (`CID`, `HCD`, ...); `None` for a name without a PSI-MS term.
@@ -111,7 +114,11 @@ pub(super) fn precursor_list_into(s: &mut String, list: &[Precursore]) {
             s.push('"');
         }
         s.push('>');
-        if p.iso_target.is_some() || p.iso_lower.is_some() || p.iso_upper.is_some() {
+        if p.iso_target.is_some()
+            || p.iso_lower.is_some()
+            || p.iso_upper.is_some()
+            || p.ms_level.is_some()
+        {
             s.push_str("<isolationWindow>");
             if let Some(v) = p.iso_target {
                 mz_cv_into(s, "MS:1000827", "isolation window target m/z", v);
@@ -121,6 +128,11 @@ pub(super) fn precursor_list_into(s: &mut String, list: &[Precursore]) {
             }
             if let Some(v) = p.iso_upper {
                 mz_cv_into(s, "MS:1000829", "isolation window upper offset", v);
+            }
+            if let Some(l) = p.ms_level {
+                s.push_str("<userParam name=\"ms level\" value=\"");
+                s.push_str(&l.to_string());
+                s.push_str("\"/>");
             }
             s.push_str("</isolationWindow>");
         }

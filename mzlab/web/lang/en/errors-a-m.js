@@ -107,6 +107,7 @@ I18N.add("en", {
   "err.cli.line": "The command line cannot be read: {message}.",
   "err.cli.set": "The setting “{set}” is not valid: {message}.",
   "err.cli.usage": "{message}",
+  "err.manint.autoIons": "The automatic-integration columns (auto) cannot be combined with the ion scale: ask for them without --ions.",
   "err.cli.answer": "The engine answer of {route} has a shape this command does not read.",
   "err.msn.rules.document": "The file {path} is not an msn-rules/1 document: pass the output of msn rules.",
   "err.ms2links.decision": "A manual MS2 link or unlink is not valid: {field} ({detail}). A decision needs op link or unlink, a row id of 1 or more, a file and a precursor m/z.",

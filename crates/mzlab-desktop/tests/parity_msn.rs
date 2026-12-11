@@ -259,7 +259,7 @@ fn the_srm_bytes_and_the_centroid_index_of_a_native_sample() {
     assert!(dir.path().join("idx/x.cen.mzidx").exists());
     assert!(dir.path().join("idx/x.mzidx").exists());
     assert!(
-        text(r("idxopen", json!({"slot": 4, "name": "x.cen"})).unwrap()).contains("\"scans\":3")
+        text(r("idxopen", json!({"slot": 4, "name": "x.cen"})).unwrap()).contains("\"scans\":4")
     );
     assert!(r("lr_index_cen", json!({"name": "nope"})).is_err());
 }

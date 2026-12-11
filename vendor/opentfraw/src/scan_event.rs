@@ -32,6 +32,9 @@ pub struct ScanEvent {
     pub reactions: Vec<Reaction>,
     pub fraction_collectors: Vec<FractionCollector>,
     pub coefficients: Vec<f64>,
+    /// The voltages the scan was taken at, as the filter names them: source fragmentation (`sid=`) first, then the FAIMS compensation
+    /// voltage (`cv=`), each present when the preamble says it is on.
+    pub voltages: Vec<f64>,
 }
 
 /// The scan events of a file, one per scan, kept compactly: the preambles (136 bytes, a handful of distinct ones in a DDA file) once each, and the reactions,
@@ -47,6 +50,8 @@ pub struct ScanEventTable {
     collectors_end: Vec<u32>,
     coefficients: Vec<f64>,
     coefficients_end: Vec<u32>,
+    voltages: Vec<f64>,
+    voltages_end: Vec<u32>,
 }
 
 impl ScanEventTable {
@@ -80,6 +85,8 @@ impl ScanEventTable {
         self.collectors_end.push(self.collectors.len() as u32);
         self.coefficients.extend(e.coefficients);
         self.coefficients_end.push(self.coefficients.len() as u32);
+        self.voltages.extend(e.voltages);
+        self.voltages_end.push(self.voltages.len() as u32);
     }
 
     pub fn len(&self) -> usize {
@@ -103,6 +110,8 @@ impl ScanEventTable {
                 .to_vec(),
             coefficients: self.coefficients
                 [start(&self.coefficients_end)..self.coefficients_end[i] as usize]
+                .to_vec(),
+            voltages: self.voltages[start(&self.voltages_end)..self.voltages_end[i] as usize]
                 .to_vec(),
         })
     }
@@ -193,6 +202,28 @@ impl ScanEventPreamble {
     /// Wideband (broadband isolation) flag: byte 32.
     pub fn is_wideband(&self) -> bool {
         self.bytes.get(32).copied() == Some(1)
+    }
+
+    /// Source fragmentation is on: byte 8 is 0 (1 off, 2 any). Seen on LTQ Orbitrap XL and Stellar events whose filter carries `sid=`.
+    pub fn source_fragmentation(&self) -> bool {
+        self.bytes.get(8).copied() == Some(0)
+    }
+
+    /// The FAIMS compensation voltage is on: byte 122 is 0 (1 off, 2 any). Seen on Eclipse and Lumos events whose filter carries `cv=`.
+    pub fn compensation_voltage(&self) -> bool {
+        self.bytes.get(122).copied() == Some(0)
+    }
+
+    /// The letter of the ion-trap scan rate the filter carries: `t` (turbo, byte 9 is 0: Stellar) or `r` (rapid, byte 129 is 1: Eclipse);
+    /// none for the other rates, which no checked file writes.
+    pub fn scan_rate_letter(&self) -> Option<char> {
+        if self.bytes.get(9).copied() == Some(0) {
+            Some('t')
+        } else if self.bytes.get(129).copied() == Some(1) {
+            Some('r')
+        } else {
+            None
+        }
     }
 
     /// Analyzer type: byte 40.
@@ -287,6 +318,25 @@ fn counted_reactions(body: &[u8]) -> Vec<Reaction> {
         });
     }
     out
+}
+
+/// The voltages of a fixed-size v66 body, a count at `at` and one f64 each; none unless the count is one or two (source fragmentation,
+/// compensation voltage) and every value is a voltage an instrument can apply.
+fn fixed_voltages(body: &[u8], at: usize) -> Vec<f64> {
+    let Ok(n) = crate::bytes::read_u32_le(body, at) else {
+        return Vec::new();
+    };
+    let values: Vec<f64> = (0..n.min(3) as usize)
+        .filter_map(|i| crate::bytes::read_f64_le(body, at + 4 + i * 8).ok())
+        .collect();
+    let plausible = (1..=2).contains(&n)
+        && values.len() == n as usize
+        && values.iter().all(|v| v.is_finite() && v.abs() <= 1000.0);
+    if plausible {
+        values
+    } else {
+        Vec::new()
+    }
 }
 
 impl ScanEvent {
@@ -488,6 +538,7 @@ impl ScanEvent {
             _ => body_size.saturating_sub(64),
         };
         let mut coefficients = Vec::new();
+        let mut voltages = Vec::new();
         if np_off + 4 <= body_size {
             let nparam_raw = crate::bytes::read_u32_le(&body, np_off)? as usize;
             // Cap nparam at the number of f64s that actually fit in the remaining body.
@@ -499,6 +550,8 @@ impl ScanEvent {
                 let off = np_off + 4 + i * 8;
                 coefficients.push(crate::bytes::read_f64_le(&body, off)?);
             }
+            // the voltages follow the coefficients, as in an event that gives its own length
+            voltages = fixed_voltages(&body, np_off + 4 + nparam * 8);
         }
 
         // Parse precursor reactions from the v66 body for dependent scans and for
@@ -621,6 +674,7 @@ impl ScanEvent {
             reactions,
             fraction_collectors,
             coefficients,
+            voltages,
         })
     }
 
@@ -657,7 +711,11 @@ impl ScanEvent {
         }
         let n_voltages = r.read_u32()?;
         r.check_count(n_voltages as u64, 8)?;
-        r.skip(n_voltages as usize * 8 + 4)?;
+        let mut voltages = Vec::with_capacity(n_voltages as usize);
+        for _ in 0..n_voltages {
+            voltages.push(r.read_f64()?);
+        }
+        r.skip(4)?;
         if wide {
             // the name of the event (a targeted scan carries its compound's), UTF-16
             let name = r.read_u32()?;
@@ -670,6 +728,7 @@ impl ScanEvent {
             reactions,
             fraction_collectors,
             coefficients,
+            voltages,
         })
     }
 }
@@ -812,6 +871,7 @@ mod activation_tests {
             reactions: vec![reaction],
             fraction_collectors: Vec::new(),
             coefficients: Vec::new(),
+            voltages: Vec::new(),
         }
     }
 
