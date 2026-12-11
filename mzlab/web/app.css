@@ -856,3 +856,16 @@ html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) #nav{order:-1;min-w
 /* narrow window (500-760 px): the tools bar wraps instead of hiding Method behind a scroll nobody sees */
 @media (max-width:760px){#tools{flex-wrap:wrap;overflow-x:visible}#tools .tbx{flex-wrap:wrap}}
 .pnl .mzft{flex:none;border-top:1px solid var(--line);font-size:12px;padding:6px 4px;max-height:60vh;overflow:auto}.mzft-t{border-collapse:collapse;width:100%}.mzft-t th,.mzft-t td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left}.mzft-t caption{text-align:left;font-weight:600;padding:2px 0}.mzft-t input{width:9em}.mzft-t td[data-o=typed]{font-weight:600}.mzft-b button{min-height:24px}.mzft-l{margin:4px 0;padding-left:18px}.mzft-h{margin-top:6px}
+/* spacing scale (owner, Dec 2026): 4 px inside a group, 8 px between groups and as padding, 12 px only around a divider; bars share one control height, so neighbours line up */
+:root{--s1:4px;--s2:8px;--s3:12px;--bar-h:32px}
+#tools{gap:var(--s1) var(--s2);margin-bottom:var(--s1)}#tools .tbx{gap:var(--s1)}#tools .tbx+.tbx{padding-left:var(--s2)}
+@media (pointer:fine){#tools button,#tools select{box-sizing:border-box;height:var(--bar-h);min-height:0;padding-top:0;padding-bottom:0}#tools button:has(>svg:only-child){min-width:var(--bar-h)}}
+/* the shared bar: the side mark is an inset shadow like the panels' (--bar), so the rounded corner stays clean; a left border 3 px thick bent the curve */
+#pbar{border-left-width:1px;box-shadow:inset 2px 0 0 var(--pc,var(--accent));margin-bottom:var(--s1);gap:var(--s2);padding:0 var(--s2)}
+#pbar:not(.phone):not([data-more]) .pbtools{gap:0}#pbar:not(.phone):not([data-more]) .tbg{gap:var(--s1);padding:0 var(--s2)}#pbar:not(.phone):not([data-more]) .tbg:first-child{padding-left:0}
+#pbar .pbread{padding:0 var(--s2)}#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 2 * var(--s2) + 1px + var(--s2))}
+@media (pointer:fine){#pbar:not(.phone) .bt{box-sizing:border-box;height:var(--ctl-size);min-height:0;min-width:var(--ctl-size)}}
+.pnl .hd{gap:var(--s2)}.pnl.map .ctl,.pnl.chrom .ctl,.pnl.xic .ctl,.pnl.mrm .ctl,.pnl .cpar{gap:var(--s1) var(--s2)}.tbs{gap:var(--s1)}.pnl .hd .ppair{margin-right:0}.pnl .hd .x{margin-left:0}#sb-header{gap:var(--s2)}
+/* header: the panels button and the tabs are one height and sit on the same centre line; the icon is 24 px */
+@media(min-width:900px){html:not(.phone) header{gap:var(--s2)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:34px;height:34px;padding:0}html:not(.phone) #nav{box-sizing:border-box;height:34px;margin-left:0}}
+#sb-toggle .ti svg{width:24px;height:24px}
