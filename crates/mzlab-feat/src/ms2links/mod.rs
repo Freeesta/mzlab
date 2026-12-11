@@ -128,6 +128,8 @@ pub(crate) struct Run {
     pub files: Vec<File>,
     pub links: Vec<Link>,
     pub decisions: Vec<apply::Applied>,
+    /// The polarity the table was detected in (`None`: all scans); the scans of the other one are not linked and are counted per file.
+    pub polarity: Option<i8>,
 }
 
 fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<File> {
@@ -174,7 +176,7 @@ fn rows_of(table: &[u8]) -> Result<(Vec<Row>, Option<i8>)> {
 
 /// Whether a scan of polarity `scan` can belong to a table detected in `table`: as the detection links its own MS2 (`ms2::candidates`), a positive table
 /// takes positive scans and those with no polarity recorded, a negative one only negative scans, a table of no polarity takes all.
-fn same_polarity(table: Option<i8>, scan: i8) -> bool {
+pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     match table {
         None => true,
         Some(1) => scan >= 0,
@@ -284,6 +286,7 @@ pub fn link_text(
         files,
         links,
         decisions,
+        polarity: pol,
     };
     Ok(json::text(&run))
 }

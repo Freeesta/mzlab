@@ -56,7 +56,7 @@ const FAIR = (() => {
     // the adducts and the instrument type the analyzers suggest come from the engine's tables (spectrum-export-options/1)
     const opt = await WORKFLOW.engineExportOptions(info.analyzers);
     const mb = kind === "massbank";
-    let d = /** @type {HTMLDialogElement | null} */ (document.getElementById("fairdlg")); if (!d) { d = document.createElement("dialog"); d.id = "fairdlg"; document.body.appendChild(d); }
+    let d = /** @type {HTMLDialogElement | null} */ (document.getElementById("fairdlg")); if (!d) { d = document.createElement("dialog"); d.id = "fairdlg"; d.dataset.track = ""; document.body.appendChild(d); }      // data-track: typed fields ask before Esc, X or a click outside lose them (dialog-comune.js)
     const f = (id, label, val, extra = "") => `<label class="fr"><span>${T(label)}</span><input id="fa-${id}" value="${EHt(val == null ? "" : val)}" ${extra}></label>`;
     const sel = (id, label, opts, val) => `<label class="fr"><span>${T(label)}</span><select id="fa-${id}">${opts.map(v => `<option${v === val ? " selected" : ""}>${EHt(v)}</option>`).join("")}</select></label>`;
     const pol = spec.polarity < 0 ? "-" : "+";
@@ -74,7 +74,7 @@ const FAIR = (() => {
       <div id="fa-msg" class="sm" role="alert" style="margin:8px 0"></div>
       <div class="bar"><button type="button" id="fa-go" class="pri">${T("fair.download")}</button></div>`;
     const $ = id => d.querySelector("#fa-" + id), val = id => ($(id) ? $(id).value.trim() : "");
-    $("x").onclick = () => d.close();
+    $("x").onclick = () => { if (window.DLG) DLG.cancel(d); else d.close(); };
     if ($("draw")) $("draw").onclick = async () => { try { $("smiles").value = (await TPDraw.smiles()) || ""; $("smiles").dispatchEvent(new Event("change")); } catch (_) { /* drawing not ready */ } };
     let calc = null;
     $("smiles").onchange = async () => { calc = await fromSmiles(val("smiles")); $("calc").textContent = calc ? `${calc.formula} · ${calc.mass.toFixed(6)}` : (val("smiles") ? T("fair.err.smilesBad") : ""); if (calc && $("formula") && !val("formula")) $("formula").value = calc.formula; };

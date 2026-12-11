@@ -2,7 +2,7 @@
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
 //! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
-//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, params (name, value), base peak, precursors, scan
+//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them.
 use super::guasto;
 use crate::error::Result;
@@ -75,6 +75,7 @@ impl Out {
                     .map(|r| (r.clone(), String::new()))
                     .as_slice(),
             );
+            self.number(p.ms_level.map(f64::from));
         }
     }
 }
@@ -179,6 +180,7 @@ impl In<'_> {
                         name.zip(value)
                     },
                     spectrum_ref: self.texts()?.pop().map(|t| t.0),
+                    ms_level: self.number()?.map(|v| v as u8),
                 })
             })
             .collect()

@@ -4,7 +4,7 @@
 // button «XIC» (xic-spettro.js) and the line of the scan the spectrum shows. Transient: no state, no area, no integration. It sits in a fixed place, a top corner
 // of the plot (the other one when the peak or the pointer is in it; the whole width, narrow plots), never at the pointer. A click or Enter on the lens
 // makes it the XIC panel of the button (XICBTN.commit). Values come from api/xicbin as the engine gives them; the drawing keeps min and max of every pixel column.
-// Classic helpers used by name: xicBin, J, UIP, E, M, ecss, fmt, ESC, TDATI, XICBTN.
+// Classic helpers used by name: xicBin, J, UIP, E, M, ecss, fmt, ESC, TDATI, XICBTN, specPick (eventi.js).
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
@@ -176,7 +176,7 @@
     if (over) return;
     if (s) s.ptr = [px, py];
     if (p.uv) { moveUv(p, px, inBox); return; }
-    const m = inBox ? XICBTN.target(p, px) : null;
+    const m = inBox ? specPick(p, px, py) : null;      // the same ion as the hover box: the label under the pointer, else the highlighted peak (owner, 11 Dec)
     if (m == null) { if (s && s.dis != null) s.dis = null; if (cur === p && !(s && s.sticky)) later(p); return; }
     if (s && s.dis === m) return;
     if (cur === p && s && s.m === m && !s.el.hidden) return;

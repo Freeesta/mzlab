@@ -93,10 +93,11 @@ const PALETTE = (() => {
     shown = blocks;
     const r = palList(blocks, input.value.trim(), pending);
     rows = r.rows;
-    list.innerHTML = r.html;
-    list.hidden = !rows.length;
+    const egg = window.EGGS ? EGGS.lineHtml(input.value) : "";      // EGGS: a joke line above the rows, never an option
+    list.innerHTML = egg + r.html;
+    list.hidden = !rows.length && !egg;
     input.setAttribute("aria-expanded", String(rows.length > 0));
-    note.textContent = r.note;
+    note.textContent = window.EGGS ? EGGS.empty(r.note) : r.note;
     sel = Math.min(sel, Math.max(rows.length - 1, 0));
     if (rows.length) mark(sel, false); else input.setAttribute("aria-activedescendant", "");
     live.textContent = rows.length ? (input.value.trim() ? t("pal.count", { n: rows.length }) : "") : pending || !input.value.trim() ? "" : t("pal.empty");
@@ -150,7 +151,8 @@ const PALETTE = (() => {
   }
 
   function open() {
-    loadScript("ricerca.js").catch(e => console.error(e));      // the results part: not in the start-up list, there before the first key is typed
+    loadScript("ricerca.js").catch(e => console.error(e));
+    loadScript("m:eggs.js").then(() => { if (box && !box.hidden && input.value) render(input.value); }).catch(e => console.error(e));      // EGGS      // the results part: not in the start-up list, there before the first key is typed
     if (!box) build();
     if (!box.hidden) { input.focus(); return; }
     prev = document.activeElement;
