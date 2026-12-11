@@ -11,8 +11,8 @@ pub(super) fn mixed_polarity<R: ReadAt>(ix: &Index<R>, polarity: Option<i8>) -> 
     let count = |pol| ix.section_of(1, Some(pol)).map(|i| ix.sections[i].n_scans);
     match (count(1), count(-1)) {
         (Some(pos), Some(neg)) if pos > 0 && neg > 0 => Err(Error::new("err.detect.mixedPolarity")
-            .with("positive", &pos.to_string())
-            .with("negative", &neg.to_string())),
+            .with("positive", pos.to_string())
+            .with("negative", neg.to_string())),
         _ => Ok(()),
     }
 }
