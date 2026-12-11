@@ -13,6 +13,8 @@ const ROWS = [
   { step: "features.gapfill", params: [["rt_tol", false]] },
 ];
 const st = (/** @type {any} */ p) => MAPPA.st(p);
+/** the input of the plan that holds the points marked on the map (a CSV target list: `features.union` takes it as a series) */
+const MARKED = "marked.csv";
 
 /** the panel of the map is shown or closed */
 export async function toggle(/** @type {any} */ p) {
@@ -42,6 +44,7 @@ const filesOf = (/** @type {any} */ p) => E.files.filter((/** @type {any} */ f) 
 function syncInputs(/** @type {any} */ p, /** @type {any} */ z) {
   const names = E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.file), plan = z.S.plan, src = z.F.findStep(plan, "spectra.centroid");
   plan.inputs = names.map((/** @type {string} */ name) => ({ name, sha256: "", type: "mzml" })); if (src) src.in.source = names.map((/** @type {string} */ n) => "file:" + n);
+  if (z.S.samplesJson && z.S.samplesJson[MARKED]) plan.inputs.push({ name: MARKED, sha256: "", type: "table" });       // the marked points (marked())
 }
 /** value, origin and the input of one parameter */
 function cell(/** @type {any} */ z, /** @type {string} */ stepId, /** @type {string} */ spec, /** @type {boolean} */ measured) {
@@ -90,9 +93,33 @@ async function run(/** @type {any} */ p) {
     const item = { type: "table", label: "feature-table.mzfeat", file: new File([res.table], "feature-table.mzfeat") }, host = q(".mzft-h"), prev = F.current;
     host.textContent = ""; F.current = S;
     try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
+    if (z.markId) await showMarked(z, live || F.live.state());
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
     MAPPA.redraw(p); say.textContent = T("mapft.done");
   } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }
   document.removeEventListener("flow:web-step", on);
   z.busy = false; bt.disabled = false; cn.disabled = true; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
+}
+/** «Rows» of the marked points: the points join the table of this map through features.union (origin on: a point on a detected row joins its target, never replaces it)
+ * and quant.targets integrates every target in every file. `csv` is the target list of the points (id,mz,rt); the plan holds it as the input `marked.csv` */
+export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
+  if (!st(p).ft) await toggle(p);
+  const z = st(p).ft; if (!z || !z.F || z.busy) return;
+  const { F, S } = z; S.samplesJson = { ...(S.samplesJson || {}), [MARKED]: csv };
+  if (!z.markId) {
+    const gap = F.findStep(S.plan, "features.gapfill"), u = F.addStep(S.plan, S.reg, "features.union");
+    u.in.table = [gap.id + ".table", "file:" + MARKED]; u.params = { ...(u.params || {}), origin: "on" };
+    const q = F.addStep(S.plan, S.reg, "quant.targets"); q.in.targets = u.id + ".targets"; z.markId = q.id;
+  }
+  await run(p);
+}
+/** the rows of the marked points under the table: the quant.targets table of the run, with the download of the list the CLI needs beside the plan */
+async function showMarked(/** @type {any} */ z, /** @type {any} */ live) {
+  const f = live && live.files.get(z.markId), host = z.box.querySelector(".mzft-h"); if (!f || !host) return;
+  const box = document.createElement("div"); box.className = "mzft-m"; host.append(box);
+  const dl = document.createElement("button"); dl.type = "button"; dl.dataset.ft = "marked"; dl.textContent = MARKED; dl.title = T("mapft.marked.dl");
+  dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([z.S.samplesJson[MARKED]], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = T("mapft.marked.cli"); note.prepend(dl, " ");
+  box.append(note); z.marked = f.text;                          // the bytes of the rows, kept for the tests
+  await z.F.viewFor("table", { type: "table", label: "marked-rows.csv", text: async () => f.text }).open(box, { type: "table", label: "marked-rows.csv", text: async () => f.text });
 }
