@@ -83,6 +83,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("ion fit", "isotope pattern fit spectrum measured observed theoretical difference stick m+1 m+2 chlorine bromine confirm formula score unit high resolution", &["ion pattern", "spectrum get", "raw isotopes"]).ex("mzlab-cli spectrum get f.mzML --rt 6,7 | mzlab-cli ion fit - --set 'formula=C10H12Cl2N2O,adduct=[M+H]+'"),
     r("ion formula", "elemental composition molecular formula candidates exact mass high resolution raw spectrum centroid noise cut isotope fit", &["ion pattern", "raw isotopes"]),
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
+    r("search", "what is this number search box formula ion jump feature id name of the lists palette compatible", &["ion match", "ion mz", "ion pattern"])
+        .ex("mzlab-cli search 18.0106 --set res=hr"),
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile inchi", &["mol draw", "ion mz", "mol measure"]),

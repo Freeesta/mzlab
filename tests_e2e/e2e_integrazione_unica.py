@@ -25,7 +25,8 @@ try:
             assert pg.evaluate("typeof showInts") == "undefined" and pg.evaluate("typeof allInts") == "undefined"
         step("no integrations button on the panels, no dialog function", gone)
         def options():
-            assert pg.locator("#manint input[data-opt]").count() == 3, "S/N, parameters and quality switches are on the card"
+            ks = pg.evaluate("[...document.querySelectorAll('#manint input[data-opt]')].map(i => i.dataset.opt)")
+            assert ks == ["sn", "par", "q", "au"], ("S/N, parameters, quality and automatic-area switches are on the card (Auto since #4667)", ks)
             for k in ("sn", "par", "q"): pg.evaluate("k => { const i = document.querySelector(`#manint input[data-opt=${k}]`); if (!i.checked) i.click(); }", k)
             wait_for_js(pg, "['N (plates)', 'Gaussian similarity'].every(h => document.querySelector('#manint').innerText.includes(h))", timeout=60000)
         step("the card has the switches and the columns they add", options)

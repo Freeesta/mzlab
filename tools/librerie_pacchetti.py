@@ -31,6 +31,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import librerie_extra as extra
+
 ROOT = Path(__file__).resolve().parent.parent
 
 VERSION = "2026.03"
@@ -166,11 +168,14 @@ def split(p: Path, out_dir: Path, lib_id: str) -> list[dict]:
     return pieces
 
 
-def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str, lic_text: str, lics: dict, contrib: dict, mzlib: Path, out_dir: Path, attribution: str) -> dict:
+def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str, lic_text: str, lics: dict, contrib: dict, mzlib: Path, out_dir: Path, attribution: str,
+          spdx: str = "CC-BY-SA-4.0") -> dict:
     h = header(mzlib)
+    pieces = split(mzlib, out_dir, lib_id)
+    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, f"{source} ({link})", version, spdx, h["spectra"], attribution)
     return {"id": lib_id, "name": name, "version": version, "source": source, "source_url": link, "license": lic_text, "licenses": lics, "contributors": contrib,
             "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"], "size": mzlib.stat().st_size, "sha256": sha256_file(mzlib),
-            "reader_min": h["reader_min"], "attribution": attribution, "pieces": split(mzlib, out_dir, lib_id)}
+            "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -241,7 +246,27 @@ def merged_records(dest: Path) -> tuple[int, dict]:
     return len(files), lics
 
 
-def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version: str = VERSION) -> dict | None:
+def extra_packages(cache: Path, sources: dict | None, builder: list[str], work: Path, out_dir: Path) -> list[dict]:
+    """MSnLib and GNPS (tools/librerie_extra.py): filtered once into `cache`, built with repeats merged."""
+    prov = extra.prepare(cache, sources)
+    libs = []
+    for lib_id, name, sign, kind, version, source, link, spdx, attribution in extra.PACKAGES:
+        p = prov["packages"].get(lib_id)
+        if not p or not p["records"]:
+            continue
+        files = p["sources"]
+        if not version:
+            version = "snapshot " + hashlib.sha256(" ".join(f["sha256"] for f in files).encode()).hexdigest()[:12]
+        print(f"{name}: {p['records']} records")
+        mz = work / f"{lib_id}.mzlib"
+        build_mzlib([*builder, "--dedup"], cache / p["file"], mz)
+        libs.append(entry(lib_id, name, sign, version, source, link, extra.LICENCE_NAMES[spdx],
+                          {spdx: p["records"]}, {f["file"]: f["kept"] for f in files}, mz, out_dir, attribution, spdx))
+    return libs
+
+
+def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version: str = VERSION, extra_cache: Path | None = None,
+        extra_sources: dict | None = None) -> dict | None:
     with tempfile.TemporaryDirectory(prefix="mzlab-lib-") as tmp:
         work = Path(tmp)
         if zip_path is None:
@@ -266,14 +291,17 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             mz = work / f"massbank-{pol}.mzlib"
             build_mzlib(builder, work / f"{pol}.txt", mz)
             libs.append(entry(f"massbank-{pol}", f"MassBank Europe · {label} · MS2", sign, version, "MassBank Europe", "https://massbank.eu",
-                              "Per record: CC0, CC BY or CC BY-SA 4.0; the package as a whole: CC BY-SA 4.0", s["licenses"], s["contributors"], mz, out_dir, ATTRIBUTION))
+                              "Per record: CC0, CC BY or CC BY-SA 4.0; the package as a whole: CC BY-SA 4.0", s["licenses"], s["contributors"], mz, out_dir,
+                              ATTRIBUTION + " Converted by mzLab to .mzlib."))
         n_merged, lic_merged = merged_records(work / "unito.txt")
         if n_merged:
             print(f"Lab standards: {n_merged} records")
             mz = work / "unito.mzlib"
             build_mzlib(builder, work / "unito.txt", mz)
             libs.append(entry("unito-standard", "Lab standards (HR example)", 0, "1", "Lab standards", "https://github.com/Freeesta/mzlab",
-                              "CC BY 4.0", lic_merged, {"Lab standards": n_merged}, mz, out_dir, MERGED_ATTRIBUTION))
+                              "CC BY 4.0", lic_merged, {"Lab standards": n_merged}, mz, out_dir, MERGED_ATTRIBUTION, "CC-BY-4.0"))
+        if extra_cache is not None:
+            libs += extra_packages(extra_cache, extra_sources, builder, work, out_dir)
         sources = load_sources()
         bad = check_sources(sources)
         if bad:
@@ -290,6 +318,7 @@ def main() -> None:
     ap.add_argument("--check-catalog", action="store_true", help="check tools/librerie_catalogo.json and exit")
     ap.add_argument("--out", type=Path, help="folder that becomes static/librerie/ of the site")
     ap.add_argument("--zip", type=Path, help="an already downloaded MassBank-data zip (not checked against the pinned SHA-256)")
+    ap.add_argument("--extra", type=Path, help="cache folder of the MSnLib and GNPS downloads (filtered); without it only MassBank and the lab standards are built")
     ap.add_argument("--builder", nargs="+", help="command that builds IN.txt OUT.mzlib (default: the `build` example of crates/mzlab-lib)")
     a = ap.parse_args()
     if a.check_catalog:
@@ -298,7 +327,7 @@ def main() -> None:
         sys.exit(1 if bad else 0)
     if not a.out:
         ap.error("--out is required")
-    run(a.out, a.zip, a.builder)
+    run(a.out, a.zip, a.builder, extra_cache=a.extra)
 
 
 if __name__ == "__main__":

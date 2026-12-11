@@ -1,4 +1,5 @@
-//! `licenses [--json]`: the licence notices of the Rust crates compiled into mzLab. The text is `THIRD-PARTY-NOTICES.txt`, written by
+//! `licenses [--json]`: the licence notices of the Rust crates compiled into mzLab (the text also holds the npm packages inside Ketcher;
+//! `--json` lists the crates only). The text is `THIRD-PARTY-NOTICES.txt`, written by
 //! `tools/third_party_notices.py` from `Cargo.lock` and embedded here, so the CLI binary carries it wherever it is copied.
 
 use crate::Outcome;
