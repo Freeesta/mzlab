@@ -26,6 +26,7 @@ Not done: the wider harness on `.wiff`, Thermo, Waters, Shimadzu, Bruker TDF/TSF
 - Where: `.github/workflows/desktop.yml:49-50` (`pip install numpy`, `pip install playwright`), called by `release.yml:294`; the same pattern in the test workflows.
 - What: a compromised release of one of those packages runs in the job that builds the installers. The job has `contents: read` only and the draft is made by a separate job behind the `release` environment, which limits the damage to the built files.
 - Fix: install from a file with pinned versions and hashes (`pip install --require-hashes -r ...`) in the jobs whose output is published.
+- Done (11 Dec 2026): `tools/requirements-ci.txt` (hashed, from `requirements-ci.in`, Dependabot `/tools`) in every job of `release.yml` and the workflows it calls; `tools/controlla_pip.py` (test `tests/test_controlla_pip.py`) fails on any other `pip install` there.
 
 ### C5 - low - `cargo-cyclonedx` installed without a version
 - Where: `.github/workflows/sbom.yml:20` (`cargo install cargo-cyclonedx --locked`), called by `release.yml:299`; every other `cargo install` of the workflows names a version.
@@ -80,7 +81,7 @@ Scope: updates, the no-account report form, hostile files, dependencies. Read in
 - Report form (PR 4438, Worker kept outside the repo): the text sent is the user's own description plus anonymised counts, shown before the press. Gaps: no rate limit, `Origin` is forgeable, `@name` and `#N` in the text notify or link, size is checked after reading (row SEC-FEEDBACK-WORKER; hardened draft in the project files). The `workers.dev` host name carries the owner's name. The assistant proxy has per-session, per-IP, daily and monthly spend caps (`assistant-proxy.md`); `proxy/` has no npm dependency.
 - Hostile files: the mutation test of the readers ran at `MZLAB_MUTAZIONI=10` (see the PR body for the result); the weekly `fuzz.yml` covers 15 targets. Two bounds missing: SEC-INPUT-BOUNDS (S5, upload `total`). `register_paths` still takes any path from the page (S1, row SEC-APP-PATHS).
 - Dependencies: `cargo deny check advisories` could not run in the cloud container (the RustSec database host is blocked); the daily `advisories.yml` is the check. `proxy/` and `proxy/test/` have no dependencies, so `npm audit` has nothing to audit.
-- Fixed in this check: a `:` in a stored file name is refused on Windows (S4); `cargo-cyclonedx` is pinned (C5). Still open: C4 (SEC-PIP-PINS), C6, the `blob:` in `script-src` (SEC-CSP-BLOB).
+- Fixed in this check: a `:` in a stored file name is refused on Windows (S4); `cargo-cyclonedx` is pinned (C5). Still open: C6, the `blob:` in `script-src` (SEC-CSP-BLOB).
 
 ## How to regenerate the malformed inputs (none committed)
 
