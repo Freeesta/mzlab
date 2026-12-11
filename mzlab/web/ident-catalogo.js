@@ -1,5 +1,5 @@
 // @ts-strict
-// The «Get libraries» menu of the identification tab (ident-pannello.js): the public libraries of `librerie-pubbliche.json` (name, version, source, size, polarity, level),
+// The «Download…» entry of the «Libraries ▾» menu of the identification tab (ident-pannello.js): the public libraries of `librerie-pubbliche.json` (name, version, source, size, polarity, level),
 // each with a download link and a link to its site. The page's CSP (connect-src 'self') does not allow fetching from Zenodo or GNPS, so ↓ is a plain `<a download>`:
 // the browser saves the file and «Load file…» reads it. Nothing is fetched until the menu is opened, and nothing is stored in the repository.
 
@@ -8,8 +8,8 @@ const SUPPORTED = new Set(["msp", "mgf", "json", "jsonl", "ndjson", "mzlib"]);
 export const isSupported = (/** @type {string} */ fmt) => SUPPORTED.has(String(fmt).toLowerCase());
 const DOWN = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>';
 const GLOBE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg>';
-const css = `.cat-box{max-height:40vh;margin-top:4px;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
-.cat-box h5{margin:6px 0 2px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.cat-it{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:2px 0}.cat-it span.nm{flex:1}
+const css = `.cat-box{max-height:40vh;width:min(440px,80vw);margin-top:4px;overflow:auto;background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 8px}
+.cat-box h5{margin:6px 0 2px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.cat-it{display:flex;gap:6px;align-items:center;padding:2px 0}.cat-it span.nm{flex:1}
 .cat-it a,.cat-it button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;color:var(--ink)}@media (pointer:coarse){.cat-it a,.cat-it button{min-width:40px;min-height:40px}}`;
 
 /** @type {Promise<any[]> | null} */
@@ -28,10 +28,10 @@ function listHtml(/** @type {any[]} */ L) {
   }).join("")).join("");
 }
 
-/** Puts the «Get libraries» button (↓▾) and its list in `host`. */
+/** Puts the «Download…» menu item (↓) and its list in `host`. */
 export function menu(/** @type {HTMLElement} */ host) {
   if (!document.getElementById("cat-css")) { const st = document.createElement("style"); st.id = "cat-css"; st.textContent = css; document.head.appendChild(st); }
-  host.innerHTML = h`<button type="button" id="cat-b" aria-expanded="false" aria-controls="cat-box">${raw(DOWN)}<span>${I18N.t("bn.idn.get")} ▾</span></button><div class="cat-box" id="cat-box" hidden></div>`;
+  host.innerHTML = h`<button type="button" role="menuitem" id="cat-b" aria-expanded="false" aria-controls="cat-box">${raw(DOWN)}<span>${I18N.t("bn.idn.get")}</span></button><div class="cat-box" id="cat-box" hidden></div>`;
   const btn = /** @type {HTMLButtonElement} */ (host.querySelector("#cat-b")), box = /** @type {HTMLElement} */ (host.querySelector("#cat-box"));
   const set = (/** @type {boolean} */ open) => { box.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
   btn.onclick = async () => {

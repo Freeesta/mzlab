@@ -62,3 +62,19 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | recent files in the macOS Dock menu and Windows jump list |
 | GNPS-RAW-CHECK | `docs/coda/prompt/GNPS-RAW-CHECK.md` | needs owner decision: run on the owner's Mac (download 7 public .raw from MassIVE) | Astral, Ascend and 2025 Thermo files that GNPS2 cannot read |
 | LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | bio.tools, MS software lists, forum answer |
+| LIB-PANEL-ENGINE | `docs/coda/prompt/LIB-PANEL-ENGINE.md` | chat:LIB-PANEL-B | library tab search and grouping through libset/libmatch/1, CLI route |
+| LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | chat:LIB-PANEL-B | assign a candidate with its level, also from a feature-table row |
+| LIB-ANALOG-MODE | `docs/coda/prompt/LIB-ANALOG-MODE.md` | chat:LIB-PANEL-B | Exact / Analog switch, named mass shift |
+| LIB-QUERY-CHECKS | `docs/coda/prompt/LIB-QUERY-CHECKS.md` | chat:LIB-PANEL-B | precursor purity and MS1 isotope badge |
+| LIB-RT-HINT | `docs/coda/prompt/LIB-RT-HINT.md` | chat:LIB-PANEL-B | logP or ΔRT per candidate |
+| LIB-MIRROR-TOOLS | `docs/coda/prompt/LIB-MIRROR-TOOLS.md` | chat:LIB-PANEL-B | loss labels, enlarge, export of the mirror |
+| LIB-NO-HITS | `docs/coda/prompt/LIB-NO-HITS.md` | LIB-ANALOG-MODE | next steps when nothing is found |
+| LIB-VERSION-SHOW | `docs/coda/prompt/LIB-VERSION-SHOW.md` | chat:LIB-PANEL-B | library version and SHA-256 in tooltip and result |
+| LIB-MSN-PANEL | `docs/coda/prompt/LIB-MSN-PANEL.md` | chat:LIB-PANEL-B | MSn tree search from the tab |
+| LIB-FRAG-SPECIFIC | `docs/coda/prompt/LIB-FRAG-SPECIFIC.md` | LIB-PANEL-ENGINE | specificity of matched fragments on the mirror |
+| LIB-PEAK-MUTE | `docs/coda/prompt/LIB-PEAK-MUTE.md` | LIB-PANEL-ENGINE | mute a peak, scores again |
+| LIB-ISOMER-COMPARE | `docs/coda/prompt/LIB-ISOMER-COMPARE.md` | LIB-PANEL-ENGINE | discriminating peaks of 2-3 close candidates |
+| LIB-FRAG-ATOMS | `docs/coda/prompt/LIB-FRAG-ATOMS.md` | LIB-ASSIGN | peak to substructure on the 2D card |
+| LIB-CE-ENVELOPE | `docs/coda/prompt/LIB-CE-ENVELOPE.md` | LIB-PANEL-ENGINE | min-max envelope over energies |
+| LIB-RED-FLAGS | `docs/coda/prompt/LIB-RED-FLAGS.md` | LIB-ASSIGN | margin, in-source fragment, blank, adduct pills |
+| LIB-TREND-SPARK | `docs/coda/prompt/LIB-TREND-SPARK.md` | LIB-ASSIGN | trend of the peak across samples |

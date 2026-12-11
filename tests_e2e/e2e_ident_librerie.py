@@ -1,5 +1,6 @@
-"""Identification tab of the information bar: no explanatory texts and no «identify all» button, libraries as rows ticked by polarity and level, load file / folder,
-the «Get libraries» menu (links only: the CSP does not allow fetching from the sources) and the table of candidates. Synthetic libraries; no request leaves the site."""
+"""Identification tab of the information bar: no explanatory texts and no «identify all» button, «Search» enabled only with a spectrum and a library on,
+libraries as switches set by polarity and level, the «Libraries ▾» menu (download links only: the CSP does not allow fetching from the sources, open file / folder),
+the candidates with entropy and cosine, the mirror of the chosen one and the list folded after a search. Synthetic libraries; no request leaves the site."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -24,33 +25,41 @@ try:
         def texts():
             pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000); t = body()
             for gone in ("Comparing with", "Identify all", "never a certainty", "The spectrum must be"): assert gone not in t, t
-            assert pg.locator("#hri-a").count() == 0 and "Load file" in t and "Load folder" in t
+            assert pg.locator("#hri-a").count() == 0 and pg.get_attribute("#idn-go", "aria-disabled") == "true" and pg.inner_text("#idn-add").startswith("Libraries")
+            pg.click("#idn-add"); t = body(); assert "Open file" in t and "Open folder" in t and "Download" in t, t; pg.click("#idn-add")
         step("no introductory texts, no «identify all» button", texts)
         def autoselect():
             for n, m in (("Pos", "Positive"), ("Neg", "Negative")):
                 pg.evaluate("(async t => { await LIB.call('add', {file: new File([t[0]], t[1])}) })(%s)" % __import__("json").dumps([msp("Entry " + n, m), n.lower() + ".msp"]))
             pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % __import__("json").dumps(PEAKS))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
-            assert "Spectrum: RT 5.25 min · MS2 · precursor m/z 300.1000 · polarity +" in " ".join(body().split()), body()
+            assert "MS² · RT 5.25 min · m/z 300.1000 · +" in " ".join(body().split()), body()
             ck = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].map(c => [c.getAttribute('aria-label'), c.checked, c.closest('tr').title])")
             d = {n: (c, t) for n, c, t in ck}; assert d["pos"][0] and not d["neg"][0], ck
-            assert d["neg"][1] == "neg: 1 spectra · off, other polarity than the spectrum" and d["pos"][1] == "pos: 1 spectra · searched for this spectrum", ck
-            st = pg.evaluate("[...document.querySelectorAll('#hri-body tbody tr')].map(t => t.lastElementChild.innerText)"); assert st == ["On", "Off"] or st == ["Off", "On"], st
+            assert d["neg"][1] == "neg: 1 spectra · off, other polarity than the spectrum · msp" and d["pos"][1] == "pos: 1 spectra · searched for this spectrum · msp", ck
+            assert pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].every(c => c.getAttribute('role') === 'switch')")
+            assert "1 of 2 on" in body() and pg.get_attribute("#idn-go", "aria-disabled") == "false", body()
         step("two libraries (positive, negative): the compatible one is ticked by itself, with the reason as tooltip", autoselect)
         def nospectrum():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), null, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
             ck = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].map(c => [c.checked, c.disabled, c.title])")
-            assert ck and all(not c and d and "off until an MS² spectrum is chosen" in t for c, d, t in ck), ck
-            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]:not([disabled])", timeout=15000)
-        step("no MS2 spectrum: the rows are off and disabled, the tooltip says why", nospectrum)
+            assert ck and all(c and not d and "polarity checked with the spectrum" in t for c, d, t in ck), ck
+            assert pg.get_attribute("#idn-go", "aria-disabled") == "true" and pg.get_attribute("#idn-go", "title") == "Choose a cell with an MS² spectrum first"
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
+        step("no MS2 spectrum: the switches stay usable, «Search» is off and its tooltip says why", nospectrum)
         def search():
             pg.click("#idn-go"); pg.wait_for_selector("#idn-res tbody tr", timeout=20000)
-            names = pg.locator("#idn-res tbody tr th").all_inner_texts(); assert names == ["Entry Pos"], names
-            assert float(pg.inner_text("#idn-res tbody tr td.num")) > 0.99
+            names = [t.split("\n")[0] for t in pg.locator("#idn-res tbody tr th").all_inner_texts()]; assert names == ["Entry Pos"], names
+            ent, cos = (float(x) for x in pg.locator("#idn-res tbody tr td.num").all_inner_texts()[:2]); assert ent > 0.99 and cos > 0.99, (ent, cos)
+            heads = pg.locator("#idn-res thead th").all_inner_texts(); assert heads[1].startswith("Entropy") and heads[2] == "Cosine", heads
+            mir = pg.evaluate("(c => c && c.dataset.lines)(document.querySelector('#idn-mir'))"); assert mir and mir != '[]', "the best candidate has its mirror"
+            assert pg.locator("#hri-body input[data-id]").count() == 0 and pg.get_attribute("#idn-fold", "aria-expanded") == "false" and "pos" in pg.inner_text("#idn-fold")
+            pg.click("#idn-fold"); pg.wait_for_selector("#hri-body input[data-id]", timeout=5000)
             pg.evaluate("document.querySelector('#hri-body input[data-id]:checked').click()"); pg.wait_for_function("!document.querySelector('#hri-body input[data-id]:checked')")
-            assert pg.locator("#idn-res tbody tr").count() == 1, "the table stays while the ticks change"
-            pg.click("#idn-go"); pg.wait_for_function("document.querySelector('#idn-msg').innerText.includes('Select a library')", timeout=10000)
-        step("search: the table shows the ticked libraries only; an unticked box leaves it out of the search", search)
+            assert pg.locator("#idn-res tbody tr").count() == 1, "the table stays while the switches change"
+            assert pg.get_attribute("#idn-go", "aria-disabled") == "true" and pg.get_attribute("#idn-go", "title") == "Turn on at least one library"
+            pg.evaluate("document.querySelector('#idn-go').click()"); pg.wait_for_function("document.querySelector('#idn-msg').innerText.includes('Turn on at least one library')", timeout=10000)
+        step("search: entropy and cosine of the libraries that are on, the mirror of the best, the list folds; with every switch off «Search» says why", search)
         def folder():
             import tempfile; d = tempfile.mkdtemp(); open(d + "/c.msp", "w").write(msp("Entry C", "Positive")); open(d + "/nota.txt", "w").write("x"); open(d + "/vuota.msp", "w").write("")
             pg.set_input_files("#idn-din", d)
@@ -59,8 +68,22 @@ try:
             t = pg.text_content("#idn-ignl"); assert "format not supported" in t and "nota.txt" in t and "vuota.msp" in t, t
             pg.click("#idn-ign"); assert pg.locator("#idn-ignl").count() == 0
         step("load folder: what is recognised is loaded, the rest is counted", folder)
+        def grouped():
+            ik = "ABCDEFGHIJKLMN-OPQRSTUVWX-N"
+            two = "".join(msp("Entry G", "Positive").replace("Name: Entry G\n", f"Name: Entry G\nInChIKey: {ik}\nFormula: C10H10N2O3\nCollision_energy: {ce}\n") for ce in (20, 40))
+            pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'grp.msp')}) })(%s)" % __import__("json").dumps(two))
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
+            pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (!c.checked && c.getAttribute('aria-label') === 'grp') c.click(); })")
+            pg.click("#idn-go"); pg.wait_for_selector("#idn-res .nsp", timeout=20000)
+            heads = pg.locator("#idn-res tbody tr:not(.alt) th").all_inner_texts(); assert sum(h.startswith("Entry G") for h in heads) == 1, heads
+            assert pg.inner_text("#idn-res .nsp") == "×2" and "C10H10N2O3" in pg.inner_text("#idn-res tbody")
+            pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tr.alt")
+            pg.evaluate("document.querySelector('#idn-res .nsp').closest('tr').querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
+            assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links
+            assert pg.evaluate("document.querySelector('#idn-mir').dataset.prec") == "300.1"
+        step("one row per compound (first InChIKey block) with ×N, its spectra by energy, PubChem/CompTox links, precursor mark", grouped)
         def catalog():
-            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")
             assert pg.evaluate("document.querySelector('#cat-b').getAttribute('aria-expanded')") == "true"
             sites = pg.evaluate("[...document.querySelectorAll('#cat-box a[target=_blank]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
@@ -69,7 +92,7 @@ try:
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#cat-box').hidden") is True
-        step("«Get libraries»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
+        step("«Libraries ▾» → «Download…»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
         step("nothing left the site (the catalog menu opens no connection)", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
 except Exception as e:
