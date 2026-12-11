@@ -844,6 +844,7 @@ const follow = (/** @type {string} */ tab) => !!(E.browse && E.files[E.cur] && E
 const shown = () => E.browse && E.files[E.cur] && E.files[E.cur].kind === E.tab && E.files[E.cur].vis && !E.files[E.cur].gone ? [E.files[E.cur]] : ESP.soloUno(vis());   // an unticked current file is not drawn
 // the files a cell draws: those of ITS tab (the same as shown() unless, in the bench, the cell is not of the tab of the active cell)
 const shownFor = (/** @type {Bag} */ p) => {
+  if (p && p._only != null) return E.files[p._only] && !E.files[p._only].gone ? [E.files[p._only]] : [];      // seriesFor (grafici.js): one file, shown or not
   const l = p && p.tab && p.tab !== E.tab ? ESP.soloUno(tabFiles(p.tab).filter((/** @type {FileAperto} */ f) => f.vis)) : shown();
   // an MS2 precursor chromatogram ticked file by file (the sidebar rows) draws only the files ticked
   return p && p.type === "chrom" && p.ks ? l.filter((/** @type {FileAperto} */ f) => !(f.precursors || []).length || p.ks.includes(f.k)) : l;
