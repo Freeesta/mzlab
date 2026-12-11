@@ -466,7 +466,7 @@ impl Runner for FileRunner {
         }
         let ms = start.elapsed().as_secs_f64() * 1e3;
         if let Some(order) = &self.progress {
-            let line = crate::flow_run::progress_line(order, job, ms, cached, made.as_ref().err());
+            let line = crate::flow_run::progress_line(order, job, ms, cached, made.as_ref());
             eprintln!("{line}");
         }
         if let Some(done) = &self.done {

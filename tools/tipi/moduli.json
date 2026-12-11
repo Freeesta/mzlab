@@ -176,6 +176,7 @@
     "../../mzlab/web/canali.js",
     "../../mzlab/web/sim-ui.js",
     "../../mzlab/web/zoom-reset.js",
+    "../../mzlab/web/eggs.js",
     "../../mzlab/web/menu-sotto.js",
     "../../mzlab/web/closable.js",
     "../../mzlab/web/place.js",

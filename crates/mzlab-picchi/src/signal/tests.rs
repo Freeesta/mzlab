@@ -342,3 +342,33 @@ fn fwhm_walk_stops_at_the_first_point_not_above_half() {
     assert_eq!(fwhm_walk(&x, &[0.0, 6.0, 10.0, 6.0, 0.0], 2), 2.0);
     assert_eq!(fwhm_walk(&x, &[10.0, 10.0, 10.0, 10.0, 10.0], 2), 4.0);
 }
+
+#[test]
+fn asls_downsampled_walk_matches_the_searched_interpolation() {
+    let mut g = Rng(19);
+    for n in [161usize, 333, 2400, 4801] {
+        let y: Vec<f64> = (0..n)
+            .map(|i| {
+                50.0 + 3.0 * g.next()
+                    + 900.0 * (-((i as f64 - n as f64 / 3.0) / 25.0).powi(2)).exp()
+            })
+            .collect();
+        let got = asls_baseline(&y, 1e7, 0.01, 10, 160);
+        // the same steps as `asls_baseline` with the per-point search of `interp`
+        let k = n.div_ceil(160);
+        let m = n / k;
+        let yd: Vec<f64> = (0..m)
+            .map(|b| y[b * k..(b + 1) * k].iter().sum::<f64>() / k as f64)
+            .collect();
+        let xd: Vec<f64> = (0..m).map(|b| (b as f64 + 0.5) * k as f64 - 0.5).collect();
+        let zd = asls_baseline(&yd, 1e7 / (k as f64).powi(4), 0.01, 10, usize::MAX / 4);
+        let want: Vec<u64> = (0..n)
+            .map(|i| interp(i as f64, &xd, &zd).min(y[i]).to_bits())
+            .collect();
+        assert_eq!(
+            got.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            want,
+            "n {n}"
+        );
+    }
+}

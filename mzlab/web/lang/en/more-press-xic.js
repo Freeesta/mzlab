@@ -21,7 +21,6 @@ I18N.add("en", {
   "unopen.more": "and {n} more",
   "unopen.how": "How to convert",
   "unopen.other": "{n, plural, one {1 file ignored, not a mass-spectrometry file we know: {names}} other {# files ignored, not a mass-spectrometry file we know: {names}}}",
-  "unopen.zip": "{n, plural, one {{names} is a .zip archive and mzLab cannot open it yet. Unzip it and drop the files or the folder here.} other {# .zip archives not opened: {names}. Unzip them and drop the files or the folder here.}}",
   "load.note.logs.one": "One log file skipped (it holds no data): {names}",
   "load.note.logs": "{n} log files skipped (they hold no data): {names}",
   "unopen.err.one": "{name}: {message}",

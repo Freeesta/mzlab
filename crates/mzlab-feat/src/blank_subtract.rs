@@ -29,9 +29,8 @@ impl Subtraction {
 
     /// The cell as the view shows it: the area (normalised) minus the blank level, not below 0. With `Height` the area is not touched
     /// (the heights are: `height_cell`).
-    pub fn cell(&self, t: &Aligned, factors: &[f64], row: usize, file: usize) -> Option<f64> {
+    pub fn cell(&self, t: &Aligned, f: f64, row: usize, file: usize) -> Option<f64> {
         let a = measured(t, row, file)?;
-        let f = factors[file];
         let Some(cut) = self.cut(row, file) else {
             return Some(a * f);
         };

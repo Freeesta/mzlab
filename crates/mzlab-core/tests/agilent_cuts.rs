@@ -89,7 +89,7 @@ fn a_cut_folder_keeps_its_whole_scans_and_counts_the_rest() {
     let mut l = open(&idx, &peak, true).expect("the whole folder opens");
     assert_eq!(l.missing(0), 0);
     let intere = scansioni(&mut l);
-    assert_eq!(intere.len(), 3);
+    assert_eq!(intere.len(), 4);
     let mut opened = 0;
     for n in 0..idx.len() {
         opened += usize::from(check(
@@ -110,10 +110,10 @@ fn a_cut_folder_keeps_its_whole_scans_and_counts_the_rest() {
     assert!(opened > idx.len() / 2, "only {opened} cuts opened");
     // A record cut in half: three whole records, one announced scan left out.
     let mut l = open(&idx[..idx.len() - 7], &peak, true).expect("opens");
-    assert_eq!((scansioni(&mut l).len(), l.missing(0)), (2, 1));
+    assert_eq!((scansioni(&mut l).len(), l.missing(0)), (3, 1));
     // The points of the last scan cut away.
     let mut l = open(&idx, &peak[..peak.len() - 1], true).expect("opens");
-    assert_eq!((scansioni(&mut l).len(), l.missing(0)), (2, 1));
+    assert_eq!((scansioni(&mut l).len(), l.missing(0)), (3, 1));
     // Nothing whole is left: one keyed notice.
     let e = open(&idx, &peak[..1], true).err().expect("refused");
     assert_eq!(e.key, "err.file.agilentCut");

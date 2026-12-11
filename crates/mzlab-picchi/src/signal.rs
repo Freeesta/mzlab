@@ -324,6 +324,12 @@ pub fn median_or_in(v: &mut [f64], empty: f64) -> f64 {
 
 /// `np.interp(x, xp, fp)` for a non-empty ascending `xp`: clamped outside the grid, exact at a node.
 pub fn interp(x: f64, xp: &[f64], fp: &[f64]) -> f64 {
+    interp_at(x, xp, fp, || xp.partition_point(|&v| v <= x) - 1)
+}
+
+/// `interp` with the segment found by `seg` (the last `j` with `xp[j] <= x`), asked only for an `x` strictly inside `xp`: a caller walking
+/// increasing `x` passes its running index instead of a search, same arithmetic, same bits.
+fn interp_at(x: f64, xp: &[f64], fp: &[f64], seg: impl FnOnce() -> usize) -> f64 {
     let n = xp.len();
     if x <= xp[0] {
         return fp[0];
@@ -331,7 +337,7 @@ pub fn interp(x: f64, xp: &[f64], fp: &[f64]) -> f64 {
     if x >= xp[n - 1] {
         return fp[n - 1];
     }
-    let j = xp.partition_point(|&v| v <= x) - 1;
+    let j = seg();
     if x == xp[j] {
         return fp[j];
     }
@@ -369,8 +375,15 @@ pub fn asls_baseline(y: &[f64], lam: f64, p: f64, iters: usize, max_n: usize) ->
             .collect();
         let xd: Vec<f64> = (0..m).map(|b| (b as f64 + 0.5) * k as f64 - 0.5).collect();
         let zd = asls_baseline(&yd, lam / (k as f64).powi(4), p, iters, usize::MAX / 4);
+        let mut j = 0;
         return (0..n)
-            .map(|i| interp(i as f64, &xd, &zd).min(y[i]))
+            .map(|i| {
+                let x = i as f64;
+                while j + 1 < m && xd[j + 1] <= x {
+                    j += 1;
+                }
+                interp_at(x, &xd, &zd, || j).min(y[i])
+            })
             .collect();
     }
     let pb = penalty_band(n, lam);

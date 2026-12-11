@@ -76,6 +76,10 @@
   // (the second try is a tag at once, also during a pack run, which waits for it)
   var lang = R ? add(R).catch(function () { return done[R] = tag(R, false); }).catch(log) : Promise.resolve();
   if (window.MZLAB_PHONE) { add("telefono-scheda.js"); return; }
+  // EGGS (eggs.js, on screen only): loaded at the first ↑ (start of the Konami code) or on 1 April (axis title)
+  var eggKey = function (/** @type {KeyboardEvent} */ e) { if (e.key === "ArrowUp") { document.removeEventListener("keydown", eggKey, true); add("m:eggs.js").catch(log); } };
+  document.addEventListener("keydown", eggKey, true);
+  if (new Date().getMonth() === 3 && new Date().getDate() === 1) add("m:eggs.js").catch(log);
   var classic = L.filter(function (n) { return n.slice(0, 2) !== "m:"; });
   var modules = L.filter(function (n) { return n.slice(0, 2) === "m:"; });
   var rest = classic.concat(["upload-helpers.js","shell.js"], modules);

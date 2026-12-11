@@ -376,14 +376,14 @@ const CONVROWS = {
     const t0 = minOf(end.map((/** @type {ConvRow} */ r) => r.t0 || 0)), t1 = maxOf(end.map((/** @type {ConvRow} */ r) => (r.t0 || 0) + 1000 * (r.secs || 0)));
     return T("conv.sum.head", { n: I18N.fix(end.length, 0), parts: parts.join(", "), time: convElapsed(t1 - t0) });
   },
-  // under the table only what needs attention: the error with «Details» and «Copy diagnosis», «Cancelled», a partial read; a loading that went well shows nothing; «Close» once nothing runs
+  // under the table only what needs attention: the error with «Details» and «Copy diagnosis», «Cancelled», a partial read (both with «Donate this file»); a loading that went well shows nothing; «Close» once nothing runs
   summary() {
     if (this.running().length) return "";
     const all = this.rows.filter(r => CONV_FINAL.includes(r.state)), end = all.filter(r => r.state !== "done" || r.missing); if (!end.length) return "";
     /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p);
     const li = end.map(r => {
       const lab = r.state === "cancel" ? T("conv.row.cancel") : this.label(r);
-      return `<li data-cvrow="${esc(r.name)}" data-cvend="${r.state}"${r.missing ? ` data-cvmiss="${r.missing}"` : ""}>${esc(r.name)}: ${r.state === "fail" ? `<span class="fail" data-cvtxt>${esc(lab)}</span>${r.diag && typeof DIAG !== "undefined" ? DIAG.html(r.diag, esc, T) : ""}` : `<span data-cvtxt>${esc(lab)}</span>`}</li>`;
+      return `<li data-cvrow="${esc(r.name)}" data-cvend="${r.state}"${r.missing ? ` data-cvmiss="${r.missing}"` : ""}>${esc(r.name)}: ${r.state === "fail" ? `<span class="fail" data-cvtxt>${esc(lab)}</span>${r.diag && typeof DIAG !== "undefined" ? DIAG.html(r.diag, esc, T) : ""}` : `<span data-cvtxt>${esc(lab)}</span>${r.missing && typeof DIAG !== "undefined" ? " " + DIAG.offertaHtml({ codice: "", causa: "partial", dettagli: { format: (/\.([A-Za-z0-9]{1,6})\b/.exec(r.name) || ["", "?"])[1].toLowerCase() } }, esc, T, "partial") : ""}`}</li>`;
     }).join("");
     return `<div class="cvsum" role="group" aria-label="${esc(T("conv.sum.aria"))}"><p class="sm" data-cvtot>${esc(this.totals(all))} <button type="button" class="sec sm" data-cvact="close">${T("common.close")}</button></p><ul class="sm">${li}</ul></div>`;
   },

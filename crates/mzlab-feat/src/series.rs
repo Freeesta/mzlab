@@ -232,6 +232,11 @@ pub(crate) fn align_rows(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned>
     Ok(t)
 }
 
+/// Whether the alignment of `r` drops the side lobes: `drop_artefacts` on and no join of mzmine (which keeps every row).
+pub(crate) fn drops_lobes(r: &Recipe) -> bool {
+    r.align.ion.drop_artefacts && r.join.is_none()
+}
+
 /// Rows of `f` marked as Fourier-transform side lobes (`FLAG_FT_LOBE`).
 pub(crate) fn lobe_rows(f: &FileFeatures) -> usize {
     f.flags.iter().filter(|&&x| x & FLAG_FT_LOBE != 0).count()
@@ -239,7 +244,7 @@ pub(crate) fn lobe_rows(f: &FileFeatures) -> usize {
 
 /// Says in the evidence how many rows of each file the alignment drops as side lobes (`drop_artefacts`; the join of mzmine keeps them).
 pub(crate) fn log_lobes(r: &Recipe, lobes: &[usize]) {
-    if !r.align.ion.drop_artefacts || r.join.is_some() {
+    if !drops_lobes(r) {
         return;
     }
     for (k, n) in lobes.iter().enumerate() {

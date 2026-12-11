@@ -32,6 +32,7 @@ mod tests {
             reactions,
             fraction_collectors: Vec::new(),
             coefficients: Vec::new(),
+            voltages: Vec::new(),
         }
     }
 

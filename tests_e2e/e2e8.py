@@ -64,6 +64,7 @@ try:
                 if t == b"tEXt": k, v = body.split(b"\0", 1); txt[k.decode()] = v.decode("latin1")
                 i += 12 + n
             print(txt); assert txt.get("Software") == "mzLab" and txt.get("Title") and txt.get("Source")
+            assert txt.get("Version") and txt.get("Commit") and txt.get("Plot type") and "Creation Time" in txt and "Source code" in txt, txt
             assert dd.suggested_filename.endswith(".png") and "TIC" in dd.suggested_filename
         step("PNG name + valid tEXt metadata", png)
         def xlsn():

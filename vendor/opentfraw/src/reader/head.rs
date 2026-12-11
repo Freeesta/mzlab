@@ -21,6 +21,8 @@ pub struct ScanHead {
     pub(super) flat_peaks: bool,
     pub(super) scan_format: crate::scan_format::ScanDataFormat,
     pub(super) scan_events: ScanEventTable,
+    /// Where the reading stopped: [`RawFileReader::from_head`] goes on from there, as `open` does.
+    pub(super) end_pos: u64,
 }
 
 /// Steps 1 to 8 of `open`: same reads, same errors and warnings.
@@ -319,6 +321,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         flat_peaks,
         scan_format,
         scan_events,
+        end_pos: r.position(),
     })
 }
 
@@ -327,6 +330,14 @@ impl RawFileReader {
     /// Same errors as `open` for the structures it reads.
     pub fn scan_head<R: Read + Seek>(source: R) -> Result<ScanHead> {
         read(&mut BinaryReader::new(source))
+    }
+
+    /// The rest of [`Self::open`] after a head read by [`Self::scan_head`] from the same `source`, left where the head stopped: the reader `open`
+    /// gives, with the head read once (the provisional TIC and the first scan of a file from one reading of its index).
+    pub fn from_head<R: Read + Seek>(head: ScanHead, source: R) -> Result<Self> {
+        let mut r = BinaryReader::new(source);
+        r.pos = head.end_pos;
+        Self::rest(head, r)
     }
 }
 

@@ -1,4 +1,4 @@
-"""Work area vertical spacing: the first card starts right under the toolbar row (<= 2 px), cards are <= 4 px apart, the card header keeps its 24 px targets."""
+"""Work area vertical spacing on one scale (--s1, 4 px): toolbar row -> panel bar (or first card) -> first card -> next card, each 4 px apart; the card header keeps its 24 px targets."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -16,10 +16,10 @@ try:
               const pb = document.querySelector('#pbar'), bar = pb && pb.offsetParent ? pb : null;
               return { n: ps.length, top: R(bar || ps[0]).top - R(document.querySelector('#tools')).bottom, bar: bar ? R(ps[0]).top - R(bar).bottom : 0, between: ps.slice(1).map((q, i) => R(q).top - R(ps[i]).bottom) }; })()""")
             assert g["n"] >= 2, g
-            assert 0 <= g["top"] <= 2.5, f"toolbar to first card: {g['top']}px"
-            assert 0 <= g["bar"] <= 6.5, f"panel bar to first card: {g['bar']}px"      # the bar of the active panel (#pbar) is the last toolbar row, with its own margin (--sp-3)
+            assert 3.5 <= g["top"] <= 4.5, f"toolbar to panel bar or first card: {g['top']}px"
+            assert 3.5 <= g["bar"] <= 4.5, f"panel bar to first card: {g['bar']}px"      # the bar of the active panel (#pbar) is the last toolbar row, with the same 4 px under it
             assert all(0 <= x <= 4 for x in g["between"]), f"card to card: {g['between']}"
-        step("toolbar -> panel bar or first card <= 2 px, panel bar -> first card <= 6 px, card -> card <= 4 px", gaps)
+        step("toolbar -> panel bar or first card 4 px, panel bar -> first card 4 px, card -> card <= 4 px", gaps)
         def targets():
             small = pg.evaluate("""[...document.querySelectorAll('#dpanels > .pnl .hd button, #tools button')].filter(b => b.offsetParent && !b.closest('[hidden]')).map(b => { const r = b.getBoundingClientRect(); return [b.className + ':' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20), Math.round(r.width), Math.round(r.height)]; }).filter(x => x[1] < 24 || x[2] < 24)""")
             assert not small, small
