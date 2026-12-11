@@ -11960,3 +11960,5 @@
 {"v":1,"ts_utc":"2026-12-11T11:52:21Z","azione":"push","titolo":"Merge remote-tracking branch 'origin/main' into t4205","merge_main":true,"aree":{"docs":10,"workflow":15,"altro":9,"rust":266},"tipo":"pr","pr":4205,"sha":"c4933953c8c1f9589850ff73be845b75b5fbf2fa"}
 {"v":1,"ts_utc":"2026-12-11T11:54:03Z","azione":"push","titolo":"Merge remote-tracking branch 'origin/main' into w","merge_main":true,"aree":{"docs":53,"workflow":3,"rust":89,"altro":4,"web":30,"test":16,"tools":10},"tipo":"pr","pr":4462,"sha":"b9d28bce14fc4ee7c6a1fc3b62e4be3c890719b2"}
 {"v":1,"ts_utc":"2026-12-11T12:34:18Z","azione":"push","titolo":"Merge remote-tracking branch 'origin/main' into w","merge_main":true,"aree":{"docs":73,"workflow":3,"altro":5,"rust":92,"web":36,"test":22,"tools":10},"tipo":"pr","pr":4640,"sha":"ea3f35e454976e729a044b58b8dd964a762fd8d2"}
+{"v":1,"ts_utc":"2026-12-11T12:48:13Z","tipo":"conflitto_risolto","pr":4289,"sha":"eb699731770867e41cd2952a104d9dee0f6a1f61"}
+{"v":1,"ts_utc":"2026-12-11T12:49:57Z","tipo":"coda","k":"2026-12-11T12:49:57Z","aperte":27,"indietro":22,"sporche":5,"verdi_in_attesa":0,"piu_vecchia_aperta_s":344789,"piu_vecchia_verde_s":null}
