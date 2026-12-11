@@ -4,10 +4,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mzlab_desktop::recent::Kind;
 use mzlab_desktop::{dialog, opening, State};
 use serde::Serialize;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub(crate) struct PickedFile {
     id: u32,
     name: String,
@@ -19,6 +20,17 @@ pub(crate) struct PickedFile {
 
 /// The files of the paths the page gave. A `.zip` is inflated first (`State::pick_zip`); one that cannot be opened is a stand-in of its own name with `err`
 /// (id 0), so the page tells it in its own notice like any other file that failed (`zip-open.js`).
+
+impl PickedFile {
+    pub(crate) fn new(id: u32, name: String, size: u64) -> Self {
+        Self {
+            id,
+            name,
+            size,
+            err: None,
+        }
+    }
+}
 
 pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     let mut out = Vec::new();
@@ -71,11 +83,12 @@ pub(crate) async fn pick_files(
     let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_pick_files())
         .await
         .map_err(|e| e.to_string())?;
-    let paths = picked
+    let paths: Vec<PathBuf> = picked
         .unwrap_or_default()
         .into_iter()
         .filter_map(|f| f.into_path().ok())
         .collect();
+    crate::recent_cmd::note(&app, &paths, Kind::File);
     Ok(register(&state, paths))
 }
 
@@ -93,6 +106,7 @@ pub(crate) async fn pick_folder(
     let Some(dir) = picked.and_then(|f| f.into_path().ok()) else {
         return Ok(Vec::new());
     };
+    crate::recent_cmd::note(&app, std::slice::from_ref(&dir), Kind::Folder);
     let st = state.inner().clone();
     let files = crate::blocking::blocking(move || st.pick_folder(&dir))
         .await?
@@ -111,8 +125,11 @@ pub(crate) async fn pick_folder(
 /// Files dropped on the window (the webview gives paths, not `File` objects).
 #[tauri::command]
 pub(crate) fn register_paths(
+    app: tauri::AppHandle,
     state: tauri::State<'_, Arc<State>>,
     paths: Vec<String>,
 ) -> Vec<PickedFile> {
-    register(&state, paths.into_iter().map(PathBuf::from).collect())
+    let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+    crate::recent_cmd::note(&app, &paths, Kind::File);
+    register(&state, paths)
 }

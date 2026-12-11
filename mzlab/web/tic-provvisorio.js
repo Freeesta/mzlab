@@ -4,6 +4,8 @@
 // chromatogram panel (addPanel: same axes, colours, zoom, data table) on the tab "pre", marked «Indexing», fed by this trace (grafici.js rawSeries reads p._pre).
 // The first layout of its file takes it over (tabs.js defaultLayoutTab → adopt): the canvas and the zoom stay, the engine's TIC replaces the early one in place and the
 // spectrum, XIC and map arrive with the index. A blank, MS2, MRM or infusion file opened first leaves it (settle, open-now.js). Lazy ES module, loaded by area-lavoro.js.
+// Under it, where the linked spectrum will be, one scan read straight from the file (MZLAB_LR.earlyScan: `early_scan/1`, the points the index gives for that scan): the scan
+// at the apex of the TIC, as the first layout shows, then the one at the cursor of the panel (click, drag, arrows). The time chosen so is handed to the layout (spectrumAt).
 import { createXicProv } from "./xic-provvisorio.js";
 const W = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
@@ -11,7 +13,12 @@ const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
 /** @type {any} */ let pre = null;     // the panel while it waits for the index
 let shownKey = "", lastPc = 0, busy = false;
 // an XIC asked while the file is indexed: the field in the panel header and its panel (xic-provvisorio.js)
-const XP = createXicProv({ pre: () => pre, name: () => shownKey });
+const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => { if (pre && scan) showScan(); } });
+/** @type {HTMLElement | null} */ let sbox = null;      // the scan read before the index, under the panel
+/** @type {null | { h: any, mz: Float64Array, y: Float64Array }} */ let scan = null;
+/** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
+/** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
+let seq = 0, lastCur = NaN;
 
 // the file whose TIC is shown: the first row of the loading, in order of arrival, that is still loading and has its TIC (the session opens files in that order)
 function pick() {
@@ -36,9 +43,96 @@ function lock(/** @type {boolean} */ on) {
   [...pre.el.querySelectorAll(".tbs, .ctl, .ttl"), document.getElementById("pbar")].forEach(e => { if (e) /** @type {HTMLElement} */ (e).inert = on; });      // #pbar: the panel bar (pbar.js) holds the same tools
   pre.el.classList.toggle("pre", on); pre.el.toggleAttribute("aria-busy", on);
 }
+// ---- the scan under the panel
+const css = (/** @type {Element} */ el, /** @type {string} */ v) => getComputedStyle(el).getPropertyValue(v).trim();
+function step(/** @type {number} */ span, /** @type {number} */ n) {
+  const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw || 1))), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+/** `early_scan/1`: the length of the JSON head, the head, then n m/z and n intensities as doubles */
+function parse(/** @type {ArrayBuffer} */ buf) {
+  const n0 = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
+  const v = new Float64Array(buf.slice(4 + n0));
+  return { h, mz: v.subarray(0, h.n), y: v.subarray(h.n, 2 * h.n) };
+}
+function drawScan() {
+  const cv = /** @type {HTMLCanvasElement | null} */ (sbox && sbox.querySelector("canvas")), d = scan; if (!cv || !d || !sbox) return;
+  const w = Math.max(200, cv.clientWidth || 600), h = Math.max(120, cv.clientHeight || 200), R = devicePixelRatio || 1, L = 56, Rm = 10, Tp = 16, B = 30;
+  cv.width = Math.round(w * R); cv.height = Math.round(h * R);
+  const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); cx.setTransform(R, 0, 0, R, 0, 0); cx.clearRect(0, 0, w, h);
+  let x0 = Infinity, x1 = -Infinity, y1 = 0;
+  for (let i = 0; i < d.mz.length; i++) { const x = d.mz[i], y = d.y[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  if (!(x1 > x0)) { x0 = (x0 === Infinity ? 0 : x0) - 1; x1 = x0 + 2; }
+  const pad = (x1 - x0) * 0.02; x0 -= pad; x1 += pad; y1 = y1 || 1;
+  const X = (/** @type {number} */ v) => L + (v - x0) / (x1 - x0) * (w - L - Rm), Y = (/** @type {number} */ v) => h - B - v / y1 * (h - B - Tp);
+  cx.font = "12px system-ui"; cx.fillStyle = css(cv, "--muted"); cx.strokeStyle = css(cv, "--line"); cx.lineWidth = 1;
+  cx.beginPath(); cx.moveTo(L, Tp); cx.lineTo(L, h - B); cx.lineTo(w - Rm, h - B); cx.stroke();
+  const sx = step(x1 - x0, 8); cx.textAlign = "center"; cx.textBaseline = "top";
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx) cx.fillText(String(+v.toFixed(3)), X(v), h - B + 5);
+  const sy = step(y1, 3); cx.textAlign = "right"; cx.textBaseline = "middle";
+  for (let v = 0; v <= y1 + 1e-9; v += sy) cx.fillText(v.toExponential(1), L - 5, Y(v));
+  cx.strokeStyle = css(cv, "--lv1") || css(cv, "--ink"); cx.lineWidth = d.h.profile ? 1.2 : 1;
+  cx.beginPath();
+  // a profile scan is a line; centroids are sticks, the tallest of each pixel column
+  if (d.h.profile) for (let i = 0; i < d.mz.length; i++) { if (i) cx.lineTo(X(d.mz[i]), Y(d.y[i])); else cx.moveTo(X(d.mz[0]), Y(d.y[0])); }
+  else {
+    /** @type {Map<number, number>} */ const col = new Map();
+    for (let i = 0; i < d.mz.length; i++) { const px = Math.round(X(d.mz[i]) * R) / R; if (!(col.get(px) >= d.y[i])) col.set(px, d.y[i]); }
+    col.forEach((y, px) => { cx.moveTo(px, Y(0)); cx.lineTo(px, Y(y)); });
+  }
+  cx.stroke();
+}
+function showScan() {
+  if (!pre || !scan) return;
+  const host = /** @type {HTMLElement} */ (document.getElementById("dpanels")), [, hs] = W.ticSpecHeights(), xp = XP.panel(), low = xp && E.panels.includes(xp) ? xp : pre, top = low.y + low.h + pnlGap();      // under the XIC asked meanwhile, when there is one
+  if (!sbox || !sbox.isConnected) {
+    sbox = document.createElement("section"); sbox.id = "scanprov"; sbox.className = "card";
+    sbox.innerHTML = '<h3 class="sm" id="scanprov-h"></h3><p class="sm muted" id="scanprov-n"></p><canvas></canvas>';
+    sbox.setAttribute("aria-labelledby", "scanprov-h");
+    host.appendChild(sbox);
+  }
+  Object.assign(sbox.style, { position: "absolute", left: "0", top: top + "px", width: pre.w + "px", height: hs + "px", boxSizing: "border-box", display: "flex", flexDirection: "column" });
+  const cv = /** @type {HTMLCanvasElement} */ (sbox.querySelector("canvas")); Object.assign(cv.style, { flex: "1", minHeight: "0", width: "100%" });
+  host.style.minHeight = top + hs + 16 + "px";      // fitHost sizes the host on the panels alone
+  const h = scan.h, title = T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
+  /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-h")).textContent = title;
+  /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-n")).textContent = (h.filter ? h.filter + " · " : "") + T("load.sprov.note");
+  cv.setAttribute("role", "img"); cv.setAttribute("aria-label", title);
+  drawScan();
+  if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: scan.mz, y: scan.y, name: noExt(shownKey) }] });
+}
+function dropScan() {
+  // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
+  if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
+  seq++; scan = null; chosen = null; lastCur = NaN;
+  if (sbox) sbox.remove(); sbox = null;
+  const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
+}
+/** asks the scan nearest to `rt` of the file shown; an answer that comes after another request, another file or the index is left */
+async function askScan(/** @type {number} */ rt) {
+  const lr = W.MZLAB_LR, name = shownKey, mine = ++seq; if (!lr || !lr.earlyScan || !name) return;
+  const buf = await lr.earlyScan(name, { rt });
+  if (mine !== seq || name !== shownKey || !pre || !buf) return;
+  try { scan = parse(buf); } catch (_) { return; }
+  showScan();
+}
+// the cursor of the panel (click, drag of its dot, arrows) picks the scan: read once the gesture has drawn
+function follow() {
+  FRAME.next(() => { if (!pre || pre.cur == null || pre.cur === lastCur) return; lastCur = chosen = pre.cur; askScan(pre.cur); });
+}
+function apex() {
+  const t = tics.get(shownKey); let b = 0; if (!t) return null;
+  for (let i = 1; i < t.y.length; i++) if (t.y[i] > t.y[b]) b = i;
+  return t.rt.length ? t.rt[b] : null;
+}
 function create() {
-  const [hc] = W.ticSpecHeights();
+  // the time chosen on an earlier panel of this same file stays (the panel is made again when the loading list changes)
+  if (handed && handed.name !== shownKey) handed = null;
+  const [hc] = W.ticSpecHeights(), at = handed ? handed.rt : apex();
   pre = addPanel("chrom", { tab: "pre", kind: "tic", x: 0, y: 0, w: hostWidth(), h: hc, full: true, _pre: series });
+  ["pointerup", "keyup", "dblclick"].forEach(ev => pre.el.addEventListener(ev, follow));
+  // the scan at the apex of the trace, where the first layout puts its spectrum; the cursor of the panel says so
+  if (at != null) { pre.cur = lastCur = at; if (handed) chosen = at; askScan(at); }
   const hd = pre.el.querySelector(".hd"), n = document.createElement("span");
   n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
   hd.insertBefore(n, hd.querySelector(".ctl"));
@@ -47,7 +141,7 @@ function create() {
 }
 /** the panel leaves: the loading was cancelled or failed, or its file did not open in it */
 function drop() {
-  const p = pre; XP.drop(); pre = null; shownKey = "";
+  dropScan(); const p = pre; XP.drop(); pre = null; shownKey = "";
   if (!p) return;
   if (E.panels.includes(p)) closePanel(p);
   syncWork();
@@ -72,6 +166,8 @@ function adopt(/** @type {string} */ t, /** @type {FileAperto} */ f0, /** @type 
   const p = pre;
   if (!p || !f0 || !E.panels.includes(p) || fileBase(f0.file) !== fileBase(shownKey)) return null;
   lock(false); p.el.querySelector(".pre-ix")?.remove(); p.el.querySelector(".pre-xic")?.remove(); XP.adopt(t);
+  ["pointerup", "keyup", "dblclick"].forEach(ev => p.el.removeEventListener(ev, follow));
+  dropScan();
   pre = null; shownKey = ""; delete p._pre;
   Object.assign(p, { tab: t, x: 0, y: 0, w, h, full: true });
   apply(p); ctl(p); draw(p);
@@ -81,6 +177,17 @@ function onIndex(/** @type {any} */ d) {
   if (d && d.name && d.early_tic && d.early_tic.rt && d.early_tic.rt.length > 1) tics.set(d.name, { rt: d.early_tic.rt, y: d.early_tic.y || d.early_tic.tic });
   if (d && d.name && (d.early_tic || shownKey === d.name)) sync();
 }
+/** the first layout puts its linked spectrum `sp` where the user put the cursor before the index (once); false: nothing chosen, the layout shows the apex */
+function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {FileAperto} */ f) {
+  const h = handed; handed = null;
+  if (!h || !f || fileBase(f.file) !== fileBase(h.name)) return false;
+  const rt = h.rt;
+  const dt = Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005);
+  c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: null });
+  ctl(sp); draw(c); draw(sp); uiSave();
+  return true;
+}
+addEventListener("resize", () => { if (sbox && scan && pre) FRAME.next(showScan); });
 addEventListener("mzlab-index", (/** @type {any} */ e) => onIndex(e && e.detail));
 // feed: the events that arrived before this module was loaded (area-lavoro.js loads it at the first early_tic)
-W.TICPROV = { sync, adopt, drop, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };
+W.TICPROV = { sync, adopt, drop, spectrumAt, scan: () => scan && scan.h, settle: () => { if (pre) drop(); }, panel: () => pre, panels: () => [pre, XP.panel()].filter(Boolean), feed: (/** @type {any[]} */ ds) => ds.forEach(onIndex) };

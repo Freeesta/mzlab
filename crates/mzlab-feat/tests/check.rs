@@ -333,3 +333,59 @@ fn bad_requests_are_errors() {
         "error.check.molfile"
     );
 }
+
+#[test]
+fn coupled_and_duplicate_wedges_match_stereo_sites() {
+    // Pseudoasymmetric centre C3 in 2,3,4-trichloropentane (only stereogenic via coupled C2/C4): valid 2D wedge gives no warning.
+    let bent = [
+        ("C", 0, 0, -2.0, 0.5),
+        ("C", 0, 0, -1.0, 0.0),
+        ("Cl", 0, 0, -1.0, 1.0),
+        ("C", 0, 0, 0.0, -0.5),
+        ("Cl", 0, 0, 0.0, 0.5),
+        ("C", 0, 0, 1.0, 0.0),
+        ("Cl", 0, 0, 1.0, 1.0),
+        ("C", 0, 0, 2.0, 0.5),
+    ];
+    let bonds_valid = [
+        (1, 2, 1, 0),
+        (2, 3, 1, 0),
+        (2, 4, 1, 0),
+        (4, 5, 1, 1),
+        (4, 6, 1, 0),
+        (6, 7, 1, 0),
+        (6, 8, 1, 0),
+    ];
+    assert!(codes(&check(&molfile(&bent, &bonds_valid))).is_empty());
+    // Duplicate wedges from an undecided collinear centre emit one wedgeUndecided warning.
+    let flat = [
+        ("C", 0, 0, -2.0, 0.0),
+        ("C", 0, 0, -1.0, 0.0),
+        ("Cl", 0, 0, -1.0, 1.0),
+        ("C", 0, 0, 0.0, 0.0),
+        ("Cl", 0, 0, 0.0, 1.0),
+        ("C", 0, 0, 1.0, 0.0),
+        ("Cl", 0, 0, 1.0, 1.0),
+        ("C", 0, 0, 2.0, 0.0),
+    ];
+    let dup_flat = [
+        (1, 2, 1, 0),
+        (2, 3, 1, 0),
+        (4, 2, 1, 1),
+        (4, 5, 1, 0),
+        (4, 6, 1, 6),
+        (6, 7, 1, 0),
+        (6, 8, 1, 0),
+    ];
+    assert_eq!(
+        codes(&check(&molfile(&flat, &dup_flat))),
+        ["wedgeUndecided"]
+    );
+}
+
+#[test]
+fn oversized_drawing_returns_too_big() {
+    let atoms = vec![("C", 0, 0, 0.0, 0.0); 401];
+    let req = format!("{{\"molfile\":{}}}", json_str(&molfile(&atoms, &[])));
+    assert_eq!(check_json(&req).unwrap_err().key, "error.check.tooBig");
+}

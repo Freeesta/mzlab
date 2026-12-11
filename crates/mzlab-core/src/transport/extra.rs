@@ -1,0 +1,216 @@
+//! The extras of a scan (`mzmlwrite::SpectrumExtra`) between a readers module and the engine: one byte array per scan, little-endian, so that the
+//! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
+//!
+//! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
+//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, params (name, value), base peak, precursors, scan
+//! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them.
+use super::guasto;
+use crate::error::Result;
+use crate::mzmlwrite::SpectrumExtra;
+#[cfg(feature = "precursori")]
+use crate::mzmlwrite::{CvPar, Precursore};
+
+const SIM: u8 = 1;
+const OBSERVED: u8 = 2;
+const NO_WINDOW: u8 = 4;
+
+#[derive(Default)]
+struct Out(Vec<u8>);
+
+impl Out {
+    fn count(&mut self, n: usize) {
+        self.0
+            .extend_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
+    }
+    fn number(&mut self, v: Option<f64>) {
+        self.0.push(u8::from(v.is_some()));
+        self.0.extend_from_slice(&v.unwrap_or(0.0).to_le_bytes());
+    }
+    fn pair(&mut self, v: Option<(f64, f64)>) {
+        self.number(v.map(|p| p.0));
+        self.number(v.map(|p| p.1));
+    }
+    fn text(&mut self, t: &str) {
+        self.count(t.len());
+        self.0.extend_from_slice(t.as_bytes());
+    }
+    fn texts(&mut self, v: &[(String, String)]) {
+        self.count(v.len());
+        for (a, b) in v {
+            self.text(a);
+            self.text(b);
+        }
+    }
+    #[cfg(feature = "precursori")]
+    fn terms(&mut self, v: &[CvPar]) {
+        self.count(v.len());
+        for p in v {
+            self.text(&p.accession);
+            self.text(&p.name);
+            self.text(&p.value);
+            self.texts(p.unit.as_slice());
+        }
+    }
+    #[cfg(feature = "precursori")]
+    fn precursors(&mut self, v: &[Precursore]) {
+        self.count(v.len());
+        for p in v {
+            self.number(p.selected_mz);
+            self.number(p.charge.map(f64::from));
+            self.number(p.intensity);
+            self.number(p.iso_target);
+            self.number(p.iso_lower);
+            self.number(p.iso_upper);
+            self.texts(&p.activation);
+            self.texts(
+                p.energy
+                    .as_ref()
+                    .map(|e| (e.0.clone(), String::new()))
+                    .as_slice(),
+            );
+            self.number(p.energy.as_ref().map(|e| e.1));
+            self.texts(
+                p.spectrum_ref
+                    .as_ref()
+                    .map(|r| (r.clone(), String::new()))
+                    .as_slice(),
+            );
+        }
+    }
+}
+
+/// The extras of a scan as a block of bytes.
+pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
+    let mut o = Out::default();
+    o.0.push(
+        u8::from(e.sim) * SIM + u8::from(e.observed) * OBSERVED + u8::from(e.no_window) * NO_WINDOW,
+    );
+    o.pair(e.window);
+    o.number(e.ce);
+    o.number(e.iso_half);
+    o.number(e.tic);
+    o.number(e.declustering);
+    o.texts(&e.params);
+    #[cfg(feature = "precursori")]
+    {
+        o.pair(e.base_peak);
+        o.precursors(&e.precursors);
+        o.terms(&e.scan_params);
+        o.terms(&e.cv_params);
+    }
+    #[cfg(not(feature = "precursori"))]
+    {
+        o.pair(None);
+        for _ in 0..3 {
+            o.count(0);
+        }
+    }
+    o.0
+}
+
+struct In<'a>(&'a [u8]);
+
+impl In<'_> {
+    fn take(&mut self, n: usize) -> Result<&[u8]> {
+        if self.0.len() < n {
+            return Err(guasto("extra"));
+        }
+        let (a, b) = self.0.split_at(n);
+        self.0 = b;
+        Ok(a)
+    }
+    fn count(&mut self) -> Result<usize> {
+        let mut w = [0u8; 4];
+        w.copy_from_slice(self.take(4)?);
+        let n = u32::from_le_bytes(w) as usize;
+        // an item is at least one byte: a count past the block is a broken answer, not an allocation
+        if n > self.0.len() {
+            return Err(guasto("extra"));
+        }
+        Ok(n)
+    }
+    fn number(&mut self) -> Result<Option<f64>> {
+        let there = self.take(1)?.first() == Some(&1);
+        let mut w = [0u8; 8];
+        w.copy_from_slice(self.take(8)?);
+        Ok(there.then_some(f64::from_le_bytes(w)))
+    }
+    fn pair(&mut self) -> Result<Option<(f64, f64)>> {
+        let (a, b) = (self.number()?, self.number()?);
+        Ok(a.zip(b))
+    }
+    fn text(&mut self) -> Result<String> {
+        let n = self.count()?;
+        String::from_utf8(self.take(n)?.to_vec()).map_err(|_| guasto("extra"))
+    }
+    fn texts(&mut self) -> Result<Vec<(String, String)>> {
+        (0..self.count()?)
+            .map(|_| Ok((self.text()?, self.text()?)))
+            .collect()
+    }
+    #[cfg(feature = "precursori")]
+    fn terms(&mut self) -> Result<Vec<CvPar>> {
+        (0..self.count()?)
+            .map(|_| {
+                Ok(CvPar {
+                    accession: self.text()?,
+                    name: self.text()?,
+                    value: self.text()?,
+                    unit: self.texts()?.pop(),
+                })
+            })
+            .collect()
+    }
+    #[cfg(feature = "precursori")]
+    fn precursors(&mut self) -> Result<Vec<Precursore>> {
+        (0..self.count()?)
+            .map(|_| {
+                Ok(Precursore {
+                    selected_mz: self.number()?,
+                    charge: self.number()?.map(|c| c as i32),
+                    intensity: self.number()?,
+                    iso_target: self.number()?,
+                    iso_lower: self.number()?,
+                    iso_upper: self.number()?,
+                    activation: self.texts()?,
+                    energy: {
+                        let name = self.texts()?.pop().map(|t| t.0);
+                        let value = self.number()?;
+                        name.zip(value)
+                    },
+                    spectrum_ref: self.texts()?.pop().map(|t| t.0),
+                })
+            })
+            .collect()
+    }
+}
+
+/// The extras of a block written by `encode_extra`.
+pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
+    let mut i = In(b);
+    let flags = i.take(1)?.first().copied().unwrap_or(0);
+    let mut e = SpectrumExtra {
+        sim: flags & SIM != 0,
+        observed: flags & OBSERVED != 0,
+        no_window: flags & NO_WINDOW != 0,
+        window: i.pair()?,
+        ce: i.number()?,
+        iso_half: i.number()?,
+        tic: i.number()?,
+        declustering: i.number()?,
+        ..SpectrumExtra::default()
+    };
+    e.params = i.texts()?;
+    #[cfg(feature = "precursori")]
+    {
+        e.base_peak = i.pair()?;
+        e.precursors = i.precursors()?;
+        e.scan_params = i.terms()?;
+        e.cv_params = i.terms()?;
+    }
+    Ok(e)
+}
+
+#[cfg(test)]
+#[path = "extra_tests.rs"]
+mod tests;

@@ -60,6 +60,11 @@ const CATALOG: [Def; 20] = [
     d("[M]-", "man", 1, "", "", -1, false),
 ];
 
+/// The names of the catalogue adducts, most frequent first per polarity.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    CATALOG.iter().map(|a| a.name)
+}
+
 /// Composition of a catalogue adduct: molecules `k` of M, the formula added, the formula removed (both may be empty) and the charge.
 pub fn composition(name: &str) -> Option<(u8, &'static str, &'static str, i8)> {
     CATALOG
