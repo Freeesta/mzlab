@@ -96,7 +96,7 @@
     if (b.title !== s.tip) b.title = s.tip;
     if (s.al) { if (b.getAttribute("aria-label") !== s.al) b.setAttribute("aria-label", s.al); } else b.removeAttribute("aria-label");
     if (s.ex != null) b.setAttribute("aria-expanded", String(s.ex));
-    if (s.ad != null) b.setAttribute("aria-disabled", String(s.ad));
+    if (s.ad != null) b.setAttribute("aria-disabled", String(s.ad)); else b.removeAttribute("aria-disabled");      // a `needs` met again (files loaded) leaves no stale grey
     if (s.tx !== "" && s.tx != null && b._tx !== s.tx) { b._tx = s.tx; b.innerHTML = s.tx; }
     if (s.val != null && "value" in b) b.value = s.val;
     return true;

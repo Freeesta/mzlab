@@ -884,12 +884,15 @@ function toolbar() {
   // the buttons follow the experiment types the files have
   const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm;
   // a panel the open files cannot fill: its button stays, grey, the reason as its tooltip (AZIONI.lacks); area-lavoro.js keeps it off, the guard below eats the click
-  [["#np-chrom", "scans"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].forEach(([q, n]) => {
+  const adds = [["#np-chrom", "scans"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].map(([q, n]) => {
     const b = Q(q), w = AZIONI.lacks(n);
     if (b.dataset.tip0 == null) b.dataset.tip0 = b.title;
     b.hidden = false; if (w) b.dataset.why = w; else delete b.dataset.why;
     b.title = w || b.dataset.tip0; b.setAttribute("aria-disabled", String(!!w || b.disabled));
+    return b;
   });
+  // the usable ones first: on a narrow screen #g-add scrolls, the grey ones go out of sight before them
+  Q("#g-add").append(...adds.filter(b => !b.dataset.why), ...adds.filter(b => b.dataset.why));
   if (window.PBAR) PBAR.sync();   // the panel-bar hint offers the XIC with scan data
   if (window.SIMUI) SIMUI.button();
   Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
