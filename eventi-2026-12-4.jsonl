@@ -22290,3 +22290,6 @@
 {"v":1,"ts_utc":"2026-12-11T22:36:24Z","tipo":"coda","k":"2026-12-11T22:36:24Z","aperte":43,"indietro":29,"sporche":7,"verdi_in_attesa":0,"piu_vecchia_aperta_s":263914,"piu_vecchia_verde_s":null}
 {"v":1,"ts_utc":"2026-12-11T22:36:32Z","azione":"aperta","tipo":"pr","pr":4723,"sha":"cb5334bfebf9e0f9e5c9455d891631de89ec4745"}
 {"v":1,"ts_utc":"2026-12-11T22:34:48Z","azione":"aperta","tipo":"pr","pr":4721,"sha":"b34c0609044209770c3f853567b8aab24f480de5"}
+{"v":1,"ts_utc":"2026-12-11T22:34:20Z","tipo":"conflitto_risolto","pr":4640,"sha":"267d84ce5d9790ccaf361a743499497f33789712"}
+{"v":1,"ts_utc":"2026-12-11T22:34:22Z","tipo":"conflitto_risolto","pr":4418,"sha":"267d84ce5d9790ccaf361a743499497f33789712"}
+{"v":1,"ts_utc":"2026-12-11T22:36:57Z","tipo":"coda","k":"2026-12-11T22:36:57Z","aperte":44,"indietro":30,"sporche":7,"verdi_in_attesa":0,"piu_vecchia_aperta_s":263947,"piu_vecchia_verde_s":null}
