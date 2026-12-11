@@ -28,9 +28,12 @@ export async function apri() {
   let d = /** @type {HTMLDialogElement | null} */ (document.getElementById(ID));
   if (!d) {
     d = document.createElement("dialog"); d.id = ID; d.setAttribute("aria-labelledby", ID + "-h");
-    d.innerHTML = `<h2 id="${ID}-h"></h2><p class="er-intro"></p><label for="${ID}-note" class="er-nl"></label><textarea id="${ID}-note" rows="2"></textarea>
-<label for="${ID}-txt" class="er-tl"></label><textarea id="${ID}-txt" rows="12" readonly></textarea>
-<div class="er-act"><a class="er-go" target="_blank" rel="noopener noreferrer" href="#"></a><button type="button" class="er-copy"></button><button type="button" class="er-close"></button></div><p class="er-st" role="status" aria-live="polite"></p>`;
+    /** @param {string} tag @param {string} [cls] @param {Record<string, string>} [at] */
+    const el = (tag, cls = "", at = {}) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of Object.keys(at)) e.setAttribute(k, at[k]); return e; };
+    const act = el("div", "er-act"), go = el("a", "er-go", { target: "_blank", rel: "noopener noreferrer", href: "#" });
+    act.append(go, el("button", "er-copy", { type: "button" }), el("button", "er-close", { type: "button" }));
+    d.append(el("h2", "", { id: ID + "-h" }), el("p", "er-intro"), el("label", "er-nl", { for: ID + "-note" }), el("textarea", "", { id: ID + "-note", rows: "2" }),
+      el("label", "er-tl", { for: ID + "-txt" }), el("textarea", "", { id: ID + "-txt", rows: "12", readonly: "" }), act, el("p", "er-st", { role: "status", "aria-live": "polite" }));
     document.body.appendChild(d);
     const q = (/** @type {string} */ s) => /** @type {any} */ (d).querySelector(s);
     const fill = async () => { const r = await testo(q("#" + ID + "-note").value); q("#" + ID + "-txt").value = r.body; q(".er-go").href = r.url; q(".er-st").textContent = r.truncated ? t("errrep.cutNote") : ""; };
