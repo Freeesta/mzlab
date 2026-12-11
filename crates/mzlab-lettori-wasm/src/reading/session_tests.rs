@@ -98,6 +98,12 @@ fn the_session_answers_and_closes() {
     let sc = mzlab_core::transport::decode_scansione(0, &s.scan(h, 0, 0).unwrap()).unwrap();
     assert_eq!((sc.mz, sc.intensity), (vec![100.0, 200.0], vec![1.5, 2.5]));
     assert_eq!((sc.level, sc.polarity), (1, 1));
+    // the extras of the scan the reader gives (none for this one), asked after `scan_parts` of that scan and with no scan kept
+    let none = mzlab_core::transport::encode_extra(&Default::default());
+    s.scan_parts(h, 0, 0).unwrap();
+    assert_eq!(s.scan_extra(h, 0, 0).unwrap(), none);
+    assert_eq!(s.scan_extra(h, 0, 0).unwrap(), none);
+    assert_eq!(c["not_carried"], serde_json::json!([]));
     assert!(s.scan_header(h, 0, 0).unwrap().contains("MS:1"));
     assert!(s.chromatograms(h, 0).unwrap().contains("Tic"));
     let x: serde_json::Value = serde_json::from_str(&s.chromatogram(h, 0, "TIC").unwrap()).unwrap();
@@ -214,7 +220,7 @@ fn the_json_texts_equal_serde_json() {
         .collect();
     assert_eq!(
         parse(s.samples(h).unwrap()),
-        json(json!({ "formato": "duro", "campioni": old }))
+        json(json!({ "formato": "duro", "campioni": old, "not_carried": [] }))
     );
 
     let old: Vec<_> = r
@@ -257,7 +263,7 @@ fn the_json_texts_equal_serde_json() {
         "software": [t.software.0, t.software.1], "acquired": t.acquired, "serial": t.serial,
         "source_sha1": t.source_sha1, "source_cv": t.source_cv, "sample": t.sample,
         "run_params": t.run_params, "content": t.content, "extra_software": t.extra_software,
-        "centroided": t.centroided,
+        "no_ms1": t.no_ms1, "centroided": t.centroided,
     });
     assert_eq!(parse(s.file_header(h, 0).unwrap()), json(old));
     assert_eq!(s.file_header(h, 1).unwrap(), "null");
