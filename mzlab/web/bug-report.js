@@ -96,7 +96,7 @@ async function invia(kind) {
     const r = await fetch(FEEDBACK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(carico(kind)) });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
-    q(f, `#${f.p}-what`).value = ""; aggiorna(kind);                                       // first: aggiorna empties the status line
+    q(f, `#${f.p}-what`).value = ""; aggiorna(kind);      // aggiorna clears the status line: the thanks goes after it
     st.textContent = (W.I18N ? W.I18N.t("bug.sent", { n: j.number }) : "#" + j.number);
   } catch (_) { st.textContent = t("bug.sendFail"); }
   btn.disabled = false;

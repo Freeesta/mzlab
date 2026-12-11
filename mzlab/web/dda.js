@@ -410,7 +410,7 @@ const DDA = (() => {
   if (typeof AZIONI !== "undefined") {
     /** @param {any} c */
     const ms2Of = c => c.a?.hrp && c.has ? ms2For(c.p, c.m)[0] : null;
-    AZIONI.register({ id: "spec.ms2", group: "ms2", views: ["spec"], visible: (/** @type {Bag} */ c) => !!c.a?.hrp, available: (/** @type {Bag} */ c) => !!ms2Of(c), name: (/** @type {Bag} */ c) => I18N.t("ctx.spec.openMs2", { mz: ms2Of(c) ? ms2Of(c).prec.toFixed(mzd(c.p, 2)) : "…" }),
+    AZIONI.register({ id: "spec.ms2", group: "ms2", views: ["spec"], visible: (/** @type {Bag} */ c) => !!c.a?.hrp, needs: "ms2f", available: (/** @type {Bag} */ c) => !!ms2Of(c), name: (/** @type {Bag} */ c) => I18N.t("ctx.spec.openMs2", { mz: ms2Of(c) ? ms2Of(c).prec.toFixed(mzd(c.p, 2)) : "…" }),
       aria: (/** @type {Bag} */ c) => I18N.t("ctx.spec.openMs2.aria", { mz: c.lab }), run: (/** @type {Bag} */ c) => { const q = ms2Of(c); if (q) openMs2(c.p, q.j); } });
     AZIONI.register({ id: "spec.dda", group: "dda", views: ["spec"], rows: (/** @type {Bag} */ c) => menu(c.p, c.px, c.py, c.m).map(/** @param {any} o */ o => ({ name: o.label, tip: o.tip, run: o.fn })) });
     AZIONI.register({ id: "chrom.ddaShow", group: "link", order: 1, views: ["chrom"], rows: (/** @type {Bag} */ c) => { const q = menuShow(c.p); return q ? [{ name: q.label, tip: q.tip, run: q.fn }] : []; } });
