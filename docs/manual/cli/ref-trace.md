@@ -101,7 +101,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `trace cascade`
 
-The map as one trace per strong m/z.
+One trace per strong m/z.
 
 ```
 mzlab-cli trace cascade FILE

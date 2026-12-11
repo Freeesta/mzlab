@@ -27,7 +27,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol parent", "mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card", crate::plain::mol_parent_cmd::run).schema("parent/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol parent-ms2", "mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   check a card's reference MS2 scan", crate::plain::mol_parent_ms2_cmd::run).schema("parentms2/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol hilite", "mzlab-cli mol hilite REQUEST.json|-   atoms an evidence colours", crate::plain::mol_hilite_cmd::run).schema("highlight/1").exits(&[0, 1, 2, 4, 6]),
-    Entry::new("mol biot", "mzlab-cli mol biot SPEC|OUT.csv   BioTransformer input, output as hypotheses", crate::plain::mol_biot_cmd::run).exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol biot", "mzlab-cli mol biot SPEC|OUT.csv   BioTransformer in, hypotheses out", crate::plain::mol_biot_cmd::run).exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol sel", "mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings of a selection", crate::plain::mol_sel_cmd::run).schema("selection/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol ecosar", "mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, or results as columns", crate::plain::mol_ecosar_cmd::run).exits(&[0, 2, 4, 6]),
     Entry::new("mol link", "mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs", crate::plain::mol_link_cmd::run).schema("link/1").exits(&[0, 2, 4, 6]),
