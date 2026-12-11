@@ -113,12 +113,12 @@ dialog.m3d[open]{display:flex}dialog.m3d::backdrop{background:rgba(0,0,0,.5)}
 .m3d-main{position:relative;flex:1 1 0;min-width:0;height:100%;background:var(--panel)}
 .m3d-main canvas.m3d-gl,.m3d-main canvas.m3d-ov{position:absolute;inset:0;width:100%;height:100%;display:block}.m3d-ov{pointer-events:none}.m3d-gl{touch-action:none;cursor:grab}.m3d-gl:active{cursor:grabbing}
 .m3d-gl:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.m3d-read{position:absolute;left:12px;top:8px;right:12px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
-.m3d-side>.mznav{display:flex;gap:2px;margin:0 0 6px}.m3d-help{position:absolute;left:12px;bottom:6px;font-size:11px;color:var(--muted);max-width:55%;pointer-events:none;text-shadow:0 0 3px var(--panel)}
+.m3d-read{position:absolute;left:12px;top:8px;right:12px;font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
+.m3d-side>.mznav{display:flex;gap:2px;margin:0 0 6px}.m3d-help{position:absolute;left:12px;bottom:6px;font-size:calc(11px*var(--tz,1));color:var(--muted);max-width:55%;pointer-events:none;text-shadow:0 0 3px var(--panel)}
 .m3d-mini{display:flex;flex-direction:column;gap:6px}
 .m3d-mini canvas{width:100%;height:104px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px}
-.m3d-time{position:absolute;left:12px;right:12px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
-.m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:12px;box-sizing:border-box}
+.m3d-time{position:absolute;left:12px;right:12px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
+.m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:calc(12px*var(--tz,1));box-sizing:border-box}
 dialog.m3d.hid .m3d-side{display:none}
 .m3d-side details{border-bottom:1px solid var(--line);padding:4px 0}.m3d-side summary{cursor:pointer;font-weight:700;padding:4px 0}
 .m3d-side .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.m3d-side .rw>label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
@@ -302,7 +302,7 @@ export function open(p, opener) {
     V.g = j; V.raw = j.m; V.signed = V.ref != null; V.pts = null; V.held = sc ? holdScans(j.m, j.nrt, j.nmz, sc, rt0, rt1) : 0;
     Q("res").textContent = T("m3d.res", { nrt: j.nrt, nmz: j.nmz }) + (j.log ? " · " + T("m3d.res.log") : "");
     const ti = Q("ti"); ti.max = String(j.nrt - 1); if (V.cur == null || V.cur.i >= j.nrt || V.cur.j >= j.nmz) V.cur = topCell(j.m, j.nmz);
-    Q("rt0").value = +rt0.toFixed(3); Q("rt1").value = +rt1.toFixed(3); Q("mz0").value = +mz0.toFixed(hr ? 4 : 1); Q("mz1").value = +mz1.toFixed(hr ? 4 : 1);
+    for (const [k, v, d] of /** @type {[string, number, number][]} */ ([["rt0", V.rt[0], 3], ["rt1", V.rt[1], 3], ["mz0", V.mz[0], hr ? 4 : 3], ["mz1", V.mz[1], hr ? 4 : 3]])) if (document.activeElement !== Q(k)) Q(k).value = String(+v.toFixed(d)); // never over a field being typed in
     msg("");
     if (P.mode === "sticks" && (!hr || V.signed)) { P.mode = "surf"; Q("mode").value = "surf"; }
     Q("mode").querySelector('[value="sticks"]').disabled = !hr || V.signed;

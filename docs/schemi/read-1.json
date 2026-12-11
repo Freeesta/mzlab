@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "read/1",
+  "title": "read/1: every valid reading of a typed text",
+  "description": "The answer of `mzlab-cli ion read` (route `api/read`): all the readings of a text, ranked, never one silent choice. `error` is present only when `readings` is empty: its `key` is an `err.*` key, `params` carry the context and `from`/`to` the character span of the typed text at fault. `not_wanted` lists the kinds dropped by `want`. Code: crates/mzlab-core/src/textread.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "text",
+    "context",
+    "readings",
+    "not_wanted"
+  ],
+  "properties": {
+    "schema": {
+      "const": "read/1"
+    },
+    "text": {
+      "type": "string"
+    },
+    "context": {
+      "type": "object",
+      "required": [
+        "hr",
+        "pol",
+        "ans"
+      ],
+      "properties": {
+        "hr": {
+          "type": "boolean"
+        },
+        "pol": {
+          "type": "integer"
+        },
+        "ans": {
+          "type": "number"
+        }
+      }
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "score"
+        ],
+        "description": "Fields by kind. number: value. mz: mz, and tol {value, unit: da|ppm|mda} or base + offset_da. rt: rt. range: axis (mz, rt or empty), lo, hi. expr: value, ans. formula: formula, neutral_da, adduct, polarity, mz, offset_da, default_adduct, default_mz, case_guessed. smiles: smiles, atoms. inchi: inchi, formula.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "mz",
+              "rt",
+              "range",
+              "expr",
+              "number",
+              "formula",
+              "smiles",
+              "inchi",
+              "name",
+              "command"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "description": "Higher first; ties by the order of kind in this enum."
+          },
+          "value": {
+            "type": "number"
+          },
+          "mz": {
+            "type": "number"
+          },
+          "rt": {
+            "type": "number"
+          },
+          "lo": {
+            "type": "number"
+          },
+          "hi": {
+            "type": "number"
+          },
+          "base": {
+            "type": "number"
+          },
+          "axis": {
+            "type": "string"
+          },
+          "tol": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "unit": {
+                "enum": [
+                  "da",
+                  "ppm",
+                  "mda"
+                ]
+              }
+            }
+          },
+          "offset_da": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ans": {
+            "type": "boolean"
+          },
+          "formula": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "neutral_da": {
+            "type": "number"
+          },
+          "adduct": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "polarity": {
+            "type": "integer"
+          },
+          "default_adduct": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default_mz": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "case_guessed": {
+            "type": "boolean"
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "atoms": {
+            "type": "integer"
+          },
+          "inchi": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "not_wanted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "key",
+        "params"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "integer"
+            },
+            "to": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

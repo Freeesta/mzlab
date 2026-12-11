@@ -153,6 +153,7 @@ fn view(run: &Run) -> Vec<DiaScan<'_>> {
         .map(|s| DiaScan {
             rt_s: s.0,
             level: s.1,
+            pol: 0,
             iso: s.2,
             mz: &s.3,
             int: &s.4,
@@ -271,4 +272,48 @@ fn no_cycles_gives_nothing() {
         rt_hi_s: 10.0,
     };
     assert!(pseudo_ms2(&none, &[p], &DiaParams::default()).is_empty());
+}
+
+/// A run that switches polarity: the same window in each polarity, a positive ion and a weaker negative ion of the same m/z at the same time,
+/// and a negative ion of its own. Each precursor keeps the fragments of its polarity only.
+#[test]
+fn windows_are_grouped_per_polarity() {
+    let mut r = Lcg(11);
+    let mut used = Vec::new();
+    let a = spec(&mut r, 2, &mut used);
+    let mut b = spec(&mut r, 2, &mut used);
+    (b.mz, b.apex, b.sigma, b.h) = (a.mz, a.apex, a.sigma, a.h / 10.0);
+    let mut c = spec(&mut r, 1, &mut used);
+    c.apex = if a.apex > 300.0 {
+        a.apex - 30.0
+    } else {
+        a.apex + 30.0
+    };
+    let pos = build(&mut r, std::slice::from_ref(&a), 600, 0, 0);
+    let neg = build(&mut r, &[b.clone(), c.clone()], 600, 0, 0);
+    let mut scans: Vec<DiaScan> = Vec::new();
+    for (x, y) in pos.scans.iter().zip(&neg.scans) {
+        scans.push(DiaScan {
+            rt_s: x.0,
+            level: x.1,
+            pol: 1,
+            iso: x.2,
+            mz: &x.3,
+            int: &x.4,
+        });
+        scans.push(DiaScan {
+            rt_s: y.0 + 0.1,
+            level: y.1,
+            pol: -1,
+            iso: y.2,
+            mz: &y.3,
+            int: &y.4,
+        });
+    }
+    let out = pseudo_ms2(&scans, &[prec(0, &a), prec(1, &c)], &DiaParams::default());
+    assert_eq!(out.len(), 2, "{out:?}");
+    assert_eq!(hits(&out[0], &a), a.frags.len());
+    assert_eq!(hits(&out[0], &b), 0, "no fragment of the negative ion");
+    assert_eq!(hits(&out[1], &c), c.frags.len());
+    assert_eq!(hits(&out[1], &a), 0);
 }

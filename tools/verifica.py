@@ -191,7 +191,7 @@ def js_syntax(results) -> None:
     files = [f for f in web.glob("*.js") if f.name not in ("elements.js",)]
     for f in files:
         src = f
-        if f.name in ("browser-worker.js", "archivio.js", "qqq-db.js", "draw.js", "disegno-barra.js", "disegno-font.js", "disegno-cerca.js", "disegno-frammenti.js", "disegno-parziali.js", "disegno-taglio.js", "disegno-meccanismo.js", "disegno-radicale.js", "disegno-indigo.js", "disegno-menu.js", "disegno-selezione.js", "disegno-link.js", "disegno-molfile.js", "disegno-etichette.js", "parentesi.js", "sw.js", "rust-worker.js", "rust-bridge.js", "rust-scans.js", "migra.js", "manifesto.js", "pulizia.js", "rust-recycle.js", "rust-diff.js", "rust-centroidi.js", "rust-opfs.js", "rust-metodo.js", "mappa3d.js", "workflow.js", "fair.js", "perf.js", "xic-spettro.js", "xic-lente.js", "qualita.js", "peaks-worker.js"):        # module-style files: checked as .mjs (as the CI does)
+        if f.name in ("browser-worker.js", "archivio.js", "qqq-db.js", "draw.js", "disegno-barra.js", "disegno-font.js", "disegno-cerca.js", "disegno-frammenti.js", "disegno-parziali.js", "disegno-taglio.js", "disegno-meccanismo.js", "disegno-radicale.js", "disegno-indigo.js", "disegno-menu.js", "disegno-pannelli.js", "disegno-selezione.js", "disegno-link.js", "disegno-molfile.js", "disegno-etichette.js", "parentesi.js", "sw.js", "rust-worker.js", "rust-bridge.js", "rust-scans.js", "migra.js", "manifesto.js", "pulizia.js", "rust-recycle.js", "rust-diff.js", "rust-centroidi.js", "rust-opfs.js", "rust-metodo.js", "mappa3d.js", "workflow.js", "fair.js", "perf.js", "xic-spettro.js", "xic-lente.js", "qualita.js", "peaks-worker.js"):        # module-style files: checked as .mjs (as the CI does)
             src = tmp / (f.stem + ".mjs"); shutil.copy(f, src)
         p = subprocess.run(["node", "--check", str(src)], capture_output=True, text=True)
         if p.returncode:
@@ -381,7 +381,7 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         if rc:
             results.append(("site for the e2e (tools/prepara_sito.py)", "FAIL", dt, ["see .verifica/log/prepara_sito.log"])); return
     if shutil.which("cargo") and any(any(m in (E2E / f"{n}.py").read_text(encoding="utf-8") for m in CARGO_MARKS) for n in todo):      # the tests that call `cargo run` would each wait on cargo's build-folder lock, or rebuild a stale tree, inside the timeout of their own: build the two binaries once
-        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"]):
+        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"], *([["-p", "mzlab-lettori", "--example", "thermo_synthetic"]] if any("thermo_synthetic" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) else [])):      # the generator of the synthetic .raw only for the tests that run it
             rc, _out, dt = sh(["cargo", "build", "--release", "-q", *pkg], LOG / "precompila.log", 3000, env=env)
             print(f"[{time.time() - T0:5.0f} s] cargo build {' '.join(pkg)} before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)      # the CI log shows what the build cost
             if rc:

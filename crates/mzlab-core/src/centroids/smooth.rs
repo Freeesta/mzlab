@@ -34,8 +34,39 @@ pub(super) fn smooth(buf: &mut Buf, l: usize) {
 
 /// Element of rank `floor(q (n-1))` of the sorted values (the 'lower' percentile).
 pub(super) fn lower(tmp: &mut [f64], q: f64) -> f64 {
-    crate::sortc::by(tmp, f64::total_cmp);
-    tmp[((tmp.len() - 1) as f64 * q).floor() as usize]
+    let k = ((tmp.len() - 1) as f64 * q).floor() as usize;
+    rank(tmp, k)
+}
+
+/// The value at index `k` of `v` sorted by `total_cmp`, found by selection (Hoare partition) instead of a sort: values equal in that order are the
+/// same bits, so it is the value the sort gave; reorders `v`. The noise of a scan asks for two of these per block, a third of the time of a scan.
+fn rank(v: &mut [f64], k: usize) -> f64 {
+    let (mut l, mut r) = (0isize, v.len() as isize - 1);
+    while l < r {
+        let pivot = v[((l + r) / 2) as usize];
+        let (mut i, mut j) = (l, r);
+        while i <= j {
+            while v[i as usize].total_cmp(&pivot).is_lt() {
+                i += 1;
+            }
+            while v[j as usize].total_cmp(&pivot).is_gt() {
+                j -= 1;
+            }
+            if i <= j {
+                v.swap(i as usize, j as usize);
+                i += 1;
+                j -= 1;
+            }
+        }
+        if (k as isize) <= j {
+            r = j;
+        } else if (k as isize) >= i {
+            l = i;
+        } else {
+            break;
+        }
+    }
+    v[k]
 }
 
 /// A value of the smoothed signal with its index.
@@ -120,8 +151,8 @@ pub(super) fn background(buf: &mut Buf, wb: usize, mean: bool) {
 }
 
 fn median(tmp: &mut [f64]) -> f64 {
-    crate::sortc::by(tmp, f64::total_cmp);
-    tmp[(tmp.len() - 1) / 2]
+    let k = (tmp.len() - 1) / 2;
+    rank(tmp, k)
 }
 
 /// sigma = 1.4826 MAD / sqrt(2) of the first differences `v[a+1] - v[a]` .. `v[b] - v[b-1]`; `pad` is scratch.

@@ -21,6 +21,7 @@
 /// - `ITMS + c NSI d Full ms2 520.2400@cid35.00 [135.0000-1060.0000]`
 /// - `FTMS + c NSI d Full ms2 649.1234@etd35.00@hcd28.00 [150.0000-2000.0000]` (EThcD)
 /// - `ITMS + c NSI d Full ms3 810.50@cid35.00 265.27@cid35.00 [100.0000-1000.0000]` (MS3)
+/// - `FTMS + p ESI d Full ms3 942.5482@ptr5.00 997.9305@hcd80.00 [120.0000-140.0000]` (proton transfer step)
 use std::fmt::Write as _;
 
 use crate::scan_event::ScanEvent;
@@ -624,5 +625,15 @@ mod tests {
         let own = ftms_event(2, 1, vec![rxn(400.0, 27.0, 11), rxn(410.0, 33.0, 11)]);
         assert!(build_filter(&own, &idx, Some(410.0), Some(30.0), None)
             .contains(" 400.0000@hcd27.00 410.0000@hcd33.00 "));
+    }
+
+    /// An earlier step activated by proton transfer (reaction code 8) has its own clause, as msconvert writes it (invented values).
+    #[test]
+    fn a_proton_transfer_step_is_named_ptr() {
+        let ptr = ftms_event(3, 4, vec![rxn(812.5, 4.0, 17), rxn(845.25, 0.0, 11)]);
+        assert_eq!(
+            build_filter(&ptr, &make_index(100.0, 400.0), None, Some(70.0), None),
+            "FTMS + c NSI d Full ms3 812.5000@ptr4.00 845.2500@hcd70.00 [100.0000-400.0000]"
+        );
     }
 }
