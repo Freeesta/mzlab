@@ -2876,7 +2876,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-search-wasm"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "js-sys",
  "mzlab-core",
