@@ -150,10 +150,8 @@ const lrTog = () => !(window.BANCO && BANCO.on());
 // group of a file in the list: its user group (lista-file.js), else the experiment name in LR, a bench sub-group in HR
 const grpOf = (/** @type {FileAperto} */ f) => f.ugrp ? "u:" + f.ugrp : (window.BANCO && BANCO.on()) ? (f.kind === "mrm" ? (["standard", "sample", "blank"].includes(f.type) ? f.type : "sample") : "hr." + hrGroup(f)) : kindOf(f);
 const GRP_HR = /** @type {Record<string, (fs: any[]) => string>} */ ({ "hr.full": () => I18N.t("files.group.full"), "hr.ms2": fs => I18N.t("files.group.ms2", { ms: msLv(fs) }), "hr.infusion": () => I18N.t("files.group.infusion") }); const msLv = (/** @type {any[]} */ fs) => [...new Set(fs.map(f => "MS" + (f.lv || 2)))].sort().join("/"); const grpLabel = (/** @type {string} */ g, /** @type {any[]} */ fs = []) => g.startsWith("u:") ? g.slice(2) : GRP_HR[g] ? GRP_HR[g](fs) : g === KIND.ms2 ? g.replace("MS2", msLv(fs)) : ["standard", "sample", "blank"].includes(g) ? I18N.t(`files.group.${g}`) : g;
-// the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand
-const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))];
-// in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
-const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };
+const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))];   // the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand
+const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };   // in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
 // the entries of a physical file that is open together (the Full Scan and the MS2 part of a DDA file)
 const sibsOf = (/** @type {FileAperto} */ f) => E.files.filter((/** @type {FileAperto} */ x) => fileBase(x.file) === fileBase(f.file));
 const TOL0 = 1.0;                                   // dated instrument: XIC window of +-1 Da
@@ -771,8 +769,7 @@ function renderFileList() {
   if (window.GROUPS) GROUPS.order(groups); ugArrange(groups);
   if (window.BANCO && BANCO.on() && E.tab === "mrm") groups.sort((a, b) => ["standard", "sample", "blank"].indexOf(a.g) - ["standard", "sample", "blank"].indexOf(b.g));
   const sub = (/** @type {FileAperto} */ f) => f.type === "sample" ? ((ESP.voce(f.kind) || {}).tempo ? fmtTimeList(f.time) : timeBadge(f.time)) : (f.type === "blank" ? typeTag(true) : typeTag(false) + (f.conc != null && f.kind === "mrm" ? " " + f.conc + " " + (f.cunit || "") : ""));
-  // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
-  const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });
+  const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });   // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
   const row = (/** @type {FileAperto} */ f) => {
     const hasPr = lrTog() && f.kind === "ms2" && f.precursors && f.precursors.length;
     const prOpen = f._prOpen !== false;
