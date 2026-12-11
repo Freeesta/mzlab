@@ -33,17 +33,22 @@ const cleanMenu = items => {
 const NEEDS = (() => {
   const G = /** @type {any} */ (globalThis);
   const files = (/** @type {string} */ t) => (typeof tabFiles === "function" ? tabFiles(t).length > 0 : true);
-  /** @type {Record<string, [string, () => boolean]>} */
+  const base = (/** @type {any} */ f) => String(f.file || "").split("#")[0];
+  /** @type {Record<string, [string, (f?: any) => boolean]>} */
   const T = {
     scans: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData()],      // full scan, MS2 or infusion: XIC, chromatogram, spectrum
     full: ["why.full", () => files("full")],                                                 // RT x m/z map
     mrm: ["why.mrm", () => files("mrm")],                                                    // MRM / SIM transitions
     ms2lr: ["why.ms2", () => typeof G.ms2Exps !== "function" || G.ms2Exps().length > 0],     // product-ion spectra of a low-resolution file
     msn: ["why.msn", () => !G.INF || !G.INF.hasTree || G.INF.hasTree(typeof E !== "undefined" ? E.files[E.cur] : null)],     // precursor tree of the file shown
-    infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()]                  // fragmentation graph: one MSn infusion open alone
+    infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()],                 // fragmentation graph: one MSn infusion open alone
+    grad: ["why.grad", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.have(p))],     // gradient over a trace
+    press: ["why.press", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.pressHave(p) && !isAnalog(p.kind))],      // pressure over a trace
+    // MS2 of a high-resolution file (DDA list, flags, triangles, MS2 of a peak, identify all): its MS2 scans are a sibling entry of the same file; low resolution: not this rule
+    ms2f: ["why.ms2f", f => !f || !G.HR || !(G.HR.isHr(f, 1) || G.HR.isHr(f, 2)) || (typeof E !== "undefined" && E.files.some((/** @type {any} */ x) => !x.gone && x.kind === ESP.ms2 && base(x) === base(f)))]
   };
-  /** The reason the open files cannot do it, "" when they can. @param {string | undefined | null} need */
-  const lacks = need => { const n = need ? T[need] : null; return !n || n[1]() ? "" : I18N.t(n[0]); };
+  /** The reason the open files (f: the file of the panel, for the per-file needs) cannot do it, "" when they can. @param {string | undefined | null} need @param {any} [f] */
+  const lacks = (need, f) => { const n = need ? T[need] : null; return !n || n[1](f) ? "" : I18N.t(n[0]); };
   return { T, lacks };
 })();
 const AZIONI = (() => {
@@ -68,7 +73,7 @@ const AZIONI = (() => {
   /** @param {Action} a @param {Context} c */
   const shown = (a, c) => (a.views.includes(c.view) || a.views.includes("*")) && (!a.visible || a.visible(c));
   const avail = (/** @type {Action} */ a, /** @type {Context} */ c) => !a.available || a.available(c);
-  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs);      // the reason the files cannot do it (`needs`: a NEEDS key, or a function giving one), "" when they can
+  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs, typeof E !== "undefined" && c ? E.files[(c.view === "spec" ? c.p?.k : c.k ?? c.p?.k) ?? E.cur] : null);      // the reason the files cannot do it (`needs`: a NEEDS key, or a function giving one), "" when they can
   const ready = (/** @type {Action} */ a, /** @type {Context} */ c) => avail(a, c) && !why(a, c);
   // the actions of the view in the order of the groups (inside a group: `order`, then the order of registration)
   /** @param {Context} c @param {"menu" | "barra" | "all"} [where] */

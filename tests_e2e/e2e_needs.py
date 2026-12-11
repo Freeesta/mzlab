@@ -1,5 +1,5 @@
 """What the open files cannot do stays in its place, grey, with the reason as its tooltip (NEEDS of azioni.js): the «+» buttons of the work-area bar,
-the Scan menu of the header bar (Precursor tree, Fragmentation graph), Search and the XIC of the panel bar. Synthetic files only."""
+the Scan menu of the header bar (Precursor tree, Fragmentation graph), Search, the XIC and the DDA tools of the panel bar. Synthetic files only."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load, hr_variants
@@ -36,8 +36,13 @@ def mrm_only():
                 pg.locator("#pal-l li[role=option]", has_text="Add RT-m/z map").first.click(force=True); frames(pg, 3)
                 assert not pg.evaluate("E.panels.some(q => q.type === 'map')"), "Search runs nothing for a grey row"
                 if SHOTS: pg.locator("#paletta .pal-b").screenshot(path=f"{SHOTS}/needs-search.png")
+                for q, name in (("pressure", "Show pressure on chromatogram"), ("gradient", "Show gradient (%B) on chromatogram")):
+                    pg.fill("#pal-in", q); frames(pg, 3)
+                    row = pg.evaluate(f"(() => {{ const li = [...document.querySelectorAll('#pal-l li[role=option]')].find(l => l.innerText.includes({name!r})); return li ? [li.getAttribute('aria-disabled'), li.title] : null; }})()")
+                    has = pg.evaluate("!!lineHere(p => GRADIENTE.%s(p))" % ("pressHave" if q == "pressure" else "have"))
+                    assert row and (row[0] == "true") != has, (q, row, has)      # grey exactly when no trace of the file has it
                 pg.keyboard.press("Escape")
-            step("Search: the map row is grey with the reason and runs nothing", search)
+            step("Search: the map row is grey with the reason and runs nothing; pressure and gradient grey when no trace has them", search)
         r.close()
     except Exception as e:
         steps.append(("run (MRM)", "FAIL " + str(e)[:300]))
@@ -66,6 +71,19 @@ def hr_ms1():
                 b = pg.evaluate(BTN + "('#np-mrm')"); assert b["off"] == "true" and b["tip"] == "No MRM or SIM file open", b
                 b = pg.evaluate(BTN + "('#np-map')"); assert b["off"] == "false" and b["tip"] != "No full-scan file open", b
             step("HR file: + MRM is off with the reason, + Map is a plain button", mrm_button)
+            def dda_tools():
+                bar = "[...document.querySelectorAll('#pbar [data-a]')].filter(b => !b.hidden).map(b => [b.dataset.a, b.getAttribute('aria-disabled'), b.title])"
+                pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))"); frames(pg, 4)
+                got = {a: [d, t] for a, d, t in pg.evaluate(bar)}
+                assert got.get("ddaw") == ["true", "This file has no MS2 scans"] and got.get("ms2mk") == ["true", "This file has no MS2 scans"], got
+                if SHOTS: pg.locator("#pbar").screenshot(path=f"{SHOTS}/needs-pbar-spec.png")
+                n = pg.evaluate("E.panels.length"); pg.click("#pbar [data-a=ddaw]", force=True); frames(pg, 3)
+                assert not pg.evaluate("!!document.querySelector('.dw-pop')") and pg.evaluate("E.panels.length") == n, "a grey DDA button opens nothing"
+                assert pg.evaluate("AZIONI.why(AZIONI.get('spec.ms2'), {view: 'spec', p: E.panels.find(q => q.type === 'spec')})") == "This file has no MS2 scans"
+                pg.evaluate("setActive(E.panels.find(q => q.type === 'chrom'))"); frames(pg, 4)
+                got = {a: [d, t] for a, d, t in pg.evaluate(bar)}
+                assert got.get("ms2tri") == ["true", "This file has no MS2 scans"], got
+            step("HR file without MS2: the DDA tools of the panel bar and «MS2 of the peak» are grey with the reason", dda_tools)
         r.close()
     except Exception as e:
         steps.append(("run (HR)", "FAIL " + str(e)[:300]))

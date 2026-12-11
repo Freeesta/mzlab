@@ -257,5 +257,8 @@ I18N.add("en", {
   "why.mrm": "No MRM or SIM file open",
   "why.ms2": "No MS2 scans in the open files",
   "why.msn": "This file has no MS2 or MSn scans",
-  "why.infOne": "Only with one MSn infusion file open alone"
+  "why.infOne": "Only with one MSn infusion file open alone",
+  "why.ms2f": "This file has no MS2 scans",
+  "why.grad": "No gradient in the open files",
+  "why.press": "No pressure trace in the open files"
 });
