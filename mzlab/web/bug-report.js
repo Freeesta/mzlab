@@ -66,7 +66,7 @@ export async function mount(host, kind = "bug") {
 <label for="${p}-what" class="sr-only"></label>
 <textarea id="${p}-what" rows="4"></textarea>
 <details><summary data-i18n="bug.info.btn" data-i18n-title="bug.info.tip"></summary><div id="${p}-diagtxt"></div></details>
-${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn"></summary><pre id="${p}-out"></pre></details>` : ""}
+${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn" data-i18n-title="bug.prev.tip"></summary><pre id="${p}-out"></pre></details>` : ""}
 <div class="bg-act">${FEEDBACK_URL ? `<button type="button" id="${p}-send" class="bg-go" data-i18n-title="bug.send.tip">${ICO.send}<span data-i18n="bug.send"></span></button>` : ""}<a id="${p}-go"${FEEDBACK_URL ? "" : ' class="bg-go"'} target="_blank" rel="noopener noreferrer" href="#" data-i18n-title="bug.open.tip">${ICO.gh}<span data-i18n="bug.open"></span></a><button type="button" id="${p}-copy" data-i18n-title="bug.copy.tip">${ICO.copy}<span data-i18n="bug.copy"></span></button></div>
 <div class="bg-st" id="${p}-st" role="status" aria-live="polite"></div></div>`;
   // the keys of the kind are set here (written whole in KEYS), not in the template: the tooltip inventory reads literal keys only
@@ -96,8 +96,8 @@ async function invia(kind) {
     const r = await fetch(FEEDBACK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(carico(kind)) });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
+    q(f, `#${f.p}-what`).value = ""; aggiorna(kind);                                       // first: aggiorna empties the status line
     st.textContent = (W.I18N ? W.I18N.t("bug.sent", { n: j.number }) : "#" + j.number);
-    q(f, `#${f.p}-what`).value = ""; aggiorna(kind);
   } catch (_) { st.textContent = t("bug.sendFail"); }
   btn.disabled = false;
 }

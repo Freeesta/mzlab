@@ -21,7 +21,7 @@ function holding(D, js, m) {
  * @param {Bag} I @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} W @param {Bag} c */
 export function full(I, p, g, X, Y, W, c) {
   const s2 = I.byId(p.duo), d0 = c.d0, f = c.files[0], D = I.ready(f.k);
-  if (!D && f && f.dda) I.preload(f.k).then(() => { if (I.ready(f.k)) drawSoon(p); });
+  if (!D && f && (f.dda || dia(f))) I.preload(f.k).then(() => { if (I.ready(f.k)) drawSoon(p); });
   p._a.flags = []; p._a.ddaWhy = why0(I, p, D, d0, f);
   if (s2 && s2.sid == null && s2.ion == null && !(s2.avg && s2.avg.length) && s2._why !== p._a.ddaWhy) drawSoon(s2);        // the empty MS2 panel says the reason of THIS view
   if (D && D.sid.length && p.r0 != null) {                      // the «N MS²» button: the MS2 of the scan(s) shown, from the engine

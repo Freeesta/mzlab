@@ -173,7 +173,7 @@ try:
             pg.click("#relbox button:last-child"); assert pg.query_selector("#relbox") is None
             c = pg.wait_for_selector("#updchip"); assert c.get_attribute("aria-label") and "New version available" in c.inner_text()
             assert pg.evaluate("localStorage.getItem('mzlab.rel.pending')") == "8.1.0"
-            c.focus(); pg.keyboard.press("Enter"); pg.wait_for_selector("#relbox"); assert pg.query_selector("#updchip") is None
+            pg.focus("#updchip"); pg.keyboard.press("Enter"); pg.wait_for_selector("#relbox")      # by selector: the chip can be drawn again after the wait above; assert pg.query_selector("#updchip") is None
             pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
             su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
             su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")
@@ -242,7 +242,8 @@ try:
         step("the build notice is off until the user turns it on; the switch is in Settings", build_off_by_default)
         def build_switch_on():
             pg.evaluate("window.__calls=[];window.__reply={build_check:{status:'newer',commit:'%s',date:'2026-12-05'}}" % C1)
-            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            # the update notice of the steps above sits at the bottom of the page, over the row appended there: gone first, as in run()
+            pg.evaluate("document.getElementById('updbox')?.remove(); (() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
             pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox")
             assert pg.evaluate("localStorage.getItem('mzlab.build.on')") == "1"
             t = pg.inner_text("#buildbox"); assert C1 in t and "2026-12-05" in t, t

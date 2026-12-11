@@ -269,6 +269,7 @@ I18N.add("en", {
   "bug.sendFail": "Not sent: check the connection. Your text is still here; use «Copy» or «GitHub».",
   "bug.offline": "You are offline: use «Copy» now, or press «Send» when the connection is back.",
   "bug.prev.btn": "What will be sent",
+  "bug.prev.tip": "Shows the exact text that Send posts",
   "bug.info.btn": "What is included",
   "bug.r.what": "What happened",
   "bug.r.diag": "Diagnostics",

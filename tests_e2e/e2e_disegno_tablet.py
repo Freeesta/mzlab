@@ -11,6 +11,8 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 768, "height": 1024})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
+        # a narrow window hides the cards column by itself (#4467): the person shows it with the header button
+        pg.evaluate("document.querySelector('#v-draw').classList.contains('noside') && document.querySelector('#side-toggle').click()")
         KJ = "document.querySelector('#kframe').contentWindow.ketcher"
         def empty_export():
             pg.evaluate("document.getElementById('ex-open').scrollIntoView()")

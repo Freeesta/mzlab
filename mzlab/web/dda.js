@@ -37,6 +37,8 @@ const DDA = (() => {
   // ---------------------------------------------------------------- layout: the MS2 panel docked to the right of its Full Scan
   const docked = (/** @type {Bag} */ p) => !!(p && p.extra);                                // only the extra MS2 panels sit beside the first one, under the Full Scan (which keeps the whole width)
   const extras = (/** @type {Bag} */ s1) => E.panels.filter((/** @type {Bag} */ q) => q.extra && q.dda === s1.id && q.el);
+  // a file whose MS2 are tied to its Full Scans: DDA, or DIA windows fragmented every cycle (the engine's `dda` leaves DIA and PRM out since #4544, the trio keeps DIA)
+  const trio = (/** @type {Bag} */ f) => !!f && (f.dda || Array.isArray(f.acq) && f.acq.includes("DIA"));
   const target = (/** @type {Bag} */ s1) => { const a = E.active; return a && a.dda === s1.id && a.el ? a : byId(s1.duo); };   // the MS2 panel that receives the next choice: the active one of this Full Scan, else the first
   const joined = (/** @type {Bag} */ a, /** @type {Bag} */ b) => !!(a && b && (a.type === "chrom" || a.type === "xic") && b.type === "spec" && b.link === a.id && b.duo != null && byId(b.duo));        // chromatogram + Full Scan of a trio touch
   const set = (/** @type {Pannello} */ q, /** @type {Bag} */ o) => { let ch = false; for (const k in o) if (Math.abs((q[k] || 0) - o[k]) > 0.5) { q[k] = o[k]; ch = true; } if (ch) apply(q); return ch; };
@@ -60,7 +62,7 @@ const DDA = (() => {
   // ---------------------------------------------------------------- creation
   function make(/** @type {Pannello} */ c, /** @type {Bag} */ s1) {
     try {
-      const f = E.files[s1.k]; if (!f || !f.dda || f.kind !== "full") return null;
+      const f = E.files[s1.k]; if (!trio(f) || f.kind !== "full") return null;
       const f2 = ms2Item(f); if (!f2) return null;
       if (byId(s1.duo)) return byId(s1.duo);
       const s2 = addPanel("spec", { tab: s1.tab, level: 2, k: f2.k, dda: s1.id, dock: s1.id, sid: null, ion: null, title: "MS2", x: 0, y: s1.y, w: s1.w, h: s1.h, full: true });
@@ -394,7 +396,7 @@ const DDA = (() => {
     try {
       const s1 = p.type === "chrom" ? E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === p.id && q.el) : p.type === "spec" && p.link != null && p.dda == null ? p : null;
       if (!s1 || byId(s1.duo)) return null;
-      const f = E.files[s1.k]; if (!f || !f.dda || f.kind !== "full") return null;
+      const f = E.files[s1.k]; if (!trio(f) || f.kind !== "full") return null;
       return { label: I18N.t("dda.show"), tip: I18N.t("dda.show.tip"), fn: () => ensure(p) };
     } catch (e) { return null; }
   }
@@ -417,6 +419,6 @@ const DDA = (() => {
   // the MS2 started from the survey scans of [r0, r1] min, grouped by precursor (Rust: /api/dda_window)
   const win = (/** @type {number} */ k, /** @type {number} */ r0, /** @type {number} */ r1) => memo(`ddw|${keyOf(k)}|${r0}|${r1}|${HR.q()}`, () => J(`api/dda_window?k=${k}&r0=${r0}&r1=${r1}` + HR.q()));
   const _in = { byId, ready, preload, tolOf, nearest, lowerBound, fmt1, NEAR_MIN, win, target, selectMs2 };
-  return { NEAR_MIN, NEAR_MAX, _in, addMs2, docked, joined, sync, make, ensure, restored, onClose, waiting, selectMs2, nearest, step, key, onTri, events, scanData: dataOf, caption, decorate, click, menu, ms2For, openMs2, menuShow, openEntry, showMs2, listMode, listBlock, openList, follow, average, dots, around, get, ready, preload, ms2Item, list };
+  return { NEAR_MIN, NEAR_MAX, trio, _in, addMs2, docked, joined, sync, make, ensure, restored, onClose, waiting, selectMs2, nearest, step, key, onTri, events, scanData: dataOf, caption, decorate, click, menu, ms2For, openMs2, menuShow, openEntry, showMs2, listMode, listBlock, openList, follow, average, dots, around, get, ready, preload, ms2Item, list };
 })();
 window.DDA = DDA;

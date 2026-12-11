@@ -28,6 +28,7 @@ try:
         def auto_default():
             assert pg.locator("#calcctl [data-r]").count() == 0 and pg.locator("#calcobs").count() == 0, "no High/Low switch, no observed field"
             assert mode() == "lr" and msrc() not in ("files", "formula", "decimals"), (mode(), msrc())
+            wait_for_js(pg, "document.querySelector('#calcout').childElementCount > 0")        # the default table comes with the first (debounced) drawing
             assert pg.is_visible("#calcctl") and pg.is_visible("#calcout")
         step("no file: low resolution by default, said in small text; no switch, no observed field", auto_default)
         def lr_214():
