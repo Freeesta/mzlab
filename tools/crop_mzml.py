@@ -5,10 +5,15 @@ Keeps the scans inside [rt0, rt1] plus the MS1 parent of every kept MS2, drops
 the chromatograms and the index, and removes sample names, paths, checksums and
 spectrum titles. Usage:
     python3 tools/crop_mzml.py IN.mzML OUT.mzML --rt0 5.0 --rt1 6.4 [--id HRMS-0min]
+Optional, to show one compound and not the background: `--mz0/--mz1` keep only that m/z range in the MS1 spectra (arrays, counts, TIC, base peak
+and limits are rewritten) and `--precursors M1,M2,.. [--prec-tol 0.02]` keep only the MS2 scans whose precursor is one of those m/z.
 """
 import argparse
+import base64
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 SPECTRUM = re.compile(r"[ \t]*<spectrum .*?</spectrum>[ \t]*\n?", re.S)
@@ -24,8 +29,72 @@ def scan_rt_min(sp):
     v = float(m.group(1))
     return v / 60 if m.group(2) == "second" else v
 
+ARRAY = re.compile(r'<binaryDataArray encodedLength="\d+">(.*?)</binaryDataArray>', re.S)
+MSLEVEL = re.compile(r'name="ms level" value="(\d)"')
+SELECTED = re.compile(r'name="selected ion m/z" value="([-\d.eE+]+)"')
 
-def crop(text, rt0, rt1, run_id="run"):
+
+def _decode(block):
+    """(kind, values) of one binaryDataArray body; kind is 'mz', 'int' or other."""
+    raw = base64.b64decode(re.search(r"<binary>(.*?)</binary>", block, re.S).group(1))
+    if "zlib compression" in block:
+        raw = zlib.decompress(raw)
+    f64 = "64-bit float" in block
+    n = len(raw) // (8 if f64 else 4)
+    vals = list(struct.unpack(("<%dd" if f64 else "<%df") % n, raw))
+    kind = "mz" if 'name="m/z array"' in block else "int" if 'name="intensity array"' in block else "other"
+    return kind, vals, f64
+
+
+def _encode(vals, f64, zipped):
+    raw = struct.pack(("<%dd" if f64 else "<%df") % len(vals), *vals)
+    return base64.b64encode(zlib.compress(raw) if zipped else raw).decode()
+
+
+def clip_mz(sp, mz0, mz1):
+    """The MS1 spectrum `sp` with only the peaks in [mz0, mz1]: arrays, length, TIC, base peak and observed limits follow."""
+    arrays = [(m, _decode(m.group(1))) for m in ARRAY.finditer(sp)]
+    mz = next((a for _, a in arrays if a[0] == "mz"), None)
+    if mz is None:
+        return sp
+    keep = [i for i, v in enumerate(mz[1]) if mz0 <= v <= mz1]
+    out, last = [], 0
+    ints = None
+    for m, (kind, vals, f64) in arrays:
+        new = [vals[i] for i in keep]
+        if kind == "int":
+            ints = new
+        body = m.group(1)
+        enc = _encode(new, f64, "zlib compression" in body)
+        body = re.sub(r"<binary>.*?</binary>", f"<binary>{enc}</binary>", body, flags=re.S)
+        out.append((m.start(), m.end(), f'<binaryDataArray encodedLength="{len(enc)}">{body}</binaryDataArray>'))
+    for a, b, rep in reversed(out):
+        sp = sp[:a] + rep + sp[b:]
+    sp = re.sub(r'defaultArrayLength="\d+"', f'defaultArrayLength="{len(keep)}"', sp, count=1)
+    if keep and ints:
+        top = max(range(len(keep)), key=lambda i: ints[i])
+        vals_mz = [mz[1][i] for i in keep]
+
+        def setv(name, v):
+            nonlocal sp
+            sp = re.sub(rf'(name="{name}" value=")[^"]*"', lambda m: f'{m.group(1)}{v!r}"', sp, count=1)
+        setv("base peak m/z", vals_mz[top]); setv("base peak intensity", ints[top]); setv("total ion current", sum(ints))
+        setv("lowest observed m/z", min(vals_mz)); setv("highest observed m/z", max(vals_mz))
+    sp = re.sub(r'(name="scan window lower limit" value=")[^"]*"', rf'\g<1>{mz0}"', sp, count=1)
+    sp = re.sub(r'(name="scan window upper limit" value=")[^"]*"', rf'\g<1>{mz1}"', sp, count=1)
+    return sp
+
+
+def wanted_ms2(sp, precursors, tol):
+    """False for an MS2 scan whose selected ion is none of `precursors` (within `tol`); other scans are always wanted."""
+    lvl = MSLEVEL.search(sp)
+    if not precursors or not lvl or lvl.group(1) != "2":
+        return True
+    m = SELECTED.search(sp)
+    return bool(m) and any(abs(float(m.group(1)) - p) <= tol for p in precursors)
+
+
+def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.02):
     spectra = [m.group(0) for m in SPECTRUM.finditer(text)]
     if not spectra:
         raise ValueError("no spectra found")
@@ -41,7 +110,7 @@ def crop(text, rt0, rt1, run_id="run"):
     ids = {}
     for sp in spectra:
         rt = scan_rt_min(sp)
-        if rt is not None and rt0 <= rt <= rt1:
+        if rt is not None and rt0 <= rt <= rt1 and wanted_ms2(sp, precursors, prec_tol):
             keep.append(sp)
             ids[NATIVE.search(sp).group(1)] = True
     # an MS2 inside the window keeps its (possibly earlier) MS1 parent
@@ -63,6 +132,8 @@ def crop(text, rt0, rt1, run_id="run"):
     for i, sp in enumerate(out):
         sp = re.sub(r'<spectrum index="\d+"', f'<spectrum index="{i}"', sp, count=1)
         sp = re.sub(r'[ \t]*<cvParam [^>]*name="spectrum title"[^>]*/>\s*\n', "", sp)
+        if mz_range and MSLEVEL.search(sp).group(1) == "1":
+            sp = clip_mz(sp, *mz_range)
         body.append(sp if sp.endswith("\n") else sp + "\n")
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n    ' + head
@@ -77,10 +148,18 @@ def main(argv=None):
     ap.add_argument("dst")
     ap.add_argument("--rt0", type=float, required=True, help="start of the window (min)")
     ap.add_argument("--rt1", type=float, required=True, help="end of the window (min)")
+    ap.add_argument("--mz0", type=float, default=None, help="lowest m/z kept in the MS1 spectra")
+    ap.add_argument("--mz1", type=float, default=None, help="highest m/z kept in the MS1 spectra")
+    ap.add_argument("--precursors", default="", help="comma list of m/z: keep only the MS2 scans of these precursors")
+    ap.add_argument("--prec-tol", type=float, default=0.02, help="tolerance of --precursors (m/z)")
     ap.add_argument("--id", default=None, help="run id written in the output (default: output name)")
     a = ap.parse_args(argv)
     text = Path(a.src).read_text(encoding="utf-8")
-    res = crop(text, a.rt0, a.rt1, a.id or Path(a.dst).stem)
+    if (a.mz0 is None) != (a.mz1 is None):
+        ap.error("--mz0 and --mz1 go together")
+    mz_range = (a.mz0, a.mz1) if a.mz0 is not None else None
+    precs = [float(x) for x in a.precursors.split(",") if x.strip()]
+    res = crop(text, a.rt0, a.rt1, a.id or Path(a.dst).stem, mz_range, precs, a.prec_tol)
     Path(a.dst).write_text(res, encoding="utf-8")
     print(f"{a.dst}: {len(res) / 1e6:.1f} MB", file=sys.stderr)
 

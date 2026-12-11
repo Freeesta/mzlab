@@ -125,7 +125,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
     // a data-dependent file: the MS2 scans sit to the right of the Full Scan
     if (window.DDA && f0.dda && !nodi) DDA.make(c, sp);
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
-    if (nodi) INF.layout(c, sp, f0); else apexSpectrum(c, sp);
+    if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
     let tries = 0, h0 = [c.h, sp.h];
     const fix = () => {

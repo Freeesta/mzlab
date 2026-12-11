@@ -2,7 +2,7 @@
 //! isotopes, adducts, neutral losses) or only by their time profile, written as edges (`companions/1`) with the numbers behind each: RT offset, Pearson
 //! of the heights over the files, intensity ratio and its spread. No row is merged or removed; a mass difference alone never makes an edge.
 
-mod evidence;
+pub(crate) mod evidence;
 pub mod iso;
 pub mod list;
 mod text;

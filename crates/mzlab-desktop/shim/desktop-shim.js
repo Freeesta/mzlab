@@ -72,6 +72,8 @@
     if (!files.length || typeof window.upload !== "function") return;
     window.upload(files.map(toFile), into);
   }
+  // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
+  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });

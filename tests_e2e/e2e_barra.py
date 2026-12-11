@@ -80,9 +80,9 @@ try:
             assert len([e for e in r.errs if e[0] == "pageerror"]) == n0, r.errs[-3:]
         step("group carets: no empty menu, no page error (click, ArrowDown, Enter)", carets)
         def narrow():
-            pg.set_viewport_size({"width": 700, "height": 900}); pg.wait_for_timeout(600)
+            pg.set_viewport_size({"width": 780, "height": 900}); pg.wait_for_timeout(600)
             h = pg.evaluate("Q('#tools').offsetHeight"); s = sel()
-            assert h < 45 and s["w"] <= 700 * 0.6 + 2, (h, s)       # one row at any width: the selector shrinks, the «+ panel» group scrolls (e2e_toolbar_wrap)
+            assert h < 45 and s["w"] <= 780 * 0.6 + 2, (h, s)       # one row down to the 760 px where the bar starts to wrap (e2e_app_narrow): the selector shrinks, the «+ panel» group scrolls (e2e_toolbar_wrap)
         step("narrow window: the bar stays on one row", narrow)
     r.close()
 except Exception as e:

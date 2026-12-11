@@ -13,6 +13,7 @@ mod menu;
 mod open;
 mod pick;
 mod quit_guard;
+mod recent_cmd;
 mod selfupdate_app;
 mod selfupdate_quit;
 mod selfupdate_wait;
@@ -449,7 +450,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             pick::pick_files,
             pick::pick_folder,
-            pick::register_paths,
+            pick::register_paths, recent_cmd::recent_list, recent_cmd::recent_open, recent_cmd::recent_remove, recent_cmd::recent_clear,
             save_mzml,
             save_mzml_folder,
             update_check,
