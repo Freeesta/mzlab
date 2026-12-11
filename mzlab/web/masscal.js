@@ -127,7 +127,7 @@ export async function open(k) {
   /** @type {FileReport | null} */ let rep = null;
   /** @type {FileReport[]} */ let reps = [];            // one entry per polarity of a switching file (massacc/1), positive first
   const thrNow = () => { const v = numIt(/** @type {HTMLInputElement} */ ($("#mc-thr")).value); return v > 0 ? v : 3; };
-  let rep0 = 0, axis = "mz";                               // the polarity chosen (kept when the check runs again) and the x axis of the one plot
+  let rep0 = 0, axis = "mz", tblOpen = false;              // the polarity chosen (kept when the check runs again), the x axis of the one plot, the table unfolded
   const gear = $('[data-mc="gear"]');
   gear.onclick = () => { const on = $("#mc-set").hidden; $("#mc-set").hidden = !on; gear.setAttribute("aria-expanded", String(on)); };
   const axes = () => axisSwitch($("#mc-axis"), axis, a => { axis = a; draw(); });
@@ -145,8 +145,9 @@ export async function open(k) {
     out.innerHTML = h`<figure class="mc-fig"><div data-plot="0">${raw(plot({ xs: p.xs, ys: errs, names, thr, xl: p.xl, title: T(p.key) }))}</div>
       <figcaption class="mc-leg"><span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="mc-in"/></svg> ${T("masscal.leg.in", { thr: t, n: n - nOut })}</span>
       <span><svg width="12" height="12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" class="mc-out"/></svg> ${T("masscal.leg.out", { thr: t, n: nOut })}</span></figcaption></figure>
-      <details class="mc-tbl"><summary>${T("masscal.table", { n })}</summary><div class="td-sc" tabindex="0" role="region" aria-label="${T("masscal.title", { file: file.label })}"><table><caption class="sr-only">${T("masscal.title", { file: file.label })}</caption>
+      <details class="mc-tbl"${raw(tblOpen ? " open" : "")}><summary>${T("masscal.table", { n })}</summary><div class="td-sc" tabindex="0" role="region" aria-label="${T("masscal.title", { file: file.label })}"><table><caption class="sr-only">${T("masscal.title", { file: file.label })}</caption>
       <thead><tr>${raw(COLS.map(c => `<th scope="col">${EH(T(c))}</th>`).join(""))}</tr></thead><tbody>${raw(tableRows(pts, thr))}</tbody></table></div></details>`;
+    /** @type {HTMLDetailsElement} */ (out.querySelector("details.mc-tbl")).ontoggle = e => { tblOpen = /** @type {HTMLDetailsElement} */ (e.target).open; };
     const svg = out.querySelector('[data-plot="0"] svg');
     if (!svg || !window.TDATI) return;
     svg.setAttribute("aria-label", T(p.key));
