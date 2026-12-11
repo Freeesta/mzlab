@@ -122,15 +122,21 @@ def join(parts: list[Path], dst: Path) -> None:
                     o.write(b)
 
 
+def gh_cmd() -> list[str]:
+    """`gh`, or a Python script standing in for it (MZLAB_LIBRARY_GH, used by the tests: Windows runs no extensionless script from PATH)."""
+    fake = os.environ.get("MZLAB_LIBRARY_GH")
+    return [sys.executable, fake] if fake else ["gh"]
+
+
 def gh(*args: str, stdout=subprocess.PIPE, data: bytes | None = None) -> bytes:
-    r = subprocess.run(["gh", *args], stdout=stdout, stderr=subprocess.PIPE, input=data)
+    r = subprocess.run([*gh_cmd(), *args], stdout=stdout, stderr=subprocess.PIPE, input=data)
     if r.returncode:
         raise Fail(f"gh {' '.join(args[:3])}: {r.stderr.decode(errors='replace').strip()[:300]}")
     return r.stdout or b""
 
 
 def release(create: bool = False) -> dict:
-    r = subprocess.run(["gh", "api", f"repos/{REPO}/releases/tags/{TAG}"], capture_output=True)
+    r = subprocess.run([*gh_cmd(), "api", f"repos/{REPO}/releases/tags/{TAG}"], capture_output=True)
     if r.returncode == 0:
         return json.loads(r.stdout)
     if not create:
