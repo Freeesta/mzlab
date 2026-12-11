@@ -13,13 +13,13 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_spectrum
 from .i18n import UserError
+from .maker_name import maker_names
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, mass_profile
 
 MAP_POINTS_MAX = 200_000               # most points the sticks of the 3D viewer can ask for
 HR_CELL = float(np.log1p(3e-6))        # high resolution: centroids closer than 3 ppm are the same peak when scans are averaged
-
 
 _KEYRX = re.compile(r"^(\w+)\s+([+-])\s")
 
@@ -160,6 +160,7 @@ class Item:
                 "polarity": "positive" if pol == [1] else "negative" if pol == [-1] else "mixed" if pol else "unknown",
                 "precursors": sorted({round(s.precursor, 1) for s in ms2 if s.precursor}), "spectrum_mode": self.spectrum_mode(),
                 "ms2_exps": self._ms2_exps(ms2), "msn_level": msn, "chromatograms": r.n_chromatograms, "kind": self.kind(),
+                "scan_names": maker_names([s for s in self.sc if (s.level == 1 if self.kind() == "full" else s.level >= 2)]) if self.kind() not in ("mrm", "empty") else [],
                 "srm": sum(1 for c in r.chromatograms() if c["kind"] == "srm"), "pda": self.has_pda(), "analog": self.analog_list()}
         out.update(self.hr_info())
         if self.part:

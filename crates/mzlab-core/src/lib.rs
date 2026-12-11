@@ -270,6 +270,7 @@ pub mod rtref;
 pub mod routes_sweep;
 pub mod routes_xicbin;
 pub mod scaninfo;
+pub mod scanname;
 pub mod scanstats;
 pub(crate) mod scanrow;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
