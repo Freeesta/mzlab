@@ -1,7 +1,7 @@
 //! The index of a native sample (a maker's file read as it is): built straight from its reader, version 2 (see `natives.rs`).
 use mzlab_core::mzidx::Stats;
 use mzlab_core::readers::{Limits, Reader};
-use mzlab_core::{readers_centroids, upload, Error};
+use mzlab_core::{mzidx_par, readers_centroids, upload, Error};
 
 use crate::idx_progress::SCANS;
 use crate::idxbuild::IdxBuilder;
@@ -18,14 +18,13 @@ impl IdxBuilder {
         let st = self.write(name, |out, spill, _| {
             // the fingerprints are taken by a second thread (its own mapping of the members) while the scans are decoded; the members this one opens say
             // they have a SHA-1 already (empty): the index never reads it
-            let mut fs = natives::fileset(&nat.members)?;
-            upload::without_sha1(&mut fs);
-            let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
-            let mut l = if nat.centroid {
-                readers_centroids::centroidato(l)
-            } else {
-                l
-            };
+            let mut l = open_nat(nat)?;
+            // the readers of the other decoding threads (`mzidx_par`): the same set, opened on each thread
+            let opener = || open_nat(nat);
+            let par = mzidx_par::decodes_alone(l.format()).then(|| mzidx_par::Par {
+                open: &opener,
+                decoders: mzidx_par::decoders(),
+            });
             // the chart of the page while the scans are decoded: the TIC of the scan index
             let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(nat.c)?);
             p.early(&rt, &tic);
@@ -63,6 +62,7 @@ impl IdxBuilder {
                         out,
                         peaks,
                         Some(spill),
+                        par.as_ref(),
                         &mut |_| {},
                     )?;
                     // the spectra the file declares beyond the ones read, and why (`Reader::losses`)
@@ -75,4 +75,16 @@ impl IdxBuilder {
         })?;
         Ok((st, cause))
     }
+}
+
+/// The reader of sample `nat`, as the build reads it: the members with no SHA-1 read, the centroids where the entry asks for them.
+fn open_nat(nat: &Nat) -> Result<Box<dyn Reader>, Error> {
+    let mut fs = natives::fileset(&nat.members)?;
+    upload::without_sha1(&mut fs);
+    let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
+    Ok(if nat.centroid {
+        readers_centroids::centroidato(l)
+    } else {
+        l
+    })
 }

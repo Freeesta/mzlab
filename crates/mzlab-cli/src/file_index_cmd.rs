@@ -10,10 +10,11 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli file index: build the index of each file into the cache, as JSON (index-build/1: per file `status` built or reused, the cache `key`, `sha256`, `index_bytes`).
 
-usage: mzlab-cli file index FILE... [--sample ID] [--out PATH]
+usage: mzlab-cli file index FILE... [--sample ID] [--threads N] [--out PATH]
 
   FILE        an mzML, or any file the app reads; the index is kept under the SHA-256 of the file, the sample, the index format and the program version
   --sample ID one sample of a file with several (.wiff); default the first; an id the file does not have: exit 5
+  --threads N threads one index takes (a Thermo .raw decodes its scans on N - 2 of them from 4 up; fewer: one); default the cores; the bytes do not change
   --out PATH  write there instead of the standard output
 the cache is the global flag `--cache DIR` or the variable MZLAB_CACHE (one of them is required); the other file commands reuse the entries with it,
 and say `index reused` or `index built` on the standard error";
@@ -52,11 +53,21 @@ fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Re
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let p = match extract::parse(args, &["--sample", "--out"], &[]) {
+    let p = match extract::parse(args, &["--sample", "--threads", "--out"], &[]) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    match p.get("--threads").map(str::parse::<usize>) {
+        None => {}
+        Some(Ok(n)) if n > 0 => mzlab_core::mzidx_par::set_threads(n),
+        Some(_) => return Outcome::fail("--threads needs a whole number of at least 1"),
+    }
+    // the automatic choice is said: how many threads decode the scans of a file that allows it
+    eprintln!(
+        "index: {} decoding threads for a Thermo .raw",
+        mzlab_core::mzidx_par::decoders().max(1)
+    );
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
         return Outcome::fail("file index needs a file");
@@ -85,3 +96,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "file_index_cmd_tests.rs"]
+mod tests;

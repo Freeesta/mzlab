@@ -88,28 +88,88 @@ pub(crate) fn row(
     s: &Spectrum,
     before: Option<&mut First<'_>>,
 ) -> Result<()> {
-    // what the writer asks, less what no row reads (`row_extra`: a Thermo `.raw` gives its totals and precursors only there); the total
-    // `spectrum_head` writes: the maker's, else the sum of the points
+    // what the writer asks, less what no row reads (`row_extra`: a Thermo `.raw` gives its totals and precursors only there)
     let extra = l.row_extra(c, k, s);
-    let tic = extra
-        .tic
-        .unwrap_or_else(|| (0..s.mz.len()).map(|i| s.intensity_f64(i)).sum());
-    if !rows.reader(s, &extra, tic) {
-        // the header as its text would be read, with no text; the text only for a scan whose strings the writer would change
-        match mzmlwrite::spectrum_terms(k, s, &extra) {
-            Some(h) => rows.parsed(0, 0, &h),
-            None => rows.spectrum(0, 0, &mzmlwrite::spectrum_head(k, s, &extra)),
-        }
+    row_with(rows, k, s, &extra, before)
+}
+
+/// `row` with the extras of the scan already asked of a reader.
+fn row_with(
+    rows: &mut Rows,
+    k: usize,
+    s: &Spectrum,
+    extra: &crate::mzmlwrite::SpectrumExtra,
+    before: Option<&mut First<'_>>,
+) -> Result<()> {
+    let seen = table_row(rows, k, s, extra);
+    match before {
+        Some(p) => to_first(p, seen, s),
+        None => Ok(()),
     }
-    if let Some(p) = before {
-        // the level and polarity of the row, as `build` reads them from the table
-        let (level, pol) = rows.last().unwrap_or((s.level, 0));
-        if level == 1 {
-            p.guess(rows.last_hr());
-        }
-        p.add(level, pol, s)?;
+}
+
+/// What pass 1 needs of the row of a scan: its level and polarity as `build` reads them from the table, and whether it says high resolution
+/// (`Rows::last_hr`; asked of an MS1 row only).
+pub(crate) type Seen = (u8, i8, Option<bool>);
+
+/// The row of scan `k` added to `rows`.
+pub(crate) fn table_row(
+    rows: &mut Rows,
+    k: usize,
+    s: &Spectrum,
+    extra: &crate::mzmlwrite::SpectrumExtra,
+) -> Seen {
+    add_row(rows, s, extra, &prepare(k, s, extra))
+}
+
+/// What a row is built from, made with no table at hand (`mzidx_par`: on the thread that decoded the scan).
+pub(crate) enum Prep {
+    /// The scan itself (`Rows::reader`) and the total `spectrum_head` writes: the maker's, else the sum of the points.
+    Direct(f64),
+    /// The header as its text would be read, with no text.
+    Terms(Box<crate::spechead::Head>),
+    /// The text, for a scan whose strings the writer would change.
+    Text(String),
+}
+
+/// `Prep` of scan `k`.
+pub(crate) fn prepare(k: usize, s: &Spectrum, extra: &crate::mzmlwrite::SpectrumExtra) -> Prep {
+    if crate::scantable::extra_inerte(s, extra) {
+        let tic = extra
+            .tic
+            .unwrap_or_else(|| (0..s.mz.len()).map(|i| s.intensity_f64(i)).sum());
+        return Prep::Direct(tic);
     }
-    Ok(())
+    match mzmlwrite::spectrum_terms(k, s, extra) {
+        Some(h) => Prep::Terms(Box::new(h)),
+        None => Prep::Text(mzmlwrite::spectrum_head(k, s, extra)),
+    }
+}
+
+/// The row `prep` makes, added to `rows`.
+pub(crate) fn add_row(
+    rows: &mut Rows,
+    s: &Spectrum,
+    extra: &crate::mzmlwrite::SpectrumExtra,
+    prep: &Prep,
+) -> Seen {
+    match prep {
+        Prep::Direct(tic) => {
+            rows.reader(s, extra, *tic);
+        }
+        Prep::Terms(h) => rows.parsed(0, 0, h),
+        Prep::Text(t) => rows.spectrum(0, 0, t),
+    }
+    let (level, pol) = rows.last().unwrap_or((s.level, 0));
+    (level, pol, (level == 1).then(|| rows.last_hr()))
+}
+
+/// Scan `s` given to the groups of pass 1, with what its row says.
+pub(crate) fn to_first(p: &mut First<'_>, (level, pol, hr): Seen, s: &Spectrum) -> Result<()> {
+    if let Some(hr) = hr {
+        p.guess(hr);
+    }
+    p.add(level, pol, s)
 }
 
 /// `righe` the long way, the oracle of the tests: every row read from the header text `mzmlwrite::spectrum_head` writes for the whole `scan_extra`.
@@ -128,7 +188,7 @@ pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
     Ok(rows.finish(chromatograms_written(l, c)?, None))
 }
 
-fn chromatograms_written(l: &mut dyn Reader, c: usize) -> Result<usize> {
+pub(crate) fn chromatograms_written(l: &mut dyn Reader, c: usize) -> Result<usize> {
     let mut n_chromatograms = 0;
     for v in l.chromatograms(c)? {
         let t = l.chromatogram(c, &v.id)?;
