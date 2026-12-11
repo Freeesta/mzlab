@@ -17,6 +17,9 @@ on:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
         type: boolean
         default: false
+      store:                          # release.yml: keeps the Windows mzlab.exe as artifact mzlab-store-exe-X.Y.Z for store.yml (Microsoft Store package)
+        type: boolean
+        default: false
   pull_request:                       # every pull request; `plan` skips the jobs a change cannot affect (a skipped job is no pending check)
   schedule:
     - cron: "43 3 * * *"              # 03:43 UTC, after notte.yml
@@ -78,8 +81,12 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim.py
       - name: mzFinder in the page of the desktop (native routes, no Pyodide, no wasm-feat/)
         run: python crates/mzlab-desktop/tests/e2e_shim_finder.py
+      - name: The page's colours go to the window (no white first frame in a dark theme)
+        run: python crates/mzlab-desktop/tests/e2e_shim_look.py
       - name: Quitting with a job running asks first (the page side of the quit guard)
         run: python crates/mzlab-desktop/tests/e2e_shim_quit.py
+      - name: The Recent list of the start page (drawn, opens an entry again, clear)
+        run: python crates/mzlab-desktop/tests/e2e_shim_recent.py
       - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
         run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
       - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
@@ -222,6 +229,16 @@ jobs:
             echo "UPDATER_CONFIG=--config updater.ci.json" >> "$GITHUB_ENV"
           fi
           echo "updater key: $mode"
+      # The .deb also carries the plain static `mzlab-cli` (tauri.conf.json bundle.linux.deb.files): `mzlab` links WebKitGTK, so on a server without a
+      # desktop the loader stops it before `mzlab cli` can run; `mzlab-cli` has no such library. Same build as release.yml (static musl, profile cli).
+      - name: Plain mzlab-cli for the .deb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          sudo apt-get install -y -qq musl-tools
+          CC_x86_64_unknown_linux_musl=musl-gcc cargo build --locked --profile cli --target x86_64-unknown-linux-musl -p mzlab-cli
+          mkdir -p crates/mzlab-desktop/cli-bin
+          install -m 755 target/x86_64-unknown-linux-musl/cli/mzlab-cli crates/mzlab-desktop/cli-bin/mzlab-cli
       - name: Installer
         working-directory: crates/mzlab-desktop
         env:
@@ -229,6 +246,12 @@ jobs:
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # the .deb unpacked in a bare container (no GTK, no WebKit): the command line of the package answers there
+      - name: .deb command line on a machine without a desktop (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rm -rf deb-x && dpkg-deb -x target/desktop/bundle/deb/*.deb deb-x
+          docker run --rm -v "$PWD/deb-x:/pkg:ro" ubuntu:22.04 /pkg/usr/bin/mzlab-cli commands --json | grep -q '"commands"'
       # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache);
       # then an updated web part under trial: a good one is confirmed, a broken one goes back to the previous version (e2e_trial.py, ~1 min)
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
@@ -260,6 +283,22 @@ jobs:
           esac
           "$app" cli mcp --list-tools --json | grep -q '"tools"'
           "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
+      # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
+      # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
+      - name: Microsoft Store package packs (Windows, MSIX)
+        id: storepkg
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python tools/store_msix.py --exe target/desktop/mzlab.exe --out target/store
+          echo "version=$(python -c 'import json; print(json.load(open("crates/mzlab-desktop/tauri.conf.json"))["version"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows' && inputs.store
+        with:
+          name: mzlab-store-exe-${{ steps.storepkg.outputs.version }}
+          path: target/desktop/mzlab.exe
+          if-no-files-found: error
+          retention-days: 30
       # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
       # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
       - name: App self-update (Linux AppImage, xvfb)

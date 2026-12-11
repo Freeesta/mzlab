@@ -14,7 +14,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),
-    r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data", &["file info", "raw cache", "trace xic"]),
+    r("raw info", "profile centroid label ion counting quantum grid nominal stepped mass offset what kind of data tic total ion current at once without index", &["file info", "raw cache", "trace xic"]),
     r("raw cache", "index cache build check prebuild entries", &["file index", "raw info"]),
     r("raw log", "instrument log status log trailer pressure trace pump pressure spray voltage capillary temperature injection time agc over the run tune diagnostics series of a raw thermo", &["file method", "raw info", "trace chrom"]),
     r("raw masscal", "lock mass calibration check background contaminant ions mass accuracy error ppm offset spread drift is the mass axis calibrated", &["qc.mass_accuracy", "raw info", "raw xic"]),
@@ -67,7 +67,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .bulk("one call per file: --mz M1,M2,... (or --sweep) gives every ion; never one call per ion")
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
-    r("trace chrom", "chromatogram channel tic bpc sim srm trace csv", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
+    r("trace chrom", "chromatogram channel tic bpc sim srm trace csv whole trace every point cap thinned points dropped", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
         .bulk("mzlab-cli features FILE... --out table.csv: every high-resolution peak of many files in one call (peak table --auto is the low-resolution engine)"),
@@ -80,6 +80,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum get f.mzML --rt 6,7 --ms-level 2 --sum"),
     r("spectrum compare", "compare two ms2 spectra cosine similarity match sample against standard reference library fragments matched ions explained unmatched collision energy same ce product ion spectrum identity confirm calibration", &["spectrum get", "spectrum list", "spectra.match"]).ex("mzlab-cli spectrum compare sample.mzML std.mzML --a-rt 6.2 --b-rt 6.3 --a-precursor 253.1"),
     r("ion pattern", "isotope pattern chlorine bromine", &["features.group", "ion mz"]),
+    r("ion fit", "isotope pattern fit spectrum measured observed theoretical difference stick m+1 m+2 chlorine bromine confirm formula score unit high resolution", &["ion pattern", "spectrum get", "raw isotopes"]).ex("mzlab-cli spectrum get f.mzML --rt 6,7 | mzlab-cli ion fit - --set 'formula=C10H12Cl2N2O,adduct=[M+H]+'"),
     r("ion formula", "elemental composition molecular formula candidates exact mass high resolution raw spectrum centroid noise cut isotope fit", &["ion pattern", "raw isotopes"]),
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])
@@ -106,6 +107,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("table.filter", "blank subtraction subtract threshold background ions remove drop ions also in the blank sample carryover contaminant matrix blank ratio filter qc cv replicate", &["table compare", "features.align"]),
     r("features.group", "correlated correlation ions isotopes adducts in-source fragments group compound neutral mass", &["ion pattern", "ion match", "features.align"]),
     r("features.companions", "companions companion co-eluting coeluting adducts in-source fragments isotopes m+1 m+2 group isotope group spill-over spillover q1 unit mass nominal low resolution edges", &["features.group", "ion match", "features.align"]),
+    r("table.halogen", "halogen halogenated feature table rows chlorine bromine cl br chloro bromo m+2 m+4 isotope pattern homologous series homolog ch2 cf2 pfas perfluoro polyfluorinated repeating unit methylene difluoromethylene", &["table.kmd", "features.group", "ion pattern"]),
     r("features.union", "union join series conditions replicates one target list all targets many masses every ion many files campaign align rt map suspects polarity contaminant", &["quant union", "quant.targets", "features.align"]),
     r("table pair", "polarity pair positive negative both polarities acid acids amphoteric neutral mass [m+h]+ [m-h]- adduct match rt tolerance two methods feature tables rt map two gradients dead time", &["features.pair", "table polpair", "quant union", "features"]),
     r("table polpair", "polarity proof same neutral mass esi+ esi- both polarities other polarity same course trend pearson tp card high resolution [m+h]+ [m-h]- [m+cl]-", &["table pair", "table row"]),
@@ -120,6 +122,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio observed isotopes record raw isotopes generations rule file cap study template recipe saved plan tp-study biotransformer imported list provenance", &["tp.dig_lr", "tp.filter", "tp.network", "mol biot"]),
     r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
     r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network", "table slots"]),
+    r("table.trend", "trend priority rank prioritise rising falling flat increase decrease over time ordered samples before after treatment fold change log2 spearman monotonic slope fit points intensity identification level score weights", &["table.kinetic_class", "table compare", "annot.level"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
     r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),

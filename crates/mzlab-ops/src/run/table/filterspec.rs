@@ -123,27 +123,7 @@ fn spec_labelled(job: &[(String, Value)], labels: &Labels) -> String {
     if param(job, "require_ms2").and_then(|v| v.bool()) == Some(true) {
         rules.push("{\"rule\":\"ms2\"}".to_string());
     }
-    let method = match param(job, "normalize").and_then(|v| v.str()) {
-        Some("sum") => "\"sum\"".to_string(),
-        Some("median") => "\"median\"".to_string(),
-        Some("pqn") => "\"pqn\"".to_string(),
-        Some("istd") => {
-            let mut o = Out::default();
-            o.raw("\"istd\",\"istd\":{");
-            match (
-                number(job, "istd_id"),
-                number(job, "istd_mz"),
-                number(job, "istd_rt"),
-            ) {
-                (Some(id), ..) => o.raw("\"id\":").num(id),
-                (None, Some(mz), Some(rt)) => o.raw("\"mz\":").num(mz).raw(",\"rt\":").num(rt),
-                _ => &mut o,
-            };
-            o.raw("}");
-            o.0
-        }
-        _ => "\"none\"".to_string(),
-    };
+    let method = method_json(job);
     let labels = if labels.is_empty() {
         String::new()
     } else {
@@ -166,4 +146,42 @@ pub fn spec_from_json_with_samples(params_json: &str, samples: &[u8]) -> Result<
         parse(params_json.as_bytes())?.entries(),
         samples,
     ))
+}
+
+/// The method of the `normalize` operation as JSON text, from the parameters of the step.
+fn method_json(job: &[(String, Value)]) -> String {
+    match param(job, "normalize").and_then(|v| v.str()) {
+        Some("sum") => "\"sum\"".to_string(),
+        Some("median") => "\"median\"".to_string(),
+        Some("pqn") => "\"pqn\"".to_string(),
+        Some("istd") => {
+            let mut o = Out::default();
+            o.raw("\"istd\",\"istd\":{");
+            match (
+                number(job, "istd_id"),
+                number(job, "istd_mz"),
+                number(job, "istd_rt"),
+            ) {
+                (Some(id), ..) => o.raw("\"id\":").num(id),
+                (None, Some(mz), Some(rt)) => o.raw("\"mz\":").num(mz).raw(",\"rt\":").num(rt),
+                _ => &mut o,
+            };
+            o.raw("}");
+            o.0
+        }
+        Some("istd_propose") => format!(
+            "\"istd_propose\",\"min_rate\":{}",
+            number(job, "istd_min_rate").unwrap_or(0.9)
+        ),
+        Some("istd_nearest") => {
+            let ids = param(job, "istd_ids").and_then(|v| v.str()).unwrap_or("");
+            let list: Vec<String> = ids
+                .split(',')
+                .filter_map(|x| x.trim().parse::<u32>().ok())
+                .map(|id| format!("{{\"id\":{id}}}"))
+                .collect();
+            format!("\"istd_nearest\",\"istd\":[{}]", list.join(","))
+        }
+        _ => "\"none\"".to_string(),
+    }
 }

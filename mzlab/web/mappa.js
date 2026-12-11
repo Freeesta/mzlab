@@ -979,7 +979,7 @@ window.MAPPA = (() => {
     if (dif) dif.outerHTML = !hasRef ? `<label class="muted" title="${T("mappa.fix.title")}"><input type="checkbox" data-mz="fix"${PREF.fix ? " checked" : ""}> ${T("mappa.fix")}</label>` : hasRef ? `<label class="muted" title="${T("mappa.show.title")}"><input type="checkbox" data-mz="neg"${PREF.neg === false ? "" : " checked"}> ${T("mappa.show.neg")}</label>` : "";
     const g = document.createElement("span"); g.className = "mzg"; g.setAttribute("role", "group"); g.setAttribute("aria-label", T("ctl.map.grp.tools"));
     g.innerHTML = `<span class="seg mzbt"><button data-mz="mark" class="${st(p).mark ? "on" : ""}" aria-pressed="${!!st(p).mark}" title="${T("mappa.btn.mark.title")}">${T("mappa.btn.mark")}</button><button data-mz="snap" class="${PREF.snap === false ? "" : "on"}" aria-pressed="${PREF.snap !== false}" title="${T("mappa.btn.snap.title")}">${T("mappa.btn.snap")}</button><button data-mz="feat" class="${PREF.feat ? "on" : ""}" aria-pressed="${!!PREF.feat}"${featHas() ? "" : " hidden"} title="${T("mappa.btn.feat.title")}">${T("mappa.btn.feat")}</button><button data-mz="mir" class="${mirOn(p) ? "on" : ""}" aria-pressed="${!!mirOn(p)}" title="${T("mappa.btn.mir.title")}">${T("mappa.btn.mir")}</button></span>` +
-      `<button data-o="view" data-v="3d" title="${T("ctl.map.open3d.title")}" aria-label="${T("ctl.map.open3d.title")}">${T("ctl.map.open3d")}</button>`;
+      (window.MZLAB_FLOW ? `<button data-mz="ftab" title="${T("mapft.btn.title")}">${T("mapft.btn")}</button>` : "") + `<button data-o="view" data-v="3d" title="${T("ctl.map.open3d.title")}" aria-label="${T("ctl.map.open3d.title")}">${T("ctl.map.open3d")}</button>`;
     c.appendChild(g);
     const Q = (/** @type {string} */ k) => /** @type {Record<string, any>} */ (c.querySelector(`[data-mz="${k}"]`)), num = (/** @type {HTMLInputElement} */ el) => numIt(el.value);
     Q("pal").onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { PREF.pal = ev.target.value; prefSave(); draw(p); };
@@ -993,7 +993,7 @@ window.MAPPA = (() => {
     Q("snap").onclick = (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.snap = PREF.snap === false; prefSave(); ev.currentTarget.classList.toggle("on", PREF.snap !== false); ev.currentTarget.setAttribute("aria-pressed", String(PREF.snap !== false)); };
     Q("feat").onclick = async (/** @type {Event & { currentTarget: HTMLElement }} */ ev) => { PREF.feat = !PREF.feat; prefSave(); ev.currentTarget.classList.toggle("on", !!PREF.feat); ev.currentTarget.setAttribute("aria-pressed", String(!!PREF.feat)); if (PREF.feat) await featLoad(); overlay(p); };
     if (PREF.feat) featLoad().then(() => overlay(p));
-    Q("mir").onclick = () => { const s = st(p); s.mir = !mirOn(p); layout(p); draw(p); };
+    Q("mir").onclick = () => { const s = st(p); s.mir = !mirOn(p); layout(p); draw(p); }; if (window.MZLAB_FLOW) Q("ftab").onclick = () => import("./mappa-tabella-run.js").then(m => m.toggle(p), console.error);
   }
 
   function markBtn(/** @type {Pannello} */ p) { const b = p.el.querySelector('[data-mz="mark"]'); if (b) { b.classList.toggle("on", !!st(p).mark); b.setAttribute("aria-pressed", String(!!st(p).mark)); } p.cv.style.cursor = st(p).mark ? "copy" : ""; }

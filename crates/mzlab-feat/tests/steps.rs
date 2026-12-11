@@ -16,7 +16,7 @@ const FEATURE_STEPS: [&str; 4] = [
     "features.ms2_link",
 ];
 
-const IDS: [&str; 24] = [
+const IDS: [&str; 26] = [
     "import.raw",
     "convert.mzml",
     "index.mzidx",
@@ -33,8 +33,10 @@ const IDS: [&str; 24] = [
     "table.stats",
     "table.pca",
     "table.kmd",
+    "table.halogen",
     "table.compare",
     "table.kinetic_class",
+    "table.trend",
     "tp.pillars",
     "table.plausible",
     "features.ms2_link",

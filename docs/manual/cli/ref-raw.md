@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json raw`. Every command also has `--json` 
 Data kind, ion quantum, grid.
 
 ```
-mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--dry-run] [--out PATH]
+mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -19,8 +19,9 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--d
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--probe` | string | scans to read |
+| `--probe` | string | scans read |
 | `--offset-ion` | string | known ion for offset |
+| `--tic` | bool | TIC |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
@@ -80,7 +81,7 @@ See also: `qc.mass_accuracy`, [`raw info`](#raw-info), [`raw xic`](#raw-xic).
 
 ## `raw log`
 
-One instrument log series of a .raw.
+One log series of a .raw.
 
 ```
 mzlab-cli raw log FILE --series ID [--out PATH]

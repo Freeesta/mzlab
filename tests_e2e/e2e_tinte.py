@@ -47,6 +47,12 @@ try:
             pg.evaluate("uipRestore()"); wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'slate'")
             assert pg.evaluate(BG) == "#f2f5f9"
         step("undo goes back one tint, Restore defaults to Slate", undo_and_reset)
+        def migrates():       # settings saved with an older tint (no tone version) move once to Slate, then a choice is kept
+            pg.evaluate("localStorage.setItem('mzlab.prefs', JSON.stringify({v: 2, theme: 'light', tone: 'day'}))"); pg.reload(); wait_for_js(pg, "typeof uipOpen === 'function'")
+            assert pg.evaluate("document.documentElement.getAttribute('data-tone')") == "slate"
+            pg.evaluate("uipDo(() => { UIP.tone = 'day'; }); uipSave(); uipApply()"); pg.reload(); wait_for_js(pg, "typeof uipOpen === 'function'")
+            assert not pg.evaluate("document.documentElement.hasAttribute('data-tone')") and pg.evaluate("UIP.tone") == "day"
+        step("older saved tints move once to Slate, a new choice is kept", migrates)
         def pulita():
             bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
             assert not bad, bad

@@ -13,6 +13,22 @@
   const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const tag = id => "application/x-mzlab-file;id=" + id;
 
+  // The window's own colours: what the page shows as its background goes to the app, which builds the next window (and sets this one) with it,
+  // so no first frame is white in a dark theme. Sent when a theme or tone changes (a mutation of <html>), when the system scheme changes, and once at start.
+  {
+    let last = "", t = 0;
+    const send = () => {
+      const bg = e => getComputedStyle(e).backgroundColor;
+      let c = bg(document.body);
+      if (/(, 0\)|transparent)$/.test(c)) c = bg(document.documentElement);          // a body with no colour of its own shows the page's
+      if (c && c !== last) { last = c; T.core.invoke("window_look", { css: c }).catch(() => {}); }
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(send, 150); };
+    new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tone", "data-pal", "class"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", soon);
+    addEventListener("load", soon);
+  }
+
   // Manners of an app, not of a browser: no page menu, no browser-only keys, no page zoom, no ghost of a dragged image or link. Text fields keep their own menu
   // and keys; a selection keeps its menu (Copy). The page's own menus and keys run first (their handlers sit lower in the tree), these only take away the default.
   {
@@ -56,6 +72,8 @@
     if (!files.length || typeof window.upload !== "function") return;
     window.upload(files.map(toFile), into);
   }
+  // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
+  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });
@@ -132,4 +150,13 @@
     const el = document.querySelector("title");
     if (el) new MutationObserver(title).observe(el, { childList: true });
   });
+  // interface zoom: Ctrl + «=» / «+», «-», «0» (Windows, Linux; on macOS the View menu owns Cmd + the same keys). The chart keys «+», «-», «0»
+  // have no Ctrl, so this capture handler never takes them.
+  addEventListener("keydown", e => {
+    if (!e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key, a = k === "=" || k === "+" ? "in" : k === "-" || k === "_" ? "out" : k === "0" ? "reset" : "";
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    T.core.invoke("ui_zoom", { action: a }).catch(() => {});
+  }, true);
 })();

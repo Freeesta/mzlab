@@ -1,4 +1,6 @@
 {
+  "mapft.files": "Line of the feature-table panel of the 2D map; {n} = number of files the run takes.",
+  "mapft.err.run": "Status line of the feature-table panel when the run fails; {why} = the message of the step that failed.",
   "mappa.grp.row": "Group row in the table of marked points (HR only); {g} = group number, {shape} = name of the shape of its points, {n} = how many points, {members} = numbers of the points.",
   "mappa.grp.fold": "Button that collapses the row of a group of marked points; {g} = group number.",
   "mappa.grp.unfold": "Button that expands the row of a group of marked points; {g} = group number.",

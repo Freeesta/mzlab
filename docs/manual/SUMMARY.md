@@ -39,6 +39,9 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Known contaminants](tools/contaminants.md)
 - [Periodic table](tools/periodic-table.md)
 - [Draw molecules](tools/draw.md)
+- [Drawing check and stereodescriptors](tools/draw-check.md)
+- [Substructure search and evidence colours](tools/draw-search.md)
+- [Bond cuts, mechanism and formula analysis](tools/draw-pieces.md)
 
 ## Files
 - [File formats](files/formats.md)

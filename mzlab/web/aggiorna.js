@@ -30,6 +30,7 @@ window.DESKUPD = (() => {
   function offer(r, silent) {
     if (r.version) ver = r.version;
     if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [closeBtn()]); }
+    else if (r.status === "store") { if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
     else if (r.status === "available") {
       if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
       show(EH(I18N.t("update.notice")), [["go", I18N.t("update.download")], closeBtn()]);
@@ -131,7 +132,7 @@ window.DESKUPD = (() => {
   const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
-  // Switch «Download updates in the background» (on by default; qqq.bg.off = "1" turns it off)
+  // Switch «Background updates» (on by default; qqq.bg.off = "1" turns it off)
   const bgOn = () => { try { return localStorage.getItem(NOMI.KEY("bg.off")) !== "1"; } catch (_) { return true; } };
   // Newer release of the app: aggiorna-app.js
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's

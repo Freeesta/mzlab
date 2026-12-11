@@ -218,6 +218,11 @@ impl IdxBuilder {
     }
 }
 
+/// On Windows a `:` makes a drive-relative path or an NTFS alternate stream (`a:b`); elsewhere it is an ordinary character of a file name.
+pub(crate) fn colon_unsafe(name: &str) -> bool {
+    cfg!(windows) && name.contains(':')
+}
+
 /// A name that is only a file name (the page never chooses a path).
 pub(crate) fn clean(name: &str) -> Result<&str, Error> {
     if name.is_empty()
@@ -225,6 +230,7 @@ pub(crate) fn clean(name: &str) -> Result<&str, Error> {
         || name == "."
         || name == ".."
         || name.contains('\0')
+        || colon_unsafe(name)
     {
         return Err(Error::new("err.file.index").with("detail", "bad name"));
     }
@@ -254,7 +260,13 @@ impl IdxBuilder {
                 Some(_) => None,
                 None => Some(upload::prepare_parallelo(
                     &mut Tally::new(Fermabile::new(MapAt(map.clone()), stop), p, SCAN, size),
-                    Fermabile::new(MapAt(map.clone()), stop),
+                    // the hashing thread reads the file in order (`in_order`): the system reads ahead of it for the map too
+                    Fermabile::new(
+                        crate::in_order::FileAt::open(source)
+                            .map_err(|e| io_error(&e))?
+                            .0,
+                        stop,
+                    ),
                     size,
                     name,
                 )?),

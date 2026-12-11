@@ -6,6 +6,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzcal::{Offset, Spec};
 
 use crate::extract::{self, Parsed};
+use crate::trace_cmd::cap::Cap;
 use crate::trace_cmd::{self, Answer};
 use ions::IonAsk;
 #[path = "trace_xic_ions.rs"]
@@ -44,7 +45,7 @@ struct Job {
     ions: Option<IonAsk>,
     bg: Option<mzlab_core::trace_fondo::Fondo>,
     /// `--n`: at most about 2N points per trace (absent: every trace whole).
-    thin: Option<usize>,
+    thin: Cap,
 }
 
 impl Job {
@@ -183,7 +184,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
             "--background",
             "--n",
         ],
-        &["--dry-run", "--ions"],
+        &["--dry-run", "--ions", "--whole"],
     )?
     else {
         return Ok(Err(HELP_XIC));
@@ -214,7 +215,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     let ions = ions::parse_flags(&p)?;
     let bg = crate::plain::background_flag::flag(&p, ions.is_some())?;
     Ok(Ok(Job {
-        thin: trace_cmd::n_flag(&p)?,
+        thin: Cap::from_flags(&p)?,
         bg,
         ions,
         sample: p.sample(&file)?,
@@ -301,7 +302,7 @@ fn plan(j: &Job, off: &mzlab_core::mzcal::Offset) -> String {
             .as_ref()
             .map_or("null".to_string(), |p| extract::jstr(&p.to_string_lossy())),
         j.mz.len(),
-        j.thin.map_or(String::new(), |n| format!(",\"max_points_per_extreme\":{n}")),
+        j.thin.plan(),
         if off.members().is_empty() { "" } else { "," },
         off.members()
     )

@@ -315,7 +315,7 @@ fn filter_tail_params() -> Vec<Param> {
             .unit("min")
             .doc("RT distance under which two rows may be duplicates; used with the duplicate m/z window only"),
         Param::boolean("require_ms2", "Require MS2").doc("An MS2 is linked to the peak; left empty, the rule is off"),
-        Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd"])
+        Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd", "istd_nearest", "istd_propose"])
             .default_str("none")
             .doc("Scale of the areas of each file: total area or median area")
             .tip("Scale each file by its total area, its median area, its dilution (pqn) or the area of the internal standard."),
@@ -326,6 +326,15 @@ fn filter_tail_params() -> Vec<Param> {
             .min(0.0)
             .doc("m/z of the internal standard, with its RT: the nearest row (5 ppm, 0.2 min) is the standard; used with the normalisation istd when no row id is set")
             .tip("m/z of the internal standard; with its RT, the nearest row is the standard."),
+        Param::text("istd_ids", "Standard rows")
+            .doc("Ids of the rows of the internal standards, comma separated; used with the normalisation istd_nearest: each row takes the factor of the standard nearest in RT")
+            .tip("Row ids of the internal standards, comma separated; each row is scaled by the nearest in RT."),
+        Param::number("istd_min_rate", "Least detection rate")
+            .min(0.0)
+            .max(1.0)
+            .default_num(0.9)
+            .doc("With the normalisation istd_propose: the least share of the files that decide the scale with a peak of the row; the counts list the best 20 rows, nothing is scaled")
+            .tip("Least share of the files with a peak for a row to be proposed as a standard."),
         Param::number("istd_rt", "Internal standard RT")
             .min(0.0)
             .unit("min")
