@@ -51,10 +51,10 @@ impl Members {
     ) -> mzlab_core::Result<Box<dyn Reader>> {
         let sha1 = sha1_of(&fs);
         let part = if listing { Part::Listing } else { Part::All };
-        if is_wiff(&mut fs) {
-            if let Some(r) = self.external(&sha1, part) {
-                return r;
-            }
+        if is_wiff(&mut fs)
+            && let Some(r) = self.external(&sha1, part)
+        {
+            return r;
         }
         let opened = if listing {
             readers::open_listing(fs, &Limits::sito())

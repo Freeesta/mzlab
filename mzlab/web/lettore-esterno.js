@@ -1,6 +1,6 @@
 // @ts-strict
-// The readers modules in the workers of the ENGINE (rust-worker.js, idx-worker.js): the engine (mzlab-wasm) has no reader for a Thermo `.raw`; the dataset is opened on the `thermo` module, loaded in the same
-// worker on the first `.raw` (carica-modulo.js, never for other files), and the engine reads it through `ExternalReader` (crates/mzlab-wasm/src/external.rs): synchronous calls, no mzML in between.
+// The readers modules in the workers of the ENGINE (rust-worker.js, idx-worker.js): the engine (mzlab-wasm) has no reader for a Thermo `.raw` or a Waters `.raw` folder; the dataset is opened on the module of its family, loaded in the same
+// worker on the first dataset of the family (carica-modulo.js, never for other files), and the engine reads it through `ExternalReader` (crates/mzlab-wasm/src/external.rs): synchronous calls, no mzML in between.
 // The index crosses as one Uint8Array and a scan as its head and views of its columns, read by the engine (`transport.rs`); the engine refuses a module whose `protocollo()` is not its own (err.file.wiffLoad).
 // `native_external(open)` of the engine takes `open(names, sizes, read)` -> the object of a session of the module, or null for a dataset no module reads. The module is loaded BEFORE the engine asks
 // (`prepara`, async): the engine cannot wait for a download.
@@ -9,6 +9,7 @@ import { loadModulo, trapGuard } from "./carica-modulo.js";
 /** the family whose module reads a dataset, by the name of its members (the same rule as `LETTORI_FAM` in lettori-famiglie.js, for the families the engine reads through a module); "" when none does */
 export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.mzml$/i.test(names[0])) return "aperti";      // the engine refuses an mzML with numpress arrays; the page makes a dataset of one only for those
+  if (names.some(n => /(^|[/\\])_func001\.dat$/i.test(n))) return "waters";   // a MassLynx folder (waters-raw.js): its members are «x.raw/_FUNC001.DAT»…, never a .raw FILE
   if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: only a variant (stub `mod`, `prepara`) goes to the module
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
