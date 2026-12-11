@@ -11,14 +11,17 @@ const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.
   height: t("canali.manint.h.height"), snr: t("canali.manint.h.snr"), baseline: t("canali.manint.h.base"), overlap: t("canali.manint.h.overlap"),
   pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
-  gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore") });
+  gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
+  auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState") });
 /** The tooltips of the columns of a split window. */
 const TIPS = () => /** @type {Record<string, string>} */ ({ overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
-  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip") });
+  area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip") });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
-const optCols = () => typeof INTOPT === "undefined" ? [] : [INTOPT.sn && "sn", INTOPT.par && "fig", INTOPT.q && "quality"].filter(Boolean);
+const optCols = () => typeof INTOPT === "undefined" ? [] : [INTOPT.sn && "sn", INTOPT.par && "fig", INTOPT.q && "quality", INTOPT.au && "auto"].filter(Boolean);
+/** The numbers of the peaks window (PK of picchi.js) as `peak table` reads them, for the automatic columns (the keys of `--params`). */
+const autoParams = () => ({ half: PK.lrSmooth ? (PK.lrSmooth - 1) / 2 : 0, valley: PK.lrValley, sn: PK.lrSn, split: PK.lrSplit ? "valley" : "drop" });
 /** The windows document the engine reads: the windows alone, or with the optional columns asked for. @param {string} w */
-const withCols = w => optCols().length ? `{"windows":${w},"columns":${JSON.stringify(optCols())}}` : w;
+const withCols = w => optCols().length ? `{"windows":${w},"columns":${JSON.stringify(optCols())}${INTOPT.au ? `,"auto_params":${JSON.stringify(autoParams())}` : ""}}` : w;
 /** The stretch a window's noise is measured on (the user's pick, picchi.js `noiseZone`), as the engine's `noise` field. @param {any} p @param {any} it */
 const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 /** How a row came to be (manint.rs, column `origin`), as shown. */
@@ -36,8 +39,8 @@ const ICON = {
 /** @typedef {{ p: any, it: any, k: number, tr: number, label: string, fol?: boolean, src?: boolean }} Rec */
 /** `had`: rows at the last draw (null before the first), so an integration after none opens the card; `say`: the text for the live status at the next draw; `log`: the
  * per-file lines of the last automatic integration (this session only). */
-/** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[] }} */
-const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", busy: 0, focus: null, had: null, reach: 0, say: "", log: [] };
+/** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[] }} */
+const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", busy: 0, focus: null, had: null, reach: 0, say: "", log: [], sums: [] };
 
 /** The rows of a CSV with quoted fields. @param {string} text */
 function rows(text) {
@@ -155,7 +158,7 @@ function rename(rec, v, only = false) {
 }
 
 /** The switches of the optional columns (S/N, chromatographic parameters, quality): INTOPT of picchi.js, one undoable setting. */
-const optsHtml = () => typeof INTOPT === "undefined" ? "" : h`<span class="manint-opt" role="group" aria-label="${t("canali.manint.opt")}">${raw([["sn", "S/N", "int.tbl.sn.title"], ["par", t("int.tbl.par"), "int.tbl.par.title"], ["q", t("int.tbl.q"), "int.tbl.q.title"]]
+const optsHtml = () => typeof INTOPT === "undefined" ? "" : h`<span class="manint-opt" role="group" aria-label="${t("canali.manint.opt")}">${raw([["sn", "S/N", "int.tbl.sn.title"], ["par", t("int.tbl.par"), "int.tbl.par.title"], ["q", t("int.tbl.q"), "int.tbl.q.title"], ["au", t("canali.manint.au"), "canali.manint.au.title"]]
   .map(([k, l, tip]) => h`<label title="${t(tip)}"><input type="checkbox" data-opt="${k}"${raw(INTOPT[k] ? " checked" : "")}> ${l}</label>`).join(""))}</span>`;
 /** The role of a sample's file (sample, blank, standard...) as the sheets of the Excel file write it. @param {string} name */
 const roleOf = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name), k = f ? SAMPLES.kindOf(f) : "sample";
@@ -205,7 +208,7 @@ function draw() {
   const had = st.had; st.had = total;
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
-  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min"].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin"];
+  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min"].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state"];
   const cls = (/** @type {string} */ c) => [plain.includes(c) ? "" : "num", KEY.includes(c) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = (/** @type {string} */ c) => cls(c) ? ` class="${cls(c)}"` : "";
   const ths = cols.map(c => h`<th scope="col"${raw(clsAttr(head[c]))}${raw(tips[head[c]] ? h` title="${tips[head[c]]}"` : "")}>${H[head[c]] || head[c]}</th>`).join("");
   const trs = body.map((r, i) => {
@@ -218,7 +221,7 @@ function draw() {
   el.innerHTML = h`<div class="manint-head"><h3><button type="button" class="manint-tg" id="manint-h" aria-expanded="${open ? "true" : "false"}" aria-controls="manint-b" aria-describedby="manint-d" title="${t("canali.manint.note")}"><svg class="manint-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>${t("canali.manint.title", { n: total })}</button></h3>
 <button type="button" class="manint-ic" data-dl aria-label="${t("canali.manint.csv")}" title="${t("canali.manint.csv")}">${raw(ICON.dl)}</button><button type="button" class="manint-ic" data-copy aria-label="${t("canali.manint.copy")}" title="${t("canali.manint.copy")}">${raw(ICON.copy)}</button><button type="button" class="manint-ic manint-xl" data-xlsx aria-label="${t("canali.manint.xlsx")}" title="${t("canali.manint.xlsx")}">${raw(ICON.dl)}<span aria-hidden="true">xlsx</span></button>${raw(optsHtml())}<span id="manint-d" class="sr-only">${t("canali.manint.note")}</span><span id="manint-live" class="sr-only" role="status" aria-live="polite"></span></div>
 <div id="manint-b" class="manint-wrap" tabindex="0" role="region" aria-labelledby="manint-h" aria-describedby="manint-d"${raw(open ? "" : " hidden")}>${raw(body.length ? h`<table class="qq-tab">
-<thead><tr>${raw(ths)}<th scope="col"><span class="sr-only">${t("canali.manint.h.act")}</span></th></tr></thead><tbody>${raw(trs)}</tbody></table>` : "")}${raw(X ? X.html() : "")}</div>${raw(st.log.length && body.some(r => r[iO] === "auto" || r[iO] === "unmatched") ? h`<details class="manint-log"><summary>${t("canali.manint.log.h")}</summary><ul>${raw(st.log.map(l => h`<li>${l}</li>`).join(""))}</ul></details>` : "")}`;
+<thead><tr>${raw(ths)}<th scope="col"><span class="sr-only">${t("canali.manint.h.act")}</span></th></tr></thead><tbody>${raw(trs)}</tbody></table>` : "")}${raw(X ? X.html() : "")}${raw(sumHtml())}</div>${raw(st.log.length && body.some(r => r[iO] === "auto" || r[iO] === "unmatched") ? h`<details class="manint-log"><summary>${t("canali.manint.log.h")}</summary><ul>${raw(st.log.map(l => h`<li>${l}</li>`).join(""))}</ul></details>` : "")}`;
   const ws = document.getElementById("v-workspace");
   el.hidden = !(ws && ws.dataset.work === "panels");
   // told when integrations reach more samples than before (the rows of another sample that the engine applied)
@@ -272,6 +275,17 @@ async function copy(all, b) {
   const r = b.getBoundingClientRect(); if (G.AREACOPY) G.AREACOPY.say(r.left + r.width / 2, r.bottom, ok);
 }
 
+/** The summary of manual against automatic areas of each table with the `auto` columns (api/mansummary, manint::auto_summary), in the order of the tables. */
+async function summaries() {
+  const out = [];
+  for (const csv of [st.csv, G.MANTR ? G.MANTR.csv() : ""]) {
+    if (!csv || !(rows(csv)[0] || []).includes("auto_state")) continue;
+    try { const r = await fetch("api/mansummary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ csv }) }); const v = r.ok ? JSON.parse(await r.text()) : null; if (v) out.push(v); } catch (_) { /* no line */ }
+  }
+  return out;
+}
+/** One line per summary: median and largest difference, rows compared of rows. */
+const sumHtml = () => st.sums.map((/** @type {any} */ v) => h`<p class="manint-sum muted sm" data-autosum>${t("canali.manint.auto.sum", { m: v.median_abs_diff_pct ?? "–", x: v.max_abs_diff_pct ?? "–", c: v.compared, n: v.rows })}</p>`).join("");
 /** Asks the engine for the table of the records; false when it refused or is missing. */
 async function ask() {
   const n = ++st.busy;
@@ -293,6 +307,7 @@ async function sync() {
   if (sig !== st.sig || xch) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
     await ask();
+    st.sums = optCols().includes("auto") ? await summaries() : [];
     if (sig === st.sig) { draw(); for (const r of recs) if (r.it.splits) G.draw(r.p); }   // a split window's labels come from the new rows
   } else {
     st.recs = recs;

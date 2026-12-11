@@ -1,14 +1,19 @@
 """The command reference pages of the manual are what tools/manual_cli.py writes from the command table of mzlab-cli, and the summary lists every one."""
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+import cargo_util as cu  # noqa: E402
 CLI = ROOT / "docs" / "manual" / "cli"
 
 
 def test_the_reference_pages_are_current():
-    r = subprocess.run([sys.executable, str(ROOT / "tools/manual_cli.py"), "--check"], cwd=ROOT, capture_output=True, text=True)
+    # the release CLI (the prebuilt file in CI): without it manual_cli.py would `cargo run` a debug build of its own
+    env = {**os.environ, "MZLAB_CLI": str(cu.cli_bin())}
+    r = subprocess.run([sys.executable, str(ROOT / "tools/manual_cli.py"), "--check"], cwd=ROOT, capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

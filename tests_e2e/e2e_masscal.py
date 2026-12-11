@@ -1,6 +1,6 @@
 """TIC menu «Check calibration (contaminants)…» on the built site: a synthetic high-resolution file whose contaminant ions carry +3 ppm and a drift of +2 ppm over the run is
-checked in the browser (api/masscal, the .wasm `proofs`, the same massacc::check as `flow run`); the panel reports the offset, the trend per minute and per 100 m/z, the table and the
-two charts with their data tables, the threshold only colours the numbers, the CSV downloads, axe finds nothing serious, nothing is left in window.MZLAB_LR_MISS, the console is clean,
+checked in the browser (api/masscal, the .wasm `proofs`, the same massacc::check as `flow run`); the panel reports the offset, the trend per minute and per 100 m/z, the folded table and
+one chart (m/z or RT by a switch) with its data table, the threshold only colours the numbers, the CSV downloads, axe finds nothing serious, nothing is left in window.MZLAB_LR_MISS, the console is clean,
 and a low-resolution file has no such entry. Needs cargo and wasm-bindgen (SKIP without). Run from the repo root: python3 tests_e2e/e2e_masscal.py"""
 # covers: mzlab/web/masscal.js, mzlab/web/rust-masscal.js, tools/dati_sintetici_massa.py
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -63,22 +63,25 @@ try:
         def entry():
             assert menu(pg).count() == 1, pg.inner_text("#ctx")
             assert "Check calibration (contaminants)" in pg.inner_text("#ctx")
-            menu(pg).click(); pg.wait_for_selector("#masscal #mc-out table", timeout=120000)
+            menu(pg).click(); pg.wait_for_selector("#masscal #mc-out table", state="attached", timeout=120000)
         step("the TIC menu of a high-resolution file offers the check and it runs", entry)
         def numbers():
-            sm = pg.inner_text("#mc-sum"); m = re.match(r"(\d+) contaminant ions found; offset ([+−-]?[\d.]+) ppm; spread ([\d.]+) ppm", sm); assert m, sm
-            n, off, spread = int(m.group(1)), num(m.group(2)), float(m.group(3))
+            sm = pg.inner_text("#mc-sum"); m = re.match(r"([+−-]?[\d.]+) ppm\s+offset · spread ([\d.]+) ppm · (\d+) ions", sm); assert m, sm
+            n, off, spread = int(m.group(3)), num(m.group(1)), float(m.group(2))
             assert n == len(IONS), (n, len(IONS))
             assert pg.locator("#mc-pol").is_hidden() and pg.locator("#mc-pol button").count() == 0, "a single-polarity file has no polarity switch"
             assert 3.0 <= off <= 5.0, off           # +3 ppm and a drift of 0 to +2 ppm along the run
             assert spread < 2.0, spread
+            assert "mc-warn" in pg.get_attribute("#mc-sum", "class"), "an offset beyond the 3 ppm threshold is amber"      # the colour follows the threshold
+            assert pg.locator("#masscal details.mc-tbl").get_attribute("open") is None and pg.locator("#mc-set").is_hidden(), "table folded and settings behind the gear"
+            pg.click("#masscal details.mc-tbl summary"); pg.click('#masscal [data-mc="gear"]'); assert pg.locator("#mc-thr").is_visible()
             rows = pg.locator("#mc-out tbody tr"); assert rows.count() == len(IONS)
             errv = [num(rows.nth(i).locator("td").nth(2).inner_text().split()[0]) for i in range(rows.count())]
             assert min(errv) > 1.5 and max(errv) < 5.5, errv
             assert all(int(rows.nth(i).locator("td").nth(3).inner_text()) > 50 for i in range(rows.count()))     # persistent signal, not a one-off
-            tr = pg.inner_text("#mc-trend"); t = re.search(r"([+−-][\d.]+) ppm per minute", tr); assert t, tr
+            tr = pg.get_attribute('#masscal [data-mc="info"]', "title"); t = re.search(r"([+−-][\d.]+) ppm per minute", tr); assert t, tr
             assert 0.05 <= num(t.group(1)) <= 0.5, tr         # 2 ppm over 10 minutes
-        step("it reports the +3 ppm offset, the drift per minute and the persistence of every ion", numbers)
+        step("it reports the +3 ppm offset (amber past the threshold), the drift per minute in the tooltip and the persistence of every ion", numbers)
         def threshold():
             pg.fill("#mc-thr", "100"); pg.dispatch_event("#mc-thr", "change"); assert pg.locator("#mc-out .mc-hi").count() == 0
             pg.fill("#mc-thr", "1"); pg.dispatch_event("#mc-thr", "change"); assert pg.locator("#mc-out .mc-hi").count() == len(IONS)
@@ -86,12 +89,15 @@ try:
         step("the threshold only colours the numbers (and marks them with a shape and a hidden word)", threshold)
         def charts():
             pg.evaluate("document.activeElement.blur()"); lib.frames(pg, 3)   # a pending change of the threshold redraws the charts
-            assert pg.locator("#mc-out svg.mc-plot").count() == 2
+            assert pg.locator("#mc-out svg.mc-plot").count() == 1
             assert pg.locator("#mc-out svg.mc-out, #mc-out .mc-out").count() >= 1
-            for i in range(2):
-                pg.evaluate("i => document.querySelectorAll('#mc-out svg.mc-plot')[i].focus()", i); pg.keyboard.press("t"); pg.wait_for_selector("#tdati table", timeout=5000)
+            for ax, xl in (("mz", "m/z"), ("rt", "RT (min)")):
+                pg.click(f'#mc-axis [data-axis="{ax}"]'); assert pg.get_attribute(f'#mc-axis [data-axis="{ax}"]', "aria-pressed") == "true" and pg.locator("#mc-out svg.mc-plot").count() == 1
+                assert xl in pg.text_content("#mc-out svg.mc-plot")
+                pg.evaluate("document.querySelector('#mc-out svg.mc-plot').focus()"); pg.keyboard.press("t"); pg.wait_for_selector("#tdati table", timeout=5000)
                 assert pg.locator("#tdati tbody tr").count() == len(IONS); pg.keyboard.press("Escape"); pg.wait_for_selector("#tdati", state="detached", timeout=5000)
-        step("both charts have their data table (T key)", charts)
+            assert "beyond ±1 ppm" in pg.inner_text("#mc-out .mc-leg"), pg.inner_text("#mc-out .mc-leg")
+        step("one chart at a time, m/z or RT by the switch, each with its data table (T key) and a two-entry legend", charts)
         def csvdl():
             with pg.expect_download() as d: pg.click('#masscal [data-mc="csv"]')
             path = d.value.path(); text = Path(path).read_text(encoding="utf-8")
@@ -110,16 +116,16 @@ try:
         def switching():
             pg3 = b.new_context(viewport={"width": 1400, "height": 1100}, locale="en-US", accept_downloads=True).new_page(); pg3.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
             pg3.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');}catch(_){}")
-            open_file(pg3, SW); menu(pg3).click(); pg3.wait_for_selector("#masscal #mc-out table", timeout=120000)
+            open_file(pg3, SW); menu(pg3).click(); pg3.wait_for_selector("#masscal #mc-out table", state="attached", timeout=120000)
             btn = pg3.locator("#mc-pol button"); assert btn.count() == 2 and btn.nth(0).inner_text() == "Positive" and btn.nth(1).inner_text() == "Negative", pg3.inner_text("#mc-pol")
             assert btn.nth(0).get_attribute("aria-pressed") == "true" and btn.nth(1).get_attribute("aria-pressed") == "false"
-            off = lambda: num(re.search(r"offset ([+−-]?[\d.]+) ppm", pg3.inner_text("#mc-sum")).group(1))
+            off = lambda: num(re.match(r"([+−-]?[\d.]+) ppm", pg3.inner_text("#mc-sum")).group(1))
             assert 3.0 <= off() <= 5.0 and pg3.locator("#mc-out tbody tr").count() == NPOS, (pg3.inner_text("#mc-sum"), NPOS)
             btn.nth(1).click(); assert pg3.locator("#mc-pol button").nth(1).get_attribute("aria-pressed") == "true"
             assert -4.0 <= off() <= -2.0 and pg3.locator("#mc-out tbody tr").count() == NNEG, (pg3.inner_text("#mc-sum"), NNEG)
             with pg3.expect_download() as d: pg3.click('#masscal [data-mc="csv"]')
             assert d.value.suggested_filename.endswith("-neg.csv"), d.value.suggested_filename
-            pg3.click('#masscal [data-mc="run"]'); pg3.wait_for_selector("#masscal #mc-out table", timeout=120000)
+            pg3.click('#masscal [data-mc="gear"]'); pg3.click('#masscal [data-mc="run"]'); pg3.wait_for_selector("#masscal #mc-out table", state="attached", timeout=120000)
             assert pg3.locator("#mc-pol button").nth(1).get_attribute("aria-pressed") == "true" and -4.0 <= off() <= -2.0, "a new run keeps the polarity chosen"
             pg3.context.close()
         step("a polarity-switching file: two buttons, positive first; table, summary and CSV follow the chosen one", switching)
