@@ -16,7 +16,7 @@ function a11yApply(o) {
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
   const sz = ["sm", "lg", "xl"].includes(o.size) ? o.size : "";      // text size: the CSS reads the attribute (--tz), the canvas labels read QTZ
   if (sz) r.setAttribute("data-a11y-size", sz); else r.removeAttribute("data-a11y-size");
-  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.15 : 1.08);      // «Normal» is a notch larger than 13 px (screens that are not very sharp); the desktop app starts a little larger still
+  const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.15 : 1.12);      // «Normal» is two notches larger than 13 px (owner, Dec 2026: 1.08 still read small) (screens that are not very sharp); the desktop app starts a little larger still
   window.QTZ = z; r.style.setProperty("--tz", String(z));
   if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
