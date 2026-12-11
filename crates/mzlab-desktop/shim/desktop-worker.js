@@ -58,7 +58,7 @@ let line = Promise.resolve();
 onmessage = ev => {
   const m = ev.data;
   if (m.op === "recycle") return;
-  if (m.op === "lr_index" || m.op === "lr_index_cen" || m.op === "lr_cancel" || m.op === "lr_warm" || m.op === "nat2mzml" || m.op === "mzml2cen") { handle(m); return; }
+  if (m.op === "lr_index" || m.op === "lr_index_cen" || m.op === "lr_cancel" || m.op === "lr_warm" || m.op === "nat2mzml" || m.op === "mzml2cen" || m.op === "natscan") { handle(m); return; }
   line = line.then(() => handle(m));
 };
 
@@ -117,7 +117,7 @@ async function handle(m) {
         if (m.op === "msngrafo") p.name = tileName.get(m.slot) || "";
         const seen = m.op === "lr_index" ? indexWatch(id, m.name) : null;
         let r; try { r = await post("rpc", undefined, JSON.stringify(p)); } finally { if (seen) seen(); }
-        if (m.op === "scanbin") {
+        if (m.op === "scanbin" || m.op === "natscan") {                              // natscan: one scan straight from the file, before its index (early.rs)
           buf = await r.arrayBuffer(); len = buf.byteLength; n = len;
           postMessage({ id, op: m.op, n, info: null, buf: len ? buf : null, len }, len ? [buf] : []);
           return;
