@@ -49,7 +49,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--pfas", "pfas/1 file"),
     ("--fields", "JSON field id -> text"),
     ("--min-fragments", "F fragments for PFAS 5b"),
-    ("--table", "aligned .mzfeat"),
+    ("--table", "feature table"),
     ("--read", "result file"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),
