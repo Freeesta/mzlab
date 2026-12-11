@@ -183,7 +183,7 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
     let mut order: Vec<&Sample> = samples.iter().collect();
     let by_order = !order.is_empty() && order.iter().all(|s| s.order > 0);
     if by_order {
-        order.sort_by_key(|s| s.order);
+        crate::sortc::slice_by_key(&mut order, |s| s.order);
     }
     let (fileof, unmatched) = match_files(&order, &t.files);
     let cell = |si: usize, ii: usize| {
