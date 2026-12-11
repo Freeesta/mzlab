@@ -305,3 +305,30 @@ mod no_panic_tests;
 #[cfg(test)]
 #[path = "error_next_step_tests.rs"]
 mod next_step_tests;
+
+// The `--params` file of `features` and `peak table --auto`: an empty or blank file is a usage error (exit 2), almost always a failed redirect.
+
+/// `Err` (a usage error) naming `path` when `text` holds nothing but white space.
+pub fn refuse_blank(path: &str, text: &str) -> Result<(), String> {
+    if text.trim().is_empty() {
+        return Err(format!(
+            "{path}: the params file is empty (a failed redirect?); write a JSON object, or {{}} for the defaults"
+        ));
+    }
+    Ok(())
+}
+
+/// The same check for a file not read yet; a file that cannot be read is left to the reader's own error.
+pub fn refuse_blank_path(path: &std::path::Path) -> Result<(), String> {
+    match std::fs::read_to_string(path) {
+        Ok(t) => refuse_blank(&path.display().to_string(), &t),
+        Err(_) => Ok(()),
+    }
+}
+
+/// A `--params PATH` value read as a path; a file that is empty or blank is refused here, at parse time.
+pub fn params_path(p: String) -> Result<std::path::PathBuf, String> {
+    let p = std::path::PathBuf::from(p);
+    refuse_blank_path(&p)?;
+    Ok(p)
+}
