@@ -220,7 +220,7 @@ function scanLine(p, data, d0) {
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has,
     name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).catch(() => { /* clipboard unavailable */ }); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan
-  reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp && typeof ms2Exps === "function" && ms2Exps().length > 0, available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
+  reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp, needs: "ms2lr", available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
     run: /** @param {any} c */ c => { const e2 = ms2OfPeak(c.p, c.m); if (e2) extractMs2(c.p, e2); } });
   reg({ id: "spec.xic", group: "xic", shortcut: { key: "x", where: "chart", label: "scorc.xic" }, available: /** @param {any} c */ c => c.has, name: /** @param {any} c */ c => T("ctx.spec.xic", { mz: c.lab }), run: /** @param {any} c */ c => xicDirect(c.m, c.p) });
   // the double click on a peak: its MS2 when a scan of that precursor exists (tolerance of the Banco in HR, 0.6 in unit resolution), otherwise its XIC (not a menu entry)

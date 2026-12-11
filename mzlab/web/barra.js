@@ -33,8 +33,7 @@ const BARRA = (() => {
   let _away = /** @type {{ open: boolean, top: number } | null} */ (null);       // state of the side panel when the student left Dati (Disegno, loading)
   let _restore = false;             // hidden by the narrow window, not by the user: it comes back when the window widens
   let _forced = false;              // the user opened it in a narrow window: it stays until the window widens
-  let _side = "left";
-  let _w = 260;
+  let _side = "left", _w = 260;
   // false = the width follows the longest file name (never wider than the default); true = set by hand
   let _wUser = false, _appliedW = 0, _namesW = 0;
   // until a file is shown (landing, loading table) the panel is open from the first paint at >= SHEET px with the default width; the saved choice stays (_landOpen)
@@ -93,7 +92,7 @@ const BARRA = (() => {
 
   // ---------------------------------------------------------------- the list of commands
   // id: key of cmd.<id>.* in lang/; dom: id given to the toolbar button (kept for tests and scripts); ic: icon; panel: drawer panel the
-  // button opens (its state is aria-pressed); items: ids of the commands in its menu; run: what it does; visible: when it exists; onBar: when its button is in the bar.
+  // button opens (its state is aria-pressed); items: ids of the commands in its menu; run: what it does; visible: when it exists; onBar: when its button is in the bar; needs: what the files must have (NEEDS, azioni.js), else grey with the reason.
   /** @type {any[]} */
   const CMD = [
     { id: "file", ic: () => ICONS.file, panel: "file", visible: () => inDataOrOpening() || landing(), run: () => (landing() && !inData() && (!_open || _tab === "file") ? toggleDrawer() : toggle("file")) },      // empty landing: File hides its own panel but always SELECTS itself when another tool is shown
@@ -111,13 +110,13 @@ const BARRA = (() => {
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
-    { id: "fil", bar: false, group: "hr", visible: () => inData() && isHrMode(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
-    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
-    { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", visible: () => !!window.INF && INF.single(), run: () => pick("scan", "gra") },
+    { id: "fil", bar: false, group: "hr", hrOnly: true, visible: () => inData(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
+    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", needs: "msn", run: () => pick("scan", "alb") },
+    { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", needs: "infOne", run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     { id: "iso", item: "form", ic: () => ICONS.iso, panel: "iso", run: () => pick("form", "iso") },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
-    { id: "disp", bar: false, group: "graphs", panel: "disp", visible: () => inData() && isHrMode(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
+    { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
     { id: "smooth", bar: false, group: "graphs", visible: () => inData(), ic: () => IC('<path d="M2 11c2.5 0 3-6 6-6s3.5 6 6 6"/>'),
       run: () => { const q = E.active; if (q && E.panels.includes(q) && ["chrom", "xic", "mrm"].includes(q.type)) { q.smooth = !q.smooth; ctl(q); draw(q); uiSave(); } else nearMsg(I18N.t("cmd.smooth.none")); } },
@@ -126,24 +125,25 @@ const BARRA = (() => {
     // commands that live elsewhere on the page: found by the palette, never in the bar (group: where they are)
     { id: "method", bar: false, group: "graphs", ic: () => IC('<rect x="3" y="2.5" width="10" height="11.5" rx="1.6"/><path d="M6 6h4M6 9h4M6 12h2"/>'), visible: () => inData(), run: () => clickEl("#np-method") },
     { id: "subref", bar: false, group: "graphs", ic: () => IC('<path d="M2 11c2 0 2-6 4-6s2 6 4 6 2-3 4-3"/><path d="M2 13.5h12" stroke-dasharray="2 2"/>'), visible: () => inData() && window.SUBREF && tabFiles().length > 1, run: () => window.SUBREF && SUBREF.toggle() },
-    { id: "gradient", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && !!lineHere((/** @type {Bag} */ p) => window.GRADIENTE && GRADIENTE.have(p)), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.have(q)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "grad" ? null : "grad"; }); draw(p); uiSave(); } } },
-    { id: "pressure", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && !!lineHere((/** @type {Bag} */ p) => window.GRADIENTE && GRADIENTE.pressHave(p) && !isAnalog(p.kind)), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.pressHave(q) && !isAnalog(q.kind)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "press" ? null : "press"; }); draw(p); uiSave(); } } },
+    { id: "gradient", bar: false, group: "graphs", ic: () => ICONS.qaqc, needs: "grad", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.have(q)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "grad" ? null : "grad"; }); draw(p); uiSave(); } } },
+    { id: "pressure", bar: false, group: "graphs", ic: () => ICONS.qaqc, needs: "press", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.pressHave(q) && !isAnalog(q.kind)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "press" ? null : "press"; }); draw(p); uiSave(); } } },
     { id: "marker", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.markN != null), run: () => { const p = specHere((/** @type {Bag} */ a) => a.markN != null); if (p) { COMMANDS.run("spec.display", p, () => { p.mk = !markOn(p); }); draw(p); uiSave(); } } },
     { id: "nocont", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.hrp), run: () => { const p = specHere((/** @type {Bag} */ a) => a.hrp); if (p) { COMMANDS.run("spec.display", p, () => { p.noCont = !p.noCont; }); draw(p); uiSave(); } } },
     { id: "openms2", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
     { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => ICONS.qaqc, visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
     { id: "settings", bar: false, group: "app", ic: () => IC('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'), run: () => clickEl("#np-set") },
-    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
-    { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
-    { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
-    { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", visible: () => inData() && window.hasScanData?.(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
-    { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
+    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "scans", visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
+    { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
+    { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), needs: "full", visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
+    { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", needs: "scans", visible: () => inData(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
+    { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), needs: "mrm", visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
     { id: "closeall", bar: false, group: "graphs", ic: () => IC('<rect x="4.5" y="4.5" width="9" height="9" rx="1.3"/><path d="M11.5 2.5h-7a2 2 0 0 0-2 2v7M7.4 7.4l3.2 3.2M10.6 7.4l-3.2 3.2"/>'), visible: () => inData(), run: () => clickEl("#np-closeall") },
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
     // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
+    { id: "libs", search: true, group: "tools", ic: () => ICONS.idn, run: () => window.LIB && LIB.open() },      // load, download and manage the spectral libraries: any file, or none
     { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
     { id: "bio", bar: false, link: true, ic: () => ICONS.ext, run: () => window.openBT && window.openBT() }
@@ -163,7 +163,9 @@ const BARRA = (() => {
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
   const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && e.offsetParent !== null; };
   /** @param {Bag} c @returns {boolean} */
-  const visible = c => (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || (isHrMode() && inData())) && (!c.item || visible(byId(c.item)));
+  const visible = (c, any = false) => (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inData())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
+  const why = (/** @type {Bag} */ c) => ((c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t("why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
+  const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
   const lab = (/** @type {Bag} */ c) => t(`cmd.${c.id}.lab`);
@@ -557,7 +559,7 @@ const BARRA = (() => {
       b.onclick = () => { if (c && c.run) c.run(null, b); };
     });
     bar.querySelectorAll("[data-cmd-main]").forEach((/** @type {HTMLElement} */ b) => {
-      b.onclick = () => { _opener = null; const c = byId(_last[/** @type {string} */ (b.dataset.cmdMain)]); toggleItem(c); };
+      b.onclick = () => { _opener = null; toggleItem(lastOk(byId(b.dataset.cmdMain))); };
     });
     bar.querySelectorAll("[data-cmd-car]").forEach((/** @type {HTMLElement} */ b) => { b.onclick = () => openGroupMenu(b); });
     bar.querySelectorAll(".tb").forEach((/** @type {HTMLElement} */ b) => { b.tabIndex = -1; });
@@ -585,8 +587,7 @@ const BARRA = (() => {
     });
     const hrOn = isHrMode() && inData();
     bar.querySelector('[data-hrgrp]').hidden = !hrOn;
-    const s2 = bar.querySelector("[data-sep2]");
-    if (s2) s2.hidden = false;
+    const s2 = bar.querySelector("[data-sep2]"); if (s2) s2.hidden = false;
   }
 
   function updateButtons() {
@@ -607,7 +608,7 @@ const BARRA = (() => {
       b.setAttribute("aria-pressed", on ? "true" : "false");
       // the whole split group shows the state, the caret included
       if (b.parentElement) b.parentElement.classList.toggle("on", on);
-      const last = byId(_last[c.id]);
+      const last = lastOk(c);
       const full = `${name(c)}: ${name(last)}`;
       b.title = full; b.setAttribute("aria-label", full);
       const ti = b.querySelector(".ti");
@@ -740,7 +741,7 @@ const BARRA = (() => {
       b.tabIndex = -1;
       b.innerHTML = `<span class="mi">${r.ic || ""}</span><span>${EHs(r.label)}</span>`;
       if (r.title) b.title = r.title;
-      b.onclick = () => { closeMenu(false); r.fn(); };
+      if (r.dis) { b.className = "dim"; b.setAttribute("aria-disabled", "true"); b.title = r.dis; } else b.onclick = () => { closeMenu(false); r.fn(); };      // what the files cannot do: grey, reachable from the keys, the reason as its tooltip
       m.appendChild(b);
     });
     document.body.appendChild(m);
@@ -764,7 +765,7 @@ const BARRA = (() => {
   function groupRows(/** @type {Bag} */ c) {
     return c.items.filter((/** @type {string} */ id) => visible(byId(id))).map((/** @type {string} */ id) => {
       const it = byId(id);
-      return { label: name(it), ic: it.ic(), checked: _last[c.id] === id, dom: null, fn: () => it.run() };
+      return { label: name(it), ic: it.ic(), checked: lastOk(c) === it, dis: why(it), dom: null, fn: () => it.run() };
     });
   }
   function openGroupMenu(/** @type {HTMLElement} */ anchor) {
@@ -1057,7 +1058,7 @@ const BARRA = (() => {
     byId,
     name,
     lab,
-    visible,
+    visible, why,
     kw: (/** @type {Bag} */ c) => t(`cmd.${c.id}.kw`),
   };
 })();
