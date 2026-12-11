@@ -64,7 +64,13 @@ fn from_file(file: &str, at: &[(String, String)]) -> Result<Vec<(String, String)
     };
     let mut out = Vec::new();
     for item in list.split(';').map(str::trim).filter(|x| !x.is_empty()) {
-        let mut a = vec!["spectrum".to_string(), "get".into(), file.to_string(), flag.into(), item.replacen('-', ",", 1)];
+        let mut a = vec![
+            "spectrum".to_string(),
+            "get".into(),
+            file.to_string(),
+            flag.into(),
+            item.replacen('-', ",", 1),
+        ];
         for (k, f) in [("ms_level", "--ms-level"), ("sample", "--sample")] {
             if let Some(v) = get(k) {
                 a.extend([f.to_string(), v]);
@@ -74,7 +80,11 @@ fn from_file(file: &str, at: &[(String, String)]) -> Result<Vec<(String, String)
         if o.code != 0 {
             return Err(o);
         }
-        let name = if flag == "--rt" { ["rt ", item].concat() } else { ["scan ", item].concat() };
+        let name = if flag == "--rt" {
+            ["rt ", item].concat()
+        } else {
+            ["scan ", item].concat()
+        };
         out.push((name, String::from_utf8_lossy(&o.stdout).into_owned()));
     }
     if out.is_empty() {
@@ -148,7 +158,9 @@ fn spectrum_part(src: &str, at: &[(String, String)]) -> Result<(String, Option<V
             Err(e) => return Err(Outcome::fail(&e)),
         }
     };
-    let bad = || Outcome::fail_error(&mzlab_core::Error::new("err.iso.fit.input").with("what", "spectrum"));
+    let bad = || {
+        Outcome::fail_error(&mzlab_core::Error::new("err.iso.fit.input").with("what", "spectrum"))
+    };
     let doc = parse(docs[0].1.as_bytes()).ok();
     // one spectrum: its points; several (rt=A;B) or a file with `spectra`: the list of a batch
     let pts = if docs.len() > 1 {
@@ -158,7 +170,11 @@ fn spectrum_part(src: &str, at: &[(String, String)]) -> Result<(String, Option<V
             let Some(p) = parse(t.as_bytes()).ok().as_ref().and_then(points) else {
                 return Err(bad());
             };
-            o.raw(if i > 0 { ",{\"label\":" } else { "{\"label\":" }).str(name).raw(",").raw(&p).raw("}");
+            o.raw(if i > 0 { ",{\"label\":" } else { "{\"label\":" })
+                .str(name)
+                .raw(",")
+                .raw(&p)
+                .raw("}");
         }
         o.raw("]");
         o.0
@@ -177,7 +193,11 @@ fn spectrum_part(src: &str, at: &[(String, String)]) -> Result<(String, Option<V
 }
 
 /// One `--set` value: request members (name and JSON value) into `set`, the place of the spectrum in a data file into `at`.
-fn set_items(v: &str, set: &mut Vec<(String, String)>, at: &mut Vec<(String, String)>) -> Result<(), Outcome> {
+fn set_items(
+    v: &str,
+    set: &mut Vec<(String, String)>,
+    at: &mut Vec<(String, String)>,
+) -> Result<(), Outcome> {
     for item in v.split(',').filter(|i| !i.is_empty()) {
         let mut o = Out::default();
         match item.split_once('=') {
@@ -192,7 +212,9 @@ fn set_items(v: &str, set: &mut Vec<(String, String)>, at: &mut Vec<(String, Str
             }
             _ => {
                 let names = [&TEXTS[..], &PARAMS[..], &AT[..]].concat().join(", ");
-                let e = mzlab_core::Error::new("err.iso.fit.set").with("item", item).with("names", names);
+                let e = mzlab_core::Error::new("err.iso.fit.set")
+                    .with("item", item)
+                    .with("names", names);
                 return Err(Outcome::fail_error(&e));
             }
         }
