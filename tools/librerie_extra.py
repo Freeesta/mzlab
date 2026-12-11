@@ -1,0 +1,245 @@
+"""MSnLib and GNPS packages of the site, next to MassBank (tools/librerie_pacchetti.py calls this; never committed, built in the Pages CI).
+
+Only spectra whose licence allows adapting and sharing go in, each package with its LICENSE.txt (source, version, licence, what mzLab changed):
+- MSnLib (Zenodo record below, CC BY 4.0 for the whole record): the `*_ms2.mgf` files, only the spectra merged over all energies
+  (`SPECTYPE=ALL_ENERGIES`, one per compound ion); the single-energy and the pseudo-MS2 spectra stay in the original files.
+- GNPS: the libraries deposited directly in GNPS (CC0 by default, https://ccms-ucsd.github.io/GNPSDocumentation/spectrumcuration);
+  the third-party imports (MassBank, MoNA, HMDB, ...) are never fetched. MS2 only, library quality 1-3 (gold, silver, bronze).
+Each kept record gets a `LICENSE=` line when it has none, so the licence travels with every spectrum. Repeats are merged by the Rust builder
+(`--dedup`). The filtered files are kept in a cache folder with `provenance.json` (file names, checksums, counts), so CI downloads once.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+import urllib.request
+from pathlib import Path
+
+MSNLIB_RECORD = "21105617"
+MSNLIB_VERSION = "v8"
+MSNLIB_API = f"https://zenodo.org/api/records/{MSNLIB_RECORD}"
+MSNLIB_DOI = f"10.5281/zenodo.{MSNLIB_RECORD}"
+MSNLIB_FILE = re.compile(r"_(pos|neg)_ms2\.mgf$")
+MSNLIB_KEEP_TYPE = "ALL_ENERGIES"
+GNPS_BASE = "https://external.gnps2.org/gnpslibrary/"
+GNPS_LIBRARIES = ("GNPS-LIBRARY", "GNPS-NIH-NATURALPRODUCTSLIBRARY")
+GNPS_QUALITY = ("1", "2", "3")
+
+MSNLIB_ATTRIBUTION = (f"Spectra from MSnLib (Brungs C. et al., Nature Methods 2025; Zenodo doi:{MSNLIB_DOI}, {MSNLIB_VERSION}), licence CC BY 4.0. "
+                      "Changed by mzLab: only the MS2 spectra merged over all energies, converted to .mzlib, repeats merged.")
+GNPS_ATTRIBUTION = ("Spectra deposited in the GNPS libraries " + ", ".join(GNPS_LIBRARIES) + " (https://external.gnps2.org/gnpslibrary), "
+                    "CC0 1.0. Changed by mzLab: MS2 with library quality 1-3, converted to .mzlib, repeats merged. Please cite GNPS "
+                    "(Wang M. et al., Nature Biotechnology 2016) and the contributor of each spectrum.")
+
+LICENSE_TEXT = """{name}
+
+Source: {source}
+Version: {version}
+Licence: {licence} ({licence_url})
+Spectra: {spectra}
+
+{attribution}
+
+This package was converted and merged by mzLab (https://github.com/Freeesta/mzlab, doi:10.5281/zenodo.24946752) from the source above.
+The original records, authors and accessions stay with the source; each spectrum keeps its accession and licence in its metadata.
+"""
+LICENCE_NAMES = {"CC0-1.0": "CC0 1.0", "CC-BY-4.0": "CC BY 4.0", "CC-BY-SA-4.0": "CC BY-SA 4.0"}
+LICENCE_URLS = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
+                "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/"}
+
+
+def records(lines):
+    """MGF records as lists of lines (BEGIN IONS ... END IONS), whatever comes between them is skipped."""
+    rec = None
+    for line in lines:
+        s = line.rstrip("\r\n")
+        if s.strip().upper() == "BEGIN IONS":
+            rec = [s]
+        elif rec is not None:
+            rec.append(s)
+            if s.strip().upper() == "END IONS":
+                yield rec
+                rec = None
+
+
+def fields(rec: list[str]) -> dict:
+    out = {}
+    for s in rec[1:-1]:
+        if "=" in s and not s[:1].isdigit():
+            k, v = s.split("=", 1)
+            out.setdefault(k.strip().upper(), v.strip())
+    return out
+
+
+def has_peaks(rec: list[str]) -> bool:
+    return any(s[:1].isdigit() for s in rec[1:-1])
+
+
+def precursor(f: dict) -> float:
+    try:
+        return float((f.get("PEPMASS") or f.get("PRECURSOR_MZ") or "0").split()[0])
+    except ValueError:
+        return 0.0
+
+
+def polarity(f: dict) -> str | None:
+    v = (f.get("IONMODE") or f.get("POLARITY") or "").strip().lower()
+    if v.startswith("pos") or v == "+":
+        return "pos"
+    if v.startswith("neg") or v == "-":
+        return "neg"
+    ch = f.get("CHARGE", "").strip()
+    return "pos" if ch.endswith("+") else "neg" if ch.endswith("-") else None
+
+
+def ms2(f: dict) -> bool:
+    return f.get("MSLEVEL", "2").strip() in ("2", "")
+
+
+def keep_msnlib(f: dict, rec: list[str]) -> bool:
+    return ms2(f) and f.get("SPECTYPE", "").upper() == MSNLIB_KEEP_TYPE and precursor(f) > 0 and has_peaks(rec)
+
+
+def keep_gnps(f: dict, rec: list[str]) -> bool:
+    return ms2(f) and f.get("LIBRARYQUALITY", "").strip() in GNPS_QUALITY and precursor(f) > 0 and has_peaks(rec) and polarity(f) is not None
+
+
+def write(out, rec: list[str], licence: str) -> None:
+    body = rec[:-1]
+    if not any(s.upper().startswith(("LICENSE=", "LICENCE=")) for s in body):
+        body = body + [f"LICENSE={licence}"]
+    out.write("\n".join(body + [rec[-1]]) + "\n\n")
+
+
+def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, counts: dict) -> int:
+    """Appends the kept records of `src` to `outs[pol]` (polarity of the file name, else of the record); returns how many were kept."""
+    n = 0
+    with open(src, encoding="utf-8", errors="replace") as fh:
+        for rec in records(fh):
+            f = fields(rec)
+            p = pol or polarity(f)
+            if p not in outs or not keep(f, rec):
+                counts["skipped"] = counts.get("skipped", 0) + 1
+                continue
+            write(outs[p], rec, licence)
+            counts[p] = counts.get(p, 0) + 1
+            n += 1
+    return n
+
+
+def fetch(url: str, dest: Path, md5: str | None = None) -> str:
+    """Downloads `url` (4 tries); checks the MD5 Zenodo states when given; returns the SHA-256."""
+    last = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "mzlab-ci"})
+            with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as f:
+                while b := r.read(1 << 20):
+                    f.write(b)
+            break
+        except Exception as e:                         # network: retried, then reported as «not available»
+            last = e
+            time.sleep(2 ** attempt * 3)
+    else:
+        raise ConnectionError(str(last))
+    h, m = hashlib.sha256(), hashlib.md5()
+    with open(dest, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+            m.update(b)
+    if md5 and m.hexdigest() != md5:
+        raise SystemExit(f"{dest.name}: MD5 {m.hexdigest()} is not the {md5} stated by Zenodo: build stopped")
+    return h.hexdigest()
+
+
+def msnlib_files() -> list[tuple[str, str, str | None]]:
+    """(name, url, md5) of the MS2 MGF files of the pinned Zenodo record."""
+    req = urllib.request.Request(MSNLIB_API, headers={"User-Agent": "mzlab-ci", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        rec = json.load(r)
+    out = []
+    for f in rec.get("files", []):
+        name = f.get("key") or f.get("filename") or ""
+        if MSNLIB_FILE.search(name):
+            ck = str(f.get("checksum", ""))
+            url = (f.get("links") or {}).get("self") or f"{MSNLIB_API}/files/{name}/content"
+            out.append((name, url, ck[4:] if ck.startswith("md5:") else None))
+    return sorted(out)
+
+
+def prepare(cache: Path, sources: dict | None = None) -> dict:
+    """Filtered MGF per package in `cache` (`<id>.mgf`) and `provenance.json`; reused when already there.
+    `sources` replaces the download in tests: {"msnlib": [paths], "gnps": [paths]}."""
+    cache.mkdir(parents=True, exist_ok=True)
+    prov_path = cache / "provenance.json"
+    if prov_path.is_file() and sources is None:
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        if prov.get("pin") == pin() and (cache / "complete").is_file():
+            return prov
+    (cache / "complete").unlink(missing_ok=True)
+    prov = {"pin": pin(), "packages": {}}
+    ok = True
+    for kind in ("msnlib", "gnps"):
+        try:
+            prov["packages"].update(_prepare_one(kind, cache, None if sources is None else sources.get(kind, [])))
+        except (ConnectionError, OSError, ValueError) as e:
+            ok = False
+            print(f"::warning::{kind} packages not built: the download failed ({e})")
+    prov_path.write_text(json.dumps(prov, indent=1) + "\n", encoding="utf-8")
+    if ok:                                             # the CI caches the folder only with this mark: a failed download is retried next time
+        (cache / "complete").write_text(pin() + "\n", encoding="utf-8")
+    return prov
+
+
+def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> dict:
+    licence = "CC-BY-4.0" if kind == "msnlib" else "CC0-1.0"
+    keep = keep_msnlib if kind == "msnlib" else keep_gnps
+    outs = {p: open(cache / f"{kind}-{p}.mgf", "w", encoding="utf-8", newline="\n") for p in ("pos", "neg")}
+    counts: dict = {}
+    files = []
+    try:
+        if local is not None:
+            todo = [(p.name, None, None, p) for p in local]
+        elif kind == "msnlib":
+            todo = [(n, u, m, None) for n, u, m in msnlib_files()]
+        else:
+            todo = [(f"{g}.mgf", GNPS_BASE + f"{g}.mgf", None, None) for g in GNPS_LIBRARIES]
+        for name, url, md5, path in todo:
+            tmp = cache / ("download-" + name)
+            if path is None:
+                print(f"downloading {name}")
+                sha = fetch(url, tmp, md5)
+                path = tmp
+            else:
+                sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            m = MSNLIB_FILE.search(name) if kind == "msnlib" else None
+            n = filter_file(path, outs, keep, licence, m.group(1) if m else None, counts)
+            files.append({"file": name, "sha256": sha, "kept": n})
+            if path == tmp:
+                tmp.unlink()
+    finally:
+        for f in outs.values():
+            f.close()
+    out = {}
+    for p in ("pos", "neg"):
+        out[f"{kind}-{p}"] = {"file": f"{kind}-{p}.mgf", "records": counts.get(p, 0), "licence": licence, "sources": files, "skipped": counts.get("skipped", 0)}
+    return out
+
+
+def pin() -> str:
+    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY]).encode()).hexdigest()[:20]
+
+
+PACKAGES = (
+    ("msnlib-pos", "MSnLib · ESI+ · MS2 (all energies)", 1, "msnlib", MSNLIB_VERSION, "MSnLib", f"https://doi.org/{MSNLIB_DOI}", "CC-BY-4.0", MSNLIB_ATTRIBUTION),
+    ("msnlib-neg", "MSnLib · ESI− · MS2 (all energies)", -1, "msnlib", MSNLIB_VERSION, "MSnLib", f"https://doi.org/{MSNLIB_DOI}", "CC-BY-4.0", MSNLIB_ATTRIBUTION),
+    ("gnps-pos", "GNPS · ESI+ · MS2 (CC0)", 1, "gnps", "", "GNPS", "https://external.gnps2.org/gnpslibrary", "CC0-1.0", GNPS_ATTRIBUTION),
+    ("gnps-neg", "GNPS · ESI− · MS2 (CC0)", -1, "gnps", "", "GNPS", "https://external.gnps2.org/gnpslibrary", "CC0-1.0", GNPS_ATTRIBUTION),
+)
+
+
+def license_file(dest: Path, name: str, source: str, version: str, licence: str, spectra: int, attribution: str) -> None:
+    dest.write_text(LICENSE_TEXT.format(name=name, source=source, version=version or "see sources", licence=licence,
+                                        licence_url=LICENCE_URLS.get(licence, licence), spectra=spectra, attribution=attribution), encoding="utf-8")

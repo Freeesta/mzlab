@@ -6,6 +6,7 @@
 mod clean;
 mod free;
 mod grow;
+mod orient;
 mod place;
 mod rings;
 pub mod trig;
@@ -45,6 +46,8 @@ pub(crate) struct G {
     pub dbs: Vec<Db>,
     pub pos: Vec<Option<V>>,
     pub frozen: Vec<bool>,
+    /// Atomic number of each atom: the weight of the left-right choice of `orient`.
+    pub mass: Vec<f64>,
     /// Steps the overlap cleanup has spent on this piece, and whether it stopped at its budget (`clean::WORK_BUDGET`).
     pub work: std::cell::Cell<u64>,
     pub cut: bool,
@@ -104,8 +107,14 @@ impl G {
                 _ => None,
             })
             .collect();
+        let mass = m
+            .atoms
+            .iter()
+            .map(|a| f64::from(crate::elements::atomic_number(&a.el).unwrap_or(6)))
+            .collect();
         G {
             n,
+            mass,
             adj,
             bonds,
             linear,
@@ -311,6 +320,7 @@ impl Mol {
             .map(|(f, _)| f)
         {
             g.run_piece(f);
+            orient::orient(&mut g, f);
             let Some(b) = bbox(f.iter().filter_map(|&a| g.pos[a])) else {
                 continue;
             };

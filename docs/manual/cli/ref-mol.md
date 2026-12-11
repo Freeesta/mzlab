@@ -233,7 +233,7 @@ mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--read` | string | result file |
-| `--table` | string | aligned .mzfeat |
+| `--table` | string | feature table |
 | `--out` | path | output file |
 | `--id` | string | step or channel id |
 

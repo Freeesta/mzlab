@@ -17,6 +17,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("ion fit", "mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum", crate::ion_pattern_cmd::fit::run).schema("iso-fit/1").exits(&[0, 1, 2, 4]),
     Entry::new("ion formula", "mzlab-cli ion formula MZ [--json]   formulas of an m/z", crate::plain::ion_composition_cmd::run).exits(&[0, 2, 4, 6]),
     Entry::new("ion match", "mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts", crate::plain::match_mz_cmd::run).schema("mz-match/1").exits(&[0, 2, 4, 6]),
+    Entry::new("search", "mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box", crate::plain::search_cmd::run).schema("search/1"),
     Entry::new("ion elements", "mzlab-cli ion elements [--json]   periodic table", crate::plain::elements_cmd::run).schema("elements/1").exits(&[0, 2, 6]),
     Entry::new("mol label", "mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses", crate::mol_label_cmd::run).schema("label/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol anal", "mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes", crate::mol_label_cmd::run_anal).schema("analysis/1").exits(&[0, 1, 2, 4, 6]),
