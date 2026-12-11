@@ -22,11 +22,13 @@ pub struct RefOpts {
     pub floor: f64,
     pub rho_min: f64,
     pub drop: f64,
+    /// The noise area of the window of each row (one per feature, NaN = not measured): the pseudocount of the row, never below `floor`, instead of one number.
+    pub row_noise: Option<Vec<f64>>,
 }
 
 impl Default for RefOpts {
     fn default() -> Self {
-        RefOpts { factor: 3.0, ref_stat: "max".into(), min_detect: 1, pseudo: None, floor: FLOOR, rho_min: 0.5, drop: 0.5 }
+        RefOpts { factor: 3.0, ref_stat: "max".into(), min_detect: 1, pseudo: None, floor: FLOOR, rho_min: 0.5, drop: 0.5, row_noise: None }
     }
 }
 
@@ -47,6 +49,8 @@ struct Ctx<'a> {
     cols_at: Vec<Vec<usize>>,
     lab: Vec<Option<String>>,
     pseudo: f64,
+    /// The pseudocount of every row when the rule is the noise of the row window.
+    row_pc: Option<Vec<f64>>,
     bf: BlankOut,
     o: &'a RefOpts,
 }
@@ -149,6 +153,17 @@ pub fn noise_pseudocount(blank: Vec<f64>, reference: Vec<f64>, floor: f64) -> (f
     (floor, "floor")
 }
 
+/// The pseudocount of each row from its noise area, `max(floor, noise)`, and the typical one (the median of the rows that have a measure), which a row
+/// with no measure (NaN) takes; `None` when no row has one.
+pub fn noise_rule(noise: &[f64], floor: f64) -> Option<(f64, Vec<f64>)> {
+    let finite: Vec<f64> = noise.iter().copied().filter(|v| v.is_finite()).map(|v| floor.max(v)).collect();
+    if finite.is_empty() {
+        return None;
+    }
+    let typical = median(finite);
+    Some((typical, noise.iter().map(|&v| if v.is_finite() { floor.max(v) } else { typical }).collect()))
+}
+
 /// The pseudocount (area units) and where it comes from: given, the noise of the blanks, of the reference, or the floor.
 fn pseudocount(inp: &RefIn, ref_cols: &[usize], o: &RefOpts) -> (f64, &'static str) {
     if let Some(p) = o.pseudo {
@@ -168,7 +183,18 @@ fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'
     if tr.is_empty() {
         return user("err.stat.ref.notreated", "no treated file besides the reference");
     }
-    let (pseudo, src) = pseudocount(inp, ref_cols, o);
+    let (mut pseudo, mut src) = pseudocount(inp, ref_cols, o);
+    let mut row_pc = None;
+    if let (None, Some(noise)) = (o.pseudo, o.row_noise.as_deref()) {
+        if noise.len() != inp.matrix.len() {
+            return user("err.stat.ref.shape", "the table, the roles and the times must have one entry per file");
+        }
+        if let Some((typical, per_row)) = noise_rule(noise, o.floor) {
+            pseudo = typical;
+            src = "noise";
+            row_pc = Some(per_row);
+        }
+    }
     let mut r2 = vec!["dark".to_string(); n];
     ref_cols.iter().for_each(|&i| r2[i] = "blank".into());
     tr.iter().for_each(|&i| r2[i] = "sample".into());
@@ -185,7 +211,7 @@ fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'
     ser.dedup();
     let cols_at = ser.iter().map(|&t| (0..n).filter(|&i| samples(i) && inp.times[i] == Some(t)).collect()).collect();
     let lab = inp.groups.map_or(vec![None; n], |g| g.iter().map(|x| x.clone().filter(|s| !s.is_empty())).collect());
-    Ok((Ctx { inp, tr, ser, cols_at, lab, pseudo, bf, o }, src))
+    Ok((Ctx { inp, tr, ser, cols_at, lab, pseudo, row_pc, bf, o }, src))
 }
 
 impl Ctx<'_> {
@@ -206,7 +232,8 @@ impl Ctx<'_> {
         let rho = spearman(&self.ser, &y);
         let rg: Vec<f64> = self.replicates(top_i).iter().map(|&i| a[i]).collect();
         let m = mean(&rg);
-        let absent = q.blank <= self.pseudo;
+        let pc = self.row_pc.as_ref().map_or(self.pseudo, |v| v[f]);
+        let absent = q.blank <= pc;
         let kept = self.bf.kept.contains(&f);
         let reason = if kept {
             if absent { "absent_in_reference" } else { "above_threshold" }
@@ -222,9 +249,9 @@ impl Ctx<'_> {
             let ss = psum(&rg.iter().map(|v| (v - m) * (v - m)).collect::<Vec<_>>());
             (ss / (rg.len() - 1) as f64).sqrt() / m * 100.0
         });
-        let sh = shape(&y, rho, self.pseudo, self.o.rho_min, self.o.drop);
+        let sh = shape(&y, rho, pc, self.o.rho_min, self.o.drop);
         Obj::new().n("ref_level", q.blank).n("threshold", q.threshold).n("treated_max", top).i("max_file", top_i as i64)
-            .put("ratio", opt((q.blank != 0.0).then(|| top / q.blank))).n("log2fc", libm::log2((top + self.pseudo) / (q.blank + self.pseudo)))
+            .put("ratio", opt((q.blank != 0.0).then(|| top / q.blank))).n("log2fc", libm::log2((top + pc) / (q.blank + pc)))
             .b("absent_in_reference", absent).i("n_above", q.n_above as i64).i("n_treated", self.tr.len() as i64)
             .put("shape", sh.map_or(Value::Null, text)).put("rho", opt(rho))
             .put("t_max", opt((!y.is_empty() && ytop > 0.0).then(|| self.ser[argmax(&y)]))).n("rep_mean", m).put("rep_cv", opt(cv))

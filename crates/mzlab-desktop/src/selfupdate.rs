@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 
 /// Folder of the safety net inside the app data folder.
 pub const DIR: &str = "selfupdate";
+/// Argument of the guard: the old copy that watches a new version the USER started (an install made when the app closed): `<dir> <pid>`.
+pub const GUARD_ARG: &str = "--selfupdate-guard";
 /// Argument that turns the binary into the watcher (handled in `main` before any window exists).
 pub const WATCH_ARG: &str = "--selfupdate-watch";
 /// How long the new version has to boot its engine, from its launch (old PCs included: a normal start takes a few seconds).
@@ -23,6 +25,7 @@ const OK: &str = "ok";
 const ROLLED: &str = "rolled.json";
 const PREV: &str = "prev";
 const LOG: &str = "watch.log";
+const GUARD: &str = "guard";
 
 /// One install under watch: versions, where the app is installed and where its copy is.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -31,6 +34,9 @@ pub struct Trial {
     pub to: String,
     pub unit: PathBuf,
     pub backup: PathBuf,
+    /// installed when the app closed (not by «Install and relaunch»): nobody started the new version, the guard watches the next start
+    #[serde(default)]
+    pub quit: bool,
 }
 
 /// A new version that did not start and was replaced by the previous one; `told` once the page has said so.
@@ -252,51 +258,101 @@ pub fn watch(
         };
         match verdict(confirmed(dir), exited, start.elapsed(), limit) {
             Verdict::Wait => std::thread::sleep(tick),
-            Verdict::Keep => {
-                log(
-                    dir,
-                    &format!(
-                        "{} started in {:.1} s: kept",
-                        t.to,
-                        start.elapsed().as_secs_f64()
-                    ),
-                );
-                let _ = fs::remove_file(dir.join(TRIAL));
-                let _ = fs::remove_dir_all(dir.join(PREV));
-                return Ok(Verdict::Keep);
-            }
+            Verdict::Keep => return keep(dir, &t, start.elapsed()),
             Verdict::Rollback => {
-                let why = if exited {
-                    "closed before its engine started"
-                } else {
-                    "its engine did not start in time"
-                };
-                log(
-                    dir,
-                    &format!(
-                        "{} {why} ({:.1} s): back to {}",
-                        t.to,
-                        start.elapsed().as_secs_f64(),
-                        t.from
-                    ),
-                );
-                run.stop(child.as_mut());
-                restore(&t)?;
-                let r = Rolled {
-                    version: t.to.clone(),
-                    back_to: t.from.clone(),
-                    told: false,
-                };
-                write_atomic(
-                    &dir.join(ROLLED),
-                    &serde_json::to_vec(&r).map_err(io::Error::other)?,
-                )?;
-                let _ = fs::remove_file(dir.join(TRIAL));
-                if let Some(mut c) = run.launch(&t.unit, true)? {
+                let relaunch = roll_back(dir, &t, run, child.as_mut(), exited, start.elapsed())?;
+                if let Some(mut c) = relaunch {
                     // the restored version runs on its own: the watcher does not wait for it
                     let _ = c.try_wait();
                 }
-                log(dir, &format!("{} restored and started", t.from));
+                return Ok(Verdict::Rollback);
+            }
+        }
+    }
+}
+
+fn keep(dir: &Path, t: &Trial, took: Duration) -> io::Result<Verdict> {
+    log(
+        dir,
+        &format!("{} started in {:.1} s: kept", t.to, took.as_secs_f64()),
+    );
+    let _ = fs::remove_file(dir.join(TRIAL));
+    let _ = fs::remove_file(dir.join(GUARD));
+    let _ = fs::remove_dir_all(dir.join(PREV));
+    Ok(Verdict::Keep)
+}
+
+/// Stops the new version, puts the copy back, writes `rolled.json`, starts the previous version (returned so the caller may leave it running).
+fn roll_back(
+    dir: &Path,
+    t: &Trial,
+    run: &mut dyn Runner,
+    child: Option<&mut Child>,
+    exited: bool,
+    took: Duration,
+) -> io::Result<Option<Child>> {
+    let why = if exited {
+        "closed before its engine started"
+    } else {
+        "its engine did not start in time"
+    };
+    log(
+        dir,
+        &format!(
+            "{} {why} ({:.1} s): back to {}",
+            t.to,
+            took.as_secs_f64(),
+            t.from
+        ),
+    );
+    run.stop(child);
+    restore(t)?;
+    let r = Rolled {
+        version: t.to.clone(),
+        back_to: t.from.clone(),
+        told: false,
+    };
+    write_atomic(
+        &dir.join(ROLLED),
+        &serde_json::to_vec(&r).map_err(io::Error::other)?,
+    )?;
+    let _ = fs::remove_file(dir.join(TRIAL));
+    let _ = fs::remove_file(dir.join(GUARD));
+    let c = run.launch(&t.unit, true)?;
+    log(dir, &format!("{} restored and started", t.from));
+    Ok(c)
+}
+
+/// Marks that a guard watches the open trial; `false` when one already does (the new version asks once per start).
+pub fn arm_guard(dir: &Path) -> bool {
+    if trial(dir).is_none() || dir.join(GUARD).exists() {
+        return false;
+    }
+    write_atomic(&dir.join(GUARD), b"1").is_ok()
+}
+
+/// The guard of an install made when the app closed: the new version was started by the user, so it is not launched here; `alive` says
+/// whether that process still runs. Confirmed = keep; gone or out of time without confirming = stop it, put the copy back, start the previous version.
+pub fn guard(
+    dir: &Path,
+    alive: &mut dyn FnMut() -> bool,
+    run: &mut dyn Runner,
+    limit: Duration,
+    tick: Duration,
+) -> io::Result<Verdict> {
+    let t = trial(dir).ok_or_else(|| io::Error::other("no trial to guard"))?;
+    log(
+        dir,
+        &format!("guard {} -> {} ({})", t.from, t.to, t.unit.display()),
+    );
+    let start = Instant::now();
+    loop {
+        let exited = !alive();
+        match verdict(confirmed(dir), exited, start.elapsed(), limit) {
+            Verdict::Wait => std::thread::sleep(tick),
+            Verdict::Keep => return keep(dir, &t, start.elapsed()),
+            Verdict::Rollback => {
+                roll_back(dir, &t, run, None, exited, start.elapsed())?;
                 return Ok(Verdict::Rollback);
             }
         }

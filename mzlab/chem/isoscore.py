@@ -61,8 +61,18 @@ def _conv(a: list[tuple[float, float]], b: list[tuple[float, float]], floor: flo
     return [(m, p) for m, p in _join(r) if m <= cut]
 
 
-def fine_pattern(counts: dict[str, int], z: int = 1, min_rel: float = 0.001, cut: float = MAX_SHIFT + 0.5) -> list[dict]:
-    """Fine isotope structure of an ion formula: [{mz, rel}] (rel: % of the most intense isotopologue), sorted by m/z; `cut` = Da above the lightest isotopologue kept (inf: all)."""
+def pattern_span(counts: dict[str, int]) -> float:
+    """Da above the lightest isotopologue that a pattern spans: MAX_SHIFT for CHNO plus, per atom, the reach of its heavy isotopes (>= 1 %, >= 1.5 Da)."""
+    s = MAX_SHIFT + 0.5
+    for el, k in counts.items():
+        if k > 0 and el in ISO:
+            s += k * max([m - ISO[el][0][0] for m, p in ISO[el] if p >= 0.01 and m - ISO[el][0][0] >= 1.5], default=0.0)
+    return s
+
+
+def fine_pattern(counts: dict[str, int], z: int = 1, min_rel: float = 0.001, cut: float | None = None) -> list[dict]:
+    """Fine isotope structure of an ion formula: [{mz, rel}] (rel: % of the most intense isotopologue), sorted by m/z; `cut` = Da above the lightest isotopologue kept (None: pattern_span, inf: all)."""
+    cut = pattern_span(counts) if cut is None else cut
     dist = [(0.0, 1.0)]
     floor = 1e-12
     for el, k in counts.items():
@@ -142,11 +152,11 @@ def isotope_score(counts: dict[str, int], z: int, obs: list[tuple[float, float]]
                 scale = o[mt[0]][1] / a["rel"]
     wt = lambda r: r ** WEIGHT_POW
     tot_th = sum(wt(p["rel"]) for p in th)
-    extra = []
+    extra, span = [], pattern_span(counts)
     if scale:
         for j, (m, i) in enumerate(o):
             r = i / scale
-            if j not in used and r >= min_rel and 0.0 <= (m - th[0]["mz"]) * abs(z) <= MAX_SHIFT + 0.5 and m >= th[0]["mz"] - 0.3 / abs(z):
+            if j not in used and r >= min_rel and 0.0 <= (m - th[0]["mz"]) * abs(z) <= span and m >= th[0]["mz"] - 0.3 / abs(z):
                 extra.append({"mz": m, "rel": r})
     tot_w = tot_th + sum(wt(e["rel"]) for e in extra)
     peaks, s = [], 0.0

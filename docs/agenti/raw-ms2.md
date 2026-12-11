@@ -18,3 +18,8 @@ Split from `raw-access.md` (the other `raw` commands: `raw info`, `raw xic`, `ra
 - Noise (members `noise`): the median of the non-zero points of the trace at or under half of its top (the top itself for a flat line); a scan is signal above 3 x noise; `found` = the top is. The numbers are evidence, the page never calls it an identification.
 - Exit: 0 answered (a mass found nowhere is `summary.found_anywhere` false, as `raw xic` keeps verdicts in the data; 2 stays "usage" in every command), 1 a file could not be read, 2 usage, 4 missing, 5 unknown sample, 6 `--out`. Tests: `rawms2_tests.rs`, `raw_where_cmd_tests.rs`, `tests/test_raw_ms2_wasm.py` (CLI = wasm), `parity_routes/raw_ms2.rs` (app = wasm), `tests_e2e/e2e_ricerca_dove.py`.
 - Not done: "in this spectrum" (the m/z in the open spectrum panel with its ppm and % of base peak) is the row SEARCH-MZ-IN-SPECTRUM.
+- **Kind of the plain MS2 scans** (`acquisition.rs`; `acq` and `acq_why: {mode, reason}` of `file info`/`items`):
+  - DIA: windows cycling (>= 3 scans per centre), >= 5 m/z wide (`wide_windows_cycling`) or >= 8 centres no further apart than 1.5 widths (`tiled_windows_cycling`).
+  - PRM: an MS2-only precursor list cycling over the run (>= 2 centres, >= 5 scans each, each over half the run: `precursor_list_cycling`), also when tied to survey scans.
+  - DDA: every scan tied to a survey (`tied_to_survey`); `dda` is false for DIA and PRM.
+  - A PRM of >= 5 min is no infusion for a method without LC (`infusion.rs`, `MIN_GRADIENT`); the file name can still say infusion.

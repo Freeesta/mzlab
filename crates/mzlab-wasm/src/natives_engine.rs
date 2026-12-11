@@ -153,3 +153,28 @@ pub fn native_early_tic(
     rt.extend(tic);
     Ok(js_sys::Float64Array::from(&rt[..]))
 }
+
+/// One scan of sample `c` of a dataset before its index exists (`mzlab_core::early_scan::bytes`; the app's `natscan`): scan `k`, or with a negative
+/// `k` the scan of the provisional TIC nearest to the time `rt` (minutes); `centroid` as the list row of the sample says.
+#[wasm_bindgen]
+pub fn native_early_scan(
+    names: js_sys::Array,
+    sizes: &[f64],
+    read: Function,
+    c: u32,
+    centroid: bool,
+    k: i32,
+    rt: f64,
+) -> Result<Vec<u8>, JsValue> {
+    use mzlab_core::early_scan;
+    let (mut l, c) = (
+        Members::new(names, sizes, read)?.open(centroid)?,
+        c as usize,
+    );
+    let k = match usize::try_from(k) {
+        Ok(k) => k,
+        Err(_) => early_scan::nearest(l.index(c).map_err(|e| error_json(&e))?, rt)
+            .ok_or_else(|| error_json(&mzlab_core::Error::new("err.scan.outside")))?,
+    };
+    early_scan::bytes(&mut *l, c, k).map_err(|e| error_json(&e))
+}

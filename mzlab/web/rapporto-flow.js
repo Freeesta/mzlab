@@ -26,7 +26,7 @@ window.RAPPORTO_FLOW = (() => {
 .rf svg{max-width:100%;height:auto}
 .rf .bk{fill:var(--accent);stroke:var(--ink);stroke-width:1}
 .rf .bk.err{fill:var(--bad);stroke-dasharray:4 2}
-.rf .tx{fill:var(--ink);font-size:11px}
+.rf .tx{fill:var(--ink);font-size:calc(11px*var(--tz,1))}
 .rf [hidden]{display:none}
 @media print{.rf .bar{display:none}.rf{max-width:none;padding:0;color:#000}.rf h2,.rf h3{break-after:avoid}.rf table,.rf svg{break-inside:avoid}.rf .bk{fill:#888}.rf .bk.err{fill:#fff}}
 `;

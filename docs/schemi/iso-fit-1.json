@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "iso-fit/1",
+  "title": "iso-fit/1: the isotope pattern of a formula against one measured spectrum, stick by stick",
+  "description": "The answer of `mzlab-cli ion fit`, of the app's `isofit` op and of `iso_fit` of the library .wasm: the same bytes for the same request. The pattern is never moved onto the observed peaks. Evidence, not a verdict. Code: crates/mzlab-core/src/isofit.rs, isofit_json.rs, isofit_peaks.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "formula",
+    "adduct",
+    "n",
+    "z",
+    "kind",
+    "params",
+    "sticks",
+    "unexplained",
+    "scale",
+    "window",
+    "score",
+    "warnings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "iso-fit/1"
+    },
+    "formula": {
+      "type": "string"
+    },
+    "adduct": {
+      "type": "string"
+    },
+    "n": {
+      "type": "object",
+      "description": "Element counts of the ion (the adduct included).",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "z": {
+      "type": "integer"
+    },
+    "kind": {
+      "type": "object",
+      "required": [
+        "value",
+        "source",
+        "median_step_da"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "enum": [
+            "profile",
+            "centroid"
+          ]
+        },
+        "source": {
+          "enum": [
+            "given",
+            "spacing"
+          ],
+          "description": "spacing: read from the median distance between two points of the window (a profile when it is under half the peak width: 0.25 Da / |z| at unit resolution, half the width asked at high resolution)."
+        },
+        "median_step_da": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "params": {
+      "type": "array",
+      "description": "Every parameter that played a part, with its value and where it came from. Only the parameters of the mode asked.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "given",
+              "default"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "sticks": {
+      "type": "array",
+      "description": "The theoretical sticks at or above min_rel, by m/z. Unit mode: the groups of `ion pattern`; hr: the fine structure merged at the width asked.",
+      "items": {
+        "type": "object",
+        "required": [
+          "off",
+          "mz_theo",
+          "rel_theo",
+          "found",
+          "mz_obs",
+          "int_obs",
+          "rel_obs",
+          "d_mz_da",
+          "d_mz_ppm",
+          "d_rel",
+          "d_rel_pct"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "off": {
+            "type": "integer",
+            "description": "Nominal offset from the monoisotopic stick (0 = M), in units of 1/|z|."
+          },
+          "mz_theo": {
+            "type": "number"
+          },
+          "rel_theo": {
+            "type": "number",
+            "description": "% of the highest theoretical stick."
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "mz_obs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "m/z of the observed peak taken (the centroid of the upper half of a profile peak); null when none is within the tolerance."
+          },
+          "int_obs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Height of the observed peak, in the units of the spectrum."
+          },
+          "rel_obs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "int_obs / scale.factor: the observed height on the scale of rel_theo."
+          },
+          "d_mz_da": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "mz_obs - mz_theo."
+          },
+          "d_mz_ppm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "d_rel": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "rel_obs - rel_theo, percentage points."
+          },
+          "d_rel_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "100 x d_rel / rel_theo."
+          }
+        }
+      }
+    },
+    "unexplained": {
+      "type": "array",
+      "description": "Observed peaks between the first and the last stick (plus the tolerance) at or above min_rel that no stick took.",
+      "items": {
+        "type": "object",
+        "required": [
+          "mz",
+          "int",
+          "rel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mz": {
+            "type": "number"
+          },
+          "int": {
+            "type": "number"
+          },
+          "rel": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "scale": {
+      "type": "object",
+      "required": [
+        "factor",
+        "how"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "factor": {
+          "type": "number",
+          "description": "Spectrum units per 1 % of the pattern."
+        },
+        "how": {
+          "enum": [
+            "fit",
+            "mono",
+            "window_top"
+          ],
+          "description": "fit: least squares over the sticks found; mono: the monoisotopic stick alone (asked with scale=mono and M found); window_top: nothing was found, the highest point of the window stands for 100."
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "required": [
+        "mz0",
+        "mz1",
+        "y_top"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mz0": {
+          "type": "number"
+        },
+        "mz1": {
+          "type": "number"
+        },
+        "y_top": {
+          "type": "number",
+          "description": "The higher of the highest observed point of the window and the highest scaled stick."
+        }
+      },
+      "description": "The m/z range to zoom on (first and last stick, with the margin) and the top of the cluster."
+    },
+    "score": {
+      "type": "object",
+      "required": [
+        "value",
+        "mass",
+        "intensity",
+        "found",
+        "sticks",
+        "unexplained"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "description": "0 to 1: the mean, over the sticks and the unexplained peaks, of mass term x intensity term (0 for a stick not found and for an unexplained peak)."
+        },
+        "mass": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Mean over the sticks found of exp(-0.5 (d / sigma)^2), d in Da x |z| (unit, sigma_da) or ppm (hr, sigma_ppm)."
+        },
+        "intensity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Mean over the sticks found of exp(-0.5 (ln(rel_obs / rel_theo) / sigma_int)^2)."
+        },
+        "found": {
+          "type": "integer"
+        },
+        "sticks": {
+          "type": "integer"
+        },
+        "unexplained": {
+          "type": "integer"
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "enum": [
+              "warn.iso.fit.noMono",
+              "warn.iso.fit.fewSticks"
+            ]
+          },
+          "mz": {
+            "type": "number"
+          },
+          "found": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

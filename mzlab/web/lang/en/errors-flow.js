@@ -39,6 +39,7 @@ I18N.add("en", {
   "err.flow.export.view": "A filter view cannot be exported: its table is not part of this run. Run the filter and the export in the same plan.",
   "err.flow.param.axis": "{param} does not apply to a file on the {axis} axis: on the unit resolution axis set the m/z tolerance in Da (tol_da, dup_da), on the high-resolution axis in ppm (ppm, tol_ppm, max_ppm_span, dup_ppm).",
   "err.flow.align.polarity": "One table holds one polarity: positive files ({positive}) and negative files ({negative}) are in the same series. Split the series, or detect and align each polarity on its own branch.",
+  "err.flow.detect.polarity": "This file has both polarities ({positive} positive and {negative} negative MS1 scans): polarity 0 would mix them in one trace. Set polarity to 1 or -1 (--preset pos or neg on the command line), or detect each polarity on its own branch.",
   "err.flow.align.resolution": "One table holds one resolution: unit resolution files ({unit}) and high-resolution files ({high}) are in the same series. Split the series, or detect and align each resolution on its own branch.",
   "err.flow.algorithm.unavailable": "The algorithm of this step is not available in this version of the program.",
   "err.flow.algorithm.unknown": "Unknown algorithm: {algorithm}.",

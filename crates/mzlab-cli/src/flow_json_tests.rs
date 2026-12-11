@@ -464,3 +464,27 @@ fn flow_check_and_run_refuse_a_step_id_that_leaves_the_run_folder() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn an_untyped_file_wired_to_an_index_port_is_a_plan_problem_with_a_hint() {
+    let (dir, _) = fixture("untyped_index");
+    let plan = dir.join("plan.json");
+    std::fs::write(
+        &plan,
+        r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML"}],"steps":[{"id":"det","step":"features.detect@2","in":{"index":"file:a.mzML"}}]}"#,
+    )
+    .unwrap();
+    let r = run_cli(&["flow", "check", p(&plan), "--json"]);
+    assert_eq!(r.code, 3, "{}", r.stderr);
+    let v = json(&r.stdout);
+    let first = v.get("problems").unwrap().at(0).unwrap();
+    assert_eq!(str_of(first, "error_key"), "err.flow.type");
+    assert!(str_of(&v, "hint").contains("index.mzidx"), "{}", r.stderr);
+    // the same file typed and indexed first is valid
+    std::fs::write(
+        &plan,
+        r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"raw"}],"steps":[{"id":"ix","step":"index.mzidx@1","in":{"source":"file:a.mzML"}},{"id":"det","step":"features.detect@2","in":{"index":"ix.index"}}]}"#,
+    )
+    .unwrap();
+    assert_eq!(run_cli(&["flow", "check", p(&plan)]).code, 0);
+}
