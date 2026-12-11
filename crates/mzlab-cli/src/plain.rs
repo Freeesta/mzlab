@@ -56,6 +56,8 @@ pub(crate) mod peak_split_cmd;
 pub(crate) mod peak_window_cmd;
 #[path = "ref_list_cmd.rs"]
 pub(crate) mod ref_list_cmd;
+#[path = "search_cmd.rs"]
+pub(crate) mod search_cmd;
 
 #[cfg(test)]
 #[path = "plain_tests.rs"]
