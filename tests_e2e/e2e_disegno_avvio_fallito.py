@@ -91,7 +91,8 @@ try:
             pg.click("#nav [data-v=draw]")
             wait_for_js(pg, FAILED, timeout=2000)              # a script that throws while it runs: at once, not after 60 s
             frames(pg, 3); s = pg.evaluate(STATE); assert s["fail"] and not s["loading"] and s["frame"] == "hidden", s
-            pg.unroute("**/vendor/ketcher/**/*.js"); pg.click("#kfail-retry")
+            # the other script requests of the failed frame may still sit in `throws` (waiting for the page): the retry drops them, so their late fulfill is not a failure
+            pg.unroute_all(behavior="ignoreErrors"); pg.click("#kfail-retry")
             wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready()) && !document.getElementById('kframe').classList.contains('kwait')", timeout=60000)
         step("7 a Ketcher script that throws while it runs (EvalError): the failure shows within 2 s and the retry loads the editor", eval_error)
 finally:
