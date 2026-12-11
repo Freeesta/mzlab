@@ -261,6 +261,8 @@ I18N.add("en", {
   "why.ms2f": "This file has no MS2 scans",
   "why.grad": "No gradient in the open files",
   "why.press": "No pressure trace in the open files",
+  "why.gradHere": "No gradient for the files of this chart",
+  "why.pressHere": "No pressure trace for the files of this chart",
   "why.hr": "Only with high-resolution files",
   "cmd.libs.lab": "Libraries",
   "cmd.libs.name": "Spectral libraries: load and manage",
