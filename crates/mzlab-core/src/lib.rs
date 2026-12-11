@@ -262,6 +262,7 @@ pub mod roi_cluster;
 pub mod roles;
 pub mod reflist;
 pub mod search;
+pub mod search_box;
 pub mod textread;
 pub mod jsonround;
 pub mod channels;

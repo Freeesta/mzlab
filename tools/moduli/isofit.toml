@@ -1,6 +1,6 @@
 uscita = "wasm-feat/isofit"
 pacchetto = "mzlab-isofit-wasm"
-chiavi = { isofit = 55 }
+chiavi = { isofit = 56 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 212992
