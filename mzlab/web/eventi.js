@@ -570,7 +570,7 @@ window.calcToggleFloat = () => {
   // before the Dati view is shown the dialog can still sit docked in the (invisible) side panel: take it out first, or the toggle would only "close" it
   if (calcBox.classList.contains("sb-docked") || calcBox.parentElement !== document.body) { document.body.appendChild(calcBox); calcBox.classList.remove("sb-docked"); calcBox.hidden = true; }
   if (!calcBox.hidden) return calcBox.close();
-  calcBox.hidden = false;
+  calcBox.hidden = false; window.CLOSABLE?.add(calcBox, () => calcBox.close(), Q("#np-calc2"));
   calcPlace();
   Q("#calcin").focus();
   calcRun();

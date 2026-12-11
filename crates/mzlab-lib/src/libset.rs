@@ -213,7 +213,7 @@ impl<S: Source> LibSet<S> {
     }
 }
 
-fn top_peaks_hash(mz: &[u32], it: &[u16]) -> u64 {
+pub(crate) fn top_peaks_hash(mz: &[u32], it: &[u16]) -> u64 {
     let mut idx: Vec<usize> = (0..mz.len()).collect();
     sortc::by(&mut idx, |&a, &b| it[b].cmp(&it[a]).then(mz[a].cmp(&mz[b])));
     idx.truncate(KEY_PEAKS);
