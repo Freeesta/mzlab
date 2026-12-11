@@ -64,3 +64,16 @@ pub(super) fn align_recipe(
     recipe.fill_gaps = job.step.id == "features.gapfill";
     Ok((recipe, estimates))
 }
+
+/// `made` of an alignment or a gap filling with what it says of its series: the memory it asks for (`mem_of`) and the side lobes it dropped per file
+/// (`lobes_note`, the `file` of its record), read from the `.mzfeatf` it aligned as the page reads them (`job_meta`).
+pub(super) fn noted(
+    r: &crate::flow::FileRunner,
+    recipe: &Recipe,
+    peaks: Vec<std::path::PathBuf>,
+    mut made: crate::flow::Made,
+) -> Result<crate::flow::Made> {
+    made.file = run::meta::lobes_note(&mut super::Files(peaks.clone()), recipe)?;
+    made.mem = super::mem_of(r, recipe, peaks);
+    Ok(made)
+}

@@ -247,6 +247,7 @@ function pickTrace(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type
 /** Makes file k the active one (ticked if it was not); with one file shown, the new one replaces it (the arrows and the chooser of the bar). */
 function activeFile(k) {
   const f = E.files[k]; if (!f) return;
+  const was = E.cur; if (was !== k) E.panels.forEach(q => { if (q.ints && q.ints.length && !ESP.mrm(q)) q._carry = { from: was, to: k }; });      // the integrations follow to the new file (INTBASE.carry)
   const alone = E.browse; if (alone) tabFiles(f.kind).forEach(g => { g.vis = false; });
   sibsOf(f).forEach(g => { g.vis = true; }); STATO.file(f.k, "file"); syncWork();
   followSpectra(f);

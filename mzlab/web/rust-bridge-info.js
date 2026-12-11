@@ -10,6 +10,7 @@ import { cercaRoute, grafoRoute, libreriaRoute } from "./rust-msngrafo-pagina.js
 export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) {
   if (path === "/api/manint" || path === "/api/manvalley" || path === "/api/manfollow" || path === "/api/manauto" || path === "/api/manrtref") return manintRoute(u, { slots, rpc, stats, t0 }, path.slice(8));
   if (path === "/api/mantraces") return tracesRoute({ rpc, stats, t0 }, init);   // POST {files, windows, sums}: the traces the page supplies (chromatogram, XIC, DAD)
+  if (path === "/api/mansummary") return summaryRoute({ rpc, stats, t0 }, init);   // POST {csv}: manual against automatic areas of a table with the auto columns
   if (path === "/api/msnlib/add") {                               // add an entry to the msn-lib/1 library of the user (POST)
     const r = await libreriaRoute({ slots, rpc, stats }, init);
     return r && { ...r, ms: performance.now() - t0 };
@@ -69,6 +70,16 @@ export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) 
   return done(`{"files":[${parts.join(",")}]}`);
 }
 
+/** api/mansummary (POST `{csv}`, a table of api/manint or api/mantraces with the `auto` columns): manint::auto_summary, the `auto:` line of `peak table --columns auto`.
+ * @param {{rpc: (m: any) => Promise<any>, stats: any, t0: number}} env  @param {any} init the init of the fetch */
+async function summaryRoute({ rpc, stats, t0 }, init) {
+  /** @type {any} */ let b = null; try { b = JSON.parse(String(init && init.body)); } catch (_) { return null; }
+  if (!b || typeof b.csv !== "string") return null;
+  const r = await rpc({ op: "mansummary", csv: b.csv });
+  if (r.dead || r.error || !r.info) return null;
+  stats.rust++;
+  return { status: 200, text: r.info, type: "application/json", ms: performance.now() - t0 };
+}
 /** api/mantraces (POST `{files, windows, sums, ions?, choices?}`, `files` = `[{"name", "conc"?, "conc_unit"?, "transitions": [{"rt", "y", "panel", "label", "unit"}]}]`): the same table as api/manint
  * (manint::table_text), for traces that are not the file's transitions; "E" + JSON = a 400.
  * @param {{rpc: (m: any) => Promise<any>, stats: any, t0: number}} env  @param {any} init the init of the fetch */

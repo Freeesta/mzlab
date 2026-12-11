@@ -1,7 +1,5 @@
 """Chosen-peak dot of the spectrum XIC button (xic-spettro.js `mark`): drawn on the apex in high resolution, absent in low resolution (unit mass).
-Synthetic files only. The dot is read from the canvas: the pixel just above and right of the apex (corner within 2.2 px of it: always inside the 3 px fill,
-never on the peak stem or the 2 px ring) is the accent fill with the dot and the background without. A pixel 2 px to the right fell on the edge of the fill or on
-the ring depending on the sub-pixel place of the apex, so the result changed with the fonts of the machine."""
+Synthetic files only. The dot is read from the canvas: a pixel 2 px right of the apex is the accent fill with the dot and the background without."""
 # covers: mzlab/web/xic-spettro.js, mzlab/web/picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -14,8 +12,11 @@ def apex(pg, sp):
     """Screen position (click) and canvas pixel colours of the tallest peak: [px, py, dot-pixel RGB, accent RGB]."""
     return pg.evaluate("""sp => { const p = eval(sp), q = p.cv.getBoundingClientRect(), a = p._a, d = a.data[0].d; let b = 0; d.y.forEach((v, i) => { if (v > d.y[b]) b = i; });
         const px = a.X(d.mz[b]), py = Math.max(M.t + 6, a.Y(d.y[b])), k = p.cv.width / p.cv.clientWidth, g = p.cv.getContext('2d');
-        const c = document.createElement('canvas').getContext('2d'); c.fillStyle = ecss('--accent'); c.fillRect(0, 0, 1, 1);
-        return { x: q.left + px, y: q.top + a.Y(d.y[b]) + 6, dot: [...g.getImageData(Math.floor((px + 1) * k), Math.floor((py - 1.5) * k), 1, 1).data].slice(0, 3), accent: [...c.getImageData(0, 0, 1, 1).data].slice(0, 3) }; }""", sp)
+        const c = document.createElement('canvas').getContext('2d'); c.fillStyle = ecss('--accent'); c.fillRect(0, 0, 1, 1); const ac = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        // the dot beside the stick of the peak (2 px left and right of the apex, the stick itself is left out): the pixel closest to the accent.
+        // One fixed pixel sat on the edge of the dot when the fonts of the machine moved the plot by a fraction of a pixel
+        const near = (x, y) => { let best = null, bd = 1e9; for (const dx of [-2, 2]) for (const dy of [-1, 0, 1]) { const q = [...g.getImageData(Math.round((x + dx) * k), Math.round((y + dy) * k), 1, 1).data].slice(0, 3), e = Math.max(...q.map((v, i) => Math.abs(v - ac[i]))); if (e < bd) { bd = e; best = q; } } return best; };
+        return { x: q.left + px, y: q.top + a.Y(d.y[b]) + 6, dot: near(px, py), accent: ac }; }""", sp)
 def choose(pg, sp):
     pg.evaluate(f"setActive({sp})"); wait_for_js(pg, f"!!AZIONI.btn({sp}, 'xicb')")      # the XIC button is in the bar of the selected panel
     pg.evaluate(f"{sp}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)

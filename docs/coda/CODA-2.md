@@ -6,23 +6,17 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 |---|---|---|---|
 | RAW-EVENT-LAYOUTS | `docs/coda/prompt/RAW-EVENT-LAYOUTS.md` | needs owner decision: run on the owner's Mac (public .raw of the Orbitrap study) or copy them to the data repo | decode Eclipse, LTQ Velos, LTQ XL event tables |
 | RAW-SLOW-CONVERT | `docs/coda/prompt/RAW-SLOW-CONVERT.md` | needs owner decision: run on the owner's Mac (the slow Q Exactive Plus file) | one file converts in 26 s instead of 0.7 s |
-| SEMIQUANT-STUDY | `docs/coda/prompt/SEMIQUANT-STUDY.md` | HALO-HOMOLOG-GROUPS, FEATURE-TRENDS-PRIORITY | Gemini idea 4 (owner yes 9 Dec, after 1-3): standard-free semi-quantification, study |
 | SEMIQUANT-ENGINE | `docs/coda/prompt/SEMIQUANT-ENGINE.md` | SEMIQUANT-STUDY | semi-quantification in the engine |
 | SEMIQUANT-REPORT | `docs/coda/prompt/SEMIQUANT-REPORT.md` | SEMIQUANT-ENGINE | semi-quantified values shown with their interval |
 | NORM-ISTD-WINDOWS | `docs/coda/prompt/NORM-ISTD-WINDOWS.md` | NORM-MULTI-ISTD | one standard per RT window |
 | NORM-ISTD-CLI | `docs/coda/prompt/NORM-ISTD-CLI.md` | NORM-MULTI-ISTD | `table istd` proposal command (catalog room) |
-| FORMULA-GRAMMAR | `docs/coda/prompt/FORMULA-GRAMMAR.md` | TEXT-READ-CORE | hydrates, isotopes, [2M+Na]+, [M+2H]2+ |
 | FIELD-COMPONENT | `docs/coda/prompt/FIELD-COMPONENT.md` | chat:COMMANDS-FUZZY | one combobox for the page (UI) |
-| FIELDS-USE-READER | `docs/coda/prompt/FIELDS-USE-READER.md` | TEXT-READ-CORE, FIELD-COMPONENT | fields use the reader (UI) |
+| FIELDS-USE-READER | `docs/coda/prompt/FIELDS-USE-READER.md` | FIELD-COMPONENT | fields use the reader (UI) |
 | FORMULA-READERS-ONE | `docs/coda/prompt/FORMULA-READERS-ONE.md` | FORMULA-GRAMMAR | one formula and adduct reader |
-| TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | TEXT-READ-CORE, FIELD-COMPONENT | one filter rule (UI) |
-| JS-MASS-CLEANUP | `docs/coda/prompt/JS-MASS-CLEANUP.md` | TEXT-READ-CORE | no mass sums in JS |
+| TABLE-FILTER-ONE | `docs/coda/prompt/TABLE-FILTER-ONE.md` | FIELD-COMPONENT | one filter rule (UI) |
 | COMMANDS-FUZZY-CLI | `docs/coda/prompt/COMMANDS-FUZZY-CLI.md` | chat:COMMANDS-FUZZY | CLI route of the fuzzy command search (catalog room) |
-| MARKS-TO-ROWS | `docs/coda/prompt/MARKS-TO-ROWS.md` | MAP-FEATURE-TABLE | hand-marked map points become rows (UI) |
-| TABLE-RT-GROUPS | `docs/coda/prompt/TABLE-RT-GROUPS.md` | MAP-FEATURE-TABLE | rows of one RT under a group (UI) |
 | ISO-OVERLAY-ONE | `docs/coda/prompt/ISO-OVERLAY-ONE.md` | ISO-MATCH-ENGINE | pattern over the spectrum: tight zoom, differences, LR and HR (UI) |
 | ISO-OVERLAY-FORM | `docs/coda/prompt/ISO-OVERLAY-FORM.md` | ISO-OVERLAY-ONE | one form for the isotope pattern, LR too (UI) |
-| ISO-MATCH-TABLE | `docs/coda/prompt/ISO-MATCH-TABLE.md` | ISO-OVERLAY-ONE | isotope comparison table, CSV, xlsx, figure |
 | PT-PATTERN-ON-SPECTRUM | `docs/coda/prompt/PT-PATTERN-ON-SPECTRUM.md` | ISO-OVERLAY-ONE | periodic table formula to the pattern on the spectrum (UI) |
 | JOSS-PAPER-PREP | `docs/coda/prompt/JOSS-PAPER-PREP.md` | needs owner decision: start after the preprint and first lab users (JOSS from 6 Apr 2027) | draft paper.md and review checklist |
 | PAPER-FIGURES | `docs/coda/prompt/PAPER-FIGURES.md` | WIFF-PWIZ-REPORT, QUANT-COMPARE | paper stage 5: one command rebuilds the figures |
@@ -43,10 +37,8 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | BIOTRANSFORMER-FORMAT | `docs/coda/prompt/BIOTRANSFORMER-FORMAT.md` | needs owner decision: header line of one real BioTransformer CSV | reader aliases against a real output |
 | RAW-VERSIONS | `docs/coda/prompt/RAW-VERSIONS.md` | needs owner decision: version numbers of the owner's Thermo `.raw` files | Thermo versions beyond 57, 63, 64, 66 |
 | EXAMPLES-TOUR | `docs/coda/prompt/EXAMPLES-TOUR.md` | needs owner decision: the owner confirms the quality of the new example data on the site | guided tour that follows the story of the examples (Full Scan, MS2, MRM, HRMS) |
-| SEARCH-MS2-FORMULA | `docs/coda/prompt/SEARCH-MS2-FORMULA.md` | TEXT-READ-CORE | search `frag C7H7+` and `nl CO2` read by the common reader |
 | RAW-PRM-DIA-SWEEP | `docs/coda/prompt/RAW-PRM-DIA-SWEEP.md` | needs owner decision: run on the owner's Mac (Orbitrap fixtures) | PRM/DIA kinds on the Orbitrap files |
 | CANVAS-SHARP-MAC | `docs/coda/prompt/CANVAS-SHARP-MAC.md` | needs owner decision: Mac on (real WKWebView) | chart text soft at normal zoom in the Mac app |
-| TEXT-READ-CLI | `docs/coda/prompt/TEXT-READ-CLI.md` | TEXT-READ-CORE | `ion read`: CLI route of the text reader |
 | XIC-BEFORE-INDEX-COLD | `docs/coda/prompt/XIC-BEFORE-INDEX-COLD.md` | needs owner decision: owner's Mac and a Windows PC | XIC-before-index timed on a cold external disk |
 | HELP-CENTROID-DESC | `docs/coda/prompt/HELP-CENTROID-DESC.md` | needs owner decision: how a step description may change on purpose | `centroid` step text still says HR is never centroided |
 | ISO-FIT-FROM-FILE | `docs/coda/prompt/ISO-FIT-FROM-FILE.md` | ISO-MATCH-ENGINE | `ion fit FILE --rt T` straight from a data file |
@@ -54,9 +46,6 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | ISO-FIT-CHARGE-STATES | `docs/coda/prompt/ISO-FIT-CHARGE-STATES.md` | ISO-OVERLAY-ONE | isotope fit for element counts and charge |
 | ISO-OVERLAY-PROFILE-UNIT | `docs/coda/prompt/ISO-OVERLAY-PROFILE-UNIT.md` | ISO-OVERLAY-ONE | theoretical profile line at unit resolution |
 | ISO-FORM-LR-PALETTE | `docs/coda/prompt/ISO-FORM-LR-PALETTE.md` | ISO-OVERLAY-FORM | palette "Isotope simulation" at unit resolution |
-| ISO-TABLE-XLSX | `docs/coda/prompt/ISO-TABLE-XLSX.md` | ISO-MATCH-TABLE | isotope comparison table as .xlsx |
-| ISO-FIT-FIGURE | `docs/coda/prompt/ISO-FIT-FIGURE.md` | ISO-MATCH-TABLE | SVG figure of the isotope comparison |
-| ISO-FIT-BATCH | `docs/coda/prompt/ISO-FIT-BATCH.md` | ISO-MATCH-TABLE | one formula over many spectra, table of scores |
 | SEC-WEB-MANIFEST-SIGN | `docs/coda/prompt/SEC-WEB-MANIFEST-SIGN.md` | needs owner decision: reuse the updater signing key for the web-part manifest | security check 9 Dec: signed web-part manifest (S3) |
 | APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | needs owner decision: starts only after PR 4411 (zoom keys) is merged | zoom keys in the app key list once PR 4411 is in |
 | DOCS-SIDE-PANEL | `docs/coda/prompt/DOCS-SIDE-PANEL.md` | needs owner decision: whether the documentation opens in a side panel | docs in a side panel inside the app |
@@ -65,11 +54,10 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
 | USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |
 | RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |
-| SEARCH-MASS-PAIR | `docs/coda/prompt/SEARCH-MASS-PAIR.md` | TEXT-READ-CORE | search study: two masses give Δ Da, ppm, resolving power |
-| SEARCH-NAME-ADDUCT | `docs/coda/prompt/SEARCH-NAME-ADDUCT.md` | TEXT-READ-CORE | search study: `caffeine M+Na`, SMILES read as ions |
-| SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | TEXT-READ-CORE | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
-| SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | HALO-HOMOLOG-GROUPS | search study: CF2/CH2 series, KMD, mass-defect filter |
-| SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | TEXT-READ-CORE | search study: ng/mL to nM with the molar mass, dilutions |
 | SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | search study: actions per row, pinned searches (UI) |
 | WIFF-TOF-READ | `docs/coda/prompt/WIFF-TOF-READ.md` | needs owner decision: run on the owner's Mac (a real TripleTOF/ZenoTOF `.wiff` with its msconvert mzML into the library) | SCIEX audit 10 Dec: read Q-TOF `.wiff` blocks (decoder exists, not called) |
 | WIFF-PERIODS | `docs/coda/prompt/WIFF-PERIODS.md` | needs owner decision: run on the owner's Mac (a real multi-period `.wiff` with its msconvert mzML) | SCIEX audit 10 Dec: methods with several periods |
+| LIB-WASM-UNDER-CAP | `docs/coda/prompt/LIB-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | libraries .wasm back under 614,400 B (not before 14 Dec) |
+| HR-WASM-UNDER-CAP | `docs/coda/prompt/HR-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | hr .wasm back under 1,945,600 B (not before 14 Dec) |
+| APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | recent files in the macOS Dock menu and Windows jump list |
+| LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | bio.tools, MS software lists, forum answer |

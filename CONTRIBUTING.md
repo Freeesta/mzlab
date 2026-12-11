@@ -2,9 +2,14 @@
 
 mzLab is a professional free LC-MS analysis program (browser site plus desktop and CLI app). The project is maintained on a best-effort basis: reports and proposals are welcome, with no guaranteed response time.
 
+## Not a developer?
+- **A file mzLab cannot read, or reads wrong.** Offer it with the [«Offer a file» form](https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml). Do not attach it: describe it, and we reply with a private way to send it. What to send and what happens to it: [docs/users/send-files.md](docs/users/send-files.md). In mzLab, the «Donate this file» link next to the error fills the form for you.
+- **An idea.** Use the [«Suggestion» form](https://github.com/Freeesta/mzlab/issues/new?template=suggestion.yml) or [Discussions](https://github.com/Freeesta/mzlab/discussions).
+- People who shared files are listed on the [thanks page](docs/community/thanks.md).
+
 ## Reporting
 - Errors and questions: [new issue](https://github.com/Freeesta/mzlab/issues/new/choose). **Never attach laboratory data or personal data**: the repository is public.
-- Questions, ideas and offers of instrument files: [GitHub Discussions](https://github.com/Freeesta/mzlab/discussions) (forms in `.github/DISCUSSION_TEMPLATE/`). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Questions and ideas: [GitHub Discussions](https://github.com/Freeesta/mzlab/discussions) (forms in `.github/DISCUSSION_TEMPLATE/`). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Vulnerabilities: not in a public issue, see [SECURITY.md](SECURITY.md).
 - Guides for people who use the program: [docs/users/](docs/users/README.md).
 

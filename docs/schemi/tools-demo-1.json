@@ -1824,10 +1824,15 @@
           {
             "properties":{
               "step":{"const":"quant.curve@1"},
-              "name":{"enum":["signal","model","weight","zero","istd","exclude","states"]},
+              "name":{"enum":["signal","area","model","weight","zero","istd","exclude","states"]},
               "value":{
                 "anyOf":[
                   {"enum":["area","height"],"default":"area","description":"Signal of the peak"},
+                  {
+                    "enum":["manual","auto"],
+                    "default":"manual",
+                    "description":"auto: auto_area of peak table --columns auto; engine rows keep area."
+                  },
                   {
                     "enum":["linear","quadratic"],
                     "default":"linear",
@@ -2961,6 +2966,8 @@
                   "normalize",
                   "istd_id",
                   "istd_mz",
+                  "istd_ids",
+                  "istd_min_rate",
                   "istd_rt"
                 ]
               },
@@ -3059,7 +3066,7 @@
                   },
                   {"type":"boolean","description":"An MS2 is linked to the peak; left empty, the rule is off"},
                   {
-                    "enum":["none","sum","median","istd"],
+                    "enum":["none","sum","median","istd","istd_nearest","istd_propose"],
                     "default":"none",
                     "description":"Scale of the areas of each file: total area or median area"
                   },
@@ -3072,6 +3079,17 @@
                     "type":"number",
                     "minimum":0,
                     "description":"m/z of the internal standard, with its RT: the nearest row (5 ppm, 0.2 min) is the standard; used with the normalisation istd when no row id is set"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Ids of the rows of the internal standards, comma separated; used with the normalisation istd_nearest: each row takes the factor of the standard nearest in RT"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.9,
+                    "description":"With the normalisation istd_propose: the least share of the files that decide the scale with a peak of the row; the counts list the best 20 rows, nothing is scaled"
                   },
                   {"type":"number","minimum":0,"description":"RT of the internal standard; used with its m/z"}
                 ]

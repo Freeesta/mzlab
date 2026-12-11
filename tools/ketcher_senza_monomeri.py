@@ -4,11 +4,13 @@
 
 Disegno never shows the macromolecules editor (peptides, RNA, DNA: draw.js hides its switch). The bundle still parses and converts its 3.5 MB default
 monomer library (JSON.parse + one structure per monomer) every time the editor is created: seconds of main-thread time in the Disegno iframe.
-Three changes to assets/index-*.js, all idempotent:
+Four changes to assets/index-*.js, all idempotent:
   - the render call gets `disableMacromoleculesEditor:!0` (a prop of Ketcher's Editor component),
   - the default monomer library template literal becomes the empty library `{root:{nodes:[],connections:[],templates:[]}}`,
   - the keyword test of the bundled acorn (paper.js) is built with a Set, not `new Function`: it runs when the module loads, so under a CSP
-    without 'unsafe-eval' (the desktop app up to 1.0.0 gave the frame the page CSP) Ketcher never started ("Ketcher did not start").
+    without 'unsafe-eval' (the desktop app up to 1.0.0 gave the frame the page CSP) Ketcher never started ("Ketcher did not start"),
+  - the window resize listener the store adds at once does nothing while no editor is mounted yet (editor and actionState null): the frame starts at 0 x 0 and gets
+    its size while the bundle starts, and Ketcher threw "Cannot read properties of null (reading 'render')".
 Run after tools/ketcher_estrai_worker.py; nothing is printed beyond a few short lines (the bundle is a megabyte-long line).
 """
 import argparse
@@ -27,6 +29,10 @@ EMPTY = '`{"root":{"nodes":[],"connections":[],"templates":[]}}`'
 HEAD = re.compile(r'function ([\w$]+)\(([\w$]+)\)\{\2=\2\.split\(" "\);')
 EVAL = re.compile(r'return new Function\("str",[\w$]+\)\}')
 NO_EVAL = 'function {f}({a}){{const s=new Set({a}.split(" "));return w=>s.has(w)}}'
+# the throttled resize handler, `var B=Q();B.editor.render.update(),F({type:"CLEAR_VISIBLE",...`: `editor` is null until the Editor mounts
+RESIZE = re.compile(r'(var ([\w$]+)=[\w$]+\(\);)(\2\.editor\.render\.update\(\),[\w$]+\(\{type:"CLEAR_VISIBLE")')
+GUARD = "if(!{v}.editor||!{v}.actionState)return;"
+RESIZE_DONE = re.compile(r'var ([\w$]+)=[\w$]+\(\);if\(!\1\.editor\|\|!\1\.actionState\)return;\1\.editor\.render\.update\(\),[\w$]+\(\{type:"CLEAR_VISIBLE"')
 
 
 def main() -> int:
@@ -60,6 +66,12 @@ def main() -> int:
         s = s[:h.start()] + NO_EVAL.format(f=h.group(1), a=h.group(2)) + s[e.end():]
     elif evals:
         print("keyword predicate not found:", len(evals), "evals,", len(heads), "heads")
+        return 1
+    resize = RESIZE.findall(s)
+    if len(resize) == 1:
+        s = RESIZE.sub(lambda m: m.group(1) + GUARD.format(v=m.group(2)) + m.group(3), s)
+    elif resize or not RESIZE_DONE.search(s):
+        print("resize handler not found:", len(resize))
         return 1
     print(f"page bundle {before} -> {len(s)} bytes")
     if not a.dry_run:

@@ -37,6 +37,14 @@ def example_tour(pg):
     wait_for_js(pg, "E.files.filter(f => !f.gone).length === 1")
 
 
+def esc_tour(pg):
+    """Esc on the tour. A tooltip open at that moment (keyboard focus or the pointer resting on a button for 0.85 s, often on a slow machine)
+    takes the first Esc, as for a user (tooltip.js); only then a second Esc goes to the tour."""
+    pg.evaluate("window.__tipEsc = false; (() => { const t = document.getElementById('qtip'); if (t && !t.hidden) new MutationObserver((m, o) => { if (t.hidden) { window.__tipEsc = true; o.disconnect(); } }).observe(t, { attributes: true }); })()")
+    pg.keyboard.press("Escape")
+    if pg.evaluate("window.__tipEsc && TOUR.active"): pg.keyboard.press("Escape")
+
+
 def to_the_end(pg):
     """Goes to the last step of chapter 2 and presses «Finish»; the file list is opened by a step first, to see that its drawer is put back."""
     pg.evaluate("TOUR.vai(2, 7)")
@@ -125,7 +133,7 @@ with sync_playwright() as p:
         fresh_start(pg)
         for how in ("Escape", "skip"):
             example_tour(pg)
-            if how == "Escape": pg.keyboard.press("Escape")
+            if how == "Escape": esc_tour(pg)
             else: pg.click("#tour-btn-skip")
             asked(pg)
             assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.tour.lr')).state") == "skipped"

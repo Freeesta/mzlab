@@ -1,19 +1,12 @@
 //! Every `--json` answer names its schema under the key `schema`. A sweep over the commands that run on one synthetic mzML (the gaps, on the public example); the few answers that
-//! still lack the key are listed with the reason, so a new gap fails here and a fixed one must leave the list.
+//! once lacked it (`dad delay`, `peak table --auto`) are in the sweep too.
 
 use super::{run, text};
 
-/// (command with `{F}` for the file, why its answer has no `schema` yet). The delay route is shared with the site.
-const WITHOUT: &[(&str, &str)] = &[
-    ("dad delay {E} --json", "delay route: shared with the site"),
-    (
-        "peak table {F} --auto",
-        "the windows object that `--windows` takes back",
-    ),
-];
-
 const COMMANDS: &[&str] = &[
     "file info {F} --json",
+    "dad delay {E} --json",
+    "peak table {F} --auto",
     "file items {F}",
     "file channels {F} --json",
     "file validate {F} --json",
@@ -57,14 +50,7 @@ fn every_json_answer_carries_a_schema_key() {
         let v = answer(c, &f, &e).unwrap_or_else(|| panic!("{c}: no JSON object on stdout"));
         assert!(v.get("schema").is_some(), "{c}: no `schema` key");
     }
-    // the known gaps: still without the key (a fixed one must leave the list), and `raw masscal` keeps `format` beside `schema`
-    for (c, _why) in WITHOUT {
-        let v = answer(c, &f, &e).unwrap_or_else(|| panic!("{c}: no JSON object on stdout"));
-        assert!(
-            v.get("schema").is_none(),
-            "{c} now has `schema`: remove it from WITHOUT"
-        );
-    }
+    // `raw masscal` keeps `format` beside `schema`
     let m = answer("raw masscal {F} --json", &f, &e).unwrap();
     assert_eq!(m["schema"], m["format"]);
     let _ = std::fs::remove_dir_all(d);
