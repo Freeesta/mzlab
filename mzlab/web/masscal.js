@@ -1,12 +1,13 @@
 // @ts-check
 // Mass calibration check of a high-resolution file (TIC menu «Check calibration (contaminants)…», azione chrom.masscal in composizione.js): asks api/masscal for the
 // mass error of the contaminant ions that stay in the MS1 scans (massacc/1, the Rust engine; the lab list contaminanti.json) and shows it as a table, two charts
-// (error against m/z and against RT, each with its data table) and a summary line. Numbers only: the threshold colours the errors, it never gives a verdict. Loaded on first use.
+// (error against m/z or against RT, one at a time, with its data table) and a large headline: the offset, coloured by the user's threshold. Intro, trend and limits are a
+// tooltip, threshold and intensity sit behind the gear, the table is folded. Numbers only: the threshold colours the errors, it never hides a result. Loaded on first use.
 const T = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => I18N.t(k, p);
 const KEY = () => (NOMI.KEY("masscal"));
 const MIN_REFS = 3;                                       // as the step: fewer references are listed but no offset is given
 const COLS = ["masscal.col.ion", "masscal.col.mz", "masscal.col.obs", "masscal.col.err", "masscal.col.scans", "masscal.col.int", "masscal.col.rt"];
-const W = 380, H = 220, M = { l: 46, r: 12, t: 12, b: 34 };
+const W = 640, H = 260, M = { l: 46, r: 12, t: 12, b: 34 };
 
 /** @typedef {{ name: string, mz: number, rt: number, err_ppm: number, intensity: number, scans: number, outlier: boolean }} Point */
 /** @typedef {{ polarity: number, n_refs: number, assessable: boolean, offset_ppm: number | null, spread_ppm: number | null, model: string | null, coef: Record<string, number> | null, points: Point[] }} FileReport */
@@ -64,6 +65,42 @@ function polSwitch(box, reps, rep, pick) {
   }
 }
 
+/** the x axis of the one plot: m/z or RT, the shown one pressed
+ * @param {HTMLElement} box @param {string} cur @param {(a: string) => void} pick */
+function axisSwitch(box, cur, pick) {
+  box.replaceChildren();
+  for (const [a, lab, tip] of [["mz", T("masscal.axis.mz"), T("masscal.axis.mz.tip")], ["rt", T("masscal.axis.rt"), T("masscal.axis.rt.tip")]]) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "bt tgl" + (a === cur ? " on" : ""); b.setAttribute("aria-pressed", String(a === cur));
+    b.dataset.axis = a; b.title = tip; b.textContent = lab; b.onclick = () => pick(a);
+    box.append(b);
+  }
+}
+
+/** the headline: the offset large, coloured by the threshold (within / beyond), and one muted line with spread and count; few ions: the plain sentence
+ * @param {HTMLElement} sum @param {FileReport} rep @param {number} thr */
+function headline(sum, rep, thr) {
+  const n = rep.points.length;
+  if (!rep.assessable || rep.offset_ppm == null) { sum.className = "mc-sum"; sum.textContent = T("masscal.sum.few", { n, min: MIN_REFS }); return; }
+  sum.className = "mc-sum " + (Math.abs(rep.offset_ppm) <= thr ? "mc-good" : "mc-warn");
+  sum.innerHTML = h`<span class="mc-big">${T("masscal.big", { off: sg(rep.offset_ppm) })}</span> <span class="mc-sub">${T("masscal.sum", { n, spread: fx(rep.spread_ppm ?? NaN, 2) })}</span>`;
+}
+
+/** the tooltip of the ⓘ button: what the check reads, the trend of the fit, its limits */
+function about(/** @type {FileReport | null} */ rep) {
+  const c = rep && rep.coef, out = [T("masscal.intro")];
+  if (c && "slope_ppm_per_100_mz" in c) out.push("slope_ppm_per_min" in c ? T("masscal.trend", { mz: sg(c.slope_ppm_per_100_mz), rt: sg(c.slope_ppm_per_min), model: rep && rep.model })
+    : T("masscal.trend.mz", { mz: sg(c.slope_ppm_per_100_mz), model: rep && rep.model }));
+  out.push(T("masscal.limits"));
+  return out.join("\n\n");
+}
+
+/** the rows of the folded table @param {Point[]} pts @param {number} thr */
+const tableRows = (pts, thr) => pts.map(p => `<tr><th scope="row">${EH(p.name)}</th><td>${fx(p.mz, 5)}</td><td>${fx(p.mz * (1 + p.err_ppm * 1e-6), 5)}</td>
+      <td class="${Math.abs(p.err_ppm) > thr ? "mc-hi" : ""}">${sg(p.err_ppm)}${Math.abs(p.err_ppm) > thr ? ` <span aria-hidden="true">◆</span><span class="sr-only">${EH(T("masscal.beyond"))}</span>` : ""}</td>
+      <td>${p.scans}</td><td>${p.intensity.toExponential(2)}</td><td>${fx(p.rt, 2)}</td></tr>`).join("");
+
+const INFO = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.6M8 5.2v.1"/></svg>';
+
 /** @param {number} k index of the file in E.files */
 export async function open(k) {
   const file = E.files[k];
@@ -73,13 +110,14 @@ export async function open(k) {
   const set = saved();
   const d = document.createElement("dialog"); d.id = "masscal"; d.className = "tdati masscal"; d.setAttribute("aria-labelledby", "masscal-h");
   d.innerHTML = h`<div class="td-hd"><h3 id="masscal-h">${T("masscal.title", { file: file.label })}</h3><button type="button" class="bt" data-mc="x" aria-label="${T("masscal.close")}" title="${T("masscal.close")}">&times;</button></div>
-    <p class="sm muted">${T("masscal.intro")}</p>
-    <div class="mc-ctl"><label>${raw(T("masscal.thr", { input: `<input id="mc-thr" data-num=">0" value="${set.thr}" aria-label="${EH(T("masscal.thr", { input: "" }))}">` }))}</label>
+    <div class="mc-top"><p id="mc-sum" class="mc-sum" role="status" aria-live="polite"></p>
+      <button type="button" class="bt" data-mc="info" aria-label="${T("masscal.info")}">${raw(INFO)}</button>
+      <button type="button" class="bt" data-mc="gear" aria-expanded="false" aria-controls="mc-set" aria-label="${T("masscal.set")}" title="${T("masscal.set")}">${raw(AZIONI_ICONE.svg("gear"))}</button></div>
+    <div id="mc-set" class="mc-ctl" hidden><label>${raw(T("masscal.thr", { input: `<input id="mc-thr" data-num=">0" value="${set.thr}" aria-label="${EH(T("masscal.thr", { input: "" }))}">` }))}</label>
       <label>${raw(T("masscal.minint", { input: `<input id="mc-int" data-num="0:" value="${set.minInt}" aria-label="${EH(T("masscal.minint", { input: "" }))}">` }))}</label>
       <button type="button" class="go" data-mc="run">${T("masscal.run")}</button></div>
-    <div id="mc-pol" class="mc-ctl" role="group" aria-label="${T("masscal.pol")}" hidden></div><p id="mc-sum" class="mc-sum" role="status" aria-live="polite"></p><p id="mc-trend" class="sm muted"></p>
+    <div class="mc-ctl"><div id="mc-pol" class="mc-sw" role="group" aria-label="${T("masscal.pol")}" hidden></div><div id="mc-axis" class="mc-sw" role="group" aria-label="${T("masscal.axis")}"></div></div>
     <div id="mc-out"></div>
-    <p class="sm muted">${T("masscal.limits")}</p>
     <div class="td-ft"><button type="button" class="go" data-mc="csv" disabled>${T("masscal.csv")}</button><button type="button" class="go" data-mc="x">${T("masscal.close")}</button></div>`;
   document.body.appendChild(d);
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (d.querySelector(s));
@@ -89,42 +127,37 @@ export async function open(k) {
   /** @type {FileReport | null} */ let rep = null;
   /** @type {FileReport[]} */ let reps = [];            // one entry per polarity of a switching file (massacc/1), positive first
   const thrNow = () => { const v = numIt(/** @type {HTMLInputElement} */ ($("#mc-thr")).value); return v > 0 ? v : 3; };
-
-  let rep0 = 0;                                            // the polarity chosen, kept when the check runs again
-  const pols = () => polSwitch($("#mc-pol"), reps, rep, f => { rep = f; rep0 = f.polarity; draw(); });
+  let rep0 = 0, axis = "mz";                               // the polarity chosen (kept when the check runs again) and the x axis of the one plot
+  const gear = $('[data-mc="gear"]');
+  gear.onclick = () => { const on = $("#mc-set").hidden; $("#mc-set").hidden = !on; gear.setAttribute("aria-expanded", String(on)); };
+  const axes = () => axisSwitch($("#mc-axis"), axis, a => { axis = a; draw(); });
   function draw() {
-    const out = $("#mc-out"), sum = $("#mc-sum"), trend = $("#mc-trend"), btn = /** @type {HTMLButtonElement} */ ($('[data-mc="csv"]'));
+    const out = $("#mc-out"), sum = $("#mc-sum"), btn = /** @type {HTMLButtonElement} */ ($('[data-mc="csv"]'));
     btn.disabled = !rep || !rep.points.length;
-    trend.textContent = "";
-    pols();
-    if (!rep || !rep.points.length) { out.innerHTML = ""; sum.textContent = T("masscal.none"); return; }
+    $('[data-mc="info"]').title = about(rep);
+    polSwitch($("#mc-pol"), reps, rep, f => { rep = f; rep0 = f.polarity; draw(); }); axes();
+    if (!rep || !rep.points.length) { out.innerHTML = ""; sum.className = "mc-sum"; sum.textContent = T("masscal.none"); return; }
     const thr = thrNow(), pts = [...rep.points].sort((a, b) => a.mz - b.mz), n = pts.length;
-    sum.textContent = rep.assessable && rep.offset_ppm != null ? T("masscal.sum", { n, off: sg(rep.offset_ppm), spread: fx(rep.spread_ppm ?? NaN, 2) }) : T("masscal.sum.few", { n, min: MIN_REFS });
-    const c = rep.coef;
-    if (c && "slope_ppm_per_100_mz" in c) trend.textContent = "slope_ppm_per_min" in c
-      ? T("masscal.trend", { mz: sg(c.slope_ppm_per_100_mz), rt: sg(c.slope_ppm_per_min), model: rep.model })
-      : T("masscal.trend.mz", { mz: sg(c.slope_ppm_per_100_mz), model: rep.model });
-    const rows = pts.map(p => `<tr><th scope="row">${EH(p.name)}</th><td>${fx(p.mz, 5)}</td><td>${fx(p.mz * (1 + p.err_ppm * 1e-6), 5)}</td>
-      <td class="${Math.abs(p.err_ppm) > thr ? "mc-hi" : ""}">${sg(p.err_ppm)}${Math.abs(p.err_ppm) > thr ? ` <span aria-hidden="true">◆</span><span class="sr-only">${EH(T("masscal.beyond"))}</span>` : ""}</td>
-      <td>${p.scans}</td><td>${p.intensity.toExponential(2)}</td><td>${fx(p.rt, 2)}</td></tr>`).join("");
+    headline(sum, rep, thr);
     const errs = pts.map(p => p.err_ppm), names = pts.map(p => p.name);
-    const plots = [["masscal.plot.mz", pts.map(p => p.mz), "m/z"], ["masscal.plot.rt", pts.map(p => p.rt), T("masscal.col.rt")]].map(([key, xs, xl]) => ({ key: String(key), xs: /** @type {number[]} */ (xs), xl: String(xl) }));
-    out.innerHTML = h`<div class="mc-plots">${raw(plots.map((p, i) => `<figure><figcaption>${EH(T(p.key))}</figcaption><div data-plot="${i}">${plot({ xs: p.xs, ys: errs, names, thr, xl: p.xl, title: T(p.key) })}</div></figure>`).join(""))}</div>
-      <div class="td-sc" tabindex="0" role="region" aria-label="${T("masscal.title", { file: file.label })}"><table><caption class="sr-only">${T("masscal.title", { file: file.label })}</caption>
-      <thead><tr>${raw(COLS.map(c => `<th scope="col">${EH(T(c))}</th>`).join(""))}</tr></thead><tbody>${raw(rows)}</tbody></table></div>`;
-    plots.forEach((p, i) => {
-      const svg = out.querySelector(`[data-plot="${i}"] svg`);
-      if (!svg || !window.TDATI) return;
-      svg.setAttribute("aria-label", T(p.key));
-      TDATI.describe(/** @type {any} */ (svg), T("masscal.plot.desc", { title: T(p.key), n, a: sg(minOf(errs)), b: sg(maxOf(errs)) }));
-      TDATI.addButton(/** @type {any} */ (svg), () => ({ title: T(p.key), head: [T("masscal.col.ion"), p.xl, T("masscal.col.err")], rowHeader: true, rows: pts.map((q, j) => [q.name, TDATI.num(p.xs[j], 4), TDATI.num(q.err_ppm, 3)]) }));
-    });
+    const p = axis === "mz" ? { key: "masscal.plot.mz", xs: pts.map(q => q.mz), xl: "m/z" } : { key: "masscal.plot.rt", xs: pts.map(q => q.rt), xl: T("masscal.col.rt") };
+    const nOut = errs.filter(e => Math.abs(e) > thr).length, t = fx(thr, thr % 1 ? 1 : 0);
+    out.innerHTML = h`<figure class="mc-fig"><div data-plot="0">${raw(plot({ xs: p.xs, ys: errs, names, thr, xl: p.xl, title: T(p.key) }))}</div>
+      <figcaption class="mc-leg"><span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="mc-in"/></svg> ${T("masscal.leg.in", { thr: t, n: n - nOut })}</span>
+      <span><svg width="12" height="12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" class="mc-out"/></svg> ${T("masscal.leg.out", { thr: t, n: nOut })}</span></figcaption></figure>
+      <details class="mc-tbl"><summary>${T("masscal.table", { n })}</summary><div class="td-sc" tabindex="0" role="region" aria-label="${T("masscal.title", { file: file.label })}"><table><caption class="sr-only">${T("masscal.title", { file: file.label })}</caption>
+      <thead><tr>${raw(COLS.map(c => `<th scope="col">${EH(T(c))}</th>`).join(""))}</tr></thead><tbody>${raw(tableRows(pts, thr))}</tbody></table></div></details>`;
+    const svg = out.querySelector('[data-plot="0"] svg');
+    if (!svg || !window.TDATI) return;
+    svg.setAttribute("aria-label", T(p.key));
+    TDATI.describe(/** @type {any} */ (svg), T("masscal.plot.desc", { title: T(p.key), n, a: sg(minOf(errs)), b: sg(maxOf(errs)) }));
+    TDATI.addButton(/** @type {any} */ (svg), () => ({ title: T(p.key), head: [T("masscal.col.ion"), p.xl, T("masscal.col.err")], rowHeader: true, rows: pts.map((q, j) => [q.name, TDATI.num(p.xs[j], 4), TDATI.num(q.err_ppm, 3)]) }));
   }
 
   async function run() {
     const s = { thr: thrNow(), minInt: Math.max(0, numIt(/** @type {HTMLInputElement} */ ($("#mc-int")).value) || 0) };
     keep(s);
-    $("#mc-sum").textContent = T("masscal.busy"); $("#mc-out").innerHTML = ""; rep = null; reps = [];
+    $("#mc-sum").className = "mc-sum"; $("#mc-sum").textContent = T("masscal.busy"); $("#mc-out").innerHTML = ""; rep = null; reps = [];
     try {
       const r = await fetch(`api/masscal?k=${k}&min_intensity=${s.minInt}`), j = await r.json();
       if (!r.ok) throw I18N.err(j);
