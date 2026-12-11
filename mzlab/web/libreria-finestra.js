@@ -385,10 +385,8 @@ const phys = (/** @type {any} */ f) => (f && f.file ? f.file.split("#")[0] : "")
 const lvCell = (/** @type {any} */ res) => { const lv = LV().shown(res); return `<span class="lvb ${LV().cls(lv)}" title="${EHt(LV().sentence(lv) + " · " + res.decisive)}">${EHt(LV().tag(lv))}</span>`; };
 /** A library name without the adduct some sources append («… M+H», «… [M-H]-»): the adduct has its own field. */
 const cleanName = (/** @type {string | undefined} */ n) => String(n || "").replace(/\s+\[?M[+-][A-Za-z0-9]*\]?[+-]?\s*$/, "").trim();
-/** Library records with no real name («unknown», «NA», empty): shown only with «Show all». */
-const UNNAMED = /^(?:unknown\b.*|n\/?a|null|)$/i;
-/** The value a column sorts on. */
-const valOf = (/** @type {any} */ x, /** @type {string} */ k) => (k === "rt" ? x.g.rt : k === "prec" ? x.g.prec : k === "name" ? x.g.best.name || "" : k === "ent" ? x.g.best.ent : k === "cos" ? x.g.best.cos : k === "shared" ? x.g.best.shared : k === "int" ? x.int : k === "dprec" ? Math.abs(x.g.best.dprec) : k === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
+/** Library records with no real name («unknown», «NA», empty): shown only with «Show all». */ const UNNAMED = /^(?:unknown\b.*|n\/?a|null|)$/i;
+/** The value a column sorts on. */ const valOf = (/** @type {any} */ x, /** @type {string} */ k) => (k === "rt" ? x.g.rt : k === "prec" ? x.g.prec : k === "name" ? x.g.best.name || "" : k === "ent" ? x.g.best.ent : k === "cos" ? x.g.best.cos : k === "shared" ? x.g.best.shared : k === "int" ? x.int : k === "dprec" ? Math.abs(x.g.best.dprec) : k === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
 /** One row of the «Identify all the MS2» table: the MS1 cell has a bar as long as its share of the largest intensity shown. */
 function allRow(/** @type {any} */ x, /** @type {number} */ i, /** @type {number} */ sel, /** @type {number} */ top, /** @type {boolean} */ hasK, /** @type {boolean} */ dock) {
   const b = x.g.best, smi = String(b.smiles || ""), f2 = (/** @type {number | null} */ v) => (v != null ? v.toFixed(2) : "");
