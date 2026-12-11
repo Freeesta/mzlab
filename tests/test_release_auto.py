@@ -22,7 +22,7 @@ def facts(**over):
         "main_runs": {"test.yml": "success", "rust.yml": "success"},
         "night": {"conclusion": "success", "created_at": "2026-12-14T02:17:00Z", "url": "u", "sha": "b" * 40},
         "last_release_at": "2026-12-13T01:40:00Z", "open_pr": None,
-        "changelog": {"version": "1.0.4", "previous": "v1.0.3", "prs": [{"number": 1}, {"number": 2}]},
+        "changelog": {"version": "4.5.7", "previous": "v4.5.6", "prs": [{"number": 1}, {"number": 2}]},
     }
     f.update(over)
     return f
@@ -30,7 +30,7 @@ def facts(**over):
 
 def test_green_night_and_new_prs_give_a_release():
     v = ra.decide(facts())
-    assert v["release"] and v["version"] == "1.0.4" and v["prs"] == 2
+    assert v["release"] and v["version"] == "4.5.7" and v["prs"] == 2
 
 
 @pytest.mark.parametrize("over, words", [
@@ -46,7 +46,7 @@ def test_green_night_and_new_prs_give_a_release():
     ({"night": {"conclusion": "failure", "created_at": "2026-12-14T02:17:00Z", "url": "u"}}, "is failure"),
     ({"night": {"conclusion": "success", "created_at": "2026-12-13T02:17:00Z", "url": "u"}}, "h old"),
     ({"changelog": None}, "no PR merged"),
-    ({"changelog": {"version": "1.1.0", "previous": "v1.0.3", "prs": [{}]}}, "owner's yes"),
+    ({"changelog": {"version": "4.6.0", "previous": "v4.5.6", "prs": [{}]}}, "owner's yes"),
 ])
 def test_every_stop_says_why(over, words):
     v = ra.decide(facts(**over))
@@ -54,8 +54,8 @@ def test_every_stop_says_why(over, words):
 
 
 def test_a_minor_goes_once_its_checklist_is_on_main():
-    v = ra.decide(facts(changelog={"version": "1.1.0", "previous": "v1.0.3", "prs": [{}]}, checklist_ready=True))
-    assert v["release"] and v["version"] == "1.1.0"
+    v = ra.decide(facts(changelog={"version": "4.6.0", "previous": "v4.5.6", "prs": [{}]}, checklist_ready=True))
+    assert v["release"] and v["version"] == "4.6.0"
 
 
 def test_a_pause_ends_the_day_after():
@@ -73,7 +73,7 @@ def test_exit_codes_from_recorded_facts(tmp_path, capsys):
     p = tmp_path / "f.json"
     p.write_text(json.dumps(facts()), encoding="utf-8")
     assert ra.main(["--facts", str(p), "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["version"] == "1.0.4"
+    assert json.loads(capsys.readouterr().out)["version"] == "4.5.7"
     p.write_text(json.dumps(facts(changelog=None)), encoding="utf-8")
     assert ra.main(["--facts", str(p)]) == 3
 
