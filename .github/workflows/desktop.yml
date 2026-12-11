@@ -229,6 +229,16 @@ jobs:
             echo "UPDATER_CONFIG=--config updater.ci.json" >> "$GITHUB_ENV"
           fi
           echo "updater key: $mode"
+      # The .deb also carries the plain static `mzlab-cli` (tauri.conf.json bundle.linux.deb.files): `mzlab` links WebKitGTK, so on a server without a
+      # desktop the loader stops it before `mzlab cli` can run; `mzlab-cli` has no such library. Same build as release.yml (static musl, profile cli).
+      - name: Plain mzlab-cli for the .deb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          sudo apt-get install -y -qq musl-tools
+          CC_x86_64_unknown_linux_musl=musl-gcc cargo build --locked --profile cli --target x86_64-unknown-linux-musl -p mzlab-cli
+          mkdir -p crates/mzlab-desktop/cli-bin
+          install -m 755 target/x86_64-unknown-linux-musl/cli/mzlab-cli crates/mzlab-desktop/cli-bin/mzlab-cli
       - name: Installer
         working-directory: crates/mzlab-desktop
         env:
@@ -236,6 +246,12 @@ jobs:
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # the .deb unpacked in a bare container (no GTK, no WebKit): the command line of the package answers there
+      - name: .deb command line on a machine without a desktop (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rm -rf deb-x && dpkg-deb -x target/desktop/bundle/deb/*.deb deb-x
+          docker run --rm -v "$PWD/deb-x:/pkg:ro" ubuntu:22.04 /pkg/usr/bin/mzlab-cli commands --json | grep -q '"commands"'
       # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache);
       # then an updated web part under trial: a good one is confirmed, a broken one goes back to the previous version (e2e_trial.py, ~1 min)
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
@@ -267,6 +283,8 @@ jobs:
           esac
           "$app" cli mcp --list-tools --json | grep -q '"tools"'
           "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
+          # the app as the MCP server Claude Desktop starts: initialize and tools/list over stdio, nothing else on stdout, the same tools as --list-tools
+          mkdir -p work && python tools/mcp_stdio_check.py "$app" cli --root work
       # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
       # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)

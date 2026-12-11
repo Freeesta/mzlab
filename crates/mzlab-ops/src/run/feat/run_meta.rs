@@ -10,7 +10,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{Out, Value};
 use mzlab_feat::lrscreen;
 use mzlab_feat::recipe::Recipe;
-use mzlab_feat::slabs::{rows_of, stima, Stored};
+use mzlab_feat::slabs::{dropped_lobes, rows_of, stima, Stored};
 use mzlab_feat::steps::recipe_map;
 
 /// Gives `r`, the recipe of the first file of a unit-resolution series, the gap-filling floor each of the `n` files estimates on its own (`recipe_of_layers`
@@ -80,12 +80,25 @@ pub fn recipe_adjusted(
     recipe_of(job.step.id, &w, (&r.params, &r.noresult), base, adjust)
 }
 
-/// What a value the plan leaves out is estimated from: the noise lump of the first file for a measured floor or minimum height, else the profile of the series.
-fn proof_of(k: &str, base: &Recipe, proof: &Value) -> Value {
-    let basis = || {
-        let b = "noise lump of the intensities of the first file of the series";
-        ("basis".to_string(), Value::Str(b.into()))
-    };
+/// What a value the plan leaves out was measured on, as (profile, noise lump): a detection reads its own file, an alignment or a gap filling the first file
+/// of the series. Static texts: no formatting code in the `.wasm`.
+fn measured_on(step: &str) -> (&'static str, &'static str) {
+    if step == "features.detect" {
+        (
+            "profile of the file it detects",
+            "noise lump of the intensities of the file it detects",
+        )
+    } else {
+        (
+            "profile of the first file of the series",
+            "noise lump of the intensities of the first file of the series",
+        )
+    }
+}
+
+/// What a value the plan leaves out is estimated from: the noise lump of the file (`lump`) for a measured floor or minimum height, else its profile (`proof`).
+fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
+    let basis = || ("basis".to_string(), Value::Str(lump.into()));
     let num = |k: &str, v: f64| (k.to_string(), Value::Num(v));
     match (k, base.min_height_basis, base.floor_basis) {
         ("floor", _, Some((mode, sigma, sigmas))) => Value::Obj(vec![
@@ -121,7 +134,8 @@ fn recipe_of(
     if step == "features.gapfill" && w.iter().any(|x| x.0 == "floor") {
         base.screen.file_floors.clear();
     }
-    let proof = Value::Str("profile of the first file of the series".into());
+    let (profile, lump) = measured_on(step);
+    let proof = Value::Str(profile.into());
     let mut estimates: Vec<Estimate> = recipe_map::values(&base, step)
         .into_iter()
         .filter(|(k, v)| {
@@ -130,7 +144,7 @@ fn recipe_of(
                 && resolved.iter().find(|x| x.0 == *k).map(|x| &x.1) != Some(v)
         })
         .map(|(k, v)| {
-            let why = proof_of(&k, &base, &proof);
+            let why = proof_of(&k, &base, &proof, lump);
             (k, v, why)
         })
         .collect();
@@ -166,6 +180,21 @@ pub struct Meta {
     pub mem: Option<(f64, &'static str)>,
     /// The preset the files decided (`lr` for a detection on unit-resolution files), as `flow run` records it.
     pub preset: Option<&'static str>,
+    /// What an alignment or a gap filling says of its series (`lobes_note`), the `file` of its record.
+    pub file: Option<Value>,
+}
+
+/// The note of an alignment that drops side lobes, `{"side_lobes_dropped": [rows per file, in series order]}` (`slabs::dropped_lobes`); `None` when it drops
+/// none, so a unit-resolution or time-of-flight series records nothing new. `flow run` and the page record it as the `file` of the step.
+pub fn lobes_note(src: &mut dyn Stored, recipe: &Recipe) -> Result<Option<Value>> {
+    let Some(n) = dropped_lobes(src, recipe)?.filter(|n| n.iter().any(|&x| x > 0)) else {
+        return Ok(None);
+    };
+    let counts = n.iter().map(|&x| Value::Num(x as f64)).collect();
+    Ok(Some(Value::Obj(vec![(
+        "side_lobes_dropped".to_string(),
+        Value::Arr(counts),
+    )])))
 }
 
 /// The meta of the job of `lineage` (the text of `job_lineage_text`): `own` is the index of the file a detection is about, `first` the first index of the series,
@@ -212,18 +241,20 @@ pub fn job_meta_series<R: ReadAt>(
     let (mut recipe, estimates) =
         recipe_of(&l.step, &l.params, (&l.resolved, &l.noresult), base, adjust)?;
     recipe.fill_gaps = l.step == "features.gapfill";
-    let mem = match stored {
+    let (mem, file) = match stored {
         Some(src) if !detect => {
             let way = stima(&rows_of(src)?, &recipe, (budget_mb * 1048576.0) as usize);
-            Some((way.bytes as f64 / 1048576.0, way.via.name()))
+            let mem = (way.bytes as f64 / 1048576.0, way.via.name());
+            (Some(mem), lobes_note(src, &recipe)?)
         }
-        _ => None,
+        _ => (None, None),
     };
     let preset = (detect && recipe.detect.axis.is_da()).then_some("lr");
     Ok(Meta {
         estimates,
         mem,
         preset,
+        file,
     })
 }
 
@@ -249,7 +280,7 @@ pub fn file_sha<R: ReadAt>(r: &mut R, size: u64) -> Result<String> {
     Ok(out.finish().2)
 }
 
-/// `job_meta` as JSON: `{"estimates":[{"name","value","proof"}],"mem":{"mb","via"}|null,"preset":"lr"?}`.
+/// `job_meta` as JSON: `{"estimates":[{"name","value","proof"}],"mem":{"mb","via"}|null,"preset":"lr"?,"file":{...}?}`.
 pub fn meta_json(m: &Meta) -> String {
     let mut o = Out::default();
     o.raw("{\"estimates\":[");
@@ -267,6 +298,9 @@ pub fn meta_json(m: &Meta) -> String {
     };
     if let Some(p) = m.preset {
         o.raw(",\"preset\":").str(p);
+    }
+    if let Some(f) = &m.file {
+        o.raw(",\"file\":").raw(&value_text(f));
     }
     o.raw("}").0.clone()
 }

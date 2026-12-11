@@ -79,15 +79,15 @@ try:
         tt = pg.evaluate("[...document.querySelectorAll('#flist [data-k=time]')].map(x=>x.value).filter(Boolean).map(Number)"); assert sorted(tt) == [0, 5, 10, 15, 30], tt
         pg.click("text=Load data"); ready(pg); assert pg.evaluate("tabFiles('mrm').length") == 9 and "flufenacet" not in pg.inner_text("body").lower()
         steps.append(("choice MRM: 4 standards with concentrations 0.6/2.4/7.2/18 and 5 samples with times 0/5/10/15/30, MRM tab, only that set downloaded", "ok"))
-        # HRMS: 4 Orbitrap DDA files (Full Scan + MS2), opened in the high-resolution mode like files loaded by hand
+        # HRMS: 2 Orbitrap DDA files (Full Scan + MS2), opened in the high-resolution mode like files loaded by hand
         pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_timeout(1500); reqs.clear()
-        pg.click("#demobtn"); pg.click("#demochoice [data-demo=hrms]"); pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length>=4", timeout=60000); pg.wait_for_timeout(500)
-        assert "HRMS-0min" in pg.inner_text("#flist") and all("HRMS-" in u for u in reqs) and len(reqs) == 4, reqs
+        pg.click("#demobtn"); pg.click("#demochoice [data-demo=hrms]"); pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length>=2", timeout=60000); pg.wait_for_timeout(500)
+        assert "HRMS-0min" in pg.inner_text("#flist") and all("HRMS-" in u for u in reqs) and len(reqs) == 2, reqs
         pg.click("text=Load data"); ready(pg)
         fl = pg.evaluate("E.files.map(f=>[f.file,f.lv,!!(f.prof1&&f.prof1.hr),f.prof1&&f.prof1.dec,!!f.dda])")
         assert any(f[1] == 1 and f[2] and f[3] >= 4 for f in fl) and any(f[1] == 2 and f[4] for f in fl), fl
-        assert pg.evaluate("tabFiles('full').length") >= 4 and pg.evaluate("tabFiles('ms2').length") >= 4, fl
-        steps.append(("choice HRMS: 4 Orbitrap DDA files, only that set downloaded, opens in high resolution with Full Scan and MS2", "ok"))
+        assert pg.evaluate("tabFiles('full').length") >= 2 and pg.evaluate("tabFiles('ms2').length") >= 2, fl
+        steps.append(("choice HRMS: 2 Orbitrap DDA files, only that set downloaded, opens in high resolution with Full Scan and MS2", "ok"))
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()
