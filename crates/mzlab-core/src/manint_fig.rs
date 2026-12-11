@@ -15,7 +15,17 @@ pub(super) struct Cols {
     pub quality: bool,
     pub state: bool,
     pub engine: bool,
+    /// The automatic integration next to the manual one (`manint_vsauto`), with the numbers it runs with.
+    pub auto: bool,
+    pub lr: crate::peakq_lrauto::LrAutoParams,
+    /// The cells of the group, given by the caller: none in the ion-scale build (`manions`), so its `.wasm` does not carry the automatic integration.
+    pub auto_fn: Option<AutoFn>,
 }
+
+/// The function that writes the cells of the `auto` group of one row.
+pub(super) type AutoFn = fn(&Trace, &Row, crate::peakq_lrauto::LrAutoParams) -> String;
+/// The `auto` cells of `table_text` (the app, the CLI and the `rotte` module).
+pub(super) const AUTO_CELLS: AutoFn = vsauto::cells;
 
 /// The header cells of each group, in the order the groups are written.
 pub const SN_HEAD: &str = ",sn_zone";
@@ -32,13 +42,19 @@ pub const BAD_SHAPE: &str = "bad_shape";
 /// Which quantity each name of the table is, as `--json` prints it (`definitions`).
 pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced\"}";
 
-/// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state"]}` to add the optional figure columns.
-pub(super) fn split(doc: &Value) -> Result<(&Value, Cols)> {
+/// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state", "engine", "auto"], "auto_params": {...}}` to add the optional columns.
+/// `auto`: the cells of the `auto` group this table can write; asking for the group without them is `err.manint.autoIons` (the ion scale leaves it out).
+pub(super) fn split(doc: &Value, auto: Option<AutoFn>) -> Result<(&Value, Cols)> {
     match doc {
-        Value::Obj(_) => Ok((
-            doc.get("windows").unwrap_or(&Value::Null),
-            Cols::of(doc.get("columns"))?,
-        )),
+        Value::Obj(_) => {
+            let mut c = Cols::of(doc.get("columns"))?;
+            c.lr = vsauto::params_of(doc)?;
+            c.auto_fn = auto;
+            if c.auto && auto.is_none() {
+                return Err(Error::new("err.manint.autoIons"));
+            }
+            Ok((doc.get("windows").unwrap_or(&Value::Null), c))
+        }
         _ => Ok((doc, Cols::default())),
     }
 }
@@ -54,6 +70,7 @@ impl Cols {
                 Some("quality") => c.quality = true,
                 Some("state") => c.state = true,
                 Some("engine") => c.engine = true,
+                Some("auto") => c.auto = true,
                 other => {
                     return Err(Error::new("err.manint.columns").with("column", other.unwrap_or("")))
                 }
@@ -68,6 +85,7 @@ impl Cols {
             + usize::from(self.sn)
             + 2 * usize::from(self.state)
             + 2 * usize::from(self.engine)
+            + 5 * usize::from(self.auto)
     }
     pub(super) fn any(&self) -> bool {
         self.count() > 0
@@ -89,6 +107,9 @@ impl Cols {
         }
         if self.engine {
             s += ENGINE_HEAD;
+        }
+        if self.auto {
+            s += vsauto::AUTO_HEAD;
         }
         s
     }
@@ -149,6 +170,9 @@ impl Cols {
                 sci(r.area + r.below.unwrap_or(0.0), 5),
                 num(r.eng.0, 2)
             );
+        }
+        if let (true, Some(f)) = (self.auto, self.auto_fn) {
+            s += &f(t, r, self.lr);
         }
         s
     }
@@ -263,6 +287,10 @@ pub(super) fn chrom_peak(
             .map(|(l, r)| (r - l) / (2.0 * (tr - l))),
     })
 }
+
+#[path = "manint_vsauto.rs"]
+mod vsauto;
+pub use vsauto::{auto_summary, AUTO_HEAD};
 
 #[cfg(test)]
 #[path = "manint_fig_tests.rs"]

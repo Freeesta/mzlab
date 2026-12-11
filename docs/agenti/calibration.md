@@ -9,6 +9,7 @@ Files: `crates/mzlab-core/src/calib.rs` (pure math: weights, QR, R², inverse), 
 
 ## Parameters
 - Defaults chosen by the owner (list in the PR): `signal` `area` or `height`; `model` `linear` or `quadratic`; `weight` `1`, `1/x` (default), `1/x2`, `1/y`, `1/y2`; `zero` (line through the origin, false; only `true`/`false`, any other value = `err.flow.curve.param`).
+- `area`: `manual` (default) or `auto` = the `auto_area` column of `peak table --columns auto` (a row with `origin` auto/unmatched keeps `area`; needs `signal=area`); the answer gains `"area":"auto"`. Two runs show how R2 and the concentrations move.
 - `istd`: one name for all analytes or `analyte|IS` pairs separated by `;`. The response becomes area/area of the IS of the same sample; the IS are not calibrated (log row `internal_standard`).
 - `states`: value states a response may have to be used (default `detected`: `peak` = `ok` or `edge`); `peak` flags map to states in `value-states.md`, and the list used is `states` of the `prov/1` activity.
 - `exclude`: `analyte|sample|reason` separated by `;`, `*` = every analyte. It is the only way to exclude a point: no automatic exclusion of outliers; every exclusion goes in the log with the reason written by the user.
