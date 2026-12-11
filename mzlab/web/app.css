@@ -870,10 +870,10 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media (pointer:fine){#pbar:not(.phone) .bt{box-sizing:border-box;height:var(--ctl-size);min-height:0;min-width:var(--ctl-size)}}
 .pnl .hd{gap:var(--s2)}.pnl.map .ctl,.pnl.chrom .ctl,.pnl.xic .ctl,.pnl.mrm .ctl,.pnl .cpar{gap:var(--s1) var(--s2)}.tbs{gap:var(--s1)}.pnl .hd .ppair{margin-right:0}.pnl .hd .x{margin-left:0}#sb-header{gap:var(--s2)}
 /* header: the panels button and the tabs are one height and sit on the same centre line; the icon is 24 px */
-@media(min-width:900px){html:not(.phone) header{gap:var(--s2)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:34px;height:34px;padding:0}html:not(.phone) #nav{box-sizing:border-box;height:34px;margin-left:0}}
+@media(min-width:900px){html:not(.phone) header{gap:var(--s2)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);padding:0}html:not(.phone) #nav{box-sizing:border-box;height:var(--hdr-h);margin-left:0}}
 #sb-toggle .ti svg{width:24px;height:24px}
 /* header controls on one line and one height (--hdr-h, the height of the tabs): labelled buttons are pills, icon-only buttons are bare 34 px squares that show a fill on hover (fewer borders) */
-:root{--hdr-h:34px}
+:root{--hdr-h:34px}@media (pointer:coarse){:root{--hdr-h:40px}}   /* a finger needs 40 px (iPad): the header follows the tabs at that height */
 @media(min-width:900px){html:not(.phone) header #stbar{height:var(--hdr-h);min-height:var(--hdr-h)}html:not(.phone) header :is(.tb,#tb-search,#newrun){box-sizing:border-box;height:var(--hdr-h);min-height:0;padding-top:0;padding-bottom:0;border-radius:999px;display:inline-flex;align-items:center}html:not(.phone) header #newrun{background:transparent}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]){box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);min-width:0;min-height:0;margin:0;padding:0;border-radius:var(--r-ctl);border-color:transparent;background:transparent;color:var(--muted)}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{background:var(--soft);color:var(--ink)}}

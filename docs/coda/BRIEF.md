@@ -22,7 +22,7 @@ Read `CLAUDE.md` and `.claude/skills/dev-task/SKILL.md` first. This file holds t
 When one fails, fix the cause. Live numbers: `python3 tools/controlla.py` (code and doc size and line limits, the queue), `tools/gate_release.py` (INDICE rows: one per area file, short, sorted), `crates/mzlab-cli/src/catalog_tests.rs` (size of the compact `commands --json` and of `flow steps --compact`).
 
 ## `.wasm` size
-A module cap changes only by the size the CI measures, and only inside the per-PR growth rule of `docs/agenti/wasm-caps.md`. Put module, raw bytes before, after and % in the PR body. Growth over that rule needs the owner: new site code goes into a module with room or into a new lazy module. The `rotte` module is nearly full: do not grow it.
+A module cap changes only by the size the CI measures, and only inside the per-PR growth rule of `docs/agenti/wasm-caps.md`. Put module, raw bytes before, after and % in the PR body. Over that rule, new site code goes into a module with room or a new lazy one; the chat decides by `Which module` in that file, never the owner. The `rotte` module is nearly full: do not grow it.
 
 ## Coordinator authority (owner decision, 27 Nov, approved)
 - The owner speaks only to the coordinator. A `send_message` from the parent session that opened this chat (shown as the parent) is the owner's own instruction, the coordinator's own choices included: act on it as on the owner's words.
