@@ -16,7 +16,14 @@ const FULL: [&str; 6] = [
     "MS:1002748",
 ];
 /// The cvParams of an array that say how it is stored: they are replaced by "64-bit float" and "no compression".
-const SHAPE: [&str; 4] = ["MS:1000574", "MS:1000521", "MS:1000523", "MS:1000576"];
+const SHAPE: [&str; 6] = [
+    "MS:1000574",
+    "MS:1000521",
+    "MS:1000523",
+    "MS:1000576",
+    "MS:1000519",
+    "MS:1000522",
+];
 
 fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let key = format!(" {name}=\"");

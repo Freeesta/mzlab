@@ -479,6 +479,7 @@ mod guess;
 mod head_read;
 mod inert;
 mod json;
+mod listed_check;
 mod rows;
 #[cfg(test)]
 mod tests_activations;
@@ -509,22 +510,7 @@ fn read_listed<R: ReadAt>(
 ) -> Result<Option<u64>> {
     let size = src.size;
     let mut last_end = 0u64;
-    // end of the last spectrum
-    let tail_from = *offs.last().unwrap();
-    let mut n = 1 << 16;
-    let mut last = None;
-    loop {
-        let chunk = src.read(tail_from, tail_from + n)?;
-        if let Some(p) = find(&chunk, b"</spectrum>") {
-            last = Some(tail_from + p as u64);
-            break;
-        }
-        if tail_from + n >= size {
-            break;
-        }
-        n *= 4;
-    }
-    if let Some(last) = last {
+    if let Some(last) = listed_check::end_tag(src, *offs.last().unwrap())? {
         let limits: Vec<u64> = offs[1..]
             .iter()
             .copied()
@@ -532,6 +518,10 @@ fn read_listed<R: ReadAt>(
             .collect();
         // the start of the next header, read together with the tail of the spectrum before it (each read is a call into OPFS on the site)
         let mut ahead: Vec<u8> = Vec::new();
+        let mut first = None;
+        if listed_check::one_before(src, offs[0])? {
+            return Ok(None);
+        }
         for (i, (&a, &limit)) in offs.iter().zip(&limits).enumerate() {
             let mut n: u64 = 4096;
             let mut pre = Some(std::mem::take(&mut ahead));
@@ -571,10 +561,13 @@ fn read_listed<R: ReadAt>(
                     }
                 }
             };
+            if listed_check::skipped(&mut first, i, &chunk) {
+                return Ok(None);
+            }
             push(rows, a, b, &chunk[..c.unwrap_or(chunk.len())]);
             last_end = b;
         }
-        return Ok(Some(last_end));
+        return Ok((!listed_check::more_after(src, last_end)?).then_some(last_end));
     }
     Ok(None)
 }
@@ -689,7 +682,13 @@ pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> R
     };
     let last_end = match listed {
         Some(e) => e,
-        None => read_walked(&mut src, &mut rows, budget)?,
+        None => {
+            // a list set aside (`listed_check`) may have filled rows already
+            if offs.is_some() {
+                rows = Rows::with(read_head(&mut src)?);
+            }
+            read_walked(&mut src, &mut rows, budget)?
+        }
     };
     // the tail is read once, here: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
@@ -714,6 +713,8 @@ fn finished(t: Table) -> Result<Table> {
 
 #[cfg(test)]
 mod tests_header;
+#[cfg(test)]
+mod tests_listed;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]
