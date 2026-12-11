@@ -113,7 +113,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); });
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
     const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
-    const setPop = (/** @type {boolean} */ o) => { S.pop = o; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); };
+    const setPop = (/** @type {boolean} */ o) => { S.pop = o; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
     add.onclick = () => setPop(pop.hidden);
     pop.onkeydown = e => { if (e.key === "Escape" && !pop.hidden && !(/** @type {HTMLElement} */ (e.target)).closest(".cat-box")) { setPop(false); add.focus(); e.stopPropagation(); } };
     const fin = /** @type {HTMLInputElement} */ (b.querySelector("#idn-fin")), din = /** @type {HTMLInputElement} */ (b.querySelector("#idn-din"));
