@@ -187,3 +187,30 @@ fn auto_integrate_tailing_peak_keeps_its_tail() {
         "the window reaches further on the tail side"
     );
 }
+
+#[test]
+fn background_offset_by_selection_is_the_sorted_upper_median() {
+    for (seed0, noise) in [(1u64, 5.0), (2, 0.0), (3, 40.0)] {
+        let mut s = seed0;
+        let (_, y) = trace_on(&[(2.0, 0.05, 900.0), (4.0, 0.08, 300.0)], noise, |t| {
+            20.0 + 3.0 * t
+        });
+        let y: Vec<f64> = y.iter().map(|v| v + noise * lcg(&mut s)).collect();
+        let nl = crate::peaks::noise_level(&y).max(1e-9);
+        let (b, yc) = crate::peakq_auto::background(&y, nl);
+        // the former body: a full `total_cmp` sort of the residuals under 3 noise, then the element at half the length
+        let base = crate::signal::asls_baseline(&y, 1e7, 0.01, 10, 160);
+        let mut bg: Vec<f64> = y
+            .iter()
+            .zip(&base)
+            .map(|(v, w)| v - w)
+            .filter(|r| *r < 3.0 * nl)
+            .collect();
+        crate::sortc::by(&mut bg, |a, c| a.total_cmp(c));
+        let off = if bg.is_empty() { 0.0 } else { bg[bg.len() / 2] };
+        let want: Vec<u64> = base.iter().map(|v| (v + off).to_bits()).collect();
+        assert_eq!(b.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), want);
+        let want_c: Vec<u64> = y.iter().zip(&b).map(|(v, w)| (v - w).to_bits()).collect();
+        assert_eq!(yc.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), want_c);
+    }
+}
