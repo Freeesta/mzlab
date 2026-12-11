@@ -1,0 +1,11 @@
+file,id,area,height,state
+S1.mzML,ionA,200000,,detected
+B1.mzML,ionA,3000,,detected
+B2.mzML,ionA,400,,forced
+S2.mzML,ionA,150000,,detected
+W1.mzML,ionA,1500,,detected
+S1.mzML,ionB,,,absent
+B1.mzML,ionB,,,absent
+B2.mzML,ionB,,,absent
+S2.mzML,ionB,80000,,detected
+W1.mzML,ionB,,,absent

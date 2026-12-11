@@ -107,6 +107,8 @@ I18N.add("en", {
   "err.cli.line": "The command line cannot be read: {message}.",
   "err.cli.set": "The setting “{set}” is not valid: {message}.",
   "err.cli.usage": "{message}",
+  "err.carryover.table": "The area table cannot be used for carry-over: {detail}. It needs an area column, a file or sample column and an id (or channel and label) column.",
+  "err.carryover.param": "The value of {name} cannot be used: give a percent from 0 to 1000, or off.",
   "err.cli.answer": "The engine answer of {route} has a shape this command does not read.",
   "err.msn.rules.document": "The file {path} is not an msn-rules/1 document: pass the output of msn rules.",
   "err.ms2links.decision": "A manual MS2 link or unlink is not valid: {field} ({detail}). A decision needs op link or unlink, a row id of 1 or more, a file and a precursor m/z.",

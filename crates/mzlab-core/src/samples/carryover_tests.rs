@@ -1,0 +1,118 @@
+//! Carry-over on the synthetic sequence of `tests/data/carryover/` (sample, blank, blank, sample, wash; invented areas).
+
+use super::carryover::{carryover, route, CSV_HEAD};
+use super::from_json;
+
+const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/data/carryover/");
+
+fn read(name: &str) -> String {
+    std::fs::read_to_string(format!("{DATA}{name}")).unwrap()
+}
+
+#[test]
+fn blanks_follow_the_injection_order_and_count_their_position() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let r = carryover(&s, &read("areas.csv"), None).unwrap();
+    assert_eq!(r.order_source, "injection_order");
+    assert_eq!(r.ids, ["ionA", "ionB"]);
+    let a: Vec<_> = r.rows.iter().filter(|x| x.id == "ionA").collect();
+    assert_eq!(a.len(), 3);
+    assert_eq!(
+        (a[0].blank.as_str(), a[0].position, a[0].previous.as_deref()),
+        ("B1.mzML", 1, Some("S1.mzML"))
+    );
+    assert_eq!(
+        (a[1].blank.as_str(), a[1].position, a[1].previous.as_deref()),
+        ("B2.mzML", 2, Some("S1.mzML"))
+    );
+    assert_eq!(
+        (a[2].blank.as_str(), a[2].position, a[2].previous.as_deref()),
+        ("W1.mzML", 1, Some("S2.mzML"))
+    );
+    assert_eq!(
+        a.iter().map(|x| x.percent).collect::<Vec<_>>(),
+        [Some(1.5), Some(0.2), Some(1.0)]
+    );
+    assert_eq!(a[1].blk.as_ref().unwrap().state, "forced");
+    assert_eq!(a[2].blank_kind.as_deref(), Some("wash"));
+}
+
+#[test]
+fn a_previous_sample_without_a_peak_gives_its_state_not_a_number() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let r = carryover(&s, &read("areas.csv"), None).unwrap();
+    let b: Vec<_> = r.rows.iter().filter(|x| x.id == "ionB").collect();
+    assert_eq!(b[0].percent, None);
+    assert_eq!(b[0].reason, "previous_absent");
+    assert_eq!(b[0].prev.as_ref().unwrap().state, "absent");
+    assert_eq!((b[2].percent, b[2].reason), (None, "blank_absent"));
+}
+
+#[test]
+fn the_threshold_is_off_by_default_and_flags_when_set() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let off = carryover(&s, &read("areas.csv"), None).unwrap();
+    assert!(!off.json().contains("\"flag\""));
+    assert!(off.csv().starts_with(CSV_HEAD));
+    let on = carryover(&s, &read("areas.csv"), Some(1.0)).unwrap();
+    let flags: Vec<_> = on.rows.iter().map(|r| on.flag(r)).collect();
+    assert_eq!(
+        flags,
+        [
+            Some(true),
+            Some(false),
+            Some(true),
+            Some(false),
+            Some(false),
+            Some(false)
+        ]
+    );
+}
+
+#[test]
+fn the_route_answers_the_json_of_the_report() {
+    let body = format!(
+        "{{\"samples\":{},\"table\":{:?},\"threshold_pct\":null}}",
+        read("samples.json"),
+        read("areas.csv")
+    );
+    if std::env::var_os("MZLAB_UPDATE_CARRYOVER").is_some() {
+        std::fs::write(format!("{DATA}carryover.json"), route(&body).unwrap()).unwrap();
+    }
+    let want = read("carryover.json");
+    assert_eq!(route(&body).unwrap(), want);
+    assert_eq!(super::route_all("carryover", &body).unwrap(), want);
+    let csv = route(&body.replace("\"threshold_pct\":null", "\"format\":\"csv\"")).unwrap();
+    assert!(csv.starts_with(CSV_HEAD) && csv.lines().count() == 7);
+}
+
+#[test]
+fn manual_integration_tables_and_document_order_are_read() {
+    // a model built in code may leave the order out (0): the samples are then read in the order given
+    let mut s = from_json(read("samples.json").as_bytes()).unwrap();
+    s.sort_by_key(|x| x.order);
+    s.iter_mut().for_each(|x| x.order = 0);
+    let t = "channel,sample,label,area,file\nXIC 1,S2,p,100,S2.raw\nXIC 1,W1,p,5,W1.raw\nXIC 1,sum,,105,\n";
+    let r = carryover(&s, t, None).unwrap();
+    assert_eq!(r.order_source, "document");
+    assert_eq!(r.ids, ["XIC 1 / p"]);
+    let w = r.rows.iter().find(|x| x.blank == "W1.mzML").unwrap();
+    assert_eq!(
+        (w.previous.as_deref(), w.percent),
+        (Some("S2.mzML"), Some(5.0))
+    );
+}
+
+#[test]
+fn a_table_without_areas_or_a_bad_threshold_is_refused() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    assert_eq!(
+        carryover(&s, "file,id\nS1,a\n", None).unwrap_err().key,
+        "err.carryover.table"
+    );
+    let body = format!(
+        "{{\"samples\":{},\"table\":\"file,id,area\\n\",\"threshold_pct\":-1}}",
+        read("samples.json")
+    );
+    assert_eq!(route(&body).unwrap_err().key, "err.carryover.param");
+}
