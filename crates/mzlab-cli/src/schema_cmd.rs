@@ -24,6 +24,7 @@ embed!(
     "channels-1.json",
     "check-1.json",
     "companions-1.json",
+    "halogen-1.json",
     "compare-1.json",
     "pfas-1.json",
     "cip-1.json",
