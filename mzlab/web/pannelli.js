@@ -955,7 +955,7 @@ function openXic(panel, /** @type {Bag} */ pre = {}) {
   host.innerHTML = ""; err.textContent = "";
   const first = pre.formula ? { text: pre.formula, adduct: pre.adduct } : pre.mz != null ? { text: fmz(pre.mz), obs: !!pre.obs } : {};
   addRow(first);
-  if (pre.formula && pre.adducts && pre.adducts.length > 1) pre.adducts.slice(1, XIC_MAXROWS).forEach((/** @type {string} */ a) => addRow({ text: pre.formula, adduct: a })); else addRow();      // pre.adducts: one row per adduct of the same formula (Search)
+  if (pre.formula && pre.adducts && pre.adducts.length > 1) pre.adducts.slice(1, XIC_MAXROWS).forEach((/** @type {string} */ a) => addRow({ text: pre.formula, adduct: a })); else if (pre.mzs && pre.mzs.length > 1) pre.mzs.slice(1, XIC_MAXROWS).forEach((/** @type {number} */ m) => addRow({ text: fmz(m) })); else addRow();      // pre.adducts: one row per adduct of the same formula (Search)
   addB.onclick = () => { if (rows.length < XIC_MAXROWS) addRow().inp.focus(); };
   const ff = scanFiles(tabFiles(nt));
   fsel.innerHTML = `<option value="">${I18N.t("xic.shownFiles")}</option>` + ff.map((/** @type {MzFile} */ f) => h`<option value="${f.k}">${f.label}</option>`).join(""); if (pre.file != null) fsel.value = String(pre.file);      // pre.file: the chosen file (Search: where is this m/z)

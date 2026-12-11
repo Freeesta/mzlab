@@ -33,6 +33,7 @@
       "minimumSystemVersion": "11.0",
       "dmg": { "background": "dmg-background.png", "windowSize": { "width": 660, "height": 400 }, "appPosition": { "x": 180, "y": 170 }, "applicationFolderPosition": { "x": 480, "y": 170 } }
     },
+    "linux": { "deb": { "files": { "/usr/bin/mzlab-cli": "cli-bin/mzlab-cli" } } },
     "fileAssociations": [
       { "ext": ["mzML"], "name": "mzML", "description": "mzML mass spectrometry data", "mimeType": "application/x-mzml", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzXML"], "name": "mzXML", "description": "mzXML mass spectrometry data", "mimeType": "application/x-mzxml", "role": "Viewer", "rank": "Default" },
