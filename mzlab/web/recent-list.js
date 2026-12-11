@@ -53,6 +53,8 @@ export function mount(tau, toFile, give) {
     box.append(head, ul);
   }
   draw();
+  // File > Open Recent of the macOS menu: the engine registered the files and sends them like a drop
+  if (tau.event && typeof tau.event.listen === "function") tau.event.listen("recent-opened", (/** @type {{ payload?: { id: number, name: string, size: number }[] }} */ ev) => { give(((ev && ev.payload) || []).map(toFile)); draw(); });
   addEventListener("focus", draw);          // a file opened from outside or removed meanwhile
   return draw;
 }

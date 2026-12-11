@@ -55,6 +55,13 @@ try:
             up = pg.evaluate("window.__UP"); assert up[0] == ["run-a.mzML"] and up[1] == "data" and "id=7" in up[2][0], up
             assert "recent_open" in pg.evaluate("window.__CALLS")
         step("a click opens the entry again and hands its files to the page", opened)
+        def from_menu():                                   # File > Open Recent (macOS): the engine sends the registered files as an event
+            pg.evaluate("() => { window.__UP = null; }")
+            pg.wait_for_function("!!(window.__LISTEN && window.__LISTEN['recent-opened'])", timeout=10000)
+            pg.evaluate("() => window.__LISTEN['recent-opened']({ payload: [{ id: 9, name: 'menu.mzML', size: 5 }] })")
+            pg.wait_for_function("!!window.__UP", timeout=10000)
+            up = pg.evaluate("window.__UP"); assert up[0] == ["menu.mzML"] and up[1] == "data" and "id=9" in up[2][0], up
+        step("an entry chosen in File > Open Recent reaches the page like a drop", from_menu)
         def removed():
             pg.click("#recent li:nth-child(3) .recent-x")
             pg.wait_for_function("document.querySelectorAll('#recent li').length === 2", timeout=10000)
