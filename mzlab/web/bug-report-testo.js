@@ -15,6 +15,8 @@ export const URL_MAX = 6000;
 export const TIPI = {
   bug: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: null },
   suggestion: { template: "suggestion.yml", label: "suggestion", prefix: "Suggestion: ", field: "idea", keys: ["version", "view", "lang"] },
+  // the error report the user chooses to send from the error box: version, system and the recent errors with their site stack frames; nothing about the files
+  crash: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: ["version", "ua", "mode", "engine", "errors"] },
 };
 const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzxml|raw|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|peg|smp|mzdata|cdf|dam|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
 

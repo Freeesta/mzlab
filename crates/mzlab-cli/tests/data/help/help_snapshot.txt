@@ -115,6 +115,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
+       mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
@@ -274,6 +275,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
+       mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
@@ -433,6 +435,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be: losses, adducts
+       mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
        mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
