@@ -61,3 +61,9 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | HR-WASM-UNDER-CAP | `docs/coda/prompt/HR-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | hr .wasm back under 1,945,600 B (not before 14 Dec) |
 | APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | recent files in the macOS Dock menu and Windows jump list |
 | LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | bio.tools, MS software lists, forum answer |
+| SCAN-SANITY-ONE | `docs/coda/prompt/SCAN-SANITY-ONE.md` | READ-PARTIAL-ALL | tolerance study: one implausible scan (m/z order, NaN) refuses the whole file |
+| RAW-VERSION-NEAREST | `docs/coda/prompt/RAW-VERSION-NEAREST.md` | READ-PARTIAL-ALL | tolerance study: Thermo .raw of an unknown version read with the nearest layout, checked |
+| VERSION-NEAREST-OTHERS | `docs/coda/prompt/VERSION-NEAREST-OTHERS.md` | RAW-VERSION-NEAREST | tolerance study: SCIEX block version, Agilent field type, Bruker compression |
+| SILENT-DAMAGE-CHECKS | `docs/coda/prompt/SILENT-DAMAGE-CHECKS.md` | SCAN-SANITY-ONE | tolerance study: junk bytes that change data with no warning (Thermo, Shimadzu, Agilent, mzML) |
+| MZML-XML-RESYNC | `docs/coda/prompt/MZML-XML-RESYNC.md` | READ-PARTIAL-ALL | tolerance study: one broken XML element refuses a whole mzML |
+| READ-REPORT-ONE | `docs/coda/prompt/READ-REPORT-ONE.md` | READ-PARTIAL-ALL | tolerance study: one read report in site, app, CLI, with "Donate this file" |
