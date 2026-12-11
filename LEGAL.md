@@ -20,6 +20,14 @@ Thermo Fisher Scientific, Thermo, Orbitrap and Xcalibur; SCIEX, QTRAP and Analys
 ## Privacy
 Your files are opened and analysed on your computer and sent nowhere; there is no account, no analytics and no tracking cookie. What stays in the browser, what GitHub Pages (the host) may log and what the desktop app connects to are in [`docs/users/privacy.md`](docs/users/privacy.md). Network functions you start yourself: library and list packages downloaded from the same site; links that open external sites (PubChem, BioTransformer and similar) with your search in the address; a bug report, which opens a public GitHub issue that you read and submit yourself. The optional assistant is off by default and sends a request only after you turn it on and give consent; raw files are never sent.
 
+## Files you share
+People can offer instrument files so that mzLab learns to read more instruments ([how](docs/users/send-files.md)). mzLab never uploads a file by itself: the «Donate this file» link only opens a public form on GitHub, which you read and submit yourself, and the file is sent later by a channel agreed on that issue.
+- By offering a file you declare that you have the right to share it (your lab, employer or client agrees where needed), that it holds no personal data, and that no confidentiality agreement or contract forbids sharing it. The project relies on that declaration and cannot check it.
+- **Public (CC0)**: the file is released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so anyone may use it for any purpose without asking. Once published this cannot be withdrawn: a file can be taken out of the repository, but copies made in the meantime stay out there.
+- **Private**: the file stays in the maintainer's private test collection, is used only to test the readers, and is never published. Only facts that say nothing about the samples (format, instrument model, number of scans) may appear in public test reports. You can ask for it to be deleted at any time on the same issue.
+- Names appear on the [thanks page](docs/community/thanks.md) only when the donor wrote one in the form.
+- If a file turns out to hold personal or confidential data, it is removed as soon as we know.
+
 ## Spectral libraries and data
 Library packages keep the licence and the attribution of every record (MassBank records under CC0, CC BY or CC BY-SA; records with a non-commercial licence are left out). Packages from PubChemLite, NORMAN SusDat and PubChem Transformations carry their CC BY 4.0 attribution. Details in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md). The example files in `mzlab/web/esempi/` are synthetic (CC0 1.0).
 

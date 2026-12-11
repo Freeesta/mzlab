@@ -79,3 +79,14 @@ def test_long_tasks_are_told_apart_by_phase():
     assert r["righe"][1] == "  +300 ms: 420 ms in xic"
     assert r["dopo"] == 2          # the summary line and the one task after 500 ms
     assert r["testo"].startswith("mzLab 1.2.3\ncores: ") and "420 ms in xic" in r["testo"]
+
+
+def test_offer_link_carries_nothing_personal():
+    """«Donate this file»: the form filled with format, size, version and the cleaned error; no name, no path; none when the computer was at fault."""
+    u = node("D.offerta(D.da({key:'err.file.rawVersion',params:{fase:'open',raw:'version 99 of /home/luca/run7.raw'}},{name:'run7.raw',size:3e8}),'1.2')")
+    assert u.startswith("https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml")
+    assert "run7" not in u and "luca" not in u and "%2Fhome" not in u
+    assert "format=.raw%2C%20300.0%20MB" in u and "err.file.rawVersion" in u and "mzLab%201.2" in u
+    assert node("D.offerta(D.da({key:'k',params:{fase:'copy',raw:'QuotaExceededError'}},{name:'a.raw',size:5}),'1')") == ""
+    part = node("D.offerta({codice:'',causa:'partial',dettagli:{format:'wiff'}},'1','partial')")
+    assert "read%20in%20part" in part and "format=.wiff" in part

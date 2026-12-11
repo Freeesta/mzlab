@@ -26,6 +26,9 @@ pub fn curve_step() -> Step {
         ],
         params: vec![
             Param::choice("signal", "Signal of the peak", &["area", "height"]).default_str("area"),
+            Param::choice("area", "Which area", &["manual", "auto"])
+                .default_str("manual")
+                .doc("auto: auto_area of peak table --columns auto; engine rows keep area."),
             Param::choice("model", "Calibration model", &["linear", "quadratic"])
                 .default_str("linear")
                 .doc("quadratic: the ICH LOD/LOQ (3.3σ/b, 10σ/b) use b, the slope at zero concentration."),

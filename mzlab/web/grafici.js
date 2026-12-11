@@ -141,7 +141,7 @@ function frame(g, W, H, xt, yt, xtitle, ytitle) {
   g.textAlign = "center"; let lastR = -1e9; for (const [x, lab] of xt) { if (x < M.l - 1 || x > W - M.r + 1) continue; g.beginPath(); g.moveTo(Math.round(x) + .5, H - M.b); g.lineTo(Math.round(x) + .5, H - M.b + 4); g.stroke(); const hw = g.measureText(lab).width / 2; if (x - hw < lastR + 4) continue; lastR = x + hw; g.fillText(lab, x, H - M.b + 4 + 11 * fz()); }      // a number that would run into the one before it is left out (its tick stays)
   g.fillStyle = ecss("--ink"); g.font = fpx(12);
   const fnt = t => t === "m/z" ? fpx(12, "italic ") : fpx(12);           // m/z is always in italics
-  if (xtitle) { g.font = fnt(xtitle); g.fillText(xtitle, (M.l + W - M.r) / 2, H - 6 * fz()); }
+  if (xtitle) { if (window.EGGS) xtitle = EGGS.axis(xtitle, EXPORTING); g.font = fnt(xtitle); g.fillText(xtitle, (M.l + W - M.r) / 2, H - 6 * fz()); }
   if (ytitle) { g.font = fnt(ytitle); g.translate(1 + 12 * fz(), (M.t + H - M.b) / 2); g.rotate(-Math.PI / 2); g.fillText(ytitle, 0, 0); }
   g.restore(); g.font = fpx(12); g.lineWidth = 1;
 }
@@ -283,14 +283,6 @@ function legend(p, all, note = "") {
   legCollapse(p);
   ibkChip(p);
   if (window.SUBREF) SUBREF.chip(p);
-}
-// many traces: a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
-function legCollapse(p) {
-  const L = p.leg, n = L.querySelectorAll(".tg").length; if (n <= 4) return;
-  L.querySelectorAll(".tg").forEach(t => { const last = t.lastChild; if (last && last.nodeType === 3) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = last.textContent; last.replaceWith(nm); } if (!t.title) t.title = (t.textContent || "").trim(); });      // long names: ellipsis, the full name in the title
-  const lst = document.createElement("div"); lst.className = "lgl"; lst.append(...L.children);
-  const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst);      // the list opens inside the panel (legende.js)
-  chip.onmouseenter = lst.onmouseenter = chip.onfocus = () => LEGENDE.fit(p, L, lst); chip.type = "button"; chip.className = "lgc"; chip.textContent = I18N.t("leg.traces", { n }); set(false); chip.onclick = () => set(!chip.classList.contains("on")); chip.onkeydown = lst.onkeydown = e => { if (e.key === "Escape" && chip.classList.contains("on")) { e.stopPropagation(); set(false); chip.focus(); } };
 }
 
 // the highest and the lowest value of a trace in view, leaving out the initial zone (solvent front); if nothing else is in view the scale takes it

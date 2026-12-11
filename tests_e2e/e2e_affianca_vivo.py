@@ -114,7 +114,8 @@ try:
             pg.mouse.up(); wait_for_js(pg, settled)
             assert order() == [bot, top], ("the drop past the visible part did not land", order())
             # back, and a step with motion: faster at the very edge than at the inner border of the zone
-            pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled); g = grip(1); pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] - 20, steps=3)
+            # the grip of the second panel can lie below the short window: bring it to 60 px from the bottom, as a hand would
+            pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled); pg.evaluate("(y) => scrollTo(0, Math.max(0, y - 500))", grip(1)[1]); wait_for_js(pg, settled); g = grip(1); pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] - 20, steps=3)
             pg.mouse.move(g[0] + 10, 100, steps=6); pg.mouse.up(); wait_for_js(pg, settled); assert order() == [top, bot], order()
             pg.emulate_media(reduced_motion="no-preference"); a11y = pg.evaluate("(() => { const v = document.documentElement.getAttribute('data-a11y-reduce'); document.documentElement.removeAttribute('data-a11y-reduce'); return v; })()")
             assert not pg.evaluate("FRAME.calm()"), "reduced motion still on"

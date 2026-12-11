@@ -1,4 +1,4 @@
-"""Opening a file with the mouse parked over the panels: the dashed cursor of the TIC stays thin (1 px). The 2 px highlight (pair-hi) is for a pointer that moves over the
+"""Opening a file with the mouse parked over the panels: the dashed cursor of the TIC stays plain (muted colour). The colour highlight (pair-hi) is for a pointer that moves over the
 linked spectrum, never for one that merely sits where a panel appears. Example file FullScan-0min. Run from the repo root: python3 tests_e2e/e2e_cursore_aperto.py"""
 # covers: mzlab/web/pannelli.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
