@@ -79,10 +79,28 @@ const DIAG = {
   },
   // the first bytes of a File read for the header (a binary maker's file gives no lines)
   async leggiTesta(f) { try { return this.testa(await f.slice(0, 8192).text()); } catch (_) { return ""; } },
-  // the block «Details» of the notice: a button (aria-expanded, closed) and the hidden box with «Copy diagnosis»
+  // «Donate this file»: the public form that offers a file mzLab refused or read in part (docs/users/send-files.md). It is filled with the format, the size, the version and the
+  // cleaned error, never the name or a path; the file itself is not sent, and the sender reads and submits the form on GitHub. Not offered when the computer was at fault (room, disk, memory).
+  // Only for a layout, version or scan type not read yet (the same keys as OFFER_KEYS of error_text.rs, the CLI's hint) and for a partial read: a cut copy or a full disk is no file to donate.
+  OFFER: "https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml&labels=file-offer",
+  OFFER_KEYS: ["err.file.wiff", "err.file.wiffScanType", "err.file.wiffPeriods", "err.file.wiffMassRange", "err.file.recordVariant", "err.file.folderDamaged",
+    "err.file.rawVersion", "err.file.rawDamaged", "err.file.brukerDamaged", "err.file.shimadzu", "err.file.notAccepted", "err.load.failed"],
+  offerta(d, version, outcome = "refused") {
+    if (!d || (outcome !== "partial" && !this.OFFER_KEYS.includes(d.codice)) || ["quota", "read", "memory"].includes(d.causa)) return "";
+    const x = d.dettagli || {}, mb = x.size ? `, ${(x.size / 1e6).toFixed(1)} MB` : "";
+    const msg = outcome === "partial" ? "read in part" : `${d.codice || "?"} (${d.causa || "?"}): ${String(x.raw || "").slice(0, 300)}`;
+    const q = { title: `[File] .${x.format || "?"}${mb}`, format: `.${x.format || "?"}${mb}`, message: `mzLab ${version || "?"}: ${msg}` };
+    return this.OFFER + Object.entries(q).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("");
+  },
+  // the link itself (plain accent text, no border), or "" when there is nothing to offer
+  offertaHtml(d, esc, t, outcome) {
+    const u = this.offerta(d, typeof window !== "undefined" ? /** @type {any} */ (window).MZLAB_VERSION : "", outcome);
+    return u ? `<a class="lnk diagoffer" data-a="diagoffer" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(t("diag.offer.tip"))}">${t("diag.offer")}</a>` : "";
+  },
+  // the block «Details» of the notice: a button (aria-expanded, closed), «Donate this file» and the hidden box with «Copy diagnosis»
   html(d, esc, t) {
     const x = d.dettagli, row = (k, v) => `<dt>${t(`diag.k.${k}`)}</dt><dd>${esc(v)}</dd>`;
-    return `<div class="diag"><button type="button" class="sec" data-a="diagdet" aria-expanded="false">${t("diag.details")}</button>`
+    return `<div class="diag"><button type="button" class="sec" data-a="diagdet" aria-expanded="false">${t("diag.details")}</button>${this.offertaHtml(d, esc, t)}`
       + `<div class="diagbox" hidden><p>${t(`diag.cause.${d.causa}`)}</p><dl>${row("phase", t(`diag.phase.${d.fase}`))}${row("format", x.format)}${row("size", x.size + " B")}${row("error", x.raw)}</dl>`
       + (x.head ? `<pre>${esc(x.head)}</pre>` : "") + (x.trace ? `<pre>${esc(x.trace)}</pre>` : "") + `<button type="button" class="sec" data-a="diagcopy">${t("diag.copy")}</button></div></div>`;
   },

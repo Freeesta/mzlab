@@ -43,7 +43,8 @@ try:
         def changed(before): pg.wait_for_function(f"function (b) {{ return JSON.stringify([{M}.zoom, {M}.zoomY]) !== JSON.stringify(b); }}", arg=before)
         def nxic(n): return f"E.panels.filter(q=>q.type==='xic').length === {n}"
         def zoom_in():
-            x, y = at(.5, .45); pg.mouse.move(x, y)
+            # the wheel reaches only a map on screen: after the earlier steps the map can lie below the window (taller panels since #4627)
+            pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3); x, y = at(.5, .45); pg.mouse.move(x, y)
             for _ in range(3): ctrl_wheel(pg, 0, -200); frames(pg, 2)
             wait_for_js(pg, ZSET); assert z()[0] and z()[1], z()
         def menu():
