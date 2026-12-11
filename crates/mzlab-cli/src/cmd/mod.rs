@@ -98,6 +98,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mol cut",
     "mol mech",
     "mol find",
+    "search",
     "mol search",
     "file channels",
     "file items",
