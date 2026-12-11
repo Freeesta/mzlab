@@ -64,6 +64,8 @@
   "err.file.base64": "Engine error message; {detail} = technical detail.",
   "err.file.nonFinite": "Reader error message; {scan} = scan id or number, {what} = rt, tic, mz or intensity, {value} = NaN, inf or -inf.",
   "err.file.nonFiniteTrace": "Reader error message; {trace} = chromatogram id, {what} = time or intensity, {value} = NaN, inf or -inf.",
+  "err.file.scanImplausible": "Reader error message for one damaged scan (left out of a whole read and counted); {scan} = scan id or number, {check} = mz.negative, mz.order or mz.repeat.",
+  "err.file.mzmlArrayLength": "mzML engine error message for one damaged spectrum (left out of a whole read and counted); {scan} = id or number, {found} = values decoded, {declared} = defaultArrayLength.",
   "err.file.xml": "Engine error message; {detail} = technical detail.",
   "err.file.mzmlPrecision": "mzML engine error message; {scan} = id or number of the scan or chromatogram.",
   "err.file.mzmlLengths": "mzML engine error message; {scan} = id or number; {a} and {b} = lengths of the two arrays (m/z and intensity, or time and intensity).",

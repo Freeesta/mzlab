@@ -46,12 +46,12 @@ Outcomes: **opens** (same data, exit 0), **partial** (items left out and counted
 
 ## Where a reader gives up all or nothing
 1. **Format version** (Thermo T1, T2): any version outside 57, 63, 64, 66 is refused, even when the layout is the same. This is the case of a new Orbitrap or Xcalibur. Row RAW-VERSION-NEAREST.
-2. **One implausible scan stops the file** (T4, T5; by code also one NaN, `err.file.nonFinite`). Row SCAN-SANITY-ONE.
+2. **One implausible scan stops the file** (T4, T5): the reader decodes it, and the mzML check at the end refuses the whole conversion. Fixed in the study's PR (below). A NaN in one row of an index still stops the read: SILENT-DAMAGE-CHECKS.
 3. **A new block version, field type or compression everywhere** (S2, A1, B1). Row VERSION-NEAREST-OTHERS.
 4. **One broken XML element** (M4a). Row MZML-XML-RESYNC.
 
 ## Silent changes (the worst outcome)
-T3, A5, H1 and M3 change data with no word; B3 reads a newer schema without saying so (the data were the same here, but nothing would flag it if they were not). A refusal is visible; a silent change gives the user numbers that are not in the file. Row SILENT-DAMAGE-CHECKS.
+T3, A5, H1 and M3 change data with no word (H1 did leave a note, "records not decoded", among the routine notes of undecoded parts, with exit 0); B3 reads a newer schema without saying so (the data were the same here, but nothing would flag it if they were not). A refusal is visible; a silent change gives the user numbers that are not in the file. Three are fixed in the study's PR (below); T3 is row SILENT-DAMAGE-CHECKS.
 
 ## Proposed common design
 1. **Skip by length.** Every container that states the length of its blocks (SCIEX scan blocks, Bruker frames, Thermo packets and the run header addresses, OLE streams, XML elements) skips an unreadable block and goes on. The readers already do it where the length is known; the gaps are listed above.
@@ -59,7 +59,13 @@ T3, A5, H1 and M3 change data with no word; B3 reads a newer schema without sayi
 3. **Two levels of reading.** Minimum: the scan list, RT, TIC and the points. Details: method, trailer, logs, UV, analog traces. A detail that fails never stops the minimum; the minimum failing on one scan never stops the others.
 4. **One read report** (`read-report/1`): percent of items read, version found and layout used, one entry per structure (`read`, `skipped`, `not_decoded`, `assumed`), losses. The same JSON in site, app and CLI; a short chip on the file in the interface with the list in the tooltip; a userParam in the mzML. Today the same facts are spread over `Losses`, `meta.notDecoded`, `not_carried` and `method/1.warnings`, and `file info --json` shows no losses. Row READ-REPORT-ONE.
 5. **"Donate this file"** in the report when a version was guessed or a part was not decoded: the file that would teach mzLab the new layout reaches the library.
-6. **A sweep that keeps this true.** The cases above as a dev tool that runs on the library after every reader change and flags silent outcomes. Row TOLERANCE-SWEEP.
+6. **A sweep that keeps this true.** `python3 tools/tolerance_sweep.py run` rebuilds the cases from the library after every reader change and flags `silent` outcomes; `table --write` regenerates `docs/reader-tolerance.md`.
 
-## Queue rows (all in `docs/coda/CODA-2.md` after READ-PARTIAL-ALL, except TOLERANCE-SWEEP)
-TOLERANCE-SWEEP, SCAN-SANITY-ONE, RAW-VERSION-NEAREST, VERSION-NEAREST-OTHERS, SILENT-DAMAGE-CHECKS, MZML-XML-RESYNC, READ-REPORT-ONE. Prompts in `docs/coda/prompt/`.
+## Fixed in the study's PR
+- `readers::plausible`: a scan whose m/z array has a negative value, goes back down, or repeats one value more than four times in a row is `err.file.scanImplausible` in the guard every reader goes through (`readers_finite.rs`): left out and counted, exit 3. T4, T5 (were refused) and A5 (was silent) are now partial.
+- mzML: an array whose decoded count differs from the spectrum's `defaultArrayLength` is `err.file.mzmlArrayLength` (M3 was decoded as noise; M6 had the misleading `err.file.mzmlLengths`).
+- Shimadzu: records that do not decode are losses (`warn.file.damaged`, MRM cycles when the file has no scans), exit 3. H1 is now partial.
+- `tools/tolerance_sweep.py` and the generated `docs/reader-tolerance.md`.
+
+## Queue rows (in `docs/coda/CODA-2.md`)
+RAW-VERSION-NEAREST, MZML-XML-RESYNC, READ-REPORT-ONE (after READ-PARTIAL-ALL), VERSION-NEAREST-OTHERS (after RAW-VERSION-NEAREST), SILENT-DAMAGE-CHECKS (after READ-REPORT-ONE: the Thermo trailer case T3, the mzML checksum, a NaN in one index row). Prompts in `docs/coda/prompt/`.
