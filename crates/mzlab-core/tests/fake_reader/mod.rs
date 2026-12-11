@@ -45,6 +45,7 @@ fn with_totals(extra: &mut SpectrumExtra, k: usize, level: u8, precursor: Option
             )],
             energy: Some(("MS:1000138".into(), 30.0)),
             spectrum_ref: Some(format!("controllerType=0 controllerNumber=1 scan={k}")),
+            ms_level: None,
         });
     }
 }

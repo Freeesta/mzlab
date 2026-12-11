@@ -44,13 +44,16 @@ impl AgilentD {
         peak: &mut R,
         r: &ScanRec,
     ) -> Result<(Vec<f64>, Vec<f64>)> {
+        if r.points == 0 {
+            return Ok((Vec::new(), Vec::new()));
+        }
         match &self.inline {
             Some(v) => Ok(v.get(r.id as usize - 1).cloned().unwrap_or_default()),
             None => self.read_points_ext(peak, r),
         }
     }
 
-    /// The spectrum number `n` (of the scans with points) from its record and its points.
+    /// The spectrum number `n` (of the listed scans) from its record and its points.
     pub(crate) fn spectrum_of(
         &self,
         n: usize,
@@ -77,7 +80,7 @@ impl AgilentD {
         }
     }
 
-    /// Gives the spectra one at a time to `on` (centroid; the scans without points are left out) and returns the TIC, the BPC and one SIC per SIM ion.
+    /// Gives the spectra one at a time to `on` (centroid; a scan without points is an empty spectrum) and returns the TIC, the BPC and one SIC per SIM ion.
     pub fn visit<R: ReadAt>(
         &self,
         peak: &mut R,
