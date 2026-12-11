@@ -101,6 +101,16 @@ try:
             assert pg.query_selector(LENS), "the lens went at once when the pointer left the peak"
             pg.wait_for_function("!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
         step("the lens waits a moment after the pointer left its peak, then goes", grace)
+        def same_ion():
+            # the lens shows the ion the hover box names (specPick): on a label exactly that label's peak, elsewhere the highlighted peak, labelled or not (owner, 11 Dec)
+            g = pg.evaluate(f"""(()=>{{const p={SPEC},a=p._a,q=p.cv.getBoundingClientRect(),d=a.data[0].d,ls=(a.lbls||[]).filter(l=>l.m!=null),on=m=>ls.some(l=>Math.abs(l.m-m)<1e-6);
+              let u=null;for(let i=0;i<d.mz.length;i++){{const x=a.X(d.mz[i]);if(x<M.l+40||x>a.W-M.r-40||!(d.y[i]>0))continue;const s=a.snap(x);if(s&&s.m!=null&&!on(s.m)&&ls.every(l=>Math.abs(l.x+l.w/2-x)>12)){{u={{x:q.left+x,y:q.top+a.H-M.b-4,m:s.m}};break}}}}
+              const l=ls[1];return {{u,l:l&&{{x:q.left+l.x+l.w/2,y:q.top+l.y+l.h/2,m:l.m}}}}}})()""")
+            assert g["u"] and g["l"], g
+            pg.mouse.move(2, 2); pg.mouse.move(g["u"]["x"], g["u"]["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={g['u']['m']}", timeout=10000)
+            pg.mouse.move(g["l"]["x"], g["l"]["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={g['l']['m']}", timeout=10000)
+            pg.mouse.move(2, 2); pg.keyboard.press("Escape")
+        step("the lens shows the ion under the pointer: an unlabelled peak by its own m/z, a label by its peak", same_ion)
         def commit():
             ps = pk(); t = ps[3]; pg.mouse.move(t["x"] - 30, t["y"]); pg.mouse.move(t["x"], t["y"], steps=3); pg.wait_for_function(f"XICLENS.shown({SPEC})==={t['mz']}&&XICLENS.trace({SPEC})", timeout=10000); frames(pg, 2)
             b = pg.evaluate("(()=>{const b=document.querySelector('.pnl .xl:not([hidden])').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")
