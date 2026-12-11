@@ -267,6 +267,8 @@ jobs:
           esac
           "$app" cli mcp --list-tools --json | grep -q '"tools"'
           "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
+          # the app as the MCP server Claude Desktop starts: initialize and tools/list over stdio, nothing else on stdout, the same tools as --list-tools
+          mkdir -p work && python tools/mcp_stdio_check.py "$app" cli --root work
       # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
       # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)
