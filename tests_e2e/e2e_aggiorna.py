@@ -23,7 +23,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.add_init_script(FAKE)
         pg.add_init_script("try{localStorage.setItem('mzlab.bg.off','1')}catch(_){}")      # the value of the old background switch, dropped at load
-        pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
+        pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(7500)      # past the start-up release (6 s) and build (7 s) checks: a late one would redraw the chip mid-step
         def box(): return pg.inner_text("#updbox") if pg.query_selector("#updbox") else ""
         def run(reply, silent, cmd="update_check"):
             pg.evaluate("document.getElementById('updbox')?.remove()")
