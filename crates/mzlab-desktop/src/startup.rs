@@ -31,7 +31,7 @@ fn leave(url: &str) -> bool {
 
 /// The main window before the per-system title bar: title and the rule of the outside links. The window shows only the app:
 /// a link to the outside goes to the system browser, anything else foreign is refused (`links.rs`).
-fn base_window(app: &mut App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
+fn base_window(app: &App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
     WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("mzlab")
         .on_navigation(|url| leave(url.as_str()))
