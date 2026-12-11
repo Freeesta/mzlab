@@ -76,5 +76,7 @@ export function createEsterno(native_external) {
     loaded: () => [...loaded.keys()],
     /** `early_tic(names, sizes, read)` of the module of `fam` once loaded (`prepara`): the TIC of a `.raw` from its scan head; null for a module of an older build */
     earlyTic(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_tic ? trapGuard(fam, w.early_tic, () => loaded.delete(fam)) : null; },
+    /** `early_first(names, sizes, read, k, rt)` of the module of `fam`: the TIC and one scan of a `.raw` from one reading of its head; null for an older build */
+    earlyFirst(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_first ? trapGuard(fam, w.early_first, () => loaded.delete(fam)) : null; },
   };
 }

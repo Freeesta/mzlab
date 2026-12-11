@@ -91,3 +91,46 @@ fn one_nan_no_longer_leaves_the_numbers_unsorted() {
     );
     assert!(v[5].is_nan() && v[6].is_nan());
 }
+
+#[test]
+fn nth_on_total_keys_is_what_a_total_cmp_sort_places() {
+    let mut seed = 3u64;
+    let mut r = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 33) as u32
+    };
+    let odd = [
+        0.0,
+        -0.0,
+        f64::NAN,
+        -f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::MIN_POSITIVE,
+        -5e-324,
+    ];
+    for n in [1usize, 2, 3, 16, 17, 100, 2401] {
+        for spread in [1u32, 4, 1000] {
+            let v: Vec<f64> = (0..n)
+                .map(|_| match r() % 9 {
+                    0 => odd[(r() % 8) as usize],
+                    _ => (f64::from(r() % spread) - f64::from(spread / 2)) * 0.25,
+                })
+                .collect();
+            let mut sorted = v.clone();
+            by(&mut sorted, |a, b| a.total_cmp(b));
+            for k in [0, n / 2, n - 1] {
+                let mut keys: Vec<i64> = v.iter().map(|&x| total_key(x)).collect();
+                let got = from_total_key(nth(&mut keys, k));
+                assert_eq!(
+                    got.to_bits(),
+                    sorted[k].to_bits(),
+                    "n {n} spread {spread} k {k}"
+                );
+            }
+        }
+    }
+    for x in odd {
+        assert_eq!(from_total_key(total_key(x)).to_bits(), x.to_bits());
+    }
+}

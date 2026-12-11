@@ -52,22 +52,35 @@ function curve(/** @type {Bag} */ p) {
   const cur = ms.find((/** @type {Bag} */ x) => x.f === E.files[E.cur]) || ms[0];
   return { m: cur.m, note: fs.length > 1 ? T("grad.legend.one", { file: cur.f.label }) : null };
 }
-// {b, flow?} on the straight ramps; null outside the programmed time
+// {b, flow?, held?} on the straight ramps; before the first point and after the last one the pump holds that %B (held: the value is not in the program)
 function at(/** @type {GradModel} */ m, /** @type {number} */ t) {
-  const pts = m.points; if (!pts.length || t < pts[0].t || t > pts[pts.length - 1].t) return null;
-  /** @type {{ b: number, flow?: number } | null} */ let r = null;
+  const pts = m.points; if (!pts.length) return null;
+  const first = pts[0], last = pts[pts.length - 1];
+  if (t < first.t) return { b: first.b, ...(first.flow != null ? { flow: first.flow } : {}), held: true };
+  if (t > last.t) return { b: last.b, ...(last.flow != null ? { flow: last.flow } : {}), held: true };
+  /** @type {{ b: number, flow?: number, held?: boolean } | null} */ let r = null;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1]; if (t < a.t || t > b.t) continue;
     const w = b.t === a.t ? 1 : (t - a.t) / (b.t - a.t);
     r = { b: a.b + w * (b.b - a.b) }; if (a.flow != null && b.flow != null) r.flow = a.flow + w * (b.flow - a.flow);
   }
-  return r;
+  return r || { b: last.b };
 }
+// the drawn points: the initial %B from time 0 and the last %B held to the run time (or the axis end, whichever is later)
+function full(/** @type {GradModel} */ m, /** @type {number} */ end, start = 0) {
+  const pts = m.points.map((/** @type {GradPt} */ q) => ({ t: q.t, b: q.b })); if (!pts.length) return pts;
+  if (pts[0].t > start) pts.unshift({ t: start, b: pts[0].b });
+  const stop = Math.max(end, m.run_time || 0), last = pts[pts.length - 1];
+  if (stop > last.t) pts.push({ t: stop, b: last.b });
+  return pts;
+}
+// 100 %B sits below the top edge, so a plateau at 100 never merges with the frame
+const TOPB = 108;
 const delayOf = (/** @type {Bag} */ p) => p.gdelay || 0;
 function reading(/** @type {Bag} */ p, /** @type {number} */ t) {                                     // the values at time t (programmed and at the column)
   const c = curve(p); if (!c || p.overlay !== "grad") return null;
   const d = delayOf(p), prog = at(c.m, t), col = d ? at(c.m, t - d) : null;
-  return prog || col ? { b: prog ? prog.b : null, flow: prog ? prog.flow : null, bcol: col ? col.b : null } : null;
+  return prog || col ? { b: prog ? prog.b : null, flow: prog ? prog.flow : null, bcol: col ? col.b : null, held: !!(/** @type {Bag} */ ((d ? col : prog) || {})).held } : null;
 }
 // neutral grey, drawn dashed: colour belongs to files, ions and states (docs/agenti/colori.md)
 function colorOf(/** @type {Bag} */ _p) { return css("--muted"); }
@@ -89,20 +102,28 @@ function needR(/** @type {Bag} */ p) {
   return 0;
 }
 
-// ---- the pump pressure over a chromatogram (same right axis as the gradient, one or the other); in bar, one curve per file in its colour
+// ---- the pump pressure over a chromatogram (same right axis as the gradient, one or the other); in bar, every pressure trace of every file
+// (two pumps = two traces: none is dropped). Grey like the gradient for one file, the file colours when several files are shown; traces told apart by dash.
 const PRESS = new Map();                                     // "k|i" -> the answer of api/analog
-const pressTrace = (/** @type {FileAperto} */ f) => (f.analog || []).find((/** @type {Bag} */ a) => a.kind === "pressure");
-const pressHave = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => pressTrace(f));
+const pressTraces = (/** @type {FileAperto} */ f) => (f.analog || []).filter((/** @type {Bag} */ a) => a.kind === "pressure");
+const pressHave = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => pressTraces(f).length);
 function pressEnsure(/** @type {Bag} */ p) {
-  filesOf(p).forEach((/** @type {FileAperto} */ f) => {
-    const a = pressTrace(f); if (!a) return; const k = f.k + "|" + a.i; if (PRESS.has(k)) return;
+  filesOf(p).forEach((/** @type {FileAperto} */ f) => pressTraces(f).forEach((/** @type {Bag} */ a) => {
+    const k = f.k + "|" + a.i; if (PRESS.has(k)) return;
     PRESS.set(k, null);
     J(`api/analog?k=${f.k}&i=${a.i}&n=2000`).then((/** @type {Bag} */ d) => { PRESS.set(k, d); if (typeof redrawSoon === "function") redrawSoon(); }, () => {});
-  });
+  }));
 }
 /** The unit of the first pressure curve: "bar" when the file declares a pressure unit, otherwise the unit the file gives. */
 const pressUnit = (/** @type {Bag[]} */ cs) => (cs[0] && cs[0].d.unit) || "";
-const pressCurves = (/** @type {Bag} */ p) => filesOf(p).map((/** @type {FileAperto} */ f) => ({ f, d: PRESS.get(f.k + "|" + (pressTrace(f) || {}).i) })).filter((/** @type {Bag} */ x) => x.d && x.d.t.length);
+const DASHES = [[6, 3], [2, 3], [10, 3, 2, 3], [1, 2]];
+/** @returns {{ f: FileAperto, d: Bag, n: number, many: boolean }[]} n = index of the trace in its file, many = the file has more than one */
+const pressCurves = (/** @type {Bag} */ p) => filesOf(p).flatMap((/** @type {FileAperto} */ f) => {
+  const ts = pressTraces(f);
+  return ts.map((/** @type {Bag} */ a, /** @type {number} */ n) => ({ f, d: PRESS.get(f.k + "|" + a.i), n, many: ts.length > 1 }));
+}).filter((/** @type {Bag} */ x) => x.d && x.d.t.length);
+const pressInk = (/** @type {Bag} */ p, /** @type {FileAperto} */ f) => (filesOf(p).length > 1 ? /** @type {string} */ (f.color) : css("--muted"));
+const pressName = (/** @type {{ d: Bag, many: boolean }} */ c) => (c.many && c.d.id ? EH(String(c.d.id)) + " " : "");
 const pressMax = (/** @type {Bag[]} */ cs) => { let m = 0; cs.forEach((/** @type {Bag} */ c) => c.d.y.forEach((/** @type {number} */ v) => { if (v > m) m = v; })); return m > 0 ? m * 1.08 : 1; };
 function drawPress(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ a) {
   const cs = pressCurves(p); if (!cs.length) return;
@@ -111,8 +132,8 @@ function drawPress(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */
   g.beginPath(); g.moveTo(W - M.r + .5, M.t); g.lineTo(W - M.r + .5, H - M.b); g.stroke();
   for (const v of nice(0, top, 5)) { g.beginPath(); g.moveTo(W - M.r, Math.round(Y(v)) + .5); g.lineTo(W - M.r + 4, Math.round(Y(v)) + .5); g.stroke(); g.fillText(String(+v.toFixed(1)), W - M.r + 7, Y(v) + 3.5 * z); }
   { const fp = 12 * z, ttl = rightLayout(nice(0, top, 5).map((/** @type {number} */ v) => String(+v.toFixed(1))), fp); g.save(); g.translate(W - M.r + ttl.titleX, (M.t + H - M.b) / 2); g.rotate(Math.PI / 2); g.textAlign = "center"; g.fillText(fitTitle(pressUnit(cs), ph, fp), 0, 0); g.restore(); }
-  g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, ph); g.clip();
-  cs.forEach((/** @type {{ f: FileAperto, d: Bag }} */ { f, d }) => { g.strokeStyle = /** @type {string} */ (f.color); g.lineWidth = 1.6; g.setLineDash([6, 3]); g.beginPath(); d.t.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? g.lineTo(X(t), Y(d.y[i])) : g.moveTo(X(t), Y(d.y[i])))); g.stroke(); });
+  g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, ph); g.clip(); g.lineJoin = "round";
+  cs.forEach(({ f, d, n }) => { g.strokeStyle = pressInk(p, f); g.lineWidth = 1.6; g.setLineDash(DASHES[n % DASHES.length]); g.beginPath(); d.t.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? g.lineTo(X(t), Y(d.y[i])) : g.moveTo(X(t), Y(d.y[i])))); g.stroke(); });
   g.restore();
   a.press = true;
 }
@@ -120,14 +141,14 @@ function pressAt(/** @type {Bag} */ d, /** @type {number} */ t) { if (!d.t.lengt
 function hoverPress(/** @type {Bag} */ p, /** @type {number} */ t, /** @type {number} */ py) {
   const a = p._a, cs = pressCurves(p); if (!a || !cs.length) return "";
   const ph = a.H - M.t - M.b, top = pressMax(cs);
-  return cs.map((/** @type {{ f: FileAperto, d: Bag }} */ { f, d }) => { const v = pressAt(d, t); return v != null && Math.abs(a.H - M.b - v / top * ph - py) <= 8 ? `<div><i style="background:${f.color}"></i>${T("press.read", { t: t.toFixed(2), p: v.toFixed(0), u: pressUnit(cs) })}</div>` : ""; }).join("");
+  return cs.map(c => { const v = pressAt(c.d, t); return v != null && Math.abs(a.H - M.b - v / top * ph - py) <= 8 ? `<div><i style="background:${pressInk(p, c.f)}"></i>${pressName(c)}${T("press.read", { t: t.toFixed(2), p: v.toFixed(0), u: pressUnit(cs) })}</div>` : ""; }).join("");
 }
 function draw(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ a) {
   if (p.overlay === "press") return drawPress(p, g, a);
   const c = p.overlay === "grad" && curve(p); if (!c) return;
-  const { W, H, X, x0, x1 } = a, ph = H - M.t - M.b, Y = (/** @type {number} */ v) => H - M.b - v / 100 * ph, col = colorOf(p), d = delayOf(p), z = typeof fz === "function" ? fz() : 1;
+  const { W, H, X, x1 } = a, ph = H - M.t - M.b, Y = (/** @type {number} */ v) => H - M.b - v / TOPB * ph, col = colorOf(p), d = delayOf(p), z = typeof fz === "function" ? fz() : 1;
   g.save();
-  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1; g.font = fpx(12);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1; g.font = fpx(12); g.lineJoin = "round"; g.lineCap = "round";
   // the right axis
   g.beginPath(); g.moveTo(W - M.r + .5, M.t); g.lineTo(W - M.r + .5, H - M.b); g.stroke();
   g.textAlign = "left";
@@ -135,7 +156,7 @@ function draw(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /
   { const fp = 12 * z, ttl = rightLayout(gradTicks, fp); g.save(); g.translate(W - M.r + ttl.titleX, (M.t + H - M.b) / 2); g.rotate(Math.PI / 2); g.textAlign = "center"; g.fillText(fitTitle("%B", ph, fp), 0, 0); g.restore(); }
   g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, ph); g.clip();
   const trace = (/** @type {number} */ shift, /** @type {number} */ w, /** @type {number[]} */ dash, /** @type {boolean} */ area) => {
-    const pts = c.m.points.map((/** @type {GradPt} */ q) => [X(q.t + shift), Y(q.b)]);
+    const pts = full(c.m, x1 - shift, -shift).map(q => [X(q.t + shift), Y(q.b)]);
     g.beginPath(); pts.forEach((/** @type {number[]} */ [x, y], /** @type {number} */ i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.setLineDash(dash); g.lineWidth = w; g.stroke(); g.setLineDash([]);
     if (area) { g.lineTo(pts[pts.length - 1][0], Y(0)); g.lineTo(pts[0][0], Y(0)); g.closePath(); g.globalAlpha = 0.1; g.fill(); g.globalAlpha = 1; }
@@ -150,10 +171,10 @@ function draw(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /
 // the box that follows the mouse near the curve (8 px)
 function hover(/** @type {Bag} */ p, /** @type {number} */ t, /** @type {number} */ py) {
   if (p.overlay === "press") return hoverPress(p, t, py);
-  const r = /** @type {any} */ (reading(p, t)), a = p._a; if (!r || !a) return "";
-  const ph = a.H - M.t - M.b, Y = (/** @type {number} */ v) => a.H - M.b - v / 100 * ph, vals = [r.b, r.bcol].filter(v => v != null);
-  if (!vals.some(v => Math.abs(Y(v) - py) <= 8)) return "";
-  return `<div><i style="background:${colorOf(p)}"></i>${T("grad.read", { t: t.toFixed(2), b: vals.length === 2 ? `${r.b.toFixed(1)} / ${r.bcol.toFixed(1)}` : vals[0].toFixed(1) })}${r.flow != null ? " · " + r.flow.toFixed(2) + " mL/min" : ""}</div>`;
+  const r = /** @type {any} */ (reading(p, t)); if (!r) return "";
+  const vals = [r.b, r.bcol].filter(v => v != null);
+  // always in the chromatogram box (not only near the curve); "held" where the value is outside the program
+  return `<div><i style="background:${colorOf(p)}"></i>${T("grad.read", { b: vals.length === 2 ? `${r.b.toFixed(1)} / ${r.bcol.toFixed(1)}` : vals[0].toFixed(1) })}${r.flow != null ? " · " + r.flow.toFixed(2) + " mL/min" : ""}${r.held ? ` <span class="sm" title="${EH(T("grad.held.tip"))}">${T("grad.held")}</span>` : ""}</div>`;
 }
 const cursorText = (/** @type {Bag} */ p) => { if (p.overlay === "press") { const c = pressCurves(p)[0], v = c && p.cur != null ? pressAt(c.d, p.cur) : null; return v != null ? " · " + T("press.read.cursor", { p: v.toFixed(0), u: pressUnit([c]) }) : ""; } const r = p.cur != null ? reading(p, p.cur) : null; return r ? " · " + T("grad.read.cursor", { b: /** @type {number} */ (r.bcol != null ? r.bcol : r.b).toFixed(1) }) : ""; };
 
@@ -166,4 +187,4 @@ if (typeof AZIONI !== "undefined") {
   over("press", "ctx.chrom.press", "ctx.chrom.press.aria", c => pressHave(c.p) && !isAnalog(c.p.kind));
   over("grad", "ctx.chrom.grad", "ctx.chrom.grad.aria", c => have(c.p));
 }
-window.GRADIENTE = { pressHave, get, any, forget, ensure, have, curve, at, reading, draw, hover, needR, rightLayout, fitTitle, cursorText, colorOf };
+window.GRADIENTE = { pressHave, get, any, forget, ensure, have, curve, at, full, reading, draw, hover, needR, rightLayout, fitTitle, cursorText, colorOf };

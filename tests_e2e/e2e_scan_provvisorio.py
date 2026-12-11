@@ -1,0 +1,51 @@
+# e2e_scan_provvisorio: the scan under the provisional TIC of a Thermo .raw while its index is HELD BACK (the page's lr_index rpc waits for a gate). The
+# scan at the apex of the TIC comes with the TIC from one reading of the file's head (idx-worker.js `early`, `early_first` of the thermo module): it is
+# shown with no index, it is the scan of the TIC's first highest point, and the cursor put elsewhere on the panel reads the scan nearest to that time
+# (worker op earlyscan, the same module). Synthetic Thermo .raw (crates/mzlab-lettori/examples/thermo_synthetic), no laboratory data. Needs the site
+# with the .wasm and the readers modules (python3 tools/prepara_sito.py).
+import os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+d = tempfile.mkdtemp(prefix="scanprov_"); f = os.path.join(d, "scan_first.raw")
+subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", f, "--scans", "1500", "--peaks", "400"], cwd=ROOT, check=True, capture_output=True)
+HOLD = """async () => { const rb = await window.MZLAB_RUST_READY, rpc = rb.rpc; window.__gate = new Promise(r => { window.__go = r; }); window.__held = false;
+  rb.rpc = async (m, onp) => { if (m && m.op === 'lr_index') { window.__held = true; await window.__gate; } return rpc.call(rb, m, onp); }; }"""
+# the TIC of the panel, its first highest point, and the scan shown
+STATE = """() => { const p = TICPROV.panel(), s = p && p._a && p._a.sr && p._a.sr[0], h = TICPROV.scan(); if (!s || !h) return null;
+  let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
+  return { rt: Array.from(s.x), apex: s.x[b], h, sess: !!S.sess, held: window.__held, box: !!document.querySelector('#scanprov canvas') }; }"""
+def apex_then_cursor():
+    r = Run(port=8859, wd="/tmp/wd_scan_provvisorio")
+    try:
+        with sync_playwright() as p:
+            pg = r.page(p)
+            pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+            pg.evaluate(HOLD)
+            pg.set_input_files("#pick", [f])
+            wait_for_js(pg, "!!window.TICPROV && !!TICPROV.scan()", 120000)
+            st = pg.evaluate(STATE)
+            assert st and st["box"] and not st["sess"], f"the scan must show under the provisional TIC before the file opens: {st}"
+            h = st["h"]
+            assert h["schema"] == "early_scan/1" and h["level"] == 1 and h["n"] > 0 and h["scans"] > len(st["rt"]) - 1, f"a survey scan with points: {h}"
+            assert h["rt"] == st["apex"], f"the first scan shown is the one at the apex of the TIC: {h['rt']} vs {st['apex']}"
+            # the cursor at another time of the trace: the scan nearest to it, still with no index
+            far = st["rt"][len(st["rt"]) // 5] + 1e-4
+            pg.evaluate(f"() => {{ const p = TICPROV.panel(); p.cur = {far}; p.el.dispatchEvent(new Event('keyup')); }}")
+            wait_for_js(pg, f"!!TICPROV.scan() && TICPROV.scan().rt !== {st['apex']}", 60000)
+            h2 = pg.evaluate("TICPROV.scan()")
+            near = min(st["rt"], key=lambda t: abs(t - far))
+            assert h2["rt"] == near and h2["level"] == 1 and h2["n"] > 0, f"the cursor reads the survey scan nearest to its time: {h2} vs {near}"
+            assert not pg.evaluate("!!S.sess") and pg.evaluate("window.__held"), "the file opened although its index was held back"
+            pg.evaluate("window.__go()")
+            open_first(pg); ready(pg)
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
+            assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+    finally:
+        r.close()
+step("the scan at the apex comes with the provisional TIC and the cursor reads another scan, all with the index held back", apex_then_cursor)
+shutil.rmtree(d, ignore_errors=True)
+print("\nSTEPS"); [print(" ", s) for s in steps]
+if any(s[1] != "ok" for s in steps): sys.exit(1)

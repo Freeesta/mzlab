@@ -5,9 +5,8 @@
 // static/mzfinder/indice.json = {early: [names, run first, before the data files], js: [names, run in this order], files: [names, given to the scripts as QTOOLS.ctx.files[name]], py: zip name}
 // The scripts register their tools with window.QTOOLS.register(...). A tool registered with nav:true gets its own tab in the page header
 // and a full page; others get a button in the floating bar.
-// The tools are always on in the built site and the desktop app. The lab build (window.MZLAB_LAB, set by tools/lab/lab.js) never starts the loader: the package is
-// not even downloaded, no tab or button is made and nothing in the page points to the tools.
-// Flow is dormant in the normal build too: the code stays, the interface does not show it. One switch brings it back, the same as the other dormant features
+// The tools are always on in the built site and the desktop app.
+// Flow is dormant: the code stays, the interface does not show it. One switch brings it back, the same as the other dormant features
 // (features.js): «?flow=1» in the address or localStorage «mzlab.dev.flow» = «1» (turned off again by «?flow=0»); window.MZLAB_FLOW says which. To make it show for everybody,
 // make flowOn() below return true. Hidden, the package is not downloaded and the tab is removed before the first paint; the CLI (`mzlab-cli flow`) is not touched.
 (() => {
@@ -199,8 +198,8 @@
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);
   }
   const start = () => {
-    if ((window.MZLAB_BROWSER || window.MZLAB_DESKTOP) && !window.MZLAB_LAB && /** @type {any} */ (window).MZLAB_FLOW) { if (!on) turnOn(); }
+    if ((window.MZLAB_BROWSER || window.MZLAB_DESKTOP) && /** @type {any} */ (window).MZLAB_FLOW) { if (!on) turnOn(); }
     else dropTabs();
-  };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), never in the lab build, and only with the Flow switch on
+  };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), and only with the Flow switch on
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

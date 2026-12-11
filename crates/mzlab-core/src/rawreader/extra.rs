@@ -61,12 +61,19 @@ fn reaction_precursor(r: &opentfraw::ReactionInfo, spectrum_ref: Option<String>)
         activation: r.activation.map(activation_terms).unwrap_or_default(),
         energy: r.energy.map(energy_term),
         spectrum_ref,
+        ms_level: None,
     }
 }
 
+/// How far the two-decimal SPS list of the trailer can sit from the final target it repeats.
+const SPS_ROUNDING: f64 = 0.006;
+
 /// The precursors of a scan. Several isolated together (MSX, multi-band): one per reaction, each with its own target, window and energy. An MSn
-/// chain: one per step, the final step's first (its SPS ions when the trailer names them), the trailer's selected ion and charge on the first step
-/// only. A single step: the trailer's selected ion (`fallback`: the spectrum's own when the trailer gives none).
+/// chain, laid out as msconvert does: the SPS ions of the final step from the last the trailer lists to the first, the final step, then the earlier
+/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`); the trailer's selected ion and charge on the first step
+/// only. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
+/// the list instead, which loses an ion when the list is sorted by m/z). A single step: the trailer's selected ion (`fallback`: the spectrum's own
+/// when the trailer gives none).
 fn precursors(
     p: &opentfraw::PrecursorInfo,
     fallback: Option<f64>,
@@ -82,21 +89,33 @@ fn precursors(
     if let [earlier @ .., last] = p.reactions.as_slice()
         && !earlier.is_empty()
     {
-        let mut out: Vec<Precursore> = if p.sps_mz.is_empty() {
-            vec![reaction_precursor(last, spectrum_ref)]
-        } else {
-            p.sps_mz
-                .iter()
-                .map(|&mz| Precursore {
+        let step = |r: &opentfraw::ReactionInfo, i: usize, from: Option<String>| Precursore {
+            ms_level: u8::try_from(i + 1).ok(),
+            ..reaction_precursor(r, from)
+        };
+        let end = step(last, earlier.len(), spectrum_ref);
+        let own = p
+            .sps_mz
+            .iter()
+            .position(|&mz| (mz - last.precursor_mz).abs() <= SPS_ROUNDING);
+        let mut out = Vec::with_capacity(p.sps_mz.len() + p.reactions.len());
+        for (i, &mz) in p.sps_mz.iter().enumerate().rev() {
+            if Some(i) != own {
+                out.push(Precursore {
                     selected_mz: Some(mz),
                     iso_target: Some(mz),
-                    iso_lower: None,
-                    iso_upper: None,
-                    ..reaction_precursor(last, spectrum_ref.clone())
-                })
-                .collect()
-        };
-        out.extend(earlier.iter().rev().map(|r| reaction_precursor(r, None)));
+                    ..end.clone()
+                });
+            }
+        }
+        out.push(end);
+        out.extend(
+            earlier
+                .iter()
+                .enumerate()
+                .rev()
+                .map(|(i, r)| step(r, i, None)),
+        );
         return out;
     }
     let half = p.isolation_width.map(|w| w / 2.0);
@@ -110,6 +129,7 @@ fn precursors(
         activation: p.activation.map(activation_terms).unwrap_or_default(),
         energy: p.collision_energy.map(energy_term),
         spectrum_ref,
+        ms_level: None,
     }]
 }
 

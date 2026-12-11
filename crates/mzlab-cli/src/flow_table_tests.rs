@@ -338,3 +338,36 @@ fn a_gap_filled_blank_cell_does_not_remove_the_row_but_a_detected_one_does() {
     );
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn several_standards_and_the_proposal_give_the_view_of_the_page() {
+    let d = dir("istd_multi");
+    let (t, s) = (table(), samples::to_json(&propose(&files())));
+    std::fs::write(d.join("table.mzfeat"), &t).unwrap();
+    std::fs::write(d.join("samples.json"), &s).unwrap();
+    let near = run(&d, r#"{"normalize":"istd_nearest","istd_ids":"1, 3"}"#).unwrap();
+    let want = page(
+        &t,
+        &s,
+        r#"{"normalize":{"method":"istd_nearest","istd":[{"id":1},{"id":3}]},"filter":[]}"#,
+    );
+    assert_eq!(near, want);
+    assert!(
+        near.contains("\"istd\":{\"standards\":[{\"id\":1,"),
+        "{near}"
+    );
+    let prop = run(&d, r#"{"normalize":"istd_propose","istd_min_rate":0.5}"#).unwrap();
+    let want = page(
+        &t,
+        &s,
+        r#"{"normalize":{"method":"istd_propose","min_rate":0.5},"filter":[]}"#,
+    );
+    assert_eq!(prop, want);
+    assert!(
+        prop.contains("\"istd\":{\"proposal\":true,\"min_rate\":0.5,\"limit\":20,\"candidates\":["),
+        "{prop}"
+    );
+    // an id the table does not have is an error, never a silent fallback
+    assert!(run(&d, r#"{"normalize":"istd_nearest","istd_ids":"1,99"}"#).is_err());
+    let _ = std::fs::remove_dir_all(&d);
+}

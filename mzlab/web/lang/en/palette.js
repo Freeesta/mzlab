@@ -24,5 +24,22 @@ I18N.add("en", {
   "pal.more.ions": "{n, plural, one {# other ion} other {# other ions}}",
   "pal.iso.peaks": "{n, plural, one {# peak} other {# peaks}}",
   "pal.go.pubchem": "Look up {f} in PubChem",
-  "pal.go.bio": "Predict metabolites of {f} in BioTransformer"
+  "pal.go.bio": "Predict metabolites of {f} in BioTransformer",
+  "pal.k.frag": "MS2",
+  "pal.res.frag": "MS2 scans with this fragment or loss · tolerance {tol} · from {rel} % of the base peak",
+  "pal.frag.hit": "{t} → {mz} ({ppm} ppm) · {rel} %",
+  "pal.frag.loss": "loss {t} → {mz} ({ppm} ppm) · {rel} %",
+  "pal.frag.prec": "precursor {mz}",
+  "pal.frag.params": "Tolerance {tol}, peaks from {rel} % of the base peak",
+  "pal.frag.none": "No MS2 scan of the open files holds it",
+  "pal.frag.more": "{n, plural, one {# more scan} other {# more scans}}",
+  "pal.go.fragxic": "XIC of the {n, plural, one {# precursor} other {# precursors}}",
+  "pal.egg.42": "The Answer to the Ultimate Question of Life, the Universe, and Everything",
+  "pal.egg.leet": "Elite ion detected",
+  "pal.egg.c60": "Buckminsterfullerene: you found the ball ⚽",
+  "pal.egg.coffee": "Chemist fuel detected ☕",
+  "pal.egg.empty": "These aren't the ions you're looking for",
+  "pal.egg.axis": "m/z (approximately)",
+  "pal.egg.panic": "Don't panic",
+  "pal.egg.panic.tip": "Shows the answer"
 });

@@ -2,8 +2,8 @@
 The core is in CLAUDE.md.
 
 - The engine and views behind Flow, Data and the CLI (TP search). The Tabui tab and page were deleted; labels and engine answers are in English and short; explanations live in the helps from the catalogue `40_tabui_testi.js`; internal names stay `tpmine`/TP Mine (folder, id `tpmine`).
-- **Access**: no tab of its own; Flow and the other tabs load the package through `QTOOLS.ensure()`. It is absent in the lab (`window.MZLAB_LAB`, `tools/lab/lab.js`: the package is not downloaded), on phones and in the plain web folder.
-- **Loading**: `web/tpmine-loader.js` downloads `static/mzfinder/` once the page is usable (idle after `qqReady`) or on first use of a tab (`tpview`), with a single promise (`ensureLoaded`) (never on phones, never with `MZLAB_LAB`):
+- **Access**: no tab of its own; Flow and the other tabs load the package through `QTOOLS.ensure()`. It is absent on phones and in the plain web folder.
+- **Loading**: `web/tpmine-loader.js` downloads `static/mzfinder/` once the page is usable (idle after `qqReady`) or on first use of a tab (`tpview`), with a single promise (`ensureLoaded`) (never on phones):
   `indice.json`, the files of `files/` (Web Worker source), then the scripts of `js/` inserted all together with `async=false` (same order), which register with `QTOOLS.register(...)`. `build_site.py` (`pack_mzfinder`) copies `TP_Mine/` in clear into `site/static/mzfinder/`. With the development server mzFinder is absent (it needs the built site).
 - **Priority**: the package started at idle downloads index, files and scripts with `fetch(..., { priority: "low" })`, so a script requested by the page in the meantime (`loadScript`) goes first; started from a tab, at normal priority.
 - **Lazy loading**: the files of `TP_Mine/lazy/` are not downloaded when a tool opens; `pack_mzfinder` copies them into `static/mzfinder/lazy/` and lists them in `indice.json` under `"lazy"`, `window.TPLAZY.load(name)` (in `tpmine-loader.js`) adds one `<script>` per file, once only

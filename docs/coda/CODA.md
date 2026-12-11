@@ -183,3 +183,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | - | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
 | SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | - | search study: CF2/CH2 series, KMD, mass-defect filter |
 | SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | - | search study: ng/mL to nM with the molar mass, dilutions |
+| AI-FINDABLE | `docs/coda/prompt/AI-FINDABLE.md` | - | llms.txt, clear README, question page, monthly check of AI answers |
+| ASTRAL-MZ-ORDER | `docs/coda/prompt/ASTRAL-MZ-ORDER.md` | - | public Astral TMT .raw: MS2 m/z out of order, mzML invalid (msconvert fine) |
+| READ-PARTIAL-ALL | `docs/coda/prompt/READ-PARTIAL-ALL.md` | - | owner rule: cut or damaged files flagged and opened with what is readable, all readers |

@@ -4,9 +4,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Offering a file helps mzLab read more instruments correctly. **Do not attach the file here**: this space is public. Describe it, and the maintainer will tell you how to send it.
+        Offering a file helps mzLab read more instruments correctly. **Do not attach the file here**: this space is public. Describe it, and the maintainer will tell you how to send it. The [«Offer a file» issue form](https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml) does the same and is easier to follow; use this page if you first want to ask something.
 
-        Please offer only files you have the right to share, with no personal data (no patient, sample owner or staff names). Donated files are released under CC0 by default; a private option is possible, see [CONTRIBUTING](https://github.com/Freeesta/mzlab/blob/main/CONTRIBUTING.md).
+        Please offer only files you have the right to share, with no personal data (no patient, sample owner or staff names). Donated files are released under CC0 by default; a private option is possible. Details: [what to send](https://github.com/Freeesta/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/Freeesta/mzlab/blob/main/LEGAL.md#files-you-share).
   - type: input
     id: instrument
     attributes:
@@ -43,4 +43,8 @@ body:
         - label: I have the right to share this file.
           required: true
         - label: The file holds no personal data.
+          required: true
+        - label: It is not covered by a confidentiality agreement (NDA) or a contract that forbids sharing it.
+          required: true
+        - label: If I choose CC0, I understand the file becomes free for everyone, for any use, and that this cannot be withdrawn once it is published.
           required: true

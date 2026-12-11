@@ -15,6 +15,7 @@ pub mod isofinder;
 pub mod isotopes;
 pub mod join;
 pub mod localmax;
+mod mixed;
 pub mod pipeline;
 mod pipeline_stream;
 pub mod resolve;
