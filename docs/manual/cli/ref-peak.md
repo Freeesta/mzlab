@@ -178,7 +178,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--split` | string | split rule |
 | `--file` | string | MS2 file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
-| `--depth` | string | valley depth, fraction of the lower peak |
+| `--depth` | string | valley depth, fraction of lower peak |
 | `--label` | string | the name of the window (column 4, label, of the table) |
 | `--out` | path | output file |
 

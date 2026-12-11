@@ -67,3 +67,10 @@ pub fn bp4nta_sheet(
     };
     if csv { sheet_csv(&i) } else { sheet_text(&i) }.map_err(crate::js_err)
 }
+
+/// The `halogen/1` text of `table.halogen` on the rows of `table`. Errors are JSON `{"error_key","params"}` texts.
+#[wasm_bindgen]
+pub fn flow_halogen(params_json: &str, table: &[u8]) -> std::result::Result<String, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    mzlab_feat::halogen::halogen_text(&params, table).map_err(crate::js_err)
+}

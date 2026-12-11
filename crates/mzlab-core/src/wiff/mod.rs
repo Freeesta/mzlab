@@ -201,6 +201,8 @@ pub struct Wiff {
     pub method: Option<Method>,
     /// Optical DAD / PDA 3D matrix and TWC when the sample has a `DAD` storage.
     pub dad: Option<dad::DadData>,
+    /// The precursors the survey picked at each cycle of an IDA sample (`DDERealTimeData`); empty for any other sample.
+    pub dde: Vec<dad::DdeEntry>,
     /// The DAD stream was not read when the sample was opened (`open_or_refuse`: it is most of a `.wiff` and nobody may ask for it): `load_dad` reads it.
     pub(crate) dad_unread: bool,
     pub devices: Vec<crate::mzml::Chromatogram>, // pressure, flow, ... of `Devices/Device_N/DevData` (`devices.rs`)
@@ -307,8 +309,8 @@ fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
 }
 
 /// The product-ion experiments of a sample acquired by IDA (it has a `DDERealTimeData` stream) are dependent scans: the survey picks their precursor at
-/// every cycle, and the mass of their header is only the value the method was saved with. That stream is not decoded, so they carry no precursor rather
-/// than an invented one (level 2 stays; the channels group them as `dd:2:EPI`). True for such a sample: its index rows hold no point count at +26.
+/// every cycle, and the mass of their header is only the value the method was saved with: the header mass is dropped here and `Wiff::precursor_of` reads the
+/// real one from that stream (level 2 stays; the channels group them as `dd:2:EPI`). True for such a sample: its index rows hold no point count at +26.
 fn dependent_scans(ole: &Ole, sample: u32, experiments: &mut [Experiment]) -> bool {
     if !ole.has(&format!("{SAMPLES}Sample{sample}/DDERealTimeData")) {
         return false;
@@ -398,6 +400,7 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
     let method = method.or_else(|| methodinfo::method_of_sample(ole, sample));
     activation(&mut experiments, &method);
     let dad = if with_dad { dad::DadData::read(ole, sample) } else { None };
+    let dde = if ida { dad::dde_records(ole, sample, n_exp) } else { Vec::new() };
     let (model, created, serial, source_type) = crate::method_wiff::run_facts_full(ole, sample);
     Ok(Wiff {
         sample,
@@ -406,6 +409,7 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         polarity: modes::source_polarity(method.as_ref()),
         method,
         dad,
+        dde,
         dad_unread: !with_dad,
         devices: devices::traces(ole, sample),
         model,
@@ -432,6 +436,7 @@ impl Wiff {
             polarity: 0,
             method: None,
             dad: None,
+            dde: Vec::new(),
             dad_unread: false,
             devices: Vec::new(),
             model: None,

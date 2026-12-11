@@ -1,0 +1,104 @@
+//! The row of a reader's scan built from the scan itself, with no header text, when nothing in its extras can make the text say more
+//! (`inert::extra_inerte`): the fields `Rows::spectrum` would read from `mzmlwrite::spectrum_head`, from the same values.
+
+use super::super::inert::{extra_inerte, tic_read};
+use super::*;
+use crate::mzml::Spectrum;
+use crate::mzmlwrite::SpectrumExtra;
+
+impl Rows {
+    /// One scan of a reader, as `spectrum` would read the header `mzmlwrite::spectrum_head(k, sp, extra)` writes for it, without writing it: the same
+    /// fields from the same values (`sp` with its arrays cut to the shorter one, `tic` the total the writer writes: `extra.tic`, else the sum of the
+    /// intensities). `false` and nothing added when an extra could change what the text says (`extra_inerte`): the caller then gives `spectrum` the text.
+    pub(crate) fn reader(&mut self, sp: &Spectrum, extra: &SpectrumExtra, tic: f64) -> bool {
+        if !extra_inerte(sp, extra) {
+            return false;
+        }
+        let native = esc(&sp.id);
+        let filt = esc(&sp.filter);
+        let filt = filt.as_str();
+        let level = sp.level;
+        let polarity = match sp.polarity {
+            1 => 1,
+            -1 => -1,
+            _ => 0,
+        };
+        self.window.note_span(extra.window, level);
+        let m = plain_msn(sp, extra, filt);
+        let res = extra
+            .params
+            .iter()
+            .find(|(k, _)| k == "opentfraw.resolution")
+            .and_then(|(_, v)| float(&esc(v)));
+        let act = m.act.map(|a| self.intern(&a));
+        let mut detail = Detail {
+            precursor: m.prec,
+            ce: m.ce,
+            iso: m.iso,
+            act,
+            pint: m.pint,
+            path: m.path,
+            precs: m.precs,
+            charge: m.charge,
+        };
+        detail.shrink();
+        let row = Row {
+            start: 0,
+            end: 0,
+            at: None,
+            level,
+            rt: sp.rt,
+            polarity,
+            tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
+            an: self.head.analyzer(filt, None),
+            kind: (level > 1)
+                .then(|| super::kind_of(|_| false, filt))
+                .flatten()
+                .or_else(|| crate::wiff::modes::scan_type_param(&extra.params)),
+            filter: self.intern(filt),
+            profile: sp.profile,
+            parent: None,
+            res,
+            native: self.native_id(&native, level),
+            mob: None,
+            fill: None,
+            detail: (!detail.is_empty()).then(|| Box::new(detail)),
+        };
+        self.rows.push(row);
+        true
+    }
+}
+
+/// The precursor part of a row of a scan whose reader gave a plain precursor: what the writer says of it (its window, with offsets when the reader knows
+/// them, CID and the energy), else the activation of the filter.
+fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
+    let mut m = Msn::default();
+    if sp.level <= 1 {
+        return m;
+    }
+    m.path = filter_path(filt);
+    if let Some(p) = sp.precursor {
+        let half = extra.iso_half.filter(|_| !extra.no_window);
+        m.precs.push(Prec {
+            target: Some(p),
+            selected: Some(p),
+            lo: half.map(|h| p - h),
+            hi: half.map(|h| p + h),
+            act: Some("CID"),
+            ce: extra.ce,
+            ..Prec::default()
+        });
+        m.prec = Some(p);
+        // no window (neutral loss) is no isolation range, not a fabricated ±0.5
+        m.iso = (!extra.no_window).then(|| (p - half.unwrap_or(0.5), p + half.unwrap_or(0.5)));
+        m.act = Some("CID".into());
+        m.ce = extra.ce;
+    }
+    if m.act.is_none() {
+        m.act = match &m.path {
+            Some(p) => Some(p[p.len() - 1].1.clone()),
+            None => activation_in_filter(filt),
+        };
+    }
+    m
+}

@@ -1,5 +1,5 @@
 //! Times every phase the site goes through for a Thermo `.raw` (`crates/mzlab-wasm/src/natives.rs`): fingerprint, scan table, `.mzidx`,
-//! «Scarica .mzML», each with the reader as it is and with the centroids of `lettori_centroidi`. The member is read through a 256 KB block
+//! «Scarica .mzML» (after the early TIC, opened whole and from the scan head alone), each with the reader as it is and with the centroids of `lettori_centroidi`. The member is read through a 256 KB block
 //! cache like the `thermo` module's `JsMember` (`--blocks N` blocks, 3 by default), and the number of reads asked of it, the blocks fetched and the bytes asked, fetched and
 //! fetched again are counted (in the browser each fetch is a JS call).
 //! `cargo run --release --example raw_times -- FILE.raw [--no-cen] [--no-mzml] [--blocks N] [--threads N] [--sha]`; numbers in `docs/agenti/thermo-speed.md`.
@@ -384,6 +384,30 @@ fn mzml(l: &mut dyn Reader, n: usize, c: &Counters) {
     );
 }
 
+/// The early TIC (RAW-OPEN-PREVIEW): the reader opened whole + `tic_ms1` of its index, then the scan index and events alone (`rawreader::early_tic`).
+fn early_phase(path: &str) {
+    let (fs, c) = set(path);
+    let t = Instant::now();
+    let mut l = readers::open(fs, &Limits::sito()).expect("open");
+    let (rt, _) = readers::tic_ms1(l.index(0).expect("index"));
+    line(
+        "early TIC: open + tic_ms1",
+        t.elapsed().as_secs_f64(),
+        &c,
+        &format!("{} points", rt.len()),
+    );
+    let (mut fs, c) = set(path);
+    let t = Instant::now();
+    let early = mzlab_core::rawreader::early_tic(&mut fs);
+    let n = early.map_or(0, |(rt, _)| rt.len());
+    line(
+        "early TIC: scan head",
+        t.elapsed().as_secs_f64(),
+        &c,
+        &format!("{n} points"),
+    );
+}
+
 /// Every phase of the site for one reading of the file (`cen`: through `lettori_centroidi`).
 fn phases(path: &str, name: &str, cen: bool, with_mzml: bool) {
     println!(
@@ -394,6 +418,9 @@ fn phases(path: &str, name: &str, cen: bool, with_mzml: bool) {
             "as in the file"
         }
     );
+    if !cen {
+        early_phase(path);
+    }
     // phase 1: the fingerprint (SHA-256 + probe) of the member
     let (mut fs, c) = set(path);
     let t = Instant::now();

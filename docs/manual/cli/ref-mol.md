@@ -352,7 +352,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol mech`
 
-Mechanism curved arrows well formed.
+Curved arrows well formed.
 
 ```
 mzlab-cli mol mech REQUEST.json|-
@@ -386,7 +386,7 @@ mzlab-cli mol find QUERY [--db FILE] [--out PATH]
 |---|---|---|
 | `--db` | path | catalogue CSV |
 | `--out` | path | output file |
-| `--user` | path | your molecules/1 JSON or CSV |
+| `--user` | path | molecules/1 JSON or CSV |
 | `--set` | set | NAME=VALUE |
 
 Output: JSON, schema `mol-find/1`.

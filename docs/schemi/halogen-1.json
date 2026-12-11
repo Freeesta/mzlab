@@ -1,0 +1,116 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "halogen/1",
+ "title": "halogen/1: chlorine and bromine groups and CH2 or CF2 homologous series of a high-resolution table, with their evidence",
+ "description": "Written by table.halogen@1 (crates/mzlab-feat/src/halogen/). A group is a row M with the rows 1, 2 and 3 substitution steps above it (37Cl or 81Br, about 1.9975 Da over the charge) inside rt_tol; each carries the ratio of its height to M over the files that measure both rows (median, lo, hi) and the Pearson r over the files. call is the (Cl, Br) count whose binomial pattern reproduces every ratio seen within ratio_tol and leaves out no level expected at miss_ratio or more; fit.error is the largest relative distance, alternatives are the other readings that fit. A pair that fits no reading, or whose r is below min_corr, is listed in rejected with the reason (the list is cut at 200, counts.rejected is the total). A series is a chain of rows one CH2 or CF2 apart (ppm per step) with the RT rising; rt_step_cv is the spread of its RT steps. Candidates with their numbers, never identifications: no row is merged or removed, ids are the row ids of the table.",
+ "type": "object",
+ "required": ["schema", "params", "rows", "counts", "groups", "rejected", "series"],
+ "properties": {
+  "schema": {"const": "halogen/1"},
+  "params": {"type": "object", "description": "Every value used, the defaults included."},
+  "rows": {"type": "integer", "minimum": 0},
+  "counts": {
+   "type": "object",
+   "required": ["groups", "rejected", "series", "short_chains"],
+   "properties": {
+    "groups": {"type": "integer", "minimum": 0},
+    "rejected": {"type": "integer", "minimum": 0},
+    "series": {"type": "integer", "minimum": 0},
+    "short_chains": {"type": "integer", "minimum": 0, "description": "Chains with fewer than min_members rows."}
+   }
+  },
+  "groups": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["group", "id", "mz", "rt", "mass_defect", "charge", "call", "confidence", "tested", "fit", "alternatives", "members"],
+    "properties": {
+     "group": {"type": "integer", "minimum": 1},
+     "id": {"type": "integer"},
+     "mz": {"type": "number"},
+     "rt": {"type": "number"},
+     "mass_defect": {"type": "number"},
+     "charge": {"type": "integer", "minimum": 1},
+     "call": {"type": "string", "description": "Cl2, Br, Cl2Br, ..."},
+     "confidence": {"enum": ["high", "medium", "low"], "description": "high: r tested and two levels seen; medium: r tested; low: r not tested (too few shared files)."},
+     "tested": {"type": "boolean"},
+     "fit": {"$ref": "#/$defs/fit"},
+     "alternatives": {"type": "array", "items": {"$ref": "#/$defs/fit"}},
+     "members": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": ["id", "mz", "rt", "iso", "ppm", "r", "n_files", "ratio", "rt_offset"],
+       "properties": {
+        "id": {"type": "integer"},
+        "mz": {"type": "number"},
+        "rt": {"type": "number"},
+        "iso": {"enum": [2, 4, 6], "description": "Mass steps above M."},
+        "ppm": {"type": "number", "description": "Distance from the nearer of the 37Cl and 81Br steps."},
+        "r": {"type": ["number", "null"]},
+        "n_files": {"type": "integer"},
+        "ratio": {"type": "object", "required": ["median", "lo", "hi"], "properties": {"median": {"type": ["number", "null"]}, "lo": {"type": ["number", "null"]}, "hi": {"type": ["number", "null"]}}},
+        "rt_offset": {"type": ["number", "null"]}
+       }
+      }
+     }
+    }
+   }
+  },
+  "rejected": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["from", "to", "iso", "reason", "ratio", "r"],
+    "properties": {
+     "from": {"type": "integer"},
+     "to": {"type": "integer"},
+     "iso": {"type": "integer"},
+     "reason": {"enum": ["ratio", "correlation"]},
+     "ratio": {"type": ["number", "null"]},
+     "r": {"type": ["number", "null"]}
+    }
+   }
+  },
+  "series": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["series", "unit", "n", "rt_step_median", "rt_step_cv", "members"],
+    "properties": {
+     "series": {"type": "integer", "minimum": 1},
+     "unit": {"enum": ["CH2", "CF2"]},
+     "n": {"type": "integer", "minimum": 2},
+     "rt_step_median": {"type": ["number", "null"]},
+     "rt_step_cv": {"type": ["number", "null"]},
+     "members": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": ["id", "mz", "rt", "ppm", "rt_step"],
+       "properties": {
+        "id": {"type": "integer"},
+        "mz": {"type": "number"},
+        "rt": {"type": "number"},
+        "ppm": {"type": ["number", "null"], "description": "Error of the step from the previous member; 0 for the first."},
+        "rt_step": {"type": ["number", "null"], "description": "RT distance from the previous member; 0 for the first."}
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "fit": {
+   "type": "object",
+   "required": ["cl", "br", "error", "expected"],
+   "properties": {
+    "cl": {"type": "integer", "minimum": 0},
+    "br": {"type": "integer", "minimum": 0},
+    "error": {"type": ["number", "null"]},
+    "expected": {"type": "array", "items": {"type": ["number", "null"]}, "description": "Expected ratios of M+2, M+4, M+6 to M."}
+   }
+  }
+ }
+}

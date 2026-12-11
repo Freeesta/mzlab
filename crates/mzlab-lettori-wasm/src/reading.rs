@@ -160,10 +160,10 @@ impl mzlab_core::idxread::ReadAt for JsMember {
 }
 
 /// The members of a dataset as the page describes them.
-struct Members {
-    names: Vec<String>,
-    sizes: Vec<f64>,
-    read: Function,
+pub(crate) struct Members {
+    pub(crate) names: Vec<String>,
+    pub(crate) sizes: Vec<f64>,
+    pub(crate) read: Function,
 }
 
 impl Members {
@@ -185,7 +185,7 @@ impl Members {
         })
     }
 
-    fn fileset(&self) -> FileSet {
+    pub(crate) fn fileset(&self) -> FileSet {
         let members = self
             .names
             .iter()
@@ -462,6 +462,7 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
         Ok(a)
     })
 }
+#[rustfmt::skip] #[wasm_bindgen] pub fn scan_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.scan_extra(h, c as usize, k as usize)) } // `transport::encode_extra`: the engine writes the header this reader would write
 #[wasm_bindgen]
 pub fn scan_header(h: u32, c: u32, k: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.scan_header(h, c as usize, k as usize))
@@ -493,7 +494,4 @@ pub fn cause(h: u32, c: u32) -> Result<String, JsValue> {
 pub fn file_header(h: u32, c: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.file_header(h, c as usize))
 }
-#[wasm_bindgen]
-pub fn close(h: u32) {
-    SESSIONS.with(|s| s.borrow_mut().close(h));
-}
+#[rustfmt::skip] #[wasm_bindgen] pub fn close(h: u32) { SESSIONS.with(|s| s.borrow_mut().close(h)); }

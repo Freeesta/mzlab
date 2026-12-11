@@ -23,6 +23,7 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.iso.fit.input",
     "err.cli.input.missing",
     "err.cli.rawcomp.list",
     "err.export.read",
@@ -38,10 +39,12 @@ const INPUT_KEYS: &[&str] = &[
     "err.cli.answer",
     "err.compare.input",
     "err.compare.duplicate",
+    "err.compare.noiseIndex",
     "err.pfas.input",
     "err.bp4nta.input",
     "err.bp4nta.field",
     "err.kinclass.noTreated",
+    "err.trend.points",
     "err.quant.targets.table",
     "err.quant.targets.empty",
     "err.quant.targets.noFiles",
@@ -118,6 +121,9 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.pillars.table",
     "err.card.decisions",
     "err.card.uv",
+    "err.tags.read",
+    "err.tags.word",
+    "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pda.none",

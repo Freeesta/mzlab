@@ -29,7 +29,14 @@ impl IdxBuilder {
             // the chart of the page while the scans are decoded: the TIC of the scan index
             let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(nat.c)?);
             p.early(&rt, &tic);
-            let mut step = |d: usize, t: usize| p.set(SCANS, d as u64, t as u64);
+            // test aid: a wait at the first step of the scans (`early::test_index_pause`, none in the app)
+            let mut waited = false;
+            let mut step = |d: usize, t: usize| {
+                p.set(SCANS, d as u64, t as u64);
+                if !std::mem::replace(&mut waited, true) {
+                    crate::early::pause();
+                }
+            };
             let mut pace = mzlab_core::pace::Pace::new(&mut step);
             let mut l = mzlab_cli::flow_pace::Scans::new(l, nat.c, &mut pace);
             // an index that would not fit the budget of this machine is refused in order before a scan is decoded (`error.memoryBudget`)
@@ -38,7 +45,8 @@ impl IdxBuilder {
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
             let members = nat.members.clone();
             upload::with_parallel_prints(
-                move || natives::fileset(&members),
+                // read in order from the files, not through a map: the system reads ahead of it, and the decoder finds the pages in memory
+                move || crate::in_order::fileset(&members),
                 |impronte| {
                     // the SHA-1 of the members, taken with the other fingerprints, is kept for the readers opened after the build
                     let mut sha1 = Vec::new();
