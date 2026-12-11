@@ -68,6 +68,7 @@ impl std::io::Write for Sha256Sink {
 
 /// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #4429 with the per-scan terms of the Thermo mzML (resolving
 /// power, preset scan configuration, observed m/z range, fileContent, energy term); BAF pinned on main after #3129.
+/// NOTE: #4519 changes the Thermo filter and MSn precursor text, so the LAB-A and PXD077492 pins below must be refreshed with the files at hand (not available in the cloud).
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",

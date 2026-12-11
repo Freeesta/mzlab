@@ -393,13 +393,12 @@ pub fn curve_text(
     standards: &[u8],
 ) -> Result<(String, String, Vec<String>)> {
     let set = settings(params)?;
-    let (resp, skipped) = parse_responses(responses, set.by_height, set.states)?;
+    let (resp, skipped) = parse_responses(responses, (set.by_height, set.auto_area), set.states)?;
     let stds = parse_standards(standards)?;
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     let mut o = Out::default();
     let model = ["quadratic", "linear"][(run.set.model == Model::Linear) as usize];
-    o.raw("{\"format\":\"calibration/1\",\"signal\":")
-        .str(if run.set.by_height { "height" } else { "area" });
+    o.raw(&run.set.head_json());
     o.raw(",\"model\":")
         .str(model)
         .raw(",\"weight\":")
@@ -456,6 +455,9 @@ pub fn curve_text(
     Ok((o.0, csv, warnings))
 }
 
+#[cfg(test)]
+#[path = "curve_area_tests.rs"]
+mod area_tests;
 #[path = "curve_limits.rs"]
 mod limits_of_run;
 #[cfg(test)]
