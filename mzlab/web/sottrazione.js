@@ -94,7 +94,7 @@ function popOpen(/** @type {Pannello} */ p, /** @type {HTMLElement} */ anchor) {
     document.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => { if (!pop.hidden && !/** @type {HTMLElement} */ (e.target).closest("#subpop") && !/** @type {HTMLElement} */ (e.target).closest(".subchip")) popClose(); });
   }
   popP = p; pop._anchor = anchor; popBuild(p);
-  pop.hidden = false;
+  pop.hidden = false; window.CLOSABLE?.add(pop, () => { popClose(); if (anchor.isConnected) anchor.focus(); }, anchor);
   const b = anchor.getBoundingClientRect();
   PLACE.at(pop, b.left, b.bottom + 4, b.top - 4);
   (pop.querySelector("select,input") || pop).focus();
