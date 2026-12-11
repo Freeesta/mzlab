@@ -51,12 +51,14 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     else await idbDo("readwrite", s => s.delete(id));
     const w = WLIBS.get(id); if (w) { try { w.lib.free(); } catch (e) { /* already gone */ } WLIBS.delete(id); rebalance(); }
   }
-  const ikBlock = (/** @type {LibHit} */ r) => { const k = String(r.ik || "").slice(0, 14).toUpperCase(); return k || "n:" + String(r.name || "").toLowerCase().replace(/[^a-z0-9]+/g, ""); };
+  // one compound, as `same` of livelli.js (the worker cannot read it): same first InChIKey block, or same name without adduct, case and punctuation
+  const nameKey = (/** @type {LibHit} */ c) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^a-z0-9]+/g, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  const same = (/** @type {LibHit} */ a, /** @type {LibHit} */ b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
   const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", ent: r.ent, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib });
   // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
   function withAlt(/** @type {LibHit[]} */ cands) {
     const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
-    const k = ikBlock(l[0]), a = l.find(x => ikBlock(x) !== k); return { ...l[0], alt: a ? lightOf(a) : null };
+    const a = l.find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
   }
   const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", dprec: best ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them

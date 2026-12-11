@@ -10,6 +10,7 @@
   "bn.sub.label": "Label of the XIC-from-formula chart; {formula} = formula of the ion, {ppm} = tolerance.",
   "bn.idn.onN": "Count of the libraries that are switched on; {on} = on, {n} = loaded.",
   "bn.idn.resN": "Title above the candidates table; {n} = number of rows shown.",
+  "bn.idn.libsN": "Shown under a compound found in several libraries; {n} = number of libraries.",
   "bn.idn.grpTip": "Tooltip of the ×N badge of a grouped candidate; {n} = spectra of the same compound.",
   "bn.idn.tolTip": "Tooltip of the tolerance chip next to the spectrum line; {f} = fragment tolerance in Da.",
   "bn.idn.spec": "Line above the search button; {rt} = RT with unit, {mz} = precursor m/z, {pol} = + or −.",

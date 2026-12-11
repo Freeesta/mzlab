@@ -21,7 +21,7 @@ if not (ROOT / "site" / "index.html").exists():
 mf = ROOT / "site" / "static" / "mzfinder"
 for f in (ROOT / "TP_Mine" / "js").glob("*.js"): lib_copy_file(f, mf / f.name)
 idx = json.loads((mf / "indice.json").read_text()); idx["js"] = sorted(f.name for f in (ROOT / "TP_Mine" / "js").glob("*.js")); lib_write_file(mf / "indice.json", json.dumps(idx))
-for f in ("libreria-worker.js", "libreria.js", "libreria-finestra.js", "mol-svg.js", "livelli.js", "livelli-1.js"): lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+for f in ("libreria-worker.js", "libreria.js", "libreria-finestra.js", "libreria-tutti.js", "mol-svg.js", "livelli.js", "livelli-1.js"): lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 
 A = [(85.0284, 40), (105.0699, 120), (130.0651, 300), (158.0964, 1000), (186.0913, 600), (212.1070, 250), (240.1019, 180), (283.1441, 90)]
 ALPHA = "Name: Alpha\nPrecursorMZ: 301.1547\nIon_mode: Positive\nPrecursor_type: [M+H]+\nCollision_energy: 30\nInstrument_type: Orbitrap\nInChIKey: AAAAAAAAAAAAAA-UHFFFAOYSA-N\nNum Peaks: %d\n%s\n" % (len(A), "\n".join(f"{m:.4f}\t{i}" for m, i in A))
@@ -63,13 +63,13 @@ try:
             pg.click("#unt-go"); pg.wait_for_selector("#unt-res:not([hidden])", timeout=60000)
             pg.wait_for_selector("#unt-t tbody tr.clk", timeout=20000)
             lv = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#unt-t tbody tr.clk')].map(tr => [UNTUI.state.table.features[+tr.dataset.id].id, tr.querySelector('.lvb').textContent.trim()]))")
-            assert lv == {"1": "L2a", "2": "L3a", "3": "L5", "4": "L4", "5": "L5", "6": "L5"}, lv
+            assert lv == {"1": "L2a", "2": "L2a", "3": "L5", "4": "L4", "5": "L5", "6": "L5"}, lv          # one MS2 scan is enough (DDA)
             assert pg.evaluate("document.querySelectorAll('#unt-t thead th[scope=col]').length") >= 5 and pg.evaluate("!!document.querySelector('#unt-t th.tpt-stk')")          # a real table with fixed columns
             pg.click("#unt-res .tpt-colm summary"); pg.check("[data-vc=ent]"); pg.check("[data-vc=ext]"); pg.check("[data-vc=ms2]")          # the optional columns
             r1 = pg.inner_text(ROW("POS:1")); assert "Alpha" in r1 and "1.000" in r1, r1
             assert "Testagel" in pg.inner_text(ROW("POS:4"))          # evidence of the external source
             pg.click("#unt-res .tpt-colm summary")
-        step("levels: 2a (3 scans), 3 (one scan), 5 (other spectrum, no MS2), 4 (formula of an external source explains the m/z)", match)
+        step("levels: 2a (3 scans and one scan), 5 (other spectrum, no MS2), 4 (formula of an external source explains the m/z)", match)
         def filt():
             n = lambda: pg.evaluate("document.querySelectorAll('#unt-t tbody tr.clk').length")
             pg.click("[data-chip=l5]"); assert n() == 3 and pg.get_attribute("[data-chip=l5]", "aria-pressed") == "true"; pg.click("[data-chip=l5]")

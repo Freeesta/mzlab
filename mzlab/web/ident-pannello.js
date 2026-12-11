@@ -41,10 +41,13 @@ function rowState(/** @type {any} */ l, /** @type {any} */ q) {
 }
 const isOn = (/** @type {any} */ l, /** @type {any} */ q) => rowState(l, q).on;
 
-/** One compound = the first block of the InChIKey (the skeleton), or the name when there is no key: MassBank, GNPS and the others repeat the same molecule at several energies. */
+/** The key of a group (its first entry): the first block of the InChIKey, else the name. */
 const keyOf = (/** @type {any} */ r) => String(r.ik || "").slice(0, 14).toUpperCase() || "n:" + String(r.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-/** The indexes of the results grouped by compound, in the engine's order (best entropy first, so the first of a group is its best). */
-function groupsOf(/** @type {any[]} */ rs) { const m = new Map(); rs.forEach((r, i) => { const k = keyOf(r); (m.get(k) || m.set(k, []).get(k)).push(i); }); return /** @type {number[][]} */ ([...m.values()]); }
+/** The indexes of the results grouped by compound (LIVELLI.same: InChIKey block or name without adduct, whatever the library: MassBank, GNPS and
+ * the others repeat the same molecule at several energies), in the engine's order (best entropy first, so the first of a group is its best). */
+function groupsOf(/** @type {any[]} */ rs) { return /** @type {number[][]} */ (LIVELLI.groupOf(rs.map((r, i) => ({ ...r, _i: i }))).map((/** @type {any[]} */ g) => g.map(r => r._i))); }
+/** A library name without the adduct some sources append («… [M+H]+»). */
+const bare = (/** @type {string} */ n) => { const w = String(n || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); return w.join(" "); };
 /** Links to PubChem and CompTox by InChIKey (opened in a new tab; nothing is fetched from the page). */
 const linksOf = (/** @type {any} */ r) => (r && /^[A-Z]{14}-[A-Z]{10}-[A-Z]$/.test(String(r.ik || "")) ? h` · <a href="https://pubchem.ncbi.nlm.nih.gov/#query=${r.ik}" target="_blank" rel="noopener noreferrer" title="${I18N.t("bn.idn.pubchem")}">${I18N.t("bn.idn.pubchemL")}</a> · <a href="https://comptox.epa.gov/dashboard/search-results?input_type=inchikey&amp;inputs=${r.ik}" target="_blank" rel="noopener noreferrer" title="${I18N.t("bn.idn.comptox")}">${I18N.t("bn.idn.comptoxL")}</a>` : "");
 /** The line above the mirror: library, instrument, collision energy and cosine of the chosen spectrum (what explains intensities that differ). */
@@ -55,12 +58,14 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
   if (!res.libs) return h`<p class="muted" role="status">${I18N.t("bn.idn.none")}</p>`;
   if (!res.results.length) return h`<p class="muted" role="status">${I18N.t("bn.idn.noRes")}</p>`;
   const dp = (/** @type {number} */ d) => (unit === "ppm" ? d.toFixed(1) : (d >= 0 ? "+" : "") + d.toFixed(4));
-  const of = res.query ? res.query.mz.length : 0, sub = (/** @type {any} */ r) => [r.formula, r.type, r.lib].filter(Boolean).join(" · ");
+  const of = res.query ? res.query.mz.length : 0;
+  // the head of a group names its libraries' count when they are several: the same compound found in more than one library
+  const sub = (/** @type {any} */ r, /** @type {number[]} */ g) => { const libs = [...new Set(g.map(i => res.results[i].lib))]; return [r.formula, r.type, libs.length > 1 ? I18N.t("bn.idn.libsN", { n: libs.length }) : r.lib].filter(Boolean).join(" · "); };
   const subOf = (/** @type {any} */ r) => [r.lib, r.inst, r.ce ? `CE ${r.ce}` : ""].filter(Boolean).join(" · ");
   const groups = groupsOf(res.results).slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
-    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? r.name : ""}${raw(badge)}<span class="sub">${[head ? sub(r) : subOf(r), `Δ ${dp(r.dprec)} ${unit}`].filter(Boolean).join(" · ")}</span></th><td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
+    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), `Δ ${dp(r.dprec)} ${unit}`].filter(Boolean).join(" · ")}</span></th><td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
   return h`<div class="sec">${I18N.t("bn.idn.resN", { n: groupsOf(res.results).length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th><th scope="col" class="num" title="${I18N.t("bn.idn.entTip")}">${I18N.t("lib.col.entropy")}&nbsp;▾</th><th scope="col" class="num" title="${I18N.t("bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>`;
 }

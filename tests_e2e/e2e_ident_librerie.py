@@ -72,16 +72,19 @@ try:
             ik = "ABCDEFGHIJKLMN-OPQRSTUVWX-N"
             two = "".join(msp("Entry G", "Positive").replace("Name: Entry G\n", f"Name: Entry G\nInChIKey: {ik}\nFormula: C10H10N2O3\nCollision_energy: {ce}\n") for ce in (20, 40))
             pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'grp.msp')}) })(%s)" % __import__("json").dumps(two))
+            other = msp("Entry G", "Positive").replace("Name: Entry G\n", "Name: entry g [M+H]+\n")       # another library: no InChIKey, other case, adduct in the name
+            pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'grp2.msp')}) })(%s)" % __import__("json").dumps(other))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
-            pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (!c.checked && c.getAttribute('aria-label') === 'grp') c.click(); })")
+            pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (!c.checked && ['grp', 'grp2'].includes(c.getAttribute('aria-label'))) c.click(); })")
             pg.click("#idn-go"); pg.wait_for_selector("#idn-res .nsp", timeout=20000)
-            heads = pg.locator("#idn-res tbody tr:not(.alt) th").all_inner_texts(); assert sum(h.startswith("Entry G") for h in heads) == 1, heads
-            assert pg.inner_text("#idn-res .nsp") == "×2" and "C10H10N2O3" in pg.inner_text("#idn-res tbody")
-            pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tr.alt")
-            pg.evaluate("document.querySelector('#idn-res .nsp').closest('tr').querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
+            heads = pg.locator("#idn-res tbody tr:not(.alt) th").all_inner_texts(); assert sum(h.lower().startswith("entry g") for h in heads) == 1, heads
+            assert pg.inner_text("#idn-res .nsp") == "×3" and "2 libraries" in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody")
+            assert "[M+H]+" not in pg.locator("#idn-res tbody tr:not(.alt) th").first.inner_text().split("\n")[0], "the adduct is not part of the name"
+            pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tbody") and pg.locator("#idn-res tr.alt").count() == 2
+            pg.evaluate("[...document.querySelectorAll('#idn-res tbody tr')].find(tr => tr.innerText.includes('CE 40')).querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
             assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links
             assert pg.evaluate("document.querySelector('#idn-mir').dataset.prec") == "300.1"
-        step("one row per compound (first InChIKey block) with ×N, its spectra by energy, PubChem/CompTox links, precursor mark", grouped)
+        step("one row per compound (first InChIKey block, or the name without adduct and case, from any library) with ×N, its spectra by energy, PubChem/CompTox links, precursor mark", grouped)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")

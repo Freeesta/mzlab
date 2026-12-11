@@ -665,11 +665,12 @@ exit 0
 --- stdout
 mzlab-cli spectrum dda-window: the MS2 started from the survey scans of a time window, one group per precursor, as JSON (the «N MS²» list of the page).
 
-usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--out PATH]
+usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--set parents=N] [--out PATH]
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, ...)
   --from MIN  start of the window (minutes); --to MIN its end (equal = one scan)
   --set hr=0  read the file as low resolution (precursors grouped within 0.5 Da), as the page with high resolution off; default hr=1
+  --set parents=N  survey scans read at most for the precursor intensities a reader lacks (default 400; 0 = all; past them "pintCut")
   --out PATH  write there instead of the standard output
 --- stderr
 

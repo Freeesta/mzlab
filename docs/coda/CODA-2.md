@@ -78,7 +78,5 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | LIB-CE-ENVELOPE | `docs/coda/prompt/LIB-CE-ENVELOPE.md` | LIB-PANEL-ENGINE | min-max envelope over energies |
 | LIB-RED-FLAGS | `docs/coda/prompt/LIB-RED-FLAGS.md` | LIB-ASSIGN | margin, in-source fragment, blank, adduct pills |
 | LIB-TREND-SPARK | `docs/coda/prompt/LIB-TREND-SPARK.md` | LIB-ASSIGN | trend of the peak across samples |
-| LIB-ALL-DOCK | `docs/coda/prompt/LIB-ALL-DOCK.md` | chat:LIB-PANEL-B | dock the identify-all table beside the chromatogram |
-| LIB-ALL-INTENSITY | `docs/coda/prompt/LIB-ALL-INTENSITY.md` | chat:LIB-PANEL-B | MS1 intensity column |
 | LIB-ALL-TRIAGE | `docs/coda/prompt/LIB-ALL-TRIAGE.md` | LIB-ASSIGN | search, filters and accept/reject keys |
 | LIB-ALL-GROUP | `docs/coda/prompt/LIB-ALL-GROUP.md` | LIB-PANEL-ENGINE | fold rows of one compound across RT |

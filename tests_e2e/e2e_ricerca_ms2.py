@@ -78,7 +78,7 @@ try:
             pg.click("#lw-verdict summary"); v = pg.inner_text("#lw-verdict")
             assert "Evidence" in v and "Proposed level" in v and "Decided level" in v, v
             assert "entropy" in v and "vs" in v and ("✓" in v or "✗" in v), v
-            n = pg.evaluate("LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed"); assert n == "3a"
+            n = pg.evaluate("[LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:0}).proposed]"); assert n == ["2a", "3a"], n      # one DDA scan is enough
         step("one headline (badge + best candidate); evidence, proposed and decided level behind «Details»", level)
         def decision():
             lv = pg.evaluate("document.querySelector('#lw-verdict .lvb').textContent.replace('L','')")
