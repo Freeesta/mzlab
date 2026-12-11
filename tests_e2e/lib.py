@@ -245,10 +245,7 @@ def wait_still(pg, sel, ms=300, timeout=30000):
                          arg={"sel": sel, "ms": ms}, timeout=timeout)
 
 
-def saved(pg, timeout=60000):
-    """Save the view now and wait until the notebook (which a reload resumes from) holds the session: it is written in the background."""
-    pg.evaluate("uiSave(true)")
-    pg.wait_for_function("fetch('api/notebook').then(r => r.json()).then(n => (n.session || []).length >= 1)", timeout=timeout)
+from lib_saved import saved      # noqa: E402,F401  (kept here for `from lib import *`)
 
 
 def ctrl_wheel(pg, dx, dy):

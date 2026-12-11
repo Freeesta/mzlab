@@ -99,6 +99,7 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | CI-CARGO-TESTS-BY-CRATE | `docs/coda/prompt/CI-CARGO-TESTS-BY-CRATE.md` | - | cargo tests by changed crate, not all 183 |
 | CI-LEVERS-MEASURE | `docs/coda/prompt/CI-LEVERS-MEASURE.md` | - | measure the CI levers of PR 4449 after 3 days |
 | EXT-ROW-EXTRA | `docs/coda/prompt/EXT-ROW-EXTRA.md` | - | site `.raw` index asks the module for light extras only |
+| SITE-READ-DIRECT | `docs/coda/prompt/SITE-READ-DIRECT.md` | - | raw readers audit: Waters, Bruker, Agilent, Shimadzu in the site without the mzML copy in OPFS |
 | ERR-REPORT-CLI | `docs/coda/prompt/ERR-REPORT-CLI.md` | - | `mzlab-cli report` prints the same anonymous text, opt in |
 | DEB-CLI-FIRST-RUN | `docs/coda/prompt/DEB-CLI-FIRST-RUN.md` | - | check the .deb with the static CLI on the first main run |
 | PARAMS-EMPTY-FILE | `docs/coda/prompt/PARAMS-EMPTY-FILE.md` | - | an empty `--params` file is a usage error, exit 2 |
@@ -162,3 +163,17 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
 | MANINT-VS-AUTO | `docs/coda/prompt/MANINT-VS-AUTO.md` | - | cross-field ideas 1b: manual area next to the automatic one (owner yes 10 Dec) |
 | MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |
+| FEEDBACK-NO-ACCOUNT | `docs/coda/prompt/FEEDBACK-NO-ACCOUNT.md` | - | «Send» button that files a labelled issue with no GitHub account |
+| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | daily sorting of bug and suggestion issues, verdicts and queue rows |
+| SEARCH-ROUTE-CLI | `docs/coda/prompt/SEARCH-ROUTE-CLI.md` | - | search study 9 Dec: the search box answer as one route `search/1` + CLI |
+| SEARCH-MZ-WHERE | `docs/coda/prompt/SEARCH-MZ-WHERE.md` | - | search study: where an m/z is in the open files (apex, MS2) |
+| SEARCH-MS2-FRAGMENT | `docs/coda/prompt/SEARCH-MS2-FRAGMENT.md` | - | search study: MS2 scans by product ion or neutral loss |
+| SEARCH-SCAN-FILE-JUMP | `docs/coda/prompt/SEARCH-SCAN-FILE-JUMP.md` | - | search study: `scan 1234`, file and sample names (UI) |
+| SEARCH-SETTINGS-FIND | `docs/coda/prompt/SEARCH-SETTINGS-FIND.md` | - | search study: every setting found and changed (UI) |
+| SEARCH-HELP-ANSWERS | `docs/coda/prompt/SEARCH-HELP-ANSWERS.md` | - | search study: «how do I…» finds help notes and tour steps (UI) |
+| WIFF-IDA-PRECURSOR | `docs/coda/prompt/WIFF-IDA-PRECURSOR.md` | - | SCIEX audit 10 Dec: IDA product-ion scans get precursor m/z, intensity, charge (decoder exists, not called) |
+| WIFF-SCAN-FAST | `docs/coda/prompt/WIFF-SCAN-FAST.md` | - | SCIEX audit 10 Dec: faster `.wiff.scan` decoding, same bytes (slowest reader per MB) |
+| WIFF-PROBE-LIGHT | `docs/coda/prompt/WIFF-PROBE-LIGHT.md` | - | SCIEX audit 10 Dec: site probe reads heads only, not all of sample 0 |
+| WIFF-WEB-EXTERNAL | `docs/coda/prompt/WIFF-WEB-EXTERNAL.md` | - | SCIEX audit 10 Dec: site reads every SCIEX `.wiff` as binary, no intermediate mzML in OPFS |
+| WIFF-OLE-FAST | `docs/coda/prompt/WIFF-OLE-FAST.md` | - | SCIEX audit 10 Dec: OLE2 sector runs, indexed streams, one `method_no` |
+| WIFF-SMRM-MEMORY | `docs/coda/prompt/WIFF-SMRM-MEMORY.md` | - | SCIEX audit 10 Dec: scheduled MRM keeps one time vector, not one per transition |

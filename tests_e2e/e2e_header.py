@@ -25,11 +25,15 @@ try:
             assert "fedecrista" not in pg.inner_text("#helppop"), "no address in the box: suggestions go through Settings > Suggest"
             # one compact build line, then the links (download, the rolling build when it is on) and the How to cite button
             assert ps.nth(1).inner_text().startswith("Version ") and "{" not in ps.nth(1).inner_text() and "commit" not in ps.nth(1).inner_text()
+            assert ps.nth(1).inner_text().count("·") == 1 and ps.nth(1).get_attribute("title").startswith("Build "), ps.nth(1).inner_text()  # version and date on view, commit only in the tooltip
             assert ps.nth(2).inner_text().startswith("Research and teaching software") and ps.nth(2).locator("a").inner_text() == "Licences and legal notes"
             assert pg.locator("#helppop a").count() == 5 and pg.get_attribute("#helppop a >> nth=0", "href") == "https://github.com/Freeesta/mzlab/blob/main/LEGAL.md" and pg.get_attribute("#helppop a >> nth=1", "href") == "https://github.com/Freeesta/mzlab/discussions" and pg.get_attribute("#helppop a >> nth=2", "href") == "https://freeesta.github.io/mzlab/docs/" and pg.inner_text("#helppop a >> nth=2") == "Documentation"
             assert pg.get_attribute("#helppop a >> nth=3", "href") == "https://github.com/Freeesta/mzlab/releases/latest"
             assert pg.get_attribute("#helppop a >> nth=4", "href") == "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt"
-            assert pg.inner_text("#helppop [data-cite]") == "How to cite"
+            assert pg.inner_text("#helppop [data-cite=text]") == "How to cite" and pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
+            for kind, start in (("text", "Cristaudo, F. mzLab: free LC-MS analysis software"), ("bibtex", "@software{")):   # the copied text is the full reference (not only the DOI) and names the version in use
+                got = pg.evaluate("kind => I18N.t('help.header.' + (kind === 'bibtex' ? 'bibtex' : 'cite') + '.text', { version: window.MZLAB_VERSION, lb: '{', rb: '}' })", kind)
+                assert got.startswith(start) and "10.5281/zenodo.24946752" in got and pg.evaluate("MZLAB_VERSION") in got and "{version}" not in got and "{lb}" not in got and "{rb}" not in got, got
             q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(q, "window.qqReady")   # the box is built at load: the flag must be there first
             q.click("button.hq[data-help=header]"); wait_for_js(q, "!document.querySelector('#helppop').hidden")
             assert q.locator("#helppop a", has_text="Download").count() == 0 and q.locator("#helppop a").count() == 3, "inside the desktop app the box offers no download, only the legal, community and documentation links"
