@@ -98,7 +98,21 @@ pub fn select_median(v: &mut [f64]) -> Option<f64> {
         return None;
     }
     let k = n / 2;
-    let (mut l, mut r) = (0isize, n as isize - 1);
+    let mid = nth(v, k);
+    if n % 2 == 1 {
+        Some(mid)
+    } else {
+        let low = v[..k]
+            .iter()
+            .fold(f64::NEG_INFINITY, |m, &x| if x > m { x } else { m });
+        Some((low + mid) / 2.0)
+    }
+}
+
+/// The value a sort puts at `k` (`k < v.len()`), by selection: `v` ends partitioned around `k`. `<` must be a total order on the data
+/// (no NaN in floats; integers and `total_key`s always).
+pub fn nth<T: Copy + PartialOrd>(v: &mut [T], k: usize) -> T {
+    let (mut l, mut r) = (0isize, v.len() as isize - 1);
     // Hoare partition: equal elements stop both scans, so runs of equal values (zeros) stay linear
     while l < r {
         let pivot = v[((l + r) / 2) as usize];
@@ -124,14 +138,19 @@ pub fn select_median(v: &mut [f64]) -> Option<f64> {
             break;
         }
     }
-    if n % 2 == 1 {
-        Some(v[k])
-    } else {
-        let low = v[..k]
-            .iter()
-            .fold(f64::NEG_INFINITY, |m, &x| if x > m { x } else { m });
-        Some((low + v[k]) / 2.0)
-    }
+    v[k]
+}
+
+/// The integer whose order is the order of `f64::total_cmp` (the same bit flip std uses), so `nth` on keys selects what a `total_cmp` sort
+/// places; `from_total_key` gives the float back, bit for bit.
+pub fn total_key(x: f64) -> i64 {
+    let b = x.to_bits() as i64;
+    b ^ (((b >> 63) as u64) >> 1) as i64
+}
+
+/// The float of a `total_key` (the flip is its own inverse).
+pub fn from_total_key(k: i64) -> f64 {
+    f64::from_bits((k ^ (((k >> 63) as u64) >> 1) as i64) as u64)
 }
 
 #[cfg(test)]

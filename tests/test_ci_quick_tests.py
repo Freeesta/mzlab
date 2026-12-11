@@ -49,10 +49,10 @@ def test_the_workflow_runs_the_round_and_stops_only_a_pull_request():
     assert "tools/ci_quick_tests.py --run" in quick
     # the token that can cancel a run never reaches the code under test
     assert "persist-credentials: false" in quick and "actions: write" in quick
-    stop = quick[quick.index("run: gh run cancel") - 400:]
+    stop = quick[quick.index('gh run cancel "$GITHUB_RUN_ID"') - 600:]
     assert "github.event_name == 'pull_request'" in stop and "steps.tests.conclusion == 'failure'" in stop
     # main is never cancelled (its caches are saved at the end of the run)
-    assert WORKFLOW.count("run: gh run cancel") == 2 and "run: gh run cancel" in job("javascript")
+    assert WORKFLOW.count('gh run cancel "$GITHUB_RUN_ID"') == 2 and 'gh run cancel "$GITHUB_RUN_ID"' in job("javascript")
 
 
 def test_the_shards_take_nothing_out_for_the_quick_round():

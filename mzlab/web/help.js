@@ -49,6 +49,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     pop.innerHTML = `<div class="hp-t"><b>${h[0]}</b><button class="x" title="${I18N.t("help.close")}" aria-label="${I18N.t("help.close")}">&times;</button></div><div>${h[1]}</div>`;
     pop.querySelector(".x").onclick = close; pop.setAttribute("aria-label", h[0] ? String(h[0]).replace(/<[^>]+>/g, "") : (b.getAttribute("aria-label") || b.title || ""));
     pop.hidden = false; cur = b;
+    if (key === "header") loadScript("m:eggs.js").then(() => { if (cur === b) EGGS.about(pop); }).catch(() => {});      // EGGS: «Don't panic»
     const r = b.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
     let left = Math.min(innerWidth - w - 8, Math.max(8, r.left - 12)), top = r.bottom + 6;
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);

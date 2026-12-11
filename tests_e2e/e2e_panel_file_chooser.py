@@ -63,7 +63,7 @@ try:
                 x = q.evaluate(ROW)
                 assert x["text"] == "1/8 ▾", x
                 assert x["spread"] <= x["hh"] * 0.5 and not x["chipWrapped"] and x["chipInside"], x      # one row, the caret inside the chip
-                assert x["hh"] <= (48 if touch else 28), x                                             # 44 px controls on touch; the wrapped header was 50 px high on a 810 px iPad plus a second row
+                assert x["hh"] <= (48 if touch else round(26 * 1.12)), x                              # one control high (26 px times the text factor of Normal); 44 px controls on touch; the wrapped header was 50 px high on a 810 px iPad plus a second row
             step(f"{tag}: the header is one row, the caret stays inside the chip", one_row)
 
             if touch:
