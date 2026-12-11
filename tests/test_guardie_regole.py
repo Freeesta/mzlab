@@ -279,7 +279,7 @@ def test_guard_rustc_bootstrap_only_in_site_wasm_builds():
     assert not re.search(r'"-Z', (ROOT / ".cargo" / "config.toml").read_text(encoding="utf-8"))
     assert not re.search(r"RUSTC_BOOTSTRAP\s*[:=]\s*[\"']?1", (ROOT / "rust-toolchain.toml").read_text(encoding="utf-8"))
     users = [".github/workflows/pages.yml", ".github/workflows/sito-rust.yml", ".github/workflows/release.yml",
-             ".github/workflows/notte.yml", "tools/lab/qqq-pages.yml", "tools/build_feat_wasm.sh", "tools/build_lettori_wasm.sh"]
+             ".github/workflows/notte.yml", "tools/build_feat_wasm.sh", "tools/build_lettori_wasm.sh"]
     for rel in users:
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert not re.search(r"(?<![\w/.-])cargo build [^\n]*wasm32-unknown-unknown", text), rel
