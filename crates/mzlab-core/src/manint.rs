@@ -421,7 +421,7 @@ pub fn table_text_ions(files: &str, windows: &str, sums: bool, ions: &str) -> Re
 fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) -> Result<String> {
     let (samples, keys) = samples_and_keys(files)?;
     let doc = parse(windows.as_bytes())?;
-    let (list, cols) = fig::split(&doc)?;
+    let (list, cols) = fig::split(&doc, X::AUTO)?;
     let items = follow::items_of(list, &samples, follow::max_shift(&doc)?)?;
     let mut rows: Vec<(usize, Row)> = Vec::new();
     let mut labels: Vec<String> = Vec::new();

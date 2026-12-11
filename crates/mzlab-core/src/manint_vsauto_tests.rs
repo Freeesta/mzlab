@@ -119,3 +119,12 @@ fn the_summary_counts_and_ranks_the_differences() {
     );
     assert_eq!(auto_summary("channel,sample,area\n"), "null");
 }
+
+#[test]
+fn the_ion_scale_table_refuses_the_auto_group() {
+    let files = r#"[{"name":"S1.mzML","transitions":[{"rt":[1.0,1.1,1.2],"y":[0.0,5.0,0.0]}]}]"#;
+    let w = r#"{"windows":[{"file":0,"tr":0,"a":1.0,"b":1.2}],"columns":["auto"]}"#;
+    let e = crate::manint::table_text_ions(files, w, false, r#"{"samples":[]}"#).unwrap_err();
+    assert_eq!(e.key, "err.manint.autoIons");
+    assert!(crate::manint::table_text(files, w, false).is_ok());
+}
