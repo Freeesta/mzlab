@@ -6,6 +6,7 @@
 const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
+const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.reduce((m, v) => (v < m ? v : m), Infinity);
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
 const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < 1e-3 && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
 const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
@@ -45,8 +46,8 @@ function plot(c) {
   const W = 340, H = 200, L = 46, B = 26, pts = (c.points || []).filter(p => p.x != null && p.y != null);
   if (!pts.length) return "";
   const f = x => +c.a + +c.b * x + +(c.c || 0) * x * x;
-  const xs = pts.map(p => +p.x), x1 = Math.max(...xs) * 1.05 || 1, ys = [...pts.map(p => +p.y), ...(c.error ? [] : [f(0), f(x1)])];
-  const y0 = Math.min(0, ...ys), y1 = Math.max(...ys) * 1.05 || 1;
+  const xs = pts.map(p => +p.x), x1 = hi(xs) * 1.05 || 1, ys = [...pts.map(p => +p.y), ...(c.error ? [] : [f(0), f(x1)])];
+  const y0 = Math.min(0, lo(ys)), y1 = hi(ys) * 1.05 || 1;
   const X = x => L + (x / x1) * (W - L - 8), Y = y => H - B - ((y - y0) / (y1 - y0 || 1)) * (H - B - 8);
   const line = c.error ? "" : `<path class="qcal-fit" style="fill:none;stroke:var(--accent);stroke-width:1.5" d="${Array.from({ length: 41 }, (_, i) => { const x = x1 * i / 40; return `${i ? "L" : "M"}${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`; }).join("")}"/>`;
   const dots = pts.map(p => h`<circle class="${p.used ? "qcal-pt" : "qcal-pt qcal-out"}" style="${p.used ? "fill:var(--ink);stroke:none" : "fill:none;stroke:var(--muted);stroke-width:1.5"};cursor:pointer" cx="${X(+p.x).toFixed(1)}" cy="${Y(+p.y).toFixed(1)}" r="4" data-go="${p.sample}" tabindex="0"><title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${p.reason || ""})`}</title></circle>`).join("");
