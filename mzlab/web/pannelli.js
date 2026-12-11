@@ -747,7 +747,9 @@ function ctl(/** @type {Pannello} */ p) {
   const parPlace = () => { if (!cpB || !cpP || cpP.hidden) return; const op = cpP.offsetParent || p.el, pr = op.getBoundingClientRect(), br = cpB.getBoundingClientRect(); const w = cpP.offsetWidth, wide = op.clientWidth >= w + 10, vw = document.documentElement.clientWidth;      // always inside the window
     cpP.style.left = Math.max(wide ? 4 : -Infinity, 4 - pr.left, Math.min(br.left - pr.left, wide ? op.clientWidth - w - 6 : Infinity, vw - 4 - w - pr.left)) + "px"; cpP.style.top = br.bottom - pr.top + 4 + "px"; };
   const parToggle = (/** @type {boolean} */ on) => { p._parOpen = on; if (cpB) cpB.setAttribute("aria-expanded", String(!!on)); if (cpP) { cpP.hidden = !on; if (on) { const q = cpP.querySelectorAll('[data-o="rt0"],[data-o="rt1"]'); if (q.length === 2) { q[0].value = p.zoom ? fmt2(p.zoom[0]) : ""; q[1].value = p.zoom ? fmt2(p.zoom[1]) : ""; } } parPlace(); } };
-  if (cpB) { cpB.onclick = () => parToggle(!p._parOpen); parPlace();
+  // Esc from anywhere, a click outside and its X (closable.js) close it as the Esc inside does; again after every rebuild of the header
+  const parReg = () => { if (cpB && cpP && p._parOpen) window.CLOSABLE?.add(/** @type {HTMLElement} */ (cpP), () => { cpP.querySelectorAll("input").forEach((/** @type {HTMLInputElement} */ i) => { i.value = i.defaultValue; }); parToggle(false); if (/** @type {HTMLElement} */ (cpB).isConnected) /** @type {HTMLElement} */ (cpB).focus(); }, cpB); };
+  if (cpB) { cpB.onclick = () => { parToggle(!p._parOpen); parReg(); }; parPlace(); parReg();
     /** @type {HTMLElement} */ (cpB.parentElement).onkeydown = (/** @type {KeyboardEvent} */ e) => {  // Esc: popover closed, a half-written pair dropped, focus back to its button
       if (e.key !== "Escape" || !p._parOpen) return; e.stopPropagation();
       cpP?.querySelectorAll("input").forEach((/** @type {HTMLInputElement} */ i) => { i.value = i.defaultValue; }); parToggle(false); cpB.focus(); };

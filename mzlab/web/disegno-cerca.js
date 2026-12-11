@@ -5,6 +5,7 @@
 import { field } from "./molecules-field.js";
 import { ready, search } from "./molecules-archive.js";
 import { isCdxml } from "./disegno-file.js";
+import { ask } from "./disegno-verifica.js";
 
 /** True when `t` is made only of SMILES tokens (atoms, bonds, branches, ring digits, charges): "CC(=O)O", "c1ccccc1", "[Na+].[Cl-]". A name such as "caffeine" has letters no SMILES atom uses. */
 export function looksLikeSmiles(/** @type {string} */ t) {
@@ -16,6 +17,14 @@ export const withoutAccents = (/** @type {string} */ t) => t.normalize("NFD").re
 
 /** True for a text that is drawn as typed: a SMILES or an InChI. Anything else is a compound name. */
 export const isStructureText = (/** @type {string} */ t) => looksLikeSmiles(t) || /^InChI=/i.test(t.trim());
+
+/** The molfile of a plain SMILES laid out by the own engine (`draw/1`, layout new: long axis horizontal, rings above their substituents, the same bytes as `mzlab-cli mol draw`),
+ * so Quick draw does not leave the tilt of Ketcher's own layout; `null` for anything else (InChI, reaction, CXSMILES) or on any failure, and the caller sends the text as typed.
+ * @param {string} text */
+export async function laidOut(text) {
+  if (!looksLikeSmiles(text) || /[>|]/.test(text)) return null;
+  try { const mf = await ask(JSON.stringify({ spec: "smiles:" + text.trim(), format: "molfile", layout: "new" }), "draw"); return /M {2}END/.test(mf) ? mf : null; } catch (_) { return null; }
+}
 
 /** What `#ex-load` draws for the typed text: a SMILES or InChI as typed, a name as the SMILES of its first suggestion (as a click on it would); `null` (with the note shown) when nothing is found or the compound has no structure.
  * @param {string} text @param {(text: string) => void} note @param {(key: string) => string} t translator */

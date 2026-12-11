@@ -40,7 +40,8 @@ const palRemember = (/** @type {string} */ id) => { try { localStorage.setItem(P
 const palKey = (/** @type {any} */ c) => { const a = c.azione && typeof AZIONI !== "undefined" ? AZIONI.get(c.azione) : null; return a && a.shortcut ? `<kbd class="pal-k">${EH(AZIONI.keyText(a.shortcut))}</kbd>` : ""; };
 
 // a selectable row: icon, text (html), tail (html), accessible name, action
-const palCmdRow = (/** @type {any} */ c) => ({ ic: c.ic(), html: EH(BARRA.name(c)), tail: palKey(c) + `<span class="pal-g">${EH(I18N.t(`pal.grp.${palGroupOf(c)}`))}</span>`, run: () => { if (!c.teo) palRemember(c.id); c.run(); } });
+// a command the open files cannot run stays in the list, grey, its reason in place of the group (BARRA.why)
+const palCmdRow = (/** @type {any} */ c) => { const dis = BARRA.why(c); return { ic: c.ic(), html: EH(BARRA.name(c)), dis, tail: palKey(c) + `<span class="pal-g">${EH(dis || I18N.t(`pal.grp.${palGroupOf(c)}`))}</span>`, run: () => { if (!c.teo) palRemember(c.id); c.run(); } }; };
 const palResRow = (/** @type {any} */ r) => ({ ic: r.ic, html: r.html, tail: (r.chip ? `<span class="pal-c">${EH(r.chip)}</span>` : "") + (r.detail ? `<span class="pal-g">${EH(r.detail)}</span>` : ""), run: r.run, expand: r.expand ? r.expand.map(palResRow) : null });
 
 // the blocks with a row that has «expand» (the other ions) replaced by its rows
@@ -54,7 +55,7 @@ function palList(/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type
     if (full.length > 1 || !query) html += `<li class="pal-h" role="presentation">${EH(b.title)}</li>`;
     for (const r of b.rows) {
       const i = rows.push(r) - 1;
-      html += `<li role="option" id="pal-o-${i}" data-i="${i}" aria-selected="false"><span class="pal-i" aria-hidden="true">${r.ic}</span><span class="pal-t">${r.html}</span>${r.tail}</li>`;
+      html += `<li role="option" id="pal-o-${i}" data-i="${i}" aria-selected="false"${r.dis ? ` aria-disabled="true" title="${EH(r.dis)}"` : ""}><span class="pal-i" aria-hidden="true">${r.ic}</span><span class="pal-t">${r.html}</span>${r.tail}</li>`;
     }
   }
   // the «nothing found» line lives outside the listbox, which must hold options only
@@ -73,7 +74,7 @@ const PALETTE = (() => {
   const t = (k, p) => I18N.t(k, p);
 
   function candidates() {
-    return BARRA.commands.filter(c => c.run && !c.items && !c.link && c.id !== "search" && BARRA.visible(c));
+    return BARRA.commands.filter(c => c.run && !c.items && !c.link && c.id !== "search" && BARRA.visible(c, true));      // found with any data: what the files cannot do is a grey row with the reason
   }
   const search = q => palSearch(q, candidates());
 
@@ -120,7 +121,7 @@ const PALETTE = (() => {
     const cmds = s ? search(q).slice(0, MAX_CMD).map(palCmdRow) : palRecentIds().filter(id => !outIds.has(id)).map(id => candidates().find(c => c.id === id)).filter(Boolean).map(palCmdRow);
     const out = s ? [] : BARRA.notInBar().map(palCmdRow);      // the tools and links that are not in the bar at this width come first
     const cmdBlock = { title: t(s ? "pal.grp.commands" : "pal.grp.recent"), rows: cmds };
-    const rich = s && window.RICERCA && (RICERCA.classify(s) !== "word" || s.length >= 3);      // a word of 3 letters or more may be a name of the lists (XIC rows, below the commands)
+    const rich = s && window.RICERCA;      // the engine reads the text (search/1): a number, a formula, a jump, or a name of the lists (rows below the commands)
     paint([...(out.length ? [{ title: t("pal.grp.notinbar"), rows: out }] : []), cmdBlock], !!rich);
     if (!rich) return;
     // numbers and formulas ask the engine: a short wait so that a fast typist does not send every key
@@ -152,6 +153,7 @@ const PALETTE = (() => {
   function run(i) {
     const r = rows[i];
     if (!r) return;
+    if (r.dis) return;      // what the open files cannot do: the reason is on the row, nothing runs
     if (r.expand) { paint(palExpanded(shown, r), false); mark(i, false); return; }      // «other ions»: shown in place, the box stays open
     close(false);
     setTimeout(() => { if (prev && document.contains(prev)) { try { prev.focus({ preventScroll: true }); } catch (_) { /* gone */ } } r.run(); }, 0);
@@ -163,7 +165,7 @@ const PALETTE = (() => {
     if (!box) build();
     if (!box.hidden) { input.focus(); return; }
     prev = document.activeElement;
-    box.hidden = false;
+    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) window.CLOSABLE?.add(pb, () => close(true));
     input.value = "";
     render("");
     input.focus();
