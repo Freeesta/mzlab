@@ -1,6 +1,6 @@
 """The JSON of the English-contract commands is documented with `schema NAME` and an example: `peak-auto-lr/1` (the real output of `peak auto-lr`,
-also through the old `--set lr_*` names) and `hypotheses/3` (the registry of `tp.generate`). The examples respect their schemas (the Italian-word guards
-are the Rust tests `english_json` and `lr_english`)."""
+also through the old `--set lr_*` names), `hypotheses/3` (the registry of `tp.generate`), `peak-windows/1` and `dad-delay/1`. The examples respect their
+schemas (the Italian-word guards are the Rust tests `english_json` and `lr_english`)."""
 import json
 import sys
 
@@ -12,7 +12,7 @@ from cargo_util import ROOT, cli
 sys.path.insert(0, str(ROOT / "tools"))
 from synthetic_data_jagged import CASES, trace, write_csv  # noqa: E402
 
-NAMES = {"peak-auto-lr": 1, "hypotheses": 3, "peak-table-auto": 1}
+NAMES = {"peak-auto-lr": 1, "hypotheses": 3, "peak-table-auto": 1, "peak-windows": 1, "dad-delay": 1}
 
 
 def schema(name):
@@ -65,6 +65,16 @@ def test_the_one_call_peak_table_respects_its_schema_and_keeps_the_auto_bytes(tm
     errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(schema("peak-table-auto")).iter_errors(doc)]
     assert not errors, errors
     assert doc["windows"] and doc["table"]["rows"]
-    # without the flag the bytes of --auto stay; with it the same keys follow the schema key
-    assert "schema" not in json.loads(plain.stdout)
-    assert {k: v for k, v in doc.items() if k not in ("schema", "table")} == json.loads(plain.stdout)
+    # without the flag the answer is peak-windows/1; with it the same keys follow the one-call schema name
+    alone = json.loads(plain.stdout)
+    errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(schema("peak-windows")).iter_errors(alone)]
+    assert not errors, errors
+    assert plain.stdout.startswith('{"schema":"peak-windows/1",')
+    assert {k: v for k, v in doc.items() if k not in ("schema", "table")} == {k: v for k, v in alone.items() if k != "schema"}
+    # the saved answer is a windows file: read back with and without its schema key, the same table
+    w = tmp_path / "w.json"
+    w.write_text(plain.stdout)
+    bare = tmp_path / "bare.json"
+    bare.write_text(json.dumps({k: v for k, v in alone.items() if k != "schema"}))
+    table = cli("peak", "table", "--traces", str(f), "--windows", str(w))
+    assert table.stdout and table.stdout == cli("peak", "table", "--traces", str(f), "--windows", str(bare)).stdout

@@ -14,13 +14,17 @@ const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl
 const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 const sampleOf = n => n.replace(/\.mzml$/i, "");
 
-/** The files (the samples of the windows with the traces they need) and the windows of the panels, with the record of each window. */
+/** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it. */
+const SEEN = new Map();
+/** The files (the samples of the windows with the traces they need) and the windows of the panels, with the record of each window; `miss` = the windows of a
+ * file not shown whose trace was never seen in this page (a reopened session): sync asks the panel's series for that file alone. */
 function build() {
-  const files = new Map(), wins = [], recs = [];
+  const files = new Map(), wins = [], recs = [], miss = [];
   for (const p of E.panels) {
     if (!isXr(p)) continue;
     for (const it of p.ints) {
-      const s = p._a.sr.find(q => q.key === it.key), f = E.files[it.k];
+      const id = `${p.id}|${it.key}`, on = p._a.sr.find(q => q.key === it.key), s = on || SEEN.get(id), f = E.files[it.k];
+      if (on) SEEN.set(id, on); else if (!s && f && !f.gone) miss.push({ p, k: it.k, id, key: it.key });
       if (!s || !f || f.gone || !s.x || s.x.length < 2) continue;
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
@@ -32,7 +36,20 @@ function build() {
       recs.push({ p, it, panel, label, sample: sampleOf(e.name) });
     }
   }
-  return { files: [...files.values()], wins, recs };
+  return { files: [...files.values()], wins, recs, miss };
+}
+const MISSED = new Set();      // asked once per page: a trace the file cannot give stays without a row instead of being asked at every drawing
+/** The series of panel p for file k alone, shown or not: the drawing's own route (grafici.js `seriesOf`) on a shadow of p that `shownFor` reads (`_only`). */
+const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
+/** The traces of `miss`, from the panel's own series for that file alone; true when one arrived. */
+async function fetchMissing(miss) {
+  let got = false;
+  for (const m of miss) {
+    if (MISSED.has(m.id) || typeof seriesOf !== "function") continue;
+    MISSED.add(m.id);
+    try { const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key); if (s) { SEEN.set(m.id, s); got = true; } } catch (_) { /* no row for it */ }
+  }
+  return got;
 }
 /** What decides a new table: the windows, the samples and a cheap fingerprint of each trace (a smoothing or an other ion changes it). */
 const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.files.map(e => [e.name, e.time, e.conc, e.cunit, e.trs.map(x => [x.panel, x.label, x.unit, x.s.x.length, x.s.y.reduce((a, v) => a + v, 0)])])]);
@@ -41,7 +58,9 @@ const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.
 
 /** Measures the windows again when they, the samples or the traces changed; true when the table changed. */
 async function sync() {
-  const b = build(), sig = sigOf(b);
+  let b = build();
+  if (b.miss.length && await fetchMissing(b.miss)) b = build();
+  const sig = sigOf(b);
   if (sig === st.sig) { st.recs = b.recs; return false; }
   st.sig = sig; st.recs = b.recs;
   const n = ++st.busy;
@@ -63,21 +82,22 @@ const COLS = ["panel", "channel", "sample", "time_min", "conc", "apex_rt_min", "
 const KEY = ["apex_rt_min", "area"];      // the two columns the eye looks for, as in the card (app.css `.manint-key`)
 const cls = k => [NUM.includes(k) ? "num" : "", KEY.includes(k) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = k => cls(k) ? ` class="${cls(k)}"` : "";
 /** The optional columns the engine added (S/N of the noise stretch, w1/2, plates, tailing, quality), after the others in this order. */
-const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score"];
+const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "auto_state"];
 const cols = () => [...COLS, ...MORE.filter(k => parsed().head.includes(k))];
-const NUM = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
+const NUM = ["auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
 const HEAD = { panel: "canali.manint.h.panel", channel: "canali.manint.h.channel", sample: "canali.manint.h.sample", time_min: "canali.manint.h.time", conc: "canali.manint.h.conc",
   area: "canali.manint.h.area", start_min: "canali.manint.h.start", end_min: "canali.manint.h.end", apex_rt_min: "canali.manint.h.apex", height: "canali.manint.h.height",
   sn_zone: "canali.manint.h.snz", w_half_min: "canali.manint.h.w50", plates: "int.tbl.plates", tailing: "int.tbl.tail", gaussian: "int.tbl.gauss", asymmetry: "int.tbl.asym", noise_score: "int.tbl.nscore",
+  auto_area: "canali.manint.h.autoArea", auto_start_min: "canali.manint.h.autoStart", auto_end_min: "canali.manint.h.autoEnd", auto_diff_pct: "canali.manint.h.autoDiff", auto_state: "canali.manint.h.autoState",
   snr: "canali.manint.h.snr", baseline: "canali.manint.h.base", below: "canali.manint.h.below", correction: "canali.manint.h.corr" };
-const TIP = { area: "canali.manint.h.area.tip", below: "canali.manint.h.below.tip", sn_zone: "int.tbl.sn.title", gaussian: "int.tbl.gauss.h", asymmetry: "int.tbl.asym.h", noise_score: "int.tbl.nscore.h" };
+const TIP = { auto_area: "canali.manint.h.autoArea.tip", auto_diff_pct: "canali.manint.h.autoDiff.tip", area: "canali.manint.h.area.tip", below: "canali.manint.h.below.tip", sn_zone: "int.tbl.sn.title", gaussian: "int.tbl.gauss.h", asymmetry: "int.tbl.asym.h", noise_score: "int.tbl.nscore.h" };
 const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */
 function cell(r, c, col, uv) {
   if (col === "sn_zone" && r[c(col)] === "") return h`<button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`;
   const v = col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
-  const shown = col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "baseline" ? BASES()[v] || v : col === "area" || col === "height" || col === "below" ? sci(v) : v;
+  const shown = col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "baseline" ? BASES()[v] || v : col === "area" || col === "height" || col === "below" || col === "auto_area" ? sci(v) : v;
   const copy = ["apex_rt_min", "area", "height"].includes(col) && v !== "";
   return copy ? h`<span class="manint-cp" role="button" tabindex="0" data-cp="${v}" aria-label="${t("canali.manint.cp.aria", { c: t(HEAD[col]), v: shown })}" title="${t("canali.manint.cp")}">${shown}</span>` : h`${shown}`;
 }

@@ -49,12 +49,7 @@ fn returned_key(key: &str, phase: Option<&str>) -> String {
     let native = format!("{base}.native");
     // only these have a native variant (`err.flow.step.native` is a key of its own): the memory sentences and the browser-only wording
     // ("reload the page", "the browser ran short of space"); the list is the one of `NATIVE` in `mzlab/web/i18n.js`
-    const NATIVE_KEYS: &[&str] = &[
-        "error.badIndex",
-        "error.generic",
-        "err.engine.indexCrash",
-        "err.file.nativeStopped",
-    ];
+    const NATIVE_KEYS: &[&str] = &["error.badIndex", "error.generic", "err.engine.indexCrash"];
     if (base.starts_with("error.memory") || NATIVE_KEYS.contains(&base.as_str()))
         && text_of(&native).is_some()
     {
@@ -184,9 +179,28 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
         "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --cache DIR`, which keeps it for the next calls)",
+        k if OFFER_KEYS.contains(&k) => OFFER_HINT,
         _ => "",
     }
 }
+
+/// Files of a layout, version or scan type mzLab does not read yet: a shared file is how the reader learns it. The same public form
+/// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user describes the file there, never attaches it (docs/users/send-files.md).
+const OFFER_KEYS: [&str; 12] = [
+    "err.file.wiff",
+    "err.file.wiffScanType",
+    "err.file.wiffPeriods",
+    "err.file.wiffMassRange",
+    "err.file.recordVariant",
+    "err.file.folderDamaged",
+    "err.file.rawVersion",
+    "err.file.rawDamaged",
+    "err.file.brukerDamaged",
+    "err.file.shimadzu",
+    "err.file.notAccepted",
+    "err.load.failed",
+];
+const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml (describe it there, never attach it; terms in docs/users/send-files.md)";
 
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
@@ -305,3 +319,30 @@ mod no_panic_tests;
 #[cfg(test)]
 #[path = "error_next_step_tests.rs"]
 mod next_step_tests;
+
+// The `--params` file of `features` and `peak table --auto`: an empty or blank file is a usage error (exit 2), almost always a failed redirect.
+
+/// `Err` (a usage error) naming `path` when `text` holds nothing but white space.
+pub fn refuse_blank(path: &str, text: &str) -> Result<(), String> {
+    if text.trim().is_empty() {
+        return Err(format!(
+            "{path}: the params file is empty (a failed redirect?); write a JSON object, or {{}} for the defaults"
+        ));
+    }
+    Ok(())
+}
+
+/// The same check for a file not read yet; a file that cannot be read is left to the reader's own error.
+pub fn refuse_blank_path(path: &std::path::Path) -> Result<(), String> {
+    match std::fs::read_to_string(path) {
+        Ok(t) => refuse_blank(&path.display().to_string(), &t),
+        Err(_) => Ok(()),
+    }
+}
+
+/// A `--params PATH` value read as a path; a file that is empty or blank is refused here, at parse time.
+pub fn params_path(p: String) -> Result<std::path::PathBuf, String> {
+    let p = std::path::PathBuf::from(p);
+    refuse_blank_path(&p)?;
+    Ok(p)
+}

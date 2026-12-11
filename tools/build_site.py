@@ -5,14 +5,10 @@
 site/index.html + site/static/ (the web folder as is). The engine of the program, mzFinder included, is Rust (static/wasm/, static/wasm-feat/,
 built by the workflow): the site downloads nothing from the net and carries no Python. `--pyodide-dir DIR` and `--no-pyodide` are still
 accepted and do nothing (the workflows pass them). GitHub Pages serves the site as it is (.github/workflows/pages.yml).
-
-Lab variant (parallel site for a lab, tools/lab/README.md): `MZLAB_LAB=1 MZLAB_LAB_EXPIRES=YYYY-MM-DD python tools/build_site.py` adds tools/lab/lab.js
-(expiry page, only Data and Draw, banner), `noindex` and robots.txt. With MZLAB_LAB unset the output is byte for byte the normal site.
 """
 from __future__ import annotations
 
 import argparse
-import datetime
 import hashlib
 import json
 import os
@@ -263,47 +259,15 @@ def write_build_json(out: Path, version: str, commit: str | None = None) -> None
     (static / "build.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
 
 
-def lab_expiry() -> str | None:
-    """The expiry date (YYYY-MM-DD, UTC) of the lab variant, or None for the normal build. A lab build without a valid date is refused."""
-    if os.environ.get("MZLAB_LAB") != "1":
-        return None
-    d = os.environ.get("MZLAB_LAB_EXPIRES", "")
-    try:
-        datetime.date.fromisoformat(d)
-    except ValueError:
-        raise SystemExit(f"MZLAB_LAB=1 needs MZLAB_LAB_EXPIRES=YYYY-MM-DD, got {d!r}")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
-        raise SystemExit(f"MZLAB_LAB_EXPIRES must be YYYY-MM-DD, got {d!r}")
-    return d
-
-
-_CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
-
-
-def lab_variant(html: str, out: Path, static: Path, lab: str) -> str:
-    """The lab build: lab.js first in the head (before anything runs), not indexed, no link preview nor canonical address pointing at the main site;
-    no example data files (lab.js hides their entry points)."""
-    head = '<head><meta charset="utf-8">'
-    assert head in html
-    # the policy <meta> moves right behind lab.js: a browser that reads ahead while lab.js loads sends no request found after a policy the parser
-    # has not reached yet, so an expired page asks for no file of the app however the page arrives (before a policy it would send them)
-    csp = _CSP_META.search(html)
-    assert csp
-    html = html[:csp.start()] + html[csp.end():]
-    html = html.replace(head, head + '<script src="static/lab.js"></script>' + csp.group(0) + '<meta name="robots" content="noindex,nofollow">', 1)
-    (static / "lab.js").write_text((ROOT / "tools" / "lab" / "lab.js").read_text(encoding="utf-8").replace("__LAB_EXPIRES__", lab), encoding="utf-8")
-    (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
-    shutil.rmtree(static / "esempi")
-    return html
-
-
 def write_version_js(static: Path, release: bool) -> tuple[str, str]:
     """version.js (returns the version and the commit): program version, display version (the plain one for a release, else version+commit as the CLI prints it), commit and commit date."""
     commit = git_commit()
     ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
     ver = ver_match.group(1) if ver_match else "0.1.0"
     build = ver if release else f"{ver}+{commit[:7] if re.fullmatch('[0-9a-f]{40}', commit) else 'dev'}"
-    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_BUILD = "{build}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    # the DOI comes from the one place that holds it (cite.rs); the images the site downloads carry it
+    doi = re.search(r'pub const DOI: Option<&str> = Some\("([^"]+)"\)', (ROOT / "crates" / "mzlab-core" / "src" / "cite.rs").read_text(encoding="utf-8"))
+    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_BUILD = "{build}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\nwindow.MZLAB_DOI = "{doi.group(1) if doi else ""}";\n', encoding="utf-8")
     return ver, commit
 
 
@@ -323,7 +287,6 @@ def main() -> None:
         # LAST: the manifest hashes build.json and the .wasm files that were not there when the first one was written
         write_manifest(out, json.loads((out / "static" / "build.json").read_text(encoding="utf-8"))["commit"])
         return
-    lab = lab_expiry()
     if out.exists():
         shutil.rmtree(out)
     static = out / "static"
@@ -344,10 +307,7 @@ def main() -> None:
     html = html.replace(pre, pre + '<link rel="preload" as="script" href="static/browser.js">', 1)
     # the name in the title is written here, not by appname.js: the apps that build link previews do not run JavaScript
     html = re.sub(r"<title>[^<]*\{APP\}[^<]*</title>", lambda m: f"<title>{TITLE_TAG} · {APP_NAME}</title>", html, count=1)
-    if lab:
-        html = lab_variant(html, out, static, lab)
-    else:
-        html = html.replace("</head>", preview_tags() + "\n</head>", 1)
+    html = html.replace("</head>", preview_tags() + "\n</head>", 1)
     # installable app (PWA): manifest at the site root + theme colour; the local program does not use it
     html = html.replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="' + WEB_APP_NAME + '"></head>', 1)
     (out / "manifest.webmanifest").write_text(json.dumps(MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")

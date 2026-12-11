@@ -60,7 +60,6 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | LIB-WASM-UNDER-CAP | `docs/coda/prompt/LIB-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | libraries .wasm back under 614,400 B (not before 14 Dec) |
 | HR-WASM-UNDER-CAP | `docs/coda/prompt/HR-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | hr .wasm back under 1,945,600 B (not before 14 Dec) |
 | APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | recent files in the macOS Dock menu and Windows jump list |
-| GNPS-RAW-CHECK | `docs/coda/prompt/GNPS-RAW-CHECK.md` | needs owner decision: run on the owner's Mac (download 7 public .raw from MassIVE) | Astral, Ascend and 2025 Thermo files that GNPS2 cannot read |
 | LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | bio.tools, MS software lists, forum answer |
 | LIB-PANEL-ENGINE | `docs/coda/prompt/LIB-PANEL-ENGINE.md` | chat:LIB-PANEL-B | library tab search and grouping through libset/libmatch/1, CLI route |
 | LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | chat:LIB-PANEL-B | assign a candidate with its level, also from a feature-table row |

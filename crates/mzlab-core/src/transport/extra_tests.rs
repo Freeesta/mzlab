@@ -35,6 +35,7 @@ fn full() -> SpectrumExtra {
                 )],
                 energy: Some(("MS:1000138".into(), 30.0)),
                 spectrum_ref: Some("scan=1".into()),
+                ms_level: Some(2),
             },
             Precursore::default(),
         ];

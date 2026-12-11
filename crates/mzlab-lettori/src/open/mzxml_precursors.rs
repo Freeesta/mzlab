@@ -39,6 +39,7 @@ pub(super) fn precursors_of(t: &Head, index: &[ScanEntry]) -> Vec<Precursore> {
                     .unwrap_or_default(),
                 energy: None,
                 spectrum_ref: in_file(index, &root).then_some(root),
+                ms_level: None,
             })
         })
         .collect();

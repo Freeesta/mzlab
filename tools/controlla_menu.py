@@ -22,7 +22,7 @@ conv.q.save disp.menu.aria draw.anal.copy draw.check.run draw.props.neutral.labe
 hint.chiudi ibk.leg.off inf.toMean inf.toSum lib.all.max lib.all.restore lib.avail.go lib.avail.load lib.copy lib.folder.browser
 lib.folder.choose lib.folder.scan lib.pick lib.pickDir load.demo.button load.quota.first load.quota.retry load.space.restGo lst.add.importValid lst.userDelete masscal.csv
 method.loadDam methwarn.hide msngrafo.file.close msngrafo.file.open m3d.sync normative.lib.download normative.lib.import panel.dl.title
-settings.close side.close sub.off.aria tour.invite.yes tour.settings.do tour.settings.example unopen.names xic.remove.title
+settings.close side.close sub.off.aria tour.invite.yes tour.settings.example unopen.names xic.remove.title
 """.split())
 # accessible names of menu entries (ctx.*.aria): as short as the visible label they stand for
 MENU_ARIA_RE = re.compile(r"^ctx\..*\.aria$")
