@@ -66,9 +66,14 @@ function legCollapse(/** @type {any} */ p) {
   if (n <= 4 && !tall) return;
   L.querySelectorAll(".tg").forEach((/** @type {any} */ t) => { const last = t.lastChild; if (last && last.nodeType === 3) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = last.textContent; last.replaceWith(nm); } if (!t.title) t.title = (t.textContent || "").trim(); });      // long names: ellipsis, the full name in the title
   const lst = document.createElement("div"); lst.className = "lgl"; lst.append(...L.children);
-  const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst);      // the list opens inside the panel (legFit)
-  chip.onmouseenter = lst.onmouseenter = chip.onfocus = () => LEGENDE.fit(p, L, lst); chip.type = "button"; chip.className = "lgc"; chip.textContent = I18N.t("leg.traces", { n }); set(false); chip.onclick = () => set(!chip.classList.contains("on")); chip.onkeydown = lst.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && chip.classList.contains("on")) { e.stopPropagation(); set(false); chip.focus(); } };
+  const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { p._legOpen = on; chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst); lst.addEventListener("click", () => { p._legOpen = true; }, true);      // opens inside the panel (legFit); hiding a file redraws the legend, the list stays open (Esc or a click outside close it)
+  chip.onmouseenter = lst.onmouseenter = chip.onfocus = () => LEGENDE.fit(p, L, lst); chip.type = "button"; chip.className = "lgc"; chip.textContent = I18N.t("leg.traces", { n }); set(!!p._legOpen); if (p._legOpen) FRAME.next(() => { if (L.isConnected) LEGENDE.fit(p, L, lst); }); chip.onclick = () => set(!chip.classList.contains("on")); chip.onkeydown = lst.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && chip.classList.contains("on")) { e.stopPropagation(); set(false); chip.focus(); } };
 }
 const LEGENDE = { place: legPlace, fit: legFit };
 // saved kind "pda": its TWC or XWC on screen
 const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC" : "TWC" : (p.kind || "").toUpperCase();
+
+// an open list of traces closes on a click outside it or on Esc (wherever the focus is: hiding a file redraws the list under the pointer)
+const legShut = (/** @type {any} */ q) => { q._legOpen = false; const c = q.leg && q.leg.querySelector(".lgc"); if (c) { c.classList.remove("on"); c.setAttribute("aria-expanded", "false"); } };
+document.addEventListener("pointerdown", e => { for (const q of E.panels) if (q._legOpen && q.leg && !q.leg.contains(/** @type {Node} */ (e.target))) legShut(q); }, true);
+ESC.registra({ id: "legenda", prio: 24, aperto: () => E.panels.some((/** @type {any} */ q) => q._legOpen && q.el && q.el.isConnected), chiudi: () => { for (const q of E.panels) if (q._legOpen) legShut(q); } });
