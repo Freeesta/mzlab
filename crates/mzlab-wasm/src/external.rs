@@ -30,6 +30,11 @@ pub trait Module {
     }
     /// What the mzML says of scan `k` of sample `c` besides its points (`transport::encode_extra`).
     fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>>;
+    /// `scan_extra` less what no row of the index reads (`Reader::row_extra`: a Thermo `.raw` leaves out its trailer userParams); a module of an older
+    /// build has none and answers the whole of it.
+    fn row_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+        self.scan_extra(c, k)
+    }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String>;
     fn chromatograms(&mut self, c: usize) -> Result<String>;
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String>;
@@ -347,6 +352,11 @@ impl<M: Module> Reader for ExternalReader<M> {
     /// row of the index are then the ones of the app and the CLI. An answer that does not decode leaves the plain precursor, as a scan that cannot be read.
     fn scan_extra(&mut self, c: usize, k: usize, _s: &Spectrum) -> SpectrumExtra {
         let e = self.m.scan_extra(c, k).and_then(|b| decode_extra(&b));
+        e.unwrap_or_default()
+    }
+    /// The extras a row of the index reads, without the userParams the module would otherwise encode, send and the engine decode for every scan.
+    fn row_extra(&mut self, c: usize, k: usize, _s: &Spectrum) -> SpectrumExtra {
+        let e = self.m.row_extra(c, k).and_then(|b| decode_extra(&b));
         e.unwrap_or_default()
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
