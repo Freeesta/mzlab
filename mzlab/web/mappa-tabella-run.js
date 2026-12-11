@@ -113,13 +113,18 @@ export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
   }
   await run(p);
 }
-/** the rows of the marked points under the table: the quant.targets table of the run, with the download of the list the CLI needs beside the plan */
+/** the rows of the marked points under the table: from union/1, which target each point joined (with a table row or alone), and the quant.targets rows of those targets
+ * (the whole list, every table row measured again, is the run's file and what the CLI writes); the download of the list the CLI needs beside the plan */
 async function showMarked(/** @type {any} */ z, /** @type {any} */ live) {
-  const f = live && live.files.get(z.markId), host = z.box.querySelector(".mzft-h"); if (!f || !host) return;
-  const box = document.createElement("div"); box.className = "mzft-m"; host.append(box);
+  const f = live && live.files.get(z.markId), u = live && live.files.get(z.F.findStep(z.S.plan, "features.union").id + ".union"), host = z.box.querySelector(".mzft-h"); if (!f || !u || !host) return;
+  /** @type {Map<string, string>} */ const at = new Map();          // target id -> «M1 (with a table row)» / «M2 (new)»
+  for (const t of JSON.parse(u.text).targets || []) { const own = (t.members || []).filter((/** @type {any} */ r) => r.series === MARKED); if (own.length) at.set(t.id, own.map((/** @type {any} */ r) => r.id).join("+") + " → " + t.id + " (" + T(own.length < (t.members || []).length ? "mapft.marked.joined" : "mapft.marked.new") + ")"); }
+  const lines = f.text.split("\n"), mine = [lines[0], ...lines.slice(1).filter((/** @type {string} */ l) => at.has(l.split(",")[1]))].join("\n") + "\n";
+  const box = document.createElement("div"); box.className = "mzft-m"; box.style.cssText = "max-height:260px;overflow:auto"; host.prepend(box);   // first, and long lists scroll inside
   const dl = document.createElement("button"); dl.type = "button"; dl.dataset.ft = "marked"; dl.textContent = MARKED; dl.title = T("mapft.marked.dl");
   dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([z.S.samplesJson[MARKED]], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = T("mapft.marked.cli"); note.prepend(dl, " ");
-  box.append(note); z.marked = f.text;                          // the bytes of the rows, kept for the tests
-  await z.F.viewFor("table", { type: "table", label: "marked-rows.csv", text: async () => f.text }).open(box, { type: "table", label: "marked-rows.csv", text: async () => f.text });
+  const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = [...at.values()].join(" · "); note.prepend(dl, " ");
+  box.append(note); z.marked = f.text; z.markedIds = [...at.keys()];          // the bytes of the run and the targets of the points, kept for the tests
+  const item = { type: "table", label: "marked-rows.csv", text: async () => mine };
+  await z.F.viewFor("table", item).open(box, item);
 }

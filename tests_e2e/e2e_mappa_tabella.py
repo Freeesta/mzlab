@@ -91,7 +91,9 @@ try:
             assert sum(1 for l in uni if l.endswith("+marked.csv")) == 1, uni[:3]
             assert sum(1 for l in uni if l.endswith(",marked.csv")) == 1, [l for l in uni if "marked" in l]
             assert len(lines) - 1 == 2 * (len(uni) - 1), (len(lines), len(uni))      # every target in both files
-            assert pg.evaluate("!!document.querySelector('.pnl.map .mzft-m table')"), "the rows are shown under the table"
+            ids = pg.evaluate(f"{FT}.markedIds"); assert len(ids) == 2, ids
+            shown = pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-m table.flx-table')].at(-1).querySelectorAll('tbody tr').length"); assert shown == 2 * len(ids), shown
+            txt_m = pg.evaluate("document.querySelector('.pnl.map .mzft-m .mzft-c').textContent"); assert "M1" in txt_m and "with a table row" in txt_m and "(new)" in txt_m, txt_m
             if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
