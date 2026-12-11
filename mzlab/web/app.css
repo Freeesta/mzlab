@@ -285,7 +285,7 @@ button.x::before{content:"";display:block;width:12px;height:12px;background:curr
 .zl::after{content:attr(data-v);position:absolute;white-space:nowrap;font-size:calc(10.5px*var(--tz,1));color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px}.zl[data-v=""]::after{display:none}
 .zl.v::after{left:calc(100% + 8px);top:50%;transform:translateY(-50%)}.zl.h::after{left:calc(100% + 8px);top:-3px}
 .zl.hint{background:color-mix(in srgb,var(--zc) 8%,transparent);border:0;width:auto}.zl.hint.v{width:auto}.pnl .vl,.pnl .cl{position:absolute;width:0;border-left:1px dashed var(--muted);pointer-events:none;z-index:2}.pnl .vlt{position:absolute;top:0;left:4px;white-space:nowrap;font-size:calc(11px*var(--tz,1));line-height:1.3;padding:0 4px;border-radius:3px;color:var(--muted);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);pointer-events:none}.pnl .vlt.lft{left:auto;right:4px}.pnl .vlt[hidden]{display:none}
-.pnl.pair-hi .cl,.pnl:has(.ppair:hover,.ppair:focus-visible) .cl{border-left:2px dashed var(--pc,var(--accent));margin-left:-1px}.pnl.pair-hi .clh,.pnl:has(.ppair:hover,.ppair:focus-visible) .clh{outline:2px solid var(--pc,var(--accent))}
+.pnl.pair-hi .cl,.pnl:has(.ppair:hover,.ppair:focus-visible) .cl{border-left-color:var(--pc,var(--accent))}   /* the pair lights in colour only: a thicker line read as a different cursor (owner, Dec 2026) */.pnl.pair-hi .clh,.pnl:has(.ppair:hover,.ppair:focus-visible) .clh{outline:2px solid var(--pc,var(--accent))}
 .pnl .pkhi{position:absolute;z-index:3;width:1px;background:var(--accent);opacity:.6;pointer-events:none}.pnl .pkhi[hidden]{display:none}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 dialog.tdati{max-width:min(92vw,820px);width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
@@ -857,3 +857,21 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 /* narrow window (500-760 px): the tools bar wraps instead of hiding Method behind a scroll nobody sees */
 @media (max-width:760px){#tools{flex-wrap:wrap;overflow-x:visible}#tools .tbx{flex-wrap:wrap}}
 .pnl .mzft{flex:none;border-top:1px solid var(--line);font-size:12px;padding:6px 4px;max-height:60vh;overflow:auto}.mzft-t{border-collapse:collapse;width:100%}.mzft-t th,.mzft-t td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left}.mzft-t caption{text-align:left;font-weight:600;padding:2px 0}.mzft-t input{width:9em}.mzft-t td[data-o=typed]{font-weight:600}.mzft-b button{min-height:24px}.mzft-l{margin:4px 0;padding-left:18px}.mzft-h{margin-top:6px}
+/* spacing scale (owner, Dec 2026): 4 px inside a group, 8 px between groups and as padding, 12 px only around a divider; bars share one control height, so neighbours line up */
+:root{--s1:4px;--s2:8px;--s3:12px;--bar-h:32px}
+#tools{gap:var(--s1) var(--s2);margin-bottom:var(--s1)}#tools .tbx{gap:var(--s1)}#tools .tbx+.tbx{padding-left:var(--s2)}
+@media (pointer:fine){#tools button,#tools select{box-sizing:border-box;height:var(--bar-h);min-height:0;padding-top:0;padding-bottom:0}#tools button:has(>svg:only-child){min-width:var(--bar-h)}}
+/* the shared bar: the side mark is an inset shadow like the panels' (--bar), so the rounded corner stays clean; a left border 3 px thick bent the curve */
+#pbar{border-left-width:1px;box-shadow:inset 2px 0 0 var(--pc,var(--accent));margin-bottom:var(--s1);gap:var(--s2);padding:0 var(--s2)}
+#pbar:not(.phone):not([data-more]) .pbtools{gap:0}#pbar:not(.phone):not([data-more]) .tbg{gap:var(--s1);padding:0 var(--s2)}#pbar:not(.phone):not([data-more]) .tbg:first-child{padding-left:0}
+#pbar .pbread{padding:0 var(--s2)}#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 2 * var(--s2) + 1px + var(--s2))}
+@media (pointer:fine){#pbar:not(.phone) .bt{box-sizing:border-box;height:var(--ctl-size);min-height:0;min-width:var(--ctl-size)}}
+.pnl .hd{gap:var(--s2)}.pnl.map .ctl,.pnl.chrom .ctl,.pnl.xic .ctl,.pnl.mrm .ctl,.pnl .cpar{gap:var(--s1) var(--s2)}.tbs{gap:var(--s1)}.pnl .hd .ppair{margin-right:0}.pnl .hd .x{margin-left:0}#sb-header{gap:var(--s2)}
+/* header: the panels button and the tabs are one height and sit on the same centre line; the icon is 24 px */
+@media(min-width:900px){html:not(.phone) header{gap:var(--s2)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:34px;height:34px;padding:0}html:not(.phone) #nav{box-sizing:border-box;height:34px;margin-left:0}}
+#sb-toggle .ti svg{width:24px;height:24px}
+/* header controls on one line and one height (--hdr-h, the height of the tabs): labelled buttons are pills, icon-only buttons are bare 34 px squares that show a fill on hover (fewer borders) */
+:root{--hdr-h:34px}
+@media(min-width:900px){html:not(.phone) header #stbar{height:var(--hdr-h);min-height:var(--hdr-h)}html:not(.phone) header :is(.tb,#tb-search,#newrun){box-sizing:border-box;height:var(--hdr-h);min-height:0;padding-top:0;padding-bottom:0;border-radius:999px;display:inline-flex;align-items:center}html:not(.phone) header #newrun{background:transparent}
+html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]){box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);min-width:0;min-height:0;margin:0;padding:0;border-radius:var(--r-ctl);border-color:transparent;background:transparent;color:var(--muted)}
+html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{background:var(--soft);color:var(--ink)}}
