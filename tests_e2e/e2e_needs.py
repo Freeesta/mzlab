@@ -43,6 +43,17 @@ def mrm_only():
                     assert row and (row[0] == "true") != has, (q, row, has)      # grey exactly when no trace of the file has it
                 pg.keyboard.press("Escape")
             step("Search: the map row is grey with the reason and runs nothing; pressure and gradient grey when no trace has them", search)
+            def libraries():
+                open_search(pg); pg.fill("#pal-in", "library"); frames(pg, 3)
+                rows = pg.evaluate("[...document.querySelectorAll('#pal-l li[role=option]')].map(l => [l.querySelector('.pal-t').innerText, l.getAttribute('aria-disabled'), l.title])")
+                got = {n: [d, t] for n, d, t in rows}
+                assert got.get("Spectral libraries: load and manage") == [None, ""], rows       # found and usable with low-resolution data
+                assert got.get("Identification with the libraries") == ["true", "Only with high-resolution files"], rows      # found, grey with the reason
+                if SHOTS: pg.locator("#paletta .pal-b").screenshot(path=f"{SHOTS}/needs-search-library.png")
+                search_run(pg, "Spectral libraries: load and manage")
+                wait_for_js(pg, "!!document.getElementById('lib-fchoose') && !document.getElementById('lib-fchoose').hidden", 15000)
+                pg.keyboard.press("Escape")
+            step("Search «library» with low-resolution data: the libraries open; the high-resolution identification is grey with the reason", libraries)
         r.close()
     except Exception as e:
         steps.append(("run (MRM)", "FAIL " + str(e)[:300]))

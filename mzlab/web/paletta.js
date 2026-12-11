@@ -74,7 +74,7 @@ const PALETTE = (() => {
   const t = (k, p) => I18N.t(k, p);
 
   function candidates() {
-    return BARRA.commands.filter(c => c.run && !c.items && !c.link && c.id !== "search" && BARRA.visible(c));
+    return BARRA.commands.filter(c => c.run && !c.items && !c.link && c.id !== "search" && BARRA.visible(c, true));      // found with any data: what the files cannot do is a grey row with the reason
   }
   const search = q => palSearch(q, candidates());
 
