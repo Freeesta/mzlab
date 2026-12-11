@@ -165,6 +165,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("which precursors were fragmented", "raw ms2"),
     ("ms2 spectrum of one precursor only with neutral losses", "raw ms2"),
     ("does a product ion trace follow its precursor", "raw ms2"),
+    ("which ms2 scans contain this fragment ion", "raw ms2"),
     ("does M+1 and M+2 fit this formula within counting error", "raw isotopes"),
     ("which other masses rise and fall with this one in the raw file", "raw companions"),
     ("is this ion a sodium adduct or an in-source loss of my peak", "raw companions"),
