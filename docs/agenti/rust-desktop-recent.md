@@ -15,4 +15,8 @@ Current state of the list of what the app opened last (`crates/mzlab-desktop`). 
 - **Page**: `mzlab/web/recent-list.js` (loaded by `desktop-shim.js`) draws «Recent» under the drop area of the start page, nothing when empty; a
   missing entry is greyed with «not found» and a × to remove it; «Clear recent» empties it; redrawn when the window gets focus. Texts: `lang/en/recent.js`.
 - **Tests**: `crates/mzlab-desktop/tests/e2e_shim_recent.py` (fake Tauri: drawn, opens, removes, clears; in `desktop.yml`).
-- **Not done yet**: the macOS Dock menu and File > Open Recent, the Windows jump list (next step of the queue row APP-RECENT-FILES).
+- **macOS menu**: File > Open Recent (`menu.rs`: `fill_recent`, `refresh_recent`, ids `recent.open.N` and `recent.clear`), redrawn whenever the list changes;
+  a missing file is greyed, «Clear Menu» empties it. A choice registers the files (`recent_cmd::open_from_menu`) and sends them to the page as the
+  `recent-opened` event, which `recent-list.js` hands over like a drop. Test: the `recent-opened` step of `e2e_shim_recent.py` (the menu itself is not run in CI).
+- **Not done**: the macOS Dock menu (`NSDocumentController`) and the Windows jump list (`SHAddToRecentDocs`). Tauri 2 has no API for them, so they need
+  a native-binding dependency (`objc2` or the `windows` crate); the project rule is no heavy dependency, so this is left for the owner's decision.
