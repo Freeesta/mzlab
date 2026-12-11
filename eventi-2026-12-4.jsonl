@@ -17949,3 +17949,8 @@
 {"v":1,"ts_utc":"2026-12-11T17:55:15Z","tipo":"conflitto","pr":4663,"sha":"952582f2e429871ac3eac8237c07f6ceda90336c","pr_unita":4658,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["tools/verifica.py"]}
 {"v":1,"ts_utc":"2026-12-11T17:55:16Z","tipo":"conflitto","pr":4418,"sha":"952582f2e429871ac3eac8237c07f6ceda90336c","pr_unita":4658,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["mzlab/web/settings.js"]}
 {"v":1,"ts_utc":"2026-12-11T17:57:13Z","tipo":"coda","k":"2026-12-11T17:57:13Z","aperte":31,"indietro":23,"sporche":8,"verdi_in_attesa":1,"piu_vecchia_aperta_s":247163,"piu_vecchia_verde_s":641}
+{"v":1,"ts_utc":"2026-12-11T17:52:05Z","tipo":"conflitto","pr":4663,"sha":"a18c074127a1fa1abb7e4c526410d6b790b7df05","pr_unita":4677,"file_comuni":["mzlab/web/lang/en/more-feat-lst.js"],"n_file_comuni":1,"file_conflitto":["tools/verifica.py"]}
+{"v":1,"ts_utc":"2026-12-11T17:53:19Z","tipo":"conflitto","pr":4683,"sha":"a18c074127a1fa1abb7e4c526410d6b790b7df05","pr_unita":4677,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["tools/lab/qqq-pages.yml"]}
+{"v":1,"ts_utc":"2026-12-11T17:53:20Z","tipo":"conflitto","pr":4477,"sha":"a18c074127a1fa1abb7e4c526410d6b790b7df05","pr_unita":4677,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["docs/agenti/wasm-caps-log.md"]}
+{"v":1,"ts_utc":"2026-12-11T17:53:22Z","tipo":"conflitto","pr":4418,"sha":"a18c074127a1fa1abb7e4c526410d6b790b7df05","pr_unita":4677,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["mzlab/web/settings.js"]}
+{"v":1,"ts_utc":"2026-12-11T17:56:39Z","tipo":"coda","k":"2026-12-11T17:56:39Z","aperte":31,"indietro":23,"sporche":8,"verdi_in_attesa":1,"piu_vecchia_aperta_s":247129,"piu_vecchia_verde_s":607}
