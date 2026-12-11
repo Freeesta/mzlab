@@ -312,3 +312,54 @@ fn blanks_and_samples_add_the_contaminant_columns_of_the_golden() {
     assert!(e.contains("err.flow.port.missing"), "{e}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// MARKS-TO-ROWS: points marked by hand on the map, a plain CSV target list beside a table (`marked.csv`, an input of the plan): with `origin` on a point
+/// on a detected row joins that row's target (both origins), a point the table lacks becomes a target of its own, and no table row is lost or replaced;
+/// the browser engine (`union_text` with the same bytes) writes the same list.
+#[test]
+fn marked_points_join_the_table_without_replacing_a_row() {
+    let d = dir("marked");
+    let marked = "id,mz,rt,rt_range:min,rt_range:max\nM1,402.2,4.02,,\nM2,615.3,7.5,,\n";
+    std::fs::write(d.join("marked.csv"), marked).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzfeat","type":"table"},{"name":"marked.csv","type":"table"}],"steps":[
+        {"id":"uni","step":"features.union@1","in":{"table":["file:a.mzfeat","file:marked.csv"]},"params":{"origin":"on"}}]}"#;
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &d.join("work"), 1, None).unwrap();
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    let csv = std::fs::read_to_string(d.join("work").join("uni.csv")).unwrap();
+    // a.mzfeat has 3 rows; M1 sits on 402.2 at RT 4: 3 + 1 targets
+    assert_eq!(csv.lines().count(), 5, "{csv}");
+    assert_eq!(
+        csv.lines()
+            .filter(|l| l.ends_with(",a.mzfeat+marked.csv"))
+            .count(),
+        1,
+        "{csv}"
+    );
+    assert_eq!(
+        csv.lines().filter(|l| l.ends_with(",marked.csv")).count(),
+        1,
+        "{csv}"
+    );
+    assert_eq!(
+        csv.lines().filter(|l| l.ends_with(",a.mzfeat")).count(),
+        2,
+        "{csv}"
+    );
+    let params =
+        mzlab_feat::flow_ms2::json_params(&page_params(&[("origin", Value::Str("on".into()))]))
+            .unwrap();
+    let a = tables()[0].1.clone();
+    let m = mzlab_feat::union::union_text(
+        &params,
+        &[
+            ("a.mzfeat".into(), a),
+            ("marked.csv".into(), marked.as_bytes().to_vec()),
+        ],
+    )
+    .unwrap();
+    assert_eq!(m.csv, csv);
+    let _ = std::fs::remove_dir_all(&d);
+}
