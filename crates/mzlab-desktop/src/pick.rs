@@ -8,7 +8,7 @@ use mzlab_desktop::recent::Kind;
 use mzlab_desktop::{dialog, opening, State};
 use serde::Serialize;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub(crate) struct PickedFile {
     id: u32,
     name: String,
