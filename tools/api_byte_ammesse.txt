@@ -11,6 +11,8 @@ mzlab-wasm/cache.rs::tiles_export
 # RV-05: the readers module hands the index and each scan to the engine as one binary block (`transport.rs`), by design
 mzlab-lettori-wasm/reading.rs::index
 mzlab-lettori-wasm/reading.rs::scan
+# EXT-ROW-EXTRA: the few row fields of one scan (a smaller block than `scan_extra`, which predates this guard)
+mzlab-lettori-wasm/reading.rs::row_extra
 # W2: the export/import ZIP is built in one pass and handed to the worker once; the old size+write pair parsed it twice and copied it in and out
 mzlab-wasm/zip.rs::zip
 mzlab-wasm/zip.rs::unzip

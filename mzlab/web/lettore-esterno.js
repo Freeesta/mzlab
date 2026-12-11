@@ -48,6 +48,8 @@ export function createEsterno(native_external) {
       ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_parts(h, c, k) } : {}),
       // one Uint8Array: what the mzML says of the scan besides its points (precursors, activation, the maker's totals)
       scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
+      // the same, less what no row of the index reads (the trailer userParams): the index is built from it (a module of an older build has only `scan_extra`)
+      ...(w.row_extra ? { row_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.row_extra(h, c, k) } : {}),
       scan_header: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_header(h, c, k),
       chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),
