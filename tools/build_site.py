@@ -208,7 +208,7 @@ def seal_sw(out: Path) -> None:
     skip = ("sw.js", ".nojekyll", "static/manifest.json", "static/build.json", "static/sw-manifest.json")
     found = {p: h for p, h in file_hashes(out).items() if p not in skip and not p.startswith(("static/vendor/", "static/librerie/"))}
     files = {p: h["sha256"] for p, h in found.items()}
-    nofill = sorted(p for p, h in found.items() if p.startswith("static/esempi/") or h["size"] > 6_000_000)   # cached when used, not fetched ahead
+    nofill = sorted(p for p, h in found.items() if p.startswith("static/esempi/") or p == "THIRD-PARTY-NOTICES.txt" or h["size"] > 6_000_000)   # cached when used, not fetched ahead
     app = hashlib.sha1("".join(f"{p}\0{h}\n" for p, h in sorted(files.items())).encode()).hexdigest()[:10]
     (out / "static" / "sw-manifest.json").write_text(json.dumps({"app": app, "files": files, "nofill": nofill}, indent=0, sort_keys=True), encoding="utf-8")
     text = (out / "sw.js").read_text(encoding="utf-8")
@@ -331,7 +331,7 @@ def main() -> None:
     static = out / "static"
     shutil.copytree(ROOT / "mzlab" / "web", static)
     bundle_lang(static)
-    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "LEGAL.md"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices)
+    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "THIRD-PARTY-NOTICES.txt", "LEGAL.md"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices)
         if (ROOT / lic).exists():
             shutil.copy2(ROOT / lic, out / lic)
     # the page: same index.html, plus the bridge that answers api/... without a server

@@ -83,7 +83,15 @@ const KNOWN: &[(&str, &str)] = &[
         "err.flow.port.missing",
     ),
     (
+        "table.halogen.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
         "table.kmd.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
+    (
+        "table.trend.table <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),
     (
@@ -124,6 +132,7 @@ const BY_FORMAT: &[&str] = &[
     "spectra.msn_graph.molecules <- table.filter.table",
     "table.filter.table <- tp.filter.table",
     "table.filter.table <- tp.suspects.table",
+    "table.halogen.table <- tp.filter.table",
     "table.kinetic_class.table <- tp.suspects.table",
     "table.kmd.table <- tp.filter.table",
     "table.match.table <- tp.filter.table",
@@ -140,6 +149,11 @@ const BY_DATA: &[(&str, &str)] = &[
     (
         "table.compare.table <- table of one sample",
         "err.compare.selector",
+    ),
+    // a table of one sample has no two points in time for `table.trend`
+    (
+        "table.trend.table <- table of one sample",
+        "err.trend.points",
     ),
     // the files of a table are matched by the sample name its columns record; a file named like no column is a fact of the data
     (

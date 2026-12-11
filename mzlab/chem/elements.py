@@ -93,7 +93,10 @@ def parse_formula(s: str, extended: bool = False) -> dict[str, int]:
             for el, n in inner.items():
                 stack[-1][el] = stack[-1].get(el, 0) + n * k
         pos = m.end()
-    if len(stack) != 1 or not stack[0]:
+    while len(stack) > 1:  # a group still open at the end is closed there: '(ZnO' = ZnO (the text is being typed)
+        for el, n in stack.pop().items():
+            stack[-1][el] = stack[-1].get(el, 0) + n
+    if not stack[0]:
         raise UserError("err.formula.unreadable", {"formula": s}, f"cannot read the formula {s!r}")
     return stack[0]
 

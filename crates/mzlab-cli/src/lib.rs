@@ -12,6 +12,8 @@ mod catalog_optional_tests;
 #[cfg(test)]
 mod catalog_restore_tests;
 #[cfg(test)]
+mod catalog_strings_tests;
+#[cfg(test)]
 mod catalog_tests;
 mod channels_cmd;
 pub mod citation;
@@ -156,7 +158,7 @@ mod flow_network;
 #[cfg(test)]
 pub(crate) mod flow_nominal_tests;
 mod flow_out;
-mod flow_pace;
+pub mod flow_pace;
 #[cfg(test)]
 mod flow_pace_tests;
 mod flow_pca;
@@ -471,10 +473,8 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         return ("", renamed::unknown_command(args));
     };
     let mut rest = args[n..].to_vec();
-    // `db normative` has its own `--cache` (sources folder): it keeps it and never sets the index cache
-    if e.name.starts_with("db normative") {
-        idx_cache::set(None);
-    } else if let Err(m) = idx_cache::take_flag(&mut rest) {
+    // the global flags `--cache` and `--max-runtime` (and their variables) of the command
+    if let Err(m) = idx_cache::start(e.name, &mut rest) {
         return (e.name, Outcome::fail(&m));
     }
     if cmd::wants_help(&rest) {

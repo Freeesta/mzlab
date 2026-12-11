@@ -244,8 +244,8 @@ enum Ctx {
 
 /// The terms kept in one list (an item, an array, a stage part, a group) and the precursors or products kept per item: lookups take the first
 /// occurrence, so a file that repeats a param millions of times costs no more memory than a real header.
-const MAX_TERMS: usize = 4096;
-const MAX_STAGES: usize = 64;
+pub(crate) const MAX_TERMS: usize = 4096;
+pub(crate) const MAX_STAGES: usize = 64;
 
 /// The builder: feed it the tags of a file (or of a header text) and take each spectrum or chromatogram header at its end tag.
 #[derive(Default)]

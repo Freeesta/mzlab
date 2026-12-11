@@ -10,7 +10,7 @@
   // what the shell needs to draw (the order is the order of execution)
   const CORE = ["flow-registry.js", "flow-check.js", "flow-plan.js", "flow-inputs.js", "flow-ui.js", "flow-palette.js", "flow-form.js", "flow-liste.js", "flow-compare.js", "flow-chain.js", "flow-page.js", "flow-names.js", "flow-fix.js", "flow-canvas.js", "flow-inspect.js", "flow-issues.js", "flow-shell-css.js", "flow-shell.js"];
   // what is used only after a click or when a result arrives; the shell hooks guard for it and redraw when it is there (F.whenLate)
-  const LATE = ["flow-web-plausible.js", "flow-web-rtpredict.js", "flow-results.js", "flow-tables.js", "flow-run-end.js", "flow-meta-grid.js", "flow-samples.js", "flow-parent.js", "flow-parent-card.js", "flow-import.js", "flow-raw-files.js", "flow-xlsx.js", "flow-report.js", "flow-select.js", "flow-views-attributio.js", "flow-views-pair.js", "flow-views-dig.js", "flow-views-ms2links.js", "flow-views-pillars.js", "flow-views-kinetics.js", "flow-views-curve.js", "flow-views-msn.js", "flow-msn-graph.js", "flow-web-msn.js", "flow-web-tp.js", "flow-biot.js", "flow-web-ident.js", "flow-web-qc.js", "flow-web-ms2links.js", "flow-web-suspects.js", "flow-imported.js", "flow-web-insilico.js", "flow-web-drift.js", "flow-web-group.js", "flow-web-companions.js", "flow-web-union.js", "flow-web-pair.js", "flow-web-tptable.js", "flow-web-stat.js", "flow-web-struct.js", "flow-web-estimate.js", "flow-web-transitions.js", "flow-web-quanttargets.js", "flow-web-quant.js", "flow-web-uv.js", "flow-web-inclusion.js", "flow-web-qcreport.js", "flow-web-export-annot.js", "flow-views-qc.js", "flow-msn-molecule.js", "flow-campaign.js", "flow-digest.js", "flow-review.js", "flow-decisions.js", "flow-family-proofs.js", "flow-kin-cols.js", "flow-views-features.js", "flow-views-tabui.js", "flow-views-tptab.js", "flow-desktop.js", "flow-web-run.js", "flow-live-view.js", "flow-live-card.js", "flow-kinclass-card.js", "flow-live-bar.js", "flow-live-desktop.js", "flow-live-jobs.js", "flow-web-prov.js", "flow-live.js", "flow-web-ui.js", "flow-terminal.js", "flow-run-ui.js"];
+  const LATE = ["flow-web-plausible.js", "flow-web-rtpredict.js", "flow-results.js", "flow-tables.js", "flow-run-end.js", "flow-meta-grid.js", "flow-samples.js", "flow-parent.js", "flow-parent-card.js", "flow-import.js", "flow-raw-files.js", "flow-xlsx.js", "flow-report.js", "flow-select.js", "flow-views-attributio.js", "flow-views-pair.js", "flow-views-trend.js", "flow-views-dig.js", "flow-views-ms2links.js", "flow-views-pillars.js", "flow-views-kinetics.js", "flow-views-curve.js", "flow-views-msn.js", "flow-msn-graph.js", "flow-web-msn.js", "flow-web-tp.js", "flow-biot.js", "flow-web-ident.js", "flow-web-qc.js", "flow-web-ms2links.js", "flow-web-suspects.js", "flow-imported.js", "flow-web-insilico.js", "flow-web-drift.js", "flow-web-group.js", "flow-web-companions.js", "flow-web-union.js", "flow-web-pair.js", "flow-web-tptable.js", "flow-web-stat.js", "flow-web-struct.js", "flow-web-estimate.js", "flow-web-transitions.js", "flow-web-quanttargets.js", "flow-web-quant.js", "flow-web-uv.js", "flow-web-inclusion.js", "flow-web-qcreport.js", "flow-web-export-annot.js", "flow-views-qc.js", "flow-msn-molecule.js", "flow-campaign.js", "flow-digest.js", "flow-review.js", "flow-decisions.js", "flow-family-proofs.js", "flow-kin-cols.js", "flow-views-features.js", "flow-views-tabui.js", "flow-views-tptab.js", "flow-desktop.js", "flow-web-run.js", "flow-live-view.js", "flow-live-card.js", "flow-kinclass-card.js", "flow-live-bar.js", "flow-live-desktop.js", "flow-live-jobs.js", "flow-web-prov.js", "flow-live.js", "flow-web-ui.js", "flow-terminal.js", "flow-run-ui.js"];
   // not in these lists: flow-llm-chart.js, flow-llm-chart-ui.js, flow-llm-tools.js, flow-llm-readers.js, flow-llm-errors.js and flow-llm.js (the assistant) are fetched by flow-shell.js only when the profile, the settings and the consent allow it; flow-llm-facts.js (with flow-llm-errors.js) in the profile «research»
   const LISTS = ["steps-1.json", "steps-attributio-1.json", "steps-tabui-1.json", "steps-cli-1.json"];
   const idle = (/** @type {() => void} */ fn) => { if ("requestIdleCallback" in window) /** @type {any} */ (window).requestIdleCallback(fn, { timeout: 1500 }); else setTimeout(fn, 150); };
@@ -35,20 +35,25 @@
     sec.replaceChildren(root);
   };
 
+  /** the modules of the shell, the descriptors and the late modules' loader, once: the Flow tab uses it, and so does the «Feature table» of the 2D map, which has no Flow page @param {any} ctx */
+  const boot = async ctx => {
+    const L = /** @type {any} */ (window).TPLAZY;
+    const [lists] = await Promise.all([getLists(ctx), L.load(...CORE)]);
+    const F = /** @type {any} */ (globalThis).FLOW;
+    // the rest arrives after the first draw; whoever needs it waits on F.whenLate
+    if (!F.whenLate) { /** @type {() => void} */ let go = () => {}; F.whenLate = new Promise(res => { go = () => res(undefined); }).then(() => L.whenLoaded()).then(() => L.load(...LATE)); F.whenLate.catch(() => {}); F.goLate = () => go(); F.injectCss(); }
+    return { F, lists };
+  };
+  T.flowBoot = boot;
   T.register({
     id: "flow", nav: true, name: "Flow", icon: ICON, desc: "Build and export a chain of steps",
     /** @param {HTMLElement} sec @param {any} ctx */
     async open(sec, ctx) {
       skeleton(sec);
-      const L = /** @type {any} */ (window).TPLAZY;
       try {
-        const [lists] = await Promise.all([getLists(ctx), L.load(...CORE)]);
-        const F = /** @type {any} */ (globalThis).FLOW;
-        // the rest arrives after the first draw; whoever needs it waits on F.whenLate
-        /** @type {(v?: any) => void} */ let go = () => {}; F.whenLate = new Promise(res => { go = res; }).then(() => L.whenLoaded()).then(() => L.load(...LATE)); F.whenLate.catch(() => {});
-        F.injectCss();
+        const { F, lists } = await boot(ctx);
         F.shell(sec, lists);
-        idle(go);
+        idle(() => F.goLate());
       } catch (e) { sec.textContent = "Flow failed to load: " + (e && /** @type {any} */ (e).message || e); }
     },
   });

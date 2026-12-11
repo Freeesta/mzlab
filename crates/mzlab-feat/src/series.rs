@@ -17,7 +17,7 @@ use crate::quality::assess;
 use crate::recipe::{Mode, Recipe, WEAK_RATIO};
 use crate::rtmap::{build, RtMap};
 use crate::spill::{Spill, Weak};
-use crate::table::{Aligned, FileFeatures, FLAG_GOOD, FLAG_ISOTOPE};
+use crate::table::{Aligned, FileFeatures, FLAG_FT_LOBE, FLAG_GOOD, FLAG_ISOTOPE};
 use crate::trace::Params;
 use crate::weakfile;
 
@@ -58,7 +58,7 @@ fn find_screened<R: ReadAt>(
     map: Option<&RtMap>,
     r: &Recipe,
     shifts: &[f64],
-) -> Result<Vec<(usize, f64)>> {
+) -> Result<Vec<crate::gapfill::Filled>> {
     // the table holds corrected m/z; the raw scans are read at m/z + the file's offset
     let fill = FillParams {
         mz_shift: r.screen.offsets.get(k),
@@ -221,6 +221,8 @@ pub fn align_and_fill<R: ReadAt>(
 
 /// The rows of the aligned table of `files`: the join of mzmine when the recipe chooses it (one row per ion whatever the mode), else the groups of the mode.
 pub(crate) fn align_rows(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned> {
+    let lobes: Vec<usize> = files.iter().map(|f| lobe_rows(f)).collect();
+    log_lobes(r, &lobes);
     // `rt_ref`: grouped in the reference frame, the cells then back in their file's RT
     let Some(moved) = crate::rtref_align::shifted(files, r) else {
         return align_plain(files, r);
@@ -228,6 +230,26 @@ pub(crate) fn align_rows(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned>
     let mut t = align_plain(&moved.iter().collect::<Vec<_>>(), r)?;
     crate::rtref_align::restore(&mut t, r);
     Ok(t)
+}
+
+/// Rows of `f` marked as Fourier-transform side lobes (`FLAG_FT_LOBE`).
+pub(crate) fn lobe_rows(f: &FileFeatures) -> usize {
+    f.flags.iter().filter(|&&x| x & FLAG_FT_LOBE != 0).count()
+}
+
+/// Says in the evidence how many rows of each file the alignment drops as side lobes (`drop_artefacts`; the join of mzmine keeps them).
+pub(crate) fn log_lobes(r: &Recipe, lobes: &[usize]) {
+    if !r.align.ion.drop_artefacts || r.join.is_some() {
+        return;
+    }
+    for (k, n) in lobes.iter().enumerate() {
+        crate::lrscreen::choose(
+            r,
+            "drop_artefacts",
+            n.to_string(),
+            format!("file {}: {n} rows dropped as Fourier-transform side lobes (marked only on Orbitrap and FT-ICR files)", k + 1),
+        );
+    }
 }
 
 fn align_plain(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned> {
@@ -289,9 +311,9 @@ fn peak_finder<R: ReadAt>(
     Err(mzlab_core::error::Error::new("error.badRecipe"))
 }
 
-/// The cells a file fills: (row, area).
+/// The cells a file fills: (row, area, height).
 #[cfg(not(target_family = "wasm"))]
-type Cells = Vec<(usize, f64)>;
+type Cells = Vec<crate::gapfill::Filled>;
 
 /// Waits for the `n` files counted in `finished` and tells `prog` how many are done, as they finish; gives up when `stalled` says the workers are gone.
 #[cfg(not(target_family = "wasm"))]
@@ -414,6 +436,8 @@ pub(crate) fn finish<R: ReadAt>(
         table.append_unheld(&ions, r.align.ion.ppm, r.fill.rt_tol);
     }
     let map: RtMap = build(&table, &r.rt);
+    let (state, why) = map.evidence();
+    crate::lrscreen::choose(r, "rt_map", state, why);
     let map = map.ok().then_some(&map);
     if let Some((lo, hi)) = r.rt_range {
         table.retain_rt(lo, hi);
