@@ -251,5 +251,11 @@ I18N.add("en", {
   "cmd.gra.name": "Fragmentation graph",
   "cmd.gra.tip": "Fragments of a known molecule in an MSn infusion",
   "cmd.gra.kw": "graph fragmentation infusion msn fragments formula ion",
-  "al.q.aria": "Number or formula to search in adducts and neutral losses"
+  "al.q.aria": "Number or formula to search in adducts and neutral losses",
+  "why.scans": "The open files have no scans",
+  "why.full": "No full-scan file open",
+  "why.mrm": "No MRM or SIM file open",
+  "why.ms2": "No MS2 scans in the open files",
+  "why.msn": "This file has no MS2 or MSn scans",
+  "why.infOne": "Only with one MSn infusion file open alone"
 });

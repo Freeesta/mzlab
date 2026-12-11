@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // Registry of the actions of the panels (format actions/1): every entry of the right-click menu, of the bar of a panel and of the command palette is one action.
-// A panel composes its menu with AZIONI.forContext(c): the actions of its view, in the order of the groups, the ones not available now grey (never hidden).
+// A panel composes its menu with AZIONI.forContext(c): the actions of its view, in the order of the groups; one the open files cannot do (`needs`) is grey with the reason.
 // c = the context of the request: { view: "map" | "map3d" | ..., p: the panel, ... } plus what the module that registered the action needs (the map passes its adapter).
 // Classic script, loaded after esperimenti.js; the modules register their actions in their own files (mappa.js for the RT x m/z map).
 /**
@@ -9,7 +9,7 @@
  * @typedef {{ id: string, group: string, views: string[], iconKey?: string, menu?: boolean, barra?: boolean,
  *   visible?: (c: Context) => boolean, available?: (c: Context) => boolean, checked?: (c: Context) => boolean,
  *   name?: (c: Context) => string, aria?: (c: Context) => string, menuLabel?: (c: Context) => string, tip?: (c: Context) => string, svg?: (c: Context) => string,
- *   shortcut?: Shortcut, run?: (c: Context) => any, order?: number, doubleClick?: (c: Context) => boolean, doubleClickOrder?: number, rows?: (c: Context) => Row[], [k: string]: any }} Action
+ *   needs?: string | ((c: Context) => string), shortcut?: Shortcut, run?: (c: Context) => any, order?: number, doubleClick?: (c: Context) => boolean, doubleClickOrder?: number, rows?: (c: Context) => Row[], [k: string]: any }} Action
  * @typedef {{ key?: string, code?: string, mod?: boolean, alt?: boolean, shift?: boolean, where: "chart" | "view", label?: string }} Shortcut
  *   key = `e.key` (lower case); code = `e.code` (Alt+1-3); mod = Ctrl, ⌘ on the Mac; where = "chart": focus on a chart, "view": anywhere; label = i18n key
  * @typedef {{ name: string, aria?: string, tip?: string, check?: boolean | null, dim?: boolean, info?: boolean, icon?: string, run: () => any }} Row
@@ -28,6 +28,24 @@ const cleanMenu = items => {
   if (out[out.length - 1] === "-") out.pop();
   return out;
 };
+// What the open files allow, ONE table for every button and entry that needs it (the bar and its menus, Search, the panel bar, the right-click menu, the work-area bar):
+// need -> [i18n key of the reason, test]. A command the files cannot do stays in its place, grey (aria-disabled), with the reason as its tooltip; it never hides or fails.
+const NEEDS = (() => {
+  const G = /** @type {any} */ (globalThis);
+  const files = (/** @type {string} */ t) => (typeof tabFiles === "function" ? tabFiles(t).length > 0 : true);
+  /** @type {Record<string, [string, () => boolean]>} */
+  const T = {
+    scans: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData()],      // full scan, MS2 or infusion: XIC, chromatogram, spectrum
+    full: ["why.full", () => files("full")],                                                 // RT x m/z map
+    mrm: ["why.mrm", () => files("mrm")],                                                    // MRM / SIM transitions
+    ms2lr: ["why.ms2", () => typeof G.ms2Exps !== "function" || G.ms2Exps().length > 0],     // product-ion spectra of a low-resolution file
+    msn: ["why.msn", () => !G.INF || !G.INF.hasTree || G.INF.hasTree(typeof E !== "undefined" ? E.files[E.cur] : null)],     // precursor tree of the file shown
+    infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()]                  // fragmentation graph: one MSn infusion open alone
+  };
+  /** The reason the open files cannot do it, "" when they can. @param {string | undefined | null} need */
+  const lacks = need => { const n = need ? T[need] : null; return !n || n[1]() ? "" : I18N.t(n[0]); };
+  return { T, lacks };
+})();
 const AZIONI = (() => {
   // the order of the groups in every menu: one table for all the panels
   const GROUPS = ["reset", "value", "ms2", "gen", "extract", "xic", "cont", "tools", "dda", "lib", "link", "lock", "view", "zoom", "disp", "learn", "copy", "help", "ann"];
@@ -49,8 +67,9 @@ const AZIONI = (() => {
   const get = id => actions.find(v => v.id === id);
   /** @param {Action} a @param {Context} c */
   const shown = (a, c) => (a.views.includes(c.view) || a.views.includes("*")) && (!a.visible || a.visible(c));
-  /** @param {Action} a @param {Context} c */
-  const ready = (a, c) => !a.available || a.available(c);
+  const avail = (/** @type {Action} */ a, /** @type {Context} */ c) => !a.available || a.available(c);
+  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs);      // the reason the files cannot do it (`needs`: a NEEDS key, or a function giving one), "" when they can
+  const ready = (/** @type {Action} */ a, /** @type {Context} */ c) => avail(a, c) && !why(a, c);
   // the actions of the view in the order of the groups (inside a group: `order`, then the order of registration)
   /** @param {Context} c @param {"menu" | "barra" | "all"} [where] */
   function list(c, where = "menu") {
@@ -75,8 +94,9 @@ const AZIONI = (() => {
       last = a.group;
       const name = a.name ? a.name(c) : a.id;
       if (a.submenu) { items.push({ id: a.id, label: name, aria: name, icon: iconOf(a, c), check: null, dim: !ready(a, c), off: !ready(a, c), fn: () => {}, sub: () => a.submenu(c) }); continue; }
-      items.push({ id: a.id, label: a.menuLabel ? a.menuLabel(c) : name, aria: a.aria ? a.aria(c) : name, tip: a.tip && a.tip(c), icon: iconOf(a, c),
-        check: a.checked ? a.checked(c) : null, dim: !ready(a, c), off: !ready(a, c), fn: () => run(a.id, c), fila: a.fila, soloIcona: !!a.fila });
+      const w = why(a, c);      // what the files cannot do stays, grey, the reason as its tooltip; what is missing only now (no peak, no selection) is not shown
+      items.push({ id: a.id, label: a.menuLabel ? a.menuLabel(c) : name, aria: a.aria ? a.aria(c) : name, tip: w || (a.tip && a.tip(c)), icon: iconOf(a, c),
+        check: a.checked ? a.checked(c) : null, dim: !ready(a, c), off: !w && !avail(a, c), fn: () => run(a.id, c), fila: a.fila, soloIcona: !!a.fila });
     }
     // consecutive entries of the same `fila` share one row of the menu
     return items.reduce((/** @type {any[]} */ out, it) => {
@@ -103,7 +123,7 @@ const AZIONI = (() => {
     run(l[0].id, c);
     return true;
   }
-  return { format: "actions/1", GROUPS, actions, register, get, list, forContext, downloads, clean: cleanMenu, run, shown, ready, doubleClick, iconOf };
+  return { format: "actions/1", GROUPS, actions, register, get, list, forContext, downloads, clean: cleanMenu, run, shown, ready, why, lacks: NEEDS.lacks, doubleClick, iconOf };
 })();
 // ---- shortcuts: the field `shortcut` of an action, ONE keydown for all of them (the functions are also added to AZIONI)
 const KEYS = (() => {

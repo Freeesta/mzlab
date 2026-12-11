@@ -62,7 +62,7 @@ function syncWork(/** @type {boolean} */ force = false) {
   const sb = workQ("#samptab"); sb.hidden = !tab; sb.removeAttribute("aria-pressed"); sb.disabled = false;
   // the add buttons scroll sideways in a narrow window: with every button disabled the strip has no stop of its own, so the keyboard reaches it directly (axe scrollable-region-focusable)
   const ga = workQ("#g-add"); if (none) ga.tabIndex = 0; else ga.removeAttribute("tabindex");
-  TOOLS_OFF.forEach(q => { const b = workQ(q); b.disabled = none; b.setAttribute("aria-disabled", String(none)); });
+  TOOLS_OFF.forEach(q => { const b = workQ(q); b.disabled = none; b.setAttribute("aria-disabled", String(none || !!b.dataset.why)); });      // data-why: the files cannot fill it (explore.js toolbar)
   NAV_OFF.forEach(q => { const b = workQ(q); if (none) b.disabled = true; b.setAttribute("aria-disabled", String(b.disabled)); });
   // the empty side list shows a plain hint (it still takes a drop: the dashed box of #fl-dz appears only while a drag is over it)
   workQ("#fl-hint").hidden = !(none && !up);

@@ -876,13 +876,22 @@ Q("#fsel").onchange = (/** @type {Event & { target: HTMLSelectElement }} */ e) =
 // ← → (scan by scan or file by file), Maiusc + ← →, Spazio and Esc: see scroll.js (scrollKeys)
 /** do the open files hold scan data (full scan, MS2 or infusion)? the test of the XIC action (data.xic), of the buttons of the work-area bar and of the panel-bar hint */
 const hasScanData = () => ["full", "ms2", "infusion"].some(t => tabFiles(t).length > 0); /** @type {any} */ (window).hasScanData = hasScanData;
+// the add buttons the open files cannot fill (data-why, toolbar()): a click does nothing
+Q("#g-add").addEventListener("click", (/** @type {MouseEvent} */ e) => { if (e.target instanceof Element && e.target.closest("[data-why]")) { e.stopPropagation(); e.preventDefault(); } }, true);
 // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom: the function declaration of a classic script wins at run time
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
   // the buttons follow the experiment types the files have
   const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm;
-  Q("#np-chrom").hidden = !scan; Q("#np-spec").hidden = !scan; Q("#np-map").hidden = !has("full"); if (window.PBAR) PBAR.sync();   // the panel-bar hint offers the XIC with scan data
-  Q("#np-mrm").hidden = !mrm; if (window.SIMUI) SIMUI.button();
+  // a panel the open files cannot fill: its button stays, grey, the reason as its tooltip (AZIONI.lacks); area-lavoro.js keeps it off, the guard below eats the click
+  [["#np-chrom", "scans"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].forEach(([q, n]) => {
+    const b = Q(q), w = AZIONI.lacks(n);
+    if (b.dataset.tip0 == null) b.dataset.tip0 = b.title;
+    b.hidden = false; if (w) b.dataset.why = w; else delete b.dataset.why;
+    b.title = w || b.dataset.tip0; b.setAttribute("aria-disabled", String(!!w || b.disabled));
+  });
+  if (window.PBAR) PBAR.sync();   // the panel-bar hint offers the XIC with scan data
+  if (window.SIMUI) SIMUI.button();
   Q("#g-add").hidden = empty; Q("#g-tools").hidden = empty; Q("#g-file").hidden = empty || tabFiles().length < 2; Q("#dpanels").hidden = empty; Q("#tools .sp").hidden = empty; Q("#np-method").hidden = empty;
 }
 // ------------------------------------------------------------------ piccole finestre e menu

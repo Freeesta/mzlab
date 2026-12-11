@@ -19,7 +19,7 @@
   const zoomed = (/** @type {Ctx} */ c) => !!(c.p._a && (c.p.zoom || c.p.zoomY)), full = (/** @type {Ctx} */ c) => !!c.p.el?.classList.contains("max"), dw = (/** @type {Ctx} */ c) => c.p._dwUi;
   /** @typedef {any} Ctx
    * @typedef {(c: Ctx) => any} F
-   * State hooks (read `c.p`): available, gone (hidden), dis, checked, tip, al (aria-label, "=": the tip), tx (content), ad (aria-disabled), val (select); pop: aria-expanded from p._xo; sp: Space stays on the button; bind: wire again after a refresh
+   * State hooks (read `c.p`): needs (a key of NEEDS: grey with the reason when the files lack it), available, gone (hidden), dis, checked, tip, al (aria-label, "=": the tip), tx (content), ad (aria-disabled), val (select); pop: aria-expanded from p._xo; sp: Space stays on the button; bind: wire again after a refresh
    * @typedef {{ toggle?: number, bonly?: number, pop?: number, sp?: number, bid?: string, visible?: F, at?: string, nodata?: number, tag?: string, after?: () => string, ti0?: F, tip?: F, al?: string | F, tx?: string | F, checked?: F, available?: F, gone?: F, dis?: F, ad?: F, val?: F, bind?: (c: Ctx, b: HTMLElement) => void, run?: F }} Opt */
   // [data-a, views, group, title key, aria key ("=": title), text or icon, class, Opt]
   /** @type {[string, string[], string, string, string, string | ((c: Ctx) => string), string, Opt][]} */
@@ -50,7 +50,7 @@
       run: c => { const p = c.p; pushFields(p, "history.smooth"); p.smooth = !p.smooth; AZIONI.refresh(c); draw(p); uiSave(); } }],
     ["log", LENS, "t", "ctl.log.title", "ctl.log.aria", () => T("ctl.log"), "bt tgl", { toggle: 1, at: B, checked: c => !!c.p.log, available: c => !(MS(c) || (c.p.type === "chrom" && c.p.kind === "pda")), tip: c => T(MS(c) ? "ctl.noMs2" : "ctl.log.title"),
       run: c => { const p = c.p; COMMANDS.run("panel.source", p, () => { p.log = !p.log; }); AZIONI.refresh(c); draw(p); uiSave(); } }],
-    ["xic", ["chrom", "xic", "map"], "x", "ctx.chrom.xic", "", c => c.p.kind === "pda" ? "XWC" : "XIC", "bt", { available: c => !MS(c) && (c.p.kind === "pda" || !!window.hasScanData?.()), gone: c => c.p.kind === "pda" && c.p._xwHas === false, ti0: c => T(c.p.kind === "pda" ? "panel.wl.title" : MS(c) ? "panel.xic.off" : "ctx.chrom.xic"), run: c => c.p.kind === "pda" ? xw(c) : AZIONI.run("data.xic", { ...c, view: "data" }) }],
+    ["xic", ["chrom", "xic", "map"], "x", "ctx.chrom.xic", "", c => c.p.kind === "pda" ? "XWC" : "XIC", "bt", { available: c => !MS(c), needs: c => (c.p.kind === "pda" ? "" : "scans"), gone: c => c.p.kind === "pda" && c.p._xwHas === false, ti0: c => T(c.p.kind === "pda" ? "panel.wl.title" : MS(c) ? "panel.xic.off" : "ctx.chrom.xic"), run: c => c.p.kind === "pda" ? xw(c) : AZIONI.run("data.xic", { ...c, view: "data" }) }],
     ["xwcl", ["chrom"], "x", "xwc.pop.open", "=", "▾", "bt xbl", { pop: 1, at: B + P, gone: c => !c.p._xwHas, run: pop }],
     ["ticbg", ["chrom"], "tb", "ctl.ticbg.on", "=", "", "bt tgl", { pop: 1, toggle: 1, at: B + P, available: c => W("TICBG")?.applies(c.p), checked: c => !!W("TICBG")?.on(c.p), tip: c => T(W("TICBG")?.on(c.p) ? "ctl.ticbg.off" : "ctl.ticbg.on"), tx: () => W("TICBG")?.icon || "", bind: (c, b) => W("TICBG")?.wire(c.p, b), run: c => W("TICBG").press(c.p) }],
     ["xicp", ["spec"], "xp", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => !!UIP.xicLens && lens(c), available: lens, run: () => XICBTN.setLens(!UIP.xicLens) }],
@@ -63,9 +63,10 @@
   for (const [id, views, bar, ti, al, tx, cl, o] of ROWS) AZIONI.register({ id: "panel." + id, group: "tools", views, menu: false, barra: true, scope: "panel", bar, bid: id, ti, al, tx, cl, name: () => T(ti), svg: () => "", ...o, toggle: o.toggle ?? (o.checked ? 1 : 0) });   // on/off: aria-pressed
   /** the state of a button, from the panel only @param {any} a @param {Ctx} c */
   const st = (a, c) => {
-    const ok = !a.available || !!a.available(c), gone = !ok || !!(a.gone && a.gone(c)), tip = (a.tip || a.ti0 || (() => T(a.ti)))(c);
-    return { gone, dis: !gone && !!(a.dis && a.dis(c)), on: ok && !!a.checked && !!a.checked(c), tip, al: typeof a.al === "function" ? a.al(c) : a.al === "=" ? tip : a.al ? T(a.al) : "",
-      tx: typeof a.tx === "function" ? a.tx(c) : a.tx, ex: a.pop ? !!(c.p._xo && c.p._xo[a.bid]) : null, ad: a.ad ? !!a.ad(c) : null, val: a.val ? a.val(c) : null };
+    // `needs` the open files lack (AZIONI.why): the button stays, grey (aria-disabled, so the tooltip shows in every browser), the reason as its tooltip
+    const w = AZIONI.why(a, c), ok = !a.available || !!a.available(c), gone = !w && (!ok || !!(a.gone && a.gone(c))), tip = w || (a.tip || a.ti0 || (() => T(a.ti)))(c);
+    return { gone, dis: !gone && !w && !!(a.dis && a.dis(c)), on: ok && !w && !!a.checked && !!a.checked(c), tip, al: typeof a.al === "function" ? a.al(c) : a.al === "=" ? tip : a.al ? T(a.al) : "",
+      tx: typeof a.tx === "function" ? a.tx(c) : a.tx, ex: a.pop ? !!(c.p._xo && c.p._xo[a.bid]) : null, ad: w ? true : a.ad ? !!a.ad(c) : null, val: a.val ? a.val(c) : null };
   };
   const html = (/** @type {any} */ a, /** @type {Ctx} */ c) => {
     const s = st(a, c), tag = a.tag || "button";

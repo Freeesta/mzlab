@@ -94,7 +94,7 @@ const BARRA = (() => {
 
   // ---------------------------------------------------------------- the list of commands
   // id: key of cmd.<id>.* in lang/; dom: id given to the toolbar button (kept for tests and scripts); ic: icon; panel: drawer panel the
-  // button opens (its state is aria-pressed); items: ids of the commands in its menu; run: what it does; visible: when it exists; onBar: when its button is in the bar.
+  // button opens (its state is aria-pressed); items: ids of the commands in its menu; run: what it does; visible: when it exists; onBar: when its button is in the bar; needs: what the files must have (NEEDS, azioni.js), else grey with the reason.
   /** @type {any[]} */
   const CMD = [
     { id: "file", ic: () => ICONS.file, panel: "file", visible: () => inDataOrOpening() || landing(), run: () => (landing() && !inData() && (!_open || _tab === "file") ? toggleDrawer() : toggle("file")) },      // empty landing: File hides its own panel but always SELECTS itself when another tool is shown
@@ -113,8 +113,8 @@ const BARRA = (() => {
     { id: "hdr", item: "scan", ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
     { id: "fil", bar: false, group: "hr", visible: () => inData() && isHrMode(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
-    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", visible: () => !!window.INF && INF.any(), run: () => pick("scan", "alb") },
-    { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", visible: () => !!window.INF && INF.single(), run: () => pick("scan", "gra") },
+    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", needs: "msn", run: () => pick("scan", "alb") },
+    { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", needs: "infOne", run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     { id: "iso", item: "form", ic: () => ICONS.iso, panel: "iso", run: () => pick("form", "iso") },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
@@ -134,11 +134,11 @@ const BARRA = (() => {
     { id: "openms2", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
     { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => ICONS.qaqc, visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
     { id: "settings", bar: false, group: "app", ic: () => IC('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'), run: () => clickEl("#np-set") },
-    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
-    { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
-    { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
-    { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", visible: () => inData() && window.hasScanData?.(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
-    { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
+    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "scans", visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
+    { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
+    { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), needs: "full", visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
+    { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", needs: "scans", visible: () => inData(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
+    { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), needs: "mrm", visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
     { id: "closeall", bar: false, group: "graphs", ic: () => IC('<rect x="4.5" y="4.5" width="9" height="9" rx="1.3"/><path d="M11.5 2.5h-7a2 2 0 0 0-2 2v7M7.4 7.4l3.2 3.2M10.6 7.4l-3.2 3.2"/>'), visible: () => inData(), run: () => clickEl("#np-closeall") },
     { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
     { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
@@ -165,6 +165,8 @@ const BARRA = (() => {
   const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && e.offsetParent !== null; };
   /** @param {Bag} c @returns {boolean} */
   const visible = c => (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || (isHrMode() && inData())) && (!c.item || visible(byId(c.item)));
+  const why = (/** @type {Bag} */ c) => (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
+  const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
   const lab = (/** @type {Bag} */ c) => t(`cmd.${c.id}.lab`);
@@ -560,7 +562,7 @@ const BARRA = (() => {
       b.onclick = () => { if (c && c.run) c.run(null, b); };
     });
     bar.querySelectorAll("[data-cmd-main]").forEach((/** @type {HTMLElement} */ b) => {
-      b.onclick = () => { _opener = null; const c = byId(_last[/** @type {string} */ (b.dataset.cmdMain)]); toggleItem(c); };
+      b.onclick = () => { _opener = null; toggleItem(lastOk(byId(b.dataset.cmdMain))); };
     });
     bar.querySelectorAll("[data-cmd-car]").forEach((/** @type {HTMLElement} */ b) => { b.onclick = () => openGroupMenu(b); });
     bar.querySelectorAll(".tb").forEach((/** @type {HTMLElement} */ b) => { b.tabIndex = -1; });
@@ -588,8 +590,7 @@ const BARRA = (() => {
     });
     const hrOn = isHrMode() && inData();
     bar.querySelector('[data-hrgrp]').hidden = !hrOn;
-    const s2 = bar.querySelector("[data-sep2]");
-    if (s2) s2.hidden = false;
+    const s2 = bar.querySelector("[data-sep2]"); if (s2) s2.hidden = false;
   }
 
   function updateButtons() {
@@ -610,7 +611,7 @@ const BARRA = (() => {
       b.setAttribute("aria-pressed", on ? "true" : "false");
       // the whole split group shows the state, the caret included
       if (b.parentElement) b.parentElement.classList.toggle("on", on);
-      const last = byId(_last[c.id]);
+      const last = lastOk(c);
       const full = `${name(c)}: ${name(last)}`;
       b.title = full; b.setAttribute("aria-label", full);
       const ti = b.querySelector(".ti");
@@ -743,7 +744,7 @@ const BARRA = (() => {
       b.tabIndex = -1;
       b.innerHTML = `<span class="mi">${r.ic || ""}</span><span>${EHs(r.label)}</span>`;
       if (r.title) b.title = r.title;
-      b.onclick = () => { closeMenu(false); r.fn(); };
+      if (r.dis) { b.className = "dim"; b.setAttribute("aria-disabled", "true"); b.title = r.dis; } else b.onclick = () => { closeMenu(false); r.fn(); };      // what the files cannot do: grey, reachable from the keys, the reason as its tooltip
       m.appendChild(b);
     });
     document.body.appendChild(m);
@@ -767,7 +768,7 @@ const BARRA = (() => {
   function groupRows(/** @type {Bag} */ c) {
     return c.items.filter((/** @type {string} */ id) => visible(byId(id))).map((/** @type {string} */ id) => {
       const it = byId(id);
-      return { label: name(it), ic: it.ic(), checked: _last[c.id] === id, dom: null, fn: () => it.run() };
+      return { label: name(it), ic: it.ic(), checked: lastOk(c) === it, dis: why(it), dom: null, fn: () => it.run() };
     });
   }
   function openGroupMenu(/** @type {HTMLElement} */ anchor) {
@@ -1113,7 +1114,7 @@ const BARRA = (() => {
     byId,
     name,
     lab,
-    visible,
+    visible, why,
     kw: (/** @type {Bag} */ c) => t(`cmd.${c.id}.kw`),
   };
 })();

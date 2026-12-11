@@ -37,7 +37,7 @@ function groupsOf(/** @type {any[]} */ rs) {
 }
 
 const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-width:min(640px,96vw);min-height:420px;resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
-#libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat.max{width:98vw!important;height:96vh!important;resize:none}#libwhat .lw-mx{min-width:24px;min-height:24px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
+#libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
 #libwhat .lw-q{flex:1;min-width:120px}#libwhat .lw-prec input{width:96px}#libwhat button,#libwhat summary,#libwhat select,#libwhat input{min-height:24px}#libwhat input{margin:0}#libwhat input[type=checkbox]{width:auto}
 #libwhat .lw-pop{position:relative}#libwhat .lw-pop>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:2px 8px;display:inline-flex;align-items:center;min-width:24px;background:var(--panel)}
 #libwhat .lw-pop>summary::-webkit-details-marker{display:none}#libwhat .lw-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:260px;box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 18%,transparent);display:flex;flex-direction:column;gap:6px;font-size:calc(12px*var(--tz,1))}
@@ -66,7 +66,6 @@ function ensureCss() {
 const SIZE = "mzlab.libwhat.size", CHUNK = 120;
 const sizeRead = () => { try { return JSON.parse(localStorage.getItem(SIZE) || "null"); } catch (_) { return null; } };
 const sizeSave = (/** @type {number} */ w, /** @type {number} */ hh) => { try { localStorage.setItem(SIZE, JSON.stringify({ w, h: hh })); } catch (_) { /* no storage */ } };
-const mxSet = (/** @type {Element} */ b, /** @type {boolean} */ on) => { b.setAttribute("aria-pressed", String(on)); b.setAttribute("title", t(on ? "lib.all.restore" : "lib.all.max")); b.setAttribute("aria-label", t(on ? "lib.all.restore" : "lib.all.max")); };
 
 /** The window (created once), emptied for a new use; Esc closes an open popup before the window. */
 function dialog() {
@@ -77,8 +76,7 @@ function dialog() {
     const dd = d, sz = sizeRead();
     if (sz && sz.w > 0 && sz.h > 0) { d.style.width = Math.min(sz.w, innerWidth * 0.98) + "px"; d.style.height = Math.min(sz.h, innerHeight * 0.98) + "px"; }
     // the size the user drags to is remembered (not the default, not the maximised one)
-    let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width || dd.classList.contains("max")) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
-    d.addEventListener("click", e => { const b = /** @type {HTMLElement} */ (e.target).closest(".lw-mx"); if (!b) return; const on = dd.classList.toggle("max"); mxSet(b, on); });
+    let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
     d.addEventListener("cancel", e => { if (dd.querySelector("#li-big")) { e.preventDefault(); closeBig(dd); return; } const o = dd.querySelector(".lw-pop[open]"); if (o) { e.preventDefault(); o.removeAttribute("open"); /** @type {HTMLElement} */ (o.querySelector("summary")).focus(); } });
     // one popup at a time; a click outside closes it
     d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (x.classList && x.classList.contains("lw-pop") && x.open) dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); }); }, true);
@@ -86,12 +84,14 @@ function dialog() {
   }
   return d;
 }
+// Options is the gear alone (owner, 11 Dec 2026: an icon or a word, never both), named by its tooltip
+const gearIcon = () => (typeof AZIONI_ICONE !== "undefined" ? AZIONI_ICONE.svg("gear") : "⚙");
 const dlIcon = () => (typeof IC_DL === "string" ? IC_DL.replace(";margin-right:4px", "") : "↓");
 // `named`: the face has visible text, which is then the accessible name (the title only describes it).
 const pop = (/** @type {string} */ id, /** @type {string} */ face, /** @type {string} */ label, /** @type {string} */ body, named = false) =>
   `<details class="lw-pop" id="${id}"><summary title="${EHt(label)}"${named ? "" : ` aria-label="${EHt(label)}"`}>${face}</summary><div class="lw-menu">${body}</div></details>`;
 const head = (/** @type {string} */ title, /** @type {string} */ sub, /** @type {string} */ mid, /** @type {string} */ opts, /** @type {string} */ dls) => `<div class="lw-head"><h3 id="lw-t">${title}</h3><span class="lw-q sm muted" id="lw-q">${sub}</span>${mid}
-  ${pop("lw-opt", `<span aria-hidden="true">⚙</span> ${t("lw.opt")}`, t("lw.opt.title"), opts, true)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="lw-mx" aria-pressed="false">⤢</button><button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
+  ${pop("lw-opt", gearIcon(), t("lw.opt"), opts)}${pop("lw-dl", dlIcon(), t("lw.dl"), dls)}<button type="button" class="x" id="lw-x" title="${t("common.close")}" aria-label="${t("common.close")}">&times;</button></div>`;
 const thrHtml = () => { const T = LV().thresholds(); return `<b>${t("lv.thr.title")}</b>${THR_KEYS.map(k => `<label>${t(`lv.thr.${k}`)} <input data-thr="${k}" data-num="${THR_NUM[k]}" inputmode="decimal" value="${String(T[k])}"></label>`).join("")}<button type="button" id="lw-thr-reset">${t("lv.thr.reset")}</button>`; };
 function thrBind(/** @type {HTMLElement} */ root, /** @type {() => void} */ again) {
   root.querySelectorAll("[data-thr]").forEach(el => { const i = /** @type {HTMLInputElement} */ (el); i.onchange = () => { const v = numIt(i.value); if (v >= 0) { LV().setThreshold(i.dataset.thr, v); again(); } }; });
@@ -325,7 +325,7 @@ function showQuery(q, ctx) {
     <section class="lw-right" id="lw-detail" aria-live="polite"></section></div>`;
   const $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s));
   const msg = (/** @type {string | undefined} */ x) => { $("#lw-msg").textContent = x || ""; };
-  $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); }; mxSet($(".lw-mx"), d.classList.contains("max"));
+  $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
   if (ctx.back) { $("#lw-back").onclick = ctx.back; $("#lw-goto").onclick = ctx.show; }
   /** @type {View} */ const V = { q, ctx, d, L, st, $, msg, pics: new Map() };
   d.querySelectorAll("[role=tab]").forEach((/** @type {HTMLElement} */ b) => {
@@ -383,7 +383,7 @@ async function identifyAll(/** @type {number} */ k) {
     d.innerHTML = head(t("lib.all.title"), EHt(f.label || f.file) + " · " + t("lib.all.sub", { ppm: L.profOf(f).v }), `<span class="sm" id="li-st" role="status"></span>`,
       `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
       `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
-    $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); }; mxSet($(".lw-mx"), d.classList.contains("max"));
+    $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
   };
   shell(); if (!d.open) d.showModal();
   const say = (/** @type {string} */ x, /** @type {number} */ v, /** @type {number} */ m) => { $("#li-st").innerHTML = h`${x}${m ? raw(h` <progress max="${m}" value="${v}"></progress>`) : ""}`; };

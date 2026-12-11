@@ -268,16 +268,18 @@ def test_button_state_comes_from_the_panel():
     assert 'aria-expanded="true"' in tag(bar("spec", "p._dws=true;p._xo={ddaw:true};", fn=PB)["html"], "ddaw"), "aria-expanded is read from p._xo"
 
 
-# the shared panel bar (AZIONI.bar with groups, as pbar.js passes them): bar-only rows are drawn, an unavailable action is hidden (not greyed), a group is drawn only when it has a button
+# the shared panel bar (AZIONI.bar with groups, as pbar.js passes them): bar-only rows are drawn, an unavailable action is hidden (not greyed) unless the files lack what it `needs` (grey with the reason), a group is drawn only when it has a button
 PB = "{of:a=>a.bid==='more'||a.nodata?'':a.bar==='o'||a.bar==='e'?'o':a.bar==='i'?'a':'v',groups:[['v','V'],['a','A'],['o','O']],wrap:(k,t,s)=>`<g ${k}>${s}</g>`}"
 
 
 def test_shared_bar_draws_groups_with_the_bar_only_buttons():
     group = lambda html, g: re.search(r"<g %s>(.*?)</g>" % g, html, re.S)
     ids = lambda html, g: re.findall(r'data-a="(\w+)"', group(html, g).group(1))
-    m = bar("map", fn=PB)["html"]
-    assert "xic" in hidden(m), "the map's XIC button is in the bar and hidden while the page reports no scan data"
-    assert [i for i in ids(m, "v") if i not in hidden(m)] == ["fit", "mapzin", "mapzout", "maphelp"] and ids(m, "o") == ["dl", "max"] and not group(m, "a"), "the map zoom buttons go through the same renderer; no empty group"
+    m = bar("map", "global.hasScanData=()=>false;", fn=PB)["html"]
+    x = re.search(r'<button[^>]*data-a="xic"[^>]*>', m).group(0)
+    assert " hidden" not in x and 'aria-disabled="true"' in x and 'title="why.scans"' in x, "the map's XIC button stays in the bar, grey with the reason, while the page reports no scan data"
+    assert 'aria-disabled' not in re.search(r'<button[^>]*data-a="xic"[^>]*>', bar("map", "global.hasScanData=()=>true;", fn=PB)["html"]).group(0), "with scan data it is a plain button"
+    assert [i for i in ids(m, "v") if i not in hidden(m)] == ["fit", "mapzin", "mapzout", "maphelp", "xic"] and ids(m, "o") == ["dl", "max"] and not group(m, "a"), "the map zoom buttons go through the same renderer; no empty group"
     assert 'data-a="close"' not in m and 'data-a="more"' not in m, "close and the overflow stay in the header"
     c = bar("chrom", fn=PB)["html"]
     assert ids(c, "a") == ["iauto", "iall", "iman", "idel", "intf", "iclr"] and ids(c, "o") == ["dl", "max"]
