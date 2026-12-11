@@ -162,3 +162,76 @@ fn the_exit_codes_are_pinned() {
     assert_eq!(plan.get("schema").unwrap().str(), Some("raw-plan/1"));
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn find_lists_the_scans_with_the_fragment_and_the_loss() {
+    let (d, f) = two_precursors("ms2find");
+    let first = run(&[
+        "raw",
+        "ms2",
+        "find",
+        &f,
+        "--product",
+        "232.3",
+        "--loss",
+        "18",
+        "--rt",
+        "2.8,3.2",
+    ]);
+    let v_out = first.stdout.clone();
+    let v = json(&first);
+    assert_eq!(
+        v.get("query").unwrap().get("op").unwrap().str(),
+        Some("find")
+    );
+    // the members and the rows are the route's bytes
+    let out = String::from_utf8(v_out).unwrap();
+    let route = page_routes(&f)
+        .raw_ms2_route(&Query::parse(
+            "op=find&frag=232.3&loss=18&rt=2.8,3.2&limit=0",
+        ))
+        .unwrap()
+        .unwrap();
+    assert!(out.contains(&route[1..route.find(",\"summary\":{").unwrap()]));
+    let rows = v.get("rows").unwrap().arr();
+    assert!(!rows.is_empty() && rows.len() <= 50, "{rows:?}");
+    // 250.3 - 232.3 = 18.0: the fragment and the water loss are the same peak
+    let hits = rows[0].get("hits").unwrap().arr();
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[1].get("kind").unwrap().str(), Some("loss"));
+    assert_eq!(rows[0].get("precursor_mz").unwrap().f64(), Some(250.3));
+    // a share the weak scans do not reach
+    let all = json(&run(&[
+        "raw",
+        "ms2",
+        "find",
+        &f,
+        "--product",
+        "232.3",
+        "--set",
+        "min_rel=0",
+        "--limit",
+        "5",
+    ]));
+    assert!(all.get("n_total").unwrap().f64().unwrap() >= rows.len() as f64);
+    assert_eq!(all.get("rows").unwrap().arr().len(), 5);
+    assert_eq!(all.get("truncated").unwrap().bool(), Some(true));
+    // nothing to look for, or a target that is not a number: usage
+    for bad in [
+        vec!["raw", "ms2", "find", &f],
+        vec!["raw", "ms2", "find", &f, "--product", "x?"],
+        vec![
+            "raw",
+            "ms2",
+            "find",
+            &f,
+            "--loss",
+            "5",
+            "--set",
+            "min_rel=200",
+        ],
+    ] {
+        assert_eq!(run(&bad).code, 2, "{bad:?}");
+    }
+    let _ = std::fs::remove_dir_all(d);
+}

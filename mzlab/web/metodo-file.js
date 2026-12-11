@@ -53,7 +53,12 @@ function acquired(/** @type {any} */ d) {
   if (!a.length) return "";
   const rows = a.map(r => { const sh = r.shown || {};
     return `<tr>${num(EH(sh.precursor_mz ?? ""))}${num(EH(sh.ce_eV != null ? t("method.file.val.eV", { v: sh.ce_eV }) : ""))}${num(EH(String(r.scans ?? "")))}</tr>`; }).join("");
-  return `<table data-mfile="acquired"><caption class="sm muted" style="text-align:left">${EH(t("method.file.acquired"))}</caption><tr><th scope="col" class="num">${EH(t("method.file.precursor"))}</th><th scope="col" class="num">${EH(t("method.file.ce"))}</th><th scope="col" class="num">${EH(t("method.file.scans"))}</th></tr>${rows}</table>`;
+  // one row per precursor can run to thousands: closed by default, its summary says how many and which CE
+  const ce = a.filter(r => r.ce_eV != null).sort((x, y) => x.ce_eV - y.ce_eV).map(r => (r.shown || {}).ce_eV);
+  const span = ce.length ? (ce[0] === ce[ce.length - 1] ? ce[0] : `${ce[0]}–${ce[ce.length - 1]}`) : "";
+  const sum = t(span ? "method.file.acq.sum" : "method.file.acq.sumNoCe", { n: a.length.toLocaleString("en-US"), ce: span });
+  const tbl = `<table data-mfile="acquired"><caption class="sm muted" style="text-align:left">${EH(t("method.file.acquired"))}</caption><tr><th scope="col" class="num">${EH(t("method.file.precursor"))}</th><th scope="col" class="num">${EH(t("method.file.ce"))}</th><th scope="col" class="num">${EH(t("method.file.scans"))}</th></tr>${rows}</table>`;
+  return `<details data-mfile="acqfold" style="margin-top:6px"><summary class="sm" title="${EH(t("method.file.acq.tip"))}">${EH(sum)}</summary>${tbl}</details>`;
 }
 
 /** the texts of the warnings of `file_method/1`: the name/precursor warning with its numbers (`warn.file.nameMz`), any other by its generic text */
@@ -75,7 +80,7 @@ const tipOf = s => ` title="${EH(srcText(s))}"`;
 /** the collapsed list of sources: one line per part, so a phone or a printed report has them too */
 function sourceList(/** @type {[string, Src][]} */ items) {
   const li = items.filter(([, s]) => s !== undefined).map(([name, s]) => `<li><b>${EH(name)}</b>: ${EH(srcText(s))}</li>`).join("");
-  return li ? `<details data-mfile="sources" style="margin-top:6px"><summary class="sm">${EH(t("method.src.title"))}</summary><ul class="sm" style="margin:4px 0 0;padding-left:18px">${li}</ul></details>` : "";
+  return li ? `<details data-mfile="sources" style="margin-top:6px"><summary class="sm" title="${EH(t("method.src.tip"))}">${EH(t("method.src.title"))}</summary><ul class="sm" style="margin:4px 0 0;padding-left:18px">${li}</ul></details>` : "";
 }
 
 /** the nice tick step for an axis of `max` minutes: at most about eight labels */

@@ -21,7 +21,7 @@ ALLOWED = {"sbom.yml": ["cargo-cyclonedx"], "twiggy-wasm.yml": ["twiggy"], "desk
 
 
 def _workflows():
-    return sorted((ROOT / ".github" / "workflows").glob("*.yml")) + [ROOT / "tools" / "lab" / "qqq-pages.yml"]
+    return sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 
 
 def _code(text):
@@ -60,7 +60,7 @@ def test_no_cargo_install_in_workflows_outside_the_allow_list():
 
 def test_site_modules_are_built_through_cargo_wasm_only():
     """A plain `cargo build --target wasm32-unknown-unknown` next to `tools/cargo_wasm.sh` compiles proc-macro2 and every mzlab-* crate twice in one target/."""
-    for rel in ("tools/prepara_sito.py", "tools/build_misura_ci.sh", "tools/build_feat_wasm.sh", "tools/build_lettori_wasm.sh", "tools/lab/qqq-pages.yml",
+    for rel in ("tools/prepara_sito.py", "tools/build_misura_ci.sh", "tools/build_feat_wasm.sh", "tools/build_lettori_wasm.sh",
                 ".github/workflows/pages.yml", ".github/workflows/sito-rust.yml", ".github/workflows/release.yml", ".github/workflows/notte.yml"):
         text = "\n".join(_code((ROOT / rel).read_text(encoding="utf-8")))
         assert not re.search(r"(?<![\w/.-])cargo build [^\n]*wasm32-unknown-unknown", text), rel

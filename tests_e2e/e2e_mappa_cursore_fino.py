@@ -61,12 +61,13 @@ try:
                     hover(14.38, 364.3)
                     top = pg.evaluate(f"(()=>{{const s={M}._mz,a={M}._a,sp=s.spec,o=[];for(let i=0;i<sp.mz.length;i++)if(sp.mz[i]>=a.y0&&sp.mz[i]<=a.y1)o.push([sp.mz[i],sp.y[i]]);return o.sort((u,v)=>v[1]-u[1]).slice(0,6)}})()")
                     assert len(top) >= 3, top
+                    tz = pg.evaluate("window.QTZ || 1")          # the Settings text size (1.08 by default since #4627) scales the label
                     for mz, _ in top:
                         hover(14.38, mz)
                         L = pg.evaluate(f"({M}._mz.lbls||[]).map(l=>({{...l}}))"); W = pg.evaluate(f"{M}._mz.sp.getBoundingClientRect().width")
                         cur = [l for l in L if l.get("cur")]; assert len(cur) == 1, (mz, L)
                         c = cur[0]
-                        assert c["h"] <= 13 and c["y"] >= 0 and c["x"] >= 0 and c["x"] + c["w"] <= W, ("small and inside the panel", c, W)
+                        assert c["h"] <= 13 * tz and c["y"] >= 0 and c["x"] >= 0 and c["x"] + c["w"] <= W, ("small and inside the panel", c, W)
                         for o in L:
                             if o is not c: assert o["y"] + o["h"] <= c["y"] or c["y"] + c["h"] <= o["y"] or o["x"] + o["w"] <= c["x"] or c["x"] + c["w"] <= o["x"], ("overlap", c, o)
                 step(f"{width} px: the label of the peak under the cursor is small, inside the panel and on no neighbour", label)

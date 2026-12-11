@@ -14,7 +14,11 @@ pub(super) fn with_table(files: &str, auto: &str, columns: &[String]) -> Result<
     let doc = mzlab_core::manint::windows_doc("--auto", auto, &cols, None)?;
     let csv = mzlab_core::manint::table_text(files, &doc, false)?;
     let table = csv_to_json(&csv);
+    // the --auto keys follow, its own `peak-windows/1` name replaced by the name of the one-call answer
     let body = auto.strip_prefix('{').unwrap_or(auto);
+    let body = body
+        .strip_prefix("\"schema\":\"peak-windows/1\",")
+        .unwrap_or(body);
     Ok(format!(
         "{{\"schema\":\"peak-table-auto/1\",{},\"table\":{}}}\n",
         body.trim_end().trim_end_matches('}'),
