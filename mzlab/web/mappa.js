@@ -270,7 +270,7 @@ window.MAPPA = (() => {
     const key = specKeyAt(c); if (s.spec && s.spec.key === key) return s.spec;
     const sp = SIGHT.get(key); if (sp) s.spec = sp; return sp || null;
   }
-  const aim = (/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) => { const a = p._a, sp = pt && a && !a.pda && !a.ref && isHrF(a.f) ? specFor(p, pt) : null; return sp ? MIRINO.aimAt(sp, pt, Math.max(6 * Math.abs(a.y1 - a.y0) / Math.max(1, p.cv.clientHeight - M.t - M.b), xicTol(a.f, pt.mz))) : pt; };   // HR: the most intense MS1 peak within 6 px, else `none`
+  const aim = (/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) => { const a = p._a, sp = pt && a && !a.pda && !a.ref && isHrF(a.f) ? specFor(p, pt) : null; return sp ? MIRINO.aimAt(sp, pt, Math.max(6 * Math.abs(a.y1 - a.y0) / Math.max(1, p.cv.clientHeight - M.t - M.b), xicTol(a.f, pt.mz)), (x => x && x.key === xicKey(a.f, a, x.c) ? x : null)(st(p).xic)) : pt; };   // HR: the most intense MS1 peak within 6 px, else `none`
   function xicFor(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
     const s = st(p), a = p._a, f = a && a.f; if (!f || !pt) return null;
     const key = xicKey(f, a, pt.mz); if (s.xic && s.xic.key === key) return s.xic;

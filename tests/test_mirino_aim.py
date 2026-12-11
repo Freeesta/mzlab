@@ -43,3 +43,11 @@ def test_aim_at_moves_the_pointer_or_marks_none():
     r = run("o.aimAt({mz:[291.51,291.52],y:[40,90]},{rt:1,mz:291.5148},0.02)")
     assert r == {"rt": 1, "mz": 291.52, "aimed": 291.5148}
     assert run("o.aimAt({mz:[100],y:[9]},{rt:1,mz:291.5},0.02)") == {"rt": 1, "mz": 291.5, "none": True}
+
+
+@needs_node
+def test_aim_at_keeps_the_trace_on_screen_while_the_peak_is_inside_it():
+    prev = "{c:291.5200,tol:0.01}"
+    assert run(f"o.aimAt({{mz:[291.5203],y:[9]}},{{rt:1,mz:291.51}},0.02,{prev})")["mz"] == 291.52
+    assert run(f"o.aimAt({{mz:[291.5290],y:[9]}},{{rt:1,mz:291.51}},0.02,{prev})")["mz"] == 291.529
+    assert run("o.aimAt({mz:[291.5203],y:[9]},{rt:1,mz:291.51},0.02,null)")["mz"] == 291.5203
