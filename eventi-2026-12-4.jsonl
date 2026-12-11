@@ -24754,3 +24754,4 @@
 {"v":1,"ts_utc":"2026-12-11T23:27:23Z","tipo":"run","workflow":"test","esito":"cancelled","main":true,"durata_s":671,"attivo_s":0,"coda_s":0,"jobs":{},"pr":null,"sha":"6be9d980eaddf983855407a02b89c4621f2612cb","run_id":48896382652,"run_attempt":1}
 {"v":1,"ts_utc":"2026-12-11T23:27:23Z","tipo":"annullamento","k":"48896382652","workflow":"test","minuti_runner":0.0,"sostituito_da":"79f914118211b8abc4c1953f5d783dbbca6b960b","pr":null,"sha":"6be9d980eaddf983855407a02b89c4621f2612cb","run_id":48896382652,"run_attempt":1}
 {"v":1,"ts_utc":"2026-12-11T23:53:05Z","tipo":"coda","k":"2026-12-11T23:53:05Z","aperte":32,"indietro":23,"sporche":3,"verdi_in_attesa":1,"piu_vecchia_aperta_s":268515,"piu_vecchia_verde_s":199}
+{"v":1,"ts_utc":"2026-12-11T23:54:26Z","tipo":"coda","k":"2026-12-11T23:54:26Z","aperte":32,"indietro":23,"sporche":3,"verdi_in_attesa":1,"piu_vecchia_aperta_s":268596,"piu_vecchia_verde_s":280}
