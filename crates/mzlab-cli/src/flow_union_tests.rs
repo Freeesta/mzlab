@@ -324,16 +324,42 @@ fn marked_points_join_the_table_without_replacing_a_row() {
     let plan = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzfeat","type":"table"},{"name":"marked.csv","type":"table"}],"steps":[
         {"id":"uni","step":"features.union@1","in":{"table":["file:a.mzfeat","file:marked.csv"]},"params":{"origin":"on"}}]}"#;
     let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &d.join("work"), 1, None).unwrap();
-    assert!(run.skipped.is_empty() && !prov.contains("\"error\""), "{prov}");
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
     let csv = std::fs::read_to_string(d.join("work").join("uni.csv")).unwrap();
     // a.mzfeat has 3 rows; M1 sits on 402.2 at RT 4: 3 + 1 targets
     assert_eq!(csv.lines().count(), 5, "{csv}");
-    assert_eq!(csv.lines().filter(|l| l.ends_with(",a.mzfeat+marked.csv")).count(), 1, "{csv}");
-    assert_eq!(csv.lines().filter(|l| l.ends_with(",marked.csv")).count(), 1, "{csv}");
-    assert_eq!(csv.lines().filter(|l| l.ends_with(",a.mzfeat")).count(), 2, "{csv}");
-    let params = mzlab_feat::flow_ms2::json_params(&page_params(&[("origin", Value::Str("on".into()))])).unwrap();
+    assert_eq!(
+        csv.lines()
+            .filter(|l| l.ends_with(",a.mzfeat+marked.csv"))
+            .count(),
+        1,
+        "{csv}"
+    );
+    assert_eq!(
+        csv.lines().filter(|l| l.ends_with(",marked.csv")).count(),
+        1,
+        "{csv}"
+    );
+    assert_eq!(
+        csv.lines().filter(|l| l.ends_with(",a.mzfeat")).count(),
+        2,
+        "{csv}"
+    );
+    let params =
+        mzlab_feat::flow_ms2::json_params(&page_params(&[("origin", Value::Str("on".into()))]))
+            .unwrap();
     let a = tables()[0].1.clone();
-    let m = mzlab_feat::union::union_text(&params, &[("a.mzfeat".into(), a), ("marked.csv".into(), marked.as_bytes().to_vec())]).unwrap();
+    let m = mzlab_feat::union::union_text(
+        &params,
+        &[
+            ("a.mzfeat".into(), a),
+            ("marked.csv".into(), marked.as_bytes().to_vec()),
+        ],
+    )
+    .unwrap();
     assert_eq!(m.csv, csv);
     let _ = std::fs::remove_dir_all(&d);
 }
