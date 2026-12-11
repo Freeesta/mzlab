@@ -382,8 +382,7 @@ const getFormula = (/** @type {string} */ f, /** @type {string | undefined} */ a
 // default adduct from the polarity of the visible files
 // polarity of the files (read from the mzML): a small sign next to the name, the default adduct of a graph follows ITS files
 const POLS = /** @type {Record<string, string[]>} */ ({ positive: ["+", "pol.positive"], negative: ["−", "pol.negative"], mixed: ["±", "pol.mixed"], unknown: ["?", "pol.unknown"] });
-// the polarity: beside a file only its sign (+, −, ±; the tooltip says "ESI positive"...), to leave the room to the name; "ESI+" / "ESI−" only in figure captions (polLabel).
-// Beside every file whose polarity is known, also when all the files share it (owner, 11 Dec: the polarity must be seen at a glance); list is kept for old callers
+// the polarity: beside a file only its sign (+, −, ±; the tooltip says "ESI positive"...), to leave the room to the name; "ESI+" / "ESI−" only in figure captions (polLabel). Beside every file whose polarity is known, also when all the files share it (owner, 11 Dec: the polarity must be seen at a glance); list is kept for old callers
 const polLabel = (/** @type {Bag | null | undefined} */ f) => (/** @type {Record<string, string>} */ ({ positive: "ESI+", negative: "ESI\u2212", mixed: "ESI\u00b1" })[f && f.polarity] || "ESI?");
 const polSign = /** @type {(f: Bag | null | undefined, list?: FileAperto[] | null) => string} */ ((f, list) => { const q = POLS[f && f.polarity]; if (!q || q === POLS.unknown) return ""; return `<span class="pol" title="${I18N.t(q[1])}" aria-label="${I18N.t(q[1])}">${q[0]}</span>`; });
 // the polarity written once in the heading of a group when all its files share it: " · ESI+"
@@ -752,10 +751,8 @@ function bindFileReorder() {
 const typeTag = (/** @type {boolean} */ blank) => `<abbr class="ftag" title="${blank ? I18N.t("files.type.blk.title") : I18N.t("files.type.std.title")}">${blank ? I18N.t("files.type.blk") : I18N.t("files.type.std")}</abbr>`;
 // While files are still being read or opened, renders are throttled to one per interval (files arrive one every ~150 ms, so one frame merges nothing); the trailing render always runs. Outside loading the call is synchronous; renderFileList.now() always renders at once.
 const FLQ = { tm: 0, force: false }; renderFileList.now = () => { FLQ.tm = 0; FLQ.force = true; try { renderFileList(); } finally { FLQ.force = false; } };
-// a long file name is cut in the MIDDLE, never at the end: the start and the last characters (replicate, time point, polarity...) stay readable; the full name is the tooltip
-// of the row. Two spans: the first shrinks with an ellipsis, the tail never does, so the cut follows the width of the list with no measuring. The text of .nm stays the whole name
-const nmMid = (/** @type {string | undefined} */ v) => {
-  const s = String(v || ""); if (s.length <= 16) return EH(s);
+// a long file name is cut in the MIDDLE, never at the end: the start and the last characters (replicate, time point, polarity...) stay readable; the full name is the tooltip of the row. Two spans: the first shrinks with an ellipsis, the tail never does, so the cut follows the width of the list with no measuring. The text of .nm stays the whole name
+const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || ""); if (s.length <= 16) return EH(s);
   let t = 9; for (let j = 7; j <= 12; j++) if (/[_\-. ]/.test(s[s.length - j - 1])) { t = j + 1; break; }
   return `<span class="nm-a">${EH(s.slice(0, s.length - t))}</span><span class="nm-b">${EH(s.slice(s.length - t))}</span>`;
 };
