@@ -30,6 +30,7 @@
      "kind": {"enum": ["dda", "ms2"]},
      "ms2_scans": {"type": "integer"},
      "linked_scans": {"type": "integer"},
+     "other_polarity_scans": {"type": "integer", "description": "MS2 scans of the other polarity than the table, not linked (0 when the table has no polarity)"},
      "tol": {"type": "number"},
      "tol_unit": {"enum": ["ppm", "Da", "Da unit"]}
     }
