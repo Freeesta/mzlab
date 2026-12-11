@@ -53,7 +53,7 @@ export function writableFallback(g, worker) {
 export function copyCommand(g, text) {
   const d = g.document; if (!d || !d.body || typeof d.execCommand !== "function") return false;
   const back = d.activeElement, t = d.createElement("textarea");
-  t.value = text; t.setAttribute("readonly", ""); t.setAttribute("aria-hidden", "true");
+  t.value = text; t.setAttribute("readonly", ""); t.setAttribute("aria-hidden", "true"); t.dataset.copyTmp = "1";      // eventi.js: a focus that only passes through it is not a move
   t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:calc(16px*var(--tz,1))";
   (d.querySelector("dialog[open]") || d.body).appendChild(t); t.select();      // inside an open modal: the rest of the page is inert
   let ok = false; try { ok = !!d.execCommand("copy"); } catch (_) { ok = false; }
