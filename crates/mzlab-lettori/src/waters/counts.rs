@@ -1,5 +1,6 @@
 //! What two sources of the same count of a folder do not agree on, as notices of `open`: the channels of a SIR/MRM function (`_FUNCTNS.INF` against the records per scan of
-//! the IDX, and scans with fewer records than the others), the functions (`_extern.inf` against `_FUNCTNS.INF`), scans past a DAT cut short and a missing `_HEADER.TXT`.
+//! the IDX, and scans with fewer records than the others), the functions (`_extern.inf` against `_FUNCTNS.INF`), scans past a DAT cut short, an IDX cut short and a
+//! missing `_HEADER.TXT`.
 //! Nothing is guessed: the notice names what is absent. `losses` counts the scans of the index that are not read, with the key of the cause (`Reader::losses`).
 
 use super::inf::Extern;
@@ -25,8 +26,10 @@ pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses
     let scanning = || funs.iter().filter(|f| !f.f.mirato());
     let gone = scanning().filter(|f| f.dat.is_none()).map(rows).sum();
     let width = scanning().filter(|f| f.dat.is_some() && f.cod.is_none());
+    // an IDX cut short loses at least the scan of its cut row, or the records the DAT holds past its last row
+    let idx_cut = funs.iter().filter(|f| f.idx_cut).count();
     let parts = [
-        (cut(funs), TRUNCATED),
+        (cut(funs) + idx_cut, TRUNCATED),
         (gone, MEMBER_MISSING),
         (width.map(rows).sum(), RECORD_WIDTH),
         (
@@ -88,6 +91,14 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
                 )
             }),
     );
+    // an IDX cut short: its whole rows are read, the scans past them are not in the folder any more
+    v.extend(funs.iter().filter(|f| f.idx_cut).map(|f| {
+        let k = f.f.indice;
+        format!(
+            "function {k}: _FUNC{k:03}.IDX cut short, {} whole scans read, the rest left out",
+            f.righe.len()
+        )
+    }));
     // a function `_extern.inf` describes past the end of `_FUNCTNS.INF` is named; it has no data to read
     let past: Vec<String> = ext
         .funzioni
