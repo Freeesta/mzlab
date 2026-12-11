@@ -1,0 +1,9 @@
+{
+  "name": "mzlab-feedback-worker",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker of the no-account report form (mzlab/web/bug-report.js); deploy: wrangler deploy",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}
