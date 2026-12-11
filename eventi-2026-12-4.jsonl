@@ -22285,3 +22285,8 @@
 {"v":1,"ts_utc":"2026-12-11T21:03:03Z","azione":"push","titolo":"Site reads Waters MassLynx folders directly, without an mzML in OPFS","merge_main":false,"aree":{"rust":1,"docs":4,"web":3,"test":1},"tipo":"pr","pr":4696,"sha":"e435f3d812ce2f66a7f6d2e8a7d9d5aef26dcfb7"}
 {"v":1,"ts_utc":"2026-12-11T21:17:32Z","azione":"push","titolo":"Keep contract_tests.rs at 500 lines after the merge of main","merge_main":false,"aree":{"rust":1},"tipo":"pr","pr":4681,"sha":"fe686c9ba99586e7f470c8de18d48f856437c50c"}
 {"v":1,"ts_utc":"2026-12-11T22:00:59Z","azione":"push","titolo":"Site reads SCIEX variant .wiff pairs directly, without an mzML in OPFS","merge_main":false,"aree":{"rust":8,"docs":3,"web":4,"test":5},"tipo":"pr","pr":4711,"sha":"f0b77d8ff819a52d7d14fe007a06cd10b8ef35f1"}
+{"v":1,"ts_utc":"2026-12-11T22:33:49Z","tipo":"conflitto_risolto","pr":4640,"sha":"ab99cf4f53e13ff39970083062dc3d47642c833e"}
+{"v":1,"ts_utc":"2026-12-11T22:33:51Z","tipo":"conflitto_risolto","pr":4418,"sha":"ab99cf4f53e13ff39970083062dc3d47642c833e"}
+{"v":1,"ts_utc":"2026-12-11T22:36:24Z","tipo":"coda","k":"2026-12-11T22:36:24Z","aperte":43,"indietro":29,"sporche":7,"verdi_in_attesa":0,"piu_vecchia_aperta_s":263914,"piu_vecchia_verde_s":null}
+{"v":1,"ts_utc":"2026-12-11T22:36:32Z","azione":"aperta","tipo":"pr","pr":4723,"sha":"cb5334bfebf9e0f9e5c9455d891631de89ec4745"}
+{"v":1,"ts_utc":"2026-12-11T22:34:48Z","azione":"aperta","tipo":"pr","pr":4721,"sha":"b34c0609044209770c3f853567b8aab24f480de5"}
