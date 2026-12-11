@@ -14,9 +14,10 @@ window.CLOSABLE = (() => {
   const prune = () => { for (let i = open.length - 1; i >= 0; i--) if (!shown(open[i].el)) open.splice(i, 1); };
   /** the newest open surface, or null */
   const top = () => { prune(); return open.length ? open[open.length - 1] : null; };
-  // an X the surface already has: a button.x, a marked one, or one named Close (the data table's); a row's × that removes an item is not one
-  const hasX = (/** @type {HTMLElement} */ el) => [...el.querySelectorAll("button")].some(b => !b.closest("[hidden]")
-    && (b.matches(".x, [data-cl-x]") || (b.getAttribute("aria-label") || "").trim() === T("common.close")));
+  // an X the surface already has: a button.x, a marked one, one named Close (the data table's) or the corner X of dialog-comune.js (`[data-dlgx]`, a span);
+  // a row's × that removes an item is not one. Two X in one corner overlap: the second is never added.
+  const hasX = (/** @type {HTMLElement} */ el) => [...el.querySelectorAll("button, [data-dlgx]")].some(b => !b.closest("[hidden]")
+    && (b.matches(".x, [data-cl-x], [data-dlgx]") || (b.getAttribute("aria-label") || "").trim() === T("common.close")));
   /** @param {HTMLElement} el @param {() => void} close */
   function addX(el, close) {
     if (hasX(el)) return;
@@ -58,7 +59,9 @@ window.CLOSABLE = (() => {
     if (t !== v.el && v.el.contains(t)) return;
     if (t === v.el) { const r = v.el.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return; }   // the backdrop of a modal dialog is the dialog itself
     if (t.closest("[data-cl-keep]")) return;                                              // lists and tips that belong to the surface but live on <body>
-    v.close();
+    // closed once the press is over: closing at pointerdown can repaint what was pressed (a bar button), and its click would be lost
+    const done = () => { removeEventListener("pointerup", done, true); removeEventListener("pointercancel", done, true); setTimeout(() => { if (open.includes(v)) v.close(); }, 0); };
+    addEventListener("pointerup", done, true); addEventListener("pointercancel", done, true);
   }
   if (typeof document !== "undefined") {
     document.addEventListener("keydown", onKey);

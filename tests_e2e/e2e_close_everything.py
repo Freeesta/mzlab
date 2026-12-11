@@ -20,8 +20,8 @@ NEUTRAL = """(s => { const sf = document.querySelector(s), W = innerWidth, H = i
     if (e === sf || e.contains(sf)) return [x, y]; if (sf.contains(e) || e.closest(busy)) continue; return [x, y]; }
   return null; })"""
 # the X: a visible button of the surface named Close (or class x), not covered by anything at its centre
-XBTN = """(s => { const sf = document.querySelector(s); const bs = [...sf.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.closest('[hidden]')
-  && (b.classList.contains('x') || b.hasAttribute('data-cl-x') || /^(close|chiudi)$/i.test((b.getAttribute('aria-label') || b.title || '').trim())));
+XBTN = """(s => { const sf = document.querySelector(s); const bs = [...sf.querySelectorAll('button, [data-dlgx]')].filter(b => b.getClientRects().length && !b.closest('[hidden]')
+  && (b.classList.contains('x') || b.hasAttribute('data-cl-x') || b.hasAttribute('data-dlgx') || /^(close|chiudi)$/i.test((b.getAttribute('aria-label') || b.title || '').trim())));
   for (const b of bs) { const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) continue; const h = document.elementFromPoint(cx, cy); if (h && (h === b || b.contains(h))) return [cx, cy]; }
   return null; })"""
