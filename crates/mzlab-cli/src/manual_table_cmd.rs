@@ -19,7 +19,7 @@ mod ions_cmd;
 mod one;
 #[path = "manual_table_rtref.rs"]
 mod rt;
-use crate::Outcome;
+use crate::{error_text::params_path, Outcome};
 use ions_cmd::IonAsk;
 use one::csv_to_json;
 
@@ -140,7 +140,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
             "--windows" => {
                 windows = Some(PathBuf::from(it.next().ok_or("--windows needs a path")?))
             }
-            "--params" => params = Some(PathBuf::from(it.next().ok_or("--params needs a path")?)),
+            "--params" => params = Some(params_path(it.next().ok_or("--params needs a path")?)?),
             "--times" => times = Some(PathBuf::from(it.next().ok_or("--times needs a path")?)),
             "--traces" => traces.push(PathBuf::from(it.next().ok_or("--traces needs a path")?)),
             "--columns" => {
