@@ -37,7 +37,7 @@ pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick
             h(j) > 0.0 && (j == 0 || h(j) > h(j - 1)) && (j + 1 == nmz || h(j) >= h(j + 1))
         })
         .collect();
-    cand.sort_by(|&a, &b| h(b).total_cmp(&h(a)).then(a.cmp(&b)));
+    crate::sortc::slice_by(&mut cand, |&a, &b| h(b).total_cmp(&h(a)).then(a.cmp(&b)));
     let mut out: Vec<Pick> = Vec::new();
     for j in cand {
         if out.len() == n {
@@ -51,7 +51,7 @@ pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick
             });
         }
     }
-    out.sort_by_key(|p| p.col);
+    crate::sortc::slice_by_key(&mut out, |p| p.col);
     out
 }
 
@@ -87,7 +87,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![3, 7]
         );
-        assert!(pick(&vec![0.0; 40], 4, 10, 5, 0).is_empty());
+        assert!(pick(&[0.0; 40], 4, 10, 5, 0).is_empty());
     }
 
     #[test]
