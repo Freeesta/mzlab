@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peak-windows/1",
+  "title": "peak-windows/1: the windows of `mzlab-cli peak table --auto`, the object `peak table --windows` takes back",
+  "description": "The engine's peaks of every channel of every sample grouped by time: the bytes of `mzlab-cli peak table --auto` and of the page's api/manauto (one Rust route, crates/mzlab-core/src/manint_auto.rs). Saved to a file it is a windows document: `peak table --windows` reads it back, with or without the schema key, and keeps the keys it does not use. `--columns` and `--max-shift` given with `--windows` are written into it as `columns` and `max_shift`. The --params keys min_half, max_fwhm, max_asym (shape gates, 0 = off) echo after tol while on; a window that misses one is state forced with shape_checks. `peak-table-auto/1` is this answer with the measured table added (--with-table).",
+  "type": "object",
+  "required": [
+    "schema",
+    "tol",
+    "windows",
+    "log",
+    "groups",
+    "unmatched"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "peak-windows/1"
+    },
+    "tol": {
+      "type": "number",
+      "description": "Retention-time tolerance used to group peaks across samples, min."
+    },
+    "windows": {
+      "type": "array",
+      "description": "Every peak found, as a window usable in a windows file: file and tr (sample and channel index), a and b (min), the line under the peak, grp (group mean time, min), origin auto or unmatched, sn, state.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "tr",
+          "a",
+          "b",
+          "baseline",
+          "line",
+          "grp",
+          "origin",
+          "sn",
+          "state"
+        ],
+        "properties": {
+          "file": {
+            "type": "integer"
+          },
+          "tr": {
+            "type": "integer"
+          },
+          "a": {
+            "type": "number"
+          },
+          "b": {
+            "type": "number"
+          },
+          "baseline": {
+            "const": "line"
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[t0, baseline at t0, t1, baseline at t1]."
+          },
+          "grp": {
+            "type": "number"
+          },
+          "origin": {
+            "enum": [
+              "auto",
+              "unmatched"
+            ]
+          },
+          "sn": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "detected",
+              "forced"
+            ],
+            "description": "detected for the engine's peak; forced when it misses a shape gate that is on."
+          },
+          "shape_checks": {
+            "type": "array",
+            "description": "Only while a shape gate is on (min_half, max_fwhm, max_asym): the three checks in a fixed order, each with the measured value, the limit (null while that gate is off), op and pass (crates/mzlab-core/src/shape_gates.rs, the shape of quant-targets-log/1 checks[]).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "limit",
+                "op",
+                "pass"
+              ],
+              "properties": {
+                "name": {
+                  "enum": [
+                    "half_pts",
+                    "fwhm_s",
+                    "asym"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "limit": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "op": {
+                  "enum": [
+                    ">=",
+                    "<="
+                  ]
+                },
+                "pass": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "log": {
+      "type": "array",
+      "description": "Per sample and channel, the apex times the engine found.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "tr",
+          "peaks"
+        ],
+        "properties": {
+          "file": {
+            "type": "integer"
+          },
+          "tr": {
+            "type": "integer"
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "integer",
+      "description": "Number of time groups."
+    },
+    "unmatched": {
+      "type": "integer",
+      "description": "Peaks alone in their group while the channel exists in more than one sample."
+    },
+    "min_half": {
+      "type": "integer",
+      "description": "Shape gate, only written while a gate is on: fewest scans at or over half the height (0 = off)."
+    },
+    "max_fwhm": {
+      "type": "number",
+      "description": "Shape gate, only written while a gate is on: widest FWHM, s (0 = off)."
+    },
+    "max_asym": {
+      "type": "number",
+      "description": "Shape gate, only written while a gate is on: largest asymmetry at 10 % of the height, 0 (off) or at least 1."
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Only in a windows file: the extra table columns `--columns` put in it."
+    },
+    "max_shift": {
+      "type": "number",
+      "description": "Only in a windows file: the largest move of a followed window, min (`--max-shift`)."
+    }
+  },
+  "examples": [
+    {
+      "schema": "peak-windows/1",
+      "tol": 0.1,
+      "windows": [
+        {
+          "file": 1,
+          "tr": 0,
+          "a": 1.8667,
+          "b": 2.2133,
+          "baseline": "line",
+          "line": [
+            1.8667,
+            106.705800022642,
+            2.2133,
+            114.67080042666393
+          ],
+          "grp": 2.08,
+          "origin": "auto",
+          "sn": 116.6936787904214,
+          "state": "detected"
+        }
+      ],
+      "log": [
+        {
+          "file": 0,
+          "tr": 1,
+          "peaks": []
+        }
+      ],
+      "groups": 8,
+      "unmatched": 0
+    }
+  ]
+}

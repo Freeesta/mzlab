@@ -9,20 +9,26 @@ use crate::Result;
 /// The scan the first window shows for the time `rt` (minutes): the nearest of the scans of the provisional TIC (`readers::tic_ms1`: the MS1 scans, or
 /// every scan of a file with none); the earlier one of two at the same distance. `None` for an empty index or a time that is not a number.
 pub fn nearest(entries: &[ScanEntry], rt: f64) -> Option<usize> {
+    let rows: Vec<(f64, u8)> = entries.iter().map(|v| (v.rt, v.livello)).collect();
+    nearest_rows(&rows, rt)
+}
+
+/// [`nearest`] over the time and level of each row (a `.raw` read from its head alone, `rawreader::first`).
+pub fn nearest_rows(rows: &[(f64, u8)], rt: f64) -> Option<usize> {
     if rt.is_nan() {
         return None;
     }
-    let ms1 = entries.iter().any(|v| v.livello == 1);
+    let ms1 = rows.iter().any(|v| v.1 == 1);
     let mut best: Option<(usize, f64)> = None;
-    for (k, v) in entries.iter().enumerate() {
-        if ms1 && v.livello != 1 {
+    for (k, &(t, level)) in rows.iter().enumerate() {
+        if ms1 && level != 1 {
             continue;
         }
         // an infinite time picks the last scan (or the first): every distance to it would be the same
         let d = if rt.is_infinite() {
-            -v.rt * rt.signum()
+            -t * rt.signum()
         } else {
-            (v.rt - rt).abs()
+            (t - rt).abs()
         };
         if best.is_none_or(|(_, b)| d < b) {
             best = Some((k, d));
@@ -37,12 +43,21 @@ pub fn nearest(entries: &[ScanEntry], rt: f64) -> Option<usize> {
 pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     let index = l.index(c)?;
     let scans = index.len();
-    let Some(e) = index.get(k) else {
+    let Some(e) = index.get(k).cloned() else {
         return Err(crate::Error::new("err.scan.outside"));
     };
-    let (rt, level, polarity, filter, id) =
-        (e.rt, e.livello, e.polarita, e.filtro.clone(), e.id.clone());
     let s = crate::mzidx_reader::spettro(l, c, k)?;
+    Ok(bytes_of(&e, k, scans, &s))
+}
+
+/// The bytes of [`bytes`] for scan `k` of `scans`, its row `e` and its points `s`.
+pub(crate) fn bytes_of(
+    e: &ScanEntry,
+    k: usize,
+    scans: usize,
+    s: &crate::mzml::Spectrum,
+) -> Vec<u8> {
+    let (rt, level, polarity, filter, id) = (e.rt, e.livello, e.polarita, &e.filtro, &e.id);
     let n = s.mz.len();
     let mut o = Out::default();
     o.raw("{\"schema\":\"early_scan/1\",\"k\":").int(k as i64);
@@ -56,7 +71,7 @@ pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
         .int(i64::from(polarity));
     o.raw(",\"profile\":")
         .raw(if s.profile { "true" } else { "false" });
-    o.raw(",\"filter\":").str(&filter).raw(",\"id\":").str(&id);
+    o.raw(",\"filter\":").str(filter).raw(",\"id\":").str(id);
     o.raw(",\"n\":").int(n as i64).raw("}");
     let mut out = Vec::with_capacity(4 + o.0.len() + 16 * n);
     out.extend_from_slice(&(o.0.len() as u32).to_le_bytes());
@@ -64,5 +79,5 @@ pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     s.mz.iter()
         .for_each(|v| out.extend_from_slice(&v.to_le_bytes()));
     (0..n).for_each(|i| out.extend_from_slice(&s.intensity_f64(i).to_le_bytes()));
-    Ok(out)
+    out
 }

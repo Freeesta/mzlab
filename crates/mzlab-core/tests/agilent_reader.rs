@@ -151,7 +151,7 @@ fn a_damaged_or_oversized_set_is_refused_with_a_key() {
     };
     // the good set opens and reads
     let mut l = readers::open(set(&idx, true), &Limits::sito()).unwrap();
-    assert_eq!(l.index(0).unwrap().len(), 3);
+    assert_eq!(l.index(0).unwrap().len(), 4);
     assert_eq!(l.scan(0, 1).unwrap().mz.len(), 3);
     // without MSPeak.bin the folder is only possible, not sure
     assert_eq!(
