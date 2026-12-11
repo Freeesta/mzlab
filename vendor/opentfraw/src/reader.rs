@@ -498,6 +498,12 @@ impl RawFileReader {
     /// other error names the structure, the version and the file size.
     pub fn open<R: Read + Seek>(source: R) -> Result<Self> {
         let mut r = BinaryReader::new(source);
+        let head = head::read(&mut r)?;
+        Self::rest(head, r)
+    }
+
+    /// Steps 9 on of [`Self::open`], from the head and the reader where the head stopped.
+    fn rest<R: Read + Seek>(head: head::ScanHead, mut r: BinaryReader<R>) -> Result<Self> {
         let head::ScanHead {
             mut warnings,
             header,
@@ -513,7 +519,8 @@ impl RawFileReader {
             flat_peaks,
             scan_format,
             scan_events,
-        } = head::read(&mut r)?;
+            end_pos: _,
+        } = head;
         let version = header.version;
 
         // 9. Error log
