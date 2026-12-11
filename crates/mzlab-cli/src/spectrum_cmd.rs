@@ -106,14 +106,14 @@ pub(crate) fn scan_index(
     })
 }
 
-/// The members of the route answer that are not arrays, as JSON members.
+/// The members of the route answer that are not arrays, as JSON members (`bg` of a background goes to `evidence.minus.bg`, not twice).
 fn scalar_members(text: &str) -> Result<String> {
     let mut ans = Out::default();
     let v = parse(text.as_bytes())?;
     for (k, x) in v
         .entries()
         .iter()
-        .filter(|(_, x)| !matches!(x, Value::Arr(_)))
+        .filter(|(k, x)| !matches!(x, Value::Arr(_)) && k != "bg")
     {
         ans.raw(if ans.0.is_empty() { "" } else { "," })
             .str(k)
@@ -344,34 +344,19 @@ pub fn get(args: Vec<String>) -> Outcome {
     )
 }
 
-/// The blank of `--minus FILE [--minus-sample ID] [--minus-rt A,B]`: its file (`FILE` itself with only `--minus-sample`), sample and window.
+/// The blank of `--minus FILE [--minus-sample ID] [--minus-rt A,B[,C,D]]`: its file (`FILE` itself with only `--minus-sample` or only `--minus-rt`),
+/// sample and window(s): four numbers are two background windows (before and after a peak) averaged as one.
 #[allow(clippy::type_complexity)]
 fn blank_of(
     p: &Parsed,
     file: &Path,
-) -> std::result::Result<Option<(PathBuf, Option<u32>, Option<(f64, f64)>)>, String> {
+) -> std::result::Result<Option<(PathBuf, Option<u32>, Option<minus::Windows>)>, String> {
     let named = p.get("--minus").map(PathBuf::from);
-    if named.is_none() && p.get("--minus-sample").is_none() {
-        return match p.get("--minus-rt") {
-            Some(_) => Err("--minus-rt needs --minus or --minus-sample".into()),
-            None => Ok(None),
-        };
+    if named.is_none() && p.get("--minus-sample").is_none() && p.get("--minus-rt").is_none() {
+        return Ok(None);
     }
     let blank = named.unwrap_or_else(|| file.to_path_buf());
-    let window = p
-        .get("--minus-rt")
-        .map(|v| {
-            let num = |x: &str| {
-                x.parse::<f64>()
-                    .ok()
-                    .filter(|x| x.is_finite())
-                    .ok_or("--minus-rt needs minutes: A or A,B".to_string())
-            };
-            let (a, b) = v.split_once(',').unwrap_or((v, v));
-            let (a, b) = (num(a)?, num(b)?);
-            Ok::<_, String>((a.min(b), a.max(b)))
-        })
-        .transpose()?;
+    let window = p.get("--minus-rt").map(minus::windows).transpose()?;
     let id = p.sample_of("--minus-sample", &blank)?;
     Ok(Some((blank, id, window)))
 }

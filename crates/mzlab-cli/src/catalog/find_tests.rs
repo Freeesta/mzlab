@@ -107,6 +107,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("plot the time course of a mass per series as a figure", "raw profile"),
     ("sum the scans of an MS2 window and count the ions it rests on", "spectrum get"),
     ("spectrum of a product-ion peak, background of both sides off", "spectrum get"),
+    ("subtract the background spectrum before and after the peak", "spectrum get"),
     ("net high-resolution or profile spectrum of a product-ion peak, ppm match against the sides", "spectrum get"),
     (
         "blank subtraction threshold on the feature table",

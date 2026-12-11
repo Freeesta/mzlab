@@ -36,6 +36,8 @@ I18N.add("en", {
   "ctx.spec.relink": "Relink to chromatogram",
   "ctx.chrom.where": "RT {rt} min · {file}",
   "ctx.chrom.xic": "Extract ion (XIC)…",
+  "ctx.chrom.specMinusBg": "Spectrum minus background",
+  "ctx.chrom.specMinusBg.tip": "Dragged range minus a stretch before and one after; edit them in the spectrum header",
   "ctx.chrom.identAll": "Identify all MS2 of file…",
   "ctx.chrom.ms2AtRt": "MS2 at RT…",
   "ctx.chrom.ms2AtRt.tip": "Opens the MS2 closest to this RT",
