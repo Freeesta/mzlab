@@ -184,3 +184,4 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | - | search study: CF2/CH2 series, KMD, mass-defect filter |
 | SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | - | search study: ng/mL to nM with the molar mass, dilutions |
 | AI-FINDABLE | `docs/coda/prompt/AI-FINDABLE.md` | - | llms.txt, clear README, question page, monthly check of AI answers |
+| ASTRAL-MZ-ORDER | `docs/coda/prompt/ASTRAL-MZ-ORDER.md` | - | public Astral TMT .raw: MS2 m/z out of order, mzML invalid (msconvert fine) |

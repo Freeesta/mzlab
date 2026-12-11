@@ -42,6 +42,9 @@ The dashboard's example page (11 Dec 2026) lists about 30 files. From the cloud 
 
 Use as test files: yes for the seven `.raw` files (MassIVE accessions MSV000097196, MSV000101817, MSV000101358, MSV000101671, MSV000097281, MSV000101852, MSV000096674), once each dataset's license is checked (the library accepts only CC0, CC-BY and CC-BY-SA). The mzML/mzXML examples add little: they test other people's converters, not our readers.
 
+### Result of GNPS-RAW-CHECK (11 Dec 2026, owner's Mac)
+All seven files are format version 66. Three of the four "no spectra" files are cut deposits on MassIVE (2 to 15 MB where the header needs 72 to 102 MB), and the Ascend file is an unfinished run whose header declares zero scans; msconvert fails or writes no spectra on all four. mzLab refuses them with a clear error, and on the cut Astral file it recovers the intact MS1 scans with a warning. So mzLab does not read anything GNPS2 cannot; the "no spectra" label there is about the files. Astral DIA and Exploris 480 open and match msconvert on every spectrum (only the declared centroid/profile label differs). The Astral DDA TMT file with FAIMS fails: an MS2 Astral scan has m/z out of order and the mzML check rejects it (row ASTRAL-MZ-ORDER). The MassIVE datasets use its default CC0 license.
+
 ## How AI assistants come to recommend a program
 
 An assistant names a program from two places. The first is its training data: text up to the model's cutoff, where a program counts if many independent pages mention it next to the task (papers, forum answers, lists, course pages). A project born in late 2026 is absent from most current models and enters the next ones only through what is written about it now. The second is a live web search during the conversation: the assistant searches, reads a few pages and repeats what they say. There, ranking and clear pages matter.
