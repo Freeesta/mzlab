@@ -26,6 +26,12 @@ def bar_of(page, expr, id):
     """The #pbar button `id` of the panel given by the JS expression `expr` on `page` (selects the panel first)."""
     page.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
     return bar_loc(page, ".pnl[data-e2e-pick]", id)
+
+
+def head_of(page, expr, id):
+    """The header button `id` of the panel given by the JS expression `expr` (the lens switch lives in the spectrum header)."""
+    page.evaluate(f"(() => {{ document.querySelectorAll('[data-e2e-pick]').forEach(x => x.removeAttribute('data-e2e-pick')); ({expr}).el.setAttribute('data-e2e-pick', '1'); }})()")
+    return page.locator(f'.pnl[data-e2e-pick] .hd [data-a="{id}"]')
 r = Run(port=8879, wd="/tmp/wd79")
 try:
     with sync_playwright() as p:
@@ -147,17 +153,17 @@ try:
         def gate():
             # the lens and its switch exist on every MS1 spectrum, low resolution included (the XIC button's unit window); none on MS2
             S = "E.panels.find(p=>p.type==='spec'&&p.level===1&&p.tab==='full')"
-            assert pg.evaluate(f"XICBTN.lens.ok({S})") is True and bar_of(pg, S, "xicp").is_visible(), "a low-resolution MS1 spectrum has no lens switch"
+            assert pg.evaluate(f"XICBTN.lens.ok({S})") is True and head_of(pg, S, "xicp").is_visible(), "a low-resolution MS1 spectrum has no lens switch"
             assert pg.evaluate(f"XICBTN.lens.ok({{...{S},level:2}})") is False, "an MS2 spectrum has a lens"
             lab = pg.evaluate(f"XICBTN.lensArgs({S}, 289.2).text"); assert "\u2013" in lab and "ppm" not in lab, lab
         step("LR: MS1 spectrum has the lens and its switch (unit window), MS2 none", gate)
         def toggle():
-            B = lambda: bar_of(pg, SPEC, "xicp"); v = [B().get_attribute("aria-pressed"), B().get_attribute("title")]; assert v == ["true", pg.evaluate("I18N.t('xiclens.toggle')")], v
+            B = lambda: head_of(pg, SPEC, "xicp"); v = [B().get_attribute("aria-pressed"), B().get_attribute("title")]; assert v == ["true", pg.evaluate("I18N.t('xiclens.toggle')")], v
             B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "false" and not pg.evaluate("UIP.xicLens")
             ps = pk(); t = ps[1]; pg.mouse.move(2, 2); pg.mouse.move(t["x"], t["y"], steps=3); frames(pg, 5); assert not pg.query_selector(LENS)
             B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "true" and pg.evaluate("UIP.xicLens")
             pg.keyboard.press("Escape")
-        step("the button of the bar switches the lens on and off (aria-pressed), on by default", toggle)
+        step("the button in the spectrum header switches the lens on and off (aria-pressed), on by default", toggle)
         def touch():
             ps = pk(); t = ps[0]; pg.mouse.move(2, 2); frames(pg, 2)
             pg.mouse.click(t["x"], t["y"]); pg.wait_for_selector(LENS, timeout=10000)
@@ -188,7 +194,7 @@ try:
         S1 = "E.panels.find(p=>p.type==='spec'&&p.level===1)"
         KH = pg2.evaluate("E.files.find(f=>f.file.endsWith('#MS1')).k")
         def hr_gate():
-            assert pg2.evaluate("XICBTN.lens.ok(E.panels.find(p=>p.type==='spec'&&p.level===1))") is True and bar_of(pg2, "E.panels.find(p=>p.type==='spec'&&p.level===1)", "xicp").is_visible()
+            assert pg2.evaluate("XICBTN.lens.ok(E.panels.find(p=>p.type==='spec'&&p.level===1))") is True and head_of(pg2, "E.panels.find(p=>p.type==='spec'&&p.level===1)", "xicp").is_visible()
             assert pg2.evaluate("XICBTN.lens.ok({...E.panels.find(p=>p.type==='spec'&&p.level===1),level:2})") is False, "an MS2 spectrum has no lens"
         step("HR MS1 keeps the lens switch; an MS2 spectrum has none", hr_gate)
         def hr_lens():
