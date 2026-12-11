@@ -19,6 +19,7 @@ FAMILIES = {
     "peak": "Peak detection, limits, areas and signal-to-noise.",
     "raw": "Questions about high-resolution raw data: masses, isotopes, windows.",
     "ion": "Masses, isotope patterns and formulas.",
+    "search": "What a typed text is compatible with, as the search box answers it.",
     "msn": "MSn fragmentation graphs, the MSn library and fragmentation rules.",
     "mol": "Structures: labels, checks, drawings and searches.",
     "sample": "Sample names, roles, groups and designs.",

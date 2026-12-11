@@ -158,7 +158,7 @@ const CONV = {
       const it = [.../** @type {NodeListOf<HTMLElement>} */ (m.querySelectorAll("button"))], i = it.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       if (e.key === "Escape") { e.preventDefault(); close(true); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); it[(i + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); } else if (e.key === "Tab") close(false);
     };
-    document.body.append(m); anchor.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
+    document.body.append(m); window.CLOSABLE?.add(m, () => close(true), anchor, { x: false }); anchor.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
     const r = anchor.getBoundingClientRect();
     PLACE.at(m, r.left, r.bottom + 4, r.top - 4, 8);
     /** @type {HTMLElement} */ (m.firstElementChild).focus();
