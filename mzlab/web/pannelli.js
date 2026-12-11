@@ -542,7 +542,7 @@ function plotMeta(/** @type {Pannello} */ p) {
   else if (p.fondo && p.fondo.mode === "auto") d.push(I18N.t("export.desc.fondoAuto", { text: fondoText(p) }));
   if (window.SUBREF && SUBREF.text(p)) d.push(SUBREF.text(p));
   if (a.x0 != null) d.push(I18N.t("export.desc.axis", { a: a.x0.toFixed(p.type === "spec" ? 1 : 2), b: a.x1.toFixed(p.type === "spec" ? 1 : 2) }));
-  return [["Title", ptitleP(p) || I18N.t("export.meta.chart")], ["Description", d.join("; ")], ["Source", fs.map(f => f.label).join(", ")], ["Software", APP_NAME], ["Creation Time", new Date().toISOString()]];
+  return [["Title", ptitleP(p) || I18N.t("export.meta.chart")], ["Description", d.join("; ")], ["Plot type", p.type + (p.kind ? " " + p.kind : "")], ["Source", fs.map(f => f.label).join(", ")]];
 }
 
 // ---- «Correzione» (spectrum, map), «Sottrazione» (chromatograms): one button, one menu; o = { files, cur: "" | "f<k>" | "tract" | "snip", snip, dis: why off }
@@ -637,7 +637,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
       let cvs; p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
       try { await draw(p); cvs = whiteCanvas(p.cv, plotCaption(p)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
       cvs.toBlob(async b => {
-        let out = b; try { out = await (await import("./png-meta.js")).pngWithMeta(/** @type {Blob} */ (b), plotMeta(p)); } catch (e) { }
+        let out = b; try { const M = await import("./png-meta.js"); out = await M.pngWithMeta(/** @type {Blob} */ (b), [...plotMeta(p), ...M.softwareFields()]); } catch (e) { }
         saveBlob(out, plotName(p) + ".png");
       });
     }},

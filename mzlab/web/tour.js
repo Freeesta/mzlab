@@ -467,7 +467,7 @@ const TOUR = (() => {
     const chapterName = I18N.t(curCap === 1 ? "tour.cap1" : curCap === 3 ? "tour.cap3" : curCap === 4 ? "tour.cap4" : "tour.cap2");
     const headerText = I18N.t("tour.step", { n: stepNumber, tot: totalSteps, cap: chapterName });
     const titleText = I18N.t(`tour.${step.id}.title`);
-    const bodyText = I18N.t(`tour.${step.id}.text` + (step.id === "keys" && document.documentElement.classList.contains("ptr-touch") ? ".touch" : step.id === "bar" && window.MZLAB_LAB ? ".lab" : ""));
+    const bodyText = I18N.t(`tour.${step.id}.text` + (step.id === "keys" && document.documentElement.classList.contains("ptr-touch") ? ".touch" : ""));
     const provaText = step.prova ? I18N.t(`tour.${step.id}.try`) : "";
 
     const dlg = getDialogEl();

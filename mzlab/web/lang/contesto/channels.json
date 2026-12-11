@@ -14,6 +14,7 @@
   "canali.row.desc": "Description (aria-description) of a row of the channel tree, read after its name; {n} = number of points (scans), {a} and {b} = start and end time in minutes.",
   "canali.row": "Description read by a screen reader of a row of the channel tree; {et} = channel label, {n} = number of points (scans), {a} and {b} = start and end time in minutes.",
   "canali.kind.aria": "Accessible name of the button that chooses what the chromatogram traces; {v} = button text (for example TIC or TIC + 1).",
+  "canali.manint.auto.sum": "Line under «Manual integrations» with the «Auto» columns on; {m} = median and {x} = largest absolute difference (%) between the automatic and the manual area, {c} = rows with an automatic peak, {n} = rows.",
   "canali.manint.applied": "Announcement (aria-live) after a drawn integration has been applied to other samples; {n} = number of samples that have an applied row.",
   "canali.manint.org.auto": "Origin cell of a row found by «Integrate peaks in all selected files» and matched with the same peak of another file.",
   "canali.manint.org.unmatched": "Origin cell of a row found by «Integrate peaks in all selected files» when no other file has a peak of that channel at that time.",

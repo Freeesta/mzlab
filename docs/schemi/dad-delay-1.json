@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dad-delay/1",
+  "title": "dad-delay/1: the DAD-to-MS delay estimate of one file",
+  "description": "The answer of `mzlab-cli dad delay FILE --json` and of the page's api/delay (one Rust route, crates/mzlab-core/src/itemroutes.rs, same bytes in the site and the app): the delay of the PDA total trace against the MS TIC (the TIC chromatogram of an MRM file), with the evidence behind it. A measurement, never applied: `dad peaks` uses it by default (--offset auto), `dad ms-at --offset MIN` and `file convert --dad-delay auto` take it on request. The site and app answer `delay: null` when the file has no PDA trace or the traces are too short; the CLI turns that and an estimate no UV peak matches into errors (err.pda.none, err.dad.delayShort, err.dad.delayNoPeaks, exit 1).",
+  "type": "object",
+  "required": [
+    "schema",
+    "delay"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "dad-delay/1"
+    },
+    "delay": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "delay",
+            "peaks",
+            "corr"
+          ],
+          "properties": {
+            "delay": {
+              "type": "number",
+              "description": "Minutes the UV trace is to be shifted to sit on the MS clock (MS time = UV time + delay)."
+            },
+            "peaks": {
+              "type": "integer",
+              "description": "UV peaks matched to a TIC peak after the shift."
+            },
+            "corr": {
+              "type": "number",
+              "description": "Correlation of the two traces at that delay."
+            }
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "schema": "dad-delay/1",
+      "delay": {
+        "delay": 0.12,
+        "peaks": 3,
+        "corr": 0.91
+      }
+    },
+    {
+      "schema": "dad-delay/1",
+      "delay": null
+    }
+  ]
+}
