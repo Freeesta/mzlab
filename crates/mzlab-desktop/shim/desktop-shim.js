@@ -72,6 +72,8 @@
     if (!files.length || typeof window.upload !== "function") return;
     window.upload(files.map(toFile), into);
   }
+  // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
+  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });
@@ -148,4 +150,13 @@
     const el = document.querySelector("title");
     if (el) new MutationObserver(title).observe(el, { childList: true });
   });
+  // interface zoom: Ctrl + «=» / «+», «-», «0» (Windows, Linux; on macOS the View menu owns Cmd + the same keys). The chart keys «+», «-», «0»
+  // have no Ctrl, so this capture handler never takes them.
+  addEventListener("keydown", e => {
+    if (!e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key, a = k === "=" || k === "+" ? "in" : k === "-" || k === "_" ? "out" : k === "0" ? "reset" : "";
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    T.core.invoke("ui_zoom", { action: a }).catch(() => {});
+  }, true);
 })();
