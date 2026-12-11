@@ -11,3 +11,4 @@ export const probe = answer;
 export const open = () => 7;
 export const samples = () => answer();
 export const close = () => {};
+export const early_tic = () => { answer(); return Float64Array.from([0, 1, 5, 6]); };

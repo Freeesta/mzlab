@@ -1,6 +1,6 @@
 //! Lookups over every list of terms of a `Head` (its own, its arrays', the stages'): whether a term of a set of accessions is there, a named number.
 
-use super::{Head, Term};
+use super::{Head, Stage, Term, Terms};
 
 impl Head {
     /// Every list of terms of the item: its own, its arrays', and the window, ion and activation of each precursor and product.
@@ -27,5 +27,23 @@ impl Head {
             .flat_map(|l| l.iter())
             .find(|t| t.name == name)
             .and_then(Term::float)
+    }
+}
+
+impl Stage {
+    /// A precursor as the reader builds it from an element with these terms (`ion`: of its one selected ion, empty for none).
+    pub(crate) fn built(
+        refer: Option<String>,
+        window: Vec<Term>,
+        ion: Vec<Term>,
+        activation: Vec<Term>,
+    ) -> Stage {
+        Stage {
+            refer,
+            ions: usize::from(!ion.is_empty()),
+            window: Terms(window),
+            ion: Terms(ion),
+            activation: Terms(activation),
+        }
     }
 }

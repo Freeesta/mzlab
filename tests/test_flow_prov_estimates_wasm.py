@@ -70,4 +70,6 @@ def test_the_page_and_flow_run_write_the_same_record_with_one_entry_per_file(bui
         assert [e["file"] for e in by_file] == [r + ".mzML" for r in ROOTS]
         assert abs(by_file[0]["value"] - 0.10) < 0.01 and abs(by_file[1]["value"] - 0.40) < 0.01
         assert "mass_defect" not in doc["activity"]["det"]["params"]
+        # each value is proved on the file it stands beside, not on the first file of the series
+        assert [e["proof"] for e in by_file] == ["profile of the file it detects"] * len(ROOTS)
     assert json.dumps(untimed(page)["activity"], sort_keys=False) == json.dumps(untimed(native)["activity"], sort_keys=False)

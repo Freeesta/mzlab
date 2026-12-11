@@ -3,7 +3,7 @@
     python3 tools/bench_tic_provvisorio.py [--scans N] [--peaks N] [--reps N] [--throttle X] [--json]
 
 Needs the built site with the engine (python3 tools/prepara_sito.py). One synthetic mzML (tools/mzml_msconvert_synthetic.py; default 40500 scans x 3000 peaks, ~490 MB);
-the runs alternate `idle` (no gestures) and `gest` (one Ctrl+wheel / drag / key gesture per animation frame from the moment the box shows until it goes), each in a new browser.
+the runs alternate `idle` (no gestures) and `gest` (one Ctrl+wheel / drag / key gesture per animation frame from the moment the box shows until it goes), each in a new browser. The gestures go to the chromatogram panel while it is marked «Indexing» (`.pnl.pre`).
 Per gesture: `event` = the synchronous time of the handlers, `frame` = from the event to the end of the next frame; `raf` = the intervals of the frames. Medians with min-max."""
 import argparse, json, os, statistics as st, sys, tempfile, shutil, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests_e2e")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +11,7 @@ from lib import *  # noqa: E402,F401
 import mzml_msconvert_synthetic as gen  # noqa: E402
 
 LOOP = """() => new Promise(res => { const out = { ev: [], fr: [], raf: [], n: 0 };
-  const look = () => { const b = document.getElementById('ticprov'); if (!b || b.hidden) return false; return b.querySelector('canvas'); };
+  const look = () => document.querySelector('.pnl.pre canvas') || false;
   const wait = () => { const cv = look(); if (cv) go(cv); else requestAnimationFrame(wait); };
   const go = cv => { const r = cv.getBoundingClientRect(); let last = performance.now(), k = 0;
     const step = () => { const b = look(); if (!b) return res(out);

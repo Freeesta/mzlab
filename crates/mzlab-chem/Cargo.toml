@@ -9,7 +9,7 @@ license.workspace = true
 crate-type = ["rlib"]
 
 [dependencies]
-mzlab-core = { path = "../mzlab-core" }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 # exp/ln/pow of a native build from libm, the bits of the .wasm (src/fm.rs, docs/agenti/parity.md)
 libm = "0.2"
 # `chem` only (no default features, so not `legacy`): the numbering of `mzlab_feat::chem::graph::Mol`
@@ -23,6 +23,8 @@ sci-form = { version = "=2.3.0", default-features = false }
 record = ["mzlab-feat/record", "dep:mzlab-mol"]
 
 [dev-dependencies]
+# the tests of this crate alone see the same `mzlab-core` as the CLI (the Thermo reader on); the library itself leaves it off
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [[test]]

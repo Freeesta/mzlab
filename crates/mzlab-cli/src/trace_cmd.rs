@@ -2,6 +2,9 @@
 //! lists (TIC, BPC, scan types, SRM/SIM transitions, UV, analog) with the answers of the page's `api/chrom` and `api/mrm`; `trace xic` (trace_xic.rs) is `api/xic`.
 //! The number tokens are the route's own, so the points are the bytes the site draws.
 
+#[path = "trace_cap.rs"]
+pub(crate) mod cap;
+
 use std::path::PathBuf;
 
 use mzlab_core::channels::{Famiglia, Source};
@@ -11,10 +14,11 @@ use mzlab_core::routes::Query;
 
 use crate::extract::{self, Parsed, Sample};
 use crate::Outcome;
+use cap::Cap;
 
 pub const HELP_CHROM: &str = "mzlab-cli trace chrom: the trace of a channel of a file as JSON (trace/1) or CSV (rt_min,intensity).
 
-usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--background SPEC] [--format json|csv] [--out PATH]
+usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N | --whole] [--background SPEC] [--format json|csv] [--out PATH]
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
   --id ID     a channel `file channels` lists: tic, bpc, ms:<key>, dd:<level>, srm:<q1>><q3>[@ce], uv:twc, uv:<nm>±<bw>, an:<i>; uv:auto answers the XWC band
@@ -22,7 +26,8 @@ usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--ba
   --sample ID the sample of a file with several (.wiff); default the first, the others are named on the standard error
   --rt A,B    keep the points with A <= rt <= B (minutes); for uv:auto the window the band is proposed in
   --n N       at most about 2N points: the lowest and the highest of N equal intervals, after --rt (the analog route's own reduction);
-              default 2000 for an analog trace, every other trace whole; the evidence logs it (thinning: points kept and dropped)
+              default N = 2000 for the JSON answer (a trace of up to 4000 points stays whole); the CSV, the input of the `peak` commands, stays whole; the evidence logs it (thinning: points kept and dropped, cap default)
+  --whole     every point, no cap (the answer can be large: an SRM channel of 20000 points is about 250 KB); not with --n
   --format F  json (default) or csv with the header rt_min,intensity, the input of every `peak` command
   --background SPEC  background of the Data view taken off the whole trace before --rt: auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D; not for uv:auto
   --out PATH  write there instead of the standard output
@@ -48,9 +53,6 @@ pub(crate) fn tail(file: &str, s: &Sample) -> String {
 /// What `--n` did to the points of the window: (max points per extreme, points before, points kept).
 pub(crate) type Thinning = (usize, usize, usize);
 
-/// The points above which a trace without `--n` gets a hint on the standard error (the answer itself is whole).
-const BIG_TRACE: usize = 5000;
-
 /// The document or CSV of `a` inside `win`, with the ion-scale tokens of the trace (`trace xic --ions`, the `ions` of `/api/xicions`, one per point of the answer): they are cut by the
 /// same window as the points and written as the `ions` member after `points`, or as a third CSV column. With `thin` it keeps the points `reduce_minmax` keeps
 /// (the route's tokens, unchanged) and logs it in the evidence.
@@ -61,7 +63,7 @@ pub(crate) fn render_thin(
     csv: bool,
     id: &str,
     ions: Option<&[&str]>,
-    thin: Option<usize>,
+    cap: Cap,
 ) -> Result<(String, Option<Thinning>, usize)> {
     if a.schema == "uvband/1" {
         if csv {
@@ -90,7 +92,11 @@ pub(crate) fn render_thin(
         None => Vec::new(),
     };
     let before = pts.len();
-    let thinning = thin.map(|n| thin_points(&mut pts, &mut cut, n));
+    let mut thinning = cap.n().map(|n| thin_points(&mut pts, &mut cut, n));
+    // the default cap says nothing about a trace it left whole
+    if cap.quiet_if_whole() && thinning.is_some_and(|(_, b, k)| b == k) {
+        thinning = None;
+    }
     if csv {
         let doc = csv_text(&pts, ions.map(|_| cut.as_slice()));
         return Ok((doc, thinning, before));
@@ -104,9 +110,10 @@ pub(crate) fn render_thin(
     let window = win.map_or("null".to_string(), |(l, h)| {
         format!("[{},{}]", extract::jnum(l), extract::jnum(h))
     });
-    // the thinning member exists only with --n, so a trace without it keeps its bytes
+    // the thinning member exists when --n was given or the default cap dropped points, so a whole trace keeps its bytes
     let thinned = thinning.map_or(String::new(), |(n, b, k)| {
-        format!(",\"thinning\":{{\"max_points_per_extreme\":{n},\"points_before\":{b},\"points_kept\":{k},\"points_dropped\":{}}}", b - k)
+        let by = if cap == Cap::Default { ",\"cap\":\"default\"" } else { "" };
+        format!(",\"thinning\":{{\"max_points_per_extreme\":{n},\"points_before\":{b},\"points_kept\":{k},\"points_dropped\":{}{by}}}", b - k)
     });
     let ev = format!(
         "\"evidence\":{{{},\"points_in_source\":{},\"rt_window_min\":{window}{thinned}}}",
@@ -294,15 +301,11 @@ fn csv_text(pts: &[(&str, &str)], ions: Option<&[&str]>) -> String {
     t
 }
 
-/// The stderr line of `--n` (what was kept and dropped), or the hint a big whole trace gets; `what` names the command.
-pub(crate) fn thinning_note(what: &str, done: Option<Thinning>, before: usize) -> String {
-    match done {
-        Some((n, b, k)) => format!("{what}: --n {n} kept {k} of {b} points ({} dropped)\n", b - k),
-        None if before > BIG_TRACE => format!(
-            "{what}: {before} points; --n N keeps at most about 2N (lowest and highest of N intervals), --rt A,B a window\n"
-        ),
-        None => String::new(),
-    }
+/// The stderr line of a cap that dropped points (`--n`, or the default cap); `what` names the command. A whole trace says nothing.
+pub(crate) fn thinning_note(what: &str, cap: Cap, done: Option<Thinning>) -> String {
+    done.map_or(String::new(), |(n, b, k)| {
+        cap::dropped_line(what, cap, n, b, k)
+    })
 }
 
 pub(crate) fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
@@ -347,15 +350,15 @@ pub fn chrom(args: Vec<String>) -> Outcome {
                 "--out",
                 "--background",
             ],
-            &[],
+            &["--whole"],
         )?
         else {
             return Ok(Err(HELP_CHROM));
         };
         let file = one_file(&p, "trace chrom")?;
         let id = p.get("--id").ok_or("trace chrom needs --id")?.to_string();
-        // an explicit --n thins every trace; without it only the analog route reduces (its default 2000), so other answers keep their bytes
-        let thin = n_flag(&p)?.map(|v| v as i64);
+        // every trace is capped (--n N, default 2000 intervals); --whole keeps every point
+        let thin = Cap::from_flags(&p)?;
         let bg = p
             .get("--background")
             .map(mzlab_core::trace_fondo_spec::parse_spec)
@@ -379,13 +382,12 @@ pub fn chrom(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
-            let a = chrom_answer(&mut s, &id, thin.unwrap_or(2000), win)?;
+            let a = chrom_answer(&mut s, &id, thin.analog(), win)?;
             let a = crate::plain::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
-            let t = thin.map(|v| v as usize);
-            let (doc, done, before) = render_thin(a, &s, win, csv, &id, None, t)?;
+            let (doc, done, _) = render_thin(a, &s, win, csv, &id, None, thin)?;
             Ok((
                 doc,
-                s.note.clone() + &thinning_note("trace chrom", done, before),
+                s.note.clone() + &thinning_note("trace chrom", thin, done),
             ))
         }),
         &out,

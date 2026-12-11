@@ -102,6 +102,48 @@ def check_draw(d, timeout: float) -> list[str]:
     return []
 
 
+# three ways out of the page: a link in a new tab, window.open, a plain navigation (`links.rs`)
+LINKS = ["https://example.org/mzlab-link-blank", "https://example.org/mzlab-window-open", "https://example.org/mzlab-navigate"]
+# a webview opens a new window only for a real click (a scripted click is a blocked pop-up), so the two controls are clicked through WebDriver
+GO_OUT = """const [blank, opened] = arguments;
+const box = document.createElement('div'); box.id = 'lnk-test';
+box.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;background:#fff';
+const a = document.createElement('a'); a.id = 'lnk-blank'; a.href = blank; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'blank';
+const b = document.createElement('button'); b.id = 'lnk-open'; b.textContent = 'open'; b.onclick = () => window.open(opened, '_blank', 'noopener');
+for (const e of [a, b]) { e.style.cssText = 'display:inline-block;padding:20px;font-size:20px'; box.appendChild(e); }
+document.body.appendChild(box);"""
+NAVIGATE = "const [nav] = arguments; const c = document.createElement('a'); c.href = nav; document.body.appendChild(c); c.click(); c.remove();"
+
+
+def click(d, css: str) -> None:
+    """A real pointer click through WebDriver (the page sees a user gesture)."""
+    el = d.call("POST", f"/session/{d.sid}/element", {"using": "css selector", "value": css}, 20)
+    d.call("POST", f"/session/{d.sid}/element/{next(iter(el.values()))}/click", {}, 20)
+
+
+def check_links(d, log: Path) -> list[str]:
+    """Outside links leave through the system (here MZLAB_OPEN_LOG, the app's test hook, takes the place of the browser) and the window stays on the app."""
+    before = d.js("return location.href")
+    d.js(GO_OUT, *LINKS[:2])
+    click(d, "#lnk-blank")
+    click(d, "#lnk-open")
+    d.js("document.getElementById('lnk-test').remove()")
+    d.js(NAVIGATE, LINKS[2])
+    end, seen = time.monotonic() + 10, []
+    while time.monotonic() < end:
+        seen = log.read_text().split() if log.exists() else []
+        if set(LINKS) <= set(seen):
+            break
+        time.sleep(0.3)
+    fails = [f"the link {u} did not reach the system opener (got {seen})" for u in LINKS if u not in seen]
+    now = d.js("return location.href")
+    if now != before or not d.js(f"return !!({READY})"):
+        fails.append(f"the window left the app: {before} -> {now}")
+    if not fails:
+        print("outside links handed to the system, window still on the app", file=sys.stderr)
+    return fails
+
+
 def check_close(d) -> list[str]:
     """Close ends the window (and the webdriver session with it)."""
     try:
@@ -125,7 +167,7 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
         lr = tmp / "FullScan-smoke.mzML"
         write_lr(lr)
         home = tmp / "home"
-        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"))
+        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"), MZLAB_OPEN_LOG=str(tmp / "opened.log"))
         log = open(tmp / "driver.log", "w+b")
         drv = subprocess.Popen([driver, "--port", str(DRIVER_PORT)], env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         d, fails, t0 = Driver(DRIVER_PORT), [], time.monotonic()
@@ -150,6 +192,8 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
                 fails.append(f"the LR file did not open with its TIC in {timeout:.0f} s: {d.js(STATE)}")
             if not fails:
                 fails += check_draw(d, timeout)
+            if not fails:
+                fails += check_links(d, tmp / "opened.log")
             if not fails:
                 fails += check_buttons(d)
                 if not fails:
