@@ -59,8 +59,8 @@ def test_one_drawing_shared_by_every_panel():
 
 
 def test_home_leaf_wind_is_lazy_and_uses_seven_species():
-    carica = (WEB / "carica.js").read_text(encoding="utf-8")
-    startup = re.search(r"var L = \[(.*?)\];", carica, re.S).group(1)
+    boot = (WEB / "carica.js").read_text(encoding="utf-8")
+    startup = re.search(r"var L = \[(.*?)\];", boot, re.S).group(1)
     assert "leaf-wind.js" not in startup
     area = (WEB / "area-lavoro.js").read_text(encoding="utf-8")
     assert 'loadScript("m:leaf-wind.js")' in area and "LEAFWIND" in area
