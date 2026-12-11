@@ -23771,3 +23771,4 @@
 {"v":1,"ts_utc":"2026-12-11T22:35:40Z","azione":"push","titolo":"Merge origin/main (conflicts in bug-report and two tests fixed on main too)","merge_main":true,"aree":{"workflow":2,"rust":33,"docs":154,"web":52,"test":23,"tools":10},"tipo":"pr","pr":4721,"sha":"b34c0609044209770c3f853567b8aab24f480de5"}
 {"v":1,"ts_utc":"2026-12-11T23:25:22Z","tipo":"coda","k":"2026-12-11T23:25:22Z","aperte":34,"indietro":30,"sporche":3,"verdi_in_attesa":1,"piu_vecchia_aperta_s":266852,"piu_vecchia_verde_s":0}
 {"v":1,"ts_utc":"2026-12-11T21:41:27Z","azione":"push","titolo":"e2e_integrazione_unica: the card has four column switches since #4667 (Auto)","merge_main":false,"aree":{"test":1},"tipo":"pr","pr":4708,"sha":"71a32c0a90034b0cba4f3b74d04d52802f5be733"}
+{"v":1,"ts_utc":"2026-12-11T23:26:29Z","tipo":"coda","k":"2026-12-11T23:26:29Z","aperte":34,"indietro":30,"sporche":3,"verdi_in_attesa":1,"piu_vecchia_aperta_s":266919,"piu_vecchia_verde_s":67}
