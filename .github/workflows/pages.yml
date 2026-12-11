@@ -614,7 +614,7 @@ jobs:
   # `browser` check (tools/verifica.py --smoke, Chromium) open it; a red round leaves the previous site published (re-run the job, or the next push tries again).
   # It replaces the wait for test, rust and sito-rust on the commit of main: 17 min a run in the median and up to 2 hours with the runners busy, the site not published
   # by 10 runs out of 48 (stat-ci, 6-7 Dec 2026). Those workflows still run on main and show a break there; they no longer hold the site back.
-  # A branch (workflow_dispatch to try the workflow) runs the round too and never deploys; the lab copy (tools/lab/qqq-pages.yml) builds another site and skips it.
+  # A branch (workflow_dispatch to try the workflow) runs the round too and never deploys.
   smoke:
     needs: assemble
     if: github.repository == 'Freeesta/mzlab'
@@ -708,7 +708,7 @@ jobs:
 
   deploy:
     needs: [assemble, smoke, app-gate]
-    # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main the smoke round and the app trial must be green (skipped only in the lab copy, which has no tests)
+    # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main the smoke round and the app trial must be green (a fork, which has no tests, skips them)
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab')) && (needs.app-gate.result == 'success' || (needs.app-gate.result == 'skipped' && github.repository != 'Freeesta/mzlab')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

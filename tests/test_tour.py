@@ -55,8 +55,7 @@ def test_fits_left_target():
 def test_every_step_id_has_its_texts_in_the_language_file():
     # the keys are built from the step id at run time (`tour.<id>.title`, `.text`): a renamed id without its keys only shows as a console warning
     import re
-    # the steps of tour.js and the one the lab edition injects (tools/lab/lab.js)
-    ids = re.findall(r'\bid: "(\w+)"', JS.read_text(encoding="utf-8")) + re.findall(r'\{ id: "(\w+)"', (JS.parents[2] / "tools" / "lab" / "lab.js").read_text(encoding="utf-8"))
+    ids = re.findall(r'\bid: "(\w+)"', JS.read_text(encoding="utf-8"))
     keys = set(re.findall(r'"(tour\.[\w.]+)"', (JS.parent / "lang" / "en" / "tour.js").read_text(encoding="utf-8")))
     assert len(ids) >= 20, ids
     missing = [k for i in ids for k in (f"tour.{i}.title", f"tour.{i}.text") if k not in keys]
@@ -67,9 +66,8 @@ def test_every_step_id_has_its_texts_in_the_language_file():
 def test_every_step_id_compared_in_the_code_is_a_known_step():
     # a literal compared with `step.id` that names no step (a renamed id left behind) silently never matches
     import re
-    lab = JS.parents[2] / "tools" / "lab" / "lab.js"
-    texts = [JS.read_text(encoding="utf-8"), lab.read_text(encoding="utf-8")]
-    known = set(re.findall(r'\{? ?id: "(\w+)"', texts[0])) | set(re.findall(r'\{ id: "(\w+)"', texts[1]))
-    used = {m for t in texts for m in re.findall(r'step\.id\s*[!=]==\s*"(\w+)"', t)}
+    text = JS.read_text(encoding="utf-8")
+    known = set(re.findall(r'\{? ?id: "(\w+)"', text))
+    used = set(re.findall(r'step\.id\s*[!=]==\s*"(\w+)"', text))
     assert used, "no comparison found: the pattern is stale"
     assert used <= known, sorted(used - known)

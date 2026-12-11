@@ -27,7 +27,7 @@ struct Found {
 
 /// The engine's numbers from the request `{"rt_tol_min", "half", "valley" (%), "sn", "min_pts", "despike", "split": "drop"|"valley", "min_half",
 /// "max_fwhm", "max_asym"}`; a missing one keeps its default (the shape gates off); a gate out of range is `err.peak.shapeGate`.
-fn params_of(p: &Value) -> Result<(LrAutoParams, f64, ShapeGates)> {
+pub(super) fn params_of(p: &Value) -> Result<(LrAutoParams, f64, ShapeGates)> {
     let num = |k: &str| p.get(k).and_then(Value::f64).unwrap_or(-1.0);
     let split = match p.get("split").and_then(Value::str) {
         Some("valley") => 1.0,
@@ -154,7 +154,7 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
         }
     }
     Ok(format!(
-        "{{\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
+        "{{\"schema\":\"peak-windows/1\",\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
         gates.params_json(),
         out.join(","),
         log.join(",")

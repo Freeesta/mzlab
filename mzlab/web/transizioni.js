@@ -34,6 +34,7 @@ function play(el, a, b, keepSize) {
   el.animate([{ transformOrigin: "0 0", transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transformOrigin: "0 0", transform: "none" }], { duration: ms(), easing: ease() });
 }
 const cancelAll = el => el.getAnimations().forEach(x => x.cancel());
+const bands = () => ["#tools", "#pbar"].map(Q1).filter(b => b && b.offsetWidth > 0);      // the toolbar and the panel bar above the cards
 const panels = () => [...document.querySelectorAll("#dpanels>.pnl")].filter(p => p.offsetWidth > 0 && !p.classList.contains("max"));
 
 // opts: { aside, was, shown, moved } ; run() applies the final layout and does the single refit
@@ -41,11 +42,18 @@ function layout(opts, run) {
   const { aside, was, shown, moved } = opts;
   if (still()) { run(); return; }
   const ps = panels(), first = ps.map(rect), aFirst = aside && was ? rect(aside) : null;
+  const bars = bands(), bFirst = bars.map(rect);
   suppress = true;
   run();
   queueMicrotask(() => { suppress = false; });
   ps.forEach(cancelAll);
   ps.forEach((p, i) => play(p, first[i], rect(p)));
+  bars.forEach((b, i) => { cancelAll(b); play(b, bFirst[i], rect(b), true); });      // the toolbars slide with the cards (no stretch: text bars), or they jump over the fading panel
+  const ws = Q1("#v-workspace"), an = bars.flatMap(b => b.getAnimations());
+  if (ws && an.length && !shown) {                    // closing: the bars start with their new width at the old place, their tail must not widen the page (a scroll bar for 0.2 s)
+    ws.classList.add("tr-clip");
+    Promise.allSettled(an.map(x => x.finished)).then(() => ws.classList.remove("tr-clip"));
+  }
   if (!aside) return;
   const dir = aside.closest(".sb-right") ? 1 : -1;
   if (shown && !was) aside.animate([{ opacity: 0, transform: `translateX(${dir * 14}px)` }, { opacity: 1, transform: "none" }], { duration: ms(), easing: ease() });
@@ -65,7 +73,7 @@ function jump(run) {
   suppress = true;
   run();
   queueMicrotask(() => { suppress = false; });
-  ps.forEach(cancelAll);
+  ps.forEach(cancelAll); bands().forEach(cancelAll);
   const a = Q1("#dfiles"); if (a) cancelAll(a);
 }
 
@@ -90,7 +98,9 @@ function watchPanels() {
       jobs.push([el, { x: a.x, y: a.y, w: a.w ?? b.w, h: a.h ?? b.h }, b]);
     }
     if (!jobs.length || !jobs[0][0].parentNode) return;
-    jobs.forEach(([el, a, b]) => { if (el.offsetWidth > 0) { cancelAll(el); play(el, a, b); } });
+    // a panel still sliding (the side panel just closed or opened) starts from where it is painted now, not from its old place: cancelling it would make it jump
+    const live = jobs.map(([el, a, b]) => { if (!el.getAnimations().length) return null; const v = rect(el); return { x: v.x - (b.x - a.x), y: v.y - (b.y - a.y), w: b.w ? v.w * a.w / b.w : v.w, h: b.h ? v.h * a.h / b.h : v.h }; });
+    jobs.forEach(([el, a, b], i) => { if (el.offsetWidth > 0) { cancelAll(el); if (live[i]) play(el, live[i], rect(el)); else play(el, a, b); } });
   });
   mo.observe(dp, { childList: true });
   dp.querySelectorAll(":scope>.pnl").forEach(p => mo.observe(p, opt));

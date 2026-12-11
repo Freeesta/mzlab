@@ -27,7 +27,7 @@ try:
         step("Zn(HCOO)(CH3CN)2 gives its pattern (Hill formula C5H7N2O2Zn)", metal)
         def bad():
             pg.evaluate(f"(()=>{{E.panels.find(q=>q.id=={sp}).iso=null}})()")
-            ask("Zn(HCOO [M]+")
+            ask("Zn)HCOO [M]+")      # a group closed before it opens; an open group, «Zn(HCOO», is read since the formulas are read while they are typed
             pg.wait_for_function("(()=>{const t=document.querySelector('#asktxt');return !!t&&t.innerText.trim().length>3&&!!t.offsetParent||[...document.querySelectorAll('dialog[open]')].some(d=>/Cannot calculate|parenthes|read/i.test(d.innerText))})()", timeout=15000)
             assert not pg.evaluate(f"E.panels.find(q=>q.id=={sp}).iso")
         step("an unreadable formula says why and draws nothing", bad)

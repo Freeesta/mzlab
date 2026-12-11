@@ -40,6 +40,8 @@ I18N.add("en", {
   "cartp.error": "Cannot read «{name}»: {message}",
   "diag.details": "Details",
   "diag.copy": "Copy diagnosis",
+  "diag.offer": "Donate this file",
+  "diag.offer.tip": "Offer it on a public GitHub form so mzLab learns to read it. The file is not uploaded.",
   "diag.copied": "Diagnosis copied",
   "diag.copyFail": "Copy failed: select the text by hand",
   "diag.k.phase": "Phase",
