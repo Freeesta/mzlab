@@ -1,0 +1,53 @@
+"""Step of e2e_shim.py: the first window on a maker's file. While the index of a picked sample (a synthetic full-scan .wiff pair) is still being built (an engine of its own, whose index
+build waits after the provisional TIC: MZLAB_SERVE_INDEX_PAUSE_MS), the page shows under the provisional TIC the scan at its apex, read straight from
+the file (`natscan`, early.rs), and a click on the TIC shows the scan there; when the index arrives the linked spectrum is at the time clicked and the
+early box is gone. The browser reaches the engine directly (no route handler: one would answer a request at a time and hold `natscan` behind `lr_index`)."""
+import json, math, os, subprocess, tempfile
+from pathlib import Path
+
+
+def run(p, root, dist_port, port, wr, fake_tauri, ua):
+    # a full-scan sample with one TIC peak (invented numbers): the first layout of such a file is chromatogram + linked spectrum
+    d = Path(tempfile.mkdtemp(prefix="mzlab-first-wiff-")); w = wr.Writer()
+    w.sample(1, [("scan", [(100 + k, 50 + k)], 1000.0 * k + 5000.0 * math.exp(-((k - 25) / 4) ** 2), 50.0 + k) for k in range(40)], {"Experiment0/ExperimentHeader": wr.header(15, 30.0)}); w.save(d, "fs")
+    serve = root / "target" / "debug" / "examples" / "serve"
+    env = {**os.environ, "MZLAB_APP_DIR": tempfile.mkdtemp(prefix="mzlab-first-"), "MZLAB_SERVE_INDEX_PAUSE_MS": "6000"}
+    eng = subprocess.Popen([str(serve), str(port), str(d / "fs.wiff"), str(d / "fs.wiff.scan")], stdout=subprocess.PIPE, text=True, env=env)
+    pick = []
+    for line in eng.stdout:
+        if line.startswith("FILE "):
+            _, i, name, size = line.split(); pick.append({"id": int(i), "name": name, "size": int(size)})
+        if line.startswith("READY"): break
+    b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None, args=[f"--host-resolver-rules=MAP mzlab.localhost 127.0.0.1:{port}", "--disable-web-security"])
+    try:
+        ctx = b.new_context(user_agent=ua, viewport={"width": 1400, "height": 900})
+        ctx.add_init_script("window.__NEWRUN = true; window.__PICK = %s;\n" % json.dumps(pick) + fake_tauri)
+        q = ctx.new_page(); errs = []; q.on("pageerror", lambda e: errs.append(str(e)[:200]))
+        q.goto(f"http://127.0.0.1:{dist_port}/index.html"); q.wait_for_selector("#drop", timeout=120000)
+        q.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true && typeof E !== 'undefined'", timeout=30000)
+        q.evaluate("document.getElementById('drop').click()")
+        q.wait_for_function("!!(window.TICPROV && TICPROV.scan() && TICPROV.panel() && TICPROV.panel()._a && TICPROV.panel()._a.sr)", timeout=60000)      # the scan can arrive before the panel is first drawn
+        first = q.evaluate("""(() => { const p = TICPROV.panel(), s = p._a.sr[0], h = TICPROV.scan(); let b = 0; for (let i = 1; i < s.y.length; i++) if (s.y[i] > s.y[b]) b = i;
+          const r = p.cv.getBoundingClientRect(); return { sess: !!S.sess, h, apex: s.x[b], cur: p.cur, box: !!document.getElementById('scanprov'), title: document.getElementById('scanprov-h').textContent,
+            x: [...s.x], at: [r.left, r.top, r.width, r.height], x0: p._a.X(s.x[0]), x1: p._a.X(s.x[s.x.length - 1]) }; })()""")
+        assert not first["sess"] and first["box"] and first["title"], f"the scan must be shown before the index: {first}"
+        assert first["h"]["schema"] == "early_scan/1" and first["h"]["rt"] == first["apex"] == first["cur"], f"the first scan is the one at the apex of the provisional TIC: {first}"
+        # a click on the TIC at a third of the trace: the scan nearest to the cursor (the panel takes its final place a few frames after it appears)
+        # and a click that lands while it settles is not taken: the click is given again until the cursor has moved (the asserts below still hold before the index)
+        at = first["at"]
+        for _ in range(8):
+            q.wait_for_timeout(400); q.mouse.click(at[0] + first["x0"] + (first["x1"] - first["x0"]) / 3, at[1] + at[3] / 2)
+            if q.evaluate(f"TICPROV.panel() && TICPROV.panel().cur !== {first['cur']!r}"): break
+        q.wait_for_function(f"TICPROV.scan() && TICPROV.scan().k !== {first['h']['k']}", timeout=30000)
+        second = q.evaluate("({ sess: !!S.sess, h: TICPROV.scan(), cur: TICPROV.panel().cur })")
+        assert not second["sess"], f"the click was answered only after the index: {second}"
+        near = min(first["x"], key=lambda t: abs(t - second["cur"]))
+        assert second["h"]["rt"] == near, f"the scan shown is not the nearest to the cursor: {second} {near}"
+        q.wait_for_function("!!S.sess && E.panels.some(p => p.type === 'spec' && p._a) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=180000)
+        got = q.evaluate("""(() => { const c = E.panels.find(p => p.type === 'chrom'), sp = E.panels.find(p => p.type === 'spec' && p.link === c.id);
+          return { cur: c.cur, r0: sp && sp.r0, r1: sp && sp.r1, box: !!document.getElementById('scanprov'), minh: document.getElementById('dpanels').style.minHeight, early: !!TICPROV.scan() }; })()""")
+        assert got["cur"] == second["cur"] and got["r0"] < second["cur"] < got["r1"], f"the spectrum of the first layout is not at the time clicked: {got} {second}"
+        assert not got["box"] and not got["minh"] and not got["early"], f"the early scan stayed after the index: {got}"
+        assert not errs, errs
+    finally:
+        b.close(); eng.kill()

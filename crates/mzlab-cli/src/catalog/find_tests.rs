@@ -117,6 +117,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "features.group",
     ),
     ("find adducts and in-source fragments that co-elute at unit mass", "features.companions"),
+    ("find chlorine and bromine rows in a feature table", "table.halogen"),
+    ("find CF2 or CH2 homologous series in the feature table", "table.halogen"),
     ("are two runs identical, same output digest", "flow verify"),
     ("group M+1 and M+2 isotopes, flag Q1 spill-over at unit mass", "features.companions"),
     ("keep only tp hypotheses reachable from the parent that fit M+2", "tp.generate"),

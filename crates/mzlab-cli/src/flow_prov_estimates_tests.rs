@@ -120,6 +120,10 @@ fn two_files_of_different_mass_defect_are_two_entries_in_prov() {
         "{a} {b}"
     );
     assert!(list.iter().all(|e| e.get("proof").is_some()), "{det}");
+    // each value was measured on the file it stands beside, not on the first file of the series
+    for e in list {
+        assert_eq!(e["proof"], "profile of the file it detects", "{det}");
+    }
     // no step-level value that stands for the series
     assert!(det["params"].get("mass_defect").is_none(), "{det}");
     assert!(det["estimates"].get("mass_defect").is_none(), "{det}");
@@ -212,4 +216,61 @@ fn the_page_writes_the_prov_of_flow_run_for_files_of_different_defect() {
         prov.contains("\"by_file\":{\"mass_defect\":[{\"file\":\"d10.mzML\""),
         "{prov}"
     );
+}
+
+/// Every proof of a detection names the file it detects (a floor or a minimum height measured on the noise lump of that file too); an alignment and a gap
+/// filling run on the recipe of the series, so theirs keep naming the first file of the series.
+#[test]
+fn detection_proofs_name_their_file_and_the_series_steps_the_first_file() {
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"d10.mzML","type":"raw"},{"name":"d40.mzML","type":"raw"}],"steps":[
+{"id":"idx","step":"index.mzidx@1","in":{"source":["file:d10.mzML","file:d40.mzML"]}},
+{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+{"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
+{"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
+    let files = [
+        ("d10.mzML", mzml_defect(1, 0.10)),
+        ("d40.mzML", mzml_defect(2, 0.40)),
+    ];
+    let (out, det) = run("series", plan, &files);
+    let prov: Value =
+        serde_json::from_str(&std::fs::read_to_string(out.join("prov.json")).unwrap()).unwrap();
+    let texts = |v: &Value| -> Vec<String> {
+        let mut found = Vec::new();
+        let mut stack = vec![v.clone()];
+        while let Some(x) = stack.pop() {
+            match x {
+                Value::String(s) if s.contains(" of the ") => found.push(s),
+                Value::Array(a) => stack.extend(a),
+                Value::Object(o) => stack.extend(o.into_iter().map(|kv| kv.1)),
+                _ => {}
+            }
+        }
+        found
+    };
+    let proofs = |a: &Value| {
+        let mut t = texts(&a["estimates"]);
+        t.extend(texts(&a["by_file"]));
+        t
+    };
+    let own = proofs(&det);
+    assert!(!own.is_empty(), "{det}");
+    assert!(
+        own.iter().all(|t| t.ends_with("of the file it detects")),
+        "{own:?}"
+    );
+    for id in ["ali", "gap"] {
+        let a = &prov["activity"][id];
+        let series = proofs(a);
+        assert!(!series.is_empty(), "{id}: {a}");
+        assert!(
+            series.iter().all(|t| !t.contains("the file it detects")),
+            "{id}: {series:?}"
+        );
+        assert!(
+            series
+                .iter()
+                .any(|t| t.ends_with("of the first file of the series")),
+            "{id}: {series:?}"
+        );
+    }
 }
