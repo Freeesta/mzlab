@@ -147,7 +147,7 @@
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
-      table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      table = G.PIPET.mount(box, { ...hooks, session, names, kin: F.kineticOf(data, cs, names), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();

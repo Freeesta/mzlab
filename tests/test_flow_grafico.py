@@ -147,3 +147,7 @@ def test_every_registered_step_has_a_display_name():
         ids |= {s["id"] for s in json.loads(f.read_text(encoding="utf-8"))}
     assert ids, "no registered step found"
     assert not ids - names, f"steps without a display name: {sorted(ids - names)}"
+
+
+def test_the_class_columns_and_the_row_class_of_the_map_markers():
+    assert node("flow_kin_cols.js").strip() == "ok"

@@ -1,8 +1,8 @@
 """«Feature table» button of the 2D map (mappa-tabella-run.js): on two unit-resolution example files open in Data, the panel under the map lists what will run (profile, floor,
 minimum height, tolerances) with the origin of each value (measured for each file, default, typed here), a typed value is kept as typed and cleared back to the default, Run
-gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`.
+gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`; «Trends vs t0» adds the class step and the CLI makes the same class table.
 Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
-# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa.js, flow/js/flow-tool.js
+# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa.js, flow/js/flow-tool.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
 import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -78,6 +78,26 @@ try:
             shas = {hashlib.sha256(f.read_bytes()).hexdigest() for f in out.rglob("*.mzfeat")}
             assert web in shas, (web, shas)
         step("the plan the button gives makes the same table bytes with mzlab-cli flow run", cli)
+        def trends():
+            # «Trends vs t0» in the map options: the class step joins the plan, the markers take the shapes, and the CLI makes the same class table from the same plan
+            wait_for_js(pg, "(e => !!e && !e.disabled)(document.querySelector('.pnl.map [data-mzff=kin]'))")
+            pg.evaluate("document.querySelector('.pnl.map [data-mzff=kin]').click()")
+            wait_for_js(pg, "/^Done/.test((document.querySelector('.pnl.map .mzft-s')||{}).textContent||'') && !!window.FEATMAP && !!FEATMAP.kin")
+            assert pg.evaluate(f"{FT}.F.findStep({FT}.S.plan, 'table.kinetic_class').params.columns") == "on"
+            wait_for_js(pg, f"({M}._mz.fml || '') !== ''"); assert "time 0" in pg.evaluate(f"{M}._mz.fml")
+            ks = set(pg.evaluate(f"{M}._mz.fmc.dots.map(d => d.k)")); assert ks and "plain" not in ks, ks
+            assert pg.evaluate("!document.querySelector('.pnl.map [data-mzff=kin]')"), "the table has classes: no offer"
+            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
+            tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
+            for f in FILES: shutil.copy2(f, data / f.name)
+            with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
+            plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
+            web = pg.evaluate("(async () => { const b = " + FT + ".table; return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''); })()")
+            out = tmp / "run"
+            subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(plan), "--in", str(data), "--out", str(out)], cwd=ROOT, check=True, capture_output=True, text=True)
+            shas = {hashlib.sha256(f.read_bytes()).hexdigest() for f in out.rglob("*.mzfeat")}
+            assert web in shas, (web, sorted(str(f.relative_to(out)) for f in out.rglob("*.mzfeat")))
+        step("Trends vs t0: the class step runs, the markers take the shapes, the CLI makes the same table", trends)
         def closes():
             pg.evaluate("document.querySelector('.pnl.map [data-ft=off]').click()")
             wait_for_js(pg, "!document.querySelector('.pnl.map .mzft')")

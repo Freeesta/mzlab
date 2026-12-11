@@ -42,7 +42,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, cls?: string, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -239,6 +239,7 @@
         const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, sheet = await o.session.rows(s), rows = sheet.slice(1);
         if (mine !== seq) return;
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
+        if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker
         T.setRows(last);
         window.dispatchEvent(new Event("featmap"));
         q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows`;
@@ -253,7 +254,7 @@
     }));
     q("#ft-moreb").addEventListener("click", () => { const m = q("#ft-more"), open = m.hidden; m.hidden = !open; q("#ft-moreb").setAttribute("aria-expanded", String(open)); });
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
-    G.FEATMAP = { names: o.names, rows: () => last, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
+    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, rows: () => last, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
     return { update, spec, table: T, redraw: () => T.setRows(last) };
   }
