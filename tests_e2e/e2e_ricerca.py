@@ -27,10 +27,11 @@ try:
             if want: wait_for_js(pg, f"document.querySelector('#pal-l').innerText.includes({want!r})")
         def empty():
             opn(); t = txt(); assert "Try:" not in t and "Enter runs" not in t and "Not in the bar" not in t, t
-            assert "18" in pg.get_attribute("#pal-in", "placeholder") and "C6H12O6+Na" in pg.get_attribute("#pal-in", "placeholder"), "the placeholder carries the examples"
+            ph = pg.get_attribute("#pal-in", "placeholder") or ""
+            assert ph == pg.evaluate("I18N.t('pal.placeholder')") and 0 < len(ph) <= 40, ("a short placeholder of the catalog (#4619)", ph)
             assert pg.locator("#pal-l li[role=option]").count() <= 12, "no endless command list"
             pg.keyboard.press("Escape")
-        step("empty field: a short list, no «Try» line, no key hint, examples in the placeholder", empty)
+        step("empty field: a short list, no «Try» line, no key hint, a short placeholder", empty)
         def number():
             opn(); typ("18", "H2O"); t = txt()
             assert "Neutral loss" in t and "Adduct" in t, t
