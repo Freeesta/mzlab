@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): table.stats, table.pca, table.kmd, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd` of the `flowstat` .wasm, `flow_compare` of the `flowcompare` .wasm, `flow_trend` of the `flowtrend` .wasm and `flow_kinetic_class` of the `flowkinclass` .wasm (each loaded here only, when one of
+// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen` of the `flowstat` .wasm `flow_compare` of the `flowcompare` .wasm, `flow_trend` of the `flowtrend` .wasm and `flow_kinetic_class` of the `flowkinclass` .wasm (each loaded here only, when one of
 // these steps runs): `mzlab_feat::flow_stat`, the functions `flow run` calls, so stat/1, the PCA answer, the Kendrick text and compare/1 are the same bytes (compare/1 names its table: the file name the native run reads, `tab.name`). The table is the alignment (or gap filling)
 // of the same plan, kept in OPFS, or the table a `table.filter` view of it stands for (`F.liveJobs.tableOf`); `samples` and `design` are files of the plan (their text in S.samplesJson). The text is kept like the other results, under the key of the job. English only.
 (() => {
@@ -7,7 +7,7 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // step -> the .wasm function and the plan files it reads besides the table
   /** @type {Record<string, [string, string[]]>} */
-  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
+  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
   // the plan files a step may leave unwired (an empty text goes to the .wasm)
   /** @type {Record<string, string[]>} */
   const OPTIONAL = { "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"] };

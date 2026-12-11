@@ -25,7 +25,7 @@ function lock(/** @type {any} */ p, /** @type {boolean} */ on) {
   p.el.classList.toggle("pre", on); p.el.toggleAttribute("aria-busy", on);
 }
 
-/** @param {{ pre: () => any, name: () => string }} host the provisional TIC panel and the name of its file */
+/** @param {{ pre: () => any, name: () => string, placed?: () => void }} host the provisional TIC panel, the name of its file, and what to tell once the XIC panel has its place */
 export function createXicProv(host) {
   /** @type {any} */ let xp = null;       // the XIC panel while it waits for the index
   /** @type {{ name: string, mz: number, tol: number, rt: Float64Array | number[], y: Float64Array | number[], done: boolean, read: number, total: number } | null} */ let cur = null;
@@ -63,7 +63,7 @@ export function createXicProv(host) {
     const hd = xp.el.querySelector(".hd"), n = document.createElement("span");
     n.className = "pre-ix sm muted"; n.setAttribute("role", "status");
     hd.insertBefore(n, hd.querySelector(".ctl"));
-    lock(xp, true); fitHost();
+    lock(xp, true); fitHost(); host.placed?.();
     mark(); draw(xp); poll();
     return true;
   }

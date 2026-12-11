@@ -107,6 +107,8 @@ pub fn header_json(t: &Header) -> String {
     rows(&mut o, &t.content, |(a, b)| vec![a, b]);
     o.raw(",\"extra_software\":");
     rows(&mut o, &t.extra_software, |(a, b, c)| vec![a, b, c]);
+    o.raw(",\"no_ms1\":")
+        .raw(if t.no_ms1 { "true" } else { "false" });
     o.raw(",\"centroided\":")
         .raw(if t.centroided { "true" } else { "false" })
         .raw("}");

@@ -9,7 +9,7 @@ struct Fake;
 
 impl Module for Fake {
     fn samples(&mut self) -> Result<String> {
-        Ok(r#"{"formato":"thermo-raw","campioni":[{"id":1,"name":"a","scans":2}]}"#.into())
+        Ok(r#"{"formato":"thermo-raw","campioni":[{"id":1,"name":"a","scans":2}],"not_carried":[["a field","no term"]]}"#.into())
     }
     fn protocol(&mut self) -> Result<u32> {
         Ok(PROTOCOLLO)
@@ -57,6 +57,17 @@ impl Module for Fake {
             intensity: vec![1.5, 16777216.0],
             wide: Some(vec![1.5, 16777217.0]),
             ..Spectrum::default()
+        }))
+    }
+    fn scan_extra(&mut self, _: usize, k: usize) -> Result<Vec<u8>> {
+        if k > 0 {
+            return Ok(vec![9]);
+        }
+        Ok(mzlab_core::transport::encode_extra(&SpectrumExtra {
+            tic: Some(7.5),
+            iso_half: Some(0.8),
+            params: vec![("k".into(), "v".into())],
+            ..SpectrumExtra::default()
         }))
     }
     fn scan_header(&mut self, _: usize, _: usize) -> Result<String> {
@@ -111,6 +122,14 @@ fn the_replies_become_the_types_of_the_contract() {
     assert_eq!((s.id.as_str(), s.filter.as_str()), ("scan=2", "g"));
     // 16777217 does not fit a 32-bit float: the scan keeps the 64-bit intensities
     assert_eq!(s.wide.as_deref(), Some(&[1.5, 16777217.0][..]));
+    // the extras of the scan are the module's; an answer that does not decode leaves none (the plain precursor of the scan)
+    let e = l.scan_extra(0, 0, &s);
+    assert_eq!(
+        (e.tic, e.iso_half, e.params.len()),
+        (Some(7.5), Some(0.8), 1)
+    );
+    assert_eq!(l.scan_extra(0, 1, &s).tic, None);
+    assert_eq!(l.not_carried(), [("a field", "no term")]);
     assert_eq!(
         l.scan_header(0, 0).unwrap()[0].unita.as_deref(),
         Some("volt")
@@ -149,6 +168,9 @@ fn a_module_of_another_protocol_is_refused() {
         }
         fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
             self.0.scan(c, k)
+        }
+        fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+            self.0.scan_extra(c, k)
         }
         fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
             self.0.scan_header(c, k)
@@ -207,6 +229,9 @@ impl Module for Says {
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
         Fake.scan(c, k)
+    }
+    fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+        Fake.scan_extra(c, k)
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
         Fake.scan_header(c, k)
