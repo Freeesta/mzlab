@@ -6,3 +6,4 @@
 - Who hosts the site: the site is on GitHub Pages; as with any site, GitHub may log the IP address of visitors (see [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). The project does not see these logs.
 - Desktop app: the only connections are the update checks towards the official site and the project releases on GitHub (no data of yours is sent); files are read from disk and not copied elsewhere.
 - Reports: in public issues, do not attach laboratory data or personal data.
+- Donating a file: the «Donate this file» link, shown when a file cannot be read fully, opens a public form on GitHub. The format, size, version and error message travel in the link so the form is filled in; the file name and paths do not. Nothing is published until you submit the form yourself, and mzLab never uploads the file. See [send-files.md](send-files.md).
