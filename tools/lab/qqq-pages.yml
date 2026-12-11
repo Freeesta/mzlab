@@ -291,8 +291,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
-      # The pinned downloads (MassBank 240 MB, the suspect sources 330 MB; 10-25 minutes from Zenodo) are kept in a cache of their own,
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+      # The pinned downloads (MassBank 240 MB, the suspect sources 330 MB, MSnLib 1.2 GB and GNPS 180 MB kept filtered; 10-25 minutes from Zenodo) are kept in a cache of their own,
       # keyed by their pinned SHA-256: a new builder or a new package format rebuilds from the cached files in about a minute.
       - name: Keys of the pinned downloads (their SHA-256 in tools/librerie_pacchetti.py and tools/genera_sospetti.py)
         id: pin
@@ -302,6 +302,7 @@ jobs:
           sys.path.insert(0, "tools")
           import librerie_pacchetti as l, genera_sospetti as g
           print("massbank=" + l.ZIP_SHA256[:20])
+          print("extra=" + l.extra.pin())
           print("fonti=" + hashlib.sha256(" ".join(h for s in g.SOURCES for _, h, _ in s["files"]).encode()).hexdigest()[:20])
           PY
       - name: Restore the MassBank download
@@ -311,6 +312,13 @@ jobs:
         with:
           path: .massbank-cache
           key: massbank-zip-${{ steps.pin.outputs.massbank }}
+      - name: Restore the MSnLib and GNPS downloads (filtered; tools/librerie_extra.py)
+        if: steps.libcache.outputs.cache-hit != 'true'
+        id: extracache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .libextra-cache
+          key: libextra-${{ steps.pin.outputs.extra }}
       - name: Build the packages and the catalog (a network failure only warns, the site is published without packages)
         if: steps.libcache.outputs.cache-hit != 'true'
         run: |
@@ -333,8 +341,14 @@ jobs:
                   print(f"::warning::spectral-library packages not built: the download failed ({e})")
           PY
           if [ -f .massbank-cache/massbank.zip ]; then
-            python tools/librerie_pacchetti.py --out site/static/librerie --zip .massbank-cache/massbank.zip
+            python tools/librerie_pacchetti.py --out site/static/librerie --zip .massbank-cache/massbank.zip --extra .libextra-cache
           fi
+      - name: Save the MSnLib and GNPS downloads
+        if: steps.libcache.outputs.cache-hit != 'true' && steps.extracache.outputs.cache-hit != 'true' && hashFiles('.libextra-cache/complete') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .libextra-cache
+          key: libextra-${{ steps.pin.outputs.extra }}
       - name: Save the MassBank download
         if: steps.libcache.outputs.cache-hit != 'true' && steps.mbcache.outputs.cache-hit != 'true' && hashFiles('.massbank-cache/massbank.zip') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -346,7 +360,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pages-packages-lib

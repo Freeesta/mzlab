@@ -1,5 +1,6 @@
-//! `cargo run --release -p mzlab-lib --example build -- IN.(msp|mgf|json|txt) OUT.mzlib [SCRATCH]`
+//! `cargo run --release -p mzlab-lib --example build -- IN.(msp|mgf|json|txt) OUT.mzlib [SCRATCH] [--dedup]`
 //! Builds a library from a file read in blocks (the scratch space is a temporary file) and prints time, size and memory.
+//! `--dedup` leaves out repeated spectra (`BuildOpts::dedup`), as the public packages of `tools/librerie_pacchetti.py` do.
 use mzlab_lib::build::{BuildOpts, Builder};
 use mzlab_lib::error::{Error, Result};
 use mzlab_lib::io::{Sink, Source};
@@ -43,13 +44,21 @@ fn rss_mb() -> f64 {
         .map_or(0.0, |kb| kb / 1024.0)
 }
 
-fn main() {
-    let a: Vec<String> = std::env::args().collect();
-    let (input, output) = (&a[1], &a[2]);
+/// IN, OUT, scratch path and `--dedup` (which may stand anywhere).
+fn args() -> (String, String, String, bool) {
+    let all: Vec<String> = std::env::args().collect();
+    let dedup = all.iter().any(|x| x == "--dedup");
+    let a: Vec<String> = all.into_iter().filter(|x| x != "--dedup").collect();
     let scratch = a
         .get(3)
         .cloned()
-        .unwrap_or_else(|| format!("{output}.scratch"));
+        .unwrap_or_else(|| format!("{}.scratch", a[2]));
+    (a[1].clone(), a[2].clone(), scratch, dedup)
+}
+
+fn main() {
+    let (input, output, scratch, dedup) = args();
+    let (input, output) = (&input, &output);
     let t0 = std::time::Instant::now();
     let mut f = File::open(input).unwrap();
     let mut head = vec![0u8; 8192];
@@ -64,7 +73,13 @@ fn main() {
         .truncate(true)
         .open(&scratch)
         .unwrap();
-    let mut b = Builder::new(FileIo(RefCell::new(sc)), BuildOpts::default());
+    let mut b = Builder::new(
+        FileIo(RefCell::new(sc)),
+        BuildOpts {
+            dedup,
+            ..BuildOpts::default()
+        },
+    );
     let mut err = None;
     let mut p = Parser::new(fmt, |s| {
         if let Err(e) = b.add(&s) {
@@ -94,16 +109,18 @@ fn main() {
         .open(output)
         .unwrap();
     let mut sink = FileIo(RefCell::new(out));
+    let merged = b.merged();
     let info = b.finish(&mut sink).unwrap();
     let total = t0.elapsed();
     let in_len = std::fs::metadata(input).unwrap().len();
     let _ = std::fs::remove_file(&scratch);
     println!(
-        "{:?}: {} spectra ({} dropped, {} emptied, {} cut at {} peaks), {} peaks; {:.1} MB -> {:.1} MB ({:.1}x); parse+clean {:.1}s, total {:.1}s; peak RSS {:.0} MB",
+        "{:?}: {} spectra ({} dropped, {} emptied, {} merged, {} cut at {} peaks), {} peaks; {:.1} MB -> {:.1} MB ({:.1}x); parse+clean {:.1}s, total {:.1}s; peak RSS {:.0} MB",
         fmt,
         info.n_spectra,
         st.dropped,
         info.emptied,
+        merged,
         st.cut,
         mzlab_lib::spec::MAX_RAW_PEAKS,
         info.n_peaks,
