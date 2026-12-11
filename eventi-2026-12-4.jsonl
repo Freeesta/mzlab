@@ -14852,3 +14852,8 @@
 {"v":1,"ts_utc":"2026-12-11T14:39:25Z","azione":"push","titolo":"Community file donations: offer form with consent, «Donate this file» link, send-files page, thanks page (COMMUNITY-CONT","merge_main":false,"aree":{"workflow":3,"docs":8,"rust":2,"web":4,"test":2,"tools":1},"tipo":"pr","pr":4666,"sha":"2a545ea4bbdeee35462fa5dbe3196402d9c36973"}
 {"v":1,"ts_utc":"2026-12-11T14:43:35Z","azione":"push","titolo":"Help snapshot: peak table --auto names peak-windows/1","merge_main":false,"aree":{"rust":1},"tipo":"pr","pr":4658,"sha":"81fabb1e935cff2b3e6bbcaf0065efde73a544f3"}
 {"v":1,"ts_utc":"2026-12-11T14:43:40Z","azione":"push","titolo":"Manual integrations: the automatic integration beside each manual window (MANINT-VS-AUTO)","merge_main":false,"aree":{"rust":16,"docs":6,"web":9,"test":2},"tipo":"pr","pr":4667,"sha":"1088e319c03e4b99cfc091b63b53ab498d50bb61"}
+{"v":1,"ts_utc":"2026-12-11T15:50:09Z","tipo":"conflitto_risolto","pr":4559,"sha":"f2ab1c62eec12cc6fbeeac9a6dd34efecbf9e5d7"}
+{"v":1,"ts_utc":"2026-12-11T15:50:38Z","tipo":"conflitto_risolto","pr":4359,"sha":"f2ab1c62eec12cc6fbeeac9a6dd34efecbf9e5d7"}
+{"v":1,"ts_utc":"2026-12-11T15:51:43Z","tipo":"conflitto","pr":4676,"sha":"f2ab1c62eec12cc6fbeeac9a6dd34efecbf9e5d7","pr_unita":4662,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["tests/test_azioni.py"]}
+{"v":1,"ts_utc":"2026-12-11T15:51:44Z","tipo":"conflitto","pr":4672,"sha":"f2ab1c62eec12cc6fbeeac9a6dd34efecbf9e5d7","pr_unita":4662,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["tests/test_azioni.py"]}
+{"v":1,"ts_utc":"2026-12-11T15:54:29Z","tipo":"coda","k":"2026-12-11T15:54:29Z","aperte":42,"indietro":38,"sporche":4,"verdi_in_attesa":1,"piu_vecchia_aperta_s":355861,"piu_vecchia_verde_s":380}
