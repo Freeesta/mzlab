@@ -11734,3 +11734,4 @@
 {"v":1,"ts_utc":"2026-12-11T12:27:26Z","azione":"aperta","tipo":"pr","pr":4649,"sha":"e6e5e9d141bd96077ea2238ae8ceab7fbb530a10"}
 {"v":1,"ts_utc":"2026-12-11T12:20:54Z","azione":"aperta","tipo":"pr","pr":4648,"sha":"ce07f812b61ad29fcb1e521d23f307ec60c151fd"}
 {"v":1,"ts_utc":"2026-12-11T12:30:57Z","azione":"push","titolo":"Optimizations register: profile-to-centroid pass 1 measured, under threshold (CENTROID-SAMPLE-DECODE)","merge_main":false,"aree":{"docs":1},"tipo":"pr","pr":4651,"sha":"10f685a254e8b1a8ab1917870d1bc51d068a96fe"}
+{"v":1,"ts_utc":"2026-12-11T12:37:12Z","tipo":"coda","k":"2026-12-11T12:37:12Z","aperte":28,"indietro":19,"sporche":6,"verdi_in_attesa":1,"piu_vecchia_aperta_s":344024,"piu_vecchia_verde_s":144}
