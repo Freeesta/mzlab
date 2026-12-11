@@ -43,3 +43,10 @@ def test_no_eval_when_ketcher_starts():
     main = next(p for p in ASSETS.glob("index-*.js") if p.stat().st_size > 1_000_000).read_text("utf8")
     assert 'new Function("str",' not in main, "acorn's keyword test is built with eval again"
     assert '.split(" "));return w=>s.has(w)}' in main, "the eval-free keyword test is missing"
+
+
+def test_resize_before_the_editor_mounts_does_not_throw():
+    """tools/ketcher_senza_monomeri.py: the store adds its throttled resize listener before the Editor mounts; the frame starts at 0 x 0 and
+    gets its size while the bundle starts (a direct #/draw address), so the redraw met a null editor (pageerror "reading 'render'")."""
+    main = next(p for p in ASSETS.glob("index-*.js") if p.stat().st_size > 1_000_000).read_text("utf8")
+    assert re.search(r'var ([\w$]+)=[\w$]+\(\);if\(!\1\.editor\|\|!\1\.actionState\)return;\1\.editor\.render\.update\(\),[\w$]+\(\{type:"CLEAR_VISIBLE"', main), "the resize redraw is not guarded"

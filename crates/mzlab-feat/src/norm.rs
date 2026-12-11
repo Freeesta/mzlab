@@ -31,6 +31,51 @@ pub enum Method {
     Median,
     /// Area of one row (the internal standard) in the file.
     Istd(Reference),
+    /// Several standards: each row takes the factor of the standard nearest to it in RT (`nearest.rs`).
+    IstdNearest(Vec<Reference>),
+    /// No scaling: the view only lists the rows that could be standards (`norm_propose`), with this least detection rate. The user picks; nothing is applied.
+    IstdPropose(f64),
+}
+
+pub(crate) fn ref_json(j: &mut Out, r: &Reference) {
+    match r {
+        Reference::Id(id) => j.raw("{\"id\":").int(i64::from(*id)),
+        Reference::Nearest {
+            mz,
+            rt,
+            ppm,
+            rt_tol,
+        } => j
+            .raw("{\"mz\":")
+            .num(*mz)
+            .raw(",\"rt\":")
+            .num(*rt)
+            .raw(",\"ppm\":")
+            .num(*ppm)
+            .raw(",\"rt_tol\":")
+            .num(*rt_tol),
+    }
+    .raw("}");
+}
+
+pub(crate) fn ref_from_json(o: &Value) -> Result<Reference> {
+    let num = |k: &str| o.get(k).and_then(Value::f64);
+    if let Some(id) = num("id") {
+        // an id is a whole number that fits a row id: `as u32` would clamp a negative or huge one to a real row
+        if !(id.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&id)) {
+            return Err(bad());
+        }
+        return Ok(Reference::Id(id as u32));
+    }
+    match (num("mz"), num("rt")) {
+        (Some(mz), Some(rt)) => Ok(Reference::Nearest {
+            mz,
+            rt,
+            ppm: num("ppm").unwrap_or(5.0),
+            rt_tol: num("rt_tol").unwrap_or(0.2),
+        }),
+        _ => Err(bad()),
+    }
 }
 
 pub(crate) fn bad() -> Error {
@@ -132,6 +177,12 @@ pub fn factors(t: &Aligned, samples: &[Sample], method: &Method) -> Result<Vec<f
     if samples.len() != t.n_files {
         return Err(bad());
     }
+    if matches!(method, Method::None | Method::IstdPropose(_)) {
+        return Ok(vec![1.0; t.n_files]);
+    }
+    if let Method::IstdNearest(refs) = method {
+        return crate::nearest::Nearest::build(t, samples, refs).map(|n| n.per_file());
+    }
     let istd = match method {
         Method::Istd(r) => Some(standard(t, r)?),
         _ => None,
@@ -171,29 +222,29 @@ impl Method {
         let mut j = Out::default();
         j.raw("{\"method\":");
         match self {
-            Method::None => j.str("none"),
-            Method::Sum => j.str("sum"),
-            Method::Median => j.str("median"),
+            Method::None => {
+                j.str("none");
+            }
+            Method::Sum => {
+                j.str("sum");
+            }
+            Method::Median => {
+                j.str("median");
+            }
             Method::Istd(r) => {
                 j.str("istd").raw(",\"istd\":");
-                match r {
-                    Reference::Id(id) => j.raw("{\"id\":").int(i64::from(*id)),
-                    Reference::Nearest {
-                        mz,
-                        rt,
-                        ppm,
-                        rt_tol,
-                    } => j
-                        .raw("{\"mz\":")
-                        .num(*mz)
-                        .raw(",\"rt\":")
-                        .num(*rt)
-                        .raw(",\"ppm\":")
-                        .num(*ppm)
-                        .raw(",\"rt_tol\":")
-                        .num(*rt_tol),
+                ref_json(&mut j, r);
+            }
+            Method::IstdPropose(r) => {
+                j.str("istd_propose").raw(",\"min_rate\":").num(*r);
+            }
+            Method::IstdNearest(refs) => {
+                j.str("istd_nearest").raw(",\"istd\":[");
+                for (i, r) in refs.iter().enumerate() {
+                    j.raw(if i > 0 { "," } else { "" });
+                    ref_json(&mut j, r);
                 }
-                .raw("}")
+                j.raw("]");
             }
         };
         j.raw("}");
@@ -201,30 +252,22 @@ impl Method {
     }
 
     pub fn from_json(v: &Value) -> Result<Method> {
-        let num = |o: &Value, k: &str| o.get(k).and_then(Value::f64);
         match v.get("method").and_then(Value::str) {
             Some("none") => Ok(Method::None),
             Some("sum") => Ok(Method::Sum),
             Some("median") => Ok(Method::Median),
-            Some("istd") => {
-                let o = v.get("istd").ok_or_else(bad)?;
-                if let Some(id) = num(o, "id") {
-                    // an id is a whole number that fits a row id: `as u32` would clamp a negative or huge one to a real row
-                    if !(id.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&id)) {
-                        return Err(bad());
-                    }
-                    return Ok(Method::Istd(Reference::Id(id as u32)));
-                }
-                match (num(o, "mz"), num(o, "rt")) {
-                    (Some(mz), Some(rt)) => Ok(Method::Istd(Reference::Nearest {
-                        mz,
-                        rt,
-                        ppm: num(o, "ppm").unwrap_or(5.0),
-                        rt_tol: num(o, "rt_tol").unwrap_or(0.2),
-                    })),
-                    _ => Err(bad()),
-                }
-            }
+            Some("istd") => Ok(Method::Istd(ref_from_json(v.get("istd").ok_or_else(bad)?)?)),
+            Some("istd_propose") => match v.get("min_rate").map(Value::f64) {
+                None => Ok(Method::IstdPropose(crate::norm_propose::MIN_RATE)),
+                Some(Some(r)) if (0.0..=1.0).contains(&r) => Ok(Method::IstdPropose(r)),
+                _ => Err(bad()),
+            },
+            Some("istd_nearest") => match v.get("istd") {
+                Some(Value::Arr(a)) if !a.is_empty() => Ok(Method::IstdNearest(
+                    a.iter().map(ref_from_json).collect::<Result<_>>()?,
+                )),
+                _ => Err(bad()),
+            },
             _ => Err(bad()),
         }
     }

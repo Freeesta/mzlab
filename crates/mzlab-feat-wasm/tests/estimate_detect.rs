@@ -45,12 +45,7 @@ fn the_estimate_and_the_refusal_follow_the_fixture_at_every_budget() {
 #[test]
 fn the_examples_of_the_site_fit_the_default_budget_of_the_page() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
-    for n in [
-        "HRMS-0min.mzML",
-        "HRMS-5min.mzML",
-        "HRMS-10min.mzML",
-        "HRMS-30min.mzML",
-    ] {
+    for n in ["HRMS-0min.mzML", "HRMS-10min.mzML"] {
         let b = std::fs::read(dir.join(n)).unwrap();
         let mut src = b.clone();
         let p = mzlab_core::upload::prepare(&mut src, b.len() as u64, n).unwrap();

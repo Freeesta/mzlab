@@ -25,6 +25,9 @@ try:
             # focus that drops for a moment and is given back by code (a panel drawn again, a window over the graph closed) is still the focus of the click
             back = pg.evaluate("()=>{const c=document.activeElement;if(!c||c.tagName!=='CANVAS')return 'no canvas';c.blur();c.focus();return getComputedStyle(c).outlineStyle}")
             assert back == "none", back
+            # the same when the focus goes to another element for a moment (a panel drawn again moves it) and code gives it back
+            away = pg.evaluate("()=>{const c=document.activeElement,b=document.querySelector('header button');if(!c||c.tagName!=='CANVAS'||!b)return 'no canvas';b.focus();c.focus();return getComputedStyle(c).outlineStyle}")
+            assert away == "none", away
         step("clicked canvas: no outline after arrow keys and +/-", clicked)
         def tabbed():
             pg.keyboard.press("Tab")                                                          # Tab ends the mark a click left on the canvas
