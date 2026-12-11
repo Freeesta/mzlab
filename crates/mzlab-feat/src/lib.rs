@@ -52,6 +52,7 @@ pub mod filters_nts;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod finder_base;
 pub mod flow_compare;
+pub mod presence_noise;
 pub mod flow_drift;
 pub mod flow_export_annot;
 #[cfg(feature = "untargeted")]
@@ -83,6 +84,7 @@ pub mod flow_stat;
 pub mod flow_suspects;
 pub mod gapfill;
 pub mod groups;
+pub mod halogen;
 mod histbin;
 pub mod hypo;
 pub mod iimn;

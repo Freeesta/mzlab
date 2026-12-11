@@ -2620,6 +2620,8 @@ dependencies = [
  "flate2",
  "libc",
  "mzlab-core",
+ "mzlab-lettori-wasm",
+ "mzlab-wasm",
  "opentfraw",
  "ruzstd",
  "serde_json",

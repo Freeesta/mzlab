@@ -65,3 +65,11 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | USAGE-STATS | `docs/coda/prompt/USAGE-STATS.md` | needs owner decision: owner said not now (9 Dec 2026); recommended opt-in | anonymous usage timings sent only after the user's yes (study `USAGE_STATS_STUDY.md`) |
 | USAGE-REPORT | `docs/coda/prompt/USAGE-REPORT.md` | USAGE-STATS | weekly table of slow steps, waits, repeats, errors from the usage data |
 | RAW-OPEN-BENCH-VENDOR | `docs/coda/prompt/RAW-OPEN-BENCH-VENDOR.md` | needs owner decision: run on a Windows PC with FreeStyle or Xcalibur installed (the owner times the vendor programs by hand) | Thermo open study: measure mzLab against FreeStyle and Qual Browser on the same Windows PC and file |
+| SEARCH-MASS-PAIR | `docs/coda/prompt/SEARCH-MASS-PAIR.md` | TEXT-READ-CORE | search study: two masses give Δ Da, ppm, resolving power |
+| SEARCH-NAME-ADDUCT | `docs/coda/prompt/SEARCH-NAME-ADDUCT.md` | TEXT-READ-CORE | search study: `caffeine M+Na`, SMILES read as ions |
+| SEARCH-CMD-ARGS | `docs/coda/prompt/SEARCH-CMD-ARGS.md` | TEXT-READ-CORE | search study: `xic 305.1 5 ppm`, `map 250-400` run directly |
+| SEARCH-SERIES-MDF | `docs/coda/prompt/SEARCH-SERIES-MDF.md` | HALO-HOMOLOG-GROUPS | search study: CF2/CH2 series, KMD, mass-defect filter |
+| SEARCH-UNIT-CONVERT | `docs/coda/prompt/SEARCH-UNIT-CONVERT.md` | TEXT-READ-CORE | search study: ng/mL to nM with the molar mass, dilutions |
+| SEARCH-ROW-ACTIONS | `docs/coda/prompt/SEARCH-ROW-ACTIONS.md` | FIELD-COMPONENT | search study: actions per row, pinned searches (UI) |
+| WIFF-TOF-READ | `docs/coda/prompt/WIFF-TOF-READ.md` | needs owner decision: run on the owner's Mac (a real TripleTOF/ZenoTOF `.wiff` with its msconvert mzML into the library) | SCIEX audit 10 Dec: read Q-TOF `.wiff` blocks (decoder exists, not called) |
+| WIFF-PERIODS | `docs/coda/prompt/WIFF-PERIODS.md` | needs owner decision: run on the owner's Mac (a real multi-period `.wiff` with its msconvert mzML) | SCIEX audit 10 Dec: methods with several periods |

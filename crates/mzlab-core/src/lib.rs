@@ -118,6 +118,7 @@ pub mod originroute;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod mzidx;
 pub mod mzidx_reader;
+pub mod early_scan;
 mod mzidx_order;
 pub mod mzidx_spill;
 pub mod coalesce;

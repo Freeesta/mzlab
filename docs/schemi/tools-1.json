@@ -60,6 +60,7 @@
           "table.compare",
           "table.drift",
           "table.filter",
+          "table.halogen",
           "table.kinetic_class",
           "table.kmd",
           "table.match",
@@ -140,6 +141,7 @@
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
+              "table.halogen@1",
               "table.kinetic_class@1",
               "table.kmd@1",
               "table.match@1",
@@ -254,6 +256,7 @@
               "table.compare@1",
               "table.drift@1",
               "table.filter@2",
+              "table.halogen@1",
               "table.kinetic_class@1",
               "table.kmd@1",
               "table.match@1",
@@ -2948,7 +2951,9 @@
           {
             "properties":{
               "step":{"const":"table.compare@1"},
-              "name":{"enum":["ref","blank","quantity","factor","pseudocount","floor","rho_min","states"]},
+              "name":{
+                "enum":["ref","blank","quantity","factor","pseudocount","pseudocount_rule","floor","rho_min","states"]
+              },
               "value":{
                 "anyOf":[
                   {
@@ -2969,6 +2974,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {
+                    "enum":["auto","noise","median"],
+                    "default":"auto",
+                    "description":"Auto judges presence by the noise of each row in the time-0 files when there is no blank"
                   },
                   {"type":"number","minimum":0,"description":"Smallest estimated pseudocount (default 1000)"},
                   {
@@ -3169,8 +3179,105 @@
           },
           {
             "properties":{
+              "step":{"const":"table.halogen@1"},
+              "name":{
+                "enum":[
+                  "groups",
+                  "series",
+                  "ppm",
+                  "rt_tol",
+                  "min_corr",
+                  "min_corr_samples",
+                  "ratio_tol",
+                  "max_cl",
+                  "max_br",
+                  "max_charge",
+                  "miss_ratio",
+                  "rt_min_step",
+                  "rt_max_step",
+                  "min_members"
+                ]
+              },
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"boolean",
+                    "default":true,
+                    "description":"Search the rows that carry Cl or Br from the isotope rows above them"
+                  },
+                  {
+                    "enum":["both","CH2","CF2","off"],
+                    "default":"both",
+                    "description":"Repeating unit of the homologous series searched: CH2, CF2, both, or none"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":5,
+                    "description":"Distance of an isotope row or a series member from its expected m/z"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.1,
+                    "description":"Largest RT distance between an isotope row and its M row"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":-1,
+                    "maximum":1,
+                    "default":0.7,
+                    "description":"Smallest correlation of an isotope row with M over the files; an untested pair is kept as low confidence"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":2,
+                    "default":3,
+                    "description":"The correlation is computed only when both rows are measured in at least this many files"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.3,
+                    "description":"Largest relative distance of an observed M+2, M+4 or M+6 ratio from the pattern of a (Cl, Br) count"
+                  },
+                  {"type":"integer","minimum":0,"maximum":12,"default":6,"description":"Largest chlorine count tried"},
+                  {"type":"integer","minimum":0,"maximum":8,"default":4,"description":"Largest bromine count tried"},
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":4,
+                    "default":1,
+                    "description":"Largest charge the isotope step is read with"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.2,
+                    "description":"A reading is dropped when a level it expects at this ratio to M or more is missing"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0.02,
+                    "description":"A series member elutes at least this much later than the one before"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"A series member elutes at most this much later than the one before"
+                  },
+                  {"type":"integer","minimum":2,"default":3,"description":"Rows a homologous series needs"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.kinetic_class@1"},
-              "name":{"enum":["quantity","factor","pseudocount","floor","drop","columns"]},
+              "name":{"enum":["quantity","factor","pseudocount","pseudocount_rule","floor","drop","columns"]},
               "value":{
                 "anyOf":[
                   {
@@ -3188,6 +3295,11 @@
                     "type":"number",
                     "minimum":0,
                     "description":"Added to both sides of every ratio; default 3 x the median of the positive blank values"
+                  },
+                  {
+                    "enum":["auto","noise","median"],
+                    "default":"auto",
+                    "description":"Auto judges presence by the noise of each row in the time-0 files when there is no blank"
                   },
                   {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"},
                   {
@@ -4115,6 +4227,7 @@
                 "table.compare@1",
                 "table.drift@1",
                 "table.filter@2",
+                "table.halogen@1",
                 "table.kinetic_class@1",
                 "table.kmd@1",
                 "table.match@1",

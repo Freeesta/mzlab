@@ -9,7 +9,7 @@ mkdir -p "$out"
 for n in $(python3 tools/moduli.py --list lettori); do
   IFS='|' read -r uscita pacchetto flags tetto opt <<<"$(python3 tools/moduli.py --row "$n")"
   # shellcheck disable=SC2086
-  tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags </dev/null
+  MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags </dev/null   # the cdylib alone, so LTO runs (tools/cargo_wasm.sh)
   # cargo writes the same file for every family: wasm_pack copies it at once
   wasm_pack "${1:-site/static}/$uscita" target/wasm32-unknown-unknown/release/mzlab_lettori_wasm.wasm "$tetto" "lettori ${n#lettori-}" "$opt"
 done

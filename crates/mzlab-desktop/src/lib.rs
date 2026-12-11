@@ -15,6 +15,8 @@ mod conv_stamp;
 pub mod dialog;
 pub mod download;
 pub mod download_sources;
+mod early;
+pub use early::test_index_pause;
 pub mod engine;
 mod feat;
 mod feat_attributio;
@@ -43,6 +45,7 @@ pub mod insilico;
 pub mod kept;
 mod kept_nat;
 pub mod libraries;
+pub mod links;
 mod llm;
 pub mod mapped;
 #[cfg(unix)]

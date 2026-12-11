@@ -180,6 +180,10 @@ pub(super) fn compare() -> Step {
         Param::number("pseudocount", "Pseudocount")
             .min(0.0)
             .doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
+        Param::choice("pseudocount_rule", "Pseudocount rule", &["auto", "noise", "median"])
+            .default_str("auto")
+            .advanced()
+            .doc("Auto judges presence by the noise of each row in the time-0 files when there is no blank"),
         Param::number("floor", "Pseudocount floor").min(0.0).advanced().doc("Smallest estimated pseudocount (default 1000)"),
         Param::number("rho_min", "Smallest rho").min(0.0).max(1.0).advanced().doc("Spearman rho over time that makes a rise or a fall (default 0.5)"),
         Param::text("states", "Accepted states")
@@ -190,11 +194,12 @@ pub(super) fn compare() -> Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles and times of the files") },
+            Port { optional: true, ..Port::new("index", DataType::Mzidx, "Scan index of the time-0 files (noise of each row)").many() },
         ],
         outs: vec![Port::new("report", DataType::Report, "Each feature against the reference and the blank (compare/1)")],
         params,
         runs_in: flowcompare(),
-        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.stat.ref.notreated"],
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.compare.noiseIndex", "err.stat.ref.notreated"],
         ..Step::core(
             "table.compare",
             "Compare to reference and blank",
@@ -211,6 +216,10 @@ pub(super) fn kinetic_class() -> Step {
         Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").doc("area or height; a CSV table carries areas only"),
         Param::number("factor", "Factor").min(0.0).default_num(d.factor).doc("Ratio a feature must reach against T0, the blank and the dark control"),
         Param::number("pseudocount", "Pseudocount").min(0.0).doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
+        Param::choice("pseudocount_rule", "Pseudocount rule", &["auto", "noise", "median"])
+            .default_str("auto")
+            .advanced()
+            .doc("Auto judges presence by the noise of each row in the time-0 files when there is no blank"),
         Param::number("floor", "Pseudocount floor").min(0.0).default_num(FLOOR).advanced().doc("Smallest estimated pseudocount"),
         Param::number("drop", "Fall of a bell").min(0.0).max(1.0).default_num(d.drop).advanced().doc("A course that peaks inside the series and ends at or below this fraction of its peak is a bell"),
         Param::choice("columns", "Class columns", &["off", "on"]).default_str("off").doc("on also writes the table with class columns per condition (port features, .mzfeat only); off writes the report only"),
@@ -219,6 +228,7 @@ pub(super) fn kinetic_class() -> Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
+            Port { optional: true, ..Port::new("index", DataType::Mzidx, "Scan index of the T0 files (noise of each row)").many() },
         ],
         outs: vec![
             Port::new("report", DataType::Report, "One class per feature and condition (kinetic-class/1)").format("kinetic-class/1"),
@@ -226,7 +236,7 @@ pub(super) fn kinetic_class() -> Step {
         ],
         params,
         runs_in: flowkinclass(),
-        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.kinclass.noTreated"],
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.compare.noiseIndex", "err.kinclass.noTreated"],
         ..Step::core(
             "table.kinetic_class",
             "Kinetic class",
