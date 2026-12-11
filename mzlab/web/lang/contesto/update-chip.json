@@ -9,5 +9,15 @@
   "selfupdate.busy.wait": "Button: keep the jobs running and install the new version by itself when the last one ends.",
   "selfupdate.busy.now": "Button: install at once and stop the running jobs. {n} = number of jobs.",
   "selfupdate.busy.later": "Button: do not install now; the update box goes back to the chip.",
-  "selfupdate.waiting": "Update box text while it waits for the jobs to end. {n} = jobs still running."
+  "selfupdate.waiting": "Update box text while it waits for the jobs to end. {n} = jobs still running.",
+  "scorc.app": "Heading, in the Shortcuts window of the desktop app, of the keys that belong to the app's menu.",
+  "scorc.app.app.settings": "Name of an app key in the Shortcuts window: the menu item 'Settings' that the key runs.",
+  "scorc.app.file.folder": "Name of an app key in the Shortcuts window: the menu item 'Open folder' that the key runs.",
+  "scorc.app.file.closeall": "Name of an app key in the Shortcuts window: the menu item 'Close all files' that the key runs.",
+  "scorc.app.view.data": "Name of an app key in the Shortcuts window: the menu item 'Data' that the key runs.",
+  "scorc.app.view.draw": "Name of an app key in the Shortcuts window: the menu item 'Draw' that the key runs.",
+  "scorc.app.view.sidebar": "Name of an app key in the Shortcuts window: the menu item 'Show or hide side panels' that the key runs.",
+  "scorc.app.std.fullscreen": "Name of an app key in the Shortcuts window: the menu item 'Full screen' that the key runs.",
+  "scorc.app.std.close": "Name of an app key in the Shortcuts window: the menu item 'Close window' that the key runs.",
+  "scorc.app.std.quit": "Name of an app key in the Shortcuts window: the menu item 'Quit' that the key runs."
 }

@@ -47,3 +47,32 @@ def test_human_stops(tmp_path):
     assert f.fondi(clone, {"gen.json": ["true"]}, rows.append) == 1
     assert "  motore.rs" in rows
     assert "motore.rs" in sh(clone, "diff", "--name-only", "--diff-filter=U")
+
+
+def prepare_clean(tmp_path):
+    """main moved on a file the branch did not touch: behind, no conflict."""
+    clone = prepare(tmp_path, "a.txt")
+    sh(clone, "reset", "-q", "--hard", "HEAD~1")
+    write(clone, "b.txt", "ramo\n", "ramo b")
+    return clone
+
+
+def test_no_conflict_refused(tmp_path):
+    clone = prepare_clean(tmp_path)
+    head, rows = sh(clone, "rev-parse", "HEAD"), []
+    assert f.fondi(clone, {}, rows.append) == 3
+    assert sh(clone, "rev-parse", "HEAD") == head and sh(clone, "status", "--porcelain") == ""
+    assert any(r.startswith("refused") for r in rows)
+
+
+def test_no_conflict_force_merges(tmp_path):
+    clone = prepare_clean(tmp_path)
+    assert f.fondi(clone, {}, [].append, force=True) == 0
+    assert len(sh(clone, "log", "--merges", "--format=%h").split()) == 1
+
+
+def test_up_to_date_nothing(tmp_path):
+    clone = prepare_clean(tmp_path)
+    f.fondi(clone, {}, [].append, force=True)
+    head = sh(clone, "rev-parse", "HEAD")
+    assert f.fondi(clone, {}, [].append) == 0 and sh(clone, "rev-parse", "HEAD") == head
