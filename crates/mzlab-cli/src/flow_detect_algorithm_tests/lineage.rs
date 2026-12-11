@@ -12,7 +12,7 @@ use mzlab_core::upload::prepare;
 use mzlab_feat::slabs::{rows_of, stima, Stored};
 use mzlab_ops::run::feat::run;
 use mzlab_ops::run::feat::run::meta::{
-    job_layers_text, job_lineage_text, job_meta, meta_json, recipe, written, Meta,
+    job_layers_text, job_lineage_text, job_meta, lobes_note, meta_json, recipe, written, Meta,
 };
 
 struct Held(Vec<Vec<u8>>);
@@ -60,10 +60,15 @@ fn on_plan(inst: &str, up: &[&str], idx: &[Vec<u8>], peaks: &[Vec<u8>]) -> Strin
         (way.bytes as f64 / 1048576.0, way.via.name())
     });
     let preset = (detect && r.detect.axis.is_da()).then_some("lr");
+    let file = match detect {
+        true => None,
+        false => lobes_note(&mut Held(peaks.to_vec()), &r).unwrap(),
+    };
     meta_json(&Meta {
         estimates,
         mem,
         preset,
+        file,
     })
 }
 

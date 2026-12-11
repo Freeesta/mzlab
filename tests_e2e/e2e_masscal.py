@@ -21,6 +21,8 @@ if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
 import dati_sintetici_massa as dm  # noqa: E402
 tmp = Path(tempfile.mkdtemp(prefix="e2e_masscal_"))
 HR = tmp / "MassCal.mzML"; IONS = dm.calibration(HR, np.random.default_rng(3), offset_ppm=3.0, drift_ppm=2.0)
+SW = tmp / "MassCalSwitch.mzML"; dm.calibration(SW, np.random.default_rng(4), offset_ppm=3.0, drift_ppm=2.0, pol=0, neg_offset_ppm=-4.0)      # polarity switching, scan by scan
+NPOS, NNEG = len(dm.ions(12, 1)), len(dm.ions(12, -1))
 LR = ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
@@ -67,6 +69,7 @@ try:
             sm = pg.inner_text("#mc-sum"); m = re.match(r"(\d+) contaminant ions found; offset ([+−-]?[\d.]+) ppm; spread ([\d.]+) ppm", sm); assert m, sm
             n, off, spread = int(m.group(1)), num(m.group(2)), float(m.group(3))
             assert n == len(IONS), (n, len(IONS))
+            assert pg.locator("#mc-pol").is_hidden() and pg.locator("#mc-pol button").count() == 0, "a single-polarity file has no polarity switch"
             assert 3.0 <= off <= 5.0, off           # +3 ppm and a drift of 0 to +2 ppm along the run
             assert spread < 2.0, spread
             rows = pg.locator("#mc-out tbody tr"); assert rows.count() == len(IONS)
@@ -104,6 +107,22 @@ try:
             pg.keyboard.press("Escape"); pg.wait_for_selector("#masscal", state="detached", timeout=5000)
             assert pg.evaluate("(window.MZLAB_LR_MISS || []).length") == 0, pg.evaluate("window.MZLAB_LR_MISS")
         step("Esc closes the panel and no route was missed", closes)
+        def switching():
+            pg3 = b.new_context(viewport={"width": 1400, "height": 1100}, locale="en-US", accept_downloads=True).new_page(); pg3.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
+            pg3.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');}catch(_){}")
+            open_file(pg3, SW); menu(pg3).click(); pg3.wait_for_selector("#masscal #mc-out table", timeout=120000)
+            btn = pg3.locator("#mc-pol button"); assert btn.count() == 2 and btn.nth(0).inner_text() == "Positive" and btn.nth(1).inner_text() == "Negative", pg3.inner_text("#mc-pol")
+            assert btn.nth(0).get_attribute("aria-pressed") == "true" and btn.nth(1).get_attribute("aria-pressed") == "false"
+            off = lambda: num(re.search(r"offset ([+−-]?[\d.]+) ppm", pg3.inner_text("#mc-sum")).group(1))
+            assert 3.0 <= off() <= 5.0 and pg3.locator("#mc-out tbody tr").count() == NPOS, (pg3.inner_text("#mc-sum"), NPOS)
+            btn.nth(1).click(); assert pg3.locator("#mc-pol button").nth(1).get_attribute("aria-pressed") == "true"
+            assert -4.0 <= off() <= -2.0 and pg3.locator("#mc-out tbody tr").count() == NNEG, (pg3.inner_text("#mc-sum"), NNEG)
+            with pg3.expect_download() as d: pg3.click('#masscal [data-mc="csv"]')
+            assert d.value.suggested_filename.endswith("-neg.csv"), d.value.suggested_filename
+            pg3.click('#masscal [data-mc="run"]'); pg3.wait_for_selector("#masscal #mc-out table", timeout=120000)
+            assert pg3.locator("#mc-pol button").nth(1).get_attribute("aria-pressed") == "true" and -4.0 <= off() <= -2.0, "a new run keeps the polarity chosen"
+            pg3.context.close()
+        step("a polarity-switching file: two buttons, positive first; table, summary and CSV follow the chosen one", switching)
         pg2 = b.new_context(viewport={"width": 1400, "height": 1100}, locale="en-US").new_page(); pg2.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
         pg2.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
         open_file(pg2, LR)

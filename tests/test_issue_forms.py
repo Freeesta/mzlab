@@ -1,0 +1,57 @@
+"""Issue and discussion forms (.github/): each parses, names only labels of tools/issue_labels.py, and the «Offer a file» form asks for
+the whole declaration (rights, no personal data, no NDA, CC0 understood, legal notes read) with every box required. The links that open
+it (site: diagnosi.js, CLI: error_text.rs) name a form that exists."""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import issue_labels  # noqa: E402
+
+FORMS = sorted((ROOT / ".github/ISSUE_TEMPLATE").glob("*.yml")) + sorted((ROOT / ".github/DISCUSSION_TEMPLATE").glob("*.yml"))
+
+
+@pytest.mark.parametrize("path", FORMS, ids=lambda p: p.name)
+def test_form_parses_and_labels_are_known(path):
+    d = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(d, dict)
+    if path.name == "config.yml":
+        assert d["blank_issues_enabled"] is False
+        return
+    assert set(d.get("labels") or []) <= set(issue_labels.LABELS), path.name
+    ids = [b["id"] for b in d["body"] if "id" in b]
+    assert len(ids) == len(set(ids)), path.name
+
+
+def test_offer_form_asks_the_whole_declaration():
+    d = yaml.safe_load((ROOT / ".github/ISSUE_TEMPLATE/file-offer.yml").read_text(encoding="utf-8"))
+    body = {b.get("id"): b for b in d["body"]}
+    assert "Do not attach the file" in d["body"][0]["attributes"]["value"]
+    boxes = body["consent"]["attributes"]["options"]
+    assert all(o.get("required") for o in boxes)
+    text = " ".join(o["label"] for o in boxes)
+    for word in ("right to share", "personal data", "NDA", "CC0", "LEGAL.md"):
+        assert word in text, word
+    assert body["licence"]["validations"]["required"] and body["licence"]["attributes"]["options"][0].startswith("Public, CC0")
+    assert not body["credit"].get("validations", {}).get("required")
+    # the fields the «Donate this file» link fills
+    assert {"format", "message"} <= set(body)
+
+
+def test_links_name_the_offer_form():
+    form = "template=file-offer.yml"
+    assert form in (ROOT / "mzlab/web/diagnosi.js").read_text(encoding="utf-8")
+    assert form in (ROOT / "crates/mzlab-cli/src/error_text.rs").read_text(encoding="utf-8")
+    for p in ("docs/users/send-files.md", "LEGAL.md"):
+        assert (ROOT / p).is_file()
+    assert re.search(r"^## Files you share$", (ROOT / "LEGAL.md").read_text(encoding="utf-8"), re.M)
+
+
+def test_site_and_cli_offer_for_the_same_errors():
+    js = re.search(r"OFFER_KEYS: \[([^\]]*)\]", (ROOT / "mzlab/web/diagnosi.js").read_text(encoding="utf-8")).group(1)
+    rs = re.search(r"const OFFER_KEYS: \[&str; \d+\] = \[([^\]]*)\]", (ROOT / "crates/mzlab-cli/src/error_text.rs").read_text(encoding="utf-8")).group(1)
+    keys = lambda t: re.findall(r'"([^"]+)"', t)  # noqa: E731
+    assert keys(js) == keys(rs) and len(keys(js)) >= 10

@@ -10,7 +10,7 @@
 set -u
 livello=${MZLAB_WASM_OPT_LEVEL:--O3}
 bg=$1; limit=$2; label=$3; shift 3
-# `@estesi` (the readers, tools/build_lettori_wasm.sh) and `@motore` (the engine and libraries steps of pages.yml, sito-rust.yml, release.yml, notte.yml, tools/lab/qqq-pages.yml) stand
+# `@estesi` (the readers, tools/build_lettori_wasm.sh) and `@motore` (the engine and libraries steps of pages.yml, sito-rust.yml, release.yml, notte.yml) stand
 # for the extra passes below: the ONE place of the lists, so the site that is tested is the site that is published. The engine gets only the passes that pay on it, measured one by one on
 # the CI pipeline: `--converge` -1 KB for CI time, `--const-hoisting` grows the gzip. Never `--traps-never-happen` or `--ignore-implicit-traps` (the crash test hook and the OOM supervisor need traps). `--low-memory-unused` assumes nothing reads or writes below address 1024:
 # true for every Rust .wasm of the site, since rustc links wasm32-unknown-unknown with `--stack-first` (the data starts at the 1 MiB mark; tests/test_lettori_wasm.py checks it).

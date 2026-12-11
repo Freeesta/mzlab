@@ -178,18 +178,19 @@ See also: [`raw xic`](#raw-xic), `spectrum get`, [`raw info`](#raw-info).
 MS2 by precursor.
 
 ```
-mzlab-cli raw ms2 list|spectrum|xic FILE [--precursor P] [--product LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
+mzlab-cli raw ms2 list|spectrum|xic|find FILE [--precursor P] [--product LIST] [--loss LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `list|spectrum|xic` | value | yes |
+| `list|spectrum|xic|find` | value | yes |
 | `FILE` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--precursor` | string | m/z |
 | `--product` | list | product m/z list |
+| `--loss` | list | Da or formula |
 | `--rt` | string | min: A,B or A |
 | `--tol` | string | 10ppm or 0.2da |
 | `--ppm` | string | ppm |

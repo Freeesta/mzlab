@@ -60,3 +60,4 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | LIB-WASM-UNDER-CAP | `docs/coda/prompt/LIB-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | libraries .wasm back under 614,400 B (not before 14 Dec) |
 | HR-WASM-UNDER-CAP | `docs/coda/prompt/HR-WASM-UNDER-CAP.md` | needs owner decision: not before Monday 14 Dec 2026 (credits) | hr .wasm back under 1,945,600 B (not before 14 Dec) |
 | APP-RECENT-DOCK-JUMP | `docs/coda/prompt/APP-RECENT-DOCK-JUMP.md` | needs owner decision: a native-binding dependency in the desktop crate | recent files in the macOS Dock menu and Windows jump list |
+| LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | bio.tools, MS software lists, forum answer |

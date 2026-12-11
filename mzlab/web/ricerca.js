@@ -21,6 +21,8 @@ const RIC_ICON = {
   formula: RIC_IC('<circle cx="8" cy="8" r="2"/><path d="M8 2v3M8 11v3M2.5 5l2.6 1.5M10.9 9.5l2.6 1.5M2.5 11l2.6-1.5M10.9 6.5l2.6-1.5"/>'),
   ext: RIC_IC('<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>')
 };
+// «frag 91.0542», «nl 43.99», «product 91.05 65.04»: the MS2 scans that hold a fragment or lose a neutral mass (ricerca-frammento.js, lazy)
+const RIC_FRAG = /^\s*(?:frag(?:ment)?s?|product|nl|loss(?:es)?)\s+\S/i;
 // ion names with the subscript counts and the charge as a superscript, the one formatter of the page (fmtAdduct, explore.js)
 const ricAd = (/** @type {string} */ a) => (typeof window.fmtAdduct === "function" ? window.fmtAdduct(a) : EH(a));
 const ricF = (/** @type {string} */ f) => (typeof window.fmtFormula === "function" ? window.fmtFormula(f) : EH(f));
@@ -170,6 +172,7 @@ async function ricGroups(res) {
  * @param {string} q  @returns {Promise<{kind: string, groups: RicGroup[]}>} */
 async function ricRisultati(q) {
   try {
+    if (RIC_FRAG.test(q) && ricHasScans()) { await loadScript("ricerca-frammento.js"); return { kind: "jump", groups: await RICFRAG.groups(q) }; }
     const r = await ricAsk(q.trim());
     if (r) return { kind: r.kind, groups: await ricGroups(r) };
   } catch (_) { /* no engine for this route: no results, the commands remain */ }

@@ -1,5 +1,5 @@
 """One-page Dati: the drop area and the sample table are ONE page. «Sample table» (#samptab) is always visible when there are rows and never a toggle: from the panels it opens
-the page and scrolls the table under the header with the focus on its heading; on the page it only scrolls (smooth) and focuses, with no re-render, no layout shift and the panels
+the page already scrolled to the table (no smooth scroll of the new page) with the focus on its heading; on the page it only scrolls (smooth) and focuses, with no re-render, no layout shift and the panels
 untouched. «Back to work!» gives back the panels and the scroll they had, with no jump. Checked at 1000, 1366 and 1600 px, with motion and with reduced motion."""
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -46,7 +46,8 @@ try:
             ids = pg.evaluate("E.panels.map(p => p.id).join()")
             pg.evaluate("scrollTo(0, 30)"); ready(pg); y0 = pg.evaluate("scrollY")
             show_button()      # the scroll may have closed the sheet of a narrow window
-            pg.click("#samptab"); y1 = settle(pg)
+            pg.click("#samptab"); yi = pg.evaluate("scrollY"); y1 = settle(pg)
+            assert abs(yi - y1) <= 1, f"from the panels the page is drawn already at the table, no smooth scroll of the whole page: {yi} -> {y1}"
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "add", "the one page"
             assert pg.is_visible("#start") and pg.is_visible("#wtable"), "drop area and table on the same page"
             top = pg.evaluate(TOP); assert top < 400, f"the table is brought under the header: {top}"

@@ -14,13 +14,17 @@ const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl
 const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 const sampleOf = n => n.replace(/\.mzml$/i, "");
 
-/** The files (the samples of the windows with the traces they need) and the windows of the panels, with the record of each window. */
+/** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it. */
+const SEEN = new Map();
+/** The files (the samples of the windows with the traces they need) and the windows of the panels, with the record of each window; `miss` = the windows of a
+ * file not shown whose trace was never seen in this page (a reopened session): sync asks the panel's series for that file alone. */
 function build() {
-  const files = new Map(), wins = [], recs = [];
+  const files = new Map(), wins = [], recs = [], miss = [];
   for (const p of E.panels) {
     if (!isXr(p)) continue;
     for (const it of p.ints) {
-      const s = p._a.sr.find(q => q.key === it.key), f = E.files[it.k];
+      const id = `${p.id}|${it.key}`, on = p._a.sr.find(q => q.key === it.key), s = on || SEEN.get(id), f = E.files[it.k];
+      if (on) SEEN.set(id, on); else if (!s && f && !f.gone) miss.push({ p, k: it.k, id, key: it.key });
       if (!s || !f || f.gone || !s.x || s.x.length < 2) continue;
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
@@ -32,7 +36,20 @@ function build() {
       recs.push({ p, it, panel, label, sample: sampleOf(e.name) });
     }
   }
-  return { files: [...files.values()], wins, recs };
+  return { files: [...files.values()], wins, recs, miss };
+}
+const MISSED = new Set();      // asked once per page: a trace the file cannot give stays without a row instead of being asked at every drawing
+/** The series of panel p for file k alone, shown or not: the drawing's own route (grafici.js `seriesOf`) on a shadow of p that `shownFor` reads (`_only`). */
+const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
+/** The traces of `miss`, from the panel's own series for that file alone; true when one arrived. */
+async function fetchMissing(miss) {
+  let got = false;
+  for (const m of miss) {
+    if (MISSED.has(m.id) || typeof seriesOf !== "function") continue;
+    MISSED.add(m.id);
+    try { const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key); if (s) { SEEN.set(m.id, s); got = true; } } catch (_) { /* no row for it */ }
+  }
+  return got;
 }
 /** What decides a new table: the windows, the samples and a cheap fingerprint of each trace (a smoothing or an other ion changes it). */
 const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.files.map(e => [e.name, e.time, e.conc, e.cunit, e.trs.map(x => [x.panel, x.label, x.unit, x.s.x.length, x.s.y.reduce((a, v) => a + v, 0)])])]);
@@ -41,7 +58,9 @@ const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.
 
 /** Measures the windows again when they, the samples or the traces changed; true when the table changed. */
 async function sync() {
-  const b = build(), sig = sigOf(b);
+  let b = build();
+  if (b.miss.length && await fetchMissing(b.miss)) b = build();
+  const sig = sigOf(b);
   if (sig === st.sig) { st.recs = b.recs; return false; }
   st.sig = sig; st.recs = b.recs;
   const n = ++st.busy;

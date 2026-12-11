@@ -36,9 +36,9 @@ def test_every_module_is_built_by_a_script():
 
 
 def test_workflow_caps_come_from_the_data():
-    """The engine and libraries steps of the workflows (and the lab copy of pages.yml) take their cap from the data: no literal, the module name exists."""
+    """The engine and libraries steps of the workflows take their cap from the data: no literal, the module name exists."""
     mod = moduli.load_manifests()
-    for wf in [f".github/workflows/{w}.yml" for w in WORKFLOWS] + ["tools/lab/qqq-pages.yml"]:
+    for wf in [f".github/workflows/{w}.yml" for w in WORKFLOWS]:
         testo = (ROOT / wf).read_text(encoding="utf-8")
         for nome, etichetta in (("motore", "engine"), ("librerie", "libraries")):
             assert nome in mod

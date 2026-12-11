@@ -153,7 +153,7 @@ fn columns_and_json_are_the_engine_table_in_two_shapes() {
     assert_eq!(auto.code, 0, "{}", auto.stderr);
     assert!(String::from_utf8(auto.stdout)
         .unwrap()
-        .starts_with("{\"tol\":"));
+        .starts_with("{\"schema\":\"peak-windows/1\",\"tol\":"));
 }
 
 /// An empty `--columns ""` is a usage error, like an empty `--split ""`, not an empty list that silently adds nothing.
