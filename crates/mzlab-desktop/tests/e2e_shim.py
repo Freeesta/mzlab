@@ -362,6 +362,8 @@ try:
             give(); assert rows() == first, ("the same .raw picked again", first, rows())
             c5.close()
         step("desktop: the same .raw picked again keeps its one row and its one index (natsame)", raw_again)
+        import shim_first_window
+        step("desktop: a scan of a maker's sample is shown and answers a click before its index exists (natscan)", lambda: shim_first_window.run(p, ROOT, PAGE_PORT, ENGINE_PORT + 1, wr, FAKE_TAURI, ctx_ua))
         def module_types():                  # the site reads these through its readers modules, which need the bytes; the stubs of the app have none, so its native side reads them
             c7 = b.new_context(user_agent=ctx_ua)
             c7.add_init_script("window.__NEWRUN = true; window.__PICK = %s;\n" % json.dumps(MOD_PICK) + FAKE_TAURI); c7.route(re.compile(r"http://mzlab\.localhost/.*"), native)

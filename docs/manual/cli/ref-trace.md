@@ -48,7 +48,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | Flag | Type | Meaning |
 |---|---|---|
 | `--mz` | string | m/z |
-| `--sweep` | string | LO:HI:STEP; --tol default STEP/2 |
+| `--sweep` | string | LO:HI:STEP; --tol STEP/2 |
 | `--ppm` | string | ppm |
 | `--da` | string | tolerance, Da |
 | `--tol` | string | 10ppm or 0.2da |

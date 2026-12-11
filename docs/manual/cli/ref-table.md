@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 Each feature vs reference and blank.
 
 ```
-mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N] [--format json|csv] [--json] [--dry-run] [--out PATH]
+mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -23,7 +23,8 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
-| `--pseudocount` | string | auto or a number |
+| `--pseudocount` | string | rule or number |
+| `--index` | list | .mzidx folder |
 | `--format` | json\|csv | see usage line |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
