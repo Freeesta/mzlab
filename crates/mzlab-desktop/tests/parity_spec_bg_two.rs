@@ -118,15 +118,6 @@ fn two_background_windows_match_across_site_app_cli_and_wasm() {
     }
     let one: Value = serde_json::from_str(&answers[0]).unwrap();
     let two: Value = serde_json::from_str(&answers[1]).unwrap();
-    let lines = |v: &Value| -> Vec<(f64, f64)> {
-        v["mz"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .zip(v["y"].as_array().unwrap())
-            .map(|(m, y)| (m.as_f64().unwrap(), y.as_f64().unwrap()))
-            .collect()
-    };
     // one window before the peak leaves 100 of the stepping background; the two windows take it away and the peak ion keeps 5000 - 200
     assert_eq!(lines(&one), vec![(150.1, 100.0), (233.2, 4800.0)]);
     assert_eq!(lines(&two), vec![(233.2, 4800.0)]);
@@ -145,7 +136,23 @@ fn two_background_windows_match_across_site_app_cli_and_wasm() {
         (Some("nominal"), Some(1.0))
     );
     assert_eq!(one["bg"]["scans"], json!([5]));
-    // the CLI: the same lines and the engine's `bg` member in `evidence.minus`
+    cli_matches(&file, &two);
+    wasm_matches(dir.path(), &idx_path, &file, &answers);
+}
+
+/// The `mz`/`y` pairs of a spectrum answer.
+fn lines(v: &Value) -> Vec<(f64, f64)> {
+    v["mz"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(v["y"].as_array().unwrap())
+        .map(|(m, y)| (m.as_f64().unwrap(), y.as_f64().unwrap()))
+        .collect()
+}
+
+/// The CLI: the same lines and the engine's `bg` member in `evidence.minus`.
+fn cli_matches(file: &Path, two: &Value) {
     let f = file.to_string_lossy().into_owned();
     let w = format!("{},{},{},{}", BEFORE.0, BEFORE.1, AFTER.0, AFTER.1);
     let args: Vec<String> = [
@@ -169,9 +176,8 @@ fn two_background_windows_match_across_site_app_cli_and_wasm() {
         .iter()
         .map(|p| (p[0].as_f64().unwrap(), p[1].as_f64().unwrap()))
         .collect();
-    assert_eq!(pts, lines(&two), "{got}");
+    assert_eq!(pts, lines(two), "{got}");
     assert_eq!(got["evidence"]["minus"]["bg"], two["bg"]);
-    wasm_matches(dir.path(), &idx_path, &file, &answers);
 }
 
 /// The engine `.wasm` gives the same text when `MZLAB_WASM_PKG` points at its package.
