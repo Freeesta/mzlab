@@ -69,6 +69,17 @@ fn sample(o: &mut Out, d: &Value, path: &str) -> Result<()> {
         Some(Value::Num(n)) => format!("{file}#{n}"),
         _ => file.to_string(),
     };
+    // a thinned trace has lost points: integrating it would change the areas without a word, so it is refused
+    if let Some(t) = traces
+        .iter()
+        .find(|t| t.get("evidence").and_then(|e| e.get("thinning")).is_some())
+    {
+        let id = t.get("id").and_then(Value::str).unwrap_or("");
+        return Err(Error::new("err.cli.usage").with(
+            "message",
+            format!("--traces {path}: the trace {id} was thinned (evidence.thinning), so it has lost points; make it again with --whole (or --format csv)"),
+        ));
+    }
     o.raw("{\"name\":");
     o.str(&name);
     o.raw(",\"transitions\":[");

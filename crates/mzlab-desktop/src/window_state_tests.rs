@@ -41,19 +41,19 @@ fn first_start_is_maximised_over_80_percent_centred_and_capped() {
 
 #[test]
 fn first_start_fits_a_small_laptop_screen() {
-    // 1366 x 768 with a task bar: 80 % of the height is under the minimum, so the minimum; all inside the work area
+    // 1366 x 768 with a task bar: 80 % of the work area, all inside it
     let p = place(None, &[screen(0, 0, 1366, 728, 1.0)]).unwrap();
-    assert_eq!((p.rect.w, p.rect.h), (1093, 600));
-    assert_eq!((p.rect.x, p.rect.y), (136, 64));
+    assert_eq!((p.rect.w, p.rect.h), (1093, 582));
+    assert_eq!((p.rect.x, p.rect.y), (136, 73));
     // a screen smaller than the minimum: the whole work area, never more
-    let p = place(None, &[screen(0, 0, 800, 560, 1.0)]).unwrap();
+    let p = place(None, &[screen(0, 0, 480, 360, 1.0)]).unwrap();
     assert_eq!(
         p.rect,
         Rect {
             x: 0,
             y: 0,
-            w: 800,
-            h: 560
+            w: 480,
+            h: 360
         }
     );
 }
@@ -121,7 +121,7 @@ fn only_a_sliver_of_the_top_strip_on_screen_is_not_enough() {
 fn never_smaller_than_the_minimum() {
     let sv = saved(100, 100, 300, 200);
     let p = place(Some(&sv), &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
-    assert_eq!((p.rect.w, p.rect.h), (900, 600));
+    assert_eq!((p.rect.w, p.rect.h), (500, 400));
     assert_eq!((p.rect.x, p.rect.y), (100, 100));
 }
 

@@ -4,6 +4,8 @@
 mod reading;
 #[cfg(feature = "lettura")]
 pub use reading::*;
+#[cfg(all(feature = "lettura", feature = "thermo"))]
+mod early_tic;
 #[cfg(feature = "sciex")]
 mod wiff_method;
 #[cfg(feature = "sciex")]

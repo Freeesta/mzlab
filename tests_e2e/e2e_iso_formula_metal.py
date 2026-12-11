@@ -17,7 +17,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1500, "height": 1400})
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         sp = pg.evaluate("(()=>{const s=E.panels.find(q=>q.type==='spec'&&q._a&&q._a.hrp);return s?s.id:null})()"); assert sp is not None
-        ask = lambda t: (pg.evaluate(f"void isoAsk(E.panels.find(q=>q.id=={sp}))"), pg.wait_for_selector("#askdlg[open]"), pg.fill("#askin", t), pg.click("#askok"))
+        ask = lambda t: (pg.evaluate(f"void isoAsk(E.panels.find(q=>q.id=={sp}))"), pg.wait_for_selector("#isodlg[open]"), pg.fill("#isodlg [data-k=f]", t), pg.click("#isodlg [data-k=go]"))      # the form of the isotope pattern (iso-form.js)
         def metal():
             ask("Zn(HCOO)(CH3CN)2 [M]+")
             pg.wait_for_function(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});return !!s.iso}})()", timeout=15000)

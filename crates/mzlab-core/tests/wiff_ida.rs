@@ -1,5 +1,5 @@
-//! Dependent (IDA) product-ion scans of a `.wiff` carry no precursor: the mass of their method header is not the one the survey picked, and the
-//! real-time stream that holds it is not decoded. Checked on `ida` of `tools/wiff_riferimento.py` (an independent writer) through `Wiff::run`, the
+//! Dependent (IDA) product-ion scans of a `.wiff` carry the precursor the survey picked (the `DDERealTimeData` slot of their cycle and experiment), never
+//! the mass of their method header; a slot that was not triggered (mass 0) gives none. Checked on `ida` of `tools/wiff_riferimento.py` (an independent writer) through `Wiff::run`, the
 //! `Lettore` index (what the site reads) and the mzML; the sample without that stream keeps its fixed masses. The index rows of the IDA sample hold no
 //! point count, so none of its blocks is counted as damaged. Skipped without python3.
 
@@ -48,7 +48,7 @@ fn set(dir: &Path) -> FileSet {
 }
 
 #[test]
-fn dependent_product_scans_get_no_invented_precursor() {
+fn dependent_product_scans_get_the_precursor_of_their_slot() {
     let Some((dir, want)) = reference() else {
         return;
     };
@@ -87,7 +87,7 @@ fn dependent_product_scans_get_no_invented_precursor() {
         let text = String::from_utf8(mzml).unwrap();
         assert_eq!(
             text.matches("<precursorList").count(),
-            if n == 1 { 0 } else { 6 },
+            if n == 1 { 5 } else { 6 },
             "sample {n}: precursor lists in the mzML"
         );
     }

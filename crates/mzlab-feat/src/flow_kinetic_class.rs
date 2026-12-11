@@ -11,7 +11,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{floats, int, num, opt, text, write, Obj};
-use mzlab_core::statref::{noise_pseudocount, RefOpts, FLOOR};
+use mzlab_core::statref::{noise_pseudocount, noise_rule, RefOpts, FLOOR};
 
 const CLASSES: [&str; 4] = ["bell", "rising", "decreasing", "background"];
 const CLASS_RULES: &str = "first that matches: 1 background: max_treated <= pseudocount (below_pseudocount); 2 background: max_blank < factor (blank_level); 3 present at T0 (T0 level > pseudocount and max_t0 < factor): background if the shape is flat, else decreasing; 4 background: treated_dark < factor (dark_level); 5 bell: the treated course peaks inside the series and ends at or below drop x its peak (rise_fall_observed); 6 by shape: rise_fall = bell, formation = rising, decay = decreasing, flat = background (a feature with max_t0 >= factor can only be rise_fall or formation: rises_over_t0); under 3 points rising if max_t0 >= factor, else background";
@@ -60,6 +60,20 @@ fn pick(cells: &[Cell]) -> usize {
             b
         }
     })
+}
+
+/// The reason of the pseudocount choice under the noise rule: how the noise was measured, the numbers, and how many rows change class against the time-0 median rule.
+fn noise_reason(per_row: &[f64], note: &str, changed: usize, median_pc: f64) -> String {
+    let mut v = per_row.to_vec();
+    crate::sortc::by(&mut v, f64::total_cmp);
+    let (lo, hi) = (
+        v.first().copied().unwrap_or(0.0),
+        v.last().copied().unwrap_or(0.0),
+    );
+    format!(
+        "no blank: the noise area of the window of each row ({note}), not below the floor; the value is the median, rows run from {lo:.0} to {hi:.0}; {changed} of {} rows change class against the rule of the time-0 median (pseudocount {median_pc:.0})",
+        v.len()
+    )
 }
 
 fn names_of(l: &Loaded, cols: &[usize]) -> Value {
@@ -134,6 +148,8 @@ pub(crate) struct Classified {
     pub(crate) l: Loaded,
     pub(crate) conds: Vec<Cond>,
     pub(crate) pc: (f64, &'static str),
+    /// The pseudocount of each row and how it was measured, with the noise rule.
+    pub(crate) row_pc: Option<(Vec<f64>, String)>,
     pub(crate) cells: Vec<Vec<Cell>>,
 }
 
@@ -162,17 +178,32 @@ pub(crate) fn classify(
             .flat_map(|r| cs.iter().map(move |&i| r[i]))
             .collect::<Vec<f64>>()
     };
-    let pc = match o.pseudo {
+    let mut pc = match o.pseudo {
         Some(p) => (p, "given"),
         None => noise_pseudocount(values(&of_role("blank")), values(&of_role("t0")), o.floor),
     };
+    let mut row_pc = None;
+    if o.pseudo.is_none()
+        && let Some((areas, note)) = crate::presence_noise::from_params(params)?
+    {
+        if areas.len() != l.ids.len() {
+            return Err(Error::new("err.compare.param")
+                .with("detail", "row_noise does not have one value per row"));
+        }
+        if let Some((typical, per_row)) = noise_rule(&areas, o.floor) {
+            pc = (typical, "noise");
+            row_pc = Some((per_row, note));
+        }
+    }
     let cells = l
         .matrix
         .iter()
-        .map(|a| {
+        .enumerate()
+        .map(|(f, a)| {
+            let p = row_pc.as_ref().map_or(pc.0, |r| r.0[f]);
             conds
                 .iter()
-                .map(|c| cell(a, c, pc.0, o.factor, o.drop))
+                .map(|c| cell(a, c, p, o.factor, o.drop))
                 .collect()
         })
         .collect();
@@ -181,6 +212,7 @@ pub(crate) fn classify(
         l,
         conds,
         pc,
+        row_pc,
         cells,
     })
 }
@@ -197,6 +229,7 @@ pub fn kinetic_class_text(
         l,
         conds,
         pc,
+        row_pc,
         cells,
     } = classify(params, name, table, samples)?;
     let mut counts = vec![[0i64; 4]; conds.len()];
@@ -212,8 +245,25 @@ pub fn kinetic_class_text(
         totals[at(&cells[top])] += 1;
         rows.push(row_json(&l, f, &conds, cells, top));
     }
+    let noise = match &row_pc {
+        Some((per_row, note)) => {
+            let plain: Vec<(String, Value)> = params
+                .iter()
+                .filter(|(k, _)| k != "row_noise")
+                .cloned()
+                .collect();
+            let before = classify(&plain, name, table, samples)?;
+            let changed = (0..cells.len())
+                .filter(|&f| {
+                    cells[f][pick(&cells[f])].class != before.cells[f][pick(&before.cells[f])].class
+                })
+                .count();
+            Some(noise_reason(per_row, note, changed, before.pc.0))
+        }
+        None => None,
+    };
     Ok(write(&report(
-        &o, &l, name, table, pc, &conds, &counts, totals, rows,
+        &o, &l, name, table, pc, &conds, &counts, totals, rows, noise,
     )))
 }
 
@@ -255,6 +305,7 @@ fn report(
     counts: &[[i64; 4]],
     totals: [i64; 4],
     rows: Vec<Value>,
+    noise: Option<String>,
 ) -> Value {
     let params = Obj::new()
         .put("quantity", text(&o.quantity))
@@ -279,7 +330,9 @@ fn report(
     choices.push(choice("pseudocount", num(pc.0), match pc.1 {
         "given" => "given with pseudocount",
         "blanks" => "3 x the median of the positive values of the blank columns, not below the floor",
-        "reference" => "no positive blank value: 3 x the median of the positive values of the T0 columns, not below the floor",
+        "reference" if o.pseudo.is_none() => "no positive blank value: 3 x the median of the positive values of the T0 columns, not below the floor; give the .mzidx of the T0 files (--index or the index port) to judge presence against the noise of each row instead",
+        "reference" => "no positive blank value: 3 x the median of the positive values of the T0 columns, not below the floor; give the .mzidx of the T0 files (--index or the index port) to judge presence against the noise of each row instead",
+        "noise" => noise.as_deref().unwrap_or(""),
         _ => "no positive blank or T0 value: the floor",
     }));
     choices.push(choice("level_statistic", text("max"), "default; a control level is the maximum of its columns, as in table.compare; a treated point is the mean of its replicates"));

@@ -8,12 +8,17 @@
 //!
 //! Scan: `u8 level, i8 polarity, u8 flags (1 profile, 2 intensities are f64, 4 has a precursor), u8 0, u32 points, f64 rt, f64 precursor`, then `f64 mz[points]` and
 //! the intensities (`f32[points]`, or `f64[points]` with flag 2: the file holds 64-bit ones). The id and the filter are not sent: the engine has them in the index.
+//!
+//! Extras of a scan (`extra.rs`, since version 3): what the mzML says of it besides its points, asked apart (`scan_extra`).
 use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
 use crate::readers::{Position, ScanEntry};
 
 /// Version of this format; the module answers it (`protocollo()`) and the first word of an index repeats it.
-pub const PROTOCOLLO: u32 = 2;
+pub const PROTOCOLLO: u32 = 3;
+
+mod extra;
+pub use extra::{decode_extra, encode_extra};
 
 const INDEX_HEAD: usize = 24;
 /// Bytes of the fixed head of a scan.
