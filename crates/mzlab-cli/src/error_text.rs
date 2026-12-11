@@ -53,8 +53,7 @@ fn returned_key(key: &str, phase: Option<&str>) -> String {
         "error.badIndex",
         "error.generic",
         "err.engine.indexCrash",
-        "err.file.nativeStopped",
-    ];
+        ];
     if (base.starts_with("error.memory") || NATIVE_KEYS.contains(&base.as_str()))
         && text_of(&native).is_some()
     {
@@ -184,9 +183,28 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",
         "err.cli.answer" => "this is a bug of mzlab-cli: report the command line, no data is needed",
         "error.badIndex" => "delete the .mzidx named in `file` and run the same command again: it builds the index anew (or `mzlab-cli file index FILE --cache DIR`, which keeps it for the next calls)",
+        k if OFFER_KEYS.contains(&k) => OFFER_HINT,
         _ => "",
     }
 }
+
+/// Files of a layout, version or scan type mzLab does not read yet: a shared file is how the reader learns it. The same public form
+/// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user describes the file there, never attaches it (docs/users/send-files.md).
+const OFFER_KEYS: [&str; 12] = [
+    "err.file.wiff",
+    "err.file.wiffScanType",
+    "err.file.wiffPeriods",
+    "err.file.wiffMassRange",
+    "err.file.recordVariant",
+    "err.file.folderDamaged",
+    "err.file.rawVersion",
+    "err.file.rawDamaged",
+    "err.file.brukerDamaged",
+    "err.file.shimadzu",
+    "err.file.notAccepted",
+    "err.load.failed",
+];
+const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml (describe it there, never attach it; terms in docs/users/send-files.md)";
 
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
