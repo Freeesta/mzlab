@@ -23,14 +23,12 @@ MRM: quattro standard a concentrazione crescente (curva di taratura).
   MRM-Std-7.2ppm.mzML   7,2 ppm
   MRM-Std-18ppm.mzML    18 ppm
 
-HRMS (alta risoluzione): quattro file Orbitrap (ESI positivo, DDA): serie temporale di un inquinante degradato su TiO2
-a tempi crescenti di trattamento (0, 5, 10 e 30 minuti).
-Full Scan + MS2 (centroidi), ritagliati sulla finestra di RT 5,0-6,4 min. Dati di ricerca, pubblicati come esempio con il permesso dell'autore. Si aprono nella modalità ad alta risoluzione.
+HRMS (alta risoluzione): due file Orbitrap (ESI positivo, DDA) di timololo degradato su TiO2, a 0 e 10 minuti di trattamento.
+Full Scan (solo la zona m/z del composto, dei suoi isotopi e dei prodotti) + MS2 dei soli precursori del composto e dei suoi prodotti (centroidi), ritagliati sulla finestra di RT 4,9-6,1 min
+(tools/crop_mzml.py). Dati di ricerca, pubblicati come esempio con il permesso dell'autore. Si aprono nella modalità ad alta risoluzione.
 
   HRMS-0min.mzML        tempo 0 min   (prima dell'irraggiamento)
-  HRMS-5min.mzML        tempo 5 min
   HRMS-10min.mzML       tempo 10 min
-  HRMS-30min.mzML       tempo 30 min
 
 Il numero prima di «min» nel nome è il tempo di trattamento in minuti, il numero prima di «ppm» la concentrazione: mzLab li legge da soli.
 Si aprono con il pulsante «Prova con i file di esempio» della pagina iniziale (si sceglie fra Full Scan, MS2, MRM e HRMS e si scarica solo il gruppo scelto), oppure scaricandoli e

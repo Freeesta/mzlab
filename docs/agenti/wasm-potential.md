@@ -117,3 +117,5 @@ Measurements (4 vCPU, Chromium and Node, median of 5 runs, same checksums in all
 | SHA-256 + SHA-1 64 MB | 492.3 | 517.7 | 563.7 | 555.5 | 505.9 | 557.2 |
 
 "200 XIC from the HR index" is slower than `base` in both variants and in both engines (+9-27 %); jobs under 30 ms fluctuate by a few ms between runs.
+
+**Readers modules (Dec 2026): adopted.** `MZLAB_WASM_CDYLIB=1` makes `tools/cargo_wasm.sh build` a `cargo rustc --crate-type cdylib`; `tools/build_lettori_wasm.sh` and `tools/build_misura_ci.sh` set it for `wasm-lettori/*` only (the engine and the feature modules keep their build: the XIC regression above). After `wasm-opt`, same bytes out and same speed in Node (`tools/bench_raw.py`): thermo −8.9 %, aperti −8.0 %, sciex −8.4 %, waters −9.1 %, andi −9.8 %, bruker −6.3 %, agilent, shimadzu, valida and wiffwrite −3 to −8 %.

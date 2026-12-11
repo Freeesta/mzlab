@@ -38,22 +38,22 @@ try:
             assert "Text size" not in t and "theme" in t.lower() and "chart colors" in t.lower()
             for bad in ("Size of the text of the", "Applies to menus", "tutorial", "Install", "Number", "suggestions"):
                 assert bad.lower() not in t.lower(), bad
-            assert pg.locator("#uipset input[type=checkbox]").count() == 2 and pg.locator("#uip-xiclens").count() == 1 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
-            assert [o.strip() for o in pg.locator("#uip-pal option").all_inner_texts()] == ["By file", "By time", "Accessible", "High contrast", "Rainbow", "Black and white"]
-            assert pg.input_value("#uip-pal") == "file"
+            assert pg.locator("#uipset input[type=checkbox]").count() == 3 and pg.locator("#uip-xiclens").count() == 1 and pg.locator("#uip-xicfull").count() == 1 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
+            assert [o.strip() for o in pg.locator("#uip-pal option").all_inner_texts()] == ["By file", "By time", "Colour-blind safe (Okabe-Ito)", "Black & white"]
+            assert pg.input_value("#uip-pal") == "file", "the automatic palette is by file, times or not"
             pg.check("input[name=uip-th][value=dark]", force=True); pg.wait_for_timeout(400)
             pg.check("input[name=uip-th][value=auto]", force=True); pg.wait_for_timeout(300)
             assert pg.evaluate("UIP.tips") is None and pg.evaluate("UIP.num") is None and pg.evaluate("typeof TUT") == "undefined" and pg.evaluate("typeof tipOf") == "undefined"
             assert pg.evaluate("document.querySelectorAll('.pnum:not([hidden])').length") >= 1, "panel numbers stay on"
             assert pg.evaluate("document.querySelectorAll('[title]').length") > 40, "tooltips stay on"
-        step("gear: exactly 2 controls (high contrast and the XIC lens switch); tips and numbers are fixed on; no tutorial", gear)
+        step("gear: exactly 3 controls (high contrast and the two XIC lens switches); tips and numbers are fixed on; no tutorial", gear)
         def time_scale():
-            pg.evaluate("setPal('time'); paintFiles(); renderFileList()")             # the time scale is the «By time» palette, no longer the default
+            pg.evaluate("UIP.palAuto = false; setPal('time'); paintFiles(); renderFileList()")             # the time scale is a choice (By time)
             c = pg.evaluate(COLORS); print(c)
             assert [x[0] for x in c] == [0, 5, 15, 30, 60], c
             hs = [hexof(x[1]) for x in c]; assert len(set(hs)) == 5, hs
-            ls = [lum(h) for h in hs]; assert all(ls[i] < ls[i + 1] for i in range(4)), ("luminance must rise with time", ls)
-            assert ls[0] < 0.1 and lum("#ffffff") / (ls[-1] + 0.05) * 1.05 >= 1.9, "t0 not near white; last colour readable"
+            ls = [lum(h) for h in hs]; assert all(ls[i] > ls[i + 1] for i in range(4)), ("luminance must fall with time (light to dark)", ls)
+            assert 1.05 / (ls[0] + 0.05) >= 1.4 and 1.05 / (ls[-1] + 0.05) >= 7, "light to dark: the first colour is light but visible, the last one dark"
             assert [x[2] for x in c] == [0, 1, 2, 3, 4]
         step("5 files: one colour per file ordered by time (t0 darkest), whatever the loading order", time_scale)
         def neutral():
@@ -70,7 +70,7 @@ try:
         def manual():
             pg.evaluate("(()=>{const f=E.files.find(x=>x.time===15);f.color='#123456';f.colorSet=true;paintFiles()})()")
             c = {x[0]: hexof(x[1]) for x in pg.evaluate(COLORS)}; assert c[15] == "#123456", c
-            ls = [lum(c[t]) for t in (0, 5, 30, 60)]; assert all(ls[i] < ls[i + 1] for i in range(3)), "the others keep their order"
+            ls = [lum(c[t]) for t in (0, 5, 30, 60)]; assert all(ls[i] > ls[i + 1] for i in range(3)), "the others keep their order"
             pg.evaluate("resetColors()"); c = {x[0]: hexof(x[1]) for x in pg.evaluate(COLORS)}; assert c[15] != "#123456"
             pg.evaluate("E.files.find(x=>x.time===5).colorSet")
         step("a colour chosen by hand is not overwritten; 'restore colors' brings the scale back", manual)
@@ -81,26 +81,22 @@ try:
         step("the file menu has 'Restore automatic colors'", menu_entry)
         def palettes():
             seen = {}
-            for k in ("time", "cb", "hc", "rainbow"):
+            for k in ("time", "cb", "bw"):
                 pg.click("#np-set") if pg.locator("#uipset").count() == 0 else None
                 set_pal(pg, k); pg.wait_for_timeout(500)
                 seen[k] = [hexof(x[1]) for x in pg.evaluate(COLORS)]
                 assert pg.evaluate("UIP.pal") == k and pg.evaluate("document.documentElement.dataset.pal") == k
-            print(seen); assert len({tuple(v) for v in seen.values()}) == 4, "each palette changes the colours"
-            # contrast of the high-contrast palette: every colour >= 4.5:1 on white
-            assert all(1.05 / (lum(h) + 0.05) >= 4.5 for h in seen["hc"]), seen["hc"]
+            print(seen); assert len({tuple(v) for v in seen.values()}) == 3, "each palette changes the colours"
             # colour blind: also a line style per file; time order kept in luminance
             set_pal(pg, "cb"); pg.wait_for_timeout(300)
             d = pg.evaluate("E.files.filter(f=>f.rank!=null).sort((a,b)=>a.rank-b.rank).map(f=>JSON.stringify(fdash(f)))"); print(d)
             assert len(set(d[:4])) == 4, d
             ls = [lum(h) for h in seen["cb"]]; assert all(ls[i] < ls[i + 1] for i in range(4)), "cividis rises in lightness"
-            set_pal(pg, "hc"); pg.wait_for_timeout(300)
-            assert pg.evaluate("LWX()") == 1 and pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--muted').trim()") == "#000"
-            set_pal(pg, "time"); pg.wait_for_timeout(300); assert pg.evaluate("LWX()") == 0
-        step("4 palettes: colours change at once, hc >= 4.5:1 and +1 px, cb has line styles, order by time kept", palettes)
+            set_pal(pg, "time"); pg.wait_for_timeout(300)
+        step("3 palettes: colours change at once, cb has line styles, order by time kept", palettes)
         def persists():
             set_pal(pg, "cb"); pg.wait_for_timeout(300)
-            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs'))") == {"v": 2, "theme": "auto", "pal": "cb"}
+            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs'))") == {"v": 2, "theme": "auto", "pal": "cb", "tone": "slate", "tv": 2}
             pg.reload(); pg.wait_for_timeout(3500)
             assert pg.evaluate("UIP.pal") == "cb"
             c = [hexof(x[1]) for x in pg.evaluate(COLORS)]; assert c and c[0] == "#00204d", c       # cividis start: colours recomputed with the saved palette
@@ -120,23 +116,23 @@ try:
                 pg.keyboard.press("Escape"); pg.click("#newrun")
                 pg.click("#resetdlg [data-reset=files]")      # «Files» = «Remove all files»: in this page, no reload
                 wait_for_js(pg, "E.files.filter(f => !f.gone).length === 0", 30000); pg.wait_for_function("!HISTORY.stack.v.some(e => e.kind === 'removed')", timeout=20000); pg.wait_for_timeout(1500)
-                load(pg, times, str(n)); pg.evaluate("setPal('time'); paintFiles()")      # the scale belongs to «By time»
+                load(pg, times, str(n)); pg.evaluate("UIP.palAuto = false; setPal('time'); paintFiles()")      # the scale is a choice (By time)
                 c = pg.evaluate(COLORS); hs = [hexof(x[1]) for x in c]; ls = [lum(h) for h in hs]
-                assert len(c) == n and len(set(hs)) == n and all(ls[i] < ls[i + 1] for i in range(n - 1)), (n, hs)
+                assert len(c) == n and len(set(hs)) == n and all(ls[i] > ls[i + 1] for i in range(n - 1)), (n, hs)
                 pg.screenshot(path=SH + f"250_scale_{n}.png", clip={"x": 0, "y": 60, "width": 400, "height": 500})
         step("n = 3 and n = 7: distinct, ordered colours (screenshots 250_scale_*.png)", n_variants)
         def new_session():
             pg.evaluate("localStorage.setItem('mzlab.extra','1')"); pg.click("#np-set") if pg.locator("#uipset").count() == 0 else None
-            set_pal(pg, "rainbow"); pg.wait_for_timeout(300)
+            set_pal(pg, "bw"); pg.wait_for_timeout(300)
             n0 = pg.evaluate("E.files.length"); assert n0 > 0
             pg.keyboard.press("Escape"); pg.click("#newrun"); pg.wait_for_timeout(500)
             assert pg.is_visible("#resetdlg [data-reset=all]") and pg.is_visible("#resetdlg [data-reset=files]")
             pg.click("#resetdlg .rs-x"); pg.wait_for_timeout(500)                                    # close X: nothing is touched
-            assert pg.evaluate("E.files.length") == n0 and pg.evaluate("localStorage.getItem('mzlab.extra')") == "1" and pg.evaluate("UIP.pal") == "rainbow"
+            assert pg.evaluate("E.files.length") == n0 and pg.evaluate("localStorage.getItem('mzlab.extra')") == "1" and pg.evaluate("UIP.pal") == "bw"
             pg.keyboard.press("Escape"); pg.click("#newrun"); pg.click("#resetdlg [data-reset=all]"); pg.wait_for_timeout(3000)
             print("after:", pg.evaluate("[E.files.length, localStorage.getItem('mzlab.extra'), localStorage.getItem('mzlab.prefs')]"))
             assert pg.evaluate("E.files.length") == 0 and pg.evaluate("localStorage.getItem('mzlab.extra')") is None and pg.evaluate("localStorage.getItem('mzlab.prefs')") is None
-            assert pg.evaluate("UIP.pal") == "file" and pg.evaluate("document.documentElement.dataset.pal") == "file" and pg.evaluate("UIP.font") is None
+            assert pg.evaluate("UIP.pal") == "file" and pg.evaluate("UIP.palAuto") is True and pg.evaluate("document.documentElement.dataset.pal") == "file" and pg.evaluate("UIP.font") is None
             assert pg.evaluate("(NB.session||null)") is None and pg.evaluate("Object.keys(NB).filter(k=>k!=='ui'&&k!=='session').length") == 0
             st = pg.evaluate("fetch('api/notebook').then(r=>r.json())"); assert not st.get("session"), st
         step("New session: warning text, cancel changes nothing, confirm clears files, notebook, preferences", new_session)

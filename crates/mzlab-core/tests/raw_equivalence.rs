@@ -66,23 +66,24 @@ impl std::io::Write for Sha256Sink {
     }
 }
 
-/// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); re-pinned on main after #3129.
+/// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #4429 with the per-scan terms of the Thermo mzML (resolving
+/// power, preset scan configuration, observed m/z range, fileContent, energy term); BAF pinned on main after #3129.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
-            "55b155f58d7187e0f440c89ee1d45bd48de6d017347f247393ca66dc9e4cd5bd",
-            "247b814a94c2f0a10de7a7d9c5f25d526aa01590729a236e99090721abd74664",
-            "3354f837b21bdd4bef8fbe066f6eb39f0c95232cdc5eed20a74df12c16549dcd",
-            "9aea18ce54aed30996187adbf32d15255a83ef102b2b4ca428a8b7b5b776d9ab",
+            "0c05418076faeafaee2d60dab6c153a906674572aa17087490d42c644d6380af",
+            "6993e722f396fd0ea05ffd8f7287f7802a518c18e6f127b100fec7d683a6607d",
+            "1ef5c61d6d128e60629ed77bb1fb31f17155384c50583d68a33e04eb2d0183f0",
+            "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
     ),
     (
         "PXD077492",
         [
-            "be637b4335f147a41c55e38f33a4cfef56b29b7b59c4b0a8da8ad1e6f1d9daf2",
-            "1227222d8ac176b9bf6235fe83cfe8ea264effa3c821c198e3d559dfea0a6136",
-            "f7f6270c13dbdc66dec74b683787b9fe552c6368564486389fbb80c1bea09df2",
+            "f08204bbbb3837bad68ebd356d216328e4138e0059fc91ffc830187f0a29493d",
+            "6b16a3d9da2788356a4a361e91b33667b0713e0016d21fd94e7f5e1b317e1736",
+            "4386bbd08956351c01563a0cdc49e806d958bb7dbafe6d1604475d288c3a33bb",
             "d146d4ece74e6fad473d0465d4cac9bfccdd5f416e4843779fd904b189b7e3bf",
         ],
     ),

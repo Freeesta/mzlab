@@ -14,6 +14,7 @@ fn concurrent_builds_of_one_name_write_their_own_part_files() {
             .build()
             .unwrap(),
         stops: Default::default(),
+        board: Default::default(),
     };
     let barrier = Barrier::new(2);
     let parts = |dir: &Path| {
@@ -119,4 +120,14 @@ fn an_empty_table_decodes_with_no_declared_count() {
     assert_eq!((t.declared, t.level.len(), t.rt.len()), (0, 0, 0));
     assert!(!t.hr1);
     assert!(decode_inputs(&body[..31]).is_err());
+}
+
+/// A colon in a stored name is refused where it means a drive or an NTFS stream (Windows), and only there.
+#[test]
+fn a_colon_in_a_name_is_refused_only_on_windows() {
+    for n in ["C:x", "a.mzML:stream"] {
+        assert_eq!(clean(n).is_err(), cfg!(windows), "{n}");
+        assert_eq!(crate::store::clean(n).is_err(), cfg!(windows), "{n}");
+    }
+    assert!(clean("a.mzML").is_ok());
 }

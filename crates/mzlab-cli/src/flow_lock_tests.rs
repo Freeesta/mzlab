@@ -45,8 +45,19 @@ fn a_note_left_by_a_dead_run_is_not_a_lock() {
     let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
     std::fs::create_dir_all(out.join("cache")).unwrap();
     std::fs::write(out.join("cache").join("run.lock"), "4000000").unwrap();
+    // what a killed index step leaves: its part and the scratch file beside it
+    let left = [
+        "idx-x.mzidx.4000000.part",
+        "idx-x.mzidx.4000000.mzidx.scratch",
+    ];
+    for n in left {
+        std::fs::write(out.join(n), "").unwrap();
+    }
     let o = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&out)]);
     assert_eq!(o.code, 0, "{}", o.stderr);
+    for n in left {
+        assert!(!out.join(n).exists(), "{n} of the dead run is still there");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

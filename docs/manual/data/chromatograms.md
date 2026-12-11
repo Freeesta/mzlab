@@ -1,0 +1,33 @@
+# Chromatograms (TIC, BPC)
+
+A chromatogram panel shows the TIC (sum of all ions in each scan) or the BPC (the most intense ion of each scan) of every visible file. Retention time runs across in minutes, intensity up.
+
+![TIC of the example Full Scan files with the cursor line and the spectrum below](../img/chromatogram.png)
+
+## Pick a time
+
+- A click moves the dashed cursor line to that time; the spectrum panel shows that scan.
+- Dragging picks a range: the spectrum becomes the average of its scans.
+- A double click, or Enter, opens the spectrum at that time in a new panel.
+
+## Scroll through the scans
+
+With the cursor on the chromatogram, ← and → move one scan; held down they scroll at about 15 scans per second. Shift + ← → jumps 5 scans. Space starts and stops automatic scrolling, from the cursor to the end or back and forth inside a selected range; Esc or a click stops it. Watching the spectrum while you pass over a peak shows which ions rise and which fall.
+
+The padlock in the spectrum locks the intensity axis while you scroll, so the same peak keeps the same height.
+
+## Options
+
+| Option | What it does |
+|---|---|
+| Smoothing | changes the drawing only; areas are always computed on the raw signal |
+| Stacked | one row per file instead of overlaid traces |
+| Peaks | labels with the RT of each peak (where peaks are, not what they are) |
+| Log scale | shows weak signals next to strong ones |
+| Correction | none, subtract a blank file, or subtract the average of a stretch without peaks |
+
+## Zoom
+
+Drag with the magnifier over the range to enlarge it; Ctrl (⌘ on a Mac) + wheel zooms around the pointer. The button next to the magnifier returns to the full view. On a trackpad, pinch to zoom the time and use two fingers sideways to pan.
+
+Integration is done on an XIC or an MRM trace, not on the TIC: see [Peak integration](integration.md).

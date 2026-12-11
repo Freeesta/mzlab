@@ -1,0 +1,30 @@
+# Feature tables from the command line
+
+`mzlab-cli features` runs the feature detection of mzLab on a series of files and writes the aligned feature table as CSV: one row per feature (m/z, RT, area in every file), after peak detection, alignment across files and gap filling.
+
+```
+mzlab-cli features t0.mzML t5.mzML t15.mzML t30.mzML --out features.csv
+```
+
+Several files form a series, in the order given. Each file is processed in parallel; the alignment and gap filling use all of them.
+
+## Parameters
+
+- `--preset auto|pos|neg` picks the polarity; `auto` (the default) reads it from the files.
+- `--params FILE.json` gives the parameters as JSON, with the keys `polarity`, `mode`, `floor`, `min_height`, `min_points`, `ppm`, `rt_tol`, `fill`.
+- `--centroid auto|on|off` and `--report PATH` control unit-resolution data and write what was done.
+- `--dry-run` prints the plan (`features-plan/1`) and writes nothing.
+
+## Outputs
+
+- `--out` with a `.csv` path writes there; with a folder it writes `features.csv`; without it the table goes to stdout.
+- `--notes PATH` writes the notes of the run (`features-notes/1`): every automatic choice the engine made, with its reason. Without the flag the notes go beside `--out`.
+- The samples are proposed from the file names (role, time, group), as in the site.
+
+## Next steps
+
+- `mzlab-cli table compare` and `table kinetics` work on one or more feature tables.
+- `mzlab-cli quant union` joins the tables of several series into one target list for `quant targets`.
+- `mzlab-cli estimate` proposes parameters from the files.
+
+Each command has `--help` with its flags and exit codes.
