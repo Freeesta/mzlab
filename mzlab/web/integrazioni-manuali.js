@@ -174,6 +174,16 @@ function xlsx() {
   if (X && X.count()) sheets.push(sheetOf(X.csv(), sheets.length ? t("canali.manint.xlsx.traces") : t("int.xlsx.sheet"), X.labels()));
   if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, { table: "integration" });
 }
+/** The Calibration view (quancurve.js, loaded on the first click) on the tables of the card. */
+const qcalOpen = () => loadScript("m:quancurve.js").then(() => G.QUANCURVE.open([st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""]));
+/** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
+function qcalBtn() {
+  const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
+  return h`<button type="button" class="manint-ic manint-xl" data-qcal aria-label="${t("qcal.open")}" title="${n < 2 ? t("qcal.need") : t("qcal.open")}"${raw(n < 2 ? " disabled" : "")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 13.5l11-10"/><circle cx="4.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.2" r="1.2" fill="currentColor"/><circle cx="11.5" cy="4.6" r="1.2" fill="currentColor"/></svg></button>`;
+}
+/** Puts the Calibration button after the Excel one, wired (each draw and each change of the sample table). @param {Element | null} el */
+const qcalPut = el => { const x = el && el.querySelector(".manint-head [data-xlsx]"); if (!x) return; el.querySelector("[data-qcal]")?.remove(); x.insertAdjacentHTML("afterend", qcalBtn()); el.querySelector("[data-qcal]")?.addEventListener("click", qcalOpen); };
+document.addEventListener("filelist", () => qcalPut(document.getElementById("manint")));
 /** The switches: each one is an undoable setting (`peaks.settings`), then the table is asked again with the columns. @param {HTMLElement} el */
 function wireOpts(el) {
   el.querySelectorAll("input[data-opt]").forEach(i => i.addEventListener("change", () => {
@@ -217,6 +227,7 @@ function draw() {
   st.reach = reach;
   if (lv && st.say) { lv.textContent = st.say; st.say = ""; }
   const tg = /** @type {HTMLElement} */ (el.querySelector(".manint-tg")), bx = /** @type {HTMLElement} */ (el.querySelector("#manint-b"));
+  qcalPut(el);
   tg.addEventListener("click", () => { const v = bx.hidden; bx.hidden = !v; tg.setAttribute("aria-expanded", String(v)); setOpen(v); });
   wireOpts(el);
   el.querySelector("[data-xlsx]")?.addEventListener("click", xlsx);

@@ -27,6 +27,9 @@ mod role_words;
 mod roles_pair;
 mod sample_id;
 mod short_names;
+pub mod standards;
+#[cfg(test)]
+mod standards_tests;
 mod time_token;
 mod validate;
 mod validate3;

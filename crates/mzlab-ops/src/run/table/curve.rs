@@ -10,7 +10,7 @@ use mzlab_core::json::{Out, Value};
 use mzlab_feat::value_state::under_loq;
 
 use super::curve_read::{
-    bad_param, parse_responses, parse_standards, settings, Resp, Settings, Skipped, Std,
+    bad_param, parse_responses, settings, standards_of, Resp, Settings, Skipped, Std,
 };
 use super::curve_write::{
     accuracy, limits, opt_csv, opt_str, sn_limit, write_log, write_points, Log, Point,
@@ -394,7 +394,7 @@ pub fn curve_text(
 ) -> Result<(String, String, Vec<String>)> {
     let set = settings(params)?;
     let (resp, skipped) = parse_responses(responses, set.by_height, set.states)?;
-    let stds = parse_standards(standards)?;
+    let stds = standards_of(standards, &resp)?;
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     let mut o = Out::default();
     let model = ["quadratic", "linear"][(run.set.model == Model::Linear) as usize];

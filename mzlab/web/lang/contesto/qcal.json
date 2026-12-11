@@ -1,0 +1,4 @@
+{
+  "qcal.plot.aria": "Accessible name of the chart of one calibration line; {a} = analyte name.",
+  "qcal.use.aria": "Accessible name of the box that keeps a standard in the line; {s} = sample name."
+}

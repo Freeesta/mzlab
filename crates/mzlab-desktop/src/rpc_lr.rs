@@ -201,6 +201,7 @@ impl State {
                 Some(Ok(j)) => text(j),
                 Some(Err(j)) => text(format!("E{j}")),
             },
+            "lr_curve" => text(mzlab_ops::run::table::curve_route::route(s("body")).unwrap_or_else(|e| format!("E{}", e.to_json()))),
             "lr_samples" => text(mzlab_core::samples::route_app(s("cop"), s("body"))?),
             "lr_molecules_archive" => text(self.store.lock().unwrap_or_else(|e| e.into_inner()).molecules(s("mop"), s("body"))?),
             "lr_molecules" => text(mzlab_core::molecules::route(s("mop"), s("body"))?),
