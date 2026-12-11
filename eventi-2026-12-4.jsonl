@@ -18414,3 +18414,4 @@
 {"v":1,"ts_utc":"2026-12-11T18:11:28Z","tipo":"carico","k":"2026-12-11T18:1","job_in_coda":128,"job_in_corso":38}
 {"v":1,"ts_utc":"2026-12-11T18:12:19Z","tipo":"coda","k":"2026-12-11T18:12:19Z","aperte":32,"indietro":24,"sporche":8,"verdi_in_attesa":3,"piu_vecchia_aperta_s":248069,"piu_vecchia_verde_s":1547}
 {"v":1,"ts_utc":"2026-12-11T16:59:17Z","azione":"push","titolo":"Merge main; re-record the assistant sessions on the new catalog; table .wasm cap from the CI line (PQN)","merge_main":false,"aree":{"docs":1,"test":2,"tools":1},"tipo":"pr","pr":4559,"sha":"dcb938f6464b65d44e13d7321d28882a971a3ba1"}
+{"v":1,"ts_utc":"2026-12-11T18:12:50Z","tipo":"coda","k":"2026-12-11T18:12:50Z","aperte":32,"indietro":24,"sporche":8,"verdi_in_attesa":3,"piu_vecchia_aperta_s":248100,"piu_vecchia_verde_s":1578}
