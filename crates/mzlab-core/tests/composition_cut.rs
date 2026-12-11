@@ -1,6 +1,7 @@
-//! The element ranges cut to the ion mass lose nothing: on every grid that runs without the cut, the answer of `compose` is the same text
-//! byte for byte (candidates, counts, order, roundings), over ions of both signs, charges 1 to 3, isotope labels, adduct atoms, minima above zero
-//! and tolerances in ppm and mDa. A grid still over the limit names its size and the limit. Synthetic m/z values only.
+//! The element ranges cut to the ion mass, the rows skipped as too heavy and the carbon runs of the grid lose nothing: on every grid that runs
+//! without them (`Opts::uncut`), the answer of `compose` is the same text byte for byte (candidates, counts, order, roundings), over ions of both
+//! signs, charges 1 to 3, isotope labels, adduct atoms, minima above zero and tolerances in ppm and mDa, some over 0.25 Da. A grid still over the
+//! limit names its size and the limit. Synthetic m/z values only.
 
 use mzlab_core::composition::{compose, parse_elements, Opts};
 use mzlab_core::Result;
@@ -47,8 +48,8 @@ fn opts<'a>(set: &str, ion: &'a str, z: Option<i32>, tol: f64, unit: &'a str) ->
     }
 }
 
-/// Every charge (none, 2, 3) with every tolerance (ppm and mDa, narrow and broad): two of these per element set, m/z and ion, in turn.
-const STATES: [(Option<i32>, f64, &str); 12] = [
+/// Every charge (none, 2, 3) with every tolerance (ppm and mDa, narrow, broad and over 0.25 Da): two of these per element set, m/z and ion, in turn.
+const STATES: [(Option<i32>, f64, &str); 16] = [
     (None, 2.0, "ppm"),
     (None, 50.0, "ppm"),
     (None, 5.0, "mda"),
@@ -61,6 +62,11 @@ const STATES: [(Option<i32>, f64, &str); 12] = [
     (Some(3), 50.0, "ppm"),
     (Some(3), 5.0, "mda"),
     (Some(3), 50.0, "mda"),
+    // over 0.25 Da the carbon runs give way to the full loop: the switch itself is compared
+    (None, 300.0, "mda"),
+    (Some(2), 400.0, "mda"),
+    (Some(3), 260.0, "mda"),
+    (None, 600.0, "ppm"),
 ];
 
 #[test]
@@ -69,7 +75,7 @@ fn the_cut_to_the_ion_mass_changes_no_answer() {
     for set in SETS {
         for mz in [75.51, 181.0707, 455.1234, 1210.4] {
             for ion in IONS {
-                for k in [i * 5 % 12, (i * 5 + 7) % 12] {
+                for k in [i * 5 % 16, (i * 5 + 7) % 16] {
                     let (z, tol, unit) = STATES[k];
                     // heavy ions are slow in a debug build: the default set leaves C and H open up to the ion mass, and any set above 1300
                     let t = mz * f64::from(z.unwrap_or(1));

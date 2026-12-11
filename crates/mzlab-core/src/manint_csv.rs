@@ -8,6 +8,8 @@ pub const EXT_HEAD: &str = ",panel,conc,conc_unit,correction,below,area_unit";
 /// Columns after every other one: none for the cps table (`NoExtra`), the ion scale of `manint_ions` with `--ions`. A generic parameter, so the table of
 /// the `rotte` module never links the ion code.
 pub(super) trait Extra {
+    /// The cells of the optional `auto` group this table writes (none: the group is refused).
+    const AUTO: Option<super::fig::AutoFn> = None;
     fn head(&self) -> String;
     /// How many cells `cells` writes (the `sum` row leaves them empty).
     fn width(&self) -> usize;
@@ -22,6 +24,7 @@ pub(super) trait Extra {
 pub(super) struct NoExtra;
 
 impl Extra for NoExtra {
+    const AUTO: Option<super::fig::AutoFn> = Some(super::fig::AUTO_CELLS);
     fn head(&self) -> String {
         String::new()
     }

@@ -55,7 +55,7 @@ def _r_gradient(app, q):
 
 @_get("/api/delay")
 def _r_delay(app, q):     # delay of the mass spectrometer after the PDA (cross-correlation of the two traces): a measure, never applied by itself
-    return _json({"delay": app.delay(int(q["k"]))})
+    return _json({"schema": "dad-delay/1", "delay": app.delay(int(q["k"]))})
 
 
 @_get("/api/state")

@@ -102,7 +102,7 @@ fn auto_windows_carry_the_gate_and_the_table_says_forced_with_bad_shape() {
     assert_eq!(off, auto_text(&files, "{\"min_half\":0}").unwrap());
     let on = auto_text(&files, "{\"min_half\":3}").unwrap();
     assert!(
-        on.starts_with("{\"tol\":0.1,\"min_half\":3,\"max_fwhm\":0,\"max_asym\":0,\"windows\""),
+        on.starts_with("{\"schema\":\"peak-windows/1\",\"tol\":0.1,\"min_half\":3,\"max_fwhm\":0,\"max_asym\":0,\"windows\""),
         "{on}"
     );
     assert_eq!(on.matches("\"state\":\"forced\"").count(), 1, "{on}");

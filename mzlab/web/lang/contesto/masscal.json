@@ -1,10 +1,18 @@
 {
   "masscal.title": "Title of the calibration check panel; {file} = file name.",
-  "masscal.sum": "Summary line; {n} = contaminant ions found, {off} = robust offset in ppm with sign, {spread} = spread in ppm.",
+  "masscal.sum": "Muted line next to the large offset of the calibration check; {n} = contaminant ions found, {spread} = spread in ppm.",
   "masscal.sum.few": "Summary when there are few ions; {n} = ions found, {min} = minimum to estimate the error.",
   "masscal.trend": "Error trend; {mz} = ppm per 100 m/z, {rt} = ppm per minute (signed), {model} = name of the fitted model.",
   "masscal.trend.mz": "Error trend with m/z; {mz} = ppm per 100 m/z (signed), {model} = name of the fitted model.",
-  "masscal.thr": "Label of the threshold field; {input} = numeric field in ppm.",
-  "masscal.minint": "Label of the minimum intensity field; {input} = numeric field.",
-  "masscal.plot.desc": "Short description of a plot; {title} = title, {n} = number of ions, {a} and {b} = minimum and maximum error in ppm."
+  "masscal.thr": "Label of the threshold field, behind the gear; {input} = numeric field in ppm.",
+  "masscal.minint": "Label of the minimum intensity field, behind the gear; {input} = numeric field.",
+  "masscal.plot.desc": "Short description of a plot; {title} = title, {n} = number of ions, {a} and {b} = minimum and maximum error in ppm.",
+  "masscal.pol": "Label of the polarity switch in the calibration check of a file that switches polarity.",
+  "masscal.pol.pos": "Button of the polarity switch: positive scans.",
+  "masscal.pol.neg": "Button of the polarity switch: negative scans.",
+  "masscal.pol.tip": "Tooltip of a polarity button of the calibration check.",
+  "masscal.big": "Large headline of the calibration check: the robust offset; {off} = offset in ppm with sign.",
+  "masscal.leg.in": "Legend of the round points of the calibration plot; {thr} = threshold in ppm, {n} = how many.",
+  "masscal.leg.out": "Legend of the diamond points past the threshold; {thr} = threshold in ppm, {n} = how many.",
+  "masscal.table": "Summary of the folded table of the calibration check; {n} = number of ions."
 }
