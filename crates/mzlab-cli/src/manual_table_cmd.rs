@@ -58,7 +58,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\"}}] (the bytes of the page's api/manfollow); found_shift = the shift the
               apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
-              {{\"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed
+              {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed
   --with-table  with --auto: one answer, the same keys plus \"schema\": \"peak-table-auto/1\" and \"table\" (the --json table of those windows, --columns state by default)
   --params PATH   with --auto: a JSON file {{\"rt_tol_min\", \"half\", \"valley\", \"sn\", \"min_pts\", \"despike\", \"split\", \"min_half\", \"max_fwhm\", \"max_asym\"}}; a missing key keeps its default (shape gates as in peak auto-lr, 0 = off: a window that misses one is state forced, flag bad_shape, with shape_checks)
   --traces PATH   instead of FILEs: a JSON list [{{\"name\", \"conc\"?, \"conc_unit\"?, \"transitions\": [{{\"rt\": [MIN], \"y\": [..], \"panel\"?, \"label\"?, \"unit\"?, \"q1\"?, \"q3\"?, \"name\"?}}]}}] of
