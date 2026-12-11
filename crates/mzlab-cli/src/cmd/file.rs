@@ -63,7 +63,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw scan", "mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background", crate::raw_scan_cmd::scan_run)
         .schema("raw-scan/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic FILE [--precursor P] [--product LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor", crate::raw_cmd::ms2::ms2_run) .schema("raw-ms2/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw where", "mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z", crate::raw_cmd::ms2::whr::where_run) .schema("raw-where/1") .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic|find FILE [--precursor P] [--product LIST] [--loss LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor", crate::raw_cmd::ms2::ms2_run) .schema("raw-ms2/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw where", "mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z", crate::raw_cmd::ms2::whr::where_run) .schema("raw-where/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
@@ -91,7 +91,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("dad spectrum", "mzlab-cli dad spectrum FILE ...   UV spectrum at a time", |a| crate::dad_cmd::run(pre("spectrum", a))),
     Entry::new("dad trace", "mzlab-cli dad trace FILE ...   UV trace at a wavelength", |a| crate::dad_cmd::run(pre("trace", a))),
     Entry::new("dad ms-at", "mzlab-cli dad ms-at FILE ...   MS linked to a DAD time", |a| crate::dad_cmd::run(pre("ms-at", a))),
-    Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD-to-MS delay", |a| crate::dad_cmd::run(pre("delay", a))),
+    Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD-to-MS delay", |a| crate::dad_cmd::run(pre("delay", a))).schema("dad-delay/1"),
     Entry::new("dad peaks", "mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions", |a| crate::dad_cmd::run(pre("peaks", a))),
     Entry::new("spectrum get", "mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV", crate::spectrum_cmd::get)
         .schema("spectrum/1")

@@ -154,7 +154,7 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
         }
     }
     Ok(format!(
-        "{{\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
+        "{{\"schema\":\"peak-windows/1\",\"tol\":{tol}{},\"windows\":[{}],\"log\":[{}],\"groups\":{n_groups},\"unmatched\":{n_alone}}}",
         gates.params_json(),
         out.join(","),
         log.join(",")

@@ -12,7 +12,7 @@
   "method.doc.btn.ms2.tip": "Title and aria-label of the «MS2» button of an inclusion-list row, when an MS² scan matches; {mz} = precursor m/z, {rt} = RT of the scan in minutes.",
   "method.m.error": "Error reading a .m method in the Method window; {name} = folder, {message} = reason.",
   "method.reg.go": "Accessible name of the button of an error-log entry in the method window: moves the cursor to its time; {t} = time in minutes.",
-  "method.doc.notes": "Title of the list, at the top of the method section in the Method window, of the method/1.warnings entries (parts not decoded, missing, truncated).",
+  "method.doc.notes": "Summary of the closed list, at the top of the method section in the Method window, of the method/1.warnings entries (parts not decoded, missing, truncated); {n} = how many.",
   "method.file.damaged.experiment_header": "Line under Tandem-MS parameters by segment in the Method window: the header of experiment {experiment} of the method is damaged and was not read.",
   "method.file.damaged.mass_range": "Line under Tandem-MS parameters by segment in the Method window: the mass range of experiment {experiment} of the method is damaged and was not read.",
   "method.file.val.eV": "Cell of the tandem-MS segment table in the Method window: an energy in electronvolts; {v} = number.",
@@ -28,5 +28,7 @@
   "method.src.inferred": "Tooltip of a value computed from values read from the file; {at} = how it is computed.",
   "method.val.min": "A time with its unit in the Method window; {v} = the number (two decimals).",
   "method.val.C": "A temperature with its unit in the Method window; {v} = the number (two decimals).",
-  "method.val.unit": "A value with its unit in the diode-array rows; {v} = the number or range, {unit} = nm, min, Hz or °C."
+  "method.val.unit": "A value with its unit in the diode-array rows; {v} = the number or range, {unit} = nm, min, Hz or °C.",
+  "method.file.acq.sum": "Summary of the closed table of the precursors the scans hold, in the Method window; {n} = number of precursors (with thousands separator), {ce} = the collision energy, or its lowest–highest range, without unit.",
+  "method.file.acq.sumNoCe": "Same summary when no precursor has a collision energy; {n} = number of precursors."
 }

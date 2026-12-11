@@ -246,14 +246,18 @@ pub fn prov_text(text: &[u8], run: &Run) -> String {
 }
 
 /// The progress line of one job: `[3/9] features.table (feat) ... done in 12.4 s` (`item 2` for a per-file step), `... reused` when it came from
-/// the cache, or the error.
+/// the cache, or the error; a second line when the job says what it dropped (`lobes_line`).
 pub(crate) fn progress_line(
     order: &[String],
     job: &Job,
     ms: f64,
     cached: bool,
-    err: Option<&mzlab_core::Error>,
+    made: std::result::Result<&crate::flow::Made, &mzlab_core::Error>,
 ) -> String {
+    let err = made.err();
+    let note = made
+        .ok()
+        .map_or(String::new(), |m| lobes_line(m.file.as_ref()));
     if order.last().is_some_and(|x| x == JSONL_MARK) {
         return crate::flow_json::progress_jsonl(order, job, ms, cached, err);
     }
@@ -272,8 +276,8 @@ pub(crate) fn progress_line(
         job.instance.id
     );
     match err {
-        None if cached => format!("{what} ... reused"),
-        None => format!("{what} ... done in {:.1} s", ms / 1e3),
+        None if cached => format!("{what} ... reused{note}"),
+        None => format!("{what} ... done in {:.1} s{note}", ms / 1e3),
         Some(e) => {
             let get = |k: &str| {
                 e.params
@@ -288,6 +292,18 @@ pub(crate) fn progress_line(
             )
         }
     }
+}
+
+/// The line of an alignment that dropped side lobes (`side_lobes_dropped` of its `file`, `run_meta::lobes_note`): the rows per file, in series order.
+pub(crate) fn lobes_line(file: Option<&mzlab_core::json::Value>) -> String {
+    let Some(n) = file.and_then(|f| f.get("side_lobes_dropped")) else {
+        return String::new();
+    };
+    let n: Vec<String> = n.arr().iter().map(mzlab_core::flow::value_text).collect();
+    format!(
+        "\n  side lobes dropped per file: {} (Fourier-transform files; drop_artefacts=false keeps them)",
+        n.join(", ")
+    )
 }
 
 /// For a memory refusal, a second line that says it in words and names the next step: the budget of the index builder (`--set`), the working memory

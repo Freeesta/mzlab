@@ -27,6 +27,6 @@ The basic rules of the assistant and of external agents that remain binding; the
 - Proposal not implemented: "Send this chart" (PNG of a chart to a `vision` model, own consent class) and "Custom endpoint" in the desktop.
 - Proposal not implemented: system keychain in the desktop (`keyring` crate, new dependency to be requested).
 - Proposal not implemented: AI guide `llms.txt` in the root (English, ≤ 6 KB, form of the `llms.txt` convention), copied to `site/llms.txt` by `tools/build_site.py` and embedded in `mzlab-cli guide` with `include_str!`; a test checks that every command, option, step, `--set` and `err.*` key cited exists. No real data, paths, model names, instructions that widen permissions.
-- Proposal not implemented: `mzlab cli <arguments>` in the desktop app binary (calls `mzlab_cli::execute` before Tauri, same bytes and codes) and `--by NAME` of `flow run` (`launched_by{name, via}` in `prov/1`).
+- Done: `mzlab cli <arguments>` in the desktop app binary (`cli_mode.rs`, same bytes and codes; MCP server as in `mcp.md`). Proposal not implemented: `--by NAME` of `flow run` (`launched_by{name, via}` in `prov/1`).
 - Done (owner's go, 7 Dec 2026): `mzlab-cli mcp --root FOLDER [--share none|summary|tables]`, a stdio MCP server over the CLI: `docs/agenti/mcp.md`.
 - Proposal not implemented: a WASI build of `mzlab-cli` (the static Linux binaries are the `cli-linux` job of `release.yml`).

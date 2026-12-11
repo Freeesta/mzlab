@@ -34,6 +34,10 @@ pub struct View {
     pub blank_evidence: Option<String>,
     /// Names of the files without a normalisation factor (NaN); their cells are not available, never 0.
     pub unscaled: Vec<String>,
+    /// The per-row factors of `Method::IstdNearest`; `factors` then holds the per-file summary.
+    pub nearest: Option<crate::nearest::Nearest>,
+    /// The `istd` object of the counts: per standard its row id, the rows it serves and the files without its peak.
+    pub istd_evidence: Option<String>,
     /// The user tags of the rows (`tags`), read by `Rule::Tag` and written by the table export; empty on most views.
     pub tags: Tags,
 }
@@ -50,7 +54,18 @@ pub fn build_with(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rul
 
 /// `build_with` with the user tags of the rows (`Rule::Tag` reads them; the export writes them).
 pub fn build_tagged(t: &Aligned, samples: &[Sample], method: &Method, rules: &[Rule], (labels, tags): (Labels, Tags)) -> Result<View> {
-    let factors = norm::factors(t, samples, method)?;
+    let nearest = match method {
+        Method::IstdNearest(refs) => Some(crate::nearest::Nearest::build(t, samples, refs)?),
+        _ => None,
+    };
+    // the blank rules compare per-file normalised areas: with a factor per row they would compare different scales
+    if nearest.is_some() && rules.iter().any(|r| matches!(r, Rule::BlankWith(_, o) if o.quantity == filters_blank::Quantity::NormArea || o.subtract)) {
+        return Err(crate::nearest::per_row_blank_error());
+    }
+    let factors = match &nearest {
+        Some(n) => n.per_file(),
+        None => norm::factors(t, samples, method)?,
+    };
     let istd_row = match method {
         Method::Istd(r) => Some(norm::standard(t, r)?),
         _ => None,
@@ -60,9 +75,16 @@ pub fn build_tagged(t: &Aligned, samples: &[Sample], method: &Method, rules: &[R
     let rows = (0..why.len() as u32).filter(|&r| why[r as usize] == 0).collect();
     let sub = filters_blank::subtraction(t, &factors, rules, (samples, &labels))?;
     let fallback = filters::blank_fallback(samples, rules, &labels);
-    let unscaled = (0..t.n_files).filter(|&k| !factors[k].is_finite()).map(|k| samples[k].file.clone()).collect();
+    let unscaled = (0..t.n_files)
+        .filter(|&k| !factors[k].is_finite() || nearest.as_ref().is_some_and(|n| n.per_std.iter().any(|f| !f[k].is_finite())))
+        .map(|k| samples[k].file.clone())
+        .collect();
+    let istd_evidence = match method {
+        Method::IstdPropose(r) => Some(crate::norm_propose::to_json(t, samples, *r, crate::norm_propose::LIMIT)),
+        _ => nearest.as_ref().map(|n| n.evidence_json(t, samples)),
+    };
     let blank_evidence = blank_evidence(t, samples, rules, &factors, &why, &labels)?;
-    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags })
+    Ok(View { method: method.clone(), rules: rules.to_vec(), factors, why, rows, sub, labels, fallback, cv_ddof: 1, blank_evidence, unscaled, tags, nearest, istd_evidence })
 }
 
 /// The first blank rule with the index it has in `rules`, the fold it applies and its options.
@@ -167,9 +189,10 @@ impl View {
 
     /// Normalised area of row `row` of the table (not of the view) in `file`.
     pub fn area_at(&self, t: &Aligned, row: usize, file: usize) -> Option<f64> {
+        let f = self.nearest.as_ref().map_or(self.factors[file], |n| n.factor(row, file));
         match &self.sub {
-            Some(s) => s.cell(t, &self.factors, row, file),
-            None => norm::normalised(t, &self.factors, row, file),
+            Some(s) => s.cell(t, f, row, file),
+            None => norm::measured(t, row, file).map(|a| a * f),
         }
     }
 
@@ -221,6 +244,9 @@ impl View {
                 j.raw(if n > 0 { "," } else { "" }).str(f);
             }
             j.raw("]}");
+        }
+        if let Some(e) = &self.istd_evidence {
+            j.raw(",\"istd\":").raw(e);
         }
         if let Some(b) = &self.blank_evidence {
             j.raw(",\"blank\":").raw(b);
