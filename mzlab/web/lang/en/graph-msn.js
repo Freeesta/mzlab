@@ -181,7 +181,7 @@ I18N.add("en", {
   "msngrafo.str.hyp": "These are candidate cuts with their evidence: the broken bond stays a hypothesis.",
   "msngrafo.find": "Search lab library",
   "msngrafo.find.tip": "Compares this tree with your local library of MSn trees",
-  "msngrafo.find.delta": "Largest precursor difference (Da)",
+  "msngrafo.find.delta": "Max precursor Δ (Da)",
   "msngrafo.find.delta.tip": "Mass difference allowed between precursors (0 = same precursor)",
   "msngrafo.find.none": "No library entry looks like this tree.",
   "msngrafo.find.cap": "Library entries close to this tree",

@@ -16,7 +16,8 @@ const AZIONI_ICONE = (() => {
     measure: '<rect x="2.5" y="5" width="11" height="6" rx="1"/><path d="M5 5v2.5M7.5 5v2M10 5v2.5M12 5v2"/>',
     note: '<path d="M2.5 3h11v7h-6.2L4.3 13v-3H2.5z"/>',
     iso: '<path d="M3 13V8M6 13V4M9 13V7M12 13V10"/>',
-    isoRes: '<path d="M2.5 13.5h11"/><path d="M5 13V8M8 13V4M11 13V7"/>',
+    isoView: '<path d="M2 8h12"/><path d="M5 8V3M9 8V5M5 8v5M9 8v3"/>',
+    isoTable: '<rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 3v10"/>',
     isoOff: '<path d="M3 13V8M6 13V4M9 13V7M12 13V10"/><path d="M2.5 2.5l11 11"/>',
     fit: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>',
     reset: '<path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/>',
@@ -55,7 +56,7 @@ const AZIONI_ICONE = (() => {
   /** @type {Record<string, string>} */
   const POR_ID = {
     "spec.copy": "copy", "spec.extractMs2": "ms2", "spec.xic": "xic", "spec.xicPrev": "xic", "spec.xicNext": "xic", "spec.peak": "target", "spec.overlay": "overlay", "spec.measure": "measure", "spec.annotate": "note",
-    "spec.iso": "iso", "spec.isoRes": "isoRes", "spec.isoOff": "isoOff", "spec.full": "fit", "spec.freeze": "lock", "spec.relink": "link", "spec.generate": "formula", "spec.fmClear": "clear",
+    "spec.iso": "iso", "spec.isoView": "isoView", "spec.isoTable": "isoTable", "spec.isoCsv": "save", "spec.isoOff": "isoOff", "spec.full": "fit", "spec.freeze": "lock", "spec.relink": "link", "spec.generate": "formula", "spec.fmClear": "clear",
     "spec.marker": "flag", "spec.noCont": "filter", "spec.disp": "gear", "spec.ms2": "ms2", "spec.dda": "dda", "spec.ddaShow": "eye", "spec.lib": "book", "spec.compare": "overlay", "spec.exportMgf": "save",
     "spec.exportMsp": "save", "spec.exportMassbank": "save", "spec.exportSirius": "save", "spec.contLists": "list", "spec.cont": "search", "spec.known": "listCheck", "spec.addLab": "tag",
     "chrom.avgSel": "avg", "chrom.specAtRt": "atRt", "chrom.ms2AtRt": "ms2", "chrom.uvAtRt": "atRt", "chrom.uvAvgSel": "avg", "chrom.wl": "xic", "uv.wlAt": "xic", "uv.wlView": "xic", "chrom.xic": "xic", "data.xic": "xic", "xic.addIon": "plus", "chrom.annotate": "note", "chrom.disp": "gear", "chrom.ddaShow": "eye",

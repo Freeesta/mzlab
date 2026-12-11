@@ -80,12 +80,15 @@ const XICDRAW = (() => {
     for (let i = 0; i < t.rt.length; i++) if (t.rt[i] >= x0 && t.rt[i] <= x1) { v.rt.push(t.rt[i]); v.y.push(t.y[i]); }
     return v;
   }
-  /** The RT window around the apex of a trace: 5 widths of the peak (at 10 % of its height) on each side, so the peak fills about a tenth of the width, never less than 0.3 min in total;
-   * null when there is no clear peak or the window would be the whole run. @param {{ rt: number[], y: number[] }} t @param {number} b */
-  function peakWindow(t, b) {
+  /** The RT window around the apex of a trace: 8 widths of the peak (at 10 % of its height) on each side, never less than 0.6 min in total, and always wide enough
+   * to hold the scan marker `scan` (so a small second peak or plain background stays comparable with the line of the scan);
+   * null when there is no clear peak or the window would be the whole run. @param {{ rt: number[], y: number[] }} t @param {number} b @param {number | null} [scan] */
+  function peakWindow(t, b, scan) {
     const n = t.rt.length, top = t.y[b]; if (n < 3 || !(top > 0)) return null;
     let l = b, r = b; while (l > 0 && t.y[l - 1] >= top * .1) l--; while (r < n - 1 && t.y[r + 1] >= top * .1) r++;
-    const half = Math.max(5 * (t.rt[r] - t.rt[l]), 0.15), x0 = t.rt[b] - half, x1 = t.rt[b] + half;
+    const half = Math.max(8 * (t.rt[r] - t.rt[l]), 0.3);
+    let x0 = t.rt[b] - half, x1 = t.rt[b] + half;
+    if (scan != null) { const pad = half / 4; x0 = Math.min(x0, scan - pad); x1 = Math.max(x1, scan + pad); }
     return x0 <= t.rt[0] && x1 >= t.rt[n - 1] ? null : [Math.max(x0, t.rt[0]), Math.min(x1, t.rt[n - 1])];
   }
   /** @param {number} v the intensity as «1.2E5» */

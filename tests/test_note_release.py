@@ -16,8 +16,8 @@ def test_names_are_uniform_and_sort_after_the_installers():
 
 def test_table_links_every_installer_and_keeps_the_changelog():
     t = note_release.testo("v1.0.0", "Freeesta/mzlab", "### Added\n- x\n")
-    assert t.startswith("| Windows | Mac | Linux |")
-    for k in ("windows", "mac", "appimage", "deb"):
+    assert t.startswith("| Your computer | Download |")
+    for k in ("windows", "windows_arm", "mac", "appimage", "deb"):
         assert f"https://github.com/Freeesta/mzlab/releases/download/v1.0.0/{note_release.nomi('1.0.0')[k]})" in t
     assert t.rstrip().endswith("- x")
 
@@ -28,6 +28,6 @@ def test_table_links_the_linux_cli_binaries():
     # Fixed names: tools/install.sh fetches them from releases/latest/download/.
     assert n["cli_x86_64"] == "mzlab-cli-linux-x86_64" and n["cli_aarch64"] == "mzlab-cli-linux-aarch64"
     assert n["cli_mac"] == "mzlab-cli-macos-aarch64" and n["cli_mac_intel"] == "mzlab-cli-macos-x86_64"
-    assert n["cli_win"] == "mzlab-cli-windows-x86_64.exe"
-    for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win"):
+    assert n["cli_win"] == "mzlab-cli-windows-x86_64.exe" and n["cli_win_arm"] == "mzlab-cli-windows-aarch64.exe"
+    for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win", "cli_win_arm"):
         assert f"/releases/download/v1.0.0/{n[k]})" in t

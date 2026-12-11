@@ -312,6 +312,20 @@
                   "type": "string"
                 }
               },
+              "acq_why": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "mode": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              },
               "mode1": {
                 "type": [
                   "string",

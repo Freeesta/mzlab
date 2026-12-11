@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tags/1",
+  "title": "tags/1: the user's free tags on the rows of a feature table",
+  "description": "Written by `mzlab-cli table tag`, by `table_tags` of the .wasm `slots` and by `feat/table` `tags` of the app (one engine, crates/mzlab-feat/src/tags.rs). A word like `check`, `IS` or `TP?` on a row id; never inside the .mzfeat, so the detection bytes do not change. `tags` is also the `tags` key of the view spec (the same object): a rule {\"rule\":\"tag\",\"word\":W,\"has\":true|false} keeps or drops the rows that have the word, and an export of a view with tags gets a last column `tags` (words joined by `;`); a view without tags writes no such key or column and keeps its bytes. Every effective edit is a line of `log` with its actor; `undo` takes back the last one. Keys are sorted, ids ascending, words sorted; the log keeps the last 1000 edits. A word is 1 to 32 characters, with no space, comma, quote, backslash or control character (err.tags.word); a file that is not tags/1 is err.tags.read (CLI exit 3).",
+  "type": "object",
+  "required": ["schema", "tags", "log"],
+  "properties": {
+    "schema": {"const": "tags/1"},
+    "tags": {"type": "object", "description": "row id (a whole number as text) to its words", "additionalProperties": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[^\\s,\"\\\\]+$"}, "uniqueItems": true}},
+    "log": {"type": "array", "maxItems": 1000, "items": {"type": "object", "required": ["actor", "id", "op", "word"], "properties": {
+      "actor": {"enum": ["user", "auto", "agent"], "description": "who edited"},
+      "id": {"type": "integer", "minimum": 0},
+      "op": {"enum": ["add", "remove"]},
+      "word": {"type": "string", "minLength": 1, "maxLength": 32}
+    }}}
+  }
+}

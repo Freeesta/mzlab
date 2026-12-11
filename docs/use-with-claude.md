@@ -4,7 +4,7 @@ mzLab's command line, `mzlab-cli`, is one file. It needs no app, no installer an
 
 ## 1. Get the program
 - **Linux or Mac**: `curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh`. It picks the file for your system, checks it against `SHA256SUMS` and puts it in `~/.local/bin` (no sudo). Add `--dry-run` to see what it would do.
-- **Windows**: in PowerShell, `curl.exe -LO https://github.com/Freeesta/mzlab/releases/latest/download/mzlab-cli-windows-x86_64.exe` and the same for `SHA256SUMS`, then compare `Get-FileHash mzlab-cli-windows-x86_64.exe` with its line in `SHA256SUMS`.
+- **Windows**: in PowerShell, `curl.exe -LO https://github.com/Freeesta/mzlab/releases/latest/download/mzlab-cli-windows-x86_64.exe` (`-aarch64` on a Windows ARM PC) and the same for `SHA256SUMS`, then compare `Get-FileHash mzlab-cli-windows-x86_64.exe` with its line in `SHA256SUMS`.
 - **Mac, file saved with a browser**: macOS may refuse it; run `xattr -d com.apple.quarantine <file>` once and `chmod +x <file>`. Files fetched with `curl` or `install.sh` run as they are.
 - **You already have the desktop app**: it contains the same program. Use `mzlab cli ...` instead of `mzlab-cli ...` (the program is `Contents/MacOS/mzlab` inside the app on a Mac, `mzlab.exe` on Windows, the AppImage on Linux).
 - From the source: `cargo build --profile cli -p mzlab-cli` (the file is in `target/cli/`).
