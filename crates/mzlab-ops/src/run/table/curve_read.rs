@@ -330,7 +330,11 @@ impl Settings {
     /// The start of `calibration/1`: the format and the signal, and `"area": "auto"` when the line is fitted on the automatic areas.
     pub(super) fn head_json(&self) -> String {
         let signal = if self.by_height { "height" } else { "area" };
-        let area = if self.auto_area { ",\"area\":\"auto\"" } else { "" };
+        let area = if self.auto_area {
+            ",\"area\":\"auto\""
+        } else {
+            ""
+        };
         format!("{{\"format\":\"calibration/1\",\"signal\":\"{signal}\"{area}")
     }
     /// The user's reason for leaving this analyte in this sample out (`*` = every analyte), when they did.
