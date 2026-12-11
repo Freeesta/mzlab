@@ -1,0 +1,63 @@
+"""Search box, «frag …» and «nl …»: the MS2 scans of the open files that hold a fragment or lose a neutral mass (Rust, api/rawms2 op=find). The rows name the
+file, the retention time, the precursor and the peak found with its error; the group title prints the tolerance and the least share; a click opens that MS2
+spectrum with the fragment marked; an unknown fragment says so; no engine miss."""
+# covers: mzlab/web/ricerca-frammento.js, mzlab/web/ricerca.js
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from lib_hr import synth, load
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ricerca_frammento.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+D = synth("ricfrag")
+r = Run(port=8984, wd="/tmp/wd_ricfrag")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})
+        load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2); wait_for_js(pg, "E.files.some(f=>f.kind==='ms2')")
+        # the strongest product peak of the most fragmented precursor: what the engine must find again
+        info = pg.evaluate("""(async()=>{const k=E.files.find(f=>f.kind==='ms2').k, d=await J('api/dda?k='+k), cnt={};d.tgt.forEach(t=>{if(t)cnt[t]=(cnt[t]||0)+1});
+          const t=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], i=d.tgt.indexOf(t), s=await J('api/scan?k='+k+'&sid='+d.sid[i]);
+          const pk=s.mz.map((m,j)=>[m,s.y[j]]).filter(x=>x[0]<t-1.5&&x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+          return {k, t, frag:pk[0]}})()""")
+        frag = round(info["frag"], 4)
+        def opn():
+            if pg.is_visible("#paletta"): pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#paletta').hidden")
+            pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
+        def typ(q, want):
+            pg.fill("#pal-in", q); wait_for_js(pg, f"document.querySelector('#pal-l').innerText.includes({want!r})")
+        txt = lambda: pg.inner_text("#paletta")
+        def rows():
+            opn(); typ(f"frag {frag}", "precursor"); t = txt()
+            assert "Tolerance" in t and "% of the base peak" in t, t
+            assert "#MS" not in t and t.count("RT 0.50") == 1, "a DDA file is asked once, named without its #MS tag"
+            assert "ppm" in t and "%" in t, t
+            assert "XIC of the" in t, t
+        step("frag M: the scans that hold it, with tolerance, error and share, and the XIC of the precursors", rows)
+        def click():
+            n0 = pg.evaluate("E.panels.filter(p=>p.type==='spec').length")
+            pg.locator("#pal-l li[role=option]", has_text="precursor").first.click()
+            wait_for_js(pg, f"E.panels.filter(p=>p.type==='spec').length > {n0}")
+            s = pg.evaluate("(()=>{const p=E.panels.filter(p=>p.type==='spec').pop();return {level:p.level, prec:p.prec, ref:p.meas&&p.meas.ref}})()")
+            assert s["level"] == 2 and s["prec"] is not None, s
+            assert s["ref"] is not None and abs(s["ref"] - frag) < 0.01, s
+        step("a click opens that MS2 spectrum with the fragment marked", click)
+        def loss():
+            opn(); typ(f"nl {round(info['t'] - frag, 4)}", "loss"); t = txt(); assert "Tolerance" in t and "precursor" in t, t
+        step("nl X: the same scan by its neutral loss", loss)
+        def two():
+            opn(); typ(f"frag {frag} 12.3456", "No MS2 scan")
+        step("a fragment no scan holds says so", two)
+        def formula():
+            opn(); typ(f"product {frag} loss {round(info['t'] - frag, 4)}", "Tolerance")
+        step("a fragment and a loss together", formula)
+        step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
+finally:
+    r.close()
+for s in steps: print("  ", s)
+print("--- BROWSER ERRORS", len(r.errs))
+for e in r.errs: print(e)
+bad = [e for e in r.errs if "escape its sandboxing" not in str(e)]
+sys.exit(1 if any(s[1] != "ok" for s in steps) or bad else 0)

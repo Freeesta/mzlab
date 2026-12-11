@@ -114,7 +114,7 @@ mzlab-cli dad delay FILE ...
 | `FILE` | path | yes |
 | `......` | rest | no |
 
-Output: JSON.
+Output: JSON, schema `dad-delay/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
 

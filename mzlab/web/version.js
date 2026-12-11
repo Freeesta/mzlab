@@ -5,3 +5,4 @@ window.MZLAB_VERSION = "1.0.3";
 window.MZLAB_BUILD = "1.0.3+dev";
 window.MZLAB_COMMIT = "dev";
 window.MZLAB_DATE = "";
+window.MZLAB_DOI = "";

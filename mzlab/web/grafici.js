@@ -284,9 +284,10 @@ function legend(p, all, note = "") {
   ibkChip(p);
   if (window.SUBREF) SUBREF.chip(p);
 }
-// many traces: a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
+// many traces, or a legend taller than the plot (a phone): a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
 function legCollapse(p) {
-  const L = p.leg, n = L.querySelectorAll(".tg").length; if (n <= 4) return;
+  const L = p.leg, n = L.querySelectorAll(".tg").length, tall = n > 1 && !!p.cv && L.offsetHeight > p.cv.offsetHeight - M.t - M.b - 10;
+  if (n <= 4 && !tall) return;
   L.querySelectorAll(".tg").forEach(t => { const last = t.lastChild; if (last && last.nodeType === 3) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = last.textContent; last.replaceWith(nm); } if (!t.title) t.title = (t.textContent || "").trim(); });      // long names: ellipsis, the full name in the title
   const lst = document.createElement("div"); lst.className = "lgl"; lst.append(...L.children);
   const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst);      // the list opens inside the panel (legende.js)
@@ -427,6 +428,7 @@ async function drawLines(p) {
   }
   // a handle sits on the sample the area ends at; the dashed baseline is the one subtracted (integ, picchi.js); «Manual integrations» follows the transition panels' windows (integrazioni-manuali.js)
   if (typeof INTZERO === "undefined" && p.ints.some(i => i.zero)) await loadScript("integra-zero.js"); if (typeof INTBASE === "undefined" && p.ints.length) await loadScript("integra-base.js"); if (typeof AREALBL === "undefined" && p.ints.length) await loadScript("area-etichette.js"); if (typeof SEGUE === "undefined" && ESP.mrm(p) && p.ints.length) await loadScript("integra-segue.js"); const mi = /** @type {any} */ (window).MANINT; if (mi) mi.sync(); else if (p.ints.length) loadScript("m:integrazioni-manuali.js");
+  if (p._carry && typeof INTBASE !== "undefined" && INTBASE.carry(p, sr)) { uiSave(); if (mi) mi.sync(); }      // the windows of the previous file, on the file chosen in the bar
   for (const it of cas ? [] : window.SEGUE ? SEGUE.all(p, sr) : p.ints) {          // integrations: filled area + draggable bars, or two anchors on SIM/MRM (not in the waterfall view); a SIM/MRM window also follows the sample shown (integra-segue.js)
     const s = sr.find(q => q.key === it.key); if (!s) continue;
     const nz = noiseZone(p, it); if (nz && !p._exp) { g.fillStyle = "rgba(120,120,120,.18)"; const xa = Math.max(X(nz[0]), M.l), xb = Math.min(X(nz[1]), W - M.r); if (xb > xa) g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); }       // noise stretch (for S/N)

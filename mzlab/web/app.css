@@ -373,7 +373,8 @@ dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:calc(15px
 #reftitle{margin:0;font-size:calc(16px*var(--tz,1))}
 #refdlg #lst-table-wrap{max-height:max(10rem,calc(80vh - 17rem))}
 #refdlg table th,#refdlg table td{padding:2px 6px}
-#bigdlg{max-width:min(960px,95vw);width:95vw;max-height:90vh}#bigdlg h4{margin:14px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line)}.mgrid{columns:2 380px;column-gap:26px}.msec{break-inside:avoid}.msub{margin:2px 0 4px}.hw{margin-bottom:6px}.lct td,.lct th{height:var(--row-h);padding:0 10px;box-sizing:border-box}.mchips{display:flex;gap:26px;margin-top:10px;flex-wrap:wrap}#bigbody{max-height:78vh;overflow:auto}#bigdlg .top{display:flex;align-items:center}
+#bigdlg{max-width:min(960px,95vw);width:95vw;max-height:90vh}#bigdlg:modal{margin-top:5vh;margin-bottom:auto}   /* held at the top: a window that opens with «Reading…» and then fills grows downwards instead of jumping up from the middle */
+#bigdlg h4{margin:14px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line)}.mgrid{columns:2 380px;column-gap:26px}.msec{break-inside:avoid}.msub{margin:2px 0 4px}.hw{margin-bottom:6px}.lct td,.lct th{height:var(--row-h);padding:0 10px;box-sizing:border-box}.mchips{display:flex;gap:26px;margin-top:10px;flex-wrap:wrap}#bigbody{max-height:78vh;overflow:auto}#bigdlg .top{display:flex;align-items:center}
 #loading{position:fixed;inset:0;z-index:10010;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;transition:opacity 0.4s ease}
 #loading.fade-out{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion: reduce) { #loading { transition:none; } #ldmsg .ldic{animation:none} }:root[data-a11y-reduce] #ldmsg .ldic{animation:none}
@@ -845,6 +846,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 /* the header carries neither logo nor name (the name is in the window title; the logo lives in the Info box) */
 html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) #nav{order:-1;min-width:0}   /* the narrow-screen rules above renumber these; the button and the tabs stay first at every width */
 #drop-all{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:calc(22px*var(--tz,1));font-weight:600;color:var(--accent);border:4px dashed var(--accent);background:color-mix(in srgb,var(--panel) 82%,transparent)}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
+html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js removes them later */
 .dl-b{display:inline-flex;align-items:center;gap:8px;padding:var(--ctl-py) 14px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:6px;font-weight:500;background:transparent;min-height:32px;box-sizing:border-box}.dl-b:hover{background:var(--sel)}#dlrow{margin-top:0}
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}

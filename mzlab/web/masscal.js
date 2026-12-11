@@ -52,6 +52,18 @@ function csv(f, file) {
   return [head, ...f.points.map(p => [q(file), q(p.name), p.mz.toFixed(6), (p.mz * (1 + p.err_ppm * 1e-6)).toFixed(6), p.err_ppm.toFixed(3), p.scans, p.intensity, p.rt.toFixed(3)].join(","))].join("\n") + "\n";
 }
 
+/** the polarity switch of a switching file: one button per entry (positive first), the shown one pressed; a single-polarity file has none
+ * @param {HTMLElement} box @param {FileReport[]} reps @param {FileReport | null} rep @param {(f: FileReport) => void} pick */
+function polSwitch(box, reps, rep, pick) {
+  box.hidden = reps.length < 2; box.replaceChildren();
+  if (box.hidden) return;
+  for (const f of reps) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "bt tgl" + (f === rep ? " on" : ""); b.setAttribute("aria-pressed", String(f === rep));
+    b.title = T("masscal.pol.tip"); b.textContent = T(f.polarity > 0 ? "masscal.pol.pos" : "masscal.pol.neg"); b.onclick = () => pick(f);
+    box.append(b);
+  }
+}
+
 /** @param {number} k index of the file in E.files */
 export async function open(k) {
   const file = E.files[k];
@@ -65,7 +77,7 @@ export async function open(k) {
     <div class="mc-ctl"><label>${raw(T("masscal.thr", { input: `<input id="mc-thr" data-num=">0" value="${set.thr}" aria-label="${EH(T("masscal.thr", { input: "" }))}">` }))}</label>
       <label>${raw(T("masscal.minint", { input: `<input id="mc-int" data-num="0:" value="${set.minInt}" aria-label="${EH(T("masscal.minint", { input: "" }))}">` }))}</label>
       <button type="button" class="go" data-mc="run">${T("masscal.run")}</button></div>
-    <p id="mc-sum" class="mc-sum" role="status" aria-live="polite"></p><p id="mc-trend" class="sm muted"></p>
+    <div id="mc-pol" class="mc-ctl" role="group" aria-label="${T("masscal.pol")}" hidden></div><p id="mc-sum" class="mc-sum" role="status" aria-live="polite"></p><p id="mc-trend" class="sm muted"></p>
     <div id="mc-out"></div>
     <p class="sm muted">${T("masscal.limits")}</p>
     <div class="td-ft"><button type="button" class="go" data-mc="csv" disabled>${T("masscal.csv")}</button><button type="button" class="go" data-mc="x">${T("masscal.close")}</button></div>`;
@@ -75,12 +87,16 @@ export async function open(k) {
   d.querySelectorAll('[data-mc="x"]').forEach(b => { /** @type {HTMLElement} */ (b).onclick = close; });
   d.addEventListener("cancel", e => { e.preventDefault(); close(); });
   /** @type {FileReport | null} */ let rep = null;
+  /** @type {FileReport[]} */ let reps = [];            // one entry per polarity of a switching file (massacc/1), positive first
   const thrNow = () => { const v = numIt(/** @type {HTMLInputElement} */ ($("#mc-thr")).value); return v > 0 ? v : 3; };
 
+  let rep0 = 0;                                            // the polarity chosen, kept when the check runs again
+  const pols = () => polSwitch($("#mc-pol"), reps, rep, f => { rep = f; rep0 = f.polarity; draw(); });
   function draw() {
     const out = $("#mc-out"), sum = $("#mc-sum"), trend = $("#mc-trend"), btn = /** @type {HTMLButtonElement} */ ($('[data-mc="csv"]'));
     btn.disabled = !rep || !rep.points.length;
     trend.textContent = "";
+    pols();
     if (!rep || !rep.points.length) { out.innerHTML = ""; sum.textContent = T("masscal.none"); return; }
     const thr = thrNow(), pts = [...rep.points].sort((a, b) => a.mz - b.mz), n = pts.length;
     sum.textContent = rep.assessable && rep.offset_ppm != null ? T("masscal.sum", { n, off: sg(rep.offset_ppm), spread: fx(rep.spread_ppm ?? NaN, 2) }) : T("masscal.sum.few", { n, min: MIN_REFS });
@@ -108,17 +124,17 @@ export async function open(k) {
   async function run() {
     const s = { thr: thrNow(), minInt: Math.max(0, numIt(/** @type {HTMLInputElement} */ ($("#mc-int")).value) || 0) };
     keep(s);
-    $("#mc-sum").textContent = T("masscal.busy"); $("#mc-out").innerHTML = ""; rep = null;
+    $("#mc-sum").textContent = T("masscal.busy"); $("#mc-out").innerHTML = ""; rep = null; reps = [];
     try {
       const r = await fetch(`api/masscal?k=${k}&min_intensity=${s.minInt}`), j = await r.json();
       if (!r.ok) throw I18N.err(j);
-      rep = j.files && j.files[0];
+      reps = [...(j.files || [])].sort((a, b) => b.polarity - a.polarity); rep = reps.find(f => f.polarity === rep0) || reps[0] || null;
     } catch (e_) { const e = /** @type {Error} */ (e_); $("#mc-sum").innerHTML = h`<span class="fail">${e.message}</span>`; $('[data-mc="csv"]').setAttribute("disabled", ""); return; }
     draw();
   }
   $('[data-mc="run"]').onclick = run;
   $("#mc-thr").addEventListener("change", () => { keep({ thr: thrNow(), minInt: saved().minInt }); draw(); });
-  $('[data-mc="csv"]').onclick = () => { if (rep) dl(`mass-calibration-${String(file.label).replace(/[^\w.-]+/g, "_")}.csv`, csv(rep, String(file.label)), "text/csv"); };
+  $('[data-mc="csv"]').onclick = () => { if (rep) dl(`mass-calibration-${String(file.label).replace(/[^\w.-]+/g, "_")}${reps.length > 1 ? (rep.polarity > 0 ? "-pos" : "-neg") : ""}.csv`, csv(rep, String(file.label)), "text/csv"); };
   d.showModal();
   $('[data-mc="x"]').focus();
   await run();

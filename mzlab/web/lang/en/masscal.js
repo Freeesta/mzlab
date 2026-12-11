@@ -1,4 +1,8 @@
 I18N.add("en", {
+  "masscal.pol": "Polarity",
+  "masscal.pol.pos": "Positive",
+  "masscal.pol.neg": "Negative",
+  "masscal.pol.tip": "Show the ions and the fit of this polarity",
   "masscal.title": "Mass calibration check · {file}",
   "masscal.intro": "Ions of the contaminant list that stay in the MS1 scans of this file, with their mass error. The error of one ion can also come from a peak that overlaps it: look at the whole set.",
   "masscal.sum": "{n} contaminant ions found; offset {off} ppm; spread {spread} ppm",

@@ -303,7 +303,9 @@ def write_version_js(static: Path, release: bool) -> tuple[str, str]:
     ver_match = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "__init__.py").read_text(encoding="utf-8"))
     ver = ver_match.group(1) if ver_match else "0.1.0"
     build = ver if release else f"{ver}+{commit[:7] if re.fullmatch('[0-9a-f]{40}', commit) else 'dev'}"
-    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_BUILD = "{build}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\n', encoding="utf-8")
+    # the DOI comes from the one place that holds it (cite.rs); the images the site downloads carry it
+    doi = re.search(r'pub const DOI: Option<&str> = Some\("([^"]+)"\)', (ROOT / "crates" / "mzlab-core" / "src" / "cite.rs").read_text(encoding="utf-8"))
+    (static / "version.js").write_text(f'window.MZLAB_VERSION = "{ver}";\nwindow.MZLAB_BUILD = "{build}";\nwindow.MZLAB_COMMIT = "{commit}";\nwindow.MZLAB_DATE = "{git_commit_date()}";\nwindow.MZLAB_DOI = "{doi.group(1) if doi else ""}";\n', encoding="utf-8")
     return ver, commit
 
 

@@ -47,6 +47,15 @@ function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {H
   lst.style.maxWidth = Math.max(100, Math.min(480, P.right - P.left - 2 * g)) + "px";
   lst.style.maxHeight = "none";
   const need = Math.min(260, lst.scrollHeight + 2 || 260), below = P.bottom - B.bottom - g, above = B.top - P.top - g, up = below < need && above > below;
+  lst.style.top = lst.style.bottom = "";
+  if (Math.max(above, below) < 40) {
+    // a plot too short for a list under or over the chip (a phone, the header on three rows): the list goes beside the chip, as tall as the plot, and scrolls
+    const left = B.left - P.left >= P.right - B.right, room = (left ? B.left - P.left : P.right - B.right) - 2 * g;
+    lst.classList.remove("up"); lst.style.maxWidth = Math.max(60, room) + "px"; lst.style.maxHeight = Math.max(24, P.bottom - P.top - 2 * g) + "px";
+    lst.style.top = P.top + g - B.top - L.clientTop + "px"; lst.style.bottom = "auto";
+    lst.style.right = "auto"; lst.style.left = (left ? -g - lst.offsetWidth : B.width + g) - L.clientLeft + "px";
+    return;
+  }
   lst.classList.toggle("up", up); lst.style.maxHeight = Math.max(40, Math.min(260, up ? above : below)) + "px";
   const w = lst.offsetWidth, x = Math.min(Math.max(B.right - w, P.left + g), Math.max(P.left + g, P.right - g - w));
   lst.style.right = "auto"; lst.style.left = x - B.left - L.clientLeft + "px";
