@@ -49,11 +49,7 @@ fn returned_key(key: &str, phase: Option<&str>) -> String {
     let native = format!("{base}.native");
     // only these have a native variant (`err.flow.step.native` is a key of its own): the memory sentences and the browser-only wording
     // ("reload the page", "the browser ran short of space"); the list is the one of `NATIVE` in `mzlab/web/i18n.js`
-    const NATIVE_KEYS: &[&str] = &[
-        "error.badIndex",
-        "error.generic",
-        "err.engine.indexCrash",
-        ];
+    const NATIVE_KEYS: &[&str] = &["error.badIndex", "error.generic", "err.engine.indexCrash"];
     if (base.starts_with("error.memory") || NATIVE_KEYS.contains(&base.as_str()))
         && text_of(&native).is_some()
     {
