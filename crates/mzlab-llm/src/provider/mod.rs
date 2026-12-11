@@ -8,6 +8,7 @@ mod errors;
 mod gemini;
 mod openai;
 mod options;
+pub mod pin;
 pub mod sse;
 mod wire;
 
@@ -289,31 +290,12 @@ pub fn request_with(
         max: c.max_output_tokens.unwrap_or(m.max_output_tokens),
         opts,
     };
-    let (url, body) = match p.adapter {
-        Adapter::Anthropic => (format!("{}/v1/messages", p.base_url), anthropic::body(&ctx)),
-        Adapter::OpenAiCompat => (
-            format!("{}/chat/completions", p.base_url),
-            openai::body(&ctx),
-        ),
-        Adapter::Gemini => (
-            format!(
-                "{}/v1beta/models/{}:streamGenerateContent?alt=sse",
-                p.base_url, m.id
-            ),
-            gemini::body(&ctx),
-        ),
+    let body = match p.adapter {
+        Adapter::Anthropic => anthropic::body(&ctx),
+        Adapter::OpenAiCompat => openai::body(&ctx),
+        Adapter::Gemini => gemini::body(&ctx),
     };
-    let mut headers = vec![
-        ("content-type".to_string(), "application/json".to_string()),
-        ("accept".to_string(), "text/event-stream".to_string()),
-    ];
-    headers.extend(p.extra_headers.iter().cloned());
-    Ok(Request {
-        url,
-        headers,
-        body,
-        auth: p.auth.clone(),
-    })
+    Ok(pin::sealed(p, &m.id, body))
 }
 
 /// What an adapter needs to write a body.

@@ -420,12 +420,14 @@ fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: t
     std::thread::spawn(move || {
         let _busy = smoke::Engine::enter();
         let uri = request.uri();
+        // only the app's own page: a foreign origin gets a 403 and the route never runs (`links::allow_origin`)
+        let Some(allow) = mzlab_desktop::links::allow_origin(request.headers().get(header::ORIGIN).map(|o| o.to_str().unwrap_or("null"))) else { return responder.respond(Response::builder().status(403).body(Vec::new()).unwrap_or_default()) };
         let r = handle_body(&state, uri.path(), uri.query().unwrap_or(""), request.body());
         responder.respond(
             Response::builder()
                 .status(r.status)
                 .header(header::CONTENT_TYPE, r.content_type)
-                .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, allow)
                 .body(r.body)
                 .unwrap_or_default(),
         );
@@ -446,7 +448,7 @@ fn main() {
     let app = selfupdate_app::register(builder, &mut ctx)
         .manage(state.clone())
         .manage(Pending::default())
-        .manage(Cancel(Arc::new(AtomicBool::new(false))))
+        .manage(Cancel(Arc::new(AtomicBool::new(false)))).manage(mzlab_desktop::dropped::Dropped::from_env()).on_window_event(pick::on_drop)
         .invoke_handler(tauri::generate_handler![
             pick::pick_files,
             pick::pick_folder,

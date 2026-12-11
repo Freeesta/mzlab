@@ -30,7 +30,7 @@ def hashes(html: str) -> list[str]:
 
 
 def script_src(html: str) -> str:
-    return "script-src 'self' " + " ".join(hashes(html)) + " 'wasm-unsafe-eval' blob:;"
+    return "script-src 'self' " + " ".join(hashes(html)) + " 'wasm-unsafe-eval';"
 
 
 def policy(html: str) -> str:
