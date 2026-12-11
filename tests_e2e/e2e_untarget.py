@@ -131,10 +131,11 @@ try:
             assert n.startswith("untargeted_tabella_pos_") and n.endswith(".csv") and t.startswith("\ufeff"), n
             lines = t.lstrip("\ufeff").split("\r\n")[:-1]; head = lines[0].split(";")
             assert len(lines) == 7 and head[:3] == ["key", "polarity", "feature_id"] and head[-1] == "S1_pos", (len(lines), head[-3:])
-            r1 = lines[1].split(";"); assert r1[0] == "POS:1" and r1[head.index("level")] == "2b" and r1[head.index("level_proposed")] == "2a" and r1[head.index("level_decided")] == "2b" and len(r1[head.index("table_sha256")]) == 64
+            r1 = next(l.split(";") for l in lines[1:] if l.startswith("POS:1;"))          # rows in level order: POS:2 (2a, one scan) may come first
+            assert r1[head.index("level")] == "2b" and r1[head.index("level_proposed")] == "2a" and r1[head.index("level_decided")] == "2b" and len(r1[head.index("table_sha256")]) == 64, (r1[:4], lines[1][:40])
             n, b = get("#unt-x-xlsx"); assert n.endswith(".xlsx") and b[:2] == b"PK" and b"Library records" in b, n
             n, b = get("#unt-x-mgf"); m = b.decode("utf-8")
-            assert m.startswith("# Tabui untargeted export") and m.count("BEGIN IONS") == 4 and "LEVEL=2b" in m and "NAME=Alpha" in m and "not stated" in m
+            assert m.startswith("# Tabui untargeted export") and m.count("BEGIN IONS") == 4 and "LEVEL=2b" in m and "NAME=Alpha" in m and "not stated" in m, m[:300]
             pg.click("[data-chip=l5]"); pg.check("#unt-xf"); n, b = get("#unt-x-csv"); assert len(b.decode("utf-8").lstrip("\ufeff").split("\r\n")[:-1]) == 1 + 3          # only the filtered features
             pg.uncheck("#unt-xf"); pg.click("[data-chip=l5]")
         step("export: CSV with «;», xlsx and MGF with levels, decided level, licences; only the filtered features", export)
