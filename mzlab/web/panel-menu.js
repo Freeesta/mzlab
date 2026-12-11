@@ -22,8 +22,6 @@ window.PANELMENU = (() => {
     Object.assign(a, { menu: true, menuLabel: lab, aria: lab, tip: () => T(a.ti), iconKey: m[1] });
     if (a.id === "panel.dl") a.run = dlAt;
   };
-  /** full screen is a panel action in the menu, except on the maps (they have their own) */
-  Object.assign(A.get("view.fullscreen") || {}, { scope: "panel", menu: true, visible: (/** @type {Ctx} */ c) => c.view !== "map" && c.view !== "map3d" });
   A.actions.forEach(decorate);
   const register = A.register;
   A.register = (/** @type {any} */ a) => { decorate(a); return register(a); };

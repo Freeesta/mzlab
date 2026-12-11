@@ -289,6 +289,11 @@ fn aligned_here(c: &Ctx, r: &Ref, depth: usize) -> bool {
         .all(|r| aligned_here(c, r, depth + 1))
 }
 
+/// An input file named by the plan whose `type` is not declared.
+fn untyped_file(c: &Ctx, r: &Ref) -> bool {
+    matches!(r, Ref::File(n) if c.plan.input(n).is_some_and(|f| f.ty.is_none()))
+}
+
 fn ports(c: &mut Ctx, i: &Instance, step: &Step, seen: &[Observed]) {
     for (name, refs) in &i.ins {
         let Some(port) = step.ins.iter().find(|p| p.name == name) else {
@@ -306,6 +311,16 @@ fn ports(c: &mut Ctx, i: &Instance, step: &Step, seen: &[Observed]) {
         }
         for r in refs {
             let Some((ty, list, format)) = source_type(c, i, port, r) else {
+                // a file with no declared type cannot be an index: it would fail only when the step runs
+                if port.ty == DataType::Mzidx && untyped_file(c, r) {
+                    add(
+                        c,
+                        i,
+                        name,
+                        "err.flow.type",
+                        &[("from", "untyped"), ("to", "mzidx")],
+                    );
+                }
                 continue;
             };
             if list && !port.many {

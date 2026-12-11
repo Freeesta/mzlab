@@ -6,6 +6,7 @@ use mzlab_core::error::{Error, Result};
 
 use super::{ions, Job};
 use crate::extract;
+use crate::trace_cmd::cap::Cap;
 use crate::trace_cmd::{self, Answer, Thinning};
 
 /// The wide CSV of several traces that share their scans: `rt_min,xic:<mz>,...`. The cells are the route's number tokens, borrowed and pushed
@@ -63,6 +64,24 @@ fn thin_columns(cols: &mut [(String, Vec<(&str, &str)>)], n: usize) -> Thinning 
     (n, before, keep.iter().filter(|&&k| k).count())
 }
 
+/// How the cap is named on the standard error.
+fn cap_name(c: Cap) -> &'static str {
+    if c == Cap::Default {
+        "default cap"
+    } else {
+        "--n"
+    }
+}
+
+/// The way out of the default cap, said after the line that reports it.
+fn more(c: Cap) -> &'static str {
+    if c == Cap::Default {
+        "; --whole keeps every point"
+    } else {
+        ""
+    }
+}
+
 /// The document and the stderr lines of `--n` (or of the hint a big whole trace gets).
 pub(super) fn assemble(
     j: &Job,
@@ -77,9 +96,9 @@ pub(super) fn assemble(
     match (answers.len(), j.csv) {
         (1, _) => {
             let (mz, a) = answers.remove(0);
-            let (d, done, before) =
+            let (d, done, _) =
                 trace_cmd::render_thin(a, s, j.win, j.csv, &id(mz), ions_of(0), j.thin)?;
-            Ok((d, trace_cmd::thinning_note(WHAT, done, before)))
+            Ok((d, trace_cmd::thinning_note(WHAT, j.thin, done)))
         }
         (n, false) => {
             let mut docs = Vec::new();
@@ -98,13 +117,19 @@ pub(super) fn assemble(
                 docs.join(",")
             );
             // one line for the set: the points of every trace together, or the hint when one trace is big
-            let note = match j.thin {
-                Some(t) => format!(
-                    "{WHAT}: --n {t} kept {kept} of {} points over {n} traces ({} dropped)\n",
+            let note = match j.thin.n() {
+                Some(t) if kept < before * n => format!(
+                    "{WHAT}: {} {t} kept {kept} of {} points over {n} traces ({} dropped){}\n",
+                    cap_name(j.thin),
                     before * n,
-                    before * n - kept
+                    before * n - kept,
+                    more(j.thin)
                 ),
-                None => trace_cmd::thinning_note(WHAT, None, before),
+                Some(t) if !j.thin.quiet_if_whole() => format!(
+                    "{WHAT}: --n {t} kept {kept} of {} points over {n} traces (0 dropped)\n",
+                    before * n
+                ),
+                _ => String::new(),
             };
             Ok((doc, note))
         }
@@ -124,14 +149,15 @@ pub(super) fn assemble(
                     ));
                 }
             }
-            let before = cols.first().map_or(0, |c| c.1.len());
-            let done = j.thin.map(|n| thin_columns(&mut cols, n));
+            let done = j.thin.n().map(|n| thin_columns(&mut cols, n));
             let note = match done {
-                Some((n, b, k)) => format!(
-                    "{WHAT}: --n {n} kept {k} of {b} rows, the union of every column's ({} dropped)\n",
-                    b - k
+                Some((n, b, k)) if k < b || !j.thin.quiet_if_whole() => format!(
+                    "{WHAT}: {} {n} kept {k} of {b} rows, the union of every column's ({} dropped){}\n",
+                    cap_name(j.thin),
+                    b - k,
+                    more(j.thin)
                 ),
-                None => trace_cmd::thinning_note(WHAT, None, before),
+                _ => String::new(),
             };
             Ok((wide_csv(&cols)?, note))
         }

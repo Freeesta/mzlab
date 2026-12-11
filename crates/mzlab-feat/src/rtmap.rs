@@ -38,6 +38,10 @@ pub struct RtMap {
     pub n_anchors: usize,
     /// Residual of the anchors against the curve of each file, minutes.
     pub rms: Vec<f64>,
+    /// Anchors each file shows (all zero when the map is empty).
+    pub per_file: Vec<usize>,
+    /// Files that counted for the presence of an anchor: the others (blanks) show far fewer features than the batch.
+    pub n_active: usize,
 }
 
 /// `np.interp`: clamped outside the grid.
@@ -115,38 +119,86 @@ pub fn isolated(al: &Aligned, ppm: f64, rt: f64) -> Vec<bool> {
     out
 }
 
+/// The median height of a row over the files that show it (NaN when none does).
+fn row_strength(al: &Aligned, r: usize) -> f64 {
+    let cells = r * al.n_files..(r + 1) * al.n_files;
+    nanmedian(
+        al.apex_rt[cells.clone()]
+            .iter()
+            .zip(&al.height[cells])
+            .filter(|(a, _)| !a.is_nan())
+            .map(|(_, &h)| h as f64),
+    )
+}
+
+/// Files that count for the presence of an anchor: a file that shows under a fifth of the median number of features of the batch is a blank (or a
+/// failed run) and cannot hold an anchor, so it is left out of the 75 % and of the all-files test.
+pub(crate) fn active_files(al: &Aligned) -> Vec<bool> {
+    let nf = al.n_files;
+    let mut count = vec![0usize; nf];
+    for r in 0..al.len() {
+        for (k, a) in al.apex_rt[r * nf..(r + 1) * nf].iter().enumerate() {
+            count[k] += usize::from(!a.is_nan());
+        }
+    }
+    let med = nanmedian(count.iter().map(|&c| c as f64));
+    count.iter().map(|&c| c as f64 * 5.0 >= med).collect()
+}
+
+/// The height an anchor needs when the fixed floor (ten times `min_height`) leaves fewer than 3 anchors: a quarter of the 90th percentile of the row
+/// heights of the batch, so a low-intensity instrument still finds its anchors. A batch that already has anchors keeps the fixed floor.
+fn relative_floor(strong: &[f64], p: &RtParams) -> f64 {
+    let mut v: Vec<f64> = strong.iter().copied().filter(|x| !x.is_nan()).collect();
+    if v.is_empty() {
+        return 10.0 * p.min_height;
+    }
+    sortc::by(&mut v, |a, b| a.total_cmp(b));
+    let p90 = v[(v.len() - 1) * 9 / 10];
+    (10.0 * p.min_height).min(0.25 * p90)
+}
+
 /// Rows that anchor the map: strong, narrow in RT across files, isolated, seen in all files (or in 75 % when too few).
 pub(crate) fn anchors(al: &Aligned, p: &RtParams) -> Vec<usize> {
+    let strength: Vec<f64> = (0..al.len()).map(|r| row_strength(al, r)).collect();
+    let fixed = anchors_above(al, p, &strength, 10.0 * p.min_height);
+    if fixed.len() >= 3 {
+        return fixed;
+    }
+    anchors_above(al, p, &strength, relative_floor(&strength, p))
+}
+
+/// `anchors` with the rows of median height `floor` and above.
+fn anchors_above(al: &Aligned, p: &RtParams, strength: &[f64], floor: f64) -> Vec<usize> {
     let nf = al.n_files;
     let iso = isolated(al, p.crowd_ppm, p.crowd_rt);
     let base: Vec<usize> = (0..al.len())
         .filter(|&r| {
-            let cells = r * nf..(r + 1) * nf;
-            let apex = &al.apex_rt[cells.clone()];
-            let strong = nanmedian(
-                apex.iter()
-                    .zip(&al.height[cells])
-                    .filter(|(a, _)| !a.is_nan())
-                    .map(|(_, &h)| h as f64),
-            );
+            let apex = &al.apex_rt[r * nf..(r + 1) * nf];
             let seen = apex.iter().filter(|a| !a.is_nan()).map(|&a| a as f64);
             let (mn, mx) = seen.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| {
                 (l.min(v), h.max(v))
             });
-            strong >= 10.0 * p.min_height && mx - mn <= p.max_spread && iso[r]
+            strength[r] >= floor && mx - mn <= p.max_spread && iso[r]
         })
         .collect();
+    let active = active_files(al);
+    let n_active = active.iter().filter(|&&a| a).count();
     let seen_in = |r: usize| {
         al.apex_rt[r * nf..(r + 1) * nf]
             .iter()
-            .filter(|a| !a.is_nan())
+            .zip(&active)
+            .filter(|&(a, &on)| on && !a.is_nan())
             .count()
     };
-    let pick: Vec<usize> = base.iter().copied().filter(|&r| seen_in(r) == nf).collect();
+    let pick: Vec<usize> = base
+        .iter()
+        .copied()
+        .filter(|&r| seen_in(r) == n_active)
+        .collect();
     if pick.len() >= p.min_anchors {
         return pick;
     }
-    let need = 3.max((0.75 * nf as f64).ceil() as usize);
+    let need = 3.max((0.75 * n_active as f64).ceil() as usize);
     base.into_iter().filter(|&r| seen_in(r) >= need).collect()
 }
 
@@ -169,6 +221,8 @@ pub fn build(al: &Aligned, p: &RtParams) -> RtMap {
         n_files: nf,
         // one value per file of the series
         rms: vec![0.0; nf],
+        per_file: vec![0; nf],
+        n_active: active_files(al).iter().filter(|&&a| a).count(),
         ..RtMap::default()
     };
     if al.is_empty() || nf < 2 {
@@ -222,6 +276,46 @@ pub fn build(al: &Aligned, p: &RtParams) -> RtMap {
         grid,
         n_anchors: m,
         rms,
+        per_file: per_file(al, &pick),
+        n_active: active_files(al).iter().filter(|&&a| a).count(),
+    }
+}
+
+/// Anchors each file shows.
+pub(crate) fn per_file(al: &Aligned, pick: &[usize]) -> Vec<usize> {
+    let nf = al.n_files;
+    (0..nf)
+        .map(|k| {
+            pick.iter()
+                .filter(|&&r| !al.apex_rt[r * nf + k].is_nan())
+                .count()
+        })
+        .collect()
+}
+
+impl RtMap {
+    /// The line the evidence gets: how many anchors the map has and, when it is off, why (too few anchors for the files that count).
+    pub fn evidence(&self) -> (String, String) {
+        let seen = self
+            .per_file
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        if self.ok() {
+            (
+                "applied".into(),
+                format!("{} anchors; per file {seen}", self.n_anchors),
+            )
+        } else {
+            (
+                "off".into(),
+                format!(
+                    "{} anchors (3 needed) over {} of {} files; per file {seen}",
+                    self.n_anchors, self.n_active, self.n_files
+                ),
+            )
+        }
     }
 }
 

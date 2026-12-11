@@ -143,7 +143,7 @@ fn channel_of_a_key_is_the_filter_of_that_key_byte_for_byte() {
     let e = r
         .handle("/api/chrom", &Query::parse("k=0&channel=ms:nope"))
         .unwrap_err();
-    assert_eq!(e.key, "err.canali.unknown");
+    assert_eq!(e.key, "err.channel.unknown");
 }
 
 #[test]

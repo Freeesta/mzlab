@@ -128,13 +128,15 @@ fn one_trace_per_transition() {
     assert_eq!(
         ids,
         [
-            "SRM SIC Q1=300 Q3=100 ce=25",
-            "SRM SIC Q1=300 Q3=150.001 ce=25",
-            "SRM SIC Q1=400 Q3=200 ce=25"
+            "SRM SIC Q1=300 Q3=100 ce=25 polarity=positive",
+            "SRM SIC Q1=300 Q3=150.001 ce=25 polarity=positive",
+            "SRM SIC Q1=400 Q3=200 ce=25 polarity=positive"
         ]
     );
     assert!(v.iter().all(|c| c.tipo == ChromKind::Srm));
-    let t = l.chromatogram(0, "SRM SIC Q1=300 Q3=100 ce=25").unwrap();
+    let t = l
+        .chromatogram(0, "SRM SIC Q1=300 Q3=100 ce=25 polarity=positive")
+        .unwrap();
     assert_eq!(t.time, [0.0, 0.2]);
     assert_eq!(t.intensity, [10.0, 12.0]);
     assert_eq!((t.q1, t.q3), (Some(300.0), Some(100.0)));
@@ -153,11 +155,11 @@ fn products_one_thousandth_apart_are_two_traces() {
     assert_eq!(
         ids(0.001),
         [
-            "SRM SIC Q1=300 Q3=100",
-            "SRM SIC Q1=300 Q3=150.001",
-            "SRM SIC Q1=400 Q3=200",
-            "SRM SIC Q1=300 Q3=100.001",
-            "SRM SIC Q1=300 Q3=150.002"
+            "SRM SIC Q1=300 Q3=100 polarity=positive",
+            "SRM SIC Q1=300 Q3=150.001 polarity=positive",
+            "SRM SIC Q1=400 Q3=200 polarity=positive",
+            "SRM SIC Q1=300 Q3=100.001 polarity=positive",
+            "SRM SIC Q1=300 Q3=150.002 polarity=positive"
         ]
     );
     assert_eq!(ids(0.000_002).len(), 3);
@@ -199,7 +201,7 @@ fn a_tsq_filter_without_method_does_not_invent_the_ce() {
         .into_iter()
         .map(|c| c.id)
         .collect();
-    assert_eq!(ids[0], "SRM SIC Q1=300 Q3=100");
+    assert_eq!(ids[0], "SRM SIC Q1=300 Q3=100 polarity=positive");
     let mut l = fake_with(TSQ_FILTER, -1, "not json");
     assert_eq!(
         l.chromatograms(0).unwrap()[0].id,
@@ -213,7 +215,10 @@ fn a_transition_duplicated_in_the_method_stays_as_the_scans() {
 {"q1":300,"q3":100,"ce_eV":10,"polarity":"positive"},
 {"q1":300,"q3":100,"ce_eV":40,"polarity":"negative"}]}]}]}}"#;
     let mut l = fake_with(TSQ_FILTER, 1, m);
-    assert_eq!(l.chromatograms(0).unwrap()[0].id, "SRM SIC Q1=300 Q3=100");
+    assert_eq!(
+        l.chromatograms(0).unwrap()[0].id,
+        "SRM SIC Q1=300 Q3=100 polarity=positive"
+    );
 }
 
 #[test]

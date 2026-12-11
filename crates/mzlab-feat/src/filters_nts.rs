@@ -78,4 +78,6 @@ pub(crate) fn blank_and_samples(samples: &[Sample]) -> (Vec<usize>, Vec<usize>) 
 pub struct Extra<'a> {
     pub labels: Option<&'a Labels>,
     pub istd_row: Option<usize>,
+    /// The user tags of the rows, for `Rule::Tag`.
+    pub tags: Option<&'a crate::tags::Tags>,
 }

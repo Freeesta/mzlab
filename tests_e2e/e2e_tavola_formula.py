@@ -62,6 +62,19 @@ try:
             same()
         step("a typed formula with a group and the ion chosen", typed)
 
+        def open_group():
+            pg.click("#pt-fc")
+            pg.fill("#pt-f", "(ZnO"); rows("79.9235")
+            ion = lambda: pg.evaluate("document.querySelector('#pt-ion').value")
+            assert ion() == "[M]+", ion()  # a metal: the ion itself, with a hint
+            assert pg.inner_text("#pt-info").strip().startswith("[(ZnO)]+"), pg.inner_text("#pt-info")
+            assert pg.evaluate("document.querySelectorAll('#pt-info b sup').length") == 1
+            pg.fill("#pt-f", "C6H12O6"); rows("181.0707")
+            assert ion() == "[M+H]+", ion()
+            assert pg.inner_text("#pt-info").strip().startswith("[C6H12O6+H]+")
+            same()
+        step("a group left open is read, and the default ion follows the formula", open_group)
+
         def total():
             pg.fill("#pt-f", "ZnO"); pg.fill("#pt-mass", "400")
             got = rows("400.0000"); assert got[0][1] == "100.0" and 15 < float(got[1][1]) < 25 and float(got[2][1]) > 50, got

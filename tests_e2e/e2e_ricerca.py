@@ -86,7 +86,7 @@ try:
             opn(); typ("C6H12O6", "Isotopes")
             t = pg.inner_text("#pal-l")
             assert "Look up C6H12O6 in PubChem" in t and "Predict metabolites of C6H12O6" in t, t
-            assert pg.locator("#pal-l svg[role=img][aria-label^='Isotope pattern']").count() >= 1
+            assert pg.locator("#pal-l .pal-iso[aria-label^='Isotope pattern'] svg.pal-sp text.pal-sp-n").count() >= 2
             pg.keyboard.press("Escape")
         step("a formula shows its isotope pattern and the two compound links", iso_links)
         def table_rows():

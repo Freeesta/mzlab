@@ -32,7 +32,10 @@ const palKey = (/** @type {any} */ c) => { const a = c.azione && typeof AZIONI !
 
 // a selectable row: icon, text (html), tail (html), accessible name, action
 const palCmdRow = (/** @type {any} */ c) => ({ ic: c.ic(), html: EH(BARRA.name(c)), tail: palKey(c) + `<span class="pal-g">${EH(I18N.t(`pal.grp.${palGroupOf(c)}`))}</span>`, run: () => { if (!c.teo) palRemember(c.id); c.run(); } });
-const palResRow = (/** @type {any} */ r) => ({ ic: r.ic, html: r.html, tail: `<span class="pal-c">${EH(r.chip)}</span>` + (r.detail ? `<span class="pal-g">${EH(r.detail)}</span>` : ""), run: r.run });
+const palResRow = (/** @type {any} */ r) => ({ ic: r.ic, html: r.html, tail: (r.chip ? `<span class="pal-c">${EH(r.chip)}</span>` : "") + (r.detail ? `<span class="pal-g">${EH(r.detail)}</span>` : ""), run: r.run, expand: r.expand ? r.expand.map(palResRow) : null });
+
+// the blocks with a row that has «expand» (the other ions) replaced by its rows
+const palExpanded = (/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type {any} */ r) => blocks.map(b => ({ ...b, rows: b.rows.flatMap(x => x === r ? r.expand : [x]) }));
 
 // blocks [{title, rows}] -> the html of the list (group titles only with several blocks or an empty query) and its selectable rows
 function palList(/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type {string} */ query, /** @type {boolean} */ pending) {
@@ -52,7 +55,7 @@ function palList(/** @type {{title: string, rows: any[]}[]} */ blocks, /** @type
 
 const PALETTE = (() => {
   let box = null, input = null, list = null, live = null, note = null;
-  let rows = [];
+  let rows = [], shown = [];      // shown: the blocks on screen
   let sel = 0;
   let prev = null;
   let seq = 0, timer = 0, work = Promise.resolve();
@@ -87,6 +90,7 @@ const PALETTE = (() => {
   }
 
   function paint(blocks, pending) {
+    shown = blocks;
     const r = palList(blocks, input.value.trim(), pending);
     rows = r.rows;
     list.innerHTML = r.html;
@@ -140,6 +144,7 @@ const PALETTE = (() => {
   function run(i) {
     const r = rows[i];
     if (!r) return;
+    if (r.expand) { paint(palExpanded(shown, r), false); mark(i, false); return; }      // «other ions»: shown in place, the box stays open
     close(false);
     setTimeout(() => { if (prev && document.contains(prev)) { try { prev.focus({ preventScroll: true }); } catch (_) { /* gone */ } } r.run(); }, 0);
   }

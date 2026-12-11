@@ -5,6 +5,10 @@ use std::path::PathBuf;
 
 use crate::Outcome;
 
+// `ion fit` (the pattern against a measured spectrum) is declared here: `lib.rs` is at its line limit
+#[path = "ion_fit_cmd.rs"]
+pub(crate) mod fit;
+
 pub const HELP: &str = "mzlab-cli ion pattern: the unit-resolution isotope pattern of a formula with an adduct, as JSON.
 
 usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]

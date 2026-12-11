@@ -95,6 +95,11 @@ fn call(server: &mut Server, params: &Value) -> Result<Value, (i64, String)> {
     Ok(call_result(server, &reply))
 }
 
+/// The answer to a line over `MAX_LINE`.
+pub(crate) fn too_long() -> String {
+    rpc_error(&Value::Null, -32600, "request line too large")
+}
+
 /// The answer to one line, or `None` for a notification.
 pub(crate) fn handle(server: &mut Server, line: &str) -> Option<String> {
     let msg = match parse(line.as_bytes()) {
