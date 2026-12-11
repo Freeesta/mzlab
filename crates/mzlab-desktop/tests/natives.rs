@@ -70,7 +70,7 @@ fn a_native_d_is_listed_indexed_read_and_written_as_mzml() {
 
     let listed: Value =
         serde_json::from_str(&text(r("natsamples", json!({"members": members})).unwrap())).unwrap();
-    assert_eq!(listed["samples"][0]["scans"], 3, "{listed}");
+    assert_eq!(listed["samples"][0]["scans"], 4, "{listed}");
 
     let nat = json!({"key": "k", "c": 0, "id": 0, "centroid": false, "members": members});
     let put: Value = serde_json::from_str(&text(
@@ -81,7 +81,7 @@ fn a_native_d_is_listed_indexed_read_and_written_as_mzml() {
     r("lr_index", json!({"name": "x"})).unwrap();
     let entry = text(r("lr_entry", json!({"name": "x"})).unwrap());
     assert!(entry.contains("\"nat\":true"), "{entry}");
-    assert!(text(r("idxopen", json!({"slot": 0, "name": "x"})).unwrap()).contains("\"scans\":3"));
+    assert!(text(r("idxopen", json!({"slot": 0, "name": "x"})).unwrap()).contains("\"scans\":4"));
     let tic = text(
         r(
             "route",
@@ -108,7 +108,7 @@ fn a_native_d_is_listed_indexed_read_and_written_as_mzml() {
         st2.rpc("idxopen", &json!({"slot": 0, "name": "x"}), &[])
             .unwrap()
     )
-    .contains("\"scans\":3"));
+    .contains("\"scans\":4"));
     st2.rpc("lr_remove", &json!({"name": "x"}), &[]).unwrap();
     assert!(
         d.join("MSScan.bin").exists(),

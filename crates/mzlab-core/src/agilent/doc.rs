@@ -275,20 +275,7 @@ fn warnings(d: &AgilentD) -> Vec<V> {
     let note = |k: &str, o: &str| obj(vec![("key", Some(V::s(k))), ("place", text(o))]);
     let undecoded = seen.into_iter().map(|o| note("meta.notDecoded", o));
     let left_out = d.notes.iter().map(|o| note("meta.damaged", o));
-    let empty = d.records.iter().filter(|r| r.points == 0).count();
-    let no_peaks = if empty > 0 {
-        note(
-            "meta.noPeaks",
-            &format!("{empty} of {} scans", d.records.len()),
-        )
-    } else {
-        None
-    };
-    undecoded
-        .chain(left_out)
-        .chain(std::iter::once(no_peaks))
-        .flatten()
-        .collect()
+    undecoded.chain(left_out).flatten().collect()
 }
 
 impl AgilentD {

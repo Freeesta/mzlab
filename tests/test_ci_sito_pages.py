@@ -83,7 +83,7 @@ def test_deploy_waits_for_the_smoke_round_and_for_no_other_workflow():
     assert all(j[n]["needs"] == "assemble" for n in j["deploy"]["needs"] if n != "assemble")
     cond = j["deploy"]["if"]
     assert "github.ref == 'refs/heads/main'" in cond and "needs.assemble.result == 'success'" in cond
-    # green, or skipped where the job cannot run (the lab copy): never a red or cancelled round
+    # green, or skipped where the job cannot run (a fork): never a red or cancelled round
     assert "(needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab'))" in cond
     assert j["smoke"]["if"] == "github.repository == 'Freeesta/mzlab'"
 
@@ -116,5 +116,5 @@ def test_main_is_still_tested_on_every_push(wf):
 
 
 def test_no_workflow_polls_the_checks_of_main():
-    for p in [*sorted((ROOT / ".github" / "workflows").glob("*.yml")), ROOT / "tools" / "lab" / "qqq-pages.yml"]:
+    for p in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         assert 'ci_cancello.py "$GITHUB_SHA"' not in p.read_text(encoding="utf-8"), p.name

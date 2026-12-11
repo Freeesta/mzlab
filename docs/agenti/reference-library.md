@@ -35,3 +35,11 @@ Rules and how to add files: `libreria/LEGGIMI.md` of the data repository; human 
 ## First measure (9 Dec 2026, cloud container, `target/release/mzlab-cli`, a 1.57 GB Exploris DDA `.raw` of the library)
 Best of 2 runs, cold with `--mbps 360 --iops 400` / warm: read 4.1 / 1.7 s; `file info` 9.0 / 6.4 s (320 MB peak); `file index`
 9.3 / 5.8 s (296 MB); `file convert` 17.4 / 12.1 s (111 MB). Fetching a 4.4 GB mzML in three parts, joined and checked: 3 min.
+
+## Offered files (`file-offer` issues)
+Outsiders offer files with `.github/ISSUE_TEMPLATE/file-offer.yml` (page `docs/users/send-files.md`, terms in `LEGAL.md` «Files you share»).
+An agent on such an issue never downloads or opens the file in a public place (CI, a public branch, a comment), never copies a value of
+it (m/z, RT, areas, sample names) into the issue, a PR or a commit, and never decides the licence: the owner checks the declaration and
+adds the file with `tools/library.py add --access public|private` (CC0 → public, private → private). A file found to hold personal or
+confidential data is removed at once (`remove ID --force`). A name in the «credit» field goes in `docs/community/thanks.md` only
+after the file is in the library.

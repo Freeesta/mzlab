@@ -47,10 +47,33 @@ function legFit(/** @type {any} */ p, /** @type {HTMLElement} */ L, /** @type {H
   lst.style.maxWidth = Math.max(100, Math.min(480, P.right - P.left - 2 * g)) + "px";
   lst.style.maxHeight = "none";
   const need = Math.min(260, lst.scrollHeight + 2 || 260), below = P.bottom - B.bottom - g, above = B.top - P.top - g, up = below < need && above > below;
+  lst.style.top = lst.style.bottom = "";
+  if (Math.max(above, below) < 40) {
+    // a plot too short for a list under or over the chip (a phone, the header on three rows): the list goes beside the chip, as tall as the plot, and scrolls
+    const left = B.left - P.left >= P.right - B.right, room = (left ? B.left - P.left : P.right - B.right) - 2 * g;
+    lst.classList.remove("up"); lst.style.maxWidth = Math.max(60, room) + "px"; lst.style.maxHeight = Math.max(24, P.bottom - P.top - 2 * g) + "px";
+    lst.style.top = P.top + g - B.top - L.clientTop + "px"; lst.style.bottom = "auto";
+    lst.style.right = "auto"; lst.style.left = (left ? -g - lst.offsetWidth : B.width + g) - L.clientLeft + "px";
+    return;
+  }
   lst.classList.toggle("up", up); lst.style.maxHeight = Math.max(40, Math.min(260, up ? above : below)) + "px";
   const w = lst.offsetWidth, x = Math.min(Math.max(B.right - w, P.left + g), Math.max(P.left + g, P.right - g - w));
   lst.style.right = "auto"; lst.style.left = x - B.left - L.clientLeft + "px";
 }
+// (called by legend in grafici.js) many traces, or a legend taller than the plot (a phone): a chip («7 tracce») instead of a legend over the graph, the list on hover; tap, Enter or Space keeps it open, Escape closes it
+function legCollapse(/** @type {any} */ p) {
+  const L = p.leg, n = L.querySelectorAll(".tg").length, tall = n > 1 && !!p.cv && L.offsetHeight > p.cv.offsetHeight - M.t - M.b - 10;
+  if (n <= 4 && !tall) return;
+  L.querySelectorAll(".tg").forEach((/** @type {any} */ t) => { const last = t.lastChild; if (last && last.nodeType === 3) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = last.textContent; last.replaceWith(nm); } if (!t.title) t.title = (t.textContent || "").trim(); });      // long names: ellipsis, the full name in the title
+  const lst = document.createElement("div"); lst.className = "lgl"; lst.append(...L.children);
+  const chip = document.createElement("button"), set = (/** @type {boolean} */ on) => { p._legOpen = on; chip.classList.toggle("on", on); chip.setAttribute("aria-expanded", String(on)); if (on) LEGENDE.fit(p, L, lst); }; L.append(chip, lst); lst.addEventListener("click", () => { p._legOpen = true; }, true);      // opens inside the panel (legFit); hiding a file redraws the legend, the list stays open (Esc or a click outside close it)
+  chip.onmouseenter = lst.onmouseenter = chip.onfocus = () => LEGENDE.fit(p, L, lst); chip.type = "button"; chip.className = "lgc"; chip.textContent = I18N.t("leg.traces", { n }); set(!!p._legOpen); if (p._legOpen) FRAME.next(() => { if (L.isConnected) LEGENDE.fit(p, L, lst); }); chip.onclick = () => set(!chip.classList.contains("on")); chip.onkeydown = lst.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && chip.classList.contains("on")) { e.stopPropagation(); set(false); chip.focus(); } };
+}
 const LEGENDE = { place: legPlace, fit: legFit };
 // saved kind "pda": its TWC or XWC on screen
 const kindUp = (/** @type {Bag} */ p) => p.kind === "pda" ? p.mz0 != null ? "XWC" : "TWC" : (p.kind || "").toUpperCase();
+
+// an open list of traces closes on a click outside it or on Esc (wherever the focus is: hiding a file redraws the list under the pointer)
+const legShut = (/** @type {any} */ q) => { q._legOpen = false; const c = q.leg && q.leg.querySelector(".lgc"); if (c) { c.classList.remove("on"); c.setAttribute("aria-expanded", "false"); } };
+document.addEventListener("pointerdown", e => { for (const q of E.panels) if (q._legOpen && q.leg && !q.leg.contains(/** @type {Node} */ (e.target))) legShut(q); }, true);
+ESC.registra({ id: "legenda", prio: 24, aperto: () => E.panels.some((/** @type {any} */ q) => q._legOpen && q.el && q.el.isConnected), chiudi: () => { for (const q of E.panels) if (q._legOpen) legShut(q); } });
