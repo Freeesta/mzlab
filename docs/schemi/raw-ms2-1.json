@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "raw-ms2/1",
   "title": "raw-ms2/1: which precursors were fragmented, what is the mean product spectrum of one, does a product trace follow it? `mzlab-cli raw ms2`",
-  "description": "One file, one sample. `query.op` is list, spectrum or xic. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
+  "description": "One file, one sample. `query.op` is list, spectrum, xic or find. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -33,6 +33,7 @@
         "polarity",
         "sample",
         "xic",
+        "find",
         "limit"
       ]
     },
@@ -95,7 +96,8 @@
                       "enum": [
                         "list",
                         "spectrum",
-                        "xic"
+                        "xic",
+                        "find"
                       ]
                     },
                     "ms_level": {
@@ -186,6 +188,24 @@
                     },
                     "thresholds": {
                       "type": "object"
+                    },
+                    "frag": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "find: the fragment m/z values asked"
+                    },
+                    "loss": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "find: the neutral losses asked, Da"
+                    },
+                    "min_rel": {
+                      "type": "number",
+                      "description": "find: the least % of the scan's base peak a peak must reach"
                     }
                   }
                 }
@@ -256,6 +276,16 @@
           },
           "products_with_trace": {
             "type": "integer"
+          },
+          "n_matches": {
+            "type": "integer",
+            "description": "find: scans that hold every target"
+          },
+          "n_shown": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
           }
         }
       }
@@ -270,7 +300,10 @@
         ],
         "properties": {
           "precursor_mz": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "precursor_min": {
             "type": "number"
@@ -375,6 +408,54 @@
           },
           "r_points": {
             "type": "integer"
+          },
+          "scan": {
+            "type": "integer",
+            "description": "find: the scan id of the section"
+          },
+          "rt": {
+            "type": "number"
+          },
+          "rel_min": {
+            "type": "number",
+            "description": "find: the weakest target's % of the base peak"
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "target",
+                "mz",
+                "error_da",
+                "error_ppm",
+                "rel"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "frag",
+                    "loss"
+                  ]
+                },
+                "target": {
+                  "type": "number"
+                },
+                "mz": {
+                  "type": "number"
+                },
+                "error_da": {
+                  "type": "number"
+                },
+                "error_ppm": {
+                  "type": "number"
+                },
+                "rel": {
+                  "type": "number"
+                }
+              }
+            }
           }
         }
       }

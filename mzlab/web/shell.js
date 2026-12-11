@@ -170,10 +170,10 @@ const idle=()=>UPBUSY>0?new Promise(ok=>IDLE.push(ok)):Promise.resolve();
 // sends a file and returns the JSON answer (progress callback: loaded, total); in the browser version there is no network: it goes to the worker
 const sendFile=(/** @type {string} */ url,/** @type {Blob} */ f,/** @type {(loaded: number, total: number) => void} */ onp)=>window.MZLAB_BROWSER?fetch(url,{method:"POST",body:f}).then(r=>{onp(1,1);return r.json()}):new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open("POST",url);
   x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded,e.total)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(_){}ok(j)};x.onerror=()=>ko(new Error(I18N.t("err.upload.network")));x.send(f)});
-const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan-${t}min.mzML`),ms2:[15,60].map(t=>`MS2-${t}min.mzML`),mrm:[...["0.6","2.4","7.2","18"].map(c=>`MRM-Std-${c}ppm.mzML`),...[0,5,10,15,30].map(t=>`MRM-Sample-${t}min.mzML`)],hrms:[0,5,10,30].map(t=>`HRMS-${t}min.mzML`)});
+const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan-${t}min.mzML`),ms2:[15,60].map(t=>`MS2-${t}min.mzML`),mrm:[...["0.6","2.4","7.2","18"].map(c=>`MRM-Std-${c}ppm.mzML`),...[0,5,10,15,30].map(t=>`MRM-Sample-${t}min.mzML`)],hrms:[0,10].map(t=>`HRMS-${t}min.mzML`)});
 (()=>{const d=$("#demo");if(!d)return;
  const ch=$("#demochoice"),b=$("#demobtn");
- // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~5 MB, HRMS ~28 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
+ // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~5 MB, HRMS ~3 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
  const setOpen=(/** @type {boolean} */ on)=>{ch.hidden=!on;ch.style.display=on?"flex":"none";b.setAttribute("aria-expanded",on?"true":"false")};
  b.onclick=()=>setOpen(ch.hidden);
  ch.querySelectorAll("[data-demo]").forEach((/** @type {ElementoDati} */ o)=>o.onclick=async()=>{setOpen(false);b.disabled=true;try{await upload([],"data",DEMO_SETS[o.dataset.demo])}finally{b.disabled=false}})})();
@@ -311,7 +311,6 @@ function reportLoad(/** @type {CaricaRep} */ rep){
     rep.unopen.forEach(x=>{(by[x.label+x.st]=by[x.label+x.st]||{x,n:0}).n++;conv.push(x.ext)});
     for(const {x,n} of Object.values(by))L.push(`<p><b>${T(x.st==="read"?(n===1?"unopen.known.conv.one":"unopen.known.conv"):(n===1?"unopen.known.no.one":"unopen.known.no"),{n,label:esc(x.label)})}</b></p>`);
     L.push(`<details class="unopen-names"><summary>${T("unopen.names")}</summary><ul>${names.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join("")}${names.length>5?`<li class="muted">${T("unopen.more",{n:names.length-5})}</li>`:""}</ul></details>`)}
-  if(rep.zip&&rep.zip.length)L.push(`<p>${T("unopen.zip",{n:rep.zip.length,names:namesCut(rep.zip,3)})}</p>`);   // an archive: unzipped by the user for now
   if(rep.other.length)L.push(`<p>${T("unopen.other",{n:rep.other.length,names:namesCut(rep.other,3)})}</p>`);
   const DG=/** @type {unknown[]} */ ([]);
   if(rep.quota&&rep.quota.left.length)L.push(QUOTALOTTO.nota(rep,esc));
@@ -322,7 +321,7 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   for(const n of rep.notes||[])L.push(`<p>${esc(n)}</p>`);
   if(rep.logs&&rep.logs.length)L.push(`<p class="muted">${T(rep.logs.length===1?"load.note.logs.one":"load.note.logs",{n:rep.logs.length,names:namesCut(rep.logs,3)})}</p>`);   // msconvert logs (*.wiff.log): known by-products, not data
   if(!L.length)return;
-  const needHelp=rep.unopen.length||rep.other.length||(rep.zip&&rep.zip.length);
+  const needHelp=rep.unopen.length||rep.other.length;
   u.innerHTML=L.join("")+`<div class="row">${needHelp?`<button type="button" class="sec" data-a="help">${T("unopen.how")}</button>`:""}<button type="button" class="sec" data-a="close">${T("common.close")}</button></div>`;
   u.hidden=false;
   u.querySelector('[data-a=close]').onclick=closeUnopen;if(rep.quota)QUOTALOTTO.wire(u);
@@ -420,7 +419,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const wr=await wiffToMzml(files,box,signal);files=await rawToMzml(wr.files,box);files=await numpressToNat(files);files=await moduliToNat(files);files=await gzToEngine(files,rep);for(const [m,n] of wr.errs)(rep.errs[m]=rep.errs[m]||[]).push(n);for(const n of wr.notes||[])rep.notes.push(n);
   // a file that is not for the list (a by-product, a format we do not read) is told in the notice; the others are kept
   const gone=(/** @type {string} */ n)=>{const i=PRE.indexOf(n);if(i>=0){PRE.splice(i,1);CONVROWS.drop(n)}};
-  const keep=(/** @type {FileCarica} */ f)=>{if(CartCarica.byproduct(f.name)){gone(f.name);if(/\.log$/i.test(f.name))(rep.logs=rep.logs||[]).push(f.name);return false}const k=fileKind(f.name);if(!k)return true;gone(f.name);rejected.push(f);if(k==="other")(/\.zip$/i.test(f.name)?(rep.zip=rep.zip||[]):rep.other).push(f.name);else rep.unopen.push({name:f.name,ext:k.ext,label:k.label,st:k.st});return false};
+  const keep=(/** @type {FileCarica} */ f)=>{if(CartCarica.byproduct(f.name)){gone(f.name);if(/\.log$/i.test(f.name))(rep.logs=rep.logs||[]).push(f.name);return false}const k=fileKind(f.name);if(!k)return true;gone(f.name);rejected.push(f);if(k==="other")rep.other.push(f.name);else rep.unopen.push({name:f.name,ext:k.ext,label:k.label,st:k.st});return false};
   // the same group dropped again: no second notice
   const dedupeNotice=()=>{if(rep.unopen.length){const h=groupHash(/** @type {FileCarica[]} */ (rep.unopen.map(x=>rejected.find(f=>f.name===x.name))));if(groupSeen(h)){rep.unopen=[];rep.other=[]}else groupMark(h)}};
   // a batch of up to 50 files is pipelined: each file is read as soon as it is ready (the first sample opens while the next ones convert); a bigger batch asks first (below) and goes as a whole

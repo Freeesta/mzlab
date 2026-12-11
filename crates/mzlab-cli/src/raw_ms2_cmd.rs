@@ -1,4 +1,4 @@
-//! `mzlab-cli raw ms2 list|spectrum|xic FILE` (`raw-ms2/1`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, the mean product spectrum of
+//! `mzlab-cli raw ms2 list|spectrum|xic|find FILE` (`raw-ms2/1`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, the mean product spectrum of
 //! one, the product traces of one with their verdicts. The members, the summary and the rows come from `mzlab_core::rawms2` (the `/api/rawms2` route the
 //! app and the site answer), so their bytes are the route's; this file reads the flags, opens the sample, caps the rows and adds the `provenance`.
 
@@ -26,21 +26,32 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
             with its name (17 NH3, 18 H2O, 28 CO, 42 C2H2O, 44 CO2, 46 HCOOH), scans holding the bin, ion counts; `sum_evidence` is spectrum get --sum's
   xic       the trace of each product inside the precursor's scans, judged as raw xic does (peak, trace, nothing), with r_to_precursor (Pearson with
             the MS1 trace of the precursor over --rt, null without MS1 scans or under 3 points)
+  find      the MS2 scans that hold a fragment (--product) and/or lose a neutral mass (--loss): a peak within the tolerance, at least min_rel % of
+            the scan's base peak; every target must be in the scan; rows by their weakest peak, highest first, with the error in Da and ppm
 
 usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 spectrum FILE --precursor P [--rt A,B] [--ce E] [--top N] [--bin nominal|0.1] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 find FILE [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
-  --tol, --ppm  precursor tolerance; default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
+  --loss LIST   find: neutral losses; --product the fragments, at least one of the two, every target must be in the scan; numbers (Da, m/z)
+  --tol, --ppm  precursor tolerance (for find: the fragment window); default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
   --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
-  --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic)
+  --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
   --limit N     most rows printed (default 50); `n_total`, `truncated` say what was cut
 exit 0 answered, 1 the file could not be read (its entry has `error`), 2 usage, 4 the file is missing, 5 unknown sample or a precursor that matches
 no group (the hint names the nearest three), 6 --out not writable";
 
 const LIMIT: usize = 50;
-const SET_KEYS: &[&str] = &["min_sn", "min_points", "alpha", "side_min", "gap_min"];
+const SET_KEYS: &[&str] = &[
+    "min_sn",
+    "min_points",
+    "alpha",
+    "side_min",
+    "gap_min",
+    "min_rel",
+];
 
 struct Ms2Ask {
     file: PathBuf,
@@ -69,8 +80,15 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
         ("--bin", "bin"),
         ("--product", "product"),
         ("--da", "da"),
+        ("--loss", "loss"),
     ] {
         if let Some(v) = p.get(flag) {
+            // `find` looks for the products asked as fragments
+            let key = if op == "find" && key == "product" {
+                "frag"
+            } else {
+                key
+            };
             query += &format!("&{key}={}", enc(v));
         }
     }
@@ -86,6 +104,10 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
                 })?;
             query += &format!("&{k}={}", enc(val));
         }
+    }
+    if op == "find" {
+        // every match comes back from the route; `--limit` cuts the rows and `n_total` counts them all
+        query += "&limit=0";
     }
     let limit = match p.get("--limit") {
         None => LIMIT,
@@ -169,6 +191,18 @@ fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
         }
         None => o.raw("null"),
     };
+    o.raw(",\"find\":");
+    match &k.find {
+        Some(f) => o
+            .raw("{\"frag\":")
+            .floats(&f.frag)
+            .raw(",\"loss\":")
+            .floats(&f.loss)
+            .raw(",\"min_rel\":")
+            .num(f.min_rel)
+            .raw("}"),
+        None => o.raw("null"),
+    };
     o.raw(",\"limit\":").int(a.limit as i64).raw("}");
     o.0
 }
@@ -244,7 +278,7 @@ fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
         choices.push(choice(
             &format!("tolerance {}", s.name),
             &tol,
-            "the precursor tolerance: --tol or --ppm when given, else 10 ppm when the analyzer of the MS2 scans is high resolution (Orbitrap, FT, TOF), else 0.5 Da",
+            "the precursor (for find, the fragment) tolerance: --tol or --ppm when given, else 10 ppm when the analyzer of the MS2 scans is high resolution (Orbitrap, FT, TOF), else 0.5 Da",
         ));
         Ok((
             entry,
@@ -274,6 +308,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         "--bin",
         "--product",
         "--da",
+        "--loss",
         "--set",
         "--polarity",
         "--sample",
@@ -339,7 +374,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
 /// `raw ms2 OP FILE ...`: the operation is the first word.
 pub fn ms2_run(args: Vec<String>) -> Outcome {
     match args.first().map(String::as_str) {
-        Some(op @ ("list" | "spectrum" | "xic")) => {
+        Some(op @ ("list" | "spectrum" | "xic" | "find")) => {
             let op = op.to_string();
             run_op(&op, args[1..].to_vec())
         }

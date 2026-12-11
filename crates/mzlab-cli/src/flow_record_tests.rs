@@ -11,6 +11,9 @@ use mzlab_feat::slabs::Stored;
 use mzlab_ops::run::feat::run::meta::{job_lineage_text, job_meta_series, meta_json};
 use std::path::Path;
 
+#[path = "flow_lobe_tests.rs"]
+mod flow_lobe_tests;
+
 /// The stored files of a series held in memory.
 pub(crate) struct Held(Vec<Vec<u8>>);
 
@@ -64,6 +67,10 @@ pub(crate) fn report(
             .raw(&mzlab_core::flow::value_text(v.get("estimates").unwrap()));
         o.raw(",\"mem\":")
             .raw(&mzlab_core::flow::value_text(v.get("mem").unwrap()));
+        // what an alignment says of its series (`lobes_note`): the page spreads the whole meta into the report
+        if let Some(f) = v.get("file") {
+            o.raw(",\"file\":").raw(&mzlab_core::flow::value_text(f));
+        }
     }
     o.raw("}").0.clone()
 }

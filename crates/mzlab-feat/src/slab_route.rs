@@ -5,7 +5,7 @@ use mzlab_core::error::Result;
 
 use crate::recipe::{Mode, Recipe};
 use crate::slabs::{Stored, LEAN_ROW, WORK_ROW};
-use crate::store::read_meta_mz;
+use crate::store::{read_file_from, read_meta_mz, Slice, Want};
 
 /// Bytes of a cell of the aligned table (area, height, apex, width, state) and of a row (m/z, RT, member start).
 pub(crate) const CELL: usize = 21;
@@ -43,6 +43,26 @@ pub fn rows_of(src: &mut dyn Stored) -> Result<Vec<usize>> {
     (0..src.count())
         .map(|k| Ok(read_meta_mz(&src.bytes(k)?)?.1.len()))
         .collect()
+}
+
+/// Rows each stored file of `src` loses to the alignment of `r` as side lobes, in series order: the counts `series::log_lobes` puts in the evidence, read
+/// from the files (their lean columns, one file at a time). `None` when `r` drops none by rule (`drop_artefacts` off, or the join of mzmine).
+pub fn dropped_lobes(src: &mut dyn Stored, r: &Recipe) -> Result<Option<Vec<usize>>> {
+    if !crate::series::drops_lobes(r) {
+        return Ok(None);
+    }
+    let lean = Want {
+        lean: true,
+        mz: None,
+    };
+    let count = |b: Vec<u8>| -> Result<usize> {
+        let (f, _) = read_file_from(&mut Slice(&b), b.len() as u64, lean)?;
+        Ok(crate::series::lobe_rows(&f))
+    };
+    (0..src.count())
+        .map(|k| count(src.bytes(k)?))
+        .collect::<Result<Vec<usize>>>()
+        .map(Some)
 }
 
 /// The way for a series of `rows` features per file under a free budget of `left` bytes (after the survey of m/z is reserved); `sorted` is false when a
