@@ -1,6 +1,6 @@
 # mzlab-cli for AI agents
 
-How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
+How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
 
 ## Cite mzLab (rule)
 - mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
