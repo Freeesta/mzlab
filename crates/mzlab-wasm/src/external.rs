@@ -5,19 +5,15 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use js_sys::{Array, Float32Array, Float64Array, Function, Reflect, Uint8Array};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::Header;
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, EVENTS_REFUSED,
     RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED,
 };
-use mzlab_core::transport::{
-    decode_index, decode_scansione, scan_from_parts, Intensity, PROTOCOLLO,
-};
-use wasm_bindgen::prelude::*;
+use mzlab_core::transport::{decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
 pub trait Module {
@@ -32,6 +28,8 @@ pub trait Module {
     fn scan_spectrum(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         decode_scansione(k, &self.scan(c, k)?)
     }
+    /// What the mzML says of scan `k` of sample `c` besides its points (`transport::encode_extra`).
+    fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>>;
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String>;
     fn chromatograms(&mut self, c: usize) -> Result<String>;
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String>;
@@ -165,6 +163,15 @@ impl Replies {
         Ok((format(&text(v.get("formato"))), c))
     }
 
+    /// `not_carried:[[field,reason]]` of the samples answer (`Reader::not_carried` of the module's reader), each text kept once.
+    pub(crate) fn not_carried(t: &str) -> Result<&'static [(&'static str, &'static str)]> {
+        let v: Vec<_> = pairs(doc(t)?.get("not_carried"))
+            .iter()
+            .map(|(f, r)| (interned(f), interned(r)))
+            .collect();
+        Ok(Box::leak(v.into_boxed_slice()))
+    }
+
     /// The index as the module wrote it (`transport::decode_index`).
     pub(crate) fn index(b: &[u8]) -> Result<Vec<ScanEntry>> {
         decode_index(b)
@@ -278,6 +285,7 @@ impl TraceReplies {
                 .iter()
                 .map(|c| (text(c.at(0)), text(c.at(1)), text(c.at(2))))
                 .collect(),
+            no_ms1: v.get("no_ms1").and_then(Value::bool).unwrap_or(false),
             centroided: v.get("centroided").and_then(Value::bool).unwrap_or(false),
             ..Header::default()
         }))
@@ -289,6 +297,7 @@ pub struct ExternalReader<M: Module> {
     m: M,
     format: Format,
     samples: Vec<Sample>,
+    not_carried: &'static [(&'static str, &'static str)],
     indexes: HashMap<usize, Vec<ScanEntry>>,
 }
 
@@ -300,11 +309,13 @@ impl<M: Module> ExternalReader<M> {
                 .with("family", "thermo")
                 .with("detail", "protocol"));
         }
-        let (format, samples) = Replies::samples(&m.samples()?)?;
+        let answer = m.samples()?;
+        let (format, samples) = Replies::samples(&answer)?;
         Ok(ExternalReader {
             m,
             format,
             samples,
+            not_carried: Replies::not_carried(&answer)?,
             indexes: HashMap::new(),
         })
     }
@@ -332,6 +343,12 @@ impl<M: Module> Reader for ExternalReader<M> {
             self.indexes.get(&c).and_then(|v| v.get(k)),
         ))
     }
+    /// The extras the reader of the module gives for its scan `k` (precursors, activation, isolation window, the maker's totals): the header and the
+    /// row of the index are then the ones of the app and the CLI. An answer that does not decode leaves the plain precursor, as a scan that cannot be read.
+    fn scan_extra(&mut self, c: usize, k: usize, _s: &Spectrum) -> SpectrumExtra {
+        let e = self.m.scan_extra(c, k).and_then(|b| decode_extra(&b));
+        e.unwrap_or_default()
+    }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         ScanReplies::scan_header(&self.m.scan_header(c, k)?)
     }
@@ -358,141 +375,16 @@ impl<M: Module> Reader for ExternalReader<M> {
             k => Losses::of(n + lacking, n, cause_key(k).unwrap_or(TRUNCATED)),
         })
     }
+    fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
+        self.not_carried
+    }
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         TraceReplies::file_header(&self.m.file_header(c)?)
     }
 }
 
-/// The functions of a session of the module, JS functions that already hold the handle of the session: `samples()`, `index(c)`, `scan(c, k)`, `method(c)`, `missing(c)`, ...
-pub(crate) struct JsModule {
-    session: JsValue,
-    // `scan_parts` of a module that hands a scan over as its head and two views of its columns (an older build has only `scan`)
-    parts: Option<Function>,
-}
-
-impl JsModule {
-    pub(crate) fn new(session: JsValue) -> Self {
-        let parts = Reflect::get(&session, &JsValue::from_str("scan_parts"))
-            .ok()
-            .and_then(|f| f.dyn_into().ok());
-        JsModule { session, parts }
-    }
-
-    fn call(&self, name: &str, args: &[JsValue]) -> Result<JsValue> {
-        let f: Function = Reflect::get(&self.session, &JsValue::from_str(name))
-            .ok()
-            .and_then(|f| f.dyn_into().ok())
-            .ok_or_else(|| broken(name))?;
-        let a: Array = args.iter().collect();
-        f.apply(&self.session, &a).map_err(|e| from_module(name, e))
-    }
-
-    /// A `Uint8Array` answer, copied once into the memory of the engine.
-    fn byte(&self, name: &str, args: &[JsValue]) -> Result<Vec<u8>> {
-        let a: Uint8Array = self
-            .call(name, args)?
-            .dyn_into()
-            .map_err(|_| broken(name))?;
-        Ok(a.to_vec())
-    }
-
-    fn text(&self, name: &str, args: &[JsValue]) -> Result<String> {
-        self.call(name, args)?
-            .as_string()
-            .ok_or_else(|| broken(name))
-    }
-}
-
-impl Drop for JsModule {
-    /// Frees the session of the module.
-    fn drop(&mut self) {
-        drop(self.call("close", &[]));
-    }
-}
-
-/// The error a module threw: its JSON, or the key of a broken module.
-fn from_module(name: &str, e: JsValue) -> Error {
-    match e.as_string() {
-        Some(t) => module_error(&t),
-        None => broken(name),
-    }
-}
-
-/// The scan from `scan_parts`: the columns are views of the module's memory, valid until its next call, so each is copied here at once, in one piece.
-fn from_parts(k: usize, r: JsValue) -> Result<Spectrum> {
-    let a: Array = r.dyn_into().map_err(|_| broken("scan"))?;
-    let head: Uint8Array = a.get(0).dyn_into().map_err(|_| broken("scan"))?;
-    let mz: Float64Array = a.get(1).dyn_into().map_err(|_| broken("scan"))?;
-    let mz = mz.to_vec();
-    let y = a.get(2);
-    let y = match y.dyn_ref::<Float64Array>() {
-        Some(w) => Intensity::Larghe(w.to_vec()),
-        None => Intensity::Strette(
-            y.dyn_into::<Float32Array>()
-                .map_err(|_| broken("scan"))?
-                .to_vec(),
-        ),
-    };
-    scan_from_parts(k, &head.to_vec(), mz, y)
-}
-
-impl Module for JsModule {
-    fn protocol(&mut self) -> Result<u32> {
-        self.call("protocol", &[])?
-            .as_f64()
-            .map(|v| v as u32)
-            .ok_or_else(|| broken("protocol"))
-    }
-    fn samples(&mut self) -> Result<String> {
-        self.text("samples", &[])
-    }
-    fn index(&mut self, c: usize) -> Result<Vec<u8>> {
-        self.byte("index", &[(c as f64).into()])
-    }
-    fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
-        self.byte("scan", &[(c as f64).into(), (k as f64).into()])
-    }
-    fn scan_spectrum(&mut self, c: usize, k: usize) -> Result<Spectrum> {
-        let Some(f) = &self.parts else {
-            return decode_scansione(k, &self.scan(c, k)?);
-        };
-        let r = f
-            .call2(&self.session, &(c as f64).into(), &(k as f64).into())
-            .map_err(|e| from_module("scan", e))?;
-        from_parts(k, r)
-    }
-    fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
-        self.text("scan_header", &[(c as f64).into(), (k as f64).into()])
-    }
-    fn chromatograms(&mut self, c: usize) -> Result<String> {
-        self.text("chromatograms", &[(c as f64).into()])
-    }
-    fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> {
-        self.text("chromatogram", &[(c as f64).into(), id.into()])
-    }
-    fn method(&mut self, c: usize) -> Result<String> {
-        self.text("method", &[(c as f64).into()])
-    }
-    fn file_header(&mut self, c: usize) -> Result<String> {
-        self.text("file_header", &[(c as f64).into()])
-    }
-    fn missing(&mut self, c: usize) -> Result<u32> {
-        // a session of an older module has no such function
-        Ok(self
-            .call("missing", &[(c as f64).into()])
-            .ok()
-            .and_then(|v| v.as_f64())
-            .map_or(0, |v| v as u32))
-    }
-    fn cause(&mut self, c: usize) -> Result<String> {
-        // a session of an older module has no such function
-        Ok(self
-            .call("cause", &[(c as f64).into()])
-            .ok()
-            .and_then(|v| v.as_string())
-            .unwrap_or_default())
-    }
-}
+mod js;
+pub(crate) use js::JsModule;
 
 #[cfg(test)]
 #[path = "external_tests.rs"]

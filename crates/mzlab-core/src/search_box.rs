@@ -55,6 +55,8 @@ pub struct Answer {
     pub groups: Vec<Group>,
     pub needs: Vec<&'static str>,
     pub ion: Option<(String, String)>,
+    /// The m/z of the question (a number, a typed m/z, an ion): the page asks the open files where it is.
+    pub mz: Option<f64>,
 }
 
 fn f(v: &Value, k: &str) -> Option<f64> {
@@ -355,6 +357,7 @@ pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
         groups: Vec::new(),
         needs: Vec::new(),
         ion: None,
+        mz: None,
     };
     if let Some(id) = read::feature_id(&q.text) {
         out.groups = table_rows(q, out.hr, &Ask::Id(id), "");
@@ -364,11 +367,13 @@ pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
         Kind::Number => {
             let x = read::number(&q.text).unwrap_or(0.0).abs();
             out.hr = q.hr_files.unwrap_or(read::decimals(&q.text) >= 3);
+            out.mz = Some(x);
             for_number(q, x, out.hr, &mut out)?;
         }
         Kind::Jump => {
             let j = read::jump(&q.text).unwrap_or_default();
             out.groups = jump_rows(q, j.mz, j.rt, false);
+            out.mz = j.mz;
             let ask = match (j.mz, j.rt) {
                 (Some(m), _) => Ask::Mz(vec![m]),
                 (_, Some(t)) => Ask::Rt(t),
@@ -412,6 +417,11 @@ pub fn route(req: &str) -> Result<String> {
             .raw(",\"adduct\":")
             .str(ad)
             .raw("}"),
+        None => o.raw("null"),
+    };
+    o.raw(",\"mz\":");
+    match a.mz {
+        Some(m) => o.num(m),
         None => o.raw("null"),
     };
     o.raw(",\"needs\":[").raw(

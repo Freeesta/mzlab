@@ -18,9 +18,9 @@ Copy to `CHECKLIST-vX.Y.Z.md` (same folder), tick every box with `[x]`: `tools/g
 - [ ] every crate has a non-empty `README.md`
 - [ ] the root `README.md` and `CITATION.cff` are up to date
 
-## Versions
+## Versions (checked by the gate)
 - [ ] `python3 tools/versione.py` is green (Cargo.toml, tauri.conf.json, CITATION.cff, `.zenodo.json`)
 
-## Release notes
+## Release notes (checked by the gate)
 - [ ] `CHANGELOG.md` has the section `## [X.Y.Z]` in English, with no leftover «Unreleased»
 - [ ] `python3 tools/versione.py --note vX.Y.Z` prints the notes

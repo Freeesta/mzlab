@@ -57,12 +57,14 @@ fn pattern(fm: &str, ad: &str, hr: bool) -> Option<String> {
         .map(|&(m, p)| format!("{} ({}%)", mzt(m), fixed(p, if p < 10.0 { 1 } else { 0 })))
         .collect();
     let pcts: Vec<String> = pk.iter().map(|p| jn(crate::json::round(p.1, 2))).collect();
+    let mzs: Vec<String> = pk.iter().map(|p| quote(&mzt(p.0))).collect();
     let row = Row::new("pattern", "pal.iso.peaks")
         .v("adduct", ad)
         .v("mz", &mzt(pk.first()?.0))
         .raw("n", &pk.len().to_string())
         .v("list", &list.join(", "))
-        .raw("pcts", &format!("[{}]", pcts.join(",")));
+        .raw("pcts", &format!("[{}]", pcts.join(",")))
+        .raw("mzs", &format!("[{}]", mzs.join(",")));
     Some(row.act("pal.iso.label", "open_tab", &open_calc(fm)))
 }
 
@@ -115,6 +117,7 @@ fn as_ion(q: &Req, t: &str, out: &mut Answer) -> bool {
     out.groups.push(("formula", "pal.res.formula", rows));
     out.groups.extend(table_rows(q, hr, &Ask::Mz(vec![mz]), fm));
     out.ion = Some((fm.to_string(), ad.to_string()));
+    out.mz = Some(mz);
     true
 }
 

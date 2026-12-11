@@ -122,9 +122,18 @@ fn assert_clean(dir: &Path, scratch: &Path, set: &str, what: &str) {
         assert!(o.status.success(), "{}", err(&o));
     }
     assert_eq!(winner(dir), set, "{what}: plan.json");
+    let (got, want) = (files(dir), files(&clean));
+    // the message names what differs (a name only on one side, or the sizes of a file on both), so a rare red in CI says which output it was
+    let brief = |v: &[(String, Vec<u8>)]| -> Vec<String> {
+        v.iter()
+            .map(|(n, b)| format!("{n} ({} B)", b.len()))
+            .collect()
+    };
     assert!(
-        files(dir) == files(&clean),
-        "{what}: files differ from a clean run"
+        got == want,
+        "{what}: files differ from a clean run\n  folder: {:?}\n  clean:  {:?}",
+        brief(&got),
+        brief(&want)
     );
     assert_eq!(
         recorded(dir),

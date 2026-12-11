@@ -11,8 +11,8 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table compare: each feature against the reference (t0) and the blank, to flag candidate transformation products.
 
-usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|N]
-                               [--format json|csv] [--json] [--dry-run] [--out PATH]
+usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N]
+                               [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
 
   TABLE         the `features` CSV (mzmine full table, areas) or a .mzfeat
   --ref SEL     the reference columns (default: the time-0 columns, role t0 or time 0); --blank SEL the blank columns (optional: none means no blank rule). SEL: comma list of case-insensitive globs over the column names (t0*, MQ*,blank*),
@@ -20,7 +20,8 @@ usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.j
   --samples F   a samples/1 document (`sample table`): the roles and times; without it the times are parsed from the column names
   --quantity Q  area (default) or height (.mzfeat only)
   --factor F    ratio a feature needs against the reference and the blank (default 3)
-  --pseudocount auto (default: 3 x the median of the positive blank values, else of the reference, else 1000) or a number
+  --pseudocount auto (default: 3 x the median of the positive blank values; with no blank and --index, the noise of each row), noise, median (3 x the median of the positive time-0 values, else 1000) or a number
+  --index LIST  comma list of the .mzidx of the time-0 files: without a blank, a row is absent at time 0 unless it is above the noise of its own RT window there
   --format F    json (default, compare/1) or csv (one row per feature, reasons joined by ;)
   --json        the same as --format json (it cannot be given with --format csv)
   --dry-run     print compare-plan/1 and compute nothing
@@ -32,6 +33,7 @@ Exit codes: 0 ok; 2 usage (bad option, --json with --format csv, a column in bot
 struct Job {
     table: std::path::PathBuf,
     samples: Option<std::path::PathBuf>,
+    index: Vec<std::path::PathBuf>,
     params: Vec<(String, Value)>,
     csv: bool,
     dry: bool,
@@ -46,6 +48,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         "--quantity",
         "--factor",
         "--pseudocount",
+        "--index",
         "--format",
         "--out",
     ];
@@ -73,6 +76,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     }
     match p.get("--pseudocount") {
         None | Some("auto") => {}
+        Some(r @ ("noise" | "median")) => params.push(("pseudocount_rule".into(), text(r))),
         Some(_) => params.push((
             "pseudocount".into(),
             num(p.num("--pseudocount")?.unwrap_or(f64::NAN)),
@@ -85,6 +89,12 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     Ok(Ok(Job {
         table,
         samples: p.get("--samples").map(Into::into),
+        index: p.get("--index").map_or_else(Vec::new, |l| {
+            l.split(',')
+                .filter(|x| !x.is_empty())
+                .map(Into::into)
+                .collect()
+        }),
         params,
         csv,
         dry: p.flag("--dry-run"),
@@ -146,36 +156,62 @@ fn to_csv(doc: &str) -> Result<String> {
     Ok(out)
 }
 
+/// The answer text: the plan with `--dry-run`, else `compare/1` (or its CSV), with the row noise read from the indexes.
+fn answer(j: &Job) -> Result<String> {
+    let bytes = read(&j.table)?;
+    let samples = j.samples.as_deref().map(read).transpose()?;
+    let name = j
+        .table
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let mut params = j.params.clone();
+    let names: Vec<String> = j
+        .index
+        .iter()
+        .map(|x| x.to_string_lossy().into_owned())
+        .collect();
+    let mut open = |k: usize| -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
+        let f = std::fs::File::open(&j.index[k]).map_err(|e| {
+            Error::new("err.flow.io").with("detail", format!("{}: {e}", j.index[k].display()))
+        })?;
+        let size = f
+            .metadata()
+            .map_err(|e| Error::new("error.io").with("detail", e.to_string()))?
+            .len();
+        Ok((Box::new(f), size))
+    };
+    if !j.dry
+        && let Some(t) = mzlab_feat::presence_noise::row_noise_text(
+            mzlab_feat::presence_noise::Kind::Compare,
+            &params,
+            &name,
+            &bytes,
+            samples.as_deref(),
+            &names,
+            &mut open,
+        )?
+    {
+        params.push(("row_noise".into(), text(&t)));
+    }
+    let params = params;
+    if j.dry {
+        return mzlab_feat::flow_compare::plan_text(&j.params, &name, &bytes, samples.as_deref());
+    }
+    let doc = mzlab_feat::flow_compare::compare_text(&params, &name, &bytes, samples.as_deref())?;
+    if j.csv {
+        to_csv(&doc)
+    } else {
+        Ok(doc)
+    }
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let j = match job(args) {
         Ok(Ok(j)) => j,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    let go = || -> Result<String> {
-        let bytes = read(&j.table)?;
-        let samples = j.samples.as_deref().map(read).transpose()?;
-        let name = j
-            .table
-            .file_name()
-            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-        if j.dry {
-            return mzlab_feat::flow_compare::plan_text(
-                &j.params,
-                &name,
-                &bytes,
-                samples.as_deref(),
-            );
-        }
-        let doc =
-            mzlab_feat::flow_compare::compare_text(&j.params, &name, &bytes, samples.as_deref())?;
-        if j.csv {
-            to_csv(&doc)
-        } else {
-            Ok(doc)
-        }
-    };
-    match go() {
+    match answer(&j) {
         Err(e) if e.key == "err.compare.duplicate" => Outcome::fail_error(&e).with_hint(
             &crate::samples_import::say("err.compare.duplicateHint", &[]),
         ),
@@ -193,3 +229,7 @@ pub fn run(args: Vec<String>) -> Outcome {
 
 #[path = "table_pair_cmd.rs"]
 pub(crate) mod pair;
+
+#[cfg(test)]
+#[path = "table_compare_noise_tests.rs"]
+mod noise_tests;

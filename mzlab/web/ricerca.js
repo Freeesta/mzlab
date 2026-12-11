@@ -5,7 +5,7 @@
 // the same bytes as the app and `mzlab-cli search`); this file only sends the state of the page, draws the rows and maps their action verbs
 // (xic, go_rt, profile, open_tab, link) to the calls of the panels. No tolerance and no matching here: they are request parameters of the engine.
 
-/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void}} RicRow */
+/** @typedef {{ic: string, chip: string, html: string, detail: string, run: () => void, expand?: RicRow[]}} RicRow */
 /** @typedef {{id: string, title: string, rows: RicRow[]}} RicGroup */
 
 const ricT = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
@@ -16,11 +16,19 @@ const RIC_ICON = {
   cont: RIC_IC('<path d="M6 2.5h4M7 2.5v4L3.5 12.5a1 1 0 0 0 .9 1.5h7.2a1 1 0 0 0 .9-1.5L9 6.5v-4"/>'),
   xic: RIC_IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'),
   rt: RIC_IC('<path d="M8 2v12M3 6l-1 2 1 2M13 6l1 2-1 2"/>'),
+  pattern: RIC_IC('<path d="M3 13V4M6.5 13V8M10 13V10.5M13.5 13v-1.5"/>'),
   feature: RIC_IC('<path d="M2.5 3h11v10h-11zM2.5 6.5h11M6.5 3v10"/>'),
   formula: RIC_IC('<circle cx="8" cy="8" r="2"/><path d="M8 2v3M8 11v3M2.5 5l2.6 1.5M10.9 9.5l2.6 1.5M2.5 11l2.6-1.5M10.9 6.5l2.6-1.5"/>'),
   ext: RIC_IC('<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>')
 };
-const ricSub = (/** @type {string} */ f) => EH(f).replace(/(\d+)/g, "<sub>$1</sub>");
+// ion names with the subscript counts and the charge as a superscript, the one formatter of the page (fmtAdduct, explore.js)
+const ricAd = (/** @type {string} */ a) => (typeof window.fmtAdduct === "function" ? window.fmtAdduct(a) : EH(a));
+const ricF = (/** @type {string} */ f) => (typeof window.fmtFormula === "function" ? window.fmtFormula(f) : EH(f));
+/** A message whose values are already html (formulas, ions): the text around them is escaped, the values are put in after. */
+function ricTH(/** @type {string} */ k, /** @type {Record<string, string>} */ vals) {
+  const keys = Object.keys(vals), ph = Object.fromEntries(keys.map((x, i) => [x, `\u0001${i}\u0002`]));
+  return EH(ricT(k, ph)).replace(/\u0001(\d+)\u0002/g, (_, i) => vals[keys[+i]]);
+}
 
 // ------------------------------------------------------------------ the state of the page the engine needs
 const ricHasScans = () => typeof window.hasScanData === "function" && !!window.hasScanData();
@@ -67,8 +75,8 @@ async function ricAsk(/** @type {string} */ q) {
 
 // ------------------------------------------------------------------ the action verbs: the calls of the panels
 /** The cursor of the chromatogram to this RT (minutes), clamped to the data; the linked spectra follow. */
-function ricGoRt(/** @type {number} */ rt) {
-  const p = ricChrom(); if (!p || !p._a) return;
+function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
+  const p = panel || ricChrom(); if (!p || !p._a) return;
   const f = p._a.full, t = Math.min(Math.max(rt, f[0]), f[1]), s = typeof scanStep === "function" ? scanStep() : 0.01;
   p.cur = t;
   setActive(p);
@@ -94,37 +102,68 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
 }
 
 // ------------------------------------------------------------------ drawing the rows
-const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["formula", "pal.k.iso"], link: ["ext", "pal.k.link"] });
+const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
 const ricD = (/** @type {string} */ t) => ` <span class="pal-d">${t}</span>`;
-/** The unit-resolution pattern as a small bar chart, its numbers in the label for readers. */
-function ricBars(/** @type {any} */ v) {
-  const W = 14, H = 16, bars = v.pcts.map((/** @type {number} */ p, /** @type {number} */ i) => { const h = Math.max(1, Math.round(H * p / 100)); return `<rect x="${i * W / 2 + 1}" y="${H - h}" width="4" height="${h}"/>`; }).join("");
-  return `<svg width="${v.pcts.length * W / 2 + 2}" height="${H}" fill="currentColor" role="img" aria-label="${EH(ricT("pal.iso.label", { list: v.list }))}">${bars}</svg>`;
+/** The isotope pattern as a small stick spectrum, one slot per mass step: sticks as high as the abundance, the % above, M, M+1, M+2… and the m/z below. */
+function ricSticks(/** @type {any} */ v) {
+  const mzs = (v.mzs || []).map(Number), m0 = mzs[0], SW = 66, H0 = 40, TOP = 14;
+  const slots = mzs.reduce((/** @type {number} */ m, /** @type {number} */ x) => Math.max(m, Math.round(x - m0) + 1), 3);
+  const sticks = v.pcts.map((/** @type {number} */ a, /** @type {number} */ i) => {
+    const k = Math.max(0, Math.round(mzs[i] - m0)), x = k * SW + SW / 2, h = Math.max(2, Math.round(H0 * a / 100)), y = TOP + H0 - h;
+    return `<line x1="${x}" x2="${x}" y1="${TOP + H0}" y2="${y}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>` +
+      `<text x="${x}" y="${y - 3}" text-anchor="middle" class="pal-sp-a">${a.toFixed(a < 10 ? 1 : 0)}%</text>` +
+      `<text x="${x}" y="${TOP + H0 + 13}" text-anchor="middle" class="pal-sp-n">${k ? "M+" + k : "M"}</text><text x="${x}" y="${TOP + H0 + 25}" text-anchor="middle" class="pal-sp-m">${EH(v.mzs[i])}</text>`;
+  }).join("");
+  return `<svg class="pal-sp" width="${slots * SW}" height="${TOP + H0 + 30}" viewBox="0 0 ${slots * SW} ${TOP + H0 + 30}" aria-hidden="true" focusable="false"><line x1="0" x2="${slots * SW}" y1="${TOP + H0}" y2="${TOP + H0}" stroke="var(--line)"/>${sticks}</svg>`;
 }
 /** The html and detail of one row of the engine. */
 function ricHtml(/** @type {any} */ r) {
   const v = r.values || {}, det = r.detail_key === "pal.d.hr" ? ricT("pal.d.hr", { d: v.d, ppm: v.ppm }) : r.detail_key === "pal.d.lr" ? ricT("pal.d.lr") : "";
   switch (r.kind) {
-    case "loss": { const nm = ricT(r.label_key); return [ricSub(v.formula) + (nm && nm !== r.label_key ? ricD(EH(nm)) : ""), det]; }
+    case "loss": { const nm = ricT(r.label_key); return [ricF(v.formula) + (nm && nm !== r.label_key ? ricD(EH(nm)) : ""), det]; }
     case "adduct": return [EH(v.name) + (v.shift ? ricD(v.shift) : ""), det];
-    case "contaminant": return [EH(v.name) + ricD(`${EH(v.adduct)} m/z ${v.mz}`), det];
+    case "contaminant": return [EH(v.name) + ricD(`${ricAd(v.adduct)} m/z ${v.mz}`), det];
     case "feature": return [`${v.label ? EH(v.label) + " · " : ""}${EH(ricT(r.label_key, { id: v.id }))}${ricD(EH(ricT(r.detail_key, { mz: v.mz, rt: v.rt })))}`, ""];
-    case "formula": return [ricSub(v.formula) + ricD(EH(ricT(r.label_key, { m: v.mass }))), ""];
-    case "ion": return v.formula ? [`${ricSub(v.formula)}${ricD(EH(v.adduct))} · m/z <b>${v.mz}</b>`, ricT(r.detail_key, { adduct: v.adduct })] : [`${EH(v.adduct)} · m/z <b>${v.mz}</b>`, ""];
-    case "pattern": return [`${ricBars(v)} ${EH(v.adduct)}${ricD(`m/z ${v.mz} · ${EH(ricT(r.label_key, { n: v.n }))}`)}`, v.list];
-    case "xic": return [r.label_key ? EH(ricT(r.label_key, v)) : `${EH(v.name)}${ricD(ricSub(v.formula))}`, ""];
+    case "formula": return [ricF(v.formula) + ricD(EH(ricT(r.label_key, { m: v.mass }))), ""];
+    case "ion": return v.formula ? [`${ricF(v.formula)}${ricD(ricAd(v.adduct))} · m/z <b>${v.mz}</b>`, ricT(r.detail_key, { adduct: v.adduct })] : [`${ricAd(v.adduct)} · m/z <b>${v.mz}</b>`, ""];
+    case "pattern": return [`<span class="pal-iso" role="group" aria-label="${EH(ricT("pal.iso.label", { list: v.list }))}">${ricAd(v.adduct)}${ricD(`· m/z ${v.mz} · ${EH(ricT(r.label_key, { n: v.n }))}`)}${ricSticks(v)}</span>`, ""];
+    case "xic": return [!r.label_key ? `${EH(v.name)}${ricD(ricF(v.formula))}` : v.f != null ? ricTH(r.label_key, { ...v, f: ricF(v.f), ad: String(v.ad || "").split(", ").map(ricAd).join(", ") }) : EH(ricT(r.label_key, v)), ""];
+    case "link": return [ricTH(r.label_key, { f: ricF(v.f || "") }), ""];
     default: return [EH(ricT(r.label_key, v)), det];
   }
 }
-/** @param {any} res  @returns {RicGroup[]} */
-function ricGroups(res) {
-  return (res.groups || []).map((/** @type {any} */ g) => ({
-    id: g.id, title: ricT(g.title_key),
-    rows: g.rows.map((/** @type {any} */ r) => {
-      const [ic, chip] = RIC_CHIP[r.kind] || RIC_CHIP.link, [html, detail] = ricHtml(r);
-      return { ic: RIC_ICON[/** @type {keyof typeof RIC_ICON} */ (ic)], chip: ricT(chip), html, detail, run: ricRun(r.action, res.hr) };
-    })
-  }));
+/** The rows of one group; the common ions of a formula (ion rows without a formula) show the first, the others behind one row shown when it is chosen. */
+function ricRows(/** @type {any[]} */ rows, /** @type {boolean} */ hr) {
+  /** @type {RicRow[]} */
+  const out = [], more = [];
+  let first = -1;
+  for (const r of rows) {
+    const [ic, chip] = RIC_CHIP[r.kind] || RIC_CHIP.link, [html, detail] = ricHtml(r);
+    const row = { ic: RIC_ICON[/** @type {keyof typeof RIC_ICON} */ (ic)], chip: ricT(chip), html, detail, run: ricRun(r.action, hr) };
+    if (r.kind !== "ion" || (r.values || {}).formula) out.push(row);
+    else if (first < 0) { first = out.length; out.push({ ...row, ic: RIC_ICON.adduct }); }
+    else more.push({ ...row, ic: RIC_ICON.adduct });
+  }
+  if (more.length) out.splice(first + 1, 0, ricMoreRow(more));
+  return out;
+}
+/** @param {RicRow[]} more  @returns {RicRow} */
+function ricMoreRow(more) {
+  return { ic: RIC_ICON.adduct, chip: "", html: `<span class="pal-d">${EH(ricT("pal.more.ions", { n: more.length }))}</span>`, detail: "", run: () => { /* replaced by the rows below */ }, expand: more };
+}
+/** «In the open files» of an m/z (ricerca-dove.js, loaded on demand): no group without scan files or when the engine does not answer. */
+async function ricWhere(/** @type {number | null} */ mz) {
+  if (!ricHasScans() || !(mz != null && mz > 0)) return [];
+  try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.groups(mz)); } catch (_) { return []; }
+}
+/** @param {any} res  @returns {Promise<RicGroup[]>} */
+async function ricGroups(res) {
+  /** @type {RicGroup[]} */
+  const gs = (res.groups || []).map((/** @type {any} */ g) => ({ id: g.id, title: ricT(g.title_key), rows: ricRows(g.rows, res.hr) }));
+  // the files that hold the m/z of the question go before the features of the table
+  const where = await ricWhere(res.mz), k = gs.findIndex(g => g.id === "table");
+  gs.splice(k < 0 ? gs.length : k, 0, ...where);
+  return gs;
 }
 
 /** What the text is compatible with, as groups of rows; the palette shows them above or below the commands. A failure is an empty answer.
@@ -132,7 +171,7 @@ function ricGroups(res) {
 async function ricRisultati(q) {
   try {
     const r = await ricAsk(q.trim());
-    if (r) return { kind: r.kind, groups: ricGroups(r) };
+    if (r) return { kind: r.kind, groups: await ricGroups(r) };
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }

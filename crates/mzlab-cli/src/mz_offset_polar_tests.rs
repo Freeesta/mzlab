@@ -199,9 +199,9 @@ fn features_reads_each_file_with_the_side_of_its_polarity() {
     let (_, single, _, _) = run(&[&f[0]], "auto:130.2", &["--preset", "pos"]);
     assert_eq!(polar, single);
     assert!(rep.contains(&side("+", "asked")), "{rep}");
-    // the mixed file without one: exit 2, the key named
+    // the mixed file without one: exit 2, the detection refuses to mix the two polarities before the offset is asked its side
     let (code, _, err, _) = run(&[&f[0]], SPEC, &[]);
     assert_eq!(code, 2, "{err}");
-    assert!(err.contains("err.mz.offset.polarity"), "{err}");
+    assert!(err.contains("err.flow.detect.polarity"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }

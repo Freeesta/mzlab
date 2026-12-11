@@ -11,6 +11,7 @@
     "hr",
     "groups",
     "ion",
+    "mz",
     "needs",
     "params"
   ],
@@ -135,6 +136,13 @@
           "type": "string"
         }
       }
+    },
+    "mz": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "The m/z of the question (a number, a typed m/z, a formula ion); the page asks the open files where it is (`raw where`). Null otherwise."
     },
     "needs": {
       "type": "array",

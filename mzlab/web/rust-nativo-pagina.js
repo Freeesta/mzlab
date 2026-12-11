@@ -17,7 +17,22 @@ function prefetchApi(/** @type {any} */ h) {
   };
 }
 
-/** @param {{ rpc: (m: any, onp?: (p: any) => void) => Promise<any>, base: (n: string) => string, current: () => any, abort: (w: any) => void }} h */
+/** the XIC of a sample that is still being indexed, read from its scans (docs/agenti/xic-before-index.md) */
+function xicApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: string) => Error} */ fail) {
+  return {
+    /** the XIC of `name`, a sample of a maker's file that is still being indexed, read from its scans as far as they have been read (docs/agenti/xic-before-index.md):
+     *  { done, read, total, rt, y }, a prefix of the whole trace with the numbers of `api/xicbin`; null when the file is not such a sample or its index is ready */
+    async nativeXic(/** @type {string} */ name, /** @type {number} */ mz, /** @type {number} */ tol, /** @type {number} */ level, /** @type {number} */ pol) {
+      const r = await h.rpc({ op: "natxic", name: h.base(name), mz, tol, level, pol });
+      if (r.error && !r.dead) throw fail(r, "err.engine.indexWhy", name);
+      if (r.dead || !r.buf || !r.len) return null;
+      const v = new Float64Array(r.buf, 0, r.len), n = v[3];
+      return { done: v[0] === 1, read: v[1], total: v[2], rt: v.slice(4, 4 + n), y: v.slice(4 + n, 4 + 2 * n) };
+    },
+  };
+}
+
+/** @param {{ rpc: (m: any, onp?: (p: any) => void) => Promise<any>, base: (n: string) => string, current: () => any, abort: (w: any, dest?: string) => void }} h */
 export function makeNativo(h) {
   // the files of the session that are samples of a maker's file
   const names = new Set();
@@ -30,7 +45,7 @@ export function makeNativo(h) {
   // a dataset is named by its first member: the .wiff of a pair, the folder of a .D
   const dataset = (/** @type {{ name: string }[]} */ m) => (m[0] ? m[0].name.split("/")[0] : "");
   return {
-    nativo: true,
+    nativo: true, ...xicApi(h, fail),
     markNative: (/** @type {string} */ n) => { names.add(h.base(n)); },
     unmarkNative: (/** @type {string} */ n) => { names.delete(h.base(n)); },
     clearNative: () => { names.clear(); },
@@ -83,10 +98,10 @@ export function makeNativo(h) {
         try { await ensureRoom(size * 1.1); if (signal && signal.aborted) throw cancelled(); }      // a Cancel during the quota check starts no job
         catch (q) { if (/** @type {any} */ (q).cancelled) throw q; const j = JSON.parse(String(q)); throw Object.assign(new Error(j.error_key), { json: { error: j.error_key, ...j } }); }
       }
-      const onAbort = () => { if (w && w === h.current()) h.abort(w); };
-      if (signal) signal.addEventListener("abort", onAbort, { once: true });
       // in OPFS mzlab/conv/
       const dest = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mzML`;
+      const onAbort = () => { if (w && w === h.current()) h.abort(w, dest); };
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
       const drop = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle("mzlab")).then(d => d.getDirectoryHandle("conv")).then(d => d.removeEntry(dest)).catch(() => {});
       const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off
       if (signal) signal.removeEventListener("abort", onAbort);

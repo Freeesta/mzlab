@@ -1,0 +1,183 @@
+# `spectrum`: command reference
+
+Single spectra, their comparison and export.
+
+Generated from `mzlab-cli commands --json spectrum`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
+
+## `spectrum get`
+
+One spectrum as JSON or CSV.
+
+```
+mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--format json|csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rt` | string | min: A,B or A |
+| `--scan` | string | scan number |
+| `--ms-level` | string | MS level, default 1 |
+| `--id` | string | step or channel id |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sum` | bool | add the window's scans |
+| `--fill-ms` | string | fill time, ms |
+| `--minus` | path | blank to subtract |
+| `--minus-sample` | string | blank's sample |
+| `--minus-rt` | string | blank window, min |
+| `--bin` | string | bins: nominal or 0.1 |
+| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--format` | json\|csv | see usage line |
+| `--out` | path | output file |
+| `--peak` | string | auto: apex of the window |
+| `--set` | set | NAME=VALUE |
+| `--precursor` | string | m/z |
+
+Output: JSON, schema `spectrum/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`spectrum list`](#spectrum-list), `raw xic`, `spectra.centroid`.
+
+## `spectrum compare`
+
+MS2 cosine at nominal mass.
+
+```
+mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `FILE_B` | path | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--a-rt` | string | A: min or A,B |
+| `--a-scan` | string | A: scan no |
+| `--b-rt` | string | B: min or A,B |
+| `--b-scan` | string | B: scan no |
+| `--a-precursor` | string | A: precursor |
+| `--b-precursor` | string | B: precursor |
+| `--a-mz-offset` | string | A: DA\|auto:MZ |
+| `--b-mz-offset` | string | B: DA\|auto:MZ |
+| `--set` | set | NAME=VALUE |
+| `--a-sample` | string | A: sample id |
+| `--b-sample` | string | B: sample id |
+| `--ms-level` | string | MS level, default 1 |
+| `--out` | path | output file |
+
+Output: JSON, schema `spectrum-compare/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `spectra.match`.
+
+## `spectrum export`
+
+Export.
+
+```
+mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--format` | mgf\|msp\|massbank\|sirius | see usage line |
+| `--rt` | string | min: A,B or A |
+| `--scan` | string | scan number |
+| `--ms-level` | string | MS level, default 1 |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--adduct` | string | adduct, signed shift |
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+| `--spectrum` | path | a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]}; for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export |
+| `--options` | bool | the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest |
+
+Output: Text. With `--json`: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+## `spectrum list`
+
+Scans of a file.
+
+```
+mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--ms-level` | string | MS level, default 1 |
+| `--id` | string | step or channel id |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--format` | json\|csv | see usage line |
+| `--out` | path | output file |
+
+Output: JSON, schema `scanlist/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `spectrum dda-window`
+
+MS2 of a window by precursor.
+
+```
+mzlab-cli spectrum dda-window FILE --from MIN --to MIN
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--from` | number | window start, min |
+| `--to` | number | window end, min |
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+## `spectrum link`
+
+MS2 link by hand.
+
+```
+mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `DECISIONS` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--row` | string | row id |
+| `--file` | string | MS2 file name |
+| `--precursor` | string | m/z |
+| `--unlink` | bool | remove links |
+| `--ce` | string | collision energy, eV |
+| `--rt` | string | min: A,B or A |
+| `--note` | string | note text |
+| `--out` | path | output file |
+
+Output: JSON, schema `ms2links/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `features.ms2_link`.

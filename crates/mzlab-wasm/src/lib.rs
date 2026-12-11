@@ -23,6 +23,7 @@ mod natives; mod natives_samples; mod fingerprints;
 mod courier;
 mod streamed;
 mod natives_engine;
+mod natives_xic;
 mod source_check;
 mod blocks;
 mod gunzip;
