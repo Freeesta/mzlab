@@ -267,12 +267,9 @@ pub(crate) fn align_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let (recipe, estimates) = align_recipe(job, &lin, &mut first, Some(&indexes))?;
     drop(first);
     let peaks = lin.peaks.clone();
-    let made = table(r, job, &recipe, lin, &indexes)?;
-    Ok(Made {
-        estimates,
-        mem: mem_of(r, &recipe, peaks),
-        ..made
-    })
+    let mut made = table(r, job, &recipe, lin, &indexes)?;
+    made.estimates = estimates;
+    recipe_of::noted(r, &recipe, peaks, made)
 }
 
 /// The memory the alignment of `job` asks for under the budget of the runner and the way it takes (`slabs::stima`); none for another step or when the

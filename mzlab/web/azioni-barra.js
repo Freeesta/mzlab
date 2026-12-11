@@ -53,7 +53,7 @@
     ["xic", ["chrom", "xic", "map"], "x", "ctx.chrom.xic", "", c => c.p.kind === "pda" ? "XWC" : "XIC", "bt", { available: c => !MS(c), needs: c => (c.p.kind === "pda" ? "" : "scans"), gone: c => c.p.kind === "pda" && c.p._xwHas === false, ti0: c => T(c.p.kind === "pda" ? "panel.wl.title" : MS(c) ? "panel.xic.off" : "ctx.chrom.xic"), run: c => c.p.kind === "pda" ? xw(c) : AZIONI.run("data.xic", { ...c, view: "data" }) }],
     ["xwcl", ["chrom"], "x", "xwc.pop.open", "=", "▾", "bt xbl", { pop: 1, at: B + P, gone: c => !c.p._xwHas, run: pop }],
     ["ticbg", ["chrom"], "tb", "ctl.ticbg.on", "=", "", "bt tgl", { pop: 1, toggle: 1, at: B + P, available: c => W("TICBG")?.applies(c.p), checked: c => !!W("TICBG")?.on(c.p), tip: c => T(W("TICBG")?.on(c.p) ? "ctl.ticbg.off" : "ctl.ticbg.on"), tx: () => W("TICBG")?.icon || "", bind: (c, b) => W("TICBG")?.wire(c.p, b), run: c => W("TICBG").press(c.p) }],
-    ["xicp", ["spec"], "xp", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => !!UIP.xicLens && lens(c), available: lens, run: () => XICBTN.setLens(!UIP.xicLens) }],
+    ["xicp", ["spec"], "e", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => !!UIP.xicLens && lens(c), available: lens, run: () => XICBTN.setLens(!UIP.xicLens) }],      // in the spectrum header, not in the shared bar (owner, 11 Dec)
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     ["more", ALL, "e", "panel.more.title", "=", "⋯", "bt hmb", { at: B + ' hidden aria-haspopup="true" aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
     ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
@@ -96,7 +96,7 @@
     if (b.title !== s.tip) b.title = s.tip;
     if (s.al) { if (b.getAttribute("aria-label") !== s.al) b.setAttribute("aria-label", s.al); } else b.removeAttribute("aria-label");
     if (s.ex != null) b.setAttribute("aria-expanded", String(s.ex));
-    if (s.ad != null) b.setAttribute("aria-disabled", String(s.ad));
+    if (s.ad != null) b.setAttribute("aria-disabled", String(s.ad)); else b.removeAttribute("aria-disabled");      // a `needs` met again (files loaded) leaves no stale grey
     if (s.tx !== "" && s.tx != null && b._tx !== s.tx) { b._tx = s.tx; b.innerHTML = s.tx; }
     if (s.val != null && "value" in b) b.value = s.val;
     return true;
@@ -108,6 +108,8 @@
   /** draws the state of p into the bar buttons (no-op while the bar shows another panel) @param {Ctx} c {view, p} */
   AZIONI.refresh = c => {
     const p = c.p; if (!p.el) return;
+    const hd = p.el.querySelector(".hd");      // the header buttons (lens switch, expand) follow their own panel, whichever panel the bar shows
+    if (hd) for (const a of AZIONI.list(c, "barra")) { if (a.bar !== "e" || a.nodata || a.bid === "more") continue; const b = hd.querySelector(`[data-a="${a.bid}"]`); if (b) patch(b, a, st(a, c)); }
     const bar = window.PBAR; if (!bar) return;
     bar.dots(p);
     const host = bar.tools(p); if (!host) return;
