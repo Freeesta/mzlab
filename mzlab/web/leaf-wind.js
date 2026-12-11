@@ -17,30 +17,6 @@ const SETTLE_S = 0.38;
 const SAMARA_N = 100;
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
-const smoothstep = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => {
-  const t = clamp((x - e0) / (e1 - e0), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-
-// Monotonic rotor-spin LUT so the maple samara spins smoothly and lands without reversing.
-const SAMARA_LUT = (() => {
-  const vals = [0];
-  let acc = 0;
-  for (let i = 1; i <= SAMARA_N; i++) {
-    const u = i / SAMARA_N;
-    acc += smoothstep(0, 0.14, u) * (1 - smoothstep(0.76, 1, u));
-    vals.push(acc);
-  }
-  return vals.map(v => v / (acc || 1));
-})();
-
-const samaraSpin = (/** @type {number} */ u) => {
-  const c = clamp(u, 0, 1) * SAMARA_N;
-  const i = Math.min(SAMARA_N - 1, Math.floor(c));
-  const f = c - i;
-  return SAMARA_LUT[i] * (1 - f) + SAMARA_LUT[i + 1] * f;
-};
-
 /** @type {LeafModel[]} */
 const MODELS = [
   {
@@ -115,6 +91,30 @@ const sim = {
   /** @type {number | null} */ samaraTarget: null,
   opacity: 1,
   /** @type {{ x: number, y: number, t: number } | null} */ ptrPrev: null
+};
+
+const smoothstep = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+// Monotonic rotor-spin LUT so the maple samara spins smoothly and lands without reversing.
+const SAMARA_LUT = (() => {
+  const vals = [0];
+  let acc = 0;
+  for (let i = 1; i <= SAMARA_N; i++) {
+    const u = i / SAMARA_N;
+    acc += smoothstep(0, 0.14, u) * (1 - smoothstep(0.76, 1, u));
+    vals.push(acc);
+  }
+  return vals.map(v => v / (acc || 1));
+})();
+
+const samaraSpin = (/** @type {number} */ u) => {
+  const c = clamp(u, 0, 1) * SAMARA_N;
+  const i = Math.min(SAMARA_N - 1, Math.floor(c));
+  const f = c - i;
+  return SAMARA_LUT[i] * (1 - f) + SAMARA_LUT[i + 1] * f;
 };
 
 const isVisible = () => !!(sim.hint && !sim.hint.hidden && sim.hint.offsetParent !== null && !document.hidden);
