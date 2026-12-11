@@ -21,6 +21,9 @@ VERSION_FILES = [
 ALLOWED = {
     "Cargo.lock": "lists the workspace crates",
     "CHANGELOG.md": "one section per version",
+    "codemeta.json": "generated from CITATION.cff by tools/metadati_software.py, whose check fails until a bump is regenerated",
+    "THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",
+    "tools/fukui_valida/Cargo.lock": "the dependency `equivalent` has a version equal to the mzLab one by chance",
     "crates/mzlab-desktop/tests/release.rs": "invented tags for the update notice",
     "TP_Mine/data/cancello.json": "the gate of quality is bound to the engine version it was measured on, by design (a bump makes it stale)",
     "tests_e2e/fixtures/msngrafo_80.json": "stored graph, `motore` is read by no test",

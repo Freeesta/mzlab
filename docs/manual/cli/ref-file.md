@@ -1,0 +1,341 @@
+# `file`: command reference
+
+Open, describe, convert and check files.
+
+Generated from `mzlab-cli commands --json file`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
+
+## `file list`
+
+What «Open folder» lists.
+
+```
+mzlab-cli file list DIR [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `DIR` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: Text, schema `folder/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`file inventory`](#file-inventory), [`file info`](#file-info), `sample list`.
+
+## `file info`
+
+Container, samples, items, channels.
+
+```
+mzlab-cli file info FILE... [--sample LIST] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `file_info/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file method`](#file-method).
+
+## `file index`
+
+Pre-build the index cache as JSON.
+
+```
+mzlab-cli file index FILE... [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `index-build/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `file inventory`
+
+Contents of a .wiff + .wiff.scan.
+
+```
+mzlab-cli file inventory FILE.wiff... [--full]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.wiff...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--full` | bool | every part + SHA-256 |
+| `--out` | path | output file |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable).
+
+See also: [`file list`](#file-list), `sample list`.
+
+## `file verify`
+
+Does an output equal its sources.
+
+```
+mzlab-cli file verify OUT.wiff --against SRC.wiff...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `OUT.wiff` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--against` | path | sources to compare |
+| `--out` | path | output file |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable).
+
+## `file items`
+
+What the page learns about a file.
+
+```
+mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--no-points` | bool | omit the MS2 points |
+| `--out` | path | output file |
+
+Output: JSON, schema `items/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `file method`
+
+Segment precursor, CE, DP, fill time, Q1.
+
+```
+mzlab-cli file method FILE [--sample LIST] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `file_method/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
+
+## `file channels`
+
+Channels of a file as JSON.
+
+```
+mzlab-cli file channels FILE [--sample LIST] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `channels/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `trace chrom`, `peak table`.
+
+## `file pair`
+
+Other half of a SCIEX pair.
+
+```
+mzlab-cli file pair FILE... [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+Output: Text. With `--json`: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
+
+## `file validate`
+
+MzML validity check.
+
+```
+mzlab-cli file validate FILE.mzML... [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.mzML...` | path | yes |
+
+Output: Text, schema `mzml-validation/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+## `file pack`
+
+Split into parts.
+
+```
+mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-run] [--force]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `PATH...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+| `--part-size` | string | part size, e.g. 25MB |
+| `--name` | string | answer name; convert: file/sample |
+| `--dry-run` | bool | check only |
+| `--force` | bool | replace existing |
+
+Output: Text, schema `pack-run/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure), 8 (input still being written).
+
+## `file unpack`
+
+Rebuild files.
+
+```
+mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MANIFEST` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+| `--parts` | path | parts folder |
+| `--dry-run` | bool | check only |
+| `--force` | bool | replace existing |
+
+Output: Text, schema `unpack-run/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `file check-pack`
+
+Parts to resend.
+
+```
+mzlab-cli file check-pack MANIFEST [--parts DIR]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MANIFEST` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--parts` | path | parts folder |
+
+Output: Text, schema `verify-pack/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable).
+
+## `file convert`
+
+Vendor files to indexed mzML.
+
+```
+mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+| `--name` | file\|sample | answer name; convert: file/sample |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
+| `--zlib` | string | zlib level, 0-9 |
+| `--numpress` | bool | MS-Numpress coding |
+| `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
+| `--spectrum` | string | the spectrum-type term of the mzML, the points do not change: auto (default: what the reader says, but sparse data, isolated ion counts with no continuous trace, are written as centroid MS:1000127), centroid or profile (every spectrum as asked). The decision is told on stderr (`spectrum type: INPUT: ...`) and kept as `spectrum_type` in the provenance and in the --report; when you asked or auto changed the reader's flag it is also in the run of the mzML (userParam `mzLab spectrum type`) |
+| `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
+| `--workers` | string | files at once |
+| `--report` | path | features-report/1 |
+| `--dry-run` | bool | check only |
+| `--fresh` | bool | converts every file again; without it a file already converted from the same bytes, with the same parameters and the same program is not converted again |
+| `--set` | set | NAME=VALUE |
+
+Output: Text, schema `convert/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+
+See also: `sample list`, `sample select`, [`file validate`](#file-validate), `convert.mzml`, `dad delay`.
+
+## `file unzip`
+
+MS files of a .zip.
+
+```
+mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.zip` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+| `--dry-run` | bool | check only |
+| `--force` | bool | replace existing |
+| `--max-bytes` | string | the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary |
+
+Output: Text, schema `unzip-run/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).

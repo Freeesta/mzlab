@@ -18,7 +18,7 @@ def abilita() -> None:
 
     def wrap(orig):
         def launch(self, *a, **k):
-            if self.name == "chromium" and "executable_path" not in k:
+            if self.name == "chromium" and not k.get("executable_path"):
                 try:
                     if not Path(self.executable_path).exists():
                         k["executable_path"] = str(CLOUD)

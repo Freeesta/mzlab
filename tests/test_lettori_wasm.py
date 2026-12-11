@@ -25,6 +25,13 @@ def test_the_engine_does_not_name_the_modules():
     assert "mzlab-lettori" not in t and "estesi" not in t
 
 
+def test_the_engine_writes_what_the_modules_send():
+    # the precursors, the maker's totals and the cvParams of a scan cross the session (`transport::encode_extra`): without `precursori` the engine
+    # would drop them and the site would write another mzML and other rows than the app and the CLI
+    t = (ROOT / "crates/mzlab-wasm/Cargo.toml").read_text(encoding="utf-8")
+    assert re.search(r'^mzlab-core = .*"precursori"', t, re.M)
+
+
 def test_every_family_has_its_feature():
     for crate in ("mzlab-lettori", "mzlab-lettori-wasm"):
         c = (ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8")

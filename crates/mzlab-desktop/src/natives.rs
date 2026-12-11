@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
@@ -19,6 +19,35 @@ pub(super) const OPEN: usize = 4;
 /// Bytes of `guscio` kept at once.
 pub(super) const SHELLS: usize = 32 << 20;
 
+/// The SHA-1 of the members an index build of this run hashed (`build_nat` takes every fingerprint on its second thread), by path, size and time
+/// of change: a reader opened later for the same file does not read the whole of it again for the header of its mzML (`guscio`, at `lr_entry`).
+static SHA1: Mutex<Option<HashMap<Stamp, String>>> = Mutex::new(None);
+type Stamp = (PathBuf, u64, Option<std::time::SystemTime>);
+
+fn stamp(path: &std::path::Path, dim: u64) -> Stamp {
+    let changed = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    (path.to_path_buf(), dim, changed)
+}
+
+/// Keeps the SHA-1 of `members` from the fingerprints `prints` taken of them, in their order.
+pub(crate) fn remember_sha1(members: &[(String, PathBuf)], prints: &[(u64, String)]) {
+    if prints.len() != members.len() {
+        return;
+    }
+    let mut g = SHA1.lock().unwrap_or_else(|e| e.into_inner());
+    let known = g.get_or_insert_with(HashMap::new);
+    for ((_, path), (dim, sha1)) in members.iter().zip(prints) {
+        if !sha1.is_empty() {
+            known.insert(stamp(path, *dim), sha1.clone());
+        }
+    }
+}
+
+fn known_sha1(path: &std::path::Path, dim: u64) -> Option<String> {
+    let g = SHA1.lock().unwrap_or_else(|e| e.into_inner());
+    g.as_ref()?.get(&stamp(path, dim)).cloned()
+}
+
 /// The members of a dataset mapped from the disk.
 pub(crate) fn fileset(members: &[(String, PathBuf)]) -> Result<FileSet> {
     let mut out = Vec::new();
@@ -30,7 +59,7 @@ pub(crate) fn fileset(members: &[(String, PathBuf)]) -> Result<FileSet> {
             name: name.clone(),
             dim,
             data: Box::new(MapAt(Arc::new(map))),
-            sha1: None,
+            sha1: known_sha1(path, dim),
         });
     }
     Ok(FileSet { members: out })

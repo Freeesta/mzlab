@@ -1,0 +1,231 @@
+//! The formula readings of a text: a neutral formula, a formula with one of the 20 adducts of the catalogue (`C6H12O6 [M+Na]+`, `C6H12O6+Na`, `+H-H2O`),
+//! a formula with its charge sign (`C8H11N4O2+`) and a signed shift of the m/z (`C9H8O4-18`). The formula itself is read by `formula_any` (no second parser).
+//! A text without capitals keeps every reading of its letters (`co` is C + O and Co), never one silent choice.
+
+use super::{Ctx, Fail, Reading};
+use crate::adduct_table::{ion_terms, names};
+use crate::elements::{fmt, mass, split_offset, ELECTRON};
+use crate::formula_any::{mono_any, parse_formula_any};
+use crate::json::round;
+use crate::jsonb::{int, opt, text, Obj};
+
+/// Readings of one lower-case text kept at most (`co`, `no`, `ch3oh`...).
+const MAX_ALTS: usize = 4;
+
+/// The adduct written in a text (bracket form `[M+Na]+`, `[M+Na]`, or the short tail `+Na`, `-H`, `+H-H2O`): the text without it and its catalogue name.
+fn adduct_in(t: &str) -> (String, Option<&'static str>) {
+    if let Some(i) = t.find('[') {
+        let (head, tail) = (&t[..i], &t[i..]);
+        let base = |n: &str| {
+            n.trim_end_matches(['+', '-'])
+                .trim_end_matches(|c: char| c.is_ascii_digit())
+                .to_string()
+        };
+        let hit = names().find(|n| *n == tail).or_else(|| {
+            let mut m = names().filter(|n| base(n) == tail);
+            m.next().filter(|_| m.next().is_none())
+        });
+        if let (Some(n), false) = (hit, head.is_empty()) {
+            return (head.to_string(), Some(n));
+        }
+    }
+    let tail_of = |n: &'static str| {
+        n.strip_prefix("[M")
+            .and_then(|r| r.split(']').next())
+            .filter(|x| !x.is_empty())
+    };
+    let best = names()
+        .filter_map(|n| tail_of(n).map(|x| (n, x)))
+        .filter(|(_, x)| t.len() > x.len() && t.ends_with(x))
+        .max_by_key(|(_, x)| x.len());
+    match best {
+        Some((n, x)) => (t[..t.len() - x.len()].to_string(), Some(n)),
+        None => (t.to_string(), None),
+    }
+}
+
+/// The formulas a lower-case text may be: each letter alone, or two letters as one element of the tables; fewest two-letter elements first.
+fn lower_alts(body: &str) -> Vec<String> {
+    fn go(c: &[char], i: usize, cur: &mut String, merges: usize, out: &mut Vec<(usize, String)>) {
+        if out.len() >= 64 {
+            return;
+        }
+        let Some(&ch) = c.get(i) else {
+            out.push((merges, cur.clone()));
+            return;
+        };
+        if !ch.is_ascii_alphabetic() {
+            cur.push(ch);
+            go(c, i + 1, cur, merges, out);
+            cur.pop();
+            return;
+        }
+        let at = cur.len();
+        cur.push(ch.to_ascii_uppercase());
+        go(c, i + 1, cur, merges, out);
+        cur.truncate(at);
+        if let Some(&n) = c.get(i + 1).filter(|n| n.is_ascii_alphabetic()) {
+            let pair = format!("{}{}", ch.to_ascii_uppercase(), n);
+            if mono_any(&pair).is_some() {
+                cur.push_str(&pair);
+                go(c, i + 2, cur, merges + 1, out);
+                cur.truncate(at);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    go(
+        &body.chars().collect::<Vec<_>>(),
+        0,
+        &mut String::new(),
+        0,
+        &mut out,
+    );
+    crate::sortc::slice_by_key(&mut out, |x| x.0);
+    out.into_iter().map(|x| x.1).collect()
+}
+
+fn pol_of(z: i8) -> i64 {
+    i64::from(z.signum())
+}
+
+/// What the typed text says around the formula.
+struct Parts {
+    adduct: Option<&'static str>,
+    charge: i8,
+    offset: Option<f64>,
+    guessed: bool,
+}
+
+/// The m/z of an ion of the catalogue: `(k * M + shift) / |z|`.
+fn ion_of(m: f64, adduct: &str) -> Option<(f64, i64)> {
+    ion_terms(adduct)
+        .map(|(k, shift, z)| ((f64::from(k) * m + shift) / f64::from(z.abs()), pol_of(z)))
+}
+
+/// One reading of a parsed formula; `Err` carries an m/z below 1 (no ion has it).
+fn reading(
+    f: &crate::elements::Formula,
+    name: &str,
+    p: &Parts,
+    ctx: &Ctx,
+    rank: usize,
+) -> Result<Reading, f64> {
+    let m = mass(f);
+    // the ion the text itself defines: an adduct of the catalogue or a charge sign; a bare shift moves the neutral mass
+    let (mz, pol) = match (p.adduct.and_then(|a| ion_of(m, a)), p.charge) {
+        (Some((z, pol)), _) => (Some(z), pol),
+        (None, 1) => (Some(m - ELECTRON), 1),
+        (None, -1) => (Some(m + ELECTRON), -1),
+        _ => (p.offset.map(|_| m), 0),
+    };
+    let mz = mz.map(|z| z + p.offset.unwrap_or(0.0));
+    if let Some(z) = mz.filter(|z| *z < super::numeric::MZ_MIN) {
+        return Err(z);
+    }
+    let dflt = (p.adduct.is_none() && p.charge == 0 && ctx.pol != 0).then_some(if ctx.pol > 0 {
+        "[M+H]+"
+    } else {
+        "[M-H]-"
+    });
+    let dmz = dflt.and_then(|a| ion_of(m, a)).map(|x| x.0);
+    let bonus = if p.adduct.is_some() {
+        20
+    } else if p.charge != 0 {
+        15
+    } else {
+        0
+    };
+    let score = if p.guessed { 50 - 5 * rank as u32 } else { 70 } + bonus;
+    let null = crate::json::Value::Null;
+    let body = Obj::new()
+        .put("formula", text(name))
+        .n("neutral_da", round(m, 4))
+        .put("adduct", p.adduct.map_or(null.clone(), text))
+        .put("polarity", int(pol))
+        .put("mz", opt(mz.map(|z| round(z, 4))))
+        .put("offset_da", opt(p.offset))
+        .put("default_adduct", dflt.map_or(null, text))
+        .put("default_mz", opt(dmz.map(|z| round(z, 4))))
+        .b("case_guessed", p.guessed);
+    Ok(Reading {
+        kind: "formula",
+        score,
+        body,
+    })
+}
+
+/// Pushes the readings of `typed` as a formula; a text that is formula-shaped but unreadable pushes its failure.
+pub(super) fn read(typed: &str, ctx: &Ctx, out: &mut Vec<Reading>, fails: &mut Vec<Fail>) {
+    let t = typed.trim().replace('−', "-");
+    let ok_chars = t
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c.is_whitespace() || "()[]+-.,·".contains(c));
+    if !t.starts_with(|c: char| c.is_ascii_alphabetic() || c == '(')
+        || !ok_chars
+        || t.to_ascii_lowercase().starts_with("inchi")
+    {
+        return;
+    }
+    let squeezed: String = t.split_whitespace().collect();
+    let (core, offset) = match split_offset(&t) {
+        Ok(x) => x,
+        Err(_) if adduct_in(&squeezed).1.is_some() => (squeezed.clone(), None),
+        Err(e) => return fails.push(Fail::from_error(&e, typed)),
+    };
+    let (head, adduct) = adduct_in(&core);
+    let (body, charge) = match (adduct, head.strip_suffix('+'), head.strip_suffix('-')) {
+        (None, Some(b), _) => (b.to_string(), 1i8),
+        (None, _, Some(b)) => (b.to_string(), -1i8),
+        _ => (head.clone(), 0),
+    };
+    let guessed = !body.is_empty() && !body.chars().any(|c| c.is_ascii_uppercase());
+    let alts = if guessed {
+        lower_alts(&body)
+    } else {
+        vec![body.clone()]
+    };
+    let parts = Parts {
+        adduct,
+        charge,
+        offset,
+        guessed,
+    };
+    let (mut seen, mut first_err) = (Vec::<String>::new(), None);
+    for alt in &alts {
+        if seen.len() >= MAX_ALTS {
+            break;
+        }
+        let f = match parse_formula_any(alt) {
+            Ok(f) => f,
+            Err(e) => {
+                first_err.get_or_insert(e);
+                continue;
+            }
+        };
+        let name = fmt(&f);
+        if seen.contains(&name) {
+            continue;
+        }
+        match reading(&f, &name, &parts, ctx, seen.len()) {
+            Ok(r) => out.push(r),
+            Err(z) => {
+                fails.push(
+                    Fail::span("err.read.mzLow", 0, typed.chars().count()).with("mz", round(z, 4)),
+                );
+                continue;
+            }
+        }
+        seen.push(name);
+    }
+    if seen.is_empty()
+        && let Some(e) = first_err
+    {
+        // a plain lower-case word is not a formula that failed: it stays unreadable
+        if t.chars()
+            .any(|c| c.is_ascii_digit() || c.is_ascii_uppercase())
+        {
+            fails.push(Fail::from_error(&e, typed));
+        }
+    }
+}

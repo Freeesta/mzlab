@@ -1,10 +1,29 @@
-# Interactive provisional TIC (zoom and pan of the RT axis)
+# Provisional TIC in the chromatogram panel
 
-The provisional TIC (`tic-provvisorio.js`, `map-loading.md` step 6) is drawn while the index is being built and can be zoomed and panned on the RT axis.
+The provisional TIC (`tic-provvisorio.js`, `map-loading.md` step 6) is the MS1 rt/TIC of the scan table (`early_tic` of the `mzlab-index` event), the trace the file declares, not a result. It is drawn at once in the chromatogram panel the first file of a loading will open in.
 
-- **Controls** on `#ticprov-cv` (RT axis only; the height follows the window): Ctrl/Cmd + wheel (a plain wheel scrolls the page, as on the panels), drag, `+` `-`, arrows, `0` and double click = whole trace. One draw per frame (`FRAME.next`); 4-vertex drawing per column (`decima.js` `polyline`). A `role=status` line states the window once the gesture stops. A click repeats the progress note (no spectrum or XIC before the index). `touch-action: pan-y pinch-zoom` on the canvas only; no animation, so `prefers-reduced-motion` is respected.
-- **Handover to the panel**: `TICPROV.handover()` (once) is called by `addPanel` (`pannelli.js`) for the first chromatogram without `zoom`: the panel opens on that window and a notice says so (automatic choice logged); the other panels of the view follow it through the time link.
-- **Test**: `tests_e2e/e2e_tic_provvisorio.py` (wheel, drag, double click, keyboard, window of the first panel); the site and the `.wasm` are needed.
-- **Desktop**: the app has no provisional TIC (direct native read, panel at once): no twin part.
-- **Measurement** (`python3 tools/bench_tic_provvisorio.py`, headless Chromium, `.wasm` engine, synthetic mzML 242 MB = 20 000 scans x 3 000 peaks, cold: new browser and OPFS on every run, `idle`/`gest` runs alternated; a 489 MB file does not fit in the container's browser space, which stops at ~330 MB): one gesture (Ctrl+wheel, arrows) per frame while the box is visible keeps the event handler under 1 ms (p50) and the frame at the display rate (p50 16.7 ms, p95 18.1 ms at 1x; with the CPU slowed 4x the frame p95 is 66 ms);
-  the time from release to indexed rises by about 0.5 s (13.5 s to 14.1 s at 1x). Without gestures the module adds no work beyond the `sync` already present.
+- **Before the session**: `TICPROV.sync` makes a real chromatogram panel (`addPanel`, tab `"pre"`, height of `ticSpecHeights` in `tabs.js`) whose series is the early trace (`p._pre`, read by `seriesOf` in `grafici.js`): same axes, colours, zoom (Ctrl/Cmd + wheel, drag), data table. `workState` (`area-lavoro.js`) shows the panels while it exists.
+- **Marker**: the header says «Indexing N %» (`.pre-ix`, `role=status`, `load.tprov.ix`); the panel has `aria-busy` and class `pre`, its tools, controls, title and the panel bar `#pbar` are `inert` until the index.
+- **Takeover**: `bootSession0` keeps the panel on the first load (`TICPROV.panel()`); the first layout of its file (`defaultLayoutTab`, `TICPROV.adopt`) takes the same object: canvas, zoom and cursor stay, the tab becomes the file's, `_pre` goes, and the engine's `api/chrom` trace replaces the early one in place (equal point by point). The XIC and map come with the layout; one scan is shown before it (below).
+- **Removal**: a saved layout (`restoreUi`), or a first file that is not this one, MS2, MRM, an infusion or a blank, removes it (`TICPROV.drop`, `settle` after `showFirst` in `open-now.js`). «Cancel» or a failed load removes it too. `uiSave` never saves it.
+- **Desktop**: the same code; the app sends `early_tic` from its own index progress (`idx_progress.rs`, PR 4502).
+- **Test**: `tests_e2e/e2e_tic_provvisorio.py` (panel before the session, zoom kept, same canvas, engine TIC = early TIC point by point, «Cancel»). Gesture measure: `python3 tools/bench_tic_provvisorio.py` (gestures on `.pnl.pre`).
+- **XIC while it waits**: for a vendor sample the header has an «XIC m/z» field that opens an XIC read from the scans under the TIC (`xic-provvisorio.js`, `xic-before-index.md`); `adopt` and `drop` take it along.
+- **Thermo `.raw` from the scan head** (RAW-OPEN-PREVIEW): `opentfraw::RawFileReader::scan_head` reads what `open` reads up to the scan events
+  (header, run header, scan index, events) and nothing else; `rawreader::early_tic` gives `readers::tic_ms1` of the index from it, bit for bit
+  (`crates/mzlab-core/tests/raw_early_tic.rs`: every `.raw` of the data repository, the synthetic TSQ `.raw` in every run, no read outside those regions).
+  A v66 SRM run whose levels need the transition table gets none (the index is read as before). Site: `early_tic` of the `thermo` module
+  (`crates/mzlab-lettori-wasm/src/early_tic.rs`), called by `idx-worker.js` `early` before `native_early_tic`; CLI: `raw info --tic`.
+  6916-scan Orbitrap file: 0.024 s and 35 blocks of 256 KB before, 0.004 s and 20 blocks (`raw_times`, phase «early TIC»).
+
+## The first scan, before the index
+
+Under the provisional panel, where the linked spectrum of the first layout will be, one scan read straight from the file is drawn while the index is built (`#scanprov` in `tic-provvisorio.js`; `MZLAB_LR.earlyScan(name, {k | rt})`).
+
+- **Engine**: `mzlab_core::early_scan` (`bytes`: a `u32` length, the JSON head `early_scan/1` with `k`, `scans`, `rt`, `level`, `polarity`, `profile`, `filter`, `id`, `n`, then `n` m/z and `n` intensities as doubles; `nearest`: the scan of the provisional TIC nearest to a time). The points are the ones the index gives for that scan (`mzidx_reader::spettro`): `crates/mzlab-core/tests/early_scan.rs` compares every scan of the made-up reader and of the Thermo files of the data repository.
+- **App**: rpc `natscan {name, k | rt}` (`crates/mzlab-desktop/src/early.rs`), any maker's sample: a second opening of the file by positioned reads (`in_order.rs`), on a thread of its own, closed at the next `lr_put`. It does not wait for the engine or for `lr_index` (`desktop-worker.js`). Test: `crates/mzlab-desktop/tests/early_scan.rs`.
+- **Site**: Thermo `.raw` only, as the early TIC (`tic-nativo.js` `scan`, `idx-worker.js` op `earlyscan`, `native_early_scan` of `mzlab-wasm`): a builder of the index pool opens the dropped files for each request. Other files answer nothing: no early scan, the spectrum comes with the index.
+- **CLI**: `raw scan` without `--cache` reads one scan of a `.raw` with no index (`raw-access.md`).
+- **Page**: the first scan shown is the one at the apex of the trace, where the first layout puts its spectrum (`apexSpectrum`); the cursor of the panel (click, drag, arrows) picks another. The time the user chose is handed to the first layout of that file (`TICPROV.spectrumAt` in `defaultLayoutTab`), so the linked spectrum opens there. Centroids are sticks, a profile scan a line; the data table holds the points.
+- **Test**: step «a scan of a maker's sample is shown and answers a click before its index exists» of `crates/mzlab-desktop/tests/e2e_shim.py` (`shim_first_window.py`: an engine whose index build waits, `MZLAB_SERVE_INDEX_PAUSE_MS`, reached without a route handler).
+- **Measured** (owner's Mac, a large Orbitrap `.raw` on a cold USB disk): reader open + TIC + first scan 0.27 s, reading the tail of the file alone; the index of the same file takes seconds.

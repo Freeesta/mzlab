@@ -1,5 +1,5 @@
 // The readers worker (mzlab/web/lettori-worker.js) after a wasm trap, run by node on copies of the modules; argv[2] = folder with them, argv[3] = the stand-in module's glue.
-// Stand-in `agilent` and `thermo` modules trap on demand: a trapped instance is never asked again (a fresh glue loads), a plain error keeps it; the same for the engine's sessions (lettore-esterno.js). Prints "ok".
+// Stand-in `agilent` and `thermo` modules trap on demand: a trapped instance is never asked again (a fresh glue loads), a plain error keeps it; the same for the engine's sessions and `early_tic` (lettore-esterno.js). Prints "ok".
 import assert from "assert";
 import { pathToFileURL, fileURLToPath } from "url";
 import { createHash } from "crypto";
@@ -48,4 +48,10 @@ assert.throws(() => open(raw, sizes, rd).samples(), WebAssembly.RuntimeError);
 assert.deepStrictEqual(ext.loaded(), [], "the trapped module is dropped");
 await ext.prepara(raw); globalThis.fakeMode = "ok";
 assert.strictEqual(JSON.parse(open(raw, sizes, rd).samples()).instance, before + 1, "a fresh instance after the trap");
+// `early_tic` of the module (the TIC of a .raw from its scan head, idx-worker.js `early`): through the same guard
+assert.deepStrictEqual(Array.from(ext.earlyTic("thermo")(raw, sizes, rd)), [0, 1, 5, 6]);
+assert.strictEqual(ext.earlyTic("agilent"), null, "a module not loaded has no early_tic");
+globalThis.fakeMode = "trap";
+assert.throws(() => ext.earlyTic("thermo")(raw, sizes, rd), WebAssembly.RuntimeError);
+assert.deepStrictEqual(ext.loaded(), [], "a trap in early_tic drops the module too");
 console.log("ok");

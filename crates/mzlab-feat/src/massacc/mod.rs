@@ -105,11 +105,13 @@ impl Params {
     }
 }
 
-/// A file of the check: the name it is reported under and whether the samples mark it as holding the internal standards.
-#[derive(Clone, Debug, PartialEq)]
+/// A file of the check: the name it is reported under, whether the samples mark it as holding the internal standards, and the lock mass its method declares
+/// (`measure::lock_mass`).
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct FileSpec {
     pub name: String,
     pub istd: bool,
+    pub lock_mass: Option<Value>,
 }
 
 /// What a run made.
@@ -136,10 +138,13 @@ fn sort_warnings(w: &mut Vec<&'static str>) {
     *w = WARNINGS.iter().copied().filter(|k| w.contains(k)).collect();
 }
 
-/// `run` from what a caller has: the (name, SHA-256) of each file, the samples document, the lab list, the CSV of the user. The native command and the browser both call this one.
+/// `run` from what a caller has: the (name, SHA-256) of each file, the `method/1` text of each file (`""` or a missing entry when the caller has none), the samples document,
+/// the lab list, the CSV of the user. The native command and the browser both call this one.
+#[allow(clippy::too_many_arguments)]
 pub fn check<R: ReadAt, T: ReadAt>(
     open: &mut dyn FnMut(usize) -> Result<Index<R>>,
     names: &[(String, String)],
+    methods: &[&str],
     samples: Option<&[u8]>,
     contaminants: &[u8],
     csv: Option<&[u8]>,
@@ -150,9 +155,11 @@ pub fn check<R: ReadAt, T: ReadAt>(
     let files: Vec<FileSpec> = names
         .iter()
         .zip(flags)
-        .map(|((name, _), istd)| FileSpec {
+        .enumerate()
+        .map(|(k, ((name, _), istd))| FileSpec {
             name: name.clone(),
             istd,
+            lock_mass: methods.get(k).and_then(|m| measure::lock_mass(m)),
         })
         .collect();
     run(open, &files, refs::references(contaminants, csv)?, table, p)
@@ -180,8 +187,10 @@ pub fn run<R: ReadAt, T: ReadAt>(
     let mut results: Vec<FileResult> = Vec::with_capacity(files.len());
     for (k, spec) in files.iter().enumerate() {
         let mut index = open(k)?;
-        let m = measure::measure(&mut index, &refs, p)?;
-        results.push(analyse::analyse_file(spec, &m, &refs, p));
+        // a file that switches polarity gives one result per polarity, each with its own fit
+        for m in measure::measure(&mut index, &refs, p)? {
+            results.push(analyse::analyse_file(spec, &m, &refs, p));
+        }
     }
     let batch = batch_of(&mut results, &refs, p);
     let has_table = table.is_some();
