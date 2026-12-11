@@ -119,7 +119,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 `table row|slots|tag|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`
 `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula|match`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|bp4nta|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `file unzip`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`
+`table compare|pfas|card|pair|diff`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|bp4nta|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `file unzip`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
 `features`, `raw where`, `peak split`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->
@@ -159,7 +159,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 - `mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png]` (`draw/1`, `draw-image/1`, or a molfile, KET, CDXML or PNG without `--json`; `--set edit=JSON|@PATH` applies an edit patch, `draw_edit/1`): 1 over 2000 atoms, a non-element atom; 2 unparseable SMILES, bad `--set`, a name/key without `--set db=PATH`, or a failed patch operation (`err.mol.draw.edit` with its index and reason); 4 missing file, patch file or db, a molfile or request that cannot be read; 5 name or key not in the db (hint: the nearest names); 6 unwritable `--out` (`mol-draw.md`).
 
 ## Rules for the agent
-- The CLI uses no network (except `normative build` and `insilico pack`, which say so) and reads/writes only the paths it is given; never delete user files.
+- The CLI uses no network (`normative build` and `insilico pack` do, and say so) and reads/writes only the paths it is given; never delete user files.
 - At unit resolution an m/z is a candidate, not an identification.
 - Keep the evidence (scores, parameters, versions) in the answer; the `prov.json` has them.
 - `mzlab-cli file list DIR --json` (`folder/1`): what «Open folder» lists, one row per file and per .D / .d / Waters .raw folder (`bundle`, `members`); exit 4 if DIR is missing.

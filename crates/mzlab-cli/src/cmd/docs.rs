@@ -23,7 +23,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("schemas/1")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli schema mzflow/2"]),
-    Entry::new("licenses", "mzlab-cli licenses [--json]   licence notices of the crates compiled into mzLab", super::licenses::run)
+    Entry::new("licenses", "mzlab-cli licenses [--json]   licences of the compiled crates", super::licenses::run)
         .schema("licenses/1")
         .exits(&[0, 2]),
     Entry::new("mcp", "", super::mcp::run),
