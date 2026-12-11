@@ -43,11 +43,23 @@ try:
         assert "Loaded files" not in rep and "Recent actions" not in rep, rep
         pg.fill("#errrep-note", "opening a table")
         wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('opening a table')")
-        href = pg.get_attribute("#errrep .er-go", "href")
+        href = pg.get_attribute("#errrep .er-open", "href")
         assert href.startswith("https://github.com/Freeesta/mzlab/issues/new?template=bug.yml") and "labels=bug" in href, href
+        # «Send» is the one POST, only after the press, with exactly the text shown (no account, same Worker as the settings panel)
+        posts = []
+        cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS"}
+        def fake(route):
+            if route.request.method == "OPTIONS": route.fulfill(status=204, headers=cors); return
+            posts.append(route.request.post_data_json); route.fulfill(status=201, content_type="application/json", headers=cors, body='{"number": 91}')
+        pg.route("https://mzlab-feedback.*/**", fake)
+        assert not posts, "nothing is sent before the press"
+        shown = pg.input_value("#errrep-txt")
+        pg.click("#errrep .er-send"); wait_for_js(pg, "document.querySelector('#errrep .er-st').textContent.includes('#91')")
+        assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == shown and posts[0]["title"].startswith("[Bug] "), posts
+        pg.unroute("https://mzlab-feedback.*/**")
+        assert not sent, sent      # the page never talks to github.com itself
         pg.click("#errrep .er-close"); pg.wait_for_selector("#errrep", state="detached", timeout=5000)      # the dialog removes itself on its close event
-        assert not sent, sent
-        steps.append(("send report: text shown first, public bug form link, nothing sent", "ok"))
+        steps.append(("send report: text shown first, Send posts only that text, bug form link", "ok"))
 
         pg.click("#errbox .errx")
         assert pg.locator("#errbox").count() == 0
