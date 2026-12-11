@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `docs/agenti/reader-coverage.md`, `vendor/opentfraw/MODIFICHE-MZLAB.md` (`robust.rs`: `whole_prefix`, `ordered_prefix`), `crates/mzlab-core/src/raw.rs` (error mapping), `docs/agenti/reference-library.md`.
 
-**Files.** The three Thermo files are in the private library (MassIVE MSV000101817, MSV000101358, MSV000097196; `python3 tools/library.py list`), with the cut Astral (MSV000101671) as the case that already works. No values from them in the repo.
+**Files.** The three Thermo files are in the private library (ids 552f5a3b84f5993e, e9fc194c4fc63aa4, 89c7d6035dbfaa98; `python3 tools/library.py fetch ID`), with the cut Astral (8904eeda31d5b2a7) as the case that already works. No values from them in the repo.
 
 **Do.**
 1. Thermo: when the scan index is missing (cut before it, or run not closed), recover scans by walking the data packets after the run header, as far as they are whole; keep the scans whose packet and event can be read, drop the rest, and say how many were kept and why. If truly nothing can be read (no run header), keep today's error. Check what msconvert and upstream `opentfraw` 4.0.0 do; neither may recover, which is fine, our rule is the owner's.

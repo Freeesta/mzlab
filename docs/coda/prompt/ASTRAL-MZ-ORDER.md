@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `docs/agenti/reference-library.md`, `docs/agenti/reader-coverage.md`, `vendor/opentfraw/MODIFICHE-MZLAB.md`.
 
-**Reproduce.** `python3 tools/library.py fetch az06352_yh_4cell_plexA_f03.raw --with-conversions` if the owner uploaded it to the library; otherwise ask the coordinator for a session on the owner's Mac, where the file is in `Progetti/mzLab/gnps-raw/` and the msconvert output in `Progetti/mzLab/gnps-work/`.
+**Reproduce.** `python3 tools/library.py fetch 21c7092b4cfa8a66 --with-conversions` (public, CC0; in the private library since 11 Dec 2026).
 
 **Do.**
 1. Before writing code, read what upstream `opentfraw` 4.0.0 (Sigilweaver/OpenMassSpec, Apache-2.0) changed for version 66 and Astral spectra (packet types, ASTMS centroid blocks, multiple segments). Port the fix if it exists, with attribution in `MODIFICHE-MZLAB.md`.
