@@ -229,7 +229,7 @@ fn the_nominal_profile_is_found_from_the_task() {
     assert!(names.iter().any(|n| n == "features.detect"), "{names:?}");
 }
 
-/// An empty or blank `--params` file is a usage error (exit 2) naming the file, for `features` and `peak table --auto`; `{}` still runs.
+// An empty or blank `--params` file is a usage error (exit 2) naming the file, for `features` and `peak table --auto`; `{}` still runs.
 
 fn run_params(cmd: &[&str], file: &std::path::Path, params: &std::path::Path) -> Outcome {
     let mut a: Vec<String> = cmd.iter().map(|s| s.to_string()).collect();
