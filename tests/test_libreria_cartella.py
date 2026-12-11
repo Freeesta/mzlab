@@ -37,7 +37,7 @@ return out;""")
 
 def test_states_of_a_source():
     r = run("""
-const sha = async () => "aa", meta = { origine: { size: 10, mtime: 5, sha256: "aa" }, bytes: 99 }, f = { size: 10, mtime: 5 };
+const sha = async () => "aa", meta = { origin: { size: 10, mtime: 5, sha256: "aa" }, bytes: 99 }, f = { size: 10, mtime: 5 };
 return [
   (await C.statoSorgente(f, null, null, sha)).stato,
   (await C.statoSorgente(f, meta, 99, sha)).stato,
@@ -53,7 +53,7 @@ return [
 
 def test_the_hash_is_computed_only_when_size_or_date_changed():
     r = run("""
-let n = 0; const sha = async () => { n++; return "aa"; }, meta = { origine: { size: 10, mtime: 5, sha256: "aa" }, bytes: 1 };
+let n = 0; const sha = async () => { n++; return "aa"; }, meta = { origin: { size: 10, mtime: 5, sha256: "aa" }, bytes: 1 };
 await C.statoSorgente({ size: 10, mtime: 5 }, meta, 1, sha); await C.statoSorgente({ size: 11, mtime: 9 }, meta, 1, sha);
 const side = { id: "x", version: "1", sha256: "aa", size: 10, mtime: 5 };
 await C.statoPacchetto({ size: 10, mtime: 5 }, side, null, true, sha);
@@ -79,7 +79,7 @@ return [
 
 def test_scan_of_a_folder():
     r = run(FAKE + """
-const meta = (name, size, mtime, bytes) => JSON.stringify({ v: 1, origine: { nome: name, size, mtime, sha256: "x" }, info: { n: 3, pos: 3, neg: 0 }, bytes });
+const meta = (name, size, mtime, bytes) => JSON.stringify({ v: 1, origin: { name, size, mtime, sha256: "x" }, info: { n: 3, pos: 3, neg: 0 }, bytes });
 const d = mk({
   "a.msp": F("0123456789"), ".mzlab/a.msp.idx.json": F(meta("a.msp", 10, 5, 4)), ".mzlab/a.msp.mzlib": F("MZLB"),            // ready
   "b.mgf": F("0123456789"),                                                                                                    // to index
@@ -95,6 +95,17 @@ const s = await C.scan(d, null); return s.voci.map(v => [v.nome, v.tipo, v.stato
                  ["d.msp", "sorgente", "danneggiata", 3], ["e.mzlib", "pacchetto", "danneggiata", None], ["z.msp", "importata", "pronta", 3]]
 
 
+def test_an_index_written_with_the_old_keys_is_still_read():
+    r = run(FAKE + """
+const old = JSON.stringify({ v: 1, origine: { nome: "a.msp", size: 10, mtime: 5, sha256: "x" }, info: { n: 3, pos: 3, neg: 0 }, bytes: 4 });
+const d = mk({
+  "a.msp": F("0123456789"), ".mzlab/a.msp.idx.json": F(old), ".mzlab/a.msp.mzlib": F("MZLB"),
+  ".mzlab/z.msp.idx.json": F(old), ".mzlab/z.msp.mzlib": F("MZLB"),
+});
+const s = await C.scan(d, null); return s.voci.map(v => [v.nome, v.tipo, v.stato, v.size, v.mtime]);""")
+    assert r == [["a.msp", "sorgente", "pronta", 10, 5], ["z.msp", "importata", "pronta", 10, 5]], r
+
+
 def test_paths_stay_inside_the_folder():
     r = run("""
 const bad = ["../x", "/etc/passwd", "a/b/c", "..", ".mzlab/../x", "x/y", "a\\\\b", "", "c:x"], out = [];
@@ -106,10 +117,10 @@ return [out, C.safeRel(".mzlab/a.mzlib"), C.safeRel("a.msp"), C.idOf("a.msp"), C
 def test_scan_survives_hostile_sidecars():
     r = run(FAKE + """
 const d = mk({
-  "a.msp": F("0123456789"), ".mzlab/a.msp.idx.json": F('{"v":1,"bytes":4}'), ".mzlab/a.msp.mzlib": F("MZLB"),                    // no origine
+  "a.msp": F("0123456789"), ".mzlab/a.msp.idx.json": F('{"v":1,"bytes":4}'), ".mzlab/a.msp.mzlib": F("MZLB"),                    // no origin
   "b.mgf": F("0123456789"), ".mzlab/b.mgf.idx.json": F('[1,2,3]'),                                                                 // not an object
   "c.mzlib": F("MZLB"), ".mzlab/c.mzlib.pkg.json": F('{"__proto__":{"x":1},"id":5}'),                                             // id of the wrong type
-  ".mzlab/z.msp.idx.json": F('{"origine":{"size":"big"},"bytes":4}'), ".mzlab/z.msp.mzlib": F("MZLB"),                           // origine of the wrong type
+  ".mzlab/z.msp.idx.json": F('{"origin":{"size":"big"},"bytes":4}'), ".mzlab/z.msp.mzlib": F("MZLB"),                           // origin of the wrong type
 });
 const s = await C.scan(d, null); return { v: s.voci.map(v => [v.nome, v.stato]), proto: ({}).x === undefined };""")
     assert r["proto"] and [v[0] for v in r["v"]] == ["a.msp", "b.mgf", "c.mzlib", "z.msp"]

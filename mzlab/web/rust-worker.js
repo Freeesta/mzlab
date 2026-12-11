@@ -19,7 +19,7 @@ import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -345,7 +345,7 @@ async function lrOp(m) {
     case "lr_samples": return { info: hasRoles(m.cop || "", m.body || "") ? await roleWords(m.body, m.cop) : (await rotte()).samples(m.cop || "", m.body || "") };   // samples/1 (propose, validate, ...): JSON in, JSON out; `model` with `roles` and `pair` are the lazy rolewords
     case "lr_molecules": return { info: (await rotte()).molecules(m.mop || "", m.body || "") };                     // molecules/1 (load, search, get, from_csv, ...): JSON in, JSON out
     case "lr_molecules_archive": return { info: await moleculesStore(m.mop || "", m.body || "") };     // the molecules of the user, kept in the browser (IndexedDB) or, in the app, in a file
-    case "lr_ricerca": return { info: search_number(m.body || "") }; case "lr_reflist": return { info: reflist_parse(m.body || "") }; case "lr_reflist_match": return { info: reflist_match(m.body || "") };
+    case "lr_ricerca": return { info: search_number(m.body || "") }; case "lr_read": return { info: await readText(m.body || "") }; case "lr_reflist": return { info: reflist_parse(m.body || "") }; case "lr_reflist_match": return { info: reflist_match(m.body || "") };
     case "lr_adduct_table": return { info: adduct_table(m.f || "", m.obs || "", m.tol || "", m.delta || "") };
     case "lr_elements": return { info: elements() };  case "lr_oplog": return { info: oplog_entry(m.body || "") };   // the periodic table; one line of the operation log with its actor (oplog/2)
     case "lr_formula": return { info: formula_mz(m.f || "", m.adduct || "") };
@@ -450,7 +450,7 @@ async function handle(ev) {
         postMessage({ id, op: m.op, n: sink.parts ? sink.parts.length : 1, parts: sink.parts || null, file: sink.file || null }, sink.parts ? sink.parts.map(a => a.buffer) : []);
         return;
       }
-      case "natregistro": info = await nativo.registro(String(m.name).split("#")[0], String(m.serie || "")); break;       // one series of the instrument log of a .raw (status log, scan trailer), on demand
+      case "natscan": return nativo.early.answer(m, postMessage); case "natregistro": info = await nativo.registro(String(m.name).split("#")[0], String(m.serie || "")); break;   case "natxic": { const v = nativo.early.xic(m); postMessage({ id, op: m.op, n: v ? v[3] : 0, info: null, buf: v ? v.buffer : null, len: v ? v.length : 0 }, v ? [v.buffer] : []); return; }      // one series of the instrument log of a .raw; natxic: an XIC from the scans while the sample loads (xic-nativo.js), no buffer when the index answers
       case "natsrm": {                                                                // the SRM traces of a sample of a maker's file, for mzFinder (no mzML)
         const b = /** @type {Uint8Array | null} */ (await nativo.srm(m.name));
         postMessage({ id, op: m.op, srm: b }, b ? [b.buffer] : []);

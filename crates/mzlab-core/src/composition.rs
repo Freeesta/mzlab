@@ -348,7 +348,7 @@ pub struct Opts<'a> {
     pub iso_noise_rel: f64,
     pub frag_ppm: Option<f64>,
     pub norm: &'a str,
-    /// Test only: no cut of the ranges to the ion mass, to prove the cut loses nothing.
+    /// Test only: no cut of the ranges to the ion mass and a test of every grid row and carbon count, to prove the cuts lose nothing.
     #[doc(hidden)]
     pub uncut: bool,
 }
@@ -498,7 +498,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
     } else {
         o.tol / 1000.0
     }) * zf.abs();
-    let size = grid::narrow(&mut els, par.as_ref(), (!o.uncut).then_some(t + tol_da))?;
+    grid::narrow(&mut els, par.as_ref(), (!o.uncut).then_some(t + tol_da))?;
     let get = |s: &str| els.iter().find(|(e, _)| e == s).map(|(_, r)| *r);
     let mh = mass_of("H").unwrap();
     let (cmin, cmax) = get("C").unwrap_or((0, (t / 12.0).floor() as i64));
@@ -508,7 +508,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
     let mo: Vec<f64> = others.iter().map(|(s, _)| sym_mass(s)).collect();
     let empty = |ion: &str| {
         let mut e = Out::default();
-        e.raw("{\"mz\":")
+        e.raw("{\"schema\":\"composition/1\",\"mz\":")
             .num(mz)
             .raw(",\"charge\":")
             .int(z as i64)
@@ -523,43 +523,19 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
     };
     // hits: (carbons, hydrogens, mass error); the grid row of hit k is rows[k * no..][..no]
     let no = others.len();
-    let mut hits: Vec<(i64, i64, f64)> = vec![];
-    let mut rows: Vec<i64> = vec![];
-    let mut cur: Vec<i64> = others.iter().map(|(_, r)| r.0).collect();
-    // pre[k] = the first k terms of the dot product added up in order: stepping the last digits of the grid only redoes the tail of the sum, with the same roundings
-    let mut pre = vec![0.0f64; no + 1];
-    for k in 0..no {
-        pre[k + 1] = pre[k] + cur[k] as f64 * mo[k];
-    }
-    let r_top = mh * hmax as f64 + 12.0 * cmax as f64 + tol_da;
-    for _ in 0..size {
-        let r = if others.is_empty() { t } else { t - pre[no] };
-        if r >= -tol_da && r <= r_top {
-            let clo = (cmin as f64).max(((r - mh * hmax as f64 - tol_da) / 12.0).ceil()) as i64;
-            let chi = (cmax as f64).min(((r + tol_da - mh * hmin as f64) / 12.0).floor()) as i64;
-            for cm in clo..=chi {
-                let h0 = (r - 12.0 * cm as f64) / mh;
-                for d in [-1i64, 0, 1] {
-                    let h = h0.round_ties_even() as i64 + d;
-                    let err = r - 12.0 * cm as f64 - h as f64 * mh;
-                    if err.abs() <= tol_da && h >= hmin && h <= hmax {
-                        hits.push((cm, h, err));
-                        rows.extend_from_slice(&cur);
-                    }
-                }
-            }
-        }
-        for d in (0..no).rev() {
-            if cur[d] < others[d].1 .1 {
-                cur[d] += 1;
-                for k in d..no {
-                    pre[k + 1] = pre[k] + cur[k] as f64 * mo[k];
-                }
-                break;
-            }
-            cur[d] = others[d].1 .0;
-        }
-    }
+    let ranges: Vec<(i64, i64)> = others.iter().map(|(_, r)| *r).collect();
+    let (hits, rows) = grid::hits(
+        &grid::Walk {
+            t,
+            tol_da,
+            mh,
+            c: (cmin, cmax),
+            h: (hmin, hmax),
+            ranges: &ranges,
+            masses: &mo,
+        },
+        !o.uncut,
+    );
     if hits.is_empty() {
         return Ok(empty(o.ion));
     }
@@ -810,7 +786,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
         dropped = n - res.len();
     }
     let mut out = Out::default();
-    out.raw("{\"mz\":")
+    out.raw("{\"schema\":\"composition/1\",\"mz\":")
         .num(mz)
         .raw(",\"charge\":")
         .int(z as i64)

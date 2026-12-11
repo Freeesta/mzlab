@@ -21,6 +21,14 @@ pub(super) fn flowkinclass() -> RunsIn {
     }
 }
 
+/// `table.trend` has a `.wasm` of its own: inside `flowcompare` the series, the rank correlation and the fit took it past its cap.
+pub(super) fn flowtrend() -> RunsIn {
+    RunsIn {
+        wasm: Some("flowtrend"),
+        ..flowstat()
+    }
+}
+
 /// `tp.pillars` has a `.wasm` of its own: inside `flowkinclass` the row reader and the transformation rules took it +27 %, over the growth rule.
 pub(super) fn flowpillars() -> RunsIn {
     RunsIn {
@@ -172,6 +180,10 @@ pub(super) fn compare() -> Step {
         Param::number("pseudocount", "Pseudocount")
             .min(0.0)
             .doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
+        Param::choice("pseudocount_rule", "Pseudocount rule", &["auto", "noise", "median"])
+            .default_str("auto")
+            .advanced()
+            .doc("Auto judges presence by the noise of each row in the time-0 files when there is no blank"),
         Param::number("floor", "Pseudocount floor").min(0.0).advanced().doc("Smallest estimated pseudocount (default 1000)"),
         Param::number("rho_min", "Smallest rho").min(0.0).max(1.0).advanced().doc("Spearman rho over time that makes a rise or a fall (default 0.5)"),
         Param::text("states", "Accepted states")
@@ -182,11 +194,12 @@ pub(super) fn compare() -> Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles and times of the files") },
+            Port { optional: true, ..Port::new("index", DataType::Mzidx, "Scan index of the time-0 files (noise of each row)").many() },
         ],
         outs: vec![Port::new("report", DataType::Report, "Each feature against the reference and the blank (compare/1)")],
         params,
         runs_in: flowcompare(),
-        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.stat.ref.notreated"],
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.compare.noiseIndex", "err.stat.ref.notreated"],
         ..Step::core(
             "table.compare",
             "Compare to reference and blank",
@@ -203,6 +216,10 @@ pub(super) fn kinetic_class() -> Step {
         Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").doc("area or height; a CSV table carries areas only"),
         Param::number("factor", "Factor").min(0.0).default_num(d.factor).doc("Ratio a feature must reach against T0, the blank and the dark control"),
         Param::number("pseudocount", "Pseudocount").min(0.0).doc("Added to both sides of every ratio; default 3 x the median of the positive blank values"),
+        Param::choice("pseudocount_rule", "Pseudocount rule", &["auto", "noise", "median"])
+            .default_str("auto")
+            .advanced()
+            .doc("Auto judges presence by the noise of each row in the time-0 files when there is no blank"),
         Param::number("floor", "Pseudocount floor").min(0.0).default_num(FLOOR).advanced().doc("Smallest estimated pseudocount"),
         Param::number("drop", "Fall of a bell").min(0.0).max(1.0).default_num(d.drop).advanced().doc("A course that peaks inside the series and ends at or below this fraction of its peak is a bell"),
         Param::choice("columns", "Class columns", &["off", "on"]).default_str("off").doc("on also writes the table with class columns per condition (port features, .mzfeat only); off writes the report only"),
@@ -211,6 +228,7 @@ pub(super) fn kinetic_class() -> Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
+            Port { optional: true, ..Port::new("index", DataType::Mzidx, "Scan index of the T0 files (noise of each row)").many() },
         ],
         outs: vec![
             Port::new("report", DataType::Report, "One class per feature and condition (kinetic-class/1)").format("kinetic-class/1"),
@@ -218,11 +236,43 @@ pub(super) fn kinetic_class() -> Step {
         ],
         params,
         runs_in: flowkinclass(),
-        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.kinclass.noTreated"],
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.compare.noiseIndex", "err.kinclass.noTreated"],
         ..Step::core(
             "table.kinetic_class",
             "Kinetic class",
             "A class per feature and condition from its time course: bell (rise and fall), rising, decreasing or background, with Max/T0, Max/blank, treated/dark, tmax and t1/2; replicate means with their n; a class only sorts, every row is kept.",
+        )
+    }
+}
+
+/// `table.trend`: direction, size, monotonicity and a fit when the points allow it, with a priority from trend, intensity and level (`flow_trend`); every row is kept.
+pub(super) fn trend() -> Step {
+    use crate::flow_trend::{FULL_FOLD, MIN_FIT, MIN_FOLD, WEIGHTS};
+    let params = vec![
+        Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").doc("area or height; a CSV table carries areas only"),
+        Param::number("min_fold", "Fold of a direction").min(1.0).default_num(MIN_FOLD).doc("Fold of the last point over the first that makes a row rising or falling"),
+        Param::integer("min_fit", "Points for a fit").min(2.0).default_num(MIN_FIT).doc("Points a condition needs for the line of log2 area over time; with fewer the row says few_points"),
+        Param::number("full_fold", "Fold of a full trend").min(1.0).default_num(FULL_FOLD).advanced().doc("Fold at which the size of a trend counts in full"),
+        Param::number("w_trend", "Weight of the trend").min(0.0).default_num(WEIGHTS[0]).doc("Weight of the trend part in the priority"),
+        Param::number("w_intensity", "Weight of the intensity").min(0.0).default_num(WEIGHTS[1]).doc("Weight of the intensity part in the priority"),
+        Param::number("w_level", "Weight of the level").min(0.0).default_num(WEIGHTS[2]).doc("Weight of the identification level part (annot/1) in the priority"),
+        Param::number("pseudocount", "Pseudocount").min(0.0).doc("Added to every mean before a ratio or a logarithm; default 3 x the median of the positive blank values"),
+        Param::number("floor", "Pseudocount floor").min(0.0).default_num(FLOOR).advanced().doc("Smallest estimated pseudocount"),
+    ];
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Feature table"),
+            Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
+            Port { optional: true, ..Port::new("levels", DataType::Annot, "Identification levels by row id (annot/1)") },
+        ],
+        outs: vec![Port::new("report", DataType::Report, "Trend and priority per feature, with the parts of the score (trend/1)").format("trend/1")],
+        params,
+        runs_in: flowtrend(),
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.trend.points"],
+        ..Step::core(
+            "table.trend",
+            "Trend and priority",
+            "How each feature changes across ordered samples: direction, size, monotonicity, a fit only with enough points, and a priority from trend, intensity and identification level with every part and weight printed; the number of points is on every row; it sorts, every row is kept.",
         )
     }
 }

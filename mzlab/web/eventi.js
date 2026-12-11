@@ -7,6 +7,10 @@ const intAll = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then((
 const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.runFiles(p), () => nearMsg(I18N.t("int.autoOff")));
 const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
+// Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring; a press anywhere else ends it
+// too. Not a blur: focus that goes to another element for a moment and is given back by code (a panel drawn again) is still the focus of the click
+document.addEventListener("keydown", e => { if (e.key === "Tab") document.querySelectorAll("canvas[data-ptr]").forEach(c => c.removeAttribute("data-ptr")); }, true);
+document.addEventListener("pointerdown", e => { document.querySelectorAll("canvas[data-ptr]").forEach(c => { if (c !== e.target) c.removeAttribute("data-ptr"); }); }, true);
 function attach(p) {
   const cv = p.cv;
   let drag = null;
@@ -113,9 +117,7 @@ function attach(p) {
   };   // line being dragged on an axis (zooms that axis only)
   cv.addEventListener("mousemove", e => pendHint(p, e));
   if (p.type === "spec" && window.PEAKINFO) PEAKINFO.attach(p);
-  cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no keyboard ring until a key is used
-  cv.addEventListener("keydown", () => { delete cv.dataset.ptr; });
-  cv.addEventListener("blur", () => { delete cv.dataset.ptr; });
+  cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no ring for as long as the click keeps it (arrow keys and +/- on it must not draw a box); Tab to it later shows the ring
   cv.onmouseleave = e => { if (p.type === "spec" && window.XICLENS) XICLENS.leave(p, e); if (p._mk != null) { p._mk = null; drawSoon(p); } axisHint(null, {}); pendHint(p, {}); hideHover(p); lb.hidden = true; if (p.rd) p.rd.textContent = p._msg && p.cur != null ? p._msg : ""; if (p.type === "map" && window.MAPPA) MAPPA.leave(p); };   // no leftover "m/z 289.2": only the useful scan message stays while the cursor is there
   cv.onmousedown = e => {
     if (e.button !== 0 || !p._a) return; const bb = cv.getBoundingClientRect(), px = e.clientX - bb.left, py = e.clientY - bb.top, a = p._a;
@@ -461,7 +463,7 @@ async function showMethod(sel) {
   const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
   h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.loadDam")}</button>`}</div><div class="mgrid">`;
   h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
-  if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the «File and instrument» tab of the Scan menu)
+  if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
     const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
     if (fi && !fi.error) { await loadScript("m:banco-file.js"); h += sec(I18N.t("cmd.fil.name"), `<div class="hri-body">${BFIL.fileHtml(fi)}</div>`); }
   }
@@ -517,6 +519,14 @@ function loadDam() {
   inp.click();
 }
 Q("#np-method").onclick = () => showMethod();
+// the reads of the window start when the pointer or the focus reaches the button: the answers are kept (lr-method.js), the click finds them ready or under way
+let methodAhead = "";
+Q("#np-method").onpointerenter = Q("#np-method").onfocus = () => {
+  const f = E.files[E.cur], key = f ? `${f.k}:${f.label}` : "";
+  if (!f || key === methodAhead) return;      // once per item: a pointer that comes back finds the answers kept
+  methodAhead = key;
+  for (const u of ["api/method?k=", "api/metodo?k=", "api/filemethod?k="]) J(u + f.k).catch(() => { methodAhead = ""; });
+};
 
 // ------------------------------------------------------------------ BioTransformer
 function openBT() { window.open("https://biotransformer.ca/new", "_blank", "noopener"); }

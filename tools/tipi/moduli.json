@@ -77,6 +77,7 @@
     "../../mzlab/web/disegno-etichette.js",
     "../../mzlab/web/disegno-appunti.js",
     "../../mzlab/web/disegno-menu.js",
+    "../../mzlab/web/disegno-pannelli.js",
     "../../mzlab/web/disegno-selezione.js",
     "../../mzlab/web/disegno-link.js",
     "../../mzlab/web/parentesi.js",
@@ -113,6 +114,7 @@
     "../../mzlab/web/infusione-grafo-apri.js",
     "../../mzlab/web/formati-noti.js",
     "../../mzlab/web/gz-flusso.js",
+    "../../mzlab/web/zip-open.js",
     "../../mzlab/web/infusione-grafo-svg.js",
     "../../mzlab/web/infusione-grafo-mol.js",
     "../../mzlab/web/msngrafo-vista.js",
@@ -126,6 +128,7 @@
     "../../mzlab/web/liste-target.js",
     "../../mzlab/web/manifesto.js",
     "../../mzlab/web/mappa-estrai.js",
+    "../../mzlab/web/mappa-tabella-run.js",
     "../../mzlab/web/mappa-feat.js",
     "../../mzlab/web/uv-spettro.js",
     "../../mzlab/web/mappa-dad.js",
@@ -192,6 +195,7 @@
     "../../mzlab/web/rust-filemethod.js",
     "../../mzlab/web/rust-manions.js",
     "../../mzlab/web/rust-rolewords.js",
+    "../../mzlab/web/rust-textread.js",
     "../../mzlab/web/rust-metodo.js",
     "../../mzlab/web/rust-opfs.js",
     "../../mzlab/web/rust-msngrafo.js",
@@ -206,6 +210,8 @@
     "../../mzlab/web/rust-xicbin.js",
     "../../mzlab/web/rust-sonda.js",
     "../../mzlab/web/memoria-avviso.js",
+    "../../mzlab/web/quit-jobs.js",
+    "../../mzlab/web/recent-list.js",
     "../../mzlab/web/rust-supervisor.js",
     "../../mzlab/web/engine-recupera.js",
     "../../mzlab/web/rust-budget.js",
@@ -223,6 +229,8 @@
     "../../mzlab/web/dda-elenco.js",
     "../../mzlab/web/dda-naviga.js",
     "../../mzlab/web/transizioni.js",
-    "../../mzlab/web/workflow.js"
+    "../../mzlab/web/workflow.js",
+    "../../mzlab/web/xic-nativo.js",
+    "../../mzlab/web/xic-provvisorio.js"
   ]
 }

@@ -24,10 +24,24 @@ const X = v => 6 + v / 20 * 150, tx = D.axis(g, X, 0, 20, { base: 80, labelY: 94
 assert.strictEqual(tx.length, 5); assert(calls.filter(c => c[0] === "text").every(c => c[2] >= 1 && c[2] <= 159));
 D.trace(g, { rt, y }, X, v => 80 - v / 1000 * 60, 80, 150, "#e69f00");
 assert.deepStrictEqual(calls.pop(), ["fill", "#e69f00", 0.3]);
-console.log("ok");
 // the lens window: a 0.05 min peak on a 20 min run gets about 10 widths (0.65 min) around the apex; a flat or short trace gets none (the whole run)
 { const b = y.indexOf(Math.max(...y)), w = D.peakWindow({ rt, y }, b);
   assert(w && w[1] - w[0] >= 0.3 && w[1] - w[0] < 2 && w[0] < 14.3 && w[1] > 14.3, w);
   assert.strictEqual(D.peakWindow({ rt: [0, 1, 2], y: [1, 5, 1] }, 1), null);
   const v = D.slice({ rt, y }, w[0], w[1]); assert(v.rt.length > 50 && v.rt.length < 600, v.rt.length); }
 
+// the scan marker stays inside the window: a scan far from the apex widens it (background or a second peak stays comparable); a scan inside changes nothing
+{ const b = y.indexOf(Math.max(...y)), w0 = D.peakWindow({ rt, y }, b), w1 = D.peakWindow({ rt, y }, b, rt[b] + 0.1), w2 = D.peakWindow({ rt, y }, b, rt[b] - 3);
+  assert.deepStrictEqual(w1, w0); assert(w2 && w2[0] <= rt[b] - 3 && w2[1] >= rt[b], w2); }
+{ // NL sits on the title row (a second row ran into the apex label) and the ion is cut first, before the corner button
+  const txt = [], mk = () => ({ font: "", measureText: s => ({ width: 6 * s.length }), clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, closePath() {}, fill() {}, save() {}, restore() {}, setLineDash() {}, fillText(s, x, y) { txt.push([s, x, y]); } });
+  const tr = { rt: [0, 1, 2, 3, 4], y: [0, 2, 8400000, 3, 0] }, look = { line: "l", ink: "i", muted: "m", accent: "a", nl: true };
+  D.draw(mk(), 220, 120, tr, { ...look, title: "m/z 228.8–229.3" });
+  const nl = txt.find(c => c[0].includes("NL 8.4E6")), ti = txt.find(c => c[0].startsWith("m/z"));
+  assert(nl && ti && nl[2] === ti[2] && nl[1] > ti[1], txt); assert(nl[1] + 6 * nl[0].length <= 220 - 20, nl);
+  txt.length = 0; D.draw(mk(), 200, 120, tr, { ...look, title: "m/z 228.8\u2013229.3 \u00b7 a very long file name" });
+  const n2 = txt.find(c => c[0].includes("NL 8.4E6")), t2 = txt.find(c => c[0].startsWith("m/z"));
+  assert(n2 && t2 && t2[0].endsWith("\u2026") && t2[0].length >= 16, txt); assert(n2[1] + 6 * n2[0].length <= 200 - 20, n2);
+  txt.length = 0; D.draw(mk(), 110, 120, tr, { ...look, title: "m/z 228.8\u2013229.3" });
+  assert(!txt.some(c => c[0].includes("NL")) && txt.some(c => c[0].startsWith("m/z 228")), txt); }
+console.log("ok");

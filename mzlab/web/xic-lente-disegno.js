@@ -80,12 +80,15 @@ const XICDRAW = (() => {
     for (let i = 0; i < t.rt.length; i++) if (t.rt[i] >= x0 && t.rt[i] <= x1) { v.rt.push(t.rt[i]); v.y.push(t.y[i]); }
     return v;
   }
-  /** The RT window around the apex of a trace: 5 widths of the peak (at 10 % of its height) on each side, so the peak fills about a tenth of the width, never less than 0.3 min in total;
-   * null when there is no clear peak or the window would be the whole run. @param {{ rt: number[], y: number[] }} t @param {number} b */
-  function peakWindow(t, b) {
+  /** The RT window around the apex of a trace: 8 widths of the peak (at 10 % of its height) on each side, never less than 0.6 min in total, and always wide enough
+   * to hold the scan marker `scan` (so a small second peak or plain background stays comparable with the line of the scan);
+   * null when there is no clear peak or the window would be the whole run. @param {{ rt: number[], y: number[] }} t @param {number} b @param {number | null} [scan] */
+  function peakWindow(t, b, scan) {
     const n = t.rt.length, top = t.y[b]; if (n < 3 || !(top > 0)) return null;
     let l = b, r = b; while (l > 0 && t.y[l - 1] >= top * .1) l--; while (r < n - 1 && t.y[r + 1] >= top * .1) r++;
-    const half = Math.max(5 * (t.rt[r] - t.rt[l]), 0.15), x0 = t.rt[b] - half, x1 = t.rt[b] + half;
+    const half = Math.max(8 * (t.rt[r] - t.rt[l]), 0.3);
+    let x0 = t.rt[b] - half, x1 = t.rt[b] + half;
+    if (scan != null) { const pad = half / 4; x0 = Math.min(x0, scan - pad); x1 = Math.max(x1, scan + pad); }
     return x0 <= t.rt[0] && x1 >= t.rt[n - 1] ? null : [Math.max(x0, t.rt[0]), Math.min(x1, t.rt[n - 1])];
   }
   /** @param {number} v the intensity as «1.2E5» */
@@ -97,19 +100,25 @@ const XICDRAW = (() => {
    * @returns {{ x0: number, y0: number, x1: number, y1: number, tx: number[], ax: number, ay: number } | null} the plot box (x0..x1 × y0..y1), the tick x positions and the apex
    */
   function draw(g, w, h, t, o) {
-    const L = 6, R = 6, Tp = o.title ? 28 : 12, Bt = 14, pw = w - L - R, ph = h - Tp - Bt, base = Tp + ph;
+    const L = 6, R = 6, Tp = o.title ? 26 : 12, Bt = 14, pw = w - L - R, ph = h - Tp - Bt, base = Tp + ph;
     if (o.win) t = windowOf(t, o.win[0], o.win[1]);
     const n = t.rt.length;
     g.clearRect(0, 0, w, h); g.font = "10px sans-serif"; g.textBaseline = "alphabetic";
-    if (o.title) {      // the ion and its tolerance, cut with an ellipsis before the corner button
-      let s = o.title; const room = w - L - 26; g.fillStyle = o.ink; g.textAlign = "left";
-      while (s.length > 3 && g.measureText(s).width > room) s = s.slice(0, -2);
-      g.fillText(s === o.title ? s : s.trimEnd() + "\u2026", L, 12);
+    let ym = 0; for (let i = 0; i < n; i++) if (t.y[i] > ym) ym = t.y[i];
+    const nl = o.nl && ym > 0 ? "NL " + sci(ym) : "";
+    if (o.title) {      // ion · NL on one row (a second row hit the apex label); the ion is cut before the corner button
+      g.textAlign = "left"; g.font = "9px sans-serif";
+      let tail = nl ? " \u00b7 " + nl : "", tw = g.measureText(tail).width; g.font = "10px sans-serif";
+      const cut = (/** @type {number} */ room) => { let s = o.title || ""; while (s.length > 3 && g.measureText(s).width > room) s = s.slice(0, -2); return s; };
+      let s = cut(w - L - 26 - tw);
+      if (tail && s !== o.title && s.length < 16) { tail = ""; s = cut(w - L - 26); }   // too narrow: the ion range wins over NL
+      if (s !== o.title) s = s.trimEnd() + "\u2026";
+      g.fillStyle = o.ink; g.fillText(s, L, 12);
+      if (tail) { const sx = L + g.measureText(s).width; g.font = "9px sans-serif"; g.fillStyle = o.muted; g.fillText(tail, sx, 12); g.font = "10px sans-serif"; }
     }
     g.strokeStyle = o.line; g.lineWidth = 1; g.beginPath(); g.moveTo(L, base + .5); g.lineTo(L + pw, base + .5); g.stroke();
     if (!n) return null;
     const x0 = o.win ? o.win[0] : t.rt[0], x1 = o.win ? o.win[1] : t.rt[n - 1], span = x1 - x0 || 1;
-    let ym = 0; for (let i = 0; i < n; i++) if (t.y[i] > ym) ym = t.y[i];
     const X = (/** @type {number} */ v) => L + (v - x0) / span * pw, Y = (/** @type {number} */ v) => base - (ym > 0 ? v / ym : 0) * ph;
     // axis: round equidistant values, the first and the last kept inside the box
     const tx = axis(g, X, x0, x1, { base, labelY: h - 2, lo: 1, hi: w - 1, color: o.muted, font: "9px sans-serif" });
@@ -118,7 +127,7 @@ const XICDRAW = (() => {
       g.save(); g.strokeStyle = o.muted; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(o.scanRt), Tp); g.lineTo(X(o.scanRt), base); g.stroke(); g.restore();
     }
     trace(g, t, X, Y, base, pw, o.accent);
-    if (o.nl && ym > 0) { g.fillStyle = o.muted; g.textAlign = "left"; g.font = "9px sans-serif"; g.fillText("NL " + sci(ym), L, o.title ? 24 : 9); g.font = "10px sans-serif"; }
+    if (nl && !o.title) { g.fillStyle = o.muted; g.textAlign = "left"; g.font = "9px sans-serif"; g.fillText(nl, L, 9); g.font = "10px sans-serif"; }
     const b = apex(t), ax = X(t.rt[b]), ay = Y(t.y[b]);
     if (o.label) apexLabel(g, t, b, ax, ay, L, L + pw, o.ink);
     return { x0: L, y0: Tp, x1: L + pw, y1: base, tx, ax, ay };

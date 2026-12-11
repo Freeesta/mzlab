@@ -6,6 +6,7 @@ mod companions;
 mod detect;
 mod detect_presets;
 mod group;
+mod halogen;
 mod ident;
 mod ident_annot;
 mod ident_formula;
@@ -73,8 +74,10 @@ pub fn registry() -> Vec<Step> {
         stats::stats(),
         stats::pca(),
         stats::kmd(),
+        halogen::halogen(),
         stats::compare(),
         stats::kinetic_class(),
+        stats::trend(),
         pillars::pillars(),
         stats::plausible(),
         detect::ms2_link(),

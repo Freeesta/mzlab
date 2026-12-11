@@ -165,7 +165,7 @@ pub fn hilite_json(request: &str) -> Result<String> {
         "lr" => true,
         _ => return Err(bad()),
     };
-    let d = Mol::drawing_from_molfile(mf).map_err(|_| Error::new("error.hilite.molfile"))?;
+    let d = Mol::drawing_unsited(mf).map_err(|_| Error::new("error.hilite.molfile"))?;
     let canvas = d.mol;
     let n = canvas.atoms.len();
     let selected = atoms_of(v.get("selected"), n)?;

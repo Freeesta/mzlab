@@ -45,7 +45,7 @@ export function segnala(e, where = "") {
     box = document.createElement("div");
     box.id = BOX;
     box.setAttribute("role", "alert");
-    box.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:100001;max-width:min(460px,calc(100vw - 24px));display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);color:var(--ink);border:1px solid var(--bad);border-left:4px solid var(--bad);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.22);font-size:13px";
+    box.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:100001;max-width:min(460px,calc(100vw - 24px));display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);color:var(--ink);border:1px solid var(--bad);border-left:4px solid var(--bad);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.22);font-size:calc(13px*var(--tz,1))";
     const m = document.createElement("span");
     m.className = "errmsg"; m.style.flex = "1 1 220px";
     const cp = document.createElement("button");

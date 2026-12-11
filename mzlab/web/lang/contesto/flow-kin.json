@@ -11,5 +11,10 @@
   "flow.kin.pointOut": "Hover text of a point not used; {file}, {t} = time (min), {why} = reason words.",
   "flow.kin.stripPoint": "Hover text of a bar of the UV strip; {file}, {t} = time (min), {f} = UV factor.",
   "flow.kin.files": "Caption of the files table; {label} = file name.",
-  "flow.kin.choices": "Caption of the automatic choices table; {label} = file name."
+  "flow.kin.choices": "Caption of the automatic choices table; {label} = file name.",
+  "flow.trend.counts": "Note in the trend view; {rows} = features, {rising}, {falling}, {flat} = features per direction.",
+  "flow.trend.weights": "Note in the trend view; {w_trend}, {w_intensity}, {w_level} = the weights, {min_fit} = the points a fit needs.",
+  "flow.trend.rows": "Caption of the trend table; {shown} = rows shown, {total} = all rows.",
+  "flow.trend.label": "Accessible name of the trend table; {label} = file name.",
+  "flow.trend.showAll": "Button under the trend table; {total} = all rows."
 }

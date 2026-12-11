@@ -1,8 +1,23 @@
 /* Desktop app only (prepare.py links it after app.css). macOS: the title bar is an overlay, the header sits on the line of the traffic lights. */
 html.desk-mac header{padding-left:116px;min-height:52px;box-sizing:border-box;-webkit-user-select:none;user-select:none}
 html.desk-mac.desk-fs header{padding-left:12px}
+/* macOS: the 3D viewer (dialog.m3d) covers the whole window, so its read-out line starts right of the traffic lights; full screen has none */
+html.desk-mac dialog.m3d .m3d-read{left:116px}
+html.desk-mac.desk-fs dialog.m3d .m3d-read{left:12px}
 /* Windows and Linux: the header is the title bar and carries the window buttons at its right end */
 html.desk-custom header{min-height:38px;box-sizing:border-box;padding-right:0;-webkit-user-select:none;user-select:none}
 #win-ctl{display:flex;align-self:stretch;margin-left:4px}
 #win-ctl button{width:46px;border:0;border-radius:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;min-height:0;cursor:default}
 #win-ctl button:hover{background:var(--soft)}#win-ctl #win-cls:hover{background:#c42b1c;color:#fff}
+/* Narrow window (half a laptop screen, 500-760 px): the header wraps, so the window buttons leave the flow and stay at the top right; the first row keeps their room */
+html.desk-custom header .hq{margin-left:auto}
+@media (max-width:760px){html.desk-custom header{position:relative;padding-right:146px}html.desk-custom #win-ctl{position:absolute;top:0;right:0;height:38px;margin:0}}
+/* Manners of an app: the chrome is not text (no selection, an arrow on buttons); tables, values and fields stay selectable; no rubber band, no page pinch */
+html.desk-mac,html.desk-custom{overscroll-behavior:none;touch-action:pan-x pan-y}
+html.desk-mac :is(header,nav,button,summary,label,select,.bar,.hd,.tbs,.chip,#stbar,#sb-pane),html.desk-custom :is(header,nav,button,summary,label,select,.bar,.hd,.tbs,.chip,#stbar,#sb-pane){-webkit-user-select:none;user-select:none}
+html.desk-mac :is(button,summary,select,label,[role=button]),html.desk-custom :is(button,summary,select,label,[role=button]){cursor:default!important}
+html.desk-mac :is(input,textarea,table,td,th,pre,.mono),html.desk-custom :is(input,textarea,table,td,th,pre,.mono){-webkit-user-select:text;user-select:text}
+html.desk-mac :is(img,svg,a),html.desk-custom :is(img,svg,a){-webkit-user-drag:none}
+/* full screen on Windows and Linux (F11): the window buttons go away and the header gives their room back */
+html.desk-custom.desk-fs #win-ctl{display:none}
+html.desk-custom.desk-fs header{padding-right:12px}

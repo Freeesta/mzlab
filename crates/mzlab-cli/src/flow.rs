@@ -330,7 +330,6 @@ const EXECUTORS: &[(&str, Exec)] = &[
     ("features.table", Exec::File("report", table_job)),
     ("features.estimate", Exec::Made(estimate_job)),
     ("table.stats", Exec::Made(stats_job)),
-    ("table.kmd", Exec::File("report", crate::flow_kmd::kmd_job)),
     ("table.pca", Exec::File("report", crate::flow_pca::pca_job)),
     ("spectra.match", Exec::File("hits", match_job)),
     ("spectra.insilico", Exec::File("candidates", insilico_job)),
@@ -414,6 +413,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(crate::flow_transitions::EXECUTORS)
         .chain(crate::flow_drift::EXECUTORS)
         .chain(crate::flow_group::EXECUTORS)
+        .chain(crate::flow_kmd::EXECUTORS)
         .chain(crate::flow_companions::EXECUTORS)
         .chain(crate::flow_union::EXECUTORS)
         .chain(crate::flow_curve::kinetics::EXECUTORS)
@@ -466,7 +466,7 @@ impl Runner for FileRunner {
         }
         let ms = start.elapsed().as_secs_f64() * 1e3;
         if let Some(order) = &self.progress {
-            let line = crate::flow_run::progress_line(order, job, ms, cached, made.as_ref().err());
+            let line = crate::flow_run::progress_line(order, job, ms, cached, made.as_ref());
             eprintln!("{line}");
         }
         if let Some(done) = &self.done {

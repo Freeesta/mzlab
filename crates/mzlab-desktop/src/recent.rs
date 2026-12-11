@@ -1,0 +1,150 @@
+//! The files and folders the app opened last (`recent.json` of the data folder), newest first, at most `CAP`. Pure rules and a small file: no window
+//! system here. A group opened together (one dialog, one drop) is ONE entry; the page gets labels and a `missing` flag, never a full path.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// Entries kept; the oldest one falls off.
+pub const CAP: usize = 12;
+const FILE: &str = "recent.json";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    /// One data file, or several opened together.
+    File,
+    /// A dataset folder (an Agilent `.D`) or a folder the app was pointed at.
+    Folder,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entry {
+    /// Sorted, so the same set of files is the same entry whatever the order they came in.
+    pub paths: Vec<PathBuf>,
+    pub kind: Kind,
+    /// Seconds since 1970 of the last opening.
+    pub opened: u64,
+}
+
+/// What the page sees of an entry: no path.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct View {
+    pub i: usize,
+    /// The file name, or `N files from <folder>` (`n` > 1: the page builds the words from `name`, `n` and `parent`).
+    pub name: String,
+    pub n: usize,
+    pub parent: String,
+    pub kind: Kind,
+    pub opened: u64,
+    pub missing: bool,
+}
+
+#[derive(Default, Debug)]
+pub struct Recent {
+    list: Vec<Entry>,
+}
+
+fn last(p: &Path) -> String {
+    p.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| p.to_string_lossy().into_owned())
+}
+
+impl Recent {
+    /// What a previous run left; a missing or damaged file is an empty list (a list of recents is never worth an error).
+    pub fn load(dir: &Path) -> Recent {
+        let list: Vec<Entry> = std::fs::read(dir.join(FILE))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        Recent {
+            list: list
+                .into_iter()
+                .filter(|e| !e.paths.is_empty())
+                .take(CAP)
+                .collect(),
+        }
+    }
+
+    /// Written whole or not at all (a temp file renamed over the old one).
+    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        let tmp = dir.join(format!("{FILE}.tmp"));
+        std::fs::write(
+            &tmp,
+            serde_json::to_vec(&self.list).map_err(std::io::Error::other)?,
+        )?;
+        std::fs::rename(&tmp, dir.join(FILE))
+    }
+
+    /// Puts what was just opened first; the same set of paths is moved, not doubled; more than `CAP` drops the oldest.
+    pub fn add(&mut self, mut paths: Vec<PathBuf>, kind: Kind, now: u64) {
+        paths.sort();
+        paths.dedup();
+        if paths.is_empty() {
+            return;
+        }
+        self.list.retain(|e| e.paths != paths);
+        self.list.insert(
+            0,
+            Entry {
+                paths,
+                kind,
+                opened: now,
+            },
+        );
+        self.list.truncate(CAP);
+    }
+
+    /// The entries for the page; `exists` says whether a path is still on the disk (a group is missing when any of its files is).
+    pub fn view(&self, exists: &dyn Fn(&Path) -> bool) -> Vec<View> {
+        self.list
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                let first = &e.paths[0];
+                let parent = first.parent().map(last).unwrap_or_default();
+                let name = if e.paths.len() == 1 {
+                    last(first)
+                } else {
+                    String::new()
+                };
+                View {
+                    i,
+                    name,
+                    n: e.paths.len(),
+                    parent,
+                    kind: e.kind,
+                    opened: e.opened,
+                    missing: !e.paths.iter().all(|p| exists(p)),
+                }
+            })
+            .collect()
+    }
+
+    /// The paths of entry `i`, to open them again.
+    pub fn paths(&self, i: usize) -> Option<&[PathBuf]> {
+        self.list.get(i).map(|e| e.paths.as_slice())
+    }
+
+    pub fn remove(&mut self, i: usize) -> bool {
+        if i < self.list.len() {
+            self.list.remove(i);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.list.clear();
+    }
+
+    pub fn len(&self) -> usize {
+        self.list.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+}
