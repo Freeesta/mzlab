@@ -4,7 +4,7 @@ Read docs/coda/BRIEF.md.
 
 **Goal.** An mzML whose spectra are damaged one by one opens with everything else, the same way in the site, the app and the CLI (owner's rule, 11 Dec 2026: a damaged file is flagged clearly and opened with what is readable). Today one bad spectrum refuses the whole file.
 
-**Cases (from `docs/studies/MZML_ANY_FILE_STUDY.md`).** NaN or infinite m/z or intensity points (a Waters export: NaN in most spectra, `err.file.nonFinite`); two arrays of different lengths (`err.file.mzmlLengths`); broken base64 (`err.file.base64`); broken zlib (`err.file.zlib`); a Numpress array that does not decode (`err.file.numpress`); the same in a chromatogram (`err.file.nonFiniteTrace`).
+**Cases.** NaN or infinite m/z or intensity points (a Waters export: NaN in most spectra, `err.file.nonFinite`); two arrays of different lengths (`err.file.mzmlLengths`); broken base64 (`err.file.base64`); broken zlib (`err.file.zlib`); a Numpress array that does not decode (`err.file.numpress`); the same in a chromatogram (`err.file.nonFiniteTrace`).
 
 **Read first.** `docs/agenti/mzml-matrix.md`, `docs/agenti/readers-open.md`, `crates/mzlab-core/src/mzml.rs` (`parse_loop`, `Losses`), `mzml/peaks.rs` (`assemble`), `mzml/help*` (helper workers: errors come back in order), `readers/skips.rs` (`Skips`, `SPECTRUM_DAMAGED` = `warn.file.damaged`, already used by the vendor readers: the spectrum stays as a row with no points), `readers_finite.rs`, `scantable.rs` (`finished`: NaN RT or TIC in a header).
 
