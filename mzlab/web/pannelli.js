@@ -541,6 +541,7 @@ function plotMeta(/** @type {Pannello} */ p) {
   if (ibOf(p)) d.push(I18N.t("export.desc.ibk", { text: ibkText(ibOf(p)) }));
   else if (p.fondo && p.fondo.mode === "auto") d.push(I18N.t("export.desc.fondoAuto", { text: fondoText(p) }));
   if (window.SUBREF && SUBREF.text(p)) d.push(SUBREF.text(p));
+  if (window.AMPLI && AMPLI.text(p)) d.push(AMPLI.text(p));         // amplified stretches: the image says it, the data stay as measured
   if (a.x0 != null) d.push(I18N.t("export.desc.axis", { a: a.x0.toFixed(p.type === "spec" ? 1 : 2), b: a.x1.toFixed(p.type === "spec" ? 1 : 2) }));
   return [["Title", ptitleP(p) || I18N.t("export.meta.chart")], ["Description", d.join("; ")], ["Plot type", p.type + (p.kind ? " " + p.kind : "")], ["Source", fs.map(f => f.label).join(", ")]];
 }
