@@ -3,6 +3,7 @@
 //! of every merge, conflict, drop and automatic choice. The CLI executor calls `union_text`; the `flowtab` `.wasm` calls its parts (`table_polarity`,
 //! `series_signs`, `signed_csv`, `signs_logged`) around the join of the `rotte` `.wasm`, so the bytes are the same. A `polarity` column is written only
 //! when two tables were made in known, different polarities (a negative A table beside a positive C table), so a union of one polarity keeps its bytes.
+//! A series may also be a plain CSV target list (`plain_csv`): the marked points of the map join the table without replacing a row.
 
 use crate::export::fix;
 use crate::store::{origin_from_meta, read_table};
@@ -20,8 +21,19 @@ pub struct Made {
     pub doc: String,
 }
 
+/// A series given as a CSV target list instead of a `.mzfeat` (the points a user marked on the map, `marked.csv`): `id,mz,rt` first, the window
+/// columns optional. It is taken as written; `series_union` checks every line and names the bad one (`err.union.table`).
+fn plain_csv(table: &[u8]) -> Option<String> {
+    table
+        .starts_with(b"id,mz,rt")
+        .then(|| String::from_utf8_lossy(table).into_owned())
+}
+
 /// The CSV of one series from its `.mzfeat`: the ids are the stable row ids of the table, the window is the median RT range of the row (empty without one).
 pub fn series_csv(table: &[u8]) -> Result<String> {
+    if let Some(c) = plain_csv(table) {
+        return Ok(c);
+    }
     let (t, _) = read_table(table)?;
     let mut out = String::from("id,mz,rt,rt_range:min,rt_range:max\n");
     for r in 0..t.len() {
@@ -45,6 +57,10 @@ pub fn series_csv(table: &[u8]) -> Result<String> {
 /// The same table as an aligned one (`states` given): one `datafile:<F>:feature_state` column per file so `series_union` makes a series of each file and
 /// keeps the rows whose state is accepted; `F` is the input name without its extension, `fileN` for a table that names none.
 pub fn aligned_csv(table: &[u8]) -> Result<String> {
+    // a CSV target list has no files and no states: it stays one series
+    if let Some(c) = plain_csv(table) {
+        return Ok(c);
+    }
     let (t, meta) = read_table(table)?;
     let names = origin_from_meta(&meta).inputs;
     let file = |k: usize| {
@@ -76,6 +92,9 @@ pub fn aligned_csv(table: &[u8]) -> Result<String> {
 /// The polarity a `.mzfeat` was made in, from its recipe: the registry polarity of a `tp.suspects` table, else the detection polarity
 /// (`tables::recipe_polarity`); 0 when the recipe does not say. Reads the meta only.
 pub fn table_polarity(table: &[u8]) -> Result<i32> {
+    if plain_csv(table).is_some() {
+        return Ok(0);
+    }
     let meta = open(&mut Slice(table), table.len() as u64, "table")?.meta;
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
     Ok(match parse(recipe.as_bytes()) {
