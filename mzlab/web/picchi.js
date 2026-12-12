@@ -358,12 +358,14 @@ async function drawSpec(p, snapped) {
   const hidOf = (/** @type {Bag} */ x) => { const f = cst(x), t1 = 0.01 * maxOf(x.d.y, 1e-9); return (/** @type {number} */ j) => !p.showHid && x.d.y[j] >= t1 && !!(f(j) && f(j).hid); };
   p._a.tipOf = (/** @type {Bag} */ b) => {                                       // the box of a peak: the mouse (hov) and the arrow keys (peak-info.js) show the same
     const rf = p.meas && p.meas.ref != null ? `<div>Δ<i>m/z</i> <b>${Math.abs(b.m - p.meas.ref).toFixed(hrp ? DECP : 1)}</b> <span class="sm">from ${p.meas.ref.toFixed(hrp ? DECP : 1)}</span>${hrp ? ` <span class="sm">(${((b.m - p.meas.ref) * 1000).toFixed(1)} mDa)</span>` : ""}</div>` : "";
-    return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y, ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}` };
+    return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y * AK(b.m), ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}` };
   };
   p._a.hov = (/** @type {number} */ px) => { const b = p._a.snap(px, window.PEAKINFO ? PEAKINFO.tol(false) : 14); return b ? p._a.tipOf(b) : null; };       // peak nearest to the mouse
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge
-  data.forEach(x => {
-    const color = specColor(x);
+  // «Amplify region…» (amplifica.js): only the drawn height changes; a panel restored with amplified stretches is drawn again once the module is in
+  if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p)); const AK = (/** @type {number} */ m) => (window.AMPLI ? AMPLI.k(p, m) : 1);
+  data.forEach(x0d => {
+    const x = window.AMPLI ? AMPLI.view(p, x0d) : x0d, color = specColor(x);
     g.strokeStyle = color; g.lineWidth = 1.4;
     if (x.multi) g.globalAlpha = 0.55; else g.globalAlpha = 1.0;
     g.beginPath();
@@ -388,12 +390,13 @@ async function drawSpec(p, snapped) {
       [[1, ecss("--diff-pos")], [-1, ecss("--diff-neg")]].forEach(([sg, col]) => { g.strokeStyle = col; g.beginPath(); for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] * sg <= 0) continue; g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke(); });
       g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + 0.5); g.lineTo(W - M.r, Math.round(Y(0)) + 0.5); g.stroke();      // the zero line
     } else { const hid = cont ? hidOf(x) : null; let /** @type {number[]} */ dim = [];     // many more bars than pixels (a whole HR run summed: ~730 000): only the tallest of each pixel column, as rectangles (= a butt-capped line; one line per peak: 1.3 s a drawing at 4x CPU, one path of 1000: ~40 ms of raster)
-      if (vis1 - vis0 > 4 * (W - M.l - M.r)) { const tc = tallCols(x.d, vis0, vis1, X, x0, x1, `${x0},${x1},${W},${M.l},${M.r}`, hid); tall = x.tall = tc.idx; dim = tc.dim; g.fillStyle = color; const lw = g.lineWidth, y0 = Y(0); for (const j of tc.idx) { const y1 = Y(x.d.y[j]); g.fillRect(X(x.d.mz[j]) - lw / 2, Math.min(y0, y1), lw, Math.abs(y0 - y1)); } } else for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1) continue; if (hid && hid(j)) { dim.push(j); continue; } g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke();
+      if (vis1 - vis0 > 4 * (W - M.l - M.r)) { const tc = tallCols(x.d, vis0, vis1, X, x0, x1, `${x0},${x1},${W},${M.l},${M.r}`, hid); tall = x0d.tall = tc.idx; dim = tc.dim; g.fillStyle = color; const lw = g.lineWidth, y0 = Y(0); for (const j of tc.idx) { const y1 = Y(x.d.y[j]); g.fillRect(X(x.d.mz[j]) - lw / 2, Math.min(y0, y1), lw, Math.abs(y0 - y1)); } } else for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1) continue; if (hid && hid(j)) { dim.push(j); continue; } g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke();
       if (dim.length) { g.save(); g.strokeStyle = ecss("--line"); g.globalAlpha = 1; g.beginPath(); dim.forEach(j => { g.moveTo(X(x.d.mz[j]), Y(0)); g.lineTo(X(x.d.mz[j]), Y(x.d.y[j])); }); g.stroke(); g.restore(); } }
     g.fillStyle = color;                                          // a small triangle on every cut bar
     const cut = (/** @type {number} */ j) => { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= ymax) return; g.beginPath(); g.moveTo(X(m) - 4, M.t + 7); g.lineTo(X(m) + 4, M.t + 7); g.lineTo(X(m), M.t); g.closePath(); g.fill(); }; if (tall) tall.forEach(cut); else for (let j = vis0; j < vis1; j++) cut(j);
   });
   g.restore();
+  if (window.AMPLI) AMPLI.marks(p, g, X, x0, x1);
   const d0 = data[0].d, /** @type {[number, number][]} */ pk = [];
   const top0 = topAbs(d0.y), thr = (p.thr ?? 5) / 100 * top0, NL = p.nlab ?? 10, DEC = DECP;       // labels: only the peaks above the threshold, at most NL
   const hid0 = cont ? hidOf(data[0]) : null;
@@ -405,7 +408,7 @@ async function drawSpec(p, snapped) {
   /** @type {Bag[]} */ const lbls = []; p._a.lbls = lbls;                      // clickable labels: hover draws a small box, right click opens the menu
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) { const px = X(m), t = m.toFixed(DEC), w = g.measureText(t).width, pin = pinned.some((/** @type {number[]} */ v) => v[0] === m); if (!pin && (used.length - pinned.length >= NL || used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue; used.push({ x: px, w }); const fo = p.fm && p.fm.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4), up = fo ? 13 * fz() : 0;   // a formula applied to the peak (candidate, italic) sits between the m/z and the bar
     // the label clears the tallest bar under its own width (a taller neighbour must not cross the text)
-    let yb = Y(y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < px - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= px + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j], ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
+    let yb = Y(y > 0 ? Math.min(y * AK(m), ymax) : y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < px - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= px + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j] * AK(d0.mz[j]), ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
     const ly = y < 0 ? Y(y) + 15 : yb - 4 - up;
     if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, px, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
     g.fillText(t, px, ly);

@@ -24,5 +24,17 @@
   "ctx.uv.where": "Header row of the UV spectrum menu; {nm} = wavelength under the pointer.",
   "ctx.uv.wlAt": "Entry of the UV spectrum menu that opens the DAD trace at a wavelength; {nm} = wavelength under the pointer, rounded.",
   "etpk.nm": "Wavelength in nanometers in the label of a PDA/UV peak (e.g. \"14.26 · 254 nm\"); {v} = wavelength.",
-  "etpk.tip.int": "Tooltip of the label of a chromatogram peak; {y} = apex intensity."
+  "etpk.tip.int": "Tooltip of the label of a chromatogram peak; {y} = apex intensity.",
+  "ctx.spec.amp": "Right-click menu of a spectrum: draw a chosen m/z stretch taller (display only).",
+  "ctx.spec.amp.tip": "Tooltip of «Amplify region…».",
+  "ctx.spec.ampOff": "Right-click menu of a spectrum: remove every amplified stretch.",
+  "amp.desc": "One amplified stretch in the image description and data sheet; {k} = factor, {a}, {b} = m/z bounds.",
+  "amp.pick": "Line drawn on the spectrum while the user drags the stretch to amplify; {k} = factor.",
+  "amp.range": "Prompt for the stretch to amplify when the menu was opened by keyboard.",
+  "amp.range.bad": "Error when the typed stretch cannot be read; {v} = what was typed.",
+  "amp.custom": "Last row of the factor menu: type another factor.",
+  "amp.custom.tip": "Tooltip of the row «Other factor…».",
+  "amp.custom.ask": "Prompt for a custom amplification factor.",
+  "amp.custom.bad": "Error when the typed factor is not a positive number; {v} = what was typed.",
+  "amp.factor.tip": "Tooltip of a factor row (×2, ×5…); {k} = factor."
 }

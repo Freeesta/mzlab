@@ -53,3 +53,4 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | AGENT-BENCH-TASKS | `docs/coda/prompt/AGENT-BENCH-TASKS.md` | needs owner decision: not before March 2027 (owner 9 Dec) | M · tasks with known answers for AI agents (paper B) |
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | M · `preferred-citation` in CITATION.cff |
 | LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | M · bio.tools, MS software lists, forum answer |
+| DOI-ORCID-FILL | `docs/coda/prompt/DOI-ORCID-FILL.md` | needs owner decision: after the Zenodo release gives the DOI and the ORCID is chosen | M · fill `DOI` in `cite.rs` and `doi`/`orcid` in `CITATION.cff` |
