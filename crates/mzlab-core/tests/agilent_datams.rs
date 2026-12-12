@@ -60,6 +60,7 @@ fn a_data_ms_record_that_does_not_frame_ends_the_read() {
     assert_eq!((d.records.len(), d.missing, d.damaged), (2, 1, 0));
 }
 
+#[cfg(feature = "estesi")]
 /// `bytes` of `encode_data_ms` with every record flagged as a SIM scan (low byte of the flag word 3, as ChemStation writes `dataSim.ms`).
 fn as_sim(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
     let mut at = 0x140;
@@ -70,6 +71,7 @@ fn as_sim(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
     bytes
 }
 
+#[cfg(feature = "estesi")]
 #[test]
 fn a_scan_sim_run_reads_both_files_in_time_order() {
     use mzlab_core::agilent::{SCAN_FULL, SCAN_SIM};
@@ -130,6 +132,7 @@ fn a_scan_sim_run_reads_both_files_in_time_order() {
     assert!(doc.contains("dataSim.ms: could not be read"), "{doc}");
 }
 
+#[cfg(feature = "estesi")]
 #[test]
 fn a_record_flagged_sim_is_a_sim_scan_without_a_method() {
     use mzlab_core::agilent::SCAN_SIM;
@@ -145,6 +148,7 @@ fn a_record_flagged_sim_is_a_sim_scan_without_a_method() {
     assert_eq!(d.records[0].scan_type, SCAN_SIM);
 }
 
+#[cfg(feature = "estesi")]
 #[test]
 fn an_lc_msd_folder_opens_from_its_msd_file() {
     use mzlab_core::readers::{self, FileSet, Limits, Member};
@@ -165,4 +169,36 @@ fn an_lc_msd_folder_opens_from_its_msd_file() {
     assert_eq!(l.index(0).unwrap().len(), 2);
     assert_eq!(l.scan(0, 1).unwrap().mz, vec![151.0]);
     assert!(l.method(0).unwrap().contains("MSD1.MS"));
+}
+
+/// The engine (without `estesi`) refuses a Scan/SIM run and an LC/MSD run with `err.file.agilent`, the key the site hands to the `agilent` module; a
+/// `data.ms` alone still opens on the engine.
+#[cfg(not(feature = "estesi"))]
+#[test]
+fn the_engine_hands_scan_sim_and_lc_msd_runs_to_the_module() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let b = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
+    let set = |names: &[&str]| FileSet {
+        members: names
+            .iter()
+            .map(|n| Member {
+                name: n.to_string(),
+                dim: b.len() as u64,
+                data: Box::new(b.clone()),
+                sha1: None,
+            })
+            .collect(),
+    };
+    for names in [&["g.D/data.ms", "g.D/dataSim.ms"][..], &["l.D/MSD1.MS"]] {
+        assert_eq!(
+            readers::riconosci(&mut set(names)).map(|v| v.id),
+            Some("agilent-d")
+        );
+        let e = readers::open(set(names), &Limits::sito())
+            .err()
+            .expect("refused");
+        assert_eq!(e.key, "err.file.agilent", "{names:?}");
+    }
+    let mut l = readers::open(set(&["g.D/data.ms"]), &Limits::sito()).unwrap();
+    assert_eq!(l.index(0).unwrap().len(), 2);
 }

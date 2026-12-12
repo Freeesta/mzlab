@@ -27,13 +27,9 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
-/// ChemStation files: the SIM half of a Scan/SIM run, and the file of an LC/MSD run («MSD Spectral File»), read as `data.ms` when that is missing.
+/// ChemStation files the engine leaves to the `agilent` module (`agilent_ext`): the SIM half of a Scan/SIM run, and the file of an LC/MSD run.
 const DATA_SIM: &str = "dataSim.ms";
 const MSD: &str = "MSD1.MS";
-/// The members read whole as the run, before `OTHERS`.
-const RUN: [&str; 10] = [
-    SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS, DATA_SIM, MSD,
-];
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
 const OTHERS: [&str; 8] = [
     "AcqData/sample_info.xml",
@@ -235,16 +231,26 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
+    // a ChemStation Scan/SIM or LC/MSD run is refused with the key the site hands to the `agilent` module, which reads it
+    if find(&fs, SCAN).is_none() && (find(&fs, DATA_SIM).is_some() || find(&fs, DATA_MS).is_none())
+    {
+        return Err(
+            Error::new("err.file.agilent").with("detail", "ChemStation Scan/SIM or LC/MSD run")
+        );
+    }
     limits.ok_entries(fs.members.len() as u64)?;
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
     let mut unread = Vec::new();
-    for n in RUN.into_iter().chain(OTHERS) {
+    for n in [SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS]
+        .into_iter()
+        .chain(OTHERS)
+    {
         let Some(i) = find(&fs, n) else { continue };
         // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
         match read_all(&mut fs, i, &mut left, limits) {
             Ok(b) => small.push((n, b)),
-            Err(_) if ![SCAN, XSD, DATA_MS, MSD].contains(&n) => {
+            Err(_) if ![SCAN, XSD, DATA_MS].contains(&n) => {
                 unread.push(format!("{n}: could not be read"))
             }
             Err(e) => return Err(e),
@@ -265,9 +271,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .collect();
     let files = Files {
         ms_scan: get(SCAN).unwrap_or(&[]),
-        data_ms: get(DATA_MS).or(get(MSD)),
-        data_name: if get(DATA_MS).is_none() { MSD } else { "" },
-        data_sim: get(DATA_SIM),
+        data_ms: get(DATA_MS),
+        data_name: "",
+        data_sim: None,
         ms_scan_xsd: get(XSD),
         ms_peak_len: peak_len,
         ms_ts: get(TS),
@@ -279,7 +285,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     };
     limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
     let mut d = AgilentD::open(&name, &files)?;
-    d.notes.extend(unread);
+    d.notes = unread;
     limits.ok_entries(d.records.len() as u64)?;
     let peak =
         peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
