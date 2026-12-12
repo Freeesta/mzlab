@@ -173,6 +173,8 @@ impl Loaded {
         let f = Files {
             ms_scan: self.get(main[0]).unwrap(),
             data_ms: self.get("data.ms"),
+            data_name: "",
+            data_sim: self.get("dataSim.ms"),
             ms_peak_len: self.get(main[1]).unwrap().len() as u64,
             ms_scan_xsd: self.get(main[2]),
             ms_ts: self.get(main[3]),
