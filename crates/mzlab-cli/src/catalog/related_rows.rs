@@ -49,6 +49,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),
     r("table pfas", "pfas perfluoroalkyl polyfluoroalkyl fluorinated mass defect per carbon md/c kendrick diagnostic fragments cf3 c2f5 neutral losses cf2 ladder ms2 evidence candidate formula fluorine", &["table compare", "spectrum get"]),
+    r("table diff", "diff what changed between two tables differences parameter change sets versions gained lost split merged moved regrouped kept rows area change recipe values differ", &["table compare", "features.align"]),
     r("table row", "one feature row of the table detail page xic of every file ms1 ms2 identity cells quality row/2 id charts of rows in one file for a phone traces file beside the table phone viewer mztraces row_traces_set/1 all", &["table compare", "spectrum get", "file index"])
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table kinetics", "kinetics one feature over time area height replicates mean sd condition normalised absent na kin-series/1 id", &["table slots", "quant.kinetics"])

@@ -29,7 +29,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `db normative pack`
 
-Pack regulatory lists (native only).
+Pack regulatory lists (native).
 
 ```
 mzlab-cli db normative pack ...
@@ -61,7 +61,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
 
 ## `db normative import-official`
 
-Import official lists (native only).
+Import official lists (native).
 
 ```
 mzlab-cli db normative import-official ...

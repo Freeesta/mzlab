@@ -188,7 +188,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `peak table`
 
-SIM/MRM/XIC peaks of many files, CSV.
+SIM/MRM/XIC peaks of many files.
 
 ```
 mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]

@@ -35,7 +35,7 @@ See also: `file channels`, `peak table`, [`trace xic`](#trace-xic).
 
 ## `trace xic`
 
-XICs of m/z lists; --ions adds ions.
+XICs of m/z lists.
 
 ```
 mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]

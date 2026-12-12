@@ -4,6 +4,7 @@
 
 use mzlab_core::json::Out;
 use mzlab_core::{Error, Result};
+use mzlab_feat::store::Slice;
 use serde_json::Value;
 
 use crate::feat::{sha_hex, FeatState};
@@ -89,6 +90,28 @@ pub(crate) fn hold(g: &mut FeatState, p: &Value) -> Result<Answer> {
         .raw("}");
     text(o.0)
 }
+
+/// `feat/table` `diff`: the `tablediff/1` (or its CSV with `csv`) of table A (the one `sha256` names) against table B (`other_sha256`, the step's or held;
+/// the page holds it first); `params` and `samples` are JSON texts, empty = none. The bytes of `mzlab-cli table diff` and of `table_diff` of the `.wasm`.
+pub(crate) fn diff(a: &[u8], step: Option<&[u8]>, held: &Held, p: &Value) -> Result<String> {
+    let s = |k: &str| p[k].as_str().unwrap_or("");
+    let want = s("other_sha256");
+    if want.is_empty() {
+        return Err(Error::new("error.featState"));
+    }
+    let (b, _) = pick(step, held, want)?;
+    mzlab_feat::tablediff::table_diff(
+        (&mut Slice(a), a.len() as u64),
+        (&mut Slice(b), b.len() as u64),
+        s("params"),
+        s("samples").as_bytes(),
+        p["csv"].as_bool().unwrap_or(false),
+    )
+}
+
+#[cfg(test)]
+#[path = "feat_tablediff_tests.rs"]
+mod tablediff_tests;
 
 #[cfg(test)]
 #[path = "feat_held_tests.rs"]

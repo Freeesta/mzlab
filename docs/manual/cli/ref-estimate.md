@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json estimate`. Every command also has `--j
 
 ## `estimate`
 
-Detection parameters from the data.
+Detection parameters from data.
 
 ```
 mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]

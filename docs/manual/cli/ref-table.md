@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Each feature vs reference and blank.
+Features vs reference and blank.
 
 ```
 mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
@@ -250,7 +250,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 
 ## `table polpair`
 
-Same neutral mass in ESI+ and ESI-.
+Same neutral mass in ESI+/ESI-.
 
 ```
 mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]
@@ -271,3 +271,29 @@ Output: JSON, schema `polpair/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 See also: [`table pair`](#table-pair), [`table row`](#table-row).
+
+## `table diff`
+
+Two tables, row by row.
+
+```
+mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE_A` | path | yes |
+| `FILE_B` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--samples` | string | samples/1 file |
+| `--set` | set | NAME=VALUE |
+| `--format` | json\|csv | see usage line |
+| `--out` | path | output file |
+
+Output: Text, schema `tablediff/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table compare`](#table-compare), `features.align`.
