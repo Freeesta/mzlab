@@ -148,3 +148,77 @@ fn format_csv_prints_the_table_of_the_function() {
     assert_eq!(String::from_utf8(o.stdout).unwrap(), want);
     assert!(want.contains("\nspectrum,\"run 1\"\n"));
 }
+
+#[test]
+fn a_data_file_gives_the_bytes_of_spectrum_get_then_ion_fit() {
+    let (d, f) = crate::extract::tests::mzml_file("ion_fit_file");
+    let got = run(&["spectrum", "get", &f, "--rt", "3"]);
+    assert_eq!(got.code, 0, "{}", got.stderr);
+    let s = d.join("s.json");
+    std::fs::write(&s, &got.stdout).unwrap();
+    let two = run(&["ion", "fit", s.to_str().unwrap(), "--set", ION]);
+    let one = run(&["ion", "fit", &f, "--set", ION, "--set", "rt=3"]);
+    assert_eq!(one.code, 0, "{}", one.stderr);
+    assert_eq!(one.stdout, two.stdout);
+    // a window is A-B (the comma separates the --set items)
+    let w = run(&["spectrum", "get", &f, "--rt", "2,4"]);
+    std::fs::write(&s, &w.stdout).unwrap();
+    let two = run(&["ion", "fit", s.to_str().unwrap(), "--set", ION]);
+    let one = run(&["ion", "fit", &f, "--set", ION, "--set", "rt=2-4"]);
+    assert_eq!(one.stdout, two.stdout);
+    // several times: a batch, one row per time and formula, named by the time
+    let b = run(&[
+        "ion",
+        "fit",
+        &f,
+        "--set",
+        "formula=C12H17N3O2;C2H6O,adduct=[M+H]+,rt=2;3,format=csv",
+    ]);
+    assert_eq!(b.code, 0, "{}", b.stderr);
+    let t = String::from_utf8(b.stdout).unwrap();
+    assert!(t.starts_with("spectrum,formula,"), "{t}");
+    assert_eq!(
+        t.lines().filter(|l| l.starts_with("\"rt ")).count(),
+        4,
+        "{t}"
+    );
+    // no rt nor scan is a usage error; a file that is not there keeps the exit code of `spectrum get`
+    assert_eq!(run(&["ion", "fit", &f, "--set", ION]).code, 2);
+    assert_eq!(
+        run(&["ion", "fit", "/no/such.mzML", "--set", ION, "--set", "rt=3"]).code,
+        4
+    );
+    std::fs::remove_dir_all(d).ok();
+}
+
+#[test]
+fn xlsx_svg_and_a_batch_come_out_as_the_function_writes_them() {
+    let f = Spec::new("fmt", &format!("{{\"points\":{POINTS}}}"));
+    for (set, fmt) in [("format=xlsx", "xlsx"), ("format=svg,label=run 1", "svg")] {
+        let o = run(&["ion", "fit", f.path(), "--set", ION, "--set", set]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let label = if fmt == "svg" {
+            ",\"label\":\"run 1\""
+        } else {
+            ""
+        };
+        let want = mzlab_core::isofit_json::fit_bytes(
+            &WANT.replace('}', &format!(",\"format\":\"{fmt}\"{label}}}")),
+        )
+        .unwrap();
+        assert_eq!(o.stdout, want, "{fmt}");
+    }
+    let o = run(&[
+        "ion",
+        "fit",
+        f.path(),
+        "--set",
+        "formula=C12H17N3O2;C12H15N3O2,adduct=[M+H]+",
+    ]);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(
+        t.starts_with("{\"schema\":\"iso-fit-batch/1\"") && t.ends_with("]}\n"),
+        "{t}"
+    );
+    assert!(o.stderr.is_empty(), "{}", o.stderr);
+}
