@@ -47,6 +47,7 @@ function set(/** @type {HTMLDialogElement} */ d, /** @type {boolean} */ on) {
   css(); bind(d);
   if (d.open) d.close();
   d.classList.toggle("lw-dock", on);
+  d.toggleAttribute("data-cl-nooutside", on);
   const v = view(); if (v) v.classList.toggle("lw-docked", on);
   if (on) d.show(); else d.showModal();
   keep(on); mark(null);
@@ -55,26 +56,26 @@ function set(/** @type {HTMLDialogElement} */ d, /** @type {boolean} */ on) {
 function bind(/** @type {HTMLDialogElement} */ d) {
   if (/** @type {any} */ (d)._dock) return;
   /** @type {any} */ (d)._dock = true;
-  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null); });
+  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); d.removeAttribute("data-cl-nooutside"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null); });
 }
 /** Opens the window as the user left it (docked only in a window wide enough for both). */
 function open(/** @type {HTMLDialogElement} */ d) {
   css(); bind(d);
   if (d.open) return;
   if (wanted() && innerWidth >= NARROW) set(d, true);
-  else { d.classList.remove("lw-dock"); d.showModal(); }
+  else { d.classList.remove("lw-dock"); d.removeAttribute("data-cl-nooutside"); d.showModal(); }
 }
 
 /** The DDA trio of the page: its Full Scan panel, MS2 panel and chromatogram (any of them may be missing). */
-function trio() {
+function trio(/** @type {number | undefined} */ k) {
   const byId = (/** @type {any} */ id) => E.panels.find((/** @type {any} */ q) => q.id === id && q.el);
-  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el), s2 = s1 && byId(s1.duo);
+  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el && (k == null || q.k === k)), s2 = s1 && byId(s1.duo);
   const c = (s1 && byId(s1.link)) || E.panels.find((/** @type {any} */ q) => q.type === "chrom" && q.el && q._a);
   return { s1, s2, c };
 }
 /** Docked row choice: the MS2 panel shows the scan `sid` and the chromatogram cursor goes to its parent; false without a DDA trio. */
-function pick(/** @type {string | number} */ sid) {
-  const { s2 } = trio();
+function pick(/** @type {string | number} */ sid, /** @type {number | undefined} */ k) {
+  const { s2 } = trio(k);
   if (!s2 || !W_.DDA) return false;
   W_.DDA.selectMs2(s2, sid);
   return true;
@@ -82,10 +83,10 @@ function pick(/** @type {string | number} */ sid) {
 
 /** @type {HTMLElement | null} */ let line = null;
 /** A thin line at `rt` (min) over the chromatogram; null removes it. */
-function mark(/** @type {number | null} */ rt) {
+function mark(/** @type {number | null} */ rt, /** @type {number | undefined} */ k) {
   if (line) { line.remove(); line = null; }
   if (rt == null) return;
-  const { c } = trio(), a = c && c._a, cv = c && c.cv;
+  const { c } = trio(k), a = c && c._a, cv = c && c.cv;
   if (!a || !a.X || !cv || rt < a.x0 || rt > a.x1 || !(cv.offsetParent instanceof HTMLElement) || !a.W) return;
   const x = cv.offsetLeft + a.X(rt) * cv.clientWidth / a.W;
   line = document.createElement("div"); line.className = "lw-mark"; line.setAttribute("aria-hidden", "true");

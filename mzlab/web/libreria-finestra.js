@@ -471,12 +471,12 @@ async function identifyAll(/** @type {number} */ k) {
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
       const choose = (/** @type {HTMLElement} */ tr) => {
-        if (!DK.is(d) || !DK.pick(rows[Number(tr.dataset.i)].g.best.key)) return detail(tr);
+        if (!DK.is(d) || !DK.pick(rows[Number(tr.dataset.i)].g.best.key, k2)) return detail(tr);
         sel = Number(tr.dataset.i); box.querySelectorAll("tr.row.sel").forEach((/** @type {HTMLElement} */ x) => x.classList.remove("sel")); tr.classList.add("sel");
       };
       box.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (e.key === "Enter" && tr && DK.is(d) && !/** @type {HTMLElement} */ (e.target).closest(".lw-th")) { e.preventDefault(); e.stopPropagation(); detail(/** @type {HTMLElement} */ (tr)); } }, true);
       box.ondblclick = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (tr && DK.is(d)) detail(tr); };
-      box.onmouseover = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (DK.is(d)) DK.mark(tr ? rows[Number(tr.dataset.i)].g.rt : null); };
+      box.onmouseover = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (DK.is(d)) DK.mark(tr ? rows[Number(tr.dataset.i)].g.rt : null, k2); };
       box.onmouseleave = () => DK.mark(null);
       box.onclick = (/** @type {MouseEvent} */ e) => {
         const th = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest(".lw-th"));
