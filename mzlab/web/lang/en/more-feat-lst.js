@@ -25,6 +25,7 @@ I18N.add("en", {
   "files.grp.tip.ms2": "Product ion scans",
   "files.grp.tip.mrm": "Precursor → product transitions",
   "files.grp.tip.infusion": "Direct infusion, MSn",
+  "files.grp.tip.maker": "Instrument name: {names}",
   "files.showHideGroup": "Show or hide group",
   "files.rename.prompt": "Sample name",
   "files.color.of": "Color of {label}",

@@ -1,5 +1,5 @@
 //! `iso-fit/1`: the theoretical isotope pattern of a formula against ONE measured spectrum, stick by stick, at unit resolution (the groups of
-//! `ionpattern`) or at high resolution (the fine structure of `isoscore`, merged at the width of the instrument). Site (`.wasm` `librerie`), app and
+//! `ionpattern`) or at high resolution (the fine structure of `isoscore`, merged at the width of the instrument). Site (`.wasm` `isofit`), app and
 //! `mzlab-cli ion fit` call `fit_text` with the same request text, so the three answer the same bytes. Request and answer: `isofit_json.rs`.
 
 use crate::error::Result;

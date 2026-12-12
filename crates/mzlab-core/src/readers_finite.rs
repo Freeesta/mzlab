@@ -1,7 +1,8 @@
 //! The guard every reader is opened through (`readers::open` of the engine, `open_bare` of mzlab-lettori, the single-sample `.wiff` opens of both
 //! modules): a retention time, TIC, m/z, intensity or chromatogram point that is NaN or infinite is a damaged file
 //! (`err.file.nonFinite`, `err.file.nonFiniteTrace`, with the scan or trace and what is wrong), never a number passed on to the index, the charts or the mzML. A finite but odd value (negative RT, RT out
-//! of order) is the file's own and goes through. A scan whose data do not decode is noted and counted in `losses` (`readers::Skips` leaves it out).
+//! of order) is the file's own and goes through. A scan whose data do not decode, or decode to an implausible array (`readers::plausible`), is noted
+//! and counted in `losses` (`readers::Skips` leaves it out).
 use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
@@ -74,6 +75,12 @@ fn spectrum(s: Result<Spectrum>, k: usize) -> Result<Spectrum> {
     }
     if let Some(v) = s.wide.iter().flatten().find(|x| !x.is_finite()) {
         return Err(broken("scan", &who(), "intensity", *v));
+    }
+    // junk bytes that decode to finite numbers no instrument writes: the scan is damaged (left out and counted), never data
+    if let Some(check) = crate::readers::plausible::implausible(&s) {
+        return Err(Error::new("err.file.scanImplausible")
+            .with("scan", who())
+            .with("check", check));
     }
     Ok(s)
 }

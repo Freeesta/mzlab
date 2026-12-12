@@ -1,4 +1,4 @@
-//! Checks that a Waters folder is not cut short: an IDX cut at a whole row, a DAT cut inside a scan, a `_FUNCTNS.INF` that lists fewer functions than the folder holds,
+//! Checks that a Waters folder is not cut short: an IDX cut short (its whole rows are read), a DAT cut inside a scan, a `_FUNCTNS.INF` that lists fewer functions than the folder holds,
 //! a `_HEADER.TXT` emptied or cut inside a calibration line. Each leaves the part out with its count of scans, never data read short; the folder is refused only when nothing else in it can be read.
 
 use super::folder::Folder;
@@ -6,16 +6,16 @@ use super::idx;
 use super::idx::Row;
 use mzlab_core::error::{Error, Result};
 
-/// A copy cut short in the IDX or DAT of a function. `None`: the IDX is cut at a whole row (a DAT that goes on for at least one more scan past the last row, an empty IDX
-/// next to data, or rows read in the wrong variant, whose offsets go back or lie far past any DAT). Else the scans not whole in a DAT cut short are emptied (neither the
-/// index nor the channels read them short) and their count is returned.
+/// A copy cut short in the IDX or DAT of a function. `None`: rows read in the wrong variant, whose offsets go back or lie far past any DAT. Else the scans not whole
+/// in a DAT cut short are emptied (neither the index nor the channels read them short), with their count, and whether the IDX is cut at a whole row (a DAT that goes
+/// on for at least one more scan past the last row, or an empty IDX next to data): its whole rows are read, the scans past them are lost.
 pub(super) fn cuts(
     rows: &mut [Row],
     larg: Option<u64>,
     ha_dat: bool,
     dat_len: u64,
     ha_idx: bool,
-) -> Option<usize> {
+) -> Option<(usize, bool)> {
     let tail = match rows.last() {
         Some(r) => {
             let l = larg.map_or(0, |w| u64::from(r.count).saturating_mul(w));
@@ -25,7 +25,7 @@ pub(super) fn cuts(
     };
     let skewed = rows.windows(2).any(|w| w[1].offset < w[0].offset)
         || rows.iter().any(|r| r.offset >> 40 != 0);
-    if tail || (ha_dat && skewed) {
+    if ha_dat && skewed {
         return None;
     }
     let mut cut = 0;
@@ -40,7 +40,7 @@ pub(super) fn cuts(
             }
         }
     }
-    Some(cut)
+    Some((cut, tail))
 }
 
 /// The functions past the end of a `_FUNCTNS.INF` cut short at a whole record (their IDX or DAT is in the folder), and the rows of their indexes: they have
