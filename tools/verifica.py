@@ -1,5 +1,4 @@
 """One command that checks the whole program and prints a SHORT summary (made to save the reader's time and tokens).
-
     python3 tools/verifica.py                 # everything: JS syntax, pytest, every e2e that can run here
     python3 tools/verifica.py --quick        # JS syntax + pytest + the e2e smoke test (e2e3): ~2 minutes
     python3 tools/verifica.py --only e2e6,e2e18
