@@ -118,3 +118,19 @@ fn a_table_without_areas_or_a_bad_threshold_is_refused() {
     );
     assert_eq!(route(&body).unwrap_err().key, "err.carryover.param");
 }
+
+#[test]
+fn exact_paths_win_and_absent_peaks_cannot_be_denominators() {
+    let source = read("samples.json")
+        .replace("S1.mzML", "a/X.mzML")
+        .replace("B1.mzML", "b/X.mzML");
+    let samples = from_json(source.as_bytes()).unwrap();
+    let data = "file,id,area,origin\nb/X.mzML,i,5,manual\na/X.mzML,i,100,manual\n";
+    let report = carryover(&samples, data, None).unwrap();
+    assert_eq!(report.rows[0].percent, Some(5.0));
+    let missing = data.replace("100,manual", "100,no_peak");
+    let report = carryover(&samples, &missing, None).unwrap();
+    assert_eq!(report.rows[0].reason, "previous_absent");
+    let report = carryover(&samples, "file,id,area\nX.mzML,i,5\n", None).unwrap();
+    assert!(report.rows.iter().all(|r| r.percent.is_none()));
+}

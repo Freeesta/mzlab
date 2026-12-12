@@ -412,10 +412,10 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("detail", text("commands --json PATH...: each in full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("derived: path = leading a-z0-9- words of synopsis; help = flag_help; type = flag_type, else by value: none bool, a|b enum, LIST list, `=` set, FILE PATH DIR FOLDER .json .wiff path, else string; required = outside [ ] ( ); repeat = value ends `...`; enum = synopsis `a|b`; arg kind = path (`...` rest), required unless `optional`; args = synopsis path operands; stdin = `NAME|-`; flags = every synopsis --word, if more than a name"))
-            .put("exit_codes_note", text("exit_codes: a digit per code; none: 0, 1, 2; +3 `flow ` path or VERDICT; +4 path or rest argument, path flag but --out; +5 --sample, --id, `sample `, `dad ` or `msn graph` path; +6 --out"))
-            .put("examples_note", text("no examples: `mzlab-cli ` + synopsis minus [optional] groups and `...`"))
-            .put("stdout_note", text("no stdout format: json, or text with json_flag; no stdout: json, no schema; a string: the schema if it has `/`, else the format"));
+            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); repeat: ...; enum in synopsis; args: paths (... rest), required unless optional; stdin: NAME|-; bare flags in synopsis"))
+            .put("exit_codes_note", text("one digit each; default 012 +3 flow or VERDICT +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
+            .put("examples_note", text("default: mzlab-cli + synopsis without [optional] or ..."))
+            .put("stdout_note", text("default json (text with json_flag); omitted: no schema; string with /: schema, else format"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

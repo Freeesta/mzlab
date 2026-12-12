@@ -93,6 +93,7 @@ fn read_table(text: &str) -> Result<Table> {
         cells: Vec::new(),
         duplicates: 0,
     };
+    let origin = col("origin");
     for r in it {
         let cell = |i: Option<usize>| {
             i.and_then(|i| r.get(i))
@@ -123,7 +124,10 @@ fn read_table(text: &str) -> Result<Table> {
             .parse::<f64>()
             .ok()
             .filter(|v| v.is_finite());
+        let absent = cell(origin) == "no_peak" || matches!(cell(state), "absent" | "no_peak");
+        let a = if absent { None } else { a };
         let st = match cell(state) {
+            _ if absent => "absent".to_string(),
             "" => if a.is_some() { "detected" } else { "absent" }.to_string(),
             s => s.to_string(),
         };
@@ -149,20 +153,26 @@ fn index(v: &mut Vec<String>, s: &str) -> usize {
 fn match_files(samples: &[&Sample], files: &[String]) -> (Vec<Option<usize>>, Vec<String>) {
     let mut used = vec![false; files.len()];
     let mut out = vec![None; samples.len()];
-    for exact in [true, false] {
+    for pass in 0..3 {
+        let same = |a: &str, b: &str| match pass {
+            0 => a == b,
+            1 => base(a) == base(b),
+            _ => stem(a).eq_ignore_ascii_case(stem(b)),
+        };
         for (si, s) in samples.iter().enumerate() {
             if out[si].is_some() {
                 continue;
             }
-            let hit = files.iter().enumerate().find(|(fi, f)| {
-                !used[*fi]
-                    && if exact {
-                        base(f) == base(&s.file)
-                    } else {
-                        stem(f).eq_ignore_ascii_case(stem(&s.file))
-                    }
-            });
-            if let Some((fi, _)) = hit {
+            let mut hits = files.iter().enumerate().filter(|(fi, f)| !used[*fi] && same(f, &s.file));
+            let Some((fi, file)) = hits.next() else {
+                continue;
+            };
+            // Both ends must be unique. Ambiguous names cannot determine injection order.
+            if hits.next().is_none()
+                && !samples.iter().enumerate().any(|(i, x)| {
+                    i != si && out[i].is_none() && same(file, &x.file)
+                })
+            {
                 used[fi] = true;
                 out[si] = Some(fi);
             }

@@ -166,6 +166,7 @@ I18N.add("en", {
   "carry.need.after": "Carry-over needs a blank opened after a sample",
   "carry.title": "Carry-over",
   "carry.note": "Area left in each blank, in % of the last file before it; nothing is removed",
+  "carry.duplicates": "Multiple windows share a file and ion. Only the first was used. Give each window a distinct label and run again.",
   "carry.none": "No integrated window to measure.",
   "carry.fail": "Carry-over could not be measured.",
   "carry.csv": "Download the carry-over CSV",

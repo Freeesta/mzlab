@@ -13,7 +13,7 @@ async function one(samples, table) {
   const [j, csv] = await Promise.all([post({ samples, table }), post({ samples, table, format: "csv" })]);
   const v = JSON.parse(j);
   if (v.error_key || !Array.isArray(v.rows)) throw new Error(v.error_key || "carryover");
-  return { rows: v.rows, csv };
+  return { rows: v.rows, csv, duplicates: v.duplicates };
 }
 
 /** Why a row has no percent (the `reason` of carryover/1; literal keys: tools/controlla_i18n.py reads them). */
@@ -33,9 +33,10 @@ async function open(tables) {
   try { parts = await Promise.all(tables.filter(Boolean).map(x => one(samples, x))); }
   catch (e) { if (G.toast) G.toast(t("carry.fail")); console.warn(e); return; }
   const rows = parts.flatMap(p => p.rows), csv = parts.map((p, i) => i ? p.csv.split("\n").slice(1).join("\n") : p.csv).join("");
+  const warning = parts.some(p => p.duplicates) ? h`<p role="status">${t("carry.duplicates")}</p>` : "";
   let d = document.getElementById("carry-dlg");
   if (!d) { d = document.createElement("dialog"); d.id = "carry-dlg"; d.className = "carry-dlg"; d.setAttribute("aria-labelledby", "carry-h"); document.body.append(d); }
-  d.innerHTML = h`<h3 id="carry-h" title="${t("carry.note")}">${t("carry.title")}</h3><div class="qq-scroll">${raw(rows.length ? html(rows) : h`<p>${t("carry.none")}</p>`)}</div><div class="carry-act"><button type="button" class="manint-ic" data-carry-dl aria-label="${t("carry.csv")}" title="${t("carry.csv")}">CSV</button></div>`;
+  d.innerHTML = h`<h3 id="carry-h" title="${t("carry.note")}">${t("carry.title")}</h3>${raw(warning)}<div class="qq-scroll">${raw(rows.length ? html(rows) : h`<p>${t("carry.none")}</p>`)}</div><div class="carry-act"><button type="button" class="manint-ic" data-carry-dl aria-label="${t("carry.csv")}" title="${t("carry.csv")}">CSV</button></div>`;
   d.querySelector("[data-carry-dl]").addEventListener("click", () => G.dl("carryover.csv", csv, "text/csv", { table: "carryover" }));
   if (!d.open) d.showModal();
 }
