@@ -147,7 +147,10 @@
       /** @type {any} */ let table = null;
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
-      table = G.PIPET.mount(box, { ...hooks, session, names, gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      // the rows of one RT (features.companions of the run, or `item.companions` picked beside the table or made by the map): a column, a tab and a chip
+      const comp = item.companions || await runMade(item, "features.companions", "table").catch(() => null), roots = comp ? F.rtGroups(JSON.parse(comp.text)) : null;
+      if (roots) { const g = F.groupHooks(); hooks.extraCols = hooks.extraCols.concat(g.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(g.extraTabs); }
+      table = G.PIPET.mount(box, { ...hooks, session, names, kin: F.kineticOf(data, cs, names), groups: roots, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();
@@ -161,7 +164,13 @@
         const f = e.target.files && e.target.files[0]; if (!f) return;
         item.pillars = { label: f.name, text: await f.text() }; F.openResult(item);
       } });
-      box.append(pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
+      // the companions/1 of features.companions for this table, chosen beside it; or, where the map made the table, the step run from here
+      const pickC = el("input", { type: "file", hidden: true, accept: ".json", "aria-label": T("flow.grp.pick"), "data-companions": "pick", onchange: async (/** @type {any} */ e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        item.companions = { label: f.name, text: await f.text() }; F.openResult(item);
+      } });
+      const runC = item.groupRun && !roots ? [el("button", { type: "button", class: "fl-b", "data-companions": "run", title: T("flow.grp.run.title"), text: T("flow.grp.run"), onclick: () => item.groupRun() })] : [];
+      box.append(...runC, pickC, F.btn("import", T("flow.grp.pick"), () => pickC.click(), T("flow.grp.pickShort")), pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
     } catch (e) { say.textContent = "Feature table: " + why(e); }
   } });
 })();

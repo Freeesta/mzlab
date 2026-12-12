@@ -185,6 +185,14 @@
               "kind": {
                 "type": "string"
               },
+              "scan_names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "description": "The maker's names of the experiment of the scans of `kind` (MS1 scans for full, MSn for ms2), as the instrument software calls them: SCIEX `Q1 MS`, `EMS`, `EPI`; Thermo `Full ms`, `Full ms2`, `SIM ms`; Agilent `Scan`, `Product Ion`; Bruker `TOF MS`, `PASEF`; Shimadzu `Q1 Scan`. Distinct, in order of first scan; empty when the file does not name it (Waters functions, a plain mzML) and for MRM."
+              },
               "msn_level": {
                 "type": [
                   "integer",
