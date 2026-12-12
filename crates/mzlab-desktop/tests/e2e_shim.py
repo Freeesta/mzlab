@@ -239,7 +239,7 @@ try:
             c2.close()
         step("high-resolution files: dda, spectra, scans, maps, origin, sub-formulas, the binary block: the Python reference's JSON, nothing left to Python", hr)
         def open_upd():
-            # the update button lives in the collapsed "app" group of the settings panel
+            # the update arrow lives in the "app" group of the settings panel
             pg.click("#np-set"); pg.wait_for_selector("#uipset"); pg.evaluate("document.getElementById('uip-g-app').open = true")
             pg.wait_for_selector("#uip-upd"); pg.click("#uip-upd")
         def upd_set(check):
@@ -252,15 +252,13 @@ try:
         def t(key, **kw): return pg.evaluate("([k, kw]) => I18N.t(k, kw)", [key, kw])
         def upd_available():
             upd_set({"status": "available", "version": "b", "files": 3, "bytes": 3000000})
-            txt = gear_check()
-            assert t("update.notice") in txt, txt   # the notice says only «Update available» and offers Download (no file count)
-            pg.click("#updbox button[data-a=go]")
+            open_upd()     # a check by hand that finds an update downloads it at once: the click on the arrow was the consent
             pg.wait_for_selector("#updbox button[data-a=restart]", timeout=10000)
             assert pg.evaluate("window.__UPD.calls") == ["update_check", "update_apply"]
             assert t("update.ready") in pg.inner_text("#updbox")
             pg.click("#updbox button[data-a=restart]")
             pg.wait_for_function("window.__UPD.restarted === true")
-        step("settings: 'check for updates' offers the download, shows the progress, then 'restart now'", upd_available)
+        step("settings: the update arrow downloads what it finds, then 'restart now'", upd_available)
         def upd_uptodate():
             upd_set({"status": "uptodate", "version": "b"})
             assert t("update.uptodate") in gear_check()
@@ -288,8 +286,8 @@ try:
             upd_set({"status": "available", "version": "d", "files": 2, "bytes": 2000000})
             pg.evaluate("() => { window.__UPD.delay = 1500; DESKUPD.check(true); }"); pg.wait_for_function("window.__UPD.calls.length === 1")
             open_upd()
-            pg.wait_for_selector("#updbox button[data-a=go]", timeout=10000)
-            assert pg.evaluate("window.__UPD.calls.length") == 1, pg.evaluate("window.__UPD.calls"); assert t("update.notice") in pg.inner_text("#updbox"), pg.inner_text("#updbox")   # one text for the silent and the manual answer: «Update available» + Download
+            pg.wait_for_selector("#updbox button[data-a=restart]", timeout=10000)
+            assert pg.evaluate("window.__UPD.calls") == ["update_check", "update_apply"], pg.evaluate("window.__UPD.calls")    # one check: the click takes it over and downloads what it found
             pg.evaluate("window.__UPD.delay = 0")
         step("settings: a click during the silent check takes it over", upd_click_during_silent)
         step("silent check: nothing when up to date, a small notice when an update exists", upd_silent)
@@ -420,13 +418,14 @@ try:
             assert s["files"] == 0 and "invented-work" not in s["opfs"], s
             assert "mzlab.map" not in s["ls"] and q.evaluate("localStorage.getItem('mzlab.bar.side')") != "l", s["ls"]        # the page writes its own defaults again
             assert q.evaluate("localStorage.getItem('mzlab.prefs')") == '{"theme":"dark"}', "settings stay"
-            # the indexes of the mzML of the closed run are kept (kept.rs): the same files picked again take them back, nothing is built; «Clear the cache» of the settings
-            held = lambda: sorted(x.name for x in (DATA / "mzidx-kept").glob("*.mzidx")); mine = sorted(f.name + ".mzidx" for f in LR_FILES); row = lambda n: f"/^{n} indexes, \\d\\.\\d GB of at most 4\\.0 GB$/.test(document.getElementById('uip-kept-st').textContent)"
+            # the indexes of the mzML of the closed run are kept (kept.rs): the same files picked again take them back, nothing is built; `lr_kept` reads and empties the folder (no settings row: the cap and the full reset keep it small)
+            held = lambda: sorted(x.name for x in (DATA / "mzidx-kept").glob("*.mzidx")); mine = sorted(f.name + ".mzidx" for f in LR_FILES)
             assert [n for n in mine if n in held()] == mine, ("the cold start keeps the indexes", held()); inodes = sorted((DATA / "mzidx-kept" / n).stat().st_ino for n in mine)
             q.click("#drop"); q.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)
             assert not [n for n in mine if n in held()] and sorted((DATA / "mzidx" / n).stat().st_ino for n in mine) == inodes, ("the very files of the closed run: nothing was built", held())
-            q.click("#np-set"); q.wait_for_selector("#uipset"); q.evaluate("document.getElementById('uip-g-app').open = true"); q.wait_for_function(row("\\d+"), timeout=30000)
-            q.click("#uip-kept"); q.wait_for_function(row("0"), timeout=30000); assert not held(), ("«Clear the cache» empties the folder", held())
+            kept = lambda clear: q.evaluate("c => MZLAB_RUST.rpc({ op: 'lr_kept', clear: c }).then(r => JSON.parse(r.info))", clear)
+            assert kept(False)["cap"] == 4 << 30
+            assert kept(True)["n"] == 0 and not held(), ("lr_kept with clear empties the folder", held())
             c3.close()
         step("a new run of the app starts clean (files, session, working choices); a reload of the same run keeps them; settings stay", cold_start)
         def files_reset():

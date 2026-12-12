@@ -601,3 +601,12 @@ jobs:
         run: |
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,publishedAt
+
+  # Software Heritage archive (SWHID beside the Zenodo DOI): a real request only when this run published the draft; otherwise a dry run that
+  # shows the request. A release published by hand is caught by swh.yml itself (event `release: published`). It never fails the release.
+  swh:
+    needs: [controllo, bozza]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/swh.yml
+    with:
+      dry_run: ${{ !(needs.bozza.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.pubblica) }}

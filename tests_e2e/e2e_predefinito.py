@@ -84,9 +84,11 @@ try:
         def settings_row():
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             pg.wait_for_selector("#uip-predef"); pg.evaluate("window.__calls = []"); pg.click("#uip-predef")
-            pg.wait_for_selector("#predefdlg[open]")
-            assert "assoc_reset" in pg.evaluate("window.__calls")
-        step("the setting asks again at once and forgets the answer", settings_row)
+            pg.wait_for_selector("#predefdlg[open]"); pg.wait_for_function("document.querySelectorAll('#predefdlg button').length === 1")
+            assert "assoc_reset" in pg.evaluate("window.__calls") and "assoc_answer:si" in pg.evaluate("window.__calls")
+            assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.guide.title')"), "straight to the steps, not the question about a double click"
+            pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
+        step("the setting forgets the old answer and shows at once how to make mzLab open these files", settings_row)
         def opened_files_reach_the_side_list():
             # the real upload (not the recorder above): the files appear in the side list; the drop area stays visible and usable while they load,
             # and a second file added during loading is queued next to the first
