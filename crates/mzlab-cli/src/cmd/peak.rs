@@ -10,5 +10,5 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("peak area", "mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line", crate::plain::peak_area_cmd::run),
     Entry::new("peak window", "mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   where a dragged window end goes", crate::plain::peak_window_cmd::run),
     Entry::new("peak split", "mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys", crate::plain::peak_split_cmd::run),
-    Entry::new("peak table", "mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   SIM/MRM/XIC peaks of many files, CSV", crate::manual_table_cmd::run).exits(&[0, 1, 2, 4, 8]),
+    Entry::new("peak table", "mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   SIM/MRM/XIC peaks of many files", crate::manual_table_cmd::run).exits(&[0, 1, 2, 4, 8]),
 ];

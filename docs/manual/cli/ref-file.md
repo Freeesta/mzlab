@@ -51,7 +51,7 @@ See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file m
 
 ## `file index`
 
-Pre-build the index cache as JSON.
+Pre-build the index cache.
 
 ```
 mzlab-cli file index FILE... [--sample ID] [--out PATH]

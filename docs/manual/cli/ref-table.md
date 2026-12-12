@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Each feature vs reference and blank.
+Features vs reference and blank.
 
 ```
 mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
@@ -250,7 +250,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 
 ## `table polpair`
 
-Same neutral mass in ESI+ and ESI-.
+Same neutral mass in ESI+/ESI-.
 
 ```
 mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]
@@ -277,13 +277,13 @@ See also: [`table pair`](#table-pair), [`table row`](#table-row).
 Two tables, row by row.
 
 ```
-mzlab-cli table diff A B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]
+mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `A` | value | yes |
-| `B` | value | yes |
+| `FILE_A` | path | yes |
+| `FILE_B` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
