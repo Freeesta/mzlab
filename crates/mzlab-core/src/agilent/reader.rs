@@ -27,6 +27,9 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
+/// ChemStation files the engine leaves to the `agilent` module (`agilent_ext`): the SIM half of a Scan/SIM run, and the file of an LC/MSD run.
+const DATA_SIM: &str = "dataSim.ms";
+const MSD: &str = "MSD1.MS";
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
 const OTHERS: [&str; 8] = [
     "AcqData/sample_info.xml",
@@ -73,7 +76,7 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
             _ => Fiducia::No,
         };
     }
-    match find(fs, DATA_MS) {
+    match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
         _ => Fiducia::No,
     }
@@ -228,6 +231,13 @@ fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = folder_name(&fs);
+    // a ChemStation Scan/SIM or LC/MSD run is refused with the key the site hands to the `agilent` module, which reads it
+    if find(&fs, SCAN).is_none() && (find(&fs, DATA_SIM).is_some() || find(&fs, DATA_MS).is_none())
+    {
+        return Err(
+            Error::new("err.file.agilent").with("detail", "ChemStation Scan/SIM or LC/MSD run")
+        );
+    }
     limits.ok_entries(fs.members.len() as u64)?;
     let mut left = limits.byte;
     let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
@@ -262,6 +272,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let files = Files {
         ms_scan: get(SCAN).unwrap_or(&[]),
         data_ms: get(DATA_MS),
+        data_name: "",
+        data_sim: None,
         ms_scan_xsd: get(XSD),
         ms_peak_len: peak_len,
         ms_ts: get(TS),
