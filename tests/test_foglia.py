@@ -53,6 +53,27 @@ def test_hidden_panel_pauses_the_loop():
 def test_one_drawing_shared_by_every_panel():
     assert len(re.findall(r'<svg class="leaf"', HTML)) == 1
     bar = (WEB / "barra.js").read_text(encoding="utf-8")
-    assert "EMPTYLEAF" in bar and "svg.leaf" in bar
+    assert "EMPTYLEAF" in bar and "svg.leaf" in bar and "baseLeaf" in bar
     for f in ("liste.js", "tables.js", "calc-qui-ui.js"):
         assert "EMPTYLEAF" in (WEB / f).read_text(encoding="utf-8"), f
+
+
+def test_home_leaf_wind_is_lazy_and_uses_seven_species():
+    boot = (WEB / "carica.js").read_text(encoding="utf-8")
+    startup = re.search(r"var L = \[(.*?)\];", boot, re.S).group(1)
+    assert "leaf-wind.js" not in startup
+    area = (WEB / "area-lavoro.js").read_text(encoding="utf-8")
+    assert 'loadScript("m:leaf-wind.js")' in area and "LEAFWIND" in area
+    lw = (WEB / "leaf-wind.js").read_text(encoding="utf-8")
+    for kind in ("ginkgo", "samara", "beech", "oak", "maple", "birch", "olive"):
+        assert f'id: "{kind}"' in lw, kind
+    assert "FRAME.next" in lw and "FRAME.cancel" in lw and "FRAME.calm" in lw
+    assert "requestAnimationFrame" not in lw and "cancelAnimationFrame" not in lw
+    assert "innerHTML" not in lw
+
+
+def test_home_leaf_css_only_hides_pre_mount_when_motion_allowed():
+    assert "#fl-hint[data-leaf-live] .leaf{animation:none}" in CSS
+    outside = re.sub(r"@media \(prefers-reduced-motion:no-preference\)\{.*?\}\}\n", "", CSS, flags=re.S)
+    assert "opacity:0" not in outside or "#fl-hint" not in outside.split("opacity:0")[0].splitlines()[-1]
+

@@ -226,12 +226,19 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const rows = A.cat.libraries.map((/** @type {Bag} */ p) => { const s = st.get(p.id) || "new";
       return `<tr><td><input type="checkbox" data-dl="${EHt(p.id)}" ${s === "installed" ? "disabled" : ""} aria-label="${EHt(p.name)}"></td><td>${EHt(p.name)}</td><td>${EHt(p.version)}</td><td class="num">${fmtN(p.spectra)}</td><td class="num">${mb(p.size)} MB</td><td title="${EHt(p.license)}">${EHt(p.license.split(";")[0].split(":")[0])}</td><td><span class="sbadge st-${s === "installed" ? "ok" : s === "damaged" ? "bad" : "warn"}">${EHt(avLabel(s))}</span></td></tr>`; });
     const ext = A.cfg && A.cfg.external ? A.cat.external : [];
+    // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
+    const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
     const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td><input type="checkbox" data-dlx="${EHt(e.id)}" aria-label="${EHt(e.name)}"></td><td>${EHt(e.name)}</td><td colspan="2" class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td colspan="2" title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || "")}</td></tr>`);
     const head = `<tr><th></th><th>${I18N.t("lib.col.library")}</th><th>${I18N.t("lib.avail.col.version")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.avail.col.license")}</th><th>${I18N.t("lib.col.state")}</th></tr>`;
     box.innerHTML = (rows.length ? `<table>${head}${rows.join("")}</table>` : `<p class="muted">${I18N.t("lib.avail.none")}</p>`)
-      + (xrows.length ? `<div class="sm" style="margin-top:6px"><b>${I18N.t("lib.avail.ext")}</b> ${I18N.t("lib.avail.ext.hint")}</div><table>${xrows.join("")}</table>` : "")
+      + xon + (xrows.length ? `<div class="sm" style="margin-top:6px"><b>${I18N.t("lib.avail.ext")}</b> ${I18N.t("lib.avail.ext.hint")}</div><table>${xrows.join("")}</table>` : "")
       + (A.cat.libraries.length ? `<details class="sm" style="margin-top:6px"><summary>${I18N.t("lib.avail.attr")}</summary>${A.cat.libraries.map((/** @type {Bag} */ p) => `<p><b>${EHt(p.name)}</b>: ${EHt(p.attribution || "")} ${p.source_url ? `<span class="muted">(${EHt(p.source_url)})</span>` : ""}</p>`).join("")}</details>` : "");
     d.querySelector("#lib-avail-go").hidden = !(rows.length || xrows.length);
+    const xb = d.querySelector("#lib-ext");
+    if (xb) xb.onchange = async () => {
+      try { await T().invoke("lib_set_external", { on: xb.checked }); A.cfg = await T().invoke("lib_get_config"); } catch (_) { xb.checked = !xb.checked; return; }
+      renderAvail();
+    };
   }
   async function downloadTicked() {
     if (busy) return;
