@@ -74,9 +74,13 @@ pub mod idxwalk;
 pub mod ionpattern;
 pub mod isofine;
 pub mod isofit;
+pub mod isofit_batch;
 pub mod isofit_csv;
 pub mod isofit_json;
 pub mod isofit_peaks;
+pub mod isofit_svg;
+pub mod isofit_table;
+pub mod isofit_xlsx;
 pub mod isoscore;
 #[cfg(feature = "isotopi-tutti")]
 pub mod isotable;
@@ -273,6 +277,7 @@ pub mod rtref;
 pub mod routes_sweep;
 pub mod routes_xicbin;
 pub mod scaninfo;
+pub mod scanname;
 pub mod scanstats;
 pub(crate) mod scanrow;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]

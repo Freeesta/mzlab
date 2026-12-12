@@ -1,6 +1,8 @@
 //! `/api/spectrum` with a background (`bgk`): the mean spectrum of a window minus the mean spectrum of another window, of the same file or of
 //! another one (`App.spectrum` with `bg`, `Item.spectrum`, `differenza.subtract_spectrum`). The answer is drawn as lines (`diff`), never as a
-//! profile. `Ok(None)` = Python's (a request it must refuse, a profile level the index cannot answer).
+//! profile. `Ok(None)` = Python's (a request it must refuse, a profile level the index cannot answer). A second background window
+//! (`bgrt2`, `bgrt3`: before and after a peak) joins the first as one mean of all their scans; `bgev=1` adds the `bg` evidence (windows, scans,
+//! lines clipped below zero, factor, tolerance).
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
@@ -24,6 +26,10 @@ pub struct DiffReq {
     tol: f64,
     bg_k: usize,
     bg_window: (f64, f64),
+    /// The second background window, if any (`bgrt2`, `bgrt3`).
+    bg_window2: Option<(f64, f64)>,
+    /// `bgev=1`: the answer carries the `bg` evidence member.
+    ev: bool,
     factor: f64,
     ppm: f64,
     clip: bool,
@@ -70,6 +76,11 @@ impl<R: ReadAt> Routes<R> {
             tol,
             bg_k,
             bg_window: (b0.min(b1), b0.max(b1)),
+            bg_window2: match (q.num("bgrt2")?, q.num("bgrt3")?) {
+                (Some(a), Some(b)) => Some((a.min(b), a.max(b))),
+                _ => None,
+            },
+            ev: q.get("bgev") == Some("1"),
             factor: q.num("bgf")?.unwrap_or(1.0),
             ppm: q.num("bgtol")?.unwrap_or(5.0),
             clip: q.get("bgclip").unwrap_or("1") == "1",
@@ -91,26 +102,89 @@ impl<R: ReadAt> Routes<R> {
 
     /// `Item._binned` of a window with the tolerance on the precursor given: `None` = Python's.
     pub fn mean_window(&mut self, r: &DiffReq, (lo, hi): (f64, f64), filt: Option<&str>) -> Result<Option<Mean>> {
+        let Some((cell, hr_on)) = self.cell_rule(r)? else { return Ok(None) };
+        let args = (r.precursor, r.tol);
+        Ok(Some(Mean { b: self.binned_cells(r.level, lo, hi, args, filt, |m| cell.of(m))?, hr_on }))
+    }
+
+    /// The mean background: one window, or the two windows as one mean of all their scans (`n` = both counts summed; the scan counts apart).
+    fn mean_bg(&mut self, r: &DiffReq) -> Result<Option<(Mean, [usize; 2])>> {
+        let Some(a) = self.mean_window(r, r.bg_window, None)? else { return Ok(None) };
+        let n1 = a.b.as_ref().map_or(0, |b| b.n);
+        let Some(w2) = r.bg_window2 else { return Ok(Some((a, [n1, 0]))) };
+        let Some(b) = self.mean_window(r, w2, None)? else { return Ok(None) };
+        let Some((cell, _)) = self.cell_rule(r)? else { return Ok(None) };
+        let n2 = b.b.as_ref().map_or(0, |b| b.n);
+        Ok(Some((Mean { b: merge(a.b, b.b, |m| cell.of(m)), hr_on: a.hr_on }, [n1, n2])))
+    }
+
+    /// How the peaks of a level are cut into cells (profile step, 3 ppm log cells at high resolution, `bin` Da), and whether that is high resolution.
+    fn cell_rule(&mut self, r: &DiffReq) -> Result<Option<(Cell, bool)>> {
         let level = r.level;
         let pool_profile = {
             let of: Vec<_> = self.idx.scans.iter().filter(|s| s.level == level).collect();
             if of.is_empty() { self.idx.scans.iter().any(|s| s.profile) } else { of.iter().any(|s| s.profile) }
         };
-        let args = (r.precursor, r.tol);
         if pool_profile {
             let Some((_, step)) = self.profile_level(level)? else { return Ok(None) };
-            return Ok(Some(Mean { b: self.binned_cells(level, lo, hi, args, filt, rint(step))?, hr_on: false }));
+            return Ok(Some((Cell::Step(step), false)));
         }
         let (_, hr_on) = self.window_tol(level, r.precursor, r.hr_flag);
         if hr_on {
-            let cell = libm::log1p(3e-6f64);
-            return Ok(Some(Mean { b: self.binned_cells(level, lo, hi, args, filt, |m| (libm::log(m.max(1e-9)) / cell).floor() as i64)?, hr_on }));
+            return Ok(Some((Cell::Log(libm::log1p(3e-6f64)), true)));
         }
-        if !(r.bin > 0.0) {
-            return Ok(None);
+        Ok((r.bin > 0.0).then_some((Cell::Bin(r.bin), false)))
+    }
+}
+
+/// The cell of an m/z (see `cell_rule`).
+#[derive(Clone, Copy)]
+enum Cell {
+    Step(f64),
+    Log(f64),
+    Bin(f64),
+}
+
+impl Cell {
+    fn of(self, m: f64) -> i64 {
+        match self {
+            Cell::Step(s) => rint(s)(m),
+            Cell::Log(c) => (libm::log(m.max(1e-9)) / c).floor() as i64,
+            Cell::Bin(b) => (m / b).floor() as i64,
         }
-        let bin = r.bin;
-        Ok(Some(Mean { b: self.binned_cells(level, lo, hi, args, filt, |m| (m / bin).floor() as i64)?, hr_on }))
+    }
+}
+
+/// Two mean spectra of the same cells as the mean of all their scans: each cell's sum is `y * n` on each side, its m/z the intensity-weighted mean
+/// (the plain mean when the sum is not positive), as one window over both would give.
+fn merge(a: Option<Binned>, b: Option<Binned>, cell_of: impl Fn(f64) -> i64) -> Option<Binned> {
+    let (a, b) = match (a, b) {
+        (Some(a), Some(b)) => (a, b),
+        (a, b) => return a.or(b),
+    };
+    let n = a.n + b.n;
+    if n == 0 {
+        return Some(a);
+    }
+    let mut cells: BTreeMap<i64, crate::analysis::Acc> = BTreeMap::new();
+    for side in [&a, &b] {
+        for (&m, &v) in side.mz.iter().zip(&side.y) {
+            cells.entry(cell_of(m)).or_default().add(v * side.n as f64, m);
+        }
+    }
+    let (mz, y) = cells.values().map(|c| (c.mz(), c.sy / n as f64)).unzip();
+    let mut sel = a.sel;
+    sel.extend(b.sel);
+    let mut scan_ids = a.scan_ids;
+    scan_ids.extend(b.scan_ids);
+    Some(Binned { mz, y, n, sel, in_win: vec![], scan_ids })
+}
+
+/// The background of `req`: from the file `bg`, else the main file.
+fn background<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>, req: &DiffReq) -> Result<Option<(Mean, [usize; 2])>> {
+    match bg {
+        Some(other) => other.mean_bg(req),
+        None => main.mean_bg(req),
     }
 }
 
@@ -121,14 +195,14 @@ pub fn spectrum_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>
         return binned_diff(main, bg, req, m, (*rule, mzoff.as_deref()));
     }
     let (mut mz, mut y) = m.b.as_ref().map_or((vec![], vec![]), |b| (b.mz.clone(), b.y.clone()));
+    let (mut scans, mut clipped) = ([0, 0], (0usize, 0.0f64));
     if !mz.is_empty() {
-        let r = match bg {
-            Some(other) => other.mean_window(req, req.bg_window, None)?,
-            None => main.mean_window(req, req.bg_window, None)?,
-        };
-        let Some(r) = r else { return Ok(None) };
+        let Some((r, n)) = background(main, bg, req)? else { return Ok(None) };
+        scans = n;
         if let Some(rb) = r.b.filter(|b| b.n > 0 && !b.mz.is_empty()) {
-            (mz, y) = subtract(&mz, &y, (&rb.mz, &rb.y), (req.factor, !m.hr_on, req.ppm, req.clip));
+            let rows = subtract(&mz, &y, (&rb.mz, &rb.y), (req.factor, !m.hr_on, req.ppm));
+            let rows = keep(rows, |r| r.1, req.clip, &mut clipped);
+            (mz, y) = rows.into_iter().unzip();
         }
     }
     let mut o = Out::default();
@@ -142,44 +216,88 @@ pub fn spectrum_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>
             o.raw(",\"scans\":0,\"i0\":null,\"i1\":null,\"n\":0");
         }
     }
+    evidence(&mut o, req, scans, clipped, if m.hr_on { "ppm" } else { "nominal" });
     o.raw("}");
     Ok(Some(o.0))
+}
+
+/// Rows whose value is not zero; with `clip` only those above zero, the ones taken away counted with their summed (negative) value.
+fn keep<T>(rows: Vec<T>, val: impl Fn(&T) -> f64, clip: bool, clipped: &mut (usize, f64)) -> Vec<T> {
+    let mut out = Vec::with_capacity(rows.len());
+    for r in rows {
+        let v = val(&r);
+        if v == 0.0 {
+            continue;
+        }
+        if clip && v < 0.0 {
+            clipped.0 += 1;
+            clipped.1 += v;
+            continue;
+        }
+        out.push(r);
+    }
+    out
+}
+
+/// `bgev=1`: the `bg` member, every choice of the subtraction written (`match`: `ppm` at high resolution, `nominal` mass, or the same `bin`).
+fn evidence(o: &mut Out, req: &DiffReq, scans: [usize; 2], (n, sum): (usize, f64), how: &str) {
+    if !req.ev {
+        return;
+    }
+    let w = |o: &mut Out, (a, b): (f64, f64)| {
+        o.raw("[").num(a).raw(",").num(b).raw("]");
+    };
+    o.raw(",\"bg\":{\"windows\":[");
+    w(o, req.bg_window);
+    if let Some(w2) = req.bg_window2 {
+        o.raw(",");
+        w(o, w2);
+    }
+    o.raw("],\"scans\":[").int(scans[0] as i64);
+    if req.bg_window2.is_some() {
+        o.raw(",").int(scans[1] as i64);
+    }
+    o.raw("],\"factor\":").num(req.factor).raw(",\"match\":\"").raw(how).raw("\",\"tol_ppm\":").num(req.ppm);
+    o.raw(",\"clip\":").raw(if req.clip { "true" } else { "false" }).raw(",\"clipped\":").int(n as i64).raw(",\"clipped_sum\":");
+    o.num((sum * 10.0).round() / 10.0).raw("}");
 }
 
 /// `rebin` with a background: the window and the blank are each cut into bins (each with its own `mzoff`, resolved on its own file) and the bins are
 /// subtracted, factor and clip as for lines. Cutting first is the point: at unit resolution the two files split one fragment between two integers
 /// differently, and a difference taken on the points leaves residues at the wrong bin. High resolution is `err.spectrum.rebin.hr`.
-fn binned_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>, req: &DiffReq, m: Mean, (rule, mzoff): (Rule, Option<&str>)) -> Result<Option<String>> {
+fn binned_diff<R: ReadAt>(main: &mut Routes<R>, mut bg: Option<&mut Routes<R>>, req: &DiffReq, m: Mean, (rule, mzoff): (Rule, Option<&str>)) -> Result<Option<String>> {
     if m.hr_on {
         return Err(Error::new("err.spectrum.rebin.hr"));
     }
     let rb = main.rebin_with(rule, mzoff)?;
     let a = m.b.as_ref().map_or_else(Vec::new, |b| nominalbin::rebin(&b.mz, &b.y, rule, rb.off.da));
-    let (blank, brb) = match bg {
-        Some(other) => (other.mean_window(req, req.bg_window, None)?, other.rebin_with(rule, mzoff)?),
-        None => (main.mean_window(req, req.bg_window, None)?, main.rebin_with(rule, mzoff)?),
+    let brb = match bg.as_deref_mut() {
+        Some(other) => other.rebin_with(rule, mzoff)?,
+        None => main.rebin_with(rule, mzoff)?,
     };
-    let Some(blank) = blank else { return Ok(None) };
+    let Some((blank, scans)) = background(main, bg, req)? else { return Ok(None) };
     if blank.hr_on {
         return Err(Error::new("err.spectrum.rebin.hr"));
     }
     let b = blank.b.as_ref().filter(|b| b.n > 0).map_or_else(Vec::new, |b| nominalbin::rebin(&b.mz, &b.y, rule, brb.off.da));
-    let bins = nominalbin::subtract_bins(&a, &b, req.factor, req.clip);
+    let mut clipped = (0, 0.0);
+    let bins = keep(nominalbin::subtract_bins(&a, &b, req.factor, false), |b| b.y, req.clip, &mut clipped);
     let mut x = Out::default();
     x.raw(",\"diff\":true,\"order\":\"bin_then_subtract\",\"blank_mz_offset_da\":").num(brb.off.da).raw(",\"blank_mz_offset\":").raw(&brb.off.evidence_json());
     x.raw(",\"blank_scans\":").int(blank.b.as_ref().map_or(0, |b| b.n) as i64);
+    evidence(&mut x, req, scans, clipped, "bin");
     Ok(Some(nominalbin::bins_doc(m.b.as_ref().unwrap_or(&Binned::none()), &rb, &bins, &x.0)))
 }
 
-/// `differenza.subtract_spectrum` with `(factor, unit, ppm, clip)`: lines only where the difference is not zero (and positive with `clip`), by m/z.
-fn subtract(mz: &[f64], y: &[f64], (rmz, ry): (&[f64], &[f64]), (factor, unit, ppm, clip): (f64, bool, f64, bool)) -> (Vec<f64>, Vec<f64>) {
+/// `differenza.subtract_spectrum` with `(factor, unit, ppm)`: every line of the difference by m/z (zeros and negatives too: `keep` decides).
+fn subtract(mz: &[f64], y: &[f64], (rmz, ry): (&[f64], &[f64]), (factor, unit, ppm): (f64, bool, f64)) -> Vec<(f64, f64)> {
     let ry: Vec<f64> = ry.iter().map(|v| v * factor).collect();
     let (om, oy) = if unit { subtract_unit(mz, y, rmz, &ry) } else { subtract_hr(mz, y, rmz, &ry, ppm) };
-    let mut rows: Vec<(f64, f64)> = om.into_iter().zip(oy).filter(|(_, v)| *v != 0.0 && (!clip || *v > 0.0)).collect();
+    let mut rows: Vec<(f64, f64)> = om.into_iter().zip(oy).collect();
     // hot path: per-point/per-peak sort, std is ~2x faster than sortc (docs/agenti/wasm-caps.md, «Ordinamenti std nei percorsi caldi»)
     #[allow(clippy::disallowed_methods)]
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
-    rows.into_iter().unzip()
+    rows
 }
 
 /// The strongest line of each nominal mass (first one on a tie) of a list.

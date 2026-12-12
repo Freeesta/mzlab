@@ -82,6 +82,18 @@ try:
             same = pg.evaluate(f"(async()=>{{const p={SPEC};return ISOTAB.csv(p)}})()"); assert same == t, "the download is the engine's text"
             ctx(); names = pg.evaluate("AZIONI.downloads(__c).map(d=>d.label)"); assert "Isotope comparison (CSV)" in names, names       # also in the download menu of the panel
         step("the CSV is the engine's table of the same request, with the spectrum and the citation", csv)
+        def xlsx_svg():
+            import io, zipfile
+            with pg.expect_download() as d: pg.click(f"{POP} [data-f=xlsx]")
+            assert d.value.suggested_filename.endswith("_isotopes.xlsx"), d.value.suggested_filename
+            z = zipfile.ZipFile(io.BytesIO(open(d.value.path(), "rb").read())); f = pg.evaluate(FIT)
+            sh = z.read("xl/worksheets/sheet1.xml").decode(); assert f'<c r="B2"><v>{f["sticks"][0]["mz_theo"]}</v></c>' in sh, sh[:600]   # numbers as numbers
+            assert "10.5281/zenodo." in z.read("xl/worksheets/sheet2.xml").decode()
+            ctx(); names = pg.evaluate("AZIONI.downloads(__c).map(d=>d.label)"); assert {"Isotope comparison (Excel)", "Isotope comparison (SVG)"} <= set(names), names
+            with pg.expect_download() as d: ctx(); pg.evaluate("AZIONI.run('spec.isoSvg', __c)")
+            t = open(d.value.path(), encoding="utf-8").read(); assert d.value.suggested_filename.endswith("_isotopes.svg") and t.startswith("<svg "), t[:80]
+            assert f"Score {f['score']['value']:.2f} ({f['score']['found']} of {f['score']['sticks']} sticks found)" in t, t[:600]   # the numbers of the table
+        step("Excel and SVG are the engine's workbook and figure of the same comparison", xlsx_svg)
         def a11y():
             ax = axe_path()
             if not ax: return

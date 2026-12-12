@@ -25,7 +25,11 @@ try:
             return pg.evaluate(f"(()=>{{const p={SPEC},q=p.cv.getBoundingClientRect(),l=p._a.lbls.filter(l=>l.m!=null)[{i}];return l&&{{x:q.left+l.x+l.w/2,y:q.top+l.y+l.h/2,m:l.m}}}})()")
         def pick_label():
             lb = label_box(0); assert lb, "no peak labels"
-            its = [i for i in ctx_items(lb["x"], lb["y"]) if i != "Reset zoom"]; print(lb["m"], its[:3])          # the zoom reset is always there (grey without a zoom)
+            its = [i for i in ctx_items(lb["x"], lb["y"]) if i != "Reset zoom"]; print(lb["m"], its[:4])          # the zoom reset is always there (grey without a zoom)
+            # «Extract MS2 scan» stays in its place, grey, when the files have no MS2 (#4676): these Full Scan files have none
+            grey = pg.evaluate("[...document.querySelectorAll('#ctx div[aria-disabled=true]')].map(d=>d.textContent)")
+            assert "Extract MS2 scan" in grey, (its, grey)
+            its = [i for i in its if i != "Extract MS2 scan"]
             assert its[0] == f"m/z {lb['m']:.1f}" and its[1] == "Copy value" and its[2] == f"Extract XIC of m/z {lb['m']:.1f}", (lb, its)
             pg.keyboard.press("Escape")
             # the bar of the same peak gives the same value
