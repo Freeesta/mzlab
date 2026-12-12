@@ -126,6 +126,53 @@ fn the_key_list_is_the_one_the_shim_test_reads() {
     );
 }
 
+/// The macOS list of the shortcuts help: the e2e gives it to its fake `help_keys`.
+#[test]
+fn the_mac_key_list_is_the_one_the_help_test_reads() {
+    let want = serde_json::to_string_pretty(&keys(Os::Mac)).unwrap() + "\n";
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/help_keys_mac.json");
+    if std::env::var_os("MZLAB_WRITE_GOLDEN").is_some() {
+        std::fs::write(path, &want).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(path).unwrap().replace("\r\n", "\n"),
+        want,
+        "run with MZLAB_WRITE_GOLDEN=1 to rewrite it"
+    );
+}
+
+/// macOS keeps Cmd, the others Ctrl; every key of every system has its name in the help (`scorc.app.<id>`).
+#[test]
+fn every_help_key_has_its_modifier_and_its_name() {
+    let lang = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../mzlab/web/lang/en/update-chip.js"
+    ))
+    .unwrap();
+    for os in [Os::Mac, Os::Windows, Os::Linux] {
+        for k in keys(os) {
+            let mac = os == Os::Mac;
+            assert_eq!(
+                k.combo.contains("Cmd"),
+                mac && k.combo != "F11",
+                "{:?} {}",
+                os,
+                k.combo
+            );
+            assert!(mac || !k.combo.contains("Cmd"), "{:?} {}", os, k.combo);
+            assert!(
+                lang.contains(&format!("\"scorc.app.{}\"", k.id)),
+                "no help name for {}",
+                k.id
+            );
+        }
+    }
+    assert!(keys(Os::Mac)
+        .iter()
+        .any(|k| k.id == "std.quit" && k.combo == "Cmd+Q"));
+    assert!(!keys(Os::Windows).iter().any(|k| k.id == "std.quit"));
+}
+
 #[test]
 fn zoom_steps_stay_in_range() {
     assert!((zoom_step(1.0, 1) - 1.1).abs() < 1e-9);

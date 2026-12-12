@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 // The theoretical isotope pattern of a formula over the measured spectrum of a panel (p.iso), at unit and at high resolution alike. The comparison is the
-// engine's (`iso-fit/1`: the library .wasm on the site, the `isofit` op in the app): this file asks it and draws the answer (sticks at their own m/z, the
+// engine's (`iso-fit/1`: the `isofit` .wasm on the site, through the libraries worker; the `isofit` op in the app): this file asks it and draws the answer (sticks at their own m/z, the
 // differences per stick, the unexplained peaks, the window to zoom on, the score). No pairing, scale or shift is computed here.
 // Loaded on first use (picchi.js, spettro.js, banco.js); window.ISOOVER.
 const isoT = (/** @type {string} */ k, /** @type {any} */ o) => I18N.t(k, o);
@@ -14,6 +14,15 @@ async function isoText(request) {
     return x;
   }
   return (await LIB.call("isofit", { request })).text;
+}
+/** The engine's answer as bytes (the `.xlsx` workbook of `"format":"xlsx"`; the other formats as UTF-8). @param {string} request @returns {Promise<Uint8Array>} */
+async function isoBytes(request) {
+  if (/** @type {any} */ (window).MZLAB_DESKTOP) {
+    const r = await fetch(ISO_APP + "rpc", { method: "POST", body: JSON.stringify({ op: "isofit", request }) });
+    if (r.status !== 200) { const x = await r.text(); let j = null; try { j = JSON.parse(x); } catch (_) { /* plain text */ } throw j ? I18N.err(j) : new Error(x); }
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  return (await LIB.call("isofitBytes", { request })).bytes;
 }
 const isoEngine = async (/** @type {string} */ request) => JSON.parse(await isoText(request));
 /** The request members that are not the ion or the points: at high resolution the tolerance of the file's profile and the peak width of the simulation. */
@@ -109,5 +118,5 @@ function isoPaint(p, g, list) {
   g.restore(); g.font = fpx(12);
   return notes.map(n => `<span title="${EH(isoT("iso.fit.labels", null))}"><i style="background:${col}"></i><bdi>${n}</bdi></span>`).join("");
 }
-const ISOOVER = { fits: isoFits, set: isoSet, draw: isoPaint, engine: isoEngine, text: isoText };
+const ISOOVER = { fits: isoFits, set: isoSet, draw: isoPaint, engine: isoEngine, text: isoText, bytes: isoBytes };
 /** @type {any} */ (window).ISOOVER = ISOOVER;

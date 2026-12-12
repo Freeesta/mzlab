@@ -101,7 +101,7 @@ mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--table` | string | aligned .mzfeat |
+| `--table` | string | feature table |
 | `--role` | set | role name words |
 
 Output: JSON, schema `sample-pair/1`.

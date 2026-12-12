@@ -256,4 +256,15 @@ fn the_spectra_declared_and_read_are_counted() {
         (run.spectra.len(), run.losses),
         (1, Losses::of(2, 1, TRUNCATED))
     );
+    // cut inside the next tag and inside one of its attribute values: the input ends in a markup, the same spectrum is read
+    let next = whole.find("</spectrum>").unwrap() + "</spectrum>".len();
+    let at = whole[next..].find(r#"id="t"#).unwrap() + next;
+    for end in [at, at + 5, next + 3] {
+        let run = read(&whole.as_bytes()[..end]).unwrap();
+        assert_eq!(
+            (run.spectra.len(), run.losses),
+            (1, Losses::of(2, 1, TRUNCATED)),
+            "cut at {end}"
+        );
+    }
 }

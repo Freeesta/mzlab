@@ -94,6 +94,8 @@
     const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), br = (AZIONI.btn(p, "tabp") || hd || p.el).getBoundingClientRect(), hb = hd?.getBoundingClientRect().bottom || br.bottom;
     AZIONI.expanded(p, "tabp", true);
     pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.max(br.bottom, hb) - pr.top + 4 + "px";   // under the panel header, also when the opener is the bar's button
+    const top = Math.max(br.bottom, hb) - pr.top + 4; pop.style.maxHeight = Math.max(120, p.el.clientHeight - top - 6) + "px";   // the panel clips what passes its bottom: the list scrolls, the buttons stay in sight
+    window.CLOSABLE?.add(pop, () => close(p, true), AZIONI.btn(p, "tabp"));
     pop.addEventListener("input", e => {
       const t = /** @type {HTMLInputElement} */ (e.target), f = t.dataset.f;
       if (f === "thr") { const v = CAMPI.num(t.value); if (v != null && isFinite(v) && v >= 0 && v <= 100) s.thr = Math.max(0, Math.min(100, v)); }

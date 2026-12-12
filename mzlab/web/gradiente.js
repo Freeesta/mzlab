@@ -179,12 +179,14 @@ function hover(/** @type {Bag} */ p, /** @type {number} */ t, /** @type {number}
 const cursorText = (/** @type {Bag} */ p) => { if (p.overlay === "press") { const c = pressCurves(p)[0], v = c && p.cur != null ? pressAt(c.d, p.cur) : null; return v != null ? " · " + T("press.read.cursor", { p: v.toFixed(0), u: pressUnit([c]) }) : ""; } const r = p.cur != null ? reading(p, p.cur) : null; return r ? " · " + T("grad.read.cursor", { b: /** @type {number} */ (r.bcol != null ? r.bcol : r.b).toFixed(1) }) : ""; };
 
 
-// the overlays of the chromatogram menu (registry actions/1): the pressure trace and the gradient over the graph
+// the overlays of the chromatogram menu (registry actions/1): the pressure trace and the gradient over the graph;
+// a chart whose files have none keeps the entry, grey with the reason (NEEDS gradHere / pressHere: the test is this panel's, done here)
 if (typeof AZIONI !== "undefined") {
-  /** @param {string} id @param {string} name @param {string} aria @param {(c: any) => boolean} have */
-  const over = (id, name, aria, have) => AZIONI.register({ id: "chrom." + id, group: "view", scope: "panel", views: ["chrom", "xic", "mrm"], visible: have, checked: (/** @type {Bag} */ c) => c.p.overlay === id,
+  /** @param {string} id @param {string} name @param {string} aria @param {(c: any) => boolean} have @param {(c: any) => boolean} kind */
+  const over = (id, name, aria, have, kind) => AZIONI.register({ id: "chrom." + id, group: "view", scope: "panel", views: ["chrom", "xic", "mrm"], visible: kind, needs: (/** @type {Bag} */ c) => (have(c) ? "" : id + "Here"),
+    checked: (/** @type {Bag} */ c) => c.p.overlay === id,
     name: () => T(name), aria: () => T(aria), run: (/** @type {Bag} */ c) => { COMMANDS.run("spec.display", c.p, () => { c.p.overlay = c.p.overlay === id ? null : id; }); drawSoon(c.p); uiSave(); } });
-  over("press", "ctx.chrom.press", "ctx.chrom.press.aria", c => pressHave(c.p) && !isAnalog(c.p.kind));
-  over("grad", "ctx.chrom.grad", "ctx.chrom.grad.aria", c => have(c.p));
+  over("press", "ctx.chrom.press", "ctx.chrom.press.aria", c => pressHave(c.p), c => !isAnalog(c.p.kind));
+  over("grad", "ctx.chrom.grad", "ctx.chrom.grad.aria", c => have(c.p), () => true);
 }
 window.GRADIENTE = { pressHave, get, any, forget, ensure, have, curve, at, full, reading, draw, hover, needR, rightLayout, fitTitle, cursorText, colorOf };

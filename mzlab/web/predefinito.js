@@ -26,8 +26,8 @@ window.DESKDEF = (() => {
 
   const el = (/** @type {string} */ tag, /** @type {string} */ text = "") => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
 
-  /** The dialog: Yes (shows how to do it on this system), Not now, Don't ask again. Esc is «Not now». */
-  function ask() {
+  /** The dialog: Yes (shows how to do it on this system), Not now, Don't ask again. Esc is «Not now». `how`: from the settings, straight to the steps. */
+  function ask(how = false) {
     if (!live()) return;
     document.getElementById("predefdlg")?.remove();
     const back = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -57,13 +57,14 @@ window.DESKDEF = (() => {
     d.addEventListener("close", () => { d.remove(); if (back && back.isConnected) back.focus(); });
     document.body.appendChild(d);
     d.showModal(); yes.focus();
+    if (how) yes.click();
   }
 
-  // row of the settings popup (only in the desktop app): forgets the answer and asks again at once
+  // row of the settings popup (only in the desktop app): forgets the old answer and shows at once how to make mzLab open these files (the Yes of the dialog)
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("predef.settings.title")}"><span>${I18N.t("predef.settings.label")}</span><button id="uip-predef" type="button">${I18N.t("predef.settings.button")}</button></div>` : "";
   const bind = (/** @type {HTMLElement} */ s) => {
     const b = /** @type {HTMLButtonElement | null} */ (s.querySelector("#uip-predef"));
-    if (b) b.onclick = async () => { s.remove(); try { await T().core.invoke("assoc_reset"); } catch (_) { return; } ask(); };
+    if (b) b.onclick = async () => { s.remove(); try { await T().core.invoke("assoc_reset"); } catch (_) { return; } ask(true); };
   };
 
   if (live()) {

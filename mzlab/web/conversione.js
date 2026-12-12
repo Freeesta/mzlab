@@ -115,7 +115,7 @@ const CONV = {
   // saves one: the system dialog in the desktop app, a normal download in the browser; resolves to false if the user cancelled or could not save
   async download(/** @type {string} */ name) {
     let blob = this.held(name);
-    if (!blob && this.writes(name)) blob = await this.make(name);
+    if (!blob && this.writes(name)) { const off = typeof LAVORI !== "undefined" ? LAVORI.hold("convert") : () => {}; try { blob = await this.make(name); } finally { off(); } }      // leaving the page mid-way loses it
     if (!blob) return false;
     if (!window.MZLAB_DESKTOP && !await this.valid(blob, name)) return false;
     await this.syncNames();
@@ -158,7 +158,7 @@ const CONV = {
       const it = [.../** @type {NodeListOf<HTMLElement>} */ (m.querySelectorAll("button"))], i = it.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       if (e.key === "Escape") { e.preventDefault(); close(true); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); it[(i + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); } else if (e.key === "Tab") close(false);
     };
-    document.body.append(m); anchor.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
+    document.body.append(m); window.CLOSABLE?.add(m, () => close(true), anchor, { x: false }); anchor.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
     const r = anchor.getBoundingClientRect();
     PLACE.at(m, r.left, r.bottom + 4, r.top - 4, 8);
     /** @type {HTMLElement} */ (m.firstElementChild).focus();
