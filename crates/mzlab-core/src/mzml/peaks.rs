@@ -81,6 +81,16 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<(Spectrum, Option<Mobility>)
         .rev()
         .find(|a| a.kind == ArrayKind::Mobility)
         .map_or("", |a| a.mobility);
+    // arrays that all decode to another count than the spectrum declares were not decoded as written (a compression or number type this
+    // reader does not know, changed bytes): the spectrum is damaged, never noise passed for peaks; one array of the declared count and one
+    // of another stay `err.file.mzmlLengths`
+    let off = |n: usize| s.len > 0 && n > 0 && n != s.len;
+    if off(mz.len()) && (off(it.len()) || it.is_empty()) {
+        return Err(crate::error::Error::new("err.file.mzmlArrayLength")
+            .with("scan", super::name_of(&s.id, s.index))
+            .with("found", mz.len())
+            .with("declared", s.len));
+    }
     if mz.len() != it.len() {
         return Err(super::lengths(&s.id, s.index, mz.len(), it.len()));
     }

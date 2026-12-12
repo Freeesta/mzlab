@@ -18,7 +18,7 @@ fn error_text(e: &mzlab_core::Error) -> String {
     e.to_json()
 }
 
-fn error_json(e: &mzlab_core::Error) -> JsValue {
+pub(crate) fn error_json(e: &mzlab_core::Error) -> JsValue {
     JsValue::from_str(&error_text(e))
 }
 
@@ -387,7 +387,9 @@ pub fn to_mzml_with(
 // ---- session interface (for the external reader of the engine): a reader stays open under a handle ----
 thread_local! { static SESSIONS: std::cell::RefCell<Sessions> = std::cell::RefCell::new(Sessions::default()); }
 
-fn with_sessions<T>(f: impl FnOnce(&mut Sessions) -> mzlab_core::Result<T>) -> Result<T, JsValue> {
+pub(crate) fn with_sessions<T>(
+    f: impl FnOnce(&mut Sessions) -> mzlab_core::Result<T>,
+) -> Result<T, JsValue> {
     SESSIONS
         .with(|s| f(&mut s.borrow_mut()))
         .map_err(|e| error_json(&e))

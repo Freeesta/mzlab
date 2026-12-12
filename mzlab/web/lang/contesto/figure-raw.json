@@ -14,5 +14,12 @@
   "note.rawprofile.fig.title": "Title of the time-course figure of `raw profile`; {q} = the quantity profiled (area or height).",
   "note.rawprofile.fig.series": "Panel title of one series of `raw profile`; {series} = the series name of samples/1, {role} = its role, {shape} = its shape class (absent, sporadic, flat, rise, decay, rise_fall, irregular).",
   "note.rawprofile.fig.role": "Panel title of a series without a name (washes, blanks, darks); {role} = its role, {shape} = its shape class.",
-  "note.rawprofile.fig.quantity": "Small label inside a panel of `raw profile`: the quantity on the value axis ({q} = area or height)."
+  "note.rawprofile.fig.quantity": "Small label inside a panel of `raw profile`: the quantity on the value axis ({q} = area or height).",
+  "note.iso.fit.fig.title": "Title of the figure of `ion fit` (format svg); {ion} = the formula and the adduct compared.",
+  "note.iso.fit.fig.legend": "Second line of the figure: {score} = score 0-1 with two decimals, {found} of {sticks} = sticks with an observed peak, {shift} = the text of note.iso.fit.fig.shift or noMono, {scale} = how the intensities were scaled.",
+  "note.iso.fit.fig.shift": "Appended to the legend: {v} = observed minus theoretical m/z of M, with its unit (Da or ppm).",
+  "note.iso.fit.fig.spectrum": "Third line: {label} = how the caller names the spectrum (file, retention time).",
+  "note.iso.fit.fig.stick": "Label beside a theoretical stick, as on the panel: {name} = M, M+1...; {theo} and {obs} = theoretical and observed % of the highest stick; {d} = their difference in percentage points, signed; {ppm} = note.iso.fit.fig.ppm at high resolution, else empty.",
+  "note.iso.fit.fig.ppm": "Appended to a stick label at high resolution: {v} = the signed m/z difference in ppm.",
+  "note.iso.fit.fig.notFound": "Label of a stick with no observed peak: {name} = M, M+1...; {theo} = its theoretical %."
 }

@@ -40,7 +40,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | ISO-FIT-OUTPUTS | `docs/coda/prompt/ISO-FIT-OUTPUTS.md` | - | D · isotope fit as .xlsx and SVG, one formula over many spectra, `ion fit FILE --rt T` |
 | ISO-FIT-MORE | `docs/coda/prompt/ISO-FIT-MORE.md` | - | D · flag saturated sticks; fit element counts and charge |
 | ISO-OVERLAY-MORE | `docs/coda/prompt/ISO-OVERLAY-MORE.md` | - | D · profile line at unit resolution, palette 'Isotope simulation', periodic table to the pattern on the spectrum (UI) |
-| SEARCH-ROUTE-CLI | `docs/coda/prompt/SEARCH-ROUTE-CLI.md` | - | E · search study 9 Dec: the search box answer as one route `search/1` + CLI |
 | SEARCH-NAMES-ROUTE | `docs/coda/prompt/SEARCH-NAMES-ROUTE.md` | - | E · formula-dialog names and search box read through one route |
 | FORMULA-GRAMMAR | `docs/coda/prompt/FORMULA-GRAMMAR.md` | - | E · hydrates, isotopes, [2M+Na]+, [M+2H]2+ |
 | TEXT-READ-CLI | `docs/coda/prompt/TEXT-READ-CLI.md` | - | E · `ion read`: CLI route of the text reader |
@@ -108,7 +107,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | - | K · Software Heritage save after each release |
 | FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | K · daily sorting of bug and suggestion issues, verdicts and queue rows |
 | SITE-CANCEL-REST | `docs/coda/prompt/SITE-CANCEL-REST.md` | - | L · Cancel leftovers (the worker Cancel PR is on main, PR 4255) |
-| PANE-CLOSE-SLIDE | `docs/coda/prompt/PANE-CLOSE-SLIDE.md` | - | L · Data side panel: closing it moves the panels at once while the pane fades (layout shift ~0.2) (PR 4673) |
 | EXAMPLES-STORY-TEXT | `docs/coda/prompt/EXAMPLES-STORY-TEXT.md` | - | L · example chips tell one story (flufenacet on TiO2: see, identify, quantify, then a second compound at high resolution) with a short English line each; Italian LEGGIMI becomes English README |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | L · packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
 | DOCS-SHOTS-ALL | `docs/coda/prompt/DOCS-SHOTS-ALL.md` | - | M · user docs screenshots: integration, isotopes, Draw, contaminants, MRM table, HR views, Draw cards |
@@ -123,4 +121,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | QUANT-COMPARE | `docs/coda/prompt/QUANT-COMPARE.md` | - | M · paper stage 3: MRM areas vs Skyline and instrument software |
 | PAPER-SPEED-TABLE | `docs/coda/prompt/PAPER-SPEED-TABLE.md` | - | M · paper study 10 Dec: times and memory vs msconvert and ThermoRawFileParser (msconvert run on the owner's Mac if no Docker) |
 | FEAT-COMPARE-MIX | `docs/coda/prompt/FEAT-COMPARE-MIX.md` | - | M · paper study 10 Dec: HR features vs MZmine and MS-DIAL on a public standard mixture (journal version) |
+| POLARITY-MIXED-MASSACC | `docs/coda/prompt/POLARITY-MIXED-MASSACC.md` | - | A · mass accuracy on a polarity-switching file: one model per polarity, DIA windows grouped per polarity |
+| MASSACC-LOCK-INDEX | `docs/coda/prompt/MASSACC-LOCK-INDEX.md` | - | A · the lock mass the method declares reaches the mass-accuracy report |
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | Z · split Rust files at the 500-line cap |

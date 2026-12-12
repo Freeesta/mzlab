@@ -132,7 +132,10 @@ try:
         wait_for_js(pg, "E.files.length >= 1 && E.files.every(f => f.sim > 0)", timeout=120000); open_first(pg)
         def map_none():
             pg.set_viewport_size({"width": 1400, "height": 900}); frames(pg, 4)
-            pg.evaluate("document.querySelector('#np-map').click()"); wait_for_js(pg, "E.panels.some(q => q.type === 'map' && q._eh)", timeout=30000)
+            # the button stays grey with its reason and opens nothing (#4676); a map panel that exists anyway (a saved session) shows the prompt
+            b = pg.evaluate("(() => { const b = document.querySelector('#np-map'); b.click(); return { ad: b.getAttribute('aria-disabled'), why: b.dataset.why || '', title: b.title }; })()"); frames(pg, 4)
+            need(b["ad"] == "true" and b["why"] and b["title"] == b["why"] and not pg.evaluate("E.panels.some(q => q.type === 'map')"), "grey map button: %s" % b)
+            pg.evaluate("addPanel('map', { k: 0, tab: 'full' })"); wait_for_js(pg, "E.panels.some(q => q.type === 'map' && q._eh)", timeout=30000)
             s = pg.evaluate("(() => { const q = E.panels.find(q => q.type === 'map'), e = q._eh, c = q.cv, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = false; for (let i = 3; i < d.length; i += 4) if (d[i]) { ink = true; break; }"
                             " const b = e.go.getBoundingClientRect(), cb = c.getBoundingClientRect(); return { key: e.spec.key, text: e.go.textContent, disabled: e.go.disabled, ink, inCanvas: b.left >= cb.left - 1 && b.right <= cb.right + 1 && b.top >= cb.top - 1 && b.bottom <= cb.bottom + 1 }; })()")
             need(s["key"] == "empty.note" and s["text"].startswith("Full scan or MS2 files are needed") and s["disabled"] and not s["ink"] and s["inCanvas"], "map prompt: %s" % s)

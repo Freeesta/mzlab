@@ -7,6 +7,10 @@ pub use reading::*;
 #[cfg(all(feature = "lettura", feature = "thermo"))]
 mod early_tic;
 #[cfg(feature = "sciex")]
+mod open_part;
+#[cfg(feature = "sciex")]
+pub use open_part::{native_samples, open_part, sample_ranges};
+#[cfg(feature = "sciex")]
 mod wiff_method;
 #[cfg(feature = "sciex")]
 pub use wiff_method::wiff_metodo;

@@ -10,6 +10,7 @@ import { loadModulo, trapGuard } from "./carica-modulo.js";
 export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.mzml$/i.test(names[0])) return "aperti";      // the engine refuses an mzML with numpress arrays; the page makes a dataset of one only for those
   if (names.some(n => /(^|[/\\])_func001\.dat$/i.test(n))) return "waters";   // a MassLynx folder (waters-raw.js): its members are «x.raw/_FUNC001.DAT»…, never a .raw FILE
+  if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: only a variant (stub `mod`, `prepara`) goes to the module
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -28,16 +29,20 @@ export function createEsterno(native_external) {
   let registered = false;
   /** @type {Map<string, string>} the SHA-1 of the members the page took while it copied them, by name and size (`prepara`) */
   const known = new Map();
-  const open = (/** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[] | undefined} */ sha1) => {
+  /** @type {Set<string>} the SCIEX pairs (their member names) the page said a variant (`mod` of the stub): the engine reads them through the module, the others with its own 3200 reader */
+  const variants = new Set(), pairKey = (/** @type {ArrayLike<string>} */ names) => Array.from(names).join("\0");
+  const takes = (/** @type {string} */ fam, /** @type {ArrayLike<string>} */ names) => fam && (fam !== "sciex" || variants.has(pairKey(names)));
+  // `part` (natives/open.rs of the engine): -1 the whole dataset, -2 the listing of a SCIEX pair, c >= 0 the blocks of its injection c alone (the module's `open_part`)
+  const open = (/** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[] | undefined} */ sha1, /** @type {number | undefined} */ part) => {
     const fam = famigliaEsterna(Array.from(names));
-    if (!fam) return null;
+    if (!takes(fam, names)) return null;      // a 3200 QTRAP pair: the engine's own reader
     const w = loaded.get(fam);
     if (!w) throw loadError(fam, "module not loaded");
     const sums = Array.from(names, (n, i) => (sha1 && sha1[i]) || known.get(n + "\0" + sizes[i]) || "");
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
     const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam));
-    const h = g(() => w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read))();
+    const h = g(() => w.open_part ? w.open_part(names, sizes, read, sums, part ?? -1) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read))();
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
       protocol: () => (w.protocol ? w.protocol() : 1),
@@ -63,15 +68,19 @@ export function createEsterno(native_external) {
   };
   return {
     /** loads the module of the family that reads the dataset with these members (nothing for the others) and registers `open` on the engine; rejects with the JSON `err.file.moduleLoad` */
-    async prepara(/** @type {string[]} */ names, /** @type {{ name: string, size: number, sha1?: string }[] | undefined} */ members) {
+    async prepara(/** @type {string[]} */ names, /** @type {{ name: string, size: number, sha1?: string }[] | undefined} */ members, /** @type {string | undefined} */ mod = undefined) {
       // a member without a SHA-1 must not inherit the one of an earlier member with the same name and size
       for (const m of members || []) { const k = m.name + "\0" + m.size; if (m.sha1) known.set(k, m.sha1); else known.delete(k); }
       const fam = famigliaEsterna(names);
-      if (!fam) return;
+      if (fam === "sciex" && mod === "sciex") variants.add(pairKey(names));
+      if (!takes(fam, names)) return;
       if (!registered) { native_external(open); registered = true; }
       if (loaded.has(fam)) return;
       try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },
+    /** the function `fn` of the module that reads the dataset with these members, for the routes the module answers whole (`native_samples`, `sample_ranges` of a SCIEX variant: the listing
+     * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
+    direct(/** @type {string[]} */ names, /** @type {string} */ fn) { const fam = famigliaEsterna(names), w = fam === "sciex" && takes(fam, names) && loaded.get(fam); return w && w[fn] ? trapGuard(fam, w[fn], () => loaded.delete(fam)) : null; },
     /** a session of the module over the members of a dataset, for the page's own reads (the series of the instrument log); `prepara` first */
     open,
     loaded: () => [...loaded.keys()],

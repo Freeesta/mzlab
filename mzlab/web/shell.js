@@ -237,14 +237,14 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     if(signal&&signal.aborted){unpre(e);CONVROWS.finish(e.row,"cancel");continue}
     const want=/** @type {number[] | null} */ (pick&&pick.picks?pick.picks.get(e.row)||null:null),partial=!!want&&want.length<(pick.total.get(e.row)||0);
     if(pick&&(pick.cancelled||(want&&!want.length))){unpre(e);CONVROWS.drop(e.row);continue}      // a deliberate cancel is no news: no notice
-    // a cache hit comes before anything is read; else the engine parses the pair while the module probes it (two workers), and a «variant» pair drops the parse
+    // a cache hit comes before anything is read; else the engine parses the pair while the module probes it, and a «variant» pair drops the parse: its samples are read through the module (`mod`)
     try{const mem=[{name:e.wiff.name,blob:e.wiff},{name:e.scan.name,blob:e.scan}],M0=window.LETTORI_MOD;let sp=/** @type {Promise<{ samples: any[] }> | null} */ (null);const parsed=()=>sp||(sp=rb.nativeSamples(mem));
       // the Centroid box of the sample dialog (off unless ticked, remembered for the session): ticked samples are centroided by the engine (`centroidato`), the others kept as profile; the note says which, with the scan count
       const cenOn=!!(pick&&pick.centroid!=null?pick.centroid:/** @type {any} */ (window).MZLAB_WIFF_CENTROID);
       let hit=partial?null:await NATIVO.cached(rb,mem,ST.files||[],parsed);if(hit&&hit.some((/** @type {any} */ x)=>!!(x.mzlabNat&&x.mzlabNat.centroid)!==cenOn))hit=null;      // the copy in the list was made with the other choice: open it again
       if(hit){for(const x of hit){CONVROWS.add(x.name,"open");CONVROWS.finish(x.name,"done",{scans:x.n_spectra||x.scans||0,kind:(x.mixed||[]).length>1?"mixed":x.kind,missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(x.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(x.name))||"",cached:true})}unpre(e);CONVROWS.drop(e.row);continue}      // the same pair again: its samples are in the list with their index, nothing is copied or read again (the copies the dialog made ahead go)
       const probing=M0&&window.LETTORI_FAM.sciex.sonda;if(probing)parsed().catch(()=>{});const pr=probing?await M0.probe("sciex",mem).catch(()=>null):null;      // an engine error counts only when the module does not take the pair
-      if(pr&&pr.reasons.includes("variant")){const cs=pr.samples.length?pr.samples:[{id:1}];cs.forEach((/** @type {{ id: number, name?: string, size?: number }} */ x,/** @type {number} */ i)=>{if(want&&pr.samples.length&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,cs.length>1,taken,x.name);taken.push(nm);res.files.push(M0.stand(nm,mem,i,"sciex",x.size,pr.samples.length?undefined:e.wiff.name))});unpre(e);CONVROWS.drop(e.row);continue}
+      if(pr&&pr.reasons.includes("variant")){const cs=pr.samples.length?pr.samples:[{id:1}];cs.forEach((/** @type {{ id: number, name?: string, size?: number }} */ x,/** @type {number} */ i)=>{if(want&&pr.samples.length&&!want.includes(x.id))return;const nm=wiffName(e.stem,i+1,cs.length>1,taken,x.name);taken.push(nm);res.files.push(pr.samples.length?NATIVO.sample(nm,e.nkey,mem,i,x.id,false,x.size,"sciex"):M0.stand(nm,mem,i,"sciex",x.size,e.wiff.name))});unpre(e);CONVROWS.drop(e.row);continue}      // no sample listed: the module cannot open the pair, its conversion tells why
       const pj=await parsed(),s=pj.samples,key=e.nkey;
       // the .wiff.scan holds sections the .wiff index does not list (copied during the acquisition): ONE calm note for the pair, the sections are samples of the list
       if(pj.unindexed)(res.notes=res.notes||[]).push(e.wiff.name+": "+T("warn.wiff.unindexed",{n:pj.unindexed.recovered+pj.unindexed.skipped,recovered:pj.unindexed.recovered,skipped:pj.unindexed.skipped}));
@@ -276,6 +276,7 @@ async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCa
   if(LETT_FORCE&&nat.members.some((/** @type {{ name: string }} */ m)=>/\.d\//i.test(m.name)))return fam;
   if(!M.loaded)return "";
   // a sample of a .wiff: the pair was probed once (wiffToMzml); a full read of the .wiff.scan per sample made the loading wait minutes
+  if(nat.mod)return "";      // a variant pair: the engine reads it through its module, nothing to convert
   if(nat.probed)return nat.probed.reasons.length>0?fam:"";
   try{return (await M.probe(fam,nat.members)).reasons.length>0?fam:""}catch(_){return ""}}
 // onFile(file, group): called for every file of the batch as soon as it is ready (a file the module does not take at once, a converted one when its conversion ends), so upload0 can read the first sample while the next ones convert
@@ -323,7 +324,7 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   u.hidden=false;
   u.querySelector('[data-a=close]').onclick=closeUnopen;if(rep.quota)QUOTALOTTO.wire(u);
   u.querySelectorAll(".diag").forEach((/** @type {HTMLElement} */ el,/** @type {number} */ i)=>DIAG.cabla(el,DG[i],window.MZLAB_VERSION,T));}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!window.CLOSABLE?.top()&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});   // one Esc, one surface: an open help box («How to convert») goes first
 // a .wiff without its .scan is the method of the mzML files made from it (same SHA-1): else it waits for its .scan
 async function loneWiffs(/** @type {{ lone?: { e: { stem: string, wiff: File }, rb: any }[] }} */ wr,/** @type {CaricaRep} */ rep){
   for(const {e,rb} of wr.lone||[]){try{const r=await rb.metodoWiff(e.wiff);if(r.matched.length){WIFF_WAIT.delete(CartCarica.pairKey(e.wiff,e.stem));rep.notes.push(I18N.t("load.note.wiffMethod",{name:e.wiff.name,n:r.matched.length,files:namesCut(r.matched.map((/** @type {{ name: string }} */ x)=>x.name),3)}));continue}}catch(_){}

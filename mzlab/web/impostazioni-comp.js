@@ -35,7 +35,7 @@
    */
   function radios(name, list, cur, kind) {
     return list.map(([v, t, tip, icon]) => {
-      const mark = kind === "seg" ? (icon || TICON[v] || "") + `<span>${t}</span>` : kind === "font" ? `<b class="aa" data-f="${v}">Aa</b><span>${t}</span>` : `<i class="chip${kind === "tone" ? " tone" : ""}" data-v="${v}">${TICK}</i><span>${t}</span>`;
+      const mark = kind === "seg" ? (icon || TICON[v] || "") + `<span>${t}</span>` : kind === "font" ? `<b class="aa" data-f="${v}">Aa</b><span>${t}</span>` : `<i class="chip${kind === "tone" ? " tone" : ""}" data-v="${v}">${kind === "tone" ? "" : TICK}</i><span>${t}</span>`;
       return `<label class="opt ${kind}"${tip ? ` title="${esc(tip)}"` : ""}><input type="radio" name="${name}" value="${esc(v)}"${(cur || "") === v ? " checked" : ""}>${mark}</label>`;
     }).join("");
   }

@@ -22,4 +22,14 @@
     });
     return cols;
   };
+
+  /** the class of each row for the map markers (mappa-feat.js): the best class of its conditions, as `counts` of the report (the lowest code; nothing computed beyond that pick),
+   * and the time-0 files the class was judged against; null for a table without the block @param {any} data the table read by PIPEV.readFeat @param {any[] | null} cs @param {string[]} names */
+  F.kineticOf = (data, cs, names) => {
+    const k = data.meta && data.meta.kinetic, nc = k && Array.isArray(k.conditions) ? k.conditions.length : 0;
+    if (!nc || !data.kin_class || !data.id) return null;
+    const at = new Map(/** @type {number[]} */ (Array.from(data.id)).map((id, i) => [id, i]));
+    const t0 = cs ? names.filter((_, i) => cs[i] && cs[i].kind === "t0") : [];
+    return { ref: t0.join(", "), cls: (/** @type {number} */ id) => { const i = at.get(id); if (i == null) return ""; let b = 255; for (let c = 0; c < nc; c++) b = Math.min(b, data.kin_class[i * nc + c]); return String(k.classes[b] || ""); } };
+  };
 })();
