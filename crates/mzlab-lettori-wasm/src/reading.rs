@@ -17,7 +17,6 @@ const BLOCK: usize = 1 << 20;
 fn error_text(e: &mzlab_core::Error) -> String {
     e.to_json()
 }
-
 pub(crate) fn error_json(e: &mzlab_core::Error) -> JsValue {
     JsValue::from_str(&error_text(e))
 }
