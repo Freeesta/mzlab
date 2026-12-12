@@ -56,7 +56,7 @@ const AZIONI_ICONE = (() => {
   /** @type {Record<string, string>} */
   const POR_ID = {
     "spec.copy": "copy", "spec.extractMs2": "ms2", "spec.xic": "xic", "spec.xicPrev": "xic", "spec.xicNext": "xic", "spec.peak": "target", "spec.overlay": "overlay", "spec.measure": "measure", "spec.annotate": "note",
-    "spec.iso": "iso", "spec.isoView": "isoView", "spec.isoTable": "isoTable", "spec.isoCsv": "save", "spec.isoXlsx": "save", "spec.isoSvg": "save", "spec.isoOff": "isoOff", "spec.full": "fit", "spec.freeze": "lock", "spec.relink": "link", "spec.generate": "formula", "spec.fmClear": "clear",
+    "spec.iso": "iso", "spec.isoView": "isoView", "spec.isoTable": "isoTable", "spec.isoCsv": "save", "spec.isoXlsx": "save", "spec.isoSvg": "save", "spec.isoOff": "isoOff", "spec.amplify": "gauge", "spec.amplifyOff": "clear", "spec.full": "fit", "spec.freeze": "lock", "spec.relink": "link", "spec.generate": "formula", "spec.fmClear": "clear",
     "spec.marker": "flag", "spec.noCont": "filter", "spec.disp": "gear", "spec.ms2": "ms2", "spec.dda": "dda", "spec.ddaShow": "eye", "spec.lib": "book", "spec.compare": "overlay", "spec.exportMgf": "save",
     "spec.exportMsp": "save", "spec.exportMassbank": "save", "spec.exportSirius": "save", "spec.contLists": "list", "spec.cont": "search", "spec.known": "listCheck", "spec.addLab": "tag",
     "chrom.avgSel": "avg", "chrom.specAtRt": "atRt", "chrom.ms2AtRt": "ms2", "chrom.uvAtRt": "atRt", "chrom.uvAvgSel": "avg", "chrom.wl": "xic", "uv.wlAt": "xic", "uv.wlView": "xic", "chrom.xic": "xic", "data.xic": "xic", "xic.addIon": "plus", "chrom.annotate": "note", "chrom.disp": "gear", "chrom.ddaShow": "eye",

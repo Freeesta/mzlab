@@ -472,6 +472,8 @@ I18N.add("en", {
   "corr.note.sub": "− reference",
   "export.meta.sub": "Reference subtracted",
   "export.note.sub": "The intensities of this sheet are the sample trace minus the trace of the reference file (with the factor, normalization and RT tolerance shown): negative values are where the sample is lower than the reference.",
+  "export.meta.amp": "Amplified stretches",
+  "export.note.amp": "drawing only: the intensities of this sheet are as measured",
   "blank.title": "Blank subtraction",
   "blank.intro": "Threshold = blank level × factor. A feature is kept if at least N non-blank files are above its threshold; both lists, kept and discarded, stay visible. Click a row: time profile.",
   "blank.factor": "Factor",
