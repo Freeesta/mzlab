@@ -25,6 +25,17 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SLD-READ-CORE | `docs/coda/prompt/SLD-READ-CORE.md` | - | A · Thermo study: read the Xcalibur sequence `.sld` into a `sequence/1` document |
 | METH-OPEN-FILE | `docs/coda/prompt/METH-OPEN-FILE.md` | - | A · Thermo study: open a standalone `.meth` through the `.raw` method decoder |
 | WIFF-READ-FAST | `docs/coda/prompt/WIFF-READ-FAST.md` | - | A · SCIEX audit 10 Dec: .wiff.scan decoding, light site probe, OLE2 sector runs, one time vector for scheduled MRM |
+| MZML-OFFICIAL-SAMPLES | `docs/coda/prompt/MZML-OFFICIAL-SAMPLES.md` | - | A · PSI sample files (tiny1 in 4 formats, small.pwiz, small_zlib, small_miape, PDA) as tests |
+| MZML-OUT-VALIDATE | `docs/coda/prompt/MZML-OUT-VALIDATE.md` | - | A · our mzML vs xsd 1.1.1 + idx 1.1.3, mapping file, OpenMS and Java validators |
+| MZML-DAMAGED-SPECTRA | `docs/coda/prompt/MZML-DAMAGED-SPECTRA.md` | - | A · owner rule: NaN points, broken arrays in one spectrum open with a count, not a refusal |
+| MZML-ZSTD | `docs/coda/prompt/MZML-ZSTD.md` | - | A · zstd array compression terms MS:1003780-82 (OpenMS 3.5, MSConvert) |
+| MZML-IM-DIA | `docs/coda/prompt/MZML-IM-DIA.md` | - | A · PSI IM-MS and DIA best practices rc 2026: read and write |
+| MZML-DRAFT-XML | `docs/coda/prompt/MZML-DRAFT-XML.md` | - | A · mzML named .xml (0.93 drafts) recognised by content |
+| MZML-WRAPPED | `docs/coda/prompt/MZML-WRAPPED.md` | - | A · .mzML.bz2, one-file .mzML.zip, .gz.gz opened directly |
+| MZDATA-READ | `docs/coda/prompt/MZDATA-READ.md` | - | A · read mzData 1.05 |
+| MZMLB-READ | `docs/coda/prompt/MZMLB-READ.md` | - | A · read mzMLb (HDF5) |
+| MZML-CORPUS-SWEEP | `docs/coda/prompt/MZML-CORPUS-SWEEP.md` | - | A · tool: public mzML corpus vs pyteomics, generated table |
+| MZML-STANDARD-AUDIT | `docs/coda/prompt/MZML-STANDARD-AUDIT.md` | - | A · study: every element of mzML 1.1 read, kept or dropped |
 | SITE-READ-DIRECT | `docs/coda/prompt/SITE-READ-DIRECT.md` | - | B · raw readers audit: Waters, Bruker, Agilent, Shimadzu in the site without the mzML copy in OPFS |
 | WIFF-WEB-EXTERNAL | `docs/coda/prompt/WIFF-WEB-EXTERNAL.md` | - | B · SCIEX audit 10 Dec: site reads every SCIEX `.wiff` as binary, no intermediate mzML in OPFS |
 | EXT-ROW-EXTRA | `docs/coda/prompt/EXT-ROW-EXTRA.md` | - | B · site `.raw` index asks the module for light extras only |
