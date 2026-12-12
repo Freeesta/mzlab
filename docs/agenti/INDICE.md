@@ -50,7 +50,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | load a folder, pointed and remembered folder (greyed list, "Others", desktop), background warm-up of the pointed folder's files (queue, `lr_warm`, `lr_warm_claim`) | `docs/agenti/data-folder.md` |
 | peak integration in the Data view (automatic tool, one click = all peaks in HR, parameters, `auto_integrate`) | `docs/agenti/data-integration.md` |
 | first load of several files (only the first opens), fields of the load table | `docs/agenti/data-loading.md` |
-| Feature table button of the 2D map (plan, origin of each value, run, table under the map) | `docs/agenti/data-map-feature-table.md` |
+| Feature table button of the 2D map (plan, origin of each value, run, table under the map, trend markers and filters) | `docs/agenti/data-map-feature-table.md` |
 | RT×m/z map, crosshair, navigation | `docs/agenti/data-map.md` |
 | lists, correction, workflow, QA/QC, statistics, report | `docs/agenti/data-tools.md` |
 | low-resolution Data view: loading, tabs, TIC/XIC/spectrum (default XIC window `xicWin`), integration | `docs/agenti/data.md` |
@@ -190,7 +190,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | recipes for whole campaigns: kinetic LR campaign (vendor files, `--name sample`, roles, `quant.targets`, `peak auto-lr` check, `tp.dig_lr` per condition, LR export; plan template `docs/recipes/`, `workflow_kinetic_tests.rs`) | `docs/agenti/recipes.md` |
 | reference library of big and vendor files (raw + msconvert mzML, release assets of the private data repo, `tools/library.py`), cold/warm bench on a slowed disk (`tools/bench_cold.py`) | `docs/agenti/reference-library.md` |
 | Known contaminants panel: Add list (CSV, template, row errors), provenance of the lists, `reflist/1`, `mzlab-cli db ref-list` | `docs/agenti/reference-lists.md` |
-| release: tag `vX.Y.Z`, `release.yml`, `CHANGELOG.md`, single version, SBOM, gate (`gate_release.py`), rolling `cli-prebuilt` and `app-prebuilt` builds of main (`cli-main.yml`, `app-main.yml`); Dependabot, CodeQL, security settings to turn on by hand | `docs/agenti/release.md` |
+| release: tag `vX.Y.Z`, `release.yml`, nightly `release-auto.yml`, `CHANGELOG.md`, single version, SBOM, gate (`gate_release.py`), rolling `cli-prebuilt` and `app-prebuilt` builds of main (`cli-main.yml`, `app-main.yml`); Dependabot, CodeQL, manual security settings | `docs/agenti/release.md` |
 | minimum computer for the site, the desktop app and the CLI (OS, CPU, cores, memory, disk) with sources; old-PC measurement of CLI and app under core, memory and CPU limits (`tools/measure_old_pc.py`, `measure_old_pc_app.py`, `tests/test_old_pc_limits.py`) | `docs/agenti/requirements.md` |
 | full reset and Files mode of the browser reset: what is left in OPFS and storage, how to measure (`tools/prepara_sito.py`, `tests_e2e/misura_reset.py`) | `docs/agenti/reset.md` |
 | role words of a lab (`sample table --role ROLE=W1,W2`, `roles` of the samples `model` op, lazy `.wasm` `rolewords`) | `docs/agenti/role-words.md` |
@@ -213,6 +213,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | Shimadzu `.qgd` and `.lcd` reader (`crates/mzlab-lettori/src/shimadzu/`, `shimadzu` module) | `docs/agenti/shimadzu.md` |
 | faster site opening: the five levers (engine `.wasm` flags, cache, CSS and fonts, name mangling, joined scripts) measured over HTTP/2, verdicts and next steps (`tests_e2e/misura_h2.py`, `h2_mirror.mjs`) | `docs/agenti/site-speed-roadmap.md` |
 | multi-library spectral matching engine for mzFlow ("Attribution" node, `table.attribute`) and MSⁿ side panel: `libset`, `libmatch/1`, presets, analogs with ΔFormula, `libraries/2` catalog | `docs/agenti/spectral-match.md` |
+| `spectrum get --minus` (a blank, another sample, or one or two background windows of the run; `bg` evidence, clipped lines; «Spectrum minus background») | `docs/agenti/spectrum-background.md` |
 | `spectrum get --bin` (bins of a spectrum, of a `--minus` blank and of a `--sum`, `--mz-offset`, `spectrum-bins/1`; m/z of a cell with no positive intensity) | `docs/agenti/spectrum-bins.md` |
 | MS² spectrum card header (`ms2c`), the removed info rows (notes, retention times, CE, sample) and where `p.note` is still stored, `mzlab-cli file items` | `docs/agenti/spectrum-rows.md` |
 | progressive startup (`AVVIO`), «interface at once» rule; start-up packs (`tools/startup_packs.py`, scripts of `carica.js` run inline by CSP hash); loading area and table (area: header (full screen, logo, (i)), loading area and table,…) | `docs/agenti/startup.md` |

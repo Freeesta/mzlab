@@ -44,6 +44,7 @@ const NEEDS = (() => {
     infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()],                 // fragmentation graph: one MSn infusion open alone
     grad: ["why.grad", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.have(p))],     // gradient over a trace
     press: ["why.press", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.pressHave(p) && !isAnalog(p.kind))],      // pressure over a trace
+    gradHere: ["why.gradHere", () => false], pressHere: ["why.pressHere", () => false],      // the chart's own files (gradiente.js tests the panel, these carry the reason)
     // MS2 of a high-resolution file (DDA list, flags, triangles, MS2 of a peak, identify all): its MS2 scans are a sibling entry of the same file; low resolution: not this rule
     ms2f: ["why.ms2f", f => !f || !G.HR || !(G.HR.isHr(f, 1) || G.HR.isHr(f, 2)) || (typeof E !== "undefined" && E.files.some((/** @type {any} */ x) => !x.gone && x.kind === ESP.ms2 && base(x) === base(f)))]
   };

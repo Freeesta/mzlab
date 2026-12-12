@@ -2,7 +2,7 @@
 // «Feature table» of the 2D map (module, loaded on the first press of the button; the button exists only where the Tabui package is on, as the markers do).
 // A panel under the map says what will run on the files open in Data (detect, align, gap fill: the plan Flow starts from), each value with where it comes from
 // (typed here, measured by the engine for each file, or the default), lets the user change them, runs the plan with the «This browser» runner of Flow and opens the
-// table under the map with the markers on. Nothing is computed here: the plan, the recipe and the bytes are Flow's; the page names the command that makes the same table.
+// table under the map with the markers on; «Trends vs t0» adds the class step. Nothing is computed here: the plan, the recipe and the bytes are Flow's; the page names the command that makes the same table.
 /** @typedef {{ rt: number, mz: number }} Pt */
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ o = {}) => I18N.t(k, o);
 const G = /** @type {any} */ (window);
@@ -20,12 +20,14 @@ export async function toggle(/** @type {any} */ p) {
   m.ft = { busy: false, seq: 0 };
   const box = m.ft.box = document.createElement("div"); box.className = "mzft"; box.setAttribute("role", "region"); box.setAttribute("aria-label", T("mapft.region"));
   box.textContent = T("mapft.loading"); (m.exBox || m.tab || m.grid).after(box); MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
-  try { await boot(p, m.ft); draw(p); } catch (e) { box.textContent = T("mapft.err.pkg"); console.error(e); MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4); }
+  try { await boot(p, m.ft); draw(p); slot(p); } catch (e) { box.textContent = T("mapft.err.pkg"); console.error(e); MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4); }
 }
 function close(/** @type {any} */ p) {
   const m = st(p), z = m.ft; if (!z) return; if (z.busy) cancel(z);
-  z.box.remove(); m.ft = null; MAPPA.grow(p, "ft", 0);
+  z.box.remove(); m.ft = null; MAPPA.grow(p, "ft", 0); slot(p);
 }
+/** the offer «Trends vs t0» in the map options follows whether a plan is here to run */
+const slot = (/** @type {any} */ p) => { const s = st(p); if (G.MAPFEAT && s.fslot && s.fslot.isConnected) G.MAPFEAT.controls(p, s.fslot); };
 /** Flow's modules, the plan of the base and the state S that the runner needs (the plan and the registry; no Flow page) */
 async function boot(/** @type {any} */ p, /** @type {any} */ z) {
   const Q = G.QTOOLS; if (!Q || !Q.flowBoot) throw new Error("no package");
@@ -75,7 +77,7 @@ function cancel(/** @type {any} */ z) {
 }
 async function run(/** @type {any} */ p) {
   const z = st(p).ft, { F, S } = z, box = z.box, q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (box.querySelector(s)), say = q(".mzft-s"), list = q(".mzft-l");
-  if (z.busy) return; z.busy = true; z.cancelled = false; syncInputs(p, z);
+  if (z.busy) return; z.busy = true; z.cancelled = false; syncInputs(p, z); slot(p);
   const bt = /** @type {HTMLButtonElement} */ (q('[data-ft="run"]')), cn = /** @type {HTMLButtonElement} */ (q('[data-ft="cancel"]')); bt.disabled = true; cn.disabled = false;
   say.textContent = T("mapft.running"); list.textContent = "";
   const slots = new Map(S.plan.steps.map((/** @type {any} */ i) => { const li = document.createElement("li"); li.textContent = `${F.nameOf(String(i.step).split("@")[0])[0]} — ${T("mapft.waiting")}`; list.append(li); return [i.id, li]; }));
@@ -84,15 +86,32 @@ async function run(/** @type {any} */ p) {
   try {
     const res = await F.runners.web.run(S, { kind: "features" });
     if (!res || !res.table) throw new Error("no table");
-    z.table = res.table;                                       // the bytes of the table, kept for the tests
     // the markers are turned on before the table is read: the table announces its rows to the map when it mounts
     MAPPA.prefs.feat = true; MAPPA.prefSave(); document.querySelectorAll('.pnl.map [data-mz="feat"]').forEach(b => { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); });
-    const item = { type: "table", label: "feature-table.mzfeat", file: new File([res.table], "feature-table.mzfeat") }, host = q(".mzft-h"), prev = F.current;
+    const live = z.kinId && F.live.state(), kin = live && live.files.get(z.kinId + ".features"), bytes = kin ? await F.runners.web.kit.getPool().then((/** @type {any} */ pool) => pool.fs.read(F.liveJobs.DIR + kin.key + ".mzfeat")) : res.table;
+    z.table = bytes;                                           // the bytes of the table shown, kept for the tests
+    const item = /** @type {any} */ ({ type: "table", label: "feature-table.mzfeat", file: new File([bytes], "feature-table.mzfeat") }), host = q(".mzft-h"), prev = F.current;
+    const comp = z.compId && live && live.files.get(z.compId); if (comp) item.companions = { label: comp.name, text: comp.text }; else if (z.unit) item.groupRun = () => groups(p);   // the rows of one RT
     host.textContent = ""; F.current = S;
     try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
     MAPPA.redraw(p); say.textContent = T("mapft.done");
   } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }
   document.removeEventListener("flow:web-step", on);
-  z.busy = false; bt.disabled = false; cn.disabled = true; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
+  z.busy = false; bt.disabled = false; cn.disabled = true; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4); slot(p);
+}
+/** «Trends vs t0» of the map options: the plan gets the step table.kinetic_class with its class columns on, and runs again (the steps already run are reused).
+ * The samples port stays empty: the engine reads time 0 and the times from the file names, and says so when it cannot (err.kinclass.noTreated) */
+export async function trends(/** @type {any} */ p) {
+  const z = st(p).ft; if (!z || !z.F || z.busy) return;
+  const { F, S } = z;
+  if (!z.kinId) { const inst = F.addStep(S.plan, S.reg, "table.kinetic_class"); delete inst.in.samples; inst.params = { ...(inst.params || {}), columns: "on" }; z.kinId = inst.id; }
+  await run(p);
+}
+/** «Group by RT» of the table view (unit resolution): the plan gets features.companions on the gap-filled table and runs again; the view gathers the rows it links */
+async function groups(/** @type {any} */ p) {
+  const z = st(p).ft; if (!z || !z.F || z.busy) return;
+  const { F, S } = z;
+  if (!z.compId) { const gap = F.findStep(S.plan, "features.gapfill"), c = F.addStep(S.plan, S.reg, "features.companions"); c.in.table = gap.id + ".table"; z.compId = c.id; }
+  await run(p);
 }

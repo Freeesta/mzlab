@@ -2613,6 +2613,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-isofit-wasm"
+version = "1.0.3"
+dependencies = [
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-lettori"
 version = "1.0.3"
 dependencies = [

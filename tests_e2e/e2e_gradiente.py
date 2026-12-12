@@ -39,8 +39,10 @@ try:
             pg.keyboard.press("Escape"); return labs
         def no_entry():
             pg.evaluate("{const d=Q('#bigdlg'); if (d.open) d.close()}"); frames(pg, 2)
-            assert not any("gradient" in l.lower() for l in ctx_items())
-        step("right click on a chromatogram: no gradient entry without a gradient", no_entry)
+            ctx_items(); pg.evaluate("(() => { const m = document.querySelector('#ctx [data-azione=\"menu.more\"]'); if (m) m.click(); })()")      # a full menu: grey rows go first under «More»
+            row = pg.evaluate("(() => { const d = document.querySelector('#ctx [data-azione=\"chrom.grad\"]'); return d && [d.getAttribute('aria-disabled'), d.title]; })()")
+            assert row == ["true", "No gradient for the files of this chart"], row      # the entry stays, grey with the reason (NEEDS gradHere)
+        step("right click on a chromatogram without a gradient: the gradient entry is grey with the reason", no_entry)
         def entry():
             # the engine route is still there: a gradient it holds for the file (as a .dam would give) is drawn
             pg.evaluate("(async () => { await post('api/gradient', {k: 0, model: {source: 'dam', points: [{t:0,b:10},{t:2,b:10},{t:12,b:60},{t:15,b:70},{t:20,b:100},{t:25,b:100},{t:25.1,b:10},{t:30,b:10}]}}); GRADIENTE.forget(); })()")
