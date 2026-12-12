@@ -69,15 +69,15 @@ function open(/** @type {HTMLDialogElement} */ d) {
 /** The DDA trio of the page: its Full Scan panel, MS2 panel and chromatogram (any of them may be missing). */
 /** The physical file behind a file entry (a Full Scan and its MS2 entry share it): the name of the file without the part after the hash sign. */
 const phys = (/** @type {number | undefined} */ k) => { const f = k == null ? null : E.files[k]; return f && f.file ? String(f.file).split("#")[0] : "k" + k; };
-function trio(/** @type {number | undefined} */ k) {
+function trio(/** @type {string | undefined} */ pf) {
   const byId = (/** @type {any} */ id) => E.panels.find((/** @type {any} */ q) => q.id === id && q.el);
-  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el && (k == null || phys(q.k) === phys(k))), s2 = s1 && byId(s1.duo);
+  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el && (pf == null || phys(q.k) === pf)), s2 = s1 && byId(s1.duo);
   const c = (s1 && byId(s1.link)) || E.panels.find((/** @type {any} */ q) => q.type === "chrom" && q.el && q._a);
   return { s1, s2, c };
 }
 /** Docked row choice: the MS2 panel shows the scan `sid` and the chromatogram cursor goes to its parent; false without a DDA trio. */
-function pick(/** @type {string | number} */ sid, /** @type {number | undefined} */ k) {
-  const { s2 } = trio(k);
+function pick(/** @type {string | number} */ sid, /** @type {string | undefined} */ pf) {
+  const { s2 } = trio(pf);
   if (!s2 || !W_.DDA) return false;
   W_.DDA.selectMs2(s2, sid);
   return true;
@@ -85,10 +85,10 @@ function pick(/** @type {string | number} */ sid, /** @type {number | undefined}
 
 /** @type {HTMLElement | null} */ let line = null;
 /** A thin line at `rt` (min) over the chromatogram; null removes it. */
-function mark(/** @type {number | null} */ rt, /** @type {number | undefined} */ k) {
+function mark(/** @type {number | null} */ rt, /** @type {string | undefined} */ pf) {
   if (line) { line.remove(); line = null; }
   if (rt == null) return;
-  const { c } = trio(k), a = c && c._a, cv = c && c.cv;
+  const { c } = trio(pf), a = c && c._a, cv = c && c.cv;
   if (!a || !a.X || !cv || rt < a.x0 || rt > a.x1 || !(cv.offsetParent instanceof HTMLElement) || !a.W) return;
   const x = cv.offsetLeft + a.X(rt) * cv.clientWidth / a.W;
   line = document.createElement("div"); line.className = "lw-mark"; line.setAttribute("aria-hidden", "true");
