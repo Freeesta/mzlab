@@ -1,5 +1,5 @@
 """What the open files cannot do stays in its place, grey, with the reason as its tooltip (NEEDS of azioni.js): the «+» buttons of the work-area bar,
-the Scan menu of the header bar (Precursor tree, Fragmentation graph), Search, the XIC and the DDA tools of the panel bar. Synthetic files only."""
+the Scan menu of the header bar (Precursor tree, Fragmentation graph), Search, the XIC and the DDA tools of the panel bar, the gradient and pressure of the right-click menu. Synthetic files only."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load, hr_variants
@@ -43,6 +43,22 @@ def mrm_only():
                     assert row and (row[0] == "true") != has, (q, row, has)      # grey exactly when no trace of the file has it
                 pg.keyboard.press("Escape")
             step("Search: the map row is grey with the reason and runs nothing; pressure and gradient grey when no trace has them", search)
+            def overlays():
+                b = pg.locator(".pnl.mrm canvas").first.bounding_box(); pg.mouse.click(b["x"] + b["width"] * .5, b["y"] + b["height"] * .5, button="right")
+                wait_for_js(pg, "!document.getElementById('ctx').hidden")
+                pg.evaluate("(() => { const m = document.querySelector('#ctx [data-azione=\"menu.more\"]'); if (m) m.click(); })()"); frames(pg, 2)      # a full menu: grey rows go first under «More»
+                rows = pg.evaluate("[...document.querySelectorAll('#ctx [data-azione]')].map(d => [d.dataset.azione, d.classList.contains('dim'), d.title])")
+                has = pg.evaluate("(() => { const p = E.panels.find(q => q.type === 'mrm'); return { 'chrom.grad': GRADIENTE.have(p), 'chrom.press': GRADIENTE.pressHave(p) }; })()")
+                why = {"chrom.grad": "No gradient for the files of this chart", "chrom.press": "No pressure trace for the files of this chart"}
+                for a in why:
+                    row = next((r for r in rows if r[0] == a), None)
+                    assert row, (a, rows)                                         # always in the menu of a chromatogram
+                    assert row[1] == (not has[a]) and (has[a] or row[2] == why[a]), (a, row, has)      # grey with the reason exactly when this chart's files lack it
+                    if not has[a]:
+                        pg.evaluate(f"document.querySelector(\"#ctx [data-azione='{a}']\").click()"); frames(pg, 3)
+                        assert not pg.evaluate("E.panels.some(q => q.overlay)"), "a grey entry runs nothing"
+                pg.keyboard.press("Escape")
+            step("right-click on a chromatogram: «Show gradient» and «Show pressure» stay, grey with the reason when its files have none", overlays)
             def libraries():
                 open_search(pg); pg.fill("#pal-in", "library"); frames(pg, 3)
                 rows = pg.evaluate("[...document.querySelectorAll('#pal-l li[role=option]')].map(l => [l.querySelector('.pal-t').innerText, l.getAttribute('aria-disabled'), l.title])")
