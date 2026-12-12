@@ -82,7 +82,7 @@ async function run(/** @type {any} */ p) {
   const on = (/** @type {any} */ e) => { const ev = e.detail, li = slots.get(ev.passo); if (li) li.textContent = `${F.nameOf(String(S.plan.steps.find((/** @type {any} */ i) => i.id === ev.passo).step).split("@")[0])[0]} — ${F.webStepText(ev)}`; MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4); };
   document.addEventListener("flow:web-step", on);
   try {
-    const res = await F.runners.web.run(S);
+    const res = await F.runners.web.run(S, { kind: "features" });
     if (!res || !res.table) throw new Error("no table");
     z.table = res.table;                                       // the bytes of the table, kept for the tests
     // the markers are turned on before the table is read: the table announces its rows to the map when it mounts
