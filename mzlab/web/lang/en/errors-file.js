@@ -70,6 +70,8 @@ I18N.add("en", {
   "err.file.xml": "The file is not a complete mzML or mzXML: the XML cannot be read ({detail}). If the copy was interrupted, copy the whole file again.",
   "err.file.nonFinite": "The file is damaged: scan {scan} carries a number that is not finite ({what} = {value}). Copy the file again or export it again from the instrument software.",
   "err.file.nonFiniteTrace": "The file is damaged: chromatogram {trace} carries a number that is not finite ({what} = {value}). Copy the file again or export it again from the instrument software.",
+  "err.file.scanImplausible": "The file is damaged: scan {scan} decodes to values no instrument writes ({check}).",
+  "err.file.mzmlArrayLength": "The file is damaged: an array of {scan} holds {found} values where the spectrum declares {declared} (a compression or number type this program does not know, or changed bytes).",
   "err.file.mzmlPrecision": "The file is damaged: an array of scan {scan} does not say whether its numbers are 32-bit or 64-bit, so its values cannot be read. Convert the file to mzML again with the instrument software.",
   "err.file.mzmlLengths": "The file is damaged: the two arrays of {scan} have different lengths ({a} and {b}). Copy the file again or export it again from the instrument software.",
   "err.file.mzmlNoItems": "The file declares {count} spectra or chromatograms but none could be read: its markup is not the mzML this program reads. Convert the file to mzML again with the instrument software.",

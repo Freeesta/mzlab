@@ -22,7 +22,7 @@ pub const PARAMS: [&str; 10] = [
 ];
 const TEXTS: [&str; 5] = ["formula", "adduct", "mode", "kind", "scale"];
 /// The members that are neither the ion nor a parameter: the points, and how the answer is written.
-const OTHER: [&str; 5] = ["mz", "y", "points", "format", "label"];
+const OTHER: [&str; 6] = ["mz", "y", "points", "format", "label", "spectra"];
 const NO_MONO: &str = "warn.iso.fit.noMono";
 const FEW: &str = "warn.iso.fit.fewSticks";
 
@@ -70,10 +70,59 @@ pub struct Request {
     pub adduct: String,
     pub params: Params,
     pub given: Vec<&'static str>,
-    /// `"format":"csv"`: the answer is the table of `isofit_csv` instead of `iso-fit/1`.
-    pub csv: bool,
+    /// How the answer is written: `iso-fit/1` (or `iso-fit-batch/1`), the table as CSV or `.xlsx`, or the figure as SVG.
+    pub format: Fmt,
     /// `"label"`: how the caller names the spectrum (file, scan or time range), written in the table.
     pub label: String,
+    /// A batch (`isofit_batch`): every formula of `formula` (separated by `;`) against every spectrum of `spectra` (or of the points).
+    pub formulas: Vec<String>,
+    pub spectra: Vec<Spectrum>,
+}
+
+/// One spectrum of a batch: its name in the table and its points.
+pub struct Spectrum {
+    pub label: String,
+    pub mz: Vec<f64>,
+    pub y: Vec<f64>,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Fmt {
+    Json,
+    Csv,
+    Xlsx,
+    Svg,
+}
+
+impl Request {
+    /// More than one formula or a `spectra` list: the answer is one row per spectrum and formula.
+    pub fn batch(&self) -> bool {
+        self.formulas.len() > 1 || !self.spectra.is_empty()
+    }
+}
+
+/// The spectra of a batch: `[{"label", "mz", "y"} | {"label", "points"}, ..]`.
+fn spectra(v: &Value) -> Result<Vec<Spectrum>> {
+    let Some(a) = v.get("spectra") else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    for s in a.arr() {
+        if let Some((k, _)) = s
+            .entries()
+            .iter()
+            .find(|(k, _)| !["label", "mz", "y", "points"].contains(&k.as_str()))
+        {
+            return Err(Error::new("err.iso.fit.param").with("name", k));
+        }
+        let (mz, y) = points(s)?;
+        let label = text_member(s, "label")?.unwrap_or_default().to_string();
+        out.push(Spectrum { label, mz, y });
+    }
+    if out.is_empty() {
+        return Err(input("spectra"));
+    }
+    Ok(out)
 }
 
 /// A text member of the request, none when it is absent. Out of line: `read` asks for seven of them.
@@ -140,9 +189,11 @@ pub fn read(text: &str) -> Result<Request> {
         Some("hr") => true,
         Some(_) => return Err(value("mode")),
     };
-    let csv = match text_of("format")? {
-        None | Some("json") => false,
-        Some("csv") => true,
+    let format = match text_of("format")? {
+        None | Some("json") => Fmt::Json,
+        Some("csv") => Fmt::Csv,
+        Some("xlsx") => Fmt::Xlsx,
+        Some("svg") => Fmt::Svg,
         Some(_) => return Err(value("format")),
     };
     let label = text_of("label")?.unwrap_or_default().to_string();
@@ -162,7 +213,23 @@ pub fn read(text: &str) -> Result<Request> {
         given.push(*k);
     }
     numbers(&v, hr, &mut p, &mut given)?;
-    let (mz, y) = points(&v)?;
+    let spectra = spectra(&v)?;
+    // a batch names its spectra in `spectra`; the top-level points are then optional
+    let (mz, y) = match points(&v) {
+        Err(_) if !spectra.is_empty() && v.get("mz").is_none() && v.get("points").is_none() => {
+            (Vec::new(), Vec::new())
+        }
+        r => r?,
+    };
+    let formulas: Vec<String> = formula
+        .split(';')
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .map(String::from)
+        .collect();
+    if formulas.is_empty() {
+        return Err(ion("formula"));
+    }
     Ok(Request {
         mz,
         y,
@@ -170,12 +237,14 @@ pub fn read(text: &str) -> Result<Request> {
         adduct: adduct.to_string(),
         params: p,
         given,
-        csv,
+        format,
         label,
+        formulas,
+        spectra,
     })
 }
 
-fn params_json(o: &mut Out, p: &Params, given: &[&str]) {
+pub(crate) fn params_json(o: &mut Out, p: &Params, given: &[&str]) {
     let src = |k: &str| {
         if given.contains(&k) {
             "given"
@@ -229,12 +298,12 @@ fn params_json(o: &mut Out, p: &Params, given: &[&str]) {
 
 /// The sticks of the answer: theoretical, observed and their differences (null where no peak was paired).
 /// "As it is" for `kn`: no rounding.
-const RAW: usize = usize::MAX;
+pub(crate) const RAW: usize = usize::MAX;
 
 /// `key` (raw text, with its comma and colon), then a number rounded to `dec` decimals or `null`. Out of line on purpose, like
 /// `ks` and `ki`: the answer writes some forty values and one copy of each formatting keeps the site's library `.wasm` small.
 #[inline(never)]
-fn kn(o: &mut Out, key: &str, v: Option<f64>, dec: usize) {
+pub(crate) fn kn(o: &mut Out, key: &str, v: Option<f64>, dec: usize) {
     o.raw(key);
     match v {
         Some(x) => o.num(if dec == RAW { x } else { round(x, dec) }),
@@ -243,12 +312,12 @@ fn kn(o: &mut Out, key: &str, v: Option<f64>, dec: usize) {
 }
 
 #[inline(never)]
-fn ks(o: &mut Out, key: &str, v: &str) {
+pub(crate) fn ks(o: &mut Out, key: &str, v: &str) {
     o.raw(key).str(v);
 }
 
 #[inline(never)]
-fn ki(o: &mut Out, key: &str, v: i64) {
+pub(crate) fn ki(o: &mut Out, key: &str, v: i64) {
     o.raw(key).int(v);
 }
 
@@ -374,12 +443,37 @@ fn answer(r: &Request, f: &Fit) -> String {
     o.0
 }
 
+/// The answer as bytes, every format: the `.xlsx` workbook is binary, the others are UTF-8 text.
+pub fn fit_bytes(request: &str) -> Result<Vec<u8>> {
+    bytes_of(&read(request)?)
+}
+
+/// `fit_bytes` and whether they are text (every format but `xlsx`): what the app's rpc answers as text or as bytes.
+pub fn fit_any(request: &str) -> Result<(Vec<u8>, bool)> {
+    let r = read(request)?;
+    Ok((bytes_of(&r)?, r.format != Fmt::Xlsx))
+}
+
+fn bytes_of(r: &Request) -> Result<Vec<u8>> {
+    if r.batch() {
+        return crate::isofit_batch::answer(r);
+    }
+    let f = fit(&r.mz, &r.y, &r.formulas[0], &r.adduct, &r.params)?;
+    Ok(match r.format {
+        Fmt::Json => answer(r, &f).into_bytes(),
+        Fmt::Csv => crate::isofit_csv::csv(r, &f).into_bytes(),
+        Fmt::Svg => crate::isofit_svg::svg(r, &f).into_bytes(),
+        Fmt::Xlsx => {
+            crate::isofit_xlsx::xlsx(&crate::isofit_csv::table(r, &f), "Isotope comparison")
+        }
+    })
+}
+
+/// The answer as text: every format but `xlsx` (a workbook is bytes: `fit_bytes`), refused here as a bad `format`.
 pub fn fit_text(request: &str) -> Result<String> {
     let r = read(request)?;
-    let f = fit(&r.mz, &r.y, &r.formula, &r.adduct, &r.params)?;
-    Ok(if r.csv {
-        crate::isofit_csv::csv(&r, &f)
-    } else {
-        answer(&r, &f)
-    })
+    if r.format == Fmt::Xlsx {
+        return Err(value("format"));
+    }
+    String::from_utf8(bytes_of(&r)?).map_err(|_| value("format"))
 }

@@ -16,7 +16,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
-mod isofit;
 mod specdeconv;
 mod fdr;
 

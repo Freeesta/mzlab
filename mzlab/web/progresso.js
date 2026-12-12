@@ -77,6 +77,8 @@ const PROGRESSO = (() => {
       return { pc: shown, phase: low ? low.phase : "", done: a.filter(i => i.end).length, n: a.length, over };
     },
     busy() { return items.size > 0 && !finished(); },
+    /** files of the batch not yet ended */
+    pending() { return all().filter(i => !i.end).length; },
     /** ms left of the batch after `ms` of loading, from the share done so far; 0 while it cannot be told (below 5 % or 3 s: the first percents say little, or nothing runs) */
     left(ms) { const pc = this.busy() ? this.state().pc : 0, t = pc >= 5 && pc < 100 && ms >= 3000 ? ms * (100 - pc) / pc : 0; return t >= 1000 ? t : 0; },
     subscribe(fn) { views.add(fn); return () => views.delete(fn); },
@@ -103,4 +105,39 @@ const PROGRESSO = (() => {
   };
 })();
 
-if (typeof module !== "undefined") module.exports = { PROGRESSO, progCompose, PROG_W, rowPc, mzmlFrac, MZML_STAGES };
+/** The jobs of the page that leaving it would lose: conversions, index builds, feature and Flow runs. The kinds are the app's (`Jobs` of
+ * crates/mzlab-desktop/src/busy.rs, whose quit question the engine asks; tests/test_quit_jobs.py keeps the two lists equal). On the site the browser's
+ * own `beforeunload` prompt is armed only while one runs (a page cannot word that prompt); the files PROGRESSO is still loading count as index builds. */
+const LAVORI = (() => {
+  const KINDS = /** @type {const} */ (["convert", "index", "flow", "features"]);
+  /** @type {Record<string, number>} */ const held = { convert: 0, index: 0, flow: 0, features: 0 };
+  const win = typeof window !== "undefined" ? /** @type {any} */ (window) : null;
+  const warn = (/** @type {Event} */ e) => { e.preventDefault(); /** @type {any} */ (e).returnValue = ""; };
+  let armed = false;
+  const api = {
+    KINDS,
+    /** one job of `kind` starts; the function returned ends it (once, whichever way the job ends) @param {string} kind */
+    hold(kind) {
+      if (!(kind in held)) throw new Error("unknown job kind " + kind);
+      held[kind]++; api.sync();
+      let over = false;
+      return () => { if (over) return; over = true; held[kind]--; api.sync(); };
+    },
+    /** { convert, index, flow, features, total }: the keys of the app's `Jobs.json()` */
+    jobs() { const j = { ...held, index: held.index + PROGRESSO.pending() }; return { ...j, total: KINDS.reduce((t, k) => t + j[k], 0) }; },
+    /** whether the prompt is armed now (for the tests) */
+    armed: () => armed,
+    /** arms or disarms the prompt; never in the desktop app, where the engine counts the jobs and asks its own question at quit */
+    sync() {
+      const on = !!win && !win.__TAURI__ && api.jobs().total > 0;
+      if (on === armed) return;
+      armed = on;
+      if (on) win.addEventListener("beforeunload", warn); else win.removeEventListener("beforeunload", warn);
+    },
+  };
+  PROGRESSO.subscribe(() => api.sync());
+  if (win) win.LAVORI = api;            // for the modules (Flow's runner, the map's feature table)
+  return api;
+})();
+
+if (typeof module !== "undefined") module.exports = { PROGRESSO, LAVORI, progCompose, PROG_W, rowPc, mzmlFrac, MZML_STAGES };

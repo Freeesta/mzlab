@@ -21,6 +21,7 @@ While Light mode is on, mzLab does no work the user did not ask for; everything 
 - Warm-up of the pointed folder (`riscalda.js`, `data-folder.md`): no `api/warm` request; the queue is kept and offered again when Light mode turns off; `#cartinfo` shows `light.deferred` once, only when no other notice is there (`RISCALDA.held()`).
 - Background fill of the service-worker cache (`sw.js`, `service-worker.md`): the page posts `{op: "sw-light", on}` at load and at each switch; the worker keeps it as `.light` in the `mzlab-opz` cache (next to `.nav-cache`; the cache goes when it holds neither), so a restarted worker remembers it. While on, the fill does not start and a running one stops after its current files; off resumes it at once. The fill of a waiting worker in `?nav=cache` mode (`install`) is not held: it is the update itself.
 - Fetched ahead: OpenChemLib (`prefetchIdle`, `shell.js`), the Ketcher bundle after load (`first-paint.js`; the pointer on "Disegno" still warms it), the 3D viewer and the map's neighbouring scans (`mappa.js`), the map tables (`mappa-caldo.js`), the TP Mine package (`tpmine-loader.js`). Each loads on first use instead.
+- Background download of a newer desktop app version (`aggiorna.js` `bgOn`, `rust-desktop-selfupdate.md`): the install click downloads it instead.
 - Not held: anything the user started (a ticked sample of "Choose samples" is still copied ahead, `rust-prefetch.js`).
 - CLI: never works in the background (`cli.md`), no flag.
 

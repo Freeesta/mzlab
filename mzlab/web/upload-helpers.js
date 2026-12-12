@@ -11,7 +11,6 @@ function groupMark(/** @type {string} */ h){SEEN_GROUPS.add(h);try{const a=JSON.
 function namesCut(/** @type {string[]} */ a,/** @type {number} */ max){return a.slice(0,max).map(esc).join(", ")+(a.length>max?"…":"")}
 // ONE notice for the whole loading: files that cannot be opened in the browser (count + collapsible list), unknown formats and read errors, one line per kind
 function closeUnopen(){const u=$("#unopen");u.hidden=true;u.textContent=""}
-function openConvHelp(/** @type {boolean} */ focus){const d=$("#convhelp");d.hidden=false;d.open=true;if(focus){d.scrollIntoView({block:"nearest"});d.querySelector("summary").focus()}}
 function dropDups(/** @type {FileCarica[]} */ files){
   // a file of the table that is not open (removed, set aside) is not a duplicate: picking it again ticks it, as its box in the table would; one still on its way in (queued or opening) is a duplicate
   const row=(/** @type {FileCarica} */ f)=>ST.files.find((/** @type {FileRiga} */ g)=>g.name===f.name&&g.size===f.size),again=files.filter(f=>{const g=row(f);return !INFLIGHT.has(fkey(f))&&g&&g.kind in GORD&&!OPENNOW.isOpen(g.name)&&!OPENNOW.coming(g.name)});

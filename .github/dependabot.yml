@@ -35,6 +35,19 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "deps"
+  # the hashed pins of the release jobs (tools/requirements-ci.txt, checked by tools/controlla_pip.py)
+  - package-ecosystem: pip
+    directory: /tools
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "python"]
+    groups:
+      pip-ci:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps"
   - package-ecosystem: github-actions
     directory: /
     schedule:

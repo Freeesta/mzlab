@@ -54,5 +54,8 @@ I18N.add("en", {
   "dc.labels.tip": "Write z and neutral mass on the spectrum; again to remove",
   "dc.label": "z={z} · M {m}",
   "dc.file": "charges",
+  "iso.tab.dl.xlsx": "Isotope comparison (Excel)",
+  "iso.tab.dl.svg": "Isotope comparison (SVG)",
+  "iso.tab.xlsxTip": "The same table as an Excel workbook: rows on the first sheet, score and facts on the second",
   "tabp.rows": "{n, plural, one {# row} other {# rows}}"
 });

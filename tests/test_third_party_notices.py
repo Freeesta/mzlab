@@ -30,3 +30,19 @@ def test_file_names_every_registry_crate_of_the_lock():
         if "source = " in block:
             n, v = re.search(r'name = "(.*)"', block).group(1), re.search(r'version = "(.*)"', block).group(1)
             assert f"\n{n} {v} (" in text, f"{n} {v} is not in THIRD-PARTY-NOTICES.txt"
+
+
+def test_ketcher_npm_packages_named_once_and_list_follows_the_bundle():
+    import json
+    sys.path.insert(0, str(ROOT / "tools"))
+    import ketcher_npm
+    d = json.loads((ROOT / "tools" / "ketcher-npm.json").read_text(encoding="utf-8"))
+    assert d["bundle_sha256"] == ketcher_npm.bundle_digest(), "Ketcher changed: run python3 tools/ketcher_npm.py, then tools/third_party_notices.py"
+    text = (ROOT / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    npm = text.split("=== mzlab:npm ===", 1)[1]
+    assert len(d["packages"]) > 100 and {"react", "react-dom"} <= {p["name"] for p in d["packages"]}
+    for p in d["packages"]:
+        line = f"\n{p['name']} {p['version']} ("
+        assert npm.count(line) == 1, p["name"]
+        for t in p["texts"]:
+            assert d["texts"][t] in npm

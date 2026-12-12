@@ -2,9 +2,11 @@
 """Merge origin/main into the current branch; conflicts only in generated files are resolved by regenerating them.
 
 Used before pushing a PR branch (CLAUDE.md). Standard library only (the regenerators are the repository's own tools).
+It refuses when main merges without a conflict: a "behind" PR needs no merge, and each such push costs a full CI run (CLAUDE.md).
 
-    python3 tools/fondi_main.py [--no-checks]
-Exit 0: merged and `pre_pr.py --fast` green. 1: conflicts in human files (merge left open, files printed). 2: checks red.
+    python3 tools/fondi_main.py [--no-checks] [--force]
+Exit 0: merged and `pre_pr.py --fast` green (or already up to date). 1: conflicts in human files (merge left open, files printed).
+2: checks red. 3: refused, no real conflict with main (nothing changed; --force merges anyway).
 """
 from __future__ import annotations
 
@@ -32,9 +34,24 @@ def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProce
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=check)
 
 
-def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=print) -> int:
-    """0 merged (conflicts in generated files resolved), 1 conflicts left in human files."""
+def conflitto(root: Path) -> bool | None:
+    """True when merging origin/main would conflict, False when it is clean, None when main is already in HEAD."""
+    if git(root, "merge-base", "--is-ancestor", "origin/main", "HEAD", check=False).returncode == 0:
+        return None
+    return git(root, "merge-tree", "--write-tree", "HEAD", "origin/main", check=False).returncode != 0
+
+
+def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=print, force: bool = False) -> int:
+    """0 merged (conflicts in generated files resolved), 1 conflicts left in human files, 3 refused: no real conflict."""
     git(root, "fetch", "-q", "origin", "main")
+    c = conflitto(root)
+    if c is None:
+        out("main is already in this branch: nothing to merge")
+        return 0
+    if not c and not force:
+        out("refused: main merges without a conflict, so this branch needs no merge (a behind PR is fine; the merge thread squashes it).")
+        out("Each merge push costs a full CI run. Use --force only when the branch needs code that is new on main.")
+        return 3
     # a runner has no git identity: use a placeholder one only when none is configured
     ident = [] if git(root, "config", "user.email", check=False).stdout.strip() else ["-c", "user.name=fondi_main", "-c", "user.email=fondi_main@invalid"]
     m = git(root, *ident, "merge", "--no-edit", "origin/main", check=False)
@@ -64,9 +81,11 @@ def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=prin
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-checks", action="store_true", help="skip pre_pr.py --fast")
+    ap.add_argument("--force", action="store_true", help="merge even without a conflict (the branch needs code that is new on main)")
     a = ap.parse_args()
-    if fondi():
-        return 1
+    r = fondi(force=a.force)
+    if r:
+        return r
     if a.no_checks:
         return 0
     return 2 if subprocess.run([PY, "tools/pre_pr.py", "--fast"], cwd=ROOT).returncode else 0
