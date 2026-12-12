@@ -15,6 +15,7 @@ mod licenses;
 pub(crate) mod mcp;
 mod msn;
 mod peak;
+mod quant;
 pub(crate) mod verb_help;
 
 use crate::Outcome;
@@ -40,6 +41,7 @@ const JSON_FLAG: &[&str] = &[
     "table pair",
     "quant targets",
     "quant union",
+    "quant carryover",
     "estimate",
     "commands",
     "file validate",
@@ -196,8 +198,9 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 11] = [
+static FAMILIES: [&[Entry]; 12] = [
     features::TABLE,
+    quant::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,

@@ -33,6 +33,7 @@ const NM_MAX = 40;
 const col = (head, c) => head.indexOf(c);
 const ICON = {
   dl: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3 12.5v1h10v-1"/></svg>',
+  carry: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><rect x="2" y="3" width="3" height="10" rx="1"/><rect x="6.5" y="8" width="3" height="5" rx="1"/><rect x="11" y="11" width="3" height="2" rx="1"/></svg>',
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>',
 };
 
@@ -191,6 +192,16 @@ function wireOpts(el) {
 }
 const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""); };
 
+/** Opens the carry-over dialog on the tables of the card (transitions, traces). */
+const carryOpen = () => loadScript("m:carryover.js").then(() => G.CARRYOVER.open([st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""]));
+/** The carry-over button: grey with its reason while no blank follows a loaded file (carryover.js, loaded on the first click, says the same). */
+function carryBtn() {
+  const kinds = E.files.filter(f => f && !f.gone).map(f => SAMPLES_DOC.kindOf(f));
+  const why = !kinds.includes("blank") ? t("carry.need.blank") : kinds.some((k, j) => k === "blank" && kinds.slice(0, j).some(x => x !== "blank")) ? "" : t("carry.need.after");
+  return h`<button type="button" class="manint-ic manint-xl" data-carry aria-label="${t("carry.open")}" title="${why || t("carry.open")}"${raw(why ? " disabled" : "")}>${raw(ICON.carry)}</button>`;
+}
+// a role changed in the sample table: only the carry-over button follows (its state and reason)
+document.addEventListener("filelist", () => { const b = document.querySelector("#manint [data-carry]"); if (b) b.outerHTML = carryBtn(); const n = document.querySelector("#manint [data-carry]"); if (n && n !== b) n.addEventListener("click", carryOpen); });
 function draw() {
   const el = card(); if (!el) return;
   const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== "");
@@ -209,7 +220,7 @@ function draw() {
     return h`<tr data-org="${r[iO]}"${raw(gate ? ' data-gate="forced"' : "")}${raw(rec ? h` class="manint-go" data-go="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}"` : "")}><th scope="row">${chShown(r[cols[0]])}</th>${raw(tds)}<td>${raw(act)}</td></tr>`;
   }).join("");
   el.innerHTML = h`<div class="manint-head"><h3><button type="button" class="manint-tg" id="manint-h" aria-expanded="${open ? "true" : "false"}" aria-controls="manint-b" aria-describedby="manint-d" title="${t("canali.manint.note")}"><svg class="manint-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>${t("canali.manint.title", { n: total })}</button></h3>
-<button type="button" class="manint-ic" data-dl aria-label="${t("canali.manint.csv")}" title="${t("canali.manint.csv")}">${raw(ICON.dl)}</button><button type="button" class="manint-ic" data-copy aria-label="${t("canali.manint.copy")}" title="${t("canali.manint.copy")}">${raw(ICON.copy)}</button><button type="button" class="manint-ic manint-xl" data-xlsx aria-label="${t("canali.manint.xlsx")}" title="${t("canali.manint.xlsx")}">${raw(ICON.dl)}<span aria-hidden="true">xlsx</span></button>${raw(optsHtml())}<span id="manint-d" class="sr-only">${t("canali.manint.note")}</span><span id="manint-live" class="sr-only" role="status" aria-live="polite"></span></div>
+<button type="button" class="manint-ic" data-dl aria-label="${t("canali.manint.csv")}" title="${t("canali.manint.csv")}">${raw(ICON.dl)}</button><button type="button" class="manint-ic" data-copy aria-label="${t("canali.manint.copy")}" title="${t("canali.manint.copy")}">${raw(ICON.copy)}</button><button type="button" class="manint-ic manint-xl" data-xlsx aria-label="${t("canali.manint.xlsx")}" title="${t("canali.manint.xlsx")}">${raw(ICON.dl)}<span aria-hidden="true">xlsx</span></button>${raw(carryBtn())}${raw(optsHtml())}<span id="manint-d" class="sr-only">${t("canali.manint.note")}</span><span id="manint-live" class="sr-only" role="status" aria-live="polite"></span></div>
 <div id="manint-b" class="manint-wrap" tabindex="0" role="region" aria-labelledby="manint-h" aria-describedby="manint-d"${raw(open ? "" : " hidden")}>${raw(body.length ? h`<table class="qq-tab">
 <thead><tr>${raw(ths)}<th scope="col"><span class="sr-only">${t("canali.manint.h.act")}</span></th></tr></thead><tbody>${raw(trs)}</tbody></table>` : "")}${raw(X ? X.html() : "")}${raw(sumHtml())}</div>${raw(st.log.length && body.some(r => r[iO] === "auto" || r[iO] === "unmatched") ? h`<details class="manint-log"><summary>${t("canali.manint.log.h")}</summary><ul>${raw(st.log.map(l => h`<li>${l}</li>`).join(""))}</ul></details>` : "")}`;
   const ws = document.getElementById("v-workspace");
@@ -223,6 +234,7 @@ function draw() {
   tg.addEventListener("click", () => { const v = bx.hidden; bx.hidden = !v; tg.setAttribute("aria-expanded", String(v)); setOpen(v); });
   wireOpts(el);
   el.querySelector("[data-xlsx]")?.addEventListener("click", xlsx);
+  el.querySelector("[data-carry]")?.addEventListener("click", carryOpen);
   el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", st.csv, "text/csv", { table: "manint" }));
   el.querySelector("[data-copy]")?.addEventListener("click", e => copy(all, /** @type {HTMLElement} */ (e.currentTarget)));
   /** A row shows its integration on the chart (click, Enter or Space); its X deletes it. @param {Element} b */

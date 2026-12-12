@@ -74,3 +74,28 @@ Output: Text, schema `union/1`.
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 See also: [`quant targets`](#quant-targets), `features`.
+
+## `quant carryover`
+
+Carry-over.
+
+```
+mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `CSV` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--samples` | path | samples/1 file |
+| `--set` | set | NAME=VALUE |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `carryover/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`quant targets`](#quant-targets), `peak table`, `sample table`.

@@ -183,6 +183,7 @@
     "../../mzlab/web/place.js",
     "../../mzlab/web/integrazioni-manuali.js",
     "../../mzlab/web/integrazioni-tracce.js",
+    "../../mzlab/web/carryover.js",
     "../../mzlab/web/rust-nativo.js",
     "../../mzlab/web/rust-ahead-slots.js",
     "../../mzlab/web/rust-index-ahead.js",

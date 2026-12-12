@@ -4,6 +4,9 @@
 //! `csv`, `model` (name models, `regex`) and `from_file` (what the file says about itself) read and fill it.
 
 mod blank_words;
+pub mod carryover;
+#[cfg(test)]
+mod carryover_tests;
 mod columns;
 mod csv;
 mod csv_fields;
@@ -317,6 +320,7 @@ pub fn route_all(op: &str, input: &str) -> Result<String> {
         "mzml_names" => file_names::route(input),
         "variables" => variables::route_variables(input),
         "group_name" => variables::route_group_name(input),
+        "carryover" => carryover::route(input),
         // the experimental design (`design/1`) rides the same route: `design_propose`, `design_validate`, `design_canonical`, `design_digest`
         _ if op.starts_with("design_") => crate::design::route(&op["design_".len()..], input),
         _ => route(op, input),
