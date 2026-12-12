@@ -67,9 +67,11 @@ function open(/** @type {HTMLDialogElement} */ d) {
 }
 
 /** The DDA trio of the page: its Full Scan panel, MS2 panel and chromatogram (any of them may be missing). */
+/** The physical file behind a file entry (a Full Scan and its MS2 entry share it): the name of the file without the part after the hash sign. */
+const phys = (/** @type {number | undefined} */ k) => { const f = k == null ? null : E.files[k]; return f && f.file ? String(f.file).split("#")[0] : "k" + k; };
 function trio(/** @type {number | undefined} */ k) {
   const byId = (/** @type {any} */ id) => E.panels.find((/** @type {any} */ q) => q.id === id && q.el);
-  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el && (k == null || q.k === k)), s2 = s1 && byId(s1.duo);
+  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el && (k == null || phys(q.k) === phys(k))), s2 = s1 && byId(s1.duo);
   const c = (s1 && byId(s1.link)) || E.panels.find((/** @type {any} */ q) => q.type === "chrom" && q.el && q._a);
   return { s1, s2, c };
 }
