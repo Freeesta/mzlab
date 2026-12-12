@@ -31,7 +31,7 @@ function analytes(text) {
 }
 
 const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: S.istd } : {}),
-  ...(S.exclude.length ? { exclude: S.exclude.map(e => `${e.a}|${e.s}|${e.why}`).join("; ") } : {}) });
+  ...(S.exclude.length ? { exclude: S.exclude.map(e => [e.a, e.s, e.why]) } : {}) });
 
 /** The engine's answer for the table chosen: {calibration, concentrations, warnings} or {error_key}. */
 async function ask() {
@@ -120,7 +120,7 @@ async function draw(d) {
     const a = el.dataset.a, s = el.dataset.use;
     if (el.checked) S.exclude = S.exclude.filter(e => !(e.a === a && e.s === s));
     else if (!S.why.trim()) { el.checked = true; const w = d.querySelector('[data-k="why"]'); w.focus(); w.setCustomValidity(t("qcal.why.need")); w.reportValidity(); w.addEventListener("input", () => w.setCustomValidity(""), { once: true }); return; }
-    else S.exclude.push({ a, s, why: S.why.trim().replace(/[;|]/g, " ") });
+    else S.exclude.push({ a, s, why: S.why.trim() });
     draw(d);
   }));
   d.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => {

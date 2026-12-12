@@ -319,6 +319,26 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         vec![(String::new(), is)]
     };
     let mut exclude = Vec::new();
+    // The Data view supplies triples so delimiters in labels and reasons stay literal.
+    // Keep the command line's text syntax for existing plans.
+    if let Some(value) = param(params, "exclude") {
+        match value {
+            Value::Arr(rows) => {
+                for row in rows {
+                    match row.arr() {
+                        [Value::Str(a), Value::Str(s), Value::Str(why)]
+                            if !a.trim().is_empty() && !s.trim().is_empty() =>
+                        {
+                            exclude.push((a.clone(), s.clone(), why.clone()));
+                        }
+                        _ => return Err(bad_param("exclude", "expected three strings")),
+                    }
+                }
+            }
+            Value::Str(_) => {}
+            _ => return Err(bad_param("exclude", "expected text or triples")),
+        }
+    }
     for item in text("exclude", "")
         .split(';')
         .map(str::trim)
@@ -373,4 +393,11 @@ impl Settings {
         let hits = self.exclude.iter().filter(|(ea, _, _)| ea == a);
         hits.map(|(_, s, why)| (s.clone(), why.clone())).collect()
     }
+}
+
+#[test]
+fn exclusion_triples_keep_literal_separators() {
+    let v = mzlab_core::json::parse(br#"[["A|B","std;1","a; b|c"]]"#).unwrap();
+    let cfg = settings(&[("exclude".into(), v)]).unwrap();
+    assert_eq!(cfg.exclude, vec![("A|B".into(), "std;1".into(), "a; b|c".into())]);
 }
