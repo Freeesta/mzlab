@@ -61,7 +61,7 @@ def test_ten_percent_rule():
 def test_new_and_removed_modules_show():
     base = _con(1000)
     nuovo = moduli.cambi({**_con(1000), "nuovo": {"tetto": 5}}, base)
-    assert nuovo == ["NEW nuovo: cap 5 — a new .wasm module is an owner decision"]
+    assert nuovo == ["NEW nuovo: cap 5 — a new .wasm module, see `Which module` in wasm-caps.md"]
     assert moduli.cambi({}, base) == ["REMOVED m"]
     assert not any(x.startswith("FAIL") for x in nuovo)                         # shown, never a failure
 

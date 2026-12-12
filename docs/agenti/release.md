@@ -28,8 +28,8 @@
     With `publish` it passes `pubblica` (3b), so the last step of `bozza` publishes the draft.
     An older DRAFT of the same version is replaced; a published release is never touched. Merge the PR only when changelog, checklist and version are on `main`.
   4) wait for all jobs to be green (about 30 minutes), then **Releases**: you find the **draft** "mzLab v1.0.0" with the files, `SHA256SUMS` and the changelog notes; check them and press **Publish release**: at that moment the tag `v1.0.0` is born on the `main` commit that was at the head at start, and Zenodo (if activated as in `docs/zenodo.md`) archives by itself and creates the DOI
-  5) Software Heritage: at <https://archive.softwareheritage.org/save/> "Save code now" with the repository address (one click, needed once and after each release if you want the SWHID updated)
-  6) fill in `doi` and `date-released` in `CITATION.cff` as in `docs/zenodo.md`.
+  5) fill in `doi` and `date-released` in `CITATION.cff` as in `docs/zenodo.md`.
+- Software Heritage: the `swh` job of `release.yml` (and `swh.yml` on a release published by hand) asks "Save code now" through `tools/swh_save.py`; a refusal is only a warning. The SWHID: <https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/Freeesta/mzlab> → "Permalinks".
 - Windows installers are not code-signed (no signing step in `desktop.yml` or `release.yml`; a certificate is the owner's decision).
 - Out of scope of the release workflow: macOS signing, an own domain, `update.rs` pointing to another origin.
 
