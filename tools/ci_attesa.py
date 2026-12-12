@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Warns before a push when the CI of the commit it replaces is still queued or running with nothing red.
 
-A new push cancels that run: its runner minutes are lost and the PR waits in the queue again (runners are shared, CLAUDE.md).
+A new push cancels that run: its runner minutes are lost and the PR waits in the queue again (runners are shared, AGENTS.md).
 Called by tools/hook_pre_push.sh with the remote SHA; it only warns (stderr), never refuses, and stays silent when GitHub
 cannot be reached in a few seconds. Standard library only.
 
@@ -38,7 +38,7 @@ def verdict(runs: list[dict]) -> dict:
 def message(v: dict) -> str:
     return (f"WARNING: the CI of the commit this push replaces is still going ({v['open']} checks queued or running, none red).\n"
             "This push cancels that run and puts the PR at the back of the queue. Group the fixes and push once the run ends,\n"
-            "unless the push fixes a red (CLAUDE.md, runners are shared).")
+            "unless the push fixes a red (AGENTS.md, runners are shared).")
 
 
 def main(argv: list[str]) -> int:

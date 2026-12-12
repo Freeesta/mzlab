@@ -55,7 +55,7 @@ P0 = the editor is not usable without it; P1 = needed to replace Ketcher on a la
 InChI written only in the app and CLI if ever, never in the `.wasm`, and identity stays InChIKey from the database (`mol.md`).
 
 ## 4. Ready prompts (for separate implementation chats)
-Each prompt is self-contained. Common rules for all of them (copy into the prompt): read `CLAUDE.md` and the docs named in the prompt; English only; work on `claude/<topic>` from `origin/main`, PR ready for review, never merge; all logic in Rust, Python only for tests and `tools/`; parity: the same function in the site (`.wasm`) and in the app and CLI with a byte-for-byte parity test;
+Each prompt is self-contained. Common rules for all of them (copy into the prompt): read `AGENTS.md` and the docs named in the prompt; English only; work on `claude/<topic>` from `origin/main`, PR ready for review, never merge; all logic in Rust, Python only for tests and `tools/`; parity: the same function in the site (`.wasm`) and in the app and CLI with a byte-for-byte parity test;
 CLI for agents: `--json` with stable keys, exit codes per `cli-agenti.md`, data on stdout, progress and errors on stderr, `--dry-run` where sensible, listed in the agent catalogs; never copy code or test files from GPL/LGPL projects (CDK, Open Babel, ChemDoodle, JChemPaint) and never open their source; no real lab data; never skip a test; run `python3 tools/pre_pr.py` before pushing; regenerate generated files with their tool.
 Do not duplicate D1-D4 or DRAW-CDXML (`agent-draw.md`, `mzdraw.md`): consume them.
 
