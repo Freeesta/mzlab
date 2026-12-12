@@ -27312,3 +27312,12 @@
 {"v":1,"ts_utc":"2026-12-11T23:43:39Z","azione":"push","titolo":"docs: keep data-map.md under 25 KB once merged with main","merge_main":false,"aree":{"docs":1},"tipo":"pr","pr":4705,"sha":"39b8015d19419d5403935c6f8de4748689ec8146"}
 {"v":1,"ts_utc":"2026-12-11T23:43:41Z","azione":"push","titolo":"Merge branch 'claude/map-trend-markers' into claude/table-rt-groups","merge_main":false,"aree":{"docs":1},"tipo":"pr","pr":4723,"sha":"8b044a3596fa157379250b62ea28a55ede839075"}
 {"v":1,"ts_utc":"2026-12-12T00:00:47Z","azione":"push","titolo":"Merge remote-tracking branch 'origin/main' into claude/project-thread-kmehd9","merge_main":true,"aree":{"workflow":6,"docs":28,"altro":2,"rust":15,"web":59,"test":34,"tools":23},"tipo":"pr","pr":4559,"sha":"0d23593f33e9480050fa983208c914c3f39ba58c"}
+{"v":1,"ts_utc":"2026-12-12T01:18:50Z","tipo":"conflitto_risolto","pr":4721,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde"}
+{"v":1,"ts_utc":"2026-12-12T01:18:55Z","tipo":"conflitto_risolto","pr":4706,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde"}
+{"v":1,"ts_utc":"2026-12-12T01:18:59Z","tipo":"conflitto","pr":4687,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde","pr_unita":4719,"file_comuni":["docs/coda/CODA-2.md"],"n_file_comuni":1,"file_conflitto":["docs/coda/CODA-2.md"]}
+{"v":1,"ts_utc":"2026-12-12T01:19:00Z","tipo":"conflitto_risolto","pr":4684,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde"}
+{"v":1,"ts_utc":"2026-12-12T01:19:00Z","tipo":"conflitto_risolto","pr":4681,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde"}
+{"v":1,"ts_utc":"2026-12-12T01:19:02Z","tipo":"conflitto","pr":4668,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde","pr_unita":4719,"file_comuni":["docs/coda/CODA-2.md"],"n_file_comuni":1,"file_conflitto":["docs/coda/CODA-2.md"]}
+{"v":1,"ts_utc":"2026-12-12T01:19:04Z","tipo":"conflitto_risolto","pr":4508,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde"}
+{"v":1,"ts_utc":"2026-12-12T01:20:05Z","tipo":"conflitto","pr":4702,"sha":"23379f2c4a16e4793ed32cc37024780c412e9bde","pr_unita":4719,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["mzlab/web/explore.js","mzlab/web/lang/contesto/more-a11y-fair.json"]}
+{"v":1,"ts_utc":"2026-12-12T01:23:31Z","tipo":"coda","k":"2026-12-12T01:23:31Z","aperte":26,"indietro":21,"sporche":5,"verdi_in_attesa":2,"piu_vecchia_aperta_s":203833,"piu_vecchia_verde_s":1108}
