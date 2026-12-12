@@ -1,7 +1,9 @@
 //! The reader of a dataset that counts the scans it decodes for the page (`build_mzidx_native` in `natives.rs`).
 use js_sys::Function;
-use mzlab_core::readers::{self, FileSet, Limits, Reader};
-use mzlab_core::wiff;
+use mzlab_core::readers::{self, FileSet, Reader};
+
+use crate::natives::open::is_wiff;
+use crate::natives::Members;
 use wasm_bindgen::JsValue;
 
 /// The reader of a dataset that tells `step(done, total)` how many scans of sample `c` it has decoded, about once per 1 % of them: the page shows how far the index
@@ -67,20 +69,20 @@ impl Reader for Counting {
     fn row_extra(&mut self, c: usize, k: usize, s: &mzlab_core::mzml::Spectrum) -> mzlab_core::mzmlwrite::SpectrumExtra { self.l.row_extra(c, k, s) }
 }
 
-/// The reader of the dataset for the index of sample `c`: phase 4 (`tell`) begins, the dataset opens (a SCIEX pair reads only the blocks of sample `c`, behind the non-finite guard:
-/// a container may hold dozens of samples, one builder each, `readers_finite::wiff_sample`; any other set with `open_fs`), and it counts its scans for `step` when the page gave one.
+/// The reader of the dataset for the index of sample `c`: phase 4 (`tell`) begins, the dataset opens (a SCIEX pair reads only the blocks of sample `c`: a container may hold
+/// dozens of samples, one builder each, `Members::open_sample`; any other set with `Members::open_fs`), and it counts its scans for `step` when the page gave one.
 pub(crate) fn open(
     mut fs: FileSet,
-    open_fs: impl FnOnce(FileSet) -> mzlab_core::Result<Box<dyn Reader>>,
+    m: &Members,
     tell: &dyn Fn(u32),
     step: Option<Function>,
     c: usize,
 ) -> Result<Box<dyn Reader>, JsValue> {
     tell(4);
-    let l = if readers::riconosci(&mut fs).is_some_and(|v| v.id == wiff::reader::ENTRY.id) {
-        mzlab_core::readers_finite::wiff_sample(fs, &Limits::sito(), c)
+    let l = if is_wiff(&mut fs) {
+        m.open_sample(fs, c)
     } else {
-        open_fs(fs)
+        m.open_fs(fs, false)
     }
     .map_err(|e| crate::error_json(&e))?;
     Ok(match step {

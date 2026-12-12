@@ -155,6 +155,7 @@ function specParams(p, btn) {
     };
   });
   closeOutside(pop, e => btn.contains(e.target), undefined, true);
+  window.CLOSABLE?.add(pop, () => pop.remove(), btn);
 }
 
 // ---------------------------------------------------------------- linked time axes: the panels with the chain on share the interval of time
@@ -220,7 +221,7 @@ function scanLine(p, data, d0) {
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has,
     name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).catch(() => { /* clipboard unavailable */ }); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan
-  reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp && typeof ms2Exps === "function" && ms2Exps().length > 0, available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
+  reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp, needs: "ms2lr", available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
     run: /** @param {any} c */ c => { const e2 = ms2OfPeak(c.p, c.m); if (e2) extractMs2(c.p, e2); } });
   reg({ id: "spec.xic", group: "xic", shortcut: { key: "x", where: "chart", label: "scorc.xic" }, available: /** @param {any} c */ c => c.has, name: /** @param {any} c */ c => T("ctx.spec.xic", { mz: c.lab }), run: /** @param {any} c */ c => xicDirect(c.m, c.p) });
   // the double click on a peak: its MS2 when a scan of that precursor exists (tolerance of the Banco in HR, 0.6 in unit resolution), otherwise its XIC (not a menu entry)
@@ -246,6 +247,7 @@ function scanLine(p, data, d0) {
   reg({ id: "spec.isoView", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only, name: /** @param {any} c */ c => T(c.p.iso && c.p.iso.view === "mirror" ? "ctx.spec.isoOver" : "ctx.spec.isoMirror"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso.view = c.p.iso.view === "mirror" ? "overlay" : "mirror"; }); draw(c.p); } });
   reg({ id: "spec.isoTable", group: "tools", available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T("ctx.spec.isoTable"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); ISOTAB.open(c.p); } });
   reg({ id: "spec.isoCsv", group: "tools", menu: false, download: true, available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T("iso.tab.dl"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); await ISOTAB.save(c.p); } });
+  for (const [id, f] of /** @type {[string, "xlsx" | "svg"][]} */ ([["spec.isoXlsx", "xlsx"], ["spec.isoSvg", "svg"]])) reg({ id, group: "tools", menu: false, download: true, available: /** @param {any} c */ c => !!c.p.iso && !c.p.iso.only && !!c.p._isoFit, name: () => T(f === "svg" ? "iso.tab.dl.svg" : "iso.tab.dl.xlsx"), run: /** @param {any} c */ async c => { await loadScript("iso-table.js"); await ISOTAB.file(c.p, f); } });
   reg({ id: "spec.isoOff", group: "tools", available: /** @param {any} c */ c => !!c.p.iso, name: () => T("ctx.spec.isoOff"), run: /** @param {any} c */ c => { COMMANDS.run("spec.isotopes", c.p, () => { c.p.iso = null; }); draw(c.p); } });
   // a spectrum that follows its chromatogram can be frozen; a frozen one can follow it again
   /** @param {any} p */

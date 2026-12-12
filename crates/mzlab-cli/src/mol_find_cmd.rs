@@ -11,7 +11,7 @@ use mzlab_core::molecules::{from_csv, from_json, route, to_json, RowError};
 use crate::Outcome;
 
 /// The contaminant lists of the pages (`contaminanti.json`), searched together with the catalogue by `--set names=1`.
-const LISTS: &str = include_str!("../../../mzlab/web/contaminanti.json");
+pub(crate) const LISTS: &str = include_str!("../../../mzlab/web/contaminanti.json");
 
 /// The catalogue of the pages (`mzlab/web/molecules/catalogue.csv`), the one list of the site, the app and the CLI.
 const CATALOGUE: &str = include_str!("../../../mzlab/web/molecules/catalogue.csv");

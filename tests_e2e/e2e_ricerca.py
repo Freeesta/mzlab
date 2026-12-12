@@ -62,6 +62,15 @@ try:
             opn(); typ("smoothing", "Smoothing"); assert pg.locator("#pal-l li[role=option]").count() >= 1
             typ("calc", "Calculator"); pg.keyboard.press("Escape")
         step("word: the commands", word)
+        def typos():
+            def top(q, want):
+                typ(q, want); assert want in pg.inner_text("#pal-l li[role=option]"), (q, pg.inner_text("#pal-l"))
+            opn(); top("smtng", "Smoothing")                # letters in order, not side by side
+            top("smothing", "Smoothing")                    # a lost letter
+            top("calcualtor", "Calculator")                 # two letters swapped
+            top("calc", "Calculator")                       # the exact word still first
+            pg.keyboard.press("Escape")
+        step("typos: letters in order, a lost letter and a swap find the command; the exact word stays first", typos)
         def jumps():
             opn(); typ("m/z 305.2", "Extract the ion m/z 305.2"); pg.locator("#pal-l li[role=option]", has_text="Extract the ion m/z").first.click()
             wait_for_js(pg, "E.panels.some(q => q.type === 'xic' && q.traces.some(t => Math.abs(t.mz - 305.2) < 0.5))"); pg.evaluate("E.panels.filter(q => q.type === 'xic').forEach(q => closePanel(q))")

@@ -89,6 +89,30 @@ pub(super) fn whole_rows(b: &[u8], dat_len: u64) -> usize {
     }
 }
 
+/// The rows of an index that may be cut short, and whether it was. As written when they fit the DAT (`fits`); else, next to a DAT, the whole rows of the
+/// variant whose rows fit (an index cut inside a row, even one whose size happens to be a whole number of rows of the other variant); else as written, for
+/// `cuts` to judge. `None`: a size no whole number of rows of either variant, and no whole row that fits.
+pub(super) fn read_cut(
+    b: &[u8],
+    limits: &Limits,
+    dat_len: u64,
+) -> Result<Option<(Vec<Row>, bool)>> {
+    let fit = |r: &[Row]| fits(r.iter().map(|x| (x.offset, x.count)), dat_len);
+    let written = read(b, limits, dat_len)?;
+    if written.as_deref().is_none_or(|r| !fit(r)) && dat_len > 0 {
+        for step in [A, B] {
+            let part = &b[..b.len() - b.len() % step];
+            if part.len() == b.len() || part.is_empty() {
+                continue;
+            }
+            if let Some(r) = read(part, limits, dat_len)?.filter(|r| fit(r)) {
+                return Ok(Some((r, true)));
+            }
+        }
+    }
+    Ok(written.map(|r| (r, false)))
+}
+
 /// The rows of `b`; `None` when its size is no whole number of rows of either variant (an index cut inside a row).
 pub(super) fn read(b: &[u8], limits: &Limits, dat_len: u64) -> Result<Option<Vec<Row>>> {
     if b.is_empty() {

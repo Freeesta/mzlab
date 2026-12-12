@@ -8,14 +8,14 @@ use std::rc::Rc;
 use js_sys::{Function, Uint8Array};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx_spill::Spill;
-use mzlab_core::readers::{self, FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Member, Reader};
 use mzlab_core::source::ReaderSource;
 use mzlab_core::{readers_centroids, readers_mzml, upload};
 use wasm_bindgen::prelude::*;
 
 mod member;
+pub(crate) mod open;
 
-use crate::external::{module_error, ExternalReader, JsModule};
 use crate::{error_json, Accorpa, BlockWriter, JsReader};
 
 /// Readers kept open at once (a `.wiff` holds its container in memory).
@@ -28,7 +28,7 @@ thread_local! {
     static EXTERNAL: std::cell::RefCell<Option<Function>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Registers `open(names, sizes, read)`: the page's function that, for a dataset the engine has no reader for (a Thermo `.raw`), opens it on the readers module of its family and
+/// Registers `open(names, sizes, read, sha1, part)`: the page's function that, for a dataset the engine has no reader for (a Thermo `.raw`) or that a module reads first (a SCIEX pair, `natives/open.rs`), opens it on the readers module of its family and
 /// returns the object of the session (`campioni`, `indice`, `scansione`, `intestazione`, `cromatogrammi`, `cromatogramma`, `metodo`, `testata`, `chiudi`), or `null` when no module reads it.
 /// The engine then reads the dataset through `ExternalReader` like any other (`Members::open`, `build_mzidx_native`, `native_srm`, `native_to_mzml`).
 #[wasm_bindgen]
@@ -105,48 +105,6 @@ pub(crate) struct Dataset {
 }
 
 impl Members {
-    /// The reader of `fs` (this dataset's members): the engine's own, and when none recognises it the one of the readers module the page registered with `native_external`.
-    pub(crate) fn open_fs(
-        &self,
-        fs: FileSet,
-        listing: bool,
-    ) -> mzlab_core::Result<Box<dyn Reader>> {
-        let sha1: Vec<String> = fs
-            .members
-            .iter()
-            .map(|m| m.sha1.clone().unwrap_or_default())
-            .collect();
-        let opened = if listing {
-            readers::open_listing(fs, &Limits::sito())
-        } else {
-            readers::open(fs, &Limits::sito())
-        };
-        match opened {
-            Err(e) if e.key == "err.file.notAccepted" => self.external(&sha1).unwrap_or(Err(e)),
-            r => r,
-        }
-    }
-
-    /// The session of the module for this dataset; `None` when the page registered no function or no module reads it.
-    /// `sha1`: the SHA-1 of each member when known (empty text when not), for the header of the mzML.
-    fn external(&self, sha1: &[String]) -> Option<mzlab_core::Result<Box<dyn Reader>>> {
-        let f = EXTERNAL.with(|f| f.borrow().clone())?;
-        let names: js_sys::Array = self.names.iter().map(|n| JsValue::from_str(n)).collect();
-        let sizes = js_sys::Float64Array::from(&self.sizes[..]);
-        let sha1: js_sys::Array = sha1.iter().map(|n| JsValue::from_str(n)).collect();
-        let session = match f.call4(&JsValue::NULL, &names, &sizes, &self.read, &sha1) {
-            Ok(v) if v.is_null() || v.is_undefined() => return None,
-            Ok(v) => v,
-            Err(e) => {
-                return Some(Err(e.as_string().map_or_else(
-                    || mzlab_core::Error::new("err.module.reply").with("detail", "open"),
-                    |t| module_error(&t),
-                )))
-            }
-        };
-        Some(ExternalReader::new(JsModule::new(session)).map(|l| Box::new(l) as Box<dyn Reader>))
-    }
-
     /// The reader of the dataset; with `centroid` its profile scans become centroids (as the conversion of a `.wiff` does by default).
     pub(crate) fn open(&self, centroid: bool) -> Result<Box<dyn Reader>, JsValue> {
         self.open_as(centroid, false)
@@ -345,7 +303,7 @@ pub fn build_mzidx_native(
     let fingerprints = crate::fingerprints::Fingerprints::new(&mut fs, &prints, &tell)?;
     let mut members = || fingerprints.given(|| m.fileset());
     let c = c as usize;
-    let mut l = crate::counted::open(fs, |fs| m.open_fs(fs, false), &tell, step, c)?;
+    let mut l = crate::counted::open(fs, &m, &tell, step, c)?;
     let mut out = Accorpa::flussi(JsOutput { write });
     // peaks that do not fit in the budget go to the scratch file (a second file of OPFS) instead of being decoded again by every round; OPFS writes in 1 MiB blocks (`accorpa`)
     let mut spill = spill_put

@@ -146,8 +146,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
-      # The pinned downloads (MassBank 240 MB, the suspect sources 330 MB; 10-25 minutes from Zenodo) are kept in a cache of their own,
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+      # The pinned downloads (MassBank 240 MB, the suspect sources 330 MB, MSnLib 1.2 GB and GNPS 180 MB kept filtered; 10-25 minutes from Zenodo) are kept in a cache of their own,
       # keyed by their pinned SHA-256: a new builder or a new package format rebuilds from the cached files in about a minute.
       - name: Keys of the pinned downloads (their SHA-256 in tools/librerie_pacchetti.py and tools/genera_sospetti.py)
         id: pin
@@ -157,6 +157,7 @@ jobs:
           sys.path.insert(0, "tools")
           import librerie_pacchetti as l, genera_sospetti as g
           print("massbank=" + l.ZIP_SHA256[:20])
+          print("extra=" + l.extra.pin())
           print("fonti=" + hashlib.sha256(" ".join(h for s in g.SOURCES for _, h, _ in s["files"]).encode()).hexdigest()[:20])
           PY
       - name: Restore the MassBank download
@@ -166,6 +167,13 @@ jobs:
         with:
           path: .massbank-cache
           key: massbank-zip-${{ steps.pin.outputs.massbank }}
+      - name: Restore the MSnLib and GNPS downloads (filtered; tools/librerie_extra.py)
+        if: steps.libcache.outputs.cache-hit != 'true'
+        id: extracache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .libextra-cache
+          key: libextra-${{ steps.pin.outputs.extra }}
       - name: Build the packages and the catalog (a network failure only warns, the site is published without packages)
         if: steps.libcache.outputs.cache-hit != 'true'
         run: |
@@ -188,8 +196,14 @@ jobs:
                   print(f"::warning::spectral-library packages not built: the download failed ({e})")
           PY
           if [ -f .massbank-cache/massbank.zip ]; then
-            python tools/librerie_pacchetti.py --out site/static/librerie --zip .massbank-cache/massbank.zip
+            python tools/librerie_pacchetti.py --out site/static/librerie --zip .massbank-cache/massbank.zip --extra .libextra-cache
           fi
+      - name: Save the MSnLib and GNPS downloads
+        if: steps.libcache.outputs.cache-hit != 'true' && steps.extracache.outputs.cache-hit != 'true' && hashFiles('.libextra-cache/complete') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .libextra-cache
+          key: libextra-${{ steps.pin.outputs.extra }}
       - name: Save the MassBank download
         if: steps.libcache.outputs.cache-hit != 'true' && steps.mbcache.outputs.cache-hit != 'true' && hashFiles('.massbank-cache/massbank.zip') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -201,7 +215,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       - name: Restore the suspect index from the cache (pinned CC BY sources, never committed)
         id: suscache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -488,7 +502,7 @@ jobs:
       - name: Native reference build (glibc, profile cli)
         run: cargo build --locked --profile cli -p mzlab-cli
       - name: Synthetic input (tools/dati_sintetici.py, no real data)
-        run: python -m pip install numpy && python tools/dati_sintetici.py data
+        run: python -m pip install --require-hashes -r tools/requirements-ci.txt && python tools/dati_sintetici.py data
       - name: Same SHA-256 as its file, then byte-for-byte against the native build
         run: |
           (cd musl && sha256sum -c *.sha256)
@@ -587,3 +601,12 @@ jobs:
         run: |
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,publishedAt
+
+  # Software Heritage archive (SWHID beside the Zenodo DOI): a real request only when this run published the draft; otherwise a dry run that
+  # shows the request. A release published by hand is caught by swh.yml itself (event `release: published`). It never fails the release.
+  swh:
+    needs: [controllo, bozza]
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/swh.yml
+    with:
+      dry_run: ${{ !(needs.bozza.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.pubblica) }}

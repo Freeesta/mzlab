@@ -23,6 +23,7 @@ ALLOWED = {
     "CHANGELOG.md": "one section per version",
     "codemeta.json": "generated from CITATION.cff by tools/metadati_software.py, whose check fails until a bump is regenerated",
     "THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",
+    "tools/ketcher-npm.json": "the npm packages inside Ketcher: several have versions like 1.0.4 or 1.0.5 by chance",
     "tools/fukui_valida/Cargo.lock": "the dependency `equivalent` has a version equal to the mzLab one by chance",
     "crates/mzlab-desktop/tests/release.rs": "invented tags for the update notice",
     "TP_Mine/data/cancello.json": "the gate of quality is bound to the engine version it was measured on, by design (a bump makes it stale)",

@@ -5,13 +5,13 @@ import { pathToFileURL, fileURLToPath } from "url";
 import { createHash } from "crypto";
 import { mkdirSync, writeFileSync, readFileSync } from "fs";
 const root = process.argv[2], wasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), sha256 = createHash("sha256").update(wasm).digest("hex");
-for (const fam of ["agilent", "thermo"]) {
+for (const fam of ["agilent", "thermo", "sciex"]) {
   const modDir = root + "/wasm-lettori/" + fam;
   mkdirSync(modDir, { recursive: true });
   writeFileSync(modDir + "/mzlab_lettori_wasm_bg.wasm", wasm);
   writeFileSync(modDir + "/mzlab_lettori_wasm.js", readFileSync(process.argv[3]));
 }
-writeFileSync(root + "/wasm-lettori/manifest.json", JSON.stringify({ agilent: { sha256 }, thermo: { sha256 } }));
+writeFileSync(root + "/wasm-lettori/manifest.json", JSON.stringify({ agilent: { sha256 }, thermo: { sha256 }, sciex: { sha256 } }));
 globalThis.self = globalThis;
 globalThis.FileReaderSync = class { readAsArrayBuffer() { return new ArrayBuffer(0); } };
 globalThis.fetch = async u => { const b = readFileSync(fileURLToPath(u)); return { json: async () => JSON.parse(b.toString()), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
@@ -54,4 +54,17 @@ assert.strictEqual(ext.earlyTic("agilent"), null, "a module not loaded has no ea
 globalThis.fakeMode = "trap";
 assert.throws(() => ext.earlyTic("thermo")(raw, sizes, rd), WebAssembly.RuntimeError);
 assert.deepStrictEqual(ext.loaded(), [], "a trap in early_tic drops the module too");
+// a SCIEX pair (lettore-esterno.js): the engine's own reader unless the page marked it a variant (`mod` of its stub); a variant opens on the module with the part the engine asks
+const pair = ["v.wiff", "v.wiff.scan"], two = Float64Array.from([1, 1]);
+globalThis.fakeMode = "ok";
+await ext.prepara(pair);
+assert.strictEqual(open(pair, two, rd, undefined, -1), null, "a pair not marked: the engine's 3200 reader");
+assert.ok(!ext.loaded().includes("sciex"), "no module loaded for a pair not marked");
+assert.strictEqual(ext.direct(pair, "native_samples"), null);
+await ext.prepara(pair, undefined, "sciex");
+assert.ok(ext.loaded().includes("sciex"));
+open(pair, two, rd, undefined, 3); assert.strictEqual(globalThis.fakePart, 3, "the blocks of injection 3 alone");
+open(pair, two, rd, undefined, -2); assert.strictEqual(globalThis.fakePart, -2, "the listing");
+await ext.prepara(pair);      // a later call without `mod` (a listing): the pair stays a variant in this worker
+assert.ok(JSON.parse(ext.direct(pair, "native_samples")()).instance > 0, "the listing of a variant comes from the module");
 console.log("ok");

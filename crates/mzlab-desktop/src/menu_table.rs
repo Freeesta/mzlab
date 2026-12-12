@@ -202,14 +202,16 @@ pub fn items() -> Vec<Item> {
     out
 }
 
-/// The systems without a menu bar: they get the same keys through the page (`shim/desktop-menu.js`).
+/// Windows and Linux have no menu bar: they get the same keys through the page (`shim/desktop-menu.js`). macOS binds them in its menu;
+/// its list only feeds the shortcuts help (`help_keys`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Os {
+    Mac,
     Windows,
     Linux,
 }
 
-/// One key of Windows / Linux: the item it runs (`std.*` for the system's own items) and the combination, `Ctrl+Shift+O` style.
+/// One key: the item it runs (`std.*` for the system's own items) and the combination, `Ctrl+Shift+O` style.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Key {
     pub id: &'static str,
@@ -234,16 +236,17 @@ pub const NO_KEY_HERE: &[(&str, &str)] = &[
     ),
 ];
 
-/// The keys of Windows or Linux, derived from the table: Cmd becomes Ctrl; the system's own items have the keys written here
-/// (F11 full screen, Ctrl+W close, Ctrl+Q quit on Linux only; Alt+F4 is the system's).
+/// The keys of a system, derived from the table: Cmd stays Cmd on macOS and becomes Ctrl elsewhere; the system's own items have the keys
+/// written here (macOS: Ctrl+Cmd+F full screen, Cmd+W close, Cmd+Q quit; elsewhere F11, Ctrl+W, Ctrl+Q on Linux only; Alt+F4 is the system's).
 pub fn keys(os: Os) -> Vec<Key> {
+    let cmd = if os == Os::Mac { "Cmd" } else { "Ctrl" };
     let mut out: Vec<Key> = items()
         .into_iter()
         .filter(|i| i.run == Run::Page && !PAGE_OWNS.contains(&i.id))
         .filter_map(|i| {
             i.accel.map(|a| Key {
                 id: i.id,
-                combo: a.replace("CmdOrCtrl", "Ctrl"),
+                combo: a.replace("CmdOrCtrl", cmd),
             })
         })
         .collect();
@@ -251,6 +254,12 @@ pub fn keys(os: Os) -> Vec<Key> {
         id,
         combo: combo.to_string(),
     };
+    if os == Os::Mac {
+        out.push(std("std.fullscreen", "Ctrl+Cmd+F"));
+        out.push(std("std.close", "Cmd+W"));
+        out.push(std("std.quit", "Cmd+Q"));
+        return out;
+    }
     out.push(std("std.fullscreen", "F11"));
     out.push(std("std.close", "Ctrl+W"));
     if os == Os::Linux {

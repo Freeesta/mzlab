@@ -62,6 +62,18 @@
   /** The panel «Shortcuts»: a dialog generated from the registry, the shortcuts of the active chart first. */
   const PANNELLO = (() => {
     /** @type {HTMLDialogElement | null} */ let dlg = null;
+    // the app's own keys (Settings, Open folder, Quit...) with the modifier of the running system, from the engine's menu table (`help_keys`); the site has none
+    /** @type {{ id: string, combo: string }[] | null} */ let appKeys = null;
+    const MODS = ["Ctrl", "Alt", "Shift", "Cmd"], SYM = /** @type {Record<string, string>} */ ({ Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Cmd: "⌘" });
+    /** «Cmd+Shift+O» reads «⇧⌘O» on macOS (its usual order); «Ctrl+Shift+O» stays as it is @param {string} c */
+    const appText = c => { const p = c.split("+"); if (!p.includes("Cmd")) return c; const key = /** @type {string} */ (p.pop()); return p.sort((a, b) => MODS.indexOf(a) - MODS.indexOf(b)).map(m => SYM[m] || m).join("") + key; };
+    const appRow = (/** @type {{ id: string, combo: string }} */ k) => h`<li><span class="sc-i" aria-hidden="true"></span><span class="sc-n">${I18N.t(`scorc.app.${k.id}`)}</span><kbd>${appText(k.combo)}</kbd></li>`;
+    async function loadApp() {
+      const tau = /** @type {any} */ (window).__TAURI__;
+      if (appKeys || !tau || !tau.core) return;
+      try { const k = await tau.core.invoke("help_keys"); appKeys = Array.isArray(k) ? k : []; } catch (_) { appKeys = []; }      // an older app without the list: no section
+      if (dlg && dlg.open) apri();
+    }
     const riga = (/** @type {any} */ a) => h`<li><span class="sc-i" aria-hidden="true">${raw(AZIONI.iconOf(a, { view: "*" }))}</span><span class="sc-n" title="${a.tip ? a.tip({}) : ""}">${T(a.shortcut.label)}</span><kbd>${AZIONI.keyText(a.shortcut)}</kbd></li>`;
     function list() {
       const p = typeof E !== "undefined" && E.active && E.active.el ? E.active : null, view = p ? p.type : "";
@@ -82,14 +94,16 @@
       }
       const { qui, resto, grafici } = list();
       const sez = (/** @type {string} */ t, /** @type {any[]} */ l) => l.length ? h`<h3>${T(t)}</h3><ul>${raw(l.map(riga).join(""))}</ul>` : "";
-      dlg.innerHTML = h`<h2 id="scorc-t">${T("scorc.titolo")}</h2>` + sez("scorc.qui", qui) + sez("scorc.ovunque", resto) + sez("scorc.grafici", grafici) +
+      const app = appKeys && appKeys.length ? h`<h3>${T("scorc.app")}</h3><ul id="scorc-app">${raw(appKeys.map(appRow).join(""))}</ul>` : "";
+      dlg.innerHTML = h`<h2 id="scorc-t">${T("scorc.titolo")}</h2>` + sez("scorc.qui", qui) + sez("scorc.ovunque", resto) + app + sez("scorc.grafici", grafici) +
         h`<div class="row"><button type="button" class="bt" id="scorc-altri">${T("scorc.altri")}</button><button type="button" class="bt" id="scorc-x" autofocus>${T("scorc.chiudi")}</button></div>`;
-      /** @type {any} */ (dlg).prev = document.activeElement;
+      if (!dlg.open) /** @type {any} */ (dlg).prev = document.activeElement;      // a redraw with the app keys keeps the element to give the focus back to
       /** @type {HTMLElement} */ (dlg.querySelector("#scorc-x")).onclick = () => /** @type {HTMLDialogElement} */ (dlg).close();
       /** @type {HTMLElement} */ (dlg.querySelector("#scorc-altri")).onclick = () => { /** @type {HTMLDialogElement} */ (dlg).close(); if (typeof info === "function" && typeof HELP !== "undefined") info(HELP.scorrimento[1]); };
       if (!dlg.open) dlg.showModal();
+      if (!appKeys) loadApp();
     }
-    return { apri, list };
+    return { apri, list, appText };
   })();
   /** @type {any} */ (window).SCORCIATOIE = PANNELLO;
 })();

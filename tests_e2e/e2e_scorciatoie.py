@@ -140,7 +140,7 @@ try:
         def palette_key():
             pg.keyboard.press("Control+k"); wait_for_js(pg, "PALETTE.isOpen")
             pg.fill("#pal-in", "report")
-            dbg = pg.evaluate("[PALETTE.search('report').map(c => c.id), [BARRA.commands.find(c => c.id === 'report').azione, !!AZIONI.get('app.esporta'), document.querySelector('#pal-l li .pal-t').parentElement.innerHTML.replace(/<svg.*<\\/svg>/s, '')]]")
+            dbg = pg.evaluate("(async () => [(await PALETTE.search('report')).map(c => c.id), [BARRA.commands.find(c => c.id === 'report').azione, !!AZIONI.get('app.esporta'), document.querySelector('#pal-l li .pal-t').parentElement.innerHTML.replace(/<svg.*<\\/svg>/s, '')]])()")
             assert pg.locator("#pal-l .pal-k").count() >= 1, ("the palette shows the key of the report", dbg)
             pg.keyboard.press("Escape")
         step("the palette shows the key", palette_key)

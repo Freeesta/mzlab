@@ -1,5 +1,5 @@
 """Instrument files (.lcd, .wiff2, .d: the ones the engine cannot convert; .raw and .wiff are converted by it, lettura nativa) dropped in the start page: ONE notice for the whole loading (count + collapsible names, max 5 + «and N more»),
-the openable mzML still loads, no repeated notice for the same group, and the guide «Don't have mzML files?» opens from the button and from the keyboard."""
+the openable mzML still loads, no repeated notice for the same group, and the «How to convert» button opens the help box (5 MSConvert steps) from the mouse and from the keyboard."""
 # covers: mzlab/web/shell.js, mzlab/web/zip-open.js
 import io, sys, os, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -39,19 +39,17 @@ try:
             assert len(lis) == 5 and all(".lcd" in x for x in lis), lis      # exactly 5 names, none hidden by «and N more» when n == 5
         step("the names are in a collapsible list (max 5)", names)
         def guide():
-            assert pg.locator("#convhelp").evaluate("d=>d.open"), "opens by itself, once"
-            assert ".lcd" in pg.inner_text("#convhint")
-            assert pg.locator("#convhelp ol li").count() == 5
-            a = pg.locator("#convhelp a")
-            assert a.get_attribute("rel") == "noopener noreferrer" and a.get_attribute("target") == "_blank" and a.get_attribute("href").startswith("https://proteowizard")
-        step("the guide opened by itself with 5 steps and a safe external link", guide)
+            assert pg.locator("#convhelp").count() == 0, "the start page has no «Don't have mzML files?» section"
+            assert pg.locator("#helppop").is_hidden(), "the guide does not open by itself"
+        step("no guide section on the page and nothing opens by itself", guide)
         def button_kbd():
-            pg.evaluate("document.querySelector('#convhelp').open=false")
-            pg.focus("#unopen [data-a=help]"); pg.keyboard.press("Enter")
-            assert pg.locator("#convhelp").evaluate("d=>d.open")
-            assert pg.evaluate("document.activeElement.tagName") == "SUMMARY"
-            pg.keyboard.press("Enter"); assert not pg.locator("#convhelp").evaluate("d=>d.open"), "the summary toggles from the keyboard"
-        step("«How to convert» opens the guide; the summary works from the keyboard", button_kbd)
+            pg.focus("#unopen [data-help=convert]"); pg.keyboard.press("Enter")
+            assert pg.locator("#helppop").is_visible()
+            assert pg.locator("#helppop ol li").count() == 5
+            a = pg.locator("#helppop a")
+            assert a.get_attribute("rel") == "noopener noreferrer" and a.get_attribute("target") == "_blank" and a.get_attribute("href").startswith("https://proteowizard")
+            pg.keyboard.press("Escape"); assert pg.locator("#helppop").is_hidden()
+        step("«How to convert» opens the help box with 5 steps and a safe external link; Esc closes it", button_kbd)
         def again():
             pg.locator("#unopen [data-a=close]").click(); assert pg.locator("#unopen").is_hidden()
             pg.set_input_files("#pick", raws)
@@ -75,7 +73,7 @@ try:
             assert len(known) == 3 and any("SCIEX .wiff2" in x for x in known) and any("Shimadzu .lcdx" in x for x in known) and any("Bruker .baf" in x for x in known), ps
             unk = [x for x in ps if "ignored" in x]
             assert len(unk) == 1 and "2 files" in unk[0] and "u1.xyz" in unk[0] and "k1.wiff2" not in unk[0] and "recognised" not in unk[0], ps
-            assert pg.locator("#unopen[aria-live=polite]").count() == 1 and pg.locator("#unopen [data-a=help]").count() == 1
+            assert pg.locator("#unopen[aria-live=polite]").count() == 1 and pg.locator("#unopen [data-help=convert]").count() == 1
         step("mixed drop: wiff2 + lcdx + baf named by vendor and format, unknown files in their own line, one notice", known_vs_unknown)
         def more():
             pg.set_input_files("#pick", [blob(f"m{i}.lcdx") for i in range(8)])
@@ -85,8 +83,6 @@ try:
         step("more than 5 names: «and 3 more»", more)
         def en():
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
-            assert pg.locator("#convhelp summary").inner_text() == "Don't have mzML files?", pg.locator("#convhelp summary").inner_text()
-            pg.evaluate("document.querySelector('#convhelp').open=true"); assert "press Add" in pg.inner_text("#convhelp ol"), pg.inner_text("#convhelp ol")
             pg.set_input_files("#pick", [blob(f"e{i}.lcdx") for i in range(5)])
             pg.wait_for_function("!document.querySelector('#unopen').hidden", timeout=10000)
             t = pg.inner_text("#unopen"); assert "5 Shimadzu .lcdx files: recognised, not supported yet" in t, t

@@ -31,6 +31,7 @@ Professional free LC-MS analysis program: in the browser only (https://freeesta.
 - **The user decides**: show the evidence (scores, errors, parameters) and log every automatic choice; no disclaimers, no blocked results.
 - **Comments**: brief, on the why; 2-4 line header per module; no commented-out code.
 - **Light**: no bundler or heavy dependency.
+- **`.wasm` modules**: Claude decides, never the owner. Functions used together share a module; a rare one gets its own, loaded at first use; small-and-needed-now never waits for big-and-later; start-up on a slow PC beats kB. Caps unchanged (`docs/agenti/wasm-caps.md`, `wasm-caps-log.md`).
 
 ## Chats
 One chat, one task, one PR; after the merge stop (no scheduled check-ins, no polling). A task PR never edits `docs/coda/`: it lists the queue rows to remove and add in a `## Queue` section of its body, lines `Remove: IDs` / `Add: IDs` and a `### ID` prompt per added row (`docs/coda/BRIEF.md`); the `coda-drift` workflow turns them into the issue "Queue drift", which the coordinator applies in a docs-only PR, so nothing depends on a chat's memory. Report in one line: PR number, head SHA, CI status, what remains.

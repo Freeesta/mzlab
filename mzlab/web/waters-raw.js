@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
-// Waters MassLynx .raw folders (docs/agenti/waters.md): a folder loaded with «Load a folder» (cartella-carica.js) that is called *.raw and holds _FUNC001.DAT is one run. No engine reads it, so it goes
-// straight to the readers module `waters` (rule R of shell.js, docs/agenti/readers-module.md): a File that stands for it in the list until the module has written its mzML. A Thermo .raw is a FILE and never matches.
+// Waters MassLynx .raw folders (docs/agenti/waters.md): a folder loaded with «Load a folder» (cartella-carica.js) that is called *.raw and holds _FUNC001.DAT is one run. The engine reads it as it is
+// through the readers module `waters` (lettore-esterno.js, docs/agenti/native-reading.md): one native sample per run, no mzML in OPFS. A Thermo .raw is a FILE and never matches.
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_waters_raw.py).
 
 const WatersRaw = (() => {
@@ -39,12 +39,20 @@ const WatersRaw = (() => {
     return name;
   }
 
-  // page part: the Files that stand for the runs (members «x.raw/_FUNC001.DAT»…, read lazily by the module); a failure shows its notice in the box of the loading (#up)
-  function toMzml(/** @type {ReturnType<typeof group>["runs"]} */ runs) {
+  // page part: each run becomes a native sample (nativo.js): its members are copied into OPFS as they are and the engine reads them through the `waters` module (lettore-esterno.js), no mzML
+  // in between; «Download .mzML» writes it on request. Without the engine the module converts it as before (rule R of shell.js). A failure shows its notice in the box of the loading (#up).
+  async function toMzml(/** @type {ReturnType<typeof group>["runs"]} */ runs) {
     const M = window.LETTORI_MOD, box = /** @type {HTMLElement} */ (document.getElementById("up")), taken = (ST.files || []).map((/** @type {{ name: string }} */ x) => x.name), out = /** @type {File[]} */ ([]);
+    if (!runs.length) return out;
+    const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null, fail = (/** @type {string} */ nm, /** @type {string} */ msg) => { const d = document.createElement("div"); d.className = "fail"; d.textContent = nm + ": " + msg; box.appendChild(d); };
     for (const r of runs) {
-      if (!M) { const d = document.createElement("div"); d.className = "fail"; d.textContent = r.name + ": " + I18N.t("err.file.wiffLoad"); box.appendChild(d); continue; }
-      out.push(M.stand(mzmlName(r, [...taken, ...out.map(f => f.name)]), r.files.map((/** @type {{ rel: string, file: File }} */ x) => ({ name: r.name + "/" + x.rel, blob: x.file })), 0, "waters"));
+      const mem = r.files.map((/** @type {{ rel: string, file: File }} */ x) => ({ name: r.name + "/" + x.rel, blob: x.file })), nm = mzmlName(r, [...taken, ...out.map(f => f.name)]);
+      if (!rb || rb.disabled || !rb.nativeSamples) { if (M) out.push(M.stand(nm, mem, 0, "waters")); else fail(r.name, I18N.t("err.file.wiffLoad")); continue; }
+      try {
+        if (await NATIVO.cachedOne(rb, mem, ST.files || [])) continue;      // the same folder again (same members, its copy and index stored): its sample stays the one of the list
+        const s = (await rb.nativeSamples(mem)).samples;
+        out.push(NATIVO.sample(nm, NATIVO.key(r.name), mem, 0, s.length ? s[0].id : 1, false));
+      } catch (e_) { const e = /** @type {Lanciato} */ (e_); fail(r.name, e.json ? I18N.err(e.json).message : e.message); }
     }
     return out;
   }
