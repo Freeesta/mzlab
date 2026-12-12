@@ -304,6 +304,7 @@ pub fn index_reader(
         out,
         budget,
         None,
+        None,
         phase,
     )
 }
@@ -320,9 +321,20 @@ pub fn index_reader_with(
     out: &mut dyn crate::mzidx::Output,
     budget: usize,
     spill: Option<&mut dyn crate::mzidx_spill::Spill>,
+    par: Option<&crate::mzidx_par::Par<'_>>,
     phase: &mut dyn FnMut(u32),
 ) -> Result<(crate::mzidx::Stats, String)> {
-    let (t, before) = mzidx_reader::rows_before(l, c, budget, spill)?;
+    // the scans decoded on several threads where the caller gives readers for them (native builds); the same bytes
+    #[cfg(not(target_arch = "wasm32"))]
+    let (t, before) = match par {
+        Some(p) if p.decoders > 0 => crate::mzidx_par::rows_before(l, c, budget, spill, p)?,
+        _ => mzidx_reader::rows_before(l, c, budget, spill)?,
+    };
+    #[cfg(target_arch = "wasm32")]
+    let (t, before) = {
+        let _ = par;
+        mzidx_reader::rows_before(l, c, budget, spill)?
+    };
     let sample = sample_of(l, c)?;
     let p = table(t, l, c, String::new(), String::new(), String::new())?;
     phase(3);

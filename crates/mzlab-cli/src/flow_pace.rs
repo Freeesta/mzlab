@@ -12,6 +12,7 @@ use std::sync::Arc;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::build_mzml_late;
+use mzlab_core::mzidx_par;
 use mzlab_core::readers::{FileSet, Limits, Losses, Member};
 use mzlab_core::upload::{
     index_reader_with, prepare_with, probe, with_parallel_prints, without_sha1,
@@ -257,127 +258,10 @@ pub(crate) fn build_index_with(
     Ok(lost)
 }
 
-/// The index of a file read through the registry (maker's files, Numpress, gzip). The peaks that do not fit in `budget` wait in a scratch file, so the
-/// scans are decoded once and not once per round (a Numpress file decodes slowly: rounds made it quadratic). The fingerprints are taken by a second
-/// thread while the scans are decoded, as the desktop does (`idxbuild_nat.rs`); it stops at its next read once the job is cancelled or the build fails.
-fn index_reader(
-    path: &Path,
-    label: &str,
-    idx: &Path,
-    out: &mut File,
-    budget: usize,
-    pace: &mut Pace<'_>,
-    stop: &Stop,
-) -> Result<Losses> {
-    let name = path
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let mut fs = flow_set::file_set(path)?;
-    without_sha1(&mut fs);
-    let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1)?;
-    let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
-    let sample = flow_set::sample_index(label, &ids)?;
-    let mut l = Scans::new(l, sample, pace).stopping(stop);
-    // as the site and the desktop: an index that would not fit the budget of this machine is refused in order before a scan is decoded
-    let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb());
-    mzlab_core::estimate::check_reader(&cap, &mut l, sample, budget, 1)?;
-    let scratch_path = idx.with_extension("mzidx.scratch");
-    let mut scratch = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(&scratch_path)
-        .map_err(io)?;
-    let halt = Arc::new(AtomicBool::new(false));
-    let hashing = Halting {
-        stop: stop.clone(),
-        halt: halt.clone(),
-    };
-    // the members hashed before the index (`flow_set::digest`) are not read again: only their probes
-    let built = match flow_set::known_prints(path)? {
-        Some(prints) => {
-            let mut prints = Some(prints);
-            index_reader_with(
-                &mut l,
-                sample,
-                &mut || {
-                    prints
-                        .take()
-                        .ok_or_else(|| Error::new("error.workStopped").with("detail", "hash"))
-                },
-                &name,
-                out,
-                budget,
-                Some(&mut scratch),
-                &mut |_| {},
-            )
-        }
-        None => with_parallel_prints(
-            move || hashing.file_set(path),
-            |imp| {
-                let r = index_reader_with(
-                    &mut l,
-                    sample,
-                    imp,
-                    &name,
-                    out,
-                    budget,
-                    Some(&mut scratch),
-                    &mut |_| {},
-                );
-                if r.is_err() {
-                    halt.store(true, Ordering::Relaxed);
-                }
-                r
-            },
-        ),
-    };
-    drop(scratch);
-    let _ = std::fs::remove_file(&scratch_path);
-    built.and_then(|_| l.losses(sample)) // once the scans are decoded, as for `source.lost`
-}
-
-/// The members as the fingerprint thread reads them: each read fails with `err.flow.cancelled` once the job is cancelled (`stop`) or the build has
-/// failed (`halt`), so the job does not wait for the whole hash of a big file.
-struct Halting {
-    stop: Stop,
-    halt: Arc<AtomicBool>,
-}
-
-impl Halting {
-    fn file_set(self, path: &Path) -> Result<FileSet> {
-        let mut fs = flow_set::file_set(path)?;
-        fs.members = fs
-            .members
-            .into_iter()
-            .map(|m| Member {
-                data: Box::new(HaltingAt {
-                    r: m.data,
-                    stop: self.stop.clone(),
-                    halt: self.halt.clone(),
-                }),
-                ..m
-            })
-            .collect();
-        Ok(fs)
-    }
-}
-
-struct HaltingAt {
-    r: Box<dyn ReadAt>,
-    stop: Stop,
-    halt: Arc<AtomicBool>,
-}
-
-impl ReadAt for HaltingAt {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        if up(&self.stop) || self.halt.load(Ordering::Relaxed) {
-            return Err(cancelled());
-        }
-        self.r.read_at(off, buf)
-    }
-}
+// the index through a reader of the registry, on the threads the format allows
+#[path = "flow_pace_reader.rs"]
+mod reader;
+use reader::index_reader;
 
 /// A reader that tells `pace` how many scans of sample `c` it has decoded (as many as the sample has in pass 1; a later pass counts past the total and is clamped).
 pub struct Scans<'a, 'b> {
@@ -433,6 +317,7 @@ impl Reader for Scans<'_, '_> {
     fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan(c, k); self.count(c); s }
     fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan_data(c, k); self.count(c); s }
     fn scan_profile(&mut self, c: usize, k: usize) -> mzlab_core::Result<Option<Spectrum>> { self.l.scan_profile(c, k) }
+    fn decoded_elsewhere(&mut self, c: usize) -> mzlab_core::Result<()> { self.gone()?; self.count(c); Ok(()) }
     fn scan_header(&mut self, c: usize, k: usize) -> mzlab_core::Result<Vec<Field>> { self.l.scan_header(c, k) }
     fn chromatograms(&mut self, c: usize) -> mzlab_core::Result<Vec<ChromatogramEntry>> { self.l.chromatograms(c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> mzlab_core::Result<Chromatogram> { self.l.chromatogram(c, id) }
