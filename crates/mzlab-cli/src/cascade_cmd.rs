@@ -102,9 +102,16 @@ pub fn run(args: Vec<String>) -> Outcome {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let k = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = std::env::temp_dir().join(format!("mzlab-cli-{}-cascade{k}", std::process::id()));
-    let r = std::fs::create_dir_all(&tmp)
-        .map_err(|e| Error::new("err.file.index").with("detail", e))
-        .and_then(|_| read(&c, &tmp));
+    let mut folder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        folder.mode(0o700);
+    }
+    if let Err(e) = folder.create(&tmp) {
+        return crate::sample_select::fail(&Error::new("err.file.index").with("detail", e));
+    }
+    let r = read(&c, &tmp);
     let _ = std::fs::remove_dir_all(&tmp);
     match r {
         Err(e) => crate::sample_select::fail(&e),

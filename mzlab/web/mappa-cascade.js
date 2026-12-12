@@ -39,7 +39,7 @@ export function paint(cv, j, w, h) {
 
 /** Opens the cascade of the file and region of the map panel `p`. @param {Record<string, any>} p @param {HTMLElement} opener */
 export function open(p, opener) {
-  const a = p._a; if (!a || !a.f) return;
+  const a = p._a; if (!a || !a.f || a.pda || a.ref) return;
   if (!document.getElementById("casc-css")) { const s = document.createElement("style"); s.id = "casc-css"; s.textContent = CSS; document.head.appendChild(s); }
   const f = a.f, lv = f.lv || 1, hr = !!(window.HR && HR.isHr(f, lv)), st = { n: 15, bg: true };
   const dlg = document.createElement("dialog"); dlg.className = "casc"; dlg.setAttribute("aria-label", T("casc.title"));
