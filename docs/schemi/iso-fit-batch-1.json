@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "iso-fit-batch/1",
+  "title": "iso-fit-batch/1: one formula or several against one spectrum or several, one row per pair",
+  "description": "The answer of `mzlab-cli ion fit`, of the app's `isofit` op and of `iso_fit` of the library .wasm when the request names several formulas (`formula` with `;` between them) or a `spectra` list. Each row is the iso-fit/1 comparison of that spectrum and formula, unchanged; rows go spectrum by spectrum, formulas in the order given. Code: crates/mzlab-core/src/isofit_batch.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "adduct",
+    "params",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "iso-fit-batch/1"
+    },
+    "adduct": {
+      "type": "string"
+    },
+    "params": {
+      "type": "array",
+      "description": "Every parameter that played a part, with its value and where it came from. Only the parameters of the mode asked.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "given",
+              "default"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "spectrum",
+          "formula",
+          "score",
+          "score_mass",
+          "score_intensity",
+          "found",
+          "sticks",
+          "unexplained",
+          "mz_theo",
+          "d_mz_da",
+          "d_mz_ppm",
+          "scale_factor",
+          "scale"
+        ],
+        "properties": {
+          "spectrum": {
+            "type": "string",
+            "description": "The `label` of the spectrum (of the request when the points are the request's own)."
+          },
+          "formula": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "description": "score.value of iso-fit/1 for this pair, 0-1."
+          },
+          "score_mass": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "score.mass of iso-fit/1 (null when no stick was found)."
+          },
+          "score_intensity": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "score.intensity of iso-fit/1."
+          },
+          "found": {
+            "type": "integer",
+            "description": "Sticks with an observed peak."
+          },
+          "sticks": {
+            "type": "integer"
+          },
+          "unexplained": {
+            "type": "integer"
+          },
+          "mz_theo": {
+            "type": "number",
+            "description": "m/z of the monoisotopic stick M."
+          },
+          "d_mz_da": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Observed minus theoretical m/z of M, Da; null when M was not found."
+          },
+          "d_mz_ppm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The same in ppm."
+          },
+          "scale_factor": {
+            "type": "number",
+            "description": "scale.factor of iso-fit/1."
+          },
+          "scale": {
+            "enum": [
+              "fit",
+              "mono",
+              "window_top"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

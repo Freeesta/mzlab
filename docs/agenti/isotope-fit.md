@@ -1,16 +1,18 @@
 # `ion fit`: the isotope pattern of a formula against one measured spectrum (`iso-fit/1`)
 
 One function, `mzlab_core::isofit::fit_text(request)`, answers the same bytes in the three places:
-- CLI: `mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]` (`crates/mzlab-cli/src/ion_fit_cmd.rs`); the spectrum is the answer of `spectrum get` (`points`) or `{"mz":[..],"y":[..]}`, and may carry the other request members; `--set formula=F,adduct=A,...` gives or replaces them. `spectrum get f.mzML --rt 6,7 | ion fit - --set 'formula=F,adduct=[M+H]+'`.
+- CLI: `mzlab-cli ion fit SPEC.json|-|FILE [--set NAME=VALUE,...]` (`crates/mzlab-cli/src/ion_fit_cmd.rs`); the spectrum is the answer of `spectrum get` (`points`) or `{"mz":[..],"y":[..]}`, and may carry the other request members; `--set formula=F,adduct=A,...` gives or replaces them. `spectrum get f.mzML --rt 6,7 | ion fit - --set 'formula=F,adduct=[M+H]+'`.
+  One step from a data file (any positional that is not `.json` or `-`): `ion fit f.mzML --set 'formula=F,adduct=A,rt=6-7'` runs `spectrum get` itself (`rt=T` nearest scan, `rt=A-B` window, `scan=N`, `ms_level`, `sample`), so the bytes are the two steps'; `rt=6.2;7.4` gives a batch with one spectrum per time (`label` `rt 6.2`). Test `ion_fit_cmd_tests.rs`.
   Exit 1 an ion that cannot be (`err.iso.adductTooMany`, `err.iso.element`), 2 usage (formula, adduct name, parameter), 4 an unreadable spectrum. One operand and `--set` only: the compact `commands --json` is at its byte guard, and a row with FORMULA and ADDUCT operands did not fit.
-- app: rpc op `isofit` (`request`), `crates/mzlab-desktop/src/rpc.rs`.
-- site: `iso_fit(request)` of the library `.wasm` (`mzlab-lib-wasm`, module `librerie`: it has room and already compares spectra), op `isofit` of `libreria-worker.js`.
-- Parity: `crates/mzlab-desktop/tests/parity_iso_fit.rs` (app = function = CLI, and the `.wasm` through `tests/test_iso_fit_wasm.py`). Schema `docs/schemi/iso-fit-1.json`.
+- app: rpc op `isofit` (`request`), `crates/mzlab-desktop/src/rpc.rs`; the workbook comes back as bytes.
+- site: `iso_fit(request)` of the module `isofit` (`crates/mzlab-isofit-wasm`, lazy: `load("isofit")` of `rust-msngrafo.js`, called by ops `isofit` and `isofitBytes` of `libreria-worker.js`); `iso_fit_bytes` for the workbook. It left `librerie` (no room for the workbook, the figure and the batch). Core: `isofit_json::fit_bytes` (every format), `fit_text` (all but `xlsx`).
+- Parity: `crates/mzlab-desktop/tests/parity_iso_fit.rs` and `parity_iso_fit_out.rs` (workbook, figure, batch; app = function = CLI, and the `.wasm` through `tests/test_iso_fit_wasm.py`). Schemas `docs/schemi/iso-fit-1.json`, `iso-fit-batch-1.json`.
 - Interface: the overlay of the spectrum panel (`iso-overlay.js`, below). Study: the isotope overlay study in `docs/studies/`.
 
 ## Request
 `{"formula","adduct","mz":[..],"y":[..]}` or `"points":[[mz,y],..]`, plus any of: `mode` `unit` (default) | `hr`; `kind` `auto` (default) | `profile` | `centroid`; `scale` `fit` (default) | `mono`; numbers above zero `min_rel` 1, `tol_da` 0.5, `tol_ppm` 5, `margin` 1.5 (unit) or 0.5 (hr), `sigma_da` 0.2, `sigma_ppm` 3, `sigma_int` 0.1; in `hr` at most one width: `r200` (0, the default, = the whole fine structure), `width_da`, `width_ppm`.
-`format` `json` (default) | `csv` answers the table below instead of the document; `label` (text) names the spectrum in that table.
+`format` `json` (default) | `csv` | `xlsx` | `svg` answers the table below, the same table as a workbook, or the figure instead of the document; `label` (text) names the spectrum in the table and the figure.
+A batch: `formula` with `;` between formulas, or `spectra` `[{"label","mz","y"} | {"label","points"}, ..]` (the top-level points are then optional): `iso-fit-batch/1`, below.
 An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missing or unreadable points `err.iso.fit.input`, no formula or adduct `err.iso.fit.ion`. The CLI gives every member but the points with `--set` (`err.iso.fit.set`).
 
 ## What it does (`isofit.rs`, `isofit_peaks.rs`, `isofit_json.rs`)
@@ -33,6 +35,12 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
   Esc closes the table before the pattern (`ESC` entry `isotab`, priority 26); it follows the scan and closes when the pattern goes.
 - Test: `tests_e2e/e2e_iso_table.py`.
 
+## Workbook, figure and batch (`isofit_xlsx.rs`, `isofit_svg.rs`, `isofit_batch.rs`, cells in `isofit_table.rs`)
+- `xlsx`: the rows of the CSV on sheet "Isotope comparison", the facts and the citation on "Facts"; numbers as numbers, texts inline, header bold; parts stored by `zip::zip_stored` with a fixed date (same bytes everywhere). The CSV and the workbook are written from the same cells.
+- `svg`: the window of the answer, the measured points (a line for a profile, a stick per centroid), the hollow sticks on `scale.factor`, the overlay's labels (`M+1 14% · 14% · Δ−0.4`, ppm at high resolution), a ring per unexplained peak, legend (score with 2 decimals, sticks found, M shift, scale) and the citation. Texts `note.iso.fit.fig.*` of `lang/en/figure-raw.js` (read by the engine). A label climbs a line at a time until it touches no bar, stick or label.
+- Batch: each row is `fit` of one spectrum and one formula, unchanged; `json` = `iso-fit-batch/1` (`adduct`, `params`, `rows`: spectrum, formula, score, score_mass, score_intensity, found, sticks, unexplained, mz_theo, d_mz_da, d_mz_ppm, scale_factor, scale), `csv`/`xlsx` the same rows plus facts (adduct, mode, spectra, formulas, rows); `svg` is refused (one figure is one comparison). One fit takes about 0.2 ms (200 in 41 ms, debug build of the CLI, a dichloro ion), so a loop over the apex scans runs where the spectra are: the CLI over `spectrum get`, the page over its scans.
+- Page: "Isotope comparison (Excel)" and "(SVG)" in the panel's download menu (`spec.isoXlsx`, `spec.isoSvg`) and an "Excel" button in the table, for the first ion drawn (`ISOTAB.file`).
+
 ## The overlay on the spectrum panel (`mzlab/web/iso-overlay.js`, loaded on first use; `ISOOVER`)
 - `p.iso` = `{formula, ad}` (plus the fields of the Bench form: `adds`, `R`, `fw`, `def`, `style`, `pts`; `view` `overlay` | `mirror`; `scale` `fit` | `mono`; `mark` `bar` | `marker`). Set by the form (below) through `ISOOVER.set(p, iso)`: one undo step (`spec.isotopes`: pattern, zoom, intensity zoom) that zooms on `window` of the answer.
 - `drawSpec` (`picchi.js`) asks `ISOOVER.fits(p, data[0], hrp)` before painting and calls `ISOOVER.draw(p, g, fits)` after the peak labels. One request per ion (one per adduct of the form); the points sent are the centroids the panel labels (`d.mz`, `kind` `centroid` when the scan also has a profile line), cut to the ion's window after the first answer; the last answer is kept on the panel (`p._isoFit`) and reused while the request text is the same.
@@ -50,8 +58,7 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 - Test: `tests_e2e/e2e_iso_form.py`, `e2e_ask_contaminante.py` (names), `e2e_hr_isotopi.py` (drawer).
 
 ## Not done here
-- The spectrum of a raw file in the same call (`ion fit FILE --rt A,B`): today `spectrum get FILE --rt A,B | ion fit - --set ...`.
 - Several adducts in one answer (the Bench form): one request per ion. A charge distribution (ions of charge above the named adducts): no request can name them yet.
 - A saturated detector is not detected (the points carry no flag for it).
-- The table as `.xlsx` and a figure of the comparison from the CLI (`--figure`): CSV only for now.
+- The apex scans of the rows of a feature table as the spectra of a batch, and a batch window in the page (queue row ISO-FIT-TABLE).
 - `--dry-run`: the function reads no file and runs in microseconds; a bad request is refused with its key before any work.

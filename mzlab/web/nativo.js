@@ -6,11 +6,12 @@
 const NATIVO = {
   // one key for the dataset (its samples share the members in the browser storage): the name without odd characters + a random part
   key(ds) { return String(ds).replace(/[^\w.-]+/g, "_").slice(0, 60) + "-" + Math.random().toString(36).slice(2, 8); },
-  // the File that stands for sample `c` (number `id`) of a dataset in the list of the files; `members` = [{ name, blob }], names relative to the dataset
-  sample(name, key, members, c, id, centroid, sampleSize) {
+  // the File that stands for sample `c` (number `id`) of a dataset in the list of the files; `members` = [{ name, blob }], names relative to the dataset; `mod` = the readers module
+  // the engine reads the dataset through (a SCIEX variant: "sciex", lettore-esterno.js), kept in the stub
+  sample(name, key, members, c, id, centroid, sampleSize, mod) {
     const f = new File([JSON.stringify({ mzlab: "nat1", ds: key })], name),
       size = sampleSize != null ? sampleSize : (members.length === 1 ? members[0].blob.size : null);
-    Object.defineProperty(f, "mzlabNat", { value: { key, members, c, id, centroid: !!centroid, size } });
+    Object.defineProperty(f, "mzlabNat", { value: mod ? { key, members, c, id, centroid: !!centroid, size, mod } : { key, members, c, id, centroid: !!centroid, size } });
     if (typeof CONV !== "undefined") CONV.meta.set(name, { members, c, id });      // the sample name is asked for when «Name files by sample name» is chosen (conversione.js)
     return f;
   },

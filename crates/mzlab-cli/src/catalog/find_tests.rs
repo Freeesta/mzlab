@@ -107,6 +107,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("plot the time course of a mass per series as a figure", "raw profile"),
     ("sum the scans of an MS2 window and count the ions it rests on", "spectrum get"),
     ("spectrum of a product-ion peak, background of both sides off", "spectrum get"),
+    ("subtract the background spectrum before and after the peak", "spectrum get"),
     ("net high-resolution or profile spectrum of a product-ion peak, ppm match against the sides", "spectrum get"),
     (
         "blank subtraction threshold on the feature table",
@@ -228,6 +229,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("a click on a trace, the junk window is refused", "peak edges"),
     ("isotope pattern fit spectrum", "ion fit"),
     ("does the measured spectrum fit the isotope pattern of this formula", "ion fit"),
+    ("isotope pattern of many formulas against a spectrum as excel", "ion fit"),
+    ("figure svg of the isotope pattern fit", "ion fit"),
     ("cosine of two ms2 spectra", "spectrum compare"),
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
     ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),

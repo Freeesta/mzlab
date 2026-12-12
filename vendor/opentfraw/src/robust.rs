@@ -38,10 +38,16 @@ impl Warning {
                 cut_at,
                 scans_declared,
                 scans_readable,
-            } => format!(
-                "File cut: {scans_readable} of {scans_declared} scans are whole before byte {file_len} (scan {} starts at byte {cut_at})",
-                scans_readable + 1
-            ),
+            } => {
+                // an offset past the end was read from a damaged index: it names no byte of the file, so it is not shown
+                let next = scans_readable + 1;
+                let start = if cut_at < file_len {
+                    format!("starts at byte {cut_at}")
+                } else {
+                    "starts past the end of the file".to_string()
+                };
+                format!("File cut: {scans_readable} of {scans_declared} scans are whole before byte {file_len} (scan {next} {start})")
+            }
             Self::Skipped {
                 stage,
                 offset,
@@ -267,5 +273,22 @@ mod tests {
         assert_eq!(ordered_prefix(&ix[..2]), 2);
         assert_eq!(ordered_prefix(&[entry(f64::NAN, 0, 1)]), 0);
         assert_eq!(ordered_prefix(&[]), 0);
+    }
+
+    #[test]
+    fn a_cut_offset_past_the_end_is_not_shown_as_a_byte() {
+        let w = |cut_at| Warning::Truncated {
+            file_len: 1000,
+            cut_at,
+            scans_declared: 9,
+            scans_readable: 4,
+        };
+        assert!(w(900).text().ends_with("(scan 5 starts at byte 900)"));
+        let far = w(1 << 62).text();
+        assert!(
+            far.ends_with("(scan 5 starts past the end of the file)"),
+            "{far}"
+        );
+        assert!(!far.contains(&(1u64 << 62).to_string()));
     }
 }

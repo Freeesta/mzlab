@@ -216,3 +216,35 @@ fn a_non_finite_peak_is_an_error_with_or_without_helpers() {
         }
     }
 }
+
+/// Arrays compressed with a term the reader does not know decode to another count than `defaultArrayLength`: `err.file.mzmlArrayLength`, never the
+/// compressed bytes read as peaks (tolerance study, case M3).
+#[test]
+fn an_unknown_compression_is_a_damaged_spectrum_not_noise() {
+    use std::io::Write;
+    let z = |v: &[f64]| {
+        let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        e.write_all(&v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>())
+            .expect("deflate");
+        base64::engine::general_purpose::STANDARD.encode(e.finish().expect("deflate"))
+    };
+    let mz: Vec<f64> = (0..40).map(|i| 100.0 + f64::from(i)).collect();
+    let y = vec![5.0; 40];
+    for (term, want) in [
+        ("MS:1000574", None),
+        ("MS:1009999", Some("err.file.mzmlArrayLength")),
+    ] {
+        let s = format!(
+            r#"<mzML><run><spectrumList><spectrum index="0" id="scan=1" defaultArrayLength="40"><cvParam accession="MS:1000511" value="1"/><binaryDataArrayList><binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="{term}"/><cvParam accession="MS:1000514"/><binary>{}</binary></binaryDataArray><binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="{term}"/><cvParam accession="MS:1000515"/><binary>{}</binary></binaryDataArray></binaryDataArrayList></spectrum></spectrumList></run></mzML>"#,
+            z(&mz),
+            z(&y)
+        );
+        for helpers in [0, 1] {
+            assert_eq!(
+                items(&s, helpers).1.as_deref(),
+                want,
+                "{term}, {helpers} helpers"
+            );
+        }
+    }
+}
