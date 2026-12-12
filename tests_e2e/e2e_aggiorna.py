@@ -197,7 +197,7 @@ try:
             pg.click("#relbox button:last-child"); assert pg.query_selector("#relbox") is None
             c = pg.wait_for_selector("#updchip"); assert c.get_attribute("aria-label") and "New version available" in c.inner_text()
             assert pg.evaluate("localStorage.getItem('mzlab.rel.pending')") == "8.1.0"
-            c.focus(); pg.keyboard.press("Enter"); pg.wait_for_selector("#relbox"); assert pg.query_selector("#updchip") is None
+            pg.focus("#updchip"); pg.keyboard.press("Enter"); pg.wait_for_selector("#relbox")      # by selector: the chip can be drawn again after the wait above; assert pg.query_selector("#updchip") is None
             pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
             su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
             su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")

@@ -63,6 +63,7 @@ def lib(tmp_path, monkeypatch):
     gh.write_text(FAKE_GH.replace("#!/usr/bin/env python3", f"#!{sys.executable}"))
     gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("MZLAB_LIBRARY_GH", str(gh))      # Windows does not run an extensionless script found on PATH
     monkeypatch.setenv("FAKE_GH_DIR", str(store))
     monkeypatch.setenv("MZLAB_LIBRARY_CACHE", str(cache))
     monkeypatch.setenv("MZLAB_LIBRARY_TAG", "library-test")
@@ -160,7 +161,7 @@ def test_a_cut_upload_is_retried_and_an_incomplete_item_is_found_and_removed(lib
                                 "files": [{"path": "half.raw", "size": 5000, "sha256": sha(other)}],
                                 "parts": [{"asset": f"{iid}.00", "size": 5000, "sha256": sha(other)}]}))
     gh = lib.store.parent / "bin" / "gh"
-    subprocess.run([str(gh), "api", "-X", "POST", "https://uploads.github.com/repos/o/r/releases/1/assets?name=" + meta.name,
+    subprocess.run([sys.executable, str(gh), "api", "-X", "POST", "https://uploads.github.com/repos/o/r/releases/1/assets?name=" + meta.name,
                     "--input", str(meta)], check=True, capture_output=True)
     code, out, _ = lib("verify", "--remote")
     assert code == 1 and json.loads(out)["incomplete"] == {iid: [f"{iid}.00"]}

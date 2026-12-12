@@ -1,5 +1,5 @@
 """Builds the .wasm msngrafo into site/static/wasm-feat (manifest entry with its SHA-256) when the built site does not have it, and copies the page sources the tests change."""
-import hashlib, json, shutil, subprocess
+import hashlib, json, shutil, subprocess, sys
 from lib import ROOT
 
 PAGE_FILES = ("rust-msngrafo.js", "rust-msngrafo-nativo.js", "rust-msngrafo-pagina.js", "rust-worker.js", "rust-bridge.js", "rust-bridge-info.js", "browser.js", "infusione-grafo-avanza.js", "infusione-grafo-stato.js", "infusione-grafo.js")
@@ -22,3 +22,5 @@ def prepare():
         mp.write_text(json.dumps(m, indent=1))
     for f in PAGE_FILES:
         shutil.copy(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+    # the copies (sources, not the minified build) and the new module change the site: seal it again, or the service worker never caches them
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json"], cwd=ROOT, check=True, capture_output=True)
