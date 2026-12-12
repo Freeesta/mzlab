@@ -118,11 +118,44 @@ pub(super) fn key(c: &Cand) -> String {
     format!("n:{n}")
 }
 
-/// Lead of the first hit over the first one of another structure (infinite when there is none).
+/// The name without the adduct some sources append («… [M+H]+»), case and punctuation; empty for a record with no real name.
+fn name_key(name: &str) -> String {
+    let mut w: Vec<&str> = name.split_whitespace().collect();
+    let adduct = |t: &str| {
+        let t = t.strip_prefix('[').unwrap_or(t).as_bytes();
+        t.len() >= 2 && (t[0] == b'M' || t[0] == b'm') && (t[1] == b'+' || t[1] == b'-')
+    };
+    if w.len() > 1 && w.last().is_some_and(|t| adduct(t)) {
+        w.pop();
+    }
+    let n: String = w
+        .concat()
+        .to_lowercase()
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect();
+    if n.starts_with("unknown") || n == "na" || n == "null" {
+        String::new()
+    } else {
+        n
+    }
+}
+
+/// One compound: the same first InChIKey block, or the same name (`name_key`); libraries disagree on keys and spelling. JS twin: `same` of livelli.js.
+pub(super) fn same(a: &Cand, b: &Cand) -> bool {
+    let block = |c: &Cand| c.ik.chars().take(14).collect::<String>().to_uppercase();
+    let x = block(a);
+    if !x.is_empty() && x == block(b) {
+        return true;
+    }
+    let n = name_key(&a.name);
+    !n.is_empty() && n == name_key(&b.name)
+}
+
+/// Lead of the first hit over the first one of another compound (infinite when there is none).
 fn margin(list: &[Cand], campo: &str) -> Option<f64> {
     let first = list.first()?;
-    let k = key(first);
-    Some(match list.iter().find(|c| key(c) != k) {
+    Some(match list.iter().find(|c| !same(first, c)) {
         Some(o) => field(first, campo)? - field(o, campo)?,
         None => f64::INFINITY,
     })

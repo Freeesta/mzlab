@@ -30,10 +30,10 @@ function deltaFormula(/** @type {number} */ dm) {
   return /** @type {Promise<string | null>} */ (dfCache.get(k));
 }
 const polTxt = (/** @type {number} */ v) => t(v > 0 ? "lib.what.pol.pos" : v < 0 ? "lib.what.pol.neg" : "lib.what.pol.unk");
-// the same first InChIKey block (or name) = one structure: the best entry heads the group
+// one compound (LIVELLI.same: first InChIKey block, or name without adduct and case), whatever the library: the best entry heads the group
 function groupsOf(/** @type {any[]} */ rs) {
-  const m = new Map(); rs.forEach((r, i) => { r._i = i; const k = LV().ikKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
-  return /** @type {any[][]} */ ([...m.values()]);
+  rs.forEach((r, i) => { r._i = i; });
+  return /** @type {any[][]} */ (LV().groupOf(rs));
 }
 
 const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-width:min(640px,96vw);min-height:420px;resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
@@ -47,7 +47,7 @@ const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-
 #libwhat .lw-right{overflow:auto}#libwhat [role=tablist]{display:flex;gap:4px;border-bottom:1px solid var(--line)}#libwhat [role=tab]{border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;padding:4px 12px;cursor:pointer;color:var(--muted)}
 #libwhat [role=tab][aria-selected=true]{border-color:var(--line);background:var(--panel);color:var(--ink);font-weight:600;margin-bottom:-1px}#libwhat .lw-tbl{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:6px}
 #libwhat table{border-collapse:collapse;width:100%}#libwhat .lw-tbl table{table-layout:fixed}#libwhat td,#libwhat th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1));vertical-align:top}
-#libwhat .lw-tbl td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#libwhat .lw-tbl td.nm{white-space:normal;overflow-wrap:anywhere}#libwhat .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#libwhat .lw-tbl td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#libwhat .lw-tbl td.nm{white-space:normal;overflow-wrap:anywhere}#libwhat .lw-sub{display:block;color:var(--muted);font-size:.92em}#libwhat td.lw-int{background:linear-gradient(to left,var(--tint) var(--w),transparent var(--w))}#libwhat .lw-ic{display:inline-grid;place-items:center;min-width:28px;padding:2px 4px}#libwhat .lw-ic[aria-pressed=true]{color:var(--accent);background:var(--tint)}#libwhat .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #libwhat .lw-tbl th{position:sticky;top:0;background:var(--panel);z-index:1;font-weight:600;vertical-align:bottom}#libwhat th button{all:unset;cursor:pointer;display:inline-block;max-width:100%;white-space:normal;min-height:24px;line-height:1.2}
 #libwhat th button:focus-visible,#libwhat tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#libwhat tr.row{display:table-row;cursor:pointer}#libwhat tr.row:hover,#libwhat tr.row.sel{background:var(--sel)}
 #libwhat [data-grp]{font-size:calc(11px*var(--tz,1));padding:0 6px;margin-left:4px}#libwhat .lw-id{display:flex;gap:12px;align-items:flex-start}#libwhat .lw-mol{flex:none;width:240px;height:170px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:var(--panel)}
@@ -76,7 +76,7 @@ function dialog() {
     const dd = d, sz = sizeRead();
     if (sz && sz.w > 0 && sz.h > 0) { d.style.width = Math.min(sz.w, innerWidth * 0.98) + "px"; d.style.height = Math.min(sz.h, innerHeight * 0.98) + "px"; }
     // the size the user drags to is remembered (not the default, not the maximised one)
-    let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
+    let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width || dd.classList.contains("lw-dock")) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
     d.addEventListener("cancel", e => { if (dd.querySelector("#li-big")) { e.preventDefault(); closeBig(dd); return; } const o = dd.querySelector(".lw-pop[open]"); if (o) { e.preventDefault(); o.removeAttribute("open"); /** @type {HTMLElement} */ (o.querySelector("summary")).focus(); } });
     // one popup at a time; a click outside closes it
     d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (x.classList && x.classList.contains("lw-pop") && x.open) dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); }); }, true);
@@ -183,9 +183,9 @@ function showVerdict(/** @type {View} */ V) {
 }
 
 const dp = (/** @type {any} */ r) => sgn(r.dprec, 1);
-const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ g, /** @type {number} */ k, /** @type {number} */ n) => `<tr class="row${st.sel.k === "id" && st.sel.i === r._i ? " sel" : ""}${k ? " mem" : ""}" tabindex="0" data-k="id" data-i="${r._i}"${st.sel.k === "id" && st.sel.i === r._i ? ' aria-current="true"' : ""}${k && !st.open.has(g) ? " hidden" : ""}>
-  <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(r.name)}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
-  <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td><td title="${EHt(r.lib)}">${EHt(r.lib)}</td></tr>`;
+const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ g, /** @type {number} */ k, /** @type {number} */ n, /** @type {string[]} */ libs) => `<tr class="row${st.sel.k === "id" && st.sel.i === r._i ? " sel" : ""}${k ? " mem" : ""}" tabindex="0" data-k="id" data-i="${r._i}"${st.sel.k === "id" && st.sel.i === r._i ? ' aria-current="true"' : ""}${k && !st.open.has(g) ? " hidden" : ""}>
+  <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(k ? r.name : cleanName(r.name))}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
+  <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
 const anRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ i) => `<tr class="row${st.sel.k === "an" && st.sel.i === i ? " sel" : ""}" tabindex="0" data-k="an" data-i="${i}"${st.sel.k === "an" && st.sel.i === i ? ' aria-current="true"' : ""}><td class="nm" title="${EHt(r.name)}">${EHt(r.name)}</td><td class="num">${sgn(r.delta)}</td>
   <td data-dm="${i}" title="${EHt(deltaKnown(r.delta) || "")}">${EHt(deltaKnown(r.delta) || "…")}</td><td class="num">${r.mcos.toFixed(2)}</td><td class="num">${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</td></tr>`;
 
@@ -203,7 +203,7 @@ function showList(/** @type {View} */ V) {
     const so = st.sortId, key = (/** @type {any} */ r) => (so.key === "dprec" ? Math.abs(r.dprec) : r[so.key]);
     st.groups = groupsOf(R.results).sort((a, b) => so.dir * cmp(key(a[0]), key(b[0])));
     box.innerHTML = h`<table><colgroup><col><col style="width:5.5em"><col style="width:5.5em"><col style="width:6.5em"><col style="width:6em"><col style="width:7em"></colgroup><thead><tr>${raw(thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("shared", t("lib.col.shared"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("type", t("lib.col.adduct"), so) + thSort("lib", t("lib.col.library"), so))}</tr></thead>
-      <tbody>${raw(st.groups.map((g, gi) => g.map((r, k) => idRow(st, r, gi, k, g.length)).join("")).join(""))}</tbody></table>`;
+      <tbody>${raw(st.groups.map((g, gi) => g.map((r, k) => idRow(st, r, gi, k, g.length, [...new Set(g.map(x => String(x.lib)))])).join("")).join(""))}</tbody></table>`;
     box.querySelectorAll("[data-grp]").forEach((/** @type {HTMLElement} */ b) => b.onclick = e => { e.stopPropagation(); const g = Number(b.dataset.grp); if (st.open.has(g)) st.open.delete(g); else st.open.add(g); showList(V); const n = box.querySelector(`[data-grp="${g}"]`); if (n) n.focus(); });
     sortBind(box, so, () => showList(V));
   } else {
@@ -227,6 +227,7 @@ function showList(/** @type {View} */ V) {
 function showDetail(/** @type {View} */ V) {
   const { st, L, $, pics } = V;
   const box = $("#lw-detail"), r = selOf(st), an = st.sel.k === "an", tok = ++st.tok;
+  if (!box) return;   // a resize after the dialog moved to another view (the «All MS²» list) has no detail pane to draw
   if (!r) { box.innerHTML = ""; return; }
   const q2 = an ? { mz: r.qa.mz, it: r.qa.it } : { mz: st.res.query.mz, it: st.res.query.it }, lib = an ? r.la : r;
   const facts = an ? `<div>&Delta;m ${sgn(r.delta)} · <span data-dmd>${EHt(deltaKnown(r.delta) || "…")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</div>`
@@ -364,84 +365,123 @@ function showQuery(q, ctx) {
 }
 
 /** «What is it?» of the MS2 spectrum of the panel `p`. */
-function whatIs(/** @type {any} */ p) {
+async function whatIs(/** @type {any} */ p) {
   const q = LIB().queryOf(p);
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
+  if (await noLibrary()) return;
   showQuery(q, { p });
+}
+/** Without any loaded library the search windows have nothing to show: «Libraries» opens instead, with a toast that says why. */
+async function noLibrary() {
+  const L = LIB(); let n = 1;
+  try { n = ((await L.call("list")).libs || []).length; } catch (_) { n = 1; }
+  if (n) return false;
+  toast(t("lib.loadFirstToast")); L.open(); return true;
 }
 
 // «Identify all the MS2»: the MS2 of each scan are read in blocks of 60 (api/scanbin); the worker answers with the best library entry of each; the scans of
 // one precursor (10 ppm) and one peak (RT within 0.2 min) are one row; a row opens «What is it?» of its best scan in the same window, «← All MS²» comes back
 const phys = (/** @type {any} */ f) => (f && f.file ? f.file.split("#")[0] : "");
 const lvCell = (/** @type {any} */ res) => { const lv = LV().shown(res); return `<span class="lvb ${LV().cls(lv)}" title="${EHt(LV().sentence(lv) + " · " + res.decisive)}">${EHt(LV().tag(lv))}</span>`; };
+/** A library name without the adduct some sources append («… M+H», «… [M-H]-»): the adduct has its own field. */
+const cleanName = (/** @type {string | undefined} */ n) => String(n || "").replace(/\s+\[?M[+-][A-Za-z0-9]*\]?[+-]?\s*$/, "").trim();
+/** Library records with no real name («unknown», «NA», empty): shown only with «Show all». */ const UNNAMED = /^(?:unknown\b.*|n\/?a|null|)$/i;
+/** The value a column sorts on. */ const valOf = (/** @type {any} */ x, /** @type {string} */ k) => (k === "rt" ? x.g.rt : k === "prec" ? x.g.prec : k === "name" ? x.g.best.name || "" : k === "ent" ? x.g.best.ent : k === "cos" ? x.g.best.cos : k === "shared" ? x.g.best.shared : k === "int" ? x.int : k === "dprec" ? Math.abs(x.g.best.dprec) : k === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
+/** One row of the «Identify all the MS2» table: the MS1 cell has a bar as long as its share of the largest intensity shown. */
+function allRow(/** @type {any} */ x, /** @type {number} */ i, /** @type {number} */ sel, /** @type {number} */ top, /** @type {boolean} */ hasK, /** @type {boolean} */ dock) {
+  const b = x.g.best, smi = String(b.smiles || ""), f2 = (/** @type {number | null} */ v) => (v != null ? v.toFixed(2) : "");
+  const st = smi ? h`<td class="st"><button type="button" class="lw-th" data-smi="${smi}" aria-label="${t("lw.th.aria", { name: b.name || "" })}"><span aria-hidden="true">…</span></button></td>` : h`<td class="st">–</td>`;
+  const sub = h`<span class="lw-sub">${raw([b.formula ? fmtFormula(b.formula) : "", EHt(b.type || ""), EHt(b.lib || "")].filter(Boolean).join(" · "))}</span>`;
+  const w = x.int != null && top > 0 ? Math.max(2, Math.round(100 * x.int / top)) : 0;
+  const ms1 = x.int != null ? h`<td class="num lw-int" style="--w:${w}%">${W_.LIBALL.fInt(x.int)}</td>` : h`<td class="num">–</td>`;
+  return h`<tr class="row${i === sel ? " sel" : ""}" tabindex="0" data-i="${i}" title="${raw(t(dock ? "lib.all.dockRow" : "lib.all.openBest"))}"><td class="num">${x.g.rt.toFixed(2)}</td><td class="num">${x.g.prec.toFixed(4)}</td>${raw(st)}<td class="nm" title="${b.ik || ""}">${cleanName(b.name)}${raw(sub)}</td><td class="num">${f2(b.ent)}</td><td class="num">${f2(b.cos)}</td><td class="num">${b.shared != null ? b.shared : ""}</td>${raw(ms1)}<td class="num">${b.dprec != null ? b.dprec.toFixed(1) : ""}</td><td title="${t("lib.all.lvTip", { why: x.v.decisive || "", n: x.g.n })}">${raw(lvCell(x.v))}</td>${raw(hasK ? h`<td title="${x.k || ""}">${x.k || ""}</td>` : "")}</tr>`;
+}
+const allHead = (/** @type {any} */ so, /** @type {boolean} */ hasK) => thSort("rt", "RT", so, "num") + thSort("prec", "<i>m/z</i>", so, "num") + h`<th scope="col">${raw(t("lw.col.struct"))}</th>` + thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("cos", t("lib.col.cosine"), so, "num") + thSort("shared", t("lib.col.peaks"), so, "num")
+  + thSort("int", `<span title="${EHt(t("lib.all.ms1Tip"))}">${t("lib.col.ms1")}</span>`, so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("lv", t("lw.col.level"), so) + (hasK ? h`<th scope="col">${raw(t("lib.all.contaminant"))}</th>` : "");
+/** The MS2 of the file as library queries, read in blocks of 60 (api/scanbin) with their DDA targets (api/dda). */
+async function readQueries(/** @type {number} */ k2, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
+  const dda = await J(`api/dda?k=${k2}`), tgt = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, dda.tgt[i]])), /** @type {any[]} */ queries = [];
+  for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
+    const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${k2}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${k2}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
+    for (const s of b.scans) { const pr = tgt.get(s.sid); if (pr && s.mz.length) queries.push({ key: s.sid, rt: s.rt, prec: pr, pol, peaks: s.mz.map((/** @type {number} */ m, /** @type {number} */ j) => [m, s.y[j]]) }); }
+    say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
+  }
+  return queries;
+}
 async function identifyAll(/** @type {number} */ k) {
   const L = LIB(), f = E.files[k]; if (!f) return;
+  if (await noLibrary()) return;
   const k2 = (E.files.find((/** @type {any} */ x) => phys(x) === phys(f) && x.kind === ESP.ms2 && !x.gone) || {}).k;
   if (k2 == null) return info(t("lib.noMs2"));
-  const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s));
+  await loadScript("m:libreria-tutti.js");
+  const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL;
   const shell = () => {
-    d.innerHTML = head(t("lib.all.title"), EHt(f.label || f.file) + " · " + t("lib.all.sub", { ppm: L.profOf(f).v }), `<span class="sm" id="li-st" role="status"></span>`,
+    d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", { ppm: L.profOf(f).v })}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>${DK.dockBtn(DK.is(d))}`,
       `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
       `<button type="button" id="li-xlsx">Excel</button><button type="button" id="li-mgf">${t("lib.all.exportMgf")}</button><button type="button" id="li-msp">${t("lib.all.exportMsp")}</button>`) + `<div id="li-body" class="lw-left" style="flex:1;min-height:0"></div>`;
     $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
+    $("#li-dock").onclick = () => { DK.set(d, !DK.is(d)); shell(); if (show) show(); };
   };
-  shell(); if (!d.open) d.showModal();
+  /** @type {(() => void) | null} */ let show = null;
+  shell(); if (!d.open) { DK.open(d); shell(); }
   const say = (/** @type {string} */ x, /** @type {number} */ v, /** @type {number} */ m) => { $("#li-st").innerHTML = h`${x}${m ? raw(h` <progress max="${m}" value="${v}"></progress>`) : ""}`; };
   try {
-    const libs = await L.call("list");
-    if (!libs.libs.length) { $("#li-body").innerHTML = h`<p>${raw(t("lib.loadFirst"))}</p><p><button type="button" id="li-open">${raw(t("lib.openLibs"))}</button></p>`; $("#li-open").onclick = () => { d.close(); L.open(); }; return; }
     say(t("lib.all.reading"), 0, 1);
-    const dda = await J(`api/dda?k=${k2}`), tgt = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, dda.tgt[i]])), pol = f.polarity === "negative" ? -1 : 1, /** @type {any[]} */ queries = [];
-    let n = 1, i0 = 0;
-    for (; i0 < n; i0 += 60) {
-      const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${k2}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${k2}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
-      for (const s of b.scans) { const pr = tgt.get(s.sid); if (pr && s.mz.length) queries.push({ key: s.sid, rt: s.rt, prec: pr, pol, peaks: s.mz.map((/** @type {number} */ m, /** @type {number} */ j) => [m, s.y[j]]) }); }
-      say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
-    }
+    const pint = DK.intensities(k2), queries = await readQueries(k2, f.polarity === "negative" ? -1 : 1, say);
     const t0 = performance.now();
     say(t("lib.all.comparing"), 0, queries.length);
     const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01 }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
-    const ms = Math.round(performance.now() - t0);
+    const ms = Math.round(performance.now() - t0), PI = await pint;
     if (W_.LISTE) await W_.LISTE.ready();
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
     let showHid = false, all = false, sel = -1, /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
     const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows);
-    const show = () => {
+    // the MS1 intensity of a row: the highest of the precursor intensities of its scans
+    const intOf = (/** @type {any} */ g) => g.rows.reduce((/** @type {number | null} */ a, /** @type {any} */ x) => { const v = PI.get(x.key); return v != null && (a == null || v > a) ? v : a; }, null);
+    show = () => {
       const hidOf = (/** @type {any} */ g) => { const c = W_.LISTE ? W_.LISTE.compat(g.prec, f.polarity, UIP.hrPpm) : null; return !!(c && c.hid); };
-      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), k: W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : "", hid: hidOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0"));
+      const base = groups.map((/** @type {any} */ g) => ({ g, v: L.groupAssess(g), k: W_.LISTE ? W_.LISTE.textFor(g.prec, f.polarity, UIP.hrPpm) : "", hid: hidOf(g), int: intOf(g) })).filter((/** @type {any} */ x) => all || (x.v.proposed !== "5" && x.v.proposed !== "0" && !UNNAMED.test(cleanName(x.g.best.name))));
       const nHid = base.filter((/** @type {any} */ x) => x.hid).length, rows = (showHid ? base : base.filter((/** @type {any} */ x) => !x.hid)), hasK = rows.some((/** @type {any} */ x) => x.k);
-      const val = (/** @type {any} */ x) => (so.key === "rt" ? x.g.rt : so.key === "prec" ? x.g.prec : so.key === "name" ? x.g.best.name || "" : so.key === "ent" ? x.g.best.ent : so.key === "shared" ? x.g.best.shared : so.key === "dprec" ? Math.abs(x.g.best.dprec) : so.key === "n" ? x.g.n : LV().rank(LV().shown(x.v)));
-      rows.sort((a, b) => so.dir * cmp(val(a), val(b)));
+      rows.sort((a, b) => so.dir * cmp(valOf(a, so.key), valOf(b, so.key)));
       const cnt = nHid ? h`<div class="sm cont-cnt" role="status">${raw(t(showHid ? "cont.cnt.shown" : "cont.cnt", { n: nHid }))} · <button type="button" id="li-chid">${raw(t(showHid ? "cont.hide" : "cont.show"))}</button></div>` : "";
-      const head = thSort("rt", "RT", so, "num") + thSort("prec", "<i>m/z</i>", so, "num") + h`<th scope="col">${raw(t("lw.col.struct"))}</th>` + thSort("name", t("lib.col.name"), so) + h`<th scope="col">${raw(t("lst.col.formula"))}</th><th scope="col">${raw(t("lib.col.adduct"))}</th><th scope="col">${raw(t("lib.col.library"))}</th><th scope="col">InChIKey</th>` + thSort("ent", t("lib.all.bestEntropy"), so, "num") + thSort("shared", t("lib.col.shared"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("n", t("lib.all.scans"), so, "num") + thSort("lv", t("lw.col.level"), so) + (hasK ? h`<th scope="col">${raw(t("lib.all.contaminant"))}</th>` : "");
-      const cell = (/** @type {any} */ x) => { const b = x.g.best, smi = String(b.smiles || ""); return smi ? h`<td class="st"><button type="button" class="lw-th" data-smi="${smi}" aria-label="${t("lw.th.aria", { name: b.name || "" })}"><span aria-hidden="true">…</span></button></td>` : h`<td class="st">–</td>`; };
-      const trs = rows.map((x, i) => h`<tr class="row${i === sel ? " sel" : ""}" tabindex="0" data-i="${i}" title="${raw(t("lib.all.openBest"))}"><td class="num">${x.g.rt.toFixed(2)}</td><td class="num">${x.g.prec.toFixed(4)}</td>${raw(cell(x))}<td class="nm">${x.g.best.name || ""}</td><td>${raw(x.g.best.formula ? fmtFormula(x.g.best.formula) : "")}</td><td title="${x.g.best.type || ""}">${x.g.best.type || ""}</td><td title="${x.g.best.lib || ""}">${x.g.best.lib || ""}</td><td title="${x.g.best.ik || ""}">${x.g.best.ik || ""}</td><td class="num">${x.g.best.ent != null ? x.g.best.ent.toFixed(2) : ""}</td><td class="num">${x.g.best.shared != null ? x.g.best.shared : ""}</td><td class="num">${x.g.best.dprec != null ? x.g.best.dprec.toFixed(1) : ""}</td><td class="num">${x.g.n}</td><td>${raw(lvCell(x.v))}</td>${raw(hasK ? h`<td title="${x.k || ""}">${x.k || ""}</td>` : "")}</tr>`);
+      const top = rows.reduce((m, x) => Math.max(m, x.int || 0), 0), dock = DK.is(d);
+      const trs = rows.map((x, i) => allRow(x, i, sel, top, hasK, dock));
       // hundreds of precursors: the rows arrive in chunks while scrolling (always up to the selected one)
       let n = Math.max(CHUNK, Math.ceil((sel + 1) / CHUNK) * CHUNK);
       const body = trs.slice(0, n).join("") || h`<tr><td colspan="14" class="muted">${raw(t("lib.all.noMatch"))}</td></tr>`;
-      $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:52px"><col style="width:72px"><col style="width:64px"><col><col style="width:96px"><col style="width:64px"><col style="width:84px"><col style="width:104px"><col style="width:58px"><col style="width:58px"><col style="width:56px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}</colgroup>
-        <thead><tr>${raw(head)}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
+      $("#li-body").innerHTML = h`${raw(cnt)}<div class="lw-tbl" id="li-list"><table><colgroup><col style="width:52px"><col style="width:84px"><col style="width:74px"><col><col style="width:64px"><col style="width:64px"><col style="width:56px"><col style="width:66px"><col style="width:58px"><col style="width:58px">${raw(hasK ? "<col style=\"width:120px\">" : "")}</colgroup>
+        <thead><tr>${raw(allHead(so, hasK))}</tr></thead><tbody>${raw(body)}</tbody></table></div>`;
       $("#li-st").textContent = t("lib.all.summary", { q: queries.length, ms, g: groups.length, r: rows.length });
-      const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; show(); };
-      const chid = $("#li-chid"); if (chid) chid.onclick = () => { showHid = !showHid; show(); };
+      const ab = $("#li-all"); ab.checked = all; ab.parentElement.lastChild.textContent = " " + t("lib.all.showAll", { n: groups.length }); ab.onchange = () => { all = ab.checked; if (show) show(); };
+      const chid = $("#li-chid"); if (chid) chid.onclick = () => { showHid = !showHid; if (show) show(); };
       $("#li-mgf").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMgf(queries, f); };
       $("#li-msp").onclick = () => { $("#lw-dl").removeAttribute("open"); if (W_.WORKFLOW) W_.WORKFLOW.exportQueriesMsp(queries, f); };
-      $("#li-xlsx").onclick = () => { $("#lw-dl").removeAttribute("open"); dlx(t("lib.all.xlsxPrefix") + String(f.label || f.file || "file").replace(/[^\w.-]+/g, "_") + ".xlsx", [
-        { name: t("lib.all.sheetCand"), head: ["RT (min)", t("lib.all.precMz"), t("lib.col.name"), t("lst.col.formula"), t("lib.all.bestEntropy"), t("lib.all.scans"), t("lv.proposed"), t("lv.decided"), t("lv.evidence"), t("lib.col.adduct"), t("lib.col.library"), "InChIKey", "SMILES"].concat(hasK ? [t("lib.all.contaminant")] : []), rows: rows.map((/** @type {any} */ x) => [+x.g.rt.toFixed(3), +x.g.prec.toFixed(5), x.g.best.name || "", x.g.best.formula || "", x.g.best.ent != null ? +x.g.best.ent.toFixed(3) : "", x.g.n, x.v.proposed, x.v.decided || "", x.v.lines.concat([x.v.decisive]).join(" | "), x.g.best.type || "", x.g.best.lib || "", x.g.best.ik || "", x.g.best.smiles || ""].concat(hasK ? [x.k || ""] : [])), widths: [10, 14, 40, 20, 14, 10, 12, 12, 60, 12, 20, 28, 30] },
-        { name: t("lib.all.sheetPar"), head: [t("lib.all.parameter"), t("lib.all.value")], rows: [[t("lib.table.file"), f.label || f.file || ""], [t("lib.all.precTol"), `${L.profOf(f).v} ppm`], [t("lib.all.peakTol"), t("lib.all.peakTolVal")], [t("lib.all.shown"), t("lib.all.shownVal", { n: rows.length, total: groups.length })], [t("lib.all.level"), t("lib.all.levelVal")]], widths: [28, 70] }], { table: "library-all", file: String(f.label || f.file || "") }); };
+      $("#li-xlsx").onclick = () => { $("#lw-dl").removeAttribute("open"); DK.xlsx(f, rows, groups.length, hasK); };
       const box = $("#li-list");
-      sortBind(box, so, show); rowKeys(box);
+      sortBind(box, so, () => { if (show) show(); }); rowKeys(box);
       if (lazy) lazy.stop();
       lazy = lazyThumbs(box);
       box.onscroll = () => { if (n < trs.length && box.scrollTop + box.clientHeight > box.scrollHeight - 200) { const tb = box.querySelector("tbody"), n0 = tb.rows.length; tb.insertAdjacentHTML("beforeend", h`${raw(trs.slice(n, n + CHUNK).join(""))}`); n += CHUNK; for (let j = n0; j < tb.rows.length; j++) lazy.watch(tb.rows[j]); } };
+      const detail = (/** @type {HTMLElement} */ tr) => {
+        sel = Number(tr.dataset.i); const g = rows[sel].g, b = g.best, qq = queries.find(x => x.key === b.key);
+        if (!qq) return;
+        const back = () => { shell(); if (show) show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
+        DK.mark(null);
+        showQuery({ peaks: qq.peaks, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
+      };
+      // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
+      const choose = (/** @type {HTMLElement} */ tr) => {
+        if (!DK.is(d) || !DK.pick(rows[Number(tr.dataset.i)].g.best.key)) return detail(tr);
+        sel = Number(tr.dataset.i); box.querySelectorAll("tr.row.sel").forEach((/** @type {HTMLElement} */ x) => x.classList.remove("sel")); tr.classList.add("sel");
+      };
+      box.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (e.key === "Enter" && tr && DK.is(d) && !/** @type {HTMLElement} */ (e.target).closest(".lw-th")) { e.preventDefault(); e.stopPropagation(); detail(/** @type {HTMLElement} */ (tr)); } }, true);
+      box.ondblclick = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (tr && DK.is(d)) detail(tr); };
+      box.onmouseover = (/** @type {MouseEvent} */ e) => { const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (DK.is(d)) DK.mark(tr ? rows[Number(tr.dataset.i)].g.rt : null); };
+      box.onmouseleave = () => DK.mark(null);
       box.onclick = (/** @type {MouseEvent} */ e) => {
         const th = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest(".lw-th"));
         if (th) { e.stopPropagation(); const rw = /** @type {HTMLElement} */ (th.closest("tr.row")); bigStructure(d, th, rw ? String(rows[Number(rw.dataset.i)].g.best.name || "") : ""); return; }
-        const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (!tr) return;
-        sel = Number(tr.dataset.i); const g = rows[sel].g, b = g.best, qq = queries.find(x => x.key === b.key);
-        if (!qq) return;
-        const back = () => { shell(); show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
-        showQuery({ peaks: qq.peaks, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
+        const tr = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("tr.row")); if (tr) choose(tr);
       };
     };
     show();
@@ -451,7 +491,8 @@ function gotoScan(/** @type {string | number} */ sid, /** @type {HTMLDialogEleme
   try {
     const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el), s2 = s1 && E.panels.find((/** @type {any} */ q) => q.id === s1.duo && q.el);
     if (!s2 || !W_.DDA) return toast(t("lib.all.needDda"));
-    d.close(); W_.DDA.selectMs2(s2, sid); s2.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
+    if (!(W_.LIBALL && W_.LIBALL.is(d))) d.close();       // docked, the table stays beside the panels
+    W_.DDA.selectMs2(s2, sid); s2.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
   } catch (_) { toast(t("lib.all.cantOpen")); }
 }
 

@@ -20,7 +20,7 @@ const lib = {{ ent: .9, cos: .85, shared: 8, dprec: 2, name: 'A', ik: 'AAAAAAAAA
 CASES = {
     "reference standard": ("{cands: [lib], nScans: 3, std: {name: 'S', drt: .05, ent: .85, dprec: 2}}", "mzlab", "1", "standard", "standard S"),
     "library spectrum": ("{cands: [lib], nScans: 3}", "mzlab", "2a", "2a", "library LIB"),
-    "weak library match": ("{cands: [lib], nScans: 1}", "mzlab", "3a", "confirm", "confirmation"),
+    "weak library match": ("{cands: [lib, {...lib, ent: .88, name: 'B', ik: 'BBBBBBBBBBBBBB-X'}], nScans: 3}", "mzlab", "3a", "confirm", "confirmation"),
     "analogue only": ("{cands: [], analogs: [{name: 'An', mcos: .8, matched: 6, delta: 15.9949}]}", "mzlab", "3b", "analogo", "an analog only"),
     "unique formula": ("{cands: [], formulaUnique: true}", "mzlab", "4", "formula", "a single formula"),
     "exact mass only": ("{cands: []}", "mzlab", "5", "empty", "exact mass only"),

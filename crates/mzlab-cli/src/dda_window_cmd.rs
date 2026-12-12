@@ -1,6 +1,7 @@
 //! `mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=0|1] [--out PATH]`: the MS2 started from the survey scans of a time window, grouped by
 //! precursor, the JSON of `api/dda_window` (`mzlab_core::ddafinestra`, the «N MS²» list of the DDA trio of the page). The route reads the file as
-//! its source, as the page and the app: a precursor intensity the reader lacks comes from the parent survey scan.
+//! its source, as the page and the app: a precursor intensity the reader lacks comes from the parent survey scan (at most 400 of them unless
+//! `--set parents=N`; 0 = all, as the «Identify all the MS2» table asks).
 
 use std::path::PathBuf;
 
@@ -14,11 +15,12 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum dda-window: the MS2 started from the survey scans of a time window, one group per precursor, as JSON (the «N MS²» list of the page).
 
-usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--out PATH]
+usage: mzlab-cli spectrum dda-window FILE --from MIN --to MIN [--set hr=1|0] [--set parents=N] [--out PATH]
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, ...)
   --from MIN  start of the window (minutes); --to MIN its end (equal = one scan)
   --set hr=0  read the file as low resolution (precursors grouped within 0.5 Da), as the page with high resolution off; default hr=1
+  --set parents=N  survey scans read at most for the precursor intensities a reader lacks (default 400; 0 = all; past them \"pintCut\")
   --out PATH  write there instead of the standard output";
 
 struct Ask {
@@ -27,10 +29,12 @@ struct Ask {
     from: f64,
     to: f64,
     hr: bool,
+    parents: Option<u64>,
 }
 
 fn parse(args: Vec<String>) -> std::result::Result<Option<Ask>, String> {
-    let (mut file, mut out, mut from, mut to, mut hr) = (None, None, None, None, true);
+    let (mut file, mut out, mut from, mut to, mut hr, mut parents) =
+        (None, None, None, None, true, None);
     let num = |v: Option<String>, o: &str| {
         v.and_then(|x| x.parse::<f64>().ok())
             .filter(|x| x.is_finite())
@@ -46,7 +50,14 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Ask>, String> {
             "--set" => match it.next().as_deref() {
                 Some("hr=1" | "hr=true") => hr = true,
                 Some("hr=0" | "hr=false") => hr = false,
-                _ => return Err("--set takes hr=1 or hr=0".into()),
+                Some(p) if p.starts_with("parents=") => {
+                    parents = Some(
+                        p[8..]
+                            .parse::<u64>()
+                            .map_err(|_| "--set parents= needs a whole number")?,
+                    )
+                }
+                _ => return Err("--set takes hr=1, hr=0 or parents=N".into()),
             },
             o if o.starts_with("--") => return Err(format!("unknown option {o}")),
             _ if file.is_none() => file = Some(PathBuf::from(a)),
@@ -59,14 +70,16 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Ask>, String> {
         from: from.ok_or("spectrum dda-window needs --from")?,
         to: to.ok_or("spectrum dda-window needs --to")?,
         hr,
+        parents,
     }))
 }
 
 /// The query of the page for a window: the same text the site and the app send.
-pub fn query(from: f64, to: f64, hr: bool) -> Query {
+pub fn query(from: f64, to: f64, hr: bool, parents: Option<u64>) -> Query {
     Query::parse(&format!(
-        "r0={from}&r1={to}{}",
-        if hr { "" } else { "&hr=0" }
+        "r0={from}&r1={to}{}{}",
+        if hr { "" } else { "&hr=0" },
+        parents.map_or(String::new(), |n| format!("&parents={n}"))
     ))
 }
 
@@ -74,7 +87,7 @@ fn read(c: &Ask, tmp: &std::path::Path) -> Result<String> {
     let idx = tmp.join("0.mzidx");
     crate::build_index(&c.file, &idx, DEFAULT_BUDGET)?;
     let mut r = Routes::new(crate::open(&idx)?);
-    let q = query(c.from, c.to, c.hr);
+    let q = query(c.from, c.to, c.hr, c.parents);
     let a = if crate::flow_pace::reads_as_mzml(&c.file) {
         r.mzml_route(
             "/api/dda_window",

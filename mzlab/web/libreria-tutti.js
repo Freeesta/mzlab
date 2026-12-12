@@ -1,0 +1,96 @@
+// @ts-check
+// Helpers of «Identify all the MS2» (libreria-finestra.js), loaded with it: the precursor MS1 intensities, the Excel sheets and the window
+// beside the chromatogram (owner's choice, 11 Dec 2026). Docked: the same window, shown without a backdrop as a column at the right
+// of the Data view, so the panels stay in view and usable; one click brings back the window over the page. The choice is remembered. Docked, a row
+// moves the MS2 panel of the DDA trio (and so the chromatogram cursor) to its scan, and the hovered row marks its time on the chromatogram.
+
+const W_ = /** @type {any} */ (window);
+const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
+const IC_DOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M9.5 2.5v11" /><path d="M10.5 4.5h3M10.5 6.5h3M10.5 8.5h3" stroke-width="1.1"/></svg>';
+const dockBtn = (/** @type {boolean} */ on) => `<button type="button" id="li-dock" class="lw-ic" aria-pressed="${on}" title="${t(on ? "lib.all.undock" : "lib.all.dock")}" aria-label="${t("lib.all.dockAria")}">${IC_DOCK}</button>`;
+const fInt = (/** @type {number} */ v) => (v >= 1e4 ? v.toExponential(1).replace("e+", "e") : String(Math.round(v)));
+/** Precursor MS1 intensity of every MS2 scan of the file (Rust `api/dda_window`, every parent survey scan read: `parents=0`); empty when unknown. */
+async function intensities(/** @type {number} */ k2) {
+  /** @type {Map<number, number>} */ const m = new Map();
+  try {
+    const w = await J(`api/dda_window?k=${k2}&r0=-1&r1=1e9&parents=0`);
+    for (const g of w.groups || []) g.sid.forEach((/** @type {number} */ s, /** @type {number} */ i) => { if (g.pint[i] != null) m.set(s, g.pint[i]); });
+  } catch (_) { /* no intensities: the column shows dashes */ }
+  return m;
+}
+/** The excel sheets of the table. */
+function allXlsx(/** @type {any} */ f, /** @type {any[]} */ rows, /** @type {number} */ total, /** @type {boolean} */ hasK) {
+  const L = W_.LIB;
+  dlx(t("lib.all.xlsxPrefix") + String(f.label || f.file || "file").replace(/[^\w.-]+/g, "_") + ".xlsx", [
+    { name: t("lib.all.sheetCand"), head: ["RT (min)", t("lib.all.precMz"), t("lib.col.name"), t("lst.col.formula"), t("lib.all.bestEntropy"), t("lib.all.ms1Int"), t("lib.all.scans"), t("lv.proposed"), t("lv.decided"), t("lv.evidence"), t("lib.col.adduct"), t("lib.col.library"), "InChIKey", "SMILES"].concat(hasK ? [t("lib.all.contaminant")] : []), rows: rows.map((/** @type {any} */ x) => [+x.g.rt.toFixed(3), +x.g.prec.toFixed(5), x.g.best.name || "", x.g.best.formula || "", x.g.best.ent != null ? +x.g.best.ent.toFixed(3) : "", x.int != null ? x.int : "", x.g.n, x.v.proposed, x.v.decided || "", x.v.lines.concat([x.v.decisive]).join(" | "), x.g.best.type || "", x.g.best.lib || "", x.g.best.ik || "", x.g.best.smiles || ""].concat(hasK ? [x.k || ""] : [])), widths: [10, 14, 40, 20, 14, 14, 10, 12, 12, 60, 12, 20, 28, 30] },
+    { name: t("lib.all.sheetPar"), head: [t("lib.all.parameter"), t("lib.all.value")], rows: [[t("lib.table.file"), f.label || f.file || ""], [t("lib.all.precTol"), `${L.profOf(f).v} ppm`], [t("lib.all.peakTol"), t("lib.all.peakTolVal")], [t("lib.all.shown"), t("lib.all.shownVal", { n: rows.length, total })], [t("lib.all.level"), t("lib.all.levelVal")]], widths: [28, 70] }], { table: "library-all", file: String(f.label || f.file || "") });
+}
+
+const KEY = "mzlab.libwhat.dock", NARROW = 900;
+const CSS = `#libwhat.lw-dock{position:fixed;inset:calc(var(--hh,40px) + 8px) 8px 8px auto;width:var(--lw-dw);min-width:0;min-height:0;max-width:none;height:auto!important;max-height:none;margin:0;z-index:45;resize:none;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+#v-data.lw-docked{padding-right:calc(var(--lw-dw) + 16px)}:root{--lw-dw:clamp(380px,40vw,660px)}
+#libwhat.lw-dock .lw-main{grid-template-columns:minmax(0,1fr);overflow:auto}#libwhat.lw-dock .lw-tbl{max-height:none}#libwhat.lw-dock #li-list :is(col,th,td):is(:nth-child(3),:nth-child(9)){display:none}
+.lw-mark{position:absolute;width:0;border-left:2px solid var(--accent);pointer-events:none;z-index:4;opacity:.8}
+@media (max-width:${NARROW - 0.02}px){#li-dock{display:none}}`;
+
+function css() {
+  if (document.getElementById("lwdcss")) return;
+  const s = document.createElement("style"); s.id = "lwdcss"; s.textContent = CSS; document.head.appendChild(s);
+}
+const wanted = () => { try { return localStorage.getItem(KEY) === "1"; } catch (_) { return false; } };
+const keep = (/** @type {boolean} */ on) => { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (_) { /* no storage */ } };
+const view = () => document.getElementById("v-data");
+const is = (/** @type {HTMLDialogElement} */ d) => d.classList.contains("lw-dock") && d.open;
+
+/** The window docked (`on`) or over the page; its content stays as it is. */
+function set(/** @type {HTMLDialogElement} */ d, /** @type {boolean} */ on) {
+  css(); bind(d);
+  if (d.open) d.close();
+  d.classList.toggle("lw-dock", on);
+  const v = view(); if (v) v.classList.toggle("lw-docked", on);
+  if (on) d.show(); else d.showModal();
+  keep(on); mark(null);
+}
+/** Closed (× or Esc) while docked: the Data view takes its width back. The `close` of a switch arrives once the window is open again. */
+function bind(/** @type {HTMLDialogElement} */ d) {
+  if (/** @type {any} */ (d)._dock) return;
+  /** @type {any} */ (d)._dock = true;
+  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null); });
+}
+/** Opens the window as the user left it (docked only in a window wide enough for both). */
+function open(/** @type {HTMLDialogElement} */ d) {
+  css(); bind(d);
+  if (d.open) return;
+  if (wanted() && innerWidth >= NARROW) set(d, true);
+  else { d.classList.remove("lw-dock"); d.showModal(); }
+}
+
+/** The DDA trio of the page: its Full Scan panel, MS2 panel and chromatogram (any of them may be missing). */
+function trio() {
+  const byId = (/** @type {any} */ id) => E.panels.find((/** @type {any} */ q) => q.id === id && q.el);
+  const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el), s2 = s1 && byId(s1.duo);
+  const c = (s1 && byId(s1.link)) || E.panels.find((/** @type {any} */ q) => q.type === "chrom" && q.el && q._a);
+  return { s1, s2, c };
+}
+/** Docked row choice: the MS2 panel shows the scan `sid` and the chromatogram cursor goes to its parent; false without a DDA trio. */
+function pick(/** @type {string | number} */ sid) {
+  const { s2 } = trio();
+  if (!s2 || !W_.DDA) return false;
+  W_.DDA.selectMs2(s2, sid);
+  return true;
+}
+
+/** @type {HTMLElement | null} */ let line = null;
+/** A thin line at `rt` (min) over the chromatogram; null removes it. */
+function mark(/** @type {number | null} */ rt) {
+  if (line) { line.remove(); line = null; }
+  if (rt == null) return;
+  const { c } = trio(), a = c && c._a, cv = c && c.cv;
+  if (!a || !a.X || !cv || rt < a.x0 || rt > a.x1 || !(cv.offsetParent instanceof HTMLElement) || !a.W) return;
+  const x = cv.offsetLeft + a.X(rt) * cv.clientWidth / a.W;
+  line = document.createElement("div"); line.className = "lw-mark"; line.setAttribute("aria-hidden", "true");
+  line.style.left = x + "px"; line.style.top = cv.offsetTop + "px"; line.style.height = cv.clientHeight + "px";
+  cv.offsetParent.appendChild(line);
+}
+
+W_.LIBALL = { open, set, is, pick, mark, dockBtn, fInt, intensities, xlsx: allXlsx };

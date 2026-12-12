@@ -19,13 +19,19 @@ try:
             v = pg.evaluate("""[LIB.assess([{name:'x',ent:.9,shared:8,dprec:2}],{nScans:3}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:9}],{nScans:3}).proposed, LIB.assess([{name:'x',ent:.65,shared:3,dprec:1}],{nScans:3}).proposed,
                 LIB.assess([{name:'x',ent:.3,shared:9,dprec:1}],{nScans:3}).proposed, LIB.assess([],{}).proposed,
                 LIB.groupAssess({n:1,best:{name:'x',ent:.9,shared:8,dprec:1}}).proposed, LIB.groupAssess({n:3,best:{name:'x',ent:.9,shared:8,dprec:1}}).proposed,
-                LIB.groupAssess({n:3,best:{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1,alt:{name:'y',ik:'BBBBBBBBBBBBBB-A',ent:.88,shared:8,dprec:1}}}).proposed]""")
-            assert v == ["2a", "3a", "3a", "5", "5", "3a", "2a", "3a"], v
-        step("levels: library match 2a, thresholds, a single scan or a close competitor gives 3a, nothing 5", verdicts)
+                LIB.groupAssess({n:3,best:{name:'x',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1,alt:{name:'y',ik:'BBBBBBBBBBBBBB-A',ent:.88,shared:8,dprec:1}}}).proposed,
+                LIB.groupAssess({n:3,best:{name:'Xy',ik:'AAAAAAAAAAAAAA-A',ent:.9,shared:8,dprec:1,alt:{name:'xy [M+H]+',ik:'',ent:.88,shared:8,dprec:1}}}).proposed]""")
+            assert v == ["2a", "3a", "3a", "5", "5", "2a", "2a", "3a", "2a"], v
+        step("levels: library match 2a (a single DDA scan is enough), thresholds, a close competitor gives 3a (the same compound from another library does not), nothing 5", verdicts)
         def grouping():
             g = pg.evaluate("""LIB.groupRows([{prec:300.0000,rt:1.00,ent:.5,name:'a'},{prec:300.0010,rt:1.10,ent:.9,name:'a'},{prec:300.0020,rt:3.00,ent:.4,name:'a'},{prec:400,rt:1.0,ent:null,name:''}]).map(x=>[x.n,Math.round(x.rt*100)/100,x.best.ent])""")
             assert g == [[2, 1.1, 0.9], [1, 1.0, None], [1, 3.0, 0.4]] or sorted(map(tuple, g)) == sorted([(2, 1.1, 0.9), (1, 1.0, None), (1, 3.0, 0.4)]), g
         step("the scans of one precursor (10 ppm) and one peak (RT within 0.2 min) are one row", grouping)
+        def nolib():
+            pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); wait_for_js(pg, "document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
+            assert not pg.evaluate("!!(document.querySelector('#libwhat') && document.querySelector('#libwhat').open)"), "no empty identification window"
+            pg.evaluate("document.querySelector('#libdlg').close()")
+        step("no library yet: «Identify all» opens «Libraries» straight away", nolib)
         # a library made of the file itself: the most frequent precursor, and an analogue 15.9949 lighter with the same fragments
         info = pg.evaluate("""(async()=>{const k=E.files.find(f=>f.kind==='ms2').k, d=await J('api/dda?k='+k), cnt={};d.tgt.forEach(t=>{if(t)cnt[t]=(cnt[t]||0)+1});
           const t=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], i=d.tgt.indexOf(t), s=await J('api/scan?k='+k+'&sid='+d.sid[i]);
@@ -57,6 +63,30 @@ try:
             assert "Voce di prova" in pg.inner_text("#lw-list") and pg.is_visible("#lw-cv") and pg.is_visible("#lw-goto")
             pg.click("#lw-back"); pg.wait_for_selector("#li-list tr.row", timeout=10000)
             pg.evaluate("document.querySelector('#libwhat').close()")
+        def docked():
+            pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
+            row = pg.locator("#li-list tr.row", has_text="Voce di prova").first
+            ms1 = row.locator("td.lw-int"); assert ms1.count() == 1 and ms1.inner_text().strip() not in ("", "–"), "the precursor MS1 intensity of the engine"
+            assert "MS1" in pg.inner_text("#li-list thead")
+            w0 = pg.evaluate("document.querySelector('#dpanels').getBoundingClientRect().width")
+            pg.click("#li-dock"); pg.wait_for_selector("#libwhat.lw-dock", timeout=5000); pg.wait_for_selector("#li-list tr.row", timeout=10000)
+            st = pg.evaluate("(()=>{const d=document.querySelector('#libwhat'),r=d.getBoundingClientRect(),p=document.querySelector('#dpanels').getBoundingClientRect();return {modal:d.matches(':modal'),pressed:document.querySelector('#li-dock').getAttribute('aria-pressed'),beside:r.left>=p.right-1,w:p.width,saved:localStorage.getItem('mzlab.libwhat.dock')}})()")
+            assert not st["modal"] and st["pressed"] == "true" and st["beside"] and st["w"] < w0 - 100 and st["saved"] == "1", ("docked beside the panels, the page stays usable", st, w0)
+            pg.locator("#li-list tr.row", has_text="Voce di prova").first.hover()
+            assert pg.locator(".lw-mark").count() == (1 if pg.evaluate("!!E.panels.find(q=>q.type==='chrom'&&q._a&&q.el)") else 0), "the hovered row marks its time on the chromatogram"
+            if pg.evaluate("!!E.panels.find(q=>q.type==='spec'&&q.duo!=null&&q.el)"):          # with the DDA trio a click shows the scan and keeps the table
+                pg.locator("#li-list tr.row", has_text="Voce di prova").first.click(); wait_for_js(pg, "!!E.panels.find(q=>q.dda!=null&&q.sid!=null)")
+                assert pg.evaluate("document.querySelector('#libwhat').open && !!document.querySelector('#li-list tr.row.sel')"), "docked: the table stays, the row is selected"
+                pg.screenshot(path="/tmp/dock-e2e.png")
+            pg.locator("#li-list tr.row", has_text="Voce di prova").first.focus(); pg.keyboard.press("Enter"); pg.wait_for_selector("#libwhat #lw-list tr.row[data-k=id]", timeout=60000)
+            assert pg.evaluate("document.querySelector('#libwhat').classList.contains('lw-dock')"), "the candidates open in the docked window"
+            pg.click("#lw-back"); pg.wait_for_selector("#li-list tr.row", timeout=10000)
+            pg.evaluate("document.querySelector('#libwhat').close()"); wait_for_js(pg, "!document.querySelector('#v-data').classList.contains('lw-docked')")      # closed: the panels take the width back
+            pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#libwhat.lw-dock #li-list tr.row", timeout=60000)
+            pg.click("#li-dock"); pg.wait_for_function("document.querySelector('#libwhat').matches(':modal') && !document.querySelector('#libwhat').classList.contains('lw-dock')", timeout=5000)
+            assert pg.evaluate("localStorage.getItem('mzlab.libwhat.dock')") == "0" and pg.locator("#li-list tr.row").count() > 0
+            pg.evaluate("document.querySelector('#libwhat').close()")
+        step("Identify all: MS1 intensity of the precursor from the engine; one click docks the table beside the panels (remembered), Enter opens the candidates, one click back over the page", docked)
         step("identify all the MS2 of the file: one row per precursor with the level; a row opens «What is it?» of its scan in the same window, «All MS2» comes back", identify)
         def excluded():
             pol = pg.evaluate("E.files.find(f=>f.kind==='ms2').polarity")
@@ -86,9 +116,10 @@ try:
             pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
             pg.evaluate("document.querySelector('#li-list').style.maxHeight='190px'")
             heads = pg.inner_text("#li-list thead")
-            for w in ("Structure", "Name", "Adduct", "Library", "InChIKey", "Best entropy", "Shared peaks", "Δ ppm"): assert w in heads, (w, heads)
+            for w in ("Structure", "Name", "Entropy", "Cosine", "Peaks", "MS1", "Δ ppm", "Level"): assert w in heads, (w, heads)
+            assert pg.locator("#li-list .lw-sub").count() >= 1 and all(len(x.split(".")[-1]) == 4 for x in pg.locator("#li-list tr.row td.num:nth-child(2)").all_inner_texts()[:5]), "m/z with 4 decimals, formula · adduct · library under the name"
             geo = pg.evaluate("""(()=>{const L=document.querySelector('#li-list'),r=L.getBoundingClientRect(); const th=[...L.querySelectorAll('th')]; const by=t=>th.find(x=>x.innerText.includes(t)).getBoundingClientRect();
-              return {over:L.scrollWidth-L.clientWidth, name:by('Name').width, right:Math.max(...['entropy','peaks','Δ ppm'].map(t=>by(t).right))-r.right, left:Math.min(...['entropy','peaks','Δ ppm'].map(t=>by(t).left))}})()""")
+              return {over:L.scrollWidth-L.clientWidth, name:by('Name').width, right:Math.max(...['Entropy','Peaks','Δ ppm'].map(t=>by(t).right))-r.right, left:Math.min(...['Entropy','Peaks','Δ ppm'].map(t=>by(t).left))}})()""")
             assert geo["over"] <= 1 and geo["name"] >= 100 and geo["right"] <= 1, ("columns fit at 1280 px", geo)
             tot = pg.locator("#li-list .lw-th").count(); assert tot >= 8, tot
             wait_for_js(pg, "document.querySelectorAll('#li-list .lw-th svg').length > 0"); frames(pg, 3)

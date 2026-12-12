@@ -40,8 +40,9 @@ def test_attributio_profile_carries_the_draft_values():
 
 @pytest.mark.parametrize("code,level,why", [
     ("return L.assess({cands: [c(.9, 8, 2)], nScans: 3})", "2a", "2a"),                                           # every gate passes
-    ("return L.assess({cands: [c(.9, 8, 2)], nScans: 1})", "3a", "confirm"),                                      # one scan only
-    ("return L.assess({cands: [c(.9, 8, 2)]})", "3a", "confirm"),                                                 # the number of scans unknown counts as one
+    ("return L.assess({cands: [c(.9, 8, 2)], nScans: 1})", "2a", "2a"),                                           # one scan is enough: DDA excludes the ion after its MS2
+    ("return L.assess({cands: [c(.9, 8, 2)], nScans: 0})", "3a", "confirm"),                                      # no scan counted
+    ("return L.assess({cands: [c(.9, 8, 2)]})", "2a", "2a"),                                                      # the number of scans unknown counts as one, which is enough
     ("return L.assess({cands: [c(.90, 8, 2), c(.88, 8, 2, 'B', 'BBBBBBBBBBBBBB-X')], nScans: 3})", "3a", "confirm"),  # two close candidates of different structure
     ("return L.assess({cands: [c(.90, 8, 2), c(.89, 8, 2, 'A2', 'AAAAAAAAAAAAAA-Y')], nScans: 3})", "2a", "2a"),     # same first block: stereoisomers are not competitors
     ("return L.assess({cands: [c(.90, 8, 2), c(.70, 8, 2, 'B', 'BBBBBBBBBBBBBB-X')], nScans: 3})", "2a", "2a"),     # clear lead
@@ -90,7 +91,7 @@ def test_decisive_sentence_of_the_gates_that_pass_and_of_no_source():
 
 
 def test_decision_of_the_chemist():
-    r = lv("""const out = []; const r3 = L.assess({cands: [c(.9, 8, 2)], nScans: 1}), r5 = L.assess({cands: []}), r2a = L.assess({cands: [c(.9, 8, 2)], nScans: 3});
+    r = lv("""const out = []; const r3 = L.assess({cands: [c(.9, 8, 2)], nScans: 0}), r5 = L.assess({cands: []}), r2a = L.assess({cands: [c(.9, 8, 2)], nScans: 3});
       out.push(L.decide(r3, '2b').ok, r3.decided, L.shown(r3), r3.proposed);                       // 2b from 3a: allowed, written only in `decided`
       out.push(L.decide(r2a, '2b').ok);
       const bad = L.decide(r5, '2b'); out.push(bad.ok, bad.msg, r5.decided);                       // refused on 5 (and on 0), with a message
