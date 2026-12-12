@@ -171,8 +171,8 @@
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
       diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params) => {
-        const o = await G.UNT.sha256Hex(other);
-        if (!JSON.parse(await T("hold", { sha256: o })).held) await T("hold", { sha256: o, base64: base64Of(other) });
+        await gate; const o = await G.UNT.sha256Hex(other);
+        if (!JSON.parse(await T("hold", { sha256: o })).held) await T("hold", { sha256: o, keep_sha256: sha, base64: base64Of(other) });
         return V("diff", "", { other_sha256: o, params, csv: false });
       },
       uvQuery: async (/** @type {number} */ id) => V("uv_query", "", { id }),
