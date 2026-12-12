@@ -14,7 +14,7 @@ def ready():
 
 
 @pytest.mark.parametrize("change", [dict(isDraft=True), dict(headRefOid="b" * 40), dict(baseRefName="other"),
-                                    dict(headRepository=None), dict(mergeable="UNKNOWN"), dict(reviewDecision="CHANGES_REQUESTED"),
+                                    dict(mergeStateStatus="BEHIND"), dict(headRepository=None), dict(mergeable="UNKNOWN"), dict(reviewDecision="CHANGES_REQUESTED"),
                                     dict(autoMergeRequest={"enabledAt": "today"}), dict(state="CLOSED")])
 def test_stop(change):
     assert m.decision({**ready(), **change}, SHA) != "admit"

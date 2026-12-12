@@ -45,6 +45,8 @@ def decision(pr, sha):
         return "merged"
     if pr["state"] != "OPEN" or pr["isDraft"] or (pr["headRepository"] or {}).get("nameWithOwner") != REPO:
         return "not a ready repository PR"
+    if pr["mergeStateStatus"] == "BEHIND":
+        return "behind main: verify whether GitHub requires an update"
     if pr["autoMergeRequest"]:
         return "already admitted"
     if pr["mergeable"] != "MERGEABLE" or pr["mergeStateStatus"] in ("DIRTY", "UNKNOWN", "DRAFT"):
