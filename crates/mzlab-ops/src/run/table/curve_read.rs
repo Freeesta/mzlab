@@ -172,7 +172,29 @@ fn role_of(s: &str) -> Option<&'static str> {
     }
 }
 
-pub(super) fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
+/// The standards: the CSV, or a `samples/1` document (the sample table of the Data view) written as that CSV for the samples of the responses,
+/// in their order (`mzlab_core::samples::standards`).
+pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<Vec<Std>> {
+    let text = String::from_utf8_lossy(bytes);
+    if !text
+        .trim_start_matches('\u{feff}')
+        .trim_start()
+        .starts_with('{')
+    {
+        return parse_standards(bytes);
+    }
+    let samples = mzlab_core::samples::from_json(text.trim_start_matches('\u{feff}').as_bytes())?;
+    let mut names: Vec<String> = Vec::new();
+    for r in resp {
+        if !names.contains(&r.sample) {
+            names.push(r.sample.clone());
+        }
+    }
+    let csv = mzlab_core::samples::standards::standards_csv(&samples, &names)?;
+    parse_standards(csv.as_bytes())
+}
+
+fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
     let bad = |d: String| Error::new("err.flow.curve.standards").with("detail", d);
     let csv = Csv::read(bytes, bad)?;
     let sample = csv

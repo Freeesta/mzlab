@@ -137,3 +137,32 @@ fn the_states_parameter_chooses_the_responses_and_prov_names_it() {
     assert!(run(&d, r#"{"states":"detected,present"}"#).is_err());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The standards port also takes the sample table of the Data view (`samples/1`): `flow run` on `tests/data/quan_curve` writes the texts of the
+/// golden answer of the Calibration view (`curve_route_tests.rs`), so the CLI, the app (`lr_curve`) and the site (`quan_curve`) give the same bytes.
+#[test]
+fn the_sample_table_as_standards_gives_the_calibration_view_answer() {
+    let q = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/quan_curve");
+    let d = dir("samples");
+    let crlf = |f: &str| {
+        std::fs::read_to_string(q.join(f))
+            .unwrap()
+            .replace("\r\n", "\n")
+    };
+    std::fs::write(d.join("responses.csv"), crlf("peaks.csv")).unwrap();
+    std::fs::write(d.join("standards.csv"), crlf("samples.json")).unwrap();
+    let (json, csv, _) = run(
+        &d,
+        r#"{"istd":"IS","weight":"1/x","exclude":"A|std5|tip clogged"}"#,
+    )
+    .unwrap();
+    let answer = mzlab_core::json::parse(crlf("answer.json").as_bytes()).unwrap();
+    assert_eq!(
+        Some(json.as_str()),
+        answer.get("calibration").and_then(|v| v.str())
+    );
+    assert_eq!(
+        Some(csv.as_str()),
+        answer.get("concentrations").and_then(|v| v.str())
+    );
+}

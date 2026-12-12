@@ -139,6 +139,7 @@
     "../../mzlab/web/png-meta.js",
     "../../mzlab/web/msn-elenco.js",
     "../../mzlab/web/masscal.js",
+    "../../mzlab/web/quancurve.js",
     "../../mzlab/web/decima.js",
     "../../mzlab/web/empty-hint.js",
     "../../mzlab/web/leaf-wind.js",
