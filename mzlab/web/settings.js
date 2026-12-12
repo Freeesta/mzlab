@@ -164,9 +164,8 @@ function uipOpen(btn) {
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
   const hrTour = !!(window.BANCO && BANCO.on());      // the tour follows the world of the open files: low resolution, or the high-resolution bench
   const prof = uipProfile();
-  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : "", window.MZLAB_DESKTOP ? C.sw(T("settings.ext"), T("settings.ext.title"), 'id="uip-ext"', false, "ext") : "",
-    // desktop app: the indexes kept between runs (crates/mzlab-desktop/src/kept.rs), their size and a button that removes them
-    window.MZLAB_DESKTOP ? fld(T("settings.kept"), T("settings.kept.title"), `<button id="uip-kept" type="button">${T("settings.kept.btn")}</button>`) + '<div class="hint" id="uip-kept-st" role="status" aria-live="polite"></div>' : ""];
+  // desktop app: only what a user acts on. Libraries from external sources moved to the Libraries window, the kept indexes have their own cap and go with «Full reset»
+  const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : ""];
   const tour = `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>`;
   const flat = (id, icon, title, items) => C.flatOrRow(id, icon, T(title), items);          // a fold or a title only for a real group of several controls
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
@@ -180,11 +179,6 @@ function uipOpen(btn) {
   C.bugBind(d, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
   uipPreload();
   if (window.DESKUPD) DESKUPD.bind(d);
-  const keptSt = d.querySelector("#uip-kept-st"), keptAsk = (/** @type {boolean} */ clear) => {
-    const rb = /** @type {any} */ (window).MZLAB_RUST;
-    if (keptSt && rb) rb.rpc({ op: "lr_kept", clear }).then((/** @type {{ info: string }} */ r) => { const j = JSON.parse(r.info), gb = (/** @type {number} */ b) => (b / 2 ** 30).toFixed(1); keptSt.textContent = T("settings.kept.size", { n: j.n, size: gb(j.bytes), cap: gb(j.cap) }); }).catch(() => {});
-  };
-  if (keptSt) { keptAsk(false); /** @type {HTMLElement} */ (d.querySelector("#uip-kept")).onclick = () => keptAsk(true); }
   if (window.DESKDEF) DESKDEF.bind(d);
   if (mem) mem.bind(d);
   const on = (/** @type {string} */ sel, /** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { const el = d.querySelector(sel); if (el) el.addEventListener(ev, fn); };
@@ -215,11 +209,6 @@ function uipOpen(btn) {
     if (typeof S !== "undefined" && S.view !== "data" && typeof setView === "function") { setView("data"); setTimeout(go, 150); } else go();
   });
   uipReset(d);
-  const uipExt = d.querySelector("#uip-ext");           // desktop app: external downloads of public libraries (off until the user turns it on)
-  if (uipExt && window.__TAURI__ && __TAURI__.core) {
-    __TAURI__.core.invoke("lib_get_config").then(c => { uipExt.checked = !!(c && c.external); }, () => {});
-    uipExt.onchange = () => __TAURI__.core.invoke("lib_set_external", { on: uipExt.checked }).catch(() => { uipExt.checked = !uipExt.checked; });
-  }
   on("#uip-lib", "click", () => { d.remove(); if (window.LIB) LIB.open(); });
   const hrChanged = () => {
     uipSave(); CACHE.clear(); SC.m.clear(); SC.n.clear();
@@ -230,7 +219,7 @@ function uipOpen(btn) {
   on("#uip-hdec", "change", e => { uipDo(() => { UIP.hrDec = Math.min(5, Math.max(3, Math.round(numIt(e.target.value) || 4))); }); e.target.value = UIP.hrDec; hrChanged(); });
   on("#uip-reset", "click", () => { uipRestore(); d.remove(); uipOpen(btn); });
   const close = () => { d.remove(); if (btn.isConnected) btn.focus(); };
-  on("#uip-x", "click", close);
+  on("#uip-x", "click", close); window.CLOSABLE?.add(d, close, btn);
   document.addEventListener("keydown", function esc(e) { if (!d.isConnected) return document.removeEventListener("keydown", esc); if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); } });       // Esc closes the settings and gives the focus back to the gear
   closeOutside(d, e => TEMASOFT.busy() || btn.contains(e.target) || !!e.target.closest("dialog"));
   (d.querySelector("input:checked") || d.querySelector("input,button")).focus();

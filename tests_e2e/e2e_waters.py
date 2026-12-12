@@ -1,8 +1,8 @@
-"""A Waters MassLynx .raw folder (tools/waters_sintetico.py, no laboratory data) loaded with «Load a folder»: agilent-d.js groups it as a run of the module `waters` (no engine reads it), the module writes its
-mzML in OPFS and the file enters the list as any mzML: TIC of the MS function, a spectrum with the three peaks that were encoded, the MRM channels as chromatograms, nothing misses the engine (MZLAB_LR_MISS
-empty), only the module `waters` is downloaded. Needs the site and the modules: python tools/build_site.py, tools/build_lettori_wasm.sh site/static (MZLAB_PIPE_SITE=<built site> reuses a site).
+"""A Waters MassLynx .raw folder (tools/waters_sintetico.py, no laboratory data) loaded with «Load a folder»: waters-raw.js makes it a native sample, its members are copied into OPFS as they are and the
+engine reads them through the module `waters` (lettore-esterno.js), with no mzML in OPFS: TIC of the MS function, a spectrum with the three peaks that were encoded, the MRM channels as traces, nothing misses
+the engine (MZLAB_LR_MISS empty), only the module `waters` is downloaded, «Download .mzML» writes the mzML on request. Prints the OPFS bytes and the load time. Needs the site and the modules: python tools/build_site.py, tools/build_lettori_wasm.sh site/static (MZLAB_PIPE_SITE=<built site> reuses a site).
 Run from the repo root: python3 tests_e2e/e2e_waters.py"""
-import os, shutil, socket, subprocess, sys, tempfile, threading
+import os, shutil, socket, struct, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -35,8 +35,12 @@ errs = []; asked = []
 LOAD = """async () => {
   await window.MZLAB_RUST_READY; await new Promise(r => setTimeout(r, 300));
   const tic = await (await fetch("api/chrom?k=0&level=1")).json(), sp = await (await fetch("api/spectrum?k=0&rt0=1.4&rt1=1.6&level=1")).json();
-  return { files: ST.files.map(x => x.name), tic, sp, miss: (window.MZLAB_LR_MISS || []).length, missl: window.MZLAB_LR_MISS, kept: CONV.files.has("uno.mzML") };
+  const rb = await window.MZLAB_RUST_READY, nat = await rb.isNative("uno.mzML"), srm = Array.from(new Uint8Array(await rb.nativeSrm("uno.mzML")));
+  return { files: ST.files.map(x => x.name), tic, sp, nat, srm, miss: (window.MZLAB_LR_MISS || []).length, missl: window.MZLAB_LR_MISS };
 }"""
+WALK = """async () => { const out = {}; const walk = async (h, p) => { for await (const [n, c] of h.entries()) { if (c.kind === 'file') out[p + n] = (await c.getFile()).size; else await walk(c, p + n + '/'); } };
+  await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), ''); return out; }"""
+MZML = """async () => { const rb = await window.MZLAB_RUST_READY, f = await rb.nativeToMzml("uno.mzML", 1 << 20, undefined, undefined); return { size: f.size, head: await f.slice(0, 300).text() }; }"""
 res = {}
 try:
     with sync_playwright() as p:
@@ -48,13 +52,15 @@ try:
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.MZLAB_RUST_READY !== undefined", timeout=60000)
         def opens():
+            res["t0"] = pg.evaluate("performance.now()")
             pg.set_input_files("#pickdir", str(top))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
             pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            res["ms"] = int(pg.evaluate("performance.now()") - res["t0"])
             res["r"] = pg.evaluate(LOAD)
-            assert res["r"]["files"] == ["uno.mzML"] and res["r"]["kept"], res["r"]
-        step("the MassLynx folder is converted by the module and listed as uno.mzML", opens)
+            assert res["r"]["files"] == ["uno.mzML"] and res["r"]["nat"], {k: res["r"][k] for k in ("files", "nat")}
+        step("the MassLynx folder is listed as uno.mzML and read as it is (native sample)", opens)
         def tic():
             t = res["r"]["tic"]; y = t.get("y"); assert y and len(y) == N, (list(t)[:6], y and len(y))
             assert max(y) > 4 * min(y), y[:5]
@@ -65,6 +71,22 @@ try:
             mz = next(sp[k] for k in ks if sp[k] and 100 < sp[k][0] < 1000)
             assert len(mz) == 3 and abs(mz[0] - 150.1) < 0.06 and abs(mz[1] - 300.3) < 0.06 and abs(mz[2] - 450.4) < 0.06, mz
         step("a spectrum has the three encoded peaks", spectrum)
+        def traces():
+            b = bytes(res["r"]["srm"]); n, q1, q3 = struct.unpack_from("<Idd", b, 0)      # native_srm: the count, then Q1 and Q3 of the first trace (f64)
+            assert n == 2 and abs(q1 - 200.1) < 1e-9 and abs(q3 - 100.2) < 1e-9, (n, q1, q3)
+        step("the MRM function reaches the page as traces", traces)
+        def no_mzml():
+            o = pg.evaluate(WALK); total = sum(o.values())
+            print(f"   OPFS: {total} B in {len(o)} files, load {res['ms']} ms; source {sum(f.stat().st_size for f in (top / 'uno.raw').iterdir())} B")
+            assert not [k for k in o if k.startswith("conv/")], o
+            assert not [k for k, v in o.items() if k.startswith("files/") and not k.startswith("files/nat~") and v > 4096], f"an mzML was written into OPFS: {o}"
+            assert [k for k in o if k.startswith("files/nat~")], f"the members are not in OPFS: {o}"
+        step("no mzML in OPFS: only the members and the small placeholder", no_mzml)
+        def download():
+            m = pg.evaluate(MZML)
+            assert m["head"].startswith("<?xml") and "<indexedmzML" in m["head"], m
+            assert m["size"] > 1000, m
+        step("«Download .mzML» writes an indexed mzML on request", download)
         def miss():
             assert res["r"]["miss"] == 0, res["r"]["missl"]
         step("MZLAB_LR_MISS is empty", miss)
