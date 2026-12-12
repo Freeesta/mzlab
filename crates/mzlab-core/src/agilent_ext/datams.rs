@@ -341,7 +341,11 @@ impl AgilentD {
             Err(e) => return Err(e),
         };
         // an LC/MSD file (`MSD1.MS`) does not say its polarity yet: code 2 reads as "not said", where the GC `data.ms` keeps code 0 (positive)
-        let polarity = if main_file(f).eq_ignore_ascii_case("MSD1.MS") { 2 } else { 0 };
+        let polarity = if main_file(f).eq_ignore_ascii_case("MSD1.MS") {
+            2
+        } else {
+            0
+        };
         let mut all: Vec<&DmScan> = d
             .iter()
             .flat_map(|m| &m.scans)
