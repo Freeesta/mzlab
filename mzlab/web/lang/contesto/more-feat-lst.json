@@ -4,6 +4,7 @@
   "files.removeAll.what": "What the \"Removed · Undo\" notice names after \"Removed:\" when the \"remove all files\" button of the file list took out {n} files at once.",
   "files.prec.row": "Label of a precursor row under a product-ion (MS2) file in the file list; {mz} = the precursor m/z.",
   "files.drop.mixed": "Note after a drop on the file list: {m} files left unopened because their resolution (low/high) differs from the open files.",
+  "files.grp.tip.maker": "Hover text of a group of the file list; {names} = the instrument software's names of the experiment (EMS, Q1 MS, Full ms2), comma separated.",
   "files.color.of": "Title of the color picker; {label} = sample name (already escaped).",
   "files.color.swatch": "Accessible name of a color swatch; {c} = hexadecimal color code.",
   "files.group.ms2": "Name of the group of product-ion files (high resolution) in the file list; {ms} = levels present (MS2, MS3 or MS2/MS3).",
