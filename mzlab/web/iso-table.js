@@ -2,7 +2,7 @@
 "use strict";
 // The table of the isotope comparison drawn on a spectrum panel (right-click «Isotope comparison table»): one row per theoretical stick with the observed
 // peak and the differences, the peaks no stick explains, the scale and the score. Every number is the engine's answer the overlay keeps (p._isoFit,
-// iso-overlay.js): nothing is computed here. A click on a row zooms on that stick. The CSV is written by the engine (`"format":"csv"` of the same request).
+// iso-overlay.js): nothing is computed here. A click on a row zooms on that stick. CSV, workbook and figure are the engine's (`format` of the same request).
 // Loaded on first use (spettro.js); window.ISOTAB. State per panel in p._it.
 const isotT = (/** @type {string} */ k, /** @type {any} */ o) => I18N.t(k, o);
 const isotN = (/** @type {number | null} */ v, /** @type {number} */ n) => (v == null ? "" : I18N.num(v, n));
@@ -41,14 +41,25 @@ async function isotZoom(p, tr) {
   await /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(p);
   const again = p._it && p._it.pop && p._it.pop.querySelector(`tr[data-a="${tr.dataset.a}"][data-mz="${tr.dataset.mz}"]`); if (again) again.focus({ preventScroll: true });   // the drawing rebuilt the rows
 }
+/** The request drawn for each ion, with `format` and `label` (file · retention time) added. @param {any} p @param {string} format */
+function isotReqs(p, format) {
+  const x = p._a.data[0], rt = /** @type {HTMLElement | null} */ (p.el.querySelector(".rtl"));
+  const label = [String((x.f && x.f.label) || ""), rt ? String(rt.textContent).trim() : ""].filter(Boolean).join(" · ");
+  return String(p._isoFit.key).split("\n").map(r => `${r.slice(0, -1)},"format":"${format}","label":${JSON.stringify(label)}}`);
+}
 /** The CSV of the comparison as the engine writes it: one table per ion, a blank line between two. @param {any} p */
 async function isotCsv(p) {
   if (!isotList(p)) return null;
-  const x = p._a.data[0], rt = /** @type {HTMLElement | null} */ (p.el.querySelector(".rtl"));
-  const label = [String((x.f && x.f.label) || ""), rt ? String(rt.textContent).trim() : ""].filter(Boolean).join(" · ");
   const out = [];
-  for (const r of String(p._isoFit.key).split("\n")) out.push(await ISOOVER.text(`${r.slice(0, -1)},"format":"csv","label":${JSON.stringify(label)}}`));
+  for (const r of isotReqs(p, "csv")) out.push(await ISOOVER.text(r));
   return out.join("\n");
+}
+/** Downloads the engine's workbook (`xlsx`) or figure (`svg`) of the first ion drawn; false when no comparison is drawn. @param {any} p @param {"xlsx" | "svg"} format */
+async function isotFile(p, format) {
+  if (!isotList(p)) return false;
+  const b = await ISOOVER.bytes(isotReqs(p, format)[0]);
+  await dl(plotName(p) + "_" + isotT("iso.tab.file", null) + "." + format, b, format === "svg" ? "image/svg+xml" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", false);
+  return true;
 }
 /** Downloads the CSV, named like the other downloads of the panel; false when no comparison is drawn. @param {any} p */
 async function isotSave(p) {
@@ -62,7 +73,7 @@ function isotOpen(p) {
   if (!isotList(p)) return;
   const pop = document.createElement("div"); pop.className = "sp-pop tp-pop it-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", isotT("iso.tab.title", null));
   pop.innerHTML = h`<div class="it-body"></div><div class="sm muted">${isotT("iso.tab.hint")}</div>
-    <div class="tp-ft"><button type="button" class="bt" data-f="csv">${isotT("tabp.csv")}</button><button type="button" class="bt" data-f="no">${isotT("tabp.close")}</button><span class="sm it-msg" role="status" aria-live="polite"></span></div>`;
+    <div class="tp-ft"><button type="button" class="bt" data-f="csv">${isotT("tabp.csv")}</button><button type="button" class="bt" data-f="xlsx" title="${isotT("iso.tab.xlsxTip")}">Excel</button><button type="button" class="bt" data-f="no">${isotT("tabp.close")}</button><span class="sm it-msg" role="status" aria-live="polite"></span></div>`;
   p.el.appendChild(pop); s.pop = pop;
   const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), hb = hd ? hd.getBoundingClientRect().bottom : pr.top;
   pop.style.left = "6px"; pop.style.top = hb - pr.top + 4 + "px";
@@ -72,6 +83,7 @@ function isotOpen(p) {
     const tr = row(e); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); isotZoom(p, tr); }
   });
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).onclick = () => { isotSave(p).catch(e => { /** @type {HTMLElement} */ (pop.querySelector(".it-msg")).textContent = String(e && e.message || e); }); };
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="xlsx"]')).onclick = () => { isotFile(p, "xlsx").catch(e => { /** @type {HTMLElement} */ (pop.querySelector(".it-msg")).textContent = String(e && e.message || e); }); };
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).onclick = () => isotClose(p, true);
   isotRender(p);
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).focus();
@@ -80,5 +92,5 @@ function isotOpen(p) {
 function isotSync(p) { if (p._it && p._it.pop) isotRender(p); }
 // Esc closes the open table before it takes the pattern away (azioni-esc.js: lower number first, the pattern is 60)
 ESC.registra({ id: "isotab", prio: 26, aperto: () => E.panels.some((/** @type {any} */ p) => p._it && p._it.pop && p.el.isConnected), chiudi: () => { for (const p of E.panels) if (p._it && p._it.pop) isotClose(p, true); } });
-const ISOTAB = { open: isotOpen, close: isotClose, sync: isotSync, save: isotSave, csv: isotCsv };
+const ISOTAB = { open: isotOpen, close: isotClose, sync: isotSync, save: isotSave, csv: isotCsv, file: isotFile };
 /** @type {any} */ (window).ISOTAB = ISOTAB;

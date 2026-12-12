@@ -46,14 +46,16 @@ window.PANELMENU = (() => {
     const rows = out.filter(it => it !== "-").length;
     // only a menu built from the registry (its entries carry a `scope`) is capped: the menu of the drawing has its own rows
     if (rows <= MAX_ROWS || !out.some(it => it !== "-" && parts(it)[0].scope)) return out;
-    // from the end: only a plain entry can move (an entry that already has a submenu, a grey row or the readout row stays)
+    // first what the files cannot do (grey with its reason: useless now, so it leaves the top level before a usable entry), then plain entries from the end;
+    // an entry that already has a submenu, another grey row or the readout row stays
     const move = new Set(), need = rows - (MAX_ROWS - 1);
+    for (const it of out) if (move.size < need && it !== "-" && !it.sub && it.dim && it.tip && it.fn) move.add(it);
     for (let i = out.length - 1; i >= 0 && move.size < need; i--) { const it = out[i]; if (it !== "-" && !it.sub && !it.dim && (it.fn || it.fila)) move.add(it); }
     if (move.size < 2) return out;
     const sub = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), name = T("ctx.more");
     for (const it of out) {
       if (!move.has(it)) { rest.push(it); continue; }
-      if (!sub.length) rest.push({ id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ name: x.label, aria: x.aria, tip: x.tip, check: x.check, key: x.key, run: () => x.fn() }))) });
+      if (!sub.length) rest.push({ id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ id: x.id, name: x.label, aria: x.aria, tip: x.tip, dis: x.dim ? x.tip : "", check: x.check, key: x.key, run: () => x.fn() }))) });
       sub.push(it);
     }
     return clean(rest);

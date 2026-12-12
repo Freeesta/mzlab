@@ -183,7 +183,7 @@ try:
             assert not errs, errs
             c8.close()
         step("a worker lost while a pair is listed: the row names the .wiff and says the engine stopped", worker_lost)
-        def variant():                                  # a QTRAP 5500 file (survey, EPI, precursor-ion and neutral-loss experiments, two block versions): the engine reads the 3200 QTRAP only, the sciex module takes the pair
+        def variant():                                  # a QTRAP 5500 file (survey, EPI, precursor-ion and neutral-loss experiments, two block versions): the engine reads it through the sciex module, as it is (no mzML in OPFS)
             if not (ROOT / "site" / "static" / "wasm-lettori" / "manifest.json").exists():
                 print("   (variante: skipped, build the modules: tools/build_lettori_wasm.sh site/static)"); return
             c3 = b.new_context(viewport={"width": 1500, "height": 1800}); c3.set_default_timeout(120000); asked = []; c3.on("request", lambda r: asked.append(r.url)); pg = c3.new_page()
@@ -196,11 +196,16 @@ try:
             shown(pg, 1)
             assert names(pg) == ["variante"], names(pg)
             assert any("wasm-lettori/sciex" in u for u in asked), "the sciex module was not requested"
+            assert pg.evaluate("async () => (await window.MZLAB_RUST_READY).isNative('variante.mzML')"), "the variant pair is not read as it is"
+            opfs = pg.evaluate("""async () => { const out = {}; const walk = async (h, p) => { for await (const [n, c] of h.entries()) { if (c.kind === 'file') out[p + n] = (await c.getFile()).size; else await walk(c, p + n + '/'); } };
+              await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), ''); return out; }""")
+            print(f"   variante OPFS: {sum(opfs.values())} B in {len(opfs)} files; pair {sum((D / n).stat().st_size for n in ('variante.wiff', 'variante.wiff.scan'))} B")
+            assert not [k for k in opfs if k.startswith("conv/")] and not [k for k, v in opfs.items() if k.startswith("files/") and not k.startswith("files/nat~") and v > 4096], opfs
             miss = pg.evaluate("window.MZLAB_LR_MISS || []")
             assert not pyodide(asked) and not miss, (miss, pg.evaluate("(window.MZLAB_TRACE || []).slice(-40)"), pg.evaluate("window.MZLAB_LR_ERR || null"), diag(pg))
             assert not errs, errs
             c3.close()
-        step("a .wiff of another instrument (QTRAP 5500) is read by the sciex module, not by the engine", variant)
+        step("a .wiff of another instrument (QTRAP 5500) is read as it is through the sciex module, no mzML in OPFS", variant)
         def rejected_named():                            # a pair the engine and the module both refuse (a TOF experiment): the error is told under the dropped .wiff, not under the «tof.mzML» that stood for it
             if not (ROOT / "site" / "static" / "wasm-lettori" / "manifest.json").exists():
                 print("   (rejected: skipped, build the modules: tools/build_lettori_wasm.sh site/static)"); return

@@ -39,3 +39,5 @@ mzlab-feat-wasm/run_kinclass.rs::flow_kinetic_block
 mzlab-wasm/natives_engine.rs::native_early_scan
 # the first window on a .raw (tic-nativo.js): its TIC and one scan read with one reading of the head, what the page draws at once
 mzlab-lettori-wasm/early_tic.rs::early_first
+# the .xlsx workbook of one isotope comparison is a few KB, built in one pass and downloaded at once
+mzlab-isofit-wasm/lib.rs::iso_fit_bytes

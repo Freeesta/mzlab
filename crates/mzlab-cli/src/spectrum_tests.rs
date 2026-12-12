@@ -277,7 +277,7 @@ fn a_bad_blank_is_usage_or_a_missing_file_with_an_error_document() {
         vec![
             "spectrum", "get", &f, "--rt", "3", "--minus", &b, "--id", "tic",
         ],
-        vec!["spectrum", "get", &f, "--rt", "3", "--minus-rt", "1,2"],
+        vec!["spectrum", "get", &f, "--rt", "3", "--minus-rt", "1,2,3"],
         vec!["spectrum", "get", &f, "--rt", "3", "--minus-sample", "2"],
         vec![
             "spectrum",

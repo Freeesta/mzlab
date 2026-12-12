@@ -38,6 +38,19 @@ try:
             pg.locator("[data-o=bwauto]").click(); ready(pg); wait_for_js(pg, f"{P}.leg.textContent.includes('utomatic')")
             assert pg.evaluate(f"{P}.bw0") is None and pg.locator("[data-o=bwi]").count() == 1
         step("a typed stretch wins; the ↺ button goes back to automatic", typed)
+        def two():
+            pg.evaluate(f"{P}.bw0=4.2; {P}.bw1=4.6; {P}.bw2=5.8; {P}.bw3=6.2; ctl({P}); draw({P})"); ready(pg); wait_for_js(pg, f"{P}.leg.textContent.includes('5.8')")
+            assert pg.locator("[data-o=bw2]").count() == 1 and pg.locator("[data-o=bw3]").count() == 1
+            t = pg.evaluate(f"{P}.leg.textContent"); assert "4.2" in t and "6.2" in t, t
+        step("a second typed stretch (after the peak) is averaged with the first and named in the legend", two)
+        def entry():
+            C = "E.panels.find(q=>q.type==='chrom')"
+            n = pg.evaluate(f"E.panels.filter(q=>q.type==='spec').length")
+            pg.evaluate(f"{C}.sel=[5.0,5.4]; AZIONI.forContext({{view:'chrom',p:{C},x:5.2,k:E.cur}}).find(a=>a.id==='chrom.specMinusBg').fn()"); ready(pg)
+            wait_for_js(pg, f"E.panels.filter(q=>q.type==='spec').length === {n + 1}")
+            q = pg.evaluate("(()=>{const q=E.panels.filter(q=>q.type==='spec').reduce((a,b)=>b.id>a.id?b:a); return [q.bg,q.r0,q.r1,q.bw0,q.bw1,q.bw2,q.bw3]})()")
+            assert q == ["w", 5.0, 5.4, 4.4, 4.8, 5.6, 6.0], q
+        step("chromatogram «Spectrum minus background» on a dragged range: a new spectrum with a stretch before and one after", entry)
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]

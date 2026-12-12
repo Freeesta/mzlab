@@ -1,6 +1,6 @@
 """Feature-table markers on the RT x m/z map (mappa-feat.js, bridge window.FEATMAP of TP_Mine/js/37_feature_table.js): a switch in the map bar (off by default, remembered)
 draws one marker per row that is detected or filled in the file shown; a click on a marker chooses the row in the table and opens «How it is extracted» on it; the arrows
-between files update the markers; thousands of rows are capped and the map says how many are not drawn. Synthetic rows on the public LR example files.
+between files update the markers; thousands of rows are capped and the map says how many are not drawn. With class columns (table.kinetic_class) the shape follows the trend against time 0 and «Options» filters the markers. Synthetic rows on the public LR example files.
 Run from the repo root: python3 tests_e2e/e2e_mappa_feature.py"""
 # covers: mzlab/web/mappa-feat.js, mzlab/web/mappa.js, mzlab/web/mappa-estrai.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,6 +81,38 @@ try:
             c = pg.evaluate("(() => { const a = %s._a, r = window.__rows[925]; return [(a.x0 + a.x1) / 2 - r.rt, (a.x1 - a.x0), (a.y0 + a.y1) / 2 - r.mz, (a.y1 - a.y0)]; })()" % M)
             assert abs(c[0]) < 0.35 * c[1] and abs(c[2]) < 0.35 * c[3], c
         step("a row chosen in the table centres the zoomed map on it", chosen_in_table)
+        FF = lambda k: pg.evaluate(f"(e => e ? {{ dis: e.disabled, title: e.title || (e.closest('label') || {{}}).title || '' }} : null)(document.querySelector('.pnl.map [data-mzff={k}]'))")
+        def no_class():
+            wait_for_js(pg, "!!document.querySelector('.pnl.map [data-mzff=kin]')")
+            k = FF("kin"); assert k["dis"] and "feature table" in k["title"], k
+            assert FF("bg")["dis"] and FF("t0")["dis"], (FF("bg"), FF("t0"))
+            assert FF("blank") is None and FF("dark") is None, "no blank or dark control in the list: no filter for them"
+            assert set(pg.evaluate(f"{M}._mz.fmc.dots.map(d => d.k)")) == {"plain"}
+        step("without class columns: plain markers, filters grey with the reason, the offer to compute them", no_class)
+        KIN = """() => { const p = %s, a = p._a; const at = (fx, fy) => [a.x0 + (a.x1 - a.x0) * fx, a.y0 + (a.y1 - a.y0) * fy];
+          const mk = (id, f, st, cls) => { const [rt, mz] = at(f[0], f[1]); return { id, rt, mz, lo: null, hi: null, states: st, cls }; };
+          window.__rows = [mk(1, [.2, .2], ["absent", "detected"], "rising"), mk(2, [.4, .4], ["detected", "detected"], "decreasing"), mk(3, [.6, .6], ["detected", "filled"], "background"), mk(4, [.8, .8], ["absent", "detected"], "bell")];
+          FEATMAP.roles = ["t0", "sample"]; FEATMAP.kin = { ref: "FullScan-0min" }; window.dispatchEvent(new Event("featmap")); }""" % M
+        kinds = lambda: pg.evaluate(f"{M}._mz.fmc.dots.map(d => [d.row.id, d.k])")
+        def classes():
+            pg.evaluate(KIN); frames(pg, 3)
+            assert kinds() == [[1, "up"], [2, "down"], [3, "bg"], [4, "up"]], kinds()
+            assert "vs FullScan-0min" in pg.evaluate(f"{M}._mz.fml"), pg.evaluate(f"{M}._mz.fml")
+            assert FF("kin") is None, "the table has classes: no offer"
+            assert not FF("bg")["dis"] and not FF("t0")["dis"]
+        step("class columns: triangle up, down, a dot for background, and the legend names the reference", classes)
+        tick = lambda k, on: pg.evaluate(f"(e => {{ e.checked = {str(on).lower()}; e.dispatchEvent(new Event('change')); }})(document.querySelector('.pnl.map [data-mzff={k}]'))")
+        ids = lambda: [d[0] for d in kinds()]
+        def filters():
+            tick("bg", True); frames(pg, 2); assert ids() == [1, 2, 4], ids()
+            tick("t0", True); frames(pg, 2); assert ids() == [1, 4], ids()
+            assert pg.evaluate("MAPPA.prefs.featF.t0 === true"), "remembered"
+            tick("bg", False); tick("t0", False); frames(pg, 2); assert ids() == [1, 2, 3, 4], ids()
+            pg.evaluate("FEATMAP.roles = ['blank', 'sample']; window.dispatchEvent(new Event('featmap'))"); frames(pg, 2)
+            assert FF("blank") is not None and FF("dark") is None, "a blank in the list: its filter appears"
+            tick("blank", True); frames(pg, 2); assert ids() == [2, 3], ids()
+            tick("blank", False); frames(pg, 2)
+        step("filters: hide background, not at time 0, in the blank only when a blank is listed", filters)
         def off_again():
             pg.click(BTN); frames(pg, 2)
             assert pg.get_attribute(BTN, "aria-pressed") == "false"

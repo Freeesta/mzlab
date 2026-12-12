@@ -1,11 +1,12 @@
 #![cfg(feature = "waters")]
 //! A damaged part of a Waters folder among whole ones (synthetic `flags_folder`, two scanning functions): a record no acquisition writes, an index cut
-//! inside a row, a `_FUNCTNS.INF` cut at a whole record, a `_HEADER.TXT` cut inside a calibration line, an analog trace that cannot be read. The part is
-//! left out and counted (`warn.waters.damaged`, or the notice of the traces), everything else reads as in the whole folder.
+//! inside a row (its whole rows are read), a `_FUNCTNS.INF` cut at a whole record, a `_HEADER.TXT` cut inside a calibration line, an analog trace that
+//! cannot be read. The part is left out and counted (`warn.waters.damaged`, `warn.file.truncated`, or the notice of the traces), everything else reads as
+//! in the whole folder.
 mod common_waters;
 use common_waters::*;
 use mzlab_core::mzml::Spectrum;
-use mzlab_core::readers::{FileSet, Limits, Losses, Member, WATERS_DAMAGED};
+use mzlab_core::readers::{FileSet, Limits, Losses, Member, TRUNCATED, WATERS_DAMAGED};
 
 type Files = Vec<(String, Vec<u8>)>;
 
@@ -86,19 +87,33 @@ fn a_damaged_record_leaves_out_its_scan_only() {
 }
 
 #[test]
-fn an_index_cut_inside_a_row_leaves_out_its_function() {
+fn an_index_cut_inside_a_row_reads_its_whole_rows() {
     let whole = read(flags_folder(0x4C));
     let mut f = flags_folder(0x4C);
     let idx = bytes(&mut f, "_FUNC002.IDX");
     let rows = idx.len() / 22;
     idx.truncate(idx.len() - 5);
     let r = read(f);
+    // cut at a whole row, the DAT going on past it: the same read
+    let mut g = flags_folder(0x4C);
+    let idx = bytes(&mut g, "_FUNC002.IDX");
+    idx.truncate(idx.len() - 22);
+    let at_row = read(g);
+    assert_eq!(
+        (at_row.losses, at_row.scans.len()),
+        (r.losses, r.scans.len())
+    );
     let n1 = of_function(&whole, 1).len();
-    assert_eq!(r.losses, Losses::of(n1 + rows - 1, n1, WATERS_DAMAGED));
-    assert_eq!(r.scans.len(), n1);
+    // the cut row is lost, the rows before it read as in the whole folder
+    assert_eq!(r.losses, Losses::of(n1 + rows, n1 + rows - 1, TRUNCATED));
+    assert_eq!(r.scans.len(), n1 + rows - 1);
+    assert_eq!(of_function(&r, 2).len(), rows - 1);
     is_part(&r, &whole);
     assert!(
-        r.method.contains("_FUNC002.IDX cut inside a row"),
+        r.method.contains(&format!(
+            "_FUNC002.IDX cut short, {} whole scans read",
+            rows - 1
+        )),
         "{}",
         r.method
     );
@@ -142,9 +157,9 @@ fn a_calibration_line_cut_leaves_out_its_function_never_uncalibrated() {
 #[test]
 fn a_folder_with_nothing_left_is_still_refused() {
     let mut f = flags_folder(0x4C);
+    // both indexes cut inside their first row: no whole row is left
     for k in ["_FUNC001.IDX", "_FUNC002.IDX"] {
-        let idx = bytes(&mut f, k);
-        idx.truncate(idx.len() - 5);
+        bytes(&mut f, k).truncate(5);
     }
     let e = mzlab_lettori::open_bare(file_set(f), &Limits::sito())
         .err()

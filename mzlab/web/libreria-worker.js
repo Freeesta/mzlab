@@ -352,6 +352,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     if (!w || !FOLD.dir) throw needWasm();
     return { info: await foldAdd(w, await FOLD.dir.file(m.name), reqId) };
   }
+  // the isotope comparison is a .wasm of its own (crates/mzlab-isofit-wasm, wasm-feat/manifest.json), fetched and checked on the first request
+  const isoMod = async () => (/** @type {{ load: (k: string) => Promise<any> }} */ (await import("./rust-msngrafo.js"))).load("isofit");
   const COMMANDS = /** @type {Record<string, (m: LibMsg, reqId: unknown) => object | Promise<object>>} */ ({
     config: m => { allowWasm = !!m.wasm; pageSmall = !!m.small; return {}; },
     engine: async () => { const w = await wasm(); return { wasm: !!w, error: w ? "" : engineError, small: smallDevice(), cache_mb: w ? w.total_cache_budget(smallDevice()) / 1048576 : 0 }; },
@@ -366,7 +368,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     remove: async m => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; },
     search: m => runSearch(m),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
-    isofit: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.iso_fit(m.request) }; },   // iso-fit/1 (mzlab_core::isofit), no JavaScript twin
+    isofit: async m => ({ text: (await isoMod()).iso_fit(m.request) }),   // iso-fit/1 (mzlab_core::isofit) of the `isofit` module, no JavaScript twin
+    isofitBytes: async m => ({ bytes: (await isoMod()).iso_fit_bytes(m.request) }),   // the same request as bytes: the .xlsx workbook (mzlab_core::isofit_json::fit_bytes)
     export: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export(m.format, m.params, m.spectra) }; },   // spectrum-export/1, no JavaScript twin
     exportOptions: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export_options(m.analyzers) }; },   // spectrum-export-options/1
     searchAll: (m, reqId) => runAll(m, reqId),

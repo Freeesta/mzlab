@@ -246,6 +246,8 @@ pub(super) struct Fun {
     pub(super) polarita: i8,
     /// Scans of the index past the end of a DAT cut short (emptied in `righe`).
     pub(super) cut: usize,
+    /// The IDX is cut short (inside a row, or at a whole row with DAT records past it): its whole rows are read, the scans past them are lost.
+    pub(super) idx_cut: bool,
     /// Rows of the index of a function left out whole as damaged (an index that does not match its DAT, a calibration line lost): no data is read from it.
     pub(super) left_out: Option<usize>,
 }

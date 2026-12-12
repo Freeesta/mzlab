@@ -73,5 +73,18 @@ I18N.add("en", {
 "flow.trend.col.points": "Points",
 "flow.trend.dir.rising": "rising",
 "flow.trend.dir.falling": "falling",
-"flow.trend.dir.flat": "flat"
+"flow.trend.dir.flat": "flat",
+"flow.grp.col": "Group",
+"flow.grp.none": "This row is not linked to another ion of its RT.",
+"flow.grp.n": "Group {g}: {n} ions of one RT; ★ the tallest.",
+"flow.grp.max": "Largest area",
+"flow.grp.head": "G{g} · {n} ions {cls}",
+"flow.grp.mixed": "mixed",
+"flow.grp.count": "{n} groups ({m} rows)",
+"flow.grp.chip": "One row per group",
+"flow.grp.chip.title": "Show only the tallest ion of each RT group; the other rows come back when this is off",
+"flow.grp.pick": "Choose companions file (companions/1 of features.companions)",
+"flow.grp.pickShort": "Companions…",
+"flow.grp.run": "Group by RT",
+"flow.grp.run.title": "Run features.companions: ions of one RT (isotopes, adducts, losses) in one group"
 });
