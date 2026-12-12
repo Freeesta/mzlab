@@ -1,0 +1,156 @@
+"""Plan mzLab work across checkouts. GitHub reads use authenticated gh.
+The coordinator holds reservations for all workers in one local SQLite file.
+"""
+import argparse
+from collections import Counter
+from datetime import datetime
+import json
+from pathlib import Path, PurePosixPath
+import sqlite3
+from statistics import median
+import subprocess
+import time
+
+REPO = "Freeesta/mzlab"
+
+
+def pages(endpoint):
+    cmd = ["gh", "api", "--paginate", f"repos/{REPO}/{endpoint}", "--jq", ".[] | @json"]
+    return [json.loads(line) for line in subprocess.check_output(cmd).splitlines()]
+
+
+def open_files():
+    files = {}
+    for pr in pages("pulls?state=open&base=main&per_page=100"):
+        number = pr["number"]
+        rows = pages(f"pulls/{number}/files?per_page=100")
+        if len(rows) >= 3000 or not rows:
+            raise SystemExit(f"#{number}: incomplete file list, check by hand")
+        files[number] = {r[k] for r in rows for k in ("filename", "previous_filename") if k in r}
+    return files
+
+
+def overlaps(paths, other):
+    return {p for p in paths if any(p == q or p.startswith(q + "/") or q.startswith(p + "/") for q in other)}
+
+
+def conflicts(paths, groups):
+    for owner, files in groups.items():
+        common = sorted(overlaps(paths, files))
+        if common:
+            yield f"{owner} ({len(common)}): {', '.join(common[:3])}"
+
+
+def validate(paths):
+    if not isinstance(paths, list) or not paths or any(not isinstance(p, str) or not p for p in paths):
+        raise SystemExit("Expected a non-empty list of paths")
+    result = {PurePosixPath(p).as_posix() for p in paths}
+    if any(p == "." or p.startswith("/") or ".." in p.split("/") or "\\" in p for p in result):
+        raise SystemExit("Use repository-relative POSIX paths")
+    return result
+
+
+def dispatch(db, jobs, workers, files, now, hours):
+    """Allocate in input priority order. One transaction covers all assignments."""
+    if not isinstance(jobs, dict) or not jobs or len(set(workers)) != len(workers):
+        raise SystemExit("Provide a task-to-paths object and distinct workers")
+    plan = {task: validate(paths) for task, paths in jobs.items()}
+    result = {"assigned": {}, "waiting": {}}
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("DELETE FROM claims WHERE expires <= ?", (now,))
+        active = {name: json.loads(data) for name, data in db.execute("SELECT task, paths FROM claims")}
+        pool = iter(workers)
+        for task, paths in plan.items():
+            busy = list(conflicts(paths, files)) + list(conflicts(paths, active))
+            if task in active or busy:
+                result["waiting"][task] = busy or ["already reserved"]
+                continue
+            worker = next(pool, None)
+            if worker is None:
+                result["waiting"][task] = ["no free worker"]
+                continue
+            result["assigned"][worker] = {"task": task, "paths": sorted(paths)}
+            active[task] = paths
+            db.execute("INSERT INTO claims VALUES (?, ?, ?)", (task, json.dumps(sorted(paths)), now + hours * 3600))
+    return result
+
+
+def database(path):
+    if not path:
+        root = subprocess.check_output(["git", "rev-parse", "--git-common-dir"], text=True).strip()
+        path = Path(root) / "mzlab-claims.sqlite"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE IF NOT EXISTS claims(task TEXT PRIMARY KEY, paths TEXT, expires INTEGER)")
+    return db
+
+
+def report(files):
+    counts = Counter()
+    for number, paths in files.items():
+        for other in files:
+            if other >= number:
+                continue
+            common = sorted(paths & files[other])
+            if common:
+                counts.update([number, other])
+                print(f"#{number} / #{other}: {len(common)} shared, {', '.join(common[:3])}")
+    print("PRs by overlap count (verify checks with tools/state_pr.py):",
+          " ".join(f"#{n}({counts[n]})" for n in sorted(files, key=lambda n: (-counts[n], n))))
+
+
+def stats():
+    raw = subprocess.check_output(["gh", "api", f"repos/{REPO}/pulls?state=all&sort=created&direction=desc&per_page=100"])
+    prs = json.loads(raw)
+    merged = [p for p in prs if p["merged_at"]]
+    minutes = [(datetime.fromisoformat(p["merged_at"].replace("Z", "+00:00")) -
+                datetime.fromisoformat(p["created_at"].replace("Z", "+00:00"))).total_seconds() / 60 for p in merged]
+    opened = sum(p["state"] == "open" for p in prs)
+    print(f"Last {len(prs)} PRs: {opened} open, {len(merged)} merged, {len(prs)-opened-len(merged)} closed without merge")
+    if minutes:
+        print(f"Median to merge: {median(minutes):.1f} minutes")
+    runs = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/runs?event=pull_request&per_page=100"]))
+    print("Recent PR workflows:", dict(Counter(r["conclusion"] or r["status"] for r in runs["workflow_runs"])))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", help="Coordinator database, defaults to the shared Git directory")
+    commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("report", "stats", "list"):
+        commands.add_parser(name)
+    commands.add_parser("release").add_argument("task")
+    claim = commands.add_parser("claim")
+    claim.add_argument("task")
+    claim.add_argument("paths", nargs="+")
+    claim.add_argument("--hours", type=int, choices=range(1, 25), default=4)
+    batch = commands.add_parser("dispatch")
+    batch.add_argument("plan", type=Path, help="Local JSON object mapping task IDs to literal paths in priority order")
+    batch.add_argument("workers", nargs="+", help="Idle worker IDs")
+    batch.add_argument("--hours", type=int, choices=range(1, 25), default=4)
+    args = parser.parse_args()
+    if args.action == "report":
+        return report(open_files())
+    if args.action == "stats":
+        return stats()
+    db = database(args.db)
+    if args.action == "list":
+        for task, paths, expiry in db.execute("SELECT * FROM claims WHERE expires > ?", (time.time(),)):
+            print(task, datetime.fromtimestamp(expiry).isoformat(), paths)
+    elif args.action == "release":
+        with db:
+            if not db.execute("DELETE FROM claims WHERE task=?", (args.task,)).rowcount:
+                parser.error("Unknown task")
+    elif args.action == "dispatch":
+        jobs = json.loads(args.plan.read_text(encoding="utf-8"))
+        print(json.dumps(dispatch(db, jobs, args.workers, open_files(), int(time.time()), args.hours)))
+    else:
+        validate(args.paths)
+        result = dispatch(db, {args.task: args.paths}, ["worker"], open_files(), int(time.time()), args.hours)
+        if result["waiting"]:
+            raise SystemExit("Wait for " + " / ".join(result["waiting"][args.task]))
+        print(f"Reserved {args.task} for {args.hours}h")
+
+
+if __name__ == "__main__":
+    main()
