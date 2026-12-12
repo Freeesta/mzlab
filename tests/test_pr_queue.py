@@ -45,3 +45,29 @@ def test_reserved_path_cannot_escape_repo(monkeypatch, tmp_path):
     monkeypatch.setattr("sys.argv", ["pr_queue.py", "--db", str(tmp_path / "q"), "claim", "a", "../other"])
     with pytest.raises(SystemExit):
         q.main()
+
+
+def test_renew_is_atomic_and_never_revives_or_shortens_a_claim(tmp_path, monkeypatch):
+    db = q.database(tmp_path / "q")
+    q.dispatch(db, {"task": ["a"]}, ["worker"], {}, 0, 1)
+    monkeypatch.setattr(q.time, "time", lambda: 10)
+    with pytest.raises(SystemExit, match="overlap"):
+        q.renew(db, "task", {1: {"a/file"}}, 3)
+    assert db.execute("SELECT expires FROM claims").fetchone() == (3600,)
+    q.renew(db, "task", {}, 3)
+    q.renew(db, "task", {}, 1)
+    assert db.execute("SELECT expires FROM claims").fetchone() == (10810,)
+    monkeypatch.setattr(q.time, "time", lambda: 10810)
+    with pytest.raises(SystemExit, match="expired"):
+        q.renew(db, "task", {}, 1)
+
+
+def test_worker_assignments_survive_reopening(tmp_path):
+    path = tmp_path / "claims"
+    db = q.database(path)
+    q.dispatch(db, {"task": ["a"]}, ["A"], {}, 1, 1)
+    db.close()
+    with q.database(path) as other:
+        assert other.execute("SELECT task,worker FROM claims").fetchall() == [("task", "A")]
+        result = q.dispatch(other, {"second": ["b"]}, ["A", "B"], {}, 2, 1)
+        assert list(result["assigned"]) == ["B"]

@@ -60,20 +60,35 @@ def dispatch(db, jobs, workers, files, now, hours):
         db.execute("BEGIN IMMEDIATE")
         db.execute("DELETE FROM claims WHERE expires <= ?", (now,))
         active = {name: json.loads(data) for name, data in db.execute("SELECT task, paths FROM claims")}
-        pool = iter(workers)
+        occupied = {r[0] for r in db.execute("SELECT worker FROM claims WHERE worker IS NOT NULL")}
+        pool = (w for w in workers if w not in occupied)
         for task, paths in plan.items():
             busy = list(conflicts(paths, files)) + list(conflicts(paths, active))
             if task in active or busy:
                 result["waiting"][task] = busy or ["already reserved"]
                 continue
             worker = next(pool, None)
-            if worker is None:
+            if worker is None and workers:
                 result["waiting"][task] = ["no free worker"]
                 continue
-            result["assigned"][worker] = {"task": task, "paths": sorted(paths)}
+            result["assigned"][worker or task] = {"task": task, "paths": sorted(paths)}
             active[task] = paths
-            db.execute("INSERT INTO claims VALUES (?, ?, ?)", (task, json.dumps(sorted(paths)), now + hours * 3600))
+            db.execute("INSERT INTO claims VALUES (?, ?, ?, ?)", (task, json.dumps(sorted(paths)), now + hours * 3600, worker))
     return result
+
+
+def renew(db, task, files, hours):
+    """Keep the original reservation on any failure. A stale claim cannot be revived."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        now = int(time.time())
+        row = db.execute("SELECT paths FROM claims WHERE task=? AND expires>?", (task, now)).fetchone()
+        if not row:
+            raise SystemExit("Unknown or expired task")
+        busy = list(conflicts(json.loads(row[0]), files))
+        if busy:
+            raise SystemExit("Open PR overlap: " + " / ".join(busy))
+        db.execute("UPDATE claims SET expires=max(expires, ?) WHERE task=?", (now + hours * 3600, task))
 
 
 def database(path):
@@ -81,7 +96,9 @@ def database(path):
         root = subprocess.check_output(["git", "rev-parse", "--git-common-dir"], text=True).strip()
         path = Path(root) / "mzlab-claims.sqlite"
     db = sqlite3.connect(path)
-    db.execute("CREATE TABLE IF NOT EXISTS claims(task TEXT PRIMARY KEY, paths TEXT, expires INTEGER)")
+    db.execute("CREATE TABLE IF NOT EXISTS claims(task TEXT PRIMARY KEY, paths TEXT, expires INTEGER, worker TEXT)")
+    if "worker" not in {r[1] for r in db.execute("PRAGMA table_info(claims)")}:
+        db.execute("ALTER TABLE claims ADD COLUMN worker TEXT")
     return db
 
 
@@ -120,6 +137,9 @@ def main():
     for name in ("report", "stats", "list"):
         commands.add_parser(name)
     commands.add_parser("release").add_argument("task")
+    renewal = commands.add_parser("renew")
+    renewal.add_argument("task")
+    renewal.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     claim = commands.add_parser("claim")
     claim.add_argument("task")
     claim.add_argument("paths", nargs="+")
@@ -135,8 +155,11 @@ def main():
         return stats()
     db = database(args.db)
     if args.action == "list":
-        for task, paths, expiry in db.execute("SELECT * FROM claims WHERE expires > ?", (time.time(),)):
-            print(task, datetime.fromtimestamp(expiry).isoformat(), paths)
+        for task, paths, expiry, worker in db.execute("SELECT * FROM claims WHERE expires > ?", (time.time(),)):
+            print(task, worker or "-", datetime.fromtimestamp(expiry).isoformat(), paths)
+    elif args.action == "renew":
+        renew(db, args.task, open_files(), args.hours)
+        print(f"Renewed {args.task}")
     elif args.action == "release":
         with db:
             if not db.execute("DELETE FROM claims WHERE task=?", (args.task,)).rowcount:
@@ -146,7 +169,7 @@ def main():
         print(json.dumps(dispatch(db, jobs, args.workers, open_files(), int(time.time()), args.hours)))
     else:
         validate(args.paths)
-        result = dispatch(db, {args.task: args.paths}, ["worker"], open_files(), int(time.time()), args.hours)
+        result = dispatch(db, {args.task: args.paths}, [], open_files(), int(time.time()), args.hours)
         if result["waiting"]:
             raise SystemExit("Wait for " + " / ".join(result["waiting"][args.task]))
         print(f"Reserved {args.task} for {args.hours}h")
