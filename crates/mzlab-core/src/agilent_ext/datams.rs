@@ -268,7 +268,7 @@ fn header_device(d: &DataMs) -> Option<info::Device> {
 }
 
 /// The record of scan `k` of a ChemStation file.
-fn record(k: usize, s: &DmScan, scan_type: i32) -> ScanRec {
+fn record(k: usize, s: &DmScan, scan_type: i32, polarity: i32) -> ScanRec {
     let n = s.mz.len() as u32;
     ScanRec {
         ordinal: k,
@@ -283,7 +283,7 @@ fn record(k: usize, s: &DmScan, scan_type: i32) -> ScanRec {
         base_value: s.base_value,
         cycle: k as i32 + 1,
         ion_mode: 0,
-        polarity: 0,
+        polarity,
         fragmentor: 0.0,
         collision_energy: None,
         mz_of_interest: 0.0,
@@ -317,7 +317,6 @@ impl AgilentD {
     /// A run that has only ChemStation files (and the side files): the scans of `data.ms` (`MSD1.MS` of an LC/MSD) and of `dataSim.ms`, the SIM half of a
     /// Scan/SIM run, in time order, with the m/z in twentieths as the files hold them. A scan is SIM when its record says so or the method is SIM.
     pub(super) fn open_data_ms(name: &str, f: &Files, bytes: &[u8]) -> Result<AgilentD> {
-        let d = parse(bytes)?;
         let method = f.acqmeth.map(method::parse);
         let sim_method = method
             .as_ref()
@@ -332,9 +331,20 @@ impl AgilentD {
             }
             None => None,
         };
+        // the main file is read on its own too: a damaged one leaves the SIM scans (and is named); the run is refused only when neither file reads
+        let d = match parse(bytes) {
+            Ok(d) => Some(d),
+            Err(e) if sim.is_some() => {
+                notes.push(format!("{}: could not be read ({})", main_file(f), e.key));
+                None
+            }
+            Err(e) => return Err(e),
+        };
+        // an LC/MSD file (`MSD1.MS`) does not say its polarity yet: code 2 reads as "not said", where the GC `data.ms` keeps code 0 (positive)
+        let polarity = if main_file(f).eq_ignore_ascii_case("MSD1.MS") { 2 } else { 0 };
         let mut all: Vec<&DmScan> = d
-            .scans
             .iter()
+            .flat_map(|m| &m.scans)
             .chain(sim.iter().flat_map(|s| &s.scans))
             .collect();
         crate::sortc::slice_by(&mut all, |a, b| a.time_min.total_cmp(&b.time_min));
@@ -346,11 +356,13 @@ impl AgilentD {
             } else {
                 SCAN_FULL
             };
-            records.push(record(k, s, scan_type));
+            records.push(record(k, s, scan_type, polarity));
             inline.push((s.mz.clone(), s.y.clone()));
         }
         let mut metadata = metadata(f);
-        metadata.extend(items_of(main_file(f), &d, bytes));
+        if let Some(d) = &d {
+            metadata.extend(items_of(main_file(f), d, bytes));
+        }
         if let (Some(s), Some(b)) = (&sim, f.data_sim) {
             metadata.extend(items_of(SIM_FILE, s, b));
         }
@@ -362,7 +374,7 @@ impl AgilentD {
             device: f
                 .devices
                 .and_then(|d| info::devices(d).into_iter().next())
-                .or_else(|| header_device(&d)),
+                .or_else(|| d.as_ref().and_then(header_device)),
             contents: f.contents.and_then(info::contents),
             tree: None,
             method,
@@ -370,8 +382,8 @@ impl AgilentD {
             extra_names: Vec::new(),
             file_sha1: hashes(f),
             inline: Some(inline),
-            missing: d.cut + sim_cut,
-            damaged: d.damaged + sim_damaged,
+            missing: d.as_ref().map_or(0, |m| m.cut) + sim_cut,
+            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged,
             calibration: Default::default(),
             lcm: None,
             devices_all: Vec::new(),
