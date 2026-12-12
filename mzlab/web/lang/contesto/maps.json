@@ -13,6 +13,7 @@
   "mapnav.where": "First line of the map's right-click menu; {at} = already formatted coordinates (RT, m/z, intensity) of the point the commands act on.",
   "mapnav.where.locked": "Same as above, when the crosshair is locked; {at} = already formatted coordinates of the locked point.",
   "mappa.feat.n": "Note on the 2D map when feature-table markers are on; {n} = number of markers drawn.",
+  "mappa.feat.legend": "Second line on the 2D map when the feature table has trend classes; {ref} = the time-0 files the classes were judged against.",
   "mappa.feat.cap": "Note on the 2D map when some markers are not drawn; {n} = markers drawn, {h} = markers left out because of the cap.",
   "mapex.spec.cap": "Caption under the map's side spectrum; {a} and {b} = ends of the panel's RT window, in minutes, already formatted.",
   "mappa.uv.side": "Caption under the right strip of a DAD map: UV spectrum at the cursor time; {rt} = time in min.",
