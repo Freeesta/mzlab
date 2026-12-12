@@ -117,7 +117,13 @@ NORMAL = "Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:(
 SKIP = NORMAL + "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 try:
     if not (SITE / "sw.js").is_file(): raise SystemExit("build the site first: python tools/build_site.py")
+    # build 0 is site/ sealed again: many e2e tests copy or write files into the shared site/ (lib_msngrafo, the reader modules...), and a file that
+    # differs from sw-manifest.json is never cached (the worker checks each one), so the fill of build 0 could not end; the files are named on stderr
+    _man = json.loads((SITE / "static" / "sw-manifest.json").read_text(encoding="utf-8"))["files"]
+    _stale = [f for f, h in _man.items() if not (SITE / f).is_file() or hashlib.sha256((SITE / f).read_bytes()).hexdigest() != h]
+    if _stale: print(f"WARN site/ was not sealed: {len(_stale)} files differ from static/sw-manifest.json, e.g. {_stale[:8]}; build 0 is sealed again", file=sys.stderr)
     shutil.copytree(SITE, work / "n0")
+    if _stale: subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json", "--out", str(work / "n0")], check=True, stdout=subprocess.DEVNULL)
     for n, v in (("n1", "N1"), ("n2", "N2")): build(n, v)
     app = {n: re.search(r'APPV = "(\w+)"', (work / n / "sw.js").read_text()).group(1) for n in ("n0", "n1", "n2")}
     assert len(set(app.values())) == 3, app

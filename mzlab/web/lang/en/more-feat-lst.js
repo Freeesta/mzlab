@@ -413,7 +413,7 @@ I18N.add("en", {
   "llm.g": "Assistant",
   "llm.g.tip": "Advice on the Flow steps",
   "llm.on.label": "Assistant",
-  "llm.on.title": "Off by default. Turns on the language model that advises Flow steps",
+  "llm.on.title": "Off by default. Turns on the model that advises Flow steps",
   "llm.off.hint": "The assistant is off: nothing is downloaded and nothing leaves this computer.",
   "llm.loading": "Loading the assistant…",
   "llm.provider": "Provider",

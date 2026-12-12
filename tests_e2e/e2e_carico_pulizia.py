@@ -9,9 +9,9 @@ try:
         for scheme in ("light", "dark"):
             for w in (1440, 400):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_selector("#cartpick", state="visible")
-                # the landing no longer has a titled card: the folder link sits right under the drop zone
+                # the landing no longer has a titled card: the folder row sits next to the drop zone (above it since #4589), never on it
                 g = pg.evaluate("""() => { const b = document.querySelector('#cartpick').getBoundingClientRect(), d = document.querySelector('#drop').getBoundingClientRect(), v = document.documentElement.clientWidth;
-                    return { gap: b.top - d.bottom, w: b.width, h: b.height, left: b.left, right: v - b.right } }""")
+                    return { gap: Math.max(b.top - d.bottom, d.top - b.bottom), w: b.width, h: b.height, left: b.left, right: v - b.right } }""")
                 assert g["gap"] >= 8, (scheme, w, g)
                 assert g["w"] >= 24 and g["h"] >= 24 and g["left"] >= 0 and g["right"] >= 0, (scheme, w, g)
         steps.append(("folder button: >= 8 px from the drop zone, at least 24 px, inside the viewport, light/dark at 1440 and 400 px", "ok"))

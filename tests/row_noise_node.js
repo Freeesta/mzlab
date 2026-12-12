@@ -6,7 +6,7 @@ const hr = require(hrDir + '/mzlab_feat_wasm.js'), step = require(stepDir + '/mz
 const idx = files.map(f => fs.readFileSync(f.slice(f.indexOf('=') + 1)));
 const read = (k, off, len) => new Uint8Array(idx[k].subarray(off, off + len));
 const table = fs.readFileSync(tablePath), samples = samplesPath === '-' ? new Uint8Array(0) : fs.readFileSync(samplesPath);
-const name = tablePath.split('/').pop();
+const name = require('path').basename(tablePath);      // the file name on Windows too (backslashes)
 try {
   const noise = hr.flow_row_noise(kind, params, name, table, samples, JSON.stringify(files.map(f => f.slice(0, f.indexOf('=')))), read, Float64Array.from(idx.map(b => b.length)));
   const p = noise ? { ...JSON.parse(params), row_noise: noise } : JSON.parse(params);

@@ -51,7 +51,7 @@ def wasm(pkg, tmp, **job):
 
 
 def tree(d):
-    return {str(p.relative_to(d)): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
+    return {p.relative_to(d).as_posix(): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
 
 
 CAMPAIGN = [("run/a.mzML", MZML), ("run/S1.d/AcqData/MSScan.bin", data(9000, 1)), ("run/S1.d/sample.xml", data(700, 3)), ("run/notes.txt", b"hello"), ("__MACOSX/run/._a.mzML", b"fork")]

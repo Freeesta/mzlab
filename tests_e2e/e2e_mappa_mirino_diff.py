@@ -43,7 +43,7 @@ try:
         def plots():
             assert pg.evaluate(f"!!{M}._mz.spec && !!{M}._mz.spec.signed"), "spectrum is difference A - B"
             leg = pg.evaluate(f"{M}.leg.textContent")
-            assert "minus" in leg or "meno" in leg or " − " in leg, leg
+            assert leg.count("More in ") == 2 and "no difference" in leg, leg       # the two sides of A − B named by their files (legend of #4362)
         step("the difference A − B is shown on spectrum and legend", plots)
     r.close()
 except Exception as e:

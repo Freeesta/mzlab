@@ -5,7 +5,6 @@
     python3 tools/verifica.py --only e2e6,e2e18
     python3 tools/verifica.py --last-failed   # only the e2e that were FAIL in the previous run (.verifica/ultimo.md)
     python3 tools/verifica.py --setup         # first install what is missing (pytest, playwright + chromium), then check
-
 Data, in this order: MZLAB_MZML (or legacy QQQ_MZML); the PRIVATE data repository (Freeesta/mzlab-dati: dati/3200 qtrap/mzML + dam/, real lab files; found by tools/dati_percorsi.py
 next to this repository, in a parent folder, in the home or in /workspace, or with MZLAB_DATI=<path> or QQQ_DATI=<path>);
 the owner's Mac folders (../Data/mzML); otherwise synthetic look-alikes written by tools/dati_sintetici.py into
@@ -394,6 +393,7 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         # the tests that need the mzFinder .wasm would each build it inside their own cap (cold cargo: far over 600 s, so they TIMEOUT): build it once into the shared site, they copy it (lib.build_feat)
         rc, _out, dt = sh(["bash", "tools/build_feat_wasm.sh", "site/static"], LOG / "precompila_feat.log", 3600, env=env)
         print(f"[{time.time() - T0:5.0f} s] build mzFinder .wasm before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)
+        sh([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json"], LOG / "reseal.log", 300, env=env)  # reseal: new files or the worker never caches them
     # every test takes a free port and its own work folder (tests_e2e/lib.py), the site tests too: they all run in the same pool, the slowest first
     from concurrent.futures import ThreadPoolExecutor
     slow = [n for n in SLOW if n in todo]
