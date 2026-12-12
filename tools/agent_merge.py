@@ -16,7 +16,7 @@ query($number:Int!) {
       reviewThreads(first:100) { pageInfo { hasNextPage } nodes { isResolved } }
       commits(last:1) { nodes { commit { oid statusCheckRollup {
         contexts(first:100) { pageInfo { hasNextPage } nodes {
-          ... on CheckRun { name status conclusion }
+          ... on CheckRun { name status conclusion checkSuite { app { databaseId } } }
           ... on StatusContext { context state }
         } }
       } } } }
@@ -67,6 +67,9 @@ def decision(pr, sha):
         if result not in {"SUCCESS", "SKIPPED", "NEUTRAL", "QUEUED", "IN_PROGRESS", "PENDING", "WAITING", "REQUESTED"}:
             return f"check {name} is {result}"
         if name == "CodeRabbit":
+            app = (item.get("checkSuite") or {}).get("app") or {}
+            if app.get("databaseId") != 347564:
+                return "verify CodeRabbit publisher"
             if result != "SUCCESS":
                 return "CodeRabbit pending"
             rabbit = True

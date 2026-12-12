@@ -6,7 +6,7 @@ SHA = "a" * 40
 
 
 def ready():
-    checks = {"pageInfo": {"hasNextPage": False}, "nodes": [{"name": "CodeRabbit", "conclusion": "SUCCESS"}]}
+    checks = {"pageInfo": {"hasNextPage": False}, "nodes": [{"name": "CodeRabbit", "conclusion": "SUCCESS", "checkSuite": {"app": {"databaseId": 347564}}}]}
     commit = {"oid": SHA, "statusCheckRollup": {"contexts": checks}}
     return dict(state="OPEN", headRefOid=SHA, baseRefName="main", isDraft=False, headRepository={"nameWithOwner": m.REPO},
                 mergeable="MERGEABLE", mergeStateStatus="BLOCKED", autoMergeRequest=None, reviewDecision=None,
@@ -48,3 +48,10 @@ def test_explicit_order_dry_run_and_single_admission(monkeypatch):
     assert calls == [["gh", "pr", "merge", "2", "--repo", m.REPO, "--auto", "--squash", "--match-head-commit", SHA]]
     m.advance([(1, "b" * 40), (2, SHA)], True)
     assert len(calls) == 1
+
+
+def test_status_name_alone_does_not_identify_the_review_app():
+    p = ready()
+    checks = p["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]
+    checks["nodes"] = [{"context": "CodeRabbit", "state": "SUCCESS"}]
+    assert m.decision(p, SHA) != "admit"
