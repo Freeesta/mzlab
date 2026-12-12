@@ -5,7 +5,7 @@
 // moves the MS2 panel of the DDA trio (and so the chromatogram cursor) to its scan, and the hovered row marks its time on the chromatogram.
 
 const W_ = /** @type {any} */ (window);
-const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
+const t = (/** @type {string} */ k, /** @type {any} */ a = {}) => W_.I18N.t(k, a);
 const IC_DOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M9.5 2.5v11" /><path d="M10.5 4.5h3M10.5 6.5h3M10.5 8.5h3" stroke-width="1.1"/></svg>';
 const dockBtn = (/** @type {boolean} */ on) => `<button type="button" id="li-dock" class="lw-ic" aria-pressed="${on}" title="${t(on ? "lib.all.undock" : "lib.all.dock")}" aria-label="${t("lib.all.dockAria")}">${IC_DOCK}</button>`;
 const fInt = (/** @type {number} */ v) => (v >= 1e4 ? v.toExponential(1).replace("e+", "e") : String(Math.round(v)));

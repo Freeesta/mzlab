@@ -270,6 +270,44 @@ pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
         .with("value", value)
 }
 
+fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)>> {
+    let mut exclude = Vec::new();
+    // The Data view supplies triples so delimiters in labels and reasons stay literal.
+    // Keep the command line's text syntax for existing plans.
+    if let Some(value) = param(params, "exclude") {
+        match value {
+            Value::Arr(rows) => {
+                for row in rows {
+                    match row.arr() {
+                        [Value::Str(a), Value::Str(s), Value::Str(why)]
+                            if !a.trim().is_empty() && !s.trim().is_empty() =>
+                        {
+                            exclude.push((a.clone(), s.clone(), why.clone()));
+                        }
+                        _ => return Err(bad_param("exclude", "expected three strings")),
+                    }
+                }
+            }
+            Value::Str(_) => {}
+            _ => return Err(bad_param("exclude", "expected text or triples")),
+        }
+    }
+    for item in param(params, "exclude").and_then(Value::str).unwrap_or("")
+        .split(';')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+    {
+        let mut parts = item.splitn(3, '|').map(str::trim);
+        match (parts.next(), parts.next(), parts.next()) {
+            (Some(a), Some(s), why) if !a.is_empty() && !s.is_empty() => {
+                exclude.push((a.to_string(), s.to_string(), why.unwrap_or("").to_string()))
+            }
+            _ => return Err(bad_param("exclude", item)),
+        }
+    }
+    Ok(exclude)
+}
+
 pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     let text = |n: &str, d: &'static str| {
         param(params, n)
@@ -318,40 +356,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     } else {
         vec![(String::new(), is)]
     };
-    let mut exclude = Vec::new();
-    // The Data view supplies triples so delimiters in labels and reasons stay literal.
-    // Keep the command line's text syntax for existing plans.
-    if let Some(value) = param(params, "exclude") {
-        match value {
-            Value::Arr(rows) => {
-                for row in rows {
-                    match row.arr() {
-                        [Value::Str(a), Value::Str(s), Value::Str(why)]
-                            if !a.trim().is_empty() && !s.trim().is_empty() =>
-                        {
-                            exclude.push((a.clone(), s.clone(), why.clone()));
-                        }
-                        _ => return Err(bad_param("exclude", "expected three strings")),
-                    }
-                }
-            }
-            Value::Str(_) => {}
-            _ => return Err(bad_param("exclude", "expected text or triples")),
-        }
-    }
-    for item in text("exclude", "")
-        .split(';')
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-    {
-        let mut parts = item.splitn(3, '|').map(str::trim);
-        match (parts.next(), parts.next(), parts.next()) {
-            (Some(a), Some(s), why) if !a.is_empty() && !s.is_empty() => {
-                exclude.push((a.to_string(), s.to_string(), why.unwrap_or("").to_string()))
-            }
-            _ => return Err(bad_param("exclude", item)),
-        }
-    }
+    let exclude = exclusions(params)?;
     let states = match param(params, "states").and_then(|v| v.str()) {
         None => states::accepted("quant.curve", &[]),
         Some(list) => states::parse(list).map_err(|w| bad_param("states", w))?,
