@@ -9,7 +9,7 @@ Read docs/coda/BRIEF.md.
 **Read first.** `docs/agenti/mzml-matrix.md`, `docs/agenti/readers-open.md`, `crates/mzlab-core/src/mzml.rs` (`parse_loop`, `Losses`), `mzml/peaks.rs` (`assemble`), `mzml/help*` (helper workers: errors come back in order), `readers/skips.rs` (`Skips`, `SPECTRUM_DAMAGED` = `warn.file.damaged`, already used by the vendor readers: the spectrum stays as a row with no points), `readers_finite.rs`, `scantable.rs` (`finished`: NaN RT or TIC in a header).
 
 **Do.**
-1. Engine: a spectrum whose arrays fail with a `damages_one` error becomes the header with no points; NaN/infinite points are dropped (m/z and intensity together, the rest kept); each such spectrum is counted. The table and the engine keep the same number of spectra (the index build compares them).
+1. Engine: a spectrum whose arrays fail with a `damages_one` error becomes the header with no points (never a valid Numpress array: today `err.file.numpress` is returned for every Numpress array, so first tell an unsupported or undecodable array from a decodable one and keep the existing Numpress reader for the valid ones); NaN/infinite points are dropped (m/z and intensity together, the rest kept); each such spectrum is counted. The table and the engine keep the same number of spectra (the index build compares them).
 2. `Losses` of `parse_counted` carries the count with `warn.file.damaged` (truncated keeps priority); the CLI writes it on stderr and exits 3 like the readers; the site's loading row shows it (`lr.js`, same as "N scans missing").
 3. A NaN RT or TIC in a header: the row keeps 0 and is counted, not a refusal.
 4. Chromatograms: the same rule (points dropped or empty trace, counted).
