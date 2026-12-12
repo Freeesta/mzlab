@@ -28,7 +28,7 @@ fn spectrum(neg: bool) -> (Vec<f64>, Vec<f64>) {
             }
         }
     }
-    pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    mzlab_core::sortc::slice_by(&mut pts, |a, b| a.0.total_cmp(&b.0));
     pts.into_iter().unzip()
 }
 
