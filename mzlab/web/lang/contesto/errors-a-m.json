@@ -156,6 +156,8 @@
   "error.generic.native": "The command line and the app variant of the previous key; {detail} = technical message from the engine.",
   "err.cli.answer": "CLI error: an engine route answered in a shape the command cannot split; {route} = the route.",
   "err.cli.usage": "Engine error message of a command line the CLI cannot use; {message} = what is wrong.",
+  "err.carryover.table": "Error of quant carryover and of the carry-over table: the area table cannot be read; {detail} = what is missing (empty, no area column, no file or sample column, no id, channel or label column, no table).",
+  "err.carryover.param": "Error of quant carryover: a parameter out of range; {name} = the parameter (threshold_pct).",
   "err.manint.autoIons": "Error of the integrations table: the optional auto column group was asked together with the ion scale, which leaves it out.",
   "err.cli.file": "CLI error: a file cannot be read; {path} = the file.",
   "err.msn.rules.document": "CLI error: a file given to msn rules sum is not an msn-rules/1 document; {path} = the file.",
