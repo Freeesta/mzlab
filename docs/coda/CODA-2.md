@@ -54,3 +54,8 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | CITATION-PREFERRED | `docs/coda/prompt/CITATION-PREFERRED.md` | needs owner decision: the DOI of the preprint (planned 15 Jan 2027) | M · `preferred-citation` in CITATION.cff |
 | LISTINGS-SUBMIT | `docs/coda/prompt/LISTINGS-SUBMIT.md` | needs owner decision: submissions use the owner's accounts | M · bio.tools, MS software lists, forum answer |
 | DOI-ORCID-FILL | `docs/coda/prompt/DOI-ORCID-FILL.md` | needs owner decision: after the Zenodo release gives the DOI and the ORCID is chosen | M · fill `DOI` in `cite.rs` and `doi`/`orcid` in `CITATION.cff` |
+| RAW-VERSION-NEAREST | `docs/coda/prompt/RAW-VERSION-NEAREST.md` | READ-PARTIAL-ALL | tolerance study: Thermo .raw of an unknown version read with the nearest layout, checked |
+| VERSION-NEAREST-OTHERS | `docs/coda/prompt/VERSION-NEAREST-OTHERS.md` | RAW-VERSION-NEAREST | tolerance study: SCIEX block version, Agilent field type, Bruker compression |
+| SILENT-DAMAGE-CHECKS | `docs/coda/prompt/SILENT-DAMAGE-CHECKS.md` | READ-REPORT-ONE | tolerance study: junk in Thermo trailers changes scan headers with no warning; mzML checksum |
+| MZML-XML-RESYNC | `docs/coda/prompt/MZML-XML-RESYNC.md` | READ-PARTIAL-ALL | tolerance study: one broken XML element refuses a whole mzML |
+| READ-REPORT-ONE | `docs/coda/prompt/READ-REPORT-ONE.md` | READ-PARTIAL-ALL | tolerance study: one read report in site, app, CLI, with "Donate this file" |
