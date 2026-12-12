@@ -323,7 +323,7 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   u.hidden=false;
   u.querySelector('[data-a=close]').onclick=closeUnopen;if(rep.quota)QUOTALOTTO.wire(u);
   u.querySelectorAll(".diag").forEach((/** @type {HTMLElement} */ el,/** @type {number} */ i)=>DIAG.cabla(el,DG[i],window.MZLAB_VERSION,T));}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!window.CLOSABLE?.top()&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});   // one Esc, one surface: an open help box («How to convert») goes first
 // a .wiff without its .scan is the method of the mzML files made from it (same SHA-1): else it waits for its .scan
 async function loneWiffs(/** @type {{ lone?: { e: { stem: string, wiff: File }, rb: any }[] }} */ wr,/** @type {CaricaRep} */ rep){
   for(const {e,rb} of wr.lone||[]){try{const r=await rb.metodoWiff(e.wiff);if(r.matched.length){WIFF_WAIT.delete(CartCarica.pairKey(e.wiff,e.stem));rep.notes.push(I18N.t("load.note.wiffMethod",{name:e.wiff.name,n:r.matched.length,files:namesCut(r.matched.map((/** @type {{ name: string }} */ x)=>x.name),3)}));continue}}catch(_){}

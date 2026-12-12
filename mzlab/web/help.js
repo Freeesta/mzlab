@@ -55,7 +55,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);
     pop.style.left = left + "px"; pop.style.top = top + "px";
   }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!pop.hidden) e.preventDefault(); close(); });      // one Esc closes only the help box, not the notice that opened it
   addEventListener("scroll", e => { if (!pop.contains(/** @type {Node} */ (e.target))) close(); }, true);
 })();
 // the download button under the drop zone is for the site: inside the desktop app it makes no sense

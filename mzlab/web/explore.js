@@ -1043,8 +1043,7 @@ function plotSheets(/** @type {Pannello} */ p) {
   if (ibOf(p)) metaRows.push([{ v: I18N.t("export.meta.ibk"), b: true }, ibkText(ibOf(p))]);
   else if (p.fondo && p.fondo.mode === "auto") metaRows.push([{ v: I18N.t("export.meta.fondoAuto"), b: true }, fondoText(p)]);
   const subT = window.SUBREF ? SUBREF.text(p) : "";
-  if (subT) metaRows.push([{ v: I18N.t("export.meta.sub"), b: true }, subT]);
-  if (window.AMPLI && AMPLI.text(p)) metaRows.push([{ v: I18N.t("export.meta.amp"), b: true }, AMPLI.text(p) + " · " + I18N.t("export.note.amp")]);
+  if (subT) metaRows.push([{ v: I18N.t("export.meta.sub"), b: true }, subT]); if (window.AMPLI && AMPLI.text(p)) metaRows.push([{ v: I18N.t("export.meta.amp"), b: true }, AMPLI.text(p) + " · " + I18N.t("export.note.amp")]);
   out.push({ name: I18N.t("export.sheet.meta"), rows: metaRows, widths: [24, 60] });
   if (subT) out.push({ name: I18N.t("export.sheet.notes"), rows: [[{ v: I18N.t("export.meta.sub"), b: true }, subT], [I18N.t("export.note.sub")]], widths: [28, 60] });
   if (ibOf(p)) out.push({ name: I18N.t("export.sheet.notes"), rows: [[{ v: I18N.t("export.meta.ibkApplied"), b: true }, ibkText(ibOf(p))], [I18N.t("export.note.ibk")]], widths: [28, 60] });
