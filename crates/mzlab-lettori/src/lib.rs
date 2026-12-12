@@ -226,6 +226,27 @@ pub fn open_listing(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, true, None)
 }
 
+/// `open_bare` for the engine of the site, which reads a SCIEX pair through the `sciex` module (`natives/open.rs` of `mzlab-wasm`): `listing` reads the pair from its container and
+/// index alone, `sample` decodes the blocks of the injection at that position alone (the index builder of one injection), as the engine's own reader does; other formats open as `open_bare`.
+#[cfg(any(feature = "sciex", feature = "tutte"))]
+pub fn open_bare_part(
+    mut fs: FileSet,
+    limits: &Limits,
+    listing: bool,
+    sample: Option<usize>,
+) -> Result<Box<dyn Reader>> {
+    match sample {
+        Some(c)
+            if riconosci(&mut fs).is_some_and(|v| v.id == mzlab_core::wiff::reader::ENTRY.id) =>
+        {
+            Ok(Box::new(finite::Finished::new(
+                mzlab_core::wiff::reader::open_only(fs, limits, Some(c))?,
+            )))
+        }
+        _ => open_as(fs, limits, listing, None),
+    }
+}
+
 /// `open` for a route that reads the sample of id `id` only (`None`: the first): a SCIEX pair decodes the scan blocks of that injection alone (the others are listed and built when asked),
 /// any other format opens as `open` does.
 pub fn open_sample(fs: FileSet, limits: &Limits, id: Option<u32>) -> Result<Box<dyn Reader>> {
