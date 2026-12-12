@@ -4,7 +4,7 @@ Read docs/coda/BRIEF.md.
 
 **Goal.** The 0.93 drafts of mzML were written as `x.mzML0.93.xml` (HUPO-PSI/mzML `examples/`); other tools save mzML with a `.xml` name. A file whose first 4 KB hold `<mzML` or `<indexedmzML` opens as an mzML whatever its name, in the site, the app and the CLI.
 
-**Read first.** `docs/studies/MZML_ANY_FILE_STUDY.md`, `docs/agenti/mzml-matrix.md`, `crates/mzlab-core/src/spechead/legacy.rs` (0.9x names already read like 1.1), the accepted-type checks: `err.file.notAccepted` in the CLI (`grep -rn notAccepted crates/mzlab-cli/src`), the page's drop and open paths (`lettori-famiglie.js`, `shell.js`), the app's open dialog filter.
+**Read first.** `docs/studies/MZML_ANY_FILE_STUDY.md`, `docs/agenti/mzml-matrix.md`, the spechead readers in `crates/mzlab-core/src/spechead/` (0.9x-name support is claimed but unverified: confirm it first), the accepted-type checks: `err.file.notAccepted` in the CLI (`grep -rn notAccepted crates/mzlab-cli/src`), the page's drop and open paths (`lettori-famiglie.js`, `shell.js`), the app's open dialog filter.
 
 **Do.** Content sniffing for `.xml` (and no extension) before the type refusal; the 0.93 names that 0.99 does not have (e.g. `runList`, `Scan Time` written with another name, `spectrumType`) checked against the three HUPO 0.93 examples (fetch them in the test from a pinned GitHub commit if the network allows, else write synthetic twins). Level, polarity, RT, precursor equal to their 0.99 twins.
 

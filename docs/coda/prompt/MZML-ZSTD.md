@@ -2,7 +2,7 @@ Read docs/coda/BRIEF.md.
 
 # MZML-ZSTD: mzML arrays compressed with zstd (PSI-MS 2025 terms)
 
-**Goal.** OpenMS 3.5 writes binary arrays with `MS:1003780` zstd compression, `MS:1003781` byte-shuffled zstd and `MS:1003782` dictionary-encoded zstd. mzLab reads them today as plain bytes (`err.file.mzmlLengths`). Read them in the site, the app and the CLI.
+**Goal.** OpenMS 3.6 writes binary arrays with `MS:1003780` zstd compression, `MS:1003781` byte-shuffled zstd and `MS:1003782` dictionary-encoded zstd. mzLab reads them today as plain bytes (`err.file.mzmlLengths`). Read them in the site, the app and the CLI.
 
 **Read first.** `docs/studies/MZML_ANY_FILE_STUDY.md`, `crates/mzlab-core/src/mzmlarray.rs` (decode, `Inflate`), `numarray.rs`, the CV definitions of the three terms (psi-ms.obo on GitHub, HUPO-PSI/psi-ms-CV) for the shuffle and dictionary layouts, OpenMS `src/openms/source/FORMAT/MSNumpressCoder.cpp`/`Base64.cpp` for what it writes, its test file `src/tests/class_tests/openms/data/MzMLFile_zstd.mzML`. `ruzstd` is already an optional dependency of `mzlab-lettori`.
 
