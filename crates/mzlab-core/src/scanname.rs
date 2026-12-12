@@ -2,90 +2,95 @@
 //! `SIM ms`; Agilent `Scan`, `Product Ion`; Bruker `TOF MS`, `PASEF`; Shimadzu `Q1 Scan`. Read from the scan-type tag of the scan table or
 //! from the filter text; `None` when the file does not name it (Waters functions, a plain mzML), so the page shows only the generic kind.
 
-use crate::idxread::Scan;
+use crate::idxread::{Scan, KINDS, SPECIAL};
 
 /// The Thermo scan types of a filter string (`FTMS + p ESI Full ms [..]`): the word, then its `ms`, `ms2`, `msx`, `pr`, `cnl` words.
 const THERMO: [&str; 7] = ["Full", "SIM", "SRM", "CRM", "Z", "Q1MS", "Q3MS"];
 /// At most this many names per item: a list longer than that says nothing on one line.
 const MAX: usize = 6;
+/// The Analyst name of each scan type of `idxread::KINDS`, in its order (an index, not a lookup by tag: a smaller engine .wasm).
+const ANALYST: [&str; KINDS.len()] = [
+    "Precursor Ion",
+    "Neutral Loss",
+    "Neutral Gain",
+    "EMC",
+    "TDF",
+    "ER",
+    "EPI",
+    "Product Ion",
+    "EMS",
+    "Q1 MS",
+    "MS3",
+];
 
-/// The Analyst name of a SCIEX scan-type tag (`idxread::KINDS`).
-fn sciex(tag: &str) -> &'static str {
-    match tag {
-        "Q1" => "Q1 MS",
-        "PI" => "Product Ion",
-        "EMS" => "EMS",
-        "EPI" => "EPI",
-        "MS3" => "MS3",
-        "PREC" => "Precursor Ion",
-        "NL" => "Neutral Loss",
-        "NG" => "Neutral Gain",
-        "EMC" => "EMC",
-        "TDF" => "TDF",
-        "ER" => "ER",
-        _ => "",
-    }
+/// A Thermo stage word after the scan type: `ms`, `ms2`.., `msx`, `pr`, `cnl`, `cng` (Thermo writes them lower case).
+#[inline(never)]
+fn stage(x: &str) -> bool {
+    matches!(x, "msx" | "pr" | "cnl" | "cng")
+        || x.strip_prefix("ms")
+            .is_some_and(|d| d.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// The maker's name in a filter text, `None` when the text is not one a reader of a known maker writes.
+#[inline(never)]
 pub fn from_filter(f: &str) -> Option<String> {
     let f = f.trim();
     // Agilent (`agilent::run::filter_of`): `Scan`, `SIM 123.1,..`, `MRM`, `Product ion`; a GC run starts with `EI `
     let a = f.strip_prefix("EI ").unwrap_or(f);
-    match a {
-        "Scan" | "MRM" => return Some(a.into()),
-        "Product ion" => return Some("Product Ion".into()),
-        _ if a.starts_with("SIM ") && !a.contains(" ms") => return Some("SIM".into()),
-        _ => {}
+    let fixed = match a {
+        "Scan" | "MRM" => Some(a),
+        "Product ion" => Some("Product Ion"),
+        _ if a.starts_with("SIM ") && !a.contains(" ms") => Some("SIM"),
+        _ => None,
+    };
+    if let Some(n) = fixed {
+        return Some(n.into());
     }
     let w: Vec<&str> = f.split_whitespace().collect();
-    // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`
-    if let ["TOF", second, ..] = w.as_slice() {
-        return Some(match *second {
-            "MS" => "TOF MS".into(),
-            "MS2" => "TOF MS2".into(),
-            k => (*k).to_string(),
-        });
+    let scan = |t: &str| if t == "SIM" { "SIM" } else { "Scan" };
+    let mut out = String::new();
+    match w.as_slice() {
+        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`
+        ["TOF", k, ..] => {
+            if *k == "MS" || *k == "MS2" {
+                out.push_str("TOF ");
+            }
+            out.push_str(k);
+        }
+        // Shimadzu (`shimadzu::load`): `Q1 event 2 scan`, `Q1 event 2 SIM`, GC `EI scan`
+        [q, "event", _, t] => {
+            out.push_str(q);
+            out.push(' ');
+            out.push_str(scan(t));
+        }
+        ["EI", t] => out.push_str(scan(t)),
+        // Thermo: the text from the scan-type word through at most two stage words after it
+        _ => {
+            let (mut at, mut n) = (None, 0);
+            for x in f.split(' ') {
+                let end = x.as_ptr() as usize - f.as_ptr() as usize + x.len();
+                match at {
+                    None if THERMO.contains(&x) => at = Some((end - x.len(), end)),
+                    Some((a, _)) if n < 2 && stage(x) => (at, n) = (Some((a, end)), n + 1),
+                    Some(_) => break,
+                    None => {}
+                }
+            }
+            let (a, e) = at?;
+            out.push_str(&f[a..e]);
+        }
     }
-    // Shimadzu (`shimadzu::load`): `Q1 event 2 scan`, `Q1 event 2 SIM`, GC `EI scan`
-    if let [q, "event", _, t] = w.as_slice() {
-        return Some(format!("{q} {}", if *t == "SIM" { "SIM" } else { "Scan" }));
-    }
-    if let ["EI", t] = w.as_slice() {
-        return Some(if *t == "SIM" { "SIM" } else { "Scan" }.into());
-    }
-    // Thermo: the scan-type word and the stage words that follow it
-    let i = w.iter().position(|x| THERMO.contains(x))?;
-    let tail = w[i + 1..]
-        .iter()
-        .take_while(|x| {
-            let l = x.to_ascii_lowercase();
-            l == "msx"
-                || l == "pr"
-                || l == "cnl"
-                || l == "cng"
-                || (l.starts_with("ms") && l[2..].bytes().all(|b| b.is_ascii_digit()))
-        })
-        .take(2);
-    Some(
-        std::iter::once(w[i])
-            .chain(tail.copied())
-            .collect::<Vec<_>>()
-            .join(" "),
-    )
+    Some(out)
 }
 
 /// The maker's name of one scan: the SCIEX experiment first (the file names it), then the filter text, then the special kind of the scan.
 pub fn of_scan(s: &Scan) -> Option<String> {
-    if let Some(t) = s.scan_type() {
-        return Some(sciex(t).to_string()).filter(|n| !n.is_empty());
+    let k = usize::from(s.kind).checked_sub(1);
+    let analyst = k.and_then(|i| ANALYST.get(i)).map(|n| n.to_string());
+    if k.is_some_and(|i| i >= SPECIAL) {
+        return analyst;
     }
-    from_filter(&s.filter).or_else(|| {
-        s.kind_name()
-            .map(sciex)
-            .filter(|n| !n.is_empty())
-            .map(String::from)
-    })
+    from_filter(&s.filter).or(analyst)
 }
 
 /// The distinct maker's names of `scans`, in the order they first appear, at most `MAX`; scans with the filter and tag of the one
