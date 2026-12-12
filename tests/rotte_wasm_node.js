@@ -19,6 +19,8 @@ const scan = () => scanMod || (scanMod = require(path.join(process.argv[2], "mzl
 const ms2 = () => ms2Mod || (ms2Mod = require(path.join(process.argv[2], "mzlab_rawms2_wasm.js")));
 // api/search (search/1) lives in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
+// api/cmd_fuzzy (cmd-fuzzy/1) lives in the lazy module `cmdfuzzy` (crates/mzlab-cmdfuzzy-wasm)
+let fuzzyMod; const cmdfuzzy = () => fuzzyMod || (fuzzyMod = require(path.join(process.argv[2], "mzlab_cmdfuzzy_wasm.js")));
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `rawxic`; "" = a channel with no scans
 const specSum = s => {
@@ -57,7 +59,7 @@ const run = s => {
     case "estimate_set": return { s: rotte().estimate_set(s.body) };
     case "union_tables": return { s: rotte().union_tables(s.body) };
     case "lr_ricerca": return { s: wasm.search_number(s.body) };
-    case "lr_cmd_fuzzy": return { s: wasm.search_commands(s.body) };
+    case "lr_cmd_fuzzy": return { s: cmdfuzzy().search_commands(s.body) };
     case "lr_search": return { s: search().search_box(s.body) };
     case "lr_reflist": return { s: wasm.reflist_parse(s.body) };
     case "lr_reflist_match": return { s: wasm.reflist_match(s.body) };

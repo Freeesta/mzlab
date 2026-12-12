@@ -2453,6 +2453,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-cmdfuzzy-wasm"
+version = "1.0.3"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-core"
 version = "1.0.3"
 dependencies = [
