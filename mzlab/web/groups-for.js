@@ -62,7 +62,7 @@ window.GROUPSFOR = (() => {
     anchor = from;
     box = document.createElement("div"); box.className = "gby-menu"; box.setAttribute("role", "menu"); box.setAttribute("aria-label", t("groups.menu"));
     const r = btn().getBoundingClientRect();
-    document.body.append(box);
+    document.body.append(box); window.CLOSABLE?.add(box, () => close(), btn(), { x: false });
     btn().setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", away, true);
     box.onkeydown = e => {

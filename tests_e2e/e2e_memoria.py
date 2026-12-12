@@ -11,7 +11,7 @@ def step(name, fn):
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 LAB = "(()=>{const g=document.querySelector('#kframe').contentDocument.querySelector('#mzlab-labels');return g?g.childNodes.length:-1})()"
 KEYS = ["mzlab.a11y", "mzlab.bench.info", "mzlab.bar.hr", "mzlab.bar.side", "mzlab.bar.lr", "mzlab.blank", "mzlab.comp", "mzlab.contaminants",
-        "mzlab.contaminants.excluded", "mzlab.contaminants.on", "mzlab.convopen", "mzlab.draw.boxes", "mzlab.draw.tools", "mzlab.fair", "mzlab.flgrp",
+        "mzlab.contaminants.excluded", "mzlab.contaminants.on", "mzlab.draw.boxes", "mzlab.draw.tools", "mzlab.fair", "mzlab.flgrp",
         "mzlab.lib.folder", "mzlab.lib.thresholds", "mzlab.lists.active", "mzlab.lr", "mzlab.map", "mzlab.pca",
         "mzlab.peaks", "mzlab.pool", "mzlab.prefs", "mzlab.profile", "mzlab.qaqc", "mzlab.reference", "mzlab.tunit", "mzlab.unopen", "mzlab.upd.last", "mzlab-labels", "mzlab-theme"]
 BAD = ["{", "null", "[]", "123", '"x"', '{"a":1}', "[1,2,3]", "undefined", "x" * 5000]

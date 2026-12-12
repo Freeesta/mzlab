@@ -113,13 +113,5 @@ I18N.add("en", {
   "conv.dad.w.no_uv_trace": "The file has no UV trace to move.",
   "conv.dad.w.delay_unmatched": "No UV peak matches the TIC, so 0 min was applied.",
   "conv.dad.w.delay_short": "The traces are too short to compare, so 0 min was applied.",
-  "conv.dl.needsApp": "Update the desktop app to save the mzML",
-  "conv.help.summary": "Don't have mzML files?",
-  "conv.help.hint": "You loaded {types} files: convert them like this.",
-  "conv.help.step1": "Thermo, SCIEX, Agilent, Waters, Shimadzu and Bruker files open directly, but most readers are not yet checked against an independent converter. If a file does not open or a number looks wrong, convert it to mzML with MSConvert. Download <b>ProteoWizard</b> (it includes MSConvert), free, for Windows: <a href=\"https://proteowizard.sourceforge.io/download.html\" target=\"_blank\" rel=\"noopener noreferrer\">proteowizard.sourceforge.io</a>.",
-  "conv.help.step2": "Open <b>MSConvert</b>, drag your files (<code>.raw</code>, <code>.wiff</code>, <code>.d</code>…) into the list and press <b>Add</b> (a <code>.wiff</code> must sit next to its <code>.wiff.scan</code>).",
-  "conv.help.step3": "Output format: <b>mzML</b>.",
-  "conv.help.step4": "Press <b>Start</b>: the <code>.mzML</code> files appear in the output folder.",
-  "conv.help.step5": "Load the <code>.mzML</code> files here.",
-  "conv.help.desktop": "You don't need to convert .raw files: drop them in the box above and the app converts them."
+  "conv.dl.needsApp": "Update the desktop app to save the mzML"
 });

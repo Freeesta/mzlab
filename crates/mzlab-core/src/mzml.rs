@@ -353,7 +353,11 @@ fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode)
     // the spectra the list declares, the spectra whose end was read (optical ones included) and whether the document closes
     let (mut spec_declared, mut spec_read, mut closed) = (0usize, 0usize, false);
     loop {
-        let ev = xml.read_event_into(&mut buf).map_err(xml_error)?;
+        let ev = match xml.read_event_into(&mut buf) {
+            // every syntax error of the reader is input that ends inside a markup: a cut file, read up to its last whole item
+            Err(quick_xml::Error::Syntax(_)) => break,
+            ev => ev.map_err(xml_error)?,
+        };
         match ev {
             Event::Eof => break,
             Event::Start(ref e) | Event::Empty(ref e) => {

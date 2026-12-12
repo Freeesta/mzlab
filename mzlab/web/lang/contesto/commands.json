@@ -1,3 +1,4 @@
 {
-  "cmd.panel.files": "Label of the side-panel toggle in a window narrower than 900 px; {n} = number of files in the sample table."
+  "cmd.panel.files": "Label of the side-panel toggle in a window narrower than 900 px; {n} = number of files in the sample table.",
+  "cmd.spec.amplify": "Undo history label of the action that adds or removes amplified spectrum stretches."
 }

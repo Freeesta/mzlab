@@ -50,11 +50,14 @@ async function go({ files = pairFiles(), listed = [], same = [], samples = sampl
   assert.equal(r.calls.probe, 0, "no probe on a cache hit");
   assert.equal(r.calls.samples, 1);
   assert.equal(r.res.files.length, 0);
-  // a variant pair goes to the module, even when the engine fails on it
+  // a variant pair is a native sample the engine reads through the module (`mod`), even when the engine's own reader fails on it: no stand, no mzML written
   r = await go({ probe: { reasons: ["variant"], samples: [{ id: 1, name: "v", size: 2 }] }, nativeError: Object.assign(new Error("x"), { json: { error: "err.file.foreign" } }) });
-  assert.equal(r.calls.stand, 1); assert.equal(r.calls.retriable, 0);
-  assert.deepEqual(r.res.files.map(f => f.stood), [true]);
+  assert.equal(r.calls.stand, 0); assert.equal(r.calls.retriable, 0);
+  assert.deepEqual(r.res.files.map(f => f.mzlabNat && f.mzlabNat.mod), ["sciex"]);
   assert.equal(r.res.errs.length, 0);
+  // a variant the module lists no sample of (it cannot open the pair, a TOF): its conversion by the module tells why
+  r = await go({ probe: { reasons: ["variant"], samples: [] } });
+  assert.equal(r.calls.stand, 1); assert.deepEqual(r.res.files.map(f => f.stood), [true]);
   // no module: the engine alone, one parse
   r = await go({});
   assert.equal(r.calls.samples, 1); assert.equal(r.res.files.length, 2);

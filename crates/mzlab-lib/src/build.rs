@@ -16,6 +16,8 @@ use mzlab_picchi::sortc;
 mod index;
 pub(crate) use index::read_meta_record;
 use index::{chunk_dir_bytes, copy_stream, entry_bytes, write_index};
+#[path = "build_parts/dedup.rs"]
+mod dedup;
 #[path = "build_parts/record.rs"]
 mod record;
 use record::{quantise_into, record_into};
@@ -39,6 +41,8 @@ pub struct BuildOpts {
     pub clean: CleanOpts,
     /// Kind and technique stated by the caller; what is left `None` is detected from the records.
     pub declared: Declared,
+    /// Leaves out a spectrum that repeats one already added (`build_parts/dedup.rs`); off for user imports, on for the public packages.
+    pub dedup: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -67,6 +71,8 @@ pub struct Builder<T: Scratch> {
     opts: BuildOpts,
     next_orig: u32,
     emptied: u64,
+    merged: u64,
+    dedup: Option<dedup::Dedup>,
     detect: Detect,
     /// Buffers of `add`, reused from one spectrum to the next.
     q_buf: Vec<(u32, f64)>,
@@ -83,6 +89,8 @@ impl<T: Scratch> Builder<T> {
             opts,
             next_orig: 0,
             emptied: 0,
+            merged: 0,
+            dedup: opts.dedup.then(dedup::Dedup::default),
             detect: Detect::default(),
             q_buf: Vec::new(),
             rec_buf: Vec::new(),
@@ -99,11 +107,16 @@ impl<T: Scratch> Builder<T> {
         self.keys.len()
     }
 
+    /// Spectra left out so far as repeats of an earlier one (`BuildOpts::dedup`).
+    pub fn merged(&self) -> u64 {
+        self.merged
+    }
+
     pub fn is_empty(&self) -> bool {
         self.keys.is_empty()
     }
 
-    /// Cleans and stores a spectrum. `Ok(false)`: nothing left after the cleaning (counted, not an error).
+    /// Cleans and stores a spectrum. `Ok(false)`: nothing left after the cleaning, or a repeat left out by `dedup` (counted, not an error).
     pub fn add(&mut self, s: &Spectrum) -> Result<bool> {
         if self.keys.len() as u64 >= MAX_SPECTRA as u64 - 1 {
             return Err(Error::too_large("spectra"));
@@ -123,6 +136,12 @@ impl<T: Scratch> Builder<T> {
         let mut rec = std::mem::take(&mut self.rec_buf);
         rec.clear();
         record_into(&mut rec, s, &q, mx, orig);
+        if self.dedup.as_mut().is_some_and(|d| d.repeats(s, &rec)) {
+            self.merged += 1;
+            self.q_buf = q;
+            self.rec_buf = rec;
+            return Ok(false);
+        }
         let off = u32::try_from(self.store.len(S_REC)).map_err(|_| Error::too_large("records"))?;
         self.keys
             .try_reserve(1)

@@ -31,6 +31,7 @@ struct Parts {
     larg: Option<u64>,
     cod: Option<Encoding>,
     cut: usize,
+    idx_cut: bool,
 }
 
 impl Loading<'_> {
@@ -43,12 +44,17 @@ impl Loading<'_> {
         let cut_idx = in_file(c, "err.file.indexCut", &name("IDX"));
         let dat = c.search(&name("DAT"));
         let dat_len = dat.map_or(0, |i| c.fs.members[i].dim);
+        // an index cut inside a row is read up to its last whole row; with none whole the function is left out
+        let mut inside = false;
         let mut rows = match &idx_b {
-            Some(b) => match idx::read(b, &c.limits, dat_len)? {
-                Some(r) => r,
+            Some(b) => match idx::read_cut(b, &c.limits, dat_len)? {
+                Some((r, cut)) => {
+                    inside = cut;
+                    r
+                }
                 None => {
                     let why = format!("{} cut inside a row", name("IDX"));
-                    return Ok(self.left_out(f, idx::whole_rows(b, dat_len), why, cut_idx));
+                    return Ok(self.left_out(f, 0, why, cut_idx));
                 }
             },
             None => Vec::new(),
@@ -66,7 +72,7 @@ impl Loading<'_> {
             let e = in_file(c, "err.file.folderIncomplete", &name("IDX"));
             return Ok(self.left_out(f, 0, why, e));
         }
-        let Some(cut) = cuts(&mut rows, larg, dat.is_some(), dat_len, ha_idx) else {
+        let Some((cut, tail)) = cuts(&mut rows, larg, dat.is_some(), dat_len, ha_idx) else {
             let why = format!("{} does not match {}", name("IDX"), name("DAT"));
             return Ok(self.left_out(f, rows.len(), why, cut_idx));
         };
@@ -85,6 +91,7 @@ impl Loading<'_> {
             larg,
             cod,
             cut,
+            idx_cut: inside || tail,
         };
         self.whole(c, f, p)
     }
@@ -130,6 +137,7 @@ impl Loading<'_> {
             livello: 1,
             polarita,
             cut: p.cut,
+            idx_cut: p.idx_cut,
             left_out: None,
         };
         Ok((fun, warning))
@@ -174,6 +182,7 @@ impl Loading<'_> {
             livello: 1,
             polarita,
             cut: 0,
+            idx_cut: false,
             left_out: Some(rows.max(1)),
         };
         (fun, Some(note))
