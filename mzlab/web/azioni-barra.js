@@ -122,5 +122,5 @@
     }
     if (ch) bar.paint(p);
   };
-  setTimeout(() => loadScript("panel-menu.js"), 1000);
+  setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); }, 1000);      // «Amplify region…» of the spectrum menu (amplifica.js)
 })();

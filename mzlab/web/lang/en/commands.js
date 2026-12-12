@@ -223,6 +223,7 @@ I18N.add("en", {
   "cmd.display": "display options",
   "cmd.source": "panel choice",
   "cmd.spec.ruler": "ruler",
+  "cmd.spec.amplify": "amplify region",
   "cmd.qaqc.lab": "QA/QC",
   "cmd.qaqc.name": "Series QA/QC",
   "cmd.qaqc.tip": "Blanks, internal standards, drift and mass accuracy",
