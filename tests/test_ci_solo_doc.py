@@ -95,9 +95,28 @@ def test_agent_settings_have_exact_paths():
         assert not ci.solo([path])
 
 
+def review_enabled(settings):
+    assert isinstance(settings, dict)
+    reviews = settings.get("reviews", {})
+    assert isinstance(reviews, dict)
+    auto = reviews.get("auto_review", {})
+    assert isinstance(auto, dict)
+    enabled = auto.get("enabled", True)
+    assert isinstance(enabled, bool)
+    return enabled
+
+
+def test_review_settings_defaults():
+    assert review_enabled({"language": "en-US"})
+    assert review_enabled({"reviews": {"auto_review": {"drafts": False}}})
+    assert not review_enabled({"reviews": {"auto_review": {"enabled": False}}})
+    with pytest.raises(AssertionError):
+        review_enabled({"reviews": {"auto_review": {"enabled": "false"}}})
+
+
 def test_review_settings_parse_when_present():
     import yaml
     path = ROOT / ".coderabbit.yaml"
     if path.exists():
         settings = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert isinstance(settings["reviews"]["auto_review"]["enabled"], bool)
+        review_enabled(settings)
