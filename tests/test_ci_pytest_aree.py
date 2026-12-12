@@ -120,3 +120,70 @@ def test_the_native_sources_of_the_app_select_only_the_tests_that_name_it_or_wal
 def test_in_the_real_repository_an_app_source_keeps_the_app_parity_tests():
     out = set(aree.left_out(["crates/mzlab-desktop/src/main.rs"]))
     assert "tests/test_parita_rotte_app.py" not in out and "tests/test_ci_inputs.py" not in out and "tests/test_lettori_parita.py" in out
+
+
+@pytest.fixture
+def crates(repo):
+    def put(rel: str, text: str) -> None:
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8")
+    put("crates/a/Cargo.toml", '[package]\nname = "pa"\n[dependencies]\npb = { path = "../b" }\n')
+    put("crates/b/Cargo.toml", '[package]\nname = "pb"\n[target.wasm32.dependencies]\nserde = "1"\n')
+    put("crates/c/Cargo.toml", '[package]\nname = "pc"\n[dev-dependencies]\npb = { path = "../b" }\n')
+    put("crates/d/Cargo.toml", '[package]\nname = "pd"\n')
+    put("crates/d/src/lib.rs", 'const J: &str = include_str!("../../../docs/d.json");\n')
+    put("tests/test_build_a.py", "from cargo_util import build\nbuild('--release', '-p', 'pa')\n")
+    put("tests/test_build_c.py", "from cargo_util import example\nexample('pc', 'demo')\n")
+    put("tests/test_build_cli.py", "import cargo_util as cu\ncu.cli('--help')\n")
+    put("tests/test_build_dyn.py", "from cargo_util import build\nfor n in NAMES:\n    build('-p', n)\n")
+    put("tests/test_build_list.py", "import subprocess\nsubprocess.run(['cargo', 'test', '-p', 'pd'])\n")
+    return repo
+
+
+def test_a_crate_file_selects_only_the_tests_whose_builds_reach_it(crates):
+    out = names(["crates/c/src/lib.rs"])
+    assert "tests/test_build_a.py" in out and "tests/test_build_list.py" in out
+    assert {"tests/test_build_c.py", "tests/test_build_dyn.py", "tests/test_rust.py", "tests/test_viahelper.py"}.isdisjoint(out)
+    out = names(["crates/b/src/lib.rs"])                    # pa and pc both depend on pb (a dev-dependency counts)
+    assert {"tests/test_build_a.py", "tests/test_build_c.py"}.isdisjoint(out) and "tests/test_build_list.py" in out
+
+
+def test_every_test_with_a_build_it_cannot_read_stays_selected(crates):
+    for f in ("crates/a/src/lib.rs", "crates/d/src/lib.rs", "crates/zzz/src/lib.rs"):
+        assert "tests/test_build_dyn.py" not in names([f]) and "tests/test_viahelper.py" not in names([f])
+    assert aree.test_packages(crates / "tests/test_build_dyn.py") is None and aree.test_packages(crates / "tests/test_build_a.py") == {"pa"}
+    assert aree.test_packages(crates / "tests/test_build_cli.py") == {"mzlab-cli"}           # not in this workspace: every Rust input counts
+    assert aree.crate_dirs(crates / "tests/test_build_cli.py") is None
+
+
+def test_lockfile_toolchain_and_an_embedded_file_follow_the_crate(crates):
+    assert names(["Cargo.lock"]) == set() == names(["rust-toolchain.toml"])
+    out = names(["docs/d.json"])
+    assert "tests/test_build_list.py" not in out and "tests/test_build_a.py" in out
+
+
+def test_in_the_real_repository_every_non_literal_build_keeps_every_rust_input():
+    import ast
+    for t in aree.tests():
+        if not aree.calls_cargo(t):
+            continue
+        for n in ast.walk(ast.parse(t.read_text(encoding="utf-8"))):
+            fn = getattr(n, "func", None)
+            name = getattr(fn, "id", getattr(fn, "attr", ""))
+            if isinstance(n, ast.Call) and name in ("build", "installed", "wasm_module") and not all(isinstance(a, ast.Constant) for a in n.args):
+                assert aree.crate_dirs(t) is None, t.name
+
+
+def test_a_prebuilt_group_is_skipped_when_no_selected_test_needs_it(crates, monkeypatch, capsys):
+    import ci_prebuilt
+    monkeypatch.setattr(ci_prebuilt, "GROUPS", {"g1": ["build -p pa"], "g2": ["build -p pd"]})
+    for t in ("test_build_dyn.py", "test_build_cli.py", "test_rust.py", "test_rust_web.py", "test_rust_docs.py", "test_viahelper.py", "test_viahelper_node.py", "test_viamodule.py"):
+        (crates / "tests" / t).unlink()                  # only the tests with known builds are left
+    def run(group, files):
+        monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+        monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+        monkeypatch.setattr(aree, "changed", lambda base: files)
+        assert aree.main(["--build", "abc", "--group", group]) == 0
+        return capsys.readouterr().out
+    assert run("g2", ["crates/a/src/lib.rs"]) == "solo=true\n" and run("g1", ["crates/a/src/lib.rs"]) == ""
+    assert run("g2", ["crates/d/src/lib.rs"]) == "" and run("g1", ["crates/d/src/lib.rs"]) == "solo=true\n"

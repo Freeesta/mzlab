@@ -29,10 +29,12 @@ window.DESKUPD = (() => {
 
   function offer(r, silent) {
     if (r.version) ver = r.version;
-    if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [closeBtn()]); }
+    // «Previous version» lives here, not in the settings: it is wanted only when an update works badly, right after a check by hand
+    if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [...(prev ? [["back", I18N.t("update.back.button")]] : []), closeBtn()]); }
     else if (r.status === "store") { if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
     else if (r.status === "available") {
       if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
+      if (!silent) { setTimeout(go, 0); return; }                              // asked by hand: the click was the consent, the download starts at once (after check() frees `busy`)
       show(EH(I18N.t("update.notice")), [["go", I18N.t("update.download")], closeBtn()]);
     } else if (r.status === "newapp") {
       // no public download: text without the link
@@ -83,17 +85,13 @@ window.DESKUPD = (() => {
   const state = () => later("state"), back = () => later("back");
   const lsGet = k => { try { return localStorage.getItem(NOMI.KEY(k)) || ""; } catch (_) { return ""; } };
 
-  const ACT = { close, go, copy: () => DESKUPDERR.copy(), restart: () => T().core.invoke("update_restart") };
+  const ACT = { close, go, back, copy: () => DESKUPDERR.copy(), restart: () => T().core.invoke("update_restart") };
 
-  // row of the settings popup (only in the desktop app)
-  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span><span class="ic">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</span>${I18N.t("update.settings.label")}</span><span style="display:flex;gap:6px">${prev ? `<button id="uip-back" type="button">${I18N.t("update.back.button")}</button>` : ""}<button id="uip-upd" type="button">${I18N.t("update.settings.button")}</button></span></div>`
-    + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "")
-    + (window.IMPCOMP ? IMPCOMP.sw(I18N.t("selfupdate.bg.label"), I18N.t("selfupdate.bg.title"), 'id="uip-bg"', bgOn(), "") : "") : "";
+  // row of the settings popup (only in the desktop app): one line, the turning arrow checks and downloads what it finds
+  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
+    + (SITO_PUBBLICO.scaricaApp && window.IMPCOMP ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
     const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
-    const bk = d.querySelector("#uip-back"); if (bk) bk.onclick = () => { d.remove(); back(); };
-    const g = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-bg"));
-    if (g) g.onchange = () => { try { if (g.checked) localStorage.removeItem(NOMI.KEY("bg.off")); else localStorage.setItem(NOMI.KEY("bg.off"), "1"); } catch (_) { /* optional */ } };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
@@ -132,8 +130,10 @@ window.DESKUPD = (() => {
   const ask = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
-  // Switch «Background updates» (on by default; qqq.bg.off = "1" turns it off)
-  const bgOn = () => { try { return localStorage.getItem(NOMI.KEY("bg.off")) !== "1"; } catch (_) { return true; } };
+  // A newer app version is always downloaded in the background, except while Light mode holds background work (leggera.js: battery,
+  // data saving): then the install click downloads it. The old switch is gone: its stored value is dropped without a word.
+  try { localStorage.removeItem(NOMI.KEY("bg.off")); } catch (_) { /* storage blocked */ }
+  const bgOn = () => !(window.LEGGERA && LEGGERA.on());
   // Newer release of the app: aggiorna-app.js
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
   // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`daily`).
