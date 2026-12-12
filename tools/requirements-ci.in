@@ -1,0 +1,4 @@
+# Python packages of the jobs that build or publish release output (desktop.yml, release.yml); test-only jobs install their own.
+# Regenerate the hashed file: uv pip compile --universal --generate-hashes --python-version 3.13 tools/requirements-ci.in -o tools/requirements-ci.txt
+numpy
+playwright

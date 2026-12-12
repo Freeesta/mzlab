@@ -89,6 +89,7 @@ try:
             pg.fill("#bug-what", "Fail test"); pg.route("https://mzlab-feedback.*/**", lambda r: r.abort())
             pg.click("#bug-send"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.startsWith('Not sent')")
             assert pg.input_value("#bug-what") == "Fail test", "a failed send keeps the text"
+            r.errs[:] = [e for e in r.errs if "mzlab-feedback" not in str(e) and e != ("console.error", "Failed to load resource: net::ERR_FAILED")]      # the aborted request above is the test itself, not a page error
             pg.unroute("https://mzlab-feedback.*/**"); pg.fill("#bug-what", "")
         step("Send: nothing before the press, one POST of exactly the preview, kind/title/body only; a failure keeps the text", send)
         def link():

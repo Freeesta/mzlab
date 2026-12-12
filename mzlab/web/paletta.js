@@ -2,34 +2,25 @@
 // @ts-check
 "use strict";
 // Search box (the 🔍 button of the toolbar, Ctrl+K / ⌘K): one field for commands, numbers and formulas.
-// Words are looked up among the commands of BARRA.commands (by name, without accents, by partial words); a number or a
+// Words are looked up among the commands of BARRA.commands by the engine (name, label, keywords; letters in order, one typo); a number or a
 // formula also gets "compatible with" rows from ricerca.js (shown above the commands). Empty: first what is not in the bar at this width, then the recent commands.
 // Enter runs, ↑ ↓ move, Esc closes (keys only, no printed hint). The list of commands is the one of barra.js: nothing is registered here.
 
 // Pure helpers of the box, outside the module closure (the closure keeps only the state and the DOM).
 const PAL_GROUPS = ["tools", "hr", "panel", "graphs", "app"], PAL_RECENT = "mzlab.pal.recent", PAL_RECENT_N = 5;
-const palNorm = (/** @type {unknown} */ s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const palGroupOf = (/** @type {any} */ c) => (c.group || (c.item || c.hr ? "hr" : "tools"));
 const palKw = (/** @type {any} */ c) => I18N.t(`cmd.${c.id}.kw`);
 
-// every word of the query must be inside the name, the short label or the keywords; names count more than keywords
-function palSearch(/** @type {string} */ q, /** @type {any[]} */ cands) {
-  const toks = palNorm(q).split(/\s+/).filter(Boolean);
-  const out = [];
-  cands.forEach((c, i) => {
-    const name = palNorm(BARRA.name(c)), lab = palNorm(BARRA.lab(c)), k = palNorm(palKw(c));
-    let score = 0;
-    for (const w of toks) {
-      const inName = name.indexOf(w);
-      if (inName >= 0) score += (inName === 0 || name[inName - 1] === " ") ? 0 : 1;
-      else if (lab.includes(w)) score += 2;
-      else if (k.includes(w)) score += 3;
-      else return;
-    }
-    out.push({ c, score, i });
-  });
-  out.sort((a, b) => a.score - b.score || PAL_GROUPS.indexOf(palGroupOf(a.c)) - PAL_GROUPS.indexOf(palGroupOf(b.c)) || a.i - b.i);
-  return out.map(x => x.c);
+// The engine (Rust, `cmd-fuzzy/1`) scores every command: each word of the query must be in the name, the short label or the keywords,
+// in order but not side by side ("intgr"), or one typo away ("xci"); exact words first, then the recent commands, then the group order.
+const palPlain = (/** @type {unknown} */ s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "");
+async function palSearch(/** @type {string} */ q, /** @type {any[]} */ cands) {
+  const body = { q: palPlain(q), recent: palRecentIds(), items: cands.map(c => ({ id: c.id, name: palPlain(BARRA.name(c)), label: palPlain(BARRA.lab(c)), kw: palPlain(palKw(c)), group: PAL_GROUPS.indexOf(palGroupOf(c)) })) };
+  try {
+    const r = await (await fetch("api/cmd_fuzzy", { method: "POST", body: JSON.stringify(body) })).json();
+    const byId = new Map(cands.map(c => [c.id, c]));
+    return (r.hits || []).map((/** @type {any} */ h) => byId.get(h.id)).filter(Boolean);
+  } catch (_) { return []; }   // no engine for this route (reference engine of the tests): no command is listed
 }
 
 // recent commands (ids in localStorage, optional: the page works without it)
@@ -68,7 +59,7 @@ const PALETTE = (() => {
   let rows = [], shown = [];      // shown: the blocks on screen
   let sel = 0;
   let prev = null;
-  let seq = 0, timer = 0;
+  let seq = 0, timer = 0, work = Promise.resolve();
   const MAX_CMD = 12;
 
   const t = (k, p) => I18N.t(k, p);
@@ -92,7 +83,7 @@ const PALETTE = (() => {
     list = box.querySelector("#pal-l");
     live = box.querySelector("#pal-n");
     note = box.querySelector("#pal-e");
-    input.addEventListener("input", () => render(input.value));
+    input.addEventListener("input", () => { work = render(input.value); });
     input.addEventListener("keydown", onKey);
     box.addEventListener("pointerdown", e => { if (e.target === box) close(true); });
     list.addEventListener("click", e => { const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("li[data-i]")); if (li) run(+(li.dataset.i || 0)); });
@@ -113,12 +104,14 @@ const PALETTE = (() => {
     live.textContent = rows.length ? (input.value.trim() ? t("pal.count", { n: rows.length }) : "") : pending || !input.value.trim() ? "" : t("pal.empty");
   }
 
-  function render(q) {
+  async function render(q) {
     const my = ++seq, s = q.trim();
     clearTimeout(timer);
     sel = 0;
+    const found = s ? await search(q) : [];
+    if (my !== seq) return;
     const outIds = new Set(s ? [] : BARRA.notInBar().map(c => c.id));
-    const cmds = s ? search(q).slice(0, MAX_CMD).map(palCmdRow) : palRecentIds().filter(id => !outIds.has(id)).map(id => candidates().find(c => c.id === id)).filter(Boolean).map(palCmdRow);
+    const cmds = s ? found.slice(0, MAX_CMD).map(palCmdRow) : palRecentIds().filter(id => !outIds.has(id)).map(id => candidates().find(c => c.id === id)).filter(Boolean).map(palCmdRow);
     const out = s ? [] : BARRA.notInBar().map(palCmdRow);      // the tools and links that are not in the bar at this width come first
     const cmdBlock = { title: t(s ? "pal.grp.commands" : "pal.grp.recent"), rows: cmds };
     const rich = s && window.RICERCA;      // the engine reads the text (search/1): a number, a formula, a jump, or a name of the lists (rows below the commands)
@@ -145,7 +138,7 @@ const PALETTE = (() => {
   function onKey(e) {
     if (e.key === "ArrowDown") { e.preventDefault(); mark(sel + 1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); mark(sel - 1); }
-    else if (e.key === "Enter") { e.preventDefault(); run(sel); }
+    else if (e.key === "Enter") { e.preventDefault(); work.then(() => run(sel)); }      // a fast typist: the commands of the last key first
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (e.key === "Tab") { e.preventDefault(); mark(sel + (e.shiftKey ? -1 : 1)); }
   }

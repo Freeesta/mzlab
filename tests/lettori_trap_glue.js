@@ -9,6 +9,9 @@ const answer = () => {
 export default async () => {};
 export const probe = answer;
 export const open = () => 7;
+// the `sciex` module's opening of a part of a pair (lettore-esterno.js): the part asked is kept for the test
+export const open_part = (names, sizes, read, sha1, part) => { globalThis.fakePart = part; return 8; };
+export const native_samples = () => answer();
 export const samples = () => answer();
 export const close = () => {};
 export const early_tic = () => { answer(); return Float64Array.from([0, 1, 5, 6]); };
