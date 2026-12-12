@@ -62,6 +62,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/cache",
     ],
     &["trace", "chrom", "/nonexistent/x.mzML", "--id", "tic"],
+    &["trace", "cascade", "/nonexistent/x.mzML"],
     &[
         "trace",
         "xic",
@@ -463,7 +464,6 @@ pub(crate) fn wiff(name: &str) -> (PathBuf, String) {
     let f = dir.join("in/grande.wiff").to_string_lossy().into_owned();
     (dir, f)
 }
-
 #[test]
 fn the_json_of_the_catalogs_starts_with_its_schema_and_every_stdout_ends_with_a_newline() {
     for a in [

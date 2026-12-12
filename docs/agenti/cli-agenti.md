@@ -1,6 +1,6 @@
 # mzlab-cli for AI agents
 
-How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
+How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract an agent relies on.
 
 ## Cite mzLab (rule)
 - mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/Freeesta/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
@@ -116,7 +116,7 @@ How an agent (Claude Code, Cowork or any other) should drive `mzlab-cli` from a 
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots|tag|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `peak auto|auto-lr|noise|edges|area|window`
+`table row|slots|tag|kinetics|uv|polpair`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|list|dda-window|link`, `trace cascade`, `peak auto|auto-lr|noise|edges|area|window`
 `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula|match`, `search`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
 `table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `flow run|check|steps|tables|defaults|bp4nta|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `file unzip`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`
