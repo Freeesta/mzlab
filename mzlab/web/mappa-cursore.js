@@ -20,7 +20,7 @@ const MAPCURSORE = (() => {
    * @param {number} px font size @param {number} asc @param {number} hh @param {(n: number, st?: string) => string} fpx */
   const label = (g, W, q, x0, guide, px, asc, hh, fpx) => {
     g.font = fpx(11.5, "500 "); const w = g.measureText(q.t).width, right = q.tip + 4 + w <= W - 2;
-    const by = right ? q.y + Math.round(px * .35) : Math.max(asc + 1, Math.min(q.y, guide ? guide.y : q.y) - 5);   // above the bar and the guide, never past the top edge
+    const by = right ? q.y + Math.round(px * .35) : Math.max(asc + 1, Math.min(q.y, guide ? guide.y : q.y) - 2 - (hh - asc));   // box 2 px above the bar and the guide at any text size, never past the top edge
     const x = right ? q.tip + 4 : Math.min(W - 2 - w, Math.max(x0 + 2, q.tip - 3 - w));
     g.strokeText(q.t, x, by); g.fillText(q.t, x, by); g.font = fpx(12.5);
     return { t: q.t, x, y: by - asc, w, h: hh, ly: q.y, tip: q.tip, right, i: q.i, cur: true };
