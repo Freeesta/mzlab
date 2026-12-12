@@ -19,7 +19,7 @@ const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the ph
 const SHOWN = { sha: "read", open: "open", scans: "scans", chrom: "chrom" };  // the name of the phase the page shows
 
 /** @typedef {{ name: string, store: string, size: number, mtime?: number, sha256?: string, sha1?: string, probe?: string }} StubMember (`mtime`: lastModified of the file given; the fingerprints taken during the copy; a stub without them gets them from the engine as before) */
-/** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean }} Stub */
+/** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean, mod?: string }} Stub (`mod`: the readers module the engine reads the dataset through, a SCIEX variant) */
 
 /** the stub in a File of the archive, or null when it is an ordinary file (an mzML, a member) */
 export async function readStub(/** @type {Blob} */ f) {
@@ -63,8 +63,8 @@ function waitLate(/** @type {SharedArrayBuffer} */ sab) {
   return Atomics.load(i, 0) === 1 ? JSON.parse(new TextDecoder().decode(new Uint8Array(sab, 8, i[1]).slice())) : null;
 }
 
-export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[]) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
-  await ext.prepara(j.st.members.map(x => x.name), j.st.members);
+export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
+  await ext.prepara(j.st.members.map(x => x.name), j.st.members, j.st.mod);
   const sizes = j.files.map(f => f.size), all = sizes.reduce((a, b) => a + b, 0) || 1, high = sizes.map(() => 0);
   const given = prints(j.st.members) || (j.late ? () => waitLate(/** @type {SharedArrayBuffer} */ (j.late)) : undefined), w = given ? { ...W, sha: 0, scans: W.scans + W.sha } : W;          // the fingerprints of the copy, now or once the first pass is done: no phase to read the members again
   const order = ["sha", "open", "scans", "chrom"];
@@ -90,35 +90,35 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
     return stats;
   } finally { fonti.forEach(f => f.close()); }
 }
-/** the SRM traces of a sample (`srm::impacchetta` bytes; mzFinder integrates the MRM files from them, no mzML is written): `native_srm` gives the bytes once to its sink @param {Stub} st @param {(st: Stub) => Promise<Blob[]>} memberFiles @param {Function} native_srm @param {{ prepara: (names: string[], known?: StubMember[]) => Promise<void> }} ext */
+/** the SRM traces of a sample (`srm::impacchetta` bytes; mzFinder integrates the MRM files from them, no mzML is written): `native_srm` gives the bytes once to its sink @param {Stub} st @param {(st: Stub) => Promise<Blob[]>} memberFiles @param {Function} native_srm @param {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} ext */
 async function srmDi(st, memberFiles, native_srm, ext) {
   const files = await memberFiles(st);
-  await ext.prepara(st.members.map(x => x.name), st.members);
+  await ext.prepara(st.members.map(x => x.name), st.members, st.mod);
   /** @type {Uint8Array | null} */ let out = null;
   await viaHandles(st, files, rd => native_srm(st.members.map(x => x.name), Float64Array.from(files.map(f => f.size)), rd, st.c, st.centroid, (/** @type {Uint8Array} */ b) => { out = b; }));
   return out;
 }
 
-/** the samples of the dataset a page describes: JSON `{format, samples: [{id, name, scans}]}` @param {Function} native_samples @param {{ prepara: (names: string[], known?: StubMember[]) => Promise<void> }} ext @param {{ name: string, blob: Blob }[]} members */
+/** the samples of the dataset a page describes: JSON `{format, samples: [{id, name, scans}]}` @param {Function} native_samples @param {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void>, direct: (names: string[], fn: string) => Function | null }} ext @param {{ name: string, blob: Blob }[]} members */
 async function samplesDi(native_samples, ext, members, listing) {
   await ext.prepara(members.map(x => x.name));
-  const rd = reader(members.map(x => x.blob), undefined);
-  return native_samples(members.map(x => x.name), Float64Array.from(members.map(x => x.blob.size)), rd, !!listing);
+  const rd = reader(members.map(x => x.blob), undefined), names = members.map(x => x.name);
+  return (ext.direct(names, "native_samples") || native_samples)(names, Float64Array.from(members.map(x => x.blob.size)), rd, !!listing);      // a SCIEX pair: the listing of the `sciex` module
 }
 
 /** `parentms2/1` of a reference MS2 recorded in a vendor file (the Flow parent card): `parent_ms2_native` of the engine over the dropped Files, a `.raw` through `thermo`
- * @param {Function} parent_ms2_native @param {{ prepara: (names: string[], known?: StubMember[]) => Promise<void> }} ext @param {{ members: { name: string, blob: Blob }[], sample?: number, file: string, scan: number, sha?: string }} m */
+ * @param {Function} parent_ms2_native @param {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} ext @param {{ members: { name: string, blob: Blob }[], sample?: number, file: string, scan: number, sha?: string }} m */
 async function parentMs2Di(parent_ms2_native, ext, m) {
   await ext.prepara(m.members.map(x => x.name));
   const rd = reader(m.members.map(x => x.blob), undefined);
   return parent_ms2_native(m.members.map(x => x.name), Float64Array.from(m.members.map(x => x.blob.size)), rd, m.sample ?? undefined, m.file, m.scan, m.sha || undefined);
 }
 
-/** the byte ranges of the members that the samples `text` (`1,3,5`) of a dataset need: JSON `sample-select/1` with `--ranges` of the engine's `sample_ranges` (container and index read, the data file never) @param {Function} sample_ranges @param {{ prepara: (names: string[], known?: StubMember[]) => Promise<void> }} ext @param {{ name: string, blob: Blob }[]} members @param {string} text */
+/** the byte ranges of the members that the samples `text` (`1,3,5`) of a dataset need: JSON `sample-select/1` with `--ranges` of the engine's `sample_ranges` (container and index read, the data file never) @param {Function} sample_ranges @param {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void>, direct: (names: string[], fn: string) => Function | null }} ext @param {{ name: string, blob: Blob }[]} members @param {string} text */
 async function planDi(sample_ranges, ext, members, text) {
   await ext.prepara(members.map(x => x.name));
-  const rd = reader(members.map(x => x.blob), undefined);
-  return sample_ranges(members.map(x => x.name), Float64Array.from(members.map(x => x.blob.size)), rd, text);
+  const rd = reader(members.map(x => x.blob), undefined), names = members.map(x => x.name);
+  return (ext.direct(names, "sample_ranges") || sample_ranges)(names, Float64Array.from(members.map(x => x.blob.size)), rd, text);
 }
 
 /** The series of the instrument log (`status:…`, `trailer:…`) of a sample of a maker's file: one session of the module is kept for them and closed when idle (a second copy of a big file is not held longer than it is used). */
@@ -134,7 +134,7 @@ function registroDi(stubOf, memberFiles, ext, jerr) {
       const st = await stubOf(name);
       if (!st) jerr("err.session.fileNotFound");
       const files = await memberFiles(st);
-      await ext.prepara(st.members.map(m => m.name));
+      await ext.prepara(st.members.map(m => m.name), undefined, st.mod);
       const s = await viaHandles(st, files, rd => ext.open(st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), rd));      // the session outlives the handles (idle: none held); its later reads use the Blobs
       if (!s) jerr("err.route.unavailable");
       log = { name, s, timer: 0 };
@@ -323,7 +323,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
   /** the same for a stub not written yet (the index opened ahead, rust-ahead-slots.js) */
   async function attachStub(/** @type {any} */ engine, /** @type {Stub} */ st, /** @type {number} */ slot) {
     const files = await memberFiles(st);      // the engine keeps ONE open reader per dataset key: samples copied apart (other byte ranges, other stores) need a key of their own, so it names the stores too
-    await ext.prepara(st.members.map(m => m.name), st.members);
+    await ext.prepara(st.members.map(m => m.name), st.members, st.mod);
     engine.native_attach(slot, st.ds + "|" + st.members.map(m => m.store).join(","), st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), reader(files, undefined), st.c, st.centroid);
   }
 
@@ -343,7 +343,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
       if (o) [member.sha256, member.sha1, member.probe] = o;
     }
     /** @type {Stub} */
-    const st = { mzlab: MAGIC, ds: nat.key, c: nat.c, id: nat.id, centroid: !!nat.centroid, members, size: total, dim: nat.size != null ? nat.size : null }; if (sul) { await ensureRoom(total * (ROOM - 1) / ROOM, m.name); st.sul = true; if (post) post({ op: "notice", key: "load.sulPosto", params: { name: m.name } }); }      // the room of its index alone      // size = the sum of the members (what the index records); dim = the size of this sample to show
+    const st = /** @type {Stub} */ ({ mzlab: MAGIC, ds: nat.key, c: nat.c, id: nat.id, centroid: !!nat.centroid, members, size: total, dim: nat.size != null ? nat.size : null }); if (nat.mod) st.mod = nat.mod; if (sul) { await ensureRoom(total * (ROOM - 1) / ROOM, m.name); st.sul = true; if (post) post({ op: "notice", key: "load.sulPosto", params: { name: m.name } }); }      // the room of its index alone      // size = the sum of the members (what the index records); dim = the size of this sample to show
     stubs.delete(m.name);
     return ARCH.put("files", m.name, new TextEncoder().encode(JSON.stringify(st))).then(f => { pre.landed(members); return f; });      // a stub points to its members now: the sweep keeps them (pre)
   }
@@ -367,7 +367,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     const st = await stubOf(m.name);
     if (!st) jerr("err.session.fileNotFound");
     const files = await memberFiles(/** @type {Stub} */ (st));
-    await ext.prepara(/** @type {Stub} */ (st).members.map(x => x.name), /** @type {Stub} */ (st).members);
+    await ext.prepara(/** @type {Stub} */ (st).members.map(x => x.name), /** @type {Stub} */ (st).members, /** @type {Stub} */ (st).mod);
     const write = await writerOf(/** @type {Stub} */ (st), native_to_mzml, m.dad_delay || "");
     const sink = await rawSink(m.dest, m.cap || 0);
     let written = 0, last = 0, scans = 0, scansTotal = null;

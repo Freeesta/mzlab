@@ -76,7 +76,7 @@ export async function pop(p, lb) {
   el.append(field("nm", j.nm, T("xwc.pop.nm")), field("bw", j.bw, T("xwc.pop.bw")), msg, row);
   p._xwLb = lb;
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(lb) ? lb : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // an arrow in the bar is far from the panel: the popover goes under the header
-  p.el.appendChild(el); p._xwPop = el; AZIONI.expanded(p, "xwcl", true);
+  p.el.appendChild(el); p._xwPop = el; AZIONI.expanded(p, "xwcl", true); window.CLOSABLE?.add(el, () => close(p), lb);
   el.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - el.offsetWidth - 6)) + "px"; el.style.top = br.bottom - pr.top + 4 + "px";
   const [fn, fb] = /** @type {HTMLInputElement[]} */ ([...el.querySelectorAll("input")]);
   const apply = (/** @type {boolean} */ add) => {

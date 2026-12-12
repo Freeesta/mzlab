@@ -106,3 +106,15 @@ fn a_finite_d_reads_through_the_guard() {
     };
     assert_eq!(key(readers::open(fs, &Limits::sito())), "ok");
 }
+
+/// Junk that decodes to finite numbers no instrument writes (a negative m/z step: the m/z array goes back down) is `err.file.scanImplausible`
+/// through the guard, so the scan is left out and counted instead of passing for data (tolerance study, `readers::plausible`).
+#[test]
+fn an_implausible_scan_is_damaged_not_data() {
+    let Some(dir) = pairs() else { return };
+    let fs = pair(&dir, Some(HEADER[1]), -HEADER[1]);
+    assert_eq!(
+        key(readers::open(fs, &Limits::sito())),
+        "err.file.scanImplausible"
+    );
+}

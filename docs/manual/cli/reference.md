@@ -44,6 +44,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`peak`](ref-peak.md) | 8 | Peak detection, limits, areas and signal-to-noise. |
 | [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 6 | Masses, isotope patterns and formulas. |
+| [`search`](ref-search.md) | 1 | What a typed text is compatible with, as the search box answers it. |
 | [`mol`](ref-mol.md) | 19 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |

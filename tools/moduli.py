@@ -73,7 +73,7 @@ def cambi(mod: dict[str, dict], base: dict[str, dict]) -> list[str]:
     out = []
     for n, r in mod.items():
         if n not in base:
-            out.append(f"NEW {n}: cap {r['tetto']} — a new .wasm module is an owner decision")
+            out.append(f"NEW {n}: cap {r['tetto']} — a new .wasm module, see `Which module` in wasm-caps.md")
     out += [f"REMOVED {n}" for n in base if n not in mod]
     for n, r in mod.items():
         if n in base and r["tetto"] != base[n]["tetto"]:

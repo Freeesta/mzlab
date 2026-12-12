@@ -1,7 +1,7 @@
 """Disegno, Quick draw: the SMILES field is also a compound search (disegno-cerca.js over the molecules database). A name prefix lists suggestions, Enter or a click draws the
 structure of the chosen one; a pasted SMILES is drawn without a search and an invalid one shows the message; the field is a labelled combobox (keyboard, 24 px).
 Needs the built site (tools/build_site.py). Run from the repo root: python3 tests_e2e/e2e_disegno_cerca.py"""
-# covers: mzlab/web/disegno-cerca.js
+# covers: mzlab/web/disegno-cerca.js, mzlab/web/disegno-verifica.js
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -73,6 +73,18 @@ try:
             wait_for_js(pg, "document.querySelectorAll('.molc [role=option]').length > 0", timeout=30000)
             assert any(o.lower().startswith("caffeine") for o in options()), options()
         step("accents in the typed name are ignored", accents)
+
+        def straight():
+            pg.fill("#ex-smi", "NC(=O)N1c2ccccc2C=Cc2ccccc12"); pg.click("#ex-load")
+            wait_for_js(pg, "document.getElementById('ex-smi').value === ''", timeout=30000)
+            box = pg.evaluate("""async () => {
+              const ket = JSON.parse(await document.querySelector('#kframe').contentWindow.ketcher.getKet()), last = ket[ket.root.nodes[ket.root.nodes.length - 1].$ref].atoms;
+              const xs = last.map(a => a.location[0]), ys = last.map(a => a.location[1]);
+              return { n: last.length, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), n1: last.filter(a => a.label === "N").map(a => a.location[1]) };
+            }""")
+            assert box["n"] == 18 and box["w"] > box["h"], box
+            assert box["n1"][0] > box["n1"][1], "the ring nitrogen (second in SMILES order) sits above the urea nitrogen: " + str(box)   # y grows upward in KET
+        step("a pasted SMILES is drawn straight: long axis horizontal, rings above the urea (carbamazepine)", straight)
 
         def nothing():
             type_into("zzzqqqxx")

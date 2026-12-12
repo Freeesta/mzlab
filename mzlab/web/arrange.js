@@ -201,6 +201,7 @@ function arrOpenMenu(/** @type {any} */ p, /** @type {any} */ g) {
     else if (e.key === "Tab") arrCloseMenu(false);
   });
   closeOutside(arrMenu, e => g.contains(e.target), () => arrCloseMenu(false), true);
+  window.CLOSABLE?.add(arrMenu, () => arrCloseMenu(true), g, { x: false });
   (btns().find(b => b.getAttribute("aria-disabled") !== "true") || btns()[0]).focus();
 }
 function arrGrip(/** @type {any} */ p) {

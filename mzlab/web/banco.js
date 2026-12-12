@@ -110,7 +110,7 @@ const BANCO = (() => {
     pop.innerHTML = h`<div class="row"><label>${I18N.t("bn.scan.type")} <select data-sp="type">${raw(opt("", I18N.t("bn.filt.all")) + gs.map(g => opt(g.key, `${g.label || g.key} ×${nfmt(g.n)}`)).join(""))}</select></label>
       <label>${I18N.t("bn.scan.where")} <select data-sp="where">${raw([["below", I18N.t("bn.scan.at.below")], ["above", I18N.t("bn.scan.at.above")], ["end", I18N.t("bn.scan.at.end")], ["top", I18N.t("bn.scan.at.top")]].map(([k, l]) => opt(k, l)).join(""))}</select></label></div>
       <div class="lst" role="listbox" tabindex="0" aria-label="${EH(I18N.t("bn.scan.list"))}"></div><div class="muted" data-sp="n"></div>`;
-    document.body.appendChild(pop); scanPop = pop;
+    document.body.appendChild(pop); scanPop = pop; window.CLOSABLE?.add(pop, () => { closeScanPop(); btn.focus(); }, btn);
     const r = btn.getBoundingClientRect(); PLACE.at(pop, r.left, r.bottom + 2, r.top - 2, 4);
     document.addEventListener("pointerdown", scanAway, true);      // armed at once: a timer could fire after a quick tap
     const L = /** @type {HTMLElement} */ (pop.querySelector(".lst")), N = /** @type {HTMLElement} */ (pop.querySelector('[data-sp="n"]')), tp = /** @type {HTMLSelectElement} */ (pop.querySelector('[data-sp="type"]')), wh = /** @type {HTMLSelectElement} */ (pop.querySelector('[data-sp="where"]'));

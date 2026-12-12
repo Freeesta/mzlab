@@ -247,7 +247,8 @@ try:
         def hr_menu():
             pg.focus("#stbar [data-cmd-car=scan]"); pg.keyboard.press("ArrowDown"); pg.wait_for_selector("#stmenu")
             items = pg.evaluate("[...document.querySelectorAll('#stmenu [role^=menuitem]')].map(b=>b.innerText.trim())")
-            assert items == ["Header of the scan", "List of the scans", "Precursor tree"], items
+            assert items == ["Header of the scan", "List of the scans", "Precursor tree", "Fragmentation graph"], items
+            assert pg.evaluate("document.querySelector('#stmenu [role^=menuitem]:last-child').getAttribute('aria-disabled')") == "true", "the graph needs one MSn infusion open alone: grey, with the reason"
             pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'lst' && document.querySelector('#sb-title').innerText.startsWith('List of the scans')")
             assert pg.is_visible("#hrinfo") and pg.evaluate("BARRA.curTab") == "lst" and pg.inner_text("#sb-title").startswith("List of the scans")
             assert pg.evaluate("document.querySelector('#stbar [data-cmd-main=scan]').getAttribute('aria-label')") == "Scan: List of the scans"
@@ -366,9 +367,9 @@ try:
             assert "Isotope simulation" in pg.inner_text("#pal-l") and "High resolution" in pg.inner_text("#pal-l")
             pg.keyboard.press("Enter"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'iso'")
             assert pg.evaluate("BARRA.curTab") == "iso" and pg.is_visible("#hrinfo")
-            close_side(pg); pg.keyboard.press("Control+k"); pg.keyboard.type("panel on left"); pg.keyboard.press("Enter"); wait_for_js(pg, "BARRA.side === 'left'")
+            close_side(pg); pg.keyboard.press("Control+k"); pg.keyboard.type("panel on left"); pg.keyboard.press("Enter"); gone("#paletta"); wait_for_js(pg, "BARRA.side === 'left'")
             assert pg.evaluate("BARRA.side") == "left"
-            pg.keyboard.press("Control+k"); pg.keyboard.type("panel on right"); pg.keyboard.press("Enter"); wait_for_js(pg, "BARRA.side === 'right'"); assert pg.evaluate("BARRA.side") == "right"
+            pg.keyboard.press("Control+k"); pg.keyboard.type("panel on right"); pg.keyboard.press("Enter"); gone("#paletta"); wait_for_js(pg, "BARRA.side === 'right'"); assert pg.evaluate("BARRA.side") == "right"
             pg.evaluate("BARRA.setSide('left')")
         step("palette in HR: the HR items are there («Panel on left / right» too), Enter opens the panel", palette_hr)
 

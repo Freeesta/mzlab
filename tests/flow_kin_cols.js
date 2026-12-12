@@ -1,4 +1,4 @@
-// The class columns of the feature table view (flow/lazy/flow-kin-cols.js without the DOM): one set per condition, a number that is not there (NaN) shows empty and never 0, a table without the block has no column.
+// The class columns of the feature table view (flow/lazy/flow-kin-cols.js without the DOM): one set per condition, a number that is not there (NaN) shows empty and never 0, a table without the block has no column; the best class of a row for the map markers.
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert");
 const ctx = vm.createContext({});
 ctx.FLOW = {};
@@ -23,4 +23,10 @@ assert.strictEqual(by("kin1_max_t0").cell({ id: 7 }), "");
 assert.strictEqual(by("kin1_max_t0").sort({ id: 7 }), -1);
 assert.strictEqual(by("kin0_max_t0").cell({ id: 7 }), "5");
 assert.strictEqual(by("kin0_class").cell({ id: 99 }), "");
+// the class of the row for the map markers: the best of its conditions (bell < rising < decreasing < background), and the time-0 files of the sample list
+assert.strictEqual(F.kineticOf({ meta: {} }, null, []), null);
+const k = F.kineticOf(data, [{ kind: "t0" }, { kind: "sample" }, { kind: "t0" }], ["a", "b", "c"]);
+assert.deepStrictEqual([7, 9, 99].map(id => k.cls(id)), ["bell", "rising", ""]);
+assert.strictEqual(k.ref, "a, c");
+assert.strictEqual(F.kineticOf(data, null, ["a"]).ref, "");
 console.log("ok");

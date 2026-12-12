@@ -2,7 +2,7 @@
 // @ts-check
 "use strict";
 // ONE Esc for the whole data view. The things Esc can take back register here with a priority; one press runs ONE of them, the most urgent:
-// menus and tooltips (10), dialogs (20) keep their own handlers (this file only steps aside), 26 the isotope comparison table (iso-table.js), then 30 pending step / measure, 40 playback of the scans,
+// menus and tooltips (10), dialogs (20) and whatever registered with closable.js keep their own handlers (this file only steps aside), 26 the isotope comparison table (iso-table.js), then 30 pending step / measure, 40 playback of the scans,
 // 50 full screen of a panel, 60 the isotope pattern over the active spectrum (spettro.js). Lower number = first. The side drawer (barra.js) closes only when this file did nothing (it sees the event as defaultPrevented).
 // Also: a dialog that closes leaving the focus on the body or on a hidden control (its opener was an item of a menu that hid itself) gives it to the nearest visible control.
 const ESC = (() => {
@@ -17,7 +17,7 @@ const ESC = (() => {
     voci.push(v); voci.sort((a, b) => a.prio - b.prio);
   }
   /** The entry that the next Esc would run (null: nothing of the registry is open). */
-  const prossimo = () => (document.querySelector(PROPRI) || (typeof PALETTE !== "undefined" && PALETTE.isOpen)) ? null : voci.find(v => v.aperto()) || null;
+  const prossimo = () => (document.querySelector(PROPRI) || (typeof PALETTE !== "undefined" && PALETTE.isOpen) || window.CLOSABLE?.top()) ? null : voci.find(v => v.aperto()) || null;
   /** @param {KeyboardEvent} e */
   function premi(e) {
     if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;

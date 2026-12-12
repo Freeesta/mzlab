@@ -622,7 +622,17 @@ pub fn item_info<R: ReadAt>(
         .int(facts.n_chromatograms)
         .raw(",\"kind\":")
         .str(kind)
-        .raw(",\"msn_level\":")
+        .raw(",\"scan_names\":[");
+    // the maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM
+    let named = crate::scanname::names(sc.iter().copied().filter(|s| match kind {
+        "full" => s.level == 1,
+        "mrm" | "empty" => false,
+        _ => s.level >= 2,
+    }));
+    for (i, n) in named.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(n);
+    }
+    o.raw("],\"msn_level\":")
         .raw(&msn_level.map_or("null".into(), |l| l.to_string()))
         .raw(",\"srm\":")
         .int(facts.srm as i64)

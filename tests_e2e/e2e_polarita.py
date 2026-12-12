@@ -19,27 +19,27 @@ try:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz("B_FullMass-t0"), str(NEGF)]); pg.wait_for_timeout(1500)
         def load_signs():
-            t = pg.inner_text("#flist"); assert "ESI+" in t and "ESI−" in t, t
+            t = pg.evaluate("[...document.querySelectorAll('#flist .pol')].map(x=>x.textContent).sort().join('')"); assert t == "+−", t      # the bare sign beside the name; "ESI+"... is the tooltip
             assert pg.evaluate("[...document.querySelectorAll('#flist .pol')].map(x=>x.title)") == ["ESI negative", "ESI positive"] or set(pg.evaluate("[...document.querySelectorAll('#flist .pol')].map(x=>x.title)")) == {"ESI positive", "ESI negative"}
-        step("loading table: ESI+ / ESI− badges (mixed polarities) next to the names", load_signs)
+        step("loading table: + / − signs (mixed polarities) next to the names, ESI in the tooltip", load_signs)
         pg.click("text=Load data"); ready(pg)
         def list_signs():
-            drawer(pg); assert pg.evaluate("[...document.querySelectorAll('#flst .fl .pol')].map(x=>x.textContent).sort().join('')") == "ESI+ESI−"
+            drawer(pg); assert pg.evaluate("[...document.querySelectorAll('#flst .fl .pol')].map(x=>x.textContent).sort().join('')") == "+−"
         step("file list: signs", list_signs)
         def legend():
             pg.evaluate("E.files.forEach(f=>f.vis=true); syncBrowse()"); pg.evaluate("redrawAll()"); pg.wait_for_timeout(1500)      # several ticked files: syncBrowse() leaves the single-file view
-            leg = pg.inner_text(".pnl.chrom .leg"); assert "ESI+" in leg and "ESI−" in leg, leg                            # both polarities overlaid: the sign is in the legend
+            leg = pg.evaluate("[...document.querySelectorAll('.pnl.chrom .leg .pol')].map(x=>x.textContent+'|'+x.title).sort().join(' ')"); assert "+|ESI positive" in leg and "−|ESI negative" in leg, leg                            # both polarities overlaid: the sign is in the legend
         step("legend: sign when positive and negative are overlaid", legend)
         def uniform():
             pg.evaluate("E.files.filter(f=>f.polarity==='negative').forEach(f=>{f.gone=true})"); pg.evaluate("renderFileList()"); pg.wait_for_timeout(300)
-            assert pg.locator("#flst .pol").count() == 0, "all files ESI+: no badge per file"
+            assert pg.evaluate("[...document.querySelectorAll('#flst .fl .pol')].map(x=>x.textContent).join('')") == "+", "all files ESI+: the sign stays beside each file"
             # Federico: "Do not write ESI+ or ESI- after the experiment type in the files"
             ov = pg.evaluate("(()=>{const l=document.querySelector('#flst');return [...l.querySelectorAll('.fl')].every(e=>e.getBoundingClientRect().right<=l.getBoundingClientRect().right+1)})()"); assert ov, "nothing sticks out of the list"
             pg.evaluate("E.files.forEach(f=>{f.gone=false})"); pg.evaluate("renderFileList()")
         def simboli():
             t = pg.inner_text("body"); bad = [c for c in "\u00b2\u00b3\u207a\u207b\u2080\u2081\u2082\u2083\u2084\u00bd" if c in t]; assert not bad, bad
         step("7.2 No Unicode superscripts in the visible text of the Data tab", simboli)
-        step("one polarity only: no badge per file, no ESI in group heading, nothing out of the row", uniform)
+        step("one polarity only: the + still beside the file, no ESI in group heading, nothing out of the row", uniform)
         def adduct():
             neg = pg.evaluate("E.files.findIndex(f=>f.polarity==='negative')")
             pg.evaluate(f"E.files.forEach((f,i)=>f.vis=i==={neg})")

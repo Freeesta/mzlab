@@ -100,7 +100,7 @@ function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
     if (ev.key === "Escape" || ev.key === "Tab") { ev.preventDefault(); ev.stopPropagation(); close(); }
     else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); ev.stopPropagation(); k[(i + (ev.key === "ArrowDown" ? 1 : 2)) % 3].focus(); }
   });
-  p.el.appendChild(m); document.addEventListener("pointerdown", out, true);
+  p.el.appendChild(m); document.addEventListener("pointerdown", out, true); window.CLOSABLE?.add(m, close, n, { x: false });
   /** @type {HTMLElement} */ (m.querySelector("[aria-checked=true]") || m.firstChild).focus();
 }
 // the live text of the panel: the end that moved and the area it gives, once the area is known

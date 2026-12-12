@@ -4,7 +4,7 @@
 
 ## Loading a library
 
-Libraries of MS² spectra in MSP, MGF, JSON or MassBank record format live in one folder and are indexed once. mzLab looks nowhere else and sends nothing. NIST `.lib` and mzVault files cannot be read: export them as MSP first (in NIST MS Search: Library Export, MSP format).
+Libraries of MS² spectra in MSP, MGF, JSON or MassBank record format live in one folder and are indexed once. mzLab looks nowhere else and sends nothing. To load, download or choose them with any file open, low resolution included, use «Spectral libraries: load and manage» in Search. NIST `.lib` and mzVault files cannot be read: export them as MSP first (in NIST MS Search: Library Export, MSP format).
 
 ## Reading the results
 

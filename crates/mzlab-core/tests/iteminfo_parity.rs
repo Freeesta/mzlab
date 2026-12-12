@@ -55,6 +55,8 @@ fn infusion_exception(got: &mut Value, want: &Value) {
     };
     // `hr` (the loading table groups high-resolution files apart) exists only in the Rust engine
     o.remove("hr");
+    // `scan_names` (the maker's name of the experiment, `scanname.rs`) exists only in the Rust engine: no new Python in `mzlab/`
+    o.remove("scan_names");
     if let Some(m) = o.remove("msn")
         && let Some(inf) = o.get("infusion").and_then(Value::as_bool)
     {
