@@ -6,7 +6,7 @@ from lib import *
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+    except Exception as e: steps.append((name, "FAIL " + repr(e)[:300]))
 BG = "getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"
 r = Run(port=8897, wd="/tmp/wd_tinte")
 try:
@@ -22,11 +22,11 @@ try:
             assert names == ["Daylight", "Paper", "Sage", "Lavender", "Slate", "Graphite"], names
             pg.locator("input[name=uip-tone][value=paper]").check()
             wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'paper'")
-            wait_for_js(pg, f"{BG} === '#f4f1eb'")
+            wait_for_js(pg, f"{BG} === '#f6f0e1'")
         step("Paper colours the page at once", pick)
         def reload_keeps():
             pg.reload(); wait_for_js(pg, "typeof uipOpen === 'function'")
-            assert pg.evaluate(BG) == "#f4f1eb", pg.evaluate(BG)
+            assert pg.evaluate(BG) == "#f6f0e1", pg.evaluate(BG)
             assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.prefs')).tone") == "paper"
         step("the choice survives a reload", reload_keeps)
         def first_paint():

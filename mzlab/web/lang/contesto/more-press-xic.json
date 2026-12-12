@@ -68,8 +68,6 @@
   "selfupdate.bg": "Text and accessible name of the progress bar in the new-version box of the desktop app while the update downloads in the background.",
   "selfupdate.bg.size": "Same, with the megabytes downloaded so far; {size} = megabytes.",
   "selfupdate.ready": "Text of the new-version box when the background download is finished and checked; {version} = the new version.",
-  "selfupdate.bg.label": "Label of the Settings switch that turns the background download of app updates on or off.",
-  "selfupdate.bg.title": "Tooltip of that switch.",
   "selfupdate.progress": "Progress of the download of a new version of the desktop app; {size} = megabytes downloaded so far.",
   "selfupdate.rolled": "Told once after a new version of the desktop app failed to start; {version} = the version that failed, {back} = the version put back.",
   "workflow.err.tooBig": "A file read safely (.mzflow, lists, sample tables) exceeds the byte cap and is not opened; {mb} = cap in MB (already formatted).",

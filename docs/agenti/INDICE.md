@@ -4,7 +4,7 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | If you touch… | Read |
 |---|---|
 | accessibility of the whole application (WCAG 2.1/2.2 AA, axe-core, controls, known gaps and tolerated rules) | `docs/agenti/accessibility.md` |
-| panel actions (`actions/1` registry, right-click menu, Shift+F10); study of a shared panel bar: `docs/studies/PANEL_TOOLBAR_STUDY.md` | `docs/agenti/actions.md` |
+| panel actions (`actions/1` registry, right-click menu, Shift+F10); grey buttons the open files cannot use (`needs`, `NEEDS`); study of a shared panel bar: `docs/studies/PANEL_TOOLBAR_STUDY.md` | `docs/agenti/actions.md` |
 | who made a choice: `actor` (user, auto, agent) in the operation log (`oplog/2`, `api/oplog`), the "by assistant" Flow edits and the `mzrun/2` decisions (`mzlab_core::actor`) | `docs/agenti/actor.md` |
 | headless 2D depiction for agents (`mol draw` study: own Rust layout vs RDKit MinimalLib, Indigo, Rust crates; sizes, licences, quality on a synthetic set with RDKit as oracle, gates) | `docs/agenti/agent-draw.md` |
 | Agilent `.D` LC/MS: QqQ MRM/dMRM, Q-TOF profile/centroids/MS2, LC/MS method, DAD (`crates/mzlab-core/src/agilent_ext/`, feature `estesi`) | `docs/agenti/agilent-lcms.md` |
@@ -227,8 +227,10 @@ One row per area file, in file-name order (max 300 characters): if you touch the
 | chemical background of the TIC/BPC (persistent background ions, per-ion baseline, quiet window, blank, excluded m/z windows: `ticbg.rs`, `api/tic_background`, `mzlab-cli trace background`) | `docs/agenti/tic-background.md` |
 | provisional TIC: the chromatogram panel drawn from the early TIC while the index is being built, taken over by the first layout | `docs/agenti/tic-provisional.md` |
 | SIM/MRM transition table of a triple quadrupole (`chrom.transitions`, `transitions/`, per-sample integration, RT candidates, example presets) | `docs/agenti/transitions.md` |
+| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, the «Triage queue» issue, verdicts, queue rows) | `docs/agenti/triage.md` |
 | value states of quantities (AU-3): vocabulary (detected, forced, filled, below_loq, absent, na), `state` + S/N in concentrations, Dig, `peak`, `chrom.transitions`, `raw xic`, audit of surfaces, `quant.targets` shape gates `min_half`, `max_fwhm`, `max_asym` | `docs/agenti/value-states.md` |
 | log of the `.wasm` cap changes of November 2026 (23-30 Nov, moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-11.md` |
+| log of the `.wasm` cap changes of 2-5 December 2026 (moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-12a.md` |
 | log of the `.wasm` cap changes per module (cap step, measurement, reason) | `docs/agenti/wasm-caps-log.md` |
 | .wasm ceilings: rules, where each ceiling and measurement lives (`tools/moduli/*.toml`), what costs most, move steps | `docs/agenti/wasm-caps.md` |
 | WebAssembly potential (`opt-level` profiles, SIMD128, binaryen, zlib-rs, threads, memory64, minimum browsers; measurements) | `docs/agenti/wasm-potential.md` |

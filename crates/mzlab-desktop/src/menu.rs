@@ -126,18 +126,29 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+fn this_os() -> t::Os {
+    if cfg!(target_os = "macos") {
+        t::Os::Mac
+    } else if cfg!(target_os = "windows") {
+        t::Os::Windows
+    } else {
+        t::Os::Linux
+    }
+}
+
 /// The keys the page binds itself on Windows and Linux, where there is no menu bar (empty on macOS: the menu has them).
 #[tauri::command]
 pub fn menu_keys() -> Vec<t::Key> {
-    if cfg!(target_os = "macos") {
-        Vec::new()
-    } else {
-        t::keys(if cfg!(target_os = "windows") {
-            t::Os::Windows
-        } else {
-            t::Os::Linux
-        })
+    match this_os() {
+        t::Os::Mac => Vec::new(),
+        os => t::keys(os),
     }
+}
+
+/// The app keys of this system with its own modifier, for the shortcuts help of the page (`azioni-tasti.js`).
+#[tauri::command]
+pub fn help_keys() -> Vec<t::Key> {
+    t::keys(this_os())
 }
 
 pub fn on_event(app: &AppHandle, id: &str) {
