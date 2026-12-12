@@ -135,3 +135,51 @@ fn info_names_every_sample_of_a_wiff_and_reads_the_chosen_one() {
     assert_eq!(bad.code, 5, "{}", bad.stderr);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The Q1 mzML of `mzml_file` written again with MS-Numpress arrays.
+fn numpress_twin(plain: &str) -> String {
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
+    let run = mzlab_core::mzml::read(&std::fs::read(plain).unwrap()[..]).unwrap();
+    let mut w = MzmlWriter::with_options(
+        Vec::new(),
+        &Header::default(),
+        Options {
+            numpress: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    w.open_spectra(run.spectra.len()).unwrap();
+    for s in &run.spectra {
+        w.spectrum(s).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = Path::new(plain).with_file_name("np.mzML");
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    f.to_string_lossy().into_owned()
+}
+
+#[test]
+fn a_numpress_mzml_is_read_through_its_reader_and_shown_as_an_mzml() {
+    let (_dir, f) = mzml_file("info_np");
+    let np = numpress_twin(&f);
+    let (a, b) = (run(&["file", "info", &f]), run(&["file", "info", &np]));
+    assert_eq!((a.code, b.code), (0, 0), "{}", b.stderr);
+    let doc = text(&b);
+    assert!(
+        doc.contains("\"container\":\"mzml\"") && doc.contains("\"samples\":[{\"id\":null,"),
+        "{doc}"
+    );
+    let channels = |p: &str| ids(&text(&run(&["file", "channels", p])));
+    assert_eq!(channels(&f), channels(&np));
+    let count = |d: &str, k: &str| {
+        d[d.find(k).unwrap()..]
+            .split([',', '}'])
+            .next()
+            .unwrap()
+            .to_string()
+    };
+    for k in ["\"scans\":", "\"ms1\":", "\"ms2\":"] {
+        assert_eq!(count(&text(&a), k), count(&doc, k), "{k}");
+    }
+}

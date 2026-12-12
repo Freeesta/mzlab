@@ -91,7 +91,8 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let mzml = is_mzml(file);
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
-    let mut l = match mzml {
+    // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
+    let mut l = match mzml && crate::flow_pace::reads_as_mzml(file) {
         true => None,
         false => Some(mzlab_lettori::open_sample(
             crate::flow_set::file_set(file)?,
@@ -103,9 +104,14 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         .iter()
         .flat_map(|l| l.samples().iter().map(|s| s.id))
         .collect();
-    let container = l.as_ref().map_or("mzml", |l| l.format().id()).to_string();
+    let container = match mzml {
+        true => "mzml",
+        false => l.as_ref().map_or("mzml", |l| l.format().id()),
+    }
+    .to_string();
     let listing = l
         .iter()
+        .filter(|_| !mzml)
         .flat_map(|l| {
             l.samples()
                 .iter()
