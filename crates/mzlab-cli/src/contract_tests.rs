@@ -26,6 +26,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "compare", "/no/t", "--ref", "a", "--blank", "b"],
     &["table", "pair", "/no/p.csv", "/no/n.csv"],
     &["table", "polpair", "/no/p.mzfeat", "/no/n.mzfeat"],
+    &["table", "diff", "/no/a.mzfeat", "/no/b.mzfeat"],
     &["table", "pfas", "/no/t.csv"],
     &["table", "row", "/no/t.mzfeat", "--id", "1"],
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
@@ -278,7 +279,6 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "ecosar", "/nonexistent/s.csv"],
     &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
 ];
-
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
     "licenses",

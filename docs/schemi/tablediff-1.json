@@ -1,0 +1,418 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "tablediff/1",
+ "title": "tablediff/1: what changed between two feature tables of the same files, row by row",
+ "description": "The answer of `mzlab-cli table diff`, of `table_diff` of the table .wasm and of the app route `feat/tablediff`, byte for byte. Rows of A and B are linked when m/z (ppm, never below `da`) and RT (and Q3 on an MRM table) agree; linked rows form one group and the shape of the group gives its class; a group is never cut by picking one partner. Every row of both tables is in exactly one group. Nothing is changed in either table. Code: crates/mzlab-feat/src/tablediff/.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "a",
+  "b",
+  "same_files",
+  "params",
+  "written",
+  "rule",
+  "choices",
+  "counts",
+  "rows",
+  "area_change",
+  "recipe_diff",
+  "groups"
+ ],
+ "properties": {
+  "schema": {
+   "const": "tablediff/1"
+  },
+  "a": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rows",
+    "files"
+   ],
+   "properties": {
+    "rows": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "files": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "description": "rows and files of table A"
+  },
+  "b": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rows",
+    "files"
+   ],
+   "properties": {
+    "rows": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "files": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "description": "rows and files of table B"
+  },
+  "same_files": {
+   "type": "boolean",
+   "description": "the two tables have the same inputs (SHA-256, the name when a file has none); false only with allow_other_files"
+  },
+  "params": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ppm",
+    "da",
+    "rt_tol",
+    "move_factor",
+    "blank_fold",
+    "allow_other_files",
+    "list_kept"
+   ],
+   "description": "every parameter used, defaults included",
+   "properties": {
+    "ppm": {
+     "type": "number",
+     "minimum": 0
+    },
+    "da": {
+     "type": "number",
+     "minimum": 0,
+     "description": "floor of the m/z tolerance, Da (0.3 on two unit-resolution tables unless written)"
+    },
+    "rt_tol": {
+     "type": "number",
+     "minimum": 0,
+     "description": "min"
+    },
+    "move_factor": {
+     "type": "number",
+     "minimum": 1
+    },
+    "blank_fold": {
+     "type": "number",
+     "minimum": 0
+    },
+    "allow_other_files": {
+     "type": "boolean"
+    },
+    "list_kept": {
+     "type": "boolean"
+    }
+   }
+  },
+  "written": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "the parameter names the caller gave"
+  },
+  "rule": {
+   "type": "string",
+   "description": "the matching rule in words"
+  },
+  "choices": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "every automatic choice"
+  },
+  "counts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kept",
+    "moved",
+    "gained",
+    "lost",
+    "split",
+    "merged",
+    "regrouped",
+    "blank_changed"
+   ],
+   "description": "groups per class",
+   "properties": {
+    "kept": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "moved": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "gained": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lost": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "split": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "merged": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "regrouped": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blank_changed": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "rows": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "a",
+    "b"
+   ],
+   "properties": {
+    "a": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "kept",
+      "moved",
+      "gained",
+      "lost",
+      "split",
+      "merged",
+      "regrouped",
+      "blank_changed"
+     ],
+     "description": "rows of A per class",
+     "properties": {
+      "kept": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "moved": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "gained": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "lost": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "split": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "merged": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "regrouped": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "blank_changed": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "b": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "kept",
+      "moved",
+      "gained",
+      "lost",
+      "split",
+      "merged",
+      "regrouped",
+      "blank_changed"
+     ],
+     "description": "rows of B per class",
+     "properties": {
+      "kept": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "moved": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "gained": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "lost": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "split": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "merged": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "regrouped": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "blank_changed": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  },
+  "area_change": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "pairs",
+    "median_pct"
+   ],
+   "description": "over the kept and blank_changed pairs whose A area is above 0",
+   "properties": {
+    "pairs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "median_pct": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "median of 100 x (B - A) / A of the summed areas"
+    }
+   }
+  },
+  "recipe_diff": {
+   "type": "array",
+   "description": "recipe values that differ (paths such as align.ion.ppm); empty when either table does not hold its recipe",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "a",
+     "b"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "a": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "b": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "groups": {
+   "type": "array",
+   "description": "ordered by the first row of A, the gained ones last; kept groups only with list_kept",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "class",
+     "a",
+     "b",
+     "mz",
+     "rt",
+     "d_mz_ppm",
+     "d_rt",
+     "area_pct"
+    ],
+    "properties": {
+     "class": {
+      "enum": [
+       "kept",
+       "moved",
+       "gained",
+       "lost",
+       "split",
+       "merged",
+       "regrouped",
+       "blank_changed"
+      ]
+     },
+     "a": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "description": "ids of the rows of A (first column of its CSV)"
+     },
+     "b": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "description": "ids of the rows of B"
+     },
+     "mz": {
+      "type": "number",
+      "description": "m/z of the first row of A (of B for gained)"
+     },
+     "rt": {
+      "type": "number",
+      "description": "RT of that row, min"
+     },
+     "d_mz_ppm": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "m/z shift of the area-weighted centre, B - A, ppm; null when a side is empty"
+     },
+     "d_rt": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "RT shift of the area-weighted centre, B - A, min"
+     },
+     "area_pct": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "100 x (B - A) / A of the summed areas; null when a side is empty or A sums to 0"
+     }
+    }
+   }
+  }
+ }
+}

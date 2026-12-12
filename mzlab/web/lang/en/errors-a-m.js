@@ -204,6 +204,7 @@ I18N.add("en", {
   "err.cli.pair.warp": "auto: negative RT mapped onto the positive axis from {anchors} anchors (median shift {median} min, largest {max} min); every anchor is in choices",
   "err.cli.pair.warpSkipped": "auto: RT map skipped, {anchors} anchors (3 needed): the RT axes are compared as they are",
   "err.cli.polpair.summary": "{pos} positive and {neg} negative rows -> {pairs} pairs; rule: neutral mass within {ppm} ppm, RT within {rt_tol} min, same course {trend} (r >= {min_r} on >= {min_common} files)",
+  "err.cli.tablediff.summary": "{a} rows in A, {b} in B -> kept {kept}, moved {moved}, gained {gained}, lost {lost}, split {split}, merged {merged}, regrouped {regrouped}, blank_changed {blank_changed}; rule: m/z within {ppm} ppm (at least {da} Da), RT within {rt_tol} min",
   "err.cli.format.csvNotUvAuto": "--format csv does not apply to uv:auto: its band is a JSON document (uvband/1).",
   "err.cli.out": "The output {path} cannot be written.",
   "err.cli.out.input": "--out {path} is also an input ({input}) or a file inside one: give another path, an input is never overwritten.",

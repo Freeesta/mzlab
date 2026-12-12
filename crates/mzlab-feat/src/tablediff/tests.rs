@@ -1,0 +1,56 @@
+//! The recipe values that differ and the parameters of `table diff`; the classes on a synthetic pair are in `tests/tablediff.rs`.
+
+use super::recipe_diff::differ;
+use super::*;
+
+#[test]
+fn a_recipe_line_opens_into_its_leaves_and_only_the_changed_ones_are_listed() {
+    let a = "mode=PerIon\nalign=FamAlignParams { ion: AlignParams { ppm: 5.0, rt_gap: 0.1, split_gap: None }, fam: 2 }\nweak=1";
+    let b = "mode=PerIon\nalign=FamAlignParams { ion: AlignParams { ppm: 8.0, rt_gap: 0.1, split_gap: Some(0.3) }, fam: 2 }\nfill=off";
+    let d = differ(a, b);
+    let s = |x: &str| Some(x.to_string());
+    assert_eq!(
+        d,
+        vec![
+            ("align.ion.ppm".to_string(), s("5.0"), s("8.0")),
+            ("align.ion.split_gap".to_string(), s("None"), s("Some(0.3)")),
+            ("weak".to_string(), s("1"), None),
+            ("fill".to_string(), None, s("off")),
+        ]
+    );
+    assert!(differ(a, a).is_empty());
+    assert!(
+        differ("", b).is_empty(),
+        "a table without its recipe says nothing"
+    );
+}
+
+#[test]
+fn the_parameters_take_numbers_and_flags_and_refuse_the_rest() {
+    let (p, w) = params_of("", false).unwrap();
+    assert_eq!((p, w.len()), (DEFAULT, 0));
+    assert_eq!(params_of("", true).unwrap().0.da, UNIT_DA);
+    let (p, w) = params_of(
+        r#"{"ppm":3,"rt_tol":"0.2","list_kept":1,"allow_other_files":true}"#,
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        (p.ppm, p.rt_tol, p.list_kept, p.allow_other_files),
+        (3.0, 0.2, true, true)
+    );
+    assert_eq!(w, ["ppm", "rt_tol", "list_kept", "allow_other_files"]);
+    for bad in [
+        r#"{"nope":1}"#,
+        r#"{"ppm":-1}"#,
+        r#"{"list_kept":2}"#,
+        "[1]",
+        "{",
+    ] {
+        assert_eq!(
+            params_of(bad, false).unwrap_err().key,
+            "err.tablediff.param",
+            "{bad}"
+        );
+    }
+}

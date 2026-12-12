@@ -1,0 +1,219 @@
+//! What changed between two feature tables of the same files (two parameter sets, two versions): every row of both tables lands in exactly one class,
+//! `kept`, `moved`, `gained`, `lost`, `split`, `merged`, `regrouped` or `blank_changed`, with the counts, the area change of the rows kept and the
+//! recipe values that differ. One function for the site (`table` `.wasm`), the app and `mzlab-cli table diff` (`tablediff/1`). Nothing is changed in
+//! either table; the matching rule and every default are printed.
+
+mod match_rows;
+mod recipe_diff;
+mod text;
+
+#[cfg(test)]
+mod tests;
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
+use mzlab_core::json::{self, Value};
+
+use crate::aligned::{Aligned, CELL_ABSENT, CELL_NA};
+use crate::samples::Sample;
+use crate::sortc::SortC;
+use crate::store::{input_names, origin_from_meta, read_table_from};
+
+pub use match_rows::{Class, Group};
+
+/// The parameters of the comparison; every one is a `--set` name and printed in `params`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Params {
+    /// m/z tolerance in ppm, never below `da`.
+    pub ppm: f64,
+    /// Floor of the m/z tolerance, Da (0.002 at high resolution, 0.3 on a unit-resolution table unless written).
+    pub da: f64,
+    /// RT tolerance, minutes.
+    pub rt_tol: f64,
+    /// A row with no partner inside the tolerances that has exactly one inside `move_factor` times them is `moved`.
+    pub move_factor: f64,
+    /// With `samples`: a row is at the blank level when its largest blank area times `blank_fold` reaches its largest sample area.
+    pub blank_fold: f64,
+    /// Compare tables of different files anyway.
+    pub allow_other_files: bool,
+    /// List the `kept` groups too (off: only the counts and the area change say them).
+    pub list_kept: bool,
+}
+
+const DEFAULT: Params = Params {
+    ppm: 5.0,
+    da: 0.002,
+    rt_tol: 0.1,
+    move_factor: 3.0,
+    blank_fold: 3.0,
+    allow_other_files: false,
+    list_kept: false,
+};
+
+/// Da floor of a unit-resolution table when the caller writes none.
+const UNIT_DA: f64 = 0.3;
+
+/// One table as the comparison reads it: rows, file names and SHA-256, the recipe text, whether it is unit resolution.
+pub(crate) struct Side {
+    pub t: Aligned,
+    pub names: Vec<String>,
+    pub shas: Vec<String>,
+    pub recipe: String,
+    pub unit: bool,
+}
+
+fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
+    let (t, meta) = read_table_from(r, size).map_err(|e| {
+        Error::new("err.tablediff.table")
+            .with("table", which)
+            .with("detail", e.key.to_string())
+    })?;
+    let recipe = meta
+        .get("recipe")
+        .and_then(Value::str)
+        .unwrap_or("")
+        .to_string();
+    let origin = origin_from_meta(&meta);
+    Ok(Side {
+        unit: crate::recipe::is_unit_text(&recipe),
+        names: input_names(&meta),
+        // a file without its SHA-256 is known by its name
+        shas: origin
+            .inputs
+            .into_iter()
+            .map(|(n, s)| if s.is_empty() { n } else { s })
+            .collect(),
+        recipe,
+        t,
+    })
+}
+
+/// The parameters as JSON text (`{"ppm":3,...}`, empty = defaults) over the defaults, with the names written; an unknown name or a bad value is
+/// `err.tablediff.param`. `unit`: both tables are unit resolution (the Da floor default).
+pub fn params_of(text: &str, unit: bool) -> Result<(Params, Vec<&'static str>)> {
+    let mut p = DEFAULT;
+    if unit {
+        p.da = UNIT_DA;
+    }
+    let mut written = Vec::new();
+    if text.trim().is_empty() {
+        return Ok((p, written));
+    }
+    let v = json::parse(text.as_bytes())
+        .map_err(|_| Error::new("err.tablediff.param").with("name", "(json)"))?;
+    let Value::Obj(members) = &v else {
+        return Err(Error::new("err.tablediff.param").with("name", "(json)"));
+    };
+    for (k, v) in members {
+        let bad = || Error::new("err.tablediff.param").with("name", k.as_str());
+        let num = v.f64().or_else(|| v.str().and_then(|s| s.parse().ok()));
+        let pos = || num.filter(|x| x.is_finite() && *x >= 0.0).ok_or_else(bad);
+        let flag = || match (v.bool(), num) {
+            (Some(b), _) => Ok(b),
+            (None, Some(x)) if x == 0.0 || x == 1.0 => Ok(x == 1.0),
+            _ => Err(bad()),
+        };
+        let name = match k.as_str() {
+            "ppm" => ("ppm", p.ppm = pos()?).0,
+            "da" => ("da", p.da = pos()?).0,
+            "rt_tol" => ("rt_tol", p.rt_tol = pos()?).0,
+            "move_factor" => ("move_factor", p.move_factor = pos()?.max(1.0)).0,
+            "blank_fold" => ("blank_fold", p.blank_fold = pos()?).0,
+            "allow_other_files" => ("allow_other_files", p.allow_other_files = flag()?).0,
+            "list_kept" => ("list_kept", p.list_kept = flag()?).0,
+            _ => return Err(bad()),
+        };
+        written.push(name);
+    }
+    Ok((p, written))
+}
+
+/// Sum of the areas of row `r` over the files where it has a value.
+pub(crate) fn row_area(t: &Aligned, r: usize) -> f64 {
+    let nf = t.n_files;
+    (0..nf)
+        .filter(|&k| !matches!(t.state[r * nf + k], CELL_ABSENT | CELL_NA))
+        .map(|k| t.area[r * nf + k])
+        .filter(|a| a.is_finite())
+        .sum()
+}
+
+/// Rows of `s` at the blank level under `samples` (`None` without both a blank and a sample among its files).
+fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
+    let kind = |k: usize| {
+        samples
+            .iter()
+            .find(|x| x.file == s.names[k])
+            .map(|x| x.kind.as_str())
+    };
+    let blank: Vec<usize> = (0..s.names.len())
+        .filter(|&k| kind(k) == Some("blank"))
+        .collect();
+    let sample: Vec<usize> = (0..s.names.len())
+        .filter(|&k| !matches!(kind(k), Some("blank") | None))
+        .collect();
+    if blank.is_empty() || sample.is_empty() || s.names.len() != s.t.n_files {
+        return None;
+    }
+    let nf = s.t.n_files;
+    let top = |r: usize, ks: &[usize]| {
+        ks.iter()
+            .filter(|&&k| !matches!(s.t.state[r * nf + k], CELL_ABSENT | CELL_NA))
+            .map(|&k| s.t.area[r * nf + k])
+            .fold(0.0f64, |m, a| if a.is_finite() { m.max(a) } else { m })
+    };
+    Some(
+        (0..s.t.len())
+            .map(|r| top(r, &blank) * fold >= top(r, &sample))
+            .collect(),
+    )
+}
+
+/// `tablediff/1` (or its CSV with `csv`) of the `.mzfeat` tables `a` and `b` under `params_json`; `samples_json` (a `samples/1` text, may be empty)
+/// gives the `blank_changed` class. Tables of different files (SHA-256 of the inputs) are `err.tablediff.files` unless `allow_other_files`.
+pub fn table_diff<A: ReadAt, B: ReadAt>(
+    (ra, size_a): (&mut A, u64),
+    (rb, size_b): (&mut B, u64),
+    params_json: &str,
+    samples_json: &[u8],
+    csv: bool,
+) -> Result<String> {
+    let (a, b) = (side(ra, size_a, "A")?, side(rb, size_b, "B")?);
+    let (p, written) = params_of(params_json, a.unit && b.unit)?;
+    let (mut sa, mut sb) = (a.shas.clone(), b.shas.clone());
+    sa.sortc();
+    sb.sortc();
+    let same = sa == sb && !sa.is_empty();
+    if !same && !p.allow_other_files {
+        return Err(Error::new("err.tablediff.files")
+            .with("a", a.shas.len())
+            .with("b", b.shas.len())
+            .with("shared", sa.iter().filter(|s| sb.contains(s)).count()));
+    }
+    let samples = if samples_json.iter().all(u8::is_ascii_whitespace) {
+        Vec::new()
+    } else {
+        crate::samples::from_json(samples_json)?
+    };
+    let blanks = (
+        blank_level(&a, &samples, p.blank_fold),
+        blank_level(&b, &samples, p.blank_fold),
+    );
+    let blank_used = blanks.0.is_some() && blanks.1.is_some();
+    let lv = if blank_used {
+        (blanks.0.as_deref(), blanks.1.as_deref())
+    } else {
+        (None, None)
+    };
+    let groups = match_rows::groups(&a.t, &b.t, &p, lv);
+    let how = text::How {
+        written: &written,
+        same,
+        blank_used,
+    };
+    Ok(if csv {
+        text::csv(&a, &b, &groups)
+    } else {
+        text::write(&a, &b, &p, &how, &groups)
+    })
+}
