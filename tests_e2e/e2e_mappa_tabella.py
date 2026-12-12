@@ -101,6 +101,8 @@ try:
             plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=marked]').click()")
             d.value.save_as(str(data / "marked.csv"))
+            expected = hashlib.sha256((data / "marked.csv").read_bytes()).hexdigest()
+            assert pg.evaluate(f"{FT}.S.plan.inputs.find(i => i.name === 'marked.csv').sha256") == expected
             out = tmp / "run"
             subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(plan), "--in", str(data), "--out", str(out)], cwd=ROOT, check=True, capture_output=True, text=True)
             qid = pg.evaluate(f"{FT}.markId"); cli = next(out.rglob(qid + ".csv")).read_text(encoding="utf-8")
@@ -118,6 +120,8 @@ try:
             if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
+            marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")
+            if marked is not None: (data / "marked.csv").write_bytes(marked.encode("utf-8"))
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
             plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
             web = pg.evaluate("(async () => { const b = " + FT + ".table; return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''); })()")
@@ -144,6 +148,8 @@ try:
             if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
+            marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")
+            if marked is not None: (data / "marked.csv").write_bytes(marked.encode("utf-8"))
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
             plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
             web = pg.evaluate(f"(() => {{ const z = {FT}; return z.F.live.state().files.get(z.compId).text; }})()")

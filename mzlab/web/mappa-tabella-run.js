@@ -46,7 +46,7 @@ const filesOf = (/** @type {any} */ p) => E.files.filter((/** @type {any} */ f) 
 function syncInputs(/** @type {any} */ p, /** @type {any} */ z) {
   const names = E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.file), plan = z.S.plan, src = z.F.findStep(plan, "spectra.centroid");
   plan.inputs = names.map((/** @type {string} */ name) => ({ name, sha256: "", type: "mzml" })); if (src) src.in.source = names.map((/** @type {string} */ n) => "file:" + n);
-  if (z.S.samplesJson && z.S.samplesJson[MARKED]) plan.inputs.push({ name: MARKED, sha256: "", type: "table" });       // the marked points (marked())
+  if (z.S.samplesJson && z.S.samplesJson[MARKED]) plan.inputs.push({ name: MARKED, sha256: z.markHash, type: "table" });       // the marked points (marked())
 }
 /** value, origin and the input of one parameter */
 function cell(/** @type {any} */ z, /** @type {string} */ stepId, /** @type {string} */ spec, /** @type {boolean} */ measured) {
@@ -124,12 +124,18 @@ async function groups(/** @type {any} */ p) {
 export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
   if (!st(p).ft) await toggle(p);
   const z = st(p).ft; if (!z || !z.F || z.busy) return;
+  const ticket = z.markTicket = {};
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(csv));
+  if (st(p).ft !== z || z.busy || z.markTicket !== ticket) return;
+  z.markHash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   const { F, S } = z; S.samplesJson = { ...(S.samplesJson || {}), [MARKED]: csv };
   if (!z.markId) {
     const gap = F.findStep(S.plan, "features.gapfill"), u = F.addStep(S.plan, S.reg, "features.union");
     u.in.table = [gap.id + ".table", "file:" + MARKED]; u.params = { ...(u.params || {}), origin: "on" };
     const q = F.addStep(S.plan, S.reg, "quant.targets"); q.in.targets = u.id + ".targets"; z.markId = q.id;
   }
+  const quant = S.plan.steps.find((/** @type {any} */ step) => step.id === z.markId);
+  quant.params = { ...(quant.params || {}), ms_level: p._a.f.lv || 1 };
   await run(p);
 }
 /** the rows of the marked points under the table: from union/1, which target each point joined (with a table row or alone), and the quant.targets rows of those targets
