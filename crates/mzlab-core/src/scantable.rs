@@ -478,6 +478,7 @@ mod analyzer;
 mod guess;
 mod head_read;
 mod inert;
+pub(crate) use inert::extra_inerte;
 mod json;
 mod rows;
 #[cfg(test)]

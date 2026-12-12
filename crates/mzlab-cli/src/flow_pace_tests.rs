@@ -127,6 +127,7 @@ fn the_fingerprints_taken_beside_the_scans_change_no_byte_and_a_cancel_stops() {
             &mut out,
             budget,
             None,
+            None,
             &mut |_| {},
         )
         .unwrap();

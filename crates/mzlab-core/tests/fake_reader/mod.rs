@@ -72,6 +72,7 @@ pub struct Card {
     pub extra: SpectrumExtra,
 }
 
+#[derive(Clone)]
 pub struct Finto {
     pub formato: Format,
     pub campioni: Vec<Sample>,
@@ -83,6 +84,11 @@ pub struct Finto {
     pub trailer: bool,
     /// `row_extra` without the userParams no row reads, as the `.raw` reader gives it.
     pub lean: bool,
+    /// Scans whose data do not decode (`err.file.fake`), and scans given with no points and counted in `losses`, as a Thermo `.raw` gives a damaged packet
+    /// (`damaged` holds the ones met so far).
+    pub broken: Vec<usize>,
+    pub bad: Vec<usize>,
+    pub damaged: Vec<usize>,
 }
 
 fn spettro(
@@ -287,6 +293,9 @@ impl Finto {
             traces,
             trailer: false,
             lean: false,
+            broken: Vec::new(),
+            bad: Vec::new(),
+            damaged: Vec::new(),
         }
     }
 
@@ -330,10 +339,30 @@ impl Reader for Finto {
         Ok(&self.indice)
     }
     fn scan(&mut self, _c: usize, k: usize) -> Result<Spectrum> {
-        self.cards
+        if self.broken.contains(&k) {
+            return Err(Error::new("err.file.fake"));
+        }
+        let mut s = self
+            .cards
             .get(k)
             .map(|s| s.spettro.clone())
-            .ok_or_else(|| Error::new("error.badIndex"))
+            .ok_or_else(|| Error::new("error.badIndex"))?;
+        if self.bad.contains(&k) {
+            if !self.damaged.contains(&k) {
+                self.damaged.push(k);
+            }
+            (s.mz, s.intensity, s.wide) = (Vec::new(), Vec::new(), None);
+        }
+        Ok(s)
+    }
+    fn losses(&mut self, _c: usize) -> Result<mzlab_core::readers::Losses> {
+        let n = self.cards.len();
+        let read = n - self.damaged.len();
+        Ok(mzlab_core::readers::Losses::of(
+            n,
+            read,
+            mzlab_core::readers::RAW_DAMAGED,
+        ))
     }
     fn scan_header(&mut self, _c: usize, _k: usize) -> Result<Vec<Field>> {
         Ok(Vec::new())

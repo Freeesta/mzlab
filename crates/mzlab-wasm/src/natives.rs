@@ -381,6 +381,7 @@ pub fn build_mzidx_native(
         &mut out,
         (budget_mb as usize) << 20,
         spill,
+        None,
         &mut |n| tell(n),
     )
     .map_err(|e| error_json(&e))?;
