@@ -45,6 +45,8 @@ I18N.add("en", {
   "lib.avail.done": "Downloaded and verified: {n}",
   "lib.avail.job": "Library packages",
   "lib.avail.ext": "From external sources (app only).",
+  "lib.avail.ext.on": "Also list libraries from external sources",
+  "lib.avail.ext.on.title": "mzLab then contacts their official sites; off until you tick it",
   "lib.avail.ext.hint": "They come from the official sites; index them after the download.",
   "lib.avail.attr": "Credits and sources",
   "lib.dl.err.http": "The server answered {status}.",
