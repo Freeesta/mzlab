@@ -48,6 +48,10 @@ pub(crate) fn page_routes(path: &str) -> Routes<Vec<u8>> {
 /// The `x`/`y` tokens of a CLI `trace/1` or `spectrum/1` document (`points`), as the text of each point.
 pub(crate) fn doc_points(doc: &str) -> Vec<(String, String)> {
     let at = doc.find("\"points\":[").unwrap() + 10;
+    // no points: a later `]]` (the windows of `evidence.minus.bg`) is not theirs
+    if doc[at..].starts_with(']') {
+        return Vec::new();
+    }
     let end = at + doc[at..].find("]]").map_or(0, |e| e + 1);
     let body = &doc[at..end];
     if body.is_empty() {

@@ -241,7 +241,7 @@ function ibkSpectra(p) {
   const ib = ibOf(p); if (!ib) return;
   const sp = E.panels.filter(q => q.type === "spec" && (q.link === p.id || q.src === p.id));
   if (!sp.length) return info(I18N.t("ibk.noSpectra"));
-  sp.forEach(q => { COMMANDS.run("spec.background", q, () => { q.bg = "w"; q.bw0 = ib.a[0]; q.bw1 = ib.a[1]; }); ctl(q); draw(q); }); uiSave();
+  sp.forEach(q => { COMMANDS.run("spec.background", q, () => { q.bg = "w"; q.bw0 = ib.a[0]; q.bw1 = ib.a[1]; q.bw2 = ib.b ? ib.b[0] : null; q.bw3 = ib.b ? ib.b[1] : null; }); ctl(q); draw(q); }); uiSave();
 }
 function ibkSet(p, mode, a, b) {
   if (!(a && a[1] > a[0])) return info(I18N.t("ibk.badRange"));

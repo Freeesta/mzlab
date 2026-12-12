@@ -430,7 +430,7 @@ async function drawSpec(p, snapped) {
     try { if (!isoFit) throw isoErr; isoNote = isoCd ? HR.drawIso(p, g, X, Y, d0, ymax, W, files[0], isoFit) : ISOOVER.draw(p, g, isoFit); }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
   }
-  p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${scanLine(p, data, d0)}${FONDOSP.note(p, bgOf(files[0]))}${p._nCont ? I18N.t("spec.contRemoved", { n: p._nCont }) : ""}</span>`;       // on the row of the x axis title, to the right
+  p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${scanLine(p, data, d0)}${FONDOSP.note(p, bgOf(files[0]), d0)}${p._nCont ? I18N.t("spec.contRemoved", { n: p._nCont }) : ""}</span>`;       // on the row of the x axis title, to the right
   if (isDda) DDA.caption(p);                                // scan, parent, activation, NCE, isolation
   p.leg.title = p.leg.textContent;
   if (p.corrbar) p.corrbar.innerHTML = "";

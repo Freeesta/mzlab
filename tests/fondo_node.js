@@ -36,4 +36,9 @@ seed = 777;   // the draws of the sections that moved to Rust no longer come bef
   assert(FONDOSP.waste(x, y) >= 1.4 && FONDOSP.waste(x, noise()) === 0, "waste");
   assert.strictEqual(FONDOSP.regioni([0, 1, 2], [1, 1, 1], null), null);
 }
+// 9. background stretches proposed around a dragged peak range (chromatogram entry «Spectrum minus background»): as wide as the peak, half a width away, never before 0
+{
+  assert.deepStrictEqual(FONDOSP.around(5, 5.2), [4.7, 4.9, 5.3, 5.5]);
+  assert.deepStrictEqual(FONDOSP.around(0.1, 0.5), [0, 0, 0.7, 1.1]);
+}
 console.log("ok");

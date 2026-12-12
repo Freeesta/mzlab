@@ -132,6 +132,8 @@
   "cartp.one.aria": "Screen reader label of the \"Load\" button of a row of the linked folder. {name} = file name.",
   "a11y.uv": "Description of the UV spectrum read by screen readers; {title} title, {rt} RT in minutes, {a}-{b} nm, {y} maximum absorbance (mAU).",
   "tbl.pt.pat.auto": "Hint beside the ion in the periodic table when the engine picked [M]+ for a formula with a metal; {adduct} = the adduct name.",
+  "spec.bgTwo": "After \"background subtracted\" in the spectrum legend; {a}, {b} = the stretch before the peak, {c}, {d} = the stretch after it (min).",
+  "spec.bgClipped": "Spectrum legend; {n} = number of lines whose background-subtracted value was below zero and were taken away.",
   "export.meta.amp": "Row name in the info sheet of a spectrum export: amplified stretches.",
   "export.note.amp": "Note after the amplified stretches in the info sheet: the data are not amplified."
 }
