@@ -98,3 +98,25 @@ mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
 Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+## `trace cascade`
+
+One trace per strong m/z.
+
+```
+mzlab-cli trace cascade FILE
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).

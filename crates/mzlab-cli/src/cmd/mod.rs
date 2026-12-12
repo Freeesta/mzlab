@@ -12,6 +12,7 @@ mod file_zip;
 mod flow;
 mod ion;
 mod licenses;
+mod mapview;
 pub(crate) mod mcp;
 mod msn;
 mod peak;
@@ -130,6 +131,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion mz",
     "ion match",
     "trace background",
+    "trace cascade",
     "db ref-list",
     "peak edges",
     "peak auto",
@@ -205,6 +207,7 @@ static FAMILIES: [&[Entry]; 12] = [
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    mapview::TABLE,
     file_zip::TABLE,
     peak::TABLE,
     msn::TABLE,
