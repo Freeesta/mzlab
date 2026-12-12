@@ -13,6 +13,7 @@ pub enum RtUnit {
 }
 
 impl RtUnit {
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn of(t: &Term) -> RtUnit {
         match (t.unit_acc.as_str(), t.unit_name.as_str()) {
             ("UO:0000031", _) | (_, "minute") => RtUnit::Minute,
