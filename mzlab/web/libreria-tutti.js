@@ -5,7 +5,7 @@
 // moves the MS2 panel of the DDA trio (and so the chromatogram cursor) to its scan, and the hovered row marks its time on the chromatogram.
 
 const W_ = /** @type {any} */ (window);
-const t = (/** @type {string} */ k, /** @type {any} */ a = {}) => W_.I18N.t(k, a);
+const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
 const IC_DOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M9.5 2.5v11" /><path d="M10.5 4.5h3M10.5 6.5h3M10.5 8.5h3" stroke-width="1.1"/></svg>';
 const dockBtn = (/** @type {boolean} */ on) => `<button type="button" id="li-dock" class="lw-ic" aria-pressed="${on}" title="${t(on ? "lib.all.undock" : "lib.all.dock")}" aria-label="${t("lib.all.dockAria")}">${IC_DOCK}</button>`;
 const fInt = (/** @type {number} */ v) => (v >= 1e4 ? v.toExponential(1).replace("e+", "e") : String(Math.round(v)));
@@ -50,13 +50,13 @@ function set(/** @type {HTMLDialogElement} */ d, /** @type {boolean} */ on) {
   d.toggleAttribute("data-cl-nooutside", on);
   const v = view(); if (v) v.classList.toggle("lw-docked", on);
   if (on) d.show(); else d.showModal();
-  keep(on); mark(null);
+  keep(on); mark(null, undefined);
 }
 /** Closed (× or Esc) while docked: the Data view takes its width back. The `close` of a switch arrives once the window is open again. */
 function bind(/** @type {HTMLDialogElement} */ d) {
   if (/** @type {any} */ (d)._dock) return;
   /** @type {any} */ (d)._dock = true;
-  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); d.removeAttribute("data-cl-nooutside"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null); });
+  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); d.removeAttribute("data-cl-nooutside"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null, undefined); });
 }
 /** Opens the window as the user left it (docked only in a window wide enough for both). */
 function open(/** @type {HTMLDialogElement} */ d) {
