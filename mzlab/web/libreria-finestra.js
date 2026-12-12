@@ -82,8 +82,7 @@ function dialog() {
     d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (x.classList && x.classList.contains("lw-pop") && x.open) dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); }); }, true);
     d.addEventListener("click", e => { const tg = /** @type {HTMLElement} */ (e.target); dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (!o.contains(tg)) o.removeAttribute("open"); }); });
   }
-  /** @type {any} */ (d)._lwOwn = null;   // whoever opens the shared dialog again takes it over: an older run stops writing into it
-  return d;
+  return Object.assign(d, { _lwOwn: null });   // whoever opens the shared dialog again takes it over
 }
 // Options is the gear alone (owner, 11 Dec 2026: an icon or a word, never both), named by its tooltip
 const gearIcon = () => (typeof AZIONI_ICONE !== "undefined" ? AZIONI_ICONE.svg("gear") : "⚙");
@@ -415,9 +414,7 @@ async function identifyAll(/** @type {number} */ k) {
   const k2 = (E.files.find((/** @type {any} */ x) => phys(x) === phys(f) && x.kind === ESP.ms2 && !x.gone) || {}).k;
   if (k2 == null) return info(t("lib.noMs2"));
   await loadScript("m:libreria-tutti.js");
-  const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL;
-  // the dialog is shared: opening another identification (or «What is it?») takes it over, and this run then stops writing into it
-  const tok = {}; /** @type {any} */ (d)._lwOwn = tok; const live = () => /** @type {any} */ (d)._lwOwn === tok;
+  const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL, tok = (/** @type {any} */ (d)._lwOwn = {}), live = () => /** @type {any} */ (d)._lwOwn === tok;   // the dialog is shared: another run (or «What is it?») takes it over and this one stops writing
   const shell = () => {
     d.innerHTML = head(t("lib.all.title"), h`<span title="${t("lib.all.sub", { ppm: L.profOf(f).v })}">${f.label || f.file}</span>`, `<span class="sm" id="li-st" role="status"></span>${DK.dockBtn(DK.is(d))}`,
       `<label style="justify-content:flex-start"><input type="checkbox" id="li-all"> ${t("lib.all.showAll", { n: 0 })}</label><hr>${thrHtml()}<hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`,
@@ -431,14 +428,11 @@ async function identifyAll(/** @type {number} */ k) {
   try {
     say(t("lib.all.reading"), 0, 1);
     const pint = DK.intensities(k2), queries = await readQueries(k2, f.polarity === "negative" ? -1 : 1, say);
-    if (!live()) return;
-    const t0 = performance.now();
+    const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
     const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01 }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
-    const ms = Math.round(performance.now() - t0), PI = await pint;
-    if (!live()) return;
-    if (W_.LISTE) await W_.LISTE.ready();
-    if (!live()) return;
+    const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return;
+    if (W_.LISTE) await W_.LISTE.ready(); if (!live()) return;
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
     let showHid = false, all = false, sel = -1, /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;
     const so = { key: "rt", dir: 1 }, groups = L.groupRows(r.rows);
