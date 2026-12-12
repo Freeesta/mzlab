@@ -111,7 +111,12 @@ try:
         pg.set_viewport_size({"width": 1500, "height": 2200})
         # the Adducts panel
         def adducts():
-            pg.click("#np-addloss"); wait_for_js(pg, "document.querySelector('#refdlg') && !document.querySelector('#refdlg').hidden || document.querySelector('#sb-panel-adducts') && !document.querySelector('#sb-panel-adducts').hidden")
+            pg.evaluate("setView('data')")
+            frames(pg, 3)
+            if not pg.is_visible("#sb-panel-addloss"):
+                if pg.is_visible("#np-addloss"): pg.click("#np-addloss")
+                else: open_search(pg); search_run(pg, "Adducts & losses")
+            pg.wait_for_selector("#sb-panel-addloss")
             pg.click("#al-t-adducts")          # the panel reopens on the last tab used (Neutral losses, from the step above)
             q = pg.query_selector("#calcin")
             assert q
