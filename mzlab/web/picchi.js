@@ -4,7 +4,8 @@
 // ------------------------------------------------------------------ peak integration
 // base = [t0, y0, t1, y1]: the baseline of an HR automatic integration (autoAll), a straight line through those two points, still valid when an edge is dragged
 // the colour of a spectrum of the panel: the one of its file, or of its precursor when one file gives several (the bars and the legend entry use this one)
-const specColor = (/** @type {any} */ x) => (x.multi ? PAL[(x.idx + 3) % PAL.length] : x.f.color);
+// a precursor of an MS2 file is drawn in the file colour (one precursor) or in a shade of it (several: precShade, explore.js), the same as its chromatogram and its row
+const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 // Settings of the automatic integration (dialog «Rilevamento dei picchi»), saved in this browser; any other stored key is dropped. The defaults are
 // those of the Rust engine (LrParams, AutoParams), where the other detector numbers stay fixed (mzlab-cli peak edges / peak auto --set only).
 // hr* = the one-click integration of every peak of a high-resolution trace (autoAll).

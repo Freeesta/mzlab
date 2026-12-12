@@ -19,3 +19,9 @@ pub fn reflist_parse(req: &str) -> Result<String, JsValue> {
 pub fn reflist_match(req: &str) -> Result<String, JsValue> {
     mzlab_core::reflist::lookup::route(req).map_err(|e| error_json(&e))
 }
+
+/// `cmd-fuzzy/1`: the commands a text of the search box finds (`mzlab_core::cmdfuzzy`).
+#[wasm_bindgen]
+pub fn search_commands(req: &str) -> Result<String, JsValue> {
+    mzlab_core::cmdfuzzy::route(req).map_err(|e| error_json(&e))
+}

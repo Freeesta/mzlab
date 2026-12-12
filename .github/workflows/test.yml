@@ -84,7 +84,7 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: nothing to build
-          python3 tools/ci_pytest_aree.py --build "$BASE"   # no test that calls cargo is selected: nothing to build either
+          python3 tools/ci_pytest_aree.py --build "$BASE" --group "${{ matrix.parte }}"   # no selected test builds a package of this group: nothing to build either
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.solo.outputs.solo != 'true'
         with:

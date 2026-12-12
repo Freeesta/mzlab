@@ -22,12 +22,24 @@ try:
         pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg.add_init_script(FAKE)
-        pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
+        pg.add_init_script("try{localStorage.setItem('mzlab.bg.off','1')}catch(_){}")      # the value of the old background switch, dropped at load
+        pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(7500)      # past the start-up release (6 s) and build (7 s) checks: a late one would redraw the chip mid-step
+        # su() removes the boxes of earlier steps but not their 20 s auto-close timer (avvisoAuto, explore.js): a stale one firing later draws
+        # a chip in the middle of a step; no step here tests the auto-close, so on this page the notices stay until closed
+        pg.evaluate("() => { const f = window.avvisoAuto; window.avvisoAuto = (el, o = {}) => f(el, { ...o, ms: 1e9 }); }")
         def box(): return pg.inner_text("#updbox") if pg.query_selector("#updbox") else ""
         def run(reply, silent, cmd="update_check"):
             pg.evaluate("document.getElementById('updbox')?.remove()")
             pg.evaluate("r=>{window.__calls=[];window.__reply={update_check:r}}", reply)
             pg.evaluate(f"DESKUPD.check({str(silent).lower()})"); pg.wait_for_timeout(200)
+        def manual(reply, apply):
+            # a check by hand that finds an update downloads it at once: no «Download» click
+            pg.evaluate("document.getElementById('updbox')?.remove()")
+            pg.evaluate("([r,a])=>{window.__calls=[];window.__reply={update_check:r,update_apply:a}}", [reply, apply])
+            pg.evaluate("DESKUPD.check(false)"); pg.wait_for_timeout(200)
+        def lite(on):
+            # Light mode faked (leggera.js): holds the background download of a new app version
+            pg.evaluate("on => { if (!('__lg' in window)) window.__lg = window.LEGGERA; window.LEGGERA = on ? { on: () => true } : window.__lg; }", on)
         def silent_quiet():
             run({"status": "uptodate"}, True); assert box() == "", box()
             run({"status": "error", "error_key": "update.error.offline"}, True); assert box() == "", box()
@@ -35,8 +47,19 @@ try:
         step("the silent check says nothing when up to date or on error", silent_quiet)
         def manual_uptodate():
             run({"status": "uptodate"}, False); assert pg.query_selector("#updbox [data-a=close]")
+            assert pg.query_selector("#updbox [data-a=back]") is None, "nothing to go back to: no «Previous version»"
             pg.click("#updbox [data-a=close]"); assert pg.query_selector("#updbox") is None
         step("the manual check says it is up to date and closes", manual_uptodate)
+        def manual_downloads():
+            manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "ready"}); pg.wait_for_selector("#updbox [data-a=restart]")
+            assert "update_apply" in pg.evaluate("__calls") and pg.query_selector("#updbox [data-a=go]") is None
+            pg.click("#updbox [data-a=close]")
+        step("a check by hand that finds an update downloads it at once and offers the restart", manual_downloads)
+        def bg_switch_gone():
+            assert pg.evaluate("localStorage.getItem('mzlab.bg.off')") is None, "the old switch value is dropped"
+            h = pg.evaluate("DESKUPD.row()")
+            assert 'id="uip-upd"' in h and 'class="imp-ib"' in h and "uip-bg" not in h and "uip-back" not in h, h
+        step("the settings row is one line with the arrow only; the old background switch value is dropped", bg_switch_gone)
         def available():
             run({"status": "available", "files": 3, "bytes": 2500000}, True)
             t = box(); assert t.startswith("Update available") and "Download" in t, t     # since #4226 the notice names no file count or size: the Tauri updater does not know them
@@ -50,11 +73,13 @@ try:
             assert "update-progress" not in pg.evaluate("Object.keys(__handlers)"), "the progress listener must be removed"
         step("Download applies the update, then Restart restarts", apply)
         def apply_error():
-            run({"status": "available", "files": 1, "bytes": 1000}, False)
-            pg.evaluate("window.__reply.update_apply={status:'error',error_key:'update.error.hash'}"); pg.click("#updbox [data-a=go]"); pg.wait_for_timeout(200)
+            manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "error", "error_key": "update.error.hash"})
+            pg.wait_for_selector("#updbox [data-a=close]")      # the error text comes from a lazy module: wait for it, not a fixed time
+            assert "update_apply" in pg.evaluate("__calls")
             assert pg.query_selector("#updbox [data-a=restart]") is None and pg.query_selector("#updbox [data-a=close]")
-            pg.evaluate("window.__reply.update_apply='throw'"); pg.click("#updbox [data-a=close]")
-            run({"status": "available", "files": 1, "bytes": 1000}, False); pg.click("#updbox [data-a=go]"); pg.wait_for_timeout(200)
+            pg.click("#updbox [data-a=close]")
+            manual({"status": "available", "files": 1, "bytes": 1000}, "throw")
+            pg.wait_for_selector("#updbox [data-a=close]")      # the download ends before the next check, which a running one would swallow
             assert pg.query_selector("#updbox [data-a=close]") and not pg.query_selector("#updbox [data-a=restart]")
         step("errors on download show only Close", apply_error)
         def newapp():
@@ -70,9 +95,8 @@ try:
             pg.evaluate("window.SITO_PUBBLICO = window.__sp")
         step("a newer app is needed with no public download: the text shows, without the link", newapp_no_link)
         def error_detail_copy():
-            run({"status": "available", "files": 1, "bytes": 1000, "version": "abc123"}, False)
-            pg.evaluate("window.__reply.update_apply={status:'error',error_key:'update.error.hash',detail:'static/a.js: got 2/aaaa1111, want 3/bbbb2222, tries 2'}")
-            pg.click("#updbox [data-a=go]"); pg.wait_for_selector("#updbox [data-a=copy]")
+            manual({"status": "available", "files": 1, "bytes": 1000, "version": "abc123"}, {"status": "error", "error_key": "update.error.hash", "detail": "static/a.js: got 2/aaaa1111, want 3/bbbb2222, tries 2"})
+            pg.wait_for_selector("#updbox [data-a=copy]")
             assert "static/a.js: got 2/aaaa1111" in box(), box()
             pg.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t; }; navigator.clipboard.write = async () => { throw new DOMException('no', 'NotAllowedError'); }; 0")
             pg.click("#updbox [data-a=copy]"); pg.wait_for_function("__clip !== ''")
@@ -134,7 +158,7 @@ try:
             assert "selfupdate_install" in pg.evaluate("__calls")
         step("where the app can update itself the notice installs the new version and says it restarts", self_install)
         def self_busy():
-            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen')"); lite(True)
             busy = {"selfupdate_busy": {"total": 2, "what": "2 conversions"}, "selfupdate_install_when_idle": {"status": "restarting"}, "selfupdate_install_now": {"status": "restarting"}}
             def open_box():
                 su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra=busy); pg.wait_for_selector("#relbox")
@@ -147,10 +171,10 @@ try:
             open_box(); pg.click("text=Install now"); pg.wait_for_function("__calls.includes('selfupdate_install_now')")
             open_box(); pg.click("#relbox >> text=Later"); pg.wait_for_function("__calls.includes('selfupdate_wait_cancel')")
             assert not any(c.startswith("selfupdate_install") for c in pg.evaluate("__calls")), "Later installs nothing"
-            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+            lite(False)
         step("with jobs running the install offers wait, install now or later and installs only as chosen", self_busy)
         def self_background():
-            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.bg.off')")
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen')")
             su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra={"selfupdate_prefetch": {"status": "ready", "version": "8.0.0"}})
             pg.wait_for_selector("#relbox"); pg.wait_for_function("__calls.includes('selfupdate_prefetch')")
             pg.wait_for_function("document.getElementById('relbox').innerText.includes('Ready to install')")
@@ -159,15 +183,15 @@ try:
             n = pg.evaluate("__calls.filter(c => c === 'selfupdate_prefetch').length"); assert n == 1
             b.click(); pg.wait_for_function("__calls.includes('selfupdate_install')")
         step("with the background download the box goes progress, ready, install, and asks for the download once", self_background)
-        def self_background_off():
-            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.setItem('mzlab.bg.off','1')")
+        def self_background_lite():
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen')"); lite(True)
             su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}); pg.wait_for_selector("#relbox")
             pg.evaluate("new Promise(r => setTimeout(r, 100))")
             assert "selfupdate_prefetch" not in pg.evaluate("__calls") and "Ready to install" not in pg.inner_text("#relbox")
-            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
-        step("with the switch off nothing is downloaded before the click", self_background_off)
+            lite(False)
+        step("while Light mode is on nothing is downloaded before the click", self_background_lite)
         def chip_stays():
-            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.rel.box.seen'); localStorage.setItem('mzlab.bg.off','1')")
+            pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.rel.box.seen')"); lite(True)
             su({"status": "newer", "version": "8.1.0"}); pg.wait_for_selector("#relbox")
             assert pg.query_selector("#updchip") is None
             pg.click("#relbox button:last-child"); assert pg.query_selector("#relbox") is None
@@ -178,7 +202,7 @@ try:
             su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
             su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")
             assert pg.query_selector("#updchip") is None and pg.evaluate("localStorage.getItem('mzlab.rel.pending')") is None
-            pg.evaluate("localStorage.removeItem('mzlab.bg.off')")
+            lite(False)
         step("closing the update box leaves a chip that reopens it and goes once the version is installed", chip_stays)
         def self_error():
             su({"status": "newer", "version": "8.0.0"}, {"status": "error", "detail": "signature mismatch"}); pg.wait_for_selector("#relbox")
@@ -199,24 +223,19 @@ try:
             assert "8.0.0 did not start" in t and "1.0.0 was put back" in t, t
             assert pg.query_selector("#relbox") is None
         step("after a return to the previous version the page says so once; the skipped version is not offered", self_rolled)
-        def row():
-            assert 'id="uip-upd"' in pg.evaluate("DESKUPD.row()")
-        step("the settings row exists in the desktop app", row)
-        def prev_none():
-            assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "nothing to go back to: no button"
-        step("without a previous version the settings row has no «Previous version»", prev_none)
         def prev_restore():
             pg.evaluate("document.getElementById('updbox')?.remove()")
             pg.evaluate("window.__calls=[];window.__reply={prev_state:{prev:'aaa111',rolled:null},prev_restore:{status:'ready',from:'bbb222',to:'aaa111'}}")
             pg.evaluate("DESKUPD.state()"); pg.wait_for_function("__calls.includes('prev_state')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
             assert pg.query_selector("#updbox") is None, "no return happened: no notice"
-            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
-            pg.click("#fake-set #uip-back"); pg.wait_for_selector("#updbox [data-a=restart]")
-            assert "prev_restore" in pg.evaluate("__calls") and pg.query_selector("#fake-set") is None
+            assert 'uip-back' not in pg.evaluate("DESKUPD.row()"), "not in the settings"
+            pg.evaluate("window.__reply.update_check={status:'uptodate'}; DESKUPD.check(false)")
+            pg.click("#updbox [data-a=back]"); pg.wait_for_selector("#updbox [data-a=restart]")
+            assert "prev_restore" in pg.evaluate("__calls")
             pg.click("#updbox [data-a=restart]"); pg.wait_for_function("__calls.includes('update_restart')")
-            assert 'id="uip-back"' not in pg.evaluate("DESKUPD.row()"), "once used, the button goes"
             assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
-        step("«Previous version» in the settings asks the app to go back and offers the restart", prev_restore)
+            run({"status": "uptodate"}, False); assert pg.query_selector("#updbox [data-a=back]") is None, "once used, the button goes"
+        step("«Previous version» is in the box of a check by hand; it asks the app to go back and offers the restart", prev_restore)
         def rolled_notice():
             pg.evaluate("document.getElementById('updbox')?.remove(); localStorage.removeItem('mzlab.upd.bad')")
             pg.evaluate("window.__calls=[];window.__reply={prev_state:{prev:null,rolled:{from:'bbb222',to:'aaa111',reason:'failed'}}}")
@@ -224,7 +243,8 @@ try:
             assert pg.evaluate("localStorage.getItem('mzlab.upd.bad')") == "bbb222"
             pg.click("#updbox [data-a=close]")
             run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, True); assert box() == "", "the failed version is not offered by the silent check"
-            run({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, False); assert pg.query_selector("#updbox [data-a=go]"), "asked by hand it is offered"
+            manual({"status": "available", "files": 2, "bytes": 1000, "version": "bbb222"}, {"status": "ready"}); pg.wait_for_selector("#updbox [data-a=restart]")
+            assert "update_apply" in pg.evaluate("__calls"), "asked by hand it is downloaded"
             run({"status": "available", "files": 2, "bytes": 1000, "version": "ccc333"}, True); assert pg.query_selector("#updbox [data-a=go]"), "a newer version is offered again"
             pg.evaluate("localStorage.removeItem('mzlab.upd.bad')")
         step("an automatic return after a failed update is told once, and that version is not offered again by the silent check", rolled_notice)
@@ -242,8 +262,8 @@ try:
         step("the build notice is off until the user turns it on; the switch is in Settings", build_off_by_default)
         def build_switch_on():
             pg.evaluate("window.__calls=[];window.__reply={build_check:{status:'newer',commit:'%s',date:'2026-12-05'}}" % C1)
-            # the update notice of the steps above sits at the bottom of the page, over the row appended there: gone first, as in run()
-            pg.evaluate("document.getElementById('updbox')?.remove(); (() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
+            pg.evaluate("['updbox','relbox','updchip'].forEach(i => document.getElementById(i)?.remove())")      # boxes of the earlier steps sit over the fake settings row
+            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
             pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox")
             assert pg.evaluate("localStorage.getItem('mzlab.build.on')") == "1"
             t = pg.inner_text("#buildbox"); assert C1 in t and "2026-12-05" in t, t
