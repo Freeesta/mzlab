@@ -3,6 +3,9 @@
 pub mod core;
 pub mod curve;
 mod curve_read;
+pub mod curve_route;
+#[cfg(test)]
+mod curve_route_tests;
 mod curve_write;
 mod feature;
 pub mod filterspec;

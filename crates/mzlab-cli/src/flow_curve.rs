@@ -18,7 +18,7 @@ pub fn curve_step() -> Step {
     Step {
         ins: vec![
             Port::new("responses", DataType::Report, "Integrated peaks as CSV: sample, name (or analyte, label, channel), area, height, snr"),
-            Port::new("standards", DataType::Report, "Standards table as CSV: sample, level, concentration, unit, role; optional analyte, dilution"),
+            Port::new("standards", DataType::Report, "Standards table as CSV: sample, level, concentration, unit, role; optional analyte, dilution. Or the sample table (samples/1): roles and concentrations"),
         ],
         outs: vec![
             Port::new("calibration", DataType::Report, "Lines, back-calculated standards, LOD/LOQ and the log of choices (calibration/1)").format("calibration/1"),

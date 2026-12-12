@@ -1,0 +1,88 @@
+"""Calibration view of the card «Manual integrations»: with three standards and one sample of the sample table integrated on the same window, the line
+button opens a dialog with the line of the engine (POST api/curve, the bytes of `flow run` with quant.curve@1) and the amount of the sample; a choice
+(model) asks the engine again; a sample's name opens its chromatogram; with fewer than two standards the button is grey and says why.
+Needs the site and the .wasm (python tools/prepara_sito.py)."""
+# covers: mzlab/web/quancurve, mzlab/web/integrazioni-manuali, mzlab/web/lr-map, mzlab/web/rust-worker
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+import numpy as np
+sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
+
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+site = ROOT / "site"
+if not (site / "index.html").exists() or not (site / "static" / "wasm" / "mzlab_wasm.js").exists():
+    print("  ", ("site", "FAIL site/ or site/static/wasm not built: run python tools/prepara_sito.py")); sys.exit(1)
+D = HERE / "shots" / "quancurve_tmp"; D.mkdir(parents=True, exist_ok=True)      # synthetic full scans (no laboratory data in this repository)
+NAMES = ["cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
+for i, n in enumerate(NAMES):
+    ds.full_scan(D / n, 40 * i, np.random.default_rng(60 + i))
+SHOT = os.environ.get("MZLAB_SHOT_DIR", "")
+r = Run(port=8876, wd="/tmp/wd_quancurve")
+XP = "E.panels.find(p=>p.type==='xic')"
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); errs = r.errs
+        pg.set_viewport_size({"width": 1280, "height": 900})
+        pg.wait_for_selector("#drop", timeout=120000)
+        pg.set_input_files("#pick", [str(D / n) for n in NAMES])
+        pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 4", timeout=120000)
+        pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
+        pg.wait_for_function("E.files.length >= 4 && E.pending.length === 0", timeout=120000)
+        pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})")
+        def windows():
+            x = None
+            for i in range(4):
+                pg.evaluate(f"activeFile(E.files[{i}].k)")
+                pg.wait_for_function(f"{XP} && {XP}._a && {XP}._a.sr && {XP}._a.sr.length === 1 && {XP}._a.sr[0].k === E.files[{i}].k", timeout=60000)
+                if x is None:
+                    x = pg.evaluate(f"(()=>{{const s={XP}._a.sr[0];let k=0;s.y.forEach((v,i)=>{{if(v>s.y[k])k=i}});return s.x[k]}})()")
+                pg.evaluate(f"(()=>{{const p={XP};setActive(p);p.imode=null;intTargets(p,{x},null).forEach(s=>autoInt(p,s,{x}))}})()")
+                pg.wait_for_function(f"{XP}.ints.length === {i + 1}", timeout=60000)
+            pg.evaluate("E.files.forEach(f => { f.vis = true; }); renderFileList(); redrawAll()")
+            pg.wait_for_function("window.MANTR && MANTR.csv().split('\\n').filter(l => l && !l.includes(',sum,')).length === 5", timeout=60000)
+        step("the window has a row in the four files", windows)
+        def grey():
+            b = pg.locator("#manint [data-qcal]")
+            b.wait_for(timeout=30000)
+            assert b.is_disabled()
+            t = b.get_attribute("title") or b.get_attribute("data-tip")      # the page's tooltips move `title` to `data-tip`
+            assert t and "Standard" in t, t
+        step("without standards the button is grey and its tooltip says why", grey)
+        def roles():
+            # three standards with their amounts in the sample table, the fourth file a sample
+            pg.evaluate("[3, 2, 1].forEach((c, i) => Object.assign(E.files[i], { role: 'std', conc: c, cunit: 'ng/mL' })); renderFileList()")
+            pg.wait_for_function("document.querySelector('#manint [data-qcal]') && !document.querySelector('#manint [data-qcal]').disabled", timeout=30000)
+        step("with three standards the button is on", roles)
+        want = {}
+        def dialog():
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_selector("#qcal-dlg[open] .qcal-one .qcal-svg", timeout=120000)
+            assert pg.locator("#qcal-dlg .qcal-pt").count() == 3
+            row = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="unknown_1").first.locator("td").all_inner_texts()
+            want.update(pg.evaluate("""(async () => { const r = await fetch('api/curve', {method: 'POST', body: JSON.stringify({params: {model: 'linear', weight: '1/x', zero: false, signal: 'area'},
+                responses: MANTR.csv(), standards: JSON.stringify(SAMPLES_DOC.doc(E.files))})}); const j = JSON.parse(await r.text());
+                const rows = j.concentrations.trim().split('\\n').map(l => l.split(',')), h = rows[0];
+                const u = rows.find(x => x[h.indexOf('sample')] === 'unknown_1'); return { conc: +u[h.indexOf('concentration')], r2: JSON.parse(j.calibration).curves[0].r2 }; })()"""))
+            got = float(row[4])
+            assert abs(got - want["conc"]) <= abs(want["conc"]) * 1e-3 + 1e-9, (row, want)
+            assert "R²" in pg.locator("#qcal-dlg .qcal-cap").first.inner_text()
+            if SHOT:
+                pg.screenshot(path=os.path.join(SHOT, "quancurve.png"), full_page=False)
+        step("the dialog shows the line and the sample's amount of the engine", dialog)
+        def model():
+            pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
+            pg.wait_for_function("document.querySelector('#qcal-dlg .qcal-cap') && document.querySelector('#qcal-dlg .qcal-cap').textContent.includes('x²')", timeout=60000)
+        step("a quadratic model asks the engine again", model)
+        def go():
+            pg.locator("#qcal-dlg .qcal-go", has_text="unknown_1").first.click()
+            pg.wait_for_function("!document.querySelector('#qcal-dlg[open]') && E.files[E.cur] && E.files[E.cur].file === 'unknown_1.mzML'", timeout=30000)
+        step("a sample's name opens its chromatogram", go)
+        bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
+        step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
+finally:
+    r.close()
+for s in steps: print("  ", s)
