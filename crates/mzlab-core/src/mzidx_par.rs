@@ -51,3 +51,41 @@ pub fn decodes_alone(f: Format) -> bool {
 /// The threads: native builds only (the browser has none, and the `.wasm` modules do not carry this code).
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
+
+/// Keep room for each worker's independent reader and scan index. The serial
+/// reader is already covered by check_reader. Fall back to serial if necessary.
+pub fn fit_readers(
+    par: &mut Option<Par<'_>>,
+    reader: &mut dyn Reader,
+    sample: usize,
+    peaks: usize,
+    cap: usize,
+) -> Result<()> {
+    if let Some(p) = par {
+        let scans = reader.index(sample)?.len();
+        p.decoders = fitting(p.decoders, scans, peaks, cap);
+    }
+    Ok(())
+}
+
+fn fitting(requested: usize, scans: usize, peaks: usize, cap: usize) -> usize {
+    let base = crate::estimate::reader_index_bytes(scans, peaks, 1);
+    let per_reader = crate::estimate::table_bytes(scans);
+    let n = requested.min(cap.saturating_sub(base) / per_reader);
+    if n < MIN_THREADS - 2 {
+        0
+    } else {
+        n
+    }
+}
+
+#[test]
+fn workers_share_the_budget_left_by_the_serial_reader() {
+    let scans = 1_500_000;
+    let base = crate::estimate::reader_index_bytes(scans, 0, 1);
+    let reader = crate::estimate::table_bytes(scans);
+    assert_eq!(fitting(30, scans, 0, base + reader), 0);
+    assert_eq!(fitting(30, scans, 0, base + 2 * reader), 2);
+    assert_eq!(fitting(2, 1, 0, usize::MAX), 2);
+    assert_eq!(fitting(30, usize::MAX, 0, usize::MAX), 0);
+}

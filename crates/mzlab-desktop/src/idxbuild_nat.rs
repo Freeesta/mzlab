@@ -21,7 +21,7 @@ impl IdxBuilder {
             let mut l = open_nat(nat)?;
             // the readers of the other decoding threads (`mzidx_par`): the same set, opened on each thread
             let opener = || open_nat(nat);
-            let par = mzidx_par::decodes_alone(l.format()).then(|| mzidx_par::Par {
+            let mut par = mzidx_par::decodes_alone(l.format()).then(|| mzidx_par::Par {
                 open: &opener,
                 decoders: mzidx_par::decoders(),
             });
@@ -42,6 +42,7 @@ impl IdxBuilder {
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
+            mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap())?;
             let members = nat.members.clone();
             upload::with_parallel_prints(
                 // read in order from the files, not through a map: the system reads ahead of it, and the decoder finds the pages in memory
