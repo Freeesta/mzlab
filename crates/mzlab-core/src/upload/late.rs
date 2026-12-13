@@ -59,8 +59,7 @@ pub fn prepare_late<R: ReadAt, R2: ReadAt + Send + 'static>(
     not_mzml::refuse(r, size, name)?;
     let prints =
         std::thread::spawn(move || fingerprint(&mut r2, size, Passata::without_sha1(size)));
-    let t = scantable::read(&mut Windowed::new(r, size), size)?;
-    let losses = crate::readers::Losses::of(t.declared, t.rows.len(), crate::readers::TRUNCATED);
+    let (t, losses) = scantable::read_counted(&mut Windowed::new(r, size), size, None)?;
     let name = name.to_string();
     let mut prints = Some(prints);
     Ok((table_with(t, String::new()), move || {

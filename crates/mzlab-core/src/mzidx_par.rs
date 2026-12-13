@@ -101,7 +101,7 @@ pub fn fit_readers(
     };
     let slot = acquire_slot(stop)?;
     let scans = reader.index(sample)?.len();
-    p.decoders = fitting(p.decoders, scans, peaks, cap);
+    p.decoders = fitting(p.decoders, scans, peaks, cap, reader.worker_cache_bytes());
     Ok(Some(slot))
 }
 
@@ -110,9 +110,12 @@ const RUN: usize = 16;
 const SCAN_BYTES: usize = 4 * 1024 * 1024;
 const QUEUED: usize = 6 * RUN * SCAN_BYTES;
 
-fn fitting(requested: usize, scans: usize, peaks: usize, cap: usize) -> usize {
-    let base = crate::estimate::reader_index_bytes(scans, peaks, 1);
-    let per_reader = crate::estimate::table_bytes(scans).saturating_add(QUEUED);
+fn fitting(requested: usize, scans: usize, peaks: usize, cap: usize, cache: usize) -> usize {
+    // The caller keeps its own trailer group while each decoder opens an independent reader.
+    let base = crate::estimate::reader_index_bytes(scans, peaks, 1).saturating_add(cache);
+    let per_reader = crate::estimate::table_bytes(scans)
+        .saturating_add(QUEUED)
+        .saturating_add(cache);
     let n = requested.min(cap.saturating_sub(base) / per_reader);
     if n < MIN_THREADS - 2 {
         0
@@ -126,11 +129,25 @@ fn workers_share_the_budget_left_by_the_serial_reader() {
     let scans = 1_500_000;
     let base = crate::estimate::reader_index_bytes(scans, 0, 1);
     let reader = crate::estimate::table_bytes(scans) + QUEUED;
-    assert!(fitting(32, 512, 0, 1 << 30) <= 2);
-    assert_eq!(fitting(30, scans, 0, base + reader), 0);
-    assert_eq!(fitting(30, scans, 0, base + 2 * reader), 2);
-    assert_eq!(fitting(2, 1, 0, usize::MAX), 2);
-    assert_eq!(fitting(30, usize::MAX, 0, usize::MAX), 0);
+    assert!(fitting(32, 512, 0, 1 << 30, 0) <= 2);
+    assert_eq!(fitting(30, scans, 0, base + reader, 0), 0);
+    assert_eq!(fitting(30, scans, 0, base + 2 * reader, 0), 2);
+    assert_eq!(fitting(2, 1, 0, usize::MAX, 0), 2);
+    assert_eq!(fitting(30, usize::MAX, 0, usize::MAX, 0), 0);
+}
+
+#[test]
+fn raw_trailer_groups_count_for_the_caller_and_each_decoder() {
+    let peaks = 256 << 20;
+    let cache = 512 << 20;
+    assert_eq!(fitting(2, 64, peaks, 1 << 30, 0), 2);
+    assert_eq!(fitting(2, 64, peaks, 1 << 30, cache), 0);
+    let cap = crate::estimate::reader_index_bytes(64, peaks, 1)
+        + 2 * (crate::estimate::table_bytes(64) + QUEUED)
+        + 3 * cache;
+    assert_eq!(fitting(2, 64, peaks, cap - 1, cache), 0);
+    assert_eq!(fitting(2, 64, peaks, cap, cache), 2);
+    assert_eq!(fitting(2, 64, peaks, usize::MAX, usize::MAX), 0);
 }
 
 #[test]

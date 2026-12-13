@@ -26,17 +26,41 @@ impl<R: ReadAt> Source<'_, R> {
         Ok(v)
     }
 
-    pub(super) fn next_spectrum(
+    /// Only a short count needs this pass over the tail. Use the same XML-aware
+    /// search as the walk, including when a comment or the end tag spans blocks.
+    pub(super) fn mzml_closed(&mut self, from: u64) -> Result<bool> {
+        let (mut buf, mut off) = (Vec::new(), from);
+        let tag = b"</mzML";
+        let Some(pos) = self.next_markup(&mut buf, &mut off, from, Some(tag))? else {
+            return Ok(false);
+        };
+        let mut start = (pos - off) as usize + tag.len();
+        loop {
+            if let Some(b) = buf[start..].iter().find(|b| !b.is_ascii_whitespace()) {
+                return Ok(*b == b'>');
+            }
+            off += buf.len() as u64;
+            if off >= self.size {
+                return Ok(false);
+            }
+            self.give(buf);
+            buf = self.read(off, off.saturating_add(1 << 16))?;
+            start = 0;
+        }
+    }
+
+    pub(super) fn next_markup(
         &mut self,
         buf: &mut Vec<u8>,
         off: &mut u64,
         mut pos: u64,
+        close: Option<&[u8]>,
     ) -> Result<Option<u64>> {
         let mut state = XmlState::default();
         while pos < self.size {
             let end = *off + buf.len() as u64;
             if (*off..end).contains(&pos) {
-                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut state, None);
+                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut state, close);
                 pos += consumed as u64;
                 if found {
                     return Ok(Some(pos));
@@ -170,6 +194,13 @@ fn scan(h: &[u8], state: &mut XmlState, close: Option<&[u8]>) -> (usize, bool) {
         } else if let Some(tag) = close {
             if start.starts_with(tag) {
                 return (at, true);
+            }
+            if tag.starts_with(start)
+                || b"<!--".starts_with(start)
+                || b"<![CDATA[".starts_with(start)
+                || b"<!DOCTYPE".starts_with(start)
+            {
+                return (at, false);
             }
             at += 1;
         } else if start.len() < 10 {

@@ -135,7 +135,7 @@ pub struct Table {
     pub chromatograms: Option<Vec<crate::mzmlhead::Chrom>>,
     /// Lowest and highest m/z of the scan windows the method declares for the first 50 survey scans (`Run.scan_window_ms1`).
     pub window: Option<(f64, f64)>,
-    /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); more than `rows.len()` means the file is truncated.
+    /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
 }
 
@@ -586,7 +586,7 @@ fn read_walked<R: ReadAt>(
     let mut pos = 0u64;
     let mut buf: Vec<u8> = Vec::new();
     let mut buf_off = 0u64;
-    while let Some(a) = src.next_spectrum(&mut buf, &mut buf_off, pos)? {
+    while let Some(a) = src.next_markup(&mut buf, &mut buf_off, pos, None)? {
         if let Some(b) = budget {
             estimate::check_walk(b, rows.len(), a, size)?;
         }
@@ -637,6 +637,17 @@ pub fn read<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
 /// `read` that refuses in order (`error.memoryBudget`, phase `table`) when the rows would not fit in `budget`: the estimate (`stima`) is made from the
 /// count of the spectra in the index of offsets before the first row is kept, or from the progress of the walk when the file has no index.
 pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> Result<Table> {
+    Ok(read_counted(r, size, budget)?.0)
+}
+
+pub(crate) type Counted = (Table, crate::readers::Losses);
+
+/// Preserve the reason for a short count for both immediate and deferred upload metadata.
+pub(crate) fn read_counted<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    budget: Option<&MemBudget>,
+) -> Result<Counted> {
     let mut src = Source {
         r,
         size,
@@ -667,9 +678,17 @@ pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> R
             read_walked(&mut src, &mut rows, budget)?
         }
     };
-    // the tail is read once, here: the headers it holds go to the index (`chromlist`), and the table counts them
+    // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
-    finished(rows.finish(chroms.len(), Some(chroms)))
+    let table = finished(rows.finish(chroms.len(), Some(chroms)))?;
+    let read = table.rows.len();
+    let cause = if read < table.declared && src.mzml_closed(last_end)? {
+        crate::mzml::FEWER
+    } else {
+        crate::readers::TRUNCATED
+    };
+    let losses = crate::readers::Losses::of(table.declared, read, cause);
+    Ok((table, losses))
 }
 
 /// A NaN or infinite retention time or TIC is a damaged file (`err.file.nonFinite`, the scan by its position), like the readers' guard

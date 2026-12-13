@@ -316,6 +316,7 @@ impl<'a, 'b> Scans<'a, 'b> {
 #[rustfmt::skip]
 impl Reader for Scans<'_, '_> {
     fn format(&self) -> Format { self.l.format() }
+    fn worker_cache_bytes(&self) -> usize { self.l.worker_cache_bytes() }
     fn samples(&self) -> &[Sample] { self.l.samples() }
     fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
     fn index(&mut self, c: usize) -> mzlab_core::Result<&[ScanEntry]> { self.l.index(c) }

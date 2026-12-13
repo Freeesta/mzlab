@@ -12,7 +12,7 @@ use crate::json::Out;
 use crate::mzidx::ScanTable;
 use crate::mzidx_reader;
 use crate::readers::{FileSet, Reader};
-use crate::scantable::{self, Table};
+use crate::scantable::{self, Counted, Table};
 use crate::window::Windowed;
 mod double;
 mod late;
@@ -117,7 +117,7 @@ pub fn prepare_in<R: ReadAt>(
     budget: Option<&MemBudget>,
 ) -> Result<Prepared> {
     not_mzml::refuse(r, size, name)?;
-    let t = scantable::read_in(&mut Windowed::new(r, size), size, budget)?;
+    let t = scantable::read_counted(&mut Windowed::new(r, size), size, budget)?;
     let (sha256, probe) = match known {
         Some(k) => k,
         None => {
@@ -139,7 +139,7 @@ pub fn prepare_parallelo<R: ReadAt, R2: ReadAt + Send>(
     not_mzml::refuse(r, size, name)?;
     std::thread::scope(|s| {
         let h = s.spawn(move || fingerprint(&mut r2, size, Passata::without_sha1(size)));
-        let t = scantable::read(&mut Windowed::new(r, size), size);
+        let t = scantable::read_counted(&mut Windowed::new(r, size), size, None);
         let prints = h
             .join()
             .unwrap_or_else(|_| Err(Error::new("error.workStopped").with("detail", "hash")));
@@ -148,8 +148,8 @@ pub fn prepare_parallelo<R: ReadAt, R2: ReadAt + Send>(
     })
 }
 
-fn from_mzml_table(t: Table, name: &str, size: u64, sha256: String, probe: String) -> Prepared {
-    let losses = crate::readers::Losses::of(t.declared, t.rows.len(), crate::readers::TRUNCATED);
+fn from_mzml_table(t: Counted, name: &str, size: u64, sha256: String, probe: String) -> Prepared {
+    let (t, losses) = t;
     let table = late::table_with(t, late::source_text(name, size, &probe, &sha256, losses));
     Prepared {
         table,

@@ -264,3 +264,47 @@ fn walked_doctype_skips_quoted_spectra_even_across_blocks() {
         assert_eq!(rows_of(&data), [(starts[0], 0.0)]);
     }
 }
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn immediate_and_late_uploads_distinguish_a_bad_count_from_a_cut_file() {
+    let (data, _) = indexed(2, &[0, 1]);
+    let xml = String::from_utf8(data)
+        .unwrap()
+        .replace("spectrumList count=\"2\"", "spectrumList count=\"3\"");
+    let (before_end, _) = xml.split_once("</mzML>").unwrap();
+    let cut = format!("{before_end}<!-- </mzML> --><![CDATA[</mzML>]]></mzML ");
+    let closed = format!("{before_end}<?ignore </mzML>?></mzML \n>");
+    for (input, cause) in [
+        (xml, crate::mzml::FEWER),
+        (closed, crate::mzml::FEWER),
+        (cut, crate::readers::TRUNCATED),
+    ] {
+        let mut bytes = input.into_bytes();
+        let size = bytes.len() as u64;
+        let name = "short.mzML";
+        let ready = crate::upload::prepare(&mut bytes, size, name).unwrap();
+        let source = ready.table.source_json;
+        assert!(source.contains(cause), "{source}");
+        let other = bytes.clone();
+        let (_, mut late) = crate::upload::prepare_late(&mut bytes, other, size, name).unwrap();
+        assert_eq!(late().unwrap(), source);
+    }
+}
+
+#[test]
+fn mzml_close_split_across_tail_blocks_ignores_comment_text() {
+    let mut bytes = vec![b' '; (1 << 20) - 2];
+    bytes.extend_from_slice(b"<!-- </mzML> -->");
+    bytes.resize((2 << 20) - 5, b' ');
+    bytes.extend_from_slice(b"</mzML>");
+    let size = bytes.len() as u64;
+    let mut src = Source {
+        r: &mut bytes,
+        size,
+        spare: Vec::new(),
+    };
+    assert!(src.mzml_closed(0).unwrap());
+    src.size -= 1;
+    assert!(!src.mzml_closed(0).unwrap());
+}
