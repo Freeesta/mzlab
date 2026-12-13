@@ -20,6 +20,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ID_RE = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
+if __package__:
+    from .controlla_coda import ID_RE as TASK_ID
+else:
+    from controlla_coda import ID_RE as TASK_ID
+
+REMOVE_ID = re.compile(r"\b" + TASK_ID.pattern + r"\b")
 TITLE = "Queue drift"
 
 
@@ -38,7 +44,10 @@ def parse(body: str) -> dict | None:
         m = re.match(r"\s*(?:[-*]\s*)?(Remove|Add)\b[^:\n]*:(.*)$", line, re.I)
         if m:
             head = re.split(r"\(|\bneeds\b|\bafter\b|\. |;", m.group(2))[0]
-            (rem if m.group(1).lower() == "remove" else add).extend(ID_RE.findall(head))
+            if m.group(1).lower() == "remove":
+                rem.extend(REMOVE_ID.findall(head))
+            else:
+                add.extend(ID_RE.findall(head))
     prompts = set()
     for m in re.finditer(r"^###\s+`?(" + ID_RE.pattern + r")`?\s*$(.*?)(?=^###\s|\Z)", sec, re.S | re.M):
         if "Read docs/coda/BRIEF.md" in m.group(2):
