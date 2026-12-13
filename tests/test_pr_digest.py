@@ -89,3 +89,37 @@ def test_recovery_instructions_and_read_only_schedule():
     workflow = (root / ".github/workflows/pr-digest.yml").read_text(encoding="utf-8")
     assert "cron:" in workflow and "python3 tools/pr_digest.py" in workflow
     assert "pull-requests: read" in workflow and ": write" not in workflow
+
+
+def test_local_checkpoint_and_claims(tmp_path, monkeypatch, capsys):
+    import sqlite3
+    from tools import agent_checkpoint as c
+
+    monkeypatch.setattr(c, "directory", lambda: tmp_path)
+    db = tmp_path / "claims.sqlite"
+    c.guard(db, None, ["a"])
+    with pytest.raises(SystemExit, match="Missing"):
+        c.guard(db, "alpha", ["a"])
+    with sqlite3.connect(db) as con:
+        con.execute("CREATE TABLE claims(task TEXT, paths TEXT, expires INTEGER, worker TEXT)")
+        con.executemany("INSERT INTO claims VALUES(?,?,?,NULL)", [
+            ("alpha", '["a"]', 4102444800), ("beta", '["b/c"]', 4102444800), ("old", '["d"]', 0)])
+    c.guard(db, "alpha", ["a/file"])
+    c.guard(db, None, ["abc", "d"])
+    for task, path in [(None, "a"), ("alpha", "b"), ("alpha", "aa"), ("old", "d")]:
+        with pytest.raises(SystemExit):
+            c.guard(db, task, [path])
+    info = dict(branch="test", worktree="here", head="abc")
+    c.record(info, "started")
+    c.record(info, "failed syntax")
+    c.record(dict(info, branch="other"), "passed fast")
+    c.recent()
+    output = capsys.readouterr().out
+    assert "started" not in output and "failed syntax" in output and "passed fast" in output
+
+
+def test_event_report_uses_default_branch():
+    workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/pr-digest.yml").read_text()
+    for trigger in ("pull_request:", "pull_request_review:", "workflow_run:"):
+        assert trigger in workflow
+    assert "ref: ${{ github.event.repository.default_branch }}" in workflow

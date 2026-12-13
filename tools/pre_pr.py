@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 sys.path.insert(0, str(ROOT / "tools"))
+import agent_checkpoint  # noqa: E402
 import ci_solo_doc  # noqa: E402
 
 
@@ -100,6 +101,8 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
 
 def main() -> int:
     print('Verify branch, head and ownership against [HANDOFF]. Coordinator triage: python3 tools/pr_digest.py', flush=True)
+    info = agent_checkpoint.snapshot()
+    agent_checkpoint.record(info, "started")
     skipped = False
     veloce = "--fast" in sys.argv or (in_cloud() and "--full" not in sys.argv)
     solo_doc = ci_solo_doc.solo(files_cambiati())
@@ -114,18 +117,25 @@ def main() -> int:
         if r.returncode:
             print(f"FAIL {name} ({dt:.0f} s): {' '.join(cmd)}")
             print((r.stdout + r.stderr)[-3000:])
+            agent_checkpoint.record(info, "failed " + name)
             return 1
         if "verifica.py" in " ".join(cmd) and "SKIP e2e" in r.stdout:
             skipped = True
             print(f"SKIP {name} ({dt:.0f} s)")
         else:
             print(f"ok   {name} ({dt:.0f} s)" + (f": {r.stdout.strip()[:300]}" if veloce and "e2e" in name else ""), flush=True)
+    if agent_checkpoint.snapshot() != info:
+        agent_checkpoint.record(info, "checkout changed")
+        print("Checkout changed during checks. Verify the current worktree and rerun.")
+        return 1
     if skipped:
+        agent_checkpoint.record(info, "skipped e2e")
         print("E2E SKIPPED: no browser, or a script did not run its checks (see the SKIP lines; in CI a SKIP outside tools/skip_ammessi.txt fails) (the other steps are green, but this is NOT \"all green\").")
         return 2
     if veloce and not solo_doc:
         print("All green (fast round): clippy and e2e were not run, the CI runs them.")
-    print("All green: now git merge origin/main (if you have not just done it) and open the PR.")
+    agent_checkpoint.record(info, "passed fast" if veloce else "passed selected checks")
+    print("Check the live PR head and review status before admission.")
     return 0
 
 

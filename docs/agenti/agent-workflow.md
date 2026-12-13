@@ -36,3 +36,11 @@ Next safe action
 ```
 
 The coordinator confirms the previous worker stopped, compares the current head with the checkpoint and transfers ownership explicitly. A replacement worker must reconcile newer commits before editing. Missing activity alone never transfers ownership.
+
+## Local recovery and reservations
+
+Run `python3 tools/agent_checkpoint.py` for the ten latest local pre-PR records across linked worktrees. Each run replaces the previous record for that branch and worktree. A started record without a result requires investigation. Compare the recorded head, task and dirty flag with the live checkout. Files may change even while the dirty flag stays true. Never treat a local record as merge approval. Keep the handoff above for other clones and machines.
+
+When using the coordinator queue, export MZLAB_TASK with the exact reserved task ID for the worker session. For a custom shared SQLite path also set MZLAB_CLAIMS_DB to that absolute path. The default is mzlab-claims.sqlite in the common Git directory. Before and after pre-PR checks, an assigned task must have an active claim covering its changes. Other active claims block overlapping paths even for unassigned work. Without a task or database, ordinary checks continue. These checks coordinate cooperating workers on one filesystem.
+
+PR changes, submitted or dismissed reviews and completion of the test workflow also refresh the digest using the default branch. Concurrent events may be coalesced. The daily run covers missed updates.
