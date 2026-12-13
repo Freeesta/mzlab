@@ -1,5 +1,5 @@
 # Interface text (English only)
-The core is in CLAUDE.md. mzLab (site, desktop app, CLI) and the qqq teaching site are English only; there is no language selector and no `?lang=`. The catalog keeps the key structure of a multi-language catalog (`lang/<lang>/<area>.js`, keys, `I18N.t`) so that a translation could come back later: keys stay, strings are never inlined in the code.
+The core is in AGENTS.md. mzLab (site, desktop app, CLI) and the qqq teaching site are English only; there is no language selector and no `?lang=`. The catalog keeps the key structure of a multi-language catalog (`lang/<lang>/<area>.js`, keys, `I18N.t`) so that a translation could come back later: keys stay, strings are never inlined in the code.
 
 - All new text is written in English in `mzlab/web/lang/en/<area>.js`. The program always starts in English; a language stored by an older version (`mzlab.lang`, `qqq.lang`) is ignored silently, no migration.
 - `i18n.js` (loaded first) + `lang/en.js`: in the source a loader that writes the area files `lang/en/<area>.js` (see below).

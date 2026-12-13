@@ -1,5 +1,5 @@
 # Area files: which one to read
-One row per area file, in file-name order (max 300 characters): if you touch the area on the left, read the file on the right (only that one). A new file = a new row in its place. To find a row: `grep -n '<word>' docs/agenti/INDICE.md`. Every `docs/agenti/*.md` has its own row; order and one row per file are checked by `tools/gate_release.py`.
+Existing rows are sorted by filename. For a new area guide add one matching row in `docs/agenti/index/<filename>.md` (maximum 300 characters). Search both with `git grep -in -e '<word>' -- docs/agenti/INDICE.md 'docs/agenti/index/*.md'`. The release gate checks both sources.
 
 | If you touch… | Read |
 |---|---|

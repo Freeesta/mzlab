@@ -143,7 +143,7 @@ fn the_chain_reaches_a_level() {
     let dir = fixture("level");
     std::fs::write(dir.join("caf.mzML"), numpress_caffeine()).unwrap();
     std::fs::write(dir.join("lib.msp"), LIBRARY).unwrap();
-    // one spectrum: a library match with a single scan needs confirmation (3a); two replicate spectra of the same entry confirm it (2a)
+    // one spectrum: a library match with a single scan is 2a (Schymanski 2014 sets no scan count; DDA leaves one MS2 per peak); two replicate spectra stay 2a
     let one = caffeine_mgf();
     std::fs::write(dir.join("caf.mgf"), &one).unwrap();
     let run = |dir: &std::path::Path| {
@@ -157,7 +157,7 @@ fn the_chain_reaches_a_level() {
     };
     let prov = run(&dir);
     assert!(prov.contains("annot.level@1"), "{prov}");
-    assert_eq!(rows(&dir), [("q0".into(), "3a".into(), "confirm".into())]);
+    assert_eq!(rows(&dir), [("q0".into(), "2a".into(), "2a".into())]);
     let first = std::fs::read(dir.join("work/l.json")).unwrap();
     run(&dir);
     assert_eq!(first, std::fs::read(dir.join("work/l.json")).unwrap());
@@ -244,9 +244,9 @@ fn a_standard_gives_level_1_and_suspect_fragments_give_3a() {
         Some(("3a".into(), "suspect_fragments".into()))
     );
     assert_eq!(by_id(&rows, "8"), Some(("5".into(), "empty".into())));
-    // the profile thresholds (0.1 min, 0.8) as parameters: not Level 1, the library hit of one scan needs confirmation
+    // the profile thresholds (0.1 min, 0.8) as parameters: not Level 1, the library hit of one scan is 2a
     let rows = standards_rows(r#","params":{"std_rt_max":0.1,"std_score_min":0.8}"#);
-    assert_eq!(by_id(&rows, "7"), Some(("3a".into(), "confirm".into())));
+    assert_eq!(by_id(&rows, "7"), Some(("2a".into(), "2a".into())));
     // a third fragment needed: the suspect with two no longer counts
     let rows = standards_rows(r#","params":{"suspect_fragments_min":3}"#);
     assert_eq!(by_id(&rows, "9"), Some(("5".into(), "empty".into())));
@@ -281,7 +281,7 @@ fn the_cli_sets_the_profile_thresholds_back() {
     assert_eq!(run(&[], "out_default"), "1");
     assert_eq!(
         run(&["l.std_rt_max=0.1", "l.std_score_min=0.8"], "out_profile"),
-        "3a"
+        "2a"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

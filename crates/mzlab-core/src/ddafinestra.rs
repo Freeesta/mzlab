@@ -3,6 +3,7 @@
 //! acquisition. Reference: `tools/dda_reference_window.py`; parity test: `tests/hr_parity.rs`. A reader that gives no precursor intensity (Thermo
 //! .raw) has it filled from the source (`dda_window_src`, every surface): the highest point of the parent survey scan in its isolation window.
 //! `mz[&tol]` keeps only the MS2 of that precursor (tol in Da, else the profile's): the whole-file picks of dda.js read only their parents.
+//! `parents=N` reads at most N parent survey scans (default 400; 0 = all of them: the whole-file table of «Identify all the MS2»).
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -49,6 +50,11 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let scans = &self.idx.scans;
+        let cap = match q.num("parents")? {
+            Some(n) if n >= 1.0 => n as usize,
+            Some(_) => usize::MAX,
+            None => MAX_PARENTS,
+        };
         let mut fill = |p: usize, w: &[(f64, f64)]| -> Result<Vec<Option<f64>>> {
             let (mz, y) = src.spettro(&scans[p])?;
             Ok(w.iter()
@@ -61,7 +67,7 @@ impl<R: ReadAt> Routes<R> {
             a.max(b),
             q.get("hr") != Some("0"),
             near(q)?,
-            Some(&mut fill),
+            Some((&mut fill as &mut Fill, cap)),
         )
         .map(Some)
     }
@@ -105,7 +111,7 @@ fn window_with(
     hi: f64,
     hr: bool,
     near: Option<(f64, Option<f64>)>,
-    fill: Option<&mut Fill>,
+    fill: Option<(&mut Fill, usize)>,
 ) -> Result<String> {
     let p = hr_profile(scans, false, hr);
     let d = p.dec + 1;
@@ -146,8 +152,8 @@ fn window_with(
         sortc::ord(&mut g.sid);
     }
     let (pint, cut) = match fill {
-        Some(f) => filled(scans, &kids, f)?,
-        None => (scans.iter().map(|s| s.pint).collect(), false),
+        Some((f, cap)) => filled(scans, &kids, f, cap)?,
+        None => (scans.iter().map(|s| s.pint).collect(), None),
     };
     let top = |g: &Group| {
         g.sid
@@ -168,13 +174,14 @@ fn window_with(
     ))
 }
 
-/// The intensity of every scan: its own, else from `fill` for the MS2 `kids` (one parent at a time, the first `MAX_PARENTS` parents);
-/// `true` when parents past the limit were left unread.
+/// The intensity of every scan: its own, else from `fill` for the MS2 `kids` (one parent at a time, the first `cap` parents);
+/// `Some(cap)` when parents past the limit were left unread.
 fn filled(
     scans: &[crate::idxread::Scan],
     kids: &[(f64, usize)],
     fill: &mut Fill,
-) -> Result<(Vec<Option<f64>>, bool)> {
+    cap: usize,
+) -> Result<(Vec<Option<f64>>, Option<usize>)> {
     let mut pint: Vec<Option<f64>> = scans.iter().map(|s| s.pint).collect();
     let mut need: Vec<(usize, usize, f64)> = kids
         .iter()
@@ -183,15 +190,15 @@ fn filled(
         .collect();
     sortc::by(&mut need, |x, y| x.0.cmp(&y.0).then(x.1.cmp(&y.1)));
     for (n, run) in need.chunk_by(|x, y| x.0 == y.0).enumerate() {
-        if n == MAX_PARENTS {
-            return Ok((pint, true));
+        if n == cap {
+            return Ok((pint, Some(cap)));
         }
         let w: Vec<(f64, f64)> = run.iter().map(|&(_, i, m)| (m, reach(&scans[i]))).collect();
         for (&(_, i, _), v) in run.iter().zip(fill(run[0].0, &w)?) {
             pint[i] = v;
         }
     }
-    Ok((pint, false))
+    Ok((pint, None))
 }
 
 fn answer(
@@ -200,7 +207,7 @@ fn answer(
     n: usize,
     groups: &[Group],
     pint: &[Option<f64>],
-    cut: bool,
+    cut: Option<usize>,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"ms1\":")
@@ -227,8 +234,8 @@ fn answer(
         o.raw("]}");
     }
     o.raw("]");
-    if cut {
-        o.raw(",\"pintCut\":").int(MAX_PARENTS as i64); // the intensities past these parents stay null: the page says so
+    if let Some(c) = cut {
+        o.raw(",\"pintCut\":").int(c as i64); // the intensities past these parents stay null: the page says so
     }
     o.raw("}");
     o.0
