@@ -102,6 +102,9 @@ fn narrow(x: f64) -> f32 {
 }
 
 impl Reader for Centroidato {
+    fn worker_cache_bytes(&self) -> usize {
+        self.l.worker_cache_bytes()
+    }
     fn format(&self) -> Format {
         self.l.format()
     }
