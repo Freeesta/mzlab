@@ -1,5 +1,5 @@
 # Draw (`draw.js`, Ketcher in `vendor/ketcher`)
-The core is in CLAUDE.md.
+The core is in AGENTS.md.
 
 - The editor fills the width and height below the header (`#kframe` with no border or margins, `calc(100svh - var(--hh))`, falling back to `vh`); the panels sit on the right or, on narrow screens, below.
 - Ketcher loads only when the tab is opened; OpenChemLib on the first property calculation. The `<style>` injected by `hideMacro` adapts the toolbars and hides Ketcher's help and info; initial zoom 100% (`fitZoom`). Right click: "Copy SMILES", "Center drawing".
