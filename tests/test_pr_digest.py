@@ -177,3 +177,13 @@ def test_dirty_edit_changes_checkpoint(tmp_path, monkeypatch):
     old = c.fingerprint("new\0")
     file.write_text("after")
     assert old != c.fingerprint("new\0")
+
+
+def test_single_word_id_and_merge_between_reads():
+    from tools import queue_status as q
+
+    issue = {"number": 17, "body": "## Queue\nRemove: AUDIT, APP-JOBS"}
+    tasks = {"AUDIT": "-", "APP-JOBS": "-"}
+    assert list(q.view(tasks, [issue], []))[0] == ("AUDIT", "in PR", [17])
+    assert list(q.view(tasks, [issue], [issue])) == [
+        ("AUDIT", "verify removal", [17]), ("APP-JOBS", "verify removal", [17])]

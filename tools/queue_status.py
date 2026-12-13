@@ -42,7 +42,11 @@ def links(prs):
 
 
 def view(tasks, opened, merged):
-    active, done = links(opened), links(merged)
+    # A PR can merge between the two API reads. Prefer its final body.
+    merged = list(merged)
+    numbers_merged = {pr["number"] for pr in merged}
+    active = links(pr for pr in opened if pr["number"] not in numbers_merged)
+    done = links(merged)
     for task, needs in tasks.items():
         numbers = sorted(active[task] | done[task])
         if len(active[task]) > 1 or (active[task] and done[task]):
