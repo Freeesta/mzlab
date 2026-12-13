@@ -21,7 +21,7 @@ if not (ROOT / "site" / "index.html").exists():
 mf = ROOT / "site" / "static" / "mzfinder"
 for f in (ROOT / "TP_Mine" / "js").glob("*.js"): lib_copy_file(f, mf / f.name)
 idx = json.loads((mf / "indice.json").read_text()); idx["js"] = sorted(f.name for f in (ROOT / "TP_Mine" / "js").glob("*.js")); lib_write_file(mf / "indice.json", json.dumps(idx))
-for f in ("libreria-worker.js", "libreria.js", "libreria-finestra.js", "mol-svg.js", "livelli.js", "livelli-1.js"): lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+for f in ("libreria-worker.js", "libreria.js", "libreria-finestra.js", "libreria-tutti.js", "mol-svg.js", "livelli.js", "livelli-1.js"): lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 
 A = [(85.0284, 40), (105.0699, 120), (130.0651, 300), (158.0964, 1000), (186.0913, 600), (212.1070, 250), (240.1019, 180), (283.1441, 90)]
 ALPHA = "Name: Alpha\nPrecursorMZ: 301.1547\nIon_mode: Positive\nPrecursor_type: [M+H]+\nCollision_energy: 30\nInstrument_type: Orbitrap\nInChIKey: AAAAAAAAAAAAAA-UHFFFAOYSA-N\nNum Peaks: %d\n%s\n" % (len(A), "\n".join(f"{m:.4f}\t{i}" for m, i in A))
@@ -63,13 +63,13 @@ try:
             pg.click("#unt-go"); pg.wait_for_selector("#unt-res:not([hidden])", timeout=60000)
             pg.wait_for_selector("#unt-t tbody tr.clk", timeout=20000)
             lv = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#unt-t tbody tr.clk')].map(tr => [UNTUI.state.table.features[+tr.dataset.id].id, tr.querySelector('.lvb').textContent.trim()]))")
-            assert lv == {"1": "L2a", "2": "L3a", "3": "L5", "4": "L4", "5": "L5", "6": "L5"}, lv
+            assert lv == {"1": "L2a", "2": "L2a", "3": "L5", "4": "L4", "5": "L5", "6": "L5"}, lv          # one MS2 scan is enough (DDA)
             assert pg.evaluate("document.querySelectorAll('#unt-t thead th[scope=col]').length") >= 5 and pg.evaluate("!!document.querySelector('#unt-t th.tpt-stk')")          # a real table with fixed columns
             pg.click("#unt-res .tpt-colm summary"); pg.check("[data-vc=ent]"); pg.check("[data-vc=ext]"); pg.check("[data-vc=ms2]")          # the optional columns
             r1 = pg.inner_text(ROW("POS:1")); assert "Alpha" in r1 and "1.000" in r1, r1
             assert "Testagel" in pg.inner_text(ROW("POS:4"))          # evidence of the external source
             pg.click("#unt-res .tpt-colm summary")
-        step("levels: 2a (3 scans), 3 (one scan), 5 (other spectrum, no MS2), 4 (formula of an external source explains the m/z)", match)
+        step("levels: 2a (3 scans and one scan), 5 (other spectrum, no MS2), 4 (formula of an external source explains the m/z)", match)
         def filt():
             n = lambda: pg.evaluate("document.querySelectorAll('#unt-t tbody tr.clk').length")
             pg.click("[data-chip=l5]"); assert n() == 3 and pg.get_attribute("[data-chip=l5]", "aria-pressed") == "true"; pg.click("[data-chip=l5]")
@@ -131,10 +131,11 @@ try:
             assert n.startswith("untargeted_tabella_pos_") and n.endswith(".csv") and t.startswith("\ufeff"), n
             lines = t.lstrip("\ufeff").split("\r\n")[:-1]; head = lines[0].split(";")
             assert len(lines) == 7 and head[:3] == ["key", "polarity", "feature_id"] and head[-1] == "S1_pos", (len(lines), head[-3:])
-            r1 = lines[1].split(";"); assert r1[0] == "POS:1" and r1[head.index("level")] == "2b" and r1[head.index("level_proposed")] == "2a" and r1[head.index("level_decided")] == "2b" and len(r1[head.index("table_sha256")]) == 64
+            r1 = next(l.split(";") for l in lines[1:] if l.startswith("POS:1;"))          # rows in level order: POS:2 (2a, one scan) may come first
+            assert r1[head.index("level")] == "2b" and r1[head.index("level_proposed")] == "2a" and r1[head.index("level_decided")] == "2b" and len(r1[head.index("table_sha256")]) == 64, (r1[:4], lines[1][:40])
             n, b = get("#unt-x-xlsx"); assert n.endswith(".xlsx") and b[:2] == b"PK" and b"Library records" in b, n
             n, b = get("#unt-x-mgf"); m = b.decode("utf-8")
-            assert m.startswith("# Tabui untargeted export") and m.count("BEGIN IONS") == 4 and "LEVEL=2b" in m and "NAME=Alpha" in m and "not stated" in m
+            assert m.startswith("# Tabui untargeted export") and m.count("BEGIN IONS") == 4 and "LEVEL=2b" in m and "NAME=Alpha" in m and "not stated" in m, m[:300]
             pg.click("[data-chip=l5]"); pg.check("#unt-xf"); n, b = get("#unt-x-csv"); assert len(b.decode("utf-8").lstrip("\ufeff").split("\r\n")[:-1]) == 1 + 3          # only the filtered features
             pg.uncheck("#unt-xf"); pg.click("[data-chip=l5]")
         step("export: CSV with «;», xlsx and MGF with levels, decided level, licences; only the filtered features", export)

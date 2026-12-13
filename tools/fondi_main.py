@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Merge origin/main into the current branch; conflicts only in generated files are resolved by regenerating them.
 
-Used before pushing a PR branch (CLAUDE.md). Standard library only (the regenerators are the repository's own tools).
-It refuses when main merges without a conflict: a "behind" PR needs no merge, and each such push costs a full CI run (CLAUDE.md).
+Used before pushing a PR branch (AGENTS.md). Standard library only (the regenerators are the repository's own tools).
+It refuses when main merges without a conflict: a "behind" PR needs no merge, and each such push costs a full CI run (AGENTS.md).
 
     python3 tools/fondi_main.py [--no-checks] [--force]
 Exit 0: merged and `pre_pr.py --fast` green (or already up to date). 1: conflicts in human files (merge left open, files printed).

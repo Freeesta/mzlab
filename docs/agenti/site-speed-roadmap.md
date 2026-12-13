@@ -45,7 +45,7 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 
 ## 4. Shorter internal names (mangling): not done
 - Upper bound, measured with a real minifier (terser, local names only, no top-level names) on the start-up list: 1,191,877 → 1,094,324 B, gzip 459,049 → 425,916 B (-33 KB, -7 %): about 13 ms at 20 Mbit/s, nothing on a repeat visit.
-- Top-level names cannot be renamed: the classic scripts of the page share one global scope and are called by name from the tests and from each other. Local names need a full scope analysis (closures, `eval`, shorthand properties, destructuring): a parser the repo does not carry (no bundler, `CLAUDE.md`), or a hand-written one whose mistakes change behaviour silently. Error stacks would name `a`, `b`, `c`.
+- Top-level names cannot be renamed: the classic scripts of the page share one global scope and are called by name from the tests and from each other. Local names need a full scope analysis (closures, `eval`, shorthand properties, destructuring): a parser the repo does not carry (no bundler, `AGENTS.md`), or a hand-written one whose mistakes change behaviour silently. Error stacks would name `a`, `b`, `c`.
 - Verdict: the gain is a tenth of what lever 5 gives and the risk is the highest of the five. Retry only if the repo adopts a real minifier for another reason.
 
 ## 5. Fewer separate files: done as start-up packs

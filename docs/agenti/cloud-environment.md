@@ -1,5 +1,5 @@
 # Tests in the cloud environment (session container)
-The command is in CLAUDE.md
+The command is in AGENTS.md
 - **Chromium**: Playwright may look for a build that is not installed; `tools/chromium_cloud.py` (used by `tests_e2e/lib.py` and `verifica.py`) then falls back to `/opt/pw-browsers/chromium`. Never `playwright install` and never `verifica.py --setup` in the cloud (it installs another browser). If no browser starts, `verifica.py` prints `SKIP e2e` and `pre_pr.py` ends with 2. To check only the browser: `python3 -c "from playwright.sync_api import sync_playwright as s; p=s().start(); p.chromium.launch().close()"`.
 - **One round at a time**: launched in the background, `verifica.py` prints only at the end; the limit for background commands is 30 minutes (explicit `timeout` for long tests). An `e2e*.py` process left alive is stopped by PID (never `pkill -f` with words that appear in the command).
 - **Tests that build the site** (`sito` in `NEEDS` of `verifica.py`: `e2e13`, `e2e_mzidx`, `e2e_avvio`, `e2e_identita`, `e2e_rust`, `e2e_flow_web*`, ...): they run only when named, `verifica.py --only e2e13,...`, which builds `site/` with its Rust engine first (`tools/prepara_sito.py`, long on a cold cache); afterwards `site/` is deleted.

@@ -19,7 +19,7 @@ window.LIVELLI_DATI = {
     "peaks_min": 6,
     "peaks_min_few": 3,
     "precursor_ppm_max": 5,
-    "scans_min": 2,
+    "scans_min": 1,
     "margin_min": 0.05,
     "entropy_provisional": 0.60,
     "analog_mcos_min": 0.60,
@@ -128,7 +128,7 @@ window.LIVELLI_DATI = {
     "peaks_min": 6,
     "peaks_min_few": 3,
     "precursor_ppm_max": 350,
-    "scans_min": 2,
+    "scans_min": 1,
     "margin_min": 0.05,
     "entropy_provisional": 0.60,
     "analog_mcos_min": 0.60
