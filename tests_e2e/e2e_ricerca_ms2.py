@@ -62,10 +62,10 @@ try:
         step("1280 px: near full-screen window, table without horizontal overflow, the first four columns visible, numbers on one line", layout)
         def groups():
             b = pg.locator("#libwhat [data-grp]"); assert b.count() == 1, b.count()          # the twin shares the first InChIKey block
-            assert "same first InChIKey block" in b.first.get_attribute("title")
+            assert "same compound" in b.first.get_attribute("title")
             assert pg.locator("#libwhat tr.mem[hidden]").count() == 1
             b.first.click(); wait_for_js(pg, "document.querySelectorAll('#libwhat tr.mem:not([hidden])').length === 1")
-        step("entries with the same first InChIKey block are grouped (stereoisomers), expandable", groups)
+        step("entries of the same compound (first InChIKey block: stereoisomers) are grouped, expandable", groups)
         def sorting():
             pg.click("#lw-list [data-sort=name]"); wait_for_js(pg, "document.querySelector('#lw-list th[aria-sort=ascending] [data-sort=name]') !== null")
             n = pg.locator("#libwhat tr.row[data-k=id]:not(.mem) td:nth-child(1)").all_inner_texts(); assert n == sorted(n), n
@@ -78,7 +78,7 @@ try:
             pg.click("#lw-verdict summary"); v = pg.inner_text("#lw-verdict")
             assert "Evidence" in v and "Proposed level" in v and "Decided level" in v, v
             assert "entropy" in v and "vs" in v and ("✓" in v or "✗" in v), v
-            n = pg.evaluate("LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed"); assert n == "3a"
+            n = pg.evaluate("[LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:1}).proposed, LIB.assess([{name:'x',ent:.9,shared:8,dprec:1}],{nScans:0}).proposed]"); assert n == ["2a", "3a"], n      # one DDA scan is enough
         step("one headline (badge + best candidate); evidence, proposed and decided level behind «Details»", level)
         def decision():
             lv = pg.evaluate("document.querySelector('#lw-verdict .lvb').textContent.replace('L','')")

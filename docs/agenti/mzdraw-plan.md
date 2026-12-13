@@ -55,7 +55,7 @@ P0 = the editor is not usable without it; P1 = needed to replace Ketcher on a la
 InChI written only in the app and CLI if ever, never in the `.wasm`, and identity stays InChIKey from the database (`mol.md`).
 
 ## 4. Ready prompts (for separate implementation chats)
-Each prompt is self-contained. Common rules for all of them (copy into the prompt): read `CLAUDE.md` and the docs named in the prompt; English only; work on `claude/<topic>` from `origin/main`, PR ready for review, never merge; all logic in Rust, Python only for tests and `tools/`; parity: the same function in the site (`.wasm`) and in the app and CLI with a byte-for-byte parity test;
+Each prompt is self-contained. Common rules for all of them (copy into the prompt): read `AGENTS.md` and the docs named in the prompt; English only; work on `claude/<topic>` from `origin/main`, PR ready for review, never merge; all logic in Rust, Python only for tests and `tools/`; parity: the same function in the site (`.wasm`) and in the app and CLI with a byte-for-byte parity test;
 CLI for agents: `--json` with stable keys, exit codes per `cli-agenti.md`, data on stdout, progress and errors on stderr, `--dry-run` where sensible, listed in the agent catalogs; never copy code or test files from GPL/LGPL projects (CDK, Open Babel, ChemDoodle, JChemPaint) and never open their source; no real lab data; never skip a test; run `python3 tools/pre_pr.py` before pushing; regenerate generated files with their tool.
 Do not duplicate D1-D4 or DRAW-CDXML (`agent-draw.md`, `mzdraw.md`): consume them.
 
@@ -72,7 +72,7 @@ Acceptance: schema generated, `controlla.py` green, docs row in `mzdraw-formats.
 
 ### P3. Layout benchmark: Mayfield obstacles and published speed
 Add to the quality script of `agent-draw.md` (`draw_quality.py` under tools, create it if D1 has not) a synthetic set covering the 11 depiction obstacles of Mayfield 2016 and Clark 2006 (avoidable and unavoidable overlaps, chain blocks, cis/trans, congested small rings, bonded counterions, spiro centres, macrocycles, ring templates, planar embedding, 3D ring systems): write the molecules yourself as SMILES (no file copied from CDK or the slides), at least 4 per obstacle, committed as a fixture.
-Metrics as in `agent-draw.md` (clean, clash, atom on bond, crossing, E/Z read back), RDKit 2026.09 as oracle in Python only. Speed: a native Rust bench (`cargo bench` or a release binary with `--json`, one thread) for layout and layout + SVG per molecule, median and p95 in µs, plus a per-molecule time cap with fallback reported as `fallback: true`. Publish the numbers and the method (versions, machine class, commands) in a new area file `measurements-draw.md` with a row in `INDICE.md`.
+Metrics as in `agent-draw.md` (clean, clash, atom on bond, crossing, E/Z read back), RDKit 2026.09 as oracle in Python only. Speed: a native Rust bench (`cargo bench` or a release binary with `--json`, one thread) for layout and layout + SVG per molecule, median and p95 in µs, plus a per-molecule time cap with fallback reported as `fallback: true`. Publish the numbers and the method (versions, machine class, commands) in a new area file `measurements-draw.md` and create its matching index row under `docs/agenti/index/` in the same PR.
 Acceptance: the script runs in CI without RDKit for our engine (RDKit numbers stored as reference JSON); a regression of clean % or of p95 beyond 20 % fails a test.
 
 ### P4. Images that carry their molecule

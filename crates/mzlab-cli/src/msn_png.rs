@@ -12,9 +12,14 @@ const SCALE: f32 = 2.0;
 pub fn png(svg: &str) -> Result<Vec<u8>> {
     let bad = |d: String| Error::new("err.msnfigura.png.render").with("detail", d);
     let mut opt = resvg::usvg::Options::default();
-    opt.fontdb_mut().load_system_fonts();
     opt.font_family = "sans-serif".into();
-    let tree = resvg::usvg::Tree::from_str(svg, &opt).map_err(|e| bad(e.to_string()))?;
+    let font = resvg::usvg::FontdbResolver::system();
+    let resolvers = resvg::usvg::Resolvers {
+        font: &font,
+        ..Default::default()
+    };
+    let tree =
+        resvg::usvg::Tree::from_str(svg, &opt, &resolvers).map_err(|e| bad(e.to_string()))?;
     let size = tree
         .size()
         .to_int_size()
