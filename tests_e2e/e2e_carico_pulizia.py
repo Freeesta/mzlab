@@ -9,9 +9,9 @@ try:
         for scheme in ("light", "dark"):
             for w in (1440, 400):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_selector("#cartpick", state="visible")
-                # the landing no longer has a titled card: the folder link sits right under the drop zone
+                # the landing no longer has a titled card: the folder row sits next to the drop zone (above it since #4589), never on it
                 g = pg.evaluate("""() => { const b = document.querySelector('#cartpick').getBoundingClientRect(), d = document.querySelector('#drop').getBoundingClientRect(), v = document.documentElement.clientWidth;
-                    return { gap: b.top - d.bottom, w: b.width, h: b.height, left: b.left, right: v - b.right } }""")
+                    return { gap: Math.max(b.top - d.bottom, d.top - b.bottom), w: b.width, h: b.height, left: b.left, right: v - b.right } }""")
                 assert g["gap"] >= 8, (scheme, w, g)
                 assert g["w"] >= 24 and g["h"] >= 24 and g["left"] >= 0 and g["right"] >= 0, (scheme, w, g)
         steps.append(("folder button: >= 8 px from the drop zone, at least 24 px, inside the viewport, light/dark at 1440 and 400 px", "ok"))
@@ -22,7 +22,7 @@ try:
         for w in (1440, 400):
             for scheme in ("light", "dark"):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900})
-                pg.wait_for_function("(()=>{const s=document.querySelector('#fsel');return s&&s.offsetParent!==null})()", timeout=10000)
+                pg.wait_for_function("(()=>{const s=document.querySelector('#fsel');return s&&s.offsetParent!==null&&(innerWidth!==400||!BARRA.isOpen())})()", timeout=10000)
                 a = pg.evaluate("""() => ['#fprev', '#fsel', '#fnext'].map(q => { const e = document.querySelector(q).getBoundingClientRect(); return [e.height, (e.top + e.bottom) / 2] })""")
                 assert max(x[0] for x in a) - min(x[0] for x in a) <= 1 and max(x[1] for x in a) - min(x[1] for x in a) <= 1, (w, scheme, a)
                 f = pg.evaluate("(()=>{const s=document.querySelector('#fsel'),b=s.getBoundingClientRect(),p=s.parentElement.getBoundingClientRect();return {w:b.width,right:b.right,pr:document.documentElement.clientWidth,title:s.title,fs:parseFloat(getComputedStyle(s).fontSize)}})()")

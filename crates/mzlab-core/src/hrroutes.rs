@@ -10,6 +10,22 @@ use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::spectrum::{binned_json, Binned, EMPTY};
 
+// Keep the physical IDs used by /api/scan even when a mixed file is split into polarity slots.
+fn dda_ids(scans: &[crate::idxread::Scan], pol: Option<i8>) -> (Vec<usize>, Vec<usize>) {
+    let (mut ms1, mut ms2) = (Vec::new(), Vec::new());
+    for (i, s) in scans.iter().enumerate() {
+        if s.polarity != 0 && pol.is_some_and(|p| p != s.polarity) {
+            continue;
+        }
+        if s.level == 1 {
+            ms1.push(i);
+        } else if s.level > 1 {
+            ms2.push(i);
+        }
+    }
+    (ms1, ms2)
+}
+
 impl<R: ReadAt> Routes<R> {
     pub(crate) fn hr_spectrum(&mut self, level: u8, win: (f64, f64), precursor: Option<f64>, filt: Option<&str>, hr: &HrProfile) -> Result<Option<String>> {
         let (prec, _) = Self::hr_cells(level, precursor, hr);
@@ -79,8 +95,7 @@ impl<R: ReadAt> Routes<R> {
     pub(crate) fn dda(&self, q: &Query) -> Result<Option<String>> {
         let scans = &self.idx.scans;
         let d = hr_profile(scans, false, q.get("hr") != Some("0")).dec + 1;
-        let ms2: Vec<usize> = (0..scans.len()).filter(|&i| scans[i].level > 1).collect();
-        let ms1: Vec<usize> = (0..scans.len()).filter(|&i| scans[i].level == 1).collect();
+        let (ms1, ms2) = dda_ids(scans, self.pol);
         let mut o = Out::default();
         let col = |o: &mut Out, key: &str, f: &dyn Fn(usize) -> Option<f64>, nd: Option<usize>| {
             o.raw(key).raw("[");
@@ -148,4 +163,24 @@ impl<R: ReadAt> Routes<R> {
         o.raw("}");
         Ok(Some(o.0))
     }
+}
+
+#[test]
+fn dda_polarity_slots_preserve_physical_scan_ids() {
+    let scan = |level, polarity| crate::idxread::Scan {
+        level,
+        polarity,
+        ..Default::default()
+    };
+    let scans = [
+        scan(1, 1),
+        scan(2, 1),
+        scan(1, -1),
+        scan(2, -1),
+        scan(1, 0),
+        scan(2, 0),
+    ];
+    assert_eq!(dda_ids(&scans, Some(1)), (vec![0, 4], vec![1, 5]));
+    assert_eq!(dda_ids(&scans, Some(-1)), (vec![2, 4], vec![3, 5]));
+    assert_eq!(dda_ids(&scans, None), (vec![0, 2, 4], vec![1, 3, 5]));
 }

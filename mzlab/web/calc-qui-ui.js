@@ -46,7 +46,11 @@
     const my = ++v.seq, o = options(v), t = v.cfg.arg(), a = { ...CALCQUI.arg(t.text, t.ans), catalogue: !!v.cfg.catalogue };
     if (v.cfg.idp === "calc" && docked()) {                                                   // docked in the Adducts & losses page: the lists under it answer; only the line on how a formula was read stays
       v.cfg.out.innerHTML = "";
-      if (a.kind === "formula" && v.cfg.after) { const gs = await CALCQUI.groups(a, o, await deps(false)); if (my === v.seq) v.cfg.after(a, gs); }
+      if (a.kind === "formula") {
+        // Only the sidebar needs the difference catalogue. Do not delay the interpretation until that request completes.
+        const tab = await CALCADD.table(a.text, "", "", "");
+        if (my === v.seq && v.cfg.arg().text.trim() === a.text) interpreted(a.text, tab.formula);
+      }
       return;
     }
     sync(v);                                                                                  // the detected resolution (text and tolerance) follows what is typed
@@ -165,14 +169,19 @@
     calcRun();
   }
 
+  function interpreted(/** @type {string} */ input, /** @type {string | null} */ f) {
+    const sum = Q1("#calcsum");
+    if (sum) sum.innerHTML = f && input.replace(/\s+/g, "") !== f ? I18N.t("calc.interpreted", { formula: fmtFormula(f) }) : "";
+  }
+
   // the calculator's own: the argument is its field (or the RESULT of the operation in it), the line under it says how a formula was read
   const calc = mount({
     ctl: /** @type {HTMLElement} */ (Q1("#calcctl")), out: /** @type {HTMLElement} */ (Q1("#calcout")), idp: "calc",
     arg: () => ({ text: /** @type {HTMLInputElement} */ (Q1("#calcin")).value, ans: CALC.ans }),
     after: (a, gs) => {
       if (a.kind !== "formula") return;
-      const ad = gs.find(g => g.id === "adducts"), f = ad && ad.tab.formula, sum = Q1("#calcsum");
-      if (sum) sum.innerHTML = f && a.text.replace(/\s+/g, "") !== f ? I18N.t("calc.interpreted", { formula: fmtFormula(f) }) : "";
+      const ad = gs.find(g => g.id === "adducts");
+      interpreted(a.text, ad ? ad.tab.formula : null);
     },
   });
   Object.assign(CALCQUI, { mount, open, views, sync, render, later, calc });

@@ -47,6 +47,14 @@ try:
             v = pg.evaluate("(m=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k),j=D.idx.get(t.s2.sid);return {lo:D.lo[j],hi:D.hi[j],m}})", at["m"]); print(v)
             assert v["lo"] <= v["m"] <= v["hi"], v
         step("a click on a peak opens the MS2 of the window that holds its m/z", peak)
+        def follow():
+            v = pg.evaluate("""async () => {
+                const {s1,s2} = """ + TRIO + """, D = DDA.ready(s1.k);
+                const ok = await DDA.follow(s1, 135), i = D.idx.get(s2.sid);
+                return {ok, ion:s2.ion, lo:D.lo[i], hi:D.hi[i], zoom:s1.zoom};
+            }""")
+            assert v == {"ok": True, "ion": 135, "lo": 120, "hi": 165, "zoom": [130, 140]}, v
+        step("Follow an off-centre ion selects the containing DIA window immediately", follow)
 finally:
     r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -- " + s))
