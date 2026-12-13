@@ -246,8 +246,8 @@ fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
         return None;
     }
     let mut a = parse_ask(q, false)?;
-    if let Some((_, _, lo, hi, _, _)) = a.region {
-        if a.log && !(hi / lo).is_finite() { return None; }
+    if let Some((_, _, lo, hi, _, _)) = a.region && a.log && !(hi / lo).is_finite() {
+        return None;
     }
     a.bg = q.get("bg") != Some("0");
     Some((a, n))

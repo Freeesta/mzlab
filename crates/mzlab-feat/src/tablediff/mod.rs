@@ -177,10 +177,10 @@ fn kind_by_hash<'a>(samples: &'a [Sample], hash: &str, name: &str) -> Option<&'a
 fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
     let kind = |k: usize| {
         let sha = s.shas.get(k).filter(|h| !h.is_empty() && *h != &s.names[k]);
-        if let Some(hash) = sha {
-            if samples.iter().any(|x| &x.sha256 == hash) {
-                return kind_by_hash(samples, hash, &s.names[k]);
-            }
+        if let Some(hash) = sha
+            && samples.iter().any(|x| &x.sha256 == hash)
+        {
+            return kind_by_hash(samples, hash, &s.names[k]);
         }
         let mut exact = samples.iter().filter(|x| x.file == s.names[k]);
         let x = exact.next()?;
