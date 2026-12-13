@@ -63,8 +63,16 @@ def mrm(size, touch):
         wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
         bar(q, ".pnl.mrm", "iauto"); frames(q, 2)
         b = q.locator(".pnl.mrm canvas").first.bounding_box()
+        # Wait for the engine to accept or reject each click before trying another point.
+        q.evaluate("""() => intClickMod().then(ic => {
+          window.clicksDone = 0;
+          const go = ic.go;
+          ic.go = async (...args) => { try { return await go(...args); } finally { window.clicksDone++; } };
+        })""")
         for f in (0.70, 0.71, 0.69, 0.72):
-            q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5); frames(q, 3)
+            before = q.evaluate("window.clicksDone")
+            q.mouse.click(b["x"] + b["width"] * f, b["y"] + b["height"] * 0.5)
+            wait_for_js(q, f"window.clicksDone > {before}", 30000); frames(q, 3)
             if q.evaluate("E.panels.some(p => p.type === 'mrm' && p.ints && p.ints.length)"): break
         assert q.evaluate("E.panels.some(p => p.type === 'mrm' && p.ints && p.ints.length)"), (size, "no integration")
         # the baseline dialog (key B / «Baseline…»), with a custom line so that its fields are live
