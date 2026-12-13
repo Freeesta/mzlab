@@ -55,6 +55,7 @@ window.CLOSABLE = (() => {
   function onDown(e) {
     const v = top(); if (!v || e.button > 0) return;
     const t = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null); if (!t) return;
+    if (v.el.hasAttribute("data-cl-nooutside")) return;                                    // a docked window stays open beside the page: only Esc and its X close it
     if (v.opener && v.opener.contains(t)) return;                                         // the opener toggles it itself
     if (t !== v.el && v.el.contains(t)) return;
     if (t === v.el) { const r = v.el.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return; }   // the backdrop of a modal dialog is the dialog itself

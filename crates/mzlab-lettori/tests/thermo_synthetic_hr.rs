@@ -350,14 +350,20 @@ fn the_dda_window_of_a_raw_fills_its_precursor_intensities_alike() {
 }
 
 /// Past 400 parent survey scans the rest stay null and the answer says so (`pintCut`, the notice of the «N MS²» list), alike on every surface;
-/// a narrower window is filled whole and the index alone never claims the cut.
+/// a narrower window is filled whole and the index alone never claims the cut. `parents=0` (the «Identify all the MS2» table) reads them all,
+/// `parents=N` stops at N.
 #[test]
 fn the_dda_window_of_a_raw_says_where_it_stops_filling() {
     let args = [
         "--scans", "830", "--peaks", "20", "--ms2", "1", "--seed", "11", "--dda",
     ];
     let qs = |hi: f64, _: &[mzlab_core::idxread::Scan]| {
-        vec![format!("r0=0&r1={hi}"), format!("r0=0&r1={}", hi / 4.0)]
+        vec![
+            format!("r0=0&r1={hi}"),
+            format!("r0=0&r1={}", hi / 4.0),
+            format!("r0=0&r1={hi}&parents=0"),
+            format!("r0=0&r1={hi}&parents=10"),
+        ]
     };
     let r = dda_windows("ddacut", &args, qs);
     let (a, c, plain) = &r[0];
@@ -367,6 +373,12 @@ fn the_dda_window_of_a_raw_says_where_it_stops_filling() {
     let (a, c, _) = &r[1];
     assert_eq!(a, c);
     assert!(!a.contains("pintCut") && !a.contains("null"), "{a}");
+    let (a, c, _) = &r[2];
+    assert_eq!(a, c);
+    assert!(!a.contains("pintCut") && !a.contains("null"), "{a}");
+    let (a, c, _) = &r[3];
+    assert_eq!(a, c);
+    assert!(a.contains(r#""pintCut":10"#) && a.contains("null"), "{a}");
 }
 
 /// One precursor over the whole run (`mz`, «Segui questo ione» and the precursor list of dda.js): only its parents are read, so the run that

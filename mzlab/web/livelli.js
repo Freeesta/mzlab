@@ -53,10 +53,14 @@ const LIVELLI = (() => {
   }
   // first InChIKey block (or the name)
   const ikKey = c => { const k = String(c.ik || "").slice(0, 14).toUpperCase(); return k || ("n:" + String(c.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "")); };
+  // one compound: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
+  const nameKey = c => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^a-z0-9]+/g, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  const same = (a, b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+  const groupOf = list => { const gs = []; list.forEach(c => { const g = gs.find(x => x.some(m => same(m, c))); if (g) g.push(c); else gs.push([c]); }); return gs; };   // groups of one compound, in list order
   function ranked(cands, field) { return [...(cands || [])].filter(c => c && c[field] != null).sort((a, b) => b[field] - a[field]); }
   // lead of the first candidate over the first one with another structure (∞ when there is none)
   function marginOf(list, field) {
-    if (!list.length) return null; const k = ikKey(list[0]), o = list.find(c => ikKey(c) !== k);
+    if (!list.length) return null; const o = list.find(c => !same(list[0], c));
     return o ? list[0][field] - o[field] : Infinity;
   }
 
@@ -111,7 +115,7 @@ const LIVELLI = (() => {
   const name = lv => t(`lv.name.${lv}`);
   const sentence = lv => t("lv.sentence", { lv: tag(lv), name: name(lv) });  // «Candidate · level 2a», never «it is X»
   const rank = lv => ORDER.indexOf(lv);
-  return { names, profile, profileName, thresholds, setThreshold, reset, exportState, importState, assess, decide, shown, cls, tag, name, sentence, rank, ikKey, marginOf, data: D, ORDER };
+  return { names, profile, profileName, thresholds, setThreshold, reset, exportState, importState, assess, decide, shown, cls, tag, name, sentence, rank, ikKey, same, groupOf, marginOf, data: D, ORDER };
 })();
 if (typeof window !== "undefined") window.LIVELLI = LIVELLI;
 if (typeof module !== "undefined") module.exports = LIVELLI;

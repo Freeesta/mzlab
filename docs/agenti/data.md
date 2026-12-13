@@ -1,7 +1,7 @@
 # Data view, low resolution (`explore.js` and companions)
 File map (classic scripts in `index.html`, in this order, shared global scope; each function lives in a single file): `explore.js` = colours, start-up veil (`#loading`) and `#busybar`, notebook, data with cache and loading/file list, file bar, windows and menus; `pannelli.js` = floating panels (placement, dragging, tabs, names and metadata of images/Excel, `XIC_BELOW`); `grafici.js` = plot drawing (chromatograms, corrections, zoom, `drawMap`); `picchi.js` = peak integration, spectra, `contMarks`;
 `eventi.js` = mouse and keyboard on the plots, acquisition method, toolbar, formula → m/z calculator; tooltip `#qtip` in `tooltip.js`.
-The core is in CLAUDE.md.
+The core is in AGENTS.md.
 
 ## Loading
 - Box 1 = data files (from the CONTENT; the name gives only type/time/concentration, in yellow if guessed; formats written once in small type, `.fmts`; next to the title there is no "?": the warning on `.wiff.scan` and `.D` folders appears only after the drop if the `.wiff.scan` is missing), no method field on the start screen (methods are added from the Method panel or dropped on the work area; formats read in `METHOD_FORMATS` of `shell.js`); each method is a chip "Method: name" with × (`renderMethods`);
