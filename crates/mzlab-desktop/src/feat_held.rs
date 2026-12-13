@@ -80,10 +80,10 @@ pub(crate) fn hold(g: &mut FeatState, p: &Value) -> Result<Answer> {
                 .filter(|b| sha_hex(b) == want)
                 .ok_or_else(|| Error::new("error.badTable"))?;
             // Before inserting C, move the active table A ahead of the previous comparison B.
-            if let Some(keep) = p["keep_sha256"].as_str() {
-                if let Some(i) = g.held.0.iter().position(|(sha, _)| sha == keep) {
-                    g.held.0[..=i].rotate_right(1);
-                }
+            if let Some(keep) = p["keep_sha256"].as_str()
+                && let Some(i) = g.held.0.iter().position(|(sha, _)| sha == keep)
+            {
+                g.held.0[..=i].rotate_right(1);
             }
             g.held.put(want.to_string(), bytes);
             true
