@@ -51,3 +51,27 @@ def test_aim_at_keeps_the_trace_on_screen_while_the_peak_is_inside_it():
     assert run(f"o.aimAt({{mz:[291.5203],y:[9]}},{{rt:1,mz:291.51}},0.02,{prev})")["mz"] == 291.52
     assert run(f"o.aimAt({{mz:[291.5290],y:[9]}},{{rt:1,mz:291.51}},0.02,{prev})")["mz"] == 291.529
     assert run("o.aimAt({mz:[291.5203],y:[9]},{rt:1,mz:291.51},0.02,null)")["mz"] == 291.5203
+
+
+@needs_node
+def test_only_the_last_uncached_scan_asks_for_a_trace_during_a_sweep():
+    code = f"const o=require({str(JS)!r});" + """
+    (async () => {
+      const traces = [];
+      let pt = {rt: 0, mz: 20};
+      for (let i = 0; i < 70; i++) {
+        const requested = pt;
+        const frame = done => {
+          if (i < 69) pt = {rt: i + 1, mz: 20 + i % 7};
+          done();
+        };
+        if (await o.stillAimed(requested, () => pt, frame)) traces.push(requested.rt);
+      }
+      const hit = await o.stillAimed(pt, () => ({...pt}), null);
+      const left = await o.stillAimed(pt, () => null, null);
+      const moved = await o.stillAimed(pt, () => ({...pt, mz: 99}), null);
+      console.log(JSON.stringify([traces, hit, left, moved]));
+    })();
+    """
+    result = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8")
+    assert json.loads(result.stdout) == [[69], True, False, False]

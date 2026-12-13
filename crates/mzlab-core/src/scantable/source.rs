@@ -67,10 +67,11 @@ fn comment_end(h: &[u8], p: usize) -> Option<usize> {
 pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
     let mut at = 0;
     loop {
-        let p = at + find(h.get(at..)?, tag)?;
-        match comment_end(h, p) {
-            Some(end) => at = end,
-            None => return Some(p),
+        let rest = h.get(at..)?;
+        let p = find(rest, tag)?;
+        match comment_end(rest, p) {
+            Some(end) => at += end,
+            None => return Some(at + p),
         }
     }
 }
@@ -79,10 +80,11 @@ pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
 pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
     let mut at = 0;
     loop {
-        let p = at + find_tag(h.get(at..)?, b"<spectrum")?;
-        match comment_end(h, p) {
-            Some(end) => at = end,
-            None => return Some(p),
+        let rest = h.get(at..)?;
+        let p = find_tag(rest, b"<spectrum")?;
+        match comment_end(rest, p) {
+            Some(end) => at += end,
+            None => return Some(at + p),
         }
     }
 }

@@ -3,7 +3,7 @@ button opens a dialog with the line of the engine (POST api/curve, the bytes of 
 (model) asks the engine again; a sample's name opens its chromatogram; with fewer than two standards the button is grey and says why.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/quancurve, mzlab/web/integrazioni-manuali, mzlab/web/lr-map, mzlab/web/rust-worker
-import sys, os
+import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
@@ -12,10 +12,17 @@ sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+    except Exception as e:
+        print("  ", (name, "FAIL " + str(e).split("\n")[0][:300]), flush=True)
+        raise
 site = ROOT / "site"
 if not (site / "index.html").exists() or not (site / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ or site/static/wasm not built: run python tools/prepara_sito.py")); sys.exit(1)
+modules = site / "static" / "wasm-feat" / "manifest.json"
+routes = json.loads(modules.read_text(encoding="utf-8")) if modules.is_file() else {}
+for route in ("rotte", "flowcal"):
+    if route not in routes or not all((modules.parent / routes[route][k]).is_file() for k in ("js", "wasm")):
+        print("  ", ("site", f"FAIL missing {route} module: run python tools/prepara_sito.py")); sys.exit(1)
 D = HERE / "shots" / "quancurve_tmp"; D.mkdir(parents=True, exist_ok=True)      # synthetic full scans (no laboratory data in this repository)
 NAMES = ["cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
 for i, n in enumerate(NAMES):
@@ -60,7 +67,8 @@ try:
         want = {}
         def dialog():
             pg.locator("#manint [data-qcal]").click()
-            pg.wait_for_selector("#qcal-dlg[open] .qcal-one .qcal-svg", timeout=120000)
+            pg.wait_for_selector("#qcal-dlg[open]", timeout=120000)
+            assert pg.locator("#qcal-dlg .qcal-one .qcal-svg").first.is_visible(), pg.locator("#qcal-dlg").inner_text()
             assert pg.locator("#qcal-dlg .qcal-pt").count() == 3
             row = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="unknown_1").first.locator("td").all_inner_texts()
             want.update(pg.evaluate("""(async () => { const r = await fetch('api/curve', {method: 'POST', body: JSON.stringify({params: {model: 'linear', weight: '1/x', zero: false, signal: 'area'},
@@ -101,14 +109,31 @@ try:
                     window.fetch = async (url,...args) => url === 'api/curve' ? new Response(JSON.stringify({
                         calibration: JSON.stringify({curves:[c]}), concentrations:'sample,analyte,role\n'+'s,A,standard'
                     })) : original(url,...args);
-                    await QUANCURVE.open(['sample,label']);
+                    await QUANCURVE.open(['sample,label\ns,A\ns,B\ns,A|B']);
+                    const mock = window.fetch;
+                    let selected;
+                    window.fetch = (url, opts) => {
+                        if (url === 'api/curve') selected = JSON.parse(opts.body).params.istd;
+                        return mock(url, opts);
+                    };
+                    const standard = document.querySelector('#qcal-dlg [data-k=istd]');
+                    standard.value = 'A|B';
+                    standard.dispatchEvent(new Event('change'));
+                    for (let frame = 0; standard.isConnected && frame < 60; frame++) {
+                        await new Promise(resolve => requestAnimationFrame(resolve));
+                    }
+                    if (standard.isConnected) throw new Error('Calibration did not refresh');
+                    if (selected?.literal !== 'A|B') throw new Error('Expected a literal internal standard');
                     const box = document.querySelector('#qcal-dlg [data-use]');
                     document.querySelector('#qcal-dlg [data-k=why]').value = 'synthetic';
                     document.querySelector('#qcal-dlg [data-k=why]').dispatchEvent(new Event('change'));
                     box.focus(); box.click();
                     if (!box.closest('.qcal-body').inert) throw new Error('Pending results are still interactive');
                     box.click();
-                    await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+                    for (let frame = 0; box.isConnected && frame < 60; frame++) {
+                        await new Promise(resolve => requestAnimationFrame(resolve));
+                    }
+                    if (box.isConnected) throw new Error('Calibration did not refresh');
                 } finally { window.fetch = original; }
             }""")
             assert pg.evaluate("document.activeElement?.dataset.use === 's' && !document.activeElement.checked")

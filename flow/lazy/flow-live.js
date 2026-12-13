@@ -301,6 +301,18 @@
     await drain(x); await pump(x);
   };
 
+  // A blocked kinetic job leaves the previous table in the session cache, not in this run.
+  const currentFiles = (/** @type {any} */ live, /** @type {any[]} */ nodes) => {
+    const files = new Map(live.files);
+    for (const i of live.plan.steps) {
+      if (base(i) !== "table.kinetic_class") continue;
+      const state = nodes.find(n => n.instance === i.id)?.state;
+      const params = { ...F.defaults(i, F.stepOf(live.S.reg, i), true), ...i.params };
+      if (!["done", "reused"].includes(state) || params.columns !== "on") files.delete(i.id + ".features");
+    }
+    return files;
+  };
+
   /** runs the plan of S in the live session: starts it if it is not running, and resolves when every step this browser can do is done or reused. Resolves with { steps, table, llm }, rejects with {key, params}
    * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [opts] */
   const runGuarded = async (S, opts = {}) => {
@@ -318,6 +330,7 @@
     // what happened since the last run is reported again to this run; with nothing new, every finished step is reused
     // only the steps of the current plan: the log also holds the events of a plan that was replaced (the default plan before a template)
     const hist = live.log.slice(live.logFrom).filter((/** @type {any} */ ev) => instOf(live, ev.passo));
+    let filesByKey;
     if (o.onEvent) live.listeners.add(o.onEvent);
     try {
       if (hist.length) for (const ev of hist) { if (o.onEvent) o.onEvent(ev); document.dispatchEvent(new CustomEvent("flow:web-step", { detail: ev })); }
@@ -333,9 +346,11 @@
         before = seen;
         await new Promise(res => { live.waiters.push(res); setTimeout(res, 5000); });
       }
-      const bad = /** @type {any[]} */ ((await call(live, "nodes"))).find(n => n.state === "error" || n.state === "refused");
+      const finalNodes = /** @type {any[]} */ (await call(live, "nodes"));
+      const bad = finalNodes.find(n => n.state === "error" || n.state === "refused");
       // a run that failed keeps its record too, as `flow run` writes prov.json with the error of the step
       if (bad) { await recordOf(live); throw refused(live, bad.instance); }
+      filesByKey = currentFiles(live, finalNodes);
     } finally { live.listeners.delete(o.onEvent); }
     live.logFrom = live.log.length;
     // the table of the first alignment, or of its first gap filling when only fillings read it
@@ -343,7 +358,7 @@
     const table = key ? await (await kit().getPool()).fs.read(F.liveJobs.DIR + key + ".mzfeat") : null;
     const record = await recordOf(live);
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
-    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey: new Map(live.files), files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(live, i.id)), llm: S.llmRef || null };
+    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(live, i.id)), llm: S.llmRef || null };
   };
 
   /** `runGuarded` while this tab holds the run folder: a second tab is refused with err.cli.run.busy (flow-live-jobs.js) @param {any} S @param {any} [opts] */

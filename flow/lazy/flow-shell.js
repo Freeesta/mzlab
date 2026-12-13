@@ -61,7 +61,7 @@
     palHost.append(pal.root); const pf = pal.root.querySelector("#fl-filter"); if (pf) pf.id = "flx-filter";
     const tplBox = el("div", { class: "flx-tpl", role: "dialog", "aria-label": "Start from a template" });
     // every way out of the card (Esc, a template, «Start from scratch») hides the focused button: the focus goes back to the button that opened it
-    const closeTpl = () => { dismissed = true; redraw(); tplBtn.focus(); };
+    const closeTpl = () => { tplMode = "closed"; redraw(); tplBtn.focus(); };
     tplBox.addEventListener("keydown", e => { if (e.key === "Escape") closeTpl(); });
     cv.root.append(tplBox);
     const planView = el("pre", { class: "flx-plan", tabindex: 0, "aria-label": "The plan as mzflow/2" });
@@ -85,14 +85,15 @@
       status.replaceChildren(...(bad ? [check] : [icon("ok"), "Ready"]));
       run.title = bad ? "The plan has things to fix first. The runner refuses it until they are solved." : "Export the plan and run it";
       planView.textContent = F.exportText(S.plan);
-      tplBox.classList.toggle("show", !F.hasAddons(S.plan) && tab === "canvas" && !dismissed);
+      tplBox.classList.toggle("show", tab === "canvas" && (tplMode === "open" || (tplMode === "auto" && !F.hasAddons(S.plan))));
       root.classList.toggle("flx-simple", simple);
       if (simple && tab === "plan") setTab("canvas");
       syncSplit();
       body.classList.toggle("flx-adv", !simple);
       for (const b of modeBtns) b.setAttribute("aria-pressed", String((b.dataset.mode === "simple") === simple));
     }
-    let dismissed = false;
+    // Only the initial offer depends on the plan. A background refresh must preserve an explicit choice.
+    let tplMode = "auto";
     // the node of the feature table: open from the first drawing, so its settings are at hand without choosing a template
     const tableKey = () => { const i = F.findStep(S.plan, "features.detect"), n = i && nodeOfStep(i.id); return n ? n.key : ""; };
     const tplCard = (/** @type {any} */ t) => el("button", { type: "button", class: "flx-tc", "data-tpl": t.id, onclick: () => applyTemplate(t) },
@@ -107,7 +108,7 @@
     const applyTemplate = (/** @type {any} */ t) => { go(() => { S.plan = F.templatePlan(reg0, t); }); selected = tableKey(); closeTpl(); cv.fit(); };
 
     const modeBtns = ["simple", "advanced"].map(m => el("button", { type: "button", "data-mode": m, "aria-pressed": String((m === "simple") === simple), onclick: () => { simple = m === "simple"; try { localStorage.setItem("mzlab.flow.mode", m); } catch (_) { /* ignore */ } selected = ""; redraw(); cv.fit(); } }, el("span", { text: m === "simple" ? "Simple" : "Advanced" })));
-    const tplBtn = btn("flow", "Start from template", () => { if (tplBox.classList.contains("show")) { dismissed = true; redraw(); return; } dismissed = false; tplCards(); tplBox.classList.add("show"); const f = tplBox.querySelector("button"); if (f) /** @type {HTMLElement} */ (f).focus(); }, "Templates");
+    const tplBtn = btn("flow", "Start from template", () => { if (tplBox.classList.contains("show")) { tplMode = "closed"; redraw(); return; } tplMode = "open"; tplCards(); tplBox.classList.add("show"); const f = tplBox.querySelector("button"); if (f) /** @type {HTMLElement} */ (f).focus(); }, "Templates");
     const addBtn = btn("plus", "Add step to base", (/** @type {Event} */ e) => F.menu(/** @type {HTMLElement} */ (e.currentTarget), F.ADDONS.map((/** @type {any} */ a) => ({ label: a.name, line: a.line, on: a.steps.every((/** @type {string} */ s) => F.findStep(S.plan, s)),
       run: () => { let made = /** @type {any} */ (null); go(() => { made = F.addAddon(S, a); }); if (made) { const n = nodeOfStep(made.id); selected = n ? n.key : ""; redraw(); if (n) cv.reveal(n.key); } } })), root), "Add step");
     addBtn.id = "flx-add";

@@ -1,4 +1,4 @@
-//! Keep the same identity rule as livelli.js before discarding the other candidates.
+//! Structural alternative for callers reading only the library-local alt field.
 pub(super) fn key(ik: &str, name: &str) -> (String, String) {
     let block = ik.chars().take(14).collect::<String>().to_uppercase();
     let mut words = name.split_whitespace().collect::<Vec<_>>();
@@ -18,11 +18,15 @@ pub(super) fn key(ik: &str, name: &str) -> (String, String) {
 }
 
 pub(super) fn same(a: &(String, String), b: &(String, String)) -> bool {
-    (!a.0.is_empty() && a.0 == b.0) || (!a.1.is_empty() && a.1 == b.1)
+    if !a.0.is_empty() && !b.0.is_empty() {
+        return a.0 == b.0;
+    }
+    !a.1.is_empty() && a.1 == b.1
 }
 
 #[test]
 fn the_next_distinct_hit_survives_compaction() {
+    assert!(!same(&key("AAA", "Acid"), &key("BBB", "Acid")));
     assert!(!same(&key("AAA", "α-acid"), &key("BBB", "β-acid")));
     assert!(same(&key("", "Α-acid"), &key("", "α acid [M+H]+")));
     let first = key("AAAAAAAAAAAAAA-B", "A-cid [M+H]+");

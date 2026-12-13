@@ -91,15 +91,7 @@ window.MAPPA = (() => {
   }
   const is2dView = (/** @type {Pannello} */ p) => p.type === "map";
 
-  // -------- the true zoom: the region in view on new bins, asked 150 ms after the last change
-  function normFactor(/** @type {ArrayLike<number>} */ m, /** @type {string} */ norm) {
-    if (norm !== "max" && norm !== "tic") return 1;
-    let t = 0; for (let i = 0; i < m.length; i++) t = norm === "max" ? Math.max(t, m[i]) : t + m[i];
-    return t > 0 ? (norm === "max" ? 1 : 1000) / t : 1;
-  }
-  // -------- the difference (extends the one of explore.js): computed by the server in numpy
-  // with a tolerance in RT (the reference is replaced by its local maximum over +-0.1 min: background lines and small drifts cancel); what it shows
-  // (all | increases only | decreases only) and the noise threshold (fraction of the 99.5th percentile) are choices of this browser
+  // RT tolerance compensates for small drifts. The browser chooses the noise threshold and sign.
   const diffOpt = (diff = true) => ({ show: PREF.neg === false ? "up" : "all", thr: PREF.thr ?? (diff ? 0.02 : 0.004), rttol: PREF.rttol ?? 0.1, fix: !!PREF.fix });
   const diffMap = (/** @type {number} */ k, /** @type {number | null} */ ref, /** @type {number} */ lv, /** @type {string} */ norm) => memo(`mzd${k}|${ref}|${lv}|${norm}|${diffOpt().rttol}`, () => J(`api/map?k=${k}&level=${lv}&ref=${ref}&norm=${norm}&rttol=${diffOpt().rttol}`).then((/** @type {Record<string, any>} */ j) => {
     return MAPDATI.b64f32(j.data);
@@ -154,7 +146,7 @@ window.MAPPA = (() => {
         const a = await getRegion(A.k, A.level, w, (B ? `&ref=${B.k}&norm=${norm}&rttol=${diffOpt().rttol}` : "") + mapBg(p));
         // a newer view was asked meanwhile: this one is not painted
         if (seq !== s.regSeq) return;
-        const fa = B ? 1 : normFactor(A.m, norm), n = a.m.length, v = new Float32Array(n);
+        const fa = B ? 1 : MIRINO.normFactor(A.m, norm), n = a.m.length, v = new Float32Array(n);
         // with a reference the server already gives A - B (normalised, tolerance in RT)
         for (let i = 0; i < n; i++) v[i] = a.m[i] * fa;
         s.reg = { pk, v, nrt: a.nrt, nmz: a.nmz, rt0: a.rt0, rt1: a.rt1, mz0: a.mz0, mz1: a.mz1, dmz: a.dmz, off: paint(liscia() ? splatOf(A, v, a) : v, a.nrt, a.nmz, im, !!B) };
@@ -357,7 +349,14 @@ window.MAPPA = (() => {
   async function exact(/** @type {Pannello} */ p) {
     const q = point(p); if (!q) return;
     const s = st(p), t1 = performance.now();
-    if (!(p._a && p._a.pda)) { await Promise.all([fetchSpec(p, q.rt), fetchTic(p)]); const u = aim(p, q); if (!u.none) await fetchXic(p, u.mz); }
+    const a = p._a;
+    if (a && !a.pda) {
+      const needScan = !specFor(p, q);
+      await Promise.all([fetchSpec(p, q.rt), fetchTic(p)]);
+      const current = () => p._a === a && ask.panel === p ? point(p) : null;
+      const u = aim(p, q);
+      if (!u.none && !xicFor(p, u) && await MIRINO.stillAimed(q, current, needScan ? FRAME.next : null)) await fetchXic(p, u.mz);
+    }
     const t2 = performance.now(), r = point(p); if (!r || !p._a) return;
     // an answer for a point the sight has left is not drawn: the newest point is already queued
     const done = show(p, r); readout(p);

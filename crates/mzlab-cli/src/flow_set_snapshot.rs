@@ -19,7 +19,7 @@ struct Input {
     name: String,
     dim: u64,
     data: Arc<Mutex<File>>,
-    pair: Option<Pair>,
+    pair: Option<(SystemTime, Pair)>,
 }
 
 pub(crate) struct Snapshot(Vec<Input>);
@@ -30,9 +30,16 @@ impl Snapshot {
         refuse_growing(&entries)?;
         let mut inputs = Vec::new();
         for (name, p) in entries {
-            let pair = known_pair(&p);
             let f = File::open(&p).map_err(io)?;
-            let dim = f.metadata().map_err(io)?.len();
+            let meta = f.metadata().map_err(io)?;
+            let dim = meta.len();
+            // The opened object, not a second lookup of its possibly replaced path.
+            let pair = meta.modified().ok().and_then(|time| {
+                let seen = BOTH.lock().ok()?;
+                seen.iter()
+                    .find(|e| e.path == p && e.len == dim && e.time == Some(time))
+                    .map(|e| (time, e.sha.clone()))
+            });
             inputs.push(Input {
                 name,
                 dim,
@@ -59,18 +66,28 @@ impl Snapshot {
     }
 
     pub(crate) fn prints(&self) -> Result<Option<Vec<Fingerprint>>> {
-        let Some(pairs) = self
-            .0
-            .iter()
-            .map(|m| m.pair.clone())
-            .collect::<Option<Vec<_>>>()
-        else {
-            return Ok(None);
-        };
         let mut fs = self.files();
         let mut values = Vec::new();
-        for (m, (sha256, sha1)) in fs.members.iter_mut().zip(pairs) {
-            values.push((sha256, sha1.unwrap_or_default(), probe(&mut m.data, m.dim)?));
+        for (input, m) in self.0.iter().zip(&mut fs.members) {
+            let Some((time, (sha256, sha1))) = &input.pair else {
+                return Ok(None);
+            };
+            let unchanged = || -> Result<bool> {
+                let file = input
+                    .data
+                    .lock()
+                    .map_err(|_| mzlab_core::Error::work_stopped("file lock"))?;
+                let meta = file.metadata().map_err(io)?;
+                Ok(meta.len() == input.dim && meta.modified().ok() == Some(*time))
+            };
+            if !unchanged()? {
+                return Ok(None);
+            }
+            let sample = probe(&mut m.data, m.dim)?;
+            if !unchanged()? {
+                return Ok(None);
+            }
+            values.push((sha256.clone(), sha1.clone().unwrap_or_default(), sample));
         }
         Ok(known_fingerprints(&mut fs, &values))
     }
@@ -81,10 +98,29 @@ fn replacing_a_path_does_not_change_worker_bytes() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("test.raw");
     std::fs::write(&path, b"old").unwrap();
+    hash_file(&path, true).unwrap();
     let snap = Snapshot::open(&path).unwrap();
     std::fs::rename(&path, dir.path().join("old.raw")).unwrap();
     std::fs::write(&path, b"new").unwrap();
     let mut bytes = [0; 3];
     snap.files().members[0].data.read_at(0, &mut bytes).unwrap();
     assert_eq!(&bytes, b"old");
+    assert!(snap.prints().unwrap().is_some());
+}
+
+#[test]
+fn in_place_write_invalidates_the_cached_fingerprint() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.raw");
+    std::fs::write(&path, b"old").unwrap();
+    hash_file(&path, true).unwrap();
+    let snap = Snapshot::open(&path).unwrap();
+    assert!(snap.prints().unwrap().is_some());
+    std::fs::write(&path, b"new").unwrap();
+    // Force a distinct stamp even on filesystems with coarse timestamp resolution.
+    let f = File::options().write(true).open(&path).unwrap();
+    f.set_modified(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000))
+        .unwrap();
+    drop(f);
+    assert!(snap.prints().unwrap().is_none());
 }

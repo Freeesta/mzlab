@@ -70,20 +70,26 @@ fn tol(p: &Params, mz: f64, k: f64) -> f64 {
 }
 
 /// The links of row `i` of `a` to the rows of `b` (sorted by m/z in `order`) at `k` times the tolerances, restricted to `keep` when given.
-fn links(a: &Aligned, i: usize, b: &Aligned, order: &[usize], p: &Params, k: f64) -> Vec<usize> {
+fn links<'a>(
+    a: &'a Aligned,
+    i: usize,
+    b: &'a Aligned,
+    order: &'a [usize],
+    p: &'a Params,
+    k: f64,
+) -> impl Iterator<Item = usize> + 'a {
     let t = tol(p, a.mz[i], k);
-    let lo = order.partition_point(|&j| b.mz[j] < a.mz[i] - t);
+    let lo = order.partition_point(move |&j| b.mz[j] < a.mz[i] - t);
     let q3 = |t: &Aligned, r: usize| t.q3.get(r).copied();
     order[lo..]
         .iter()
-        .take_while(|&&j| b.mz[j] <= a.mz[i] + t)
+        .take_while(move |&&j| b.mz[j] <= a.mz[i] + t)
         .copied()
-        .filter(|&j| (b.rt[j] - a.rt[i]).abs() <= p.rt_tol * k)
-        .filter(|&j| match (q3(a, i), q3(b, j)) {
+        .filter(move |&j| (b.rt[j] - a.rt[i]).abs() <= p.rt_tol * k)
+        .filter(move |&j| match (q3(a, i), q3(b, j)) {
             (Some(x), Some(y)) => (x - y).abs() <= tol(p, x, k),
             _ => true,
         })
-        .collect()
 }
 
 fn find(up: &mut [usize], mut x: usize) -> usize {
@@ -142,25 +148,20 @@ fn second_chance(
 ) -> Vec<Option<usize>> {
     let (na, nb) = (a.len(), b.len());
     let alone_b: Vec<usize> = order.iter().copied().filter(|&j| !linked[na + j]).collect();
-    let wide: Vec<Vec<usize>> = (0..na)
-        .map(|i| {
-            if linked[i] || !super::usable(a, i) {
-                Vec::new()
-            } else {
-                links(a, i, b, &alone_b, p, p.move_factor)
-            }
-        })
-        .collect();
+    // Keep only the possible one-to-one partner. Even ambiguous A rows
+    // must contribute to every B degree to prevent false unique matches.
+    let mut sole = vec![None; na];
     let mut seen_b = vec![0usize; nb];
-    for &j in wide.iter().flatten() {
-        seen_b[j] += 1;
+    for i in (0..na).filter(|&i| !linked[i] && super::usable(a, i)) {
+        for (n, j) in links(a, i, b, &alone_b, p, p.move_factor).enumerate() {
+            seen_b[j] += 1;
+            sole[i] = (n == 0).then_some(j);
+        }
     }
-    wide.iter()
-        .map(|w| match w[..] {
-            [j] if seen_b[j] == 1 => Some(j),
-            _ => None,
-        })
-        .collect()
+    for partner in &mut sole {
+        *partner = partner.filter(|&j| seen_b[j] == 1);
+    }
+    sole
 }
 
 /// The groups of `a` against `b`, ordered by the first row of A (then of B for the rows gained). `blanks`: per row, at the blank level in A and in B.

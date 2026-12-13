@@ -240,6 +240,10 @@ fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
     if !(1..=100).contains(&n) {
         return None;
     }
+    let bounds = ["rt0", "rt1", "mz0", "mz1"];
+    if bounds.iter().any(|k| q.get(k).is_some()) && bounds.iter().any(|k| q.some(k).is_none()) {
+        return None;
+    }
     let mut a = parse_ask(q, false)?;
     a.bg = q.get("bg") != Some("0");
     Some((a, n))
@@ -418,4 +422,20 @@ fn nominal_cells_keep_separated_hr_channels() {
     let m = [0.0, 5.0, 0.0, 3.0, 0.0];
     assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 1.0)).len(), 2);
     assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.01)).len(), 1);
+}
+
+#[test]
+fn cascade_region_requires_all_four_bounds() {
+    assert!(valid_cascade_query(&Query::parse("bg=0")));
+    assert!(valid_cascade_query(&Query::parse(
+        "rt0=1&rt1=2&mz0=300&mz1=400"
+    )));
+    for partial in [
+        "mz0=300&mz1=400&bg=0",
+        "rt1=2",
+        "rt0=&rt1=2&mz0=300&mz1=400",
+        "rt0=1&rt1=2&mz0=300",
+    ] {
+        assert!(!valid_cascade_query(&Query::parse(partial)), "{partial}");
+    }
 }

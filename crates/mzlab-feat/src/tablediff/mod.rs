@@ -163,17 +163,17 @@ pub(crate) fn row_area(t: &Aligned, r: usize) -> Option<f64> {
 /// Rows of `s` at the blank level under `samples` (`None` without both a blank and a sample among its files).
 fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
     let kind = |k: usize| {
+        let sha = s.shas.get(k).filter(|h| !h.is_empty() && *h != &s.names[k]);
+        if let Some(hash) = sha {
+            let mut matches = samples.iter().filter(|x| &x.sha256 == hash);
+            if let Some(x) = matches.next() {
+                return matches.next().is_none().then_some(x.kind.as_str());
+            }
+        }
         let mut exact = samples.iter().filter(|x| x.file == s.names[k]);
-        if let (Some(x), None) = (exact.next(), exact.next()) {
-            return Some(x.kind.as_str());
-        }
-        let sha = s.shas.get(k)?;
-        if sha.is_empty() || sha == &s.names[k] {
-            return None;
-        }
-        let mut by_sha = samples.iter().filter(|x| &x.sha256 == sha);
-        let x = by_sha.next()?;
-        by_sha.next().is_none().then_some(x.kind.as_str())
+        let x = exact.next()?;
+        (exact.next().is_none() && (sha.is_none() || x.sha256.is_empty()))
+            .then_some(x.kind.as_str())
     };
     let blank: Vec<usize> = (0..s.names.len())
         .filter(|&k| kind(k) == Some("blank"))

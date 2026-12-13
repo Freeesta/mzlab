@@ -136,3 +136,32 @@ fn a_fake_close_in_a_comment_does_not_truncate_walked_scan_metadata() {
     assert_eq!(table.rows.len(), 2);
     assert_eq!((table.rows[1].level, table.rows[1].rt), (2, 0.5));
 }
+
+#[test]
+fn an_encoded_index_cannot_hide_a_missing_scan() {
+    let (data, starts) = indexed(3, &[0, 2]);
+    for value in ["&#50;", "&#x32;"] {
+        // Only the last spectrum grows, so the spectrum offsets stay valid.
+        let xml = String::from_utf8(data.clone())
+            .unwrap()
+            .replace("index=\"2\"", &format!("index=\"{value}\""));
+        let list = xml.find("<indexList ").unwrap();
+        let (prefix, _) = xml.split_once("<indexListOffset>").unwrap();
+        let fixed = format!("{prefix}<indexListOffset>{list}</indexListOffset></indexedmzML>");
+        assert_eq!(
+            rows_of(fixed.as_bytes()),
+            [(starts[0], 0.0), (starts[1], 0.5), (starts[2], 1.0)]
+        );
+    }
+}
+
+#[test]
+fn repeated_commented_closers_and_partial_comment_need_a_real_close() {
+    let mut xml = "<!-- </spectrum> -->".repeat(4096);
+    xml.push_str("<!-- </spectrum>");
+    assert_eq!(source::closing(xml.as_bytes(), b"</spectrum>"), None);
+    xml.push_str(" -->");
+    let end = xml.len();
+    xml.push_str("</spectrum>");
+    assert_eq!(source::closing(xml.as_bytes(), b"</spectrum>"), Some(end));
+}

@@ -30,7 +30,7 @@ function analytes(text) {
   return [...new Set(all.slice(1).filter(r => r[iS] && r[iS] !== "sum").map(r => (iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : "")).filter(Boolean))];
 }
 
-const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: S.istd } : {}),
+const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: { literal: S.istd } } : {}),
   ...(S.exclude.length ? { exclude: S.exclude.map(e => [e.a, e.s, e.why]) } : {}) });
 
 /** The engine's answer for the table chosen: {calibration, concentrations, warnings} or {error_key}. */

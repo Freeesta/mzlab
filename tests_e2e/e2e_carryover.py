@@ -67,6 +67,32 @@ try:
             pg.keyboard.press("Escape")
             pg.wait_for_function("!document.querySelector('#carry-dlg[open]')", timeout=10000)
         step("the dialog shows the wash after the sample with the engine's percent", dialog)
+        def newest():
+            result = pg.evaluate("""async () => {
+                const original = window.fetch, download = window.dl;
+                let release, csv;
+                const gate = new Promise(resolve => { release = resolve; });
+                try {
+                    window.fetch = async (url, opts) => {
+                        if (url !== "api/samples/carryover") return original(url, opts);
+                        const {table, format} = JSON.parse(opts.body);
+                        if (table === "older") await gate;
+                        const rows = [{id:table, blank:"wash", previous:"std", position:1, reason:"measured"}];
+                        return new Response(format === "csv" ? table : JSON.stringify({rows}));
+                    };
+                    window.dl = (_, text) => { csv = text; };
+                    const old = CARRYOVER.open(["older"]);
+                    await CARRYOVER.open(["latest"]);
+                    release();
+                    await old;
+                    const dlg = document.getElementById("carry-dlg");
+                    dlg.querySelector("[data-carry-dl]").click();
+                    dlg.close();
+                    return [dlg.querySelector("tbody th").textContent, csv];
+                } finally { release(); window.fetch = original; window.dl = download; }
+            }""")
+            assert result == ["latest", "latest"], result
+        step("a slow earlier request cannot replace the rows or CSV", newest)
         def grey():
             pg.evaluate("E.files[1].role = 'sample'; renderFileList()")
             pg.wait_for_function("document.querySelector('#manint [data-carry]') && document.querySelector('#manint [data-carry]').disabled", timeout=30000)

@@ -412,8 +412,8 @@ impl Lib {
         Ok(json!({"results": hits.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
-    /// Best identity and up to seven rivals, without peaks (for «Identify all MS2»): JSON object or `null`. `alt` is the best hit of another structure (another first
-    /// InChIKey block, and another normalized name): the lead of the best over it is the «distinct» gate of the confidence levels.
+    /// Best identity and up to seven rivals, without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
+    /// otherwise normalized names. The browser uses all `rivals` to compute its own confidence margin across libraries.
     // The parameters are the page's call signature (wasm_bindgen API).
     #[allow(clippy::too_many_arguments)]
     pub fn best(

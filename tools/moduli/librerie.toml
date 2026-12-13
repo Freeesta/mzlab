@@ -3,5 +3,5 @@ pacchetto = "mzlab-lib-wasm"
 wasm_opt = "@motore"
 parte = "core"
 tetto = 614400
-misura = 572111
+misura = 572123
 nota = "libraries, loaded only when the libraries open; includes spectra.lookup of the Flow and iso_fit (pattern against a spectrum)"

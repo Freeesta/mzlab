@@ -38,7 +38,8 @@ pub(super) fn index_attr(h: &[u8]) -> Option<usize> {
 /// Whether the `index` of the `i`-th listed spectrum says that the list skipped one: the attributes must follow the list (from whatever the first is).
 pub(super) fn skipped(first: &mut Option<usize>, i: usize, h: &[u8]) -> bool {
     let Some(k) = index_attr(h) else {
-        return false;
+        // A missing or encoded index cannot prove continuity. Walk the file.
+        return true;
     };
     let base = *first.get_or_insert(k);
     k.checked_sub(base) != Some(i)

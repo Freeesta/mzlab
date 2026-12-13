@@ -6,6 +6,7 @@ const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
 const post = body => fetch("api/samples/carryover", { method: "POST", body: JSON.stringify(body) }).then(r => r.text());
+let generation = 0;
 const num = v => v == null ? "" : String(v);
 
 /** The rows of one table (the transitions or the traces), with the CSV the download gets. */
@@ -28,10 +29,12 @@ function html(rows) {
 
 /** Opens the dialog for the CSV texts of the card (`tables`: the engine's tables, empty ones left out). */
 async function open(tables) {
+  const mine = ++generation;
   const samples = SAMPLES_DOC.doc(live());
   let parts;
   try { parts = await Promise.all(tables.filter(Boolean).map(x => one(samples, x))); }
-  catch (e) { if (G.toast) G.toast(t("carry.fail")); console.warn(e); return; }
+  catch (e) { if (mine !== generation) return; if (G.toast) G.toast(t("carry.fail")); console.warn(e); return; }
+  if (mine !== generation) return;
   const rows = parts.flatMap(p => p.rows), csv = parts.map((p, i) => i ? p.csv.split("\n").slice(1).join("\n") : p.csv).join("");
   const warning = parts.some(p => p.duplicates) ? h`<p role="status">${t("carry.duplicates")}</p>` : "";
   let d = document.getElementById("carry-dlg");

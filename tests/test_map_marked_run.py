@@ -1,12 +1,8 @@
 """Marked MS1 rows keep the completed run and share a mass window for joining and integration."""
 from pathlib import Path
-import shutil
 import subprocess
 
-import pytest
 
-
-@pytest.mark.skipif(not shutil.which("node"), reason="requires Node")
 def test_marked_rows_use_run_outputs_and_profile_window():
     code = r"""
 import assert from "node:assert/strict";

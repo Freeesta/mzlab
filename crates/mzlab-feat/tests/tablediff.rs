@@ -316,3 +316,54 @@ fn damaged_valued_cells_do_not_imply_a_change_in_area() {
     assert!(csv.contains("non-finite areas: A=0 B=1"));
     assert!(csv.trim_end().ends_with(','));
 }
+
+#[test]
+fn same_hashes_with_swapped_filenames_preserve_roles() {
+    let a = table(&[(200.0, 5.0, [100.0, 1000.0, 1000.0, 1000.0, 1000.0])]);
+    let mut o = Origin {
+        inputs: NAMES
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.to_string(), i.to_string().repeat(64)))
+            .collect(),
+        ..Origin::default()
+    };
+    let mut roles = mzlab_feat::samples::propose(&o.inputs);
+    for (i, s) in roles.iter_mut().enumerate() {
+        s.kind = if i == 0 { "blank" } else { "sample" }.into();
+    }
+    let before = write_table(&a, &Recipe::default(), &o);
+    o.inputs[0].0 = NAMES[1].into();
+    o.inputs[1].0 = NAMES[0].into();
+    let after = write_table(&a, &Recipe::default(), &o);
+    let doc = diff(
+        &before,
+        &after,
+        "",
+        &mzlab_feat::samples::to_json(&roles),
+        false,
+    )
+    .unwrap();
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    assert_eq!(
+        v.get("counts").unwrap().get("kept").unwrap().f64(),
+        Some(1.0)
+    );
+}
+
+#[test]
+fn widened_many_to_many_links_remain_ambiguous() {
+    let make = |rt| {
+        file(
+            &table(&vec![(200.0, rt, UP); 256]),
+            &Recipe::default(),
+            &"4".repeat(64),
+        )
+    };
+    let doc = diff(&make(5.0), &make(5.2), "", "", false).unwrap();
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    let counts = v.get("counts").unwrap();
+    assert_eq!(counts.get("moved").unwrap().f64(), Some(0.0));
+    assert_eq!(counts.get("lost").unwrap().f64(), Some(256.0));
+    assert_eq!(counts.get("gained").unwrap().f64(), Some(256.0));
+}

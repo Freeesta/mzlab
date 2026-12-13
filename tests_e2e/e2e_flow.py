@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import choose_table_during_refresh
 from lib import free_port, wait_for_js; PORT = free_port()
 CEILING = 8          # tab + four steps + export (+ slack for one correction); a flow that needs more is a regression
 ADMIN = 5            # clicks on the logo that show the tab, once per browser
@@ -17,7 +18,6 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
-
 tmp = Path(tempfile.mkdtemp())
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
 from lib_sito import add_wasm; add_wasm(tmp / "site")
@@ -194,7 +194,7 @@ try:
             pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
             pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
             pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
-            pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); pg.click('.flx-tc[data-tpl="table"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+            choose_table_during_refresh(pg)
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
             pg.click('.fln:has-text("Confidence level")')
             assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 2, pg.inner_text(".fl-insp")

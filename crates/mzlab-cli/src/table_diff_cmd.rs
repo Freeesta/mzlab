@@ -55,11 +55,9 @@ fn params(sets: &[&str]) -> Result<String, Outcome> {
 }
 
 pub(crate) fn run(args: Vec<String>) -> Outcome {
-    let p = match crate::extract::parse(
-        args,
-        &["--set", "--out", "--samples", "--format"],
-        &["--json"],
-    ) {
+    // The shared argument parser consumes --json without recording it.
+    let json = args.iter().any(|a| a == "--json");
+    let p = match crate::extract::parse(args, &["--set", "--out", "--samples", "--format"], &[]) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -69,7 +67,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     }
     let csv = match p.get("--format") {
         None | Some("json") => false,
-        Some("csv") if !p.flag("--json") => true,
+        Some("csv") if !json => true,
         Some("csv") => return usage("--json and --format csv: one of the two"),
         Some(f) => return usage(&format!("--format {f}: json or csv")),
     };
