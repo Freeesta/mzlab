@@ -392,9 +392,22 @@ pub fn curve_text(
     responses: &[u8],
     standards: &[u8],
 ) -> Result<(String, String, Vec<String>)> {
-    let set = settings(params)?;
+    let mut set = settings(params)?;
     let (resp, skipped) = parse_responses(responses, (set.by_height, set.auto_area), set.states)?;
     let (stds, missing) = standards_of(standards, &resp)?;
+    // Only the historical pipe syntax allowed padding. Exact sample names win.
+    if params
+        .iter()
+        .any(|(k, v)| k == "exclude" && v.str().is_some_and(|s| !s.is_empty()))
+    {
+        for (_, sample, _) in &mut set.exclude {
+            if !resp.iter().any(|r| r.sample == *sample)
+                && !stds.iter().any(|s| s.sample == *sample)
+            {
+                *sample = sample.trim().to_owned();
+            }
+        }
+    }
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     for s in missing {
         run.note("", &s, "treated_as_sample", "missing_concentration", "");

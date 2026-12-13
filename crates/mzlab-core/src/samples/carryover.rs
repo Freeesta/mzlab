@@ -117,6 +117,9 @@ fn read_table(text: &str, order: &[&Sample]) -> Result<Table> {
             .ok()
             .filter(|v| v.is_finite());
         let absent = cell(origin) == "no_peak" || matches!(cell(state), "absent" | "no_peak");
+        if !absent && !cell(Some(area)).is_empty() && a.is_none() {
+            return Err(bad_table("invalid area"));
+        }
         let a = if absent { None } else { a };
         let st = match cell(state) {
             _ if absent => "absent".to_string(),

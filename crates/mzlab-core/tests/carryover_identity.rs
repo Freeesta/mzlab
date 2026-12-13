@@ -58,3 +58,13 @@ fn keyed_cells_keep_the_first_area_and_escape_both_states() {
         .csv()
         .contains(r#",100,"detected,reviewed",5,"a""b",5,measured,"#));
 }
+
+#[test]
+fn malformed_nonempty_areas_are_not_missing_peaks() {
+    for value in ["oops", "NaN", "inf", "-inf"] {
+        let csv = format!("file,id,area,state\nS1,x,100,\nB1,x,{value},");
+        assert!(carryover(&sequence(), &csv, None).is_err());
+        assert!(carryover(&sequence(), &format!("{csv}absent"), None).is_ok());
+    }
+    assert!(carryover(&sequence(), "file,id,area\nS1,x,100\nB1,x,\n", None).is_ok());
+}

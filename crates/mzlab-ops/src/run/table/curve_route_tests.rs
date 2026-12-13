@@ -105,4 +105,15 @@ fn whitespace_distinguishes_standard_names() {
         assert!(result.contains(r#"\"sample\":\" std.mzML\",\"choice\":\"excluded\""#));
         assert!(!result.contains(r#"\"sample\":\"std.mzML\",\"choice\":\"excluded\""#));
     }
+    let padded = [("exclude".into(), Value::Str("A| std.mzML |tip".into()))];
+    let exact = [("exclude".into(), Value::Str("A|std.mzML|tip".into()))];
+    assert_eq!(
+        answer(&padded, peaks, standards).unwrap(),
+        answer(&exact, peaks, standards).unwrap()
+    );
+    let json = [(
+        "exclude_json".into(),
+        Value::Str(r#"[["A"," std.mzML ","tip"]]"#.into()),
+    )];
+    assert!(answer(&json, peaks, standards).is_err());
 }
