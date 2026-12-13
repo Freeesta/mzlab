@@ -469,7 +469,7 @@ function sync() {
   if (!vis) { pause(); return; }
   if (sim.wasVisible) return;
   sim.wasVisible = true;
-  if (FRAME.calm()) { applyModel(pickModel()); settleNow(); return; }
+  if (FRAME.calm() || (typeof uipOpeningAnimation !== "undefined" && !uipOpeningAnimation)) { applyModel(pickModel()); settleNow(); return; }
   replay();
 }
 
