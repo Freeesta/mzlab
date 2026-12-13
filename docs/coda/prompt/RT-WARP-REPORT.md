@@ -10,4 +10,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** Anything not named in the goal.
 
-**Follow-ups.** None known; note any in the PR's Queue section.
+**Follow-ups.** Reference the issue and list this ID in the PR as described in the brief. Track concrete follow-ups in GitHub Issues.
