@@ -1,6 +1,6 @@
 # Modern web platform study of `mzlab/web/` (JS to replace or simplify)
 
-Study only: no product code changed. Goal: a lighter site with less custom JS, without breaking the rules (logic in Rust, no bundler, English only, parity and guards unchanged, wasm modules and caps untouched). Read with `docs/agenti/compat-safari.md` (the floor) and `docs/coda/CODA.md` (the rows this study added).
+Study only: no product code changed. Goal: a lighter site with less custom JS, without breaking the rules (logic in Rust, no bundler, English only, parity and guards unchanged, wasm modules and caps untouched). Read with `docs/agenti/compat-safari.md` (the floor) and [GitHub Issues](https://github.com/Freeesta/mzlab/issues) (search by exact task ID).
 
 ## Current practice
 Follow [the mandatory Modern Web Guidance workflow](../../AGENTS.md#modern-web-guidance-10-required) for web changes. The measurements below describe the original study. Check current recommendations against the supported browser versions before adopting a feature.
@@ -100,8 +100,8 @@ The three do-now rows remove about 40 lines and fix two small bugs (copy without
 | `localeCompare`, `Intl`, `AbortSignal.any`, clipboard shims, `DecompressionStream` | already native or already shimmed in `compat.js` with tests |
 | `startViewTransition`, container queries, `:has`, `<dialog>`, `inert`, WAAPI FLIP in `transizioni.js` | already used; nothing left to replace |
 
-## How the queue was cut
-`docs/coda/CODA.md` got one row and one prompt for each do-now id, ordered by lines removed per risk: CLIP-SAVE-UNIFY, NATIVE-SWAPS-SMALL, CALM-MOTION-HELPER. Every row keeps the parity and guard rules of `docs/coda/BRIEF.md`; none touches a `.wasm` or a cap. After a do-now row lands, add a new allowed-use line to `tools/safari_api_ammesse.txt` only if `tests/test_safari_api.py` asks for it.
+## Task scope
+Task IDs ordered by lines removed per risk include CLIP-SAVE-UNIFY, NATIVE-SWAPS-SMALL, CALM-MOTION-HELPER. Each task follows `docs/coda/BRIEF.md` and leaves WASM and its caps unchanged. After a task lands, add a new allowed-use line to `tools/safari_api_ammesse.txt` only if `tests/test_safari_api.py` asks for it.
 
 ## Re-measure
 - Inventory: `grep -cE '<pattern>' mzlab/web/*.js mzlab/web/*/*.js` (skip `vendor/`, `elements.js`, `esempi/`); style injection: `grep -lE 'createElement\("style"\)'`.

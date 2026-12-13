@@ -88,7 +88,7 @@ def test_recovery_instructions_and_read_only_schedule():
                for entry in settings["hooks"]["SessionStart"] for hook in entry["hooks"])
     workflow = (root / ".github/workflows/pr-digest.yml").read_text(encoding="utf-8")
     assert "cron:" in workflow and "python3 tools/pr_digest.py" in workflow
-    assert "pull-requests: read" in workflow and ": write" not in workflow
+    assert "pull-requests: read" in workflow and "issues: read" in workflow and ": write" not in workflow
 
 
 def test_local_checkpoint_and_claims(tmp_path, monkeypatch, capsys):
@@ -131,15 +131,22 @@ def test_queue_projection_and_duplicate_assignment():
     def change(n, tasks):
         return {"number": n, "body": "## Queue\nRemove: " + tasks}
 
-    tasks = {"ONE-A": "-", "TWO-B": "-", "THREE-C": "ONE-A", "FOUR-D": "-",
-             "FIVE-E": "-", "SIX-F": "needs owner decision: check", "SEVEN-G": "-"}
-    result = list(q.view(tasks, [change(1, "TWO-B, FOUR-D"), change(2, "TWO-B, SEVEN-G")],
-                         [change(3, "ONE-A, SEVEN-G")]))
-    assert result == [("ONE-A", "verify removal", [3]), ("TWO-B", "overlap", [1, 2]),
-                      ("THREE-C", "review dependency", [3]), ("FOUR-D", "in PR", [1]),
-                      ("FIVE-E", "candidate", []), ("SIX-F", "waiting", []),
-                      ("SEVEN-G", "overlap", [2, 3])]
-    assert q.queue()
+    def fetch(query, cursor):
+        assert query == q.queue_issues.ISSUES
+        if not cursor:
+            return {"issues": page([{"number": 44, "title": "[ONE-A] Single", "state": "OPEN"}], "more")}
+        assert cursor == "more"
+        body = "- [ ] `TWO-B`\n- [ ] `THREE-C` **blocked** — ONE-A\n- [ ] `FOUR-D`\n- [ ] `FIVE-E`\n- [ ] `SIX-F` blocked\n- [ ] `SEVEN-G`"
+        return {"issues": page([{"number": 45, "title": "[Queue] Tasks", "state": "OPEN", "body": body}])}
+
+    tasks = q.queue(fetch)
+    opened = [change(1, "TWO-B, FOUR-D"), {"number": 2, "body": "Queue IDs: TWO-B, SEVEN-G\nRefs #45"}]
+    merged = [change(3, "ONE-A, SEVEN-G")]
+    assert list(q.view(tasks, opened, merged)) == [
+        ("ONE-A", "verify completion", [3]), ("TWO-B", "overlap", [1, 2]),
+        ("THREE-C", "review dependency", [3]), ("FOUR-D", "in PR", [1]),
+        ("FIVE-E", "unlinked", []), ("SIX-F", "waiting", []), ("SEVEN-G", "overlap", [2, 3])]
+    assert "(issue #45) overlap #1 #2" in "\n".join(q.summary(tasks, opened, merged))
 
 
 def test_stale_check_only_suggests_investigation():
@@ -183,7 +190,7 @@ def test_single_word_id_and_merge_between_reads():
     from tools import queue_status as q
 
     issue = {"number": 17, "body": "## Queue\nRemove: AUDIT, APP-JOBS"}
-    tasks = {"AUDIT": "-", "APP-JOBS": "-"}
+    tasks = q.queue_issues.Queue(active={"AUDIT": 33, "APP-JOBS": 34})
     assert list(q.view(tasks, [issue], []))[0] == ("AUDIT", "in PR", [17])
     assert list(q.view(tasks, [issue], [issue])) == [
-        ("AUDIT", "verify removal", [17]), ("APP-JOBS", "verify removal", [17])]
+        ("AUDIT", "verify completion", [17]), ("APP-JOBS", "verify completion", [17])]
