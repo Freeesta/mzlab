@@ -17,6 +17,7 @@ try:
         def shape():
             assert pg.locator(S).count() == 1 and pg.locator("svg.leaf").count() == 1, "one leaf, one definition"
             wait_for_js(pg, "window.LEAFWIND && document.getElementById('fl-hint').dataset.leafLive === '1'")
+            pg.evaluate("LEAFWIND.replay('ginkgo')")
             v = pg.evaluate(f"""(() => {{ const s = document.querySelector('{S}'), sw = parseFloat(getComputedStyle(s.querySelector('path:not(.lf)')).strokeWidth), r = s.getBoundingClientRect(), b = s.querySelector('.lf').getBoundingClientRect();
               return {{w: r.width, h: r.height, hid: s.getAttribute('aria-hidden'), sw, paths: s.querySelectorAll('path').length, inside: [b.left - r.left, b.top - r.top, r.right - b.right, r.bottom - b.bottom]}}; }})()""")
             assert v["w"] == 72 and v["h"] == 48 and v["hid"] == "true" and v["sw"] == 1.5, v
@@ -40,6 +41,18 @@ try:
                 c = pg.evaluate(f"""(() => {{ const s = document.querySelector('{S}'), f = getComputedStyle(s.querySelector('.lf')); return [getComputedStyle(s).color, f.fill, f.fillOpacity, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()]; }})()""")
                 assert c[2] and 0 < float(c[2]) <= .15 and c[1] != "none", (th, c)
         step("a faint tint of the accent token and the muted line, in the light and the dark theme", tokens)
+        def guests():
+            for kind in ("apple", "pear", "acrobat", "sleeper", "ball"):
+                pg.evaluate("k => LEAFWIND.replay(k)", kind)
+                state = pg.evaluate("LEAFWIND.state()")
+                assert state["kind"] == kind and not state["active"], state
+                assert pg.evaluate("""() => {
+                  const b = document.querySelector('#fl-hint svg.leaf').getBBox();
+                  return b.x >= 0 && b.y >= 0 && b.x+b.width <= 72 && b.y+b.height <= 48;
+                }"""), kind
+            pg.evaluate("LEAFWIND.replay('maple')")
+            assert pg.locator(S + " .lf").count() == 1
+        step("all guest silhouettes fit, stay still and switch back to a leaf", guests)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
