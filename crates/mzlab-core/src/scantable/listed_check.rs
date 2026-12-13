@@ -6,7 +6,7 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 
 /// The `index` attribute of the `<spectrum` tag at the start of `h`, when it has one.
-#[cfg_attr(target_arch = "wasm32", inline(never))
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(super) fn index_attr(h: &[u8]) -> Option<usize> {
     let tag = &h[..h.iter().position(|c| *c == b'>')?];
     let mut at = 0;

@@ -163,15 +163,19 @@ fn match_files(samples: &[&Sample], files: &[String]) -> (Vec<Option<usize>>, Ve
             if out[si].is_some() {
                 continue;
             }
-            let mut hits = files.iter().enumerate().filter(|(fi, f)| !used[*fi] && same(f, &s.file));
+            let mut hits = files
+                .iter()
+                .enumerate()
+                .filter(|(fi, f)| !used[*fi] && same(f, &s.file));
             let Some((fi, file)) = hits.next() else {
                 continue;
             };
             // Both ends must be unique. Ambiguous names cannot determine injection order.
             if hits.next().is_none()
-                && !samples.iter().enumerate().any(|(i, x)| {
-                    i != si && out[i].is_none() && same(file, &x.file)
-                })
+                && !samples
+                    .iter()
+                    .enumerate()
+                    .any(|(i, x)| i != si && out[i].is_none() && same(file, &x.file))
             {
                 used[fi] = true;
                 out[si] = Some(fi);

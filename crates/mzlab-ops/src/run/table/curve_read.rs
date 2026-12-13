@@ -292,7 +292,9 @@ fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)
             _ => return Err(bad_param("exclude", "expected text or triples")),
         }
     }
-    for item in param(params, "exclude").and_then(Value::str).unwrap_or("")
+    for item in param(params, "exclude")
+        .and_then(Value::str)
+        .unwrap_or("")
         .split(';')
         .map(str::trim)
         .filter(|p| !p.is_empty())
@@ -404,5 +406,8 @@ impl Settings {
 fn exclusion_triples_keep_literal_separators() {
     let v = mzlab_core::json::parse(br#"[["A|B","std;1","a; b|c"]]"#).unwrap();
     let cfg = settings(&[("exclude".into(), v)]).unwrap();
-    assert_eq!(cfg.exclude, vec![("A|B".into(), "std;1".into(), "a; b|c".into())]);
+    assert_eq!(
+        cfg.exclude,
+        vec![("A|B".into(), "std;1".into(), "a; b|c".into())]
+    );
 }

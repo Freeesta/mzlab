@@ -413,8 +413,8 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("flag_help", shared)
             .put("flag_type", types_json)
             .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); repeat: ...; enum in synopsis; args: paths (... rest), required unless optional; stdin: NAME|-; bare flags in synopsis"))
-            .put("exit_codes_note", text("one digit each; default 012 +3 flow or VERDICT +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
-            .put("examples_note", text("default: mzlab-cli + synopsis without [optional] or ..."))
+            .put("exit_codes_note", text("digits; default 012 +3 flow or VERDICT +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
+            .put("examples_note", text("mzlab-cli + synopsis minus [optional] and ..."))
             .put("stdout_note", text("default json (text with json_flag); omitted: no schema; string with /: schema, else format"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
