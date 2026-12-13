@@ -1,4 +1,5 @@
 """Local recovery across worktrees. Never store file contents or CI logs."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,17 +39,37 @@ def guard(db_path, task, files):
             raise SystemExit(f"{path} outside reservation for {task}")
 
 
+def fingerprint(extra):
+    digest = hashlib.sha256()
+    for options in (("--cached",), ()):
+        patch = subprocess.check_output(["git", "diff", "--binary", "--no-ext-diff", *options], cwd=ROOT)
+        digest.update(hashlib.sha256(patch).digest())
+    for name in filter(None, extra.split("\0")):
+        stat = (ROOT / name).lstat()
+        digest.update(os.fsencode(name) + repr((stat.st_mode, stat.st_size, stat.st_mtime_ns)).encode())
+    return digest.hexdigest()
+
+
 def snapshot():
     task = os.getenv("MZLAB_TASK")
     db = Path(os.environ.get("MZLAB_CLAIMS_DB") or directory() / "mzlab-claims.sqlite")
     head = git("rev-parse", "HEAD")
+    extra = git("ls-files", "--others", "--exclude-standard", "-z")
+    info = dict(branch=git("branch", "--show-current"), head=head, task=task,
+                dirty=bool(git("status", "--porcelain")), worktree=str(ROOT))
     if task or db.exists():
         base = git("merge-base", "origin/main", head)
-        changed = git("diff", "--name-only", "--no-renames", "-z", base)
-        extra = git("ls-files", "--others", "--exclude-standard", "-z")
-        guard(db, task, filter(None, (changed + extra).split("\0")))
-    return dict(branch=git("branch", "--show-current"), head=head, task=task,
-                dirty=bool(git("status", "--porcelain")), worktree=str(ROOT))
+        diff = ("diff", "--name-only", "--no-renames", "-z")
+        # A local reversal must not hide a path in the commit being pushed or the index.
+        changed = git(*diff, base, head) + git(*diff, "--cached", base) + git(*diff, base)
+        try:
+            guard(db, task, sorted(set((changed + extra).split("\0")) - {""}))
+        except (SystemExit, sqlite3.Error):
+            record(info, "failed reservation")
+            raise
+    if info["dirty"]:
+        info["fingerprint"] = fingerprint(extra)
+    return info
 
 
 def record(info, status):
@@ -62,6 +83,14 @@ def record(info, status):
         db.close()
 
 
+def recovery(data, stamp, now):
+    if data["status"] == "started" and now - stamp >= 3600:
+        return "Verify worker activity before resuming"
+    if data["status"].startswith("failed") or data["status"] == "checkout changed":
+        return "Inspect checkout and rerun failed checks"
+    return ""
+
+
 def recent():
     path = directory() / "mzlab-checkpoints.sqlite"
     if not path.exists():
@@ -69,7 +98,7 @@ def recent():
     db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     try:
         for stamp, data in db.execute("SELECT stamp, data FROM checkpoints ORDER BY stamp DESC LIMIT 10"):
-            print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(stamp)), data)
+            print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(stamp)), data, recovery(json.loads(data), stamp, time.time()))
     finally:
         db.close()
 

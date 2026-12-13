@@ -44,3 +44,9 @@ Run `python3 tools/agent_checkpoint.py` for the ten latest local pre-PR records 
 When using the coordinator queue, export MZLAB_TASK with the exact reserved task ID for the worker session. For a custom shared SQLite path also set MZLAB_CLAIMS_DB to that absolute path. The default is mzlab-claims.sqlite in the common Git directory. Before and after pre-PR checks, an assigned task must have an active claim covering its changes. Other active claims block overlapping paths even for unassigned work. Without a task or database, ordinary checks continue. These checks coordinate cooperating workers on one filesystem.
 
 PR changes, submitted or dismissed reviews and completion of the test workflow also refresh the digest using the default branch. Concurrent events may be coalesced. The daily run covers missed updates.
+
+## From queue to recovery
+
+Use the Roadmap queue section of the digest before assigning work. It joins task IDs from both queue tables to explicit Remove lines on open PRs and the 100 most recently updated merged PRs targeting main. A candidate still needs a check for older work, missing PR metadata, existing issues and file reservations. Review dependency and removal signals against the merged change before updating the tables. Never close work from a title match.
+
+Group IDs only when they share an owner, scope and verification plan. Preserve each ID and acceptance criterion in the PR. Keep one task description per ID and use the PR for progress. Filter the digest for those IDs after context loss. If a local check has no result for an hour, the checkpoint reader flags it for investigation. Verify the worker stopped, inspect the worktree and compare the live PR head with the handoff before resuming. Uncommitted files remain local.

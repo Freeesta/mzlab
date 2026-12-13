@@ -123,3 +123,57 @@ def test_event_report_uses_default_branch():
     for trigger in ("pull_request:", "pull_request_review:", "workflow_run:"):
         assert trigger in workflow
     assert "ref: ${{ github.event.repository.default_branch }}" in workflow
+
+
+def test_queue_projection_and_duplicate_assignment():
+    from tools import queue_status as q
+
+    def change(n, tasks):
+        return {"number": n, "body": "## Queue\nRemove: " + tasks}
+
+    tasks = {"ONE-A": "-", "TWO-B": "-", "THREE-C": "ONE-A", "FOUR-D": "-",
+             "FIVE-E": "-", "SIX-F": "needs owner decision: check", "SEVEN-G": "-"}
+    result = list(q.view(tasks, [change(1, "TWO-B, FOUR-D"), change(2, "TWO-B, SEVEN-G")],
+                         [change(3, "ONE-A, SEVEN-G")]))
+    assert result == [("ONE-A", "verify removal", [3]), ("TWO-B", "overlap", [1, 2]),
+                      ("THREE-C", "review dependency", [3]), ("FOUR-D", "in PR", [1]),
+                      ("FIVE-E", "candidate", []), ("SIX-F", "waiting", []),
+                      ("SEVEN-G", "overlap", [2, 3])]
+    assert q.queue()
+
+
+def test_stale_check_only_suggests_investigation():
+    from tools.agent_checkpoint import recovery
+    assert not recovery({"status": "started"}, 1, 3600)
+    assert "Verify worker" in recovery({"status": "started"}, 1, 3601)
+    assert not recovery({"status": "passed fast"}, 1, 7200)
+
+
+def test_scope_includes_committed_staged_and_untracked_paths(monkeypatch, tmp_path):
+    from tools import agent_checkpoint as c
+
+    def fake_git(*args):
+        if args[0] == "diff":
+            if "--cached" in args:
+                return "staged\0"
+            return "committed\0" if args[-1] == "head" else "local\0"
+        return {"rev-parse": "head", "merge-base": "base", "ls-files": "new\0"}.get(args[0], "")
+
+    seen = []
+    monkeypatch.setattr(c, "directory", lambda: tmp_path)
+    monkeypatch.setenv("MZLAB_TASK", "my-task")
+    monkeypatch.setattr(c, "git", fake_git)
+    monkeypatch.setattr(c, "guard", lambda db, task, files: seen.extend(files))
+    c.snapshot()
+    assert seen == ["committed", "local", "new", "staged"]
+
+
+def test_dirty_edit_changes_checkpoint(tmp_path, monkeypatch):
+    from tools import agent_checkpoint as c
+    monkeypatch.setattr(c, "ROOT", tmp_path)
+    monkeypatch.setattr(c.subprocess, "check_output", lambda *a, **k: b"patch")
+    file = tmp_path / "new"
+    file.write_text("before")
+    old = c.fingerprint("new\0")
+    file.write_text("after")
+    assert old != c.fingerprint("new\0")

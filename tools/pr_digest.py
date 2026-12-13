@@ -13,7 +13,7 @@ query($owner:String!, $name:String!, $cursor:String) {
     pullRequests(first:10, after:$cursor, states:OPEN, orderBy:{field:CREATED_AT,direction:ASC}) {
       pageInfo { endCursor hasNextPage }
       nodes {
-        number updatedAt headRefOid baseRefName isDraft mergeable mergeStateStatus reviewDecision
+        number body updatedAt headRefOid baseRefName isDraft mergeable mergeStateStatus reviewDecision
         autoMergeRequest { enabledAt }
         labels(first:50) { nodes { name } pageInfo { hasNextPage } }
         files(first:100) { nodes { path } pageInfo { hasNextPage endCursor } }
@@ -168,4 +168,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.idle_hours < 1:
         parser.error("--idle-hours must be positive")
-    print("\n".join(report(load(), datetime.now(timezone.utc), args.idle_hours)))
+    import queue_status
+    prs = load()
+    print("\n".join(report(prs, datetime.now(timezone.utc), args.idle_hours)))
+    merged = github(queue_status.MERGED)["pullRequests"]["nodes"]
+    print("\n".join(queue_status.summary(queue_status.queue(), prs.values(), merged)))

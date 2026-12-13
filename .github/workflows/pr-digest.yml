@@ -30,7 +30,13 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-          sparse-checkout: tools/pr_digest.py
+          sparse-checkout: |
+            tools/pr_digest.py
+            tools/queue_status.py
+            tools/coda_drift.py
+            tools/controlla_coda.py
+            docs/coda/CODA.md
+            docs/coda/CODA-2.md
           sparse-checkout-cone-mode: false
       - name: Summarize open pull requests
         if: hashFiles('tools/pr_digest.py') != ''
