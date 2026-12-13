@@ -139,7 +139,17 @@ fn info_names_every_sample_of_a_wiff_and_reads_the_chosen_one() {
 /// The Q1 mzML of `mzml_file` written again with MS-Numpress arrays.
 fn numpress_twin(plain: &str) -> String {
     use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
-    let run = mzlab_core::mzml::read(&std::fs::read(plain).unwrap()[..]).unwrap();
+    let mut run = mzlab_core::mzml::read(&std::fs::read(plain).unwrap()[..]).unwrap();
+    // The writer only uses Numpress for arrays of at least three points.
+    let mut reference = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    reference.open_spectra(run.spectra.len()).unwrap();
+    for s in &mut run.spectra {
+        s.mz.extend([300.0, 301.0]);
+        s.intensity.extend([10.0, 20.0]);
+        reference.spectrum(s).unwrap();
+    }
+    reference.close_spectra().unwrap();
+    std::fs::write(plain, reference.finish().unwrap()).unwrap();
     let mut w = MzmlWriter::with_options(
         Vec::new(),
         &Header::default(),
@@ -155,7 +165,10 @@ fn numpress_twin(plain: &str) -> String {
     }
     w.close_spectra().unwrap();
     let f = Path::new(plain).with_file_name("np.mzML");
-    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    let bytes = w.finish().unwrap();
+    let xml = String::from_utf8_lossy(&bytes);
+    assert!(xml.contains("MS:1002312") || xml.contains("MS:1002746"));
+    std::fs::write(&f, bytes).unwrap();
     f.to_string_lossy().into_owned()
 }
 

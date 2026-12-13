@@ -214,6 +214,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
 /// A value placeholder that gives its flag a type the placeholder alone cannot (`N` is a number or a name).
 const FLAG_TYPE: &[(&str, &str, Option<&str>)] = &[
     ("--budget", "int", None),
+    ("--threads", "int", None),
     ("--turn", "int", None),
     ("--decoy", "int", None),
     ("--from", "number", Some("min")),

@@ -186,3 +186,22 @@ fn walked_comment_spanning_blocks_hides_fake_spectrum() {
     let data = format!("{prefix}{rest}<indexList {index}");
     assert_eq!(rows_of(data.as_bytes()), [(prefix.len() as u64, 0.0)]);
 }
+
+#[test]
+fn processing_instructions_do_not_open_comments_or_supply_spectrum_tags() {
+    let (data, _) = indexed(1, &[]);
+    let xml = String::from_utf8(data).unwrap();
+    let body = xml
+        .split_once("<indexList ")
+        .unwrap()
+        .0
+        .trim_start_matches("<?xml version=\"1.0\"?><indexedmzML>");
+    let xml = body
+        .replace("</spectrum>", "<?note <!-- ?></spectrum>")
+        .replace(
+            "<spectrum index=",
+            "<?note <spectrum id=\"fake\"></spectrum> <!-- ?><spectrum index=",
+        );
+    let start = xml.find("<spectrum index=").unwrap();
+    assert_eq!(rows_of(xml.as_bytes()), [(start as u64, 0.0)]);
+}

@@ -18,6 +18,11 @@ window.HR = globalThis.HR;
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 if (!globalThis.File) globalThis.File = class {};
 const {marked} = await import("data:text/javascript;base64," + readFileSync("mappa-tabella-run.js").toString("base64"));
+// Inspect the runner's private snapshot without adding a public test API.
+const live = readFileSync("../../flow/lazy/flow-live.js", "utf8");
+const FLOW = {refs: (step, port) => [step.in[port]]};
+new Function("globalThis", "window", "document", "localStorage", live.replace("F.live = {", "F.live = { currentFiles, filesOf,"))(
+  {FLOW}, {addEventListener() {}}, document, {getItem: () => "0"});
 const filesByKey = new Map([
   ["quant.targets", {text: "file,id,area\nA,T1,5\n"}],
   ["features.union.union", {text: JSON.stringify({targets: [{id: "T1", members: [{series: "marked.csv", id: "M1"}]}]})}]
@@ -57,6 +62,16 @@ for (const [unit, expected] of [[false, 0.0015005], [true, 0.5]]) {
   await checkInput();
   assert.equal(p.ft.marked, undefined);
   assert.equal(p.ft.markedIds, undefined);
+  // An alignment can succeed while the new union or quantitation is still blocked.
+  for (const [union, quant, shown] of [["done", "blocked", false], ["cancelled", "reused", false], ["waiting", "skipped", false], ["reused", "done", true], ["done", "reused", true]]) {
+    const nodes = [{instance:"features.union", state:union}, {instance:"quant.targets", state:quant}];
+    const current = FLOW.live.currentFiles({plan, files:filesByKey}, nodes);
+    F.runners.web.run = async () => ({table:new Uint8Array(), filesByKey:current});
+    await marked(p, csv);
+    assert.deepEqual(p.ft.markedIds, shown ? ["T1"] : undefined);
+    assert.equal(FLOW.live.filesOf(current, plan.inputs, "quant.targets").length, Number(shown));
+    assert.equal(filesByKey.size, 2, "the session cache stays available for reuse");
+  }
   F.runners.web.run = run;
 }
 """

@@ -23,18 +23,46 @@ pub(super) struct Csv {
 impl Csv {
     pub(super) fn read(bytes: &[u8], bad: impl Fn(String) -> Error) -> Result<Csv> {
         let text = String::from_utf8_lossy(bytes);
-        let mut lines = text
-            .lines()
-            .enumerate()
-            .map(|(i, l)| (i + 1, l.trim_start_matches('\u{feff}')))
-            .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
-        let (_, head) = lines.next().ok_or_else(|| bad("empty file".into()))?;
+        let mut lines = text.split_inclusive('\n').enumerate();
+        let (_, head) = lines
+            .by_ref()
+            .map(|(i, l)| (i, l.trim_start_matches('\u{feff}')))
+            .find(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'))
+            .ok_or_else(|| bad("empty file".into()))?;
         let d = [';', '\t', ',']
             .into_iter()
             .find(|d| head.contains(*d))
             .unwrap_or(',');
         let head = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
-        let rows = lines.map(|(n, l)| (n, fields(l, d))).collect();
+        // Only skip comments between records. Keep embedded CRLF and the first line number.
+        let mut rows = Vec::new();
+        let (mut record, mut quoted, mut start) = (String::new(), false, 0);
+        for (i, mut line) in lines {
+            if !quoted {
+                line = line.trim_start_matches('\u{feff}');
+                if line.trim().is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                start = i + 1;
+            }
+            let mut first = !quoted;
+            for c in line.chars() {
+                if c == '"' && (quoted || first) {
+                    quoted = !quoted;
+                    first = !quoted; // another quote immediately after a close is an escape
+                } else {
+                    first = !quoted && c == d;
+                }
+            }
+            record.push_str(line);
+            if !quoted {
+                rows.push((start, fields(&record, d)));
+                record.clear();
+            }
+        }
+        if quoted {
+            return Err(bad(format!("line {start}: unclosed quote")));
+        }
         Ok(Csv { d, head, rows })
     }
     pub(super) fn col(&self, name: &str) -> Option<usize> {
@@ -307,7 +335,7 @@ fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)
                         [Value::Str(a), Value::Str(s), Value::Str(why)]
                             if !a.trim().is_empty() && !s.trim().is_empty() =>
                         {
-                            exclude.push((a.clone(), s.clone(), why.clone()));
+                            exclude.push((a.trim().to_string(), s.trim().to_string(), why.clone()));
                         }
                         _ => return Err(bad_param("exclude", "expected three strings")),
                     }
@@ -439,12 +467,21 @@ impl Settings {
 
 #[test]
 fn exclusion_triples_keep_literal_separators() {
-    let v = mzlab_core::json::parse(br#"[["A|B","std;1","a; b|c"]]"#).unwrap();
-    let cfg = settings(&[("exclude".into(), v)]).unwrap();
-    assert_eq!(
-        cfg.exclude,
-        vec![("A|B".into(), "std;1".into(), "a; b|c".into())]
-    );
+    let raw = r#"[[" A|B "," std;1 "," a; b|c "]]"#;
+    let v = mzlab_core::json::parse(raw.as_bytes()).unwrap();
+    for (key, value) in [("exclude", v), ("exclude_json", Value::Str(raw.into()))] {
+        let cfg = settings(&[(key.into(), value)]).unwrap();
+        let expected: (String, String, String) = ("A|B".into(), "std;1".into(), " a; b|c ".into());
+        assert_eq!(cfg.exclude, vec![expected]);
+    }
+}
+
+#[test]
+fn standards_preserve_multiline_units() {
+    let csv = b"sample,concentration,unit,role\ns,1,\"ng\n#m\"\"L\",standard\nu,,,sample\n";
+    let rows = parse_standards(csv).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.first().unwrap().unit, "ng\n#m\"L");
 }
 
 #[test]

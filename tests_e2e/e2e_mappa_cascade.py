@@ -29,8 +29,8 @@ try:
         step("«Cascade» opens, the channels come lowest m/z first and the canvas draws", opens)
         def count():
             pg.fill("dialog.casc [data-c=n]", "4"); pg.keyboard.press("Tab")
-            wait_for_js(pg, "window.__casc.last.n === 4"); assert pg.evaluate("window.__casc.last.channels.length") <= 4
-            pg.uncheck("dialog.casc [data-c=bg]"); wait_for_js(pg, "window.__casc.last.bg === false")
+            wait_for_js(pg, "window.__casc.last?.n === 4"); assert pg.evaluate("window.__casc.last.channels.length") <= 4
+            pg.uncheck("dialog.casc [data-c=bg]"); wait_for_js(pg, "window.__casc.last?.bg === false")
         step("the number of channels and the background switch follow the controls", count)
         def failed_reload():
             pg.evaluate("""() => {

@@ -301,14 +301,21 @@
     await drain(x); await pump(x);
   };
 
-  // A blocked kinetic job leaves the previous table in the session cache, not in this run.
+  // The session keeps previous outputs for reuse. Never pair a fresh target list with old measurements.
   const currentFiles = (/** @type {any} */ live, /** @type {any[]} */ nodes) => {
-    const files = new Map(live.files);
+    const files = new Map(live.files), ready = new Set(nodes.filter(n => n.state === "done" || n.state === "reused").map(n => n.instance));
+    const unavailable = new Set();
+    for (const i of live.plan.steps) if (base(i) === "features.union" && !ready.has(i.id)) unavailable.add(i.id + ".targets");
     for (const i of live.plan.steps) {
-      if (base(i) !== "table.kinetic_class") continue;
-      const state = nodes.find(n => n.instance === i.id)?.state;
-      const params = { ...F.defaults(i, F.stepOf(live.S.reg, i), true), ...i.params };
-      if (!["done", "reused"].includes(state) || params.columns !== "on") files.delete(i.id + ".features");
+      const kind = base(i);
+      if (kind === "table.kinetic_class") {
+        const params = { ...F.defaults(i, F.stepOf(live.S.reg, i), true), ...i.params };
+        if (!ready.has(i.id) || params.columns !== "on") files.delete(i.id + ".features");
+      } else if (kind === "features.union" || kind === "quant.targets") {
+        if (ready.has(i.id) && !(kind === "quant.targets" && unavailable.has(F.refs(i, "targets")[0]))) continue;
+        files.delete(i.id);
+        files.delete(i.id + (kind === "features.union" ? ".union" : ".log"));
+      }
     }
     return files;
   };
@@ -330,7 +337,7 @@
     // what happened since the last run is reported again to this run; with nothing new, every finished step is reused
     // only the steps of the current plan: the log also holds the events of a plan that was replaced (the default plan before a template)
     const hist = live.log.slice(live.logFrom).filter((/** @type {any} */ ev) => instOf(live, ev.passo));
-    let filesByKey;
+    /** @type {Map<any, any>} */ let filesByKey;
     if (o.onEvent) live.listeners.add(o.onEvent);
     try {
       if (hist.length) for (const ev of hist) { if (o.onEvent) o.onEvent(ev); document.dispatchEvent(new CustomEvent("flow:web-step", { detail: ev })); }
@@ -358,16 +365,17 @@
     const table = key ? await (await kit().getPool()).fs.read(F.liveJobs.DIR + key + ".mzfeat") : null;
     const record = await recordOf(live);
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
-    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(live, i.id)), llm: S.llmRef || null };
+    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(filesByKey, S.plan.inputs || [], i.id)), llm: S.llmRef || null };
   };
 
   /** `runGuarded` while this tab holds the run folder: a second tab is refused with err.cli.run.busy (flow-live-jobs.js) @param {any} S @param {any} [opts] */
   const run = (S, opts) => F.liveJobs.guard(() => runGuarded(S, opts));
 
-  /** the texts a step made in the live session `live`: one, or one per file of the plan for a per-file step (keyed by job, in the order of the files) @param {any} live @param {string} id */
-  const filesOf = (live, id) => {
-    const one = live.files.get(id), names = (live.plan.inputs || []).map((/** @type {any} */ f) => f.name);
-    return one ? [one] : names.map((/** @type {string} */ n) => live.files.get(id + "|" + n)).filter(Boolean);
+  /** The current output of a step, or its per-file outputs in plan order.
+   * @param {Map<any, any>} files @param {any[]} inputs @param {string} id */
+  const filesOf = (files, inputs, id) => {
+    const one = files.get(id);
+    return one ? [one] : inputs.map(f => files.get(id + "|" + f.name)).filter(Boolean);
   };
 
   /** the estimate of the alignment when every detection of the live session is kept in OPFS, else null @param {any} S */

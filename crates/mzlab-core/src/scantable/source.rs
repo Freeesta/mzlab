@@ -32,11 +32,11 @@ impl<R: ReadAt> Source<'_, R> {
         off: &mut u64,
         mut pos: u64,
     ) -> Result<Option<u64>> {
-        let mut comment = false;
+        let mut skip_until = None;
         while pos < self.size {
             let end = *off + buf.len() as u64;
             if (*off..end).contains(&pos) {
-                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut comment);
+                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut skip_until, None);
                 pos += consumed as u64;
                 if found {
                     return Ok(Some(pos));
@@ -75,50 +75,29 @@ pub(super) fn find_tag(h: &[u8], tag: &[u8]) -> Option<usize> {
     None
 }
 
-/// When the tag found at `p` of `h` lies inside an XML comment that opens after the start of `h`: where the comment ends (`-->` included). If the comment spans blocks, skip to the end of this block.
-fn comment_end(h: &[u8], p: usize) -> Option<usize> {
-    let head = h.get(..p)?;
-    let mut at = 0;
-    while let Some(o) = find(head.get(at..)?, b"<!--") {
-        let open = at + o + 4;
-        match find(head.get(open..)?, b"-->") {
-            Some(c) => at = open + c + 3,
-            None => return Some(find(h.get(p..)?, b"-->").map_or(h.len(), |c| p + c + 3)),
-        }
-    }
-    None
-}
-
-/// Find a closing tag outside XML comments. A partial comment requires a larger read.
+/// A partial comment or processing instruction requires a larger read.
 pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
-    let mut at = 0;
-    loop {
-        let rest = h.get(at..)?;
-        let p = find(rest, tag)?;
-        match comment_end(rest, p) {
-            Some(end) => at += end,
-            None => return Some(at + p),
-        }
-    }
-}
-
-/// Start of the first `<spectrum` element of `h` that is not written inside a comment.
-pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
-    let (at, found) = scan(h, &mut false);
+    let (at, found) = scan(h, &mut None, Some(tag));
     found.then_some(at)
 }
 
-/// Return the offset of a spectrum or the bytes consumed. Leave partial delimiters for the next block.
-fn scan(h: &[u8], comment: &mut bool) -> (usize, bool) {
+pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
+    let (at, found) = scan(h, &mut None, None);
+    found.then_some(at)
+}
+
+/// Locate the requested close or the next spectrum opener. Keep the active XML
+/// terminator across blocks, leaving any partial delimiter for the next read.
+fn scan(h: &[u8], skip_until: &mut Option<&'static [u8]>, close: Option<&[u8]>) -> (usize, bool) {
     let mut at = 0;
     loop {
         let rest = &h[at..];
-        if *comment {
-            let Some(end) = find(rest, b"-->") else {
-                return (at + rest.len().saturating_sub(2), false);
+        if let Some(term) = *skip_until {
+            let Some(end) = find(rest, term) else {
+                return (at + rest.len().saturating_sub(term.len() - 1), false);
             };
-            at += end + 3;
-            *comment = false;
+            at += end + term.len();
+            *skip_until = None;
             continue;
         }
         let Some(p) = find(rest, b"<") else {
@@ -127,8 +106,19 @@ fn scan(h: &[u8], comment: &mut bool) -> (usize, bool) {
         at += p;
         let start = &h[at..];
         if start.starts_with(b"<!--") {
-            *comment = true;
+            *skip_until = Some(b"-->");
             at += 4;
+        } else if start.starts_with(b"<?") {
+            *skip_until = Some(b"?>");
+            at += 2;
+        } else if start.starts_with(b"<![CDATA[") {
+            *skip_until = Some(b"]]>");
+            at += 9;
+        } else if let Some(tag) = close {
+            if start.starts_with(tag) {
+                return (at, true);
+            }
+            at += 1;
         } else if start.len() < 10 {
             return (at, false);
         } else if is_spectrum_tag(&start[..10]) {

@@ -21,9 +21,27 @@ pub(super) fn index_reader(
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let snapshot = flow_set::Snapshot::open(path)?;
     let open = || {
-        let mut fs = snapshot.files();
+        if up(stop) {
+            return Err(cancelled());
+        }
+        let mut fs = if stop.is_some() {
+            Halting {
+                stop: stop.clone(),
+                halt: Arc::new(AtomicBool::new(false)),
+            }
+            .file_set(&snapshot)?
+        } else {
+            snapshot.files()
+        };
         without_sha1(&mut fs);
-        mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1)
+        let reader =
+            mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1);
+        // Format probes may translate a cancelled read into a format mismatch.
+        if up(stop) {
+            Err(cancelled())
+        } else {
+            reader
+        }
     };
     let l = open()?;
     // the scans decoded on the threads of this machine where the format allows it (`mzidx_par`): the same bytes

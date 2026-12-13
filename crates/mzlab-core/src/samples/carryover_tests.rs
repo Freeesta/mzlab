@@ -172,3 +172,25 @@ fn sub_samples_in_one_file_have_distinct_areas() {
         assert_eq!(row.percent, Some(5.0));
     }
 }
+
+#[test]
+fn repeated_windows_match_by_bounds_not_row_order() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let table = "file,channel,label,area,start_min,end_min\nS1,A,,100,1,2\nS1,A,,200,3,4\nB1,A,,20,3.0,4.0\nB1,A,,5,1,2\n";
+    let r = carryover(&s, table, None).unwrap();
+    assert_eq!(r.duplicates, 0);
+    assert_eq!(r.ids, ["A [1-2 min]", "A [3-4 min]"]);
+    let ratios: Vec<_> = r
+        .rows
+        .iter()
+        .filter(|x| x.blank == "B1.mzML")
+        .map(|x| x.percent)
+        .collect();
+    assert_eq!(ratios, [Some(5.0), Some(10.0)]);
+    for invalid in [table.replace("3,4", "1,2"), table.replace("3,4", ",")] {
+        assert_eq!(
+            carryover(&s, &invalid, None).unwrap_err().key,
+            "err.carryover.table"
+        );
+    }
+}

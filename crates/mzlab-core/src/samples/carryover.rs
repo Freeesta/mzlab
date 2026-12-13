@@ -54,6 +54,7 @@ pub struct Report {
 }
 
 /// The area table: ions in the order they first appear, and the cells by (file of the table, ion).
+#[derive(Default)]
 struct Table {
     ids: Vec<String>,
     files: Vec<String>,
@@ -87,28 +88,18 @@ fn read_table(text: &str) -> Result<Table> {
     if id.is_none() && channel.is_none() && label.is_none() {
         return Err(bad_table("no id, channel or label column"));
     }
-    let mut t = Table {
-        ids: Vec::new(),
-        files: Vec::new(),
-        cells: Vec::new(),
-        duplicates: 0,
-    };
-    let sub = col("sub_sample");
-    let origin = col("origin");
-    let panel = col("panel");
+    let mut t = Table::default();
+    let (mut bounds, mut repeated) = (Vec::new(), Vec::new());
+    let (start, end) = (col("start_min"), col("end_min"));
+    let (sub, origin, panel) = (col("sub_sample"), col("origin"), col("panel"));
     for r in it {
-        let cell = |i: Option<usize>| {
-            i.and_then(|i| r.get(i))
-                .map(|(c, _)| c.trim())
-                .unwrap_or("")
-        };
+        let cell = |i: Option<usize>| i.and_then(|i| r.get(i)).map_or("", |(c, _)| c.trim());
         if cell(sample) == "sum" {
             continue; // the sum rows of the manual integrations
         }
-        let f = if cell(file).is_empty() {
-            cell(sample)
-        } else {
-            cell(file)
+        let f = match cell(file) {
+            "" => cell(sample),
+            name => name,
         };
         let ion = match id {
             Some(_) => cell(id).to_string(),
@@ -136,19 +127,53 @@ fn read_table(text: &str) -> Result<Table> {
         let fi = index_injection(&mut t.files, f, cell(sub));
         let ii = index(&mut t.ids, &ion);
         if t.cells.iter().any(|(x, y, _)| *x == fi && *y == ii) {
-            t.duplicates += 1;
-            continue;
+            if id.is_some() {
+                t.duplicates += 1;
+                continue;
+            }
+            repeated.push(ii);
+        }
+        if id.is_none() {
+            bounds.push((cell(start), cell(end)));
         }
         t.cells.push((fi, ii, Area { area: a, state: st }));
     }
+    split_windows(&mut t, &bounds, &repeated)?;
     Ok(t)
 }
 
+// Only repeated manual windows need bounds. A single followed peak can shift between files.
+fn split_windows(t: &mut Table, bounds: &[(&str, &str)], repeated: &[usize]) -> Result<()> {
+    if repeated.is_empty() {
+        return Ok(());
+    }
+    let labels = std::mem::take(&mut t.ids);
+    for ((_, ii, _), &(start, end)) in t.cells.iter_mut().zip(bounds) {
+        let label = &labels[*ii];
+        *ii = if repeated.contains(ii) {
+            let (Ok(a), Ok(b)) = (start.parse::<f64>(), end.parse::<f64>()) else {
+                return Err(bad_table("repeated windows require start_min and end_min"));
+            };
+            if !a.is_finite() || !b.is_finite() || a >= b {
+                return Err(bad_table("invalid window bounds"));
+            }
+            index(&mut t.ids, &format!("{label} [{a}-{b} min]"))
+        } else {
+            index(&mut t.ids, label)
+        };
+    }
+    for (i, (fi, ii, _)) in t.cells.iter().enumerate() {
+        if t.cells[..i].iter().any(|(x, y, _)| x == fi && y == ii) {
+            return Err(bad_table("ambiguous integration windows"));
+        }
+    }
+    Ok(())
+}
+
 fn index_injection(files: &mut Vec<String>, file: &str, sub: &str) -> usize {
-    if sub.is_empty() {
-        index(files, file)
-    } else {
-        index(files, &injection(file, sub))
+    match sub {
+        "" => index(files, file),
+        _ => index(files, &injection(file, sub)),
     }
 }
 

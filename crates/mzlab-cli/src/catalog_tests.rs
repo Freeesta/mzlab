@@ -366,7 +366,8 @@ fn defaults_give_the_full_types(
 /// The whole listing says what is shared or derivable once, and gives each command in full under its path: nothing is lost, only moved.
 #[test]
 fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
-    let doc = json(&out(&["commands", "--json"]));
+    let listing = out(&["commands", "--json"]);
+    let doc = json(&listing);
     assert_eq!(doc["compact"], true);
     let shared = doc["flag_help"].as_object().unwrap();
     assert!(shared.len() > 5 && shared.contains_key("--out"));
@@ -375,7 +376,8 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
         "a path by its value PATH"
     );
     assert_eq!(doc["flag_type"]["--from"], "number");
-    for (e, c) in entries().zip(doc["commands"].as_array().unwrap()) {
+    let commands = doc["commands"].as_array().unwrap();
+    for (e, c) in entries().zip(commands) {
         let whole = full(e);
         assert!(whole.get("compact").is_none());
         defaults_give_the_full_types(&doc, c, &whole, e.name);
@@ -411,21 +413,11 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
         assert!(c.get("stdin").is_none(), "{}", e.name);
         assert_eq!(whole.get("stdin").is_some(), reads_stdin(c), "{}", e.name);
     }
-    assert!(
-        doc["commands"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|c| c.get("exit_codes").is_some()),
-        "some command lists its own codes"
-    );
-    let n = out(&["commands", "--json"]).len();
+    assert!(commands.iter().any(|c| c.get("exit_codes").is_some()));
+    let n = listing.len();
     const TARGET: usize = 32_000;
     const LIMIT: usize = TARGET + TARGET * 5 / 100;
-    assert!(
-        n <= LIMIT,
-        "the compact listing is {n} bytes (limit {LIMIT})"
-    );
+    assert!(n <= LIMIT, "compact catalog: {n} bytes, limit {LIMIT}");
     if n >= TARGET {
         eprintln!("warning: compact listing is {n} bytes (target {TARGET}, limit {LIMIT})");
     }

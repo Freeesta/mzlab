@@ -38,18 +38,19 @@ function build() {
   }
   return { files: [...files.values()], wins, recs, miss };
 }
-const MISSED = new Set();      // asked once per page: a trace the file cannot give stays without a row instead of being asked at every drawing
 /** The series of panel p for file k alone, shown or not: the drawing's own route (grafici.js `seriesOf`) on a shadow of p that `shownFor` reads (`_only`). */
 const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
-/** The traces of `miss`, from the panel's own series for that file alone; true when one arrived. */
+/** Cache only usable traces. Multiple windows can share a source, but a failed read must be retried on the next refresh. */
 async function fetchMissing(miss) {
-  let got = false;
+  const tried = new Set();
   for (const m of miss) {
-    if (MISSED.has(m.id) || typeof seriesOf !== "function") continue;
-    MISSED.add(m.id);
-    try { const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key); if (s) { SEEN.set(m.id, s); got = true; } } catch (_) { /* no row for it */ }
+    if (tried.has(m.id)) continue;
+    tried.add(m.id);
+    try {
+      const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key);
+      if (s && s.x?.length >= 2 && s.y?.length === s.x.length) SEEN.set(m.id, s);
+    } catch (_) { /* build() below checks which sources are still required */ }
   }
-  return got;
 }
 /** What decides a new table: the windows, the samples and a cheap fingerprint of each trace (a smoothing or an other ion changes it). */
 const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.files.map(e => [e.name, e.time, e.conc, e.cunit, e.trs.map(x => [x.panel, x.label, x.unit, x.s.x.length, x.s.y.reduce((a, v) => a + v, 0)])])]);
@@ -59,7 +60,12 @@ const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.
 /** Measures the windows again when they, the samples or the traces changed; true when the table changed. */
 async function sync() {
   let b = build();
-  if (b.miss.length && await fetchMissing(b.miss)) b = build();
+  if (b.miss.length) {
+    await fetchMissing(b.miss);
+    b = build();
+    // Check before comparing signatures: the visible subset may match the last complete table.
+    if (b.miss.length) { st.sig = ""; st.csv = ""; st.recs = []; return null; }
+  }
   const sig = sigOf(b);
   if (sig === st.sig) { st.recs = b.recs; return false; }
   st.sig = sig; st.recs = b.recs;
