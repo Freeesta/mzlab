@@ -95,7 +95,7 @@ def test_a_big_file_goes_up_in_parts_and_comes_back_identical(lib, tmp_path):
     # the second fetch reuses the copy; a damaged copy is found by verify
     assert lib("fetch", item["id"][:6])[0] == 0
     with open(got, "r+b") as f:
-        f.write(b"\0")
+        f.write(bytes([raw.read_bytes()[0] ^ 1]))  # a zero byte is also possible in the random fixture
     code, out, _ = lib("verify")
     assert code == 1 and json.loads(out)["bad"] == {item["id"]: ["run 1.raw"]}
 
