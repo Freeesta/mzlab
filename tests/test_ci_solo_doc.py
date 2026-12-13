@@ -85,3 +85,38 @@ def test_main_never_reduces_without_a_base(tmp_path, monkeypatch):
     assert ci.main([]) == 0
     assert ci.main(["not-a-sha"]) == 0
     assert not out.exists()
+
+
+def test_agent_settings_have_exact_paths():
+    for path in (".coderabbit.yaml", ".github/copilot-instructions.md", ".agents/rules/mzlab.md"):
+        assert ci.solo(DOCS + [path])
+        assert not ci.solo([path, "mzlab/web/explore.js"])
+    for path in (".coderabbit.yaml.bak", ".agents/rules/run.py", "tools/rabbit.py", "sub/.coderabbit.yaml"):
+        assert not ci.solo([path])
+
+
+def review_enabled(settings):
+    assert isinstance(settings, dict)
+    reviews = settings.get("reviews", {})
+    assert isinstance(reviews, dict)
+    auto = reviews.get("auto_review", {})
+    assert isinstance(auto, dict)
+    enabled = auto.get("enabled", True)
+    assert isinstance(enabled, bool)
+    return enabled
+
+
+def test_review_settings_defaults():
+    assert review_enabled({"language": "en-US"})
+    assert review_enabled({"reviews": {"auto_review": {"drafts": False}}})
+    assert not review_enabled({"reviews": {"auto_review": {"enabled": False}}})
+    with pytest.raises(AssertionError):
+        review_enabled({"reviews": {"auto_review": {"enabled": "false"}}})
+
+
+def test_review_settings_parse_when_present():
+    import yaml
+    path = ROOT / ".coderabbit.yaml"
+    if path.exists():
+        settings = yaml.safe_load(path.read_text(encoding="utf-8"))
+        review_enabled(settings)

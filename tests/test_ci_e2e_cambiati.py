@@ -152,3 +152,10 @@ def test_only_the_parts_with_a_test_start(tmp_path, monkeypatch):
     parts = json.loads(out.read_text(encoding="utf-8").splitlines()[-1].removeprefix("parti="))
     tests, _ = ci.pick({"mzlab/web/app.js"})
     assert parts == [k for k in range(1, ci.SHARDS + 1) if ci.shard(tests, k, ci.SHARDS)] and parts
+
+
+def test_agent_tools_do_not_expand_browser_selection():
+    paths = {".coderabbit.yaml", "tools/rabbit.py", "tools/pr_queue.py", "tools/agent_merge.py"}
+    assert not ci.pick(paths)[0]
+    assert ci.pick(paths | {"mzlab/web/explore.js"})[0] == ci.pick({"mzlab/web/explore.js"})[0]
+    assert ci.pick({"tools/rabbit.py.extra"})[0]
