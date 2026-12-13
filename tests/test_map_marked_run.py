@@ -3,8 +3,7 @@ from pathlib import Path
 import subprocess
 
 
-def test_marked_rows_use_run_outputs_and_profile_window():
-    code = r"""
+FIXTURE = r"""
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash, webcrypto } from "node:crypto";
@@ -38,18 +37,40 @@ const F = {
   runners: {web: {run: async () => ({table: new Uint8Array(), filesByKey})}},
   live: {state: () => ({files: new Map()})}, viewFor: () => ({open: async () => {}})
 };
-for (const [unit, expected] of [[false, 0.0015005], [true, 0.5]]) {
+"""
+
+
+def test_marked_rows_use_run_outputs_and_profile_window():
+    code = FIXTURE + r"""
+for (const [unit, expected] of [[false, 0.005], [true, 0.5]]) {
   const plan = {steps: [{id: "features.gapfill", step: "features.gapfill"}]};
   // Simulate a stale panel after a resolution change. The file must win.
   const p = {_a: {f: {ppm: 5, hr: !unit}}, ft: {unit: !unit, box: el(), F, S: {plan}}};
-  const dl = el();
-  p.ft.box.querySelector = s => s === '[data-ft="marked"]' ? dl : el();
-  await marked(p, "id,mz,rt\nM1,300.350,5\nM2,300.100,5\n");
+  const dl = el(), status = el();
+  p.ft.box.querySelector = s => s === '[data-ft="marked"]' ? dl : s === ".mzft-s" ? status : el();
+  const mixed = "id,mz,rt\nM1,1000,5\nM2,100,6\n";
+  await marked(p, unit ? mixed : "id,mz,rt\nM1,1000,5\nM2,1000,6\n");
   for (const step of ["features.union", "quant.targets"]) {
     assert.ok(Math.abs(F.findStep(plan, step).params.da - expected) < 1e-12);
   }
   assert.deepEqual(p.ft.markedIds, ["T1"]);
   const run = F.runners.web.run;
+  if (!unit) {
+    // At 5 ppm a signal at 1000.003 must remain inside the high-mass target's window.
+    const before = JSON.stringify(p.ft.S), hash = p.ft.markHash;
+    let runs = 0;
+    F.runners.web.run = async () => { runs++; };
+    for (const bad of [mixed, "id,mz,rt\nM1,300.350,5\nM2,300.100,5\n"]) {
+      await marked(p, bad);
+      assert.equal(status.textContent, "mapft.err.windows");
+    }
+    await marked(p, "id,mz,rt\nM1,100,5\n");
+    assert.equal(status.textContent, "mapft.err.window");
+    assert.equal(runs, 0);
+    assert.equal(JSON.stringify(p.ft.S), before);
+    assert.equal(p.ft.markHash, hash);
+    assert.deepEqual(p.ft.markedIds, ["T1"]);
+  }
   const csv = "id,mz,rt\nM1,500,5\n";
   let blob;
   URL.createObjectURL = b => { blob = b; return "blob:test"; };

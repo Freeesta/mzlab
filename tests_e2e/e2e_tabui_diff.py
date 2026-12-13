@@ -71,16 +71,19 @@ try:
             assert "align.ion.ppm: 5.0 → 8.0" in pg.get_attribute("#df-host #ft-diff span[title*='align']", "title")
         step("a picked table gives one chip per class, the area change and the recipe values that differ", picked)
         def filt():
+            pg.evaluate("window.markers = []; window.addEventListener('featmap', () => markers.push(FEATMAP.rows().map(r => r.id)))")
             pg.click("#df-host #ft-diff [data-dc='lost']"); lib.wait_for_js(pg, rows + " === '1'")
             assert pg.get_attribute("#df-host #ft-diff [data-dc='lost']", "aria-pressed") == "true"
             pg.click("#df-host #ft-diff [data-dc='kept']"); lib.wait_for_js(pg, rows + " === '2,4'")
             assert pg.get_attribute("#df-host #ft-diff [data-dc='lost']", "aria-pressed") == "false"
             pg.click("#df-host #ft-diff [data-dc='kept']"); lib.wait_for_js(pg, rows + " === '1,2,3,4'")
+            assert pg.evaluate("markers") == [[1], [2, 4], [1, 2, 3, 4]]
         step("a chip keeps the rows of its class, another chip moves, a second click shows all", filt)
         def close():
             pg.click("#df-host #ft-diff [data-dc='split']"); lib.wait_for_js(pg, rows + " === '3'")
             pg.click("#df-host #ft-diff [data-dx]"); lib.wait_for_js(pg, rows + " === '1,2,3,4'")
             assert pg.locator("#df-host #ft-diff").is_hidden()
+            assert pg.evaluate("markers.slice(-2)") == [[3], [1, 2, 3, 4]]
         step("× closes the comparison and shows every row again", close)
         def error():
             with pg.expect_file_chooser() as fc: pg.click("#df-host #ft-diffb")

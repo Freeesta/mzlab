@@ -174,7 +174,8 @@ fn kind_by_hash<'a>(samples: &'a [Sample], hash: &str, name: &str) -> Option<&'a
 }
 
 /// Rows of `s` at the blank level under `samples` (`None` without both a blank and a sample among its files).
-fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
+/// A row is unknown if any contributing blank or sample was not measured.
+fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<Option<bool>>> {
     let kind = |k: usize| {
         let sha = s.shas.get(k).filter(|h| !h.is_empty() && *h != &s.names[k]);
         if let Some(hash) = sha
@@ -198,14 +199,18 @@ fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
     }
     let nf = s.t.n_files;
     let top = |r: usize, ks: &[usize]| {
-        ks.iter()
-            .filter(|&&k| !matches!(s.t.state[r * nf + k], CELL_ABSENT | CELL_NA))
-            .map(|&k| s.t.area[r * nf + k])
-            .fold(0.0f64, |m, a| if a.is_finite() { m.max(a) } else { m })
+        ks.iter().try_fold(0.0f64, |m, &k| {
+            let i = r * nf + k;
+            match s.t.state[i] {
+                CELL_NA => None,
+                CELL_ABSENT => Some(m),
+                _ => s.t.area[i].is_finite().then(|| m.max(s.t.area[i])),
+            }
+        })
     };
     Some(
         (0..s.t.len())
-            .map(|r| top(r, &blank) * fold >= top(r, &sample))
+            .map(|r| Some(top(r, &blank)? * fold >= top(r, &sample)?))
             .collect(),
     )
 }

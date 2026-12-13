@@ -5,15 +5,21 @@ use super::*;
 
 /// An indexed mzML of `n` spectra whose index lists the spectra of `listed` only, and where each spectrum starts.
 fn indexed(n: usize, listed: &[usize]) -> (Vec<u8>, Vec<u64>) {
+    indexed_with(n, listed, "", "")
+}
+
+fn indexed_with(n: usize, listed: &[usize], gap: &str, space: &str) -> (Vec<u8>, Vec<u64>) {
     let mut s = String::from(
         "<?xml version=\"1.0\"?><indexedmzML><mzML><run id=\"r\"><spectrumList count=\"",
     );
     s.push_str(&format!("{n}\">\n"));
+    s.push_str(gap);
     let mut starts = Vec::new();
     for i in 0..n {
+        let padding = if i == 0 { space } else { "" };
         starts.push(s.len() as u64);
         s.push_str(&format!(
-            "<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"0\"></binaryDataArrayList></spectrum>\n",
+            "<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"0\"></binaryDataArrayList></spectrum{padding}>\n",
             i + 1,
             i as f64 * 0.5
         ));
@@ -204,4 +210,27 @@ fn processing_instructions_do_not_open_comments_or_supply_spectrum_tags() {
         );
     let start = xml.find("<spectrum index=").unwrap();
     assert_eq!(rows_of(xml.as_bytes()), [(start as u64, 0.0)]);
+}
+
+#[test]
+fn spaced_spectrum_end_preserves_both_offsets_and_sequential_indexing() {
+    for gap in ["", "<!-- gap -->"] {
+        let (mut data, starts) = indexed_with(2, &[0, 1], gap, " \t\r\n ");
+        let size = data.len() as u64;
+        let table = read(&mut data, size).unwrap();
+        assert_eq!(table.rows.len(), 2);
+        assert_eq!(table.rows[0].end, starts[1] - 1);
+        assert_eq!(table.rows[1].start, starts[1]);
+        let prep = crate::upload::prepare_in(&mut data, size, "spaced.mzML", None, None).unwrap();
+        let (_, stats) = crate::mzidx::build_mzml_to_vec(&prep.table, &data, 64 << 20).unwrap();
+        assert_eq!((stats.scans, stats.missing), (2, 0));
+    }
+}
+
+#[test]
+fn spectrum_closer_requires_a_complete_xml_end_tag() {
+    assert_eq!(source::spectrum_end(b"</spectrumList>"), None);
+    assert_eq!(source::spectrum_end(b"</spectrum \t"), None);
+    let s = b"<!-- </spectrum > --></spectrum \t>";
+    assert_eq!(source::spectrum_end(s), Some((s.len() - 13, s.len())));
 }

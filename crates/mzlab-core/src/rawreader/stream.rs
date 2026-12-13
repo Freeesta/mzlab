@@ -130,7 +130,20 @@ impl super::RawReader {
         }
         // Uncached trailer groups can follow the packet. Only the array decoder
         // needs a bounded SeekFrom::End and reads; failures retry serially.
-        let meta = super::scan_metadata(&self.raw, &mut self.src, idx)?;
+        // Match extract_spectrum: a malformed field, even an unused string,
+        // invalidates the entire trailer and leaves the event precursor in force.
+        let number = self
+            .raw
+            .run_header
+            .sample_info
+            .first_scan_number
+            .checked_add(idx)?;
+        let params = self.raw.scan_params(&mut self.src, number);
+        let meta = opentfraw::mzml::scan_metadata_with(
+            &self.raw,
+            idx,
+            params.as_ref().map(|p| p.borrowed()),
+        )?;
         self.src.len = end;
         let arrays = super::extract_arrays(&self.raw, &mut self.src, idx);
         self.src.len = size;

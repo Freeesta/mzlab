@@ -81,6 +81,23 @@ pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
     found.then_some(at)
 }
 
+/// Byte range of the first real spectrum end tag, including optional XML
+/// whitespace before the closing bracket. A split tag needs a larger read.
+pub(super) fn spectrum_end(h: &[u8]) -> Option<(usize, usize)> {
+    const NAME: &[u8] = b"</spectrum";
+    let mut at = 0;
+    loop {
+        let start = at + closing(&h[at..], NAME)?;
+        at = start + NAME.len();
+        while matches!(h.get(at), Some(b' ' | b'\t' | b'\r' | b'\n')) {
+            at += 1;
+        }
+        if *h.get(at)? == b'>' {
+            return Some((start, at + 1));
+        }
+    }
+}
+
 pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
     let (at, found) = scan(h, &mut None, None);
     found.then_some(at)

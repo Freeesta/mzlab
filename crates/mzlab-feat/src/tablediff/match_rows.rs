@@ -169,12 +169,14 @@ fn second_chance(
     sole
 }
 
+type BlankLevels<'a> = Option<&'a [Option<bool>]>;
+
 /// The groups of `a` against `b`, ordered by the first row of A (then of B for the rows gained). `blanks`: per row, at the blank level in A and in B.
 pub fn groups(
     a: &Aligned,
     b: &Aligned,
     p: &Params,
-    blanks: (Option<&[bool]>, Option<&[bool]>),
+    blanks: (BlankLevels<'_>, BlankLevels<'_>),
 ) -> Vec<Group> {
     let (na, nb) = (a.len(), b.len());
     let mut order: Vec<usize> = (0..nb).filter(|&r| super::usable(b, r)).collect();
@@ -217,7 +219,7 @@ pub fn groups(
             (0, _) => Class::Gained,
             (1, 1) => match blanks {
                 (Some(x), Some(y))
-                    if x[ra[0]] != y[rb[0]]
+                    if x[ra[0]].zip(y[rb[0]]).is_some_and(|(u, v)| u != v)
                         && row_area(a, ra[0]).is_some()
                         && row_area(b, rb[0]).is_some() =>
                 {

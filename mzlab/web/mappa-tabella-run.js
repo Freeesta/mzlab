@@ -137,6 +137,18 @@ export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
   const ticket = z.markTicket = {};
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(csv));
   if (st(p).ft !== z || z.busy || z.markTicket !== ticket || p._a?.f !== source || p._a.pda || (source.lv || 1) !== 1) return;
+  // Both Flow steps take one absolute half-window. Never shrink another ion's window or broaden a low-mass one.
+  let da = 0.5;
+  if (G.HR && HR.isHr(source, 1)) {
+    const widths = new Set(csv.trim().split("\n").slice(1).map(row => HR.tolDa(source, Number(row.split(",")[1]), 1)));
+    const width = widths.values().next().value;
+    if (widths.size !== 1 || width == null || !(width >= 0.001 && width <= 5)) {
+      z.box.querySelector(".mzft-s").textContent = T(widths.size > 1 ? "mapft.err.windows" : "mapft.err.window");
+      MAPPA.grow(p, "ft", Math.ceil(z.box.offsetHeight) + 4);
+      return;
+    }
+    da = width;
+  }
   z.markHash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   const { F, S } = z; S.samplesJson = { ...(S.samplesJson || {}), [MARKED]: csv };
   if (!z.markId) {
@@ -145,9 +157,6 @@ export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
     const q = F.addStep(S.plan, S.reg, "quant.targets"); q.in.targets = u.id + ".targets"; z.markId = q.id;
   }
   const quant = S.plan.steps.find((/** @type {any} */ step) => step.id === z.markId);
-  // Both steps accept one absolute window. Use the tightest marked HR window, bounded by the engine's Da range.
-  const da = !(G.HR && HR.isHr(source, 1)) ? 0.5 : Math.max(0.001, csv.trim().split("\n").slice(1).reduce((limit, row) =>
-    Math.min(limit, HR.tolDa(p._a.f, Number(row.split(",")[1]), 1) ?? limit), 5));
   const union = F.findStep(S.plan, "features.union");
   union.params = { ...(union.params || {}), origin: "on", da };
   quant.params = { ...(quant.params || {}), ms_level: 1, da };

@@ -515,7 +515,7 @@ fn read_listed<R: ReadAt>(
         let limits: Vec<u64> = offs[1..]
             .iter()
             .copied()
-            .chain(std::iter::once(last + 11 + 1))
+            .chain(std::iter::once(last))
             .collect();
         // the start of the next header, read together with the tail of the spectrum before it (each read is a call into OPFS on the site)
         let mut ahead: Vec<u8> = Vec::new();
@@ -544,8 +544,10 @@ fn read_listed<R: ReadAt>(
             };
             let b = match c {
                 None => {
-                    let e = chunk.windows(11).rposition(|w| w == b"</spectrum>");
-                    a + e.map_or(chunk.len(), |e| e + 11) as u64
+                    let Some((_, end)) = source::spectrum_end(&chunk) else {
+                        return Ok(None);
+                    };
+                    a + end as u64
                 }
                 Some(_) => {
                     let from = limit.saturating_sub(64).max(a);
@@ -556,10 +558,10 @@ fn read_listed<R: ReadAt>(
                     let mut blk = src.read(from, limit + more)?;
                     let cut = blk.len().min((limit - from) as usize);
                     ahead = blk.split_off(cut);
-                    match blk.windows(11).rposition(|w| w == b"</spectrum>") {
-                        Some(e) => from + e as u64 + 11,
-                        None => limit,
-                    }
+                    let Some((_, end)) = source::spectrum_end(&blk) else {
+                        return Ok(None);
+                    };
+                    from + end as u64
                 }
             };
             if listed_check::skipped(&mut first, i, &chunk) {
@@ -591,25 +593,25 @@ fn read_walked<R: ReadAt>(
         // find "</spectrum>" after a: in the buffer that holds `a` when the spectrum ends inside it, else by reading ahead
         let mut from = (a - buf_off) as usize;
         let mut n: u64 = 1 << 16;
-        let mut end = source::closing(&buf[from..], b"</spectrum>");
+        let mut end = source::spectrum_end(&buf[from..]);
         if end.is_none() && from > 0 && buf_off + (buf.len() as u64) < size {
             // the spectrum runs past the block: the block starts again at the spectrum, so the spectra after it are found in the same read
             let old = std::mem::replace(&mut buf, src.read(a, a + (1 << 20))?);
             src.give(old);
             (buf_off, from) = (a, 0);
             n = 4 * buf.len() as u64;
-            end = source::closing(&buf, b"</spectrum>");
+            end = source::spectrum_end(&buf);
         }
-        let b = if let Some(p) = end {
+        let b = if let Some((p, after)) = end {
             let chunk = &buf[from..from + p];
             let hdr_end = find(chunk, b"<binaryDataArrayList").unwrap_or(p);
-            push(rows, a, a + p as u64 + 11, &chunk[..hdr_end]);
-            Some(a + p as u64 + 11)
+            push(rows, a, a + after as u64, &chunk[..hdr_end]);
+            Some(a + after as u64)
         } else {
             loop {
                 let chunk = src.read(a, a + n)?;
-                if let Some(p) = source::closing(&chunk, b"</spectrum>") {
-                    let b = a + p as u64 + 11;
+                if let Some((p, after)) = source::spectrum_end(&chunk) {
+                    let b = a + after as u64;
                     let hdr_end = find(&chunk[..p], b"<binaryDataArrayList").unwrap_or(p);
                     push(rows, a, b, &chunk[..hdr_end]);
                     break Some(b);

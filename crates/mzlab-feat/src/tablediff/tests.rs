@@ -71,3 +71,43 @@ fn shared_hash_requires_an_unambiguous_matching_name() {
     samples[1].file = "a.mzML".into();
     assert_eq!(kind_by_hash(&samples, &hash, "a.mzML"), None);
 }
+
+#[test]
+fn blank_change_requires_measured_blanks_and_samples() {
+    use crate::aligned::CELL_DETECTED;
+    let files = [
+        ("blank".into(), String::new()),
+        ("sample".into(), String::new()),
+    ];
+    let mut samples = crate::samples::propose(&files);
+    samples[0].kind = "blank".into();
+    samples[1].kind = "sample".into();
+    let make = |state: [u8; 2], area: [f64; 2]| Side {
+        t: Aligned {
+            n_files: 2,
+            mz: vec![200.0],
+            rt: vec![5.0],
+            area: area.to_vec(),
+            state: state.to_vec(),
+            ..Aligned::default()
+        },
+        names: vec!["blank".into(), "sample".into()],
+        shas: Vec::new(),
+        recipe: String::new(),
+        unit: false,
+        invalid: 0,
+        damaged_areas: 0,
+    };
+    let class = |a: &Side, b: &Side| {
+        let x = blank_level(a, &samples, DEFAULT.blank_fold);
+        let y = blank_level(b, &samples, DEFAULT.blank_fold);
+        match_rows::groups(&a.t, &b.t, &DEFAULT, (x.as_deref(), y.as_deref()))[0].class
+    };
+    let sample = make([CELL_DETECTED; 2], [100.0, 1000.0]);
+    let absent = make([CELL_DETECTED, CELL_ABSENT], [100.0, f64::NAN]);
+    let no_sample = make([CELL_DETECTED, CELL_NA], [100.0, f64::NAN]);
+    let no_blank = make([CELL_NA, CELL_DETECTED], [f64::NAN, 1000.0]);
+    assert_eq!(class(&sample, &absent), Class::BlankChanged);
+    assert_eq!(class(&sample, &no_sample), Class::Kept);
+    assert_eq!(class(&no_blank, &absent), Class::Kept);
+}
