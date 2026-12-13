@@ -127,7 +127,7 @@ window.LIB = LIB;
 
 // «MS2 at RT…» on a total trace of a DDA file: the MS2 scan nearest in time goes to the MS2 panel (hidden when the file has no MS2)
 function libraryMs2Rows(/** @type {Bag} */ c) {
-  const f = E.files[c.k]; if (!f || f.kind !== "full" || !window.DDA || !DDA.trio(f) || !DDA.ms2Item(f) || c.x == null) return [];
+  const f = E.files[c.k]; if (!f || f.kind !== ESP.full || !window.DDA || !DDA.trio(f) || !DDA.ms2Item(f) || c.x == null) return [];
   const linked = () => E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.p.id && q.el);
   const s1 = linked(); if (!s1 || E.files[s1.k] !== f) return [];
   return [{ name: I18N.t("ctx.chrom.ms2AtRt"), tip: I18N.t("ctx.chrom.ms2AtRt.tip"), run: async () => {

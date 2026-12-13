@@ -33,7 +33,8 @@ impl Csv {
             .into_iter()
             .find(|d| head.contains(*d))
             .unwrap_or(',');
-        let head = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
+        let head: Vec<_> = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
+        let sample = head.iter().position(|s| s == "sample");
         // Only skip comments between records. Keep embedded CRLF and the first line number.
         let mut rows = Vec::new();
         let (mut record, mut quoted, mut start) = (String::new(), false, 0);
@@ -56,7 +57,7 @@ impl Csv {
             }
             record.push_str(line);
             if !quoted {
-                rows.push((start, fields(&record, d)));
+                rows.push((start, super::quant::fields_preserving(&record, d, sample)));
                 record.clear();
             }
         }
@@ -204,11 +205,11 @@ fn role_of(s: &str) -> Option<&'static str> {
 
 /// The standards: the CSV, or a `samples/1` document (the sample table of the Data view) written as that CSV for the samples of the responses,
 /// in their order (`mzlab_core::samples::standards`).
-pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<Vec<Std>> {
+pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<(Vec<Std>, Vec<String>)> {
     let text = String::from_utf8_lossy(bytes);
     let text = text.trim_start_matches('\u{feff}');
     if !text.trim_start().starts_with('{') {
-        return parse_standards(bytes);
+        return Ok((parse_standards(bytes)?, Vec::new()));
     }
     let samples = mzlab_core::samples::from_json(text.as_bytes())?;
     let mut names: Vec<String> = Vec::new();
@@ -217,8 +218,8 @@ pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<Vec<Std>> {
             names.push(r.sample.clone());
         }
     }
-    let csv = mzlab_core::samples::standards::standards_csv(&samples, &names)?;
-    parse_standards(csv.as_bytes())
+    let (csv, missing) = mzlab_core::samples::standards::standards_with_notes(&samples, &names);
+    Ok((parse_standards(csv.as_bytes())?, missing))
 }
 
 fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {

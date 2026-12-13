@@ -33,7 +33,18 @@ fn the_sample_table_gives_the_line_of_the_same_standards_written_by_hand() {
         _ => unreachable!(),
     };
     let want = answer(&params, read("peaks.csv").as_bytes(), by_hand.as_bytes()).unwrap();
-    assert_eq!(route(&body(PARAMS)).unwrap(), want);
+    let got = route(&body(PARAMS)).unwrap();
+    let csv = |text: &str| {
+        let doc = mzlab_core::json::parse(text.as_bytes()).unwrap();
+        doc.get("concentrations")
+            .and_then(Value::str)
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(csv(&got), csv(&want));
+    assert!(got.contains("missing_concentration"));
+    assert!(got.contains("warn.flow.curve.missingConcentration"));
+    assert!(!want.contains("missing_concentration"));
 }
 
 #[test]
@@ -72,4 +83,17 @@ fn hash_standards_and_sum_sample_survive_the_round_trip() {
     assert_eq!(rows.len(), 1);
     let value = rows[0].split(',').nth(7).unwrap().parse::<f64>().unwrap();
     assert!((value - 1.5).abs() < 1e-9);
+}
+
+#[test]
+fn whitespace_distinguishes_standard_names() {
+    let samples = read("samples.json")
+        .replace("std1.mzML", " std.mzML")
+        .replace("std2.mzML", "std.mzML");
+    let peaks = b"channel,sample,area\nA, std.mzML,10\nA,std.mzML,20\n";
+    let standards =
+        b"sample,concentration,unit,role\n std.mzML,1,ng/mL,standard\nstd.mzML,2,ng/mL,standard\n";
+    let got = answer(&[], peaks, samples.as_bytes()).unwrap();
+    assert_eq!(got, answer(&[], peaks, standards).unwrap());
+    assert!(!got.contains("not_in_standards"));
 }

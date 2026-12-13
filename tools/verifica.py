@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dati_percorsi import percorso  # the one resolver of the private data repository
-from verifica_proc import run_logged
+from verifica_proc import prepare_feat, run_logged
 from verifica_skip import allowed_skips, ci_skips, is_known, known_reds, read_list  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -390,10 +390,10 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
             env["MZLAB_CLI"] = env_sint["MZLAB_CLI"] = str(exe)
     man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     if shutil.which("cargo") and shutil.which("wasm-bindgen") and any("build_feat(" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) and not (man.is_file() and '"feat"' in man.read_text(encoding="utf-8")):
-        # the tests that need the mzFinder .wasm would each build it inside their own cap (cold cargo: far over 600 s, so they TIMEOUT): build it once into the shared site, they copy it (lib.build_feat)
-        rc, _out, dt = sh(["bash", "tools/build_feat_wasm.sh", "site/static"], LOG / "precompila_feat.log", 3600, env=env)
-        print(f"[{time.time() - T0:5.0f} s] build mzFinder .wasm before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)
-        sh([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json"], LOG / "reseal.log", 300, env=env)  # reseal: new files or the worker never caches them
+        failure = prepare_feat(ROOT, LOG, env, sh)
+        if failure:
+            results.append(failure)
+            return
     # every test takes a free port and its own work folder (tests_e2e/lib.py), the site tests too: they all run in the same pool, the slowest first
     from concurrent.futures import ThreadPoolExecutor
     slow = [n for n in SLOW if n in todo]
