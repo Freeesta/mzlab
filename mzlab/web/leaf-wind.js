@@ -8,9 +8,9 @@
 /** @typedef {{ dur: number, turns: number, coneDeg: number, viewTiltDeg: number, settleDeg: number }} SamaraCfg */
 /** @typedef {{ g: number, kPar: number, kPerp: number, cLift: number, cTorque: number, rotorLift: number, gustGain: number }} WindCfg */
 /** @typedef {{ id: string, mode: "flutter" | "samara" | "guest", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
-/** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, species: string[] }} LeafWindApi */
+/** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, guests: string[], species: string[] }} LeafWindApi */
 
-import { guests, drawGuest, stepGuest } from "./leaf-guests.js";
+import { guests, drawGuest, launch, stepGuest } from "./leaf-guests.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
@@ -96,7 +96,7 @@ const sim = {
   rx: 0, ry: 0, vrx: 0, vry: 0,
   vspin: 0,
   /** @type {number | null} */ samaraTarget: null,
-  opacity: 1,
+  bias: 0, opacity: 1,
   /** @type {{ x: number, y: number, t: number } | null} */ ptrPrev: null
 };
 
@@ -126,12 +126,18 @@ const samaraSpin = (/** @type {number} */ u) => {
 };
 
 const isVisible = () => !!(sim.hint && !sim.hint.hidden && sim.hint.offsetParent !== null && !document.hidden);
-const maxAmpX = () => Math.max(20, ((sim.hint && sim.hint.clientWidth) || 256) / 2 - (sim.model.mode === "samara" ? 60 : 42));
+const maxAmpX = () => Math.max(10, (1 - Math.abs(sim.bias)) * (((sim.hint && sim.hint.clientWidth) || 256) / 2 - (sim.model.mode === "samara" ? 60 : 44)));
 
 /** Swap SVG path data via createElementNS and keep the 72x48 viewBox constant. @param {LeafModel} m */
 function applyModel(m) {
   sim.model = m;
   if (!sim.svg || !sim.hint) return;
+  // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
+  sim.bias = (Math.random() * 2 - 1) * .78;
+  const offset = 'calc(' + (50 * sim.bias) + '% - ' + (44 * sim.bias) + 'px)';
+  sim.svg.style.position = "relative";
+  sim.svg.style.left = offset;
+  if (sim.sh) sim.sh.style.left = 'calc(50% + ' + offset + ')';
   sim.svg.style.transformOrigin = m.origin;
   sim.hint.dataset.leafKind = m.id;
   pose = null;
@@ -403,7 +409,7 @@ function replay(kind) {
   if (sim.model.mode === "guest") {
     sim.regime = "wind";
     sim.x = 0; sim.y = -DROP_H; sim.rx = 0; sim.angle = 0;
-    sim.vx = 70 * sim.fallSide; sim.omega = -2 * sim.fallSide;
+    launch(sim, sim.model.id, sim.fallSide, maxAmpX());
     contact = 1;
   } else {
     stepFall(0.001);
@@ -470,6 +476,7 @@ const api = {
   replay,
   gust,
   state: () => ({ active: sim.active, regime: sim.regime, kind: sim.model.id, x: sim.x, y: sim.y }),
+  guests,
   species: MODELS.map(m => m.id)
 };
 

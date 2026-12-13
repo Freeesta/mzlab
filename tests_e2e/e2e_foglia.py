@@ -42,7 +42,9 @@ try:
                 assert c[2] and 0 < float(c[2]) <= .15 and c[1] != "none", (th, c)
         step("a faint tint of the accent token and the muted line, in the light and the dark theme", tokens)
         def guests():
-            for kind in ("apple", "pear", "acrobat", "sleeper", "ball"):
+            kinds = pg.evaluate("LEAFWIND.guests")
+            assert len(set(kinds)) == 25
+            for kind in kinds:
                 pg.evaluate("k => LEAFWIND.replay(k)", kind)
                 state = pg.evaluate("LEAFWIND.state()")
                 assert state["kind"] == kind and not state["active"], state
