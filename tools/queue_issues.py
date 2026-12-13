@@ -78,7 +78,8 @@ def backlog(issues):
                 queue.active[task] = n
             if blocked := BLOCKED.search(note):
                 queue.waiting.add(task)
-                detail = note[blocked.end():].lstrip("* —:-")
+                detail = note[blocked.end():].split("\n", 1)[0].strip("* —:-() \r")
+                detail = detail.removeprefix("by ")
                 deps = [dep.strip(" \t\r`") for dep in detail.split(",")]
                 if all(ID_RE.fullmatch(dep) for dep in deps):
                     queue.dependencies[task] = set(deps)

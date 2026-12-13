@@ -104,3 +104,13 @@ def test_group_references_need_explicit_ids_and_stale_blockers_are_visible():
     assert any("depends on itself" in line for line in result)
     assert any("prerequisite `OLD`" in line for line in result)
     assert any("without an active ID" in line for line in result)
+
+
+def test_blockers_are_local_to_their_line():
+    queue = q.backlog([
+        issue(14, "[ACTIVE] Starter", ""),
+        issue(15, "[SINGLE] Waiting", "**Blocked** — ACTIVE\r\n\nMore context."),
+        issue(16, "[Queue] Related", "- [ ] `CHILD` Follow-up (blocked by ACTIVE)"),
+    ])
+    assert queue.dependencies == {"SINGLE": {"ACTIVE"}, "CHILD": {"ACTIVE"}}
+    assert not queue.warnings
