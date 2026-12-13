@@ -172,7 +172,8 @@ fn work(
 
 /// Scan `k` as a worker decodes it; `None` when it fails or the reader now counts other losses (a damaged packet): the caller's reader must see it.
 fn one(w: &mut dyn Reader, c: usize, k: usize, lost: &mut Option<Losses>) -> Got {
-    let s = cut(w.scan(c, k).ok()?).ok()?;
+    // Leave room for packet structures, expanded arrays and intermediate copies.
+    let s = cut(w.worker_scan(c, k, SCAN_BYTES / 16)?).ok()?;
     let bytes =
         s.mz.capacity()
             .saturating_mul(8)

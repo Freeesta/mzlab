@@ -279,10 +279,12 @@ fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> R
     };
     let Some(r) = route(items, routes, k) else { return Ok(None) };
     let m = one_map(r, &a, &g, mz1)?;
-    // Whole-file HR grids have nominal 1 Da cells too. Only fine cells can oversample a peak.
-    let sep = cascade_separation(hr, g.dmz);
-    let picks = crate::mapcascade::pick(&m, g.nrt, g.nmz, n, sep);
     let dlog = if a.log { libm::log(mz1 / g.mz0) / g.nmz as f64 } else { 0.0 };
+    // A single separation applies to the whole grid. Use the coarsest relative
+    // cell (the low end for a linear grid) and the map's 15 ppm HR width.
+    let relative = if a.log { libm::expm1(dlog) } else { g.dmz / g.mz0 };
+    let sep = cascade_separation(hr, relative);
+    let picks = crate::mapcascade::pick(&m, g.nrt, g.nmz, n, sep);
     let centre = |j: usize| if a.log { g.mz0 * libm::exp((j as f64 + 0.5) * dlog) } else { g.mz0 + (j as f64 + 0.5) * g.dmz };
     let dt = (g.rt1 - g.rt0) / g.nrt as f64;
     let chans: Vec<Value> = picks
@@ -417,15 +419,18 @@ pub fn map_route<R: ReadAt>(path: &str, items: &[ItemMeta], routes: &mut Table<R
     }
 }
 
-fn cascade_separation(hr: bool, dmz: f64) -> usize {
-    if hr && dmz < 0.5 { 2 } else { 0 }
+fn cascade_separation(hr: bool, relative: f64) -> usize {
+    if hr && relative > 0.0 && relative <= 15e-6 / 2.0 { 2 } else { 0 }
 }
 
 #[test]
 fn nominal_cells_keep_separated_hr_channels() {
     let m = [0.0, 5.0, 0.0, 3.0, 0.0];
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.1 / 100.0)).len(), 2);
+    assert_eq!(cascade_separation(true, libm::expm1(5e-6)), 2);
+    assert_eq!(cascade_separation(false, 5e-6), 0);
     assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 1.0)).len(), 2);
-    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.01)).len(), 1);
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.01 / 1500.0)).len(), 1);
 }
 
 #[test]

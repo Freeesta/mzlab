@@ -239,11 +239,11 @@ pub trait Reader {
     /// The scans of sample `c`, in the order of time.
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]>;
     /// The rows of `indice` for a caller that does not read their `tic`: a reader that sums it from the points of spectra it must decode (Bruker MS2) may leave it 0.
-    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
-        self.index(c)
-    }
+    #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
     /// Scan `k` of the index of sample `c`.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum>;
+    /// A parallel worker can decline a packet before decoding. The caller reads it serially.
+    #[rustfmt::skip]    fn worker_scan(&mut self, _c: usize, _k: usize, _input_limit: usize) -> Option<Spectrum> { None }
     /// Scan `k` for a caller that holds the index already (the module of the readers, `transport.rs`): the points, level, polarity, profile, RT and precursor as `scansione` gives them; `id` and `filter` may be empty (they are the ones of the row of the index).
     fn scan_data(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.scan(c, k)

@@ -338,6 +338,9 @@ impl Reader for Finto {
     fn index(&mut self, _c: usize) -> Result<&[ScanEntry]> {
         Ok(&self.indice)
     }
+    fn worker_scan(&mut self, c: usize, k: usize, _input_limit: usize) -> Option<Spectrum> {
+        self.scan(c, k).ok()
+    }
     fn scan(&mut self, _c: usize, k: usize) -> Result<Spectrum> {
         if self.broken.contains(&k) {
             return Err(Error::new("err.file.fake"));

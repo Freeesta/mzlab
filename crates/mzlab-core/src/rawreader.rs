@@ -322,6 +322,8 @@ impl Reader for RawReader {
         Ok(&self.indice)
     }
 
+    #[rustfmt::skip]
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.bounded_scan(c, k, limit) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.decodificata(c, k, false)
     }

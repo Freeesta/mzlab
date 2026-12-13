@@ -114,6 +114,10 @@ impl Reader for Centroidato {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.l.index_without_tic(c)
     }
+    // Centroid estimation is serial and must never pass through an uncentroided worker result.
+    fn worker_scan(&mut self, _c: usize, _k: usize, _input_limit: usize) -> Option<Spectrum> {
+        None
+    }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let mut s = match self.last.take() {
             Some((cc, kk, s)) if cc == c && kk == k => s,

@@ -105,3 +105,20 @@ impl Seek for Stream {
         Ok(self.pos)
     }
 }
+
+impl super::RawReader {
+    pub(super) fn bounded_scan(&mut self, c: usize, k: usize, input_limit: usize) -> Option<super::Spectrum> {
+        let packet = self.indice.get(k)?.position.as_ref()?;
+        if packet.length == 0 || packet.length as usize > input_limit {
+            return None;
+        }
+        // Limit the decoder's SeekFrom::End and reads as well as checking the index.
+        // An oversized or inconsistent packet goes back to the full serial reader.
+        let end = packet.offset.checked_add(u64::from(packet.length))?;
+        let size = self.src.len;
+        self.src.len = end.min(size);
+        let result = self.decodificata(c, k, false);
+        self.src.len = size;
+        result.ok()
+    }
+}

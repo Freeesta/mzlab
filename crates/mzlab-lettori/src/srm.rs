@@ -254,6 +254,9 @@ impl Reader for SrmFromScans {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.inner.index_without_tic(c)
     }
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        self.inner.worker_scan(c, k, limit)
+    }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.inner.scan(c, k)
     }
