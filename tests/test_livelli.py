@@ -1,14 +1,12 @@
 """Confidence levels (mzlab/web/livelli.js + the data file livelli-1.js): synthetic cases for every level, the evidence lines, the chemist's decision
 (2b is never assigned by the program), the thresholds (storage, workflow file) and the hidden «attributio» profile."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 PRE = f"""globalThis.window = globalThis; const store = {{}};
 globalThis.localStorage = {{ getItem: k => (k in store ? store[k] : null), setItem: (k, v) => {{ store[k] = String(v); }} }};

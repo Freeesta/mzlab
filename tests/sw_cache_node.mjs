@@ -34,7 +34,7 @@ function mondo(net = { ...FILES }, man = manifest()) {
   const ctx = {
     self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, importScripts() {},
     setTimeout: (f, ms) => { f.ms = ms; timers.push(f); return timers.length; },
-    caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => stores.has(o.cacheName) ? (await open(o.cacheName)).match(r) : undefined },
+    caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => stores.has(o.cacheName) ? (await open(o.cacheName)).match(r, o) : undefined },
     fetch: async (r, init) => {
       const u = new URL(typeof r === "string" ? r : r.url);
       st.fetches.push(u.pathname.slice(1));
@@ -168,6 +168,16 @@ function mondo(net = { ...FILES }, man = manifest()) {
   assert.ok(await (await w.ctx.caches.open("mzlab-app-abc")).match(O + "static/app.js"), "copied into this version's cache");
   assert.equal(await (await w.get("static/lazy.js")).text(), "lazy()", "changed file: the bytes of this version");
   assert.equal(w.netCount("static/lazy.js"), 1);
+}
+{ // another worker can finish its fill and drop a cache after we remembered its name
+  const w = mondo();
+  const old = await w.ctx.caches.open("mzlab-app-old");
+  await old.put(new Request(O + "static/app.js"), new Response("app()"));
+  assert.equal(await (await w.get("static/app.js?v=3")).text(), "app()");
+  assert.equal(w.netCount("static/app.js"), 0);
+  await w.ctx.caches.delete("mzlab-app-old");
+  assert.equal(await (await w.get("static/lazy.js")).text(), "lazy()");
+  assert.ok(!w.stores.has("mzlab-app-old"), "a delayed lookup must not recreate a deleted cache");
 }
 { // the fill copies the unchanged files, downloads the others, then the earlier cache goes
   const w = mondo();

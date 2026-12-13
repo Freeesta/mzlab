@@ -50,3 +50,17 @@ fn the_separation_drops_the_lower_of_two_close_peaks() {
         vec![3, 9]
     );
 }
+
+#[test]
+fn flat_shoulders_are_not_peaks_on_fine_grids() {
+    let m = [0., 5., 5., 5., 9., 0., 0., 0., 4., 0.];
+    let cols = |m: &[f32], sep| {
+        pick(m, 1, m.len(), 3, sep)
+            .into_iter()
+            .map(|p| p.col)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(cols(&m, 2), [4, 8]);
+    assert_eq!(cols(&m[..4], 2), [1]);
+    assert_eq!(cols(&m[..4], 0), [1, 2, 3]);
+}

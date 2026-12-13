@@ -112,7 +112,8 @@ fn parse_ask(q: &Query, with_ref: bool) -> Option<Ask> {
     };
     let region = if q.some("rt0").is_some() {
         let (rt0, rt1, mz0, mz1) = (number(q, "rt0")?, number(q, "rt1")?, number(q, "mz0")?, number(q, "mz1")?);
-        if !(rt1 > rt0 && mz1 > mz0 && mz0 > 0.0) {
+        if !([rt0, rt1, mz0, mz1].into_iter().all(f64::is_finite)
+            && (rt1 - rt0).is_finite() && rt1 > rt0 && mz1 > mz0 && mz0 > 0.0) {
             return None;
         }
         let axis = |k: &str, top: i64| q.get(k).map_or(Some(400), |v| v.parse::<i64>().ok()).map(|v| v.clamp(1, top) as usize);
@@ -431,6 +432,9 @@ fn cascade_region_requires_all_four_bounds() {
         "rt0=1&rt1=2&mz0=300&mz1=400"
     )));
     for partial in [
+        "rt0=-inf&rt1=inf&mz0=120&mz1=260&bg=0",
+        "rt0=1&rt1=2&mz0=300&mz1=inf",
+        "rt0=-1e308&rt1=1e308&mz0=120&mz1=260",
         "mz0=300&mz1=400&bg=0",
         "rt1=2",
         "rt0=&rt1=2&mz0=300&mz1=400",

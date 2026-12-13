@@ -61,7 +61,22 @@ fn open_mzml(
     };
     let k = crate::flow_set::sample_index(label, ids)?;
     // the chromatograms (SIM, SRM, UV) come from the mzML shell the site reads (`readers_mzml::guscio`)
-    let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
+    let mut shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
+    if is_mzml(file) && l.index_without_tic(k)?.is_empty() {
+        // Preserve the header in the shell itself: open_items computes Facts again.
+        // Match guscio's polarity note after the arrays so their offsets stay valid.
+        let (mut original, _) = open_mzml(file, None, label, ids)?;
+        let cv = match original.header_polarity()?.as_str() {
+            "negative" => r#" accession="MS:1000129""#,
+            "positive" => r#" accession="MS:1000130""#,
+            "mixed" => r#" accession="MS:1000130" accession="MS:1000129""#,
+            _ => "",
+        };
+        if !cv.is_empty() {
+            let at = shell.len().saturating_sub(b"</run>\n</mzML>\n".len());
+            shell.splice(at..at, format!("<!-- scans:{cv} -->\n").bytes());
+        }
+    }
     let size = shell.len() as u64;
     Ok((Mzml::new(Box::new(shell), size), k))
 }

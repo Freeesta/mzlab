@@ -143,3 +143,32 @@ fn same_label_in_different_panels_keeps_two_traces() {
     assert_eq!(report.ids, ["UV / A", "MS / A"]);
     assert_eq!(report.duplicates, 0);
 }
+
+#[test]
+fn sub_samples_in_one_file_have_distinct_areas() {
+    let mut a = super::Sample::new("run.wiff", "", 1);
+    a.sub = "first".into();
+    let mut b = a.clone();
+    b.order = 2;
+    b.sub = "wash".into();
+    b.kind = "blank".into();
+    let samples = [a, b];
+    assert!(carryover(
+        &samples,
+        "file,id,area\nrun.wiff,x,5\nrun.wiff,x,100\n",
+        None
+    )
+    .is_err());
+    for table in [
+        "file,id,area,sub_sample\nrun.wiff,x,5,wash\nrun.wiff,x,100,first\n",
+        "file,id,area\nrun.wiff@wash,x,5\nrun.wiff@first,x,100\n",
+    ] {
+        let report = carryover(&samples, table, None).unwrap();
+        assert_eq!(report.duplicates, 0);
+        assert!(report.unmatched.is_empty());
+        let row = &report.rows[0];
+        assert_eq!(row.previous.as_deref(), Some("run.wiff@first"));
+        assert_eq!(row.blank, "run.wiff@wash");
+        assert_eq!(row.percent, Some(5.0));
+    }
+}

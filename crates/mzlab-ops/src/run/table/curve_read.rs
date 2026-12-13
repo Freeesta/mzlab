@@ -270,11 +270,36 @@ pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
         .with("value", value)
 }
 
+// Text-only Flow parameters also represent labels containing the legacy delimiters.
+fn alternative<'a>(
+    params: &'a [(String, Value)],
+    old: &'static str,
+    key: &'static str,
+) -> Result<Option<&'a str>> {
+    match param(params, key) {
+        None => Ok(None),
+        Some(Value::Str(s)) if s.is_empty() => Ok(None),
+        Some(Value::Str(s)) if !s.trim().is_empty() => {
+            if param(params, old).is_some_and(|v| v.str() != Some("")) {
+                return Err(bad_param(key, "conflicting parameters"));
+            }
+            Ok(Some(s))
+        }
+        _ => Err(bad_param(key, "expected nonblank text")),
+    }
+}
+
 fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)>> {
     let mut exclude = Vec::new();
     // The Data view supplies triples so delimiters in labels and reasons stay literal.
     // Keep the command line's text syntax for existing plans.
-    if let Some(value) = param(params, "exclude") {
+    let literal = alternative(params, "exclude", "exclude_json")?
+        .map(|s| match mzlab_core::json::parse(s.as_bytes()) {
+            Ok(v @ Value::Arr(_)) => Ok(v),
+            _ => Err(bad_param("exclude_json", "expected an array of triples")),
+        })
+        .transpose()?;
+    if let Some(value) = literal.as_ref().or_else(|| param(params, "exclude")) {
         match value {
             Value::Arr(rows) => {
                 for row in rows {
@@ -343,7 +368,9 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     };
     let is = text("istd", "");
     // The browser selects one literal label. CLI strings retain their A|B;C|D syntax.
-    let istd = if let Some(Value::Obj(fields)) = param(params, "istd") {
+    let istd = if let Some(label) = alternative(params, "istd", "istd_literal")? {
+        vec![(String::new(), label.to_string())]
+    } else if let Some(Value::Obj(fields)) = param(params, "istd") {
         match fields.as_slice() {
             [(key, Value::Str(name))] if key == "literal" && !name.trim().is_empty() => {
                 vec![(String::new(), name.clone())]

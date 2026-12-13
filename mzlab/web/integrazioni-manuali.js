@@ -179,7 +179,7 @@ function xlsx() {
   if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, { table: "integration" });
 }
 /** The Calibration view (quancurve.js, loaded on the first click) on the tables of the card. */
-const qcalOpen = () => loadScript("m:quancurve.js").then(() => G.QUANCURVE.open([st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""]));
+const qcalOpen = () => loadScript("m:quancurve.js").then(async () => G.QUANCURVE.open(await reportTables()));
 /** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
 function qcalBtn() {
   const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
@@ -203,7 +203,7 @@ function wireOpts(el) {
 const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""); };
 
 /** Opens the carry-over dialog on the tables of the card (transitions, traces). */
-const carryOpen = () => loadScript("m:carryover.js").then(() => G.CARRYOVER.open([st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""]));
+const carryOpen = () => loadScript("m:carryover.js").then(async () => G.CARRYOVER.open(await reportTables()));
 /** The carry-over button: grey with its reason while no blank follows a loaded file (carryover.js, loaded on the first click, says the same). */
 function carryBtn() {
   const kinds = E.files.filter(f => f && !f.gone).map(f => SAMPLES_DOC.kindOf(f));
@@ -307,7 +307,7 @@ async function ask() {
     const text = r.ok ? await r.text() : "";
     if (n === st.busy) st.csv = text;
     return r.ok;
-  } catch (_) { return false; }
+  } catch (_) { if (n === st.busy) st.csv = ""; return false; }
 }
 
 /** The table follows the integrations (asked again only when a window, a baseline or a file changes) and the work area. */
@@ -374,12 +374,29 @@ async function askFollow(p, src, a, b, ks, c) {
 }
 
 let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+// Both tables cache their signature before the response arrives. Serialize refreshes so a
+// matching signature cannot make a report read the previous CSV while that request is in flight.
+let pending = Promise.resolve();
+const refresh = () => {
+  clearTimeout(timer); timer = undefined;
+  pending = pending.then(sync, sync);
+  return pending;
+};
+async function reportTables() {
+  let job = refresh();
+  for (;;) {
+    await job;
+    if (timer !== undefined) job = refresh();
+    else if (pending !== job) job = pending;
+    else return [st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""];
+  }
+}
 /** Every redraw of a panel calls this: one sync after the last of a burst (a dragged edge redraws at every move). */
-const soon = () => { clearTimeout(timer); timer = setTimeout(sync, 150); };
+const soon = () => { clearTimeout(timer); timer = setTimeout(refresh, 150); };
 
 /** The notice and the per-file log of an automatic integration, shown at the next draw of the card. @param {string} say @param {string[]} log */
 const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 
-G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: sync, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
+G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
 document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
 soon();

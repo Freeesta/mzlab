@@ -470,7 +470,7 @@ impl<R: ReadAt> Source<'_, R> {
 }
 
 mod source;
-use source::{find, find_spectrum, is_spectrum_tag, Source};
+use source::{find, is_spectrum_tag, Source};
 
 /// Largest index list that is read (128 MiB, about 3 million scans); a longer one is taken as a stale offset and the file is walked.
 const INDEX_LIST_CAP: u64 = 128 << 20;
@@ -584,33 +584,7 @@ fn read_walked<R: ReadAt>(
     let mut pos = 0u64;
     let mut buf: Vec<u8> = Vec::new();
     let mut buf_off = 0u64;
-    loop {
-        // find the `<spectrum` tag from pos
-        let a = loop {
-            let rel = pos.saturating_sub(buf_off) as usize;
-            if buf_off <= pos
-                && rel <= buf.len()
-                && let Some(p) = find_spectrum(&buf[rel..])
-            {
-                break Some(pos + p as u64);
-            }
-            if buf_off <= pos && buf_off + buf.len() as u64 >= size {
-                break None;
-            }
-            let next = if buf_off <= pos && pos < buf_off + buf.len() as u64 {
-                (buf_off + buf.len() as u64).saturating_sub(10).max(pos)
-            } else {
-                pos
-            };
-            if next >= size {
-                break None;
-            }
-            let old = std::mem::replace(&mut buf, src.read(next, next + (1 << 20))?);
-            src.give(old);
-            buf_off = next;
-            pos = next;
-        };
-        let Some(a) = a else { break };
+    while let Some(a) = src.next_spectrum(&mut buf, &mut buf_off, pos)? {
         if let Some(b) = budget {
             estimate::check_walk(b, rows.len(), a, size)?;
         }

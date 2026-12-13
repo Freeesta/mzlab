@@ -160,3 +160,34 @@ const neg=ix.neg.find(x=>x.pol===-1&&x.mz>100);const d={...dep,idx:ix};
 const f=async(v,pol)=>(await CQ.groups(CQ.arg(String(Math.round(v)),0),{...LR,pol},d)).filter(x=>x.id==='lists').map(x=>x.n);
 console.log(JSON.stringify([ix.pos.length>0,ix.neg.length>0,(await f(neg.mz,-1))[0]>0]))""" % str(WEB / "contaminanti.json"))
     assert r == [True, True, True]
+
+
+def test_docked_formula_does_not_wait_for_differences_or_overwrite_a_new_input():
+    result = run(f"const ui = {str(WEB / 'calc-qui-ui.js')!r};" + """
+    const input = {value:'c14h13f4n3o2s'}, sum = {innerHTML:''};
+    const nodes = {'#calcin':input, '#calcsum':sum, '#calcout':{addEventListener(){}},
+      '#calcdlg':{classList:{contains:()=>true}}};
+    let release; const held = new Promise(resolve => release = resolve);
+    const ask = async f => {
+      if (!f || f==='c2') await held;
+      return {formula:f.toUpperCase(),rows:[{pol:1}],diffs:[],best:null};
+    };
+    Object.assign(global,{CALCQUI:CQ,CALCQUIHTML:{},CALCADD:{table:ask},CALC:{ans:0},LISTE,
+      document:{querySelector:s=>nodes[s]},LOSSES:P.LOSSES,lossCombos:P.lossCombos});
+    E.files = [];
+    window.setTimeout = setTimeout;
+    require(ui);
+    clearTimeout(CQ.calc.timer);
+    const first = CQ.render(CQ.calc);
+    await new Promise(resolve => setImmediate(resolve));
+    const early = sum.innerHTML;
+    input.value='c2';
+    const old = CQ.render(CQ.calc);
+    input.value='co';
+    const latest = CQ.render(CQ.calc);
+    release();
+    await Promise.all([first, old, latest]);
+    console.log(JSON.stringify([early,sum.innerHTML]));
+    """)
+    assert "C14H13F4N3O2S" in result[0]
+    assert "CO" in result[1] and "C2" not in result[1]

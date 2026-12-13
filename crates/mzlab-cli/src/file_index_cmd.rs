@@ -59,7 +59,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(&e),
     };
     match p.get("--threads").map(str::parse::<usize>) {
-        None => {}
+        None => mzlab_core::mzidx_par::set_threads(0),
         Some(Ok(n)) if n > 0 => mzlab_core::mzidx_par::set_threads(n),
         Some(_) => return Outcome::fail("--threads needs a whole number of at least 1"),
     }

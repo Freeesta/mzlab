@@ -26,6 +26,32 @@ impl<R: ReadAt> Source<'_, R> {
         Ok(v)
     }
 
+    pub(super) fn next_spectrum(
+        &mut self,
+        buf: &mut Vec<u8>,
+        off: &mut u64,
+        mut pos: u64,
+    ) -> Result<Option<u64>> {
+        let mut comment = false;
+        while pos < self.size {
+            let end = *off + buf.len() as u64;
+            if (*off..end).contains(&pos) {
+                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut comment);
+                pos += consumed as u64;
+                if found {
+                    return Ok(Some(pos));
+                }
+                if end >= self.size {
+                    break;
+                }
+            }
+            let old = std::mem::replace(buf, self.read(pos, pos + (1 << 20))?);
+            self.give(old);
+            *off = pos;
+        }
+        Ok(None)
+    }
+
     /// Keeps a block that is no longer needed for the next `read`.
     pub(super) fn give(&mut self, v: Vec<u8>) {
         if v.len() > self.spare.len() {
@@ -78,13 +104,37 @@ pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
 
 /// Start of the first `<spectrum` element of `h` that is not written inside a comment.
 pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
+    let (at, found) = scan(h, &mut false);
+    found.then_some(at)
+}
+
+/// Return the offset of a spectrum or the bytes consumed. Leave partial delimiters for the next block.
+fn scan(h: &[u8], comment: &mut bool) -> (usize, bool) {
     let mut at = 0;
     loop {
-        let rest = h.get(at..)?;
-        let p = find_tag(rest, b"<spectrum")?;
-        match comment_end(rest, p) {
-            Some(end) => at += end,
-            None => return Some(at + p),
+        let rest = &h[at..];
+        if *comment {
+            let Some(end) = find(rest, b"-->") else {
+                return (at + rest.len().saturating_sub(2), false);
+            };
+            at += end + 3;
+            *comment = false;
+            continue;
+        }
+        let Some(p) = find(rest, b"<") else {
+            return (h.len(), false);
+        };
+        at += p;
+        let start = &h[at..];
+        if start.starts_with(b"<!--") {
+            *comment = true;
+            at += 4;
+        } else if start.len() < 10 {
+            return (at, false);
+        } else if is_spectrum_tag(&start[..10]) {
+            return (at, true);
+        } else {
+            at += 1;
         }
     }
 }

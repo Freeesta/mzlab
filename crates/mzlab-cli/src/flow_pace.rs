@@ -149,6 +149,27 @@ impl<R: ReadAt> ReadAt for Gated<R> {
 
 type Late = Box<dyn FnMut() -> Result<String>>;
 
+/// Cache hits need the original truncation counts even when fingerprints arrive late.
+fn source_with_losses(
+    mut fingerprints: Option<Late>,
+    known: String,
+    note: mzlab_core::json::Value,
+) -> Late {
+    Box::new(move || {
+        let source = match &mut fingerprints {
+            Some(get) => get()?,
+            None => known.clone(),
+        };
+        let head = source.strip_suffix('}').ok_or_else(|| {
+            Error::new("err.file.index").with("detail", "invalid mzML source metadata")
+        })?;
+        let mut out = mzlab_core::json::Out(format!(r#"{head},"lost":"#));
+        mzlab_core::json::write_value(&mut out, &note);
+        out.raw("}");
+        Ok(out.0)
+    })
+}
+
 /// The scan table of an mzML and, when its fingerprints are not known, the function that gives the `source` object once a second thread has taken
 /// them (the index is built meanwhile); without threads the fingerprints are taken at once.
 fn prepare_unknown(
@@ -220,7 +241,17 @@ pub(crate) fn build_index_with(
             }
             None => prepare_unknown(path, &mut file, size, &name)?,
         };
-        if table.declared > table.level.len() {
+        let losses = Losses::of(
+            table.declared,
+            table.level.len(),
+            mzlab_core::readers::TRUNCATED,
+        );
+        if losses.partial() {
+            late = Some(source_with_losses(
+                late,
+                table.source_json.clone(),
+                losses.note(),
+            ));
             eprintln!(
                 "warn.file.truncated: {name}: {} of {} spectra read, the file ends before the rest",
                 table.level.len(),
@@ -250,7 +281,7 @@ pub(crate) fn build_index_with(
         drop(scratch);
         let _ = std::fs::remove_file(&scratch_path);
         built?;
-        Losses::default()
+        losses
     } else {
         index_reader(path, label, idx, &mut out, budget, &mut pace, stop)?
     };

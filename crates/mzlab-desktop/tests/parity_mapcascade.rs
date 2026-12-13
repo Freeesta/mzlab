@@ -21,9 +21,6 @@ const CASES: [(&str, &[&str]); 4] = [
 
 #[test]
 fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
-    let Ok(pkg) = std::env::var("MZLAB_WASM_PKG") else {
-        return;
-    };
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("cascata.mzML");
     std::fs::write(&file, mzlab_core::ticbg_synth::mzml(300, 1, false)).unwrap();
@@ -40,21 +37,25 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
     for (q, _) in CASES {
         plan.push(json!({"op": "map", "path": "/api/mapcascade", "items": items, "query": format!("k=0&level=1{q}")}));
     }
-    let plan_file = dir.path().join("plan.json");
-    std::fs::write(&plan_file, serde_json::to_string(&plan).unwrap()).unwrap();
-    let idx = dir.path().join("idx").join("cascata.mzML.mzidx");
-    let out = Command::new("node")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/rotte_wasm_node.js"))
-        .args([Path::new(&pkg), &idx, &file, &plan_file])
-        .output()
-        .expect("node runs");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
-    for (k, (step, w)) in plan.iter().zip(&wasm).enumerate() {
+    let wasm = std::env::var_os("MZLAB_WASM_PKG").map(|pkg| {
+        let plan_file = dir.path().join("plan.json");
+        std::fs::write(&plan_file, serde_json::to_string(&plan).unwrap()).unwrap();
+        let idx = dir.path().join("idx").join("cascata.mzML.mzidx");
+        let out = Command::new("node")
+            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/rotte_wasm_node.js"))
+            .args([Path::new(&pkg), &idx, &file, &plan_file])
+            .output()
+            .expect("node runs");
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(wasm.len(), plan.len());
+        wasm
+    });
+    for (k, step) in plan.iter().enumerate() {
         let mut p = step.clone();
         p["fid"] = json!(fid);
         if k == 0 {
@@ -65,11 +66,17 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
         let Ok(Answer::Text(app)) = st.rpc("map", &p, &[]) else {
             panic!("step {k}: the app gave no text")
         };
-        assert_eq!(
-            w["s"].as_str(),
-            Some(app.as_str()),
-            "step {k}: app and wasm"
-        );
+        if k == 1 {
+            let whole: Value = serde_json::from_str(&app).unwrap();
+            assert!(!whole["channels"].as_array().unwrap().is_empty());
+        }
+        if let Some(w) = &wasm {
+            assert_eq!(
+                w[k]["s"].as_str(),
+                Some(app.as_str()),
+                "step {k}: app and wasm"
+            );
+        }
         let mut args: Vec<String> = vec![
             "trace".into(),
             "cascade".into(),
@@ -86,6 +93,4 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
             "step {k}: cli and app"
         );
     }
-    let whole: Value = serde_json::from_str(wasm[1]["s"].as_str().unwrap()).unwrap();
-    assert!(!whole["channels"].as_array().unwrap().is_empty());
 }

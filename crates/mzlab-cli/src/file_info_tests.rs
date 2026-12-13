@@ -183,3 +183,46 @@ fn a_numpress_mzml_is_read_through_its_reader_and_shown_as_an_mzml() {
         assert_eq!(count(&text(&a), k), count(&doc, k), "{k}");
     }
 }
+
+#[test]
+fn scanless_numpress_srm_preserves_header_polarity() {
+    use mzlab_core::mzml::{ChromKind, Chromatogram};
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
+    let d = tempfile::tempdir().unwrap();
+    for numpress in [false, true] {
+        let mut w = MzmlWriter::with_options(
+            Vec::new(),
+            &Header::default(),
+            Options {
+                numpress,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        w.open_chromatograms(1).unwrap();
+        w.chromatogram(&Chromatogram {
+            index: 0,
+            id: "SRM SIC Q1=100 Q3=50 polarity=negative".into(),
+            kind: ChromKind::Srm,
+            q1: Some(100.0),
+            q3: Some(50.0),
+            unit: String::new(),
+            time: vec![0.1, 0.2, 0.3],
+            intensity: vec![2.0, 3.0, 1.0],
+        })
+        .unwrap();
+        w.close_chromatograms().unwrap();
+        let file = d.path().join(format!("srm-{numpress}.mzML"));
+        let xml = String::from_utf8(w.finish().unwrap())
+            .unwrap()
+            .replace(" polarity=negative", "");
+        std::fs::write(&file, xml).unwrap();
+        let o = run(&["file", "info", &file.display().to_string()]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(
+            text(&o).contains(r#""polarity":"negative""#),
+            "{}",
+            text(&o)
+        );
+    }
+}

@@ -46,7 +46,11 @@ const filesOf = (/** @type {any} */ p) => E.files.filter((/** @type {any} */ f) 
 function syncInputs(/** @type {any} */ p, /** @type {any} */ z) {
   const names = E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.file), plan = z.S.plan, src = z.F.findStep(plan, "spectra.centroid");
   plan.inputs = names.map((/** @type {string} */ name) => ({ name, sha256: "", type: "mzml" })); if (src) src.in.source = names.map((/** @type {string} */ n) => "file:" + n);
-  if (z.S.samplesJson && z.S.samplesJson[MARKED]) plan.inputs.push({ name: MARKED, sha256: z.markHash, type: "table" });       // the marked points (marked())
+  const marked = z.S.samplesJson?.[MARKED];
+  const dl = z.box.querySelector('[data-ft="marked"]');
+  dl.hidden = !marked;
+  dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([marked], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  if (marked) plan.inputs.push({ name: MARKED, sha256: z.markHash, type: "table" });       // the marked points (marked())
 }
 /** value, origin and the input of one parameter */
 function cell(/** @type {any} */ z, /** @type {string} */ stepId, /** @type {string} */ spec, /** @type {boolean} */ measured) {
@@ -56,7 +60,7 @@ function cell(/** @type {any} */ z, /** @type {string} */ stepId, /** @type {str
 }
 function draw(/** @type {any} */ p) {
   const m = st(p), z = m.ft; if (!z || !z.F) return;
-  syncInputs(p, z); const { F, S } = z, box = z.box, files = filesOf(p);
+  const { F, S } = z, box = z.box, files = filesOf(p);
   const O = /** @type {Record<string, string>} */ ({ typed: T("mapft.o.typed"), measured: T("mapft.o.measured"), default: T("mapft.o.default") });
   const rows = ROWS.flatMap(r => r.params.map(([spec, measured]) => ({ r, c: cell(z, r.step, /** @type {string} */ (spec), /** @type {boolean} */ (measured)) })));
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -64,12 +68,13 @@ function draw(/** @type {any} */ p) {
     `<p class="mzft-f"><b>${T("mapft.profile")}</b> ${T(z.unit ? "mapft.profile.unit" : "mapft.profile.hr")}</p>` +
     `<table class="mzft-t"><caption>${T("mapft.params")}</caption><thead><tr><th scope="col">${T("mapft.col.step")}</th><th scope="col">${T("mapft.col.param")}</th><th scope="col">${T("mapft.col.value")}</th><th scope="col">${T("mapft.col.origin")}</th></tr></thead><tbody>` +
     rows.map(({ r, c }, i) => `<tr><th scope="row">${esc(F.nameOf(r.step)[0])}</th><td>${esc(c.name)}</td><td><input data-i="${i}" type="number" step="any" value="${c.value ?? ""}" placeholder="${T("mapft.recipe")}" aria-label="${esc(c.name)}"></td><td data-o="${c.origin}">${O[c.origin]}</td></tr>`).join("") +
-    `</tbody></table><p class="mzft-b"><button type="button" data-ft="run">${T("mapft.run")}</button> <button type="button" data-ft="cancel" disabled>${T("mapft.cancel")}</button> <button type="button" data-ft="plan">${T("mapft.plan")}</button> <button type="button" data-ft="off">${T("mapft.close")}</button></p>` +
+    `</tbody></table><p class="mzft-b"><button type="button" data-ft="run">${T("mapft.run")}</button> <button type="button" data-ft="cancel" disabled>${T("mapft.cancel")}</button> <button type="button" data-ft="plan">${T("mapft.plan")}</button> <button type="button" data-ft="marked" hidden title="${T("mapft.marked.dl")}">${MARKED}</button> <button type="button" data-ft="off">${T("mapft.close")}</button></p>` +
     `<p class="mzft-s" role="status"></p><ul class="mzft-l"></ul><p class="mzft-c"><code>mzlab-cli flow run plan.mzflow.json --in FOLDER --out RUN</code> — ${T("mapft.cli")}</p><div class="mzft-h"></div>`;
   box.innerHTML = h`${raw(html)}`;   // every piece is a lang/ text or esc()aped
   box.querySelectorAll("input[data-i]").forEach((/** @type {any} */ e) => { const i = +e.dataset.i; e.addEventListener("change", () => { const { c } = rows[i], v = /** @type {HTMLInputElement} */ (e).value.trim(); F.setParam(c.inst, c.step, c.name, v === "" ? null : +v); draw(p); }); });
   const q = (/** @type {string} */ k) => /** @type {HTMLButtonElement} */ (box.querySelector(`[data-ft="${k}"]`));
   q("run").onclick = () => run(p); q("cancel").onclick = () => cancel(z); q("off").onclick = () => close(p);
+  syncInputs(p, z);
   q("plan").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([F.exportText(S.plan)], { type: "application/json" })); a.download = "plan.mzflow.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
 }
@@ -148,16 +153,14 @@ export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
   await run(p);
 }
 /** the rows of the marked points under the table: from union/1, which target each point joined (with a table row or alone), and the quant.targets rows of those targets
- * (the whole list, every table row measured again, is the run's file and what the CLI writes); the download of the list the CLI needs beside the plan */
+ * (the whole list, every table row measured again, is the run's file and what the CLI writes) */
 async function showMarked(/** @type {any} */ z, /** @type {Map<string, any>} */ files) {
   const f = files.get(z.markId), u = files.get(z.F.findStep(z.S.plan, "features.union").id + ".union"), host = z.box.querySelector(".mzft-h"); if (!f || !u || !host) throw new Error("Missing marked rows");
   /** @type {Map<string, string>} */ const at = new Map();          // target id -> «M1 (with a table row)» / «M2 (new)»
   for (const t of JSON.parse(u.text).targets || []) { const own = (t.members || []).filter((/** @type {any} */ r) => r.series === MARKED); if (own.length) at.set(t.id, own.map((/** @type {any} */ r) => r.id).join("+") + " → " + t.id + " (" + T(own.length < (t.members || []).length ? "mapft.marked.joined" : "mapft.marked.new") + ")"); }
   const lines = f.text.split("\n"), mine = [lines[0], ...lines.slice(1).filter((/** @type {string} */ l) => at.has(l.split(",")[1]))].join("\n") + "\n";
   const box = document.createElement("div"); box.className = "mzft-m"; box.style.cssText = "max-height:260px;overflow:auto"; host.prepend(box);   // first, and long lists scroll inside
-  const csv = z.S.samplesJson[MARKED], dl = document.createElement("button"); dl.type = "button"; dl.dataset.ft = "marked"; dl.textContent = MARKED; dl.title = T("mapft.marked.dl");
-  dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = [...at.values()].join(" · "); note.prepend(dl, " ");
+  const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = [...at.values()].join(" · ");
   box.append(note); z.marked = f.text; z.markedIds = [...at.keys()];          // the bytes of the run and the targets of the points, kept for the tests
   const item = { type: "table", label: "marked-rows.csv", text: async () => mine };
   await z.F.viewFor("table", item).open(box, item);

@@ -67,6 +67,32 @@ try:
             pg.keyboard.press("Escape")
             pg.wait_for_function("!document.querySelector('#carry-dlg[open]')", timeout=10000)
         step("the dialog shows the wash after the sample with the engine's percent", dialog)
+        def refresh():
+            result = pg.evaluate("""async () => {
+                const previous = MANTR.csv(), fetch0 = window.fetch, open0 = CARRYOVER.open;
+                let release, started, received;
+                const gate = new Promise(resolve => { release = resolve; });
+                try {
+                    window.fetch = async (url, opts) => {
+                        if (url === "api/mantraces") { started = true; await gate; }
+                        return fetch0(url, opts);
+                    };
+                    CARRYOVER.open = tables => { received = tables[1]; };
+                    const window2 = E.panels.find(p => p.type === "xic").ints[1];
+                    window2.b = (window2.a + window2.b) / 2;
+                    const job = MANINT.now();
+                    for (let n = 0; !started && n < 60; n++) await new Promise(requestAnimationFrame);
+                    if (!started) throw new Error("No trace refresh");
+                    document.querySelector("#manint [data-carry]").click();
+                    await new Promise(requestAnimationFrame);
+                    release();
+                    await job;
+                    for (let n = 0; !received && n < 60; n++) await new Promise(requestAnimationFrame);
+                    return [previous !== MANTR.csv(), received === MANTR.csv()];
+                } finally { release(); window.fetch = fetch0; CARRYOVER.open = open0; }
+            }""")
+            assert result == [True, True], result
+        step("a report waits for the edited window's new area", refresh)
         def newest():
             result = pg.evaluate("""async () => {
                 const original = window.fetch, download = window.dl;

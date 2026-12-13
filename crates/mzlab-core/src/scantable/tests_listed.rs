@@ -165,3 +165,24 @@ fn repeated_commented_closers_and_partial_comment_need_a_real_close() {
     xml.push_str("</spectrum>");
     assert_eq!(source::closing(xml.as_bytes(), b"</spectrum>"), Some(end));
 }
+
+#[test]
+fn walked_comment_spanning_blocks_hides_fake_spectrum() {
+    let (data, starts) = indexed(1, &[0]);
+    let xml = String::from_utf8(data).unwrap();
+    let (head, tail) = xml.split_at(starts[0] as usize);
+    let (rest, index) = tail.split_once("<indexList ").unwrap();
+    let padding = " ".repeat(1 << 20);
+    let prefix = format!("{head}<!--{padding}<spectrum index=\"77\" id=\"fake\"></spectrum>-->");
+    let index = index
+        .replace(
+            &format!(">{}</offset>", starts[0]),
+            &format!(">{}</offset>", prefix.len()),
+        )
+        .replace(
+            &format!(">{}</indexListOffset>", head.len() + rest.len()),
+            &format!(">{}</indexListOffset>", prefix.len() + rest.len()),
+        );
+    let data = format!("{prefix}{rest}<indexList {index}");
+    assert_eq!(rows_of(data.as_bytes()), [(prefix.len() as u64, 0.0)]);
+}

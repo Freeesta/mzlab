@@ -15,7 +15,7 @@ impl IdxBuilder {
         let mut cause = "";
         let entry = self.board.begin(name);
         let p = &*entry.p;
-        let st = self.write(name, |out, spill, _| {
+        let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat)?;
             let opener = || open_nat(nat, files());
             let mut l = opener()?;
@@ -41,7 +41,8 @@ impl IdxBuilder {
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
-            let _slot = mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), None)?;
+            let _slot =
+                mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), Some(stop))?;
             upload::with_parallel_prints(
                 || Ok(files()),
                 |impronte| {

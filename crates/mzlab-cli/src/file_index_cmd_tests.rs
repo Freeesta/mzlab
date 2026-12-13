@@ -48,7 +48,20 @@ fn the_index_is_the_same_bytes_with_any_threads() {
             Some(a) => assert!(*a == b, "--threads {n}: other index bytes"),
         }
     }
-    mzlab_core::mzidx_par::set_threads(0);
+    // A following MCP call in the same process restores automatic decoding.
+    let o = run(&[
+        "file",
+        "index",
+        &f,
+        "--cache",
+        &d.path().display().to_string(),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    assert_eq!(
+        mzlab_core::mzidx_par::decoders(),
+        mzlab_core::mzidx_par::decoders_for(cores)
+    );
 }
 
 #[test]

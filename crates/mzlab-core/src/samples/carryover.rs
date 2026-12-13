@@ -93,6 +93,7 @@ fn read_table(text: &str) -> Result<Table> {
         cells: Vec::new(),
         duplicates: 0,
     };
+    let sub = col("sub_sample");
     let origin = col("origin");
     let panel = col("panel");
     for r in it {
@@ -132,7 +133,7 @@ fn read_table(text: &str) -> Result<Table> {
             "" => if a.is_some() { "detected" } else { "absent" }.to_string(),
             s => s.to_string(),
         };
-        let fi = index(&mut t.files, f);
+        let fi = index_injection(&mut t.files, f, cell(sub));
         let ii = index(&mut t.ids, &ion);
         if t.cells.iter().any(|(x, y, _)| *x == fi && *y == ii) {
             t.duplicates += 1;
@@ -141,6 +142,22 @@ fn read_table(text: &str) -> Result<Table> {
         t.cells.push((fi, ii, Area { area: a, state: st }));
     }
     Ok(t)
+}
+
+fn index_injection(files: &mut Vec<String>, file: &str, sub: &str) -> usize {
+    if sub.is_empty() {
+        index(files, file)
+    } else {
+        index(files, &injection(file, sub))
+    }
+}
+
+fn injection(file: &str, sub: &str) -> String {
+    if sub.is_empty() {
+        file.to_owned()
+    } else {
+        format!("{file}@{sub}")
+    }
 }
 
 fn index(v: &mut Vec<String>, s: &str) -> usize {
@@ -158,10 +175,24 @@ pub(super) fn match_files(
     let mut used = vec![false; files.len()];
     let mut out = vec![None; samples.len()];
     for pass in 0..3 {
-        let same = |a: &str, b: &str| match pass {
-            0 => a == b,
-            1 => base(a) == base(b),
-            _ => stem(a).eq_ignore_ascii_case(stem(b)),
+        let same = |name: &str, sample: &Sample| {
+            let a = if sample.sub.is_empty() {
+                name
+            } else {
+                let Some(file) = name
+                    .strip_suffix(sample.sub.as_str())
+                    .and_then(|v| v.strip_suffix('@'))
+                else {
+                    return false;
+                };
+                file
+            };
+            let b = sample.file.as_str();
+            match pass {
+                0 => a == b,
+                1 => base(a) == base(b),
+                _ => stem(a).eq_ignore_ascii_case(stem(b)),
+            }
         };
         for (si, s) in samples.iter().enumerate() {
             if out[si].is_some() {
@@ -170,7 +201,7 @@ pub(super) fn match_files(
             let mut hits = files
                 .iter()
                 .enumerate()
-                .filter(|(fi, f)| !used[*fi] && same(f, &s.file));
+                .filter(|(fi, f)| !used[*fi] && same(f, s));
             let Some((fi, file)) = hits.next() else {
                 continue;
             };
@@ -179,7 +210,7 @@ pub(super) fn match_files(
                 && !samples
                     .iter()
                     .enumerate()
-                    .any(|(i, x)| i != si && out[i].is_none() && same(file, &x.file))
+                    .any(|(i, x)| i != si && out[i].is_none() && same(file, x))
             {
                 used[fi] = true;
                 out[si] = Some(fi);
@@ -204,6 +235,15 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
         crate::sortc::slice_by_key(&mut order, |s| s.order);
     }
     let (fileof, unmatched) = match_files(&order, &t.files);
+    for file in &unmatched {
+        if let Some(first) = order.iter().find(|s| !s.sub.is_empty() && s.file == *file)
+            && order.iter().any(|s| s.file == *file && s.sub != first.sub)
+        {
+            return Err(bad_table(
+                "shared file requires sub_sample or file@sub_sample",
+            ));
+        }
+    }
     let cell = |si: usize, ii: usize| {
         fileof[si]
             .and_then(|fi| t.cells.iter().find(|(x, y, _)| *x == fi && *y == ii))
@@ -222,10 +262,10 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
             let (percent, reason) = measure(last.is_some(), &prev, &blk);
             rows.push(Row {
                 id: id.clone(),
-                blank: s.file.clone(),
+                blank: injection(&s.file, &s.sub),
                 blank_kind: s.blank_kind.clone(),
                 position: pos,
-                previous: last.map(|p| order[p].file.clone()),
+                previous: last.map(|p| injection(&order[p].file, &order[p].sub)),
                 prev,
                 blk,
                 percent,

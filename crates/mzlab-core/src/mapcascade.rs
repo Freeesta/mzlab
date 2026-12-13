@@ -32,12 +32,22 @@ pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick
     }
     let top = column_tops(m, nrt, nmz);
     let h = |j: usize| top[j].0;
-    let mut cand: Vec<usize> = (0..nmz)
-        .filter(|&j| {
-            h(j) > 0.0
-                && (sep == 0 || ((j == 0 || h(j) > h(j - 1)) && (j + 1 == nmz || h(j) >= h(j + 1))))
-        })
-        .collect();
+    let mut cand = Vec::new();
+    let mut j = 0;
+    while j < nmz {
+        let start = j;
+        let height = h(j);
+        j += 1;
+        // A flat shoulder is not a peak. Compare both ends of a fine-grid plateau.
+        while sep != 0 && j < nmz && h(j) == height {
+            j += 1;
+        }
+        if height > 0.0
+            && (sep == 0 || ((start == 0 || height > h(start - 1)) && (j == nmz || height > h(j))))
+        {
+            cand.push(start);
+        }
+    }
     crate::sortc::slice_by(&mut cand, |&a, &b| h(b).total_cmp(&h(a)).then(a.cmp(&b)));
     let mut out: Vec<Pick> = Vec::new();
     for j in cand {

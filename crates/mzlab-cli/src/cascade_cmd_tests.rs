@@ -67,3 +67,29 @@ fn cascade_errors_have_their_exit_codes() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn cached_cascade_keeps_the_truncation_counts_and_usable_scans() {
+    let dir = tempfile::tempdir().unwrap();
+    let f = run_file(dir.path());
+    let xml = std::fs::read_to_string(&f).unwrap().replacen(
+        r#"<spectrumList count="300""#,
+        r#"<spectrumList count="301""#,
+        1,
+    );
+    std::fs::write(&f, xml).unwrap();
+    let cache = dir.path().join("cache").display().to_string();
+    let args = ["trace", "cascade", &f, "--cache", &cache];
+    let first = call(&args);
+    let hit = call(&args);
+    assert_eq!((first.code, hit.code), (0, 0), "{}", hit.stderr);
+    assert!(hit.stderr.contains("index reused"), "{}", hit.stderr);
+    for o in [&first, &hit] {
+        for token in ["warn.file.truncated", r#""declared":301"#, r#""read":300"#] {
+            assert!(o.stderr.contains(token), "{}", o.stderr);
+        }
+    }
+    assert_eq!(first.stdout, hit.stdout);
+    let doc = mzlab_core::json::parse(&hit.stdout).unwrap();
+    assert!(!doc.get("channels").unwrap().arr().is_empty());
+}
