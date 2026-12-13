@@ -5,7 +5,10 @@
 const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
-const post = body => fetch("api/samples/carryover", { method: "POST", body: JSON.stringify(body) }).then(r => r.text());
+const post = body => fetch("api/samples/carryover", { method: "POST", body: JSON.stringify(body) }).then(r => {
+  if (!r.ok) throw new Error("Carry-over HTTP " + r.status);
+  return r.text();
+});
 let generation = 0;
 const num = v => v == null ? "" : String(v);
 

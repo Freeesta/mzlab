@@ -13,6 +13,7 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 _man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 if not (_man.is_file() and '"feat"' in _man.read_text(encoding="utf-8")): build_feat(ROOT / "site" / "static")   # the .wasm of mzFinder the Flow runner of the page loads (built once in the shared site)
+if not shutil.which("cargo"): raise SystemExit("cargo is required for marked-row CLI parity")
 r = Run(port=8897, wd="/tmp/wd_mappa_tabella")
 M = "E.panels.find(q=>q.type==='map')"
 FT = M + "._mz.ft"
@@ -67,7 +68,6 @@ try:
             assert "reused" in txt(".mzft-l"), txt(".mzft-l")
         step("a second Run reuses the steps", again)
         def cli():
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
@@ -94,7 +94,6 @@ try:
             ids = pg.evaluate(f"{FT}.markedIds"); assert len(ids) == 2, ids
             shown = pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-m table.flx-table')].at(-1).querySelectorAll('tbody tr').length"); assert shown == 2 * len(ids), shown
             txt_m = pg.evaluate("document.querySelector('.pnl.map .mzft-m .mzft-c').textContent"); assert "M1" in txt_m and "with a table row" in txt_m and "(new)" in txt_m, txt_m
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
@@ -117,7 +116,6 @@ try:
             wait_for_js(pg, f"({M}._mz.fml || '') !== ''"); assert "time 0" in pg.evaluate(f"{M}._mz.fml")
             ks = set(pg.evaluate(f"{M}._mz.fmc.dots.map(d => d.k)")); assert ks and "plain" not in ks, ks
             assert pg.evaluate("!document.querySelector('.pnl.map [data-mzff=kin]')"), "the table has classes: no offer"
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")
@@ -145,7 +143,6 @@ try:
             heads = pg.evaluate("FEATMAP.rows().filter(r => r.grp == null || r.ghead).length")
             pg.evaluate("document.querySelector('.pnl.map [data-fc=grp]').click()")
             wait_for_js(pg, f"document.querySelector('.pnl.map [data-fc=grp]').getAttribute('aria-pressed') === 'true'")
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")

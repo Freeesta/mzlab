@@ -69,6 +69,7 @@ async function sync() {
     const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false }) });
     if (n === st.busy) st.csv = r.ok ? await r.text() : "";
   } catch (_) { if (n === st.busy) st.csv = ""; }
+  if (!st.csv) { st.sig = ""; return null; }
   return true;
 }
 

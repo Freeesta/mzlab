@@ -179,7 +179,7 @@ function xlsx() {
   if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, { table: "integration" });
 }
 /** The Calibration view (quancurve.js, loaded on the first click) on the tables of the card. */
-const qcalOpen = () => loadScript("m:quancurve.js").then(async () => G.QUANCURVE.open(await reportTables()));
+const qcalOpen = () => loadScript("m:quancurve.js").then(async () => openReport(G.QUANCURVE, "qcal.fail"));
 /** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
 function qcalBtn() {
   const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
@@ -203,7 +203,7 @@ function wireOpts(el) {
 const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""); };
 
 /** Opens the carry-over dialog on the tables of the card (transitions, traces). */
-const carryOpen = () => loadScript("m:carryover.js").then(async () => G.CARRYOVER.open(await reportTables()));
+const carryOpen = () => loadScript("m:carryover.js").then(async () => openReport(G.CARRYOVER, "carry.fail"));
 /** The carry-over button: grey with its reason while no blank follows a loaded file (carryover.js, loaded on the first click, says the same). */
 function carryBtn() {
   const kinds = E.files.filter(f => f && !f.gone).map(f => SAMPLES_DOC.kindOf(f));
@@ -316,9 +316,11 @@ async function sync() {
   const xch = G.MANTR ? await G.MANTR.sync() : false;
   const recs = await records(), ks = [...new Set(recs.map(r => r.k))].sort((a, b) => a - b), windows = windowsOf(recs, ks);
   const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + colors + windows + optCols();   // the time points of the samples as the table of the files has them
-  if (sig !== st.sig || xch) {
+  let ok = true;
+  if (sig !== st.sig || xch !== false) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
-    await ask();
+    ok = await ask();
+    if (!ok) st.sig = "";
     st.sums = optCols().includes("auto") ? await summaries() : [];
     if (sig === st.sig) { draw(); for (const r of recs) if (r.it.splits) G.draw(r.p); }   // a split window's labels come from the new rows
   } else {
@@ -326,6 +328,7 @@ async function sync() {
     const el = card(), ws = document.getElementById("v-workspace");
     if (el && (st.csv || (G.MANTR && G.MANTR.count()))) el.hidden = !(ws && ws.dataset.work === "panels");
   }
+  return ok && xch !== null;
 }
 
 /** Where a record splits at `depth` (0..1): the times of the engine (`api/manvalley`, manint::valleys_text), null when it refused. @param {any} it @param {number} depth */
@@ -376,18 +379,24 @@ async function askFollow(p, src, a, b, ks, c) {
 let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
 // Both tables cache their signature before the response arrives. Serialize refreshes so a
 // matching signature cannot make a report read the previous CSV while that request is in flight.
-let pending = Promise.resolve();
+let pending = Promise.resolve(true);
 const refresh = () => {
   clearTimeout(timer); timer = undefined;
   pending = pending.then(sync, sync);
   return pending;
 };
+async function openReport(/** @type {any} */ report, /** @type {string} */ failure) {
+  const tables = await reportTables().catch(() => null);
+  if (!tables) { G.toast(t(failure)); return; }
+  return report.open(tables);
+}
 async function reportTables() {
   let job = refresh();
   for (;;) {
-    await job;
+    const ok = await job;
     if (timer !== undefined) job = refresh();
     else if (pending !== job) job = pending;
+    else if (!ok) return null;
     else return [st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""];
   }
 }

@@ -8,7 +8,8 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 # the public example passes validation (#4390): a copy that lost its index list gives the findings to show
 import tempfile
-EXAMPLE = Path(tempfile.mkdtemp(prefix="valida_")) / "FullScan-10min.mzML"
+fixture = tempfile.TemporaryDirectory(prefix="valida_")
+EXAMPLE = Path(fixture.name) / "FullScan-10min.mzML"
 _src = (ROOT / "mzlab" / "web" / "esempi" / "FullScan-10min.mzML").read_text(encoding="utf-8")
 EXAMPLE.write_text(_src[:_src.index("<indexList")] + "</indexedmzML>\n", encoding="utf-8")
 r = Run(port=8846, wd="/tmp/wd_valida")
@@ -44,6 +45,7 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#bigdlg[open]')")
         step("the findings are reachable by keyboard and Esc closes the dialog", a11y)
 finally:
+    fixture.cleanup()
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
 sys.exit(1 if [s for s in steps if s[1] != "ok"] else 0)
