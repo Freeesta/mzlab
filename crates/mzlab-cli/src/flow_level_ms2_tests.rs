@@ -202,9 +202,9 @@ fn level_gates_measure() {
         (
             1,
             [
-                r#"levels {"3a": 50} failing {"scans": 50, "shared": 50}"#,
-                r#"levels {"3a": 50} failing {"scans": 50, "score": 27}"#,
-                r#"levels {"3a": 50} failing {"scans": 50}"#,
+                r#"levels {"3a": 50} failing {"shared": 50}"#,
+                r#"levels {"2a": 23, "3a": 27} failing {"score": 27}"#,
+                r#"levels {"2a": 50} failing {}"#,
             ],
             [0.902, 0.747, 0.999],
         ),
