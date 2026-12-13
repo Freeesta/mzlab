@@ -12,8 +12,9 @@ const el = () => ({click() {}, style: {}, dataset: {}, append() {}, prepend() {}
 Object.assign(globalThis, {
   window: {MAPFEAT: {}}, MAPPA: {st: p => p, grow() {}, redraw() {}, prefs: {}, prefSave() {}},
   document: {createElement: el, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}},
-  I18N: {t: k => k}, E: {files: []}, HR: {tolDa: (f, mz) => f.ppm * mz / 1e6}
+  I18N: {t: k => k}, E: {files: []}, HR: {isHr: (f, level) => f.hr && level === 1, tolDa: (f, mz) => f.ppm * mz / 1e6}
 });
+window.HR = globalThis.HR;
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 if (!globalThis.File) globalThis.File = class {};
 const {marked} = await import("data:text/javascript;base64," + readFileSync("mappa-tabella-run.js").toString("base64"));
@@ -29,7 +30,8 @@ const F = {
 };
 for (const [unit, expected] of [[false, 0.0015005], [true, 0.5]]) {
   const plan = {steps: [{id: "features.gapfill", step: "features.gapfill"}]};
-  const p = {_a: {f: {ppm: 5}}, ft: {unit, box: el(), F, S: {plan}}};
+  // Simulate a stale panel after a resolution change. The file must win.
+  const p = {_a: {f: {ppm: 5, hr: !unit}}, ft: {unit: !unit, box: el(), F, S: {plan}}};
   const dl = el();
   p.ft.box.querySelector = s => s === '[data-ft="marked"]' ? dl : el();
   await marked(p, "id,mz,rt\nM1,300.350,5\nM2,300.100,5\n");
