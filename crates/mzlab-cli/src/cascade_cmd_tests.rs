@@ -69,7 +69,7 @@ fn cascade_errors_have_their_exit_codes() {
 }
 
 #[test]
-fn cached_cascade_keeps_the_truncation_counts_and_usable_scans() {
+fn cached_cascade_keeps_the_count_mismatch_and_usable_scans() {
     let dir = tempfile::tempdir().unwrap();
     let f = run_file(dir.path());
     let xml = std::fs::read_to_string(&f).unwrap().replacen(
@@ -85,7 +85,7 @@ fn cached_cascade_keeps_the_truncation_counts_and_usable_scans() {
     assert_eq!((first.code, hit.code), (0, 0), "{}", hit.stderr);
     assert!(hit.stderr.contains("index reused"), "{}", hit.stderr);
     for o in [&first, &hit] {
-        for token in ["warn.file.truncated", r#""declared":301"#, r#""read":300"#] {
+        for token in ["warn.file.mzmlFewer", r#""declared":301"#, r#""read":300"#] {
             assert!(o.stderr.contains(token), "{}", o.stderr);
         }
     }

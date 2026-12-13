@@ -66,17 +66,20 @@ pub fn differ(a: &str, b: &str) -> Vec<(String, Option<String>, Option<String>)>
         return Vec::new();
     }
     let (fa, fb) = (flat(a), flat(b));
-    let get =
-        |f: &[(String, String)], k: &str| f.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+    let mut first_b = std::collections::BTreeMap::new();
+    for (k, v) in &fb {
+        first_b.entry(k).or_insert(v);
+    }
+    let keys_a: std::collections::BTreeSet<_> = fa.iter().map(|(k, _)| k).collect();
     let mut out = Vec::new();
     for (k, v) in &fa {
-        let w = get(&fb, k);
+        let w = first_b.get(k).copied().cloned();
         if w.as_deref() != Some(v.as_str()) {
             out.push((k.clone(), Some(v.clone()), w));
         }
     }
     for (k, v) in &fb {
-        if get(&fa, k).is_none() {
+        if !keys_a.contains(k) {
             out.push((k.clone(), None, Some(v.clone())));
         }
     }
@@ -98,4 +101,16 @@ fn nested_values_remain_comparable_at_the_depth_limit() {
     assert_eq!(diff[0].0.matches(".value").count(), 32);
     assert!(diff[0].1.as_deref().unwrap().contains("value: 1"));
     assert!(diff[0].2.as_deref().unwrap().contains("value: 2"));
+}
+
+#[test]
+fn indexed_diff_keeps_first_match_and_source_order() {
+    assert_eq!(
+        differ("z=1\na=2", "a=2\na=3\nb=4\nc=5"),
+        vec![
+            ("z".into(), Some("1".into()), None),
+            ("b".into(), None, Some("4".into())),
+            ("c".into(), None, Some("5".into())),
+        ]
+    );
 }
