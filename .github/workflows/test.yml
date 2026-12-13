@@ -47,11 +47,19 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install
         run: python -m pip install -e ".[test]" pytest-xdist
+      # Use the same merge parent as the shards. A missing base keeps every quick file.
+      - id: solo
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          BASE=$(python3 tools/ci_base.py "$BASE")
+          python3 tools/ci_solo_doc.py "$BASE"
       - id: tests
         name: Quick tests
         env:
           PYTHONPATH: tools
-        run: python tools/ci_quick_tests.py --run
+        run: python tools/ci_quick_tests.py --run ${{ steps.solo.outputs.solo == 'true' && '--without-docs' || '' }}
       - name: Stop the run (pull request with a red quick test)
         if: ${{ failure() && steps.tests.conclusion == 'failure' && github.event_name == 'pull_request' }}
         env:
@@ -214,7 +222,7 @@ jobs:
         run: |
           python3 tools/ci_tool.py wasm-bindgen
       - name: Install
-        if: steps.solo.outputs.solo != 'true' || matrix.parte != 'solo311'
+        if: steps.solo.outputs.solo != 'true' || matrix.parte == 'rest-a'
         run: python -m pip install -e ".[test]" pytest-xdist
       # the files of the `prebuilt` jobs (tests/cargo_util.py installs them instead of running cargo); if those jobs failed, the tests build for themselves.
       # The step only records the verdict of `needs`; the steps below read its outcome (success, or skipped when the jobs failed).
@@ -274,9 +282,9 @@ jobs:
             tempi-test.json
           if-no-files-found: ignore
           retention-days: 3
-      # documents-only pull request: the document tests (the list is in tools/ci_solo_doc.py)
+      # Only rest-a runs the unsplit document list. The required pytest gate depends on this shard.
       - name: Unit tests (documents only)
-        if: steps.solo.outputs.solo == 'true' && matrix.parte != 'solo311'
+        if: steps.solo.outputs.solo == 'true' && matrix.parte == 'rest-a'
         run: python -m pytest -q -n auto --dist loadfile $(python tools/ci_solo_doc.py --pytest)
       # main saves at most once every 6 h per shard (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca

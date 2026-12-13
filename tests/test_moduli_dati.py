@@ -94,7 +94,9 @@ def _finto(tmp_path, monkeypatch, byte):
     for r in moduli.load_manifests().values():
         w = static / r["uscita"] / f"{r['pacchetto'].replace('-', '_')}_bg.wasm"
         w.parent.mkdir(parents=True, exist_ok=True)
-        w.write_bytes(b"\0" * byte)
+        # Only st_size is measured. Sparse files avoid writing gigabytes of zeros.
+        with w.open("wb") as stream:
+            stream.truncate(byte)
     return dati, static
 
 
