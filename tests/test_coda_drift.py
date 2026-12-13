@@ -1,9 +1,6 @@
-"""tools/coda_drift.py: the Queue section of a PR against CODA.md and CODA-2.md (no network)."""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-import coda_drift as d  # noqa: E402
+"""GitHub backlog checks with offline issue and PR snapshots."""
+from tools import coda_drift as d
+from tools import queue_issues as q
 
 BODY = """text
 
@@ -33,30 +30,77 @@ def pr(n, body, merged=True, title="Task"):
             "head": {"ref": "claude/x"}}
 
 
-def test_merged_pr_gaps_are_reported():
-    out = d.findings([pr(1, BODY)], {"ROW-ONE"}, set())
-    assert any("remove row `ROW-ONE`" in f for f in out)
-    assert not any("ROW-TWO" in f for f in out)
-    assert any("`NEW-ROW`" in f and "in its body" in f for f in out)
-    assert any("`OTHER-ROW`" in f and "missing" in f for f in out)
+def issue(n, title, body="", state="OPEN"):
+    return {"number": n, "title": title, "body": body, "state": state}
 
 
-def test_open_pr_needs_a_prompt_for_each_added_row():
-    out = d.findings([pr(2, BODY, merged=False)], set(), set())
-    assert len(out) == 1 and "OTHER-ROW` has no" in out[0]
+def test_only_open_tasks_are_actionable_and_their_ids_are_exact():
+    queue = q.backlog([
+        issue(11, "[Queue] Group", "- [ ] `ROW-ONE` [spec] · **blocked** — needs owner decision: check ROW-TWO\r\n- [x] `ROW-TWO` done"),
+        issue(12, "[AUDIT] Single", "- [ ] `EXAMPLE` is part of the description"),
+        issue(13, "[OLD] Historical", state="closed"),
+        issue(14, "[Queue] Done", "- [ ] `OLD-TASK`", state="CLOSED"),
+        issue(15, "Not a queue issue", "- [ ] `FAKE-ID`"),
+        dict(issue(16, "[NOT-AN-ISSUE] PR"), pull_request={}),
+    ])
+    assert queue.active == {"ROW-ONE": 11, "AUDIT": 12}
+    assert queue.waiting == {"ROW-ONE"}
+    assert queue.known == {"ROW-ONE", "ROW-TWO", "AUDIT", "OLD", "OLD-TASK"}
+    assert d.linked(d.parse("Refs #11"), queue) == set()
+    assert d.linked(d.parse("Queue IDs: `ROW-ONE`, AUDIT\nRefs #11"), queue) == {"ROW-ONE", "AUDIT"}
+    assert d.linked(d.parse("Closes #12"), queue) == {"AUDIT"}
+    assert d.findings([pr(5, "Queue IDs: OLD, ROW-TWO")], queue) == []
+    assert d.findings([pr(6, "", title="ROW-ONE-EXTRA")], queue) == []
+    assert d.findings([pr(7, "", title="ROW-ONE")], queue)
+    assert "inactive" in d.findings([pr(8, "Queue IDs: OLD", False)], queue)[0]
+    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID")], queue)[0]
+    assert "closure" in d.findings([pr(10, "Closes #11", False)], queue)[0]
 
 
-def test_title_hint_and_missing_section():
-    out = d.findings([pr(3, "nothing", title="Fix it"), pr(5, "## Queue\nRemove: none\n", title="Do ROW-ONE")], {"ROW-ONE"}, set())
-    assert not [o for o in out if o.startswith("#3")]
-    assert any("`ROW-ONE` is named by merged #5" in o for o in out)
+def test_warn_on_duplicate_live_ids_empty_groups_and_completed_checklists():
+    queue = q.backlog([
+        issue(11, "[Queue] Group", "- [ ] `ACTIVE` item"),
+        issue(12, "[ACTIVE] Single"),
+        issue(13, "[Queue] Malformed", "- [ ] lowercase"),
+        issue(14, "[Queue] Done", "- [X] `COMPLETED`"),
+    ])
+    assert len(queue.warnings) == 3
+    assert "Duplicate" in queue.warnings[0]
+    assert queue.active == {"ACTIVE": 11}
 
 
-def test_queue_ids_reads_both_queue_files(tmp_path):
-    c = tmp_path / "docs/coda"
-    (c / "prompt").mkdir(parents=True)
-    (c / "CODA.md").write_text("| id | p | n | x |\n|---|---|---|---|\n| AA | `docs/coda/prompt/AA.md` | - | n |\n")
-    (c / "CODA-2.md").write_text("| id | p | n | x |\n|---|---|---|---|\n| BB | `docs/coda/prompt/BB.md` | AA | n |\n")
-    (c / "prompt/AA.md").write_text("x")
-    rows, files = d.queue_ids(tmp_path)
-    assert rows == {"AA", "BB"} and files == {"AA"}
+def test_legacy_queue_sections_match_active_and_historical_issue_ids():
+    queue = q.backlog([issue(11, "[ROW-ONE] Task"), issue(12, "[OTHER-ROW] Done", state="CLOSED")])
+    out = d.findings([pr(1, BODY)], queue)
+    assert any("Verify `ROW-ONE` in #11 after merge #1" in f for f in out)
+    assert any("`NEW-ROW`" in f and "prompt in PR" in f for f in out)
+    assert len(out) == 2
+    assert d.findings([pr(2, BODY, merged=False)], queue) == []
+    assert "has no issue" in d.findings([pr(2, BODY, merged=False)], q.Queue())[0]
+
+
+def test_only_the_drift_report_can_be_updated(monkeypatch):
+    calls = []
+    monkeypatch.setattr(d, "gh", lambda *args: calls.append(args))
+    issues = [issue(1, "[Queue] Group"), issue(2, "Queue drift", "report")]
+    d.sync_issue("report", issues)
+    assert not calls
+    d.sync_issue("change", issues)
+    d.sync_issue("", issues)
+    assert len(calls) == 2 and all(call[2].endswith("/2") for call in calls)
+    assert calls[-1][-1] == "state=closed"
+
+
+def test_task_lists_stop_before_prompt_text_and_paths():
+    info = d.parse("Queue IDs: A, `B-1`\n## Queue\nAdd: NEW-JOB: save PNG, SVG and docs/coda/BRIEF.md\nRemove: DONE, OTHER (needs ID)")
+    assert info["add"] == ["NEW-JOB"]
+    assert info["remove"] == ["DONE", "OTHER"]
+    assert info["ids"] == ["A", "B-1"]
+
+
+def test_group_references_need_explicit_ids_and_stale_blockers_are_visible():
+    queue = q.backlog([issue(11, "[Queue] Work", "- [ ] `ACTIVE` **blocked** — OLD, ACTIVE")])
+    result = d.findings([pr(5, "Refs #11", False)], queue)
+    assert any("depends on itself" in line for line in result)
+    assert any("prerequisite `OLD`" in line for line in result)
+    assert any("without an active ID" in line for line in result)
