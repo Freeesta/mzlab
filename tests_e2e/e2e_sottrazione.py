@@ -28,8 +28,14 @@ try:
             assert pg.locator(".subchip").count() == 0
             m = pg.evaluate(MINS % "xic"); assert len(m) == 3 and all(v >= 0 for v in m.values()), m
         step("before: raw traces, no chip", raw)
+        def subtract():
+            pg.keyboard.press("Control+k")
+            pg.wait_for_selector("#pal-in:focus", timeout=5000)
+            pg.keyboard.type("subtract reference")
+            pg.wait_for_selector('#pal-l [role=option][aria-selected=true]:has-text("Subtract reference")', timeout=5000)
+            pg.keyboard.press("Enter"); ready(pg)
         def cmd():
-            pg.keyboard.press("Control+k"); pg.keyboard.type("subtract reference"); frames(pg, 3); pg.keyboard.press("Enter"); ready(pg); wait_for_js(pg, "document.querySelectorAll('.subchip').length >= 2")
+            subtract(); wait_for_js(pg, "document.querySelectorAll('.subchip').length >= 2")
             assert pg.locator(".subchip").count() >= 2, pg.locator(".subchip").count()
             t = pg.locator(".subchip [data-s=pop]").first.inner_text()
             assert "SUB_t0" in t and "(auto)" in t and "×" in t and "not normalized" in t, t
@@ -41,7 +47,7 @@ try:
         def neg():
             m = pg.evaluate(MINS % "xic"); assert m["SUB_t10.mzML"] < -1e5 and m["SUB_t20.mzML"] < -1e5, m       # the parent has fallen: negative, not cut
             assert pg.evaluate("E.panels.find(q=>q.type==='xic')._a.ymin") < 0
-            line = pg.evaluate(MINS % "chrom"); assert line and min(line.values()) < 0 or True
+            line = pg.evaluate(MINS % "chrom"); assert line and min(line.values()) < 0, line
         step("what falls is negative and visible (axis below zero)", neg)
         def prod():
             pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic'); p.traces[0].mz=301.3; p.traces[0].label='m/z 301'; draw(p)})()"); ready(pg)
@@ -134,7 +140,7 @@ try:
             m = pg.evaluate(MINS % "xic"); assert len(m) == 3 and all(v >= 0 for v in m.values()), m
         step("× goes back to the raw data", off)
         def saved():
-            pg.keyboard.press("Control+k"); pg.keyboard.type("subtract reference"); frames(pg, 3); pg.keyboard.press("Enter"); ready(pg)
+            subtract()
             pg.evaluate("uiSave(true)"); wait_for_js(pg, "NB.ui.ref.on[E.tab] === true")
             assert pg.evaluate("NB.ui.ref.on[E.tab]") is True and pg.evaluate("NB.ui.ref.k") == "auto"
         step("the reference is saved with the session", saved)
