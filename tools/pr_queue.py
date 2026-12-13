@@ -53,6 +53,8 @@ def validate(paths):
 
 def dispatch(db, jobs, workers, files, hours, *, clock=time.time):
     """Allocate in input priority order. One transaction covers all assignments."""
+    if any(not isinstance(w, str) or not w.strip() or w != w.strip() for w in workers):
+        raise SystemExit("Worker IDs must be nonempty strings without surrounding whitespace")
     if not isinstance(jobs, dict) or not jobs or len(set(workers)) != len(workers):
         raise SystemExit("Provide a task-to-paths object and distinct workers")
     plan = {task: validate(paths) for task, paths in jobs.items()}

@@ -96,3 +96,11 @@ def test_lease_starts_inside_the_transaction(tmp_path):
 
     q.dispatch(db, {"task": ["a"]}, ["worker"], {}, 1, clock=clock)
     assert db.execute("SELECT expires FROM claims").fetchone() == (7600,)
+
+
+@pytest.mark.parametrize("invalid", ["", "  ", " A", "A ", None, 42])
+def test_bad_worker_rejects_whole_batch(tmp_path, invalid):
+    db = q.database(tmp_path / "claims.db")
+    with pytest.raises(SystemExit, match="Worker IDs"):
+        q.dispatch(db, {"task": ["a"]}, ["A", invalid], {}, 1)
+    assert db.execute("SELECT COUNT(*) FROM claims").fetchone() == (0,)
