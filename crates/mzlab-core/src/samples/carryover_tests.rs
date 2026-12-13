@@ -134,3 +134,12 @@ fn exact_paths_win_and_absent_peaks_cannot_be_denominators() {
     let report = carryover(&samples, "file,id,area\nX.mzML,i,5\n", None).unwrap();
     assert!(report.rows.iter().all(|r| r.percent.is_none()));
 }
+
+#[test]
+fn same_label_in_different_panels_keeps_two_traces() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let csv = "file,panel,label,area\nf,UV,A,1\nf,MS,A,2\n";
+    let report = carryover(&s, csv, None).unwrap();
+    assert_eq!(report.ids, ["UV / A", "MS / A"]);
+    assert_eq!(report.duplicates, 0);
+}

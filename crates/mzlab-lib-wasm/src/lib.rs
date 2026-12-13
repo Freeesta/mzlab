@@ -17,6 +17,7 @@ use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
 mod fdr;
+mod identity_key;
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -412,7 +413,7 @@ impl Lib {
     }
 
     /// Best identity only, without peaks (for «Identify all MS2»): JSON object or `null`. `alt` is the best hit of another structure (another first
-    /// InChIKey block, or another name when there is no key): the lead of the best over it is the «distinct» gate of the confidence levels.
+    /// InChIKey block, and another normalized name): the lead of the best over it is the «distinct» gate of the confidence levels.
     // The parameters are the page's call signature (wasm_bindgen API).
     #[allow(clippy::too_many_arguments)]
     pub fn best(
@@ -442,18 +443,13 @@ impl Lib {
         let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}));
         let key = |h: &Hit| {
             let m = self.inner.meta(h.index).unwrap_or_default();
-            let ik: String = m.inchikey.chars().take(14).collect::<String>().to_uppercase();
-            if ik.is_empty() {
-                format!("n:{}", m.name.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>())
-            } else {
-                ik
-            }
+            identity_key::key(&m.inchikey, &m.name)
         };
         Ok(match hits.first() {
             None => "null".into(),
             Some(h) => {
                 let k = key(h);
-                let alt = hits.iter().skip(1).find(|x| key(x) != k).map(&light).unwrap_or(Value::Null);
+                let alt = hits.iter().skip(1).find(|x| !identity_key::same(&k, &key(x))).map(&light).unwrap_or(Value::Null);
                 merge(light(h), json!({"alt": alt})).to_string()
             }
         })

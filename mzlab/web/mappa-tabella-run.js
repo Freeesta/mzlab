@@ -122,6 +122,8 @@ async function groups(/** @type {any} */ p) {
 /** «Rows» of the marked points: the points join the table of this map through features.union (origin on: a point on a detected row joins its target, never replaces it)
  * and quant.targets integrates every target in every file. `csv` is the target list of the points (id,mz,rt); the plan holds it as the input `marked.csv` */
 export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
+  // The gap-filled detection table is MS1 only. Never combine it with MS2 targets.
+  if ((p._a.f.lv || 1) !== 1) return;
   if (!st(p).ft) await toggle(p);
   const z = st(p).ft; if (!z || !z.F || z.busy) return;
   const ticket = z.markTicket = {};
@@ -135,7 +137,7 @@ export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
     const q = F.addStep(S.plan, S.reg, "quant.targets"); q.in.targets = u.id + ".targets"; z.markId = q.id;
   }
   const quant = S.plan.steps.find((/** @type {any} */ step) => step.id === z.markId);
-  quant.params = { ...(quant.params || {}), ms_level: p._a.f.lv || 1 };
+  quant.params = { ...(quant.params || {}), ms_level: 1 };
   await run(p);
 }
 /** the rows of the marked points under the table: from union/1, which target each point joined (with a table row or alone), and the quant.targets rows of those targets

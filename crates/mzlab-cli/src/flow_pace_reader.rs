@@ -19,8 +19,9 @@ pub(super) fn index_reader(
     let name = path
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let snapshot = flow_set::Snapshot::open(path)?;
     let open = || {
-        let mut fs = flow_set::file_set(path)?;
+        let mut fs = snapshot.files();
         without_sha1(&mut fs);
         mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1)
     };
@@ -38,7 +39,7 @@ pub(super) fn index_reader(
     mzlab_core::estimate::check_reader(&cap, &mut l, sample, budget, 1)?;
     mzidx_par::fit_readers(&mut par, &mut l, sample, budget, cap.cap())?;
     let built = with_scratch(idx, |scratch| {
-        prints_then(path, stop, |imp| {
+        prints_then(&snapshot, stop, |imp| {
             let p = par.as_ref();
             index_reader_with(
                 &mut l,
@@ -75,11 +76,11 @@ fn with_scratch<R>(idx: &Path, job: impl FnOnce(&mut File) -> Result<R>) -> Resu
 /// `job` given the fingerprints of the members of `path`: the ones hashed before the index (`flow_set::digest`) are not read again, only their
 /// probes; else they are taken by a second thread while `job` runs, which stops at its next read once the job is cancelled or `job` fails.
 fn prints_then<R>(
-    path: &Path,
+    snapshot: &flow_set::Snapshot,
     stop: &Stop,
     job: impl FnOnce(&mut dyn FnMut() -> Result<Vec<upload::Fingerprint>>) -> Result<R>,
 ) -> Result<R> {
-    if let Some(prints) = flow_set::known_prints(path)? {
+    if let Some(prints) = snapshot.prints()? {
         let mut prints = Some(prints);
         return job(&mut || {
             prints
@@ -93,7 +94,7 @@ fn prints_then<R>(
         halt: halt.clone(),
     };
     with_parallel_prints(
-        move || hashing.file_set(path),
+        move || hashing.file_set(snapshot),
         |imp| {
             let r = job(imp);
             if r.is_err() {
@@ -112,8 +113,8 @@ struct Halting {
 }
 
 impl Halting {
-    fn file_set(self, path: &Path) -> Result<FileSet> {
-        let mut fs = flow_set::file_set(path)?;
+    fn file_set(self, snapshot: &flow_set::Snapshot) -> Result<FileSet> {
+        let mut fs = snapshot.files();
         fs.members = fs
             .members
             .into_iter()

@@ -41,3 +41,21 @@ fn a_name_with_a_comma_is_quoted() {
         "sample,concentration,unit,role\n\"a,b\",1,ng/mL,standard\n"
     );
 }
+
+#[test]
+fn reversed_paths_keep_concentrations_and_ambiguous_names_stay_unknown() {
+    let mut s = doc();
+    s.truncate(2);
+    for (i, folder) in ["a", "b"].iter().enumerate() {
+        s[i].file = format!("{folder}/std1.mzML");
+        s[i].kind = "std".into();
+        s[i].conc = Some((i + 1) as f64);
+        s[i].unit = None;
+    }
+    let rows = standards_csv(&s, &names(&["b/std1.mzML", "a/std1.mzML"])).unwrap();
+    assert!(rows.ends_with("b/std1.mzML,2,,standard\na/std1.mzML,1,,standard\n"));
+    assert_eq!(
+        standards_csv(&s, &names(&["std1"])).unwrap(),
+        super::standards::HEAD
+    );
+}

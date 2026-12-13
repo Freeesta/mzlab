@@ -71,12 +71,16 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
     }))
 }
 
-fn read(c: &Request, tmp: &std::path::Path) -> Result<String> {
+fn read(c: &Request, tmp: &std::path::Path) -> Result<(String, String)> {
     let mut files = HashMap::new();
-    files.insert(
-        0,
-        crate::plain::background_cmd::index(&c.file, c.sample, tmp, 0)?,
-    );
+    let file = crate::plain::background_cmd::index(&c.file, c.sample, tmp, 0)?;
+    let mut warning = mzlab_core::json::Out::default();
+    if let Some(lost) = file.idx.source.get("lost") {
+        warning.raw("warning: incomplete cascade, source.lost = ");
+        mzlab_core::json::write_value(&mut warning, lost);
+        warning.raw("\n");
+    }
+    files.insert(0, file);
     let items = [ItemMeta {
         slot: 0,
         label: String::new(),
@@ -86,6 +90,7 @@ fn read(c: &Request, tmp: &std::path::Path) -> Result<String> {
     let mut q = c.query.clone();
     q.push(("k".into(), "0".into()));
     mzlab_core::maproute::map_route("/api/mapcascade", &items, &mut files, &Query(q))?
+        .map(|text| (text, warning.0))
         .ok_or_else(|| Error::new("err.request.badValue").with("name", "n"))
 }
 
@@ -115,8 +120,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     let _ = std::fs::remove_dir_all(&tmp);
     match r {
         Err(e) => crate::sample_select::fail(&e),
-        Ok(t) => {
+        Ok((t, warning)) => {
             let mut o = crate::emit(t + "\n", &c.out);
+            o.stderr += &warning;
             if o.code == 0 && c.sample.is_none() {
                 o.stderr += &crate::sample_select::members::first_hint(&c.file, "trace cascade");
             }

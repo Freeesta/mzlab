@@ -96,7 +96,7 @@ function xlsx() {
   const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || ""].map(v => v == null ? "" : v));
   const log = (last.cal.log || []).map(l => [l.analyte, l.sample, l.choice, l.reason, l.note]);
   G.dlx(t("qcal.xlsx.file"), [
-    { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map(num)), widths: (all[0] || []).map(() => 14) },
+    { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
     { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error"], rows: curves, widths: Array(12).fill(14) },
     { name: t("qcal.xlsx.log"), head: ["analyte", "sample", "choice", "reason", "note"], rows: log, widths: [14, 16, 20, 24, 30] },
   ], { table: "calibration" });
@@ -133,7 +133,9 @@ async function draw(d) {
 
 /** Opens the dialog on the CSV texts of the card (`list`: the engine's tables, empty ones left out). */
 async function open(list) {
+  const previous = tables[S.src];
   tables = list.filter(Boolean); if (S.src >= tables.length) S.src = 0;
+  if (previous !== tables[S.src]) { S.istd = ""; S.exclude = []; last = null; }
   if (!tables.length) return;
   let d = document.getElementById("qcal-dlg");
   if (!d) { d = document.createElement("dialog"); d.id = "qcal-dlg"; d.className = "carry-dlg qcal-dlg"; d.style.width = "min(980px, 94vw)"; d.style.maxWidth = "94vw"; d.setAttribute("aria-labelledby", "qcal-h"); document.body.append(d); }

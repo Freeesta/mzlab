@@ -1,0 +1,30 @@
+//! Keep the same identity rule as livelli.js before discarding the other candidates.
+pub(super) fn key(ik: &str, name: &str) -> (String, String) {
+    let block = ik.chars().take(14).collect::<String>().to_uppercase();
+    let mut words = name.split_whitespace().collect::<Vec<_>>();
+    if words.len() > 1 {
+        let last = words.last().copied().unwrap_or_default();
+        let tag = last.strip_prefix('[').unwrap_or(last).as_bytes();
+        if matches!(tag, [b'M' | b'm', b'+' | b'-', ..]) {
+            words.pop();
+        }
+    }
+    let mut n = words.concat().to_lowercase();
+    n.retain(|c| c.is_ascii_alphanumeric());
+    if n.starts_with("unknown") || matches!(n.as_str(), "na" | "null") {
+        n.clear();
+    }
+    (block, n)
+}
+
+pub(super) fn same(a: &(String, String), b: &(String, String)) -> bool {
+    (!a.0.is_empty() && a.0 == b.0) || (!a.1.is_empty() && a.1 == b.1)
+}
+
+#[test]
+fn the_next_distinct_hit_survives_compaction() {
+    let first = key("AAAAAAAAAAAAAA-B", "A-cid [M+H]+");
+    let hits = [key("", "Acid M-Na"), key("", "B")];
+    assert_eq!(hits.iter().position(|x| !same(&first, x)), Some(1));
+    assert!(!same(&key("", "unknown"), &key("", "Unknown")));
+}

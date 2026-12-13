@@ -94,6 +94,7 @@ fn read_table(text: &str) -> Result<Table> {
         duplicates: 0,
     };
     let origin = col("origin");
+    let panel = col("panel");
     for r in it {
         let cell = |i: Option<usize>| {
             i.and_then(|i| r.get(i))
@@ -110,7 +111,7 @@ fn read_table(text: &str) -> Result<Table> {
         };
         let ion = match id {
             Some(_) => cell(id).to_string(),
-            None => [cell(channel), cell(label)]
+            None => [cell(panel), cell(channel), cell(label)]
                 .iter()
                 .filter(|s| !s.is_empty())
                 .copied()
@@ -150,7 +151,10 @@ fn index(v: &mut Vec<String>, s: &str) -> usize {
 }
 
 /// For each sample, the file of the table that names it: the same name first, then the same name without the data extensions.
-fn match_files(samples: &[&Sample], files: &[String]) -> (Vec<Option<usize>>, Vec<String>) {
+pub(super) fn match_files(
+    samples: &[&Sample],
+    files: &[String],
+) -> (Vec<Option<usize>>, Vec<String>) {
     let mut used = vec![false; files.len()];
     let mut out = vec![None; samples.len()];
     for pass in 0..3 {

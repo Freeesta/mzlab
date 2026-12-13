@@ -68,9 +68,14 @@ pub fn fit_readers(
     Ok(())
 }
 
+// Limit the point buffers a worker can send. Larger scans are decoded by the caller.
+const RUN: usize = 16;
+const SCAN_BYTES: usize = 4 * 1024 * 1024;
+const QUEUED: usize = 6 * RUN * SCAN_BYTES;
+
 fn fitting(requested: usize, scans: usize, peaks: usize, cap: usize) -> usize {
     let base = crate::estimate::reader_index_bytes(scans, peaks, 1);
-    let per_reader = crate::estimate::table_bytes(scans);
+    let per_reader = crate::estimate::table_bytes(scans).saturating_add(QUEUED);
     let n = requested.min(cap.saturating_sub(base) / per_reader);
     if n < MIN_THREADS - 2 {
         0
@@ -83,7 +88,8 @@ fn fitting(requested: usize, scans: usize, peaks: usize, cap: usize) -> usize {
 fn workers_share_the_budget_left_by_the_serial_reader() {
     let scans = 1_500_000;
     let base = crate::estimate::reader_index_bytes(scans, 0, 1);
-    let reader = crate::estimate::table_bytes(scans);
+    let reader = crate::estimate::table_bytes(scans) + QUEUED;
+    assert!(fitting(32, 512, 0, 1 << 30) <= 2);
     assert_eq!(fitting(30, scans, 0, base + reader), 0);
     assert_eq!(fitting(30, scans, 0, base + 2 * reader), 2);
     assert_eq!(fitting(2, 1, 0, usize::MAX), 2);

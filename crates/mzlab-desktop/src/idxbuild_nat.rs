@@ -16,11 +16,9 @@ impl IdxBuilder {
         let entry = self.board.begin(name);
         let p = &*entry.p;
         let st = self.write(name, |out, spill, _| {
-            // the fingerprints are taken by a second thread (its own mapping of the members) while the scans are decoded; the members this one opens say
-            // they have a SHA-1 already (empty): the index never reads it
-            let mut l = open_nat(nat)?;
-            // the readers of the other decoding threads (`mzidx_par`): the same set, opened on each thread
-            let opener = || open_nat(nat);
+            let files = snapshot(nat)?;
+            let opener = || open_nat(nat, files());
+            let mut l = opener()?;
             let mut par = mzidx_par::decodes_alone(l.format()).then(|| mzidx_par::Par {
                 open: &opener,
                 decoders: mzidx_par::decoders(),
@@ -43,10 +41,8 @@ impl IdxBuilder {
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
             mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap())?;
-            let members = nat.members.clone();
             upload::with_parallel_prints(
-                // read in order from the files, not through a map: the system reads ahead of it, and the decoder finds the pages in memory
-                move || crate::in_order::fileset(&members),
+                || Ok(files()),
                 |impronte| {
                     // the SHA-1 of the members, taken with the other fingerprints, is kept for the readers opened after the build
                     let mut sha1 = Vec::new();
@@ -79,13 +75,33 @@ impl IdxBuilder {
 }
 
 /// The reader of sample `nat`, as the build reads it: the members with no SHA-1 read, the centroids where the entry asks for them.
-fn open_nat(nat: &Nat) -> Result<Box<dyn Reader>, Error> {
-    let mut fs = natives::fileset(&nat.members)?;
+fn open_nat(nat: &Nat, mut fs: mzlab_core::readers::FileSet) -> Result<Box<dyn Reader>, Error> {
     upload::without_sha1(&mut fs);
     let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
     Ok(if nat.centroid {
         readers_centroids::centroidato(l)
     } else {
         l
+    })
+}
+
+fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Send + Sync, Error> {
+    // All readers and the fingerprint pass share one mapping per member.
+    let mut maps = Vec::new();
+    for (member, path) in &nat.members {
+        let map = crate::mapped::Mapped::open(path)
+            .map_err(|e| Error::new("err.file.raw").with("detail", e))?;
+        maps.push((member.clone(), std::sync::Arc::new(map)));
+    }
+    Ok(move || mzlab_core::readers::FileSet {
+        members: maps
+            .iter()
+            .map(|(name, map)| mzlab_core::readers::Member {
+                name: name.clone(),
+                dim: map.bytes().len() as u64,
+                data: Box::new(crate::rpc::MapAt(map.clone())),
+                sha1: None,
+            })
+            .collect(),
     })
 }

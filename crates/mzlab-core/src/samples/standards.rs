@@ -2,7 +2,7 @@
 //! roles and concentrations the user set in the sample table are the ones the line uses: no second table to keep in step with the first.
 //! The rows are the sample names of the peak table, paired with the files of the document (exact name first, then without the extension).
 
-use super::order::pair;
+use super::carryover::match_files;
 use super::Sample;
 use crate::error::Result;
 
@@ -32,14 +32,17 @@ fn cell(s: &str) -> String {
 /// The table for the sample names `names` of a peak table (each name once, in the order given): a name no file of `samples` matches has no row,
 /// so the line treats it as an unknown and logs it (`treated_as_sample`, `not_in_standards`).
 pub fn standards_csv(samples: &[Sample], names: &[String]) -> Result<String> {
-    let files: Vec<String> = samples
-        .iter()
-        .map(|s| super::order::base(&s.file).to_string())
-        .collect();
-    let (pick, _) = pair(&files, names);
+    let refs: Vec<_> = samples.iter().collect();
+    let (pick, _) = match_files(&refs, names);
+    let mut matched = vec![None; names.len()];
+    for (sample, index) in samples.iter().zip(pick) {
+        if let Some(i) = index {
+            matched[i] = Some(sample);
+        }
+    }
     let mut out = String::from(HEAD);
-    for (n, k) in names.iter().zip(pick) {
-        let Some(s) = samples.get(k) else { continue };
+    for (n, sample) in names.iter().zip(matched) {
+        let Some(s) = sample else { continue };
         let conc = s.conc.map(|c| format!("{c}")).unwrap_or_default();
         let unit = s.unit.as_deref().unwrap_or("");
         out.push_str(&format!("{},{conc},{},{}\n", cell(n), cell(unit), role(s)));

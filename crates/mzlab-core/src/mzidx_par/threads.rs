@@ -4,7 +4,7 @@
 //! it to be freed: memory freed on another thread than the one that took it makes the threads of the system allocator wait for one another.
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender};
 
-use super::Par;
+use super::{Par, RUN, SCAN_BYTES};
 use crate::error::Result;
 use crate::mzidx::First;
 use crate::mzidx_reader::{
@@ -15,9 +15,6 @@ use crate::mzml::Spectrum;
 use crate::mzmlwrite::SpectrumExtra;
 use crate::readers::{Losses, Reader, Skips};
 use crate::scantable::{Rows, Table};
-
-/// Scans of a run: a worker decodes them in a row (contiguous reads in the file). Each worker holds at most about three runs, decoded.
-const RUN: usize = 16;
 
 /// What a worker gives for one scan: the scan cut, its row extras and what its row is built from, or `None` to have it decoded by the caller's reader.
 type Got = Option<(Spectrum, SpectrumExtra, Prep)>;
@@ -54,13 +51,19 @@ pub(crate) fn rows_before<'a>(
             rx.push(r);
             back.push(spent);
             let open = par.open;
-            sc.spawn(move || work(open, c, (i, t), n, &tx, &bin));
+            std::thread::Builder::new()
+                .spawn_scoped(sc, move || work(open, c, (i, t), n, &tx, &bin))
+                .map_err(|e| crate::Error::work_stopped(&e.to_string()))?;
         }
         let (to_here, from_rows) = sync_channel(1);
         let (to_rows, again) = sync_channel(1);
         let rows = &mut rows;
         let back_rows = back.clone();
-        sc.spawn(move || in_order(rows, &rx, &back_rows, n, &to_here, &again));
+        std::thread::Builder::new()
+            .spawn_scoped(sc, move || {
+                in_order(rows, &rx, &back_rows, n, &to_here, &again)
+            })
+            .map_err(|e| crate::Error::work_stopped(&e.to_string()))?;
         // an early return drops both ends: the thread of the rows, then the workers, stop at their next send
         let mut done: Vec<Spectrum> = Vec::with_capacity(RUN);
         for m in from_rows.iter().flatten() {
@@ -170,6 +173,18 @@ fn work(
 /// Scan `k` as a worker decodes it; `None` when it fails or the reader now counts other losses (a damaged packet): the caller's reader must see it.
 fn one(w: &mut dyn Reader, c: usize, k: usize, lost: &mut Option<Losses>) -> Got {
     let s = cut(w.scan(c, k).ok()?).ok()?;
+    let bytes =
+        s.mz.capacity()
+            .saturating_mul(8)
+            .saturating_add(s.intensity.capacity().saturating_mul(4))
+            .saturating_add(
+                s.wide
+                    .as_ref()
+                    .map_or(0, |v| v.capacity().saturating_mul(8)),
+            );
+    if bytes > SCAN_BYTES {
+        return None;
+    }
     let extra = w.row_extra(c, k, &s);
     let now = w.losses(c).ok();
     if now != *lost || now.is_none() {
