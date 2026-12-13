@@ -44,7 +44,11 @@ try:
                     dt.items.add(mk('Cold-B.mzML', b64).files[0]);
                     const send = type => el.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
                     send('dragover');
-                    const accepted = !send('drop');
+                    // Simulate the no-pack gap after window.load and before shell.js.
+                    const original = window.upload;
+                    let accepted;
+                    try { window.upload = undefined; accepted = !send('drop'); }
+                    finally { window.upload = original; }
                     dt.items.clear();
                     return [requested, accepted, !document.getElementById('drop-all')];
                 } finally { window.loadScript = load; release(); }

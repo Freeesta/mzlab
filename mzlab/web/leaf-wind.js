@@ -10,7 +10,7 @@
 /** @typedef {{ id: string, mode: "flutter" | "samara" | "guest", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
 /** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, guests: string[], species: string[] }} LeafWindApi */
 
-import { guests, drawGuest, launch, stepGuest } from "./leaf-guests.js";
+import { guests, drawGuest, launch, stepGuest, windGain, drawIndex, squash } from "./leaf-guests.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
@@ -73,7 +73,7 @@ const MODELS = [
 
 const all = MODELS.concat(guests.map(id => ({
   ...MODELS[2], id, mode: /** @type {const} */ ("guest"),
-  wind: { ...MODELS[2].wind, gustGain: id === "sleeper" ? .75 : 1.4 }
+  wind: { ...MODELS[2].wind, gustGain: windGain(id) }
 })));
 let pose = /** @type {((t:number)=>void) | null} */ (null);
 let contact = 1;
@@ -130,7 +130,7 @@ const maxAmpX = () => Math.max(10, (1 - Math.abs(sim.bias)) * (((sim.hint && sim
 
 /** Swap SVG path data via createElementNS and keep the 72x48 viewBox constant. @param {LeafModel} m */
 function applyModel(m) {
-  sim.model = m;
+  sim.model = m; sim.x = 0;
   if (!sim.svg || !sim.hint) return;
   // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
   sim.bias = (Math.random() * 2 - 1) * .78;
@@ -165,24 +165,25 @@ function applyModel(m) {
 function pickModel(kind) {
   const found = kind ? all.find(m => m.id === kind) : null;
   if (found) return found;
-  const pool = sim.hint?.dataset.leafKind ? all.filter(m => m !== sim.model) : all;
-  return pool[Math.floor(Math.random() * pool.length)];
+  return all[drawIndex(all.length, sim.hint?.dataset.leafKind ? all.indexOf(sim.model) : -1)];
 }
 
 function renderLeaf() {
   if (!sim.svg) return;
   if (sim.regime === "idle") {
     pose?.(1);
-    sim.svg.style.transform = "";
+    sim.svg.style.transform = sim.x ? `translateX(${sim.x}px)` : "";
     sim.svg.style.opacity = "";
     if (sim.sh) { sim.sh.style.opacity = "0"; sim.sh.style.transform = ""; }
     return;
   }
   pose?.(sim.y < 0 ? sim.y / 35 : contact);
+  const q = sim.model.mode === "guest" ? squash(sim.model.id, contact) : 0;
   const rz = ((sim.angle * 180) / Math.PI).toFixed(2);
   sim.svg.style.transform =
     `perspective(420px) translate3d(${sim.x.toFixed(2)}px,${sim.y.toFixed(2)}px,0) ` +
-    `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)`;
+    `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)` +
+    (q ? ` translateY(${20*q}px) scale(${1+q*.5},${1-q})` : "");
   sim.svg.style.opacity = sim.opacity.toFixed(3);
   if (sim.sh) {
     const hr = clamp(-sim.y / DROP_H, 0, 1.3);
@@ -199,7 +200,8 @@ function settleNow() {
   if (sim.raf) { FRAME.cancel(sim.raf); sim.raf = 0; }
   sim.active = false;
   sim.regime = "idle";
-  sim.x = 0; sim.y = 0; sim.vx = 0; sim.vy = 0;
+  if (sim.model.mode !== "guest" || sim.y < 0) sim.x = 0;
+  sim.y = 0; sim.vx = 0; sim.vy = 0;
   sim.angle = 0; sim.omega = 0;
   sim.rx = 0; sim.vrx = 0; sim.vry = 0; sim.vspin = 0;
   sim.ry = sim.model.mode === "samara" ? Math.round(sim.ry / 360) * 360 : 0;
@@ -314,9 +316,9 @@ function stepWind(dt) {
   } else if (sim.model.mode === "samara") stepSamaraWind(dt);
   else stepFlutterWind(dt);
   const mx = maxAmpX();
-  if (sim.y < -MAX_UP) { sim.y = -MAX_UP; if (sim.vy < 0) sim.vy *= -0.15; }
+  if (sim.y < -MAX_UP && sim.vy < 0) { sim.y = -MAX_UP; if (sim.vy < 0) sim.vy *= -0.15; }
   if (sim.y > 0) { sim.y = 0; if (sim.vy > 0) sim.vy = 0; }
-  const edge = mx - 14;
+  const edge = sim.model.mode === "guest" ? mx : mx - 14;
   if (Math.abs(sim.x) > edge) sim.vx -= Math.sign(sim.x) * (Math.abs(sim.x) - edge) * 18 * dt;
   if (sim.x > mx) { sim.x = mx; if (sim.vx > 0) sim.vx *= -0.2; }
   else if (sim.x < -mx) { sim.x = -mx; if (sim.vx < 0) sim.vx *= -0.2; }
@@ -325,7 +327,7 @@ function stepWind(dt) {
 function isWindSettled() {
   if (sim.model.mode === "guest" && contact < 1) return false;
   const sp = Math.hypot(sim.vx, sim.vy);
-  if (Math.abs(sim.y) >= 0.35 || Math.abs(sim.x) >= 0.35 || sp >= 1.2 || Math.abs(sim.rx) >= 0.6) return false;
+  if (Math.abs(sim.y) >= 0.35 || (sim.model.mode !== "guest" && Math.abs(sim.x) >= 0.35) || sp >= 1.2 || Math.abs(sim.rx) >= 0.6) return false;
   if (sim.model.mode === "samara") {
     const mod = ((sim.ry % 360) + 540) % 360 - 180;
     return Math.abs(sim.vspin) < 3 && Math.abs(mod) < 1.2 && Math.abs(sim.angle) < 0.015;
@@ -379,6 +381,8 @@ function onPointerMove(ev) {
     sim.regime = "wind"; sim.samaraTarget = null;
     if (sim.model.mode === "samara") sim.vspin = Math.max(sim.vspin, 140);
   }
+  if (sim.model.id === "ion") sim.vx -= Math.sign(rx) * falloff * dt * 1500;
+  if (sim.model.id === "plane" && ry > 0) sim.vy -= 1400 * dt * falloff;
   const couple = clamp(12 * falloff * sim.model.wind.gustGain * dt, 0, 0.55);
   const excess = Math.max(0, sp - 110), liftUp = 0.19 * sp + 0.00024 * excess * excess;
   sim.vx += (vxp * 0.34 - sim.vx) * couple;

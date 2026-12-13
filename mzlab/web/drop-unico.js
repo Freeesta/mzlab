@@ -45,7 +45,7 @@ const DROP = (() => {
       if (n) window.toast(I18N.t(n === 1 ? "cart.ignored.one" : "cart.ignored", { n }));
     };
     if (typeof upload === "function") open();
-    else addEventListener("load", open, { once: true });
+    else AVVIO.pronto().then(ready => { if (ready) open(); });
   }
   /** @param {HTMLElement} el @param {{ kind?: string, ready?: (e: DragEvent) => boolean, over?: (on: boolean) => void }} o */
   function target(el, o) {

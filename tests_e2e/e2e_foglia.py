@@ -43,7 +43,7 @@ try:
         step("a faint tint of the accent token and the muted line, in the light and the dark theme", tokens)
         def guests():
             kinds = pg.evaluate("LEAFWIND.guests")
-            assert len(set(kinds)) == 25
+            assert len(set(kinds)) == 57
             for kind in kinds:
                 pg.evaluate("k => LEAFWIND.replay(k)", kind)
                 state = pg.evaluate("LEAFWIND.state()")
@@ -55,6 +55,14 @@ try:
             pg.evaluate("LEAFWIND.replay('maple')")
             assert pg.locator(S + " .lf").count() == 1
         step("all guest silhouettes fit, stay still and switch back to a leaf", guests)
+        def cycles():
+            offset, draws = pg.evaluate("""() => {
+              const remaining = localStorage.getItem('mzlab.home.deck64').length - 1;
+              return [remaining, Array.from({length: 192}, () => { LEAFWIND.replay(); return LEAFWIND.state().kind; })];
+            }""")
+            assert all(a != b for a,b in zip(draws, draws[1:]))
+            assert all(len(set(draws[i:i+64])) == 64 for i in range(offset, offset+128, 64))
+        step("all 64 drawings per shuffle, no consecutive repeats", cycles)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
