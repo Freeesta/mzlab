@@ -1,6 +1,8 @@
 I18N.add("en", {
   "nav.data": "Data",
   "nav.draw": "Drawing",
+  "nav.data.tip": "Inspect chromatograms and spectra",
+  "nav.draw.tip": "Draw molecular structures",
   "pal.title": "Search",
   "pal.placeholder": "Number, formula or command…",
   "pal.empty": "Nothing found",
