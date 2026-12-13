@@ -48,7 +48,7 @@ On start or resume, load only the matching guidance. Use installed skills or rea
 - **The user decides**: show the evidence (scores, errors, parameters) and log every automatic choice; no disclaimers, no blocked results.
 - **Comments**: brief, on the why; 2-4 line header per module; no commented-out code.
 - **Light**: no bundler or heavy dependency.
-- **`.wasm` modules**: The implementing agent chooses the split. Functions used together share a module; a rare one gets its own, loaded at first use; small-and-needed-now never waits for big-and-later; start-up on a slow PC beats kB. Caps unchanged (`docs/agenti/wasm-caps.md`, `wasm-caps-log.md`).
+- **`.wasm` modules**: The implementing agent chooses the split. Functions used together share a module; a rare one gets its own, loaded at first use; small-and-needed-now never waits for big-and-later; start-up on a slow PC beats kB. Keep nominal size targets fixed. Allow up to 5% over each WASM target and the compact CLI catalog target. Never compound this margin or apply it to memory or protocol limits (`docs/agenti/wasm-caps.md`, `wasm-caps-log.md`).
 
 ## Coordination
 - Before assignment reconcile [pilot issues](https://github.com/Freeesta/mzlab/milestone/1), queue prompts and PRs by exact task ID. For migrated work GitHub tracks status, assignee and dependencies. Keep the Markdown prompt and queue row until reconciliation after merge. Keep unmatched tasks in CODA. Check main for completed, obsolete or duplicate work before migrating another batch. Keep owner decisions and blocked tasks out of dispatch.
