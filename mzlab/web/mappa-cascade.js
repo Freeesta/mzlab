@@ -20,7 +20,7 @@ export function paint(cv, j, w, h) {
   /** @type {{mz: number, height: number, tr: Float32Array}[]} */
   const ch = j.channels.map((/** @type {Record<string, any>} */ c) => ({ mz: c.mz, height: c.height, tr: b64f(c.data) }));
   const L = 78, R = 78, top = 10, bot = 30, n = ch.length; if (!n) return;
-  const step = (h - top - bot) / n, top1 = Math.max(...ch.map(c => c.height)) || 1, dec = j.hr ? 4 : 1;
+  const step = (h - top - bot) / (n + 0.6), amp = step * 1.6, top1 = Math.max(...ch.map(c => c.height)) || 1, dec = j.hr ? 4 : 1;
   const x = (/** @type {number} */ i) => L + (w - L - R) * (i + 0.5) / j.nrt;
   g.strokeStyle = line; g.beginPath(); g.moveTo(L, h - bot); g.lineTo(w - R, h - bot); g.stroke();
   g.fillStyle = ink; g.textAlign = "center";
@@ -28,7 +28,7 @@ export function paint(cv, j, w, h) {
   for (let t = 0; t <= nt; t++) { const rt = rt0 + (rt1 - rt0) * t / nt; g.fillText(rt.toFixed(1), L + (w - L - R) * t / nt, h - bot + 12); }
   g.fillText(T("casc.rt"), L + (w - L - R) / 2, h - 6);
   ch.forEach((c, k) => {
-    const base = h - bot - (k + 0.5) * step + step * 0.5, amp = step * 1.6;
+    const base = h - bot - k * step;
     g.strokeStyle = acc; g.lineWidth = 1.2; g.beginPath();
     c.tr.forEach((v, i) => { const y = base - v / top1 * amp; if (i) g.lineTo(x(i), y); else g.moveTo(x(i), y); }); g.stroke();
     g.strokeStyle = line; g.lineWidth = 0.5; g.beginPath(); g.moveTo(L, base); g.lineTo(w - R, base); g.stroke();

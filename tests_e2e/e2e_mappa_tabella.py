@@ -18,7 +18,8 @@ r = Run(port=8897, wd="/tmp/wd_mappa_tabella")
 M = "E.panels.find(q=>q.type==='map')"
 FT = M + "._mz.ft"
 try:
-    with sync_playwright() as p:
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as p:
+        FILES = [Path(shutil.copy2(f, Path(work) / ("batch," + f.name))) for f in FILES]
         b = p.chromium.launch(); r.b = b
         ctx = b.new_context(locale="en-US", viewport={"width": 1440, "height": 950}, accept_downloads=True)
         pg = ctx.new_page()
@@ -87,6 +88,7 @@ try:
             wait_for_js(pg, f"!!{FT} && !!{FT}.marked && /^Done/.test((document.querySelector('.pnl.map .mzft-s')||{{}}).textContent||'')")
             q = pg.evaluate(f"{FT}.marked"); lines = q.strip().split("\n")
             assert lines[0].startswith("file,id,area"), lines[0]
+            assert lines[1].startswith('"batch,'), lines[1]
             uni = pg.evaluate(f"(() => {{ const z = {FT}; return z.F.live.state().files.get(z.F.findStep(z.S.plan, 'features.union').id).text; }})()").strip().split("\n")
             assert sum(1 for l in uni if l.endswith("+marked.csv")) == 1, uni[:3]
             assert sum(1 for l in uni if l.endswith(",marked.csv")) == 1, [l for l in uni if "marked" in l]

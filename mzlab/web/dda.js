@@ -38,7 +38,8 @@ const DDA = (() => {
   const docked = (/** @type {Bag} */ p) => !!(p && p.extra);                                // only the extra MS2 panels sit beside the first one, under the Full Scan (which keeps the whole width)
   const extras = (/** @type {Bag} */ s1) => E.panels.filter((/** @type {Bag} */ q) => q.extra && q.dda === s1.id && q.el);
   // a file whose MS2 are tied to its Full Scans: DDA, or DIA windows fragmented every cycle (the engine's `dda` leaves DIA and PRM out since #4544, the trio keeps DIA)
-  const trio = (/** @type {Bag} */ f) => !!f && (f.dda || Array.isArray(f.acq) && f.acq.includes("DIA"));
+  const dia = (/** @type {Bag} */ f) => Array.isArray(f.acq) && f.acq.includes("DIA");
+  const trio = (/** @type {Bag} */ f) => !!f && (f.dda || dia(f));
   const target = (/** @type {Bag} */ s1) => { const a = E.active; return a && a.dda === s1.id && a.el ? a : byId(s1.duo); };   // the MS2 panel that receives the next choice: the active one of this Full Scan, else the first
   const joined = (/** @type {Bag} */ a, /** @type {Bag} */ b) => !!(a && b && (a.type === "chrom" || a.type === "xic") && b.type === "spec" && b.link === a.id && b.duo != null && byId(b.duo));        // chromatogram + Full Scan of a trio touch
   const set = (/** @type {Pannello} */ q, /** @type {Bag} */ o) => { let ch = false; for (const k in o) if (Math.abs((q[k] || 0) - o[k]) > 0.5) { q[k] = o[k]; ch = true; } if (ch) apply(q); return ch; };
@@ -134,13 +135,13 @@ const DDA = (() => {
     } catch (e) { return fail("selectMs2", e); }
   }
   // the MS2 scans of the file in the order of the acquisition, optionally only those of the followed ion
-  function list(/** @type {Pannello} */ s2, /** @type {Bag} */ D) {
+  function list(/** @type {Pannello} */ s2, /** @type {Bag} */ D, allowWindows = true) {
     const f = E.files[/** @type {number} */ (s2.k)], out = [];
     for (let i = 0; i < D.sid.length; i++) {
       if (s2.ion != null && !(D.prec[i] != null && Math.abs(D.prec[i] - s2.ion) <= tolOf(f, s2.ion))) continue;
       out.push(i);
     }
-    if (s2.ion != null && !out.length)                                      // never fragmented itself: the MS2 scans whose isolation window contained it
+    if (allowWindows && s2.ion != null && !out.length)                                      // never fragmented itself: the MS2 scans whose isolation window contained it
       for (let i = 0; i < D.sid.length; i++) if (D.lo[i] != null && D.lo[i] <= s2.ion && D.hi[i] >= s2.ion) out.push(i);
     return out;
   }
@@ -281,7 +282,7 @@ const DDA = (() => {
       x.ms2tri = true; x.cur = c.cur; c.ms2tri = false;
       s1.link = x.id; s1.src = x.id; x.ddaFollow = true;
       relayout(); fitHost(); ctl(x); ctl(s2); draw(c);
-      const lst = list(s2, D).filter(i => D.prec[i] != null && Math.abs(D.prec[i] - mz) <= tolOf(E.files[s2.k], mz));
+      const lst = list(s2, D, dia(f));      // initially require an exact precursor for DDA, allow isolation windows for DIA
       if (lst.length) await selectMs2(s2, D.sid[top(lst, await pints(f.k, D, lst, mz, tolOf(E.files[s2.k], mz)))]);        // the most intense one
       else { draw(s2); draw(s1); }
       draw(x); uiSave(); return true;

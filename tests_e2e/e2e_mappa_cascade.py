@@ -27,6 +27,16 @@ try:
             assert len(ch) <= 15 and ch == sorted(ch), ch
             wait_for_js(pg, INK + " > 200"); pg.screenshot(path=SH + "cascade_lr.png")
         step("«Cascade» opens, the channels come lowest m/z first and the canvas draws", opens)
+        def apex():
+            y = pg.evaluate("""() => {
+                const cv = document.createElement('canvas'), g = cv.getContext('2d'), ys = [];
+                g.lineTo = (x,y) => ys.push(y);
+                const data = btoa(String.fromCharCode(...new Uint8Array(new Float32Array([0,1,0]).buffer)));
+                __casc.paint(cv, {nrt:3,rt0:0,rt1:1,channels:[{mz:100,height:1,data}]}, 800, 600);
+                return Math.min(...ys);
+            }""")
+            assert 0 < y < 300, y
+        step("the apex of a single channel fits inside the canvas", apex)
         def count():
             pg.fill("dialog.casc [data-c=n]", "4"); pg.keyboard.press("Tab")
             wait_for_js(pg, "window.__casc.last?.n === 4"); assert pg.evaluate("window.__casc.last.channels.length") <= 4

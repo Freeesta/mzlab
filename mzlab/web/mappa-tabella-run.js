@@ -168,10 +168,12 @@ async function showMarked(/** @type {any} */ z, /** @type {Map<string, any>} */ 
   const f = files.get(z.markId), u = files.get(z.F.findStep(z.S.plan, "features.union").id + ".union"), host = z.box.querySelector(".mzft-h"); if (!f || !u || !host) throw new Error("Missing marked rows");
   /** @type {Map<string, string>} */ const at = new Map();          // target id -> «M1 (with a table row)» / «M2 (new)»
   for (const t of JSON.parse(u.text).targets || []) { const own = (t.members || []).filter((/** @type {any} */ r) => r.series === MARKED); if (own.length) at.set(t.id, own.map((/** @type {any} */ r) => r.id).join("+") + " → " + t.id + " (" + T(own.length < (t.members || []).length ? "mapft.marked.joined" : "mapft.marked.new") + ")"); }
-  const lines = f.text.split("\n"), mine = [lines[0], ...lines.slice(1).filter((/** @type {string} */ l) => at.has(l.split(",")[1]))].join("\n") + "\n";
   const box = document.createElement("div"); box.className = "mzft-m"; box.style.cssText = "max-height:260px;overflow:auto"; host.prepend(box);   // first, and long lists scroll inside
   const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = [...at.values()].join(" · ");
   box.append(note); z.marked = f.text; z.markedIds = [...at.keys()];          // the bytes of the run and the targets of the points, kept for the tests
-  const item = { type: "table", label: "marked-rows.csv", text: async () => mine };
+  const item = { type: "table", label: "marked-rows.csv", text: async () => {
+    /** @type {string[][]} */ const rows = z.F.parseCsv(f.text);
+    return rows.filter((row, i) => !i || at.has(row[1])).map(row => row.map(v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(",")).join("\n") + "\n";
+  } };
   await z.F.viewFor("table", item).open(box, item);
 }
