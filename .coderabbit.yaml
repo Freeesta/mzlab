@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: >-
+  Be concise. Lead with the concrete failure, trigger and smallest fix.
+  Group repeated causes. Skip praise, style preferences and CI duplicates.
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 5
+  high_level_summary: false
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: false
+  collapse_walkthrough: true
+  path_instructions:
+    - path: "crates/**/*.rs"
+      instructions: >-
+        Prioritize silent data loss, units, numerical accuracy, damaged spectra,
+        and byte parity between WASM and native/CLI. Give a minimal failing
+        input where possible. Use synthetic data only.
+    - path: "mzlab/web/**/*.js"
+      instructions: >-
+        Check scientific units, stale sample state, identification confidence,
+        and parity with desktop results. Keep lab data local.

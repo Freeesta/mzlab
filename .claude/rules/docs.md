@@ -2,6 +2,7 @@
 paths:
   - "docs/agenti/**"
   - "CLAUDE.md"
+  - "AGENTS.md"
 ---
 # Docs rules
 Everything in the repo is English (code, comments, docs, test names, messages, saved formats): no Italian anywhere.
