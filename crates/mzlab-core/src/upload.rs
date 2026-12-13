@@ -149,7 +149,8 @@ pub fn prepare_parallelo<R: ReadAt, R2: ReadAt + Send>(
 }
 
 fn from_mzml_table(t: Table, name: &str, size: u64, sha256: String, probe: String) -> Prepared {
-    let table = late::table_with(t, late::source_text(name, size, &probe, &sha256));
+    let losses = crate::readers::Losses::of(t.declared, t.rows.len(), crate::readers::TRUNCATED);
+    let table = late::table_with(t, late::source_text(name, size, &probe, &sha256, losses));
     Prepared {
         table,
         sha256,

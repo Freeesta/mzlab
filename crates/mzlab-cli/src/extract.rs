@@ -48,7 +48,7 @@ pub(crate) fn with_tmp<T>(tag: &str, f: impl FnOnce(&Path) -> Result<T>) -> Resu
 }
 
 /// The mzML of the sample read (the file itself, or the shell the reader builds for a vendor sample) and the position of that sample in `ids`.
-fn open_mzml(
+pub(crate) fn open_mzml(
     file: &Path,
     l: Option<&mut Box<dyn mzlab_core::readers::Reader>>,
     label: &str,
@@ -62,7 +62,7 @@ fn open_mzml(
     let k = crate::flow_set::sample_index(label, ids)?;
     // the chromatograms (SIM, SRM, UV) come from the mzML shell the site reads (`readers_mzml::guscio`)
     let mut shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
-    if is_mzml(file) && l.index_without_tic(k)?.is_empty() {
+    if is_mzml(file) {
         // Preserve the header in the shell itself: open_items computes Facts again.
         // Match guscio's polarity note after the arrays so their offsets stay valid.
         let (mut original, _) = open_mzml(file, None, label, ids)?;

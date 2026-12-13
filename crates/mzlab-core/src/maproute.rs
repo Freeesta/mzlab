@@ -246,6 +246,9 @@ fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
         return None;
     }
     let mut a = parse_ask(q, false)?;
+    if let Some((_, _, lo, hi, _, _)) = a.region {
+        if a.log && !(hi / lo).is_finite() { return None; }
+    }
     a.bg = q.get("bg") != Some("0");
     Some((a, n))
 }
@@ -432,6 +435,7 @@ fn cascade_region_requires_all_four_bounds() {
         "rt0=1&rt1=2&mz0=300&mz1=400"
     )));
     for partial in [
+        "rt0=0&rt1=1&mz0=1e-310&mz1=1e308&mzscale=log&bg=0",
         "rt0=-inf&rt1=inf&mz0=120&mz1=260&bg=0",
         "rt0=1&rt1=2&mz0=300&mz1=inf",
         "rt0=-1e308&rt1=1e308&mz0=120&mz1=260",

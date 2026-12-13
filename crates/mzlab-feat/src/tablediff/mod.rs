@@ -160,14 +160,24 @@ pub(crate) fn row_area(t: &Aligned, r: usize) -> Option<f64> {
         .sum()
 }
 
+fn kind_by_hash<'a>(samples: &'a [Sample], hash: &str, name: &str) -> Option<&'a str> {
+    let mut matching = samples.iter().filter(|x| x.sha256 == hash);
+    let first = matching.next()?;
+    if matching.next().is_none() {
+        return Some(&first.kind);
+    }
+    let mut exact = samples.iter().filter(|x| x.sha256 == hash && x.file == name);
+    let row = exact.next()?;
+    exact.next().is_none().then_some(row.kind.as_str())
+}
+
 /// Rows of `s` at the blank level under `samples` (`None` without both a blank and a sample among its files).
 fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
     let kind = |k: usize| {
         let sha = s.shas.get(k).filter(|h| !h.is_empty() && *h != &s.names[k]);
         if let Some(hash) = sha {
-            let mut matches = samples.iter().filter(|x| &x.sha256 == hash);
-            if let Some(x) = matches.next() {
-                return matches.next().is_none().then_some(x.kind.as_str());
+            if samples.iter().any(|x| &x.sha256 == hash) {
+                return kind_by_hash(samples, hash, &s.names[k]);
             }
         }
         let mut exact = samples.iter().filter(|x| x.file == s.names[k]);

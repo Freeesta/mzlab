@@ -104,7 +104,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 One trace per strong m/z.
 
 ```
-mzlab-cli trace cascade FILE
+mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -119,4 +119,4 @@ mzlab-cli trace cascade FILE
 
 Output: JSON.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).

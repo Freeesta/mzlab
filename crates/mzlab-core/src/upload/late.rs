@@ -14,9 +14,13 @@ use {
 };
 
 /// The `source` object of the metadata of an mzML.
-pub(super) fn source_text(name: &str, size: u64, probe: &str, sha256: &str) -> String {
+pub(super) fn source_text(name: &str, size: u64, probe: &str, sha256: &str, losses: crate::readers::Losses) -> String {
     let mut source = Out::default();
     source_head(&mut source, name, size, probe, sha256);
+    if losses.partial() {
+        source.raw(r#","lost":"#);
+        crate::json::write_value(&mut source, &losses.note());
+    }
     source.raw("}");
     source.0
 }
@@ -50,6 +54,7 @@ pub fn prepare_late<R: ReadAt, R2: ReadAt + Send + 'static>(
     let prints =
         std::thread::spawn(move || fingerprint(&mut r2, size, Passata::without_sha1(size)));
     let t = scantable::read(&mut Windowed::new(r, size), size)?;
+    let losses = crate::readers::Losses::of(t.declared, t.rows.len(), crate::readers::TRUNCATED);
     let name = name.to_string();
     let mut prints = Some(prints);
     Ok((table_with(t, String::new()), move || {
@@ -59,6 +64,6 @@ pub fn prepare_late<R: ReadAt, R2: ReadAt + Send + 'static>(
         let (sha256, _, probe) = h
             .join()
             .unwrap_or_else(|_| Err(Error::new("error.workStopped").with("detail", "hash")))?;
-        Ok(source_text(&name, size, &probe, &sha256))
+        Ok(source_text(&name, size, &probe, &sha256, losses))
     }))
 }
