@@ -353,6 +353,46 @@ export function drawIndex(count, previous) {
   return deck.charCodeAt(0) - 48;
 }
 
+/** @param {string} kind @param {(d:string,color?:string)=>SVGPathElement} path */
+function drawSketch(kind, path) {
+  const parts = sketches[kind].map(([d,c]) => path(d,c));
+  const last = parts[parts.length-1];
+  last.style.transformOrigin = "36px 26px";
+  if (kind === "drop" || kind === "watermelon" || kind === "flask" || kind === "crystal" || kind === "lemon") {
+    const fx = path(kind === "watermelon" ? "M30 32l-1-2M42 32l1-2" : "M31 22a2 2 0 1 1 0 .1M43 20a1 1 0 1 1 0 .1");
+    fx.style.transformOrigin = "36px 32px";
+    return (/** @type {number} */ t) => {
+      fx.style.opacity = t < 0 ? "0" : String(1-t);
+      fx.style.transform = `translateY(${-14*t}px) scaleX(${1+3*t})`;
+    };
+  }
+  if (!["pinwheel","protein","jellyfish","electron","peak","isotopes","cherry","vial","tube","stirrer"].includes(kind)) return null;
+  return (/** @type {number} */ t) => {
+    const pulse = t < 0 ? Math.sin(age*10) : Math.sin(t*7)*(1-t);
+    if (kind === "vial" || kind === "tube") last.style.transform = `skewY(${pulse*9}deg)`;
+    if (kind === "stirrer") last.style.transform = `rotate(${Math.max(t,0)*720}deg)`;
+    if (kind === "cherry") {
+      parts[2].style.transform = `translateX(${pulse*3}px)`;
+      parts[3].style.transform = `translateX(${-pulse*3}px)`;
+    }
+    if (kind === "pinwheel") {
+      for (const p of [parts[0],parts[1]]) {
+        p.style.transformOrigin = "36px 23px";
+        p.style.transform = `rotate(${t < 0 ? age*480 : 360*t}deg)`;
+      }
+    }
+    if (kind === "protein") last.style.transform = `scaleX(${1+.16*pulse})`;
+    if (kind === "jellyfish") parts[0].style.transform = `translateX(${pulse*4}px)`;
+    if (kind === "electron") {
+      parts[0].style.transformOrigin = "36px 24px";
+      parts[0].style.transform = `rotate(${t < 0 ? age*180 : 360*t}deg)`;
+    }
+    if (kind === "peak") parts[0].style.transform = `skewX(${pulse*5}deg)`;
+    if (kind === "isotopes") parts.forEach((p,i) => { p.style.transform = `translateY(${-Math.abs(pulse)*i*2}px)`; });
+  };
+  return null;
+}
+
 /** @param {SVGSVGElement} svg @param {string} kind */
 export function drawGuest(svg, kind) {
   svg.replaceChildren();
@@ -365,43 +405,8 @@ export function drawGuest(svg, kind) {
     return p;
   }
   const tint = "color-mix(in srgb,var(--accent) 23%,transparent)";
-  if (kind in sketches) {
-    const parts = sketches[kind].map(([d,c]) => path(d,c));
-    const last = parts[parts.length-1];
-    last.style.transformOrigin = "36px 26px";
-    if (kind === "drop" || kind === "watermelon" || kind === "flask" || kind === "crystal" || kind === "lemon") {
-      const fx = path(kind === "watermelon" ? "M30 32l-1-2M42 32l1-2" : "M31 22a2 2 0 1 1 0 .1M43 20a1 1 0 1 1 0 .1");
-      fx.style.transformOrigin = "36px 32px";
-      return (/** @type {number} */ t) => {
-        fx.style.opacity = t < 0 ? "0" : String(1-t);
-        fx.style.transform = `translateY(${-14*t}px) scaleX(${1+3*t})`;
-      };
-    }
-    if (!["pinwheel","protein","jellyfish","electron","peak","isotopes","cherry","vial","tube","stirrer"].includes(kind)) return null;
-    return (/** @type {number} */ t) => {
-      const pulse = t < 0 ? Math.sin(age*10) : Math.sin(t*7)*(1-t);
-      if (kind === "vial" || kind === "tube") last.style.transform = `skewY(${pulse*9}deg)`;
-      if (kind === "stirrer") last.style.transform = `rotate(${Math.max(t,0)*720}deg)`;
-      if (kind === "cherry") {
-        parts[2].style.transform = `translateX(${pulse*3}px)`;
-        parts[3].style.transform = `translateX(${-pulse*3}px)`;
-      }
-      if (kind === "pinwheel") {
-        for (const p of [parts[0],parts[1]]) {
-          p.style.transformOrigin = "36px 23px";
-          p.style.transform = `rotate(${t < 0 ? age*480 : 360*t}deg)`;
-        }
-      }
-      if (kind === "protein") last.style.transform = `scaleX(${1+.16*pulse})`;
-      if (kind === "jellyfish") parts[0].style.transform = `translateX(${pulse*4}px)`;
-      if (kind === "electron") {
-        parts[0].style.transformOrigin = "36px 24px";
-        parts[0].style.transform = `rotate(${t < 0 ? age*180 : 360*t}deg)`;
-      }
-      if (kind === "peak") parts[0].style.transform = `skewX(${pulse*5}deg)`;
-      if (kind === "isotopes") parts.forEach((p,i) => { p.style.transform = `translateY(${-Math.abs(pulse)*i*2}px)`; });
-    };
-  } else if (kind === "apple" || kind === "pear") {
+  if (kind in sketches) return drawSketch(kind, path);
+  if (kind === "apple" || kind === "pear") {
     const apple = kind === "apple";
     path(apple ?
       "M36 13C14 3 16 32 27 41Q30 44 36 41C47 50 58 22 50 14Q46 8 36 13Z" :
