@@ -14,6 +14,7 @@
     "modello.d.ts",
     "globali.d.ts",
     "manuale.d.ts",
+    "../../TP_Mine/lazy/feature-diff.js",
     "../../mzlab/web/archivio.js",
     "../../mzlab/web/normative-scarica.js",
     "../../mzlab/web/telefono-tabelle.js",

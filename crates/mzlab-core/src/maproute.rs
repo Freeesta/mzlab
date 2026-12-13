@@ -261,8 +261,8 @@ fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> R
     };
     let Some(r) = route(items, routes, k) else { return Ok(None) };
     let m = one_map(r, &a, &g, mz1)?;
-    // cells of a high-resolution file are narrow: a peak covers a few of them, so two channels must be 3 cells apart
-    let sep = if hr { 2 } else { 0 };
+    // Whole-file HR grids have nominal 1 Da cells too. Only fine cells can oversample a peak.
+    let sep = cascade_separation(hr, g.dmz);
     let picks = crate::mapcascade::pick(&m, g.nrt, g.nmz, n, sep);
     let dlog = if a.log { libm::log(mz1 / g.mz0) / g.nmz as f64 } else { 0.0 };
     let centre = |j: usize| if a.log { g.mz0 * libm::exp((j as f64 + 0.5) * dlog) } else { g.mz0 + (j as f64 + 0.5) * g.dmz };
@@ -397,4 +397,15 @@ pub fn map_route<R: ReadAt>(path: &str, items: &[ItemMeta], routes: &mut Table<R
         "/api/mapcascade" => cascade(items, routes, q),
         _ => sticks(items, routes, q),
     }
+}
+
+fn cascade_separation(hr: bool, dmz: f64) -> usize {
+    if hr && dmz < 0.5 { 2 } else { 0 }
+}
+
+#[test]
+fn nominal_cells_keep_separated_hr_channels() {
+    let m = [0.0, 5.0, 0.0, 3.0, 0.0];
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 1.0)).len(), 2);
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.01)).len(), 1);
 }

@@ -2,7 +2,7 @@
 `view` stand in for the engine, which `tests/test_tablediff_wasm.py`, `crates/mzlab-feat/tests/tablediff.rs` and the app test prove): picking a `.mzfeat` sends its bytes to the session, one chip per
 class shows its count, a chip keeps only the rows of this table in that class and a second click shows them all again, the gained rows are counted but their chip is off, the recipe values that
 differ are named, × closes the comparison, and an error of the engine is shown. Run from the repo root: python3 tests_e2e/e2e_tabui_diff.py"""
-# covers: TP_Mine/js/37_feature_diff.js, docs/schemi/tablediff-1.json
+# covers: TP_Mine/js/37_feature_diff.js, TP_Mine/lazy/feature-diff.js, docs/schemi/tablediff-1.json
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -56,7 +56,8 @@ try:
         pg.evaluate(STUB); pg.wait_for_selector("#df-host #ft-t tbody tr.clk", timeout=20000)
         def closed():
             assert pg.evaluate(rows) == "1,2,3,4"
-            assert pg.locator("#df-host #ft-diff").is_hidden(), "no comparison before a table is picked"
+            assert not pg.locator("#df-host #ft-diff").count(), "comparison UI waits for a file"
+            assert not pg.evaluate("performance.getEntriesByType('resource').some(r => r.initiatorType==='script' && r.name.endsWith('/lazy/feature-diff.js'))")
             assert pg.locator("#df-host #ft-diffb").is_enabled()
         step("before a table is picked the bar of classes is hidden", closed)
         def picked():

@@ -60,6 +60,14 @@ pub(crate) struct Side {
     pub shas: Vec<String>,
     pub recipe: String,
     pub unit: bool,
+    pub invalid: usize,
+}
+
+fn usable(t: &Aligned, r: usize) -> bool {
+    t.mz[r].is_finite()
+        && t.mz[r] > 0.0
+        && t.rt[r].is_finite()
+        && t.q3.get(r).is_none_or(|x| x.is_finite())
 }
 
 fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
@@ -68,6 +76,12 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
             .with("table", which)
             .with("detail", e.key.to_string())
     })?;
+    let invalid = (0..t.len()).filter(|&r| !usable(&t, r)).count();
+    if invalid > 0 && invalid == t.len() {
+        return Err(Error::new("err.tablediff.table")
+            .with("table", which)
+            .with("detail", format!("{invalid} rows with invalid coordinates")));
+    }
     let recipe = meta
         .get("recipe")
         .and_then(Value::str)
@@ -75,6 +89,7 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
         .to_string();
     let origin = origin_from_meta(&meta);
     Ok(Side {
+        invalid,
         unit: crate::recipe::is_unit_text(&recipe),
         names: input_names(&meta),
         // a file without its SHA-256 is known by its name
@@ -141,16 +156,23 @@ pub(crate) fn row_area(t: &Aligned, r: usize) -> f64 {
 /// Rows of `s` at the blank level under `samples` (`None` without both a blank and a sample among its files).
 fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
     let kind = |k: usize| {
-        samples
-            .iter()
-            .find(|x| x.file == s.names[k])
-            .map(|x| x.kind.as_str())
+        let mut exact = samples.iter().filter(|x| x.file == s.names[k]);
+        if let (Some(x), None) = (exact.next(), exact.next()) {
+            return Some(x.kind.as_str());
+        }
+        let sha = s.shas.get(k)?;
+        if sha.is_empty() || sha == &s.names[k] {
+            return None;
+        }
+        let mut by_sha = samples.iter().filter(|x| &x.sha256 == sha);
+        let x = by_sha.next()?;
+        by_sha.next().is_none().then_some(x.kind.as_str())
     };
     let blank: Vec<usize> = (0..s.names.len())
         .filter(|&k| kind(k) == Some("blank"))
         .collect();
     let sample: Vec<usize> = (0..s.names.len())
-        .filter(|&k| !matches!(kind(k), Some("blank") | None))
+        .filter(|&k| !matches!(kind(k), Some("blank" | "dark") | None))
         .collect();
     if blank.is_empty() || sample.is_empty() || s.names.len() != s.t.n_files {
         return None;

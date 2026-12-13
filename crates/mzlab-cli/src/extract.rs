@@ -131,7 +131,12 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let mut routes = Routes::new(crate::open(&idx)?);
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let (mut m, k) = open_mzml(file, l.as_mut(), &label, &ids)?;
-    let chroms = m.chromatograms(end)?;
+    let mut chroms = m.chromatograms(end)?;
+    if mzml && l.is_some() && !chroms.is_empty() {
+        // The Numpress reader expands the arrays, but the shell retains only part of each header.
+        let (mut original, _) = open_mzml(file, None, &label, &ids)?;
+        restore_headers(&mut chroms, original.chromatograms(0)?);
+    }
     let facts: Facts = mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
     routes.pon_cromatogrammi(&name, &chroms, &facts);
     let note = if !mzml && sample.is_none() {
@@ -406,3 +411,33 @@ pub(crate) fn jnum(v: f64) -> String {
 #[cfg(test)]
 #[path = "extract_tests.rs"]
 pub(crate) mod tests;
+
+fn restore_headers(chroms: &mut [Chrom], original: Vec<Chrom>) {
+    let by_id: std::collections::HashMap<_, _> = original.iter().map(|c| (&c.id, c)).collect();
+    for c in chroms {
+        if let Some(h) = by_id.get(&c.id) {
+            c.ce = h.ce.or(c.ce);
+            c.dwell = h.dwell.or(c.dwell);
+        }
+    }
+}
+
+#[test]
+fn numpress_metadata_uses_original_energy_and_shell_offsets() {
+    let id = String::from("SRM SIC Q1=100 Q3=50");
+    let mut shell = [Chrom {
+        id: id.clone(),
+        start: 20,
+        ..Chrom::default()
+    }];
+    restore_headers(
+        &mut shell,
+        vec![Chrom {
+            id,
+            start: 40,
+            ce: Some(20.0),
+            ..Chrom::default()
+        }],
+    );
+    assert_eq!((shell[0].start, shell[0].ce), (20, Some(20.0)));
+}

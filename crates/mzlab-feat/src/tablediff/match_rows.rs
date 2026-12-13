@@ -135,7 +135,7 @@ fn second_chance(
     let alone_b: Vec<usize> = order.iter().copied().filter(|&j| !linked[na + j]).collect();
     let wide: Vec<Vec<usize>> = (0..na)
         .map(|i| {
-            if linked[i] {
+            if linked[i] || !super::usable(a, i) {
                 Vec::new()
             } else {
                 links(a, i, b, &alone_b, p, p.move_factor)
@@ -162,11 +162,11 @@ pub fn groups(
     blanks: (Option<&[bool]>, Option<&[bool]>),
 ) -> Vec<Group> {
     let (na, nb) = (a.len(), b.len());
-    let mut order: Vec<usize> = (0..nb).collect();
+    let mut order: Vec<usize> = (0..nb).filter(|&r| super::usable(b, r)).collect();
     order.sortc_by(|&x, &y| b.mz[x].total_cmp(&b.mz[y]).then(x.cmp(&y)));
     let mut up: Vec<usize> = (0..na + nb).collect();
     let mut linked = vec![false; na + nb];
-    for i in 0..na {
+    for i in (0..na).filter(|&r| super::usable(a, r)) {
         for j in links(a, i, b, &order, p, 1.0) {
             let (x, y) = (find(&mut up, i), find(&mut up, na + j));
             up[x.max(y)] = x.min(y);
@@ -176,11 +176,11 @@ pub fn groups(
     }
     let moved_of_a = second_chance(a, b, &order, &linked, p);
     let mut members: Vec<(Vec<usize>, Vec<usize>)> = vec![(Vec::new(), Vec::new()); na + nb];
-    for i in 0..na {
+    for i in (0..na).filter(|&r| super::usable(a, r)) {
         let r = find(&mut up, i);
         members[r].0.push(i);
     }
-    for j in 0..nb {
+    for j in (0..nb).filter(|&r| super::usable(b, r)) {
         let r = find(&mut up, na + j);
         members[r].1.push(j);
     }

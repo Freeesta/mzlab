@@ -40,7 +40,7 @@ impl IdxBuilder {
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
-            mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap())?;
+            let _slot = mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap())?;
             upload::with_parallel_prints(
                 || Ok(files()),
                 |impronte| {

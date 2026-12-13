@@ -51,10 +51,10 @@ See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file m
 
 ## `file index`
 
-Pre-build the index cache.
+Build index cache.
 
 ```
-mzlab-cli file index FILE... [--sample ID] [--out PATH]
+mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]
 ```
 
 | Argument | Kind | Required |
@@ -73,7 +73,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `file inventory`
 
-Contents of a .wiff + .wiff.scan.
+WIFF pair contents.
 
 ```
 mzlab-cli file inventory FILE.wiff... [--full]
@@ -162,7 +162,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 
 ## `file channels`
 
-Channels of a file as JSON.
+Channels JSON.
 
 ```
 mzlab-cli file channels FILE [--sample LIST] [--out PATH]
@@ -185,7 +185,7 @@ See also: `trace chrom`, `peak table`.
 
 ## `file pair`
 
-Other half of a SCIEX pair.
+SCIEX companion file.
 
 ```
 mzlab-cli file pair FILE... [--json]

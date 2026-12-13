@@ -51,6 +51,25 @@ fn split(line: &str, d: char) -> Vec<String> {
     out
 }
 
+/// CSV targets can supply a sign per row. Preserve known table signs only if a row actually does so.
+pub fn signed_targets(text: &str) -> bool {
+    let mut lines = text.lines();
+    let Some(header) = lines.next() else {
+        return false;
+    };
+    let Some(i) = split(header, ',')
+        .iter()
+        .position(|v| v.eq_ignore_ascii_case("polarity"))
+    else {
+        return false;
+    };
+    lines.filter(|l| !l.trim_start().starts_with('#')).any(|l| {
+        split(l, ',')
+            .get(i)
+            .is_some_and(|v| matches!(polarity(v), Some(Some(_))))
+    })
+}
+
 /// The delimiter that cuts the header into most fields (`,` on a tie).
 fn delimiter(header: &str) -> char {
     [',', ';', '\t']

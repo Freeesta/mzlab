@@ -81,6 +81,13 @@ try:
             pg.locator("#qcal-dlg .qcal-go", has_text="unknown_1").first.click()
             pg.wait_for_function("!document.querySelector('#qcal-dlg[open]') && E.files[E.cur] && E.files[E.cur].file === 'unknown_1.mzML'", timeout=30000)
         step("a sample's name opens its chromatogram", go)
+        def point():
+            pg.locator("#manint [data-qcal]").click()
+            dot = pg.locator("#qcal-dlg[open] .qcal-pt").first
+            sample = dot.get_attribute("data-go")
+            dot.press("Enter")
+            pg.wait_for_function("s => !document.querySelector('#qcal-dlg[open]') && E.files[E.cur].file === s + '.mzML'", arg=sample)
+        step("Enter on a calibration point opens its sample", point)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:

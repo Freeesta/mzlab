@@ -10,7 +10,7 @@ pub(super) fn key(ik: &str, name: &str) -> (String, String) {
         }
     }
     let mut n = words.concat().to_lowercase();
-    n.retain(|c| c.is_ascii_alphanumeric());
+    n.retain(char::is_alphanumeric);
     if n.starts_with("unknown") || matches!(n.as_str(), "na" | "null") {
         n.clear();
     }
@@ -23,6 +23,8 @@ pub(super) fn same(a: &(String, String), b: &(String, String)) -> bool {
 
 #[test]
 fn the_next_distinct_hit_survives_compaction() {
+    assert!(!same(&key("AAA", "α-acid"), &key("BBB", "β-acid")));
+    assert!(same(&key("", "Α-acid"), &key("", "α acid [M+H]+")));
     let first = key("AAAAAAAAAAAAAA-B", "A-cid [M+H]+");
     let hits = [key("", "Acid M-Na"), key("", "B")];
     assert_eq!(hits.iter().position(|x| !same(&first, x)), Some(1));

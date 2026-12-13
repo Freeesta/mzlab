@@ -52,20 +52,28 @@ pub fn decodes_alone(f: Format) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
 
-/// Keep room for each worker's independent reader and scan index. The serial
-/// reader is already covered by check_reader. Fall back to serial if necessary.
+/// Only one Thermo build may claim the process-wide decoder budget at a time.
+/// The guard spans decoding and is released on every return path. Non-Thermo
+/// builds need no decoder queues and do not contend for this slot.
+static DECODER_SLOT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Hold the returned guard until the index writer finishes. Keep room for the
+/// serial reader, each worker's scan table and its queue of decoded spectra.
+#[must_use = "keep the decoder slot through the index build"]
 pub fn fit_readers(
     par: &mut Option<Par<'_>>,
     reader: &mut dyn Reader,
     sample: usize,
     peaks: usize,
     cap: usize,
-) -> Result<()> {
-    if let Some(p) = par {
-        let scans = reader.index(sample)?.len();
-        p.decoders = fitting(p.decoders, scans, peaks, cap);
-    }
-    Ok(())
+) -> Result<Option<std::sync::MutexGuard<'static, ()>>> {
+    let Some(p) = par else {
+        return Ok(None);
+    };
+    let slot = DECODER_SLOT.lock().unwrap_or_else(|e| e.into_inner());
+    let scans = reader.index(sample)?.len();
+    p.decoders = fitting(p.decoders, scans, peaks, cap);
+    Ok(Some(slot))
 }
 
 // Limit the point buffers a worker can send. Larger scans are decoded by the caller.

@@ -72,6 +72,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion formula",
     "file method",
     "table polpair",
+    "table diff",
     "campaign decide",
     "table row",
     "table slots",

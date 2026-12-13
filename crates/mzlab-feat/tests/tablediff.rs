@@ -227,3 +227,71 @@ fn the_golden_text_is_the_engine_text() {
     );
     assert_eq!(csv.as_bytes(), read("tablediff.csv"));
 }
+
+#[test]
+fn invalid_coordinates_are_refused() {
+    let bad = file(
+        &table(&[(200.0, f64::NAN, UP)]),
+        &Recipe::default(),
+        &"9".repeat(64),
+    );
+    let err = diff(&bad, &bad, "", "", false).unwrap_err();
+    assert_eq!(err.key, "err.tablediff.table");
+}
+
+#[test]
+fn hashed_sample_roles_ignore_dark_areas() {
+    let inputs: Vec<_> = (0..FILES)
+        .map(|k| (format!("renamed{k}.mzML"), format!("{k}").repeat(64)))
+        .collect();
+    let mut roles = mzlab_feat::samples::propose(&inputs);
+    for (s, kind) in roles
+        .iter_mut()
+        .zip(["blank", "sample", "dark", "dark", "dark"])
+    {
+        s.kind = kind.into();
+    }
+    let make = |blank| {
+        file(
+            &table(&[(200.0, 5.0, [blank, 100.0, 1000.0, 1000.0, 1000.0])]),
+            &Recipe::default(),
+            &"4".repeat(64),
+        )
+    };
+    let doc = diff(
+        &make(10.0),
+        &make(40.0),
+        "",
+        &mzlab_feat::samples::to_json(&roles),
+        false,
+    )
+    .unwrap();
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    assert_eq!(
+        v.get("counts").unwrap().get("blank_changed").unwrap().f64(),
+        Some(1.0)
+    );
+}
+
+#[test]
+fn keep_valid_rows_and_report_exclusions() {
+    let a = file(
+        &table(&[(200.0, f64::NAN, UP), (250.0, 5.0, UP)]),
+        &Recipe::default(),
+        &"9".repeat(64),
+    );
+    let b = file(
+        &table(&[(250.0, 5.0, UP)]),
+        &Recipe::default(),
+        &"9".repeat(64),
+    );
+    let doc = diff(&a, &b, "", "", false).unwrap();
+    assert!(doc.contains("invalid coordinates: A=1, B=0"));
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    let counts = v.get("counts").unwrap();
+    assert_eq!(counts.get("kept").unwrap().f64(), Some(1.0));
+    assert_eq!(counts.get("lost").unwrap().f64(), Some(0.0));
+    assert!(diff(&b, &a, "", "", true)
+        .unwrap()
+        .contains("invalid coordinates: A=0 B=1"));
+}

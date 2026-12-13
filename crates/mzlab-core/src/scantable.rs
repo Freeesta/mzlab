@@ -470,7 +470,7 @@ impl<R: ReadAt> Source<'_, R> {
 }
 
 mod source;
-use source::{find, find_spectrum, find_tag, is_spectrum_tag, Source};
+use source::{find, find_spectrum, is_spectrum_tag, Source};
 
 /// Largest index list that is read (128 MiB, about 3 million scans); a longer one is taken as a stale offset and the file is walked.
 const INDEX_LIST_CAP: u64 = 128 << 20;

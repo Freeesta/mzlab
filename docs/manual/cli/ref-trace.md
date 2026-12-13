@@ -77,7 +77,7 @@ See also: `peak table`, [`trace chrom`](#trace-chrom), `chrom.transitions`, `raw
 
 ## `trace background`
 
-A file's background trace as JSON.
+Background trace JSON.
 
 ```
 mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]

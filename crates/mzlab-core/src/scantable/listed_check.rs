@@ -35,19 +35,30 @@ pub(super) fn skipped(first: &mut Option<usize>, i: usize, h: &[u8]) -> bool {
 pub(super) fn more_after<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<bool> {
     let chunk = src.read(from, from + (64 << 10))?;
     let stop = find(&chunk, b"</spectrumList").unwrap_or(chunk.len());
-    let more = find_spectrum(&chunk[..stop]).is_some();
+    // No closing tag in the window means the index has not established completeness.
+    let more = stop == chunk.len() || find_spectrum(&chunk[..stop]).is_some();
     src.give(chunk);
     Ok(more)
 }
 
-/// Whether a spectrum ends right before `first` (the first listed one): the list left out the spectra before it.
+/// Trust the first offset only when the list opener directly precedes it.
+/// Ambiguous gaps (long whitespace, comments or missing tags) use the full walk.
 pub(super) fn one_before<R: ReadAt>(src: &mut Source<'_, R>, first: u64) -> Result<bool> {
-    let chunk = src.read(first.saturating_sub(256), first)?;
-    let end = chunk
-        .iter()
-        .rposition(|c| !c.is_ascii_whitespace())
-        .map_or(0, |p| p + 1);
-    Ok(chunk[..end].ends_with(b"</spectrum>"))
+    let chunk = src.read(first.saturating_sub(4096), first)?;
+    let start = chunk.iter().rposition(|&b| b == b'<');
+    let first_ok = start.is_some_and(|at| {
+        let tag = &chunk[at..];
+        tag.starts_with(b"<spectrumList")
+            && tag
+                .get(13)
+                .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>')
+            && tag
+                .iter()
+                .position(|&b| b == b'>')
+                .is_some_and(|end| tag[end + 1..].iter().all(u8::is_ascii_whitespace))
+    });
+    src.give(chunk);
+    Ok(!first_ok)
 }
 
 /// Where the first `</spectrum>` after `from` (the start of the last listed spectrum) is.
@@ -63,4 +74,20 @@ pub(super) fn end_tag<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<O
         }
         n *= 4;
     }
+}
+
+#[test]
+fn uncertain_offsets_need_a_walk() {
+    let mut bytes =
+        br#"<spectrumList count="2"><spectrum index="0"></spectrum><!-- gap -->"#.to_vec();
+    let first = bytes.len() as u64;
+    bytes.extend_from_slice(&[b' '; 65537]);
+    bytes.extend_from_slice(br#"<spectrum index="1"></spectrum></spectrumList>"#);
+    let mut src = Source {
+        size: bytes.len() as u64,
+        r: &mut bytes,
+        spare: Vec::new(),
+    };
+    assert!(one_before(&mut src, first).unwrap());
+    assert!(more_after(&mut src, first).unwrap());
 }

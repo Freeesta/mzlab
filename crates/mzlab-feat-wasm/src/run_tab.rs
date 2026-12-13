@@ -194,7 +194,7 @@ pub fn flow_series_csv(
     csv.map(|c| u::signed_csv(c, sign)).map_err(crate::js_err)
 }
 
-/// The polarity a series table was made in (`mzlab_feat::union::table_polarity`): 1, -1 or 0 when its recipe does not say.
+/// The polarity a series table was made in (`mzlab_feat::union::table_polarity`): 1, -1, 0 when unknown or 2 for a CSV carrying row signs.
 #[wasm_bindgen]
 pub fn flow_table_polarity(table: &[u8]) -> std::result::Result<i32, JsValue> {
     mzlab_feat::union::table_polarity(table).map_err(crate::js_err)
@@ -216,6 +216,9 @@ pub fn flow_union_log(
 fn ints(text: &str) -> Vec<i32> {
     text.split(',')
         .map(|w| {
+            if w == "2" {
+                return 2;
+            }
             let b = w.as_bytes();
             let n = i32::from(b.iter().any(|c| (b'1'..=b'9').contains(c)));
             if b.first() == Some(&b'-') {
