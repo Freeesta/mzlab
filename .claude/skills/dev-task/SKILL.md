@@ -1,12 +1,12 @@
 ---
 name: dev-task
-description: How an mzLab DEV chat starts and finishes one task, from reading CLAUDE.md to the ready-for-review PR and the one-line report. Read at the start of every DEV chat.
+description: How an mzLab DEV chat starts and finishes one task, from reading AGENTS.md to the ready-for-review PR and the one-line report. Read at the start of every DEV chat.
 ---
 # One DEV chat, one task, one PR
 
 **Start**
-1. Read `CLAUDE.md`. Find the docs with `grep -n '<word>' docs/agenti/INDICE.md`, then read only that area file (offset/limit).
-2. Find code with `python3 tools/indice.py` (writes `docs/agenti/mappa.md`), then `grep -n '<name>' docs/agenti/mappa.md`, or ask the `finder` agent. Respect the never-read list of `CLAUDE.md`.
+1. Read `AGENTS.md`. Find the docs with `git grep -in -e '<word>' -- docs/agenti/INDICE.md 'docs/agenti/index/*.md'`, then read only that area file (offset/limit).
+2. Find code with `python3 tools/indice.py` (writes `docs/agenti/mappa.md`), then `grep -n '<name>' docs/agenti/mappa.md`, or ask the `finder` agent. Respect the never-read list of `AGENTS.md`.
 3. `git fetch origin && git switch -c claude/<topic> origin/main`. Never work on or push to `main`.
 
 **Work**

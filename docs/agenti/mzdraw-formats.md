@@ -45,7 +45,7 @@ The matrix is generated, not hand-kept, once the formats exist: `mzlab-cli mol f
 ## 3. Golden files: sources and rules
 - Allowed to copy, with a `SOURCE.md` (URL, commit, licence, file list) next to them in `crates/mzdraw/tests/data/third_party/<source>/`: Ketcher test data (Apache-2.0, keep the NOTICE text), RDKit test data (BSD-3, only files whose origin is RDKit's own or public domain; files taken from patents, ChEMBL or PubChem are left out), InChI tests (MIT), wwPDB and COD files (CC0), ChEBI structures (CC BY 4.0, attribution in `SOURCE.md`).
 - Never copied: CDK (LGPL-2.1), Open Babel (GPL-2.0), OpenSMILES examples (GNU FDL), BIOVIA spec examples (all rights reserved), Daylight manual examples, PubChem bulk files (depositor terms; NCBI says PubChem content "may be protected"). For those cases a synthetic file is written by hand or by `tools/dati_sintetici.py`.
-- No lab data ever (CLAUDE.md); a public structure file is not lab data, but the third-party folder is capped (decision 3 in `mzdraw-plan.md`: recommendation ≤ 2 MB, ≤ 300 files, chosen to cover each "lost" row of the matrix).
+- No lab data ever (AGENTS.md); a public structure file is not lab data, but the third-party folder is capped (decision 3 in `mzdraw-plan.md`: recommendation ≤ 2 MB, ≤ 300 files, chosen to cover each "lost" row of the matrix).
 - Each golden file has an expected outcome in one JSON (`conformity.json`: file, format, expected `mol/1` core hash or `error` key, expected `lost` list); RDKit 2026.09 regenerates the chemistry expectations in `tools/` only (`mol.md` "Golden data from RDKit").
 
 ## 4. Settings file `mzdraw-settings/1`
@@ -92,4 +92,4 @@ Rendering: a badge "L2b" at the lower right of the structure's box and an option
 
 ## 6. Import: detection and report
 - Detection by content, never by extension alone: `{` + `"format":"mzdraw/` / `"root"` (KET) / `M  V30` / `$RXN` / `$RDFILE` / `$$$$` / `<CDXML` / `VjCD0100` (CDX magic) / `<cml` / `<MDocument` / XYZ count line / `HETATM` / SVG and PNG with our metadata; a SMILES is the fallback for one line of SMILES characters. Ambiguity is reported with the candidates, never guessed silently.
-- The import report `import/1` (shown after opening, returned by `mol draw --json`): `{format, version, read:{mols, arrows, texts}, lost:[{what, count, where}], warnings:[{key, params}], layout:"kept|computed"}`; `what` uses the stable keys of the `lost_on_read` lists of `formats/1`. A file with lost parts still opens: the user decides (CLAUDE.md).
+- The import report `import/1` (shown after opening, returned by `mol draw --json`): `{format, version, read:{mols, arrows, texts}, lost:[{what, count, where}], warnings:[{key, params}], layout:"kept|computed"}`; `what` uses the stable keys of the `lost_on_read` lists of `formats/1`. A file with lost parts still opens: the user decides (AGENTS.md).
