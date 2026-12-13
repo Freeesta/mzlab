@@ -340,13 +340,13 @@ try:
             pg.evaluate("""() => { window.__e = E.files; E.files = [{ file: 'blank.mzML', role: 'blank', type: 'blank' }, { file: 'x_t5.mzML', role: 'sample', time: 5, type: 'sample' }]; FLOW.current.redraw(); }""")
             pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc') && ![...document.querySelectorAll('.fl-insp button')].find(b => b.textContent === 'Generate metadata').disabled")
             pg.click('.fl-insp button:has(> span:text-is("Generate metadata"))')
-            wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc').getAttribute('aria-rowcount') === '3' && /^[0-9a-f]{12}/.test(document.querySelector('.fl-insp code').textContent)")
+            wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc').getAttribute('aria-rowcount') === '3' && document.querySelector('.fl-insp').innerText.includes('No t0') && /^[0-9a-f]{12}/.test(document.querySelector('.fl-insp code').textContent)")
             sha = pg.evaluate("FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256"); assert len(sha) == 64, sha
             c = pg.evaluate("+document.querySelector('.fl-insp [role=columnheader]:has(button[data-sort=\\'time\\'])').getAttribute('aria-colindex') - 1")
             pg.click(f".fl-insp .mg-sc [data-r='1'][data-c='{c}']"); pg.keyboard.press("Enter"); pg.keyboard.press("Control+a"); pg.keyboard.type("10"); pg.keyboard.press("Tab")
             wait_for_js(pg, "FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256 !== '%s'" % sha)
             assert pg.evaluate("Object.values(FLOW.current.samples)[0].samples[1].time_min") == 10
-            assert "No t0" in pg.inner_text('.fl-insp'); pg.evaluate("() => { E.files = window.__e; }")
+            wait_for_js(pg, "document.querySelector('.fl-insp').innerText.includes('No t0')"); pg.evaluate("() => { E.files = window.__e; }")
         step("the sample list is filled from Data or edited in place, and the input keeps its SHA-256", samples_in_place)
 
         def samples_fix():

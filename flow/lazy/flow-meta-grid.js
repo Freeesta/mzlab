@@ -284,7 +284,7 @@
         try {
           await F.samplesSet(mg.S, mg.input, mg.doc); mg.sha.textContent = mg.input.sha256 ? mg.input.sha256.slice(0, 12) + "…" : "not saved yet"; mg.sha.title = mg.input.sha256 || "";
           const w = await call("validate", mg.doc);
-          if (mine === mg.ver) { mg.indexWarns(w.warnings); mg.say.textContent = mg.summary; mg.drawRows(); mg.noteOfActive(); }
+          if (mine === mg.ver) { mg.indexWarns(w.warnings); mg.say.textContent = mg.summary; if (!mg.editing) mg.drawRows(); mg.noteOfActive(); }
         } catch (e) { mg.say.textContent = "The list could not be checked: " + ((/** @type {any} */ (e)).message || e); }
       }, 120);
     };
@@ -338,7 +338,7 @@
   /** scroll, focus, mouse, clipboard and keyboard of the grid @param {any} mg */
   const installEvents = mg => {
     const { el } = F;
-    mg.sc.addEventListener("scroll", () => { if (!mg.editing) requestAnimationFrame(mg.drawRows); });
+    mg.sc.addEventListener("scroll", () => { if (!mg.editing) requestAnimationFrame(() => { if (!mg.editing) mg.drawRows(); }); });
     mg.sc.addEventListener("focusin", e => {
       mg.hasFocus = true; const n = /** @type {HTMLElement | null} */ (mg.editing ? null : (/** @type {HTMLElement} */ (e.target)).closest("[data-r]"));       // Tab or focus() into a cell makes it the active one
       if (n && (+(n.dataset.r || 0) !== mg.act.r || +(n.dataset.c || 0) !== mg.act.c)) { mg.act = { r: +(n.dataset.r || 0), c: +(n.dataset.c || 0) }; mg.anc = { ...mg.act }; mg.drawRows(); mg.noteOfActive(); }
@@ -346,6 +346,8 @@
     mg.sc.addEventListener("focusout", e => { if (!mg.sc.contains(/** @type {Node | null} */ (e.relatedTarget))) mg.hasFocus = false; });
     mg.sc.addEventListener("mousedown", e => {
       const n = /** @type {HTMLElement | null} */ ((/** @type {HTMLElement} */ (e.target)).closest("[data-r]")); if (!n || mg.editing) return;
+      // Redrawing replaces the clicked cell. Let drawRows focus its replacement.
+      if (e.button === 0) e.preventDefault();
       mg.act = { r: +(n.dataset.r || 0), c: +(n.dataset.c || 0) }; if (!e.shiftKey) mg.anc = { ...mg.act }; mg.hasFocus = true; mg.drawRows(); mg.noteOfActive();
     });
     mg.sc.addEventListener("dblclick", () => mg.startEdit(null));
