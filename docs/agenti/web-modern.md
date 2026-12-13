@@ -2,8 +2,11 @@
 
 Study only: no product code changed. Goal: a lighter site with less custom JS, without breaking the rules (logic in Rust, no bundler, English only, parity and guards unchanged, wasm modules and caps untouched). Read with `docs/agenti/compat-safari.md` (the floor) and `docs/coda/CODA.md` (the rows this study added).
 
+## Current practice
+Follow [the mandatory Modern Web Guidance workflow](../../AGENTS.md#modern-web-guidance-10-required) for web changes. The measurements below describe the original study. Check current recommendations against the supported browser versions before adopting a feature.
+
 ## Method and evidence
-- A skill named like "modern web guidance" is **not available** in this environment (the skill list and a skill search found none). The study used the repo (`python3 tools/indice.py`, grep over `mzlab/web/*.js` and `*/*.js` without `vendor/`, `elements.js`, `esempi/`: 394 files, about 4.07 MB, 50 800 lines) and current browser support from MDN browser-compat-data **8.1.10** (npm `@mdn/browser-compat-data`, read through jsDelivr; "version added" per browser, a number is the first release).
+- Modern Web Guidance was unavailable during the original study. The study used the repo (`python3 tools/indice.py`, grep over `mzlab/web/*.js` and `*/*.js` without `vendor/`, `elements.js`, `esempi/`: 394 files, about 4.07 MB, 50 800 lines) and current browser support from MDN browser-compat-data **8.1.10** (npm `@mdn/browser-compat-data`, read through jsDelivr; "version added" per browser, a number is the first release).
 - Counts are grep hits (one hit = one line); "lines removed" is an estimate from reading the sites, not a measurement. Re-measure with the commands at the end.
 
 ## The finding that decides everything: the Safari floor
