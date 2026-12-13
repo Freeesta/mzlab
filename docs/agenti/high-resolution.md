@@ -1,5 +1,5 @@
 # HR world (high resolution) and Bench
-The core is in CLAUDE.md; the shared Data view is in `data.md`.
+The core is in AGENTS.md; the shared Data view is in `data.md`.
 
 - **Bench** (`banco.js`, `BANCO`; in the LR world `BANCO.on()` is false and none of this exists). Each cell has a **scan filter** (`/api/filters?k=`, key `scan_key`, e.g. "FTMS + ms2 @hcd") that travels with every request (`filt=`; in caches it sits in the precursor slot: `prk` / `prSplit`); `p.filt`/`p.flv` are saved with the session; an MS2/MSn filter clears the precursor, one from another experiment moves the cell (`p.tab`). **Pin** `p.pin`.
 - The spectrum panel has the **"+ scan"** button (`scanPicker`/`openScan` in `banco.js`, in place of the type menu; MSn infusion keeps the menu): it lists all scans of the file in time order (`/api/scanlist` for each level, filter by type inside the box) and opens a TIC with the scan below it at the top, at the bottom, above or below the panel (`e2e_scansione`).

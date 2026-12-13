@@ -99,6 +99,7 @@ def test_index_rows_one_sorted_short_row_per_file(tmp_path):
 def test_the_real_index_has_one_row_per_area_file():
     assert g.check_index_rows(g.ROOT)[1] == []
     rows = [line for line in (g.ROOT / "docs/agenti/INDICE.md").read_text(encoding="utf-8").splitlines() if line.startswith("|") and "`docs/agenti/" in line.rsplit("|", 2)[-2]]
+    rows.extend(p.read_text(encoding="utf-8").strip() for p in (g.ROOT / "docs/agenti/index").glob("*.md"))
     assert sorted(line.rsplit("`", 2)[-2].rsplit("/", 1)[-1] for line in rows) == sorted(p.name for p in (g.ROOT / "docs/agenti").glob("*.md") if p.name not in ("INDICE.md", "mappa.md"))  # mappa.md is generated (tools/indice.py) and gitignored: the CI writes it before pytest
 
 
@@ -123,3 +124,20 @@ def test_changelog_section_and_unreleased(tmp_path):
     (root / "CHANGELOG.md").write_text("## [Unreleased]\n- left over\n\n## [1.2.2] - 2026-01-01\n- x\n")
     rc, out = run(root)
     assert rc == 1 and "no section '## [1.2.3]'" in out and "Unreleased still has entries" in out
+
+
+def test_independent_index_rows(tmp_path):
+    root = tree(tmp_path)
+    area = root / "docs/agenti"
+    _index(root, "| a | `docs/agenti/area.md` |", "| c | `docs/agenti/cli.md` |")
+    (area / "index").mkdir()
+    (area / "new.md").write_text("# Area")
+    row = area / "index/new.md"
+    row.write_text("| search | `docs/agenti/new.md` |\n")
+    assert not g.check_index_rows(root)[1]
+    assert not g.check_area_files(root)[1]
+    row.write_text("| search | `docs/agenti/other.md` |")
+    assert g.check_index_rows(root)[1]
+    assert g.check_area_files(root)[1]
+    (area / "index/cli.md").write_text("| c | `docs/agenti/cli.md` |")
+    assert len(g.check_index_rows(root)[1]) == 2

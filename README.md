@@ -26,7 +26,7 @@ With unit resolution an m/z is a candidate, not an identification.
 
 ## Development
 
-Everything needed by whoever modifies the program (rules, architecture, tests, decisions taken) is in [`CLAUDE.md`](CLAUDE.md) (core) and in [`docs/agenti/`](docs/agenti/) (one file per area). Using the static site or running the tests needs no compilation (classic JavaScript and ES modules, Python for the test suite). The Rust engine (`crates/`) is compiled to WebAssembly for the web and to a native binary for the desktop version and the parity tests. `python3 tools/verifica.py` runs all the checks (JS syntax, pytest, browser tests with Playwright); the site is built with `python3 tools/build_site.py` and is published automatically on every push to `main`.
+Everything needed by whoever modifies the program (rules, architecture, tests, decisions taken) is in [`AGENTS.md`](AGENTS.md) (core) and in [`docs/agenti/`](docs/agenti/) (one file per area). Using the static site or running the tests needs no compilation (classic JavaScript and ES modules, Python for the test suite). The Rust engine (`crates/`) is compiled to WebAssembly for the web and to a native binary for the desktop version and the parity tests. `python3 tools/verifica.py` runs all the checks (JS syntax, pytest, browser tests with Playwright); the site is built with `python3 tools/build_site.py` and is published automatically on every push to `main`.
 
 ## Use of artificial intelligence
 
