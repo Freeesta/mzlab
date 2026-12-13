@@ -41,6 +41,13 @@ def test_a_gc_run_with_data_ms_on_top_and_only_contents_in_acqdata_is_a_run():
     assert run(code) == [["s1.D", ["acqmeth", "contents", "datams"], []]]
 
 
+def test_chemstation_scan_sim_and_lc_msd_folders_are_runs():
+    # synthetic shapes: a Scan/SIM GC/MS run (data.ms with dataSim.ms) and an LC/MSD run (MSD1.MS only); the files go to the engine under their names
+    code = """(()=>{const fs=[F('data.ms','x/g.D/'),F('dataSim.ms','x/g.D/'),F('MSD1.MS','x/l.D/')];
+      const g=a.group(fs);return g.runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
+    assert run(code) == [["g.D", ["datams", "datasim"], []], ["l.D", ["msd"], []]]
+
+
 def test_a_folder_that_is_not_whole_lists_what_was_received_with_sizes():
     code = """(()=>{const mk=(n,p,k)=>{const f=new File([new Uint8Array(k)],n);Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};
       const g=a.group([mk('Contents.xml','x/s2.D/AcqData/',1200),mk('GC.ini','x/s2.D/',10)]);return [g.runs[0].missing,g.runs[0].found]})()"""

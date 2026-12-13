@@ -1,4 +1,4 @@
-"""Decides whether a pull request changes only documents, so test.yml can skip the Rust/wasm toolchain, most pytest files and the e2e smoke round for it.
+"""Decides whether a pull request changes only documents or agent settings, so test.yml can skip the Rust/wasm toolchain, most pytest files and the e2e smoke round for it.
 `python3 tools/ci_solo_doc.py <base sha>` runs in the `solo` step: when EVERY file changed between <base sha> and HEAD is a document it appends
 `solo=true` and `kind=doc` to $GITHUB_OUTPUT; otherwise it writes nothing. A file outside the list, no file or no base means everything runs.
 `--pytest` prints the pytest selection (the documents' tests), space-separated."""
@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 # markdown at the root (CLAUDE.md, CHANGELOG.md, ...), markdown under docs/, anything under .claude/; a .md elsewhere may be a test input (fixtures, crate READMEs)
+AGENT_FILES = {".coderabbit.yaml", ".github/copilot-instructions.md", ".agents/rules/mzlab.md"}
 ALLOWED = [re.compile(p) for p in (
     r"[^/]+\.md",
     r"docs/.+\.md",
@@ -19,7 +20,7 @@ PYTEST = ["test_esempi_anonimi", "test_versione", "test_cancello_rilascio", "tes
 
 def solo(files: list[str]) -> bool:
     """True if there is at least one file and every file is on the document list."""
-    return bool(files) and all(any(rx.fullmatch(f) for rx in ALLOWED) and ".." not in f.split("/") for f in files)
+    return bool(files) and all((f in AGENT_FILES or any(rx.fullmatch(f) for rx in ALLOWED)) and ".." not in f.split("/") for f in files)
 
 
 def changed(base: str) -> list[str]:
