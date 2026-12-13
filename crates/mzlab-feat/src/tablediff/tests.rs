@@ -58,7 +58,10 @@ fn the_parameters_take_numbers_and_flags_and_refuse_the_rest() {
 #[test]
 fn shared_hash_requires_an_unambiguous_matching_name() {
     let hash = "a".repeat(64);
-    let files = [("a.mzML".into(), hash.clone()), ("b.mzML".into(), hash.clone())];
+    let files = [
+        ("a.mzML".into(), hash.clone()),
+        ("b.mzML".into(), hash.clone()),
+    ];
     let mut samples = crate::samples::propose(&files);
     samples[0].kind = "blank".into();
     samples[1].kind = "sample".into();

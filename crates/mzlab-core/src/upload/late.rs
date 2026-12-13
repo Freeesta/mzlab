@@ -14,7 +14,13 @@ use {
 };
 
 /// The `source` object of the metadata of an mzML.
-pub(super) fn source_text(name: &str, size: u64, probe: &str, sha256: &str, losses: crate::readers::Losses) -> String {
+pub(super) fn source_text(
+    name: &str,
+    size: u64,
+    probe: &str,
+    sha256: &str,
+    losses: crate::readers::Losses,
+) -> String {
     let mut source = Out::default();
     source_head(&mut source, name, size, probe, sha256);
     if losses.partial() {

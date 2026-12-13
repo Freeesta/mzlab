@@ -166,7 +166,9 @@ fn kind_by_hash<'a>(samples: &'a [Sample], hash: &str, name: &str) -> Option<&'a
     if matching.next().is_none() {
         return Some(&first.kind);
     }
-    let mut exact = samples.iter().filter(|x| x.sha256 == hash && x.file == name);
+    let mut exact = samples
+        .iter()
+        .filter(|x| x.sha256 == hash && x.file == name);
     let row = exact.next()?;
     exact.next().is_none().then_some(row.kind.as_str())
 }

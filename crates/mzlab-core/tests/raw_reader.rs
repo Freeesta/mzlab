@@ -309,12 +309,16 @@ fn the_sha1_given_with_the_member_gives_the_same_header_as_the_one_the_reader_re
 
 #[test]
 fn parallel_scan_declines_oversized_packets_before_reading_and_restores_the_stream() {
-    let Some(path) = raw_files().into_iter().next() else { return };
+    let Some(path) = raw_files().into_iter().next() else {
+        return;
+    };
     let mut reader = readers::open(set(&path), &Limits::sito()).unwrap();
     let mut compared = 0;
     for k in 0..reader.index(0).unwrap().len().min(64) {
         assert!(reader.worker_scan(0, k, 0).is_none());
-        let Some(worker) = reader.worker_scan(0, k, 1 << 18) else { continue };
+        let Some(worker) = reader.worker_scan(0, k, 1 << 18) else {
+            continue;
+        };
         let serial = reader.scan(0, k).unwrap();
         assert_eq!(worker.mz, serial.mz);
         assert_eq!(worker.intensity, serial.intensity);

@@ -107,7 +107,12 @@ impl Seek for Stream {
 }
 
 impl super::RawReader {
-    pub(super) fn bounded_scan(&mut self, c: usize, k: usize, input_limit: usize) -> Option<super::Spectrum> {
+    pub(super) fn bounded_scan(
+        &mut self,
+        c: usize,
+        k: usize,
+        input_limit: usize,
+    ) -> Option<super::Spectrum> {
         let packet = self.indice.get(k)?.position.as_ref()?;
         if packet.length == 0 || packet.length as usize > input_limit {
             return None;
