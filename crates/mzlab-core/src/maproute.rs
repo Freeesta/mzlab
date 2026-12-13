@@ -235,16 +235,26 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
     Ok(Some(crate::jsonb::write(&o.put("data", f32s(&m)).done())))
 }
 
+fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
+    let n = q.some("n").map_or(Some(15), |v| v.parse::<usize>().ok())?;
+    if !(1..=100).contains(&n) {
+        return None;
+    }
+    let mut a = parse_ask(q, false)?;
+    a.bg = q.get("bg") != Some("0");
+    Some((a, n))
+}
+
+/// Validate the same cascade parameters as the route before opening a file.
+pub fn valid_cascade_query(q: &Query) -> bool {
+    cascade_ask(q).is_some()
+}
+
 /// `api/mapcascade`: the chromatogram cascade of file `k`: the top `n` m/z columns of its map (background taken away unless `bg=0`), each with its trace over RT.
 /// Same grid, region and cells as `api/map` (`rt0..mz1`, `nrt`, `nmz`, `mzscale`, `agg`), so the channels are the ridges of the map the person sees.
 fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
     let Some(k) = index(q, "k") else { return Ok(None) };
-    let Some(mut a) = parse_ask(q, false) else { return Ok(None) };
-    a.bg = q.get("bg") != Some("0");
-    let n = match q.some("n").map_or(Some(15), |v| v.parse::<usize>().ok()) {
-        Some(n) if (1..=100).contains(&n) => n,
-        _ => return Ok(None),
-    };
+    let Some((mut a, n)) = cascade_ask(q) else { return Ok(None) };
     let Some(r) = route(items, routes, k) else { return Ok(None) };
     let hr = group_is_hr(&r.idx.scans, a.level == 1);
     let (g, mz1) = match a.region {

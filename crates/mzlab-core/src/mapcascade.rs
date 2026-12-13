@@ -24,8 +24,8 @@ fn column_tops(m: &[f32], nrt: usize, nmz: usize) -> Vec<(f32, usize)> {
 }
 
 /// The top `n` columns of the `nrt x nmz` row-major grid `m` by their highest value (the grid is background-free when the caller asked for it): a column
-/// must be a local maximum of the column heights (a peak spread over neighbour cells is one channel), at least `sep` cells away from a higher pick,
-/// and above zero. Ties go to the lower column. The result is sorted by column (m/z ascending).
+/// must be above zero. Nominal cells (`sep = 0`) can be distinct adjacent channels. On fine grids take local maxima more than `sep` cells apart
+/// to count a spread peak only once. Ties go to the lower column. The result is sorted by column (m/z ascending).
 pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick> {
     if nrt == 0 || nmz == 0 || m.len() < nrt * nmz {
         return Vec::new();
@@ -34,7 +34,8 @@ pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick
     let h = |j: usize| top[j].0;
     let mut cand: Vec<usize> = (0..nmz)
         .filter(|&j| {
-            h(j) > 0.0 && (j == 0 || h(j) > h(j - 1)) && (j + 1 == nmz || h(j) >= h(j + 1))
+            h(j) > 0.0
+                && (sep == 0 || ((j == 0 || h(j) > h(j - 1)) && (j + 1 == nmz || h(j) >= h(j + 1))))
         })
         .collect();
     crate::sortc::slice_by(&mut cand, |&a, &b| h(b).total_cmp(&h(a)).then(a.cmp(&b)));
@@ -56,49 +57,5 @@ pub fn pick(m: &[f32], nrt: usize, nmz: usize, n: usize, sep: usize) -> Vec<Pick
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn grid(cols: &[(usize, f32)], nrt: usize, nmz: usize) -> Vec<f32> {
-        let mut m = vec![0.0; nrt * nmz];
-        for &(j, v) in cols {
-            m[(nrt / 2) * nmz + j] = v;
-        }
-        m
-    }
-
-    #[test]
-    fn takes_the_highest_columns_in_mz_order() {
-        let m = grid(&[(2, 5.0), (5, 9.0), (8, 7.0), (11, 1.0)], 6, 14);
-        let p = pick(&m, 6, 14, 3, 0);
-        assert_eq!(p.iter().map(|p| p.col).collect::<Vec<_>>(), vec![2, 5, 8]);
-        assert_eq!(p[1].row, 3);
-    }
-
-    #[test]
-    fn a_spread_peak_is_one_channel_and_empty_columns_are_never_picked() {
-        let m = grid(&[(4, 3.0), (5, 9.0), (6, 4.0)], 4, 10);
-        assert_eq!(pick(&m, 4, 10, 15, 0).len(), 1);
-        let m = grid(&[(3, 5.0), (7, 4.0)], 4, 10);
-        assert_eq!(
-            pick(&m, 4, 10, 15, 3)
-                .iter()
-                .map(|p| p.col)
-                .collect::<Vec<_>>(),
-            vec![3, 7]
-        );
-        assert!(pick(&[0.0; 40], 4, 10, 5, 0).is_empty());
-    }
-
-    #[test]
-    fn the_separation_drops_the_lower_of_two_close_peaks() {
-        let m = grid(&[(3, 5.0), (5, 4.0), (9, 2.0)], 4, 12);
-        assert_eq!(
-            pick(&m, 4, 12, 15, 2)
-                .iter()
-                .map(|p| p.col)
-                .collect::<Vec<_>>(),
-            vec![3, 9]
-        );
-    }
-}
+#[path = "mapcascade_tests.rs"]
+mod tests;

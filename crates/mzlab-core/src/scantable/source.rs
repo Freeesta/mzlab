@@ -49,7 +49,7 @@ pub(super) fn find_tag(h: &[u8], tag: &[u8]) -> Option<usize> {
     None
 }
 
-/// When the tag found at `p` of `h` lies inside an XML comment that opens after the start of `h`: where the comment ends (`-->` included). `None`: not in a comment (or its end is not in `h`).
+/// When the tag found at `p` of `h` lies inside an XML comment that opens after the start of `h`: where the comment ends (`-->` included). If the comment spans blocks, skip to the end of this block.
 fn comment_end(h: &[u8], p: usize) -> Option<usize> {
     let head = h.get(..p)?;
     let mut at = 0;
@@ -57,10 +57,22 @@ fn comment_end(h: &[u8], p: usize) -> Option<usize> {
         let open = at + o + 4;
         match find(head.get(open..)?, b"-->") {
             Some(c) => at = open + c + 3,
-            None => return find(h.get(p..)?, b"-->").map(|c| p + c + 3),
+            None => return Some(find(h.get(p..)?, b"-->").map_or(h.len(), |c| p + c + 3)),
         }
     }
     None
+}
+
+/// Find a closing tag outside XML comments. A partial comment requires a larger read.
+pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        let p = at + find(h.get(at..)?, tag)?;
+        match comment_end(h, p) {
+            Some(end) => at = end,
+            None => return Some(p),
+        }
+    }
 }
 
 /// Start of the first `<spectrum` element of `h` that is not written inside a comment.

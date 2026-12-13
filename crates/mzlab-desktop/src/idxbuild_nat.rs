@@ -19,10 +19,11 @@ impl IdxBuilder {
             let files = snapshot(nat)?;
             let opener = || open_nat(nat, files());
             let mut l = opener()?;
-            let mut par = mzidx_par::decodes_alone(l.format()).then(|| mzidx_par::Par {
-                open: &opener,
-                decoders: mzidx_par::decoders(),
-            });
+            let mut par =
+                mzidx_par::parallel_reader(l.format(), nat.centroid).then(|| mzidx_par::Par {
+                    open: &opener,
+                    decoders: mzidx_par::decoders(),
+                });
             // the chart of the page while the scans are decoded: the TIC of the scan index
             let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(nat.c)?);
             p.early(&rt, &tic);
@@ -40,7 +41,7 @@ impl IdxBuilder {
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
-            let _slot = mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap())?;
+            let _slot = mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), None)?;
             upload::with_parallel_prints(
                 || Ok(files()),
                 |impronte| {

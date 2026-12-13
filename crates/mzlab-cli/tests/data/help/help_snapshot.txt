@@ -24,9 +24,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+/ESI-
-       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row
+       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   compare rows
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
+       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   merge series targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from data
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -44,13 +44,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache
-       mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
+       mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
+       mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1
-       mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON
-       mzlab-cli file pair FILE... [--json]   other half of a SCIEX pair
+       mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
+       mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
        mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-run] [--force]   split into parts
        mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files
@@ -76,7 +76,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
-       mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   a file's background trace as JSON
+       mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -186,9 +186,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+/ESI-
-       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row
+       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   compare rows
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
+       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   merge series targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from data
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -206,13 +206,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache
-       mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
+       mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
+       mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1
-       mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON
-       mzlab-cli file pair FILE... [--json]   other half of a SCIEX pair
+       mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
+       mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
        mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-run] [--force]   split into parts
        mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files
@@ -238,7 +238,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
-       mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   a file's background trace as JSON
+       mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -348,9 +348,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+/ESI-
-       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row
+       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   compare rows
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
+       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   merge series targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from data
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
@@ -368,13 +368,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache
-       mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
+       mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
+       mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, fill time, Q1
-       mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels of a file as JSON
-       mzlab-cli file pair FILE... [--json]   other half of a SCIEX pair
+       mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON
+       mzlab-cli file pair FILE... [--json]   SCIEX companion file
        mzlab-cli file validate FILE.mzML... [--json]   mzML validity check
        mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-run] [--force]   split into parts
        mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files
@@ -400,7 +400,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample design canonical DESIGN.json [--out PATH]   canonical bytes and SHA-256
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace, JSON or CSV
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
-       mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   a file's background trace as JSON
+       mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength

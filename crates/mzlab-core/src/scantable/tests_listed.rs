@@ -78,3 +78,61 @@ fn the_index_attribute_is_read_only_as_a_whole_attribute() {
     );
     assert_eq!(listed_check::index_attr(b"<spectrum id=\"a\">"), None);
 }
+
+#[test]
+fn spaced_index_attributes_still_detect_missing_offsets() {
+    let mut first = None;
+    assert!(!listed_check::skipped(
+        &mut first,
+        0,
+        br#"<spectrum index="0">"#
+    ));
+    assert!(listed_check::skipped(
+        &mut first,
+        1,
+        br#"<spectrum id="scan index='1'" scanIndex="1" index = "2">"#
+    ));
+    assert_eq!(
+        listed_check::index_attr(b"<spectrum index\t=\n' 7 '>"),
+        Some(7)
+    );
+}
+
+#[test]
+fn a_comment_cannot_hide_a_later_unlisted_spectrum() {
+    let mut bytes =
+        b"<!-- </spectrumList> --><spectrum index='1'></spectrum></spectrumList>".to_vec();
+    let mut src = Source {
+        size: bytes.len() as u64,
+        r: &mut bytes,
+        spare: Vec::new(),
+    };
+    assert!(listed_check::more_after(&mut src, 0).unwrap());
+}
+
+#[test]
+fn a_fake_close_in_a_comment_does_not_truncate_walked_scan_metadata() {
+    let (data, _) = indexed(2, &[]);
+    let xml = String::from_utf8(data)
+        .unwrap()
+        .replace("<spectrum index=", "<!-- gap --><spectrum index=")
+        .replace(
+            "<cvParam cvRef=\"MS\" accession=\"MS:1000511\"",
+            "<!-- </spectrum> --><cvParam cvRef=\"MS\" accession=\"MS:1000511\"",
+        )
+        .replace(
+            "name=\"ms level\" value=\"1\"",
+            "name=\"ms level\" value=\"2\"",
+        );
+    let mut bytes = xml
+        .split("<indexList ")
+        .next()
+        .unwrap()
+        .trim_start_matches("<?xml version=\"1.0\"?><indexedmzML>")
+        .as_bytes()
+        .to_vec();
+    let size = bytes.len() as u64;
+    let table = read(&mut bytes, size).unwrap();
+    assert_eq!(table.rows.len(), 2);
+    assert_eq!((table.rows[1].level, table.rows[1].rt), (2, 0.5));
+}

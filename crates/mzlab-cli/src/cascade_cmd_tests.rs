@@ -55,7 +55,12 @@ fn cascade_errors_have_their_exit_codes() {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_cascade_e_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let f = run_file(&dir);
-    assert_ne!(call(&["trace", "cascade", &f, "--set", "n=0"]).code, 0);
+    assert_eq!(call(&["trace", "cascade", &f, "--set", "n=0"]).code, 2);
+    // An invalid query must fail before even looking for the input file.
+    for bad in ["n=0", "n=101", "n=bad", "agg=bad", "mzscale=bad", "rt0=3"] {
+        let o = call(&["trace", "cascade", "/no/such/file.mzML", "--set", bad]);
+        assert_eq!(o.code, 2, "{bad}: {}", o.stderr);
+    }
     assert!(
         String::from_utf8_lossy(&call(&["trace", "cascade", "--help"]).stdout)
             .contains("exit codes")

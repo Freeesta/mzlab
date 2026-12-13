@@ -32,6 +32,23 @@ try:
             wait_for_js(pg, "window.__casc.last.n === 4"); assert pg.evaluate("window.__casc.last.channels.length") <= 4
             pg.uncheck("dialog.casc [data-c=bg]"); wait_for_js(pg, "window.__casc.last.bg === false")
         step("the number of channels and the background switch follow the controls", count)
+        def failed_reload():
+            pg.evaluate("""() => {
+                const original = window.fetch;
+                window.fetch = (url, ...args) => String(url).startsWith('api/mapcascade?')
+                    ? Promise.reject(new Error('synthetic failure')) : original(url, ...args);
+                try { document.querySelector('dialog.casc [data-c=bg]').click(); }
+                finally { window.fetch = original; }
+            }""")
+            wait_for_js(pg, "document.querySelector('.casc-msg').textContent === 'synthetic failure'")
+            assert pg.evaluate("!window.__casc.last")
+            assert pg.locator("dialog.casc [data-c=png]").is_disabled()
+            assert pg.locator("dialog.casc .tdbtn").is_disabled()
+            assert pg.evaluate(INK) == 0
+            pg.uncheck("dialog.casc [data-c=bg]")
+            wait_for_js(pg, "!!window.__casc.last")
+            assert pg.locator("dialog.casc [data-c=png]").is_enabled()
+        step("failed reload clears the previous result and disables both exports until retry", failed_reload)
         def closes():
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.casc')")
             assert pg.evaluate("document.activeElement && document.activeElement.dataset.o") == "cascade"

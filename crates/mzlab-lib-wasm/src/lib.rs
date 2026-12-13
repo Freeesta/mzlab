@@ -412,7 +412,7 @@ impl Lib {
         Ok(json!({"results": hits.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
-    /// Best identity only, without peaks (for «Identify all MS2»): JSON object or `null`. `alt` is the best hit of another structure (another first
+    /// Best identity and up to seven rivals, without peaks (for «Identify all MS2»): JSON object or `null`. `alt` is the best hit of another structure (another first
     /// InChIKey block, and another normalized name): the lead of the best over it is the «distinct» gate of the confidence levels.
     // The parameters are the page's call signature (wasm_bindgen API).
     #[allow(clippy::too_many_arguments)]
@@ -450,7 +450,10 @@ impl Lib {
             Some(h) => {
                 let k = key(h);
                 let alt = hits.iter().skip(1).find(|x| !identity_key::same(&k, &key(x))).map(&light).unwrap_or(Value::Null);
-                merge(light(h), json!({"alt": alt})).to_string()
+                // Name or connectivity agreement is not transitive across libraries.
+                // Keep the search window until the worker knows the global winner.
+                let rivals = hits.iter().skip(1).map(&light).collect::<Vec<_>>();
+                merge(light(h), json!({"alt": alt, "rivals": rivals})).to_string()
             }
         })
     }

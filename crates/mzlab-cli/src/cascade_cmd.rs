@@ -30,7 +30,7 @@ const NAMES: [&str; 12] = [
 struct Request {
     file: PathBuf,
     sample: Option<u32>,
-    query: Vec<(String, String)>,
+    query: Query,
     out: Option<PathBuf>,
 }
 
@@ -63,6 +63,11 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Request>, String> {
             "--sample is for a file of several samples (.wiff, ...), an mzML holds one".into(),
         );
     }
+    query.push(("k".into(), "0".into()));
+    let query = Query(query);
+    if !mzlab_core::maproute::valid_cascade_query(&query) {
+        return Err("invalid cascade parameters (see --help)".into());
+    }
     Ok(Some(Request {
         file,
         sample,
@@ -87,9 +92,7 @@ fn read(c: &Request, tmp: &std::path::Path) -> Result<(String, String)> {
         time: None,
         full: true,
     }];
-    let mut q = c.query.clone();
-    q.push(("k".into(), "0".into()));
-    mzlab_core::maproute::map_route("/api/mapcascade", &items, &mut files, &Query(q))?
+    mzlab_core::maproute::map_route("/api/mapcascade", &items, &mut files, &c.query)?
         .map(|text| (text, warning.0))
         .ok_or_else(|| Error::new("err.request.badValue").with("name", "n"))
 }

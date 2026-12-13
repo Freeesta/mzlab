@@ -129,6 +129,9 @@ fn choices(a: &Side, b: &Side, p: &Params, how: &How) -> Vec<String> {
             a.invalid, b.invalid
         ));
     }
+    if a.damaged_areas + b.damaged_areas > 0 {
+        choices.push(format!("non-finite areas: A={}, B={}. Affected groups use unweighted centres and omit area changes.", a.damaged_areas, b.damaged_areas));
+    }
     if a.unit && b.unit && !how.written.contains(&"da") {
         choices.push(format!("da {}: both tables are unit resolution", p.da));
     }
@@ -208,6 +211,12 @@ pub fn csv(a: &Side, b: &Side, groups: &[Group]) -> String {
         s += &format!(
             "# excluded rows with invalid coordinates: A={} B={}\n",
             a.invalid, b.invalid
+        );
+    }
+    if a.damaged_areas + b.damaged_areas > 0 {
+        s += &format!(
+            "# non-finite areas: A={} B={}. Affected percentages omitted.\n",
+            a.damaged_areas, b.damaged_areas
         );
     }
     let join = |t: &crate::aligned::Aligned, rows: &[usize]| {

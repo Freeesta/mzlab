@@ -27,7 +27,7 @@ pub(super) fn index_reader(
     };
     let l = open()?;
     // the scans decoded on the threads of this machine where the format allows it (`mzidx_par`): the same bytes
-    let mut par = mzidx_par::decodes_alone(l.format()).then(|| mzidx_par::Par {
+    let mut par = mzidx_par::parallel_reader(l.format(), false).then(|| mzidx_par::Par {
         open: &open,
         decoders: mzidx_par::decoders(),
     });
@@ -37,7 +37,8 @@ pub(super) fn index_reader(
     // as the site and the desktop: an index that would not fit the budget of this machine is refused in order before a scan is decoded
     let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb());
     mzlab_core::estimate::check_reader(&cap, &mut l, sample, budget, 1)?;
-    let _slot = mzidx_par::fit_readers(&mut par, &mut l, sample, budget, cap.cap())?;
+    let _slot =
+        mzidx_par::fit_readers(&mut par, &mut l, sample, budget, cap.cap(), stop.as_deref())?;
     let built = with_scratch(idx, |scratch| {
         prints_then(&snapshot, stop, |imp| {
             let p = par.as_ref();

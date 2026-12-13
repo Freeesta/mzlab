@@ -48,6 +48,12 @@ pub fn decodes_alone(f: Format) -> bool {
     matches!(f, Format::ThermoRaw)
 }
 
+/// Per-worker centroid estimation can retain many full profile spectra beyond
+/// the decoder queue budget. Use one estimator until that workspace is bounded.
+pub fn parallel_reader(format: Format, centroid: bool) -> bool {
+    !centroid && decodes_alone(format)
+}
+
 /// The threads: native builds only (the browser has none, and the `.wasm` modules do not carry this code).
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
@@ -56,6 +62,28 @@ mod threads;
 /// The guard spans decoding and is released on every return path. Non-Thermo
 /// builds need no decoder queues and do not contend for this slot.
 static DECODER_SLOT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// A live Flow worker can be cancelled while another file is still decoding.
+fn acquire_slot(
+    stop: Option<&std::sync::atomic::AtomicBool>,
+) -> Result<std::sync::MutexGuard<'static, ()>> {
+    use std::sync::TryLockError;
+    let Some(stop) = stop else {
+        return Ok(DECODER_SLOT.lock().unwrap_or_else(|e| e.into_inner()));
+    };
+    loop {
+        if stop.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(crate::error::Error::new("err.flow.cancelled"));
+        }
+        match DECODER_SLOT.try_lock() {
+            Ok(slot) => return Ok(slot),
+            Err(TryLockError::Poisoned(e)) => return Ok(e.into_inner()),
+            Err(TryLockError::WouldBlock) => {
+                std::thread::sleep(std::time::Duration::from_millis(20))
+            }
+        }
+    }
+}
 
 /// Hold the returned guard until the index writer finishes. Keep room for the
 /// serial reader, each worker's scan table and its queue of decoded spectra.
@@ -66,11 +94,12 @@ pub fn fit_readers(
     sample: usize,
     peaks: usize,
     cap: usize,
+    stop: Option<&std::sync::atomic::AtomicBool>,
 ) -> Result<Option<std::sync::MutexGuard<'static, ()>>> {
     let Some(p) = par else {
         return Ok(None);
     };
-    let slot = DECODER_SLOT.lock().unwrap_or_else(|e| e.into_inner());
+    let slot = acquire_slot(stop)?;
     let scans = reader.index(sample)?.len();
     p.decoders = fitting(p.decoders, scans, peaks, cap);
     Ok(Some(slot))
@@ -102,4 +131,30 @@ fn workers_share_the_budget_left_by_the_serial_reader() {
     assert_eq!(fitting(30, scans, 0, base + 2 * reader), 2);
     assert_eq!(fitting(2, 1, 0, usize::MAX), 2);
     assert_eq!(fitting(30, usize::MAX, 0, usize::MAX), 0);
+}
+
+#[test]
+fn centroid_estimators_are_not_duplicated() {
+    assert!(!parallel_reader(Format::ThermoRaw, true));
+    assert!(parallel_reader(Format::ThermoRaw, false));
+}
+
+#[test]
+fn cancellation_releases_a_waiter_before_the_current_build_finishes() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+    let owner = acquire_slot(None).unwrap();
+    let stop = AtomicBool::new(false);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        let signal = &stop;
+        scope.spawn(move || {
+            let result = acquire_slot(Some(signal)).err().map(|e| e.key);
+            let _ = tx.send(result);
+        });
+        stop.store(true, Ordering::Relaxed);
+        let result = rx.recv_timeout(Duration::from_secs(2));
+        drop(owner);
+        assert_eq!(result.unwrap(), Some("err.flow.cancelled"));
+    });
 }

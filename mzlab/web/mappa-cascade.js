@@ -50,10 +50,16 @@ export function open(p, opener) {
   const Q = (/** @type {string} */ k) => /** @type {any} */ (dlg.querySelector(`[data-c="${k}"]`)), cv = /** @type {HTMLCanvasElement} */ (dlg.querySelector(".casc-cv")), msg = /** @type {HTMLElement} */ (dlg.querySelector(".casc-msg"));
   /** @type {Record<string, any> | null} */ let last = null; let gen = 0;
   const redraw = () => { if (last) paint(cv, last, cv.clientWidth, cv.clientHeight); };
+  function exportsEnabled(/** @type {boolean} */ on) {
+    Q("png").disabled = !on;
+    const table = dlg.querySelector("button.tdbtn");
+    if (table instanceof HTMLButtonElement) table.disabled = !on;
+  }
   async function load() {
+    last = null; exportsEnabled(false); cv.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
     const my = ++gen; msg.textContent = T("m3d.loading");
     const q = `api/mapcascade?k=${f.k}&level=${lv}&rt0=${a.x0}&rt1=${a.x1}&mz0=${a.y0}&mz1=${a.y1}&nrt=600&nmz=${hr ? 1024 : Math.max(2, Math.ceil(a.y1 - a.y0))}&mzscale=${hr ? "log" : "lin"}&n=${st.n}&bg=${st.bg ? 1 : 0}`;
-    try { const j = await J(q); if (my !== gen) return; last = j; msg.textContent = j.channels.length ? T("casc.found", { n: j.channels.length }) : T("casc.none"); redraw(); }
+    try { const j = await J(q); if (my !== gen) return; last = j; msg.textContent = j.channels.length ? T("casc.found", { n: j.channels.length }) : T("casc.none"); redraw(); exportsEnabled(true); }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (my === gen) msg.textContent = e && e.message ? e.message : T("m3d.err.load"); }
   }
   Q("n").addEventListener("change", () => { const v = Math.round(+Q("n").value); st.n = Math.min(100, Math.max(1, v || 15)); Q("n").value = st.n; load(); });

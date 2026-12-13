@@ -295,3 +295,24 @@ fn keep_valid_rows_and_report_exclusions() {
         .unwrap()
         .contains("invalid coordinates: A=0 B=1"));
 }
+
+#[test]
+fn damaged_valued_cells_do_not_imply_a_change_in_area() {
+    use mzlab_feat::table::{CELL_ABSENT, CELL_NA};
+    let mut t = table(&[(200.0, 5.0, UP)]);
+    let encode = |t: &Aligned| file(t, &Recipe::default(), &"9".repeat(64));
+    let b = encode(&t);
+    t.area[1] = f64::NAN;
+    t.area[2] = f64::INFINITY;
+    t.area[3] = f64::NAN;
+    t.state[2] = CELL_ABSENT;
+    t.state[3] = CELL_NA;
+    let a = encode(&t);
+    let doc = diff(&a, &b, r#"{"list_kept":1}"#, "", false).unwrap();
+    assert!(doc.contains("non-finite areas: A=1, B=0"));
+    assert!(doc.contains(r#""area_pct":null"#));
+    assert!(doc.contains(r#""pairs":0"#));
+    let csv = diff(&b, &a, "", "", true).unwrap();
+    assert!(csv.contains("non-finite areas: A=0 B=1"));
+    assert!(csv.trim_end().ends_with(','));
+}

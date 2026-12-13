@@ -61,6 +61,7 @@ pub(crate) struct Side {
     pub recipe: String,
     pub unit: bool,
     pub invalid: usize,
+    pub damaged_areas: usize,
 }
 
 fn usable(t: &Aligned, r: usize) -> bool {
@@ -90,6 +91,12 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
     let origin = origin_from_meta(&meta);
     Ok(Side {
         invalid,
+        damaged_areas: t
+            .area
+            .iter()
+            .zip(&t.state)
+            .filter(|(v, state)| !v.is_finite() && !matches!(**state, CELL_ABSENT | CELL_NA))
+            .count(),
         unit: crate::recipe::is_unit_text(&recipe),
         names: input_names(&meta),
         // a file without its SHA-256 is known by its name
@@ -144,12 +151,12 @@ pub fn params_of(text: &str, unit: bool) -> Result<(Params, Vec<&'static str>)> 
 }
 
 /// Sum of the areas of row `r` over the files where it has a value.
-pub(crate) fn row_area(t: &Aligned, r: usize) -> f64 {
+pub(crate) fn row_area(t: &Aligned, r: usize) -> Option<f64> {
     let nf = t.n_files;
     (0..nf)
         .filter(|&k| !matches!(t.state[r * nf + k], CELL_ABSENT | CELL_NA))
         .map(|k| t.area[r * nf + k])
-        .filter(|a| a.is_finite())
+        .map(|a| a.is_finite().then_some(a))
         .sum()
 }
 

@@ -95,13 +95,18 @@ fn find(up: &mut [usize], mut x: usize) -> usize {
 }
 
 /// Area-weighted m/z and RT of `rows` of `t`, with their summed area (plain mean when the areas sum to 0).
-fn centre(t: &Aligned, rows: &[usize]) -> (f64, f64, f64) {
-    let w: Vec<f64> = rows.iter().map(|&r| row_area(t, r).max(0.0)).collect();
-    let sum: f64 = w.iter().sum();
-    let (ws, div) = if sum > 0.0 {
-        (w, sum)
-    } else {
-        (vec![1.0; rows.len()], rows.len() as f64)
+fn centre(t: &Aligned, rows: &[usize]) -> (f64, f64, Option<f64>) {
+    let weights: Option<Vec<f64>> = rows
+        .iter()
+        .map(|&r| row_area(t, r).map(|x| x.max(0.0)))
+        .collect();
+    let sum = weights
+        .as_ref()
+        .map(|w| w.iter().sum::<f64>())
+        .filter(|v| v.is_finite());
+    let (ws, div) = match (weights, sum) {
+        (Some(w), Some(n)) if n > 0.0 => (w, n),
+        _ => (vec![1.0; rows.len()], rows.len() as f64),
     };
     let mz = rows.iter().zip(&ws).map(|(&r, x)| t.mz[r] * x).sum::<f64>() / div;
     let rt = rows.iter().zip(&ws).map(|(&r, x)| t.rt[r] * x).sum::<f64>() / div;
@@ -116,7 +121,11 @@ fn group(a: &Aligned, b: &Aligned, class: Class, ra: Vec<usize>, rb: Vec<usize>)
         class,
         d_mz_ppm: both.then(|| (mb - ma) / ma * 1e6),
         d_rt: both.then_some(tb - ta),
-        area_pct: (both && sa > 0.0).then(|| 100.0 * (sb - sa) / sa),
+        area_pct: sa
+            .zip(sb)
+            .filter(|(a, _)| both && *a > 0.0)
+            .map(|(a, b)| 100.0 * (b - a) / a)
+            .filter(|v| v.is_finite()),
         a: ra,
         b: rb,
     }
@@ -201,7 +210,13 @@ pub fn groups(
             },
             (0, _) => Class::Gained,
             (1, 1) => match blanks {
-                (Some(x), Some(y)) if x[ra[0]] != y[rb[0]] => Class::BlankChanged,
+                (Some(x), Some(y))
+                    if x[ra[0]] != y[rb[0]]
+                        && row_area(a, ra[0]).is_some()
+                        && row_area(b, rb[0]).is_some() =>
+                {
+                    Class::BlankChanged
+                }
                 _ => Class::Kept,
             },
             (1, _) => Class::Split,

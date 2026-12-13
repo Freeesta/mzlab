@@ -80,7 +80,9 @@ function cancel(/** @type {any} */ z) {
 }
 async function run(/** @type {any} */ p) {
   const z = st(p).ft, { F, S } = z, box = z.box, q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (box.querySelector(s)), say = q(".mzft-s"), list = q(".mzft-l");
-  if (z.busy) return; z.busy = true; z.cancelled = false; syncInputs(p, z); slot(p);
+  if (z.busy) return;
+  if (z.markId) { box.querySelector(".mzft-m")?.remove(); delete z.marked; delete z.markedIds; }
+  z.busy = true; z.cancelled = false; syncInputs(p, z); slot(p);
   const bt = /** @type {HTMLButtonElement} */ (q('[data-ft="run"]')), cn = /** @type {HTMLButtonElement} */ (q('[data-ft="cancel"]')); bt.disabled = true; cn.disabled = false;
   say.textContent = T("mapft.running"); list.textContent = "";
   const slots = new Map(S.plan.steps.map((/** @type {any} */ i) => { const li = document.createElement("li"); li.textContent = `${F.nameOf(String(i.step).split("@")[0])[0]} — ${T("mapft.waiting")}`; list.append(li); return [i.id, li]; }));
@@ -91,13 +93,13 @@ async function run(/** @type {any} */ p) {
     if (!res || !res.table) throw new Error("no table");
     // the markers are turned on before the table is read: the table announces its rows to the map when it mounts
     MAPPA.prefs.feat = true; MAPPA.prefSave(); document.querySelectorAll('.pnl.map [data-mz="feat"]').forEach(b => { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); });
-    const live = z.kinId && F.live.state(), kin = live && live.files.get(z.kinId + ".features"), bytes = kin ? await F.runners.web.kit.getPool().then((/** @type {any} */ pool) => pool.fs.read(F.liveJobs.DIR + kin.key + ".mzfeat")) : res.table;
+    const files = res.filesByKey, kin = z.kinId && files.get(z.kinId + ".features"), bytes = kin ? await F.runners.web.kit.getPool().then((/** @type {any} */ pool) => pool.fs.read(F.liveJobs.DIR + kin.key + ".mzfeat")) : res.table;
     z.table = bytes;                                           // the bytes of the table shown, kept for the tests
     const item = /** @type {any} */ ({ type: "table", label: "feature-table.mzfeat", file: new File([bytes], "feature-table.mzfeat") }), host = q(".mzft-h"), prev = F.current;
-    const comp = z.compId && live && live.files.get(z.compId); if (comp) item.companions = { label: comp.name, text: comp.text }; else if (z.unit) item.groupRun = () => groups(p);   // the rows of one RT
+    const comp = z.compId && files.get(z.compId); if (comp) item.companions = { label: comp.name, text: comp.text }; else if (z.unit) item.groupRun = () => groups(p);   // the rows of one RT
     host.textContent = ""; F.current = S;
     try { await F.viewFor("table", item).open(host, item); } finally { F.current = prev; }
-    if (z.markId) await showMarked(z, F.live.state());
+    if (z.markId) await showMarked(z, files);
     if (!G.MAPFEAT) G.MAPFEAT = await import("./mappa-feat.js");      // the table announced its rows before the module was there: draw the markers now
     MAPPA.redraw(p); say.textContent = T("mapft.done");
   } catch (e) { say.textContent = z.cancelled ? T("mapft.cancelled") : T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }
@@ -133,23 +135,28 @@ export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
   const { F, S } = z; S.samplesJson = { ...(S.samplesJson || {}), [MARKED]: csv };
   if (!z.markId) {
     const gap = F.findStep(S.plan, "features.gapfill"), u = F.addStep(S.plan, S.reg, "features.union");
-    u.in.table = [gap.id + ".table", "file:" + MARKED]; u.params = { ...(u.params || {}), origin: "on" };
+    u.in.table = [gap.id + ".table", "file:" + MARKED];
     const q = F.addStep(S.plan, S.reg, "quant.targets"); q.in.targets = u.id + ".targets"; z.markId = q.id;
   }
   const quant = S.plan.steps.find((/** @type {any} */ step) => step.id === z.markId);
-  quant.params = { ...(quant.params || {}), ms_level: 1 };
+  // Both steps accept one absolute window. Use the tightest marked HR window, bounded by the engine's Da range.
+  const da = z.unit ? 0.5 : Math.max(0.001, csv.trim().split("\n").slice(1).reduce((limit, row) =>
+    Math.min(limit, HR.tolDa(p._a.f, Number(row.split(",")[1]), 1) ?? limit), 5));
+  const union = F.findStep(S.plan, "features.union");
+  union.params = { ...(union.params || {}), origin: "on", da };
+  quant.params = { ...(quant.params || {}), ms_level: 1, da };
   await run(p);
 }
 /** the rows of the marked points under the table: from union/1, which target each point joined (with a table row or alone), and the quant.targets rows of those targets
  * (the whole list, every table row measured again, is the run's file and what the CLI writes); the download of the list the CLI needs beside the plan */
-async function showMarked(/** @type {any} */ z, /** @type {any} */ live) {
-  const f = live && live.files.get(z.markId), u = live && live.files.get(z.F.findStep(z.S.plan, "features.union").id + ".union"), host = z.box.querySelector(".mzft-h"); if (!f || !u || !host) return;
+async function showMarked(/** @type {any} */ z, /** @type {Map<string, any>} */ files) {
+  const f = files.get(z.markId), u = files.get(z.F.findStep(z.S.plan, "features.union").id + ".union"), host = z.box.querySelector(".mzft-h"); if (!f || !u || !host) throw new Error("Missing marked rows");
   /** @type {Map<string, string>} */ const at = new Map();          // target id -> «M1 (with a table row)» / «M2 (new)»
   for (const t of JSON.parse(u.text).targets || []) { const own = (t.members || []).filter((/** @type {any} */ r) => r.series === MARKED); if (own.length) at.set(t.id, own.map((/** @type {any} */ r) => r.id).join("+") + " → " + t.id + " (" + T(own.length < (t.members || []).length ? "mapft.marked.joined" : "mapft.marked.new") + ")"); }
   const lines = f.text.split("\n"), mine = [lines[0], ...lines.slice(1).filter((/** @type {string} */ l) => at.has(l.split(",")[1]))].join("\n") + "\n";
   const box = document.createElement("div"); box.className = "mzft-m"; box.style.cssText = "max-height:260px;overflow:auto"; host.prepend(box);   // first, and long lists scroll inside
-  const dl = document.createElement("button"); dl.type = "button"; dl.dataset.ft = "marked"; dl.textContent = MARKED; dl.title = T("mapft.marked.dl");
-  dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([z.S.samplesJson[MARKED]], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  const csv = z.S.samplesJson[MARKED], dl = document.createElement("button"); dl.type = "button"; dl.dataset.ft = "marked"; dl.textContent = MARKED; dl.title = T("mapft.marked.dl");
+  dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = MARKED; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   const note = document.createElement("p"); note.className = "mzft-c"; note.textContent = [...at.values()].join(" · "); note.prepend(dl, " ");
   box.append(note); z.marked = f.text; z.markedIds = [...at.keys()];          // the bytes of the run and the targets of the points, kept for the tests
   const item = { type: "table", label: "marked-rows.csv", text: async () => mine };

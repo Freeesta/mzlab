@@ -88,6 +88,18 @@ try:
             lib.wait_for_js(pg, "/err.tablediff.files/.test(document.querySelector('#df-host #ft-why').textContent)")
             assert pg.locator("#df-host #ft-diff").is_hidden() and pg.locator("#df-host #ft-diffb").is_enabled()
         step("an error of the engine is shown and the button works again", error)
+        def detached():
+            assert pg.evaluate("""async () => {
+                const mod = await import(new URL('mzfinder/lazy/feature-diff.js', window.QTOOLS.ctx.base).href);
+                const box = document.createElement('div'); box.innerHTML = '<div class="ft-bar"></div>';
+                document.body.append(box);
+                let calls = 0;
+                const view = mod.mount(box, {session:{diff: () => { calls++; }}});
+                const pending = view.compare({arrayBuffer: async () => new ArrayBuffer(8)});
+                box.remove(); await pending;
+                return calls === 0;
+            }""")
+        step("a closed table stops before dispatching its comparison", detached)
         b.close()
 finally:
     srv.terminate()

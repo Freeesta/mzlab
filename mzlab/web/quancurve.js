@@ -47,10 +47,17 @@ function plot(c) {
   if (!pts.length) return "";
   const f = x => +c.a + +c.b * x + +(c.c || 0) * x * x;
   const xs = pts.map(p => +p.x), x1 = hi(xs) * 1.05 || 1, ys = [...pts.map(p => +p.y), ...(c.error ? [] : [f(0), f(x1)])];
-  const y0 = Math.min(0, lo(ys)), y1 = hi(ys) * 1.05 || 1;
-  const X = x => L + (x / x1) * (W - L - 8), Y = y => H - B - ((y - y0) / (y1 - y0 || 1)) * (H - B - 8);
+  if (!c.error && +c.c) {
+    const vertex = -c.b / (2 * c.c);
+    if (vertex > 0 && vertex < x1) ys.push(f(vertex));
+  }
+  const y0 = Math.min(0, lo(ys)), y1 = Math.max(0, hi(ys)) * 1.05 || 1;
+  const X = x => L + (x / x1) * (W - L - 12), Y = y => H - B - ((y - y0) / (y1 - y0 || 1)) * (H - B - 12);
   const line = c.error ? "" : `<path class="qcal-fit" style="fill:none;stroke:var(--accent);stroke-width:1.5" d="${Array.from({ length: 41 }, (_, i) => { const x = x1 * i / 40; return `${i ? "L" : "M"}${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`; }).join("")}"/>`;
-  const dots = pts.map(p => h`<circle class="${p.used ? "qcal-pt" : "qcal-pt qcal-out"}" style="${p.used ? "fill:var(--ink);stroke:none" : "fill:none;stroke:var(--muted);stroke-width:1.5"};cursor:pointer" cx="${X(+p.x).toFixed(1)}" cy="${Y(+p.y).toFixed(1)}" r="4" data-go="${p.sample}" role="button" tabindex="0"><title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${p.reason || ""})`}</title></circle>`).join("");
+  const dots = pts.map(p => h`<g class="${p.used ? "qcal-pt" : "qcal-pt qcal-out"}" transform="translate(${X(+p.x).toFixed(1)} ${Y(+p.y).toFixed(1)})" style="cursor:pointer" data-go="${p.sample}" role="button" tabindex="0">
+    <title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${p.reason || ""})`}</title>
+    <rect x="-12" y="-12" width="24" height="24" fill="transparent"/>
+    <circle r="4" style="${p.used ? "fill:var(--ink);stroke:none" : "fill:none;stroke:var(--muted);stroke-width:1.5"}"/></g>`).join("");
   return `<svg class="qcal-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="${h`${t("qcal.plot.aria", { a: c.analyte })}`}">`
     + `<path class="qcal-ax" style="fill:none;stroke:var(--line)" d="M${L},8V${H - B}H${W - 8}"/><text x="${L - 4}" y="12" text-anchor="end" style="fill:var(--muted);font-size:10px">${fx(y1, 3)}</text><text x="${W - 8}" y="${H - 8}" text-anchor="end" style="fill:var(--muted);font-size:10px">${fx(x1, 3)} ${h`${c.unit || ""}`}</text>`
     + line + dots + "</svg>";
@@ -106,6 +113,9 @@ function xlsx() {
 async function draw(d) {
   const request = ++revision;
   last = null;
+  const previous = d.querySelector(".qcal-body");
+  const pendingFocus = d.contains(document.activeElement) && document.activeElement.dataset;
+  if (previous) { previous.inert = true; previous.setAttribute("aria-busy", "true"); }
   const exportButton = d.querySelector("[data-qcal-xlsx]");
   if (exportButton) exportButton.disabled = true;
   const answer = await ask().catch(e => ({ error: "qcal.fail", params: { e: String(e) } }));
@@ -116,13 +126,22 @@ async function draw(d) {
     const warn = last.warnings.length ? h`<p class="qcal-warn">${last.warnings.map(w => t(w)).join(" ")}</p>` : "";
     return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><h4>${c.analyte}</h4>${raw(caption(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1;min-width:320px;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") : h`<p>${t("qcal.none")}</p>`);
   })();
+  // Follow the current control even if the user moved on while the request was pending.
+  const focus = document.activeElement === document.body ? pendingFocus :
+    d.contains(document.activeElement) && document.activeElement.dataset;
   d.innerHTML = h`<h3 id="qcal-h" title="${t("qcal.tip")}">${t("qcal.title")}</h3>${raw(controls())}<div class="qq-scroll qcal-body">${raw(body)}</div><div class="carry-act"><button type="button" class="manint-ic manint-xl" data-qcal-xlsx aria-label="${t("qcal.xlsx")}" title="${t("qcal.xlsx")}"${raw(last.error ? " disabled" : "")}>xlsx</button><button type="button" class="manint-ic" data-qcal-close aria-label="${t("qcal.close")}" title="${t("qcal.close")}">✕</button></div>`;
+  if (focus && d.open) {
+    const target = focus.k ? d.querySelector(`[data-k="${focus.k}"]`) :
+      [...d.querySelectorAll("[data-use]")].find(el => el.dataset.a === focus.a && el.dataset.use === focus.use);
+    target?.focus();
+  }
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
     if (k === "src") { S.istd = ""; S.exclude = []; }
     if (k !== "why") draw(d);
   }));
   d.querySelectorAll("[data-use]").forEach(el => el.addEventListener("change", () => {
+    if (request !== revision) return;
     const a = el.dataset.a, s = el.dataset.use;
     if (el.checked) S.exclude = S.exclude.filter(e => !(e.a === a && e.s === s));
     else if (!S.why.trim()) { el.checked = true; const w = d.querySelector('[data-k="why"]'); w.focus(); w.setCustomValidity(t("qcal.why.need")); w.reportValidity(); w.addEventListener("input", () => w.setCustomValidity(""), { once: true }); return; }
@@ -130,10 +149,11 @@ async function draw(d) {
     draw(d);
   }));
   d.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => {
+    if (request !== revision) return;
     const k = sampleIndex(el.dataset.go);
     if (k >= 0) { d.close(); G.activeFile(k); }
   }));
-  d.querySelectorAll("circle[data-go]").forEach(el => el.addEventListener("keydown", e => {
+  d.querySelectorAll(".qcal-pt[data-go]").forEach(el => el.addEventListener("keydown", e => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     el.dispatchEvent(new MouseEvent("click", { bubbles: true }));

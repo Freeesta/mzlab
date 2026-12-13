@@ -44,6 +44,7 @@ def test_attributio_profile_carries_the_draft_values():
     ("return L.assess({cands: [c(.9, 8, 2)], nScans: 0})", "3a", "confirm"),                                      # no scan counted
     ("return L.assess({cands: [c(.9, 8, 2)]})", "2a", "2a"),                                                      # the number of scans unknown counts as one, which is enough
     ("return L.assess({cands: [c(.90, 8, 2), c(.88, 8, 2, 'B', 'BBBBBBBBBBBBBB-X')], nScans: 3})", "3a", "confirm"),  # two close candidates of different structure
+    (r"return L.assess({cands: [c(.90, 8, 2, 'acid'), c(.88, 8, 2, 'acid\u0345', 'BBBBBBBBBBBBBB-X')], nScans: 3})", "3a", "confirm"),
     ("return L.assess({cands: [c(.90, 8, 2), c(.89, 8, 2, 'A2', 'AAAAAAAAAAAAAA-Y')], nScans: 3})", "2a", "2a"),     # same first block: stereoisomers are not competitors
     ("return L.assess({cands: [c(.90, 8, 2), c(.70, 8, 2, 'B', 'BBBBBBBBBBBBBB-X')], nScans: 3})", "2a", "2a"),     # clear lead
     ("return L.assess({cands: [c(.65, 8, 2)], nScans: 5})", "3a", "provvisorio"),                                 # entropy between 0.60 and 0.75
@@ -177,3 +178,18 @@ def test_rust_json_is_generated_from_the_data_file():
 def test_decoy_q_of_the_best_candidate_is_a_line_of_the_reason_with_its_note():
     d = lv("const a = L.assess({ cands: [c(0.9, 6, 2, 'A', 'AAAAAAAAAAAAAA-X', { q: 0.0333 })], nScans: 3 }), b = L.assess({ cands: [c(0.9, 6, 2)], nScans: 3 }); return { a: a.lines, b: b.lines, pa: a.proposed, pb: b.proposed };")
     assert d["a"][-1].startswith("decoy q 0.03 (") and d["a"][:-1] == d["b"] and d["pa"] == d["pb"]   # a line only: the level does not move
+
+
+def test_rival_is_compared_to_global_winner_even_if_its_name_matches_local_winner():
+    worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
+    helpers = worker[worker.index("  const nameKey ="):worker.index("  const rowOf =")]
+    script = helpers + """
+    const found = [];
+    addHits(found, {ik:"AAA",name:"A",ent:.99}, "one");
+    addHits(found, {ik:"AAA",name:"B",ent:.98,alt:null,
+                    rivals:[{ik:"BBB",name:"B",ent:.97}]}, "two");
+    console.log(JSON.stringify(withAlt(found)));
+    """
+    best = json.loads(subprocess.check_output(["node", "-e", script], text=True))
+    assert best["name"] == "A" and best["alt"]["ik"] == "BBB"
+    assert best["alt"]["lib"] == "two" and "rivals" not in best

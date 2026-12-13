@@ -47,7 +47,10 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
   async function compare(/** @type {File} */ file) {
     clear();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    draw(JSON.parse(await o.session.diff(bytes, JSON.stringify({ list_kept: 1 }))), file.name);
+    const current = () => bar.isConnected && box.contains(bar);
+    if (!current()) return;
+    const result = await o.session.diff(bytes, JSON.stringify({ list_kept: 1 }), current);
+    if (current()) draw(JSON.parse(result), file.name);
   }
   return { clear, compare };
 }

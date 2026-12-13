@@ -617,14 +617,14 @@ fn read_walked<R: ReadAt>(
         // find "</spectrum>" after a: in the buffer that holds `a` when the spectrum ends inside it, else by reading ahead
         let mut from = (a - buf_off) as usize;
         let mut n: u64 = 1 << 16;
-        let mut end = find(&buf[from..], b"</spectrum>");
+        let mut end = source::closing(&buf[from..], b"</spectrum>");
         if end.is_none() && from > 0 && buf_off + (buf.len() as u64) < size {
             // the spectrum runs past the block: the block starts again at the spectrum, so the spectra after it are found in the same read
             let old = std::mem::replace(&mut buf, src.read(a, a + (1 << 20))?);
             src.give(old);
             (buf_off, from) = (a, 0);
             n = 4 * buf.len() as u64;
-            end = find(&buf, b"</spectrum>");
+            end = source::closing(&buf, b"</spectrum>");
         }
         let b = if let Some(p) = end {
             let chunk = &buf[from..from + p];
@@ -634,7 +634,7 @@ fn read_walked<R: ReadAt>(
         } else {
             loop {
                 let chunk = src.read(a, a + n)?;
-                if let Some(p) = find(&chunk, b"</spectrum>") {
+                if let Some(p) = source::closing(&chunk, b"</spectrum>") {
                     let b = a + p as u64 + 11;
                     let hdr_end = find(&chunk[..p], b"<binaryDataArrayList").unwrap_or(p);
                     push(rows, a, b, &chunk[..hdr_end]);

@@ -170,9 +170,14 @@
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
-      diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params) => {
+      diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params, current = () => true) => {
         await gate; const o = await G.UNT.sha256Hex(other);
-        if (!JSON.parse(await T("hold", { sha256: o })).held) await T("hold", { sha256: o, keep_sha256: sha0, base64: base64Of(other) });
+        // A closed view must not evict the replacement table from the desktop cache.
+        if (!current()) return;
+        const held = JSON.parse(await T("hold", { sha256: o })).held;
+        if (!current()) return;
+        if (!held) await T("hold", { sha256: o, keep_sha256: sha0, base64: base64Of(other) });
+        if (!current()) return;
         return V("diff", "", { other_sha256: o, params, csv: false });
       },
       uvQuery: async (/** @type {number} */ id) => V("uv_query", "", { id }),

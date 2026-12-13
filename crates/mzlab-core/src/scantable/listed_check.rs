@@ -1,25 +1,38 @@
 //! Whether the list of offsets of an mzML names every spectrum: a list that skips one (a file cut or edited by hand with its index left as it was) would
 //! give a table with fewer rows than the spectra the engine reads, and the file would be refused. Such a list is set aside and the file is walked.
 
-use super::source::{find, find_spectrum, Source};
+use super::source::{closing, find_spectrum, Source};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 
 /// The `index` attribute of the `<spectrum` tag at the start of `h`, when it has one.
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(super) fn index_attr(h: &[u8]) -> Option<usize> {
-    let tag = &h[..h.iter().position(|c| *c == b'>')?];
-    let mut at = 0;
-    loop {
-        let p = at + find(&tag[at..], b"index=")?;
-        at = p + 6;
-        // ` index=`, not `scanIndex=` or `defaultIndex=`
-        if p > 0 && tag[p - 1].is_ascii_whitespace() {
-            let v = tag.get(at + 1..)?;
-            let digits = v.iter().take_while(|c| c.is_ascii_digit()).count();
-            return std::str::from_utf8(&v[..digits]).ok()?.parse().ok();
+    let mut tag = h.strip_prefix(b"<spectrum")?;
+    while tag.first()?.is_ascii_whitespace() {
+        tag = tag.trim_ascii_start();
+        let end = tag
+            .iter()
+            .position(|c| c.is_ascii_whitespace() || matches!(c, b'=' | b'>'))?;
+        let name = &tag[..end];
+        let value = tag[end..]
+            .trim_ascii_start()
+            .strip_prefix(b"=")?
+            .trim_ascii_start();
+        let (&quote, rest) = value.split_first()?;
+        if !matches!(quote, b'\'' | b'"') {
+            return None;
         }
+        let close = rest.iter().position(|&b| b == quote)?;
+        if name == b"index" {
+            return std::str::from_utf8(rest[..close].trim_ascii())
+                .ok()?
+                .parse()
+                .ok();
+        }
+        tag = &rest[close + 1..];
     }
+    None
 }
 
 /// Whether the `index` of the `i`-th listed spectrum says that the list skipped one: the attributes must follow the list (from whatever the first is).
@@ -34,7 +47,7 @@ pub(super) fn skipped(first: &mut Option<usize>, i: usize, h: &[u8]) -> bool {
 /// Whether a spectrum starts after `from` (the end of the last listed one) before the spectrum list closes.
 pub(super) fn more_after<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<bool> {
     let chunk = src.read(from, from + (64 << 10))?;
-    let stop = find(&chunk, b"</spectrumList").unwrap_or(chunk.len());
+    let stop = closing(&chunk, b"</spectrumList").unwrap_or(chunk.len());
     // No closing tag in the window means the index has not established completeness.
     let more = stop == chunk.len() || find_spectrum(&chunk[..stop]).is_some();
     src.give(chunk);
@@ -66,7 +79,7 @@ pub(super) fn end_tag<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<O
     let mut n = 1 << 16;
     loop {
         let chunk = src.read(from, from + n)?;
-        if let Some(p) = find(&chunk, b"</spectrum>") {
+        if let Some(p) = closing(&chunk, b"</spectrum>") {
             return Ok(Some(from + p as u64));
         }
         if from + n >= src.size {

@@ -74,9 +74,14 @@ try:
                 pg.screenshot(path=os.path.join(SHOT, "quancurve.png"), full_page=False)
         step("the dialog shows the line and the sample's amount of the engine", dialog)
         def model():
+            pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
             pg.wait_for_function("document.querySelector('#qcal-dlg .qcal-cap') && document.querySelector('#qcal-dlg .qcal-cap').textContent.includes('x²')", timeout=60000)
-        step("a quadratic model asks the engine again", model)
+            assert pg.evaluate("document.activeElement?.dataset.k === 'model'")
+            assert pg.evaluate("""() => [...document.querySelectorAll('#qcal-dlg .qcal-pt')].every(p => {
+                const b = p.getBoundingClientRect(); return b.width >= 24 && b.height >= 24;
+            })""")
+        step("a quadratic model retains focus and the points have accessible targets", model)
         def go():
             pg.locator("#qcal-dlg .qcal-go", has_text="unknown_1").first.click()
             pg.wait_for_function("!document.querySelector('#qcal-dlg[open]') && E.files[E.cur] && E.files[E.cur].file === 'unknown_1.mzML'", timeout=30000)
@@ -88,6 +93,27 @@ try:
             dot.press("Enter")
             pg.wait_for_function("s => !document.querySelector('#qcal-dlg[open]') && E.files[E.cur].file === s + '.mzML'", arg=sample)
         step("Enter on a calibration point opens its sample", point)
+        def vertex():
+            pg.evaluate(r"""async () => {
+                const original = window.fetch;
+                const c = { analyte: 'A', a: .1, b: 1.2, c: -.3, points: [[1,1],[3,1],[4,.1]].map(([x,y]) => ({x,y,sample:'s',used:true})) };
+                try {
+                    window.fetch = async (url,...args) => url === 'api/curve' ? new Response(JSON.stringify({
+                        calibration: JSON.stringify({curves:[c]}), concentrations:'sample,analyte,role\n'+'s,A,standard'
+                    })) : original(url,...args);
+                    await QUANCURVE.open(['sample,label']);
+                    const box = document.querySelector('#qcal-dlg [data-use]');
+                    document.querySelector('#qcal-dlg [data-k=why]').value = 'synthetic';
+                    document.querySelector('#qcal-dlg [data-k=why]').dispatchEvent(new Event('change'));
+                    box.focus(); box.click();
+                    if (!box.closest('.qcal-body').inert) throw new Error('Pending results are still interactive');
+                    box.click();
+                    await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+                } finally { window.fetch = original; }
+            }""")
+            assert pg.evaluate("document.activeElement?.dataset.use === 's' && !document.activeElement.checked")
+            assert pg.evaluate("document.querySelector('#qcal-dlg .qcal-fit').getBBox().y >= 0")
+        step("a quadratic peak stays inside the plot and exclusions keep focus", vertex)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:

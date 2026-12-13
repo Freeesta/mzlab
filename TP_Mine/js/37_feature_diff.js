@@ -19,9 +19,13 @@
       if (!file || btn.disabled) return;
       btn.disabled = true;
       try {
-        if (!view) view = (await import(url())).mount(box, o);
+        if (!view) {
+          const mod = await import(url());
+          if (!btn.isConnected || !box.contains(btn)) return;
+          view = mod.mount(box, o);
+        }
         await view.compare(file);
-      } catch (/** @type {any} */ err) { o.say(err); }
+      } catch (/** @type {any} */ err) { if (btn.isConnected && box.contains(btn)) o.say(err); }
       finally { btn.disabled = false; }
     });
     return { clear: () => view?.clear() };
