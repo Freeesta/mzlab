@@ -220,9 +220,14 @@ pub(crate) fn clipped_cell(bin: usize, f: f64, nmz: usize) -> usize {
     bin * nmz + f.floor().clamp(0.0, (nmz - 1) as f64) as usize
 }
 
+/// The cascade and the map must agree even at floating-point bin boundaries.
+pub(crate) fn scan_bin(rt: f64, rt0: f64, span: f64, n: usize) -> usize {
+    ((rt - rt0) / span * n as f64).floor().clamp(0.0, (n - 1) as f64) as usize
+}
+
 /// RT bin of every scan: `clip(floor((rt - rt0) / span * n), 0, n - 1)`.
 pub(crate) fn scan_bins(rt: &[f64], rt0: f64, span: f64, n: usize) -> Vec<usize> {
-    rt.iter().map(|&r| ((r - rt0) / span * n as f64).floor().clamp(0.0, (n - 1) as f64) as usize).collect()
+    rt.iter().map(|&r| scan_bin(r, rt0, span, n)).collect()
 }
 
 pub(crate) fn counts(bins: impl Iterator<Item = usize>, n: usize) -> Vec<usize> {

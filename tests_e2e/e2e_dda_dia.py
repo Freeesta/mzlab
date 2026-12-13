@@ -51,9 +51,9 @@ try:
             v = pg.evaluate("""async () => {
                 const {s1,s2} = """ + TRIO + """, D = DDA.ready(s1.k);
                 const ok = await DDA.follow(s1, 135), i = D.idx.get(s2.sid);
-                return {ok, ion:s2.ion, lo:D.lo[i], hi:D.hi[i]};
+                return {ok, ion:s2.ion, lo:D.lo[i], hi:D.hi[i], zoom:s1.zoom};
             }""")
-            assert v == {"ok": True, "ion": 135, "lo": 120, "hi": 165}, v
+            assert v == {"ok": True, "ion": 135, "lo": 120, "hi": 165, "zoom": [130, 140]}, v
         step("Follow an off-centre ion selects the containing DIA window immediately", follow)
 finally:
     r.close()

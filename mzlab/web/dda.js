@@ -128,7 +128,7 @@ const DDA = (() => {
         c.cur = prt; c.sel = null;
         if (c._a && c.zoom && (prt < c.zoom[0] || prt > c.zoom[1])) { const w = c.zoom[1] - c.zoom[0]; c.zoom = clampView(prt - w / 2, prt + w / 2, c._a.full[0], c._a.full[1]); }
         draw(c); pushLinked(c, prt - 1e-4, prt + 1e-4, s1.k, true);
-        if (o.zoom !== false && D.lo[i] != null) { const m = D.tgt[i] ?? D.prec[i]; if (m != null) { pushZh(s1); s1.zoom = [m - 5, m + 5]; } }          // the Full Scan goes to the precursor (Backspace: whole range)
+        if (o.zoom !== false && D.lo[i] != null) { const m = o.zoomMz ?? D.tgt[i] ?? D.prec[i]; if (m != null) { pushZh(s1); s1.zoom = [m - 5, m + 5]; } }          // the Full Scan goes to the precursor (Backspace: whole range)
       }
       draw(s2); draw(s1); uiSave();
       return true;
@@ -282,8 +282,8 @@ const DDA = (() => {
       x.ms2tri = true; x.cur = c.cur; c.ms2tri = false;
       s1.link = x.id; s1.src = x.id; x.ddaFollow = true;
       relayout(); fitHost(); ctl(x); ctl(s2); draw(c);
-      const lst = list(s2, D, dia(f));      // initially require an exact precursor for DDA, allow isolation windows for DIA
-      if (lst.length) await selectMs2(s2, D.sid[top(lst, await pints(f.k, D, lst, mz, tolOf(E.files[s2.k], mz)))]);        // the most intense one
+      const windows = dia(f), lst = list(s2, D, windows);      // initially require an exact precursor for DDA, allow isolation windows for DIA
+      if (lst.length) await selectMs2(s2, D.sid[top(lst, await pints(f.k, D, lst, mz, tolOf(E.files[s2.k], mz)))], windows ? { zoomMz: mz } : {});
       else { draw(s2); draw(s1); }
       draw(x); uiSave(); return true;
     } catch (e) { return fail("follow", e); }

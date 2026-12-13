@@ -25,6 +25,7 @@ try:
             wait_for_js(pg, "window.__casc && window.__casc.last && window.__casc.last.channels.length > 0")
             ch = pg.evaluate("window.__casc.last.channels.map(c => c.mz)")
             assert len(ch) <= 15 and ch == sorted(ch), ch
+            assert pg.evaluate("atob(__casc.last.sampled).length === __casc.last.nrt")
             wait_for_js(pg, INK + " > 200"); pg.screenshot(path=SH + "cascade_lr.png")
         step("«Cascade» opens, the channels come lowest m/z first and the canvas draws", opens)
         def apex():
@@ -37,6 +38,17 @@ try:
             }""")
             assert 0 < y < 300, y
         step("the apex of a single channel fits inside the canvas", apex)
+        def sampled():
+            points = pg.evaluate("""() => {
+                const cv = document.createElement('canvas'), g = cv.getContext('2d'), path = [];
+                g.moveTo = g.lineTo = (x,y) => { if (g.lineWidth > 1) path.push([x,y]); };
+                const data = btoa(String.fromCharCode(...new Uint8Array(new Float32Array([0,2,0,0,2]).buffer)));
+                const sampled = btoa(String.fromCharCode(0,1,0,1,1));
+                __casc.paint(cv, {nrt:5,rt0:0,rt1:5,sampled,channels:[{mz:100,height:2,data}]}, 656, 200);
+                return path;
+            }""")
+            assert points == [[228,10], [428,170], [528,10]], points
+        step("empty RT bins are skipped and a measured zero stays on its own bin centre", sampled)
         def count():
             pg.fill("dialog.casc [data-c=n]", "4"); pg.keyboard.press("Tab")
             wait_for_js(pg, "window.__casc.last?.n === 4"); assert pg.evaluate("window.__casc.last.channels.length") <= 4

@@ -297,8 +297,28 @@ fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> R
             Obj::new().n("mz", centre(p.col)).n("height", p.height as f64).n("rt_apex", g.rt0 + (p.row as f64 + 0.5) * dt).i("col", p.col as i64).put("data", f32s(&trace)).done()
         })
         .collect();
-    let o = map_head(&a, &g, mz1, hr).i("n", n as i64).i("sep", sep as i64).put("channels", Value::Arr(chans));
+    let mut o = map_head(&a, &g, mz1, hr).i("n", n as i64).i("sep", sep as i64).put("channels", Value::Arr(chans));
+    if q.get("sampled") == Some("1") {
+        let rt = match r.idx.section_of(a.level, r.pol) {
+            Some(si) => r.idx.arrays(si)?.rt.as_slice(),
+            None => &[],
+        };
+        o = o.put("sampled", b64(&sampled_rows(rt, &g, a.region.is_some())));
+    }
     Ok(Some(crate::jsonb::write(&o.done())))
+}
+
+/// One byte per RT row, independent of channel intensity and background subtraction.
+fn sampled_rows(rt: &[f64], g: &Grid, region: bool) -> Vec<u8> {
+    let mut sampled = vec![0; g.nrt];
+    let span = g.rt1 - g.rt0;
+    let span = if region { span } else { span.max(1e-9) };
+    for &t in rt {
+        if !region || (t >= g.rt0 && t < g.rt1) {
+            sampled[crate::mapcells::scan_bin(t, g.rt0, span, g.nrt)] = 1;
+        }
+    }
+    sampled
 }
 
 /// `api/mapsnap`: the local maximum near a click, `{}` when there is none.
@@ -462,4 +482,12 @@ fn cascade_region_requires_all_four_bounds() {
     ] {
         assert!(!valid_cascade_query(&Query::parse(partial)), "{partial}");
     }
+}
+
+#[test]
+fn cascade_counts_scans_even_without_signal() {
+    let g = Grid { rt0: 1.0, rt1: 6.0, nrt: 5, mz0: 100.0, dmz: 1.0, nmz: 2 };
+    let rt = [0.5, 2.0, 2.5, 4.0, 6.0];
+    assert_eq!(sampled_rows(&rt, &g, true), [0, 1, 0, 1, 0]);
+    assert_eq!(sampled_rows(&rt, &g, false), [1, 1, 0, 1, 1]);
 }

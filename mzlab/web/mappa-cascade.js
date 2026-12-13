@@ -21,6 +21,8 @@ export function paint(cv, j, w, h) {
   const ch = j.channels.map((/** @type {Record<string, any>} */ c) => ({ mz: c.mz, height: c.height, tr: b64f(c.data) }));
   const L = 78, R = 78, top = 10, bot = 30, n = ch.length; if (!n) return;
   const step = (h - top - bot) / (n + 0.6), amp = step * 1.6, top1 = Math.max(...ch.map(c => c.height)) || 1, dec = j.hr ? 4 : 1;
+  // Keep the grid centres and real zeros, skipping only rows with no scan at this level.
+  const sampled = j.sampled ? atob(j.sampled) : null;
   const x = (/** @type {number} */ i) => L + (w - L - R) * (i + 0.5) / j.nrt;
   g.strokeStyle = line; g.beginPath(); g.moveTo(L, h - bot); g.lineTo(w - R, h - bot); g.stroke();
   g.fillStyle = ink; g.textAlign = "center";
@@ -30,7 +32,14 @@ export function paint(cv, j, w, h) {
   ch.forEach((c, k) => {
     const base = h - bot - k * step;
     g.strokeStyle = acc; g.lineWidth = 1.2; g.beginPath();
-    c.tr.forEach((v, i) => { const y = base - v / top1 * amp; if (i) g.lineTo(x(i), y); else g.moveTo(x(i), y); }); g.stroke();
+    let count = 0, px = 0, py = 0;
+    c.tr.forEach((v, i) => {
+      if (sampled && !sampled.charCodeAt(i)) return;
+      px = x(i); py = base - v / top1 * amp;
+      if (count++) g.lineTo(px, py); else g.moveTo(px, py);
+    });
+    if (count === 1) { g.arc(px, py, 1.5, 0, 2 * Math.PI); g.fillStyle = acc; g.fill(); }
+    else g.stroke();
     g.strokeStyle = line; g.lineWidth = 0.5; g.beginPath(); g.moveTo(L, base); g.lineTo(w - R, base); g.stroke();
     g.fillStyle = ink; g.textAlign = "right"; g.fillText(c.mz.toFixed(dec), L - 6, base - 6);
     g.textAlign = "left"; g.fillText(c.height.toExponential(2), w - R + 6, base - 6);
@@ -58,7 +67,7 @@ export function open(p, opener) {
   async function load() {
     last = null; exportsEnabled(false); cv.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
     const my = ++gen; msg.textContent = T("m3d.loading");
-    const q = `api/mapcascade?k=${f.k}&level=${lv}&rt0=${a.x0}&rt1=${a.x1}&mz0=${a.y0}&mz1=${a.y1}&nrt=600&nmz=${hr ? 1024 : Math.max(2, Math.ceil(a.y1 - a.y0))}&mzscale=${hr ? "log" : "lin"}&n=${st.n}&bg=${st.bg ? 1 : 0}`;
+    const q = `api/mapcascade?k=${f.k}&level=${lv}&rt0=${a.x0}&rt1=${a.x1}&mz0=${a.y0}&mz1=${a.y1}&nrt=600&sampled=1&nmz=${hr ? 1024 : Math.max(2, Math.ceil(a.y1 - a.y0))}&mzscale=${hr ? "log" : "lin"}&n=${st.n}&bg=${st.bg ? 1 : 0}`;
     try { const j = await J(q); if (my !== gen) return; last = j; msg.textContent = j.channels.length ? T("casc.found", { n: j.channels.length }) : T("casc.none"); redraw(); exportsEnabled(true); }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (my === gen) msg.textContent = e && e.message ? e.message : T("m3d.err.load"); }
   }
