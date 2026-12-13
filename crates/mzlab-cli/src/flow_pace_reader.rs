@@ -113,9 +113,16 @@ fn prints_then<R>(
         halt: halt.clone(),
     };
     with_parallel_prints(
-        move || hashing.file_set(snapshot),
+        move || {
+            snapshot.check_lengths()?;
+            hashing.file_set(snapshot)
+        },
         |imp| {
-            let r = job(imp);
+            let r = job(&mut || {
+                let prints = imp()?;
+                snapshot.check_lengths()?;
+                Ok(prints)
+            });
             if r.is_err() {
                 halt.store(true, Ordering::Relaxed);
             }
@@ -162,5 +169,26 @@ impl ReadAt for HaltingAt {
             return Err(cancelled());
         }
         self.r.read_at(off, buf)
+    }
+}
+
+#[test]
+fn fingerprint_rejects_growth_with_or_without_a_cached_hash() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.raw");
+    std::fs::write(&path, b"old").unwrap();
+    let uncached = flow_set::Snapshot::open(&path).unwrap();
+    assert!(uncached.prints().unwrap().is_none());
+    flow_set::digest_for(&path, true).unwrap();
+    let cached = flow_set::Snapshot::open(&path).unwrap();
+    assert!(cached.prints().unwrap().is_some());
+    File::options()
+        .append(true)
+        .open(&path)
+        .unwrap()
+        .write_all(b"new")
+        .unwrap();
+    for snapshot in [&uncached, &cached] {
+        assert!(prints_then(snapshot, &None, |get| get()).is_err());
     }
 }

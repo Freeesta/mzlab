@@ -365,16 +365,16 @@
     const table = key ? await (await kit().getPool()).fs.read(F.liveJobs.DIR + key + ".mzfeat") : null;
     const record = await recordOf(live);
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
-    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(filesByKey, S.plan.inputs || [], i.id)), llm: S.llmRef || null };
+    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(filesByKey, live, i.id)), llm: S.llmRef || null };
   };
 
   /** `runGuarded` while this tab holds the run folder: a second tab is refused with err.cli.run.busy (flow-live-jobs.js) @param {any} S @param {any} [opts] */
   const run = (S, opts) => F.liveJobs.guard(() => runGuarded(S, opts));
 
-  /** The current output of a step, or its per-file outputs in plan order.
-   * @param {Map<any, any>} files @param {any[]} inputs @param {string} id */
-  const filesOf = (files, inputs, id) => {
-    const one = files.get(id);
+  /** The current output of a step, or its per-file outputs in expanded live plan order.
+   * @param {Map<any, any>} files @param {any} live @param {string} id */
+  const filesOf = (files, live, id) => {
+    const one = files.get(id), inputs = /** @type {any[]} */ (live.plan.inputs || []);
     return one ? [one] : inputs.map(f => files.get(id + "|" + f.name)).filter(Boolean);
   };
 

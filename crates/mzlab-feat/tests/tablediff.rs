@@ -367,3 +367,24 @@ fn widened_many_to_many_links_remain_ambiguous() {
     assert_eq!(counts.get("lost").unwrap().f64(), Some(256.0));
     assert_eq!(counts.get("gained").unwrap().f64(), Some(256.0));
 }
+
+#[test]
+fn unmeasured_is_not_a_drop_in_area_but_absence_is() {
+    use mzlab_feat::table::{CELL_ABSENT, CELL_NA};
+    let encode = |t: &Aligned| file(t, &Recipe::default(), &"9".repeat(64));
+    let mut t = table(&[(200.0, 5.0, [100.0, 200.0, 0.0, 0.0, 0.0])]);
+    let full = encode(&t);
+    t.area[0] = f64::NAN;
+    t.state[0] = CELL_NA;
+    let partial = encode(&t);
+    for (a, b) in [(&full, &partial), (&partial, &full)] {
+        let doc = diff(a, b, r#"{"list_kept":1}"#, "", false).unwrap();
+        assert!(doc.contains(r#""area_change":{"pairs":0,"median_pct":null}"#));
+        assert!(doc.contains(r#""area_pct":null"#));
+        assert!(doc.contains("unmeasured cells"));
+        assert!(diff(a, b, "", "", true).unwrap().trim_end().ends_with(','));
+    }
+    t.state[0] = CELL_ABSENT;
+    let doc = diff(&full, &encode(&t), "", "", false).unwrap();
+    assert!(doc.contains(r#""area_change":{"pairs":1,"median_pct":-33.33}"#));
+}

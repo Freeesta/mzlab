@@ -120,9 +120,19 @@ fn head(o: &mut Out, a: &Side, b: &Side, p: &Params, how: &How) {
     );
 }
 
+fn coverage_note(a: &Side, b: &Side) -> Option<&'static str> {
+    [a, b]
+        .iter()
+        .any(|s| s.t.state.contains(&super::CELL_NA))
+        .then_some("Area changes omitted for groups with unmeasured cells in either table.")
+}
+
 /// Every automatic choice, in words.
 fn choices(a: &Side, b: &Side, p: &Params, how: &How) -> Vec<String> {
     let mut choices: Vec<String> = Vec::new();
+    if let Some(note) = coverage_note(a, b) {
+        choices.push(note.to_string());
+    }
     if a.invalid != 0 || b.invalid != 0 {
         choices.push(format!(
             "excluded rows with invalid coordinates: A={}, B={}",
@@ -218,6 +228,9 @@ pub fn csv(a: &Side, b: &Side, groups: &[Group]) -> String {
             "# non-finite areas: A={} B={}. Affected percentages omitted.\n",
             a.damaged_areas, b.damaged_areas
         );
+    }
+    if let Some(note) = coverage_note(a, b) {
+        s += &format!("# {note}\n");
     }
     let join = |t: &crate::aligned::Aligned, rows: &[usize]| {
         rows.iter()

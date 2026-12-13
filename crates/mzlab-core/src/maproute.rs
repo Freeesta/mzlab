@@ -237,6 +237,9 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
 }
 
 fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
+    if let Some(level) = q.get("level") {
+        level.parse::<std::num::NonZeroU8>().ok()?;
+    }
     let n = q.some("n").map_or(Some(15), |v| v.parse::<usize>().ok())?;
     if !(1..=100).contains(&n) {
         return None;
@@ -431,6 +434,14 @@ fn nominal_cells_keep_separated_hr_channels() {
     assert_eq!(cascade_separation(false, 5e-6), 0);
     assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 1.0)).len(), 2);
     assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.01 / 1500.0)).len(), 1);
+}
+
+#[test]
+fn cascade_validates_explicit_levels() {
+    assert!(valid_cascade_query(&Query::parse("level=2")));
+    for bad in ["level=", "level=0", "level=256", "level=MS1"] {
+        assert!(!valid_cascade_query(&Query::parse(bad)), "{bad}");
+    }
 }
 
 #[test]

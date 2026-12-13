@@ -1,6 +1,6 @@
 #![cfg(feature = "thermo")]
 //! The Thermo `.raw` read through the `Lettore` contract gives the same spectra as `raw::read`, with an index built without reading peaks, and is
-//! recognised by the registry from its first bytes. Needs the private data repository (MZLAB_DATI or `mzlab-dati` beside this one); skipped without it.
+//! recognised by the registry from its first bytes. Real-file comparisons supplement the synthetic worker test.
 #![allow(clippy::indexing_slicing)]
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
@@ -11,6 +11,8 @@ use mzlab_core::{method, raw, readers_mzml};
 
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
+#[path = "../../mzlab-lettori/tests/common/thermo.rs"]
+mod thermo;
 
 fn raw_files() -> Vec<PathBuf> {
     let Some(hrms) = dati_percorsi::path("dati/HRMS") else {
@@ -309,10 +311,22 @@ fn the_sha1_given_with_the_member_gives_the_same_header_as_the_one_the_reader_re
 
 #[test]
 fn parallel_scan_declines_oversized_packets_before_reading_and_restores_the_stream() {
-    let Some(path) = raw_files().into_iter().next() else {
-        return;
-    };
-    let mut reader = readers::open(set(&path), &Limits::sito()).unwrap();
+    let bytes = thermo::Raw::tsq(63, 8).bytes();
+    check_workers(FileSet {
+        members: vec![Member {
+            name: "test.raw".into(),
+            dim: bytes.len() as u64,
+            data: Box::new(bytes),
+            sha1: None,
+        }],
+    });
+    if let Some(path) = raw_files().into_iter().next() {
+        check_workers(set(&path));
+    }
+}
+
+fn check_workers(files: FileSet) {
+    let mut reader = readers::open(files, &Limits::sito()).unwrap();
     let mut compared = 0;
     for k in 0..reader.index(0).unwrap().len().min(64) {
         assert!(reader.worker_scan(0, k, 0).is_none());

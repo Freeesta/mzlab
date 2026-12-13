@@ -23,6 +23,11 @@ const live = readFileSync("../../flow/lazy/flow-live.js", "utf8");
 const FLOW = {refs: (step, port) => [step.in[port]]};
 new Function("globalThis", "window", "document", "localStorage", live.replace("F.live = {", "F.live = { currentFiles, filesOf,"))(
   {FLOW}, {addEventListener() {}}, document, {getItem: () => "0"});
+// The live plan expands the editor's placeholder. Use those names in plan order, not map order.
+const expanded = {S: {plan: {inputs: [{name:"placeholder.mzML"}]}},
+  plan: {inputs: [{name:"A.mzML"}, {name:"B.mzML"}]}};
+const reports = new Map([["estimate|B.mzML", "B.json"], ["estimate|A.mzML", "A.json"]]);
+assert.deepEqual(FLOW.live.filesOf(reports, expanded, "estimate"), ["A.json", "B.json"]);
 const filesByKey = new Map([
   ["quant.targets", {text: "file,id,area\nA,T1,5\n"}],
   ["features.union.union", {text: JSON.stringify({targets: [{id: "T1", members: [{series: "marked.csv", id: "M1"}]}]})}]
@@ -69,7 +74,7 @@ for (const [unit, expected] of [[false, 0.0015005], [true, 0.5]]) {
     F.runners.web.run = async () => ({table:new Uint8Array(), filesByKey:current});
     await marked(p, csv);
     assert.deepEqual(p.ft.markedIds, shown ? ["T1"] : undefined);
-    assert.equal(FLOW.live.filesOf(current, plan.inputs, "quant.targets").length, Number(shown));
+    assert.equal(FLOW.live.filesOf(current, {plan}, "quant.targets").length, Number(shown));
     assert.equal(filesByKey.size, 2, "the session cache stays available for reuse");
   }
   F.runners.web.run = run;

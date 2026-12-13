@@ -3,7 +3,7 @@
 //! `move_factor` times the tolerances: a pair that is each other's only partner there is `moved`. No group is ever cut by picking one partner.
 
 use super::{row_area, Params};
-use crate::aligned::Aligned;
+use crate::aligned::{Aligned, CELL_NA};
 use crate::sortc::SortC;
 
 /// The class of a group; every row of both tables is in exactly one group.
@@ -54,7 +54,7 @@ impl Class {
 }
 
 /// One group: its class, its rows in A and in B (positions, ascending), and for a group with rows on both sides the m/z (ppm) and RT (min) shift of the
-/// summed B rows' area-weighted centre against A's, and the change of the summed area in percent of A (`None` when A sums to 0).
+/// summed B rows' area-weighted centre against A's, and the change of the summed area in percent of A (`None` for zero A or incomplete measurements).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Group {
     pub class: Class,
@@ -116,7 +116,12 @@ fn centre(t: &Aligned, rows: &[usize]) -> (f64, f64, Option<f64>) {
     };
     let mz = rows.iter().zip(&ws).map(|(&r, x)| t.mz[r] * x).sum::<f64>() / div;
     let rt = rows.iter().zip(&ws).map(|(&r, x)| t.rt[r] * x).sum::<f64>() / div;
-    (mz, rt, sum)
+    // Keep measured weights for the centre. A total needs full coverage: absence is zero, NA is unknown.
+    let total = sum.filter(|_| {
+        rows.iter()
+            .all(|&r| !t.state[r * t.n_files..(r + 1) * t.n_files].contains(&CELL_NA))
+    });
+    (mz, rt, total)
 }
 
 fn group(a: &Aligned, b: &Aligned, class: Class, ra: Vec<usize>, rb: Vec<usize>) -> Group {

@@ -22,6 +22,20 @@ struct Input {
     pair: Option<(SystemTime, Pair)>,
 }
 
+impl Input {
+    fn checked_metadata(&self) -> Result<std::fs::Metadata> {
+        let file = self
+            .data
+            .lock()
+            .map_err(|_| mzlab_core::Error::work_stopped("file lock"))?;
+        let meta = file.metadata().map_err(io)?;
+        if meta.len() != self.dim {
+            return Err(mzlab_core::Error::work_stopped("input file size changed"));
+        }
+        Ok(meta)
+    }
+}
+
 pub(crate) struct Snapshot(Vec<Input>);
 
 impl Snapshot {
@@ -65,6 +79,14 @@ impl Snapshot {
         }
     }
 
+    /// Hashing reads exactly the recorded lengths. Check the same handles even on a cache miss.
+    pub(crate) fn check_lengths(&self) -> Result<()> {
+        for input in &self.0 {
+            input.checked_metadata()?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn prints(&self) -> Result<Option<Vec<Fingerprint>>> {
         let mut fs = self.files();
         let mut values = Vec::new();
@@ -72,19 +94,11 @@ impl Snapshot {
             let Some((time, (sha256, sha1))) = &input.pair else {
                 return Ok(None);
             };
-            let unchanged = || -> Result<bool> {
-                let file = input
-                    .data
-                    .lock()
-                    .map_err(|_| mzlab_core::Error::work_stopped("file lock"))?;
-                let meta = file.metadata().map_err(io)?;
-                Ok(meta.len() == input.dim && meta.modified().ok() == Some(*time))
-            };
-            if !unchanged()? {
+            if input.checked_metadata()?.modified().ok() != Some(*time) {
                 return Ok(None);
             }
             let sample = probe(&mut m.data, m.dim)?;
-            if !unchanged()? {
+            if input.checked_metadata()?.modified().ok() != Some(*time) {
                 return Ok(None);
             }
             values.push((sha256.clone(), sha1.clone().unwrap_or_default(), sample));
@@ -101,7 +115,7 @@ fn replacing_a_path_does_not_change_worker_bytes() {
     hash_file(&path, true).unwrap();
     let snap = Snapshot::open(&path).unwrap();
     std::fs::rename(&path, dir.path().join("old.raw")).unwrap();
-    std::fs::write(&path, b"new").unwrap();
+    std::fs::write(&path, b"replacement").unwrap();
     let mut bytes = [0; 3];
     snap.files().members[0].data.read_at(0, &mut bytes).unwrap();
     assert_eq!(&bytes, b"old");

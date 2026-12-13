@@ -65,7 +65,7 @@ mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
-| `--threads` | string | threads per index |
+| `--threads` | int | threads per index |
 
 Output: JSON, schema `index-build/1`.
 
