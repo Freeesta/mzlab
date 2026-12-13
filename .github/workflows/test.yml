@@ -555,6 +555,9 @@ jobs:
   # files) and the safety set, notte.yml runs them all. Three parts split by the nightly seconds (--shard): a short choice is all in part 1. Caches are restored, never saved.
   e2e-cambiati:
     name: e2e changed files (chromium) ${{ matrix.parte }}/3
+    permissions:
+      contents: read
+      actions: read
     needs: browser-site
     # only the parts that have a test start (`parti` of browser-site): one part for a short choice, none for documents only
     if: github.event_name == 'pull_request' && needs.browser-site.outputs.parti != '[]'
@@ -570,6 +573,9 @@ jobs:
           fetch-depth: 2   # tools/ci_base.py: a pull request diffs its merge commit with its first parent
       - id: scelta
         env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIOUS_HEAD: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
@@ -628,7 +634,7 @@ jobs:
       - name: The site with the .wasm of browser-site
         if: steps.scelta.outputs.e2e != '' && steps.wasm.outcome == 'success'
         run: tools/ci_sito_wasm.sh site-wasm
-      - name: e2e of the changed files
+      - name: Changed Chromium tests ${{ steps.scelta.outputs.signature }}
         if: steps.scelta.outputs.e2e != ''
         env:
           E2E: ${{ steps.scelta.outputs.e2e }}
