@@ -2,6 +2,10 @@
 
 The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This file holds the FREE rows (`needs first` is `-`); rows waiting on an owner decision, the owner's Mac or another row live in `docs/coda/CODA-2.md` (own 25,600 B cap, same columns, ids unique across both). When a row becomes free, move it here.
 
+## Pilot assignments
+
+Check the [pilot milestone](https://github.com/Freeesta/mzlab/milestone/1) by exact task ID before dispatch. A matching issue tracks the same work. Use its owner and group order. An issue without a confirmed assignment does not reserve files. Add one GitHub closing line per completed issue in the delivery PR and list the same IDs under Queue. Leave incomplete work open.
+
 ## How it works
 1. One row is one task. Rows are grouped in packages: the letter at the start of the notes. A package is one area with its own files, so one chat takes the rows of one package in table order and chats on different packages do not touch the same files. Packages: A readers and mzML · B site reads vendor files directly · C fast `.raw` opening · D isotopes · E search box and text reader · F Flow steps and tables (engine) · G map, feature table, integration (UI) · H spectrum tools · I desktop app · J app in real windows and installers · K CI, night, security, privacy · L site interface · M docs, community, paper · Z alone, last. Inside a package, rows are in launch order. CODA-2.md uses the same letters.
 2. A row is launched by opening a chat whose prompt is `Read docs/coda/prompt/<ID>.md and do it`, with the coordinator's authority note.
@@ -133,7 +137,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | - | F · assign a candidate with its level, also from a feature-table row |
 | LIB-ANALOG-MODE | `docs/coda/prompt/LIB-ANALOG-MODE.md` | - | F · Exact / Analog switch, named mass shift |
 | LIB-QUERY-CHECKS | `docs/coda/prompt/LIB-QUERY-CHECKS.md` | - | F · precursor purity and MS1 isotope badge |
-| LIB-RT-HINT | `docs/coda/prompt/LIB-RT-HINT.md` | - | F · logP or ΔRT per candidate |
 | LIB-MIRROR-TOOLS | `docs/coda/prompt/LIB-MIRROR-TOOLS.md` | - | F · loss labels, enlarge, export of the mirror |
 | LIB-VERSION-SHOW | `docs/coda/prompt/LIB-VERSION-SHOW.md` | - | F · library version and SHA-256 in tooltip and result |
 | LIB-MSN-PANEL | `docs/coda/prompt/LIB-MSN-PANEL.md` | - | F · MSn tree search from the tab |

@@ -63,3 +63,4 @@ Rows that cannot start yet: they wait on an owner decision, on the owner's Mac o
 | LIB-ALL-TRIAGE | `docs/coda/prompt/LIB-ALL-TRIAGE.md` | LIB-ASSIGN | search, filters and accept/reject keys |
 | LIB-ALL-GROUP | `docs/coda/prompt/LIB-ALL-GROUP.md` | LIB-PANEL-ENGINE | fold rows of one compound across RT |
 | FEEDBACK-TRIAGE-FIRST | `docs/coda/prompt/FEEDBACK-TRIAGE-FIRST.md` | needs owner decision: authorize public triage | Z · authorize public triage comments and labels |
+| LIB-RT-HINT | `docs/coda/prompt/LIB-RT-HINT.md` | LIB-PANEL-ENGINE | F · logP or ΔRT per candidate |
