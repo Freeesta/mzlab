@@ -119,9 +119,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MASSACC-LOCK-INDEX | `docs/coda/prompt/MASSACC-LOCK-INDEX.md` | - | A · the lock mass the method declares reaches the mass-accuracy report |
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | Z · split Rust files at the 500-line cap |
 | APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | - | I · zoom keys in the app key list and shortcuts help |
-| RAW-VERSION-NEAREST | `docs/coda/prompt/RAW-VERSION-NEAREST.md` | - | tolerance study: Thermo .raw of an unknown version read with the nearest layout, checked |
-| MZML-XML-RESYNC | `docs/coda/prompt/MZML-XML-RESYNC.md` | - | tolerance study: one broken XML element refuses a whole mzML |
-| READ-REPORT-ONE | `docs/coda/prompt/READ-REPORT-ONE.md` | - | tolerance study: one read report in site, app, CLI, with "Donate this file" |
+| RAW-VERSION-NEAREST | `docs/coda/prompt/RAW-VERSION-NEAREST.md` | - | A · tolerance study: Thermo .raw of an unknown version read with the nearest layout, checked |
+| MZML-XML-RESYNC | `docs/coda/prompt/MZML-XML-RESYNC.md` | - | A · tolerance study: one broken XML element refuses a whole mzML |
+| READ-REPORT-ONE | `docs/coda/prompt/READ-REPORT-ONE.md` | - | A · tolerance study: one read report in site, app, CLI, with "Donate this file" |
 | CI-CARGO-NAME-PACKAGES | `docs/coda/prompt/CI-CARGO-NAME-PACKAGES.md` | - | Z · name packages in cargo test commands |
 | CLI-PARTIAL-EXIT | `docs/coda/prompt/CLI-PARTIAL-EXIT.md` | - | A · partial read exit status for CLI consumers |
 | ISO-FIT-TABLE | `docs/coda/prompt/ISO-FIT-TABLE.md` | - | D · isotope batch over a feature table |
@@ -129,11 +129,11 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SPEC-AMPLIFY-CHROM | `docs/coda/prompt/SPEC-AMPLIFY-CHROM.md` | - | I · amplify chromatogram regions |
 | WATERS-FUNC-NAME | `docs/coda/prompt/WATERS-FUNC-NAME.md` | - | A · Waters function names in the file list; starts after PR 4663 merges |
 | LIB-PACK-CHECK | `docs/coda/prompt/LIB-PACK-CHECK.md` | - | F · real MSnLib/GNPS package sizes after the first Pages build with them; after PR 4683 merges |
-| LIB-PANEL-ENGINE | `docs/coda/prompt/LIB-PANEL-ENGINE.md` | - | library tab search and grouping through libset/libmatch/1, CLI route |
-| LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | - | assign a candidate with its level, also from a feature-table row |
-| LIB-ANALOG-MODE | `docs/coda/prompt/LIB-ANALOG-MODE.md` | - | Exact / Analog switch, named mass shift |
-| LIB-QUERY-CHECKS | `docs/coda/prompt/LIB-QUERY-CHECKS.md` | - | precursor purity and MS1 isotope badge |
-| LIB-RT-HINT | `docs/coda/prompt/LIB-RT-HINT.md` | - | logP or ΔRT per candidate |
-| LIB-MIRROR-TOOLS | `docs/coda/prompt/LIB-MIRROR-TOOLS.md` | - | loss labels, enlarge, export of the mirror |
-| LIB-VERSION-SHOW | `docs/coda/prompt/LIB-VERSION-SHOW.md` | - | library version and SHA-256 in tooltip and result |
-| LIB-MSN-PANEL | `docs/coda/prompt/LIB-MSN-PANEL.md` | - | MSn tree search from the tab |
+| LIB-PANEL-ENGINE | `docs/coda/prompt/LIB-PANEL-ENGINE.md` | - | F · library tab search and grouping through libset/libmatch/1, CLI route |
+| LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | - | F · assign a candidate with its level, also from a feature-table row |
+| LIB-ANALOG-MODE | `docs/coda/prompt/LIB-ANALOG-MODE.md` | - | F · Exact / Analog switch, named mass shift |
+| LIB-QUERY-CHECKS | `docs/coda/prompt/LIB-QUERY-CHECKS.md` | - | F · precursor purity and MS1 isotope badge |
+| LIB-RT-HINT | `docs/coda/prompt/LIB-RT-HINT.md` | - | F · logP or ΔRT per candidate |
+| LIB-MIRROR-TOOLS | `docs/coda/prompt/LIB-MIRROR-TOOLS.md` | - | F · loss labels, enlarge, export of the mirror |
+| LIB-VERSION-SHOW | `docs/coda/prompt/LIB-VERSION-SHOW.md` | - | F · library version and SHA-256 in tooltip and result |
+| LIB-MSN-PANEL | `docs/coda/prompt/LIB-MSN-PANEL.md` | - | F · MSn tree search from the tab |

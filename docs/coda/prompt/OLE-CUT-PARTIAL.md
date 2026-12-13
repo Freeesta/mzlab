@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Do.** Where the FAT is whole and the directory is readable, read each stream's chain up to the first sector past the end; give the reader the whole records, count the rest with `Losses` (`warn.file.truncated`), exit 3 on convert. Where the FAT or directory itself is cut, keep the clear error (with the size and the bytes needed). Synthetic cut OLE tests, parity site/app/CLI.
 
-**Done means.** The table of the three files at 30/70/95 % in the PR, each either opened partly with the warning or refused with a precise reason; `python3 tools/pre_pr.py` green.
+**Done means.** Report only anonymized pass or fail outcomes by format and cut percentage. Keep file names, byte counts and raw errors local. Test exact sizes on synthetic fixtures only. Each cut opens partially with a warning or fails with a precise reason. Run `python3 tools/pre_pr.py`.
 
 **Out of scope.** Recovering files without a readable directory.
 

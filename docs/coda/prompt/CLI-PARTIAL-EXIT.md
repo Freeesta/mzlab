@@ -6,7 +6,7 @@ Read docs/coda/BRIEF.md.
 
 **Do.** One helper that, after a command read a sample with `Losses::partial()`, sets exit 3 (unless a worse code applies) and adds `partial: {declared, read, cause}` to the sample of `file info --json` (new optional key, schema version kept if additive per the catalog rules). Update the agent catalogs and their size guards (never raise 34,000 / 20,500 B). Tests with a cut synthetic mzML and a cut Waters folder.
 
-**Done means.** `file info`, `trace xic`, `spectrum get` on a cut file exit 3 with the key in JSON; catalogs updated; `python3 tools/pre_pr.py` green.
+**Done means.** `file info`, `trace xic`, `spectrum get` on a cut file exit 3. Only `file info --json` requires the new `partial` key. Catalogs updated, `python3 tools/pre_pr.py` green.
 
 **Out of scope.** Changing reader recovery rules.
 

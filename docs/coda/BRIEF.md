@@ -1,6 +1,6 @@
 # Shared brief of every queue prompt
 
-Start with `AGENTS.md`. Check open PRs and merged Queue entries before assigning IDs. Group related IDs under one owner and list all in Remove.
+Start with `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. Check open PRs and merged Queue entries before assigning IDs. Group related IDs under one owner and list all in Remove.
 
 ## What you deliver
 - One task, one PR on `claude/<topic>` from `origin/main`, ready for review, never merged by you. Report in one line: PR number, head SHA, CI status, what remains.
