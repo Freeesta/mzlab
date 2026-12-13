@@ -13,6 +13,7 @@ JS = FAKE + """async ([name, b64, kind, view]) => {
     el.dispatchEvent(ev('dragenter')); for (let i = 0; i < 3; i++) { el.dispatchEvent(ev('dragover')); await new Promise(r => setTimeout(r, 120)); }
     const on = !document.getElementById('drop-all').hidden, txt = document.getElementById('drop-all').textContent;
     if (kind === 'leave') { window.dispatchEvent(new DragEvent('dragleave', { dataTransfer: dt, relatedTarget: null })); }
+    else if (kind === 'cancel') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     else el.dispatchEvent(ev('drop'));
     return { on, txt, after: !document.getElementById('drop-all').hidden };
 }"""
@@ -25,17 +26,84 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1300, "height": 900})
         pg.wait_for_selector("#drop", timeout=60000)
+        wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function'")
+        def cold():
+            # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
+            pg.evaluate("setView('draw')")
+            result = pg.evaluate(FAKE + """async b64 => {
+                const load = window.loadScript;
+                let release, requested = false;
+                const gate = new Promise(resolve => { release = resolve; });
+                window.loadScript = n => {
+                    if (n !== 'drop-ovunque.js') return load(n);
+                    requested = true;
+                    return gate.then(() => load(n));
+                };
+                try {
+                    const el = document.getElementById('nav'), dt = mk('Cold-A.mzML', b64);
+                    dt.items.add(mk('Cold-B.mzML', b64).files[0]);
+                    const send = type => el.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+                    send('dragover');
+                    const accepted = !send('drop');
+                    dt.items.clear();
+                    return [requested, accepted, !document.getElementById('drop-all')];
+                } finally { window.loadScript = load; release(); }
+            }""", B64)
+            assert result == [True, True, True], result
+            wait_for_js(pg, "S.view === 'data' && ST.files.length >= 2 && document.getElementById('drop-all')?.hidden", 90000)
+            assert pg.evaluate("ST.files.map(f => f.name).sort()") == ["Cold-A.mzML", "Cold-B.mzML"]
+        step("a fast first drop opens both files while the overlay script is delayed", cold)
+        def local():
+            result = pg.evaluate(FAKE + """b64 => {
+                const el = document.getElementById('drop'), send = (type, dt) => el.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+                const row = new DataTransfer(); row.setData('text/plain', '0');
+                const over = send('dragover', row), ignored = send('drop', row);
+                const dt = mk('Local.mzML', b64), upload0 = window.upload;
+                let calls = 0;
+                try {
+                    window.upload = (...args) => { calls++; return upload0(...args); };
+                    send('dragover', dt);
+                    const accepted = !send('drop', dt);
+                    return [over, ignored, accepted, !el.classList.contains('over'), calls];
+                } finally { window.upload = upload0; }
+            }""", B64)
+            assert result == [True, True, True, True, 1], result
+            wait_for_js(pg, "ST.files.some(f => f.name === 'Local.mzML')", 90000)
+            pg.evaluate(FAKE + """b64 => document.body.dispatchEvent(new DragEvent('drop',
+                {dataTransfer: mk('Local.mzML', b64), bubbles: true, cancelable: true}))""", B64)
+            wait_for_js(pg, "/already loaded/.test(document.getElementById('cartinfo').textContent)")
+            pg.evaluate("OPENNOW.idle()")
+            assert pg.evaluate("ST.files.map(f => f.name).sort()") == ["Cold-A.mzML", "Cold-B.mzML", "Local.mzML"]
+        step("internal drags stay local, a data target imports once and a repeated drop keeps the existing rows", local)
+        def folder():
+            pg.evaluate(FAKE + """b64 => {
+                const f = mk('Nested.mzML', b64).files[0];
+                const entry = {isFile: true, name: f.name, file: ok => ok(f)};
+                const root = {isDirectory: true, name: 'folder', createReader() {
+                    const batch = [entry]; return {readEntries: ok => ok(batch.splice(0))};
+                }};
+                const items = [{kind: 'file', getAsFile: () => null, webkitGetAsEntry: () => root}];
+                const ev = new Event('drop', {bubbles: true, cancelable: true});
+                Object.defineProperty(ev, 'dataTransfer', {value: {files: [], items}});
+                document.body.dispatchEvent(ev);
+                items.length = 0;
+            }""", B64)
+            wait_for_js(pg, "ST.files.some(f => f.name === 'Nested.mzML')", 90000)
+            assert pg.evaluate("ST.files.length") == 4
+        step("a folder entry survives the end of the drag event", folder)
         def other():
             pg.evaluate("setView('draw')")
             assert pg.evaluate("S.view") == "draw"
             a = pg.evaluate(JS, ["Drop_all_1.mzML", B64, "leave", "body"])
             assert a["on"] and "Release" in a["txt"], a
-            assert not pg.evaluate("!document.getElementById('drop-all').hidden"), "the overlay goes when the drag leaves"
+            assert not a["after"], "the overlay goes when the drag leaves"
+            a = pg.evaluate(JS, ["Cancel.mzML", B64, "cancel", "body"])
+            assert a["on"] and not a["after"], a
         step("in the Draw view a file drag shows the overlay and it goes when the drag leaves", other)
         def bad():
             a = pg.evaluate(JS, ["notes.txt", None, "drop", "body"])
             assert a["on"] and pg.evaluate("S.view") == "draw", a
-            assert "Not data files" in pg.inner_text("#drop-all") and pg.evaluate("ST.files.length") == 0
+            assert "Not data files" in pg.inner_text("#drop-all") and pg.evaluate("ST.files.length") == 4
         step("a .txt dropped there is refused with a message, nothing opens", bad)
         pg.wait_for_function("() => document.getElementById('drop-all').hidden", timeout=8000)
         def good():
