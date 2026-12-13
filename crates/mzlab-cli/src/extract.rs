@@ -25,6 +25,8 @@ pub(crate) struct Sample {
     pub routes: Routes<File>,
     pub mzml: Mzml<Box<dyn ReadAt>>,
     pub chroms: Vec<Chrom>,
+    /// Numpress: the shell decodes chromatograms but contains no optical spectra.
+    pub optical: Option<Mzml<Box<dyn ReadAt>>>,
 }
 
 pub(crate) fn is_mzml(file: &Path) -> bool {
@@ -48,7 +50,7 @@ pub(crate) fn with_tmp<T>(tag: &str, f: impl FnOnce(&Path) -> Result<T>) -> Resu
 }
 
 /// The mzML of the sample read (the file itself, or the shell the reader builds for a vendor sample) and the position of that sample in `ids`.
-fn open_mzml(
+pub(crate) fn open_mzml(
     file: &Path,
     l: Option<&mut Box<dyn mzlab_core::readers::Reader>>,
     label: &str,
@@ -61,7 +63,22 @@ fn open_mzml(
     };
     let k = crate::flow_set::sample_index(label, ids)?;
     // the chromatograms (SIM, SRM, UV) come from the mzML shell the site reads (`readers_mzml::guscio`)
-    let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
+    let mut shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
+    if is_mzml(file) {
+        // Preserve the header in the shell itself: open_items computes Facts again.
+        // Match guscio's polarity note after the arrays so their offsets stay valid.
+        let (mut original, _) = open_mzml(file, None, label, ids)?;
+        let cv = match original.header_polarity()?.as_str() {
+            "negative" => r#" accession="MS:1000129""#,
+            "positive" => r#" accession="MS:1000130""#,
+            "mixed" => r#" accession="MS:1000130" accession="MS:1000129""#,
+            _ => "",
+        };
+        if !cv.is_empty() {
+            let at = shell.len().saturating_sub(b"</run>\n</mzML>\n".len());
+            shell.splice(at..at, format!("<!-- scans:{cv} -->\n").bytes());
+        }
+    }
     let size = shell.len() as u64;
     Ok((Mzml::new(Box::new(shell), size), k))
 }
@@ -91,7 +108,8 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let mzml = is_mzml(file);
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
-    let mut l = match mzml {
+    // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
+    let mut l = match mzml && crate::flow_pace::reads_as_mzml(file) {
         true => None,
         false => Some(mzlab_lettori::open_sample(
             crate::flow_set::file_set(file)?,
@@ -103,9 +121,14 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         .iter()
         .flat_map(|l| l.samples().iter().map(|s| s.id))
         .collect();
-    let container = l.as_ref().map_or("mzml", |l| l.format().id()).to_string();
+    let container = match mzml {
+        true => "mzml",
+        false => l.as_ref().map_or("mzml", |l| l.format().id()),
+    }
+    .to_string();
     let listing = l
         .iter()
+        .filter(|_| !mzml)
         .flat_map(|l| {
             l.samples()
                 .iter()
@@ -125,7 +148,16 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let mut routes = Routes::new(crate::open(&idx)?);
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let (mut m, k) = open_mzml(file, l.as_mut(), &label, &ids)?;
-    let chroms = m.chromatograms(end)?;
+    let mut chroms = m.chromatograms(end)?;
+    let optical = if mzml && l.is_some() {
+        let (mut original, _) = open_mzml(file, None, &label, &ids)?;
+        if !chroms.is_empty() {
+            restore_headers(&mut chroms, original.chromatograms(0)?);
+        }
+        Some(original)
+    } else {
+        None
+    };
     let facts: Facts = mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
     routes.pon_cromatogrammi(&name, &chroms, &facts);
     let note = if !mzml && sample.is_none() {
@@ -142,6 +174,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         routes,
         mzml: m,
         chroms,
+        optical,
     })
 }
 
@@ -400,3 +433,33 @@ pub(crate) fn jnum(v: f64) -> String {
 #[cfg(test)]
 #[path = "extract_tests.rs"]
 pub(crate) mod tests;
+
+fn restore_headers(chroms: &mut [Chrom], original: Vec<Chrom>) {
+    let by_id: std::collections::HashMap<_, _> = original.iter().map(|c| (&c.id, c)).collect();
+    for c in chroms {
+        if let Some(h) = by_id.get(&c.id) {
+            c.ce = h.ce.or(c.ce);
+            c.dwell = h.dwell.or(c.dwell);
+        }
+    }
+}
+
+#[test]
+fn numpress_metadata_uses_original_energy_and_shell_offsets() {
+    let id = String::from("SRM SIC Q1=100 Q3=50");
+    let mut shell = [Chrom {
+        id: id.clone(),
+        start: 20,
+        ..Chrom::default()
+    }];
+    restore_headers(
+        &mut shell,
+        vec![Chrom {
+            id,
+            start: 40,
+            ce: Some(20.0),
+            ..Chrom::default()
+        }],
+    );
+    assert_eq!((shell[0].start, shell[0].ce), (20, Some(20.0)));
+}

@@ -37,6 +37,10 @@ fn read(c: &Request, id: Option<u32>, tmp: &std::path::Path) -> Result<(String, 
         &mzlab_core::lr::Sample::default(),
     )?;
     let items = crate::items_cmd::document(&items, true)?;
+    // The Numpress shell supplies decoded chromatograms but omits spectrum acquisition headers.
+    if crate::extract::is_mzml(&c.file) {
+        s.mzml = crate::extract::open_mzml(&c.file, None, &s.name, &[])?.0;
+    }
     let method = s
         .mzml
         .method(&s.name, mzlab_core::method_fit::DOC_MAX as u64)?;
