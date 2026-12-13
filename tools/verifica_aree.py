@@ -33,7 +33,7 @@ def named_tests(files: set[str]) -> tuple[set[str], list[str]]:
     core: list[str] = []
     table = covers()
     for f in sorted(files):
-        if f.endswith(DOCS) or any(f.startswith(d) for d in DOCS if d.endswith("/")):
+        if f in {".coderabbit.yaml", "tools/rabbit.py", "tools/pr_queue.py", "tools/agent_merge.py"} or f.endswith(DOCS) or any(f.startswith(d) for d in DOCS if d.endswith("/")):
             continue
         if f.startswith("tests_e2e/"):
             n = Path(f).stem

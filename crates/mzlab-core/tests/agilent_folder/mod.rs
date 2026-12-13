@@ -74,6 +74,8 @@ impl Folder {
         let files = Files {
             ms_scan: &self.scan,
             data_ms: None,
+            data_name: "",
+            data_sim: None,
             ms_scan_xsd: Some(&self.xsd),
             ms_peak_len: self.peak.len() as u64,
             ms_ts: get(SMALL[0]),
