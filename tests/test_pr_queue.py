@@ -71,3 +71,16 @@ def test_worker_assignments_survive_reopening(tmp_path):
         assert other.execute("SELECT task,worker FROM claims").fetchall() == [("task", "A")]
         result = q.dispatch(other, {"second": ["b"]}, ["A", "B"], {}, 2, 1)
         assert list(result["assigned"]) == ["B"]
+
+
+def test_hold_on_partial_overlap_keeps_uncovered_path_reserved(tmp_path, monkeypatch, capsys):
+    db = q.database(tmp_path / "q")
+    q.dispatch(db, {"task": ["a", "b"]}, ["worker"], {}, 0, 1)
+    monkeypatch.setattr(q.time, "time", lambda: 10)
+    q.renew(db, "task", {1: {"a/file"}}, 3, hold_on_overlap=True)
+    assert "overlap" in capsys.readouterr().err
+    result = q.dispatch(db, {"other": ["b"]}, ["other"], {}, 3601, 1)
+    assert "other" in result["waiting"]
+    monkeypatch.setattr(q.time, "time", lambda: 10810)
+    with pytest.raises(SystemExit, match="expired"):
+        q.renew(db, "task", {}, 3, hold_on_overlap=True)

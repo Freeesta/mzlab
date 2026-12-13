@@ -7,6 +7,7 @@ from datetime import datetime
 import json
 from pathlib import Path, PurePosixPath
 import sqlite3
+import sys
 from statistics import median
 import subprocess
 import time
@@ -77,7 +78,7 @@ def dispatch(db, jobs, workers, files, now, hours):
     return result
 
 
-def renew(db, task, files, hours):
+def renew(db, task, files, hours, *, hold_on_overlap=False):
     """Keep the original reservation on any failure. A stale claim cannot be revived."""
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -86,9 +87,11 @@ def renew(db, task, files, hours):
         if not row:
             raise SystemExit("Unknown or expired task")
         busy = list(conflicts(json.loads(row[0]), files))
-        if busy:
+        if busy and not hold_on_overlap:
             raise SystemExit("Open PR overlap: " + " / ".join(busy))
         db.execute("UPDATE claims SET expires=max(expires, ?) WHERE task=?", (now + hours * 3600, task))
+    if busy:
+        print("Claim retained. Pause work due to open PR overlap: " + " / ".join(busy), file=sys.stderr)
 
 
 def database(path):
@@ -139,6 +142,7 @@ def main():
     commands.add_parser("release").add_argument("task")
     renewal = commands.add_parser("renew")
     renewal.add_argument("task")
+    renewal.add_argument("--hold-on-overlap", action="store_true", help="Keep paths reserved while resolving a reported PR overlap")
     renewal.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     claim = commands.add_parser("claim")
     claim.add_argument("task")
@@ -158,7 +162,7 @@ def main():
         for task, paths, expiry, worker in db.execute("SELECT * FROM claims WHERE expires > ?", (time.time(),)):
             print(task, worker or "-", datetime.fromtimestamp(expiry).isoformat(), paths)
     elif args.action == "renew":
-        renew(db, args.task, open_files(), args.hours)
+        renew(db, args.task, open_files(), args.hours, hold_on_overlap=args.hold_on_overlap)
         print(f"Renewed {args.task}")
     elif args.action == "release":
         with db:
