@@ -22,7 +22,7 @@ def pages(endpoint):
 
 def open_files():
     files = {}
-    for pr in pages("pulls?state=open&base=main&per_page=100"):
+    for pr in pages("pulls?state=open&per_page=100"):
         number = pr["number"]
         rows = pages(f"pulls/{number}/files?per_page=100")
         if len(rows) >= 3000 or not rows:
@@ -51,7 +51,7 @@ def validate(paths):
     return result
 
 
-def dispatch(db, jobs, workers, files, now, hours):
+def dispatch(db, jobs, workers, files, hours, *, clock=time.time):
     """Allocate in input priority order. One transaction covers all assignments."""
     if not isinstance(jobs, dict) or not jobs or len(set(workers)) != len(workers):
         raise SystemExit("Provide a task-to-paths object and distinct workers")
@@ -59,6 +59,7 @@ def dispatch(db, jobs, workers, files, now, hours):
     result = {"assigned": {}, "waiting": {}}
     with db:
         db.execute("BEGIN IMMEDIATE")
+        now = int(clock())
         db.execute("DELETE FROM claims WHERE expires <= ?", (now,))
         active = {name: json.loads(data) for name, data in db.execute("SELECT task, paths FROM claims")}
         occupied = {r[0] for r in db.execute("SELECT worker FROM claims WHERE worker IS NOT NULL")}
@@ -170,10 +171,10 @@ def main():
                 parser.error("Unknown task")
     elif args.action == "dispatch":
         jobs = json.loads(args.plan.read_text(encoding="utf-8"))
-        print(json.dumps(dispatch(db, jobs, args.workers, open_files(), int(time.time()), args.hours)))
+        print(json.dumps(dispatch(db, jobs, args.workers, open_files(), args.hours)))
     else:
         validate(args.paths)
-        result = dispatch(db, {args.task: args.paths}, [], open_files(), int(time.time()), args.hours)
+        result = dispatch(db, {args.task: args.paths}, [], open_files(), args.hours)
         if result["waiting"]:
             raise SystemExit("Wait for " + " / ".join(result["waiting"][args.task]))
         print(f"Reserved {args.task} for {args.hours}h")

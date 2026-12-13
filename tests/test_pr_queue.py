@@ -7,23 +7,24 @@ def test_claims_are_atomic_across_connections_and_expire(tmp_path):
     path = tmp_path / "claims.db"
     a, b = q.database(path), q.database(path)
     jobs = {"reader": ["src/raw"], "parser": ["src"], "other": ["other", "src/raw2"], "extra": ["extra"]}
-    result = q.dispatch(a, jobs, ["A", "B"], {}, 1, 1)
+    result = q.dispatch(a, jobs, ["A", "B"], {}, 1, clock=lambda: 1)
     assert result["assigned"]["A"]["task"] == "reader"
     assert result["assigned"]["B"]["task"] == "other"
     assert "reader" in result["waiting"]["parser"][0]
     assert result["waiting"]["extra"] == ["no free worker"]
     for p in ("src", "src/raw", "src/raw/file"):
-        assert q.dispatch(b, {"next": [p]}, ["C"], {}, 2, 1)["waiting"]
-    assert q.dispatch(b, {"reader": ["different"]}, ["C"], {}, 2, 1)["waiting"]
-    assert q.dispatch(b, {"parser": ["src/raw/file"]}, ["C"], {}, 3601, 1)["assigned"]
-    assert q.dispatch(a, {"ui": ["styles"]}, ["A"], {4: {"styles/x"}}, 3602, 1)["waiting"]
+        assert q.dispatch(b, {"next": [p]}, ["C"], {}, 1, clock=lambda: 2)["waiting"]
+    assert q.dispatch(b, {"reader": ["different"]}, ["C"], {}, 1, clock=lambda: 2)["waiting"]
+    assert q.dispatch(b, {"parser": ["src/raw/file"]}, ["C"], {}, 1, clock=lambda: 3601)["assigned"]
+    assert q.dispatch(a, {"ui": ["styles"]}, ["A"], {4: {"styles/x"}}, 1, clock=lambda: 3602)["waiting"]
 
 
 def test_open_files_include_renames(monkeypatch):
     def pages(url):
         if "files?" in url:
             return [{"filename": "b", "previous_filename": "a"}]
-        return [{"number": 42}]
+        assert "base=" not in url
+        return [{"number": 42, "base": {"ref": "feature"}}]
     monkeypatch.setattr(q, "pages", pages)
     assert q.open_files() == {42: {"a", "b"}}
 
@@ -49,7 +50,7 @@ def test_reserved_path_cannot_escape_repo(monkeypatch, tmp_path):
 
 def test_renew_is_atomic_and_never_revives_or_shortens_a_claim(tmp_path, monkeypatch):
     db = q.database(tmp_path / "q")
-    q.dispatch(db, {"task": ["a"]}, ["worker"], {}, 0, 1)
+    q.dispatch(db, {"task": ["a"]}, ["worker"], {}, 1, clock=lambda: 0)
     monkeypatch.setattr(q.time, "time", lambda: 10)
     with pytest.raises(SystemExit, match="overlap"):
         q.renew(db, "task", {1: {"a/file"}}, 3)
@@ -65,22 +66,33 @@ def test_renew_is_atomic_and_never_revives_or_shortens_a_claim(tmp_path, monkeyp
 def test_worker_assignments_survive_reopening(tmp_path):
     path = tmp_path / "claims"
     db = q.database(path)
-    q.dispatch(db, {"task": ["a"]}, ["A"], {}, 1, 1)
+    q.dispatch(db, {"task": ["a"]}, ["A"], {}, 1, clock=lambda: 1)
     db.close()
     with q.database(path) as other:
         assert other.execute("SELECT task,worker FROM claims").fetchall() == [("task", "A")]
-        result = q.dispatch(other, {"second": ["b"]}, ["A", "B"], {}, 2, 1)
+        result = q.dispatch(other, {"second": ["b"]}, ["A", "B"], {}, 1, clock=lambda: 2)
         assert list(result["assigned"]) == ["B"]
 
 
 def test_hold_on_partial_overlap_keeps_uncovered_path_reserved(tmp_path, monkeypatch, capsys):
     db = q.database(tmp_path / "q")
-    q.dispatch(db, {"task": ["a", "b"]}, ["worker"], {}, 0, 1)
+    q.dispatch(db, {"task": ["a", "b"]}, ["worker"], {}, 1, clock=lambda: 0)
     monkeypatch.setattr(q.time, "time", lambda: 10)
     q.renew(db, "task", {1: {"a/file"}}, 3, hold_on_overlap=True)
     assert "overlap" in capsys.readouterr().err
-    result = q.dispatch(db, {"other": ["b"]}, ["other"], {}, 3601, 1)
+    result = q.dispatch(db, {"other": ["b"]}, ["other"], {}, 1, clock=lambda: 3601)
     assert "other" in result["waiting"]
     monkeypatch.setattr(q.time, "time", lambda: 10810)
     with pytest.raises(SystemExit, match="expired"):
         q.renew(db, "task", {}, 3, hold_on_overlap=True)
+
+
+def test_lease_starts_inside_the_transaction(tmp_path):
+    db = q.database(tmp_path / "claims")
+
+    def clock():
+        assert db.in_transaction
+        return 4000
+
+    q.dispatch(db, {"task": ["a"]}, ["worker"], {}, 1, clock=clock)
+    assert db.execute("SELECT expires FROM claims").fetchone() == (7600,)
