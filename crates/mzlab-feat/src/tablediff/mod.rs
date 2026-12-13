@@ -77,6 +77,21 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
             .with("table", which)
             .with("detail", e.key.to_string())
     })?;
+    // The store checks each byte range independently. Matching also needs one shared shape.
+    let rows = t.len();
+    let cells = t.area.len();
+    if t.rt.len() != rows
+        || (!t.q3.is_empty() && t.q3.len() != rows)
+        || rows.checked_mul(t.n_files) != Some(cells)
+        || t.state.len() != cells
+        || t.height.len() != cells
+        || t.apex_rt.len() != cells
+        || t.width.len() != cells
+    {
+        return Err(Error::new("err.tablediff.table")
+            .with("table", which)
+            .with("detail", "inconsistent row or cell counts"));
+    }
     let invalid = (0..t.len()).filter(|&r| !usable(&t, r)).count();
     if invalid > 0 && invalid == t.len() {
         return Err(Error::new("err.tablediff.table")

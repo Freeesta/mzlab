@@ -32,11 +32,11 @@ impl<R: ReadAt> Source<'_, R> {
         off: &mut u64,
         mut pos: u64,
     ) -> Result<Option<u64>> {
-        let mut skip_until = None;
+        let mut state = XmlState::default();
         while pos < self.size {
             let end = *off + buf.len() as u64;
             if (*off..end).contains(&pos) {
-                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut skip_until, None);
+                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut state, None);
                 pos += consumed as u64;
                 if found {
                     return Ok(Some(pos));
@@ -77,7 +77,7 @@ pub(super) fn find_tag(h: &[u8], tag: &[u8]) -> Option<usize> {
 
 /// A partial comment or processing instruction requires a larger read.
 pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
-    let (at, found) = scan(h, &mut None, Some(tag));
+    let (at, found) = scan(h, &mut XmlState::default(), Some(tag));
     found.then_some(at)
 }
 
@@ -99,22 +99,55 @@ pub(super) fn spectrum_end(h: &[u8]) -> Option<(usize, usize)> {
 }
 
 pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
-    let (at, found) = scan(h, &mut None, None);
+    let (at, found) = scan(h, &mut XmlState::default(), None);
     found.then_some(at)
+}
+
+#[derive(Default)]
+struct XmlState {
+    skip_until: Option<&'static [u8]>,
+    doctype: bool,
+    subset: bool,
 }
 
 /// Locate the requested close or the next spectrum opener. Keep the active XML
 /// terminator across blocks, leaving any partial delimiter for the next read.
-fn scan(h: &[u8], skip_until: &mut Option<&'static [u8]>, close: Option<&[u8]>) -> (usize, bool) {
+fn scan(h: &[u8], state: &mut XmlState, close: Option<&[u8]>) -> (usize, bool) {
     let mut at = 0;
     loop {
         let rest = &h[at..];
-        if let Some(term) = *skip_until {
+        if let Some(term) = state.skip_until {
             let Some(end) = find(rest, term) else {
                 return (at + rest.len().saturating_sub(term.len() - 1), false);
             };
             at += end + term.len();
-            *skip_until = None;
+            state.skip_until = None;
+            continue;
+        }
+        // A DOCTYPE can contain quoted tag text, comments and instructions.
+        // Consume its internal subset without expanding any entities.
+        if state.doctype {
+            match rest.first() {
+                None => return (at, false),
+                Some(b'<') if rest.len() < 4 => return (at, false),
+                Some(b'<') if rest.starts_with(b"<!--") => {
+                    state.skip_until = Some(b"-->");
+                    at += 4;
+                    continue;
+                }
+                Some(b'<') if rest.starts_with(b"<?") => {
+                    state.skip_until = Some(b"?>");
+                    at += 2;
+                    continue;
+                }
+                Some(b'"') => state.skip_until = Some(b"\""),
+                Some(b'\'') => state.skip_until = Some(b"'"),
+                Some(b'[') => state.subset = true,
+                Some(b']') => state.subset = false,
+                Some(b'>') if !state.subset => state.doctype = false,
+                _ => {}
+            }
+            at += 1;
             continue;
         }
         let Some(p) = find(rest, b"<") else {
@@ -123,13 +156,16 @@ fn scan(h: &[u8], skip_until: &mut Option<&'static [u8]>, close: Option<&[u8]>) 
         at += p;
         let start = &h[at..];
         if start.starts_with(b"<!--") {
-            *skip_until = Some(b"-->");
+            state.skip_until = Some(b"-->");
             at += 4;
         } else if start.starts_with(b"<?") {
-            *skip_until = Some(b"?>");
+            state.skip_until = Some(b"?>");
             at += 2;
         } else if start.starts_with(b"<![CDATA[") {
-            *skip_until = Some(b"]]>");
+            state.skip_until = Some(b"]]>");
+            at += 9;
+        } else if start.starts_with(b"<!DOCTYPE") {
+            state.doctype = true;
             at += 9;
         } else if let Some(tag) = close {
             if start.starts_with(tag) {

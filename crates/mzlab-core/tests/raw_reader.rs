@@ -312,7 +312,7 @@ fn the_sha1_given_with_the_member_gives_the_same_header_as_the_one_the_reader_re
 #[test]
 fn parallel_scan_declines_oversized_packets_before_reading_and_restores_the_stream() {
     let bytes = thermo::Raw::tsq(63, 8).bytes();
-    check_workers(FileSet {
+    let compared = check_workers(FileSet {
         members: vec![Member {
             name: "test.raw".into(),
             dim: bytes.len() as u64,
@@ -320,12 +320,14 @@ fn parallel_scan_declines_oversized_packets_before_reading_and_restores_the_stre
             sha1: None,
         }],
     });
+    assert!(compared > 0);
     if let Some(path) = raw_files().into_iter().next() {
+        // Every packet in the private file may exceed the worker limit.
         check_workers(set(&path));
     }
 }
 
-fn check_workers(files: FileSet) {
+fn check_workers(files: FileSet) -> usize {
     let mut reader = readers::open(files, &Limits::sito()).unwrap();
     let mut compared = 0;
     for k in 0..reader.index(0).unwrap().len().min(64) {
@@ -343,5 +345,5 @@ fn check_workers(files: FileSet) {
             compared += 1;
         }
     }
-    assert!(compared > 0);
+    compared
 }

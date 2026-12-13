@@ -5,21 +5,29 @@ use super::*;
 
 /// An indexed mzML of `n` spectra whose index lists the spectra of `listed` only, and where each spectrum starts.
 fn indexed(n: usize, listed: &[usize]) -> (Vec<u8>, Vec<u64>) {
-    indexed_with(n, listed, "", "")
+    indexed_with(n, listed, "", "", "", "")
 }
 
-fn indexed_with(n: usize, listed: &[usize], gap: &str, space: &str) -> (Vec<u8>, Vec<u64>) {
-    let mut s = String::from(
-        "<?xml version=\"1.0\"?><indexedmzML><mzML><run id=\"r\"><spectrumList count=\"",
+fn indexed_with(
+    n: usize,
+    listed: &[usize],
+    gap: &str,
+    space: &str,
+    prolog: &str,
+    before_close: &str,
+) -> (Vec<u8>, Vec<u64>) {
+    let mut s = format!(
+        "<?xml version=\"1.0\"?>{prolog}<indexedmzML><mzML><run id=\"r\"><spectrumList count=\"",
     );
     s.push_str(&format!("{n}\">\n"));
     s.push_str(gap);
     let mut starts = Vec::new();
     for i in 0..n {
         let padding = if i == 0 { space } else { "" };
+        let extra = if i == 0 { before_close } else { "" };
         starts.push(s.len() as u64);
         s.push_str(&format!(
-            "<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"0\"></binaryDataArrayList></spectrum{padding}>\n",
+            "<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/><scanList count=\"1\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"0\"></binaryDataArrayList>{extra}</spectrum{padding}>\n",
             i + 1,
             i as f64 * 0.5
         ));
@@ -215,7 +223,7 @@ fn processing_instructions_do_not_open_comments_or_supply_spectrum_tags() {
 #[test]
 fn spaced_spectrum_end_preserves_both_offsets_and_sequential_indexing() {
     for gap in ["", "<!-- gap -->"] {
-        let (mut data, starts) = indexed_with(2, &[0, 1], gap, " \t\r\n ");
+        let (mut data, starts) = indexed_with(2, &[0, 1], gap, " \t\r\n ", "", "");
         let size = data.len() as u64;
         let table = read(&mut data, size).unwrap();
         assert_eq!(table.rows.len(), 2);
@@ -233,4 +241,26 @@ fn spectrum_closer_requires_a_complete_xml_end_tag() {
     assert_eq!(source::spectrum_end(b"</spectrum \t"), None);
     let s = b"<!-- </spectrum > --></spectrum \t>";
     assert_eq!(source::spectrum_end(s), Some((s.len() - 13, s.len())));
+}
+
+#[test]
+fn listed_tail_inside_a_comment_uses_the_real_spectrum_end() {
+    let comment = format!("<!--{}</spectrum>-->", " ".repeat(80));
+    let (mut data, starts) = indexed_with(2, &[0, 1], "", "", "", &comment);
+    let size = data.len() as u64;
+    let table = read(&mut data, size).unwrap();
+    assert_eq!(table.rows.len(), 2);
+    assert_eq!(table.rows[0].end, starts[1] - 1);
+}
+
+#[test]
+fn walked_doctype_skips_quoted_spectra_even_across_blocks() {
+    for padding in [0, 1 << 20] {
+        let prolog = format!(
+            r#"<!DOCTYPE indexedmzML [<!-- ]> --><?note ]> ?><!ENTITY unused '{}]<spectrum index="77" id="fake"></spectrum>'>]>"#,
+            " ".repeat(padding)
+        );
+        let (data, starts) = indexed_with(1, &[0], "<!-- gap -->", "", &prolog, "");
+        assert_eq!(rows_of(&data), [(starts[0], 0.0)]);
+    }
 }

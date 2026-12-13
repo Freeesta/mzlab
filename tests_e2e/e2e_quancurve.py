@@ -109,7 +109,7 @@ try:
                     window.fetch = async (url,...args) => url === 'api/curve' ? new Response(JSON.stringify({
                         calibration: JSON.stringify({curves:[c]}), concentrations:'sample,analyte,role\n'+'s,A,standard'
                     })) : original(url,...args);
-                    await QUANCURVE.open(['sample,label\ns,A\ns,B\ns,A|B']);
+                    await QUANCURVE.open(['sample,label,start_min,end_min\ns,A,1,2\ns,B,1,2\nsum,A|B,0,2\nsum,total,,']);
                     const mock = window.fetch;
                     let selected;
                     window.fetch = (url, opts) => {
@@ -117,6 +117,7 @@ try:
                         return mock(url, opts);
                     };
                     const standard = document.querySelector('#qcal-dlg [data-k=istd]');
+                    if ([...standard.options].some(o => o.value === 'total')) throw new Error('Aggregate in standards');
                     standard.value = 'A|B';
                     standard.dispatchEvent(new Event('change'));
                     for (let frame = 0; standard.isConnected && frame < 60; frame++) {

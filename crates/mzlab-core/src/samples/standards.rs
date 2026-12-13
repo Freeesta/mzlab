@@ -20,9 +20,9 @@ fn role(s: &Sample) -> &'static str {
     }
 }
 
-/// A CSV cell: quoted when it holds a comma, a quote or a line break.
+/// Quote a leading hash too: the standards reader treats a line starting with it as a comment.
 fn cell(s: &str) -> String {
-    if s.contains([',', '"', '\n', '\r']) {
+    if s.starts_with('#') || s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
         s.to_string()

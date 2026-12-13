@@ -55,3 +55,21 @@ fn a_body_without_standards_is_refused_with_its_key() {
     let e = route(r#"{"responses":"sample,label,area\n"}"#).unwrap_err();
     assert_eq!(e.key, "err.flow.curve.standards");
 }
+
+#[test]
+fn hash_standards_and_sum_sample_survive_the_round_trip() {
+    let samples = read("samples.json")
+        .replace("std1.mzML", "#s1.raw")
+        .replace("std2.mzML", "#s2.raw")
+        .replace("u1.mzML", "sum.mzML");
+    let peaks = b"channel,sample,area,start_min,end_min\nA,#s1.raw,10,1,2\nA,#s2.raw,20,1,2\nA,sum,15,0,2\nA,sum,45,,\n";
+    let standards = b"sample,concentration,unit,role\n# comment\n\"#s1.raw\",1,ng/mL,standard\n\"#s2.raw\",2,ng/mL,standard\nsum,,,sample\n";
+    let got = answer(&[], peaks, samples.as_bytes()).unwrap();
+    assert_eq!(got, answer(&[], peaks, standards).unwrap());
+    let doc = mzlab_core::json::parse(got.as_bytes()).unwrap();
+    let csv = doc.get("concentrations").and_then(Value::str).unwrap();
+    let rows: Vec<_> = csv.lines().filter(|r| r.starts_with("A,sum,")).collect();
+    assert_eq!(rows.len(), 1);
+    let value = rows[0].split(',').nth(7).unwrap().parse::<f64>().unwrap();
+    assert!((value - 1.5).abs() < 1e-9);
+}

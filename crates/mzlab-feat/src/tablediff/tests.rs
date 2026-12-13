@@ -111,3 +111,56 @@ fn blank_change_requires_measured_blanks_and_samples() {
     assert_eq!(class(&sample, &no_sample), Class::Kept);
     assert_eq!(class(&no_blank, &absent), Class::Kept);
 }
+
+#[test]
+fn inconsistent_table_dimensions_are_rejected_before_matching() {
+    use crate::aligned::CELL_DETECTED;
+    use crate::recipe::Recipe;
+    use crate::store::{write_table, Origin};
+
+    let valid = Aligned {
+        n_files: 2,
+        mz: vec![200.0],
+        rt: vec![5.0],
+        area: vec![100.0, 200.0],
+        state: vec![CELL_DETECTED; 2],
+        height: vec![10.0; 2],
+        apex_rt: vec![5.0; 2],
+        width: vec![0.1; 2],
+        ..Aligned::default()
+    };
+    let read = |t: &Aligned| {
+        let mut bytes = write_table(t, &Recipe::default(), &Origin::default());
+        let size = bytes.len() as u64;
+        side(&mut bytes, size, "B")
+    };
+    assert!(read(&valid).is_ok());
+    for bad in [
+        Aligned {
+            area: vec![100.0],
+            ..valid.clone()
+        },
+        Aligned {
+            state: vec![CELL_DETECTED],
+            ..valid.clone()
+        },
+        Aligned {
+            width: vec![0.1; 3],
+            ..valid.clone()
+        },
+        Aligned {
+            rt: Vec::new(),
+            ..valid.clone()
+        },
+        Aligned {
+            q3: vec![50.0; 2],
+            ..valid
+        },
+    ] {
+        let Err(err) = read(&bad) else {
+            panic!("inconsistent table accepted");
+        };
+        assert_eq!(err.key, "err.tablediff.table");
+        assert!(err.params.contains(&("table", "B".into())));
+    }
+}

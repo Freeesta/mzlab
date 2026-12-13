@@ -558,7 +558,7 @@ fn read_listed<R: ReadAt>(
                     let mut blk = src.read(from, limit + more)?;
                     let cut = blk.len().min((limit - from) as usize);
                     ahead = blk.split_off(cut);
-                    let Some((_, end)) = source::spectrum_end(&blk) else {
+                    let Some(end) = listed_check::tail_end(&blk) else {
                         return Ok(None);
                     };
                     from + end as u64

@@ -20,6 +20,7 @@ try:
         for w in (1440, 1180, 820):
             def sizes(w=w):
                 pg.set_viewport_size({"width": w, "height": 1000}); wait_for_js(pg, f"innerWidth === {w}")
+                frames(pg, 2)  # Let the resize listener hide the cards before checking their state.
                 # a narrow window hides the cards column by itself (#4467): show it with the header button (as tour.js does)
                 if pg.evaluate("document.querySelector('#v-draw').classList.contains('noside')"): pg.evaluate("document.querySelector('#side-toggle').click()"); wait_for_js(pg, "!document.querySelector('#v-draw').classList.contains('noside')")
                 boxes = pg.evaluate(BOX); assert len(boxes) >= 3, boxes

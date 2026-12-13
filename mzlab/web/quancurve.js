@@ -27,7 +27,9 @@ function csvRows(text) {
 /** The analytes of a peak table (the curve's order: `label`, else `channel`), for the internal standard choice. */
 function analytes(text) {
   const all = csvRows(text), head = all[0] || [], iL = head.indexOf("label"), iC = head.indexOf("channel"), iS = head.indexOf("sample");
-  return [...new Set(all.slice(1).filter(r => r[iS] && r[iS] !== "sum").map(r => (iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : "")).filter(Boolean))];
+  const bounds = ["start_min", "end_min"].map(k => head.indexOf(k));
+  const total = r => r[iS] === "sum" && bounds.every(i => i >= 0 && !r[i]?.trim());
+  return [...new Set(all.slice(1).filter(r => r[iS] && !total(r)).map(r => (iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : "")).filter(Boolean))];
 }
 
 const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: { literal: S.istd } } : {}),

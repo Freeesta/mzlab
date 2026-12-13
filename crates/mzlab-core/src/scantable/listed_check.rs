@@ -75,6 +75,16 @@ pub(super) fn one_before<R: ReadAt>(src: &mut Source<'_, R>, first: u64) -> Resu
     Ok(!first_ok)
 }
 
+/// The tail can start inside a comment, PI or CDATA. Work back from the
+/// next listed opener. Any gap other than whitespace needs a full XML walk.
+pub(super) fn tail_end(tail: &[u8]) -> Option<usize> {
+    let end = tail.trim_ascii_end();
+    end.strip_suffix(b">")?
+        .trim_ascii_end()
+        .strip_suffix(b"</spectrum")?;
+    Some(end.len())
+}
+
 /// Byte after the first spectrum end tag following the last listed offset.
 pub(super) fn end_tag<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<Option<u64>> {
     let mut n = 1 << 16;

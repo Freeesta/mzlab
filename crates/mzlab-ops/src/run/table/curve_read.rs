@@ -114,7 +114,7 @@ pub(super) struct Resp {
 pub(super) type Skipped = (String, usize, &'static str);
 
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
-/// `sum` rows of `chrom.transitions` are skipped and returned, so that the log can say so.
+/// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
 /// `auto_area`: the signal is the `auto_area` column of `peak table --columns auto` (a row the engine made itself, `origin` auto or unmatched, keeps its `area`).
 pub(super) fn parse_responses(
     bytes: &[u8],
@@ -135,13 +135,15 @@ pub(super) fn parse_responses(
     if names.iter().all(Option::is_none) {
         return Err(bad("no column analyte, name or channel".into()));
     }
+    let bounds = [csv.col("start_min"), csv.col("end_min")];
     let (snr, peak) = (csv.col("snr"), csv.col("peak"));
     let mut out: Vec<Resp> = Vec::new();
     let mut skipped = Vec::new();
     for (n, f) in &csv.rows {
         let s = cell(f, Some(sample)).to_string();
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
-        if s.is_empty() || s == "sum" {
+        let total = s == "sum" && bounds.iter().all(|&i| i.is_some() && cell(f, i).is_empty());
+        if s.is_empty() || total {
             let why = if s.is_empty() { "no_sample" } else { "sum_row" };
             skipped.push((name.unwrap_or("").to_string(), *n, why));
             continue;
@@ -204,14 +206,11 @@ fn role_of(s: &str) -> Option<&'static str> {
 /// in their order (`mzlab_core::samples::standards`).
 pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<Vec<Std>> {
     let text = String::from_utf8_lossy(bytes);
-    if !text
-        .trim_start_matches('\u{feff}')
-        .trim_start()
-        .starts_with('{')
-    {
+    let text = text.trim_start_matches('\u{feff}');
+    if !text.trim_start().starts_with('{') {
         return parse_standards(bytes);
     }
-    let samples = mzlab_core::samples::from_json(text.trim_start_matches('\u{feff}').as_bytes())?;
+    let samples = mzlab_core::samples::from_json(text.as_bytes())?;
     let mut names: Vec<String> = Vec::new();
     for r in resp {
         if !names.contains(&r.sample) {
