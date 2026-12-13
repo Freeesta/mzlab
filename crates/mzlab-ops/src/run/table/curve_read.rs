@@ -471,7 +471,8 @@ fn exclusion_triples_keep_literal_separators() {
     let v = mzlab_core::json::parse(raw.as_bytes()).unwrap();
     for (key, value) in [("exclude", v), ("exclude_json", Value::Str(raw.into()))] {
         let cfg = settings(&[(key.into(), value)]).unwrap();
-        let expected: (String, String, String) = ("A|B".into(), " std;1 ".into(), " a; b|c ".into());
+        let expected: (String, String, String) =
+            ("A|B".into(), " std;1 ".into(), " a; b|c ".into());
         assert_eq!(cfg.exclude, vec![expected]);
     }
 }
