@@ -18,7 +18,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 ## Queue
 | id | prompt file | needs first | notes |
 |---|---|---|---|
-| READ-PARTIAL-ALL | `docs/coda/prompt/READ-PARTIAL-ALL.md` | - | A · owner rule: cut or damaged files flagged and opened with what is readable, all readers |
 | WIFF-EPI-TIC | `docs/coda/prompt/WIFF-EPI-TIC.md` | - | A · 3200 QTRAP EPI file: msconvert writes a TIC chromatogram, mzLab does not (found by the rtmsEcho cross-check) |
 | THERMO-MZML-REST | `docs/coda/prompt/THERMO-MZML-REST.md` | - | A · Thermo mzML: resolving power, PDA, precursor intensity, LTQ FT; filter: Stellar decimals, GC TSQ 9000, lock |
 | AGILENT-QQQ-READ | `docs/coda/prompt/AGILENT-QQQ-READ.md` | - | A · Agilent QqQ full-scan/product-ion as spectra; format 2/3 blocks of other sizes (PIscan, NL, MS2 SIM) |
@@ -36,8 +35,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | MZMLB-READ | `docs/coda/prompt/MZMLB-READ.md` | - | A · read mzMLb (HDF5) |
 | MZML-CORPUS-SWEEP | `docs/coda/prompt/MZML-CORPUS-SWEEP.md` | - | A · tool: public mzML corpus vs pyteomics, generated table |
 | MZML-STANDARD-AUDIT | `docs/coda/prompt/MZML-STANDARD-AUDIT.md` | - | A · study: every element of mzML 1.1 read, kept or dropped |
-| SITE-READ-DIRECT | `docs/coda/prompt/SITE-READ-DIRECT.md` | - | B · raw readers audit: Waters, Bruker, Agilent, Shimadzu in the site without the mzML copy in OPFS |
-| WIFF-WEB-EXTERNAL | `docs/coda/prompt/WIFF-WEB-EXTERNAL.md` | - | B · SCIEX audit 10 Dec: site reads every SCIEX `.wiff` as binary, no intermediate mzML in OPFS |
 | EXT-ROW-EXTRA | `docs/coda/prompt/EXT-ROW-EXTRA.md` | - | B · site `.raw` index asks the module for light extras only |
 | RAW-SIDECAR-INDEX | `docs/coda/prompt/RAW-SIDECAR-INDEX.md` | - | B · engine audit 2.2: lazy raw modules reopen the .mzidx on every request, measure then keep it open |
 | APP-ENGINE-WASM-GAP | `docs/coda/prompt/APP-ENGINE-WASM-GAP.md` | - | B · engine audit 3.1: peak labels, peak quality and background in an offline app need the site's engine module, which the binary lacks |
@@ -48,7 +45,6 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | RAW-OPEN-PREVIEW-APP | `docs/coda/prompt/RAW-OPEN-PREVIEW-APP.md` | - | C · app: early TIC of a `.raw` from the scan head |
 | XIC-BEFORE-INDEX-ASK | `docs/coda/prompt/XIC-BEFORE-INDEX-ASK.md` | - | C · several ions and formulas in the XIC before the index |
 | RAW-SCAN-EARLY-CLI | `docs/coda/prompt/RAW-SCAN-EARLY-CLI.md` | - | C · CLI route for the early scan of a vendor file (`early_scan/1`) (PR 4682) |
-| ISO-FIT-OUTPUTS | `docs/coda/prompt/ISO-FIT-OUTPUTS.md` | - | D · isotope fit as .xlsx and SVG, one formula over many spectra, `ion fit FILE --rt T` |
 | ISO-FIT-MORE | `docs/coda/prompt/ISO-FIT-MORE.md` | - | D · flag saturated sticks; fit element counts and charge |
 | ISO-OVERLAY-MORE | `docs/coda/prompt/ISO-OVERLAY-MORE.md` | - | D · profile line at unit resolution, palette 'Isotope simulation', periodic table to the pattern on the spectrum (UI) |
 | SEARCH-NAMES-ROUTE | `docs/coda/prompt/SEARCH-NAMES-ROUTE.md` | - | E · formula-dialog names and search box read through one route |
@@ -75,21 +71,16 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | SEQ-CARRYOVER | `docs/coda/prompt/SEQ-CARRYOVER.md` | - | G · cross-field ideas 3a: carry-over percent in the blanks after a loaded sample (owner yes 10 Dec) |
 | MAP-TREND-MARKERS | `docs/coda/prompt/MAP-TREND-MARKERS.md` | - | G · map markers by trend against time 0 (UI) |
 | MARKS-TO-ROWS | `docs/coda/prompt/MARKS-TO-ROWS.md` | - | G · hand-marked map points become rows (UI) |
-| TABLE-RT-GROUPS | `docs/coda/prompt/TABLE-RT-GROUPS.md` | - | G · rows of one RT under a group (UI) |
 | MANINT-FOLLOW-SHAPE | `docs/coda/prompt/MANINT-FOLLOW-SHAPE.md` | - | G · cross-field ideas 1a: shape similarity of a followed manual window (owner yes 10 Dec) |
 | PARAM-OPTIMIZE-SITE | `docs/coda/prompt/PARAM-OPTIMIZE-SITE.md` | - | G · «Try variants» in the estimate panel |
 | ION-RATIO-SITE | `docs/coda/prompt/ION-RATIO-SITE.md` | - | G · owner 8 Dec: show the EU ion-ratio check in the interface |
 | BP4NTA-PAGE | `docs/coda/prompt/BP4NTA-PAGE.md` | - | G · BP4NTA sheet and PFAS levels in the site and app |
-| SPEC-AMPLIFY | `docs/coda/prompt/SPEC-AMPLIFY.md` | - | H · Xcalibur study: magnify one stretch of a spectrum or chromatogram (display only) |
-| SPEC-BG-SUBTRACT | `docs/coda/prompt/SPEC-BG-SUBTRACT.md` | - | H · Xcalibur study: spectrum minus averaged background spectrum of one or two RT ranges |
 | SPEC-CHARGE-DECONV | `docs/coda/prompt/SPEC-CHARGE-DECONV.md` | - | H · Xcalibur study: one HR spectrum to isotope clusters with charge and neutral mass |
 | MS2-RESIDUAL | `docs/coda/prompt/MS2-RESIDUAL.md` | - | H · cross-field ideas 4b: MS2 remainder after a reference spectrum is subtracted (owner yes 10 Dec) |
 | DAD-PEAK-PURITY | `docs/coda/prompt/DAD-PEAK-PURITY.md` | - | H · Xcalibur study: UV peak purity across a DAD peak, numbers shown |
 | QUAN-CURVE-VIEW | `docs/coda/prompt/QUAN-CURVE-VIEW.md` | - | H · Xcalibur study: Quan-like calibration view in the site (owner yes 9 Dec, Flow stays hidden) |
 | VIEW-LAYOUT-FILE | `docs/coda/prompt/VIEW-LAYOUT-FILE.md` | - | H · Xcalibur study: save a panel layout and apply it to other files; CLI layout render |
 | RAW-MS2-FIND-FILES | `docs/coda/prompt/RAW-MS2-FIND-FILES.md` | - | H · `raw ms2 find` over many files in one call |
-| APP-KEYS-HELP | `docs/coda/prompt/APP-KEYS-HELP.md` | - | I · shortcuts help shows the app keys with the right modifier per system |
-| APP-QUIT-JOBS-SITE | `docs/coda/prompt/APP-QUIT-JOBS-SITE.md` | - | I · site: beforeunload prompt while a job runs |
 | APP-QUIT-RESULTS | `docs/coda/prompt/APP-QUIT-RESULTS.md` | - | I · app close: ask Save / Do not save / Cancel for results and tables not exported (one shared dirty registry, Draw first) |
 | APP-RESUME-SESSION | `docs/coda/prompt/APP-RESUME-SESSION.md` | - | I · owner 9 Dec: a «Reopen last session» button on the start page (app still starts empty) |
 | APP-SAVE-FEEDBACK | `docs/coda/prompt/APP-SAVE-FEEDBACK.md` | - | I · every export says where it went, Show in folder |
@@ -106,17 +97,9 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | APP-INSTALLERS-E2E | `docs/coda/prompt/APP-INSTALLERS-E2E.md` | - | J · self-update on macOS/Windows, MSIX install, .deb static CLI, real AppImage update at close |
 | NIGHT-REDS-LEFT | `docs/coda/prompt/NIGHT-REDS-LEFT.md` | - | K · `e2e_sw_versione`, `e2e_motore_recupero` cache fill; header shift and Flow tab at 1.2 s (`#pbtools` part fixed by PR 4604) |
 | ZIP-E2E | `docs/coda/prompt/ZIP-E2E.md` | - | K · browser test of a real .zip drop on the site |
-| CI-PUSH-MERGE-GUARDS | `docs/coda/prompt/CI-PUSH-MERGE-GUARDS.md` | - | K · pre-push warns while the last run is queued; fondi_main.py refuses without a real conflict |
-| CI-CARGO-TESTS-BY-CRATE | `docs/coda/prompt/CI-CARGO-TESTS-BY-CRATE.md` | - | K · cargo tests by changed crate, not all 183 |
 | CI-LEVERS-MEASURE | `docs/coda/prompt/CI-LEVERS-MEASURE.md` | - | K · measure the CI levers of PR 4449 after 3 days |
-| SEC-PIP-PINS | `docs/coda/prompt/SEC-PIP-PINS.md` | - | K · security check 9 Dec: hashed pip pins in the release jobs (C4) |
 | SEC-APP-ORIGIN | `docs/coda/prompt/SEC-APP-ORIGIN.md` | - | K · security check 9 Dec S1, S2, S6 and the CSP `blob:` |
-| SEC-FEEDBACK-WORKER | `docs/coda/prompt/SEC-FEEDBACK-WORKER.md` | - | K · security check 9 Dec: no-account form Worker with rate limit and defanged text; start after PR 4438 merges |
-| PRIVACY-PAGE | `docs/coda/prompt/PRIVACY-PAGE.md` | - | K · every `connect-src` host and a contact; text and CSP test ready before the assistant opens |
 | ERR-REPORT-CLI | `docs/coda/prompt/ERR-REPORT-CLI.md` | - | K · `mzlab-cli report` prints the same anonymous text, opt in |
-| THIRD-PARTY-KETCHER | `docs/coda/prompt/THIRD-PARTY-KETCHER.md` | - | K · licence texts of the npm packages inside the Ketcher bundle |
-| SWH-SAVE-AUTO | `docs/coda/prompt/SWH-SAVE-AUTO.md` | - | K · Software Heritage save after each release |
-| FEEDBACK-TRIAGE | `docs/coda/prompt/FEEDBACK-TRIAGE.md` | - | K · daily sorting of bug and suggestion issues, verdicts and queue rows |
 | SITE-CANCEL-REST | `docs/coda/prompt/SITE-CANCEL-REST.md` | - | L · Cancel leftovers (the worker Cancel PR is on main, PR 4255) |
 | EXAMPLES-STORY-TEXT | `docs/coda/prompt/EXAMPLES-STORY-TEXT.md` | - | L · example chips tell one story (flufenacet on TiO2: see, identify, quantify, then a second compound at high resolution) with a short English line each; Italian LEGGIMI becomes English README |
 | AUDIT-UI-MENUS-LATER | `docs/coda/prompt/AUDIT-UI-MENUS-LATER.md` | - | L · packages 5-12 of `UI_MENUS_STUDY.md`, one per chat, most-used menus first (owner 9 Dec) |
@@ -135,3 +118,22 @@ The queue of ready-to-run roadmap tasks: every row has a ready prompt file. This
 | POLARITY-MIXED-MASSACC | `docs/coda/prompt/POLARITY-MIXED-MASSACC.md` | - | A · mass accuracy on a polarity-switching file: one model per polarity, DIA windows grouped per polarity |
 | MASSACC-LOCK-INDEX | `docs/coda/prompt/MASSACC-LOCK-INDEX.md` | - | A · the lock mass the method declares reaches the mass-accuracy report |
 | FILES-AT-500 | `docs/coda/prompt/FILES-AT-500.md` | - | Z · split Rust files at the 500-line cap |
+| APP-KEYS-ZOOM | `docs/coda/prompt/APP-KEYS-ZOOM.md` | - | I · zoom keys in the app key list and shortcuts help |
+| RAW-VERSION-NEAREST | `docs/coda/prompt/RAW-VERSION-NEAREST.md` | - | tolerance study: Thermo .raw of an unknown version read with the nearest layout, checked |
+| MZML-XML-RESYNC | `docs/coda/prompt/MZML-XML-RESYNC.md` | - | tolerance study: one broken XML element refuses a whole mzML |
+| READ-REPORT-ONE | `docs/coda/prompt/READ-REPORT-ONE.md` | - | tolerance study: one read report in site, app, CLI, with "Donate this file" |
+| CI-CARGO-NAME-PACKAGES | `docs/coda/prompt/CI-CARGO-NAME-PACKAGES.md` | - | Z · name packages in cargo test commands |
+| CLI-PARTIAL-EXIT | `docs/coda/prompt/CLI-PARTIAL-EXIT.md` | - | A · partial read exit status for CLI consumers |
+| ISO-FIT-TABLE | `docs/coda/prompt/ISO-FIT-TABLE.md` | - | D · isotope batch over a feature table |
+| OLE-CUT-PARTIAL | `docs/coda/prompt/OLE-CUT-PARTIAL.md` | - | A · partial read of truncated OLE files |
+| SPEC-AMPLIFY-CHROM | `docs/coda/prompt/SPEC-AMPLIFY-CHROM.md` | - | I · amplify chromatogram regions |
+| WATERS-FUNC-NAME | `docs/coda/prompt/WATERS-FUNC-NAME.md` | - | A · Waters function names in the file list; starts after PR 4663 merges |
+| LIB-PACK-CHECK | `docs/coda/prompt/LIB-PACK-CHECK.md` | - | F · real MSnLib/GNPS package sizes after the first Pages build with them; after PR 4683 merges |
+| LIB-PANEL-ENGINE | `docs/coda/prompt/LIB-PANEL-ENGINE.md` | - | library tab search and grouping through libset/libmatch/1, CLI route |
+| LIB-ASSIGN | `docs/coda/prompt/LIB-ASSIGN.md` | - | assign a candidate with its level, also from a feature-table row |
+| LIB-ANALOG-MODE | `docs/coda/prompt/LIB-ANALOG-MODE.md` | - | Exact / Analog switch, named mass shift |
+| LIB-QUERY-CHECKS | `docs/coda/prompt/LIB-QUERY-CHECKS.md` | - | precursor purity and MS1 isotope badge |
+| LIB-RT-HINT | `docs/coda/prompt/LIB-RT-HINT.md` | - | logP or ΔRT per candidate |
+| LIB-MIRROR-TOOLS | `docs/coda/prompt/LIB-MIRROR-TOOLS.md` | - | loss labels, enlarge, export of the mirror |
+| LIB-VERSION-SHOW | `docs/coda/prompt/LIB-VERSION-SHOW.md` | - | library version and SHA-256 in tooltip and result |
+| LIB-MSN-PANEL | `docs/coda/prompt/LIB-MSN-PANEL.md` | - | MSn tree search from the tab |

@@ -1,6 +1,6 @@
 # CI-PUSH-MERGE-GUARDS: parts
 
-The full prompts of the rows merged into `CI-PUSH-MERGE-GUARDS` on 11 Dec 2026, unchanged. The prompt is `docs/coda/prompt/CI-PUSH-MERGE-GUARDS.md`.
+The full prompts of the rows merged into `CI-PUSH-MERGE-GUARDS` on 11 Dec 2026, unchanged. Archived after completion in [#4694](https://github.com/Freeesta/mzlab/pull/4694).
 
 ## CI-PUSH-WAIT
 
