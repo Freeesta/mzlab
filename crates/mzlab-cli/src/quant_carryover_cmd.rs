@@ -71,15 +71,14 @@ fn plan(r: &Report) -> String {
         o.raw(if i > 0 { "," } else { "" }).str(id);
     }
     o.raw("],\"blanks\":[");
-    let first = r.ids.first();
-    for (i, row) in r.rows.iter().filter(|x| Some(&x.id) == first).enumerate() {
+    for (i, (blank, position, previous)) in r.blanks.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"blank\":")
-            .str(&row.blank)
+            .str(blank)
             .raw(",\"position\":")
-            .int(row.position as i64);
+            .int(i64::from(*position));
         o.raw(",\"previous\":");
-        match &row.previous {
+        match previous {
             Some(p) => o.str(p),
             None => o.raw("null"),
         };
@@ -128,7 +127,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let mut done = crate::emit(body, &p.out());
     if !r.unmatched.is_empty() {
-        done.stderr = format!(
+        done.stderr += &format!(
             "unmatched: {} file(s) of the table that no sample names: {}\n",
             r.unmatched.len(),
             r.unmatched.join(", ")

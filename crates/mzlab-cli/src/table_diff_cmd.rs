@@ -118,7 +118,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         format!("{doc}\n")
     };
     let mut done = crate::emit(text, &out);
-    done.stderr = summary(&doc) + "\n";
+    if done.code == 0 {
+        done.stderr = summary(&doc) + "\n";
+    }
     done
 }
 

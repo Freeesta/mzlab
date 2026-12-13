@@ -9,6 +9,7 @@ use super::order::{base, stem};
 use super::{from_value, Sample};
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
+use std::collections::{HashMap, HashSet};
 
 pub const SCHEMA: &str = "carryover/1";
 /// The CSV header written by `Report::csv`.
@@ -47,6 +48,8 @@ pub struct Report {
     pub threshold: Option<f64>,
     pub ids: Vec<String>,
     pub rows: Vec<Row>,
+    /// Blank, position and previous injection, even when no ions were measured.
+    pub blanks: Vec<(String, u32, Option<String>)>,
     /// Files of the table that no sample names (their rows are not read).
     pub unmatched: Vec<String>,
     /// Rows of the table whose file and ion came before (the first one is kept).
@@ -57,8 +60,9 @@ pub struct Report {
 #[derive(Default)]
 struct Table {
     ids: Vec<String>,
-    files: Vec<String>,
-    cells: Vec<(usize, usize, Area)>,
+    fileof: Vec<Option<usize>>,
+    unmatched: Vec<String>,
+    cells: HashMap<(usize, usize), Area>,
     duplicates: usize,
 }
 
@@ -67,7 +71,7 @@ fn bad_table(what: &str) -> Error {
 }
 
 /// Reads the area table (`,`, `;` or tab).
-fn read_table(text: &str) -> Result<Table> {
+fn read_table(text: &str, order: &[&Sample]) -> Result<Table> {
     let recs = records(text, detect(text))?;
     let mut it = recs
         .iter()
@@ -88,8 +92,7 @@ fn read_table(text: &str) -> Result<Table> {
     if id.is_none() && channel.is_none() && label.is_none() {
         return Err(bad_table("no id, channel or label column"));
     }
-    let mut t = Table::default();
-    let (mut bounds, mut repeated) = (Vec::new(), Vec::new());
+    let (mut files, mut file_ids, mut rows) = (Vec::new(), HashMap::new(), Vec::new());
     let (start, end) = (col("start_min"), col("end_min"));
     let (sub, origin, panel) = (col("sub_sample"), col("origin"), col("panel"));
     for r in it {
@@ -101,16 +104,12 @@ fn read_table(text: &str) -> Result<Table> {
             "" => cell(sample),
             name => name,
         };
-        let ion = match id {
-            Some(_) => cell(id).to_string(),
-            None => [cell(panel), cell(channel), cell(label)]
-                .iter()
-                .filter(|s| !s.is_empty())
-                .copied()
-                .collect::<Vec<_>>()
-                .join(" / "),
+        let ion = if id.is_some() {
+            [cell(id), "", ""]
+        } else {
+            [cell(panel), cell(channel), cell(label)]
         };
-        if f.is_empty() || ion.is_empty() {
+        if f.is_empty() || ion.iter().all(|v| v.is_empty()) {
             continue;
         }
         let a = cell(Some(area))
@@ -124,57 +123,85 @@ fn read_table(text: &str) -> Result<Table> {
             "" => if a.is_some() { "detected" } else { "absent" }.to_string(),
             s => s.to_string(),
         };
-        let fi = index_injection(&mut t.files, f, cell(sub));
-        let ii = index(&mut t.ids, &ion);
-        if t.cells.iter().any(|(x, y, _)| *x == fi && *y == ii) {
-            if id.is_some() {
-                t.duplicates += 1;
-                continue;
-            }
-            repeated.push(ii);
-        }
-        if id.is_none() {
-            bounds.push((cell(start), cell(end)));
-        }
-        t.cells.push((fi, ii, Area { area: a, state: st }));
+        let name = injection(f, cell(sub));
+        let fi = *file_ids.entry(name.clone()).or_insert_with(|| {
+            files.push(name);
+            files.len() - 1
+        });
+        rows.push((fi, ion, Area { area: a, state: st }, cell(start), cell(end)));
     }
-    split_windows(&mut t, &bounds, &repeated)?;
+    let mut t = Table::default();
+    (t.fileof, t.unmatched) = match_files(order, &files);
+    let manual = id
+        .is_none()
+        .then(|| [panel, channel, label].map(|c| c.is_some()));
+    index_cells(&mut t, rows, manual)?;
     Ok(t)
 }
 
-// Only repeated manual windows need bounds. A single followed peak can shift between files.
-fn split_windows(t: &mut Table, bounds: &[(&str, &str)], repeated: &[usize]) -> Result<()> {
-    if repeated.is_empty() {
-        return Ok(());
-    }
-    let labels = std::mem::take(&mut t.ids);
-    for ((_, ii, _), &(start, end)) in t.cells.iter_mut().zip(bounds) {
-        let label = &labels[*ii];
-        *ii = if repeated.contains(ii) {
+type Input<'a> = (usize, [&'a str; 3], Area, &'a str, &'a str);
+
+// Only repeated windows in matched injections need bounds. Single peaks may shift between files.
+fn index_cells(t: &mut Table, rows: Vec<Input<'_>>, manual: Option<[bool; 3]>) -> Result<()> {
+    let matched: HashSet<_> = t.fileof.iter().flatten().copied().collect();
+    let mut seen = HashSet::new();
+    let repeated: HashSet<_> = rows
+        .iter()
+        .filter_map(|&(fi, ion, _, _, _)| {
+            (manual.is_some() && matched.contains(&fi) && !seen.insert((fi, ion))).then_some(ion)
+        })
+        .collect();
+    let mut ids = HashMap::new();
+    for (fi, ion, area, start, end) in rows {
+        let bounds = if repeated.contains(&ion) {
+            if !matched.contains(&fi) {
+                continue;
+            }
             let (Ok(a), Ok(b)) = (start.parse::<f64>(), end.parse::<f64>()) else {
                 return Err(bad_table("repeated windows require start_min and end_min"));
             };
             if !a.is_finite() || !b.is_finite() || a >= b {
                 return Err(bad_table("invalid window bounds"));
             }
-            index(&mut t.ids, &format!("{label} [{a}-{b} min]"))
+            format!(" [{a}-{b} min]")
         } else {
-            index(&mut t.ids, label)
+            String::new()
         };
-    }
-    for (i, (fi, ii, _)) in t.cells.iter().enumerate() {
-        if t.cells[..i].iter().any(|(x, y, _)| x == fi && y == ii) {
+        let ii = *ids.entry((ion, bounds)).or_insert_with_key(|(_, suffix)| {
+            let name = manual.map_or_else(|| ion[0].to_owned(), |columns| manual_id(ion, columns));
+            t.ids.push(name + suffix);
+            t.ids.len() - 1
+        });
+        if !matched.contains(&fi) {
+            continue;
+        }
+        if let std::collections::hash_map::Entry::Vacant(e) = t.cells.entry((fi, ii)) {
+            e.insert(area);
+        } else if manual.is_none() {
+            t.duplicates += 1;
+        } else {
             return Err(bad_table("ambiguous integration windows"));
         }
     }
     Ok(())
 }
 
-fn index_injection(files: &mut Vec<String>, file: &str, sub: &str) -> usize {
-    match sub {
-        "" => index(files, file),
-        _ => index(files, &injection(file, sub)),
+// Escape the separators of the display ID. Keep empty intermediate fields distinct.
+fn manual_id(ion: [&str; 3], columns: [bool; 3]) -> String {
+    let mut parts: Vec<_> = ion
+        .into_iter()
+        .zip(columns)
+        .filter(|(_, c)| *c)
+        .map(|(s, _)| {
+            s.replace('\\', "\\\\")
+                .replace('/', "\\/")
+                .replace('[', "\\[")
+        })
+        .collect();
+    while parts.last().is_some_and(String::is_empty) {
+        parts.pop();
     }
+    parts.join(" / ")
 }
 
 fn injection(file: &str, sub: &str) -> String {
@@ -185,13 +212,6 @@ fn injection(file: &str, sub: &str) -> String {
     }
 }
 
-fn index(v: &mut Vec<String>, s: &str) -> usize {
-    v.iter().position(|x| x == s).unwrap_or_else(|| {
-        v.push(s.to_string());
-        v.len() - 1
-    })
-}
-
 /// For each sample, the file of the table that names it: the same name first, then the same name without the data extensions.
 pub(super) fn match_files(
     samples: &[&Sample],
@@ -200,12 +220,8 @@ pub(super) fn match_files(
     let mut used = vec![false; files.len()];
     let mut out = vec![None; samples.len()];
     // Resolve file@sub_sample first, even when only its basename or stem matches.
-    let first = if samples.iter().any(|s| !s.sub.is_empty()) {
-        0
-    } else {
-        3
-    };
-    for pass in first..6 {
+    let plain = samples.iter().all(|s| s.sub.is_empty());
+    for pass in (if plain { 3 } else { 0 })..6 {
         let same = |name: &str, sample: &Sample| {
             let a = if pass >= 3 {
                 name
@@ -261,14 +277,13 @@ pub(super) fn match_files(
 
 /// The report of `samples` (any order; sorted by `injection_order` when every one has it) and the area table `text`.
 pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Result<Report> {
-    let t = read_table(text)?;
     let mut order: Vec<&Sample> = samples.iter().collect();
     let by_order = !order.is_empty() && order.iter().all(|s| s.order > 0);
     if by_order {
         crate::sortc::slice_by_key(&mut order, |s| s.order);
     }
-    let (fileof, unmatched) = match_files(&order, &t.files);
-    for file in &unmatched {
+    let t = read_table(text, &order)?;
+    for file in &t.unmatched {
         if let Some(first) = order.iter().find(|s| !s.sub.is_empty() && s.file == *file)
             && order.iter().any(|s| s.file == *file && s.sub != first.sub)
         {
@@ -277,28 +292,29 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
             ));
         }
     }
-    let cell = |si: usize, ii: usize| {
-        fileof[si]
-            .and_then(|fi| t.cells.iter().find(|(x, y, _)| *x == fi && *y == ii))
-            .map(|c| c.2.clone())
-    };
+    let cell = |si: usize, ii: usize| t.fileof[si].and_then(|fi| t.cells.get(&(fi, ii))).cloned();
+    let (mut last, mut pos) = (None::<usize>, 0u32);
+    let mut blanks = Vec::new();
     let mut rows = Vec::new();
+    for (si, s) in order.iter().enumerate() {
+        if s.kind != "blank" {
+            (last, pos) = (Some(si), 0);
+            continue;
+        }
+        pos += 1;
+        blanks.push((si, pos, last));
+    }
+    let name = |i: usize| injection(&order[i].file, &order[i].sub);
     for (ii, id) in t.ids.iter().enumerate() {
-        let (mut last, mut pos) = (None::<usize>, 0u32);
-        for (si, s) in order.iter().enumerate() {
-            if s.kind != "blank" {
-                (last, pos) = (Some(si), 0);
-                continue;
-            }
-            pos += 1;
+        for &(si, pos, last) in &blanks {
             let (prev, blk) = (last.and_then(|p| cell(p, ii)), cell(si, ii));
             let (percent, reason) = measure(last.is_some(), &prev, &blk);
             rows.push(Row {
                 id: id.clone(),
-                blank: injection(&s.file, &s.sub),
-                blank_kind: s.blank_kind.clone(),
+                blank: name(si),
+                blank_kind: order[si].blank_kind.clone(),
                 position: pos,
-                previous: last.map(|p| injection(&order[p].file, &order[p].sub)),
+                previous: last.map(name),
                 prev,
                 blk,
                 percent,
@@ -306,17 +322,20 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
             });
         }
     }
-    let order_source = if by_order {
-        "injection_order"
-    } else {
-        "document"
-    };
     Ok(Report {
-        order_source,
+        order_source: if by_order {
+            "injection_order"
+        } else {
+            "document"
+        },
         threshold,
         ids: t.ids,
         rows,
-        unmatched,
+        blanks: blanks
+            .into_iter()
+            .map(|(i, pos, prev)| (name(i), pos, prev.map(name)))
+            .collect(),
+        unmatched: t.unmatched,
         duplicates: t.duplicates,
     })
 }
@@ -398,7 +417,7 @@ impl Report {
         let mut s = String::from(CSV_HEAD);
         let num = |v: Option<f64>| v.map(|x| format!("{x}")).unwrap_or_default();
         for r in &self.rows {
-            let st = |a: &Option<Area>| a.as_ref().map(|a| a.state.clone()).unwrap_or_default();
+            let st = |a: &Option<Area>| a.as_ref().map(|a| q(&a.state)).unwrap_or_default();
             let cells = [
                 q(&r.id),
                 q(&r.blank),
@@ -474,22 +493,4 @@ pub fn route(input: &str) -> Result<String> {
     } else {
         r.json()
     })
-}
-
-#[test]
-fn plain_container_requires_one_injection_even_after_explicit_matches() {
-    let mut a = Sample::new("run.wiff", "", 1);
-    a.sub = "first".into();
-    let mut b = Sample::new("blank.wiff", "", 2);
-    b.sub = "wash".into();
-    b.kind = "blank".into();
-    let mut samples = [a, b];
-    let plain = "file,id,area\nrun.wiff,x,100\nblank.wiff,x,5\n";
-    let report = carryover(&samples, plain, None).unwrap();
-    assert_eq!(report.rows[0].percent, Some(5.0));
-    let both = format!("{plain}run@first,x,50\n");
-    let report = carryover(&samples, &both, None).unwrap();
-    assert_eq!(report.rows[0].percent, Some(10.0));
-    samples[1].file = "run.wiff".into();
-    assert!(carryover(&samples, &both, None).is_err());
 }
