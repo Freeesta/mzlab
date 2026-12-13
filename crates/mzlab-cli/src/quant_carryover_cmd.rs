@@ -3,7 +3,7 @@
 
 use mzlab_core::error::Error;
 use mzlab_core::json::Out;
-use mzlab_core::samples::carryover::{carryover, Report};
+use mzlab_core::samples::carryover::{carryover, plan as pairs, Report};
 
 use crate::Outcome;
 
@@ -108,8 +108,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let r = match mzlab_core::samples::from_json(st.as_bytes())
         .map_err(|_| Error::new("error.badSamples").with("file", s))
-        .and_then(|v| carryover(&v, &at, th))
-    {
+        .and_then(|v| {
+            if p.flag("--dry-run") {
+                pairs(&v, &at)
+            } else {
+                carryover(&v, &at, th)
+            }
+        }) {
         Ok(r) => r,
         Err(e) => return refused(&e),
     };

@@ -15,7 +15,7 @@ use mzlab_core::mzidx::build_mzml_late;
 use mzlab_core::mzidx_par;
 use mzlab_core::readers::{FileSet, Limits, Losses, Member};
 use mzlab_core::upload::{
-    index_reader_with, prepare_with, probe, with_parallel_prints, without_sha1,
+    index_reader_with, prepare_counted, probe, with_parallel_prints, without_sha1,
 };
 
 use crate::{flow_set, io};
@@ -156,17 +156,22 @@ fn prepare_unknown(
     file: &mut File,
     size: u64,
     name: &str,
-) -> Result<(mzlab_core::mzidx::ScanTable, Option<Late>)> {
+) -> Result<(mzlab_core::mzidx::ScanTable, Losses, Option<Late>)> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let (table, late) =
-            mzlab_core::upload::prepare_late(file, File::open(path).map_err(io)?, size, name)?;
-        Ok((table, Some(Box::new(late))))
+        let (table, losses, late) = mzlab_core::upload::prepare_late_counted(
+            file,
+            File::open(path).map_err(io)?,
+            size,
+            name,
+        )?;
+        Ok((table, losses, Some(Box::new(late))))
     }
     #[cfg(target_arch = "wasm32")]
     {
         let _ = path;
-        Ok((prepare_with(file, size, name, None)?.table, None))
+        let (p, losses) = prepare_counted(file, size, name, None, None)?;
+        Ok((p.table, losses, None))
     }
 }
 
@@ -213,24 +218,16 @@ pub(crate) fn build_index_with(
     let lost = if reads_as_mzml(path) {
         let size = std::fs::metadata(path).map_err(io)?.len();
         let mut file = File::open(path).map_err(io)?;
-        let (table, mut late) = match flow_set::known_sha(path) {
+        let (table, losses, mut late) = match flow_set::known_sha(path) {
             Some(sha) => {
                 let known = Some((sha, probe(&mut file, size)?));
-                (prepare_with(&mut file, size, &name, known)?.table, None)
+                let (p, losses) = prepare_counted(&mut file, size, &name, known, None)?;
+                (p.table, losses, None)
             }
             None => prepare_unknown(path, &mut file, size, &name)?,
         };
-        let losses = Losses::of(
-            table.declared,
-            table.level.len(),
-            mzlab_core::readers::TRUNCATED,
-        );
-        if losses.partial() {
-            eprintln!(
-                "warn.file.truncated: {name}: {} of {} spectra read, the file ends before the rest",
-                table.level.len(),
-                table.declared
-            );
+        if let Some(message) = losses.report(Path::new(&name)) {
+            eprintln!("{message}");
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
         let scratch_path = idx.with_extension("mzidx.scratch");

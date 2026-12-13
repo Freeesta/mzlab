@@ -12,8 +12,9 @@ use crate::json::Out;
 use crate::mzidx::ScanTable;
 use crate::mzidx_reader;
 use crate::readers::{FileSet, Reader};
-use crate::scantable::{self, Counted, Table};
-use crate::window::Windowed;
+use crate::scantable::{Counted, Table};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{scantable, window::Windowed};
 mod double;
 mod late;
 mod not_mzml;
@@ -21,8 +22,9 @@ mod one_pass;
 #[cfg(test)]
 mod tests;
 pub use double::index_reader_twice;
+pub use late::prepare_counted;
 #[cfg(not(target_arch = "wasm32"))]
-pub use late::prepare_late;
+pub use late::{prepare_late, prepare_late_counted};
 pub use one_pass::Passata;
 
 const PROBE: u64 = 65536;
@@ -116,16 +118,7 @@ pub fn prepare_in<R: ReadAt>(
     known: Option<(String, String)>,
     budget: Option<&MemBudget>,
 ) -> Result<Prepared> {
-    not_mzml::refuse(r, size, name)?;
-    let t = scantable::read_counted(&mut Windowed::new(r, size), size, budget)?;
-    let (sha256, probe) = match known {
-        Some(k) => k,
-        None => {
-            let (sha256, _, probe) = fingerprint(r, size, Passata::without_sha1(size))?;
-            (sha256, probe)
-        }
-    };
-    Ok(from_mzml_table(t, name, size, sha256, probe))
+    Ok(prepare_counted(r, size, name, known, budget)?.0)
 }
 
 /// Native only: `prepare` with the fingerprints taken by a second thread (`r2`, a second reader of the same file) while the scan table is read.

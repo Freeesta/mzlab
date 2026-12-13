@@ -68,3 +68,12 @@ fn malformed_nonempty_areas_are_not_missing_peaks() {
     }
     assert!(carryover(&sequence(), "file,id,area\nS1,x,100\nB1,x,\n", None).is_ok());
 }
+
+#[test]
+fn invalid_areas_only_matter_for_matched_files() {
+    let csv = "file,id,area\nS1,x,100\nB1,x,5\nother,x,oops\n";
+    let report = carryover(&sequence(), csv, None).unwrap();
+    assert_eq!(report.unmatched, ["other"]);
+    assert_eq!(report.rows[0].percent, Some(5.0));
+    assert!(carryover(&sequence(), &csv.replace("other", "B1"), None).is_err());
+}

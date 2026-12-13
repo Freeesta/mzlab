@@ -9,7 +9,9 @@ use super::order::{base, stem};
 use super::{from_value, Sample};
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+
+mod input;
 
 pub const SCHEMA: &str = "carryover/1";
 /// The CSV header written by `Report::csv`.
@@ -71,7 +73,7 @@ fn bad_table(what: &str) -> Error {
 }
 
 /// Reads the area table (`,`, `;` or tab).
-fn read_table(text: &str, order: &[&Sample]) -> Result<Table> {
+fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let recs = records(text, detect(text))?;
     let mut it = recs
         .iter()
@@ -112,81 +114,30 @@ fn read_table(text: &str, order: &[&Sample]) -> Result<Table> {
         if f.is_empty() || ion.iter().all(|v| v.is_empty()) {
             continue;
         }
-        let a = cell(Some(area))
-            .parse::<f64>()
-            .ok()
-            .filter(|v| v.is_finite());
-        let absent = cell(origin) == "no_peak" || matches!(cell(state), "absent" | "no_peak");
-        if !absent && !cell(Some(area)).is_empty() && a.is_none() {
-            return Err(bad_table("invalid area"));
-        }
-        let a = if absent { None } else { a };
-        let st = match cell(state) {
-            _ if absent => "absent".to_string(),
-            "" => if a.is_some() { "detected" } else { "absent" }.to_string(),
-            s => s.to_string(),
-        };
         let name = injection(f, cell(sub));
         let fi = *file_ids.entry(name.clone()).or_insert_with(|| {
             files.push(name);
             files.len() - 1
         });
-        rows.push((fi, ion, Area { area: a, state: st }, cell(start), cell(end)));
+        rows.push((
+            fi,
+            ion,
+            if dry_run {
+                [""; 3]
+            } else {
+                [cell(Some(area)), cell(state), cell(origin)]
+            },
+            cell(start),
+            cell(end),
+        ));
     }
     let mut t = Table::default();
     (t.fileof, t.unmatched) = match_files(order, &files);
     let manual = id
         .is_none()
         .then(|| [panel, channel, label].map(|c| c.is_some()));
-    index_cells(&mut t, rows, manual)?;
+    input::index_cells(&mut t, rows, manual, dry_run)?;
     Ok(t)
-}
-
-type Input<'a> = (usize, [&'a str; 3], Area, &'a str, &'a str);
-
-// Only repeated windows in matched injections need bounds. Single peaks may shift between files.
-fn index_cells(t: &mut Table, rows: Vec<Input<'_>>, manual: Option<[bool; 3]>) -> Result<()> {
-    let matched: HashSet<_> = t.fileof.iter().flatten().copied().collect();
-    let mut seen = HashSet::new();
-    let repeated: HashSet<_> = rows
-        .iter()
-        .filter_map(|&(fi, ion, _, _, _)| {
-            (manual.is_some() && matched.contains(&fi) && !seen.insert((fi, ion))).then_some(ion)
-        })
-        .collect();
-    let mut ids = HashMap::new();
-    for (fi, ion, area, start, end) in rows {
-        let bounds = if repeated.contains(&ion) {
-            if !matched.contains(&fi) {
-                continue;
-            }
-            let (Ok(a), Ok(b)) = (start.parse::<f64>(), end.parse::<f64>()) else {
-                return Err(bad_table("repeated windows require start_min and end_min"));
-            };
-            if !a.is_finite() || !b.is_finite() || a >= b {
-                return Err(bad_table("invalid window bounds"));
-            }
-            format!(" [{a}-{b} min]")
-        } else {
-            String::new()
-        };
-        let ii = *ids.entry((ion, bounds)).or_insert_with_key(|(_, suffix)| {
-            let name = manual.map_or_else(|| ion[0].to_owned(), |columns| manual_id(ion, columns));
-            t.ids.push(name + suffix);
-            t.ids.len() - 1
-        });
-        if !matched.contains(&fi) {
-            continue;
-        }
-        if let std::collections::hash_map::Entry::Vacant(e) = t.cells.entry((fi, ii)) {
-            e.insert(area);
-        } else if manual.is_none() {
-            t.duplicates += 1;
-        } else {
-            return Err(bad_table("ambiguous integration windows"));
-        }
-    }
-    Ok(())
 }
 
 // Escape the separators of the display ID. Keep empty intermediate fields distinct.
@@ -280,12 +231,21 @@ pub(super) fn match_files(
 
 /// The report of `samples` (any order; sorted by `injection_order` when every one has it) and the area table `text`.
 pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Result<Report> {
+    build(samples, text, threshold, false)
+}
+
+/// The ion identities and blank pairs alone. Areas are neither parsed nor measured.
+pub fn plan(samples: &[Sample], text: &str) -> Result<Report> {
+    build(samples, text, None, true)
+}
+
+fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) -> Result<Report> {
     let mut order: Vec<&Sample> = samples.iter().collect();
     let by_order = !order.is_empty() && order.iter().all(|s| s.order > 0);
     if by_order {
         crate::sortc::slice_by_key(&mut order, |s| s.order);
     }
-    let t = read_table(text, &order)?;
+    let t = read_table(text, &order, dry_run)?;
     for file in &t.unmatched {
         if let Some(first) = order.iter().find(|s| !s.sub.is_empty() && s.file == *file)
             && order.iter().any(|s| s.file == *file && s.sub != first.sub)
@@ -308,7 +268,8 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
         blanks.push((si, pos, last));
     }
     let name = |i: usize| injection(&order[i].file, &order[i].sub);
-    for (ii, id) in t.ids.iter().enumerate() {
+    let measured = if dry_run { &[][..] } else { t.ids.as_slice() };
+    for (ii, id) in measured.iter().enumerate() {
         for &(si, pos, last) in &blanks {
             let (prev, blk) = (last.and_then(|p| cell(p, ii)), cell(si, ii));
             let (percent, reason) = measure(last.is_some(), &prev, &blk);
