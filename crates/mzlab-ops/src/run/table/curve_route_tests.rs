@@ -96,4 +96,13 @@ fn whitespace_distinguishes_standard_names() {
     let got = answer(&[], peaks, samples.as_bytes()).unwrap();
     assert_eq!(got, answer(&[], peaks, standards).unwrap());
     assert!(!got.contains("not_in_standards"));
+    for (key, value) in [
+        ("exclude", "A| std.mzML|test"),
+        ("exclude_json", r#"[["A"," std.mzML","test"]]"#),
+    ] {
+        let params = [(key.into(), Value::Str(value.into()))];
+        let result = answer(&params, peaks, samples.as_bytes()).unwrap();
+        assert!(result.contains(r#"\"sample\":\" std.mzML\",\"choice\":\"excluded\""#));
+        assert!(!result.contains(r#"\"sample\":\"std.mzML\",\"choice\":\"excluded\""#));
+    }
 }

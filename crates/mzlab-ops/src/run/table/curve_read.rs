@@ -335,7 +335,7 @@ fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)
                         [Value::Str(a), Value::Str(s), Value::Str(why)]
                             if !a.trim().is_empty() && !s.trim().is_empty() =>
                         {
-                            exclude.push((a.trim().to_string(), s.trim().to_string(), why.clone()));
+                            exclude.push((a.trim().to_string(), s.clone(), why.clone()));
                         }
                         _ => return Err(bad_param("exclude", "expected three strings")),
                     }
@@ -349,13 +349,13 @@ fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)
         .and_then(Value::str)
         .unwrap_or("")
         .split(';')
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
+        .filter(|p| !p.trim().is_empty())
     {
-        let mut parts = item.splitn(3, '|').map(str::trim);
+        let mut parts = item.splitn(3, '|');
         match (parts.next(), parts.next(), parts.next()) {
-            (Some(a), Some(s), why) if !a.is_empty() && !s.is_empty() => {
-                exclude.push((a.to_string(), s.to_string(), why.unwrap_or("").to_string()))
+            (Some(a), Some(s), why) if !a.trim().is_empty() && !s.trim().is_empty() => {
+                let reason = why.unwrap_or("").trim();
+                exclude.push((a.trim().into(), s.into(), reason.into()))
             }
             _ => return Err(bad_param("exclude", item)),
         }
@@ -471,7 +471,7 @@ fn exclusion_triples_keep_literal_separators() {
     let v = mzlab_core::json::parse(raw.as_bytes()).unwrap();
     for (key, value) in [("exclude", v), ("exclude_json", Value::Str(raw.into()))] {
         let cfg = settings(&[(key.into(), value)]).unwrap();
-        let expected: (String, String, String) = ("A|B".into(), "std;1".into(), " a; b|c ".into());
+        let expected: (String, String, String) = ("A|B".into(), " std;1 ".into(), " a; b|c ".into());
         assert_eq!(cfg.exclude, vec![expected]);
     }
 }
