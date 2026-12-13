@@ -409,13 +409,13 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .done();
         doc = doc
             .b("compact", true)
-            .put("detail", text("commands --json PATH...: each in full"))
+            .put("detail", text("commands --json PATH...: full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); repeat: ...; enum in synopsis; args: paths (... rest), required unless optional; stdin: NAME|-; bare flags in synopsis"))
+            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; enums in synopsis; args: required paths unless optional (... rest); stdin: NAME|-; bare flags in synopsis"))
             .put("exit_codes_note", text("digits; default 012 +3 flow or VERDICT +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
-            .put("examples_note", text("mzlab-cli + synopsis minus [optional] and ..."))
-            .put("stdout_note", text("default json (text with json_flag); omitted: no schema; string with /: schema, else format"));
+            .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
+            .put("stdout_note", text("default json (text with json_flag); absent: no schema; string: schema if /, else format"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

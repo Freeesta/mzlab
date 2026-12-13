@@ -129,14 +129,14 @@ async function groups(/** @type {any} */ p) {
 /** «Rows» of the marked points: the points join the table of this map through features.union (origin on: a point on a detected row joins its target, never replaces it)
  * and quant.targets integrates every target in every file. `csv` is the target list of the points (id,mz,rt); the plan holds it as the input `marked.csv` */
 export async function marked(/** @type {any} */ p, /** @type {string} */ csv) {
-  const source = p._a.f;
-  // The gap-filled detection table is MS1 only. Never combine it with MS2 targets.
-  if ((p._a.f.lv || 1) !== 1) return;
+  const source = p._a?.f;
+  // The detection table requires MS1 masses. PDA marks are wavelengths in nm.
+  if (!source || p._a.pda || (source.lv || 1) !== 1) return;
   if (!st(p).ft) await toggle(p);
   const z = st(p).ft; if (!z || !z.F || z.busy) return;
   const ticket = z.markTicket = {};
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(csv));
-  if (st(p).ft !== z || z.busy || z.markTicket !== ticket || p._a.f !== source || (source.lv || 1) !== 1) return;
+  if (st(p).ft !== z || z.busy || z.markTicket !== ticket || p._a?.f !== source || p._a.pda || (source.lv || 1) !== 1) return;
   z.markHash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   const { F, S } = z; S.samplesJson = { ...(S.samplesJson || {}), [MARKED]: csv };
   if (!z.markId) {

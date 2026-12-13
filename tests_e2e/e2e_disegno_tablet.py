@@ -10,8 +10,15 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 768, "height": 1024})
         pg.click("#nav [data-v=draw]")
-        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-        pg.evaluate("TPDraw.when()")
+        # Poll a flag: TPDraw.when() stays pending on startup failure, and lib waits for each evaluation.
+        pg.wait_for_function("""() => {
+            if (!window.TPDraw) return false;
+            if (window.drawInitialized === undefined) {
+                window.drawInitialized = false;
+                TPDraw.when().then(() => { window.drawInitialized = true; });
+            }
+            return window.drawInitialized;
+        }""", timeout=60000)
         # a narrow window hides the cards column by itself (#4467): the person shows it with the header button
         pg.evaluate("document.querySelector('#v-draw').classList.contains('noside') && document.querySelector('#side-toggle').click()")
         KJ = "document.querySelector('#kframe').contentWindow.ketcher"

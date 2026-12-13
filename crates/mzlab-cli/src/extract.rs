@@ -25,6 +25,8 @@ pub(crate) struct Sample {
     pub routes: Routes<File>,
     pub mzml: Mzml<Box<dyn ReadAt>>,
     pub chroms: Vec<Chrom>,
+    /// Numpress: the shell decodes chromatograms but contains no optical spectra.
+    pub optical: Option<Mzml<Box<dyn ReadAt>>>,
 }
 
 pub(crate) fn is_mzml(file: &Path) -> bool {
@@ -147,11 +149,15 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let (mut m, k) = open_mzml(file, l.as_mut(), &label, &ids)?;
     let mut chroms = m.chromatograms(end)?;
-    if mzml && l.is_some() && !chroms.is_empty() {
-        // The Numpress reader expands the arrays, but the shell retains only part of each header.
+    let optical = if mzml && l.is_some() {
         let (mut original, _) = open_mzml(file, None, &label, &ids)?;
-        restore_headers(&mut chroms, original.chromatograms(0)?);
-    }
+        if !chroms.is_empty() {
+            restore_headers(&mut chroms, original.chromatograms(0)?);
+        }
+        Some(original)
+    } else {
+        None
+    };
     let facts: Facts = mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
     routes.pon_cromatogrammi(&name, &chroms, &facts);
     let note = if !mzml && sample.is_none() {
@@ -168,6 +174,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         routes,
         mzml: m,
         chroms,
+        optical,
     })
 }
 

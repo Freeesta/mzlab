@@ -93,7 +93,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         std::fs::read(path)
             .map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, &e)))
     };
-    let (ba, bb) = match (read(&p.pos[0]), read(&p.pos[1])) {
+    let (mut ba, mut bb) = match (read(&p.pos[0]), read(&p.pos[1])) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(o), _) | (_, Err(o)) => return o,
     };
@@ -101,14 +101,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(s) => s.unwrap_or_default(),
         Err(o) => return o,
     };
-    let go = |csv: bool| {
-        mzlab_feat::tablediff::table_diff(
-            (&mut ba.clone(), ba.len() as u64),
-            (&mut bb.clone(), bb.len() as u64),
-            &params,
-            &samples,
-            csv,
-        )
+    let (na, nb) = (ba.len() as u64, bb.len() as u64);
+    let mut go = |csv: bool| {
+        mzlab_feat::tablediff::table_diff((&mut ba, na), (&mut bb, nb), &params, &samples, csv)
     };
     let doc = match go(false) {
         Ok(d) => d,

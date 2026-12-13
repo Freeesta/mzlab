@@ -226,3 +226,37 @@ fn scanless_numpress_srm_preserves_header_polarity() {
         );
     }
 }
+
+#[test]
+fn numpress_ms_keeps_plain_optical_spectra_for_uv_traces() {
+    let (dir, f) = mzml_file("np_optical");
+    let np = numpress_twin(&f);
+    let mut spectra = String::new();
+    for i in 120..122 {
+        // Plain f64 wavelengths [250, 254, 258] and absorbances [1, 8, 2].
+        spectra += &format!(
+            r#"<spectrum index="{i}" id="uv={i}" defaultArrayLength="3">
+<cvParam accession="MS:1000804" name="electromagnetic radiation spectrum"/>
+<cvParam accession="MS:1000016" name="scan start time" value="{i}" unitName="second"/>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="32"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000617"/><binary>AAAAAABAb0AAAAAAAMBvQAAAAAAAIHBA</binary></binaryDataArray>
+<binaryDataArray encodedLength="32"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000515"/><binary>AAAAAAAA8D8AAAAAAAAgQAAAAAAAAABA</binary></binaryDataArray>
+</binaryDataArrayList></spectrum>"#
+        );
+    }
+    let trace = |file: &str| {
+        let xml = std::fs::read_to_string(file)
+            .unwrap()
+            .replace(
+                r#"<spectrumList count="120""#,
+                r#"<spectrumList count="122""#,
+            )
+            .replace("</spectrumList>", &(spectra.clone() + "</spectrumList>"));
+        std::fs::write(file, xml).unwrap();
+        let o = run(&["trace", "chrom", file, "--id", "uv:254", "--format", "csv"]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        o.stdout
+    };
+    assert_eq!(trace(&f), trace(&np));
+    let _ = std::fs::remove_dir_all(dir);
+}

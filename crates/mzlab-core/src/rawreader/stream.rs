@@ -78,7 +78,11 @@ impl Read for Stream {
     /// The opening reads the index and the events a few bytes at a time: one that falls in the window is a copy, without the loop of the default `read_exact`.
     fn read_exact(&mut self, mut buf: &mut [u8]) -> std::io::Result<()> {
         let a = self.pos.wrapping_sub(self.at) as usize;
-        if self.pos >= self.at && a <= self.buf.len() && buf.len() <= self.buf.len() - a {
+        if self.pos >= self.at
+            && a <= self.buf.len()
+            && buf.len() <= self.buf.len() - a
+            && buf.len() as u64 <= self.len.saturating_sub(self.pos)
+        {
             buf.copy_from_slice(&self.buf[a..a + buf.len()]);
             self.pos += buf.len() as u64;
             return Ok(());
@@ -117,13 +121,24 @@ impl super::RawReader {
         if packet.length == 0 || packet.length as usize > input_limit {
             return None;
         }
-        // Limit the decoder's SeekFrom::End and reads as well as checking the index.
-        // An oversized or inconsistent packet goes back to the full serial reader.
         let end = packet.offset.checked_add(u64::from(packet.length))?;
+        self.one(c).ok()?;
+        let idx = self.row(k).ok()?;
         let size = self.src.len;
-        self.src.len = end.min(size);
-        let result = self.decodificata(c, k, false);
+        if end > size || self.damaged.contains(&k) {
+            return None;
+        }
+        // Uncached trailer groups can follow the packet. Only the array decoder
+        // needs a bounded SeekFrom::End and reads; failures retry serially.
+        let meta = super::scan_metadata(&self.raw, &mut self.src, idx)?;
+        self.src.len = end;
+        let arrays = super::extract_arrays(&self.raw, &mut self.src, idx);
         self.src.len = size;
-        result.ok()
+        let (mz, intensity, mode) = arrays?;
+        let mut scan = crate::raw::without_points(&meta);
+        scan.mz = mz;
+        scan.intensity = intensity;
+        scan.profile = mode == Some(opentfraw::ScanMode::Profile);
+        Some(scan)
     }
 }

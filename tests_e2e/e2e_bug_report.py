@@ -180,7 +180,10 @@ try:
         def other_views():
             pg.click("#nav button[data-v=draw]"); wait_for_js(pg, "document.querySelector('#nav button[data-v=draw]').classList.contains('on')")
             assert pg.locator("#bug-btn").count() == 0
-            pg.click("#nav button[data-v=draw]"); wait_for_js(pg, "document.querySelector('#nav button[data-v=draw]').classList.contains('on')")
+            # The editor takes focus as it starts. Open Settings only after that handoff.
+            pg.wait_for_function("() => !!window.TPDraw", timeout=60000)
+            pg.evaluate("() => { TPDraw.when().then(() => { window.bugEditorReady = true; }); }")
+            pg.wait_for_function("() => window.bugEditorReady === true", timeout=60000)
             opengroup(); assert "draw" in report(); closepanel()
             pg.click("#nav button[data-v=data]")
         step("the report is in the settings of Data and Drawing", other_views)

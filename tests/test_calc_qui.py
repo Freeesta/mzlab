@@ -1,14 +1,12 @@
 """«What can this number be?» (mzlab/web/calc-qui.js): the argument of the field (a number, the result of a sum, a formula), the groups of candidates
 (lists, adducts, differences between adducts, neutral losses) with the tolerances of high and low resolution, and the low-resolution table without ppm."""
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 PRELUDE = f"""const fs=require('fs');
 global.window={{}};global.I18N={{lang:'en',t:(k,p)=>k+(p?JSON.stringify(p):'')}};global.EH=s=>String(s);global.fmtFormula=s=>s;global.fmtAdduct=s=>s;global.NOMI={{KEY:k=>k}};

@@ -320,6 +320,9 @@ fn parallel_scan_declines_oversized_packets_before_reading_and_restores_the_stre
             continue;
         };
         let serial = reader.scan(0, k).unwrap();
+        assert_eq!(worker.filter, serial.filter);
+        assert_eq!(worker.precursor, serial.precursor);
+        assert_eq!(worker.profile, serial.profile);
         assert_eq!(worker.mz, serial.mz);
         assert_eq!(worker.intensity, serial.intensity);
         if !worker.mz.is_empty() {

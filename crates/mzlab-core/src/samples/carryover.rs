@@ -174,10 +174,18 @@ pub(super) fn match_files(
 ) -> (Vec<Option<usize>>, Vec<String>) {
     let mut used = vec![false; files.len()];
     let mut out = vec![None; samples.len()];
-    for pass in 0..3 {
+    // Resolve file@sub_sample first, even when only its basename or stem matches.
+    let first = if samples.iter().any(|s| !s.sub.is_empty()) {
+        0
+    } else {
+        3
+    };
+    for pass in first..6 {
         let same = |name: &str, sample: &Sample| {
-            let a = if sample.sub.is_empty() {
+            let a = if pass >= 3 {
                 name
+            } else if sample.sub.is_empty() {
+                return false;
             } else {
                 let Some(file) = name
                     .strip_suffix(sample.sub.as_str())
@@ -188,7 +196,7 @@ pub(super) fn match_files(
                 file
             };
             let b = sample.file.as_str();
-            match pass {
+            match pass % 3 {
                 0 => a == b,
                 1 => base(a) == base(b),
                 _ => stem(a).eq_ignore_ascii_case(stem(b)),
@@ -205,12 +213,12 @@ pub(super) fn match_files(
             let Some((fi, file)) = hits.next() else {
                 continue;
             };
-            // Both ends must be unique. Ambiguous names cannot determine injection order.
+            // A plain container must be unique even among injections already matched by suffix.
             if hits.next().is_none()
                 && !samples
                     .iter()
                     .enumerate()
-                    .any(|(i, x)| i != si && out[i].is_none() && same(file, x))
+                    .any(|(i, x)| i != si && same(file, x))
             {
                 used[fi] = true;
                 out[si] = Some(fi);
@@ -441,4 +449,22 @@ pub fn route(input: &str) -> Result<String> {
     } else {
         r.json()
     })
+}
+
+#[test]
+fn plain_container_requires_one_injection_even_after_explicit_matches() {
+    let mut a = Sample::new("run.wiff", "", 1);
+    a.sub = "first".into();
+    let mut b = Sample::new("blank.wiff", "", 2);
+    b.sub = "wash".into();
+    b.kind = "blank".into();
+    let mut samples = [a, b];
+    let plain = "file,id,area\nrun.wiff,x,100\nblank.wiff,x,5\n";
+    let report = carryover(&samples, plain, None).unwrap();
+    assert_eq!(report.rows[0].percent, Some(5.0));
+    let both = format!("{plain}run@first,x,50\n");
+    let report = carryover(&samples, &both, None).unwrap();
+    assert_eq!(report.rows[0].percent, Some(10.0));
+    samples[1].file = "run.wiff".into();
+    assert!(carryover(&samples, &both, None).is_err());
 }

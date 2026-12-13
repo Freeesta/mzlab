@@ -243,7 +243,13 @@
     let timer = 0, seq = 0;
     // «Compare with table» (PIPEDIFF): the rows of one class only, inside the rows of the view
     /** @type {Set<number> | null} */ let only = null;
-    const show = () => { const base = chips.has("grp") ? last.filter(x => x.grp == null || x.ghead) : last; T.setRows(only ? base.filter(r => /** @type {Set<number>} */ (only).has(r.id)) : base); };
+    let total = 0, groupNote = "";
+    const show = () => {
+      const base = chips.has("grp") ? last.filter(x => x.grp == null || x.ghead) : last;
+      const ids = only, visible = ids ? base.filter(r => ids.has(r.id)) : base;
+      T.setRows(visible);
+      q("#ft-n").textContent = `${visible.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + groupNote;
+    };
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
     const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
     const spec = () => specOf(q, chips, tg ? tg.tags() : {});
@@ -255,9 +261,10 @@
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker
         const ng = o.groups ? groupRows(last, o.groups) : 0;             // the rows of one RT (features.companions): one shape on the map, one row per group on request
+        total = c.rows;
+        groupNote = ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "";
         show();
         window.dispatchEvent(new Event("featmap"));
-        q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows` + (ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "");
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
     };

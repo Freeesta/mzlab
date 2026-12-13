@@ -369,11 +369,11 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     let is = text("istd", "");
     // The browser selects one literal label. CLI strings retain their A|B;C|D syntax.
     let istd = if let Some(label) = alternative(params, "istd", "istd_literal")? {
-        vec![(String::new(), label.to_string())]
+        vec![(String::new(), label.trim().to_string())]
     } else if let Some(Value::Obj(fields)) = param(params, "istd") {
         match fields.as_slice() {
             [(key, Value::Str(name))] if key == "literal" && !name.trim().is_empty() => {
-                vec![(String::new(), name.clone())]
+                vec![(String::new(), name.trim().to_string())]
             }
             _ => return Err(bad_param("istd", "expected a literal name")),
         }
@@ -449,9 +449,11 @@ fn exclusion_triples_keep_literal_separators() {
 
 #[test]
 fn literal_standard_is_distinct_from_analyte_mapping() {
-    let v = mzlab_core::json::parse(br#"{"literal":"A|B"}"#).unwrap();
-    let cfg = settings(&[("istd".into(), v)]).unwrap();
-    assert_eq!(cfg.istd, vec![(String::new(), "A|B".into())]);
+    let v = mzlab_core::json::parse(br#"{"literal":" A|B;C "}"#).unwrap();
+    for (key, value) in [("istd", v), ("istd_literal", Value::Str(" A|B;C ".into()))] {
+        let cfg = settings(&[(key.into(), value)]).unwrap();
+        assert_eq!(cfg.istd, vec![(String::new(), "A|B;C".into())]);
+    }
     let legacy = settings(&[("istd".into(), Value::Str("A|B".into()))]).unwrap();
     assert_eq!(legacy.istd, vec![("A".into(), "B".into())]);
     let empty = mzlab_core::json::parse(br#"{"literal":" "}"#).unwrap();

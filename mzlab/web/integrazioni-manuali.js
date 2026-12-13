@@ -316,19 +316,24 @@ async function sync() {
   const xch = G.MANTR ? await G.MANTR.sync() : false;
   const recs = await records(), ks = [...new Set(recs.map(r => r.k))].sort((a, b) => a - b), windows = windowsOf(recs, ks);
   const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + colors + windows + optCols();   // the time points of the samples as the table of the files has them
-  let ok = true;
   if (sig !== st.sig || xch !== false) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
-    ok = await ask();
-    if (!ok) st.sig = "";
+    if (!await ask()) {
+      st.sig = ""; st.sums = []; draw();   // drop the stale rows and their Copy handler, retry on the next refresh
+      return false;
+    }
     st.sums = optCols().includes("auto") ? await summaries() : [];
-    if (sig === st.sig) { draw(); for (const r of recs) if (r.it.splits) G.draw(r.p); }   // a split window's labels come from the new rows
+    if (sig === st.sig) {
+      draw();
+      // Redrawing split labels schedules another refresh. Never loop on a failed trace request.
+      if (xch !== null) for (const r of recs) if (r.it.splits) G.draw(r.p);
+    }
   } else {
     st.recs = recs;
     const el = card(), ws = document.getElementById("v-workspace");
     if (el && (st.csv || (G.MANTR && G.MANTR.count()))) el.hidden = !(ws && ws.dataset.work === "panels");
   }
-  return ok && xch !== null;
+  return xch !== null;
 }
 
 /** Where a record splits at `depth` (0..1): the times of the engine (`api/manvalley`, manint::valleys_text), null when it refused. @param {any} it @param {number} depth */
