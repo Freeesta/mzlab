@@ -18,17 +18,20 @@ const DDA = (() => {
   const fail = (/** @type {string} */ where, /** @type {unknown} */ e) => { console.info("DDA", where, e); try { nearMsg(OFF); } catch (_) { /* no message possible */ } return false; };
 
   // ---------------------------------------------------------------- the MS2 scans of a file (one request per file, memo + sync copy)
-  const store = new Map();            // physical file name + switch -> prepared data
-  const keyOf = (/** @type {number} */ k) => phys(E.files[k]);
+  const store = new Map();            // physical file name + polarity -> prepared data
+  const keyOf = (/** @type {number} */ k) => phys(E.files[k]) + "|" + (E.files[k]?.polarity || "");
   function prepare(/** @type {Bag} */ j) {
     const idx = new Map(j.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])), byParent = new Map();
     j.parent.forEach((/** @type {number} */ p, /** @type {number} */ i) => { if (p != null) { let l = byParent.get(p); if (!l) byParent.set(p, l = []); l.push(i); } });
     return { ...j, idx, byParent, ms1pos: new Map(j.ms1.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])) };
   }
-  const get = (/** @type {number} */ k) => memo(`dda|${keyOf(k)}`, () => J(`api/dda?k=${k}` + HR.q()).then((/** @type {Bag} */ j) => { const d = prepare(j); store.set(keyOf(k), d); return d; }));
+  function get(/** @type {number} */ k) {
+    const key = keyOf(k);
+    return memo(`dda|${key}`, () => J(`api/dda?k=${k}` + HR.q()).then((/** @type {Bag} */ j) => { const d = prepare(j); store.set(key, d); return d; }));
+  }
   const ready = (/** @type {number} */ k) => store.get(keyOf(k)) || null;          // already loaded? (drawing code cannot wait)
   const preload = (/** @type {number} */ k) => get(k).catch(() => null);
-  const ms2Item = (/** @type {FileAperto} */ f) => E.files.find((/** @type {Bag} */ x) => x.kind === "ms2" && phys(x) === phys(f) && x.polarity === f.polarity) || E.files.find((/** @type {Bag} */ x) => x.kind === "ms2" && phys(x) === phys(f));
+  const ms2Item = (/** @type {FileAperto} */ f) => E.files.find((/** @type {Bag} */ x) => x.kind === "ms2" && phys(x) === phys(f) && x.polarity === f.polarity) || E.files.find((/** @type {Bag} */ x) => x.kind === "ms2" && phys(x) === phys(f) && (!x.polarity || !f.polarity));
   const tolOf = (/** @type {FileAperto} */ f, /** @type {number} */ mz) => { const t = HR.tolDa(f, mz, 2); return t != null ? t : 0.5; };
 
   const scanCache = (/** @type {number} */ k, /** @type {string | number} */ sid) => memo(`dsc|${keyOf(k)}|${sid}`, () => J(`api/scan?k=${k}&sid=${sid}` + HR.q()));

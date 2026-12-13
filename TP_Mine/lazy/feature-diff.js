@@ -33,9 +33,11 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
       return `<button type="button" class="tpt-chip" data-dc="${k}" aria-pressed="false"${off}>${label} ${n.toLocaleString("en")}</button>`;
     }).join("");
     const pct = doc.area_change.median_pct;
+    const warnings = (doc.choices || []).filter((/** @type {string} */ c) => /^(excluded rows|non-finite areas)\b/.test(c));
     bar.innerHTML = `<span class="mut" title="${esc(name)}">vs ${esc(name.length > 28 ? name.slice(0, 27) + "…" : name)}</span>${chips}`
       + (pct == null ? "" : `<span class="mut" data-tt="ft.diff.area">area ${pct > 0 ? "+" : ""}${pct}%</span>`)
       + (recipe ? `<span class="mut" title="${esc(recipe)}">${doc.recipe_diff.length} recipe ${doc.recipe_diff.length === 1 ? "value differs" : "values differ"}</span>` : "")
+      + (warnings.length ? `<span role="status">${esc(warnings.join(" · "))}</span>` : "")
       + `<button type="button" class="tpt-chip" data-dx aria-label="Close the comparison">×</button>`;
     bar.hidden = false;
   }

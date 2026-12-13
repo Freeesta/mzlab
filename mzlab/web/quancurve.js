@@ -10,7 +10,8 @@ const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.redu
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
 const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < 1e-3 && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
 const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
-let tables = [], last = null, revision = 0;
+let tables = [], last = null, revision = 0, sampleRevision = 0;
+document.addEventListener("samples", () => { sampleRevision++; });
 
 /** The rows of a CSV of the engine (quotes as written by `Out` and the curve). */
 function csvRows(text) {
@@ -113,7 +114,7 @@ function xlsx() {
 
 /** Draws the dialog from the engine's answer; every change of a choice asks the engine again. */
 async function draw(d) {
-  const request = ++revision;
+  const request = ++revision, samples = sampleRevision;
   last = null;
   const previous = d.querySelector(".qcal-body");
   const pendingFocus = d.contains(document.activeElement) && document.activeElement.dataset;
@@ -122,6 +123,7 @@ async function draw(d) {
   if (exportButton) exportButton.disabled = true;
   const answer = await ask().catch(e => ({ error: "qcal.fail", params: { e: String(e) } }));
   if (request !== revision) return false;
+  if (samples !== sampleRevision) return draw(d);
   last = answer;
   const body = last.error ? h`<p class="qcal-err">${t(last.error, last.params)}</p>` : (() => {
     const all = csvRows(last.csv), head = all[0] || [], rows = all.slice(1), cs = last.cal.curves || [];

@@ -10,6 +10,7 @@ const post = body => fetch("api/samples/carryover", { method: "POST", body: JSON
   return r.text();
 });
 let generation = 0;
+document.addEventListener("samples", () => { generation++; });
 const num = v => v == null ? "" : String(v);
 
 /** The rows of one table (the transitions or the traces), with the CSV the download gets. */
