@@ -140,7 +140,7 @@ def green(before: str, number: int, shard_id: str, key: str) -> bool:
         for job in jobs["jobs"]:
             if job["name"] != f"e2e changed files (chromium) {shard_id}" or job["conclusion"] != "success":
                 continue
-            if any(s["name"] == "Changed Chromium tests " + key and s["conclusion"] == "success" for s in job["steps"]):
+            if any(s["name"] == "Verified Chromium tests " + key and s["conclusion"] == "success" for s in job["steps"]):
                 print(f"Reusing Chromium {shard_id} from successful run {run['id']} at {before}")
                 return True
     return False
@@ -163,7 +163,22 @@ def reuse(base: str, tests: list[str], shard_id: str) -> bool:
     return False
 
 
+def completed(tests: list[str], report: Path) -> bool:
+    """A green run may include allowed skips or known failures. Only actual passes qualify."""
+    try:
+        lines = report.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return False
+    passed = [m[1] for line in lines if (m := re.fullmatch(r"- OK +([\w-]+)(?: \(\d+ s\))?", line))]
+    return bool(tests) and sorted(passed) == sorted(tests)
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--proof"]:
+        if completed(argv[1].split(","), Path(".verifica/ultimo.md")):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                out.write("verified=true\n")
+        return 0
     if argv[:1] == ["--verdi"]:
         print(f"{write_green([Path(a) for a in argv[1:]])} green tests written")
         return 0

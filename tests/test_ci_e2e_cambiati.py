@@ -185,7 +185,7 @@ def test_reuse_requires_the_same_green_pr_and_an_executed_step(monkeypatch, tmp_
     run = dict(id=45, head_sha=head, event="pull_request", conclusion="success", pull_requests=[{"number": 17}],
                created_at=ci.datetime.now(ci.timezone.utc).isoformat())
     key = ci.fingerprint(b"100644 blob aa\tfile.js\0", "base", ["a"], "ubuntu")
-    step = dict(name="Changed Chromium tests " + key, conclusion="success")
+    step = dict(name="Verified Chromium tests " + key, conclusion="success")
     job = dict(name="e2e changed files (chromium) 1/3", conclusion="success", steps=[step])
     monkeypatch.setattr(ci, "api", lambda path: {"jobs": [job]} if "/jobs?" in path else {"workflow_runs": [run]})
     assert ci.reuse("base", ["a"], "1/3")
@@ -204,3 +204,18 @@ def test_reuse_requires_the_same_green_pr_and_an_executed_step(monkeypatch, tmp_
         raise subprocess.TimeoutExpired("gh", 12)
     monkeypatch.setattr(ci, "api", offline)
     assert not ci.reuse("base", ["a"], "1/3")
+
+
+def test_reuse_proof_requires_every_selected_result_to_be_ok(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    report = tmp_path / ".verifica/ultimo.md"
+    report.parent.mkdir()
+    args = ["--proof", "e2e_a,e2e_b"]
+    assert ci.main(args) == 0 and not out.exists()
+    for other in ("", "- SKIP e2e_b: no file", "- NOTO e2e_b", "- FAIL e2e_b", "- OK   e2e_a"):
+        report.write_text("- OK   e2e_a (3 s)\n" + other, encoding="utf-8")
+        assert ci.main(args) == 0 and not out.exists()
+    report.write_text("# Report\n- OK   e2e_b\n- OK   e2e_a (1 s)\n", encoding="utf-8")
+    assert ci.main(args) == 0 and out.read_text() == "verified=true\n"

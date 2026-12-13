@@ -634,11 +634,17 @@ jobs:
       - name: The site with the .wasm of browser-site
         if: steps.scelta.outputs.e2e != '' && steps.wasm.outcome == 'success'
         run: tools/ci_sito_wasm.sh site-wasm
-      - name: Changed Chromium tests ${{ steps.scelta.outputs.signature }}
+      - name: e2e of the changed files
+        id: executed
         if: steps.scelta.outputs.e2e != ''
         env:
           E2E: ${{ steps.scelta.outputs.e2e }}
-        run: python tools/verifica.py --browser chromium --timeout 150 --only "$E2E"
+        run: |
+          python tools/verifica.py --browser chromium --timeout 150 --only "$E2E"
+          python tools/ci_e2e_cambiati.py --proof "$E2E"
+      - name: Verified Chromium tests ${{ steps.scelta.outputs.signature }}
+        if: steps.executed.outputs.verified == 'true' && steps.scelta.outputs.signature != ''
+        run: echo "All selected Chromium tests passed without skips."
       - name: Print the logs of the failed tests (readable in the job log)
         if: failure()
         shell: bash
