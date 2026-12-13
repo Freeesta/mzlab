@@ -99,6 +99,7 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
 
 
 def main() -> int:
+    print('Verify branch, head and ownership against [HANDOFF]. Coordinator triage: python3 tools/pr_digest.py', flush=True)
     skipped = False
     veloce = "--fast" in sys.argv or (in_cloud() and "--full" not in sys.argv)
     solo_doc = ci_solo_doc.solo(files_cambiati())

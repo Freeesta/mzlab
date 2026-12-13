@@ -1,6 +1,6 @@
 # Agent workflow
 
-The coordinator takes only the PRs assigned by the owner. Keep a separate list of PR numbers for each coordinator. An overlap report never transfers ownership. Reserve shared paths before dispatch and release them once GitHub shows the changes. Include generated files. For new area guides use a separate index row per guide.
+The coordinator takes only the PRs assigned by the owner. Keep a separate list of PR numbers for each coordinator. An overlap report never transfers ownership. Reserve shared paths before dispatch and retain them through review until work stops and is merged or discarded. Include generated files. For new area guides use a separate index row per guide.
 
 Each worker gets one checkout, one task and its acceptance tests. Report the PR number, exact head, checks and remaining decisions. Read only failed job summaries and the relevant review threads. Fix common causes once. Group related fixes into one push and let incremental review run.
 
@@ -16,3 +16,23 @@ The coordinator orders admission to GitHub auto-merge. Independent PRs can finis
 For a dependency chain run `python3 tools/agent_merge.py NUMBER:SHA NUMBER:SHA` with full reviewed head SHAs in order. The default is a dry run. Add `--apply` to admit the first unmerged head when eligible. A closed or changed prerequisite stops the queue. The coordinator invokes it again on a merge notification. It never schedules itself, discovers unrelated PRs or bypasses required checks. Keep independent chains separate. A pending optional job does not block GitHub auto-merge.
 
 When GitHub refuses a green head because it needs an update, wait for the preceding merge. Refresh only that PR with `gh api -X PUT repos/Freeesta/mzlab/pulls/NUMBER/update-branch -f expected_head_sha=SHA`. Read the new head and review again. Use the same approach for an already admitted PR stalled behind main. Do not refresh every open branch. Coordinate against retargeting as well. GitHub allows a head condition but provides no atomic base name condition on this request.
+
+## Daily triage and handoff
+
+Open Actions → PR digest → latest successful run → Summary, or run `python3 tools/pr_digest.py --idle-hours 24` locally with authenticated gh. The scheduled report runs at 06:17 UTC and can also be started manually. It reads GitHub metadata only. It never starts an agent, changes a PR or grants merge permission.
+
+Check repeated job names first. Compare failure details and the main branch before making a shared fix. Shared paths are a reason to coordinate, not proof of a conflict. An idle PR may be waiting for review. Activity from a bot can reset the timer. A missing or partial result needs direct inspection. The rollup includes optional checks and cannot replace the merge gate.
+
+Before pausing, save a checkpoint. Record the following in the coordinator's task log or an authorized PR description. Never include private data. If already available, labels `state:handoff`, `state:needs-human` and `risk:high` bring the item to the top of the report.
+
+```text
+[HANDOFF]
+PR and exact head SHA
+Owner and reserved paths
+Completed changes and tests
+Failing job or remaining decision
+Next safe action
+[/HANDOFF]
+```
+
+The coordinator confirms the previous worker stopped, compares the current head with the checkpoint and transfers ownership explicitly. A replacement worker must reconcile newer commits before editing. Missing activity alone never transfers ownership.

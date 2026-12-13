@@ -2,6 +2,9 @@
 
 Professional free LC-MS analysis program: in the browser only (https://freeesta.github.io/mzlab/, Pages from `main`) plus a desktop/CLI app. Low-resolution triple-quad (ESI+) and HR non-targeted screening, feature tables, reproducible reports. Files never leave the user's computer. The `qqq` lab site is retired (Dec 2026): it shows only a notice that points here. Read the matching rules in `.claude/rules/` when editing crates or WASM build scripts (rust.md), web, TP_Mine or browser tests (frontend.md), and agent docs (docs.md).
 
+## Start or resume after compaction
+At assignment, after context loss and before push or merge, check git status, branch, head and file ownership against the task checkpoint (see [HANDOFF] format in docs/agenti/agent-workflow.md). Reconcile changes before editing. Coordinators run `python3 tools/pr_digest.py` once for triage. Workers check only their PR with `gh pr checks NUMBER` and `python3 tools/rabbit.py NUMBER` when the head or reviews change. Wait for events between checkpoints. Verify the live head and required checks before merge.
+
 ## Find things (read narrowly)
 - Docs: `git grep -in -e '<word>' -- docs/agenti/INDICE.md 'docs/agenti/index/*.md'`, then read only that area file (line ranges, `Read` offset/limit).
 - Code: `python3 tools/indice.py` first (it writes `docs/agenti/mappa.md`, which is gitignored and absent in a fresh clone), then `grep -n '<name>' docs/agenti/mappa.md`. Use the finder helper when available.
