@@ -1909,7 +1909,9 @@
           {
             "properties":{
               "step":{"const":"quant.curve@1"},
-              "name":{"enum":["signal","area","model","weight","zero","istd","exclude","states"]},
+              "name":{
+                "enum":["signal","area","model","weight","zero","istd","exclude","istd_literal","exclude_json","states"]
+              },
               "value":{
                 "anyOf":[
                   {"enum":["area","height"],"default":"area","description":"Signal of the peak"},
@@ -1938,6 +1940,14 @@
                     "type":"string",
                     "default":"",
                     "description":"analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."
+                  },
+                  {
+                    "type":"string",
+                    "description":"Leave istd empty to use this exact name, including any pipes or semicolons."
+                  },
+                  {
+                    "type":"string",
+                    "description":"Leave exclude empty to supply a JSON array of [analyte, sample, reason] triples."
                   },
                   {
                     "type":"string",
