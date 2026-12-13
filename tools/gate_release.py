@@ -54,6 +54,7 @@ def check_steps(root: Path) -> Result:
 
 def check_area_files(root: Path) -> Result:
     cited = "".join(f.read_text(encoding="utf-8") for f in (root / "docs/agenti/INDICE.md",) if f.is_file())
+    cited += "".join(p.read_text(encoding="utf-8") for p in (root / "docs/agenti/index").glob("*.md"))
     return "area files in docs/agenti/INDICE.md", [
         f"docs/agenti/INDICE.md:1: docs/agenti/{p.name} is not cited -> add it to the row of its area"
         for p in sorted((root / "docs/agenti").glob("*.md"))
@@ -79,6 +80,12 @@ def check_index_rows(root: Path) -> Result:
             errors.append(f"docs/agenti/INDICE.md:{n}: row of {m.group(1)} has {len(line)} characters (max {INDEX_ROW_MAX}) -> shorten it")
         if len(names) > 1 and names[-1] <= names[-2]:
             errors.append(f"docs/agenti/INDICE.md:{n}: {names[-1]} is not after {names[-2]} -> rows are sorted by file name, one per file")
+    for part in sorted((f.parent / "index").glob("*.md")):
+        row = part.read_text(encoding="utf-8").removesuffix("\n")
+        target = f.parent / part.name
+        shape = r"\| [^|\n]+ \| `docs/agenti/" + re.escape(part.name) + r"` \|"
+        if not re.fullmatch(shape, row) or len(row) > INDEX_ROW_MAX or part.name in names or not target.is_file() or part.name in {"INDICE.md", "mappa.md"}:
+            errors.append(f"{part.relative_to(root)}:1: expected one unique row for {part.name}, at most {INDEX_ROW_MAX} characters")
     return "one sorted row per area file in INDICE.md", errors
 
 

@@ -1,5 +1,5 @@
 # mzFinder (internal name TP Mine; engine and views, no tab of its own)
-The core is in CLAUDE.md.
+The core is in AGENTS.md.
 
 - The engine and views behind Flow, Data and the CLI (TP search). The Tabui tab and page were deleted; labels and engine answers are in English and short; explanations live in the helps from the catalogue `40_tabui_testi.js`; internal names stay `tpmine`/TP Mine (folder, id `tpmine`).
 - **Access**: no tab of its own; Flow and the other tabs load the package through `QTOOLS.ensure()`. It is absent on phones and in the plain web folder.

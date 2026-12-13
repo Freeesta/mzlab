@@ -57,7 +57,7 @@ fn cli_gives_the_bytes_of_the_engine() {
         let want = r
             .handle(
                 "/api/dda_window",
-                &super::query(a.parse().unwrap(), b.parse().unwrap(), hr),
+                &super::query(a.parse().unwrap(), b.parse().unwrap(), hr, None),
             )
             .unwrap()
             .unwrap();
