@@ -31,12 +31,14 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+          # The default branch may still run the table reader during the Issues migration.
           sparse-checkout: |
             tools/pr_digest.py
             tools/queue_status.py
             tools/coda_drift.py
             tools/controlla_coda.py
             tools/queue_issues.py
+            /docs/coda/*.md
           sparse-checkout-cone-mode: false
       - name: Summarize open pull requests
         if: hashFiles('tools/pr_digest.py') != ''
