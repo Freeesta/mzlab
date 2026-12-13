@@ -12,4 +12,4 @@ Every open issue labelled `bug` or `suggestion` (from the no-account form, label
 3. A suggestion: a short verdict comment (accepted, already there with where to find it, or declined with the reason). Accepted: a queue row with a full prompt. A real product choice goes to the owner through the coordinator.
 4. Label `triaged`. Close only when settled (fixed and merged, declined, duplicate), with the reason in the comment. Never auto-close.
 5. Spam or personal data in an issue: edit the text out, tell the owner, never copy it anywhere.
-6. Never quote a reporter's data (file names, values, paths) in code, tests, commits or PR text: invent values (CLAUDE.md, no real data).
+6. Never quote a reporter's data (file names, values, paths) in code, tests, commits or PR text: invent values (AGENTS.md, no real data).
