@@ -406,16 +406,8 @@ function bindFileReorder() {
   });
 }
 
-/** @param {{ g: string, fs: FileAperto[] }[]} groups
- * @param {(file: FileAperto) => string[]} mkOf */
-function fileRowRenderer(groups, mkOf) {
-  const sub = (/** @type {FileAperto} */ f) => {
-    if (f.role === "qc") return `<abbr class="ftag" title="${I18N.t("files.type.qc.title")}">${I18N.t("load.role.qc")}</abbr>`;
-    if (f.type === "blank") return typeTag(true);
-    if (f.type !== "standard") return "";
-    return typeTag(false) + (f.conc != null && ESP.voce(f.kind)?.spettri === false ? " " + EH(f.conc + " " + (f.cunit || "")) : "");
-  };
-  const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });   // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
+/** @param {(file: FileAperto, hasPr: boolean, prOpen: boolean, sign: string) => string} fileInfo */
+function fileRowRenderer(fileInfo) {
   const row = (/** @type {FileAperto} */ f) => {
     const hasPr = lrTog() && f.kind === ESP.ms2 && f.precursors && f.precursors.length;
     const prOpen = f._prOpen !== false;
@@ -423,11 +415,11 @@ function fileRowRenderer(groups, mkOf) {
     // File metadata reports polarity, not an ion source. Keep the loading table and legend independent.
     const pol = f.polarity === "positive" ? I18N.t("files.ions.positive") : f.polarity === "negative" ? I18N.t("files.ions.negative") : f.polarity === "mixed" ? I18N.t("files.ions.mixed") : "";
     const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}</span>` : "";
-    const role = sub(f), file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
+    const file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
     const show = I18N.t("files.showHide") + " " + name;
     return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(name)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">
       <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color || "")}" aria-label="${EH(show)}" data-tip="${EH(pol ? show + " · " + pol : show)}"${pol ? ` aria-description="${EH(pol)}"` : ""}>
-      <div class="fi"><b class="nm" data-k="${f.k}">${nmMid(f.label)}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${mkMixed.has(f.k) && mkOf(f).length ? `<small class="mk">${EH(mkOf(f).join(", "))}</small>` : ""}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}</span>${sign}</div>
+      ${fileInfo(f, !!hasPr, prOpen, sign)}
       <button type="button" class="fl-x" data-rm="${f.k}" aria-label="${EH(I18N.t("files.row.remove", { name }))}" title="${EH(I18N.t("files.row.remove", { name }))}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       ${hasPr ? `<div class="pr-container" style="padding-left:22px;width:100%;box-sizing:border-box;margin-top:2px;${prOpen ? "" : "display:none;"}">` +
         prList.map(pr => `<div class="fl pr" style="padding-left:0;min-height:0;margin-bottom:2px;border-bottom:none"><input type="checkbox" data-pr="${pr}" data-pk="${f.k}" id="pr-${f.k}-${EH(pr)}" ${ms2RowOn(pr, f.k) ? "checked" : ""} style="--fc:${EH(precShade(f, pr))};--fc-on:${fcOn(precShade(f, pr))}" title="${I18N.t("files.addPair.title")}" aria-label="${EH(f.label)} · ${EH(I18N.t("files.prec.row", { mz: String(pr) }))}"><div class="fi"><b class="pn" data-pg="${pr}" data-pk="${f.k}" title="${I18N.t("files.precGo.title")}">${pr}</b></div></div>`).join("") +

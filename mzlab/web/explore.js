@@ -698,7 +698,18 @@ function renderFileList() {
   if (E.ugBy && E.ugBy.by !== "custom" && E.ugBy.by !== "flat") loadScript("groups.js").then(() => GROUPS.follow());
   if (window.GROUPS) GROUPS.order(groups); ugArrange(groups);
   if (window.BANCO && BANCO.on() && E.tab === "mrm") groups.sort((a, b) => ["standard", "sample", "blank"].indexOf(a.g) - ["standard", "sample", "blank"].indexOf(b.g));
-  const row = fileRowRenderer(groups, mkOf);
+  const sub = (/** @type {FileAperto} */ f) => {
+    if (f.role === "qc") return `<abbr class="ftag" title="${I18N.t("files.type.qc.title")}">${I18N.t("load.role.qc")}</abbr>`;
+    if (f.type === "blank") return typeTag(true);
+    if (f.type !== "standard") return "";
+    return typeTag(false) + (f.conc != null && ESP.voce(f.kind)?.spettri === false ? " " + EH(f.conc + " " + (f.cunit || "")) : "");
+  };
+  const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });   // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
+  const fileInfo = (/** @type {FileAperto} */ f, /** @type {boolean} */ hasPr, /** @type {boolean} */ prOpen, /** @type {string} */ sign) => {
+    const role = sub(f);
+    return `<div class="fi"><b class="nm" data-k="${f.k}">${nmMid(f.label)}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${mkMixed.has(f.k) && mkOf(f).length ? `<small class="mk">${EH(mkOf(f).join(", "))}</small>` : ""}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}</span>${sign}</div>`;
+  };
+  const row = fileRowRenderer(fileInfo);
   const pre = window.DDA && DDA.listMode() ? DDA.listBlock() : "";
   E._grpOpen = E._grpOpen || {};
   // by default only the first group is expanded; a group the student opened or closed (E._grpOpen) keeps that choice
