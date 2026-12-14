@@ -89,6 +89,22 @@
       "tests/test_metadati_software.py"
     ]
   },
+  "SEARCH-HELP-ANSWERS": {
+    "branch": "claude/search-help-answers-4742",
+    "expires": 1797298331,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-bar.md",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca-aiuto.js",
+      "mzlab/web/ricerca.js",
+      "tests/test_search_help.py",
+      "tests_e2e/e2e_ricerca_aiuto.py",
+      "tools/tipi/pagina.json",
+      "tools/verifica.py"
+    ]
+  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
