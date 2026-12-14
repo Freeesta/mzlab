@@ -63,6 +63,8 @@ try:
         def search():
             pg.evaluate(f"(() => {{const i={TIC}.el.querySelector('input[data-regq]'); i.value='fore'; i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")
             n = pg.evaluate(f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length"); assert n == 1, n
+            assert pg.evaluate(f"{TIC}.el.querySelector('select[data-o=reg]').selectedIndex") == -1
+            assert pg.evaluate(f"{TIC}.reg") == "status:Ion Source/Spray Voltage (kV)"
             pg.evaluate(f"(() => {{const i={TIC}.el.querySelector('input[data-regq]'); i.value='';i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")
             assert pg.evaluate(f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length") == 4
         step("the search box filters the channels", search)
@@ -78,6 +80,15 @@ try:
             assert t["n"] == 40 and any("mbar" in h for h in t["h"]), t
             pg.evaluate("document.querySelector('#tdati').close()")
         step("the chart comes with its table of data (TDATI), the unit in the header", table)
+        def independent():
+            # A second acquisition can share the filename but have different sensors.
+            assert pg.evaluate("""() => REGISTRO.union([{file:E.files[0].file, k:9842}]).length""") == 0
+            assert pg.evaluate("""async () => {
+                const p = {reg:'missing-pressure'};
+                const series = await REGISTRO.series(p, [E.files[0]]);
+                return series.length === 0 && p.reg === 'missing-pressure';
+            }""")
+        step("a hidden or namesake file cannot substitute a different sensor", independent)
         def method():
             pg.click("#np-method"); pg.wait_for_selector("#bigdlg[open] button[data-mreg-rt]", state="attached"); pg.evaluate("document.querySelectorAll('#bigdlg details').forEach(d => d.open = true)")
             rows = pg.evaluate("[...document.querySelectorAll('#bigdlg button[data-mreg-rt]')].map(b=>[b.dataset.mregRt,b.getAttribute('aria-label')])")

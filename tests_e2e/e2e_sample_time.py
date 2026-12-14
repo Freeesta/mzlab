@@ -1,6 +1,5 @@
-"""The time point written in a sample name (t0, 3h, 8h, ...) on the built site with the Rust engine: the loading table proposes it (yellow, editable), the file list shows a small muted tag
-beside the name of a SIM file («3h», in the unit of the table (minutes: whole hours in hours), with an accessible label), a name that only looks like a time (H20, a 90-10 ratio, a blank) has none, a time typed in the table replaces the proposal and the tag,
-«Group by» offers the time, and the Manual-integrations table has a Time column after the sample (tag on screen, minutes in the CSV). Synthetic SIM .wiff of tools/wiff_sim.py (sim_tempo: generic labels, invented numbers). Needs the site and the .wasm (python3 tools/prepara_sito.py).
+"""Sample time from a SIM file name or a manual edit belongs in the tables, grouping and CSV.
+The sidebar keeps the name and role without repeating a time. Uses synthetic SIM data from tools/wiff_sim.py.
 Run from the repo root: python3 tests_e2e/e2e_sample_time.py"""
 # covers: mzlab/web/integrazioni-manuali.js, mzlab/web/explore.js, mzlab/web/ordine.js, mzlab/web/ruoli-carica.js, crates/mzlab-core/src/samples/names.rs, tools/wiff_sim.py
 import subprocess, sys, os, tempfile
@@ -19,33 +18,29 @@ D = Path(tempfile.mkdtemp(prefix="sim_tempo_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D)], check=True, capture_output=True)
 r = Run(port=8933, wd="/tmp/wd_tempo")
 def need(c, m): c or (_ for _ in ()).throw(AssertionError(m))
-# name of the sample -> (minutes proposed, tag in the file list)
-WANT = {"blk 90-10": (None, None), "RET t0 (2)": (0, "t0"), "RET 3h_2": (180, "3h"), "RET 8h (2)": (480, "8h"), "PERM 3h": (180, "3h"), "H20 demi": (None, None)}
-TAGS = "Object.fromEntries([...document.querySelectorAll('#flst .fl')].map(e => [e.querySelector('.nm').textContent, [...e.querySelectorAll('small abbr.ftag')].map(a => a.textContent)]))"
+WANT = {"blk 90-10": None, "RET t0 (2)": 0, "RET 3h_2": 180, "RET 8h (2)": 480, "PERM 3h": 180, "H20 demi": None}
+# Include bare text as well as abbr tags so we catch both sidebar time formats.
+META = """Object.fromEntries([...document.querySelectorAll('#flst .fl[data-k]')].map(e => {
+    const m = e.querySelector('.fmeta').cloneNode(true);
+    m.querySelectorAll('.pol, .mk, .provvisorio, .pr-tog').forEach(n => n.remove());
+    return [e.querySelector('.nm').textContent, m.textContent.trim()];
+}))"""
 try:
     with sync_playwright() as p:
         pg = r.page(p)
         stage(pg, [D / "sim_tempo.wiff", D / "sim_tempo.wiff.scan"]); pg.click("text=Load data"); ready(pg); wait_for_js(pg, "E.files.length >= %d && E.files.every(f => f.sim > 0)" % len(WANT), timeout=120000)
-        wait_for_js(pg, "document.querySelectorAll('#flst .fl small abbr.ftag').length >= 5 && ST.files.every(f => f.prop)", timeout=30000)
+        wait_for_js(pg, "document.querySelectorAll('#flst .fl[data-k] .nm').length >= %d && ST.files.every(f => f.prop)" % len(WANT), timeout=30000)
         def proposed():
             got = pg.evaluate("Object.fromEntries(E.files.map(f => [f.label, f.time ?? null]))")
-            for name, (minutes, _) in WANT.items():
+            for name, minutes in WANT.items():
                 need(got.get(name) == minutes, (name, got.get(name), minutes))
         step("the engine reads t0, 3h and 8h from the names and nothing from H20 or 90-10", proposed)
-        def tags():
-            t = pg.evaluate(TAGS)
-            for name, (_, tag) in WANT.items():
-                if tag: need(t.get(name) == [tag], (name, t.get(name)))
-            need(t["blk 90-10"] == ["blk"], t["blk 90-10"])
-            need(t["H20 demi"] == [], t["H20 demi"])
-        step("the file list tags a time point beside the name (only when one was read)", tags)
-        def label():
-            lab = pg.evaluate("[...document.querySelectorAll('#flst .fl')].filter(e => e.querySelector('.nm').textContent === 'RET 3h_2').map(e => { const a = e.querySelector('small abbr.ftag'); return [a.getAttribute('aria-label'), a.title]; })[0]")
-            need(lab and lab[0] and lab[0] == lab[1] and "3h" in lab[0], lab)   # whole hours read in hours even with the unit on minutes
-        step("the tag has an accessible label naming the time", label)
-        def cls():
-            need(pg.evaluate("(() => { const a = document.querySelector('#flst .fl small abbr.ftag'); return !!a && getComputedStyle(a).textDecorationLine === 'none'; })()"), "the tag is a plain muted abbr")
-        step("the tag looks like the «blk» one", cls)
+        def sidebar():
+            got = pg.evaluate(META)
+            for name in WANT:
+                need(got.get(name) == ("blk" if name == "blk 90-10" else ""), (name, got))
+            need(pg.evaluate("(() => { const a = document.querySelector('#flst .fl small abbr.ftag'); return !!a && getComputedStyle(a).textDecorationLine === 'none'; })()"), "plain blank tag")
+        step("the sidebar keeps the whole sample name and blank role without adding a time", sidebar)
         def table():
             vals = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#flist input[data-k=time]')].map(i => [ST.files[+i.dataset.i].name.replace(/\\.mzML$/, ''), [i.value, i.classList.contains('guess')]]))")
             need(vals["RET 3h_2"] == ["180", True] and vals["RET t0 (2)"] == ["0", True] and vals["PERM 3h"][0] == "180", vals)
@@ -63,18 +58,20 @@ try:
             box = lambda n: pg.locator("#cmp-tab input[data-m=time][data-f='%s.mzML']" % n)
             box("H20 demi").fill("90"); box("H20 demi").press("Tab")
             wait_for_js(pg, "E.files.find(f => f.label === 'H20 demi').time === 90")
-            need(pg.evaluate(TAGS)["H20 demi"] == ["90min"], pg.evaluate(TAGS)["H20 demi"])
+            sidebar()
             box("RET 3h_2").fill(""); box("RET 3h_2").press("Tab")
             wait_for_js(pg, "E.files.find(f => f.label === 'RET 3h_2').time == null")
-            need(pg.evaluate(TAGS)["RET 3h_2"] == [], pg.evaluate(TAGS)["RET 3h_2"])
-        step("a time typed in the sample table replaces the tag, an emptied one removes it", override)
+            sidebar()
+        step("typing or clearing a sample time leaves the sidebar free of time tags", override)
         def unit():
             sel = lambda u: (pg.select_option("#cmp-tu", u), wait_for_js(pg, "tunitGet() === '%s'" % u))
-            sel("h")
-            need(pg.evaluate(TAGS)["PERM 3h"] == ["3h"] and pg.evaluate(TAGS)["RET 8h (2)"] == ["8h"] and pg.evaluate(TAGS)["H20 demi"] == ["1.5h"] and pg.evaluate(TAGS)["RET t0 (2)"] == ["t0"], pg.evaluate(TAGS))
-            sel("min")
-            need(pg.evaluate(TAGS)["PERM 3h"] == ["3h"] and pg.evaluate(TAGS)["RET 8h (2)"] == ["8h"] and pg.evaluate(TAGS)["H20 demi"] == ["90min"], pg.evaluate(TAGS))
-        step("the tags in the file list follow the Time unit selector of the sample table, live", unit)
+            for u, values in (("h", ["3", "8", "1.5", "0"]), ("min", ["180", "480", "90", "0"])):
+                sel(u)
+                got = [pg.input_value("#cmp-tab input[data-m=time][data-f='%s.mzML']" % n)
+                       for n in ("PERM 3h", "RET 8h (2)", "H20 demi", "RET t0 (2)")]
+                need(got == values, (u, got))
+                sidebar()
+        step("changing the time unit updates the sample table and leaves the sidebar unchanged", unit)
         def manint():
             drawer(pg)
             pg.click("#flst .fl >> text=PERM 3h"); wait_for_js(pg, "E.files.some(f => f.vis && !f.gone)", 30000)

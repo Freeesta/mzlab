@@ -9,12 +9,12 @@
 // files of a tab asked for their list (the others are mzML or other makers' files with no log)
 const MAX_FILES = 8;
 const MAX_POINTS = 2000;                               // min/max pairs kept per series on screen
-/** @type {Map<string, Voce[] | null | undefined>} file name -> its list (null: none; undefined: being asked) */
-const LISTS = new Map();
+/** @type {WeakMap<object, Voce[] | null | undefined>} file object (names can repeat) -> its list (null: none; undefined: being asked) */
+const LISTS = new WeakMap();
 
 /** @param {{ k: number, file: string }} f */
 async function ask(f) {
-  LISTS.set(f.file, undefined);
+  LISTS.set(f, undefined);
   await CHROM1.ready;
   /** @type {Voce[] | null} */ let list = null;
   try {
@@ -26,14 +26,14 @@ async function ask(f) {
       list = l;
     }
   } catch (_) { list = null; }
-  LISTS.set(f.file, list);
+  LISTS.set(f, list);
   for (const p of E.panels) if (p.type === "chrom" && p.el && p.el.isConnected) { ctl(p); if (p.kind === "reg") draw(p); }
 }
 
 /** the list of a file when it is known, `undefined` while it is asked for (and starts asking) */
 const listOf = (/** @type {any} */ f) => {
-  if (!LISTS.has(f.file)) ask(f);
-  return LISTS.get(f.file);
+  if (!LISTS.has(f)) ask(f);
+  return LISTS.get(f);
 };
 
 /** true: some file of `files` has series; false: none has; undefined: some are still being asked */
@@ -50,7 +50,7 @@ function has(/** @type {any[]} */ files) {
 /** the series of the files of a tab, once each id, in the order of the files */
 function union(/** @type {any[]} */ files) {
   /** @type {Map<string, Voce>} */ const m = new Map();
-  for (const f of files.slice(0, MAX_FILES)) for (const v of LISTS.get(f.file) || []) if (!m.has(v.id)) m.set(v.id, v);
+  for (const f of files.slice(0, MAX_FILES)) for (const v of LISTS.get(f) || []) if (!m.has(v.id)) m.set(v.id, v);
   return [...m.values()];
 }
 
@@ -73,9 +73,10 @@ function options(/** @type {Voce[]} */ list, /** @type {string} */ cur, /** @typ
 function picker(/** @type {any} */ p, /** @type {any[]} */ files) {
   const list = union(files);
   if (!list.length) return "";
-  if (!list.some(v => v.id === p.reg)) p.reg = list[0].id;
+  if (!list.some(v => v.id === p.reg) && !(p.reg && files.slice(0, MAX_FILES).some(f => LISTS.get(f) === undefined))) p.reg = list[0].id;
+  const pending = !list.some(v => v.id === p.reg);
   return `<span class="regpick"><input type="search" data-regq class="mzf" style="width:9em" autocomplete="off" aria-label="${EH(I18N.t("reg.search"))}" placeholder="${EH(I18N.t("reg.search"))}">`
-    + `<select data-o="reg" style="max-width:18em" aria-label="${EH(I18N.t("reg.pick"))}" title="${EH(I18N.t("reg.pick"))}">${options(list, p.reg, "")}</select></span>`;
+    + `<select data-o="reg" style="max-width:18em" aria-label="${EH(I18N.t("reg.pick"))}" title="${EH(I18N.t("reg.pick"))}">${pending ? '<option disabled selected></option>' : ""}${options(list, p.reg, "")}</select></span>`;
 }
 
 /** the search box filters the channels of the select without redrawing the row of controls (it would lose the focus) */
@@ -83,7 +84,11 @@ function wire(/** @type {any} */ p, /** @type {HTMLElement} */ c) {
   const q = /** @type {HTMLInputElement | null} */ (c.querySelector("[data-regq]")), s = /** @type {HTMLSelectElement | null} */ (c.querySelector('select[data-o="reg"]'));
   if (!q || !s) return;
   const list = union(tabFiles(p.tab || E.tab));
-  q.oninput = () => { s.innerHTML = options(list, p.reg, q.value); };
+  q.oninput = () => {
+    s.innerHTML = options(list, p.reg, q.value);
+    // A filter never switches the plotted channel. The first match must remain selectable.
+    if (!s.querySelector("option:checked")?.hasAttribute("selected") && s.options[0]?.value) s.selectedIndex = -1;
+  };
 }
 
 /** a series cut to at most MAX_POINTS min/max pairs (the extremes are kept, as for the pressure) */
@@ -102,9 +107,10 @@ function decimate(/** @type {number[]} */ t, /** @type {number[]} */ y) {
 async function series(/** @type {any} */ p, /** @type {any[]} */ files) {
   const list = union(files);
   if (!list.length) return [];
-  if (!list.some(v => v.id === p.reg)) { p.reg = list[0].id; ctl(p); }
-  const v = /** @type {Voce} */ (list.find(x => x.id === p.reg));
-  const out = await Promise.all(files.filter(f => (LISTS.get(f.file) || []).some(x => x.id === v.id)).map(f =>
+  // Filtering visible files must never silently change the selected physical quantity.
+  const v = list.find(x => x.id === p.reg);
+  if (!v) return [];
+  const out = await Promise.all(files.filter(f => (LISTS.get(f) || []).some(x => x.id === v.id)).map(f =>
     memo(`reg${f.k}|${v.id}`, () => J(`api/registro?k=${f.k}&id=${encodeURIComponent(v.id)}`)).then((/** @type {any} */ d) => {
       const r = decimate(d.time, d.intensity);
       return { x: r.t, y: r.y, color: f.color, dash: fdash(f), name: f.label, k: f.k, key: `r|${f.k}|${v.id}`, ion: v.name, time: f.time, unit: d.unit || v.unit || "" };
