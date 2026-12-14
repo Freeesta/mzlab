@@ -21,6 +21,17 @@
       "mzlab/web/tables.js"
     ]
   },
+  "DRAW-VARIABLE-POLISH": {
+    "branch": "claude/variable-bond-polish",
+    "expires": 1797303942,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/disegno-variabile.js",
+      "tests_e2e/e2e_variable_bond.py"
+    ]
+  },
   "FEEDBACK-WORKER-ORG": {
     "branch": "claude/feedback-worker-mzcommons",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
