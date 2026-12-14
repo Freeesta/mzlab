@@ -65,7 +65,8 @@ function longPress(d) {
 }
 
 // the skip link (index.html) moves focus over Ketcher's toolbars to Quick draw
-document.addEventListener("click", e => { if (e.target instanceof Element && e.target.closest(".tp-skip")) { const f = document.getElementById("ex-smi"); if (f) f.focus(); } });
+// the field lives in the cards column, which a narrow window hides by itself (#4467): the skip link shows it first, as its header button would
+document.addEventListener("click", e => { if (e.target instanceof Element && e.target.closest(".tp-skip")) { const f = document.getElementById("ex-smi"), v = document.getElementById("v-draw"); if (v && v.classList.contains("noside")) document.getElementById("side-toggle")?.click(); if (f) f.focus(); } });
 
 // Charge tool (+ / −): acts only on an atom and a fingertip misses a 10 px one. touch.js asks `tpSnap(x, y)` for each tap: probe rings up to SNAP px around it with
 // Ketcher's own hit test (`dist` = how close to the atom centre) and use the best point, so the tap lands and the hover highlight shows the atom; on empty space say

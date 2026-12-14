@@ -17,7 +17,16 @@ export function mostra() {
   b.onclick = async () => {
     try {
       const r = await navigator.serviceWorker.getRegistration(), w = r && r.installing;
-      if (w) await new Promise(ok => { w.addEventListener("statechange", () => { if (w.state !== "installing") ok(0); }); setTimeout(ok, 5000); });
+      const next = w || r?.waiting;
+      if (next) await new Promise(ok => {
+        const timer = setTimeout(done, 10000);
+        function done() { clearTimeout(timer); next?.removeEventListener("statechange", changed); ok(0); }
+        function changed() {
+          if (next?.state === "installed") next.postMessage({ op: "sw-attiva" });
+          if (next?.state === "activated" || next?.state === "redundant") done();
+        }
+        next.addEventListener("statechange", changed); changed();
+      });
     } catch (_) { /* no registration: a plain reload */ }
     location.reload();
   };

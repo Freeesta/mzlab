@@ -70,6 +70,15 @@ impl Module for Fake {
             ..SpectrumExtra::default()
         }))
     }
+    fn row_extra(&mut self, _: usize, k: usize) -> Result<Vec<u8>> {
+        if k == 0 {
+            return Ok(vec![9]); // truncated compact reply, valid full trailer
+        }
+        Ok(mzlab_core::transport::encode_extra(&SpectrumExtra {
+            tic: Some(3.5),
+            ..SpectrumExtra::default()
+        }))
+    }
     fn scan_header(&mut self, _: usize, _: usize) -> Result<String> {
         Ok(r#"[{"name":"a","value":"b","unit":"volt","cv":null}]"#.into())
     }
@@ -90,6 +99,17 @@ impl Module for Fake {
     fn file_header(&mut self, _: usize) -> Result<String> {
         Ok(r#"{"run":"r","sources":["r.raw"],"instrument":["MS:1","Orbitrap"],"components":[["analyzer","MS:2","orbitrap"]],"software":["mzLab","1.0"],"acquired":"2026-01-01T00:00:00","serial":null,"source_sha1":["ab"],"source_cv":[["MS:3","Thermo RAW format"]],"sample":null,"run_params":[["k","v"]],"content":[],"extra_software":[],"centroided":true}"#.into())
     }
+}
+
+#[test]
+fn truncated_row_metadata_retries_the_full_trailer() {
+    let mut reader = ExternalReader::new(Fake).unwrap();
+    let first = reader.scan(0, 0).unwrap();
+    let row = reader.row_extra(0, 0, &first);
+    assert_eq!(row.tic, Some(7.5));
+    assert_eq!(row.iso_half, Some(0.8));
+    let second = reader.scan(0, 1).unwrap();
+    assert_eq!(reader.row_extra(0, 1, &second).tic, Some(3.5));
 }
 
 #[test]

@@ -75,9 +75,9 @@ window.GDND = (() => {
   /** Highlights the target and says it once per change. @param {{ kind: string, key: string, box?: Box } | null} t */
   function show(t) {
     if (!drag) return;
-    mark(t); const id = t ? t.kind + ":" + t.key : "";
+    const id = t ? t.kind + ":" + t.key : "";
     if (id === drag.shown) return;
-    drag.shown = id; if (!t) return;
+    mark(t); drag.shown = id; if (!t) return;
     const n = basesNow().length;
     if (t.kind === "before" || t.kind === "after") { say(I18N.t(t.kind === "before" ? "groups.order.overBefore" : "groups.order.overAfter", { f: nice(t.key) })); return; }
     if (t.kind === "onto") { const g = window.GROUPS?.labelOf(t.key); say(g ? I18N.t("groups.dnd.over", { g, n }) : I18N.t("groups.dnd.overOnto", { f: t.key.replace(/\.[^.]+$/, "") })); return; }
@@ -136,11 +136,14 @@ window.GDND = (() => {
       if (!t) { release(); return; }
       e.preventDefault(); if (t.kind === "onto") e.stopPropagation(); finish(t);
     }, true);
-    host.addEventListener("dragleave", e => { if (mine() && !host.contains(/** @type {Node | null} */ (e.relatedTarget))) show(null); });
+    host.addEventListener("dragleave", e => {
+      if (!drag || !mine() || host.contains(/** @type {Node | null} */ (e.relatedTarget))) return;
+      drag.dwell = null; stopScroll(); show(null);
+    });
     if (docBound) return; docBound = true;
     document.addEventListener("dragend", e => { if (!drag) return; if (e.dataTransfer && e.dataTransfer.dropEffect === "none") cancel(); else release(); });
     // a finger drag has no native cancel: Esc marks it, the lift of the finger ends it without a drop
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && drag && drag.touch && !drag.cancelled) { drag.cancelled = true; mark(null); stopScroll(); say(I18N.t("groups.dnd.cancel")); } });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && drag && drag.touch && !drag.cancelled) { drag.cancelled = true; drag.dwell = null; mark(null); stopScroll(); say(I18N.t("groups.dnd.cancel")); } });
   }
   /** The options of the side list. */
   function side() {
@@ -219,7 +222,14 @@ window.GDND = (() => {
     if (drag || !e.dataTransfer || ![...e.dataTransfer.types].includes("Files")) return null;
     for (const [sel, opts] of /** @type {[string, () => any][]} */ ([["#flist", tabOpts], ["#flst", sideOpts]])) {
       const list = /** @type {HTMLElement | null} */ (document.querySelector(sel)); if (!list || !list.offsetParent) continue;
-      const c = mkCfg(list, opts()), r = c.host.getBoundingClientRect();
+      const c = mkCfg(list, opts());
+      // The drop overlay can close during capture, shifting the header away from the original pointer coordinates.
+      const head = e.target instanceof Element && e.target.closest(c.headSel);
+      if (head && list.contains(head)) {
+        const box = boxes(c).find(b => b.el === head);
+        return box?.key && box.bottom > box.top ? { c, t: { kind: "head", key: box.key, box } } : null;
+      }
+      const r = c.host.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) continue;
       const t = resolve(boxes(c), e.clientY);
       if (t && t.kind === "head" && t.key) return { c, t };

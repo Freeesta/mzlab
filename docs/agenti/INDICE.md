@@ -40,7 +40,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | step by step (area: command line `mzlab-cli features` (`crates/mzlab-cli`: feature…) | `docs/agenti/cli-passi.md` |
 | command line `mzlab-cli features` (`crates/mzlab-cli`: feature table as CSV, same engine and recipe as the page; `features-notes/1` at `--notes` or beside `--out`) | `docs/agenti/cli.md` |
 | running the verification in the cloud container (Chromium, `--setup`, tests against the built site) | `docs/agenti/cloud-environment.md` |
-| roadmap queue of ready DEV tasks (`docs/coda/CODA.md`: one row and one prompt per task, `BRIEF.md` shared rules; a task PR lists its queue changes in its body, a docs-only PR applies them, `tools/controlla_coda.py`) | `docs/coda/CODA.md` |
+| roadmap tasks in GitHub Issues, exact task IDs, grouped checklists, retained specifications and PR links | `docs/coda/BRIEF.md` |
 | colours: the rules (interface slate, file palette, ions, states, gradient curve, themes) and the checks | `docs/agenti/colori.md` |
 | Safari and iPadOS (WebKit): API × minimum version × fallback, 16.4 floor, `compat.js` fallbacks (`AbortSignal.any`, `createWritable`, clipboard, `accept`); Safari, iPad, iPhone memory (budget without `deviceMemory`, calm refusal, `estimate::check_reader`) | `docs/agenti/compat-safari.md` |
 | RT-λ (DAD) map: study of the panel — data flow, causes of subtraction/side strips/3D not working, formats (Agilent/Waters/SCIEX) and DAD→MS discard, design of the link with the MS, split into PRs | `docs/agenti/dad-mappa-studio.md` |
@@ -154,7 +154,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | validation (area: mzFinder (`TP_Mine/`, `tpmine-loader.js`)) | `docs/agenti/mzfinder-validation.md` |
 | mzFinder (`TP_Mine/`, `tpmine-loader.js`) | `docs/agenti/mzfinder.md` |
 | `.mzidx` format | `docs/agenti/mzidx.md` |
-| mzML conformance matrix (variants, `tools/mzml_variants.py` fixtures, known gaps) | `docs/agenti/mzml-matrix.md` |
+| mzML conformance matrix (variants, `tools/mzml_variants.py` fixtures, known gaps); sweep of 524 public mzML: `docs/studies/MZML_ANY_FILE_STUDY.md` | `docs/agenti/mzml-matrix.md` |
 | `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`); BP4NTA sheet and PFAS levels (`flow bp4nta`, `bp4nta/1`) | `docs/agenti/mzrun.md` |
 | native reading of `.raw`, `.wiff`, `.D` in the site (samples, OPFS, progress, mzML on request) | `docs/agenti/native-reading.md` |
 | product network (`crates/mzlab-feat/src/network/`, `rete/1`: edges by rule on `tp/2`, steps, coordinates, edge reason) | `docs/agenti/network.md` |
@@ -229,7 +229,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | chemical background of the TIC/BPC (persistent background ions, per-ion baseline, quiet window, blank, excluded m/z windows: `ticbg.rs`, `api/tic_background`, `mzlab-cli trace background`) | `docs/agenti/tic-background.md` |
 | provisional TIC: the chromatogram panel drawn from the early TIC while the index is being built, taken over by the first layout | `docs/agenti/tic-provisional.md` |
 | SIM/MRM transition table of a triple quadrupole (`chrom.transitions`, `transitions/`, per-sample integration, RT candidates, example presets) | `docs/agenti/transitions.md` |
-| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, the «Triage queue» issue, verdicts, queue rows) | `docs/agenti/triage.md` |
+| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, the «Triage queue» issue, verdicts, issue tracking) | `docs/agenti/triage.md` |
 | value states of quantities (AU-3): vocabulary (detected, forced, filled, below_loq, absent, na), `state` + S/N in concentrations, Dig, `peak`, `chrom.transitions`, `raw xic`, audit of surfaces, `quant.targets` shape gates `min_half`, `max_fwhm`, `max_asym` | `docs/agenti/value-states.md` |
 | log of the `.wasm` cap changes of November 2026 (23-30 Nov, moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-11.md` |
 | log of the `.wasm` cap changes of 2-5 December 2026 (moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-12a.md` |

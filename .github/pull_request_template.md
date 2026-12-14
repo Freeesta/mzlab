@@ -3,7 +3,7 @@
 
 ## Before the push
 - [ ] Area: I read the area file (docs/agenti/INDICE.md) and touched only what my prompt says
-- [ ] `origin/main` merged only on a real conflict (`tools/fondi_main.py`, never rebase); `python3 tools/pre_pr.py` green
+- [ ] Any refresh justified by a verified conflict or required GitHub branch update. No rebase. `python3 tools/pre_pr.py` green
 - [ ] Parity: the function exists in the site (`.wasm` + OPFS) and in the app (native + CLI) with a byte-for-byte parity test, or the real technical limit is stated below
 - [ ] CLI route for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress on stderr, listed in the agent catalogs
 - [ ] English only (code, comments, docs, tests, messages, commit and PR text); user-facing text through `lang/` keys
@@ -17,5 +17,6 @@
 ## Risks
 <!-- empty if none -->
 
-## Queue
-<!-- only for a task of docs/coda/CODA.md; this PR does not edit docs/coda/. Remove: <ID>. Add: one table row and the prompt text per follow-up -->
+## Linked work
+<!-- For tracked work, put one plain line in the body with only the IDs covered here, e.g. Queue IDs: TASK-A, TASK-B -->
+<!-- Link each issue on its own line. Use Refs #NUMBER for groups and partial work. Name what remains. Use Closes #NUMBER only for a fully delivered single-task issue targeting main. -->

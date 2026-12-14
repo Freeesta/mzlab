@@ -37,7 +37,7 @@ const READ_ONES: [&str; 27] = [
 
 /// True when nothing in the scan or its extras can make the header text say more than the row `lettore` builds: no `MS:1000...` accession in the id, the
 /// filter or the free text of the extras, and no `cv:` extra with an accession `spectrum` reads.
-pub(super) fn extra_inerte(sp: &Spectrum, extra: &SpectrumExtra) -> bool {
+pub(crate) fn extra_inerte(sp: &Spectrum, extra: &SpectrumExtra) -> bool {
     let bad = |t: &str| t.contains(['"', '<', '>']);
     let acc = |t: &str| t.contains("MS:1000");
     if acc(&sp.id) || acc(&sp.filter) {

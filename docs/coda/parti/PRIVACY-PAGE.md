@@ -1,6 +1,6 @@
 # PRIVACY-PAGE: parts
 
-The full prompts of the rows merged into `PRIVACY-PAGE` on 11 Dec 2026, unchanged. The prompt is `docs/coda/prompt/PRIVACY-PAGE.md`.
+The full prompts of the rows merged into `PRIVACY-PAGE` on 11 Dec 2026, unchanged. Archived after completion in [#4703](https://github.com/Freeesta/mzlab/pull/4703).
 
 ## PRIVACY-ASSISTANT: privacy page and guard ready before the public assistant opens
 

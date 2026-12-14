@@ -28,3 +28,16 @@ def test_the_flag_does_not_lift_the_data_needs():
 def test_tests_without_sito_are_unaffected():
     assert not why(set())
     assert not why({"wasm"}, sito_pronto=True)
+
+
+def test_reseal_failure_drops_the_ready_marker_and_reports_the_log(tmp_path):
+    manifest = tmp_path / "site/static/wasm-feat/manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"feat":true}')
+
+    def run(cmd, log, timeout, env):
+        return (1 if "--build-json" in cmd else 0), "", 3
+
+    failure = verifica.prepare_feat(tmp_path, tmp_path, {}, run)
+    assert failure == ("seal mzFinder", "FAIL", 3, ["see .verifica/log/reseal.log"])
+    assert not manifest.exists()

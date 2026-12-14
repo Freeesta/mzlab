@@ -6,7 +6,6 @@ Cap rule for all of them: never raise a `.wasm` cap; the `hr` and `table` module
 ## Open
 | gap | stage | size | target | where it stands |
 |---|---|---|---|---|
-| PQN normalisation | 9 normalisation | M | `flowtab` (`crates/mzlab-feat/src/norm.rs`) | no `Pqn` in `norm.rs` |
 | `annot.hazard` executor | 12 annotation | S | `attributio-all` | listed in `HOLES` (`flow_rule_tests.rs`) and `SOLO_APP`: "descriptor only" |
 | `arpls` baseline and `LocalMax` mass detector as `features.detect@2` params | 1-4 detection | S-M | `untargeted` | `steps/detect.rs` exposes only `smooth_window` |
 | Blank subtraction with `Matching::Batch` / `Matching::Matrix` | 8 blank filtering | M | `flowtab` (`filters_blank.rs`) | refused unless matching is `All` |
@@ -23,8 +22,8 @@ Cap rule for all of them: never raise a `.wasm` cap; the `hr` and `table` module
 ## MZmine comparison, conclusions
 - Detection, ADAP/ADAP-like resolution, alignment and gap filling are at parity in method; the byte-for-byte parity across site, app and CLI is the advantage.
 - Unique to mzFlow: non-destructive ion families, provenance records for every run, in-browser operation with files kept local.
-- Missing relative to MZmine: PQN, batch-wise blank handling, FBMN export bundle, exposed baseline and local-maximum mass detector options.
+- Missing relative to MZmine: batch-wise blank handling, FBMN export bundle, exposed baseline and local-maximum mass detector options.
 - Everything else compared is either implemented or rejected above.
 
 ## Next step
-PQN normalisation and the `annot.hazard` executor first.
+The `annot.hazard` executor first.

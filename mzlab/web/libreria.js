@@ -118,18 +118,25 @@ const LIB = (() => {
   // the chromatogram menu: the MS2 spectra of a high-resolution file against the libraries
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.identAll", group: "lib", views: ["chrom"], name: () => I18N.t("ctx.chrom.identAll"),
     visible: (/** @type {Bag} */ c) => !!window.HR && (HR.isHr(E.files[c.k], 1) || HR.isHr(E.files[c.k], 2)), needs: "ms2f", run: (/** @type {Bag} */ c) => identifyAll(c.k) });
-  // «MS2 at RT…» on a total trace of a DDA file: the MS2 scan nearest in time goes to the MS2 panel (hidden when the file has no MS2)
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ms2AtRt", group: "extract", order: 2, views: ["chrom"], rows: (/** @type {Bag} */ c) => {
-    const f = E.files[c.k]; if (!f || !f.dda || !window.DDA || !DDA.ms2Item(f) || c.x == null) return [];
-    return [{ name: I18N.t("ctx.chrom.ms2AtRt"), tip: I18N.t("ctx.chrom.ms2AtRt.tip"), run: async () => {
-      DDA.ensure(c.p); const s1 = E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.p.id && q.el), s2 = s1 && E.panels.find((/** @type {Bag} */ q) => q.id === s1.duo && q.el); if (!s2) return;
-      const D = await DDA.get(f.k), i = DDA.nearest(D.rt, c.x); if (i < 0) return;
-      await DDA.selectMs2(s2, D.sid[i]); s2.el.scrollIntoView({ block: "nearest", behavior: FRAME.behavior() });
-    } }];
-  } });
   // for the tests: the state of the engine, and a way to kill it
   const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
   return { open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();
 window.LIB = LIB;
+
+// «MS2 at RT…» on a total trace of a DDA file: the MS2 scan nearest in time goes to the MS2 panel (hidden when the file has no MS2)
+function libraryMs2Rows(/** @type {Bag} */ c) {
+  const f = E.files[c.k]; if (!f || f.kind !== ESP.full || !window.DDA || !DDA.trio(f) || !DDA.ms2Item(f) || c.x == null) return [];
+  const linked = () => E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.p.id && q.el);
+  const s1 = linked(); if (!s1 || E.files[s1.k] !== f) return [];
+  return [{ name: I18N.t("ctx.chrom.ms2AtRt"), tip: I18N.t("ctx.chrom.ms2AtRt.tip"), run: async () => {
+    const D = await DDA.get(f.k), i = DDA.nearest(D.rt, c.x); if (i < 0) return;
+    // Scan IDs are local to the file of the linked spectrum, which the user may have pinned.
+    if (linked() !== s1 || E.files[s1.k] !== f || f.gone) return;
+    DDA.ensure(c.p);
+    const s2 = E.panels.find((/** @type {Bag} */ q) => q.id === s1.duo && q.el);
+    if (s2 && await DDA.selectMs2(s2, D.sid[i])) s2.el?.scrollIntoView({ block: "nearest", behavior: FRAME.behavior() });
+  } }];
+}
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ms2AtRt", group: "extract", order: 2, views: ["chrom"], rows: libraryMs2Rows });

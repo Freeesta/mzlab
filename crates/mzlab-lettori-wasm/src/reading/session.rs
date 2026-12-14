@@ -73,13 +73,26 @@ impl Sessions {
     /// What the mzML says of scan `k` of sample `c` besides its points (`Reader::scan_extra`, `transport::encode_extra`), for the scan as this
     /// reader gives it: the one `scan_parts` just handed over when it is that scan, else read again.
     pub fn scan_extra(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
+        self.extra_of(h, c, k, false)
+    }
+
+    /// `scan_extra` less what no row of the index reads (`Reader::row_extra`): what the engine builds the `.mzidx` from.
+    pub fn row_extra(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
+        self.extra_of(h, c, k, true)
+    }
+
+    fn extra_of(&mut self, h: u32, c: usize, k: usize, row: bool) -> Result<Vec<u8>> {
         let kept = self.last.take().filter(|_| self.last_of == (h, c, k));
         let l = self.reader(h)?;
         let s = match kept {
             Some(s) => s,
             None => l.scan_data(c, k)?,
         };
-        let e = l.scan_extra(c, k, &s);
+        let e = if row {
+            l.row_extra(c, k, &s)
+        } else {
+            l.scan_extra(c, k, &s)
+        };
         self.last = Some(s);
         self.last_of = (h, c, k);
         Ok(encode_extra(&e))

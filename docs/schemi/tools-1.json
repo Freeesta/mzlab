@@ -3151,7 +3151,7 @@
                   },
                   {"type":"boolean","description":"An MS2 is linked to the peak; left empty, the rule is off"},
                   {
-                    "enum":["none","sum","median","istd","istd_nearest","istd_propose"],
+                    "enum":["none","sum","median","pqn","istd","istd_nearest","istd_propose"],
                     "default":"none",
                     "description":"Scale of the areas of each file: total area or median area"
                   },
