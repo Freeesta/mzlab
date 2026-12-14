@@ -70,18 +70,6 @@
       "tests_e2e/e2e_numpress_modulo.py"
     ]
   },
-  "NIGHT-START-LEAF": {
-    "branch": "claude/night-start-leaf",
-    "checkout": "693086517a7d4f44818073433ed04c21",
-    "expires": 1797279727,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tauri.conf.json",
-      "mzlab/web/index.html",
-      "mzlab/web/leaf-wind.js",
-      "tests_e2e/e2e_foglia.py"
-    ]
-  },
   "PARAM-OPTIMIZE-SITE": {
     "branch": "claude/param-optimize-site",
     "checkout": "97d41ccf28fd4083aa81a5ca7dc5193f",
