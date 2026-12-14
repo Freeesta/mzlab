@@ -182,16 +182,17 @@ export function rawLine(x, y, x0, x1, X, V, ppx = 1.5) {
   return { v: envelope(x, y, i0, i1, X, V), thin: true };
 }
 
-/** The highest value of each pixel column as flat [px, py, ...] (x sorted, window i0..i1). @param {Vec} x @param {Vec} y @param {number} i0 @param {number} i1 @param {(v: number) => number} X @param {(v: number) => number} V @returns {number[]} */
-function envelope(x, y, i0, i1, X, V) {
+/** The highest value of each pixel column (with `signed`: the lowest instead when it is a deeper dip below zero than the highest is a peak, so a negative dip of a background-corrected trace survives) as flat [px, py, ...] (x sorted, window i0..i1). @param {Vec} x @param {Vec} y @param {number} i0 @param {number} i1 @param {(v: number) => number} X @param {(v: number) => number} V @param {boolean} [signed] @returns {number[]} */
+function envelope(x, y, i0, i1, X, V, signed = false) {
   /** @type {number[]} */
   const out = [];
-  let cx = Math.round(X(x[i0])), top = y[i0];
+  let cx = Math.round(X(x[i0])), top = y[i0], bot = top;
+  const pick = () => (signed && -bot > top ? bot : top);
   for (let i = i0 + 1; i < i1; i++) {
     const c = Math.round(X(x[i])), v = y[i];
-    if (c !== cx) { out.push(cx, V(top)); cx = c; top = v; } else if (v > top) top = v;
+    if (c !== cx) { out.push(cx, V(pick())); cx = c; top = bot = v; } else { if (v > top) top = v; if (v < bot) bot = v; }
   }
-  out.push(cx, V(top));
+  out.push(cx, V(pick()));
   return out;
 }
 
@@ -204,7 +205,7 @@ function envelope(x, y, i0, i1, X, V) {
 export function smoothLine(x, y, x0, x1, X, V, ppx = 1.5) {
   if (!isSorted(x)) return { v: polylineScan(x, y, x0, x1, X, V), thin: false };
   const [i0, i1] = windowIdx(x, x0, x1);
-  if (i1 - i0 > Math.abs(X(x1) - X(x0)) * ppx) return { v: envelope(x, y, i0, i1, X, V), thin: true };
+  if (i1 - i0 > Math.abs(X(x1) - X(x0)) * ppx) return { v: envelope(x, y, i0, i1, X, V, true), thin: true };
   /** @type {number[]} */
   const out = [];
   for (let i = i0; i < i1; i++) out.push(X(x[i]), V(y[i]));

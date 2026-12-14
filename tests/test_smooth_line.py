@@ -4,16 +4,16 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_smoothed_line_is_not_more_jagged_than_raw():
+    assert shutil.which("node"), "node is required for this test"
     r = subprocess.run(["node", str(ROOT / "tests" / "smooth_line_node.mjs")], capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr[-2000:]
-    for o in json.loads(r.stdout):
+    *rows, dip = json.loads(r.stdout)
+    assert dip["dip"] >= 100, dip          # the dip of -500 is drawn (pixel y 50 + 50 = 100), not flattened to zero
+    for o in rows:
         assert o["smooth"] <= o["raw"], o
         assert o["monotoneX"] is True, o
         assert o["pts"] <= 2 * o["cols"] * 1.5 + 4, o          # at most ~1.5 vertices per pixel column
