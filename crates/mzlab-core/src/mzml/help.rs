@@ -1,7 +1,7 @@
 //! Decoding of the arrays of an mzML on spare cores: the parser thread cuts the file into spectra and hands each one to a helper, then gives the
 //! results to the caller in file order (a reorder queue), so `parse` calls its callback with the same items in the same order as without helpers.
 
-use super::{finish_chromatogram, finish_spectrum, Chrom, Item, Mobility, Spec, Spectrum};
+use super::{finish_chromatogram, finish_spectrum, Chrom, Item, Spec};
 use crate::error::Result;
 use crate::mzmlarray::Inflate;
 use std::io::Read;
@@ -19,21 +19,29 @@ pub(super) trait Decode {
 /// One thread: the spectrum is decoded where it is cut.
 pub(super) struct Plain(pub(super) Inflate);
 
-fn deliver(sp: (Spectrum, Option<Mobility>), f: &mut dyn FnMut(Item)) {
-    if let Some(m) = sp.1 {
-        f(Item::Mobility(m));
+/// The items of a finished chromatogram: the damage marker first when its data were damaged.
+pub(super) fn chromatogram_items((c, damaged): (super::Chromatogram, bool)) -> Vec<Item> {
+    let mut out = Vec::with_capacity(2);
+    if damaged {
+        out.push(Item::Damaged { chromatogram: true });
     }
-    f(Item::Spectrum(sp.0));
+    out.push(Item::Chromatogram(c));
+    out
 }
 
 impl Decode for Plain {
     fn spectrum(&mut self, s: Spec, f: &mut dyn FnMut(Item)) -> Result<()> {
-        deliver(finish_spectrum(s, &mut self.0)?, f);
+        finish_spectrum(s, &mut self.0)?
+            .items()
+            .into_iter()
+            .for_each(f);
         Ok(())
     }
 
     fn chromatogram(&mut self, c: Chrom, f: &mut dyn FnMut(Item)) -> Result<()> {
-        f(Item::Chromatogram(finish_chromatogram(c, &mut self.0)?));
+        chromatogram_items(finish_chromatogram(c, &mut self.0)?)
+            .into_iter()
+            .for_each(f);
         Ok(())
     }
 
@@ -57,7 +65,20 @@ pub(super) fn parse_with<R: Read, D: Decode>(
     f: &mut dyn FnMut(Item),
     out: &mut D,
 ) -> Result<crate::readers::Losses> {
-    let r = super::parse_loop(reader, f, out);
+    // the damage markers are counted here and never reach `f`
+    let (mut spectra, mut traces) = (0usize, 0usize);
+    let mut g = |it: Item| match it {
+        Item::Damaged { chromatogram } => {
+            if chromatogram {
+                traces += 1
+            } else {
+                spectra += 1
+            }
+        }
+        it => f(it),
+    };
+    let r = super::parse_loop(reader, &mut g, out);
     // what is in flight goes to `f` before an error is told, as without helpers
-    out.finish(f).and(r)
+    let r = out.finish(&mut g).and(r);
+    r.map(|l| l.with_damaged(spectra, traces))
 }

@@ -92,6 +92,18 @@ fn arrays(h: &mut Head, item: &str) -> Result<Vec<Array>> {
     Ok(out)
 }
 
+/// `arrays`, but an array the reader cannot use (`err.file.*`) leaves the item with no arrays and `true`: its own data are damaged, the file is not.
+fn arrays_loose(h: &mut Head, item: &str) -> Result<(Vec<Array>, bool)> {
+    match arrays(h, item) {
+        Ok(a) => Ok((a, false)),
+        // a Numpress array stays a refusal of the file: the page's engine does not decode it, and the loader routes the file to the module that does
+        Err(e) if e.key != "err.file.numpress" && crate::readers::damages_one(&e) => {
+            Ok((Vec::new(), true))
+        }
+        Err(e) => Err(e),
+    }
+}
+
 /// The spectrum of header `h` (the `n`-th of the file), `None` for an optical spectrum (`mzml_dad` reads those). `levels` gives the level of the
 /// spectra read so far, by id, for the immediate precursor of an MSn scan.
 pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<Spec>> {
@@ -125,6 +137,7 @@ pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<
         .iter()
         .flat_map(|l| l.iter())
         .find_map(|t| mobility_of(&t.acc).zip(t.float()).map(|(u, v)| (v, u)));
+    let (arrays, unreadable) = arrays_loose(&mut h, &item)?;
     Ok(Some(Spec {
         index: h.index.unwrap_or(n),
         len: h.length.unwrap_or(0),
@@ -135,7 +148,8 @@ pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<
         filter: h.filter().to_string(),
         precursor,
         mobility_scan,
-        arrays: arrays(&mut h, &item)?,
+        arrays,
+        unreadable,
         id: h.id,
     }))
 }
@@ -224,10 +238,12 @@ pub(super) fn chromatogram(mut h: Head, n: usize) -> Result<Chrom> {
     // Q1 and Q3 are the targets of the precursor and product isolation windows; an id in the msconvert form is the fallback
     let q1 = h.precursors.first().and_then(Stage::target);
     let q3 = h.products.first().and_then(Stage::target);
+    let (arrays, unreadable) = arrays_loose(&mut h, &item)?;
     Ok(Chrom {
         index: h.index.unwrap_or(n),
         len: h.length.unwrap_or(0),
-        arrays: arrays(&mut h, &item)?,
+        arrays,
+        unreadable,
         unit,
         pda,
         pressure,

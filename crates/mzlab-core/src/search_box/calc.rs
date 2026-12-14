@@ -161,7 +161,12 @@ pub(super) fn looks_like(q: &str) -> bool {
                 || (is(0, "kmd") && n(2))
                 || (via(1) && !n(0) && !n(2))
         }
-        _ => is(0, "dilute") || via(len - 2) || (len == 4 && n(0) && n(2) && is(3, "mm")),
+        _ => {
+            is(0, "dilute")
+                || is(0, "mdf")
+                || via(len - 2)
+                || (len == 4 && n(0) && n(2) && is(3, "mm"))
+        }
     }
 }
 
@@ -209,6 +214,9 @@ pub(super) fn answer(q: &Req, out: &mut Answer) -> Result<bool> {
         _ => {}
     }
     if convert::answer(q, &t, out)? {
+        return Ok(true);
+    }
+    if series::mdf(&t, out) {
         return Ok(true);
     }
     series::answer(q, &t, out)

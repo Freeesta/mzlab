@@ -53,11 +53,9 @@ window.PANELMENU = (() => {
     for (let i = out.length - 1; i >= 0 && move.size < need; i--) { const it = out[i]; if (it !== "-" && !it.sub && !it.dim && (it.fn || it.fila)) move.add(it); }
     if (move.size < 2) return out;
     const sub = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), name = T("ctx.more");
-    for (const it of out) {
-      if (!move.has(it)) { rest.push(it); continue; }
-      if (!sub.length) rest.push({ id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ id: x.id, name: x.label, aria: x.aria, tip: x.tip, dis: x.dim ? x.tip : "", check: x.check, key: x.key, run: () => x.fn() }))) });
-      sub.push(it);
-    }
+    for (const it of out) if (move.has(it)) sub.push(it); else rest.push(it);
+    // «More» is always the last row: a grey row moved from the top must not push it above the usable entries
+    rest.push("-", { id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ id: x.id, name: x.label, aria: x.aria, tip: x.tip, dis: x.dim ? x.tip : "", check: x.check, key: x.key, run: () => x.fn() }))) });
     return clean(rest);
   };
   return { MENU, MAX_ROWS };
