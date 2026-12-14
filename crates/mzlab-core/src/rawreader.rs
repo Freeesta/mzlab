@@ -21,6 +21,7 @@ use stream::{SKIP_WINDOW, WINDOW};
 
 mod early;
 mod extra;
+use extra::field;
 mod first;
 mod header;
 #[cfg(not(target_arch = "wasm32"))]
@@ -65,6 +66,8 @@ pub struct RawReader {
     /// Rows whose packet cannot be read: the ones the open found pointing past the end of the file, then any whose decoding fails. Each gives its row with
     /// no points and is counted in `losses` (`warn.raw.damaged`); one damaged scan never refuses the file.
     damaged: std::collections::BTreeSet<usize>,
+    /// The metadata and trailer of the scan decoded last (`raw::Kept`): its extra fields, asked next by a scan table, read them instead of decoding again.
+    kept: Option<(usize, crate::raw::Kept)>,
 }
 
 fn raw_error(e: impl std::fmt::Display) -> Error {
@@ -123,6 +126,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         analogiche: None,
         notes,
         damaged,
+        kept: None,
     }))
 }
 
@@ -286,21 +290,13 @@ impl RawReader {
     fn decodificata(&mut self, c: usize, k: usize, profilo: bool) -> Result<Spectrum> {
         self.one(c)?;
         let idx = self.row(k)?;
-        let (s, bad) = crate::raw::scan_or_row(&self.raw, &mut self.src, idx, profilo)
+        let (s, bad, kept) = crate::raw::scan_or_row_kept(&self.raw, &mut self.src, idx, profilo)
             .ok_or_else(|| raw_error("scan cannot be decoded"))?;
+        self.kept = kept.map(|m| (k, m));
         if bad {
             self.damaged.insert(k);
         }
         Ok(s)
-    }
-}
-
-fn field(name: &str, value: impl ToString, unita: Option<&str>, cv: Option<&str>) -> Field {
-    Field {
-        name: name.into(),
-        valore: value.to_string(),
-        unita: unita.map(str::to_string),
-        cv: cv.map(str::to_string),
     }
 }
 
