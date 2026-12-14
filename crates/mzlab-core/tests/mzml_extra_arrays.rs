@@ -96,3 +96,22 @@ fn an_array_with_the_wrong_number_of_values_is_left_out() {
 fn a_file_without_extra_arrays_gives_none() {
     assert!(extras("").is_empty());
 }
+
+#[test]
+fn a_non_finite_extra_value_drops_its_peak_everywhere() {
+    let bytes = mzml(&[spectrum(
+        0,
+        1.0,
+        "",
+        &array("MS:1000517", "signal to noise array", &[1.0, f64::NAN, 3.0]),
+    )]);
+    let (mut peaks, mut e) = (0, Vec::new());
+    mzml::parse(&bytes[..], |it| match it {
+        Item::Spectrum(s) => peaks = s.mz.len(),
+        Item::Extra(x) => e.push(x),
+        _ => {}
+    })
+    .unwrap();
+    assert_eq!(peaks, 2);
+    assert_eq!(e[0].values, [1.0, 3.0]);
+}

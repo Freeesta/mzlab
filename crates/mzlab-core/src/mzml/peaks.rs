@@ -53,8 +53,11 @@ pub(crate) fn decode_peaks<'a>(
                 p.mob = Some(decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0)
             }
             ArrayKind::Extra => {
-                if let Ok((v, _)) = decode_array(a.num, a.zlib, a.text, len, inf, Want::F64) {
-                    p.extra.push((a.name.to_string(), v));
+                match decode_array(a.num, a.zlib, a.text, len, inf, Want::F64) {
+                    Ok((v, _)) => p.extra.push((a.name.to_string(), v)),
+                    // a damaged extra is left out; a resource error (memory, cancel) still stops the read
+                    Err(e) if crate::readers::damages_one(&e) => {}
+                    Err(e) => return Err(e),
                 }
             }
             ArrayKind::Mz => p.mz = decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0,
@@ -183,7 +186,8 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     let sani = all(&mz, |v| v.is_finite())
         && all(&it, |v| v.is_finite())
         && wide.as_deref().is_none_or(|w| all(w, |v| v.is_finite()))
-        && mob.as_deref().is_none_or(|m| all(m, |v| v.is_finite()));
+        && mob.as_deref().is_none_or(|m| all(m, |v| v.is_finite()))
+        && extra.iter().all(|(_, v)| all(v, |x| x.is_finite()));
     let rt_bad = !s.rt.is_finite();
     let (mz, it, wide, mob, extra) = if sani {
         (mz, it, wide, mob, extra)
@@ -195,6 +199,7 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
                     && it.get(i).is_none_or(|x| x.is_finite())
                     && wide.as_deref().is_none_or(|w| fin(w, i))
                     && mob.as_deref().is_none_or(|m| fin(m, i))
+                    && extra.iter().all(|(_, v)| fin(v, i))
             })
             .collect();
         fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
