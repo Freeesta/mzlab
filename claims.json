@@ -46,17 +46,6 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
-  "INT-ORIGINAL": {
-    "branch": "codex/int-original",
-    "checkout": "6c197b813715418c8b31a4e765f5aa9b",
-    "expires": 1797364345,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-originale.js",
-      "tests/test_integra_originale.py",
-      "tools/tipi/moduli.json"
-    ]
-  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
