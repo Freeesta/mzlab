@@ -34,14 +34,5 @@
       "tests_e2e/e2e_bug_report.py",
       "tests_e2e/e2e_tip_impostazioni.py"
     ]
-  },
-  "SEARCH-MS2-FORMULA": {
-    "branch": "claude/search-ms2-formula-4741",
-    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
-    "expires": 1797267046,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_raw_ms2_wasm.py"
-    ]
   }
 }
