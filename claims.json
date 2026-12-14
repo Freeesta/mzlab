@@ -41,6 +41,16 @@
       "tests_e2e/e2e_ricerca_calcolo.py"
     ]
   },
+  "SEC-VENDOR-JS-WATCH": {
+    "branch": "claude/vendor-js-watch",
+    "expires": 1797303058,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/vendor-watch.yml",
+      "tests/test_vendor_watch.py",
+      "tools/vendor_watch.py"
+    ]
+  },
   "UI-ADAPTIVE-HEADER": {
     "branch": "codex/ui-adaptive-header",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
