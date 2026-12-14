@@ -19,8 +19,11 @@ Fixtures: `tools/mzml_variants.py OUT_DIR` (20 synthetic files, invented numbers
 | broken base64 | `badb64` | `err.file.base64` |
 | gzip (`.mzML.gz`) | `gz.mzML.gz`, `open_gz.rs` | opens from the `mzml-gz` reader (`open/mzml_gz.rs`): decompresses in memory up to `Limiti::byte` (`error.fixedLimit` beyond), then `mzml-numpress` reads it; a gzip truncated after a few spectra opens with the ones it has (`mancanti` = `declared` minus the rows), a broken gzip or one truncated before the first byte is `err.file.zlib`; on the site it is inflated as a stream on OPFS (`gz-flusso.js`, `readers-open.md`) |
 | truncated file | `truncated` | opens with the spectra it has; `Table::declared` (the `<spectrumList>` count, read even beyond the run userParams (`method/1`, `head_read::run_end`); tests `mzml_run_window.rs`, `test_parziali_parita.py`) minus the rows read gives `stats.missing` and the loading row says "N scans missing" (`conv.row.missing`); the CLI writes `warn.file.truncated` on stderr (also for files read by `aperti`: `.mzML.gz`, Numpress; on the site the module returns the count with the conversion and `lr.js` adds it to the index one); `validate` flags it INVALID |
+| drafts 0.99 (`msLevel` attribute, `spectrumDescription`, `paramGroupRef`, `ionSelection` with `MS:1000040`) | `spechead/tests.rs` (`a_draft_0_99_spectrum_reads_like_its_1_1_twin`) | opens like its 1.1 twin: `spechead/legacy.rs` reads the old names as the 1.1 ones (level, polarity from a group, precursor); the 0.93 examples (`.xml` name) are not accepted by name |
+| index list that skips spectra (a file cut or edited by hand) | `scantable/tests_listed.rs` | the list is set aside and the file walked (`scantable/listed_check.rs`: the `index` attributes must follow the list, no `</spectrum>` right before the first listed one, no `<spectrum` after the last one before `</spectrumList>`) |
 | mzMLb, imzML | – | not read |
 
+Public files from other writers (524, drafts 0.93 to 1.1): `docs/studies/MZML_ANY_FILE_STUDY.md`.
 Not tested here: the site `.wasm` engine and the desktop app on the same fixtures (same core code, but no e2e per variant).
 
 ## Measurements (large synthetic file, 700 scans × 100 000 points, profile)

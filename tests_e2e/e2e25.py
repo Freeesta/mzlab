@@ -1,4 +1,4 @@
-# e2e25: settings gear (3 controls), chart colours (4 palettes, colours by time on the Full Scan tab), "New session" with warning and cleanup.
+# e2e25: settings gear (4 controls), chart colours (4 palettes, colours by time on the Full Scan tab), "New session" with warning and cleanup.
 # Synthetic data (tests_e2e/synth.py): no real lab files needed.
 # covers: mzlab/web/settings.js
 import os, sys, re, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +38,7 @@ try:
             assert "Text size" not in t and "theme" in t.lower() and "chart colors" in t.lower()
             for bad in ("Size of the text of the", "Applies to menus", "tutorial", "Install", "Number", "suggestions"):
                 assert bad.lower() not in t.lower(), bad
-            assert pg.locator("#uipset input[type=checkbox]").count() == 3 and pg.locator("#uip-xiclens").count() == 1 and pg.locator("#uip-xicfull").count() == 1 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
+            assert pg.locator("#uipset input[type=checkbox]").count() == 4 and pg.is_checked("#uip-opening-animation") and pg.locator("#uip-xiclens").count() == 1 and pg.locator("#uip-xicfull").count() == 1 and pg.locator("#uip-merge").count() == 0 and pg.locator("#uip-tog").count() == 0      # no merge switch (the engine decides); no «Show all experiments together» (it is the only view)
             assert [o.strip() for o in pg.locator("#uip-pal option").all_inner_texts()] == ["By file", "By time", "Colour-blind safe (Okabe-Ito)", "Black & white"]
             assert pg.input_value("#uip-pal") == "file", "the automatic palette is by file, times or not"
             pg.check("input[name=uip-th][value=dark]", force=True); pg.wait_for_timeout(400)
@@ -46,7 +46,7 @@ try:
             assert pg.evaluate("UIP.tips") is None and pg.evaluate("UIP.num") is None and pg.evaluate("typeof TUT") == "undefined" and pg.evaluate("typeof tipOf") == "undefined"
             assert pg.evaluate("document.querySelectorAll('.pnum:not([hidden])').length") >= 1, "panel numbers stay on"
             assert pg.evaluate("document.querySelectorAll('[title]').length") > 40, "tooltips stay on"
-        step("gear: exactly 3 controls (high contrast and the two XIC lens switches); tips and numbers are fixed on; no tutorial", gear)
+        step("gear: exactly 4 controls (high contrast, opening animation and the two XIC lens switches); tips and numbers are fixed on; no tutorial", gear)
         def time_scale():
             pg.evaluate("UIP.palAuto = false; setPal('time'); paintFiles(); renderFileList()")             # the time scale is a choice (By time)
             c = pg.evaluate(COLORS); print(c)

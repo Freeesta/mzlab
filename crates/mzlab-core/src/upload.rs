@@ -12,8 +12,9 @@ use crate::json::Out;
 use crate::mzidx::ScanTable;
 use crate::mzidx_reader;
 use crate::readers::{FileSet, Reader};
-use crate::scantable::{self, Table};
-use crate::window::Windowed;
+use crate::scantable::{Counted, Table};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{scantable, window::Windowed};
 mod double;
 mod late;
 mod not_mzml;
@@ -21,8 +22,9 @@ mod one_pass;
 #[cfg(test)]
 mod tests;
 pub use double::index_reader_twice;
+pub use late::prepare_counted;
 #[cfg(not(target_arch = "wasm32"))]
-pub use late::prepare_late;
+pub use late::{prepare_late, prepare_late_counted};
 pub use one_pass::Passata;
 
 const PROBE: u64 = 65536;
@@ -116,16 +118,7 @@ pub fn prepare_in<R: ReadAt>(
     known: Option<(String, String)>,
     budget: Option<&MemBudget>,
 ) -> Result<Prepared> {
-    not_mzml::refuse(r, size, name)?;
-    let t = scantable::read_in(&mut Windowed::new(r, size), size, budget)?;
-    let (sha256, probe) = match known {
-        Some(k) => k,
-        None => {
-            let (sha256, _, probe) = fingerprint(r, size, Passata::without_sha1(size))?;
-            (sha256, probe)
-        }
-    };
-    Ok(from_mzml_table(t, name, size, sha256, probe))
+    Ok(prepare_counted(r, size, name, known, budget)?.0)
 }
 
 /// Native only: `prepare` with the fingerprints taken by a second thread (`r2`, a second reader of the same file) while the scan table is read.
@@ -139,7 +132,7 @@ pub fn prepare_parallelo<R: ReadAt, R2: ReadAt + Send>(
     not_mzml::refuse(r, size, name)?;
     std::thread::scope(|s| {
         let h = s.spawn(move || fingerprint(&mut r2, size, Passata::without_sha1(size)));
-        let t = scantable::read(&mut Windowed::new(r, size), size);
+        let t = scantable::read_counted(&mut Windowed::new(r, size), size, None);
         let prints = h
             .join()
             .unwrap_or_else(|_| Err(Error::new("error.workStopped").with("detail", "hash")));
@@ -148,8 +141,9 @@ pub fn prepare_parallelo<R: ReadAt, R2: ReadAt + Send>(
     })
 }
 
-fn from_mzml_table(t: Table, name: &str, size: u64, sha256: String, probe: String) -> Prepared {
-    let table = late::table_with(t, late::source_text(name, size, &probe, &sha256));
+fn from_mzml_table(t: Counted, name: &str, size: u64, sha256: String, probe: String) -> Prepared {
+    let (t, losses) = t;
+    let table = late::table_with(t, late::source_text(name, size, &probe, &sha256, losses));
     Prepared {
         table,
         sha256,
@@ -304,6 +298,7 @@ pub fn index_reader(
         out,
         budget,
         None,
+        None,
         phase,
     )
 }
@@ -320,9 +315,20 @@ pub fn index_reader_with(
     out: &mut dyn crate::mzidx::Output,
     budget: usize,
     spill: Option<&mut dyn crate::mzidx_spill::Spill>,
+    par: Option<&crate::mzidx_par::Par<'_>>,
     phase: &mut dyn FnMut(u32),
 ) -> Result<(crate::mzidx::Stats, String)> {
-    let (t, before) = mzidx_reader::rows_before(l, c, budget, spill)?;
+    // the scans decoded on several threads where the caller gives readers for them (native builds); the same bytes
+    #[cfg(not(target_arch = "wasm32"))]
+    let (t, before) = match par {
+        Some(p) if p.decoders > 0 => crate::mzidx_par::rows_before(l, c, budget, spill, p)?,
+        _ => mzidx_reader::rows_before(l, c, budget, spill)?,
+    };
+    #[cfg(target_arch = "wasm32")]
+    let (t, before) = {
+        let _ = par;
+        mzidx_reader::rows_before(l, c, budget, spill)?
+    };
     let sample = sample_of(l, c)?;
     let p = table(t, l, c, String::new(), String::new(), String::new())?;
     phase(3);

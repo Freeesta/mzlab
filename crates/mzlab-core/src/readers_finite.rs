@@ -121,6 +121,13 @@ impl Reader for Finished {
         }
         self.inner.index_without_tic(c)
     }
+    fn worker_cache_bytes(&self) -> usize {
+        self.inner.worker_cache_bytes()
+    }
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        let s = self.inner.worker_scan(c, k, limit)?;
+        spectrum(Ok(s), k).ok()
+    }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let s = spectrum(self.inner.scan(c, k), k);
         self.note((c, k), s.as_ref().err());

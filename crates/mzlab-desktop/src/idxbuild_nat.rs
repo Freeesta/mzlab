@@ -1,7 +1,7 @@
 //! The index of a native sample (a maker's file read as it is): built straight from its reader, version 2 (see `natives.rs`).
 use mzlab_core::mzidx::Stats;
 use mzlab_core::readers::{Limits, Reader};
-use mzlab_core::{readers_centroids, upload, Error};
+use mzlab_core::{mzidx_par, readers_centroids, upload, Error};
 
 use crate::idx_progress::SCANS;
 use crate::idxbuild::IdxBuilder;
@@ -15,17 +15,15 @@ impl IdxBuilder {
         let mut cause = "";
         let entry = self.board.begin(name);
         let p = &*entry.p;
-        let st = self.write(name, |out, spill, _| {
-            // the fingerprints are taken by a second thread (its own mapping of the members) while the scans are decoded; the members this one opens say
-            // they have a SHA-1 already (empty): the index never reads it
-            let mut fs = natives::fileset(&nat.members)?;
-            upload::without_sha1(&mut fs);
-            let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
-            let mut l = if nat.centroid {
-                readers_centroids::centroidato(l)
-            } else {
-                l
-            };
+        let st = self.write(name, |out, spill, stop| {
+            let files = snapshot(nat)?;
+            let opener = || open_nat(nat, files());
+            let mut l = opener()?;
+            let mut par =
+                mzidx_par::parallel_reader(l.format(), nat.centroid).then(|| mzidx_par::Par {
+                    open: &opener,
+                    decoders: mzidx_par::decoders(),
+                });
             // the chart of the page while the scans are decoded: the TIC of the scan index
             let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(nat.c)?);
             p.early(&rt, &tic);
@@ -43,10 +41,10 @@ impl IdxBuilder {
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
-            let members = nat.members.clone();
+            let _slot =
+                mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), Some(stop))?;
             upload::with_parallel_prints(
-                // read in order from the files, not through a map: the system reads ahead of it, and the decoder finds the pages in memory
-                move || crate::in_order::fileset(&members),
+                || Ok(files()),
                 |impronte| {
                     // the SHA-1 of the members, taken with the other fingerprints, is kept for the readers opened after the build
                     let mut sha1 = Vec::new();
@@ -63,6 +61,7 @@ impl IdxBuilder {
                         out,
                         peaks,
                         Some(spill),
+                        par.as_ref(),
                         &mut |_| {},
                     )?;
                     // the spectra the file declares beyond the ones read, and why (`Reader::losses`)
@@ -75,4 +74,36 @@ impl IdxBuilder {
         })?;
         Ok((st, cause))
     }
+}
+
+/// The reader of sample `nat`, as the build reads it: the members with no SHA-1 read, the centroids where the entry asks for them.
+fn open_nat(nat: &Nat, mut fs: mzlab_core::readers::FileSet) -> Result<Box<dyn Reader>, Error> {
+    upload::without_sha1(&mut fs);
+    let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
+    Ok(if nat.centroid {
+        readers_centroids::centroidato(l)
+    } else {
+        l
+    })
+}
+
+fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Send + Sync, Error> {
+    // All readers and the fingerprint pass share one mapping per member.
+    let mut maps = Vec::new();
+    for (member, path) in &nat.members {
+        let map = crate::mapped::Mapped::open(path)
+            .map_err(|e| Error::new("err.file.raw").with("detail", e))?;
+        maps.push((member.clone(), std::sync::Arc::new(map)));
+    }
+    Ok(move || mzlab_core::readers::FileSet {
+        members: maps
+            .iter()
+            .map(|(name, map)| mzlab_core::readers::Member {
+                name: name.clone(),
+                dim: map.bytes().len() as u64,
+                data: Box::new(crate::rpc::MapAt(map.clone())),
+                sha1: None,
+            })
+            .collect(),
+    })
 }

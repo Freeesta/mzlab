@@ -78,7 +78,11 @@ impl Read for Stream {
     /// The opening reads the index and the events a few bytes at a time: one that falls in the window is a copy, without the loop of the default `read_exact`.
     fn read_exact(&mut self, mut buf: &mut [u8]) -> std::io::Result<()> {
         let a = self.pos.wrapping_sub(self.at) as usize;
-        if self.pos >= self.at && a <= self.buf.len() && buf.len() <= self.buf.len() - a {
+        if self.pos >= self.at
+            && a <= self.buf.len()
+            && buf.len() <= self.buf.len() - a
+            && buf.len() as u64 <= self.len.saturating_sub(self.pos)
+        {
             buf.copy_from_slice(&self.buf[a..a + buf.len()]);
             self.pos += buf.len() as u64;
             return Ok(());
@@ -103,5 +107,51 @@ impl Seek for Stream {
         self.pos = p.ok_or_else(|| std::io::Error::other("seek before the start"))?;
         self.saltato = true;
         Ok(self.pos)
+    }
+}
+
+impl super::RawReader {
+    pub(super) fn bounded_scan(
+        &mut self,
+        c: usize,
+        k: usize,
+        input_limit: usize,
+    ) -> Option<super::Spectrum> {
+        let packet = self.indice.get(k)?.position.as_ref()?;
+        if packet.length == 0 || packet.length as usize > input_limit {
+            return None;
+        }
+        let end = packet.offset.checked_add(u64::from(packet.length))?;
+        self.one(c).ok()?;
+        let idx = self.row(k).ok()?;
+        let size = self.src.len;
+        if end > size || self.damaged.contains(&k) {
+            return None;
+        }
+        // Uncached trailer groups can follow the packet. Only the array decoder
+        // needs a bounded SeekFrom::End and reads; failures retry serially.
+        // Match extract_spectrum: a malformed field, even an unused string,
+        // invalidates the entire trailer and leaves the event precursor in force.
+        let number = self
+            .raw
+            .run_header
+            .sample_info
+            .first_scan_number
+            .checked_add(idx)?;
+        let params = self.raw.scan_params(&mut self.src, number);
+        let meta = opentfraw::mzml::scan_metadata_with(
+            &self.raw,
+            idx,
+            params.as_ref().map(|p| p.borrowed()),
+        )?;
+        self.src.len = end;
+        let arrays = super::extract_arrays(&self.raw, &mut self.src, idx);
+        self.src.len = size;
+        let (mz, intensity, mode) = arrays?;
+        let mut scan = crate::raw::without_points(&meta);
+        scan.mz = mz;
+        scan.intensity = intensity;
+        scan.profile = mode == Some(opentfraw::ScanMode::Profile);
+        Some(scan)
     }
 }

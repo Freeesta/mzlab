@@ -1,11 +1,9 @@
 """One command that checks the whole program and prints a SHORT summary (made to save the reader's time and tokens).
-
     python3 tools/verifica.py                 # everything: JS syntax, pytest, every e2e that can run here
     python3 tools/verifica.py --quick        # JS syntax + pytest + the e2e smoke test (e2e3): ~2 minutes
     python3 tools/verifica.py --only e2e6,e2e18
     python3 tools/verifica.py --last-failed   # only the e2e that were FAIL in the previous run (.verifica/ultimo.md)
     python3 tools/verifica.py --setup         # first install what is missing (pytest, playwright + chromium), then check
-
 Data, in this order: MZLAB_MZML (or legacy QQQ_MZML); the PRIVATE data repository (Freeesta/mzlab-dati: dati/3200 qtrap/mzML + dam/, real lab files; found by tools/dati_percorsi.py
 next to this repository, in a parent folder, in the home or in /workspace, or with MZLAB_DATI=<path> or QQQ_DATI=<path>);
 the owner's Mac folders (../Data/mzML); otherwise synthetic look-alikes written by tools/dati_sintetici.py into
@@ -30,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dati_percorsi import percorso  # the one resolver of the private data repository
-from verifica_proc import run_logged
+from verifica_proc import prepare_feat, run_logged
 from verifica_skip import allowed_skips, ci_skips, is_known, known_reds, read_list  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +48,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_raw_riaggiunto": {"sito"}, "e2e_specchio": {"sito"}, "e2e_agilent_riaggiunto": {"sito"},
     "e2e_avvio_lento": {"sito"}, "e2e_righe_subito": {"sito"}, "e2e_flow_transitions": {"sito"}, "e2e_flow_neg_lr": {"wasm"}, "e2e_llm": {"wasm"}, "e2e_llm_consenso": {"wasm"}, "e2e_struct_ai": {"wasm"}, "e2e6": {"wasm"}, "e2e_decimali": {"wasm"}, "e2e_disegno_chimica": {"wasm"}, "e2e_menu_info": {"wasm"}, "e2e_menu_link": {"wasm"},  # flow_transitions builds the .wasm of mzFinder (lib.py build_feat); wasm: mzFinder built with cargo (over 600 s on a cold runner), the llm module
     # the drawing tests (Ketcher + the drawing engine .wasm): green in the nightly, which has the CI-built .wasm, red in `e2e-cambiati`, which builds the site alone
+    "e2e_infusione_grafo": {"wasm"},  # the real cut table needs the msngrafo module
     "e2e24": {"wasm"}, "e2e5": {"wasm"}, "e2e_untarget_ecosar": {"wasm"}, "e2e_disegno_appunti_tocco": {"wasm"}, "e2e_disegno_analisi": {"wasm"}, "e2e_disegno_cip": {"wasm"}, "e2e_disegno_esporta": {"wasm"}, "e2e_disegno_verifica": {"wasm"}, "e2e_meccanismo": {"wasm"}, "e2e_parziali": {"wasm"}, "e2e_disegno_cdxml": {"wasm"}, "e2e_disegno_cdxml_rdkit": {"wasm"}, "e2e_draw_input": {"wasm"}, "e2e_disegno_evidenza": {"wasm"}, "e2e_disegno_sottostruttura": {"wasm"}, "e2e_radicali": {"wasm"}, "e2e_radicali_ms": {"wasm"},
     "e2e_memoria_riduzioni": {"wasm"}, "e2e_flow_parent_card": {"wasm"},  # the Pipeline steps, the parent card (molkit, parentcard): static/wasm-feat, built only by the CI jobs
     "e2e_feat_na": {"wasm"}, "e2e_llm_grafici": {"wasm"}, "e2e_msn_un_clic": {"wasm"}, "e2e_flow_msn": {"wasm"}, "e2e_flow_aggiungi_file": {"wasm"}, "e2e_flow_ms2links_ui": {"wasm"}, "e2e_ms2links_slot_page": {"wasm"}, "e2e_pillars_slot_page": {"wasm"}, "e2e_telefono_tabelle": {"wasm"}, "e2e_telefono_tracce_sito": {"wasm"}, "e2e_feat_worker": {"wasm"}, "e2e_feat_run": {"wasm"}, "e2e_frammenti": {"wasm"}, "e2e_integra_base": {"wasm"}, "e2e_ruoli_tempi": {"wasm"}, "e2e_taglio": {"wasm"},   # same: the feature-finder and cut-line tests, found red in `e2e-cambiati` one run at a time
@@ -391,9 +390,10 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
             env["MZLAB_CLI"] = env_sint["MZLAB_CLI"] = str(exe)
     man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     if shutil.which("cargo") and shutil.which("wasm-bindgen") and any("build_feat(" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) and not (man.is_file() and '"feat"' in man.read_text(encoding="utf-8")):
-        # the tests that need the mzFinder .wasm would each build it inside their own cap (cold cargo: far over 600 s, so they TIMEOUT): build it once into the shared site, they copy it (lib.build_feat)
-        rc, _out, dt = sh(["bash", "tools/build_feat_wasm.sh", "site/static"], LOG / "precompila_feat.log", 3600, env=env)
-        print(f"[{time.time() - T0:5.0f} s] build mzFinder .wasm before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)
+        failure = prepare_feat(ROOT, LOG, env, sh)
+        if failure:
+            results.append(failure)
+            return
     # every test takes a free port and its own work folder (tests_e2e/lib.py), the site tests too: they all run in the same pool, the slowest first
     from concurrent.futures import ThreadPoolExecutor
     slow = [n for n in SLOW if n in todo]

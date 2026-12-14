@@ -5,6 +5,8 @@ or the lab data (sito-e2e and notte.yml) are left out. A core file selects every
 pull request names itself (the e2e files it adds or changes and the e2e that cover its other files: PR #3924 merged red without them) plus a fixed safety set: tests that cover as many `# covers:` prefixes as the time budget allows (`core_set`, from the allow list tools/ci_e2e_verdi.json: the e2e that passed on the runner in the latest full nightly, with their seconds there; `--verdi <ultimo.md of each shard>` rewrites it from the artifacts `notte-completa-K`).
 The job is a matrix of SHARDS parts: `--shard K/N` keeps part K of the choice, split by the nightly seconds so that no part is long; a short choice is all in part 1.
 `--parts N` (job `browser-site`) appends `parti=<JSON list>` instead, the parts that have a test: the matrix starts a job for those only, none for an empty choice."""
+from datetime import datetime, timezone
+import hashlib
 import json
 import os
 import re
@@ -104,7 +106,79 @@ def changed(base: str) -> set[str]:
     return {f for f in out.split("\0") if f}
 
 
+def fingerprint(tree: bytes, base: str, tests: list[str], image: str) -> str:
+    """Only non-runtime project notes may differ. Keep tests, fixtures, tools, modes and workflow definitions."""
+    h = hashlib.sha256(json.dumps([base, tests, image], separators=(",", ":")).encode())
+    for entry in tree.split(b"\0"):
+        if not entry:
+            continue
+        meta, path = entry.split(b"\t", 1)
+        if meta.startswith(b"100644 blob ") and path in {b"AGENTS.md", b"CLAUDE.md", b"README.md", b"CONTRIBUTING.md"}:
+            continue
+        h.update(b"\0" + entry)
+    return h.hexdigest()
+
+
+def api(path: str) -> dict:
+    result = subprocess.run(["gh", "api", "repos/{owner}/{repo}/actions/" + path],
+                            capture_output=True, check=True, timeout=12)
+    return json.loads(result.stdout)
+
+
+def green(before: str, number: int, shard_id: str, key: str) -> bool:
+    """Require a real completed test step, never a skipped job or a chain of reuse."""
+    runs = api(f"workflows/test.yml/runs?event=pull_request&head_sha={before}&per_page=5")
+    for run in runs["workflow_runs"]:
+        if run["head_sha"] != before or run["conclusion"] != "success" or run["event"] != "pull_request":
+            continue
+        if [p["number"] for p in run["pull_requests"]] != [number]:
+            continue
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+        if not 0 <= age.total_seconds() < 86400:
+            continue
+        jobs = api(f"runs/{int(run['id'])}/jobs?per_page=100")
+        for job in jobs["jobs"]:
+            if job["name"] != f"e2e changed files (chromium) {shard_id}" or job["conclusion"] != "success":
+                continue
+            if any(s["name"] == "Verified Chromium tests " + key and s["conclusion"] == "success" for s in job["steps"]):
+                print(f"Reusing Chromium {shard_id} from successful run {run['id']} at {before}")
+                return True
+    return False
+
+
+def reuse(base: str, tests: list[str], shard_id: str) -> bool:
+    env = os.environ
+    if not tests or env.get("GITHUB_EVENT_NAME") != "pull_request" or not env.get("ImageVersion") or not env.get("PR_NUMBER"):
+        return False
+    try:
+        tree = subprocess.check_output(["git", "ls-tree", "-rz", "HEAD"])
+        key = fingerprint(tree, base, tests, env["ImageVersion"])
+        with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"signature={key}\n")
+        before = env.get("PREVIOUS_HEAD", "")
+        if env.get("GITHUB_RUN_ATTEMPT") == "1" and re.fullmatch("[0-9a-f]{40}", before):
+            return green(before, int(env["PR_NUMBER"]), shard_id, key)
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        print(f"No verified prior Chromium result ({type(exc).__name__}). Running this shard.")
+    return False
+
+
+def completed(tests: list[str], report: Path) -> bool:
+    """A green run may include allowed skips or known failures. Only actual passes qualify."""
+    try:
+        lines = report.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return False
+    passed = [m[1] for line in lines if (m := re.fullmatch(r"- OK +([\w-]+)(?: \(\d+ s\))?", line))]
+    return bool(tests) and sorted(passed) == sorted(tests)
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--proof"]:
+        if completed(argv[1].split(","), Path(".verifica/ultimo.md")):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                out.write("verified=true\n")
+        return 0
     if argv[:1] == ["--verdi"]:
         print(f"{write_green([Path(a) for a in argv[1:]])} green tests written")
         return 0
@@ -124,7 +198,7 @@ def main(argv: list[str]) -> int:
         k, n = (int(x) for x in argv[argv.index("--shard") + 1].split("/"))
         part = shard(tests, k, n)
         why += f"; part {k}/{n}: {len(part)} of {len(tests)}"
-        tests = part
+        tests = [] if reuse(argv[0], part, f"{k}/{n}") else part
     print(why)
     for n in tests:
         print(f"  {n}")

@@ -8,7 +8,7 @@ Read docs/coda/BRIEF.md.
 
 **Read first.** `docs/agenti/mzml-matrix.md`, `crates/mzlab-core/src/spechead.rs`, `scantable/`, `mzml/build.rs`, `mzmlwrite/`.
 
-**Do.** A study PR: `docs/studies/MZML_STANDARD_AUDIT.md` with the table, synthetic fixtures for each gap, and one queue row with a full prompt per gap that changes results (rule 8 of `CODA.md`).
+**Do.** A study PR: `docs/studies/MZML_STANDARD_AUDIT.md` with the table, synthetic fixtures for each gap, and one GitHub checklist item with a full specification per gap that changes results.
 
 **Done means.** The table covers every element of the schema; each gap is fixed or has its row.
 

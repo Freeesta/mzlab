@@ -89,6 +89,7 @@ fn index(l: &mut dyn Reader, c: usize) -> (File, u64) {
         &mut out,
         192 << 20,
         Some(&mut sp),
+        None,
         &mut |_| {},
     )
     .expect("index");
