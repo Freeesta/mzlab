@@ -20,6 +20,26 @@
       "tools/moved_stub"
     ]
   },
+  "SEARCH-MZ-IN-SPECTRUM": {
+    "branch": "claude/search-mz-in-spectrum-4741",
+    "expires": 1797302563,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/search_cmd.rs",
+      "crates/mzlab-cli/src/search_cmd_tests.rs",
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/request.rs",
+      "crates/mzlab-core/src/search_box/spectrum.rs",
+      "crates/mzlab-core/src/search_box/spectrum_tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "docs/agenti/data-bar.md",
+      "docs/schemi/search-1.json",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ]
+  },
   "UI-ADAPTIVE-HEADER": {
     "branch": "codex/ui-adaptive-header",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
