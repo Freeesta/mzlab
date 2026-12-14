@@ -41,4 +41,4 @@
 ## Tolerance (files read only in part)
 - `python3 tools/tolerance_sweep.py run` (tests in `tests/test_tolerance_sweep.py`) copies library items, changes one thing per case (a version number, a schema type, junk bytes at a fraction of a file, an unknown mzML term), converts each copy and compares it item by item with the clean file; `table --write` regenerates `docs/reader-tolerance.md`. `silent` (data changed, exit 0, no warning) is the outcome to fix.
 - The guard every reader goes through (`readers_finite.rs`) leaves out and counts a scan whose arrays no instrument writes (`readers::plausible`: negative m/z, m/z going back down, one m/z repeated more than four times: `err.file.scanImplausible`).
-- The mzML parser does the same for an array whose decoded count differs from `defaultArrayLength` (`err.file.mzmlArrayLength`). Study: `docs/studies/TOLERANT_READERS_STUDY.md`.
+- The mzML parser does the same for an array whose decoded count differs from `defaultArrayLength`: that spectrum is left with no points and counted (`warn.file.damaged`). Study: `docs/studies/TOLERANT_READERS_STUDY.md`.

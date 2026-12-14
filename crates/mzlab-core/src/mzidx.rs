@@ -72,6 +72,10 @@ pub struct Stats {
     pub bytes: u64,
     /// Spectra the file declares beyond the ones it holds (a truncated mzML; 0 when the count is not known).
     pub missing: usize,
+    /// Spectra and chromatograms of an mzML whose own data did not decode (`Losses::damaged`): kept as rows with no points or with the finite points.
+    pub damaged: usize,
+    /// Chromatograms of an mzML whose own data did not decode.
+    pub damaged_traces: usize,
 }
 
 pub(crate) trait Num: Copy + Default + Send {
@@ -985,6 +989,8 @@ pub(crate) fn build_after(
         passes,
         bytes: total,
         missing: table.declared.saturating_sub(n_scans),
+        damaged: 0,
+        damaged_traces: 0,
     })
 }
 

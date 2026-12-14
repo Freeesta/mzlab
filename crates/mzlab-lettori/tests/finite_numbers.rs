@@ -79,7 +79,7 @@ fn an_andi_with_nan_intensity_is_an_error() {
 }
 
 #[test]
-fn a_numpress_mzml_with_infinite_time_is_an_error() {
+fn a_numpress_mzml_with_infinite_time_opens_with_the_time_read_as_zero() {
     let b = mzml_di(
         &scans(),
         Cod::Np {
@@ -94,7 +94,8 @@ fn a_numpress_mzml_with_infinite_time_is_an_error() {
         b"name=\"scan start time\" value=\"0.5\"",
         b"name=\"scan start time\" value=\"-inf\"",
     );
-    assert_eq!(key(file_set("x.mzML", m)), "err.file.nonFinite");
+    // a header that is not finite is a damaged spectrum, not a refusal: the row keeps 0 and is counted (`warn.file.damaged`)
+    assert_eq!(key(file_set("x.mzML", m)), "ok");
 }
 
 #[test]
