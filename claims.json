@@ -1,25 +1,4 @@
 {
-  "BP4NTA-PAGE": {
-    "branch": "claude/bp4nta-page",
-    "checkout": "107f450aab0d4967876a198f3634e952",
-    "expires": 1797270546,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/rpc_bp4nta.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "docs/agenti/mzrun.md",
-      "mzlab/web/barra.js",
-      "mzlab/web/bp4nta.js",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/pfas.js",
-      "tests_e2e/e2e_bp4nta.py",
-      "tools/tipi/moduli.json",
-      "tools/verifica.py"
-    ]
-  },
   "RAW-MS2-FIND-FILES": {
     "branch": "claude/raw-ms2-find-files",
     "checkout": "37b7319e4de5400498598e5f5d1bde52",
