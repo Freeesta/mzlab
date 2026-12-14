@@ -296,8 +296,8 @@ async function drawSpec(p, snapped) {
   if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
-  /** @type {any} */ let isoFit = null, isoErr = null; const isoCd = hrp && p.iso && p.iso.cd && (p.iso.cd.z0 > 1 || p.iso.cd.hw > 0);
-  if (p.iso && !p.iso.only && window.QQQRef) { try { if (isoCd) isoFit = await HR.isoPat(p.iso, HR.fwhmFn(p.iso, files[0], p.level)); else { await loadScript("iso-overlay.js"); isoFit = await ISOOVER.fits(p, data[0], hrp); } } catch (e) { isoErr = e; } if (tok !== p._tok) return false; }
+  /** @type {any} */ let isoFit = null, isoErr = null;
+  if (p.iso && !p.iso.only && window.QQQRef) { try { await loadScript("iso-overlay.js"); isoFit = await ISOOVER.fits(p, data[0], hrp); } catch (e) { isoErr = e; } if (tok !== p._tok) return false; }
   p._nCont = 0;
   if (p.noCont && hrp && window.LISTE) {                  // «remove contaminants»: centroids compatible with the Keller list leave the peaks shown (tolerance = ppm of the Banco)
     const km = LISTE.keller(files[0].polarity, UIP.hrPpm);
@@ -338,7 +338,7 @@ async function drawSpec(p, snapped) {
   if (lk) ymax = lk.ymax;
   let ymin = 0, negMax = 0;
   if (isDiff) { data.forEach(x => x.d.y.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (v < negMax && x.d.mz[i] >= x0 && x.d.mz[i] <= x1) negMax = v; })); if (negMax < 0) { ymin = negMax * 1.12; ymax = Math.max(ymax, -negMax * 0.3); } }
-  if (isoFit && !isoCd && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis
+  if (isoFit && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis
   const yfull0 = ymin;
   if (p.zoomY) { ymin = p.zoomY[0]; ymax = p.zoomY[1]; }   // zoom of the intensity axis (drag on the numbers at the left of the axis, or box)
   const { X, Y, yt } = axes(g, W, H, x0, x1, ymax, fmt, { xt: "m/z", yt: relY ? I18N.t("axis.relPct") : YT_I, tickMax: relY ? 100 : null, xn: Math.max(10, Math.round((W - M.l - M.r) / (48 * fz()))), ymin });
@@ -427,7 +427,7 @@ async function drawSpec(p, snapped) {
   // theoretical isotope pattern of a formula chosen by the user, over the measured one
   let isoNote = "";
   if (p.iso && !p.iso.only && window.QQQRef) {
-    try { if (!isoFit) throw isoErr; isoNote = isoCd ? HR.drawIso(p, g, X, Y, d0, ymax, W, files[0], isoFit) : ISOOVER.draw(p, g, isoFit); }
+    try { if (!isoFit) throw isoErr; isoNote = ISOOVER.draw(p, g, isoFit); }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
   }
   p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${scanLine(p, data, d0)}${FONDOSP.note(p, bgOf(files[0]), d0)}${p._nCont ? I18N.t("spec.contRemoved", { n: p._nCont }) : ""}</span>`;       // on the row of the x axis title, to the right

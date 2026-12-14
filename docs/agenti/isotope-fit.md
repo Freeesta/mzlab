@@ -10,7 +10,7 @@ One function, `mzlab_core::isofit::fit_text(request)`, answers the same bytes in
 - Interface: the overlay of the spectrum panel (`iso-overlay.js`, below). Study: the isotope overlay study in `docs/studies/`.
 
 ## Request
-`{"formula","adduct","mz":[..],"y":[..]}` or `"points":[[mz,y],..]`, plus any of: `mode` `unit` (default) | `hr`; `kind` `auto` (default) | `profile` | `centroid`; `scale` `fit` (default) | `mono`; numbers above zero `min_rel` 1, `tol_da` 0.5, `tol_ppm` 5, `margin` 1.5 (unit) or 0.5 (hr), `sigma_da` 0.2, `sigma_ppm` 3, `sigma_int` 0.1; in `hr` at most one width: `r200` (0, the default, = the whole fine structure), `width_da`, `width_ppm`.
+`{"formula","adduct","mz":[..],"y":[..]}` or `"points":[[mz,y],..]`, plus any of: `mode` `unit` (default) | `hr`; `kind` `auto` (default) | `profile` | `centroid`; `scale` `fit` (default) | `mono`; numbers above zero `min_rel` 1, `tol_da` 0.5, `tol_ppm` 5, `margin` 1.5 (unit) or 0.5 (hr), `sigma_da` 0.2, `sigma_ppm` 3, `sigma_int` 0.1; in `hr` at most one width: `r200` (0, the default, = the whole fine structure), `width_da`, `width_ppm`; `saturation` N (counts): a peak at or above N is saturated, its stick has `"saturated":true` and stays out of the scale and of the intensity score (`warn.iso.fit.saturated`, `n`); without it the sticks carry no `saturated` member (the bytes of before). `adduct` is a name of the catalogue or `[M+zH]z+` / `[M-zH]z-` for any charge (`isofit::ion_of`: `[M]±` plus z H).
 `format` `json` (default) | `csv` | `xlsx` | `svg` answers the table below, the same table as a workbook, or the figure instead of the document; `label` (text) names the spectrum in the table and the figure.
 A batch: `formula` with `;` between formulas, or `spectra` `[{"label","mz","y"} | {"label","points"}, ..]` (the top-level points are then optional): `iso-fit-batch/1`, below.
 An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missing or unreadable points `err.iso.fit.input`, no formula or adduct `err.iso.fit.ion`. The CLI gives every member but the points with `--set` (`err.iso.fit.set`).
@@ -48,7 +48,7 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 - Picture, the same at unit and high resolution: a hollow bar per stick at its own m/z (never moved onto the peak), height `rel_theo` × `scale.factor`; a label per stick of 1 % or more, "M+n theoretical % · observed % · Δ" (percentage points; plus the ppm at high resolution; "not found" without a peak), placed beside the bar where it touches no other label (the m/z labels of the peaks included; `p._a.isoLbls`); a quiet ring on the baseline for each unexplained peak; the Gaussian line of the form's "profile" style at high resolution.
   Legend: formula, adduct, width, score, sticks found, mass difference of M (Da or ppm), scale used; the colour is the theme token `--iso`.
 - It stays through zoom, pan, scan and file changes (recomputed on the spectrum drawn). It goes with "Remove isotope pattern", with Esc when nothing more urgent is open (`ESC` entry `isotopi`, priority 60) and with undo. "Mirror isotope pattern" / "Overlay isotope pattern" (`spec.isoView`) puts it under the axis.
-- Still the old simulation of `hr.js` (`HR.isoPat`, `HR.drawIso`): a charge distribution (`p.iso.cd`: the engine has no adduct for those ions) and "Replace" (`p.iso.only`).
+- A charge distribution (`p.iso.cd`, high resolution) sends one request per charge state, adduct `[M+zH]z+` (or `[M-zH]z-`), the states and their weights of `HR.isoSeries` (2 % or more), each drawn like one adduct. "Replace" (`p.iso.only`) still uses `HR.isoPat`.
 - Test: `tests_e2e/e2e_iso_overlay.py`.
 
 ## The form (`mzlab/web/iso-form.js`, loaded on first use; `ISOFORM`)
@@ -58,7 +58,7 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 - Test: `tests_e2e/e2e_iso_form.py`, `e2e_ask_contaminante.py` (names), `e2e_hr_isotopi.py` (drawer).
 
 ## Not done here
-- Several adducts in one answer (the Bench form): one request per ion. A charge distribution (ions of charge above the named adducts): no request can name them yet.
-- A saturated detector is not detected (the points carry no flag for it).
+- Several adducts in one answer (the Bench form): one request per ion, a charge distribution too.
+- The site does not send `saturation` yet: the points carry no detector limit (the CLI and the request take it).
 - The apex scans of the rows of a feature table as the spectra of a batch, and a batch window in the page (queue row ISO-FIT-TABLE).
 - `--dry-run`: the function reads no file and runs in microseconds; a bad request is refused with its key before any work.

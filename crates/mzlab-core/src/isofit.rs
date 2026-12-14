@@ -50,6 +50,8 @@ pub struct Params {
     pub sigma_da: f64,
     pub sigma_ppm: f64,
     pub sigma_int: f64,
+    /// Observed intensity at or above which a detector is taken as saturated: those sticks are flagged and left out of the scale and of the intensity score.
+    pub saturation: Option<f64>,
 }
 
 impl Params {
@@ -66,6 +68,7 @@ impl Params {
             sigma_da: 0.2,
             sigma_ppm: 3.0,
             sigma_int: 0.1,
+            saturation: None,
         }
     }
 }
@@ -79,6 +82,8 @@ pub struct Stick {
     pub obs: Option<Obs>,
     pub t_mass: f64,
     pub t_int: f64,
+    /// The observed peak is at or above `saturation`: its intensity is not compared.
+    pub saturated: bool,
 }
 
 /// How the observed intensities were put on the scale of the pattern (100 = its highest stick).
@@ -120,6 +125,7 @@ fn sticks(n: &BTreeMap<String, i64>, z: i32, p: &Params) -> Result<Vec<Stick>> {
         obs: None,
         t_mass: 0.0,
         t_int: 0.0,
+        saturated: false,
     };
     let counts: Vec<(String, i64)> = n.iter().map(|(e, k)| (e.clone(), *k)).collect();
     let zf = f64::from(z.abs());
@@ -202,9 +208,46 @@ fn pair(sticks: &mut [Stick], obs: &[Obs], z: i32, p: &Params) -> Vec<bool> {
     used
 }
 
+/// The element counts and charge of the ion: a catalogue adduct, or a multiply (de)protonated ion `[M+zH]z+` / `[M-zH]z-` (z from 2 up) that no
+/// catalogue entry names, as the charge distribution of the Bench form builds them.
+pub fn ion_of(formula: &str, adduct: &str) -> Result<(BTreeMap<String, i64>, i32)> {
+    match ion_counts(formula, adduct) {
+        Err(e) if e.key == "err.adduct.unknown" => {
+            let Some((sign, z)) = protonated(adduct) else {
+                return Err(e);
+            };
+            let (mut n, _) = ion_counts(formula, if sign > 0 { "[M]+" } else { "[M]-" })?;
+            *n.entry("H".to_string()).or_insert(0) += i64::from(sign * z);
+            if n.get("H").is_some_and(|h| *h < 0) {
+                return Err(crate::error::Error::new("err.iso.adductTooMany"));
+            }
+            if n.get("H") == Some(&0) {
+                n.remove("H");
+            }
+            Ok((n, sign * z))
+        }
+        r => r,
+    }
+}
+
+/// `(sign, z)` of `[M+zH]z+` or `[M-zH]z-` with the same z twice, z from 2 to 999.
+fn protonated(a: &str) -> Option<(i32, i32)> {
+    let body = a.strip_prefix("[M")?;
+    let sign = match body.as_bytes().first()? {
+        b'+' => 1,
+        b'-' => -1,
+        _ => return None,
+    };
+    let (z1, rest) = body[1..].split_once("H]")?;
+    let (z2, tail) = rest.split_at(rest.len().checked_sub(1)?);
+    let ok = (tail == "+" && sign > 0) || (tail == "-" && sign < 0);
+    let z: i32 = z1.parse().ok()?;
+    (ok && z1 == z2 && (2..1000).contains(&z) && z.to_string() == z1).then_some((sign, z))
+}
+
 /// The comparison of `formula` + `adduct` with the points `(mz, y)` of one spectrum.
 pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Result<Fit> {
-    let (n, z) = ion_counts(formula, adduct)?;
+    let (n, z) = ion_of(formula, adduct)?;
     let mut st = sticks(&n, z, p)?;
     let (first, last) = (st[0].mz, st[st.len() - 1].mz);
     let (mz0, mz1) = (first - p.margin, last + p.margin);
@@ -217,8 +260,15 @@ pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Re
     };
     let seen = observed(mz, y, (mz0, mz1), half, p.profile);
     let used = pair(&mut st, &seen.peaks, z, p);
+    if let Some(cap) = p.saturation {
+        for s in st.iter_mut() {
+            s.saturated = s.obs.is_some_and(|o| o.y >= cap);
+        }
+    }
+    // a saturated peak says nothing about the ratio: it stays out of the scale
     let found: Vec<(f64, f64)> = st
         .iter()
+        .filter(|s| !s.saturated)
         .filter_map(|s| s.obs.map(|o| (s.rel, o.y)))
         .collect();
     let mono_missing = st[0].obs.is_none();
@@ -227,7 +277,7 @@ pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Re
         (den > 0.0).then(|| pysum(found.iter().map(|(t, o)| t * o)) / den)
     };
     let (factor, how) = match (p.scale_mono, st[0].obs, fit_factor()) {
-        (true, Some(o), _) => (o.y / st[0].rel, How::Mono),
+        (true, Some(o), _) if !st[0].saturated => (o.y / st[0].rel, How::Mono),
         (_, _, Some(f)) if f > 0.0 => (f, How::Fit),
         _ => (seen.top / 100.0, How::WindowTop),
     };
@@ -241,7 +291,10 @@ pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Re
             libm::exp(-0.5 * (d * zf / p.sigma_da).powi(2))
         };
         let r = rel(o.y);
-        s.t_int = if r > 0.0 {
+        // a saturated stick is judged on its mass alone
+        s.t_int = if s.saturated {
+            1.0
+        } else if r > 0.0 {
             libm::exp(-0.5 * (libm::log(r / s.rel) / p.sigma_int).powi(2))
         } else {
             0.0
