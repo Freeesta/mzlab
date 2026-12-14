@@ -10,6 +10,15 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
+  "INT-ORIGINAL": {
+    "branch": "codex/int-original",
+    "expires": 1797364345,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-originale.js",
+      "tests/test_integra_originale.py"
+    ]
+  },
   "OLE-CUT-PARTIAL": {
     "branch": "claude/ole-cut-wiff",
     "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
