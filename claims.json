@@ -43,6 +43,7 @@
   },
   "NIGHT-IPAD-TITLE": {
     "branch": "claude/night-ipad-title",
+    "checkout": "693086517a7d4f44818073433ed04c21",
     "expires": 1797261742,
     "owner": "Claude",
     "paths": [
