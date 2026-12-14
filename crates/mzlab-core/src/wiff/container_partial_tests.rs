@@ -1,4 +1,8 @@
-#![allow(clippy::unwrap_used, clippy::indexing_slicing)] // a test builds a file by offsets
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::cast_possible_truncation
+)] // a test builds a file by offsets
 
 use super::*;
 use crate::readers::Limits;
