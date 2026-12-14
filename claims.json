@@ -10,5 +10,14 @@
       "mzlab/web/index.html",
       "tests_e2e/e2e_data_icons.py"
     ]
+  },
+  "UI-PANEL-CAPABILITIES": {
+    "branch": "codex/ui-panel-capabilities",
+    "expires": 1797350174,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/azioni.js",
+      "tests/test_panel_capabilities.py"
+    ]
   }
 }
