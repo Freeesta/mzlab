@@ -8,43 +8,6 @@
       ".github/workflows/auto-merge-sweep.yml"
     ]
   },
-  "CSV-FORMULA-SAFE": {
-    "branch": "claude/csv-formula-safe",
-    "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
-    "expires": 1797298862,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_scan_cmd.rs",
-      "crates/mzlab-cli/src/table_compare_cmd.rs",
-      "crates/mzlab-core/src/csv_safe.rs",
-      "crates/mzlab-core/src/csv_safe_tests.rs",
-      "crates/mzlab-core/src/isofit_table.rs",
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/molecules/csv.rs",
-      "crates/mzlab-core/src/samples/carryover.rs",
-      "crates/mzlab-core/src/specdeconv.rs",
-      "crates/mzlab-feat/src/attributio/export/cells.rs",
-      "crates/mzlab-feat/src/attributio/frame.rs",
-      "crates/mzlab-feat/src/attributio/reglists/schema.rs",
-      "crates/mzlab-feat/src/attributio/table.rs",
-      "crates/mzlab-feat/src/chem/moiety.rs",
-      "crates/mzlab-feat/src/flow_export_annot.rs",
-      "crates/mzlab-feat/src/hypo/ecosar_io.rs",
-      "crates/mzlab-feat/src/lists/csv.rs",
-      "crates/mzlab-feat/src/lists/route.rs",
-      "crates/mzlab-feat/src/polarity_pair/report.rs",
-      "crates/mzlab-feat/src/quant_targets/text.rs",
-      "crates/mzlab-feat/src/transitions/route.rs",
-      "crates/mzlab-feat/src/transitions/table.rs",
-      "crates/mzlab-feat/src/transitions/text.rs",
-      "crates/mzlab-feat/src/uv_text.rs",
-      "crates/mzlab-ops/src/run/table/quant.rs",
-      "docs/agenti/study-security.md",
-      "mzlab/web/xlsx.js",
-      "tests/test_csv_writers_guard.py",
-      "tests/test_xlsx.py"
-    ]
-  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
