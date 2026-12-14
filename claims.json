@@ -44,6 +44,18 @@
       "tools/moved_stub"
     ]
   },
+  "RUNORDER-CONFOUND": {
+    "branch": "claude/runorder-confound",
+    "expires": 1797292298,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/runorder.rs",
+      "crates/mzlab-feat/src/runorder_tests.rs",
+      "docs/agenti/cli-passi.md",
+      "docs/schemi/runorder-1.json",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ]
+  },
   "STAT-DENOMINATORS": {
     "branch": "claude/stat-denominators",
     "checkout": "e6882742e7c64ff694533d8008dcb630",
