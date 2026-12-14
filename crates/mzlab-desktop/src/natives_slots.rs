@@ -82,13 +82,12 @@ impl Nativi {
         }
     }
 
-    /// A dataset not open yet takes the reader and the `guscio` its index build made ready (`natives_warm.rs`).
+    /// The `guscio` its index build made ready for a sample of `ds` (`natives_warm.rs`).
     fn adopt_warm(&mut self, ds: &str) {
-        let Some(d) = self.sets.get_mut(ds).filter(|d| d.l.is_none()) else {
+        let Some(d) = self.sets.get(ds) else {
             return;
         };
-        if let Some((l, c, g)) = crate::natives::warm::take(&d.members, d.centroid) {
-            d.l = Some(l);
+        if let Some((c, g)) = crate::natives::warm::take(&d.members, d.centroid) {
             let key = (ds.to_string(), c);
             if !self.shells.contains_key(&key) {
                 self.shells.insert(key.clone(), g);

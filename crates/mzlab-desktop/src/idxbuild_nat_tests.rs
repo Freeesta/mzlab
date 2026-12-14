@@ -114,7 +114,7 @@ fn the_warm_source_is_the_one_the_route_opens() {
     // the guscio made during the build, against one made now from a reader opened now
     let (_st, ready) = indexed(&d.path().join("a"), &path);
     assert!(ready, "the build left no warm source");
-    let (_, c, g) = crate::natives::warm::take(&members, false).unwrap();
+    let (c, g) = crate::natives::warm::take(&members, false).unwrap();
     let mut l = crate::natives::open(&members, false).unwrap();
     assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, c).unwrap());
 
