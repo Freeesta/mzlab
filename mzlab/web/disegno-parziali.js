@@ -278,7 +278,7 @@ export async function partialItems(/** @type {any} */ K, /** @type {MouseEvent} 
     if (!piece || !ids.every(i => piece.ids.includes(i))) { h.note(h.t("draw.part.onePiece")); return; }
     const d = await h.ask(h.t("draw.part.ask"), "OH"); if (!d) return;
     const mf = h.pieceMolfile(piece.ids), r = mf ? await checkDelta(mf, d) : null;
-    if (r && r.error) { h.note(h.t(({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }
+    if (r && r.error) { h.note(h.t(/** @type {Record<string, string>} */ ({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }
     if (!(await addPartial(K, ids, r ? r.delta : d.trim()))) h.note(h.t("draw.part.onePiece"));
   } });
   return items;
