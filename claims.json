@@ -85,6 +85,22 @@
       "crates/mzlab-core/src/scantable/json.rs"
     ]
   },
+  "SEARCH-SETTINGS-FIND": {
+    "branch": "claude/search-settings-find-4742",
+    "expires": 1797305734,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-bar.md",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca-impostazioni.js",
+      "mzlab/web/ricerca.js",
+      "tests/test_settings_find.py",
+      "tests_e2e/e2e_ricerca_impostazioni.py",
+      "tools/tipi/pagina.json",
+      "tools/verifica.py"
+    ]
+  },
   "UI-HEADER-SCROLL-FIX": {
     "branch": "codex/ui-header-scroll-fix",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
