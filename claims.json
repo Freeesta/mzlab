@@ -43,6 +43,7 @@
   },
   "SEC-VENDOR-JS-WATCH": {
     "branch": "claude/vendor-js-watch",
+    "checkout": "ff322320227f435da4e357cb9f600227",
     "expires": 1797288806,
     "owner": "Claude",
     "paths": [
