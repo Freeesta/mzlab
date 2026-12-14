@@ -274,7 +274,7 @@ I18N.add("en", {
   "why.pressHere": "No pressure trace for the files of this chart",
   "why.hr": "Only with high-resolution files",
   "cmd.libs.lab": "Libraries",
-  "cmd.libs.name": "Spectral libraries: load and manage",
+  "cmd.libs.name": "Spectral libraries",
   "cmd.libs.tip": "Load, download and choose the MS2 libraries",
   "cmd.libs.kw": "library libraries spectral msp mgf load download manage"
 });
