@@ -50,6 +50,7 @@ export async function apri() {
         const res = await fetch(FEEDBACK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: TIPI.crash.label, title: r.title, body }) });
         if (!res.ok) throw new Error(String(res.status));
         st.textContent = t("bug.sent", { n: String((await res.json()).number) });
+        return;                                     // sent once: the button stays off, so a second press cannot file the same report again
       } catch (_) { st.textContent = t("bug.sendFail"); }
       b.disabled = false;
     };
