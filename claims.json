@@ -157,6 +157,8 @@
       "mzlab/web/toolbar-groups.js",
       "tests_e2e/e2e_barra_fit.py",
       "tests_e2e/e2e_barra_split.py",
+      "tests_e2e/e2e_impaginazione.py",
+      "tests_e2e/e2e_lista_tocco.py",
       "tests_e2e/e2e_strumenti.py",
       "tools/tipi/moduli.json"
     ]
