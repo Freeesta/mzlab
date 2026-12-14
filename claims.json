@@ -19,6 +19,7 @@
       "mzlab/web/app.css",
       "mzlab/web/lang/en/more-feat-lst.js",
       "mzlab/web/shell.js",
+      "tests_e2e/e2e_converti.py",
       "tests_e2e/e2e_focus_intestazione.py",
       "tests_e2e/e2e_fs_centrata.py",
       "tests_e2e/e2e_schermo_intero.py"
