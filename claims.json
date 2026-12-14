@@ -23,6 +23,7 @@
   },
   "MZML-WRAPPED": {
     "branch": "claude/mzml-wrapped",
+    "checkout": "ff322320227f435da4e357cb9f600227",
     "expires": 1797292556,
     "owner": "Claude",
     "paths": [
