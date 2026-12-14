@@ -42,5 +42,37 @@
       "mzlab/web/libreria-finestra.js",
       "tests/test_panel_capabilities.py"
     ]
+  },
+  "XIC-UNIT-CELL": {
+    "branch": "claude/project-thread-m43rk6",
+    "expires": 1797285230,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data.md",
+      "docs/agenti/fast-viewer.md",
+      "docs/agenti/xic-discard.md",
+      "docs/manual/data/xic.md",
+      "mzlab/peaks.py",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lang/en/more-xicbtn-zoom.js",
+      "mzlab/web/mappa.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/xic-lente-disegno.js",
+      "mzlab/web/xic-spettro.js",
+      "tests/test_xic_finestra.py",
+      "tests/xic_lente_disegno_node.js",
+      "tests_e2e/e2e12.py",
+      "tests_e2e/e2e18.py",
+      "tests_e2e/e2e27.py",
+      "tests_e2e/e2e5.py",
+      "tests_e2e/e2e_blocco1.py",
+      "tests_e2e/e2e_blocco3.py",
+      "tests_e2e/e2e_hr_xic.py",
+      "tests_e2e/e2e_mappa_cursore.py",
+      "tests_e2e/e2e_mappa_estrai.py",
+      "tests_e2e/e2e_studenti.py",
+      "tests_e2e/e2e_xic_campi.py",
+      "tests_e2e/e2e_xic_scarto.py"
+    ]
   }
 }
