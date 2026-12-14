@@ -237,6 +237,28 @@ fn find_lists_the_scans_with_the_fragment_and_the_loss() {
 }
 
 #[test]
+fn find_reads_formulas_as_the_numbers_of_the_search_box() {
+    let (d, f) = two_precursors("ms2findf");
+    let by = |loss: &str| {
+        let o = run(&["raw", "ms2", "find", &f, "--loss", loss, "--rt", "2.8,3.2"]);
+        assert_eq!(o.code, 0);
+        String::from_utf8(o.stdout).unwrap()
+    };
+    // H2O = 18.01056 Da (the search box turns `nl H2O` into the same number)
+    let (a, b) = (by("H2O"), by("18.01056"));
+    assert_eq!(a.replace("H2O", "18.01056"), b.replace("H2O", "18.01056"));
+    assert!(json_rows(&a) > 0);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+fn json_rows(out: &str) -> usize {
+    parse(out.as_bytes())
+        .ok()
+        .and_then(|v| v.get("rows").map(|r| r.arr().len()))
+        .unwrap_or(0)
+}
+
+#[test]
 fn find_over_several_files_is_the_single_calls_one_after_the_other() {
     let (d, a) = two_precursors("ms2findn");
     let b = d.join("b.mzML");

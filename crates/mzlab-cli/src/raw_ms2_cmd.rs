@@ -93,7 +93,13 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
             } else {
                 key
             };
-            query += &format!("&{key}={}", enc(v));
+            // `find` reads formulas too (`--product C7H7+ --loss CO2`), as the search box does
+            let v = if op == "find" && matches!(key, "frag" | "loss") {
+                mzlab_core::search_box::frag::list(v, key == "loss")
+            } else {
+                v.to_string()
+            };
+            query += &format!("&{key}={}", enc(&v));
         }
     }
     for v in p.all("--set") {
