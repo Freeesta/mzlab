@@ -91,6 +91,20 @@
       "tests_e2e/e2e_ms1_cerca_libreria.py"
     ]
   },
+  "MZML-EXTRA-ARRAYS": {
+    "branch": "claude/mzml-extra-arrays",
+    "expires": 1797317203,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/mzml/help/courier.rs",
+      "crates/mzlab-core/src/mzml/peaks.rs",
+      "crates/mzlab-core/src/mzml/trace.rs",
+      "crates/mzlab-core/tests/mzml_extra_arrays.rs"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
