@@ -46,8 +46,7 @@ def test_exclusive_paths_and_expiry():
     for path in ["src", "src/file", "src/file/sub"]:
         with pytest.raises(SystemExit):
             c.reserve(claims, "Y", "y", "Codex", [path], 1, {})
-    with pytest.raises(SystemExit):
-        c.reserve(claims, "Y", "y", "Codex", ["lib"], 1, {12: {"lib/a"}})
+    c.reserve(claims, "Z", "z", "Codex", ["lib"], 1, {12: {"lib/a"}})  # open PR: warning only
     c.reserve(claims, "Y", "y", "Codex", ["src/file2"], 1, {})
     with pytest.raises(SystemExit):
         c.check(claims, "x", ["other"], "one")
@@ -58,13 +57,36 @@ def test_exclusive_paths_and_expiry():
         c.check(claims, "x", ["src/file"], "one")
 
 
-def test_coordinator_has_a_slot():
+def test_slots_count_tasks_not_agents(monkeypatch):
+    monkeypatch.delenv("MZLAB_COORDINATOR", raising=False)
+    monkeypatch.setenv("MZLAB_CLAIM_SLOTS", "3")
     claims = {}
-    for task in ("a", "b"):
-        c.reserve(claims, task, task, task, [task], 1, {})
+    for t in "abc":
+        c.reserve(claims, t, t, "Codex", [t], 1, {})  # one agent, several tasks
     with pytest.raises(SystemExit):
-        c.reserve(claims, "c", "c", "Claude", ["c"], 1, {})
+        c.reserve(claims, "d", "d", "Copilot", ["d"], 1, {})
+    c.reserve(claims, "e", "e", "Claude", ["e"], 1, {})  # coordinator always fits
+    claims["a"]["expires"] = claims["b"]["expires"] = 0  # expired leases free slots
+    c.reserve(claims, "d", "d", "Copilot", ["d"], 1, {})
+
+
+def test_default_slots_are_twelve(monkeypatch):
+    monkeypatch.delenv("MZLAB_CLAIM_SLOTS", raising=False)
+    claims = {}
+    for i in range(12):
+        c.reserve(claims, f"t{i}", f"t{i}", f"W{i}", [f"p{i}"], 1, {})
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "x", "x", "W", ["px"], 1, {})
+
+
+def test_coordinator_is_configurable(monkeypatch):
+    monkeypatch.setenv("MZLAB_COORDINATOR", "Codex")
+    monkeypatch.setenv("MZLAB_CLAIM_SLOTS", "1")
+    claims = {}
+    c.reserve(claims, "a", "a", "Wa", ["a"], 1, {})
     c.reserve(claims, "c", "c", "Codex", ["c"], 1, {})
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "d", "d", "Claude", ["d"], 1, {})
 
 
 def test_mixed_push_checks_non_deleted_branch(monkeypatch):
@@ -74,3 +96,9 @@ def test_mixed_push_checks_non_deleted_branch(monkeypatch):
     ref = f"(delete) {zero} refs/heads/old {zero}\nHEAD {zero[:-1]}1 refs/heads/wrong {zero}\n"
     r = subprocess.run(["sh", str(hook)], input=ref, text=True, capture_output=True, cwd=hook.parent)
     assert r.returncode != 0 and "assigned branch" in r.stderr
+
+
+def test_own_branch_pr_is_skipped(monkeypatch):
+    rows = [{"number": 1, "head": {"ref": "mine"}}, {"number": 2, "head": {"ref": "other"}}]
+    monkeypatch.setattr(c.pr_queue, "pages", lambda url: rows if url.startswith("pulls?state") else [{"filename": "f" + url.split("/")[1]}])
+    assert set(c.pr_queue.open_files("mine")) == {2}
