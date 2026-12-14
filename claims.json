@@ -21,6 +21,21 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "MZML-ENCODINGS": {
+    "branch": "claude/mzml-encodings",
+    "expires": 1797293759,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/open/mod.rs",
+      "crates/mzlab-lettori/src/open/mzml_enc.rs",
+      "crates/mzlab-lettori/src/open/mzml_enc_tests.rs",
+      "crates/mzlab-lettori/tests/open_enc.rs",
+      "docs/agenti/readers-open.md",
+      "mzlab/web/lettori-modulo.js"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
