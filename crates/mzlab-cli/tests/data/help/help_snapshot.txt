@@ -157,6 +157,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
        mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -320,6 +321,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
        mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -483,6 +485,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
        mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr

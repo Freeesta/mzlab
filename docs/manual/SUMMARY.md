@@ -70,6 +70,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [peak](cli/ref-peak.md)
 - [quant](cli/ref-quant.md)
 - [raw](cli/ref-raw.md)
+- [report](cli/ref-report.md)
 - [sample](cli/ref-sample.md)
 - [schema](cli/ref-schema.md)
 - [search](cli/ref-search.md)
