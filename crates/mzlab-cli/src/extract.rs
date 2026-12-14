@@ -49,14 +49,30 @@ pub(crate) fn with_tmp<T>(tag: &str, f: impl FnOnce(&Path) -> Result<T>) -> Resu
     r
 }
 
+/// The shell of a reader's sample with the reader behind it, so that `Scansioni` reads the peaks of a row from the reader (`ReadAt::reader`).
+struct Shell {
+    bytes: Vec<u8>,
+    l: Box<dyn mzlab_core::readers::Reader>,
+    k: usize,
+}
+
+impl ReadAt for Shell {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+        self.bytes.read_at(off, buf)
+    }
+    fn reader(&mut self) -> Option<(&mut dyn mzlab_core::readers::Reader, usize)> {
+        Some((self.l.as_mut(), self.k))
+    }
+}
+
 /// The mzML of the sample read (the file itself, or the shell the reader builds for a vendor sample) and the position of that sample in `ids`.
 pub(crate) fn open_mzml(
     file: &Path,
-    l: Option<&mut Box<dyn mzlab_core::readers::Reader>>,
+    l: Option<Box<dyn mzlab_core::readers::Reader>>,
     label: &str,
     ids: &[u32],
 ) -> Result<(Mzml<Box<dyn ReadAt>>, usize)> {
-    let Some(l) = l else {
+    let Some(mut l) = l else {
         let f = File::open(file).map_err(io)?;
         let size = f.metadata().map_err(io)?.len();
         return Ok((Mzml::new(Box::new(f), size), 0));
@@ -80,7 +96,8 @@ pub(crate) fn open_mzml(
         }
     }
     let size = shell.len() as u64;
-    Ok((Mzml::new(Box::new(shell), size), k))
+    // the rows of the index carry the scan number `k` of the reader: the peaks come from it, as the shell holds none
+    Ok((Mzml::new(Box::new(Shell { bytes: shell, l, k }), size), k))
 }
 
 /// The stderr line of a file with several samples when none was asked for.
@@ -120,7 +137,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
     // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
-    let mut l = match mzml && crate::flow_pace::reads_as_mzml(file) {
+    let l = match mzml && crate::flow_pace::reads_as_mzml(file) {
         true => None,
         false => Some(mzlab_lettori::open_sample(
             crate::flow_set::file_set(file)?,
@@ -151,11 +168,12 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     }
     let mut routes = sample_routes(file, &label, tmp)?;
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
-    let (mut m, k) = open_mzml(file, l.as_mut(), &label, &ids)?;
+    let reads = l.is_some();
+    let (mut m, k) = open_mzml(file, l, &label, &ids)?;
     let mut chroms = m.chromatograms(end)?;
     let mut facts: Facts =
         mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
-    let optical = if mzml && l.is_some() {
+    let optical = if mzml && reads {
         let (mut original, _) = open_mzml(file, None, &label, &ids)?;
         if !chroms.is_empty() {
             restore_headers(&mut chroms, original.chromatograms(0)?);
