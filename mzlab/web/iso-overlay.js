@@ -50,17 +50,19 @@ function isoAdducts(iso, hrp) {
  *  @param {any} p @param {any} x @param {boolean} hrp */
 async function isoFits(p, x, hrp) {
   const iso = p.iso, d = x.d, par = isoParams(iso, x.f, p.level, hrp), ads = isoAdducts(iso, hrp);
-  // unit resolution compares the profile line of a profile scan (the engine finds its apexes and measures the peak width), high resolution the centroids
-  const pr = !hrp && d.pmz && d.pmz.length > 0, X = pr ? d.pmz : d.mz, Yv = pr ? d.py : d.y;
-  const reqs = ads.map((/** @type {string} */ ad) => {
-    const head = JSON.stringify({ formula: iso.formula, adduct: ad, ...par, ...(d.pmz ? { kind: pr ? "profile" : "centroid" } : {}) }), w = ISO_SPAN.get(head);
+  // the centroids the panel labels are compared (the apexes of the profile line sit up to 0.2 Da from them); at unit resolution a profile scan is
+  // also sent as a profile, only for the peak width the engine measures on it (`kind.fwhm_da`, the line drawn)
+  const pr = !hrp && d.pmz && d.pmz.length > 0;
+  const one = (/** @type {string} */ ad, /** @type {any} */ X, /** @type {any} */ Yv, /** @type {string} */ kind) => {
+    const head = JSON.stringify({ formula: iso.formula, adduct: ad, ...par, ...(kind ? { kind } : {}) }), w = ISO_SPAN.get(head);
     const [a, b] = w ? spanOf(X, w[0] - 2, w[1] + 2) : [0, X.length];
     return { ad, head, text: `${head.slice(0, -1)},"mz":[${Array.prototype.slice.call(X, a, b).join(",")}],"y":[${Array.prototype.slice.call(Yv, a, b).map((/** @type {number} */ v) => (v > 0 ? v : 0)).join(",")}]}` };
-  });
-  const key = reqs.map((/** @type {any} */ r) => r.text).join("\n");
+  };
+  const reqs = ads.map((/** @type {string} */ ad) => ({ c: one(ad, d.mz, d.y, d.pmz ? "centroid" : ""), w: pr ? one(ad, d.pmz, d.py, "profile") : null }));
+  const key = reqs.map((/** @type {any} */ r) => r.c.text + (r.w ? r.w.text : "")).join("\n");
   if (p._isoFit && p._isoFit.key === key) return p._isoFit.val;
-  const val = [];
-  for (const r of reqs) { const fit = await isoEngine(r.text); ISO_SPAN.set(r.head, [fit.window.mz0, fit.window.mz1]); val.push({ ad: r.ad, fit }); }
+  const val = [], ask = async (/** @type {any} */ r) => { const fit = await isoEngine(r.text); ISO_SPAN.set(r.head, [fit.window.mz0, fit.window.mz1]); return fit; };
+  for (const r of reqs) { const fit = await ask(r.c), prof = r.w ? await ask(r.w) : null; val.push({ ad: r.c.ad, fit, prof, fwhm: prof ? prof.kind.fwhm_da : null }); }
   p._isoFit = { key, val };
   return val;
 }
@@ -86,13 +88,13 @@ function isoPaint(p, g, list) {
   const lh = 13 * f1, bw = Math.max(5, 9 * f1), notes = [];
   A.isoLbls = [];                                     // the labels placed (text and box), for the tests and the tools that read the panel
   g.save(); g.lineWidth = 1.5;
-  for (const { ad, fit } of list) {
+  for (const { ad, fit, fwhm } of list) {
     const k = fit.scale.factor, hr = fit.params.some((/** @type {any} */ q) => q.name === "mode" && q.value === "hr"), tag = list.length > 1 ? ad + " " : "";
     g.strokeStyle = g.fillStyle = ecss("--muted");
     for (const u of fit.unexplained) { const px = X(u.mz); if (!inX(px)) continue; g.beginPath(); g.arc(px, Y(0), 3, 0, 7); g.fillStyle = ecss("--panel"); g.fill(); g.stroke(); }      // quiet ring on the baseline: a peak of the cluster no stick explains
     g.strokeStyle = g.fillStyle = col;
     // the Gaussian line of the simulation: at high resolution the width of the form; at unit resolution the width the engine measured on the profile
-    const uw = !hr && fit.kind.fwhm_da > 0 ? fit.kind.fwhm_da : 0, fw = hr && p.iso.style === "profilo" ? HR.fwhmFn(p.iso, A.data[0].f, p.level) : uw ? () => uw : null;
+    const uw = !hr && fwhm > 0 ? fwhm : 0, fw = hr && p.iso.style === "profilo" ? HR.fwhmFn(p.iso, A.data[0].f, p.level) : uw ? () => uw : null;
     if (fw && fit.sticks.length) {
       const c = HR.isoCurve(fit.sticks.map((/** @type {any} */ s) => ({ mz: s.mz_theo, rel: s.rel_theo })), fw, p.iso.pts || 10); let on = false; g.beginPath();
       c.x.forEach((/** @type {number} */ m, /** @type {number} */ i) => { const px = X(m); if (!inX(px)) { on = false; return; } const py = cut(Y(up * k * c.y[i])); if (on) g.lineTo(px, py); else { g.moveTo(px, py); on = true; } }); g.stroke();

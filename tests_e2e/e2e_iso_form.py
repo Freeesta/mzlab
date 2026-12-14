@@ -70,7 +70,8 @@ try:
             assert "Only with high-resolution" not in pg.inner_text("#pal-l"), pg.inner_text("#pal-l")
             pg.keyboard.press("Enter"); pg.wait_for_selector("#isodlg[open]")
             box = pg.evaluate("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('#isodlg').getBoundingClientRect())"); assert abs(box[0] - 700) < 10 and abs(box[1] - 500) < 10, box
-            assert pg.evaluate("BARRA.curTab") != "iso" and pg.locator("#stbar [data-cmd=form], #stbar [data-cmd=cmp]").count() == 0
+            seen = pg.evaluate("[...document.querySelectorAll('#stbar [data-cmd],#stbar [data-cmd-main]')].filter(b=>b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
+            assert pg.evaluate("BARRA.curTab") != "iso" and not {"form", "cmp", "iso", "scan"} & set(seen), seen
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#isodlg').open")
         step("unit resolution: the palette command opens the form, centred", palette_lr)
         def from_table():
