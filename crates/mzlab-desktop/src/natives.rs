@@ -14,6 +14,9 @@ use mzlab_core::{readers_centroids, Error, Result};
 use crate::mapped::{Held, Mapped};
 use crate::rpc::MapAt;
 
+#[path = "natives_warm.rs"]
+pub(crate) mod warm;
+
 /// Readers kept open at once (a `.wiff` holds its container in memory).
 pub(super) const OPEN: usize = 4;
 /// Bytes of `guscio` kept at once.

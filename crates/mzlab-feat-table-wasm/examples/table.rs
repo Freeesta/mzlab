@@ -138,11 +138,23 @@ fn sets(
         ("row_traces_set.mztraces", vec![3, 1, 2]),
         ("row_traces_all.mztraces", vec![]),
     ];
-    ids.into_iter()
+    let mut out: Vec<(&'static str, String)> = ids
+        .into_iter()
         .map(|(name, ids)| {
             let text = core::row_traces_set_text(&mut Slice(table), size, samples, &ids, 0.0, open)
                 .expect("set");
             (name, text)
         })
-        .collect()
+        .collect();
+    // the spectra of an isotope batch over the same rows (`table row --traces --iso`)
+    let iso = mzlab_ops::run::table::iso::row_iso_spectra_text(
+        &mut Slice(table),
+        size,
+        samples,
+        &[3, 1, 2],
+        open,
+    )
+    .expect("iso spectra");
+    out.push(("row_iso_spectra.json", iso));
+    out
 }

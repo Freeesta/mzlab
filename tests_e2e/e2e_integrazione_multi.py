@@ -83,7 +83,18 @@ try:
             need(st["csv"] == cli_table(pg, st), "the table is the bytes of mzlab-cli peak table")
             w = json.loads(st["windows"])
             need(len(w) == 1 and w[0].get("follow") is True, w)
-        step("the card is the bytes of mzlab-cli peak table", parity)
+            # the applied rows say how much their peak looks like the source's; a click on Shape puts the lowest first, a second click restores the order
+            h, *b = pg.evaluate("MANINT.rows(MANINT.state().csv)")
+            sh = {r[h.index("sample")]: r[h.index("shape")] for r in b}
+            need(h[-2:] == ["shape", "shape_points"] and sh["Sample_A"] == "" and all(0 <= float(sh[s]) <= 1 for s in ("Sample_B", "Sample_C")), sh)
+            order = lambda: [x[1] for x in pg.evaluate(ROWS)]
+            before = order()
+            pg.click("#manint [data-shsort]")
+            low = min(("Sample_B", "Sample_C"), key=lambda s: float(sh[s]))
+            need(order()[0] == low and pg.evaluate("document.querySelector('#manint [data-shsort]').closest('th').getAttribute('aria-sort')") == "ascending", order())
+            pg.click("#manint [data-shsort]")
+            need(order() == before, ("the second click restores the order", order(), before))
+        step("the card is the bytes of mzlab-cli peak table; Shape sorts the lowest first", parity)
         def shifted():
             pg.evaluate(INTEG, ["Sample_A", 1, PK[1][1][0] - 0.02, PK[1][1][0] + 0.02])     # a narrow window: the next samples drift 0.04 min out of it
             wait_for_js(pg, COUNT % 8, timeout=60000)

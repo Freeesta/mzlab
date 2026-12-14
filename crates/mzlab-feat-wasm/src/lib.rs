@@ -52,6 +52,8 @@ mod family_js;
 mod interp_js;
 #[cfg(feature = "detect")]
 mod estimate_js;
+#[cfg(feature = "detect")]
+mod estimate_opt_js;
 #[cfg(feature = "proofs")]
 mod run_dig_js;
 #[cfg(feature = "proofs")]

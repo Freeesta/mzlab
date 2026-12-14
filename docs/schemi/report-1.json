@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report/1",
+  "title": "report/1: the anonymous error report, `mzlab-cli report --json`",
+  "description": "The text of the error box's «Send report» (site and app) for an agent to paste or send itself: the same headings, lines and title as mzlab/web/bug-report-testo.js for the same values. It holds the version, the system, the mode and the engine, never a file name. Nothing is sent over the network (`sent` is always false). Code: crates/mzlab-cli/src/cmd/report.rs.",
+  "type": "object",
+  "required": ["schema", "kind", "title", "body", "sent"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "report/1" },
+    "kind": { "const": "crash" },
+    "title": { "type": "string", "description": "«[Bug] » and the first line of --note (at most 70 characters), or «[Bug] error report»." },
+    "body": { "type": "string", "description": "Markdown: «## What happened», the note, «## Diagnostics» and its lines." },
+    "sent": { "const": false }
+  }
+}

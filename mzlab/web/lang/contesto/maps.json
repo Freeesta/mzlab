@@ -27,5 +27,7 @@
   "mappa.ms.noMz": "Shown in the bottom strip of a DAD map when the EIC is chosen but no m/z is typed.",
   "mappa.ms.bot": "Title of the bottom strip of a DAD map in MS mode: {kind} trace name, {file} file, {off} offset.",
   "mappa.ms.mz": "Axis label of the MS1 spectrum in the right strip.",
-  "mappa.ms.wait": "Placeholder of the strips while the MS is read."
+  "mappa.ms.wait": "Placeholder of the strips while the MS is read.",
+  "mapft.opt.caption": "Caption of the ranked trials of «Variants»: {done} trials run, {planned} planned, {files} the file names of the subset.",
+  "mapft.opt.trial": "Status while «Variants» runs: {n} the trial number, {of} the number of trials, {label} the trial's name (for example «floor x2 min_height x0.5»)."
 }

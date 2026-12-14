@@ -132,6 +132,40 @@
     return el("div", { class: "flw-traces" }, go, stop, say);
   };
 
+  /** «Isotope fit»: the formula (several with `;`) against the MS1 at the apex of every row in every file with a peak, one row per row, file and formula
+   * (`iso-fit-batch/1`; spectra: `table_row_iso_spectra` in this browser, `feat/table` `row_iso_spectra` in the app; the comparison: the `isofit` module or rpc
+   * `isofit`; the bytes of `mzlab-cli table row --id all --traces --iso | mzlab-cli ion fit - --set formula=F,adduct=A`). CSV and Excel downloads of the same rows.
+   * @param {any} session @param {string[]} names @param {number} pol @param {string} label the table's file name */
+  const isoControl = (session, names, pol, label) => {
+    const { el } = F, T = (/** @type {string} */ k, /** @type {any} */ p) => (G.I18N ? G.I18N.t(k, p) : k), base = label.replace(/\.mzfeat$/i, "");
+    const f = el("input", { type: "text", "data-isob": "formula", "aria-label": T("flow.isob.formula"), placeholder: T("flow.isob.formula"), spellcheck: "false", autocomplete: "off" });
+    const a = el("input", { type: "text", "data-isob": "adduct", "aria-label": T("flow.isob.adduct"), value: pol < 0 ? "[M-H]-" : "[M+H]+", size: "9", spellcheck: "false", autocomplete: "off" });
+    const say = el("p", { class: "fl-note", role: "status", "data-isob": "say" }), out = el("div", { "data-isob": "rows" });
+    /** @type {string} */ let spectra = "";
+    const request = (/** @type {string} */ fmt) => `{"formula":${JSON.stringify(f.value.trim())},"adduct":${JSON.stringify(a.value.trim())},"format":"${fmt}",${spectra.trim().slice(1)}`;
+    const engine = async () => { await G.loadScript("iso-overlay.js"); return G.ISOOVER; };
+    const dl = (/** @type {string} */ fmt, /** @type {string} */ mime) => async () => { try { G.ATTRIBUTIO_CORE.download(`${base}.isotopes.${fmt}`, await (await engine()).bytes(request(fmt)), mime); } catch (e) { say.textContent = why(e); } };
+    const csv = F.btn("export", T("flow.isob.csv"), dl("csv", "text/csv"), "CSV"), xlsx = F.btn("export", T("flow.isob.xlsx"), dl("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), "Excel");
+    csv.hidden = xlsx.hidden = true;
+    const run = async () => {
+      if (!f.value.trim()) { say.textContent = T("flow.isob.noFormula"); f.focus(); return; }
+      const app = !!G.MZLAB_DESKTOP, pool = app ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? await F.runners.web.kit.getPool() : null;
+      if (!pool) { say.textContent = T("phone.traces.noEngine"); return; }
+      go.disabled = true; say.textContent = T("flow.isob.working");
+      try {
+        if (!spectra) spectra = await pool.rowIsoSpectra({ table: session.bytes, samples: session.samples, sha: session.sha, ids: [], paths: names.map(n => "mzlab/idx/" + n + ".mzidx") });
+        const b = JSON.parse(await (await engine()).text(request("json")));
+        const th = [T("flow.isob.col.spectrum"), T("flow.isob.col.formula"), T("flow.isob.col.score"), T("flow.isob.col.found"), T("flow.isob.col.shift")].map(text => el("th", { text }));
+        out.replaceChildren(el("table", { class: "tp", "data-isob": "table" }, el("tr", {}, ...th), ...b.rows.map((/** @type {any} */ r) => el("tr", {}, ...[r.spectrum, r.formula, r.score.toFixed(2), `${r.found}/${r.sticks}`, r.d_mz_ppm == null ? "" : r.d_mz_ppm.toFixed(1)].map(v => el("td", { text: String(v) }))))));
+        say.textContent = T("flow.isob.done", { n: b.rows.length }); csv.hidden = xlsx.hidden = false;
+      } catch (e) { say.textContent = T("flow.isob.fail") + " " + why(e); }
+      go.disabled = false;
+    };
+    const go = F.btn("run", T("flow.isob.tip"), run, T("flow.isob.run"));
+    go.dataset.isob = "run"; csv.dataset.isob = "csv"; xlsx.dataset.isob = "xlsx";
+    return el("div", { class: "flw-isob" }, f, a, go, csv, xlsx, say, out);
+  };
+
   F.registerView({ id: "feattable", title: "Feature table", types: ["table"], accepts: (/** @type {any} */ item) => !!item.file && /\.mzfeat$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
     const { el } = F, say = el("p", { class: "fl-note", role: "status" }), box = el("div", { class: "tp flw-feat" });
     host.append(say, box);
@@ -170,7 +204,7 @@
         item.companions = { label: f.name, text: await f.text() }; F.openResult(item);
       } });
       const runC = item.groupRun && !roots ? [el("button", { type: "button", class: "fl-b", "data-companions": "run", title: T("flow.grp.run.title"), text: T("flow.grp.run"), onclick: () => item.groupRun() })] : [];
-      box.append(...runC, pickC, F.btn("import", T("flow.grp.pick"), () => pickC.click(), T("flow.grp.pickShort")), pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
+      box.append(...runC, pickC, F.btn("import", T("flow.grp.pick"), () => pickC.click(), T("flow.grp.pickShort")), pick, F.btn("import", T("flow.ms2links.slotChoose"), () => pick.click(), T("flow.ms2links.slotPick")), pickP, F.btn("import", T("flow.card.pil.slotChoose"), () => pickP.click(), T("flow.card.pil.slotPick")), tracesControl(session, names, item.label), isoControl(session, names, pol, item.label), F.legend({ levels: true })); F.watchRows(box, "feattable");
     } catch (e) { say.textContent = "Feature table: " + why(e); }
   } });
 })();
