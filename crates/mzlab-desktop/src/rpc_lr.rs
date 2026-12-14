@@ -364,6 +364,7 @@ impl State {
             "natscan" => Some(self.nat_scan(p)),                                       // one scan straight from the file, before its index (`early.rs`)
             "lr_kept" => Some(self.lr_kept(p)),                                        // the indexes kept between runs: their size, or emptied (`kept.rs`)
             "pfas" => Some(self.op_pfas(p)),
+            "lr_estimate_opt" => Some(self.estimate_opt(p)),                           // «Variants» of the map feature table: minutes of detection (`feat_estimate.rs`)
             "peaks" => Some(crate::rpc_peaks::run(p)),                                 // the peak measures of qualita.js, no engine .wasm in the app (`rpc_peaks.rs`)
             "msncomplete" => Some(crate::rpc_peaks::msn_complete(p)),                  // a saved graph without its view (open graph window), no wasm-feat in the app
             "lr_valida" => Some(self.validate_mzml(p["name"].as_str().unwrap_or(""))),
