@@ -289,6 +289,44 @@ impl Ole {
         (need > self.src.len() + self.ss as u64 - 1).then_some(need)
     }
 
+    /// How many streams of a copy cut short lose bytes: a stream whose chain runs past the end of the file, or whose mini sectors lie past the end of the mini
+    /// stream. The chains are walked in the FAT, no stream is read, so the pass costs one step per sector. 0 for a whole file.
+    pub fn lost_streams(&self) -> usize {
+        let file = self.src.len();
+        let sectors_end = |sid: u32| (u64::from(sid) + 2).saturating_mul(self.ss as u64) > file;
+        let bound = self.fat.len().min(self.len() / self.ss) + 1;
+        self.streams
+            .iter()
+            .filter(|(_, i)| {
+                let Some(e) = self.dir.get(*i).filter(|e| e.size > 0) else {
+                    return false;
+                };
+                if e.size < self.cutoff {
+                    let mut sid = e.start;
+                    for _ in 0..=self.minifat.len() {
+                        if sid >= END {
+                            return false;
+                        }
+                        if (sid as usize + 1).saturating_mul(self.mss) > self.ministream.len() {
+                            return true;
+                        }
+                        sid = self.minifat.get(sid as usize).copied().unwrap_or(END);
+                    }
+                    return false;
+                }
+                let (mut sid, mut n) = (e.start, 0);
+                while sid < END && n <= bound {
+                    if sectors_end(sid) {
+                        return true;
+                    }
+                    sid = self.fat.get(sid as usize).copied().unwrap_or(END);
+                    n += 1;
+                }
+                false
+            })
+            .count()
+    }
+
     /// Takes the SHA-1 of the whole file (lower-case hex) from the caller, who already has it, instead of reading the file for it.
     pub fn with_sha1(self, sha1: Option<String>) -> Ole {
         *self.sha1.borrow_mut() = sha1;
