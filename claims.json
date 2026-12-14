@@ -1,4 +1,12 @@
 {
+  "4876": {
+    "branch": "claude/active-buttons-uniform",
+    "expires": 1797272287,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app.css"
+    ]
+  },
   "PUBLICATION-LEGAL": {
     "branch": "codex/publication-legal",
     "checkout": "883970b552b9444abac1bf0a813d72c2",
