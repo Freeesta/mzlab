@@ -26,25 +26,5 @@
       "crates/mzlab-cli/src/mzml_variants_tests.rs",
       "crates/mzlab-core/src/mzidx_reader.rs"
     ]
-  },
-  "PUBLICATION-LEGAL": {
-    "branch": "codex/publication-legal",
-    "checkout": "883970b552b9444abac1bf0a813d72c2",
-    "expires": 1797343588,
-    "owner": "Codex",
-    "paths": [
-      "LEGAL.md",
-      "THIRD-PARTY-LICENSES.md",
-      "docs/agenti/header.md",
-      "docs/manual/about/privacy.md",
-      "docs/users/privacy.md",
-      "mzlab/web/bug-report-testo.js",
-      "mzlab/web/bug-report.js",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "mzlab/web/lang/en/settings.js",
-      "tests/test_bug_report.py",
-      "tests_e2e/e2e_bug_report.py",
-      "tests_e2e/e2e_tip_impostazioni.py"
-    ]
   }
 }
