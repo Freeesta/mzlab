@@ -48,7 +48,7 @@ def check_origin():
     for flags in [(), ("--push",)]:
         url = git("remote", "get-url", *flags, "--all", "origin")
         if not re.fullmatch(r"(https://github\.com/|git@github\.com:)mzcommons/mzlab(\.git)?", url.lower()):
-            raise ValueError("Expected one mzCommons/mzlab origin")
+            raise ValueError("Expected one mzCommons/mzlab origin. Run: git remote set-url origin https://github.com/mzCommons/mzlab.git; if the push URL differs, also run: git remote set-url --push origin https://github.com/mzCommons/mzlab.git")
 
 
 def validate(role, key, kind, number, sha, *, receipt=False):

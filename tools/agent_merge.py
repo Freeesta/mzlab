@@ -9,7 +9,7 @@ import subprocess
 REPO = "mzCommons/mzlab"
 QUERY = """
 query($number:Int!) {
-  repository(owner:"Freeesta", name:"mzlab") {
+  repository(owner:"mzCommons", name:"mzlab") {
     pullRequest(number:$number) {
       state baseRefName headRefOid headRepository { nameWithOwner }
       isDraft mergeable mergeStateStatus reviewDecision autoMergeRequest { enabledAt }
