@@ -56,6 +56,7 @@
   },
   "SEC-FEEDBACK-CAPS": {
     "branch": "claude/project-thread-14x0c6",
+    "checkout": "04905cc8987348659f052e4984924a5a",
     "expires": 1797269784,
     "owner": "Claude",
     "paths": [
