@@ -86,17 +86,6 @@
       "crates/mzlab-core/tests/peak_analytical.rs"
     ]
   },
-  "SMOOTH-STEPS": {
-    "branch": "claude/smoothing-curve-steps",
-    "expires": 1797330284,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/decima.js",
-      "mzlab/web/grafici.js",
-      "tests/smooth_line_node.mjs",
-      "tests/test_smooth_line.py"
-    ]
-  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
