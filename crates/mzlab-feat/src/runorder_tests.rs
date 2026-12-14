@@ -231,3 +231,67 @@ fn the_text_does_not_depend_on_the_order_of_the_files_in_the_table() {
     cs.reverse();
     assert_eq!(forward, runorder_text(&[], &v2(&cs), None).unwrap());
 }
+
+/// Sample files of the given conditions in injection order, all in `batch`.
+fn run(batch: &str, from: u32, series: &[&str]) -> Vec<Sample> {
+    series
+        .iter()
+        .enumerate()
+        .map(|(k, s)| {
+            let mut c = file(
+                &format!("{batch}{k:02}"),
+                "sample",
+                from + k as u32,
+                batch,
+                None,
+            );
+            c.series = (*s).into();
+            c
+        })
+        .collect()
+}
+
+fn design_keys(cs: &[Sample]) -> Vec<String> {
+    let text = runorder_text(&[], &v3(cs), None).unwrap();
+    keys(&text)
+        .into_iter()
+        .filter(|k| k.contains("groupIsBatch") || k.contains("groupsInBlocks"))
+        .collect()
+}
+
+#[test]
+fn conditions_injected_in_blocks_are_reported_and_interleaved_ones_are_not() {
+    let blocks = run("A", 1, &["a", "a", "a", "b", "b", "b"]);
+    assert_eq!(design_keys(&blocks), ["warn.qc.runorder.groupsInBlocks:A"]);
+    let text = runorder_text(&[], &v3(&blocks), None).unwrap();
+    let w = warning(
+        &parse(text.as_bytes()).unwrap(),
+        "warn.qc.runorder.groupsInBlocks",
+    )
+    .clone();
+    assert_eq!(w.get("value").unwrap().f64(), Some(2.0));
+    assert_eq!(w.get("condition").unwrap().str(), Some("a, b"));
+    let mixed = run("A", 1, &["a", "b", "a", "b", "a", "b"]);
+    assert!(design_keys(&mixed).is_empty());
+    // a single block of one condition with one file of the other is not enough evidence
+    assert!(design_keys(&run("A", 1, &["a", "a", "a", "b"])).is_empty());
+}
+
+#[test]
+fn a_condition_alone_in_one_batch_is_reported_for_each_condition() {
+    let mut cs = run("A", 1, &["a", "a", "a"]);
+    cs.extend(run("B", 10, &["b", "b", "b"]));
+    assert_eq!(
+        design_keys(&cs),
+        [
+            "warn.qc.runorder.groupIsBatch:A",
+            "warn.qc.runorder.groupIsBatch:B"
+        ]
+    );
+    // a batch shared by both conditions is not a confound
+    let mut shared = run("A", 1, &["a", "b", "a", "b"]);
+    shared.extend(run("B", 10, &["a", "b", "a", "b"]));
+    assert!(design_keys(&shared).is_empty());
+    // one condition only: nothing to confound
+    assert!(design_keys(&run("A", 1, &["a", "a", "a"])).is_empty());
+}

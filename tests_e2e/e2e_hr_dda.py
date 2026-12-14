@@ -62,6 +62,15 @@ try:
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {n:t.s1._a.flags.length,lbl:t.s1._a.lbls.filter(l=>l.fl!=null).length,tip:t.s1._a.lbls.find(l=>l.fl!=null).tip}})()"); print(v)
             assert v["n"] >= 1 and v["lbl"] == v["n"] and "MS2 no. " in v["tip"] and "HCD" in v["tip"] and "NCE 30" in v["tip"], v
         step("flags ▼ over the precursors of the shown Full Scan, with hover text", flags)
+        def flag_lens():
+            # anywhere inside the box of a flag the lens shows its precursor, not the nearest peak (owner, 14 Dec; the rule: tests/test_xic_lente_flag.py)
+            q = pg.evaluate("(()=>{const t=" + TRIO + ";t.s1.el.scrollIntoView({block:'center'});UIP.xicLens=true;const l=t.s1._a.lbls.find(l=>l.fl!=null&&l.ion>=t.s1._a.x0&&l.ion<=t.s1._a.x1);return l&&{ion:l.ion}})()"); print(q)
+            assert q, "no flag in view"
+            pos = pg.evaluate("(()=>{const t=" + TRIO + ";const l=t.s1._a.lbls.find(l=>l.fl!=null&&l.ion===" + repr(q["ion"]) + ");const r=t.s1.cv.getBoundingClientRect();return {x:r.left+l.x+l.w-2,y:r.top+l.y+2}})()")
+            pg.mouse.move(pos["x"] - 30, pos["y"] + 40); pg.mouse.move(pos["x"], pos["y"], steps=4)
+            wait_for_js(pg, "(()=>{const t=" + TRIO + ";return XICLENS.shown(t.s1)===" + repr(q["ion"]) + "})()", 15000)
+            pg.mouse.move(5, 5)
+        step("XIC lens over a precursor flag: the XIC of that precursor, at any x inside the flag", flag_lens)
         def flag_click():
             # a Full Scan with two MS2 of close precursors (412.1000 and 412.1364): choose the first, then click the second flag
             two = pg.evaluate("(async()=>{const t=" + TRIO + ";const D=await DDA.get(t.s1.k);for(const [par,kids] of D.byParent){{const k=kids.filter(i=>Math.abs(D.prec[i]-D.prec[kids[0]])<1);if(k.length>=2)return {par,first:D.sid[k[0]],second:D.sid[k[1]],rt:D.prt[k[0]]}}}return null})()"); print(two)
