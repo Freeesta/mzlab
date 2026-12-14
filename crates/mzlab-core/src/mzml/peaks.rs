@@ -39,6 +39,9 @@ impl Array {
     }
 }
 
+/// Extra arrays kept per spectrum; the rest are left out.
+const MAX_EXTRA: usize = 16;
+
 // one copy in the binary: the parser and the helpers of the browser share it
 #[inline(never)]
 pub(crate) fn decode_peaks<'a>(
@@ -53,10 +56,14 @@ pub(crate) fn decode_peaks<'a>(
                 p.mob = Some(decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0)
             }
             ArrayKind::Extra => {
+                // at most MAX_EXTRA per spectrum bounds what they hold (each is one value per peak)
+                if p.extra.len() >= MAX_EXTRA {
+                    continue;
+                }
                 match decode_array(a.num, a.zlib, a.text, len, inf, Want::F64) {
                     Ok((v, _)) => p.extra.push((a.name.to_string(), v)),
-                    // a damaged extra is left out; a resource error (memory, cancel) still stops the read
-                    Err(e) if crate::readers::damages_one(&e) => {}
+                    // a damaged or oversized extra is left out; a resource error (memory, cancel) still stops the read
+                    Err(e) if crate::readers::damages_one(&e) || e.key == "error.fixedLimit" => {}
                     Err(e) => return Err(e),
                 }
             }

@@ -115,3 +115,11 @@ fn a_non_finite_extra_value_drops_its_peak_everywhere() {
     assert_eq!(peaks, 2);
     assert_eq!(e[0].values, [1.0, 3.0]);
 }
+
+#[test]
+fn only_the_first_sixteen_extra_arrays_of_a_spectrum_are_kept() {
+    let many: String = (0..20)
+        .map(|i| named(&format!("n{i}"), &[1.0, 2.0, 3.0]))
+        .collect();
+    assert_eq!(extras(&many).len(), 16);
+}
