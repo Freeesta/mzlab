@@ -25,6 +25,23 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
+  "APP-OPEN-ENTRY": {
+    "branch": "claude/app-open-entry",
+    "expires": 1797266493,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/upload.rs",
+      "crates/mzlab-core/src/upload/prints.rs",
+      "crates/mzlab-desktop/examples/entry_times.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/natives.rs",
+      "crates/mzlab-desktop/src/natives_slots.rs",
+      "crates/mzlab-desktop/src/natives_warm.rs",
+      "crates/mzlab-desktop/src/natives_warm_tests.rs",
+      "docs/agenti/measurements-speed-raw.md",
+      "docs/agenti/native-reading.md"
+    ]
+  },
   "NIGHT-PANELS-MAP": {
     "branch": "claude/night-panels-map",
     "checkout": "6a5f9500d94f44c7be11fe1656a6dd59",
