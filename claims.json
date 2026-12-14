@@ -41,15 +41,6 @@
       "crates/mzlab-core/tests/peak_analytical.rs"
     ]
   },
-  "UI-FIGURE-PREVIEW": {
-    "branch": "codex/ui-figure-preview",
-    "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
-    "expires": 1797372566,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/pannelli.js"
-    ]
-  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
