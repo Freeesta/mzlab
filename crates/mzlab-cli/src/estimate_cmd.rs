@@ -13,7 +13,7 @@ use mzlab_ops::run::feat::run_estimate::estimate_of;
 use crate::extract::{self, Parsed};
 
 #[path = "estimate_opt.rs"]
-mod opt;
+pub mod opt;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli estimate: the detection parameters measured on the data of one or more files (noise floor, minimum height, m/z tolerance, RT tolerance, mass

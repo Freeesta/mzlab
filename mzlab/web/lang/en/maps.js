@@ -70,7 +70,7 @@ I18N.add("en", {
   "mapft.cancel": "Cancel",
   "mapft.opt": "Variants",
   "mapft.opt.tip": "Try values around the measured ones and rank the tables; nothing is applied",
-  "mapft.opt.off": "Needs the «This browser» runner: in the app use mzlab-cli estimate --optimize",
+  "mapft.opt.off": "This browser cannot run plans here: use mzlab-cli estimate --optimize",
   "mapft.opt.measuring": "Measuring the files of the trials…",
   "mapft.opt.noEstimate": "No value could be measured on these files",
   "mapft.opt.trial": "Trial {n} of {of}: {label}",

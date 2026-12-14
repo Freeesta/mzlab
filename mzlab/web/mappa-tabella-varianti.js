@@ -2,7 +2,7 @@
 // «Variants» of the map's feature table panel (module, loaded on the first press): `mzlab-cli estimate --optimize` in the browser. The engine picks the
 // subset of files and the grid around their measured values (`estimate_opt_plan` of the `hr` .wasm), each trial runs as a Flow plan (detect, align) with
 // the «This browser» runner, the engine scores each aligned table and ranks them (`estimate_opt_parts`, `estimate_opt_render`: the CLI's bytes without
-// its citation). Nothing is applied until the user presses «Use» on a row.
+// its citation). In the app the native route `lr_estimate_opt` runs the CLI's trials in one call. Nothing is applied until the user presses «Use» on a row.
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ o = {}) => I18N.t(k, o);
 const G = /** @type {any} */ (window);
 /** the steps a trial runs: the CLI's trial is detection and alignment only */
@@ -59,6 +59,11 @@ export async function variants(p, z, c) {
   const { F } = z, web = F.runners.web, say = /** @type {HTMLElement} */ (z.box.querySelector(".mzft-s"));
   z.busy = true; z.cancelled = false; c.busy(true); z.opt = null;
   try {
+    if (G.MZLAB_DESKTOP && F.desktopPost) {     // the app: the same trials by the native engine of the CLI in one call (`lr_estimate_opt`), the same bytes
+      say.textContent = T("mapft.opt.measuring");
+      z.opt = await F.desktopPost("lr_estimate_opt", { names: c.names, files: 4 });
+      show(p, z, JSON.parse(z.opt), c.redraw); say.textContent = T("mapft.opt.done"); return;
+    }
     const pool = await web.kit.getPool(), ask = (/** @type {string} */ op, /** @type {any} */ m) => pool.ident("feat", op, m);
     const first = JSON.parse(await ask("estimate_opt_plan", { names: JSON.stringify(c.names), n: 4, estimate: "" })), sub = first.files.map((/** @type {any} */ f) => f.file);
     say.textContent = T("mapft.opt.measuring");

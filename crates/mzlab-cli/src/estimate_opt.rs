@@ -104,26 +104,10 @@ pub(super) fn run_optimize(p: &extract::Parsed, files: Vec<PathBuf>, as_json: bo
                 .map_or(String::new(), |s| s.to_string_lossy().into_owned())
         })
         .collect();
-    let roles = roles_of(&named);
-    let picked = subset(&roles, n);
-    let (sub, sub_roles): (Vec<PathBuf>, Vec<String>) = picked
-        .iter()
-        .map(|&k| (files[k].clone(), roles[k].clone()))
-        .unzip();
     let limit = budget.map(|s| flow_limit::Limit::new(s, flow_limit::wall()));
-    let (center, done, planned, stopped) = match trials_of(&sub, &sub_roles, limit.as_ref()) {
+    let (run, done, stopped) = match solve(&files, &named, n, weights, limit.as_ref()) {
         Ok(m) => m,
         Err(e) => return Outcome::fail_error(&e),
-    };
-    let run = Run {
-        center: (center.floor, center.min_height, center.ppm),
-        weights,
-        planned,
-        subset: picked
-            .iter()
-            .map(|&k| (named[k].clone(), roles[k].clone()))
-            .collect(),
-        rule: RULE,
     };
     let answer = render(&run, &done, stopped, as_json);
     let answer = if as_json {
@@ -136,4 +120,42 @@ pub(super) fn run_optimize(p: &extract::Parsed, files: Vec<PathBuf>, as_json: bo
         o.code = crate::exit::TIMEOUT;
     }
     o
+}
+
+/// The run, the trials done and whether the limit stopped it.
+type Solved = (Run, Vec<(Trial, Parts)>, bool);
+
+/// The run, the trials done and whether the limit stopped it, for `files` named `named` (their roles come from the names).
+fn solve(
+    files: &[PathBuf],
+    named: &[String],
+    n: usize,
+    weights: Weights,
+    limit: Option<&flow_limit::Limit>,
+) -> Result<Solved> {
+    let roles = roles_of(named);
+    let picked = subset(&roles, n);
+    let (sub, sub_roles): (Vec<PathBuf>, Vec<String>) = picked
+        .iter()
+        .map(|&k| (files[k].clone(), roles[k].clone()))
+        .unzip();
+    let (center, done, planned, stopped) = trials_of(&sub, &sub_roles, limit)?;
+    let run = Run {
+        center: (center.floor, center.min_height, center.ppm),
+        weights,
+        planned,
+        subset: picked
+            .iter()
+            .map(|&k| (named[k].clone(), roles[k].clone()))
+            .collect(),
+        rule: RULE,
+    };
+    Ok((run, done, stopped))
+}
+
+/// The `estimate-opt/1` answer without its citation, with the default weights and no time limit: the bytes the map feature table shows,
+/// for the app (`feat/estimate_opt`), where the files are its open files and `named` the names the page gives them.
+pub fn optimize_json(files: &[PathBuf], named: &[String], n: usize) -> Result<String> {
+    let (run, done, stopped) = solve(files, named, n, Weights::default(), None)?;
+    Ok(render(&run, &done, stopped, true))
 }
