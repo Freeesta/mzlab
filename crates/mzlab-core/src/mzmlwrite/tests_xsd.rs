@@ -24,16 +24,25 @@ fn schemas() -> Result<PathBuf, String> {
     {
         let f = dir.join(n);
         if std::fs::metadata(&f).map_or(true, |m| m.len() < 1000) {
+            // Tests run in parallel: each fetch writes its own file and renames it, so no test reads a half-written schema.
+            let tid = format!("{:?}", std::thread::current().id());
+            let part = dir.join(format!(
+                "{n}.{}.{}.part",
+                std::process::id(),
+                tid.trim_start_matches("ThreadId")
+            ));
             let ok = Command::new("curl")
                 .args(["-fsS", "-m", "30", "-o"])
-                .arg(&f)
+                .arg(&part)
                 .arg(format!("{BASE}{n}"))
                 .status()
                 .map_err(|e| format!("curl: {e}"))?
                 .success();
             if !ok {
+                let _ = std::fs::remove_file(&part);
                 return Err(format!("cannot fetch {n}"));
             }
+            std::fs::rename(&part, &f).map_err(|e| e.to_string())?;
         }
     }
     Ok(dir)

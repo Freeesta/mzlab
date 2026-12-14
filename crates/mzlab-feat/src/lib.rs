@@ -33,6 +33,7 @@ pub mod deconvolve;
 pub mod detect_route;
 pub mod dia;
 pub mod drift;
+pub mod estimate_opt;
 pub mod evid;
 pub mod export;
 #[cfg(any(feature = "legacy", feature = "interp"))]

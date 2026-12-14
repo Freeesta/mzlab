@@ -73,18 +73,10 @@ def test_suggestion_has_minimal_fields_and_fixed_headings():
     assert node("B.titolo('', 'idea', B.TIPI.suggestion.prefix)") == "Suggestion: idea"
 
 
-def test_issue_url_expected_and_limit():
-    u = node("B.urlIssue({title:'[Bug] x',body:'hello',ambiente:'UA',cut:'CUT'})")
-    assert u["url"].startswith("https://github.com/Freeesta/mzlab/issues/new?template=bug.yml&labels=bug&title=%5BBug%5D%20x&ambiente=UA&cosa=hello") and not u["truncated"]
-    big = node("B.urlIssue({title:'t',body:'à€😀'.repeat(3000),ambiente:'UA',cut:'CUT'})")
-    assert big["truncated"] and len(big["url"]) <= 6000 and big["url"].endswith("CUT")
-
-
-def test_suggestion_url_label_and_limit():
-    u = node("B.urlIssue({kind:'suggestion',title:'Suggestion: x',body:'hello',cut:'CUT'})")
-    assert u["url"] == "https://github.com/Freeesta/mzlab/issues/new?template=suggestion.yml&labels=suggestion&title=Suggestion%3A%20x&idea=hello" and not u["truncated"]
-    big = node("B.urlIssue({kind:'suggestion',title:'t',body:'à€😀'.repeat(3000),cut:'CUT'})")
-    assert big["truncated"] and len(big["url"]) <= 6000 and big["url"].endswith("CUT")
+def test_issue_links_never_carry_report_data():
+    for kind, template, label in [('bug', 'bug', 'bug'), ('suggestion', 'suggestion', 'suggestion'), ('crash', 'bug', 'bug')]:
+        u = node("B.urlIssue({kind:'" + kind + "',title:'private',body:'à€😀'.repeat(3000),ambiente:'UA',cut:'CUT'})")
+        assert u == {"url": f"https://github.com/Freeesta/mzlab/issues/new?template={template}.yml&labels={label}", "truncated": False}
 
 
 def test_title():

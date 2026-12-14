@@ -15,6 +15,8 @@ pub struct Losses {
     pub cause: &'static str,
     /// What is counted: spectra (empty), or `CYCLES` for an MRM sample, which has no spectra.
     pub unit: &'static str,
+    /// Chromatograms of an mzML whose own data were damaged (`with_damaged`): kept with no points or with the finite points; 0 for any other read.
+    pub traces: usize,
 }
 
 impl Losses {
@@ -25,6 +27,7 @@ impl Losses {
             read: n,
             cause: "",
             unit: "",
+            traces: 0,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -35,6 +38,45 @@ impl Losses {
             read,
             cause: if read < declared { cause } else { "" },
             unit: "",
+            traces: 0,
+        }
+    }
+    /// The same read with `spectra` spectra and `traces` chromatograms whose own data were damaged (an mzML parse): they stay in the file as rows with
+    /// no points, so the spectra count as declared and not read, unless the read already misses items for another cause (that one keeps priority).
+    pub fn with_damaged(self, spectra: usize, traces: usize) -> Losses {
+        if spectra + traces == 0 || !self.cause.is_empty() {
+            return self;
+        }
+        Losses {
+            read: self.read.saturating_sub(spectra),
+            cause: super::SPECTRUM_DAMAGED,
+            traces,
+            ..self
+        }
+    }
+    /// Spectra whose own data were damaged (`with_damaged`): 0 when the read lost items for another cause.
+    pub fn damaged(&self) -> usize {
+        if self.cause == super::SPECTRUM_DAMAGED {
+            self.lost()
+        } else {
+            0
+        }
+    }
+    /// The same read with at least `spectra` damaged spectra and `traces` damaged chromatograms: a table that saw the headers and a parse that saw the
+    /// arrays each know their own, the larger is kept (an item both saw is not counted twice).
+    pub fn with_damaged_total(self, spectra: usize, traces: usize) -> Losses {
+        if self.cause.is_empty() {
+            return self.with_damaged(spectra, traces);
+        }
+        if self.cause != super::SPECTRUM_DAMAGED {
+            return self;
+        }
+        Losses {
+            read: self
+                .read
+                .saturating_sub(spectra.saturating_sub(self.lost())),
+            traces: self.traces.max(traces),
+            ..self
         }
     }
     /// The same counts, of MRM cycles.
@@ -53,7 +95,7 @@ impl Losses {
         }
     }
     pub fn partial(&self) -> bool {
-        self.read < self.declared
+        self.read < self.declared || self.traces > 0
     }
     pub fn lost(&self) -> usize {
         self.declared - self.read
@@ -65,9 +107,14 @@ impl Losses {
         } else {
             ""
         };
+        let traces = if self.traces > 0 {
+            format!(", chromatograms damaged: {}", self.traces)
+        } else {
+            String::new()
+        };
         self.partial().then(|| {
             format!(
-                "{}: {}: {} of {} {} read{end}",
+                "{}: {}: {} of {} {} read{end}{traces}",
                 self.cause,
                 file.display(),
                 self.read,
@@ -78,11 +125,15 @@ impl Losses {
     }
     /// `{declared, read, cause}`: what the `source` of an index (`lost`) and the note of a file in the record of a run (`files`) say.
     pub fn note(&self) -> Value {
-        Value::Obj(vec![
+        let mut v = vec![
             ("declared".into(), Value::Num(self.declared as f64)),
             ("read".into(), Value::Num(self.read as f64)),
             ("cause".into(), Value::Str(self.cause.into())),
-        ])
+        ];
+        if self.traces > 0 {
+            v.push(("traces".into(), Value::Num(self.traces as f64)));
+        }
+        Value::Obj(v)
     }
 }
 

@@ -1,14 +1,15 @@
 //! The answer of `estimate --optimize`: every trial ranked by its score with its components (`estimate-opt/1` with `--json`, a table otherwise) and the
 //! `--set` lines of the best one. The components are those of `estimate_opt_score`; the rank is the order of the score, the earlier trial first on a tie.
 
+use crate::sortc::SortC;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{opt, text, write, Obj};
 
-use super::opt::{set_lines, Trial};
-use super::opt_score::{score, Parts, Weights};
+use super::score::{score, Parts, Weights};
+use super::{set_lines, Trial};
 
 /// What the run decided besides the trials.
-pub(super) struct Run {
+pub struct Run {
     /// The measured floor, minimum height and tolerance (ppm axis only) the grid is around.
     pub center: (f64, f64, Option<f64>),
     pub weights: Weights,
@@ -32,7 +33,7 @@ fn ranked<'a>(
             (i, t, p, rel, score(p, rel, w))
         })
         .collect();
-    v.sort_by(|a, b| b.4.total_cmp(&a.4).then(a.0.cmp(&b.0)));
+    v.sortc_by(|a, b| b.4.total_cmp(&a.4).then(a.0.cmp(&b.0)));
     v
 }
 
@@ -45,7 +46,7 @@ fn pct(x: Option<f64>) -> String {
 }
 
 /// The text or `estimate-opt/1` of the run.
-pub(super) fn render(run: &Run, done: &[(Trial, Parts)], stopped: bool, as_json: bool) -> String {
+pub fn render(run: &Run, done: &[(Trial, Parts)], stopped: bool, as_json: bool) -> String {
     let rank = ranked(done, &run.weights);
     if as_json {
         return json(run, &rank, done.len(), stopped);
@@ -181,5 +182,5 @@ fn json(run: &Run, rank: &[Ranked], done: usize, stopped: bool) -> String {
         .put("best", best)
         .b("stopped", stopped)
         .done();
-    super::with_citation(&write(&doc))
+    write(&doc)
 }

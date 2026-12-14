@@ -183,7 +183,7 @@ pub fn raw_steps() -> Vec<Value> {
     .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}));
     info.into_iter()
         .chain(xic)
-        .chain(xicions)
+        .chain(xicions.into_iter().chain(mdf_steps()))
         .chain(scan)
         .chain(ms2_steps())
         .chain(iso_steps())
@@ -266,4 +266,16 @@ pub fn oplog_and_sample_steps() -> Vec<Value> {
     let mut steps = oplog_steps();
     steps.extend(sample_steps());
     steps
+}
+
+/// `raw mdf` (`/api/mdf`): a window, the whole defect range with an m/z range, a level without scans and a window the route refuses.
+fn mdf_steps() -> Vec<Value> {
+    [
+        "?md=0.2-0.4",
+        "?md=0-0.999&mz0=200&mz1=300",
+        "?md=0.2-0.4&ms_level=2",
+        "?md=0.9-0.2",
+    ]
+    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/mdf", "query": q}))
+    .to_vec()
 }

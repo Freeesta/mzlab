@@ -158,7 +158,7 @@ function open(p) {
   dlg.innerHTML = h`<div style="display:flex;align-items:center"><h3 id="spcmp-h" style="margin:0;flex:1">${t("spcmp.title")}</h3><button type="button" class="x" id="spcmp-x" aria-label="${t("common.close")}" title="${t("common.close")}">&times;</button></div>
     <div class="sides">${raw(sideHtml("a", own))}${raw(sideHtml("b", other))}</div>
     <div class="qbar"><label>${t("spcmp.tol")} <input id="spcmp-tol" data-num="0: v" placeholder="0" title="${t("spcmp.tol.tip")}"> ${t("spcmp.unit.da")}</label><label>${t("spcmp.ceTol")} <input id="spcmp-cetol" data-num="0: v" placeholder="0.5" title="${t("spcmp.ceTol.tip")}"> ${t("spcmp.unit.ev")}</label>
-      <button type="button" id="spcmp-go">${t("spcmp.go")}</button></div><div id="spcmp-msg" class="sm muted" aria-live="polite"></div><div id="spcmp-out"></div>`;
+      <button type="button" id="spcmp-go">${t("spcmp.go")}</button><button type="button" id="spcmp-res" title="${t("spres.go.tip")}">${t("spres.go")}</button></div><div id="spcmp-msg" class="sm muted" aria-live="polite"></div><div id="spcmp-out"></div>`;
   // the precursors of the chosen file, the one nearest to the wanted m/z selected
   const fill = (/** @type {string} */ s, /** @type {number | null} */ want) => {
     const sel = /** @type {HTMLSelectElement} */ (dlg.querySelector(`[data-s="${s}"] [data-f="prec"]`)), f = E.files[+/** @type {HTMLSelectElement} */ (dlg.querySelector(`[data-s="${s}"] [data-f="file"]`)).value], ps = precursorsOf(f);
@@ -174,7 +174,8 @@ function open(p) {
   /** @type {any} */ let last = null;
   const draw = () => { const cv = /** @type {HTMLCanvasElement | null} */ (dlg.querySelector("#spcmp-cv")); if (last && cv && dlg.open) mirror(cv, last); };
   redraw = draw;
-  const go = async () => {
+  /** @param {boolean} [res] the A - B button (`residual/1`) instead of the comparison */
+  const go = async (res = false) => {
     const a = readSide(dlg, "a"), b = readSide(dlg, "b");
     if (![a.prec, a.a, a.b, b.prec, b.a, b.b].every(Number.isFinite)) return msg(t("spcmp.check"), true);
     // only the parameters the user typed: the engine logs the ones that took their default
@@ -184,12 +185,15 @@ function open(p) {
     msg(t("spcmp.working")); out.innerHTML = "";
     try {
       const sides = `{"a":${await sideOf(a)},"b":${await sideOf(b)}}`;
+      if (res) { await loadScript("m:spettro-residuo.js"); last = null; redraw = await W_.SPRES.run(out, JSON.stringify(par), sides, a.f); return msg(""); }
+      redraw = draw;
       const doc = JSON.parse(await engine(JSON.stringify(par), sides));
       out.innerHTML = show(doc); last = doc; draw();
       msg("");
     } catch (e_) { msg(t("spcmp.error", { message: /** @type {Error} */ (e_).message }), true); }
   };
-  /** @type {HTMLElement} */ (dlg.querySelector("#spcmp-go")).onclick = go;
+  /** @type {HTMLElement} */ (dlg.querySelector("#spcmp-go")).onclick = () => go();
+  /** @type {HTMLElement} */ (dlg.querySelector("#spcmp-res")).onclick = () => go(true);
   /** @type {HTMLElement} */ (dlg.querySelector("#spcmp-x")).onclick = () => dlg.close();
   dlg.querySelectorAll("input").forEach(i => { i.onkeydown = ev => { if (ev.key === "Enter") { i.blur(); i.focus(); if (i.getAttribute("aria-invalid") !== "true") go(); } }; });   // the blur lets the number gate refuse first
   dlg.showModal();

@@ -43,6 +43,11 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 - Batch: each row is `fit` of one spectrum and one formula, unchanged; `json` = `iso-fit-batch/1` (`adduct`, `params`, `rows`: spectrum, formula, score, score_mass, score_intensity, found, sticks, unexplained, mz_theo, d_mz_da, d_mz_ppm, scale_factor, scale), `csv`/`xlsx` the same rows plus facts (adduct, mode, spectra, formulas, rows); `svg` is refused (one figure is one comparison). One fit takes about 0.2 ms (200 in 41 ms, debug build of the CLI, a dichloro ion), so a loop over the apex scans runs where the spectra are: the CLI over `spectrum get`, the page over its scans.
 - Page: "Isotope comparison (Excel)" and "(SVG)" in the panel's download menu (`spec.isoXlsx`, `spec.isoSvg`) and an "Excel" button in the table, for the first ion drawn (`ISOTAB.file`).
 
+## A feature table as the spectra of a batch (`rowset::iso_spectra`)
+- `{"spectra":[{"label":"ID · FILE","mz","y"},..]}`: for each row asked (`ids`, empty = every row) and each file with a peak in that row, the MS1 at the apex of the cell (`row::apex_ms1`, the spectrum `row_traces/2` shows for the best file: 1 below to 4 above the m/z of the row). Rows in the order asked, files in the order of the series. Plus `formula`, `adduct` and the other members, it is the request of `ion fit`: one batch row per row, file and formula.
+- Routes: `table_row_iso_spectra` (wasm, module `table`), `feat/table` `row_iso_spectra` (app), `mzlab-cli table row TABLE --id all|LIST --traces --index DIR --iso` (then `| mzlab-cli ion fit - --set 'formula=F,adduct=A,format=csv'`). Proof `tests/test_feat_table_wasm.py` (wasm = app = CLI bytes).
+- Page: "Isotope fit" of the Flow's Feature table view (`isoControl` in `flow/lazy/flow-views-features.js`): formula (several with `;`), adduct (by polarity), the rows table and CSV / Excel downloads; the spectra through the pool's `rowIsoSpectra`, the comparison through `ISOOVER.text` / `ISOOVER.bytes`. Test `e2e_telefono_tracce_sito.py` (CSV = the CLI's two steps).
+
 ## The overlay on the spectrum panel (`mzlab/web/iso-overlay.js`, loaded on first use; `ISOOVER`)
 - `p.iso` = `{formula, ad}` (plus the fields of the Bench form: `adds`, `R`, `fw`, `def`, `style`, `pts`; `view` `overlay` | `mirror`; `scale` `fit` | `mono`; `mark` `bar` | `marker`). Set by the form (below) through `ISOOVER.set(p, iso)`: one undo step (`spec.isotopes`: pattern, zoom, intensity zoom) that zooms on `window` of the answer.
 - `drawSpec` (`picchi.js`) asks `ISOOVER.fits(p, data[0], hrp)` before painting and calls `ISOOVER.draw(p, g, fits)` after the peak labels. One request per ion (one per adduct of the form); the points sent are the centroids the panel labels (`d.mz`, `kind` `centroid` when the scan also has a profile line), cut to the ion's window after the first answer; the last answer is kept on the panel (`p._isoFit`) and reused while the request text is the same.
@@ -65,5 +70,5 @@ An unknown member is `err.iso.fit.param`, a bad value `err.iso.fit.value`, missi
 ## Not done here
 - Several adducts in one answer (the Bench form): one request per ion, a charge distribution too.
 - The site does not send `saturation` yet: the points carry no detector limit (the CLI and the request take it).
-- The apex scans of the rows of a feature table as the spectra of a batch, and a batch window in the page (queue row ISO-FIT-TABLE).
+- The formula of a row from its annotation: the batch over a feature table takes the formulas given (`formula=F;G`).
 - `--dry-run`: the function reads no file and runs in microseconds; a bad request is refused with its key before any work.

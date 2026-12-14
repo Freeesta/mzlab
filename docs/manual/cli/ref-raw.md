@@ -240,6 +240,34 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: [`raw xic`](#raw-xic), [`raw ms2`](#raw-ms2), `trace xic`.
 
+## `raw mdf`
+
+Mass-defect-filtered trace.
+
+```
+mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--md` | string | mass defect window LO-HI |
+| `--mz` | string | m/z |
+| `--ms-level` | string | MS level, default 1 |
+| `--polarity` | string | + or - |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Text, schema `raw-mdf/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`raw xic`](#raw-xic), [`raw where`](#raw-where), [`raw scan`](#raw-scan).
+
 ## `raw isotopes`
 
 M+1, M+2 vs a formula.

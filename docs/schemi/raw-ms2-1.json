@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "raw-ms2/1",
   "title": "raw-ms2/1: which precursors were fragmented, what is the mean product spectrum of one, does a product trace follow it? `mzlab-cli raw ms2`",
-  "description": "One file, one sample. `query.op` is list, spectrum, xic or find. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
+  "description": "One file, one sample; `find` takes several files, their rows one after the other in the order given. `query.op` is list, spectrum, xic or find. list: one row per precursor group (product-ion scans whose precursor m/z lie within the tolerance of the next, sorted). spectrum: the mean per bin over the scans of the matched group only (nothing subtracted), highest first, cut at `top`; `sum_evidence` is the evidence of `spectrum get --sum` for the same window and precursor. xic: one row per product with the `raw xic` row (verdict, rule, counts) plus `r_to_precursor` and `r_points`. find: one row per product-ion scan that holds every fragment and loss asked (a peak within the tolerance, at least `min_rel` % of the scan's base peak), weakest peak highest first, each with its `hits` (target, peak, error in Da and ppm, share). A precursor that matches no group is exit 5 (`err.raw.ms2.precursor`, the nearest three in `params.nearest`). Code: crates/mzlab-core/src/rawms2.rs, rawms2_spec.rs, rawms2_find.rs, crates/mzlab-cli/src/raw_ms2_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -39,7 +39,6 @@
     },
     "files": {
       "type": "array",
-      "maxItems": 1,
       "items": {
         "oneOf": [
           {
@@ -476,5 +475,32 @@
       "type": "object"
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "query": {
+            "properties": {
+              "op": {
+                "not": {
+                  "const": "find"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "files": {
+            "maxItems": 1
+          },
+          "summary": {
+            "maxItems": 1
+          }
+        }
+      }
+    }
+  ]
 }

@@ -46,6 +46,12 @@ async function early(m) {
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
 /** the bytes of `early_first`: n, rt[n], tic[n] (doubles), then the scan (`early_scan/1`) or nothing; null when empty (the head cannot say the TIC) */
+/** An mzML whose spectra or traces do not decode one by one: they stay as rows without points, counted (a cut file keeps its own cause). */
+function noteDamaged(/** @type {any} */ st) {
+  if (st.missing || !(st.damaged || st.damaged_traces)) return;
+  st.missing = st.damaged || st.damaged_traces;
+  st.cause = st.damaged ? "warn.file.damaged" : "warn.file.damagedTrace";
+}
 function split(/** @type {Uint8Array} */ b) {
   if (!b || b.length < 8) return null;
   const n = new DataView(b.buffer, b.byteOffset, 8).getFloat64(0, true), v = new Float64Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + 16 * n));
@@ -80,13 +86,13 @@ function blocks(files, B = 1 << 20, KEEP = 16) {
   };
 }
 
-// An XIC of a sample that is still loading (xic-nativo.js): the window summed scan by scan from the dropped files, a range at a time; what is read so far goes out
+// An XIC of a sample that is still loading (xic-nativo.js): the windows (`windows`: centre, half width, ...) summed in one pass scan by scan from the dropped files, a range at a time; what is read so far goes out
 // about ten times a second, so the trace on the page fills from the left. Nothing is written.
 async function xic(m) {
   let x = null;
   try {
     await ext.prepara(m.names, undefined);
-    x = new NativeXic(m.names, Float64Array.from(m.files.map(f => f.size)), blocks(m.files), m.c, m.centroid, m.mz, m.tol, m.level, m.pol);
+    x = new NativeXic(m.names, Float64Array.from(m.files.map(f => f.size)), blocks(m.files), m.c, m.centroid, Float64Array.from(m.windows), m.level, m.pol);
     for (let last = performance.now(); !x.step(128);) {
       if (performance.now() - last < 100) continue;
       last = performance.now();
@@ -159,7 +165,7 @@ async function build(m) {
     if (ac) { ac.flush(); ac.close(); ac = null; }
     await dropSpill();
     const st = JSON.parse(stats);
-    if (declared > st.scans) st.missing = declared - st.scans;      // a truncated mzML: the spectra its list declares beyond the ones it holds
+    if (declared > st.scans) st.missing = declared - st.scans; noteDamaged(st);      // a truncated mzML: the spectra its list declares beyond the ones it holds
     postMessage({ op: "done", stats: st, ms: Math.round(performance.now() - t0) });
   } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
     if (ah) { try { ah.close(); } catch (_) { /* already closed */ } }

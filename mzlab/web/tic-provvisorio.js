@@ -16,6 +16,7 @@ let shownKey = "", lastPc = 0, busy = false;
 const XP = createXicProv({ pre: () => pre, name: () => shownKey, placed: () => { if (pre && scan) showScan(); } });
 /** @type {HTMLElement | null} */ let sbox = null;      // the scan read before the index, under the panel
 /** @type {null | { h: any, mz: Float64Array, y: Float64Array }} */ let scan = null;
+/** @type {null | { x0: number, x1: number, L: number, Rm: number, w: number }} */ let axis = null;      // the m/z axis of the scan as drawn: a click on a peak reads its m/z
 /** @type {number | null} */ let chosen = null;      // the time the user put the cursor on
 /** @type {null | { name: string, rt: number }} */ let handed = null;      // that time, kept for the first layout of its file
 let seq = 0, lastCur = NaN;
@@ -64,6 +65,7 @@ function drawScan() {
   for (let i = 0; i < d.mz.length; i++) { const x = d.mz[i], y = d.y[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
   if (!(x1 > x0)) { x0 = (x0 === Infinity ? 0 : x0) - 1; x1 = x0 + 2; }
   const pad = (x1 - x0) * 0.02; x0 -= pad; x1 += pad; y1 = y1 || 1;
+  axis = { x0, x1, L, Rm, w };
   const X = (/** @type {number} */ v) => L + (v - x0) / (x1 - x0) * (w - L - Rm), Y = (/** @type {number} */ v) => h - B - v / y1 * (h - B - Tp);
   cx.font = "12px system-ui"; cx.fillStyle = css(cv, "--muted"); cx.strokeStyle = css(cv, "--line"); cx.lineWidth = 1;
   cx.beginPath(); cx.moveTo(L, Tp); cx.lineTo(L, h - B); cx.lineTo(w - Rm, h - B); cx.stroke();
@@ -89,10 +91,11 @@ function showScan() {
     sbox = document.createElement("section"); sbox.id = "scanprov"; sbox.className = "card";
     sbox.innerHTML = '<h3 class="sm" id="scanprov-h"></h3><p class="sm muted" id="scanprov-n"></p><canvas></canvas>';
     sbox.setAttribute("aria-labelledby", "scanprov-h");
+    /** @type {HTMLElement} */ (sbox.querySelector("canvas")).addEventListener("click", peakXic);
     host.appendChild(sbox);
   }
   Object.assign(sbox.style, { position: "absolute", left: "0", top: top + "px", width: pre.w + "px", height: hs + "px", boxSizing: "border-box", display: "flex", flexDirection: "column" });
-  const cv = /** @type {HTMLCanvasElement} */ (sbox.querySelector("canvas")); Object.assign(cv.style, { flex: "1", minHeight: "0", width: "100%" });
+  const cv = /** @type {HTMLCanvasElement} */ (sbox.querySelector("canvas")); Object.assign(cv.style, { flex: "1", minHeight: "0", width: "100%", cursor: "crosshair" });
   host.style.minHeight = top + hs + 16 + "px";      // fitHost sizes the host on the panels alone
   const h = scan.h, title = T("load.sprov.title", { scan: I18N.fix(h.k + 1, 0), rt: I18N.fix(h.rt, 2), n: I18N.fix(h.n, 0) });
   /** @type {HTMLElement} */ (sbox.querySelector("#scanprov-h")).textContent = title;
@@ -101,11 +104,19 @@ function showScan() {
   drawScan();
   if (W.TDATI) W.TDATI.series(cv, { title, xl: "m/z", yl: T("load.sprov.yl"), series: [{ x: scan.mz, y: scan.y, name: noExt(shownKey) }] });
 }
+// a click on a peak of the scan asks its XIC while the file is indexed (xic-provvisorio.js): the tallest point within 5 px of the click, at its m/z
+function peakXic(/** @type {MouseEvent} */ e) {
+  const cv = /** @type {HTMLCanvasElement} */ (e.currentTarget), a = axis, d = scan; if (!a || !d) return;
+  const px = e.clientX - cv.getBoundingClientRect().left, at = (/** @type {number} */ v) => a.L + (v - a.x0) / (a.x1 - a.x0) * (a.w - a.L - a.Rm);
+  let best = -1;
+  for (let i = 0; i < d.mz.length; i++) if (Math.abs(at(d.mz[i]) - px) <= 5 && (best < 0 || d.y[i] > d.y[best])) best = i;
+  if (best >= 0 && d.y[best] > 0) XP.add(d.mz[best]);
+}
 function dropScan() {
   // the panel may go a moment before its file opens (the loading ends, then the session begins): the time chosen is kept for that file's layout
   if (chosen != null && shownKey) handed = { name: shownKey, rt: chosen };
   seq++; scan = null; chosen = null; lastCur = NaN;
-  if (sbox) sbox.remove(); sbox = null;
+  if (sbox) sbox.remove(); sbox = null; axis = null;
   const host = document.getElementById("dpanels"); if (host) host.style.minHeight = "";
 }
 /** asks the scan nearest to `rt` of the file shown; an answer that comes after another request, another file or the index is left */

@@ -2,12 +2,11 @@
 //! the arrays of each spectrum to a `Corriere` as bytes, a `Decodificatore` decodes them where the courier takes them, and the parser puts the
 //! answers back in file order, so `parse_corriere` gives the same items as `parse`. A job that comes back empty is decoded on the parser.
 
+use super::chromatogram_items;
 use super::Decode;
 use crate::error::Result;
 use crate::mzml::peaks::{assemble, decode_peaks, Arr, Peaks};
-use crate::mzml::{
-    finish_chromatogram, finish_spectrum, ArrayKind, Chrom, Item, Mobility, Spec, Spectrum,
-};
+use crate::mzml::{finish_chromatogram, finish_spectrum, ArrayKind, Chrom, Item, Spec};
 use crate::mzmlarray::Inflate;
 use crate::numarray::Num;
 use std::collections::VecDeque;
@@ -226,13 +225,8 @@ impl<'a> Sent<'a> {
     }
 }
 
-fn items(r: Result<(Spectrum, Option<Mobility>)>) -> Result<Vec<Item>> {
-    r.map(|(sp, m)| {
-        m.map(Item::Mobility)
-            .into_iter()
-            .chain([Item::Spectrum(sp)])
-            .collect()
-    })
+fn items(r: Result<crate::mzml::peaks::Decoded>) -> Result<Vec<Item>> {
+    r.map(|d| d.items())
 }
 
 impl Decode for Sent<'_> {
@@ -256,7 +250,7 @@ impl Decode for Sent<'_> {
     }
 
     fn chromatogram(&mut self, c: Chrom, f: &mut dyn FnMut(Item)) -> Result<()> {
-        let r = finish_chromatogram(c, &mut self.inf).map(|c| vec![Item::Chromatogram(c)]);
+        let r = finish_chromatogram(c, &mut self.inf).map(chromatogram_items);
         self.push_ready(r, f)
     }
 

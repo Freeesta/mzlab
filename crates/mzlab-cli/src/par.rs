@@ -128,7 +128,8 @@ pub(crate) fn index_only(
 }
 
 /// `detect_all` for indexes that exist: the recipe from `params` and the detection of each file, no indexing (the trials of `estimate --optimize` detect the same files again
-/// and again). The results are in file order.
+/// and again). Each file detects with the recipe of the layers on its own index, as a `features.detect` job of `flow run` and of the page does, so a trial
+/// gives the table of the plan the map panel runs. The results are in file order.
 pub(crate) fn detect_indexed(
     files: &[PathBuf],
     labels: &[String],
@@ -137,7 +138,8 @@ pub(crate) fn detect_indexed(
 ) -> Result<Detected> {
     let mut recipe = with_evidence(run::recipe_for(params, &mut open(&idxs[0])?)?);
     let detected = par_map(files.len(), |k| {
-        detect_one(files, labels, idxs, k, (params, &recipe))
+        let own = with_evidence(run::recipe_for(params, &mut open(&idxs[k])?)?);
+        detect_one(files, labels, idxs, k, (params, &own))
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;

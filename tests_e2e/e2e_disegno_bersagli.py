@@ -108,8 +108,10 @@ try:
                 if pg.evaluate("(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('tp-skip')) ? 1 : 0"): ok = True; break
             assert ok, "Tab did not reach the skip link"
             assert pg.evaluate("document.activeElement.getBoundingClientRect().width > 1"), "skip link not visible on focus"
-            pg.keyboard.press("Enter"); hold(pg, 200)
-            assert pg.evaluate("document.activeElement.id") == "ex-smi", "focus not on #ex-smi"
+            pg.keyboard.press("Enter")
+            try: wait_for_js(pg, "document.activeElement && document.activeElement.id === 'ex-smi'", timeout=5000)   # a fixed 200 ms pause was short on a loaded CI runner
+            except Exception: pass
+            assert pg.evaluate("document.activeElement.id") == "ex-smi", ("focus not on #ex-smi", pg.evaluate("[document.activeElement.tagName, document.activeElement.id, document.activeElement.className]"))
         step("5 skip link to Quick draw", skip)
         ctx.close()
         def desktop():

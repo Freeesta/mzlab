@@ -23,8 +23,28 @@ fn deflate(raw: &[u8]) -> Vec<u8> {
     e.finish().unwrap()
 }
 
+/// What a bad array says: a spectrum of the file whose data do not decode is read with no points and counted (`warn.file.damaged`), and the
+/// key and detail of the error come from decoding the array itself; an error that is not the spectrum's own (a bomb, memory) still refuses the file.
 fn key(z: &[u8]) -> (String, String) {
-    let e = read(mzml(z).as_bytes()).unwrap_err();
+    let e = match read(mzml(z).as_bytes()) {
+        Err(e) => e,
+        Ok(run) => {
+            assert!(run.spectra[0].mz.is_empty(), "no points");
+            assert_eq!(run.losses.cause, crate::readers::SPECTRUM_DAMAGED);
+            assert_eq!((run.losses.declared, run.losses.read), (1, 0));
+            let text = base64::engine::general_purpose::STANDARD.encode(z);
+            let mut inf = crate::mzmlarray::Inflate::new();
+            crate::mzmlarray::decode_array(
+                crate::numarray::Num::F64,
+                true,
+                &text,
+                3,
+                &mut inf,
+                crate::mzmlarray::Want::F64,
+            )
+            .unwrap_err()
+        }
+    };
     let detail = e
         .params
         .iter()
@@ -105,7 +125,12 @@ fn series(n: usize, bad: Option<usize>) -> String {
 fn items(xml: &str, helpers: usize) -> (Vec<crate::mzml::Item>, Option<String>) {
     let mut out = Vec::new();
     let r = crate::mzml::help::pool::parse_helped(xml.as_bytes(), &mut |it| out.push(it), helpers);
-    (out, r.err().map(|e| e.key.to_string()))
+    // the error that refuses the file, else the cause of what the read lost (the damaged spectra counted)
+    let said = match r {
+        Err(e) => Some(e.key.to_string()),
+        Ok(l) => (!l.cause.is_empty()).then(|| l.cause.to_string()),
+    };
+    (out, said)
 }
 
 #[test]
@@ -189,9 +214,9 @@ fn time_units_by_unit_name_or_accession_alone() {
     assert_eq!(rt_minutes(None, None), 1.0);
 }
 
-/// A NaN or infinite peak is `err.file.nonFinite` with or without the helpers (a helper that decodes it hands the spectrum back to the parser).
+/// A NaN or infinite peak is dropped and the spectrum counted (`warn.file.damaged`), with or without the helpers; the other points stay.
 #[test]
-fn a_non_finite_peak_is_an_error_with_or_without_helpers() {
+fn a_non_finite_peak_is_dropped_and_counted_with_or_without_helpers() {
     let enc = |v: &[f64]| {
         base64::engine::general_purpose::STANDARD
             .encode(v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>())
@@ -210,15 +235,15 @@ fn a_non_finite_peak_is_an_error_with_or_without_helpers() {
         for helpers in [0, 1, 3] {
             assert_eq!(
                 items(&s, helpers).1.as_deref(),
-                Some("err.file.nonFinite"),
+                Some("warn.file.damaged"),
                 "{bad}, {helpers} helpers"
             );
         }
     }
 }
 
-/// Arrays compressed with a term the reader does not know decode to another count than `defaultArrayLength`: `err.file.mzmlArrayLength`, never the
-/// compressed bytes read as peaks (tolerance study, case M3).
+/// Arrays compressed with a term the reader does not know decode to another count than `defaultArrayLength`: a damaged spectrum, never the
+/// compressed bytes read as peaks (tolerance study, case M3): the spectrum stays with no points and is counted.
 #[test]
 fn an_unknown_compression_is_a_damaged_spectrum_not_noise() {
     use std::io::Write;
@@ -232,7 +257,7 @@ fn an_unknown_compression_is_a_damaged_spectrum_not_noise() {
     let y = vec![5.0; 40];
     for (term, want) in [
         ("MS:1000574", None),
-        ("MS:1009999", Some("err.file.mzmlArrayLength")),
+        ("MS:1009999", Some("warn.file.damaged")),
     ] {
         let s = format!(
             r#"<mzML><run><spectrumList><spectrum index="0" id="scan=1" defaultArrayLength="40"><cvParam accession="MS:1000511" value="1"/><binaryDataArrayList><binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="{term}"/><cvParam accession="MS:1000514"/><binary>{}</binary></binaryDataArray><binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="{term}"/><cvParam accession="MS:1000515"/><binary>{}</binary></binaryDataArray></binaryDataArrayList></spectrum></spectrumList></run></mzML>"#,
