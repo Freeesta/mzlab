@@ -176,6 +176,33 @@ fn rule_key(mw: bool, water: bool, ppt: Option<bool>) -> String {
 }
 
 #[inline(never)]
+/// The compound name between the two units, cut from the text: «1,3,7-trimethylxanthine» holds numbers.
+fn cut_name(text: &str, from: &str, sep: &str, to: &str) -> String {
+    let head = text.trim().strip_suffix(to).map_or("", str::trim_end);
+    let head = head.strip_suffix(sep).map_or("", str::trim_end);
+    head.find(from)
+        .map_or("", |i| head[i + from.len()..].trim())
+        .to_string()
+}
+
+/// One conversion row; the copy text is the value with its target unit.
+fn conv_row(v: f64, from: &str, to: &str, val: &str, mw: &str, what: &str, key: &str) -> String {
+    let copy = format!("{val} {to}");
+    row(
+        "pal.calc.conv",
+        &[
+            ("v", &short(v)),
+            ("from", from),
+            ("r", val),
+            ("to", to),
+            ("mw", mw),
+            ("what", what),
+        ],
+        key,
+        &copy,
+    )
+}
+
 fn conversion(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
     use Tok::{Num, Word};
     let [Num(v, _), Word(from), mid @ .., Word(sep), Word(to)] = t else {
@@ -188,19 +215,10 @@ fn conversion(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
     if fr.is_empty() || tr.is_empty() {
         return Ok(false);
     }
-    // the name is cut from the text, not from the tokens: «1,3,7-trimethylxanthine» holds numbers
     let name = if mid.is_empty() {
         String::new()
     } else {
-        let head = q
-            .text
-            .trim()
-            .strip_suffix(to.as_str())
-            .map_or("", str::trim_end);
-        let head = head.strip_suffix(sep.as_str()).map_or("", str::trim_end);
-        head.find(from.as_str())
-            .map_or("", |i| head[i + from.len()..].trim())
-            .to_string()
+        cut_name(&q.text, from, sep, to)
     };
     let mut rows = Vec::new();
     for (i, &(fd, ff)) in fr.iter().enumerate() {
@@ -239,38 +257,12 @@ fn conversion(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
                 };
                 let (val, mws) = (sig(c, 3), sig(mw, 5));
                 let key = rule_key(true, water(from) || water(to), ppt_r);
-                let copy = format!("{val} {to}");
-                rows.push(row(
-                    "pal.calc.conv",
-                    &[
-                        ("v", &short(*v)),
-                        ("from", from),
-                        ("r", &val),
-                        ("to", to),
-                        ("mw", &mws),
-                        ("what", &fm),
-                    ],
-                    &key,
-                    &copy,
-                ));
+                rows.push(conv_row(*v, from, to, &val, &mws, &fm, &key));
                 continue;
             };
             let val = sig(r, 3);
             let key = rule_key(false, water(from) || water(to), ppt_r);
-            let copy = format!("{val} {to}");
-            rows.push(row(
-                "pal.calc.conv",
-                &[
-                    ("v", &short(*v)),
-                    ("from", from),
-                    ("r", &val),
-                    ("to", to),
-                    ("mw", ""),
-                    ("what", ""),
-                ],
-                &key,
-                &copy,
-            ));
+            rows.push(conv_row(*v, from, to, &val, "", "", &key));
         }
     }
     if rows.is_empty() {

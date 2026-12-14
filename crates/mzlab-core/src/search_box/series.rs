@@ -22,6 +22,34 @@ fn unit_mass(fm: &str) -> Option<f64> {
 }
 
 #[inline(never)]
+/// The Kendrick rows for one m/z and one unit.
+fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
+    let u = Unit {
+        id: "unit",
+        mass: um,
+        nominal: js_round(um),
+    };
+    let (km, nkm, d) = kendrick(x, &u);
+    vec![
+        row(
+            "pal.calc.kmd",
+            &[
+                ("km", &fixed(km, 4)),
+                ("nkm", &fixed(nkm, 0)),
+                ("kmd", &fixed(d, 4)),
+                ("unit", fm),
+            ],
+            "pal.calc.kmd.rule",
+            &fixed(d, 4),
+        ),
+        Row::new("calc", "pal.calc.kmdplot").v("unit", fm).act(
+            "",
+            "open_tab",
+            "{\"tab\":\"stat\"}",
+        ),
+    ]
+}
+
 pub(super) fn answer(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
     use Tok::{Num, Word};
     let (fm, x, kmd) = match t {
@@ -57,28 +85,7 @@ pub(super) fn answer(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
         return Ok(true);
     };
     if kmd {
-        let u = Unit {
-            id: "unit",
-            mass: um,
-            nominal: js_round(um),
-        };
-        let (km, nkm, d) = kendrick(x, &u);
-        rows.push(row(
-            "pal.calc.kmd",
-            &[
-                ("km", &fixed(km, 4)),
-                ("nkm", &fixed(nkm, 0)),
-                ("kmd", &fixed(d, 4)),
-                ("unit", fm),
-            ],
-            "pal.calc.kmd.rule",
-            &fixed(d, 4),
-        ));
-        rows.push(Row::new("calc", "pal.calc.kmdplot").v("unit", fm).act(
-            "",
-            "open_tab",
-            "{\"tab\":\"stat\"}",
-        ));
+        rows.extend(kmd_rows(fm, um, x));
         out.groups.push(("calc", "pal.res.calc", rows));
         return Ok(true);
     }
