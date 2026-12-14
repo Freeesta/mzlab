@@ -31,6 +31,17 @@
       "crates/mzlab-core/src/scantable/json.rs"
     ]
   },
+  "SEC-DRAW-FRAME-ORIGIN-1": {
+    "branch": "claude/draw-frame-isolation-spike",
+    "expires": 1797289999,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/vendor/README.md",
+      "mzlab/web/vendor/ketcher/assets/index-CVWz0NsB.js",
+      "mzlab/web/vendor/ketcher/index.html",
+      "mzlab/web/vendor/ketcher/opaque-shim.js"
+    ]
+  },
   "SEC-VENDOR-JS-WATCH": {
     "branch": "claude/vendor-js-watch",
     "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
