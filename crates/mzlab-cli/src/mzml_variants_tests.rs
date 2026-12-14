@@ -19,7 +19,7 @@ fn cli(args: &[&str]) -> crate::Outcome {
 
 /// Variants that open: `canali` lists the channels and `features` builds the table.
 const OPEN: [&str; 16] = [
-    "plain_64_raw.mzML",
+    "ms3_4.mzML",
     "plain_64_z.mzML",
     "plain_32_raw.mzML",
     "plain_32_z.mzML",
@@ -136,5 +136,42 @@ fn the_table_of_a_truncated_file_declares_more_than_it_holds() {
     assert!(declared > read && read > 0, "{read} of {declared}");
     let (read, declared) = count("plain_64_z.mzML");
     assert_eq!(read, declared);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An empty trace is declared by the file, so the count is the same for the plain file and for its `.gz` (read through the index).
+#[test]
+fn a_gzip_file_counts_the_empty_chromatograms_like_the_plain_file() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_gzchrom_{}", std::process::id()));
+    if !generate(&dir) {
+        eprintln!("skipped: python3 with numpy not available");
+        return;
+    }
+    let text = std::fs::read_to_string(dir.join("ms3_4.mzML")).unwrap();
+    let empty = r#"<chromatogram index="9" id="TIC" defaultArrayLength="0"><cvParam cvRef="MS" accession="MS:1000235" name="total ion current chromatogram"/></chromatogram>"#;
+    assert!(text.contains("</run>") && !text.contains("<chromatogramList"));
+    let plain = dir.join("empty_trace.mzML");
+    std::fs::write(&plain, text.replace("</run>", &format!(r#"<chromatogramList count="1" defaultDataProcessingRef="dp">{empty}</chromatogramList></run>"#))).unwrap();
+    let gz = dir.join("empty_trace.mzML.gz");
+    let zipped = Command::new("python3")
+        .arg("-I")
+        .arg("-c")
+        .arg("import gzip,shutil,sys; shutil.copyfileobj(open(sys.argv[1],'rb'), gzip.open(sys.argv[2],'wb'))")
+        .arg(&plain)
+        .arg(&gz)
+        .status()
+        .is_ok_and(|s| s.success());
+    assert!(zipped);
+    let count = |f: &Path| {
+        let o = cli(&["file", "info", f.to_str().unwrap(), "--json"]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let doc: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        doc.pointer("/files/0/samples/0/items/items/0/info/chromatograms")
+            .and_then(|v| v.as_i64())
+            .unwrap()
+    };
+    let (a, b) = (count(&plain), count(&gz));
+    assert_eq!(a, b);
+    assert!(a >= 1);
     let _ = std::fs::remove_dir_all(&dir);
 }
