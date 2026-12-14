@@ -95,16 +95,6 @@
       "crates/mzlab-core/tests/mzml_extra_arrays.rs"
     ]
   },
-  "NOISE-FLAT": {
-    "branch": "codex/noise-flat",
-    "checkout": "792d04b699b24d079c6acb9b07237471",
-    "expires": 1797321319,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/peakq_lr.rs",
-      "crates/mzlab-core/tests/peak_analytical.rs"
-    ]
-  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
