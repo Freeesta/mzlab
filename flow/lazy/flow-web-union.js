@@ -2,7 +2,7 @@
 // Flow (administrator mode): features.union in this browser. The feature tables of the series (one alignment of the same plan per series, kept in OPFS, or the table a `table.filter` view of it
 // stands for: `F.liveJobs.tableOf`) are written as CSV by `flow_series_csv` of the `flowtab` .wasm (`mzlab_feat::union::series_csv`, with a `polarity` column only when the tables' polarities differ) and joined by `union_tables` of the `rotte` .wasm (the rust worker op `lr_union`:
 // `series_union::run`, the function `flow run` calls), so the bytes are the same and flowtab does not carry the join. Both are kept like the two outputs of quant.targets: `<id>.csv` and, under `<id>.union`,
-// `<id>.union.json`; the job cache holds one {name, text} per key, so the document is a second entry, `<key>-union`, and a hit needs both. With `blanks` and `samples` wired
+// `<id>.union.json`; a series can also be a CSV target list of the plan (`file:marked.csv`). The job cache holds one {name, text} per key, so the document is a second entry, `<key>-union`, and a hit needs both. With `blanks` and `samples` wired
 // the list gains the contaminant columns: `flow_union_flag` of the `interp` .wasm (`mzlab_feat::contaminant::flag_list`, same bytes as `flow run`). English only.
 (() => {
   "use strict";
@@ -19,11 +19,16 @@
   /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
   const asError = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e; };
 
+  /** a series that is a CSV target list of the plan (`file:marked.csv`, the points marked on the map: `union::plain_csv`), from the texts the page holds, else null @param {any} x @param {any} inst @param {number} k */
+  const listOf = async (x, inst, k) => {
+    const ref = String(F.refs(inst, "table")[k] || ""), t = ref.startsWith("file:") && x.S.samplesJson && x.S.samplesJson[ref.slice(5)];
+    return typeof t === "string" ? { key: await J().sha(t), read: async () => enc(t), name: ref.slice(5) } : null;
+  };
   /** features.union @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), n = F.refs(inst, "table").length, tabs = [], rb = await G.MZLAB_RUST_READY;
     if (!rb || rb.disabled || !rb.rpc) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    for (let k = 0; k < n; k++) { const t = await J().tableOf(x, p, inst, "table", k); if (!t) { await x.call("block", { job: j, by: "platform.computer" }); return {}; } tabs.push(t); }
+    for (let k = 0; k < n; k++) { const t = await J().tableOf(x, p, inst, "table", k) || await listOf(x, inst, k); if (!t) { await x.call("block", { job: j, by: "platform.computer" }); return {}; } tabs.push(t); }
     if (!tabs.length) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // the contaminant columns need the blanks and their samples together: one without the other blocks, never a silent plain list
     const check = F.refs(inst, "blanks").length > 0 || F.refs(inst, "samples").length > 0, samples = check ? samplesText(x, inst) : "";
