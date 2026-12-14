@@ -63,6 +63,7 @@
   },
   "SEARCH-MS2-FORMULA": {
     "branch": "claude/search-ms2-formula-4741",
+    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
     "expires": 1797285612,
     "owner": "Claude",
     "paths": [
