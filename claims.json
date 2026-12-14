@@ -176,16 +176,5 @@
       "tests_e2e/e2e_registro.py",
       "tests_e2e/e2e_sample_time.py"
     ]
-  },
-  "XIC-LENS-PRECURSOR-FLAG": {
-    "branch": "claude/xic-lens-precursor",
-    "checkout": "8b9c43c42da443a295611c10f1c1988e",
-    "expires": 1797286335,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/xic-lente.js",
-      "tests/test_xic_lente_flag.py",
-      "tests_e2e/e2e_hr_dda.py"
-    ]
   }
 }
