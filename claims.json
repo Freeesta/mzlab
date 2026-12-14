@@ -80,6 +80,7 @@
   },
   "MS1-LIB-SEARCH": {
     "branch": "claude/ms1-ctx-library-search",
+    "checkout": "266a765b169440029b92eb757fd58414",
     "expires": 1797302256,
     "owner": "Claude",
     "paths": [
