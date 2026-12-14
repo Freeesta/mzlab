@@ -16,7 +16,7 @@
   const W = window;
 
   /** @typedef {{ pool: any, files: {path: string, file: File}[], root: string, list: {pol: string, id: number}[], index: number, host: HTMLElement,
-   *   dir?: any, dirPath?: string, onSaved: (text: string, path: string) => Promise<void> | void, say?: (m: string, err?: boolean) => void }} Ctx */
+   *   dir?: any, onSaved: (text: string, path: string) => Promise<void> | void, say?: (m: string, err?: boolean) => void }} Ctx */
   /** @type {{ ctx: Ctx | null, rev: any, zoom: {lo: number, hi: number} | null, span: [number, number], busy: boolean }} */
   const st = { ctx: null, rev: null, zoom: null, span: [0, 1], busy: false };
 
@@ -232,7 +232,7 @@
     try { localStorage.setItem(REVIEWER_KEY, d.decided_by); } catch (_) { /* optional */ }
     st.busy = true; q("#bn-save").disabled = true; say("Saving…");
     try {
-      const r = await ctx.pool.attributioDecision(ctx.files, ctx.root, JSON.stringify(d), ctx.dirPath || "");
+      const r = await ctx.pool.attributioDecision(ctx.files, ctx.root, JSON.stringify(d));
       const path = r.summary.path, name = path.split("/").pop() || "feature_decisions.csv";
       const wrote = r.summary.written || await writeInFolder(ctx.dir, path, r.text);
       if (!wrote) download(name, r.text);
