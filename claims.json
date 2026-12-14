@@ -138,6 +138,15 @@
       "tools/mzml_variants.py"
     ]
   },
+  "NIGHT-MENU": {
+    "branch": "claude/night-draw-menu",
+    "expires": 1797264630,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/panel-menu.js",
+      "tests_e2e/e2e_blocco1.py"
+    ]
+  },
   "OPENING-OFF": {
     "branch": "codex/opening-off",
     "checkout": "9d02b9b29184407eb4e1c7f7f9e930fc",
