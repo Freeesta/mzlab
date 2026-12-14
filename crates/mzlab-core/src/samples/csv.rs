@@ -274,7 +274,12 @@ pub fn read(text: &str, sep: Option<char>, declared: &[Column]) -> Result<Table>
         if cells.len() > head.len() {
             return Err(bad(row, ""));
         }
-        let cell = |i: usize| cells.get(i).map(|c| c.0.as_ref()).unwrap_or("");
+        let cell = |i: usize| {
+            cells
+                .get(i)
+                .map(|c| crate::csv_safe::strip_guard(c.0.as_ref()))
+                .unwrap_or("")
+        };
         let mut c = Sample::new("", "", r as u32 + 1);
         for (i, h) in heads.iter().enumerate() {
             match h {
@@ -396,13 +401,37 @@ pub fn write(t: &Table, sep: char) -> String {
     for c in &t.samples {
         let mut cells: Vec<String> = FIXED
             .iter()
-            .map(|f| quote(&fixed(c, f), sep, false))
+            .map(|f| {
+                let v = fixed(c, f);
+                let text = matches!(
+                    *f,
+                    "file"
+                        | "sub_sample"
+                        | "sample_id"
+                        | "matrix"
+                        | "batch"
+                        | "group"
+                        | "series"
+                        | "concentration_unit"
+                        | "note"
+                        | "compound"
+                );
+                quote(
+                    &if text {
+                        crate::csv_safe::text_cell(&v).into_owned()
+                    } else {
+                        v
+                    },
+                    sep,
+                    false,
+                )
+            })
             .collect();
         for n in &names {
             cells.push(match c.extra_of(n) {
                 None => String::new(),
                 Some(Cell::Number(x)) => format!("{x}"),
-                Some(Cell::Text(s)) => quote(s, sep, s.is_empty()),
+                Some(Cell::Text(s)) => quote(&crate::csv_safe::text_cell(s), sep, s.is_empty()),
             });
         }
         out.push('\n');

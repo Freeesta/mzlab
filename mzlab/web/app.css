@@ -133,17 +133,18 @@ header #newrun[hidden]{display:inline-flex!important;visibility:hidden}
 /* header texts are translated before the first paint (index.html): its space is kept, invisible, until then */
 html.i18n-wait body>:not(header){visibility:hidden}html.i18n-wait header{visibility:hidden}html.i18n-wait header :is(#np-set,#sb-toggle,#fs-btn,.hq){visibility:visible}header .ib .ic{min-width:16px;min-height:16px}
 /* toolbar of the header */
-#stbar{flex:1 1 0;min-width:0;height:30px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden;white-space:nowrap}
+#stbar{flex:1 1 0;min-width:0;height:30px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;gap:3px;overflow:hidden;white-space:nowrap}
 @media (max-width:760px){header{flex-wrap:wrap}#nav{flex-wrap:wrap;min-width:0}#stbar{flex:1 1 100%;order:20;justify-content:flex-start}}
 #stbar .tb{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;min-height:30px;flex:none;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1))}
 #stbar .tb:hover{background:var(--soft)}
+header #newrun{border-color:transparent;border-radius:var(--r-ctl)}
+header #newrun:hover{background:var(--soft)}
+#stbar .tb{justify-content:center}
+#stbar .tb[aria-expanded=true]{background:var(--tint);color:var(--accent)}
 #stbar .tb .ti{display:inline-flex;color:var(--accent)}
 #stbar .tb .tl{display:none}
 /* label levels, chosen by barra.js from the measured space: lab-all (words on every button), lab-main (only on the main tools), none */
 #stbar.lab-all .tb .tl,#stbar.lab-main .tb[data-main] .tl{display:inline}
-#stbar.lab-all .tb,#stbar.lab-main .tb[data-main]{border-color:var(--line);border-radius:999px;padding:4px 5px 4px 4px}
-#stbar.lab-all .tb-split .tb-main,#stbar.lab-main .tb-split .tb-main[data-main]{border-radius:999px 0 0 999px}
-#stbar.lab-all .tb-split .tb-car,#stbar.lab-main .tb-split .tb-main[data-main]+.tb-car{border-color:var(--line);border-radius:0 999px 999px 0;padding:4px 6px 4px 4px}
 #stbar.lab-all .tb.on,#stbar.lab-all .tb[aria-pressed=true],#stbar.lab-main .tb.on[data-main],#stbar.lab-main .tb[data-main][aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
 #stbar .tb.on,#stbar .tb[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
 /* an active split button is one control: the caret takes the state of the main part */
@@ -730,7 +731,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @media(max-width:900px){#flist .ldtab{min-width:1060px}#wtable{min-width:0;max-width:100%}}
 @media(pointer:coarse){#sb-toggle{min-height:40px}}
 /* Second toolbar of Data (#tools): ONE row at every width, so the work area below never moves. The row never wraps (a wrapped group dragged its divider and «Method» to a second row);
-   its height is reserved (also empty, in the upload view); the file selector shrinks first (container width, not viewport), then the «+ panel» group scrolls sideways (keyboard focus scrolls it);
+   its height is reserved (also empty, in the upload view); the file selector shrinks first (container width, not viewport), then the Add group shortens to icons and finally a menu;
    the groups keep the order file | add | undo-redo-close ... Method, the dividers sit between groups only */
 #tools{flex-wrap:nowrap;align-items:center;min-height:32px;container:tools/inline-size;min-width:0;overflow-x:auto;scrollbar-width:none}#tools::-webkit-scrollbar{display:none}
 @media (pointer:coarse){#tools{min-height:40px}}
@@ -745,11 +746,38 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 5px,transparent 5.5px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
-@container tools (max-width:1180px){#tools>#g-add{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)}}
+#tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
+#tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
+#tools>#g-add.adaptive button{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;padding-inline:5px;min-width:var(--target);white-space:nowrap}
+#tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
+#tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
+#tools>#g-add.adaptive .brief span{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none}
+#tools>#g-add.adaptive svg{flex:none}
+@media(pointer:coarse){#tools>#g-add.adaptive{--target:44px}html:not(.phone) header #stbar{min-width:172px}}
+@container tools (width < 800px){
+ #tools>#g-add.adaptive{flex-basis:0}
+ #tools>#g-add.adaptive:not([hidden])~.sp{flex:none;width:0}
+}
+@container tools (width < 560px){
+ #tools:has(>#g-add.adaptive) #g-file{min-width:0;flex:0 1 173px}
+ #tools:has(>#g-add.adaptive) #navfile{gap:1px}
+ #tools:has(>#g-add.adaptive) #fsel{min-width:65px;max-width:76px}
+ #tools:has(>#g-add.adaptive) #g-tools{gap:0}
+ #tools:has(>#g-add.adaptive) #g-tools button{padding-inline:3px}
+}
+@container tools (width < 490px){
+ #tools:has(>#g-add.adaptive:not([hidden])) #np-method span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #tools:has(>#g-add.adaptive:not([hidden])) #np-method{justify-content:center;min-width:36px;padding:4px}
+}
+@container tools (width < 410px){
+ #tools:has(>#g-add.adaptive) :is(#navfile,#g-tools) button{min-width:30px;padding-inline:3px}
+ #tools:has(>#g-add.adaptive) #fsel{min-width:50px;padding-left:17px}
+ #tools:has(>#g-add.adaptive) .tbx+.tbx{padding-left:3px}
+}
 /* the tick boxes of the side list (file, precursor row, group header) are one control: a 24 px target (WCAG 2.2 target size) that draws a 14 px box (checked, indeterminate, hover and focus included) */
 #flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall){appearance:none;-webkit-appearance:none;position:relative;width:24px;height:24px;margin:0;flex:none;border:0;background:none;cursor:pointer}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall)::before{content:"";position:absolute;inset:5px;box-sizing:border-box;border:2.5px solid var(--fc,var(--muted));border-radius:3px;background:var(--panel)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::before{background:var(--fc,var(--accent));border-color:var(--fc,var(--accent))}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::after{content:"";position:absolute;left:9.5px;top:6px;width:4px;height:8px;border:solid var(--fc-on,var(--on-accent));border-width:0 2px 2px 0;transform:rotate(45deg)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled{cursor:default}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled::before{opacity:.5}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):not(:disabled):hover::before{border-color:var(--ink)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::before{background:var(--accent);border-color:var(--accent)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::after{content:"";position:absolute;left:7px;top:11px;width:10px;height:2px;background:var(--on-accent)}
 /* narrow screens: tighter tab padding so the tabs plus the tools still fit two header rows; #nav keeps one fixed width (min width 178 px) */
-@media (max-width:600px){html:not(.phone) #nav button{padding:6px 7px}html:not(.phone) #nav{min-width:calc(178px*var(--z,1));order:1}html:not(.phone) header .hq{order:2}html:not(.phone) header #fs-btn{order:3}html:not(.phone) header #sb-toggle{order:1}html:not(.phone) header #np-set{order:5}html:not(.phone) #stbar{flex-basis:80px;min-width:112px}html:not(.phone) #g-tools button{min-height:24px}}
+@media (max-width:600px){html:not(.phone) #nav button{padding:6px 7px}html:not(.phone) #nav{min-width:calc(178px*var(--z,1));order:1}html:not(.phone) header .hq{order:2}html:not(.phone) header #fs-btn{order:3}html:not(.phone) header #sb-toggle{order:1}html:not(.phone) header #np-set{order:5}html:not(.phone) #stbar{flex-basis:80px;min-width:140px}html:not(.phone) #g-tools button{min-height:24px}}
 .tp-pop{display:flex;flex-direction:column;gap:6px;padding:8px 10px;max-width:min(520px,calc(100% - 12px));z-index:40;overflow:hidden}.tp-pop>*{flex:none}.tp-pop>.tp-sc{flex:0 1 auto;min-height:48px}.tp-facts{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:calc(12px*var(--tz,1))}.tp-ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.tp-ctl label{display:inline-flex;gap:4px;align-items:center}.tp-ctl input[type=number],.tp-ctl input[data-num]{width:5em;min-height:24px}.tp-ctl select{min-height:24px}.tp-chk input{min-width:24px;min-height:24px}@media (pointer:coarse){.tp-pop .tp-chk input{width:24px;height:24px;min-width:24px;min-height:24px}}   /* as the other pop-ups: a 40 px box would sit far from its label */.tp-sc{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px}.tp-sc table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1))}.tp-sc th,.tp-sc td{padding:2px 8px;text-align:right;white-space:nowrap}.tp-sc th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line)}.tp-ft{display:flex;gap:8px;align-items:center}.it-pop{max-width:min(640px,calc(100% - 12px))}.it-body{display:flex;flex-direction:column;gap:6px}.it-pop .tp-sc tbody th{text-align:left;font-weight:600}.it-pop tr[data-mz]{cursor:pointer}.it-pop tr[data-mz]:hover,.it-pop tr[data-mz]:focus-visible{background:var(--hover,var(--line));outline:none}.tp-ft .bt,.tpb{min-height:24px;min-width:24px}.tp-sc:focus-visible,.tpb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.tpb,.tp-ft .bt,.tp-ctl input,.tp-ctl select{min-height:40px;min-width:40px}}
 .areacopied{position:fixed;transform:translateX(-50%);pointer-events:none;z-index:60;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:4px;font-size:calc(12px*var(--tz,1));opacity:0;transition:opacity .15s}.areacopied.show{opacity:1}.areacopied.bad{background:var(--bad);color:var(--on-accent)}@media (prefers-reduced-motion:reduce){.areacopied{transition:none}}
 /* Draw: touch targets of at least 24 px (WCAG 2.5.8), a header that keeps its right-hand buttons, a canvas that scrolls to just below the sticky header */
@@ -879,9 +907,9 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 /* header: the panels button and the tabs are one height and sit on the same centre line; the icon is 24 px */
 @media(min-width:900px){html:not(.phone) header{gap:var(--s2)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);padding:0}html:not(.phone) #nav{box-sizing:border-box;height:var(--hdr-h);margin-left:0}}
 #sb-toggle .ti svg{width:24px;height:24px}
-/* header controls on one line and one height (--hdr-h, the height of the tabs): labelled buttons are pills, icon-only buttons are bare 34 px squares that show a fill on hover (fewer borders) */
+/* Header controls share the tab height. Keep the outline for focus and the tint for selection. */
 :root{--hdr-h:34px}@media (pointer:coarse){:root{--hdr-h:40px}}   /* a finger needs 40 px (iPad): the header follows the tabs at that height */
-@media(min-width:900px){html:not(.phone) header #stbar{height:var(--hdr-h);min-height:var(--hdr-h)}html:not(.phone) header :is(.tb,#tb-search,#newrun){box-sizing:border-box;height:var(--hdr-h);min-height:0;padding-top:0;padding-bottom:0;border-radius:999px;display:inline-flex;align-items:center}html:not(.phone) header #newrun{background:transparent}
+@media(min-width:900px){html:not(.phone) header #stbar{height:var(--hdr-h);min-height:var(--hdr-h)}html:not(.phone) header :is(.tb,#tb-search,#newrun){box-sizing:border-box;height:var(--hdr-h);min-height:0;padding-top:0;padding-bottom:0;display:inline-flex;align-items:center}html:not(.phone) header #newrun:not(:hover){background:transparent}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]){box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);min-width:0;min-height:0;margin:0;padding:0;border-radius:var(--r-ctl);border-color:transparent;background:transparent;color:var(--muted)}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{background:var(--soft);color:var(--ink)}}
 /* Data shares the header with Drawing. Keep its icon tint independent of the labels. */
@@ -897,3 +925,5 @@ header:has([data-v=data].on) :is(#sb-toggle,#fs-btn,#np-set,#newrun,#np-addloss,
 #v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
  vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
 }
+/* Close the rounded corners while charts pass underneath the sticky toolbar. */
+header.scrolled ~ #v-data #pbar{border-radius:0;box-shadow:inset 2px 0 var(--pc,var(--accent)),0 -1px var(--bg),0 4px var(--bg)}

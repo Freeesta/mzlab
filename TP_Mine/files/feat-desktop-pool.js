@@ -168,9 +168,9 @@ export function createDesktopPool(opts = {}) {
     },
     /** the Banco 2b: the review of one feature of the folder, the object of the native route `feat/attributio/review` @param {{ path: string, file: File }[]} files @param {string} root @param {string} pol @param {number} id */
     async attributioReview(files, root, pol, id) { return json("feat/attributio/review", { root, kind: "review", pol, id, files: await texts(files) }); },
-    /** the decisions file after a decision (JSON text); with `folder` (the path of the campaign folder on disk) the app writes it there @param {{ path: string, file: File }[]} files @param {string} root @param {string} decision @param {string} [folder] */
-    async attributioDecision(files, root, decision, folder) {
-      const r = await json("feat/attributio/review", { root, kind: "decision", decision, folder: folder || "", files: await texts(files) });
+    /** the decisions file after a decision (JSON text); the app writes nothing, the page saves it through the folder handle or downloads it @param {{ path: string, file: File }[]} files @param {string} root @param {string} decision */
+    async attributioDecision(files, root, decision) {
+      const r = await json("feat/attributio/review", { root, kind: "decision", decision, files: await texts(files) });
       return { summary: { path: r.path, added: r.added, replaced: r.replaced, unchanged: r.unchanged, written: r.written }, text: r.text };
     },
     /** an export of the folder (schymanski | publication | quantify | gradient | evidence): the native route `feat/attributio/export`, same answer as the pool of the browser @param {{ path: string, file: File }[]} files @param {string} root @param {string} kind @param {{ matrix?: string, generated?: string }} [extra] */

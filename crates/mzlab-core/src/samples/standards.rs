@@ -41,6 +41,7 @@ fn role(s: &Sample) -> &'static str {
 
 /// At a record boundary the standards reader strips a BOM and skips comments.
 fn cell(s: &str) -> String {
+    let s = &*crate::csv_safe::text_cell(s);
     if s.starts_with(['#', '\u{feff}']) || s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

@@ -60,7 +60,6 @@ fn a_data_ms_record_that_does_not_frame_ends_the_read() {
     assert_eq!((d.records.len(), d.missing, d.damaged), (2, 1, 0));
 }
 
-#[cfg(feature = "estesi")]
 /// `bytes` of `encode_data_ms` with every record flagged as a SIM scan (low byte of the flag word 3, as ChemStation writes `dataSim.ms`).
 fn as_sim(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
     let mut at = 0x140;
@@ -132,7 +131,6 @@ fn a_scan_sim_run_reads_both_files_in_time_order() {
     assert!(doc.contains("dataSim.ms: could not be read"), "{doc}");
 }
 
-#[cfg(feature = "estesi")]
 #[test]
 fn a_record_flagged_sim_is_a_sim_scan_without_a_method() {
     use mzlab_core::agilent::SCAN_SIM;
@@ -201,4 +199,24 @@ fn the_engine_hands_scan_sim_and_lc_msd_runs_to_the_module() {
     }
     let mut l = readers::open(set(&["g.D/data.ms"]), &Limits::sito()).unwrap();
     assert_eq!(l.index(0).unwrap().len(), 2);
+}
+
+#[cfg(feature = "estesi")]
+#[test]
+fn a_damaged_data_ms_next_to_a_good_sim_file_counts_the_scans_it_lost() {
+    let main = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
+    let mut broken = main.clone();
+    // the first record no longer frames: the file reads no scan, the two it declares are lost
+    broken[0x140..0x142].copy_from_slice(&999u16.to_be_bytes());
+    let sim = as_sim(encode_data_ms(&[(60300, vec![(2620, 5)])]), 1);
+    let d = AgilentD::open(
+        "scansim.D",
+        &Files {
+            data_ms: Some(&broken),
+            data_sim: Some(&sim),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!((d.records.len(), d.missing, d.damaged), (1, 0, 2));
 }

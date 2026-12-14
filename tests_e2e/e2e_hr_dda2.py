@@ -39,7 +39,7 @@ try:
             show_scan(pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2._scan.rt})()") + 0.15)
             right_click("t.s1._a.lbls.find(l=>l.nb&&Math.abs(l.ion-364.0737)<0.002)")
             t = pg.inner_text("#ctx"); print(t)
-            assert "Average MS2 of ion" in t and "Follow ion in MS2" in t, t
+            assert "Average MS2 of ion" in t and ("Follow ion in MS2" in t or "More panel actions" in t), t      # a long menu moves its last entries under «More panel actions» (panel-menu.js)
             pg.click("#ctx >> text=Average MS2 of ion"); pg.wait_for_timeout(2500)
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {n:t.s2.avg&&t.s2.avg.length,title:t.s2.title,cap:t.s2.leg.textContent,pk:t.s2._a.data[0].d.mz.length}})()"); print(v)
             assert v["n"] and 2 <= v["n"] <= 5 and v["title"].startswith("Average of ") and "364.073" in v["title"] and "average of " in v["cap"], v

@@ -7,7 +7,8 @@ license.workspace = true
 
 [features]
 # one feature per family (docs/agenti/readers-module.md); `tutte` is for the desktop app and for cargo test
-aperti = ["mzlab-core/precursori"]
+# the zstd arrays of an mzML (MS:1003780) are unpacked by ruzstd inside this module, never by the engine
+aperti = ["mzlab-core/precursori", "dep:ruzstd"]
 andi = []
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
 agilent = []
@@ -35,6 +36,8 @@ ruzstd = { version = "0.9", optional = true, default-features = false, features 
 libc = "0.2"
 
 [dev-dependencies]
+# the zstd encoder of the tests of the zstd arrays
+ruzstd = { version = "0.9", default-features = true }
 # the engine side of tests/sciex_dad_method.rs: the mzML of the module read back as the engine reads it (`Mzml::dad`, `/api/uvspec`)
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["estesi", "indice", "mappa-dad"] }
 # the tests check the keys of method/1 against its schema

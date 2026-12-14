@@ -86,7 +86,7 @@
       try { localStorage.setItem(KEY(), f.by.value.trim()); } catch (_) { /* optional */ }
       try {
         const d = F.reviewDecision(rev, { level, group, note: f.note.value.trim(), by: f.by.value.trim() });
-        const r = await (await G.ATTRIBUTIO_CORE.pool()).attributioDecision(c.files, c.root, JSON.stringify(d), "");
+        const r = await (await G.ATTRIBUTIO_CORE.pool()).attributioDecision(c.files, c.root, JSON.stringify(d));
         st.text = r.text; st.path = r.summary.path;
         // a folder chosen with the browser's picker takes the decisions file in place; else it stays in memory and the button downloads it
         if (c.dir) st.wrote = !!(r.summary.written || await G.ATTRIBUTIO_BANCO.writeInFolder(c.dir, st.path, r.text));

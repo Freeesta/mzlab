@@ -18,11 +18,10 @@ const BARRA = (() => {
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
   const AUTO_W = 1100;              // below this width the panel hides by itself (the first thing to go, before the charts); a tool button brings it back
-  const PHONE_W = 600;
-  const MAIN = new Set(["file", "calc", "addloss", "lists", "scan", "form", "idn"]);      // the tools that keep their words longest
+  const MAIN = new Set(["file", "libraries", "idn"]);
   const LEVELS = ["all", "main", "none"];
-  const HYST = 8;                   // px of slack asked before a richer level comes back (no flicker at the edge)
-  const DROP_ORDER = ["ptable", "qaqc", "lists", "addloss", "idn", "form", "scan"];       // first to go from the bar, in this order: Search lists them (File and Search never go)
+  const HYST = 8;                   // px of slack before labels return
+  const LIBRARIES = ["libs", "lists", "labcont"];
 
   let _tab = "file";
   let _prev = "";                   // the tool shown before the current one while the panel stayed open: a second click on the current one goes back to it
@@ -43,7 +42,10 @@ const BARRA = (() => {
   let _mounted = false;
   let /** @type {HTMLElement | null} */ _opener = null;
   let /** @type {Element | null} */ _before = null;
-  let _dropped = new Set();
+  const _dropped = new Map();
+  /** @type {((bar: HTMLElement, dropped: Map<string, string>) => boolean) | undefined} */
+  let collapse;
+  let _compact = false;
   let _lvl = "none";
   let _fitRaf = 0;
   const _fitStats = { n: 0, last: 0, max: 0 };
@@ -73,12 +75,14 @@ const BARRA = (() => {
   const QI = (/** @type {string} */ k) => (typeof QICON !== "undefined" ? QICON.get(k, 16).replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"') : "");
   const /** @type {Record<string, string>} */ ICONS = {
     file: IC('<path d="M3 2.5h6.5l3.5 3.5v7.5H3z"/><path d="M9.5 2.5V6H13"/>'),
+    libraries: IC('<rect x="1.5" y="2.5" width="3" height="11" rx=".8"/><rect x="5.5" y="2.5" width="3" height="11" rx=".8"/><path d="m9.5 3.5 2.8-.7 2.3 10-2.8.7z"/>'),
+    chemistry: IC('<path d="M5 2h6M6 2v5l-3.5 5.3a1 1 0 0 0 .9 1.7h9.2a1 1 0 0 0 .9-1.7L10 7V2M5 10h6"/>'),
     hdr: IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5 6h6M5 8.5h6M5 11h3"/>'),
     lst: IC('<path d="M3 4h10M3 8h10M3 12h10"/><circle cx="1.6" cy="4" r=".6"/><circle cx="1.6" cy="8" r=".6"/><circle cx="1.6" cy="12" r=".6"/>'),
     fil: IC('<path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/>'),
     cmp: IC('<path d="M2 12l3-8 3 8M3.2 9h3.6"/><path d="M10 5h4M10 8h4M10 11h4"/>'),
     iso: IC('<path d="M3 13V8M6 13V4M9 13V7M12 13V10"/>'),
-    idn: IC('<path d="M3 2.5h8a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z"/><path d="M3 11.5a2 2 0 0 1 2-2h8"/>'),
+    idn: IC('<circle cx="7" cy="7" r="5.2"/><path d="M4.6 8.5v-2M7 8.5V4.4M9.4 8.5v-1M11 11l3.2 3.2"/>'),
     stat: IC('<path d="M2.5 13.5h11"/><path d="M4 11V8M7 11V4M10 11V6.5M13 11V9" stroke-linecap="round"/>'),
     qaqc: IC('<path d="M2.5 13.5h11"/><path d="M3.5 10l2.5-3 2.5 2 3-5"/><circle cx="11.5" cy="4" r="1" fill="currentColor"/>'),
     more: IC('<circle cx="3.5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.5" cy="8" r="1" fill="currentColor"/>'),
@@ -144,8 +148,8 @@ const BARRA = (() => {
     { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
     // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
-    { id: "libs", search: true, group: "tools", ic: () => ICONS.idn, run: () => window.LIB && LIB.open() },      // load, download and manage the spectral libraries: any file, or none
-    { id: "labcont", feature: "lists", search: true, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
+    { id: "libs", bar: false, group: "tools", ic: () => ICONS.libraries, run: () => window.LIB && LIB.open() },      // load, download and manage the spectral libraries: any file, or none
+    { id: "labcont", feature: "lists", bar: false, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
     { id: "bio", bar: false, link: true, ic: () => ICONS.ext, run: () => window.openBT && window.openBT() }
   ];
@@ -162,7 +166,7 @@ const BARRA = (() => {
   /** @type {(id: any) => any} */
   const byId = id => CMD.find(c => c.id === id);
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
-  const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && e.offsetParent !== null; };
+  const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && !!(e.offsetParent || e.closest("#g-add.deck") && Q1("#g-add")?.offsetParent); };
   const isoSpec = () => (E.active && E.active.type === "spec" && E.panels.includes(E.active) ? E.active : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"));
   const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inData() && c.lr();
   /** @param {Bag} c @returns {boolean} */
@@ -173,7 +177,10 @@ const BARRA = (() => {
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());
   const lab = (/** @type {Bag} */ c) => t(`cmd.${c.id}.lab`);
   const name = (/** @type {Bag} */ c) => t(`cmd.${c.id}.name`);
-  const tip = (/** @type {Bag} */ c) => t(`cmd.${c.id}.tip`);
+  const tip = (/** @type {Bag} */ c) => {
+    const text = t(`cmd.${c.id}.tip`);
+    return c.id === "search" && typeof AZIONI !== "undefined" ? text + "  " + AZIONI.keyText({ mod: true, key: "k", where: "view" }) : text;
+  };
 
   // ---------------------------------------------------------------- state
   function loadState() {
@@ -431,7 +438,7 @@ const BARRA = (() => {
     const own = c.item ? byId(c.item) : c;
     const el = root.querySelector(`[data-cmd="${own.id}"]`);
     if (el && el.offsetParent !== null) return el.classList.contains("tb-split") ? el.querySelector(".tb-main") : el;
-    return root.querySelector('[data-cmd="more"]');
+    return root.querySelector(`[data-cmd="${_dropped.get(own.id)}"]`);
   }
 
   function show(/** @type {string} */ id, /** @type {Bag} */ opt = {}) {
@@ -532,8 +539,8 @@ const BARRA = (() => {
 
   // ---------------------------------------------------------------- toolbar
   function btnHtml(/** @type {Bag} */ c, /** @type {string} */ extra = "") {
-    const dom = c.dom ? ` id="${c.dom}"` : "";
-    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(name(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
+    const dom = c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : c.dom ? ` id="${c.dom}"` : "";
+    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : name(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
   }
   const EHs = (/** @type {unknown} */ s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -551,15 +558,16 @@ const BARRA = (() => {
     const hadFocus = bar.contains(document.activeElement) ? /** @type {Element} */ (document.activeElement).getAttribute("data-cmd") || /** @type {Element} */ (document.activeElement).getAttribute("data-cmd-main") || /** @type {Element} */ (document.activeElement).getAttribute("data-cmd-car") : null;
     const common = CMD.filter(c => !c.hr && !c.item && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
     const hr = CMD.filter(c => c.hr);
-    let h = common.map(c => btnHtml(c)).join("");
-    h += `<span class="tb-sep" role="separator" data-hrgrp="1"></span>`;
+    const menu = (/** @type {string} */ id) => btnHtml({ id, menu: true, ic: () => ICONS[id] });
+    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") + menu("chemistry") : "")).join("");
+    h += `<span class="tb-sep" role="separator" aria-orientation="vertical" data-hrgrp="1"></span>`;
     h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb"))).join("");
-    h += `<span class="tb-sep" role="separator" data-sep2="1"></span>`;
+    h += menu("more") + `<span class="tb-sep" role="separator" aria-orientation="vertical" data-sep2="1"></span>`;
     h += CMD.filter(c => c.bar === "end").map(c => btnHtml(c)).join("");
     bar.innerHTML = h;
     bar.querySelectorAll("button[data-cmd]").forEach((/** @type {HTMLElement} */ b) => {
       const c = byId(b.dataset.cmd);
-      b.onclick = () => { if (c && c.run) c.run(null, b); };
+      b.onclick = () => { if (c) c.run(null, b); else openGroupMenu(b); };
     });
     bar.querySelectorAll("[data-cmd-main]").forEach((/** @type {HTMLElement} */ b) => {
       b.onclick = () => { _opener = null; toggleItem(lastOk(byId(b.dataset.cmdMain))); };
@@ -588,12 +596,23 @@ const BARRA = (() => {
       const el = bar.querySelector(`[data-cmd="${c.id}"]`);
       if (el) el.hidden = !onBar(c) || _dropped.has(c.id);
     });
-    const hrOn = isHrMode() && inData();
+    for (const id of ["chemistry", "more"]) {
+      const b = bar.querySelector(`[data-cmd="${id}"]`);
+      if (b) b.hidden = ![..._dropped.values()].includes(id);
+    }
+    const hrOn = CMD.some(c => c.hr && onBar(c) && !_dropped.has(c.id));
     bar.querySelector('[data-hrgrp]').hidden = !hrOn;
-    const s2 = bar.querySelector("[data-sep2]"); if (s2) s2.hidden = false;
+    bar.querySelector("[data-sep2]").hidden = _compact;
+  }
+
+  function markGroup() {
+    const owner = _dropped.get(byId(_tab)?.item || _tab);
+    document.querySelectorAll("#stbar [data-cmd][aria-haspopup]").forEach(b =>
+      b.classList.toggle("on", _open && (inData() || landing()) && b.dataset.cmd === owner));
   }
 
   function updateButtons() {
+    markGroup();
     const bar = Q1("#stbar");
     if (!bar) return;
     const open = _open && (inData() || landing());      // the empty landing shows the panel too: its button must read pressed
@@ -619,8 +638,7 @@ const BARRA = (() => {
     });
   }
 
-  // Measured layout: the richest label level that fits (words on all, on the main tools, none); then the least used groups move into
-  // Search's "Not in the bar" list. Never a second row, nothing cut. One measure per frame (schedFit), whatever fires it.
+  // First paint chooses labels before the grouping module loads.
   function setLevel(/** @type {string} */ lv) {
     const bar = /** @type {HTMLElement} */ (Q1("#stbar"));
     bar.classList.toggle("lab-all", lv === "all");
@@ -635,35 +653,37 @@ const BARRA = (() => {
     const bar = Q1("#stbar");
     if (!bar || !bar.offsetParent) return;
     const t0 = performance.now();
-    _dropped = new Set();
+    const active = document.activeElement;
+    const focus = bar.contains(active);
+    _dropped.clear();
+    _compact = false;
     syncVisibility();
-    const avail = () => bar.clientWidth;
-    const need = () => {
-      const kids = [...bar.children].filter(e => !(/** @type {HTMLElement} */ (e)).hidden);
-      const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
-      return kids.reduce((s, e) => { const cs = getComputedStyle(e); return s + e.getBoundingClientRect().width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); }, 0) + Math.max(0, kids.length - 1) * gap;
-    };
-    const phone = window.innerWidth < PHONE_W;        // very narrow: everything but File and Search leaves the bar (Search lists it)
-    const tryLv = phone ? ["none"] : LEVELS;
-    let chosen = tryLv[tryLv.length - 1];
-    for (const lv of tryLv) {
+    for (const lv of (innerWidth < 600 ? ["none"] : LEVELS)) {
       setLevel(lv);
-      const slack = LEVELS.indexOf(lv) < LEVELS.indexOf(_lvl) ? HYST : 0;
-      if (need() + slack <= avail()) { chosen = lv; break; }
+      if (lv === "none") {
+        if (collapse) {
+          for (const id of ["chemistry", "more"]) bar.querySelector(`[data-cmd="${id}"]`).hidden = false;
+          _compact = collapse(bar, _dropped);
+          syncVisibility();
+        }
+      } else {
+        const slack = LEVELS.indexOf(lv) < LEVELS.indexOf(_lvl) ? HYST : 0;
+        const kids = [...bar.children].filter(e => !e.hasAttribute("hidden"));
+        const first = kids[0].getBoundingClientRect(), last = kids[kids.length - 1].getBoundingClientRect();
+        if (Math.max(first.right, last.right) - Math.min(first.left, last.left) + slack > bar.clientWidth) continue;
+      }
+      _lvl = lv;
+      break;
     }
-    setLevel(chosen);
-    _lvl = chosen;
-    let i = 0;
-    while (i < DROP_ORDER.length && (need() > avail() || phone)) {      // a phone drops all of them
-      const id = DROP_ORDER[i++];
-      const c = byId(id);
-      if (!c || !onBar(c)) continue;
-      _dropped.add(id);
-      syncVisibility();
-    }
-    bar.dataset.dropped = [..._dropped].join(",");
+    bar.dataset.dropped = [..._dropped.keys()].join(",");
+    markGroup();
     const rov = bar.querySelector(".tb[tabindex='0']");
-    if (!rov || rov.hidden || rov.offsetParent === null) setRover(firstItem());
+    if (!rov || rov.closest("[hidden]")) {
+      const id = rov?.closest("[data-cmd]")?.dataset.cmd;
+      const next = bar.querySelector(`[data-cmd="${_dropped.get(id)}"]`) || firstItem();
+      setRover(next);
+      if (focus) next?.focus({ preventScroll: true });
+    } else if (focus && active !== document.activeElement) rov.focus({ preventScroll: true });
     const dt = performance.now() - t0;
     _fitStats.n++; _fitStats.last = dt; _fitStats.max = Math.max(_fitStats.max, dt);
   }
@@ -728,6 +748,7 @@ const BARRA = (() => {
 
   function openMenu(/** @type {HTMLElement} */ anchor, /** @type {Bag[]} */ rows) {
     closeMenu(false);
+    if (!rows.length) return;
     const m = document.createElement("div");
     m.id = "stmenu";
     m.setAttribute("role", "menu");
@@ -741,10 +762,11 @@ const BARRA = (() => {
       b.setAttribute("role", r.checked != null ? "menuitemradio" : "menuitem");
       if (r.checked != null) b.setAttribute("aria-checked", r.checked ? "true" : "false");
       if (r.dom) b.id = r.dom;
+      if (r.id) b.dataset.cmd = r.id;
       b.tabIndex = -1;
       b.innerHTML = `<span class="mi">${r.ic || ""}</span><span>${EHs(r.label)}</span>`;
       if (r.title) b.title = r.title;
-      if (r.dis) { b.className = "dim"; b.setAttribute("aria-disabled", "true"); b.title = r.dis; } else b.onclick = () => { closeMenu(false); r.fn(); };      // what the files cannot do: grey, reachable from the keys, the reason as its tooltip
+      if (r.dis) { b.className = "dim"; b.setAttribute("aria-description", r.dis); b.setAttribute("aria-disabled", "true"); b.title = r.dis; } else b.onclick = () => { closeMenu(false); r.fn(); };      // what the files cannot do: grey, reachable from the keys, the reason as its tooltip
       m.appendChild(b);
     });
     document.body.appendChild(m); window.CLOSABLE?.add(m, () => closeMenu(true), anchor, { x: false });
@@ -760,7 +782,7 @@ const BARRA = (() => {
       else if (e.key === "Home") { e.preventDefault(); btns[0].focus(); }
       else if (e.key === "End") { e.preventDefault(); btns[btns.length - 1].focus(); }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
-      else if (e.key === "Tab") { closeMenu(false); }
+      else if (e.key === "Tab") { closeMenu(true); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const a = /** @type {any} */ (m)._anchor; closeMenu(true); onBarKey(/** @type {KeyboardEvent} */ (/** @type {unknown} */ ({ target: a, key: e.key, preventDefault() {} }))); }
     });
   }
@@ -768,12 +790,19 @@ const BARRA = (() => {
   function groupRows(/** @type {Bag} */ c) {
     return c.items.filter((/** @type {string} */ id) => visible(byId(id))).map((/** @type {string} */ id) => {
       const it = byId(id);
-      return { label: name(it), ic: it.ic(), checked: lastOk(c) === it, dis: why(it), dom: null, fn: () => it.run() };
+      return { id, label: name(it), ic: it.ic(), checked: lastOk(c) === it, dis: why(it), dom: null, fn: () => it.run() };
     });
   }
   function openGroupMenu(/** @type {HTMLElement} */ anchor) {
-    if (Q1("#stmenu") && /** @type {Bag} */ (Q1("#stmenu"))._anchor === anchor) return closeMenu(true);
-    const rows = groupRows(byId(anchor.dataset.cmdCar));
+    if (anchor.getAttribute("aria-expanded") === "true") return closeMenu(true);
+    const group = anchor.dataset.cmd;
+    const ids = group === "libraries" ? LIBRARIES : CMD.filter(c => _dropped.get(c.id) === group).map(c => c.id);
+    const rows = anchor.dataset.cmdCar ? groupRows(byId(anchor.dataset.cmdCar)) : ids.flatMap(/** @returns {Bag[]} */ id => {
+      const c = byId(id);
+      if (!onBar(c)) return [];
+      if (c.items) return groupRows(c).map((/** @type {Bag} */ row) => ({ ...row, checked: null }));
+      return [{ id, label: name(c), ic: c.ic(), dis: why(c), title: tip(c), fn: () => c.run() }];
+    });
     if (rows.length) openMenu(anchor, rows);      // a group with no entry for the loaded data opens nothing (an empty menu has nothing to focus)
   }
   // ---------------------------------------------------------------- resizer (width of the drawer)
@@ -931,6 +960,9 @@ const BARRA = (() => {
     }, true);
 
     document.addEventListener("keydown", onBarKey);
+    Q1("#stbar")?.addEventListener("focusin", e => {
+      if (e.target instanceof HTMLElement && e.target.matches(".tb")) setRover(e.target);
+    });
 
     document.addEventListener("pointerdown", e => {
       const m = Q1("#stmenu");
@@ -1027,8 +1059,11 @@ const BARRA = (() => {
     init,
     primo,
     commands: CMD,
-    // the commands that are not a button of the bar at this width: the two web links and the tools that fit() dropped; Search lists them first
-    notInBar: () => CMD.filter(c => c.run && !c.items && !c.item && c.id !== "search" && visible(c) && _dropped.has(c.id)),
+    openMenu,
+    closeMenu,
+    setGrouping(/** @type {NonNullable<typeof collapse>} */ fn) { collapse = fn; if (_mounted) fit(); },
+    // Search also lists commands displaced into menus.
+    notInBar: () => CMD.filter(c => c.run && visible(c) && _dropped.has(c.item || c.id)),
     late: lateCmds,
     setTab: show,
     show,
