@@ -200,7 +200,7 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 12] = [
+static FAMILIES: &[&[Entry]] = &[
     features::TABLE,
     quant::TABLE,
     campaign::TABLE,
