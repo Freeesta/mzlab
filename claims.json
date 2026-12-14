@@ -19,16 +19,6 @@
       "tools/verifica.py"
     ]
   },
-  "MZML-TOLERANCE-TABLE": {
-    "branch": "claude/tolerance-table",
-    "checkout": "793daa4f477747bb986d484bf86cec4a",
-    "expires": 1797263719,
-    "owner": "Claude",
-    "paths": [
-      "docs/reader-tolerance.md",
-      "docs/studies/TOLERANT_READERS_STUDY.md"
-    ]
-  },
   "RAW-MS2-FIND-FILES": {
     "branch": "claude/raw-ms2-find-files",
     "checkout": "37b7319e4de5400498598e5f5d1bde52",
