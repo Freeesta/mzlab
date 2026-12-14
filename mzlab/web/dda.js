@@ -31,7 +31,17 @@ const DDA = (() => {
   }
   const ready = (/** @type {number} */ k) => store.get(keyOf(k)) || null;          // already loaded? (drawing code cannot wait)
   const preload = (/** @type {number} */ k) => get(k).catch(() => null);
-  const ms2Item = (/** @type {FileAperto} */ f) => E.files.find((/** @type {Bag} */ x) => x.kind === "ms2" && phys(x) === phys(f) && x.polarity === f.polarity) || E.files.find((/** @type {Bag} */ x) => x.kind === "ms2" && phys(x) === phys(f) && (!x.polarity || !f.polarity));
+  function ms2Item(/** @type {FileAperto} */ f) {
+    const missing = (/** @type {Bag} */ x) => !x.polarity || x.polarity === "unknown";
+    const candidates = E.files.filter((/** @type {FileAperto} */ x) => x.kind === "ms2" && phys(x) === phys(f));
+    if (!missing(f)) {
+      const exact = candidates.find((/** @type {FileAperto} */ x) => x.polarity === f.polarity);
+      if (exact) return exact;
+    }
+    // Without a declared polarity never let file order choose between possible spectra.
+    const fallback = missing(f) ? candidates : candidates.filter(missing);
+    return fallback.length === 1 ? fallback[0] : undefined;
+  }
   const tolOf = (/** @type {FileAperto} */ f, /** @type {number} */ mz) => { const t = HR.tolDa(f, mz, 2); return t != null ? t : 0.5; };
 
   const scanCache = (/** @type {number} */ k, /** @type {string | number} */ sid) => memo(`dsc|${keyOf(k)}|${sid}`, () => J(`api/scan?k=${k}&sid=${sid}` + HR.q()));
