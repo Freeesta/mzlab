@@ -9,6 +9,15 @@
       "tools/agent_mail.py"
     ]
   },
+  "MZML-GZ-CHROMS": {
+    "branch": "claude/gz-chroms",
+    "expires": 1797283881,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mzml_variants_tests.rs",
+      "crates/mzlab-core/src/mzidx_reader.rs"
+    ]
+  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
