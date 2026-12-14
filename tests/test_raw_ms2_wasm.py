@@ -41,7 +41,8 @@ BAD = [
     (["xic", "--precursor", "229.1", "--product", "171.2"], "op=xic&precursor=229.1&product=171.2", "err.raw.xic.param", 2),
     (["spectrum", "--precursor", "400"], "op=spectrum&precursor=400", "err.raw.ms2.precursor", 5),
     (["find"], "op=find", "err.raw.ms2.param", 2),
-    (["find", "--product", "C7H7+"], "op=find&frag=C7H7%2B", "err.raw.ms2.param", 2),
+    # the route reads numbers only; the CLI turns formulas into numbers first (search_box::frag), so a word that is neither is the same error in both
+    (["find", "--product", "zz9"], "op=find&frag=zz9", "err.raw.ms2.param", 2),
 ]
 
 

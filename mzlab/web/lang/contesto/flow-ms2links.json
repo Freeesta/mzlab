@@ -1,4 +1,5 @@
 {
+  "flow.isob.done": "Status line after the isotope fit of a feature table; {n} = comparisons (rows x files with a peak x formulas).",
   "flow.ms2links.counts": "Summary line of the MS2 links view (ms2links/1); {links} = links, {user} = links made by the user, {files} = files, {decisions} = decisions.",
   "flow.ms2links.params": "Window line of the MS2 links view; {tol_ppm}, {tol_da} and {rt_window} as the run used them.",
   "flow.ms2links.unlinked": "Status after an unlink; {row} = row id, {file} = MS2 file, {name} = decisions file of the plan.",

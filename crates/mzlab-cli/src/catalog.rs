@@ -90,6 +90,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--offset-ion", "known ion for offset"),
     ("--rt", "min: A,B or A"),
     ("--ms-level", "MS level, default 1"),
+    ("--md", "mass defect window LO-HI"),
     ("--baseline", "baseline mode"),
     ("--noise", "noise method"),
     ("--split", "split rule"),

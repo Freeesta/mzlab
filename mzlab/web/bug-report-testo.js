@@ -1,6 +1,6 @@
 // @ts-strict
 // The text of a bug report or of a suggestion, no DOM and no network: what the «Report a bug» and «Suggest an improvement» groups of the settings (bug-report.js) show, copy and
-// put in the link to a new GitHub issue. Every diagnostic is a FIELD {key, label, value, lines}: the user sees them all and can untick any before sending.
+// prepare locally. Every diagnostic is a FIELD {key, label, value, lines}: the user sees them all and can untick any before sending.
 // Privacy rule: the diagnostics hold only counts, formats and size classes of the loaded files, never a file name, a sample label or a path; every string of a field goes through
 // `anonimizza` (names of the loaded files and file-like words become «<file>»). The user's own description is the only free text. Run by node in tests/test_bug_report.py.
 
@@ -9,8 +9,6 @@ export const REPO = "https://github.com/Freeesta/mzlab";
 export const FEEDBACK_URL = "https://mzlab-feedback.fedecrista.workers.dev";
 /** the Worker takes at most this many characters of body */
 export const FEEDBACK_MAX = 6000;
-/** longest link we open (characters, already percent-encoded); the rest of the report is only in «Copy report» */
-export const URL_MAX = 6000;
 /** the two kinds of report: the form of .github/ISSUE_TEMPLATE, its label (the form adds it for everyone; `labels=` only for people with triage rights), the title prefix and the id of the form field that gets the text */
 export const TIPI = {
   bug: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: null },
@@ -146,17 +144,9 @@ export function titolo(what, empty, prefix = TIPI.bug.prefix) {
   return prefix + (s || empty);
 }
 
-/** The link that opens a new issue of the public repository with the form of its kind filled in (title, label, the report in the main field, and for a bug the browser and system), at most `URL_MAX`
- * characters: if the report is longer it is cut (and says so), and `truncated` is true. @param {{kind?: string, title: string, body: string, ambiente?: string, cut: string}} p */
+/** Only fixed template metadata belongs in a browser URL.
+ * @param {{kind?: string, title?: string, body?: string, ambiente?: string, cut?: string}} p */
 export function urlIssue(p) {
-  const t = TIPI[/** @type {keyof typeof TIPI} */ (p.kind || "bug")] || TIPI.bug;
-  const mk = (/** @type {string} */ body) => `${REPO}/issues/new?template=${t.template}&labels=${t.label}&title=${encodeURIComponent(p.title)}${p.ambiente != null ? `&ambiente=${encodeURIComponent(p.ambiente.slice(0, 200))}` : ""}&${t.field}=${encodeURIComponent(body)}`;
-  let url = mk(p.body);
-  if (url.length <= URL_MAX) return { url, truncated: false };
-  // never cut a pair of surrogates in two: encodeURIComponent would throw
-  const cutAt = (/** @type {number} */ n) => { const h = p.body.slice(0, n); return /[\uD800-\uDBFF]$/.test(h) ? h.slice(0, -1) : h; };
-  let lo = 0, hi = p.body.length;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (mk(cutAt(mid) + p.cut).length <= URL_MAX) lo = mid; else hi = mid - 1; }
-  url = mk(cutAt(lo) + p.cut);
-  return { url, truncated: true };
+  const t = TIPI[/** @type {keyof typeof TIPI} */ (p.kind || "bug")];
+  return { url: `${REPO}/issues/new?template=${t.template}&labels=${t.label}`, truncated: false };
 }

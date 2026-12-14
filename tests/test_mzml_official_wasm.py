@@ -91,7 +91,8 @@ def test_the_cli_reads_each_sample_like_the_xml(files, name):
     ms2 = sum(i["ms2"] for i in got)
     if ms2:
         by_level[str(max(i["max_level"] for i in got))] = ms2
-    assert by_level == entry["spectra"]
+    # a file with no MS1 spectrum (the 0.99 SRM samples) has no "1" entry in the manifest
+    assert {k: v for k, v in by_level.items() if v} == entry["spectra"]
     assert {i["chromatograms"] for i in got} == {entry["chromatograms"]}
 
 

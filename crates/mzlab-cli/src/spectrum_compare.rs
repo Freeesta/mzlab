@@ -220,6 +220,27 @@ fn side(s: &mut Sample, pk: &Pick, level: u8) -> Result<String> {
 }
 
 pub fn compare(args: Vec<String>) -> Outcome {
+    two(
+        args,
+        "compare",
+        HELP,
+        mzlab_lib::speccmp::compare_text,
+        notes,
+    )
+}
+
+/// The engine function of a command on two selected MS2 spectra: the parameters and the `{"a":..,"b":..}` sides.
+pub(super) type Engine = fn(&str, &str) -> Result<String>;
+
+/// A command on two MS2 spectra selected as `spectrum compare` selects them (`spectrum compare`, `spectrum residual`): the flags, the sides, the engine
+/// and the stderr lines `note` writes from the document.
+pub(super) fn two(
+    args: Vec<String>,
+    name: &str,
+    help: &'static str,
+    engine: Engine,
+    note: fn(&str) -> String,
+) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let valued = [
             "--a-rt",
@@ -237,10 +258,10 @@ pub fn compare(args: Vec<String>) -> Outcome {
             "--out",
         ];
         let Some(p) = extract::parse(args, &valued, &[])? else {
-            return Ok(Err(HELP));
+            return Ok(Err(help));
         };
         if p.pos.is_empty() || p.pos.len() > 2 {
-            return Err("spectrum compare takes one or two files".into());
+            return Err(format!("spectrum {name} takes one or two files"));
         }
         let level = match p.get("--ms-level") {
             None => 2,
@@ -265,14 +286,11 @@ pub fn compare(args: Vec<String>) -> Outcome {
             let mut s = extract::open_sample(&pk.file, pk.sample, tmp)?;
             sides.push(side(&mut s, pk, level)?);
         }
-        let text = mzlab_lib::speccmp::compare_text(
-            &set,
-            &format!("{{\"a\":{},\"b\":{}}}", sides[0], sides[1]),
-        )?;
-        let note = notes(&text);
-        Ok((text, note))
+        let text = engine(&set, &format!("{{\"a\":{},\"b\":{}}}", sides[0], sides[1]))?;
+        let n = note(&text);
+        Ok((text, n))
     };
-    match extract::with_tmp("spectrum-compare", run) {
+    match extract::with_tmp(&format!("spectrum-{name}"), run) {
         Err(e) => crate::sample_select::fail(&e),
         Ok((t, note)) => {
             let mut o = crate::emit(t, &out);
@@ -285,7 +303,7 @@ pub fn compare(args: Vec<String>) -> Outcome {
 }
 
 /// A number, a string or a list of numbers (joined by slashes) as the words of a message.
-fn text_of_value(x: &Value) -> String {
+pub(super) fn text_of_value(x: &Value) -> String {
     match x {
         Value::Num(n) => n.to_string(),
         Value::Str(t) => t.clone(),
