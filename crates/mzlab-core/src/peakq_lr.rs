@@ -163,18 +163,33 @@ pub fn sg_filter(y: &[f64], m: usize, deriv: bool) -> Vec<f64> {
 pub const SNR_ESTIMATOR: &str =
     "smoothed apex over the local baseline, divided by the residual noise of the smoothing (1.4826 MAD or RMS) over sqrt(1 - c0); a manual region gives its own SD (n - 1)";
 
-/// Standard deviation (n - 1) of the signal around the straight line fitted in the stretch [a, b] (a drift is not noise); `None` under 5 points.
+/// Standard deviation (n - 1) of the signal around the straight line fitted in the stretch [a, b] (a drift is not noise).
+/// `None` for fewer than five points, invalid times, or non-finite data in the region. A constant region gives zero.
 pub fn noise_sd(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Option<f64> {
+    if !a.is_finite() || !b.is_finite() {
+        return None;
+    }
     let (lo, hi) = (a.min(b), a.max(b));
-    let (px, py): (Vec<f64>, Vec<f64>) = xs
-        .iter()
-        .zip(ys)
-        .filter(|(x, _)| **x >= lo && **x <= hi)
-        .map(|(x, y)| (*x, *y))
-        .unzip();
+    let (mut px, mut py) = (Vec::new(), Vec::new());
+    for (&x, &y) in xs.iter().zip(ys) {
+        if !x.is_finite() {
+            return None;
+        }
+        if x >= lo && x <= hi {
+            if !y.is_finite() {
+                return None;
+            }
+            px.push(x);
+            py.push(y);
+        }
+    }
     let n = px.len();
     if n < 5 {
         return None;
+    }
+    // Averaging a repeated decimal can leave a rounding residual and a spurious S/N.
+    if py.iter().all(|&y| y == py[0]) {
+        return Some(0.0);
     }
     let nf = n as f64;
     let mx = px.iter().fold(0.0, |s, v| s + v) / nf;
@@ -189,7 +204,8 @@ pub fn noise_sd(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Option<f64> {
         .iter()
         .zip(&py)
         .fold(0.0, |s, (x, y)| s + (y - (my + m * (x - mx))).powi(2));
-    Some((ss / (nf - 1.0)).sqrt())
+    let sd = (ss / (nf - 1.0)).sqrt();
+    sd.is_finite().then_some(sd)
 }
 
 fn sorted(v: impl Iterator<Item = f64>) -> Vec<f64> {
