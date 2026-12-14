@@ -77,11 +77,22 @@ try:
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_list(page, listing)
         switch(page, "List")
-        assert not page.evaluate(f"{SPEC}.cv.clientWidth")
+        assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)
         switch(page, "Plot")
         assert not listing.count() and page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         assert page.evaluate(f"({SNAPSHOT})({SPEC})") == before
+        switch(page, "List")
+        first_row = listing.locator("tbody tr").first.element_handle()
+        page.evaluate(f"TABPICCHI.sync({SPEC})")
+        assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
+        initial_scan = page.evaluate(f"{SPEC}._a.data[0].d.i0")
+        assert page.evaluate(f"stepScan(E.panels.find(q => q.id === {SPEC}.link), 1)")
+        wait_for_js(page, f"{SPEC}._a?.data?.[0]?.d?.i0 === {SPEC}.si && {SPEC}.si !== {initial_scan}")
+        ready(page)
+        expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC})")
+        current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
+        assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:

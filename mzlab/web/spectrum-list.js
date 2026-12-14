@@ -193,6 +193,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
 function bindSelection(p, state, {list, body}) {
   const {rows} = state;
   function select(source, j, reveal = true) {
+    if (state.mode === "plot") return;
     const row = source === state.data && state.data === p._a?.data?.[0]?.d ? rows.get(j) : null;
     if (row === state.active) return;
     if (state.active) state.active.querySelector("button").setAttribute("aria-pressed", "false");
@@ -258,7 +259,16 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
   body.replaceChildren(fragment);
 }
 
-export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMode}) {
+// A resize can wrap cached arrays in a new drawing. Only inputs that affect
+// the list invalidate its rows. Labels matter only with the labelled filter.
+function listInputs(p, x) {
+  const a = p._a, d = x?.d, s = p._tp;
+  return [x?.f, d?.mz, d?.y0 || d?.y, p.level, p.prec, p.si, p.r0, p.r1,
+    a?.hrp, a?.dec, p.zoom && a?.x0, p.zoom && a?.x1,
+    s?.thr, s?.max, s?.lab, s?.sort, s?.lab && a?.lbls];
+}
+
+export function spectrumList(p, {toolbar, layout, plot, options, candidate = null, onMode}) {
   const views = add(toolbar, "div");
   views.className = "sl-modes";
   views.setAttribute("role", "group");
@@ -269,22 +279,31 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
   const {body, scroll, count, reference, cols, list} = ui;
   const state = {
     candidate, rows:new Map(), hidden:new Set([3,4]), comma:false,
-    data:null, mode:null, active:null, anchor:null
+    data: /** @type {{mz:ArrayLike<number>, y:ArrayLike<number>, y0?:ArrayLike<number>} | null} */ (null),
+    mode:null, active: /** @type {HTMLTableRowElement | null} */ (null),
+    anchor: /** @type {HTMLButtonElement | null} */ (null)
   };
   const {rows} = state;
   const {copy, copyList, copyAll} = bindCopy(p, state, ui);
   const columns = bindColumns(p, state, ui);
   const select = bindSelection(p, state, ui);
 
+  let previous;
   function sync() {
-    if (state.mode === "plot") return;
+    if (state.mode === "plot") {
+      previous = state.data = null;
+      return;
+    }
     const x = p._a?.data?.[0];
-    const focused = body.contains(document.activeElement);
-    const same = state.data && state.data === x?.d;
-    const key = same && state.active ? Number(state.active.dataset.j) : null;
-    const focusKey = same && state.anchor ? Number(state.anchor.closest("tr").dataset.j) : null;
+    const inputs = listInputs(p,x);
+    const same = state.data && state.data.mz === x?.d?.mz && (state.data.y0 || state.data.y) === (x.d.y0 || x.d.y);
     state.data = x?.d;
+    if (!candidate && previous && inputs.every((value,i) => value === previous[i])) return;
+    const focused = body.contains(document.activeElement);
+    const key = same && state.active ? Number(state.active.dataset.j) : null;
+    const focusKey = same && state.anchor ? Number(state.anchor.closest("tr")?.dataset.j) : null;
     const result = state.data ? TABPICCHI.indexedRows(p) : {head:[], body:[], ix:[]};
+    previous = listInputs(p,x);
     columns.update(result.head);
     state.active = state.anchor = null;
     renderRows(state, body, result, x);
@@ -303,7 +322,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     if (!modes.includes(next) || state.mode === next) return;
     state.mode = next;
     layout.dataset.spectrum = state.mode;
-    plot.hidden = state.mode === "list";
+    plot.inert = state.mode === "list";
     cols.hidden = list.hidden = state.mode === "plot";
     buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(modes[i] === next)));
     PEAKINFO.stick(p,null);
@@ -311,5 +330,33 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     onMode?.(state.mode);
   }
   setMode("plot");
-  return {sync,select,setMode,copy,get mode(){return state.mode;}};
+  return {sync,select,setMode,copy,options:cols,get mode(){return state.mode;}};
+}
+
+// A hidden or zero-width canvas prevents draw() from reading a new scan.
+// Keep the canvas measurable in List mode and share the panel resize path.
+export function mountSpectrumList(p) {
+  const supported = () => !p.uv && !p.iso?.only && p._a?.data?.length === 1 && !p._a.data[0].d.diff;
+  const plot = p.cv, controls = p.el.querySelector(".hd .ctl");
+  if (!controls || !plot || !supported()) return null;
+  const toolbar = document.createElement("div"), layout = document.createElement("div");
+  toolbar.className = "sl-host";
+  controls.after(toolbar);
+  plot.before(layout);
+  layout.append(plot);
+  function onMode() {
+    FRAME.next(() => {
+      if (p.el.isConnected && p.cv === plot) drawSized(p);
+    });
+  }
+  const view = spectrumList(p, {toolbar, layout, plot, options:document.createDocumentFragment(), onMode});
+  fitHdSoon(p);
+  const refresh = view.sync;
+  view.sync = () => {
+    const off = !!p._a && !supported();
+    if (off) view.setMode("plot");
+    if (toolbar.hidden !== off) { toolbar.hidden = off; fitHdSoon(p); }
+    refresh();
+  };
+  return view;
 }
