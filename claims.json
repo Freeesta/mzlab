@@ -1,4 +1,13 @@
 {
+  "DDA-FLAG-LABEL": {
+    "branch": "claude/dda-flag-label-4928",
+    "expires": 1797290180,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "tests_e2e/e2e_dda_bandiera.py"
+    ]
+  },
   "DOCS-STAT-STALE": {
     "branch": "claude/docs-stat-stale",
     "checkout": "b151c270c09e47609415f5e9561ba362",
