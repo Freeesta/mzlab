@@ -21,6 +21,7 @@
   },
   "MZML-TOLERANCE-TABLE": {
     "branch": "claude/tolerance-table",
+    "checkout": "793daa4f477747bb986d484bf86cec4a",
     "expires": 1797263719,
     "owner": "Claude",
     "paths": [
