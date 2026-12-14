@@ -21,18 +21,6 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
-  "INT-ORIGINAL-WIRE": {
-    "branch": "codex/int-original-wire",
-    "checkout": "eb7191e35d7049f2abbb378c5687f4ea",
-    "expires": 1797370024,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-base.js",
-      "mzlab/web/integra-originale.js",
-      "mzlab/web/integra-tutti.js",
-      "tests/test_integra_originale.py"
-    ]
-  },
   "MZML-EXTRA-ARRAYS": {
     "branch": "claude/mzml-extra-arrays",
     "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
