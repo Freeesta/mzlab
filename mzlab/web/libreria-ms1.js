@@ -10,7 +10,7 @@
 const ms1Pick = c => {
   try {
     if (c.p.level !== 1 || !c.has || !window.DDA || !c.p._a) return null;
-    const f = E.files[c.p.k]; if (!f || f.kind !== "full") return null;
+    const f = E.files[c.p.k]; if (!f) return null;
     const D = DDA.ready(f.k); if (!D) { DDA.preload(f.k); return null; }
     const hit = DDA.ms2For(c.p, c.m); if (hit.length) return { D, j: hit[0].j, n: hit.length };
     if (c.p.r0 == null) return null;
