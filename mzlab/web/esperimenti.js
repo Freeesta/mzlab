@@ -61,6 +61,7 @@ const ESP = (() => {
     di,
     // the id of the product-ion experiment, for the code that only has to name it
     ms2: "ms2",
+    full: "full",
     /** @param {any} p */
     // a trace with scans behind (not the MRM) can open a spectrum
     spettri: p => { const v = voce(di(p)); return v ? v.spettri : true; },

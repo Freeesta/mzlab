@@ -42,7 +42,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON
+       mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns about a file
@@ -201,7 +201,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON
+       mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns about a file
@@ -360,7 +360,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow command PLAN.json [--json]   rerun script
        mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels
-       mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON
+       mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan
        mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns about a file

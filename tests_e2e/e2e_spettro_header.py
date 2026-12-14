@@ -1,6 +1,6 @@
 """Header of the MS1 spectrum panel (HRMS DDA): at typical widths the controls never overlap (what does not fit goes into «⋯»), the file menu keeps a readable
 width, and the active panel is marked by a bar on the left, not by a frame on every side."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import re, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 steps = []
@@ -12,9 +12,10 @@ def step(name, fn):
 D = synth("spettroheader")
 r = Run(port=8987, wd="/tmp/wd_spettroheader")
 # [class, left, right, text overflow, top, bottom] of every visible control of the header of each spectrum panel, in document order; the header has two rows (title row, then the
-# .ctl row, a flex wrapper that is not a control itself), so the wrapper is left out and boxes are compared only when they share a row
+# .ctl row, a flex wrapper that is not a control itself), so the wrapper is left out and boxes are compared only when they share a row; the move grip is a glyph-less
+# handle laid over the left end of the header on purpose (arrange.js, #3876: the header itself is the drag cue), so it is left out too
 BOXES = """() => E.panels.filter(q => q.type === 'spec').map(q => { const hd = q.el.querySelector('.hd');
-  const l = [...hd.querySelectorAll(':scope > *, .ctl > *')].filter(e => e.offsetWidth && !e.classList.contains('ctl')).map(e => { const b = e.getBoundingClientRect(); return [(e.className.toString() || e.tagName), b.left, b.right, e.scrollWidth - e.clientWidth, b.top, b.bottom]; });
+  const l = [...hd.querySelectorAll(':scope > *, .ctl > *')].filter(e => e.offsetWidth && !e.classList.contains('ctl') && !e.classList.contains('arrange-grip')).map(e => { const b = e.getBoundingClientRect(); return [(e.className.toString() || e.tagName), b.left, b.right, e.scrollWidth - e.clientWidth, b.top, b.bottom]; });
   return { l, over: hd.scrollWidth - hd.clientWidth }; })"""
 try:
     with sync_playwright() as p:
@@ -48,9 +49,9 @@ try:
         step("the file menu keeps at least 100 px, and is not shown where it could not act", menu)
         def active():
             pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))")
-            st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e); return [c.outlineStyle, c.borderLeftStyle, c.borderLeftWidth]; })()")
-            # the side bar of the active (or paired) panel is its own 2 px left border, which follows the corner radius; no frame around the panel
-            assert st[0] == "none" and st[1] == "solid" and st[2] == "2px", st
+            st = pg.evaluate("(() => { const e = document.querySelector('.pnl.act'), c = getComputedStyle(e); return [c.outlineStyle, c.borderLeftWidth, c.boxShadow]; })()")
+            # the side bar of the active (or paired) panel is a 2 px inset shadow (`--bar`, #4409), which follows the corner radius; no frame around the panel
+            assert st[0] == "none" and st[1] == "1px" and re.search(r"\b2px 0px 0px( 0px)? inset", st[2]), st
         step("the active panel has no frame, a bar on the left", active)
 finally:
     r.close()

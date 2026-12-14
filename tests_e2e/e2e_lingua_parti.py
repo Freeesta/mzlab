@@ -20,7 +20,13 @@ SKIP = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'
 STATIC = """() => { const P = { app: window.APP_NAME || '' }, bad = [];
   for (const el of document.querySelectorAll('[data-i18n]')) { const k = el.getAttribute('data-i18n'); if (el.textContent !== I18N.t(k, P)) bad.push(k); }
   for (const [a, t] of [['data-i18n-title', 'title'], ['data-i18n-placeholder', 'placeholder'], ['data-i18n-aria-label', 'aria-label']])
-    for (const el of document.querySelectorAll('[' + a + ']')) { const k = el.getAttribute(a); if (el.getAttribute(t) !== I18N.t(k, P)) bad.push(k); }
+    for (const el of document.querySelectorAll('[' + a + ']')) {
+      // Hover moves title to data-tip. Check the displayed text and any remaining native title.
+      const k = el.getAttribute(a), expected = I18N.t(k, P), value = el.getAttribute(t);
+      if (t === 'title' && el.hasAttribute('data-tip')) {
+        if (el.dataset.tip !== expected || (value !== null && value !== expected)) bad.push(k);
+      } else if (value !== expected) bad.push(k);
+    }
   return bad.slice(0, 10); }"""
 SIZES = {"desktop": dict(viewport={"width": 1440, "height": 900}), "ipad": dict(viewport={"width": 820, "height": 1180}, has_touch=True, is_mobile=True),
          "phone": dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)}

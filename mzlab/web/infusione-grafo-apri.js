@@ -49,7 +49,7 @@ async function show(j, name) {
   const keep = { ...G }, opener = /** @type {HTMLElement | null} */ (document.activeElement);
   Object.assign(G, { ro: name, j, sel: null, error: null, errorObj: null, rf: false, key: "" });
   const d = document.createElement("dialog"); d.id = "ig-ro"; d.className = "ig-ro"; d.setAttribute("aria-labelledby", "ig-ro-h");
-  d.innerHTML = h`<div class="td-hd"><h3 id="ig-ro-h">${I18N.t("msngrafo.file.title", { name })}</h3><button type="button" class="bt" data-x="1" aria-label="${I18N.t("msngrafo.file.close")}" title="${I18N.t("msngrafo.file.close")}">&times;</button></div><div id="ig-ro-body"></div>`;
+  d.innerHTML = h`<div class="td-hd"><h3 id="ig-ro-h">${I18N.t("msngrafo.file.title", { name })}</h3><button type="button" class="bt" data-x="1" data-dlgx="1" aria-label="${I18N.t("msngrafo.file.close")}" title="${I18N.t("msngrafo.file.close")}">&times;</button></div><div id="ig-ro-body"></div>`;
   document.body.appendChild(d);
   win = d;
   const close = () => { d.close(); d.remove(); if (win === d) win = null; Object.assign(G, keep); if (opener && document.contains(opener)) opener.focus(); };

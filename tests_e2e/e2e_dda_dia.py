@@ -22,6 +22,22 @@ try:
         pg = r.page(p)
         load(pg, [d / "D_DIA-t0.mzML"], 6000, 1)
         wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1&&t.s1._a&&t.s1._a.data&&t.s2&&DDA.ready(t.s1.k)&&t.s1._a.markN!=null})()", 60000); ready(pg)
+        def match_polarity():
+            result = pg.evaluate("""() => {
+                const files = E.files;
+                const select = (polarity, ...choices) => {
+                    E.files = choices.map((p,k) => ({file:"test#"+k, kind:"ms2", polarity:p, k}));
+                    E.files.push({file:"other",kind:"ms2",polarity});
+                    return DDA.ms2Item({file:"test#full",polarity})?.k ?? null;
+                };
+                try {
+                    return [select("positive","unknown"), select("positive","negative"),
+                            select("positive","unknown","positive"), select("unknown","negative","positive"),
+                            select("negative",null,"unknown"), select("unknown","negative")];
+                } finally { E.files = files; }
+            }""")
+            assert result == [0, None, 1, None, None, 0], result
+        step("MS2 selection respects polarity and rejects ambiguous fallbacks", match_polarity)
         def no_flags():
             v = pg.evaluate("(()=>{const t=" + TRIO + ";const f=E.files[t.s1.k];return {acq:f.acq,dia:DDAMARK.dia(f),flags:t.s1._a.flags.length,markN:t.s1._a.markN,why:t.s1._a.ddaWhy,want:I18N.t('dda.dia.why')}})()"); print(v)
             assert v["dia"] and "DIA" in v["acq"], v
@@ -47,6 +63,14 @@ try:
             v = pg.evaluate("(m=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k),j=D.idx.get(t.s2.sid);return {lo:D.lo[j],hi:D.hi[j],m}})", at["m"]); print(v)
             assert v["lo"] <= v["m"] <= v["hi"], v
         step("a click on a peak opens the MS2 of the window that holds its m/z", peak)
+        def follow():
+            v = pg.evaluate("""async () => {
+                const {s1,s2} = """ + TRIO + """, D = DDA.ready(s1.k);
+                const ok = await DDA.follow(s1, 135), i = D.idx.get(s2.sid);
+                return {ok, ion:s2.ion, lo:D.lo[i], hi:D.hi[i], zoom:s1.zoom};
+            }""")
+            assert v == {"ok": True, "ion": 135, "lo": 120, "hi": 165, "zoom": [130, 140]}, v
+        step("Follow an off-centre ion selects the containing DIA window immediately", follow)
 finally:
     r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -- " + s))

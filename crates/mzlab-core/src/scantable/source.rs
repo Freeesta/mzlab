@@ -26,6 +26,65 @@ impl<R: ReadAt> Source<'_, R> {
         Ok(v)
     }
 
+    /// Only a short count needs this pass over the tail. Use the same XML-aware
+    /// search as the walk, including when a comment or the end tag spans blocks.
+    pub(super) fn mzml_closed(&mut self, from: u64) -> Result<bool> {
+        Ok(self.close_span(from, b"</mzML")?.is_some())
+    }
+
+    /// XML-aware end tag, including whitespace and delimiters across blocks.
+    /// No matter how long the binary arrays are, only a block is searched at a time.
+    pub(super) fn close_span(&mut self, from: u64, tag: &[u8]) -> Result<Option<(u64, u64)>> {
+        let (mut buf, mut off, mut pos) = (Vec::new(), from, from);
+        while let Some(at) = self.next_markup(&mut buf, &mut off, pos, Some(tag))? {
+            let mut start = (at - off) as usize + tag.len();
+            loop {
+                if let Some(i) = buf[start..].iter().position(|b| !b.is_ascii_whitespace()) {
+                    pos = off + (start + i) as u64;
+                    if buf[start + i] == b'>' {
+                        return Ok(Some((at, pos + 1)));
+                    }
+                    break;
+                }
+                off += buf.len() as u64;
+                if off >= self.size {
+                    return Ok(None);
+                }
+                self.give(buf);
+                buf = self.read(off, off.saturating_add(1 << 16))?;
+                start = 0;
+            }
+        }
+        Ok(None)
+    }
+
+    pub(super) fn next_markup(
+        &mut self,
+        buf: &mut Vec<u8>,
+        off: &mut u64,
+        mut pos: u64,
+        close: Option<&[u8]>,
+    ) -> Result<Option<u64>> {
+        let mut state = XmlState::default();
+        while pos < self.size {
+            let end = *off + buf.len() as u64;
+            if (*off..end).contains(&pos) {
+                let (consumed, found) = scan(&buf[(pos - *off) as usize..], &mut state, close);
+                pos += consumed as u64;
+                if found {
+                    return Ok(Some(pos));
+                }
+                if end >= self.size {
+                    break;
+                }
+            }
+            let old = std::mem::replace(buf, self.read(pos, pos + (1 << 20))?);
+            self.give(old);
+            *off = pos;
+        }
+        Ok(None)
+    }
+
     /// Keeps a block that is no longer needed for the next `read`.
     pub(super) fn give(&mut self, v: Vec<u8>) {
         if v.len() > self.spare.len() {
@@ -49,28 +108,116 @@ pub(super) fn find_tag(h: &[u8], tag: &[u8]) -> Option<usize> {
     None
 }
 
-/// When the tag found at `p` of `h` lies inside an XML comment that opens after the start of `h`: where the comment ends (`-->` included). `None`: not in a comment (or its end is not in `h`).
-fn comment_end(h: &[u8], p: usize) -> Option<usize> {
-    let head = h.get(..p)?;
-    let mut at = 0;
-    while let Some(o) = find(head.get(at..)?, b"<!--") {
-        let open = at + o + 4;
-        match find(head.get(open..)?, b"-->") {
-            Some(c) => at = open + c + 3,
-            None => return find(h.get(p..)?, b"-->").map(|c| p + c + 3),
-        }
-    }
-    None
+/// A partial comment or processing instruction requires a larger read.
+pub(super) fn closing(h: &[u8], tag: &[u8]) -> Option<usize> {
+    let (at, found) = scan(h, &mut XmlState::default(), Some(tag));
+    found.then_some(at)
 }
 
-/// Start of the first `<spectrum` element of `h` that is not written inside a comment.
-pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
+/// Byte range of the first real spectrum end tag, including optional XML
+/// whitespace before the closing bracket. A split tag needs a larger read.
+pub(super) fn spectrum_end(h: &[u8]) -> Option<(usize, usize)> {
+    const NAME: &[u8] = b"</spectrum";
     let mut at = 0;
     loop {
-        let p = at + find_tag(h.get(at..)?, b"<spectrum")?;
-        match comment_end(h, p) {
-            Some(end) => at = end,
-            None => return Some(p),
+        let start = at + closing(&h[at..], NAME)?;
+        at = start + NAME.len();
+        while matches!(h.get(at), Some(b' ' | b'\t' | b'\r' | b'\n')) {
+            at += 1;
+        }
+        if *h.get(at)? == b'>' {
+            return Some((start, at + 1));
+        }
+    }
+}
+
+pub(super) fn find_spectrum(h: &[u8]) -> Option<usize> {
+    let (at, found) = scan(h, &mut XmlState::default(), None);
+    found.then_some(at)
+}
+
+#[derive(Default)]
+struct XmlState {
+    skip_until: Option<&'static [u8]>,
+    doctype: bool,
+    subset: bool,
+}
+
+/// Locate the requested close or the next spectrum opener. Keep the active XML
+/// terminator across blocks, leaving any partial delimiter for the next read.
+fn scan(h: &[u8], state: &mut XmlState, close: Option<&[u8]>) -> (usize, bool) {
+    let mut at = 0;
+    loop {
+        let rest = &h[at..];
+        if let Some(term) = state.skip_until {
+            let Some(end) = find(rest, term) else {
+                return (at + rest.len().saturating_sub(term.len() - 1), false);
+            };
+            at += end + term.len();
+            state.skip_until = None;
+            continue;
+        }
+        // A DOCTYPE can contain quoted tag text, comments and instructions.
+        // Consume its internal subset without expanding any entities.
+        if state.doctype {
+            match rest.first() {
+                None => return (at, false),
+                Some(b'<') if rest.len() < 4 => return (at, false),
+                Some(b'<') if rest.starts_with(b"<!--") => {
+                    state.skip_until = Some(b"-->");
+                    at += 4;
+                    continue;
+                }
+                Some(b'<') if rest.starts_with(b"<?") => {
+                    state.skip_until = Some(b"?>");
+                    at += 2;
+                    continue;
+                }
+                Some(b'"') => state.skip_until = Some(b"\""),
+                Some(b'\'') => state.skip_until = Some(b"'"),
+                Some(b'[') => state.subset = true,
+                Some(b']') => state.subset = false,
+                Some(b'>') if !state.subset => state.doctype = false,
+                _ => {}
+            }
+            at += 1;
+            continue;
+        }
+        let Some(p) = find(rest, b"<") else {
+            return (h.len(), false);
+        };
+        at += p;
+        let start = &h[at..];
+        if start.starts_with(b"<!--") {
+            state.skip_until = Some(b"-->");
+            at += 4;
+        } else if start.starts_with(b"<?") {
+            state.skip_until = Some(b"?>");
+            at += 2;
+        } else if start.starts_with(b"<![CDATA[") {
+            state.skip_until = Some(b"]]>");
+            at += 9;
+        } else if start.starts_with(b"<!DOCTYPE") {
+            state.doctype = true;
+            at += 9;
+        } else if let Some(tag) = close {
+            if start.starts_with(tag) {
+                return (at, true);
+            }
+            if tag.starts_with(start)
+                || b"<!--".starts_with(start)
+                || b"<![CDATA[".starts_with(start)
+                || b"<!DOCTYPE".starts_with(start)
+            {
+                return (at, false);
+            }
+            at += 1;
+        } else if start.len() < 10 {
+            return (at, false);
+        } else if is_spectrum_tag(&start[..10]) {
+            return (at, true);
+        } else {
+            at += 1;
         }
     }
 }
