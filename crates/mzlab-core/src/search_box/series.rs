@@ -1,0 +1,120 @@
+//! Homologue series typed in the search box: «CF2 series 412.9664», «412.9664 +CF2» (the members n = −5..+5 as m/z, the features of the table
+//! that fit, one XIC of the series) and «kmd CF2 412.9664» (Kendrick mass and defect from `kendrick`, the one code of the engine). The unit
+//! is any formula. Series found over a whole table are the Statistics panel's work, not this one's.
+
+use super::calc::{row, Tok};
+use super::row::fixed;
+use super::{table_rows, Answer, Ask, Req, Row};
+use crate::elements::{mass, parse_formula};
+use crate::error::Result;
+use crate::kendrick::{js_round, kendrick, Unit};
+
+/// Members on each side of the typed mass, and the most traces one XIC panel holds.
+const SPAN: i32 = 5;
+const MAX_TRACES: usize = 10;
+
+fn unit_mass(fm: &str) -> Option<f64> {
+    fm.starts_with(|c: char| c.is_ascii_uppercase())
+        .then(|| parse_formula(fm).ok())
+        .flatten()
+        .map(|f| mass(&f))
+        .filter(|m| *m > 0.0)
+}
+
+#[inline(never)]
+/// The Kendrick rows for one m/z and one unit.
+fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
+    let u = Unit {
+        id: "unit",
+        mass: um,
+        nominal: js_round(um),
+    };
+    let (km, nkm, d) = kendrick(x, &u);
+    vec![
+        row(
+            "pal.calc.kmd",
+            &[
+                ("km", &fixed(km, 4)),
+                ("nkm", &fixed(nkm, 0)),
+                ("kmd", &fixed(d, 4)),
+                ("unit", fm),
+            ],
+            "pal.calc.kmd.rule",
+            &fixed(d, 4),
+        ),
+        Row::new("calc", "pal.calc.kmdplot").v("unit", fm).act(
+            "",
+            "open_tab",
+            "{\"tab\":\"stat\"}",
+        ),
+    ]
+}
+
+pub(super) fn answer(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
+    use Tok::{Num, Word};
+    let (fm, x, kmd) = match t {
+        [Word(u), Word(s), Num(x, _)] if s.eq_ignore_ascii_case("series") => {
+            (u.as_str(), Some(*x), false)
+        }
+        [Word(u), Word(s)] if s.eq_ignore_ascii_case("series") => (u.as_str(), None, false),
+        [Num(x, _), Word(u)] if u.len() > 1 && u.starts_with('+') => (&u[1..], Some(*x), false),
+        [Word(k), Word(u), Num(x, _)] if k.eq_ignore_ascii_case("kmd") => {
+            (u.as_str(), Some(*x), true)
+        }
+        _ => return Ok(false),
+    };
+    let Some(um) = unit_mass(fm) else {
+        return Ok(false);
+    };
+    let decimals = t
+        .iter()
+        .find_map(|k| if let Num(_, d) = k { Some(*d) } else { None })
+        .unwrap_or(4);
+    out.hr = q.hr_files.unwrap_or(decimals >= 3 || x.is_none());
+    let mut rows = vec![row(
+        "pal.calc.unit",
+        &[("unit", fm), ("mass", &fixed(um, 4))],
+        "pal.calc.unit.rule",
+        &fixed(um, 4),
+    )];
+    let Some(x) = x.filter(|x| *x > 0.0) else {
+        out.groups.push(("calc", "pal.res.calc", rows));
+        return Ok(true);
+    };
+    if kmd {
+        rows.extend(kmd_rows(fm, um, x));
+        out.groups.push(("calc", "pal.res.calc", rows));
+        return Ok(true);
+    }
+    let members: Vec<f64> = (-SPAN..=SPAN).map(|n| x + f64::from(n) * um).collect();
+    let list: Vec<String> = members.iter().map(|m| fixed(*m, 4)).collect();
+    let text = list.join(", ");
+    rows.push(row(
+        "pal.calc.series",
+        &[
+            ("unit", fm),
+            ("list", &text),
+            ("n", &members.len().to_string()),
+        ],
+        "pal.calc.series.rule",
+        &text,
+    ));
+    if q.scans {
+        let traces: Vec<String> = members
+            .iter()
+            .take(MAX_TRACES)
+            .map(|m| super::jn(*m))
+            .collect();
+        let args = format!("{{\"mz\":{},\"mzs\":[{}]}}", traces[0], traces.join(","));
+        rows.push(
+            Row::new("xic", "pal.calc.xics")
+                .v("n", &traces.len().to_string())
+                .v("unit", fm)
+                .act("", "xic", &args),
+        );
+    }
+    out.groups.push(("calc", "pal.res.calc", rows));
+    out.groups
+        .extend(table_rows(q, out.hr, &Ask::Mz(members), ""));
+    Ok(true)
+}

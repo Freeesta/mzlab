@@ -84,3 +84,57 @@ pub fn unit(v: f64) -> String {
 pub(super) fn signed(v: f64, d: usize) -> String {
     format!("{}{}", if v >= 0.0 { "+" } else { "−" }, fixed(v.abs(), d))
 }
+
+/// `v` with `n` significant digits, plain up to six digits before the point and down to 0.001, else in the `1.23e-5` form. The exponent is
+/// found by dividing, not with `log10` or `{:e}`: those would grow the `.wasm` of the search box.
+pub(super) fn sig(v: f64, n: usize) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return "0".into();
+    }
+    let (mut m, mut e) = (v.abs(), 0i32);
+    while m >= 10.0 {
+        m /= 10.0;
+        e += 1;
+    }
+    while m < 1.0 {
+        m *= 10.0;
+        e -= 1;
+    }
+    if (-3..=5).contains(&e) {
+        let d = (n as i32 - 1 - e).clamp(0, 12) as usize;
+        let t = fixed(v, d);
+        if t.contains('.') {
+            t.trim_end_matches('0').trim_end_matches('.').to_string()
+        } else {
+            t
+        }
+    } else {
+        let mut t = fixed(m.copysign(v), n - 1);
+        if t.contains('.') {
+            t = t.trim_end_matches('0').trim_end_matches('.').to_string();
+        }
+        format!("{t}e{e}")
+    }
+}
+
+/// An integer text with a comma every three digits («40,000»).
+pub(super) fn grouped(t: &str) -> String {
+    let (neg, d) = t.strip_prefix('-').map_or((false, t), |r| (true, r));
+    let mut out = String::new();
+    for (i, c) in d.chars().enumerate() {
+        if i > 0 && (d.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    if neg {
+        format!("-{out}")
+    } else {
+        out
+    }
+}
+
+/// The copy action of a calculated row: the text goes to the clipboard.
+pub(super) fn copy_args(text: &str) -> String {
+    format!("{{\"text\":{}}}", quote(text))
+}
