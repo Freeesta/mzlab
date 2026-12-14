@@ -12,6 +12,8 @@ pub(crate) struct JsModule {
     session: JsValue,
     // `scan_parts` of a module that hands a scan over as its head and two views of its columns (an older build has only `scan`)
     parts: Option<Function>,
+    // `row_extra` of a module that gives the extras of a row apart (an older build has only `scan_extra`)
+    rows: bool,
 }
 
 impl JsModule {
@@ -19,7 +21,13 @@ impl JsModule {
         let parts = Reflect::get(&session, &JsValue::from_str("scan_parts"))
             .ok()
             .and_then(|f| f.dyn_into().ok());
-        JsModule { session, parts }
+        let rows =
+            Reflect::get(&session, &JsValue::from_str("row_extra")).is_ok_and(|f| f.is_function());
+        JsModule {
+            session,
+            parts,
+            rows,
+        }
     }
 
     fn call(&self, name: &str, args: &[JsValue]) -> Result<JsValue> {
@@ -107,6 +115,10 @@ impl Module for JsModule {
     }
     fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
         self.byte("scan_extra", &[(c as f64).into(), (k as f64).into()])
+    }
+    fn row_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
+        let name = if self.rows { "row_extra" } else { "scan_extra" };
+        self.byte(name, &[(c as f64).into(), (k as f64).into()])
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
         self.text("scan_header", &[(c as f64).into(), (k as f64).into()])

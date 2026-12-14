@@ -12,6 +12,6 @@ Read docs/coda/BRIEF.md.
 
 **Done means.** Default bytes of every output unchanged, pinned by a test; parity site=app=CLI byte for byte; schema, catalog and docs line; the entry point for an agent (see the brief).
 
-**Out of scope.** The peak-shape gates (the `SHAPE-GATES-*` rows of `docs/coda/CODA.md`).
+**Out of scope.** The peak-shape gates (the `SHAPE-GATES-*` tasks in GitHub Issues).
 
-**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.
+**Follow-ups.** Reference the issue and list this ID in the PR as described in the brief. Track concrete follow-ups in GitHub Issues.

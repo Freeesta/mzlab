@@ -17,14 +17,18 @@ const sampleOf = n => n.replace(/\.mzml$/i, "");
 /** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it. */
 const SEEN = new Map();
 /** The files (the samples of the windows with the traces they need) and the windows of the panels, with the record of each window; `miss` = the windows of a
- * file not shown whose trace was never seen in this page (a reopened session): sync asks the panel's series for that file alone. */
+ * file not shown whose trace is missing or belongs to older signal settings: sync asks the panel's series for that file alone. */
 function build() {
-  const files = new Map(), wins = [], recs = [], miss = [];
+  const files = new Map(), wins = [], recs = [], miss = [], signals = [];
   for (const p of E.panels) {
     if (!isXr(p)) continue;
+    const ref = G.SUBREF?.eff(p);
+    const signal = JSON.stringify([ref && G.SUBREF.qs(ref), p.fondo, p.tol, p.traces, p.mz0, p.mz1, p.filt, p.prec, p.ptol, p.flv, typeof UIP !== "undefined" && UIP.hrPpm]);
+    signals.push(signal);
     for (const it of p.ints) {
-      const id = `${p.id}|${it.key}`, on = p._a.sr.find(q => q.key === it.key), s = on || SEEN.get(id), f = E.files[it.k];
-      if (on) SEEN.set(id, on); else if (!s && f && !f.gone) miss.push({ p, k: it.k, id, key: it.key });
+      const id = `${p.id}|${it.key}`, on = p._a.sr.find(q => q.key === it.key), cached = SEEN.get(id), f = E.files[it.k];
+      const s = on || (cached?.signal === signal && cached.file === f?.file && cached.s);
+      if (on) SEEN.set(id, { signal, file: f?.file, s }); else if (!s && f && !f.gone) miss.push({ p, k: it.k, id, key: it.key, signal, file: f.file });
       if (!s || !f || f.gone || !s.x || s.x.length < 2) continue;
       const kind = SAMPLES.kindOf(f), conc = (kind === "std" || kind === "qc") && f.conc != null;
       let e = files.get(it.k);
@@ -36,30 +40,36 @@ function build() {
       recs.push({ p, it, panel, label, sample: sampleOf(e.name) });
     }
   }
-  return { files: [...files.values()], wins, recs, miss };
+  return { files: [...files.values()], wins, recs, miss, signals };
 }
-const MISSED = new Set();      // asked once per page: a trace the file cannot give stays without a row instead of being asked at every drawing
 /** The series of panel p for file k alone, shown or not: the drawing's own route (grafici.js `seriesOf`) on a shadow of p that `shownFor` reads (`_only`). */
 const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
-/** The traces of `miss`, from the panel's own series for that file alone; true when one arrived. */
+/** Cache only usable traces. Multiple windows can share a source, but a failed read must be retried on the next refresh. */
 async function fetchMissing(miss) {
-  let got = false;
+  const tried = new Set();
   for (const m of miss) {
-    if (MISSED.has(m.id) || typeof seriesOf !== "function") continue;
-    MISSED.add(m.id);
-    try { const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key); if (s) { SEEN.set(m.id, s); got = true; } } catch (_) { /* no row for it */ }
+    if (tried.has(m.id)) continue;
+    tried.add(m.id);
+    try {
+      const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key);
+      if (s && s.x?.length >= 2 && s.y?.length === s.x.length) SEEN.set(m.id, { signal: m.signal, file: m.file, s });
+    } catch (_) { /* build() below checks which sources are still required */ }
   }
-  return got;
 }
 /** What decides a new table: the windows, the samples and a cheap fingerprint of each trace (a smoothing or an other ion changes it). */
-const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.files.map(e => [e.name, e.time, e.conc, e.cunit, e.trs.map(x => [x.panel, x.label, x.unit, x.s.x.length, x.s.y.reduce((a, v) => a + v, 0)])])]);
+const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.time, e.conc, e.cunit, e.trs.map(x => [x.panel, x.label, x.unit, x.s.x.length, x.s.y.reduce((a, v) => a + v, 0)])])]);
 const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
 
 /** Measures the windows again when they, the samples or the traces changed; true when the table changed. */
 async function sync() {
   let b = build();
-  if (b.miss.length && await fetchMissing(b.miss)) b = build();
+  if (b.miss.length) {
+    await fetchMissing(b.miss);
+    b = build();
+    // Check before comparing signatures: the visible subset may match the last complete table.
+    if (b.miss.length) { st.sig = ""; st.csv = ""; st.recs = []; return null; }
+  }
   const sig = sigOf(b);
   if (sig === st.sig) { st.recs = b.recs; return false; }
   st.sig = sig; st.recs = b.recs;
@@ -69,6 +79,7 @@ async function sync() {
     const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false }) });
     if (n === st.busy) st.csv = r.ok ? await r.text() : "";
   } catch (_) { if (n === st.busy) st.csv = ""; }
+  if (!st.csv) { st.sig = ""; return null; }
   return true;
 }
 

@@ -125,6 +125,7 @@ fn double_index_equals_the_two_apart() {
             &mut out,
             budget,
             spill.then_some(&mut sp as &mut dyn crate::mzidx_spill::Spill),
+            None,
             &mut |_| {},
         )
         .unwrap();

@@ -14,7 +14,7 @@ import ci_sito_pages as sp  # noqa: E402
 import prepara_sito  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILT = ["index.html", "static/wasm/mzlab_wasm_bg.wasm", "static/wasm-lib/mzlab_lib_wasm.js", "static/wasm-lettori/manifest.json"]
+BUILT = ["index.html", "static/wasm/mzlab_wasm_bg.wasm", "static/wasm-lib/mzlab_lib_wasm.js", "static/wasm-lettori/manifest.json", "static/wasm-feat/flowcal/mzlab_flowcal_wasm_bg.wasm"]
 OLD = 1_600_000_000  # 2020: the time the files had in the job that built them
 
 
@@ -41,7 +41,7 @@ def checkout(tmp_path, monkeypatch):
 def test_the_unpacked_artifact_is_the_site_the_e2e_open(checkout, capsys):
     assert sp.main([str(artifact(checkout / "artifact.tar", BUILT + ["static/build.json"]))]) == 0
     assert prepara_sito.up_to_date() and (checkout / "site" / "static" / "build.json").read_bytes() == b"abc"
-    assert "5 files" in capsys.readouterr().out
+    assert "6 files" in capsys.readouterr().out
 
 
 def test_with_the_times_of_its_build_the_site_would_be_built_again(checkout):

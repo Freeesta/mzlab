@@ -5,9 +5,9 @@ description: How an mzLab DEV chat starts and finishes one task, from reading AG
 # One DEV chat, one task, one PR
 
 **Start**
-1. Read `AGENTS.md`. Find the docs with `git grep -in -e '<word>' -- docs/agenti/INDICE.md 'docs/agenti/index/*.md'`, then read only that area file (offset/limit).
+1. Read `AGENTS.md` and `docs/coda/BRIEF.md`. On start or resume, search GitHub Issues by exact ID in the title and body across all states. Confirm the assigned checklist items, acceptance criteria, blockers, linked PRs and reserved paths. Read any linked prompt and supporting sections. Find the docs with `git grep -in -e '<word>' -- docs/agenti/INDICE.md 'docs/agenti/index/*.md'`, then read only that area file (offset/limit).
 2. Find code with `python3 tools/indice.py` (writes `docs/agenti/mappa.md`), then `grep -n '<name>' docs/agenti/mappa.md`, or ask the `finder` agent. Respect the never-read list of `AGENTS.md`.
-3. `git fetch origin && git switch -c claude/<topic> origin/main`. Never work on or push to `main`.
+3. For a fresh assignment use `git fetch origin && git switch -c claude/<topic> origin/main` in the assigned checkout. On resume verify the existing branch and head against the handoff. Never work on or push to `main`.
 
 **Work**
 - Parity: every function exists in the site (`.wasm` + OPFS) and in the app (native + CLI) with a byte-for-byte parity test, or the PR body states the real technical limit.
@@ -16,7 +16,7 @@ description: How an mzLab DEV chat starts and finishes one task, from reading AG
 
 **Finish**
 1. `python3 tools/pre_pr.py` (`--full` forces the browser tests). Changed e2e only: `python3 tools/verifica.py --changed`.
-2. Merge `origin/main` only on a real conflict: `python3 tools/fondi_main.py`. Never rebase or force-push.
-3. If your task came from `docs/coda/CODA.md`, do not edit `docs/coda/`: write the `## Queue` section of the PR body (rows to remove and to add, with prompt text) as `docs/coda/BRIEF.md` "Closing step" says.
+2. Record why a refresh is needed. Use `python3 tools/fondi_main.py` for a verified conflict. Otherwise refresh only if the coordinator confirms GitHub requires an updated branch. Never rebase or force-push.
+3. Add one `Queue IDs: TASK-A, TASK-B` line for the assigned work and link its GitHub issue. Use `Refs #NUMBER` for every group and partial delivery. List remaining checks. Use `Closes #NUMBER` only for a fully delivered single-task issue. Keep prompts and supporting material in place. Send follow-ups to the coordinator for issue reconciliation.
 4. Push `claude/<topic>`, open the PR ready for review (not draft) via `gh api` (`POST repos/Freeesta/mzlab/pulls`), filling `.github/pull_request_template.md`. Never merge it yourself; after opening it follow the `steward` skill.
 5. Report in one line: PR number, head SHA, CI status, what remains.

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "carryover/1",
+  "title": "carryover/1: the carry-over of each ion in the blanks after a loaded injection",
+  "description": "The answer of `mzlab-cli quant carryover --json` and of `api/samples/carryover` (same bytes in the site and the app; the CLI adds `citation`). For each ion of the area table and each blank of the samples/1, in injection order: the last injection before the blank that is not a blank, both areas with their states, and blank area / previous area x 100. A measure only: nothing is removed. Code: crates/mzlab-core/src/samples/carryover.rs.",
+  "type": "object",
+  "required": ["schema", "order_source", "params", "ids", "rows", "unmatched_files", "duplicates"],
+  "properties": {
+    "schema": {"const": "carryover/1"},
+    "order_source": {"enum": ["injection_order", "document"], "description": "Where the order of the run came from: `injection_order` of every sample, else the order of the samples in the document."},
+    "params": {
+      "type": "object",
+      "required": ["threshold_pct"],
+      "properties": {"threshold_pct": {"type": ["number", "null"], "description": "Rows at or over it get `flag` true; null = off (no `flag` key)."}}
+    },
+    "ids": {"type": "array", "items": {"type": "string"}, "description": "The ions in the order they first appear in the table (`id`, else `channel / label`)."},
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "blank", "blank_kind", "position", "previous", "previous_area", "previous_state", "blank_area", "blank_state", "carryover_pct", "reason"],
+        "properties": {
+          "id": {"type": "string"},
+          "blank": {"type": "string", "description": "The file of the blank."},
+          "blank_kind": {"enum": ["solvent", "procedure", "wash", null]},
+          "position": {"type": "integer", "minimum": 1, "description": "1 for the first blank after the injection, 2 for the next one, ..."},
+          "previous": {"type": ["string", "null"], "description": "The last injection before the blank that is not a blank."},
+          "previous_area": {"type": ["number", "null"]},
+          "previous_state": {"type": ["string", "null"], "description": "The state of the table (detected, forced, absent, ...); null when the table has no row."},
+          "blank_area": {"type": ["number", "null"]},
+          "blank_state": {"type": ["string", "null"]},
+          "carryover_pct": {"type": ["number", "null"], "description": "blank_area / previous_area x 100, 2 decimals."},
+          "reason": {"enum": ["measured", "no_previous", "not_in_table", "previous_absent", "previous_zero", "blank_absent"]},
+          "flag": {"type": "boolean", "description": "Present only with a threshold."}
+        }
+      }
+    },
+    "unmatched_files": {"type": "array", "items": {"type": "string"}, "description": "Files of the table that no sample names (not read)."},
+    "duplicates": {"type": "integer", "description": "Rows of the table repeating a file and ion (the first one is kept)."},
+    "citation": {"type": "string", "description": "Only in the CLI answer."}
+  }
+}

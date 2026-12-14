@@ -10,6 +10,8 @@ use mzlab_core::json::{Out, Value};
 use crate::aligned::{Aligned, CELL_ABSENT};
 use crate::samples::Sample;
 
+mod pqn;
+
 /// The internal standard: a row by its `id`, or the row nearest to an ion.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Reference {
@@ -31,6 +33,8 @@ pub enum Method {
     Median,
     /// Area of one row (the internal standard) in the file.
     Istd(Reference),
+    /// Probabilistic quotient normalisation: total area first, then the median quotient against the median profile of the QC files (all files without QC).
+    Pqn,
     /// Several standards: each row takes the factor of the standard nearest to it in RT (`nearest.rs`).
     IstdNearest(Vec<Reference>),
     /// No scaling: the view only lists the rows that could be standards (`norm_propose`), with this least detection rate. The user picks; nothing is applied.
@@ -190,6 +194,9 @@ pub fn factors(t: &Aligned, samples: &[Sample], method: &Method) -> Result<Vec<f
     if *method == Method::None {
         return Ok(vec![1.0; t.n_files]);
     }
+    if *method == Method::Pqn {
+        return Ok(pqn::factors(t, samples, &per_file(t, &Method::Sum, None)));
+    }
     let stat = per_file(t, method, istd);
     let counted: Vec<f64> = (0..t.n_files)
         .filter(|&k| decides(&samples[k]) && stat[k].is_finite())
@@ -217,7 +224,7 @@ pub fn normalised(t: &Aligned, factors: &[f64], row: usize, file: usize) -> Opti
 }
 
 impl Method {
-    /// The parameters of the `normalize` operation: `{"method":"none"|"sum"|"median"|"istd", "istd":{...}}`.
+    /// The parameters of the `normalize` operation: `{"method":"none"|"sum"|"median"|"pqn"|"istd", "istd":{...}}`.
     pub fn to_json(&self) -> String {
         let mut j = Out::default();
         j.raw("{\"method\":");
@@ -230,6 +237,9 @@ impl Method {
             }
             Method::Median => {
                 j.str("median");
+            }
+            Method::Pqn => {
+                j.str("pqn");
             }
             Method::Istd(r) => {
                 j.str("istd").raw(",\"istd\":");
@@ -256,6 +266,7 @@ impl Method {
             Some("none") => Ok(Method::None),
             Some("sum") => Ok(Method::Sum),
             Some("median") => Ok(Method::Median),
+            Some("pqn") => Ok(Method::Pqn),
             Some("istd") => Ok(Method::Istd(ref_from_json(v.get("istd").ok_or_else(bad)?)?)),
             Some("istd_propose") => match v.get("min_rate").map(Value::f64) {
                 None => Ok(Method::IstdPropose(crate::norm_propose::MIN_RATE)),

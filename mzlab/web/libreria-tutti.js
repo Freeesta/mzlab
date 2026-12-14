@@ -50,13 +50,13 @@ function set(/** @type {HTMLDialogElement} */ d, /** @type {boolean} */ on) {
   d.toggleAttribute("data-cl-nooutside", on);
   const v = view(); if (v) v.classList.toggle("lw-docked", on);
   if (on) d.show(); else d.showModal();
-  keep(on); mark(null);
+  keep(on); mark(null, undefined);
 }
 /** Closed (× or Esc) while docked: the Data view takes its width back. The `close` of a switch arrives once the window is open again. */
 function bind(/** @type {HTMLDialogElement} */ d) {
   if (/** @type {any} */ (d)._dock) return;
   /** @type {any} */ (d)._dock = true;
-  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); d.removeAttribute("data-cl-nooutside"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null); });
+  d.addEventListener("close", () => { if (d.open) return; d.classList.remove("lw-dock"); d.removeAttribute("data-cl-nooutside"); const v = view(); if (v) v.classList.remove("lw-docked"); mark(null, undefined); });
 }
 /** Opens the window as the user left it (docked only in a window wide enough for both). */
 function open(/** @type {HTMLDialogElement} */ d) {

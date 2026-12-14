@@ -28,6 +28,7 @@ try:
         def auto_default():
             assert pg.locator("#calcctl [data-r]").count() == 0 and pg.locator("#calcobs").count() == 0, "no High/Low switch, no observed field"
             assert mode() == "lr" and msrc() not in ("files", "formula", "decimals"), (mode(), msrc())
+            wait_for_js(pg, "document.querySelector('#calcout').childElementCount > 0")        # the default table comes with the first (debounced) drawing
             assert pg.is_visible("#calcctl") and pg.is_visible("#calcout")
         step("no file: low resolution by default, said in small text; no switch, no observed field", auto_default)
         def lr_214():
@@ -110,7 +111,12 @@ try:
         pg.set_viewport_size({"width": 1500, "height": 2200})
         # the Adducts panel
         def adducts():
-            pg.click("#np-addloss"); wait_for_js(pg, "document.querySelector('#refdlg') && !document.querySelector('#refdlg').hidden || document.querySelector('#sb-panel-adducts') && !document.querySelector('#sb-panel-adducts').hidden")
+            pg.evaluate("setView('data')")
+            frames(pg, 3)
+            if not pg.is_visible("#sb-panel-addloss"):
+                if pg.is_visible("#np-addloss"): pg.click("#np-addloss")
+                else: open_search(pg); search_run(pg, "Adducts & losses")
+            pg.wait_for_selector("#sb-panel-addloss")
             pg.click("#al-t-adducts")          # the panel reopens on the last tab used (Neutral losses, from the step above)
             q = pg.query_selector("#calcin")
             assert q

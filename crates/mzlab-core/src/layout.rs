@@ -24,6 +24,15 @@ static RECENT: Mutex<Vec<(String, Layout)>> = Mutex::new(Vec::new());
 const KEEP: usize = 8;
 
 impl Layout {
+    /// Facts for a decoded shell supplemented from the original spectra. Keep them local to
+    /// this index so other readers of the same hash retain their own chromatogram offsets.
+    pub fn from_shell(facts: Facts) -> Self {
+        Self(Arc::new(Mutex::new(Held {
+            base: Some(facts),
+            ..Held::default()
+        })))
+    }
+
     /// `of` for an index: the `sha256` of its `source` and its scan table.
     pub fn of_index(source: &crate::json::Value, scans: &[crate::idxread::Scan]) -> Layout {
         let sha = source

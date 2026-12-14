@@ -32,8 +32,13 @@ try:
         step("M+1/M of the simulated ion is 0.167", ratio)
         def menu():
             sp = pg.evaluate("(()=>{const s=E.panels.find(q=>q.type==='spec'&&q._a&&q._a.hrp);return s?s.id:null})()"); assert sp is not None
-            pg.evaluate(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});s.iso={{formula:'C13H24N4O3S',ad:'[M+H]+'}};s.zoom=[314,325];draw(s)}})()"); pg.wait_for_timeout(500)
-            pg.evaluate(f"E.panels.find(q=>q.id=={sp}).el.scrollIntoView({{block:'center'}})"); pg.wait_for_timeout(300)
+            pg.evaluate(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});s.iso={{formula:'C13H24N4O3S',ad:'[M+H]+'}};s.zoom=[314,325];draw(s)}})()")
+            pg.evaluate(f"E.panels.find(q=>q.id=={sp}).el.scrollIntoView({{block:'center'}})")
+            # The asynchronous fit redraws the panel after the first paint.
+            pg.wait_for_function("""id => {
+                const text = E.panels.find(q => q.id === id)?.el.innerText || "";
+                return text.includes("theoretical") && text.includes("R ");
+            }""", arg=sp, timeout=10000)
             leg = pg.evaluate(f"E.panels.find(q=>q.id=={sp}).el.innerText"); assert "theoretical" in leg and "R " in leg, leg[-300:]
         step("the legend of the simulation says the resolving power used", menu)
         def curve():
@@ -42,15 +47,15 @@ try:
             assert abs(v["w10"] - 1.8227) < 1e-3
         step("Gaussian profile: maximum 100 on the most intense peak", curve)
         def ui():
-            pg.evaluate("BARRA.setTab('iso')"); pg.wait_for_timeout(500)
+            pg.evaluate("BARRA.setTab('iso')")
             pg.fill("#hri-f", "C13H24N4O3S"); pg.select_option("#hri-st", "profilo"); pg.fill("#hri-r", "60000")
             n0 = pg.evaluate("E.panels.length")
-            pg.click("#hri-new"); pg.wait_for_function(f"E.panels.length=={n0}+1", timeout=15000); pg.wait_for_timeout(800)
+            pg.click("#hri-new"); pg.wait_for_function(f"E.panels.length=={n0}+1 && !!E.panels[{n0}].iso", timeout=15000)
             q = pg.evaluate("(()=>{const s=E.panels[E.panels.length-1];return {t:s.type,st:s.iso.style,R:s.iso.R,only:s.iso.only}})()")
             assert q == {"t": "spec", "st": "profilo", "R": 60000, "only": False}, q
-            pg.click("#hri-rep"); pg.wait_for_timeout(1200)
+            pg.click("#hri-rep"); pg.wait_for_function("E.panels.some(s => s.type === 'spec' && s.iso?.only)", timeout=15000)
             q = pg.evaluate("(()=>{const s=E.panels.find(q=>q.type==='spec'&&q.iso&&q.iso.only);return s?s.id:null})()"); assert q is not None
-            pg.select_option("#hri-rm", "ppm"); pg.fill("#hri-r", "5"); pg.click("#hri-go"); pg.wait_for_timeout(800)
+            pg.select_option("#hri-rm", "ppm"); pg.fill("#hri-r", "5"); pg.click("#hri-go"); pg.wait_for_function("E.panels.some(s => s.type === 'spec' && !s.iso?.only && s.iso?.fw?.mode === 'ppm')", timeout=15000)
             fw = pg.evaluate("(()=>{const s=E.panels.find(q=>q.type==='spec'&&q.iso&&!q.iso.only&&q.iso.fw);return s&&s.iso.fw})()"); assert fw == {"mode": "ppm", "v": 5}, fw
         step("tab Isotopes: New cell, Replace, width in ppm", ui)
     r.close()

@@ -49,7 +49,7 @@ state: dict = {}
 def build(name: str, version: str):
     """A copy of the built site whose static/version.js and index.html differ, sealed again (new cache name, new sw-manifest)."""
     d = work / name
-    shutil.copytree(SITE, d)
+    shutil.copytree(work / "n0", d)
     (d / "static" / "version.js").write_text(f'window.MZLAB_VERSION = "{version}";\nwindow.MZLAB_COMMIT = "{version}";\n', encoding="utf-8")
     (d / "index.html").write_text((d / "index.html").read_text(encoding="utf-8") + f"<!-- {version} -->", encoding="utf-8")
     subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json", "--out", str(d)], check=True, stdout=subprocess.DEVNULL)
@@ -98,8 +98,7 @@ def wait_cache(pg, app, timeout=150):
     while time.time() - t0 < timeout:
         if pg.evaluate("""async app => {
             for (let i = 0; i < 6; i++) {
-                const k = await caches.keys();
-                if (k.includes('mzlab-app-' + app) && await (await caches.open('mzlab-app-' + app)).match('.fill-done')) return true;
+                if (await caches.match('.fill-done', {cacheName: 'mzlab-app-' + app})) return true;
                 await new Promise(r => setTimeout(r, 500));
             }
             fetch('static/version.js').then(r => r.text());
@@ -117,7 +116,13 @@ NORMAL = "Object.defineProperty(Navigator.prototype,'hardwareConcurrency',{get:(
 SKIP = NORMAL + "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 try:
     if not (SITE / "sw.js").is_file(): raise SystemExit("build the site first: python tools/build_site.py")
+    # build 0 is site/ sealed again: many e2e tests copy or write files into the shared site/ (lib_msngrafo, the reader modules...), and a file that
+    # differs from sw-manifest.json is never cached (the worker checks each one), so the fill of build 0 could not end; the files are named on stderr
     shutil.copytree(SITE, work / "n0")
+    _man = json.loads((work / "n0" / "static" / "sw-manifest.json").read_text(encoding="utf-8"))["files"]
+    _stale = [f for f, h in _man.items() if not (work / "n0" / f).is_file() or hashlib.sha256((work / "n0" / f).read_bytes()).hexdigest() != h]
+    if _stale: print(f"WARN site/ was not sealed: {len(_stale)} files differ from static/sw-manifest.json, e.g. {_stale[:8]}; build 0 is sealed again", file=sys.stderr)
+    if _stale: subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--build-json", "--out", str(work / "n0")], check=True, stdout=subprocess.DEVNULL)
     for n, v in (("n1", "N1"), ("n2", "N2")): build(n, v)
     app = {n: re.search(r'APPV = "(\w+)"', (work / n / "sw.js").read_text()).group(1) for n in ("n0", "n1", "n2")}
     assert len(set(app.values())) == 3, app

@@ -8,7 +8,7 @@ use super::FEAT_CEILING;
 pub(super) fn union() -> Step {
     Step {
         ins: vec![
-            Port::new("table", DataType::Table, "One feature table per series, the first fixes the RT frame").many().formats(&["mzfeat", "suspects/1"]),
+            Port::new("table", DataType::Table, "One feature table per series, the first fixes the RT frame; a CSV target list (id,mz,rt) is a series too").many().formats(&["mzfeat", "suspects/1", "csv:series"]),
             Port { optional: true, ..Port::new("blanks", DataType::Table, "Feature table with blank files: adds the contaminant columns to the list") },
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles of the files of blanks (needed with blanks)") },
         ],

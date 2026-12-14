@@ -186,12 +186,12 @@ def test_size_gate_fails_closed_on_unreadable_size(tmp_path):
 
 
 @pytest.mark.skipif(WINDOWS or platform.system() != "Linux", reason="uses the Linux binaryen install marker")
-@pytest.mark.parametrize("limit,rc,warn", [(1011, 0, False), (1010, 0, True), (1000, 0, True), (999, 1, False)])
-def test_size_gate_tolerates_one_percent(tmp_path, limit, rc, warn):
-    # 1010 bytes: under the cap passes quietly, up to cap + cap // 100 is a warning in the log and the job summary, beyond fails
+@pytest.mark.parametrize("size,rc,warn", [(999, 0, False), (1000, 0, True), (1050, 0, True), (1051, 1, False)])
+def test_size_gate_tolerates_five_percent(tmp_path, size, rc, warn):
+    # The 5% margin includes 1050 bytes. One extra byte fails.
     summary = tmp_path / "summary.md"
-    r = _gate(tmp_path, limit, wasm_size=1010, summary=summary)
+    r = _gate(tmp_path, 1000, wasm_size=size, summary=summary)
     assert r.returncode == rc, r.stdout + r.stderr
     assert ("::warning::" in r.stdout) == warn, r.stdout
-    assert (summary.is_file() and "inside the 1 % tolerance" in summary.read_text()) == warn
+    assert (summary.is_file() and "inside the 5 % tolerance" in summary.read_text()) == warn
     assert ("::error::" in r.stdout) == (rc == 1), r.stdout

@@ -182,6 +182,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--log", "log file"),
     ("--index", ".mzidx folder"),
     ("--workers", "files at once"),
+    ("--threads", "threads per index"),
     ("--rt-warp", "RT map: off or piecewise"),
     ("--rt-gap", "max anchor RT gap, min"),
     ("--min-series", "targets in >=N series"),
@@ -213,6 +214,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
 /// A value placeholder that gives its flag a type the placeholder alone cannot (`N` is a number or a name).
 const FLAG_TYPE: &[(&str, &str, Option<&str>)] = &[
     ("--budget", "int", None),
+    ("--threads", "int", None),
     ("--turn", "int", None),
     ("--decoy", "int", None),
     ("--from", "number", Some("min")),

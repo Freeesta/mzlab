@@ -1,28 +1,75 @@
 // @ts-check
-// The one drop handler: every drop target binds through DROP.target; the page-wide guard keeps a missed drop from opening the file and,
-// for a drop no target took, hands it to drop-ovunque.js (lazy): window-wide overlay, then the files open in the Data view.
+// The overlay is lazy. Read the drag store during the event, even while the app shell is still loading.
 "use strict";
 
 const DROP = (() => {
-  const has = (/** @type {DragEvent} */ e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
+  const has = (/** @type {DragEvent} */ e) => {
+    const dt = e.dataTransfer;
+    return !!dt && (dt.types?.includes("Files") || [...dt.items || []].some(i => i.kind === "file") || !!dt.files?.length);
+  };
   /** file handles of a picked or dropped .wiff / .wiff.scan (Chromium), by lower-case name: the folder dialog of wiff-pair.js opens in their folder */
   const handles = /** @type {Map<string, any>} */ (new Map());
   const keep = (/** @type {DataTransfer} */ dt) => { for (const i of [...dt.items || []]) { const n = i.kind === "file" && /\.wiff(\.scan)?$/i.test((i.getAsFile() || { name: "" }).name) && /** @type {any} */ (i).getAsFileSystemHandle ? i : null; if (n) /** @type {any} */ (n).getAsFileSystemHandle().then((/** @type {any} */ h) => { if (h) handles.set(h.name.toLowerCase(), h); }, () => {}); } };
+  /** @type {((state: string) => void) | null} */ let overlay = null;
+  /** @type {((on: boolean) => void) | null} */ let active = null;
+  let state = "";
+  const show = (/** @type {string} */ next) => {
+    if (overlay) overlay(next);
+    else if (next && !state) loadScript("drop-ovunque.js").catch(() => {
+      if (state === "none") window.toast(I18N.t("drop.all.none"));
+      state = "";
+    });
+    state = next;
+  };
+  const reset = () => { if (active) active(false); active = null; show(""); };
+  /** @param {DragEvent} e @param {boolean} anywhere */
+  function take(e, anywhere) {
+    const dt = e.dataTransfer;
+    if (!dt || e.defaultPrevented || !has(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    keep(dt);
+    const files = [...dt.files];
+    // CartCarica.fromDrop reads entries, not just Files: a directory's File is only a placeholder.
+    const items = [...dt.items || []].filter(i => i.kind === "file").map(i => {
+      const entry = i.webkitGetAsEntry?.();
+      return { kind: "file", webkitGetAsEntry: () => entry };
+    });
+    const open = () => {
+      if (CartCarica.fromDrop({ dataTransfer: { files, items } })) { if (anywhere) setView("data"); return; }
+      if (!anywhere) { upload(files, "data"); return; }
+      const ext = window.LETTORI_MOD?.extensions() || [];
+      const ok = files.filter(f => /\.(mzml|mzxml|raw|wiff|scan|gz|json|zip|dam)$/i.test(f.name) || ext.some((/** @type {string} */ s) => f.name.toLowerCase().endsWith(s)));
+      if (!ok.length) { show("none"); return; }
+      setView("data"); upload(ok, "data");
+      const n = files.length - ok.length;
+      if (n) window.toast(I18N.t(n === 1 ? "cart.ignored.one" : "cart.ignored", { n }));
+    };
+    if (typeof upload === "function") open();
+    else AVVIO.pronto().then(ready => { if (ready) open(); });
+  }
   /** @param {HTMLElement} el @param {{ kind?: string, ready?: (e: DragEvent) => boolean, over?: (on: boolean) => void }} o */
   function target(el, o) {
     const ready = o.ready || (() => true), set = o.over || (on => el.classList.toggle("over", on));
-    ["dragenter", "dragover"].forEach(t => el.addEventListener(t, (/** @type {DragEvent} */ e) => { if (!ready(e)) return; e.preventDefault(); set(true); }, true));
-    el.addEventListener("dragleave", (/** @type {DragEvent} */ e) => { if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) set(false); }, true);
-    el.addEventListener("drop", (/** @type {DragEvent} */ e) => {
-      set(false);
-      if (!ready(e) || !e.dataTransfer) return;
-      e.preventDefault(); e.stopPropagation();
-      keep(e.dataTransfer);
-      if (!CartCarica.fromDrop(e)) upload([...e.dataTransfer.files], "data");
-    }, true);
+    ["dragenter", "dragover"].forEach(t => el.addEventListener(t, (/** @type {DragEvent} */ e) => {
+      if (e.defaultPrevented || !has(e) || !ready(e)) return;
+      e.preventDefault();
+      if (active !== set) { reset(); active = set; set(true); }
+    }, true));
+    el.addEventListener("dragleave", (/** @type {DragEvent} */ e) => { if (active === set && !el.contains(/** @type {Node | null} */ (e.relatedTarget))) reset(); }, true);
+    el.addEventListener("drop", (/** @type {DragEvent} */ e) => { if (ready(e)) take(e, false); }, true);
   }
-  /** @type {{ over: (e: DragEvent) => void, drop: (e: DragEvent) => void } | null} */ let late = null;
-  const free = (/** @type {DragEvent} */ e) => { const own = e.defaultPrevented; e.preventDefault(); return !own && has(e); };
-  addEventListener("dragover", e => { if (free(e)) late ? late.over(e) : loadScript("drop-ovunque.js"); }); addEventListener("drop", e => { if (free(e) && late) late.drop(e); });
-  return { has, target, handles, keep, bind: (/** @type {any} */ l) => { late = l; } };
+  // Internal rows and groups carry text, not files. Leave their events to the reorder handlers.
+  addEventListener("dragover", e => {
+    if (e.defaultPrevented || !has(e)) return;
+    e.preventDefault(); show("over");
+  });
+  addEventListener("drop", reset, true);
+  addEventListener("drop", e => {
+    if (has(e)) take(e, true);
+    else if (e.dataTransfer?.types?.includes("text/uri-list")) e.preventDefault();
+  });
+  addEventListener("dragleave", e => { if (!e.relatedTarget) reset(); });
+  addEventListener("dragend", reset);
+  addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
+  return { has, target, handles, keep, bind: (/** @type {(state: string) => void} */ render) => { overlay = render; render(state); } };
 })();

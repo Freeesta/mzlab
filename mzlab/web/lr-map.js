@@ -83,6 +83,10 @@ export async function statRoute(path, body, { rpc }) {
     return r[0] === "E" ? { status: 400, text: r.slice(1) } : { status: 200, text: r };
   }
   if (path.startsWith("/api/flow/sched/")) return { status: 200, text: (await rpc({ op: "lr_flow_sched", sop: path.slice(16), body })).info };
+  if (path === "/api/curve") {   // the Calibration view: quant.curve on the peak table and the sample table (curve_route), "E" + JSON = an error
+    const r = (await rpc({ op: "lr_curve", body })).info;
+    return r[0] === "E" ? { status: 400, text: r.slice(1) } : { status: 200, text: r };
+  }
   if (path.startsWith("/api/samples/")) return { status: 200, text: (await rpc({ op: "lr_samples", cop: path.slice(13), body })).info };
   // molecules database (molecules/1): load, search, get, list, from_csv, to_csv, to_json, validate, digest
   // the molecules of the user kept between sessions: archive/read gives a molecules/1 document, archive/write (the document as body) replaces them
