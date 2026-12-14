@@ -30,6 +30,32 @@ try:
             lv = [order.index(res[w][0]) for w in WIDTHS]
             assert lv == sorted(lv, reverse=True), res          # wider bar never has less text than a narrower one
         step("label level never grows as the bar narrows", steps_down)
+        def keyboard():
+            # Compare the keyboard path with the visual order, including after a command leaves the bar and returns.
+            gear = pg.locator("#np-set")
+            stops = pg.locator('#stbar button[tabindex="0"]:visible')
+            for w, h in ((1440, 900), (500, 800), (820, 1180), (1180, 820), (1280, 900)):
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
+                ids = pg.locator("#stbar button:visible").evaluate_all("""bs => bs
+                    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+                    .map(b => b.dataset.cmd)""")
+                assert ids == (["file", "search"] if w == 500 else ["file", "addloss", "lists", "ptable", "search"]), (w, ids)
+                assert gear.locator("svg").is_visible() and not gear.inner_text().strip() and gear.get_attribute("aria-label") == "Settings", w
+                pg.keyboard.press("Alt+0")
+                for i, cmd in enumerate(ids):
+                    pg.keyboard.press("ArrowRight" if i else "Home")
+                    focused = stops.evaluate_all("bs => bs.map(b => b === document.activeElement && b.dataset.cmd)")
+                    assert focused == [cmd], (w, cmd, focused)
+                if w == 500:
+                    pg.keyboard.press("Enter"); pg.wait_for_selector("#pal-in:focus")
+                    pg.keyboard.press("Escape"); pg.wait_for_selector("#tb-search:focus")
+                    pg.keyboard.press("Enter"); pg.wait_for_selector("#pal-in:focus")
+                    pg.keyboard.press("ArrowUp")
+                    assert pg.inner_text('#pal-l [aria-selected=true] .pal-t') == "Periodic table"
+                    pg.keyboard.press("Enter")
+                    pg.wait_for_selector("#refdlg[open]")
+                    pg.keyboard.press("Escape")
+        step("fixed visual and keyboard order, icon-only settings, Search restores focus and opens a dropped tool", keyboard)
         def ctrlb():
             pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 3)
             before = pg.evaluate("BARRA.isOpen()")
