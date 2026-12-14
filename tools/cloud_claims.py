@@ -28,24 +28,26 @@ def git(*args, data=None):
 def stores():
     """The store refs, the preferred writable one first (MZLAB_CLAIMS_REF picks it)."""
     first = os.environ.get("MZLAB_CLAIMS_REF") or STORES[0]
+    if not first.startswith("refs/"):
+        first = "refs/heads/" + first  # one canonical name per branch
     return [first] + [r for r in STORES if r != first]
 
 
-def _tracking(i):
-    return f"refs/remotes/origin/agent-claims-{i}"
+def _tracking(ref):
+    return "refs/remotes/origin/claims/" + ref.removeprefix("refs/heads/")
 
 
 def read():
     """(heads, claims): heads maps each store ref to its commit; each claim carries `_store`, the store it lives in."""
     heads, claims = {}, {}
     for i, ref in enumerate(stores()):
-        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(i)}"], cwd=ROOT, capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(ref)}"], cwd=ROOT, capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
         if done.returncode:
             # Only a ref that is confirmed absent may be skipped; any other failure hides claims.
             if "couldn't find remote ref" in done.stderr and (i > 0 or len(stores()) > 1):
                 continue
             raise subprocess.CalledProcessError(done.returncode, "git fetch", done.stdout, done.stderr)
-        head = git("rev-parse", _tracking(i))
+        head = git("rev-parse", _tracking(ref))
         heads[ref] = head
         for task, c in json.loads(git("show", head + ":claims.json")).items():
             claims.setdefault(task, dict(c, _store=ref))
