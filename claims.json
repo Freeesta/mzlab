@@ -11,6 +11,7 @@
   },
   "SEC-FEEDBACK-BOT": {
     "branch": "claude/feedback-bot",
+    "checkout": "04905cc8987348659f052e4984924a5a",
     "expires": 1797280034,
     "owner": "Claude",
     "paths": [
