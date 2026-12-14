@@ -11,6 +11,7 @@
   },
   "APP-FULLSCREEN": {
     "branch": "codex/app-fullscreen",
+    "checkout": "0369d4f20379401eb7b106800142ec2a",
     "expires": 1797332887,
     "owner": "Codex",
     "paths": [
