@@ -65,6 +65,7 @@
   },
   "NIGHT-PANELS-MAP": {
     "branch": "claude/night-panels-map",
+    "checkout": "6a5f9500d94f44c7be11fe1656a6dd59",
     "expires": 1797271995,
     "owner": "Claude",
     "paths": [
