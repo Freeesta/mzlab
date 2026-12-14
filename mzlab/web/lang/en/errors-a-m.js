@@ -106,6 +106,8 @@ I18N.add("en", {
   "err.sample.single": "--sample is for a file with several samples (.wiff): none of the inputs has more than one.",
   "err.cli.line": "The command line cannot be read: {message}.",
   "err.cli.set": "The setting “{set}” is not valid: {message}.",
+  "err.cli.indexThreads": "--threads needs a whole number of at least 1",
+  "note.cli.indexDecoders": "RAW indexing: up to {count} decoding threads, subject to the memory budget.",
   "err.cli.usage": "{message}",
   "err.manint.autoIons": "The automatic-integration columns (auto) cannot be combined with the ion scale: ask for them without --ions.",
   "err.cli.answer": "The engine answer of {route} has a shape this command does not read.",

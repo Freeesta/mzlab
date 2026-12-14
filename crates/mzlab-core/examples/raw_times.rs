@@ -48,8 +48,7 @@ impl Bytes {
     }
 }
 
-/// A file read through the block cache of `mzlab-lettori-wasm` (`mzlab_core::blocks::BlockCache`, `slots` blocks of 256 KB); `calls` counts the reads asked of it, `fills` the
-/// blocks (and big reads) fetched from the file.
+/// A file read through the block cache of `mzlab-lettori-wasm` (`mzlab_core::blocks::BlockCache`, `slots` blocks of 256 KB); `calls` counts the reads asked of it, `fills` the blocks (and big reads) fetched from the file.
 struct Blocks<R> {
     inner: R,
     calls: Rc<Cell<u64>>,
@@ -223,8 +222,7 @@ fn desktop_phase(path: &str, name: &str, tmp: &std::path::Path, c: &Counters) {
     let t = Instant::now();
     let (mut fs, _) = set(path);
     upload::without_sha1(&mut fs);
-    let l2 = readers::open(fs, &Limits::sito()).expect("open");
-    let mut l2 = l2;
+    let mut l2 = readers::open(fs, &Limits::sito()).expect("open");
     let mut out = Cursor::new(Vec::new());
     let mut sp = scratch(tmp);
     let file = path.to_string();
@@ -252,6 +250,7 @@ fn desktop_phase(path: &str, name: &str, tmp: &std::path::Path, c: &Counters) {
                 &mut out,
                 192 << 20,
                 Some(&mut sp),
+                None,
                 &mut |_| {},
             )
         },
@@ -286,6 +285,7 @@ fn scratch_phases(
         &mut out,
         192 << 20,
         Some(&mut sp),
+        None,
         &mut |_| {},
     )
     .expect("index");

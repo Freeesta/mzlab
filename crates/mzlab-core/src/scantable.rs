@@ -135,7 +135,7 @@ pub struct Table {
     pub chromatograms: Option<Vec<crate::mzmlhead::Chrom>>,
     /// Lowest and highest m/z of the scan windows the method declares for the first 50 survey scans (`Run.scan_window_ms1`).
     pub window: Option<(f64, f64)>,
-    /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); more than `rows.len()` means the file is truncated.
+    /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
 }
 
@@ -470,7 +470,7 @@ impl<R: ReadAt> Source<'_, R> {
 }
 
 mod source;
-use source::{find, find_spectrum, find_tag, is_spectrum_tag, Source};
+use source::{find, is_spectrum_tag, Source};
 
 /// Largest index list that is read (128 MiB, about 3 million scans); a longer one is taken as a stale offset and the file is walked.
 const INDEX_LIST_CAP: u64 = 128 << 20;
@@ -478,7 +478,9 @@ mod analyzer;
 mod guess;
 mod head_read;
 mod inert;
+pub(crate) use inert::extra_inerte;
 mod json;
+mod listed_check;
 mod rows;
 #[cfg(test)]
 mod tests_activations;
@@ -509,29 +511,18 @@ fn read_listed<R: ReadAt>(
 ) -> Result<Option<u64>> {
     let size = src.size;
     let mut last_end = 0u64;
-    // end of the last spectrum
-    let tail_from = *offs.last().unwrap();
-    let mut n = 1 << 16;
-    let mut last = None;
-    loop {
-        let chunk = src.read(tail_from, tail_from + n)?;
-        if let Some(p) = find(&chunk, b"</spectrum>") {
-            last = Some(tail_from + p as u64);
-            break;
-        }
-        if tail_from + n >= size {
-            break;
-        }
-        n *= 4;
-    }
-    if let Some(last) = last {
+    if let Some(last) = listed_check::end_tag(src, *offs.last().unwrap())? {
         let limits: Vec<u64> = offs[1..]
             .iter()
             .copied()
-            .chain(std::iter::once(last + 11 + 1))
+            .chain(std::iter::once(last))
             .collect();
         // the start of the next header, read together with the tail of the spectrum before it (each read is a call into OPFS on the site)
         let mut ahead: Vec<u8> = Vec::new();
+        let mut first = None;
+        if listed_check::one_before(src, offs[0])? {
+            return Ok(None);
+        }
         for (i, (&a, &limit)) in offs.iter().zip(&limits).enumerate() {
             let mut n: u64 = 4096;
             let mut pre = Some(std::mem::take(&mut ahead));
@@ -549,12 +540,17 @@ fn read_listed<R: ReadAt>(
                 if c.is_some() || a + n >= limit {
                     break (chunk, c);
                 }
+                if n >= 1 << 20 {
+                    return Ok(None); // the walk handles long headers within its budget
+                }
                 n *= 4;
             };
             let b = match c {
                 None => {
-                    let e = chunk.windows(11).rposition(|w| w == b"</spectrum>");
-                    a + e.map_or(chunk.len(), |e| e + 11) as u64
+                    let Some((_, end)) = source::spectrum_end(&chunk) else {
+                        return Ok(None);
+                    };
+                    a + end as u64
                 }
                 Some(_) => {
                     let from = limit.saturating_sub(64).max(a);
@@ -565,16 +561,19 @@ fn read_listed<R: ReadAt>(
                     let mut blk = src.read(from, limit + more)?;
                     let cut = blk.len().min((limit - from) as usize);
                     ahead = blk.split_off(cut);
-                    match blk.windows(11).rposition(|w| w == b"</spectrum>") {
-                        Some(e) => from + e as u64 + 11,
-                        None => limit,
-                    }
+                    let Some(end) = listed_check::tail_end(&blk) else {
+                        return Ok(None);
+                    };
+                    from + end as u64
                 }
             };
+            if listed_check::skipped(&mut first, i, &chunk) {
+                return Ok(None);
+            }
             push(rows, a, b, &chunk[..c.unwrap_or(chunk.len())]);
             last_end = b;
         }
-        return Ok(Some(last_end));
+        return Ok((!listed_check::more_after(src, last_end)?).then_some(last_end));
     }
     Ok(None)
 }
@@ -590,69 +589,53 @@ fn read_walked<R: ReadAt>(
     let mut pos = 0u64;
     let mut buf: Vec<u8> = Vec::new();
     let mut buf_off = 0u64;
-    loop {
-        // find the `<spectrum` tag from pos
-        let a = loop {
-            let rel = pos.saturating_sub(buf_off) as usize;
-            if buf_off <= pos
-                && rel <= buf.len()
-                && let Some(p) = find_spectrum(&buf[rel..])
-            {
-                break Some(pos + p as u64);
-            }
-            if buf_off <= pos && buf_off + buf.len() as u64 >= size {
-                break None;
-            }
-            let next = if buf_off <= pos && pos < buf_off + buf.len() as u64 {
-                (buf_off + buf.len() as u64).saturating_sub(10).max(pos)
-            } else {
-                pos
-            };
-            if next >= size {
-                break None;
-            }
-            let old = std::mem::replace(&mut buf, src.read(next, next + (1 << 20))?);
-            src.give(old);
-            buf_off = next;
-            pos = next;
-        };
-        let Some(a) = a else { break };
+    while let Some(a) = src.next_markup(&mut buf, &mut buf_off, pos, None)? {
         if let Some(b) = budget {
             estimate::check_walk(b, rows.len(), a, size)?;
         }
-        // find "</spectrum>" after a: in the buffer that holds `a` when the spectrum ends inside it, else by reading ahead
         let mut from = (a - buf_off) as usize;
-        let mut n: u64 = 1 << 16;
-        let mut end = find(&buf[from..], b"</spectrum>");
+        let mut end = source::spectrum_end(&buf[from..]);
         if end.is_none() && from > 0 && buf_off + (buf.len() as u64) < size {
-            // the spectrum runs past the block: the block starts again at the spectrum, so the spectra after it are found in the same read
+            // Start the next block at this scan so its successors share the read.
             let old = std::mem::replace(&mut buf, src.read(a, a + (1 << 20))?);
             src.give(old);
             (buf_off, from) = (a, 0);
-            n = 4 * buf.len() as u64;
-            end = find(&buf, b"</spectrum>");
+            end = source::spectrum_end(&buf);
         }
-        let b = if let Some(p) = end {
-            let chunk = &buf[from..from + p];
-            let hdr_end = find(chunk, b"<binaryDataArrayList").unwrap_or(p);
-            push(rows, a, a + p as u64 + 11, &chunk[..hdr_end]);
-            Some(a + p as u64 + 11)
+        let chunk = &buf[from..];
+        let b = if let Some((p, after)) = end {
+            let hdr_end = find(&chunk[..p], b"<binaryDataArrayList").unwrap_or(p);
+            push(rows, a, a + after as u64, &chunk[..hdr_end]);
+            a + after as u64
         } else {
-            loop {
-                let chunk = src.read(a, a + n)?;
-                if let Some(p) = find(&chunk, b"</spectrum>") {
-                    let b = a + p as u64 + 11;
-                    let hdr_end = find(&chunk[..p], b"<binaryDataArrayList").unwrap_or(p);
-                    push(rows, a, b, &chunk[..hdr_end]);
-                    break Some(b);
+            let Some((close, end)) = src.close_span(a, b"</spectrum")? else {
+                break;
+            };
+            if let Some(h) = source::closing(chunk, b"<binaryDataArrayList") {
+                push(rows, a, end, &chunk[..h]);
+            } else {
+                // A block boundary in the header: locate the binary section
+                // without growing a buffer over the rest of the spectrum.
+                let mut header = Source {
+                    r: &mut *src.r,
+                    size: close,
+                    spare: Vec::new(),
+                };
+                let mut off = a;
+                let stop = header
+                    .next_markup(&mut Vec::new(), &mut off, a, Some(b"<binaryDataArrayList"))?
+                    .unwrap_or(close);
+                if let Some(b) = budget {
+                    let bytes = usize::try_from(stop - a).unwrap_or(usize::MAX);
+                    let need = estimate::table_bytes(rows.len()).saturating_add(bytes);
+                    if need > b.left() {
+                        return Err(crate::budget::refusal("table", need, b.left()));
+                    }
                 }
-                if a + n >= size {
-                    break None;
-                }
-                n *= 4;
+                push(rows, a, end, &src.read(a, stop)?);
             }
+            end
         };
-        let Some(b) = b else { break };
         last_end = b;
         pos = b;
     }
@@ -667,6 +650,17 @@ pub fn read<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
 /// `read` that refuses in order (`error.memoryBudget`, phase `table`) when the rows would not fit in `budget`: the estimate (`stima`) is made from the
 /// count of the spectra in the index of offsets before the first row is kept, or from the progress of the walk when the file has no index.
 pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> Result<Table> {
+    Ok(read_counted(r, size, budget)?.0)
+}
+
+pub(crate) type Counted = (Table, crate::readers::Losses);
+
+/// Preserve the reason for a short count for both immediate and deferred upload metadata.
+pub(crate) fn read_counted<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    budget: Option<&MemBudget>,
+) -> Result<Counted> {
     let mut src = Source {
         r,
         size,
@@ -689,11 +683,25 @@ pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> R
     };
     let last_end = match listed {
         Some(e) => e,
-        None => read_walked(&mut src, &mut rows, budget)?,
+        None => {
+            // a list set aside (`listed_check`) may have filled rows already
+            if offs.is_some() {
+                rows = Rows::with(read_head(&mut src)?);
+            }
+            read_walked(&mut src, &mut rows, budget)?
+        }
     };
-    // the tail is read once, here: the headers it holds go to the index (`chromlist`), and the table counts them
+    // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
-    finished(rows.finish(chroms.len(), Some(chroms)))
+    let table = finished(rows.finish(chroms.len(), Some(chroms)))?;
+    let read = table.rows.len();
+    let cause = if read < table.declared && src.mzml_closed(last_end)? {
+        crate::mzml::FEWER
+    } else {
+        crate::readers::TRUNCATED
+    };
+    let losses = crate::readers::Losses::of(table.declared, read, cause);
+    Ok((table, losses))
 }
 
 /// A NaN or infinite retention time or TIC is a damaged file (`err.file.nonFinite`, the scan by its position), like the readers' guard
@@ -714,6 +722,8 @@ fn finished(t: Table) -> Result<Table> {
 
 #[cfg(test)]
 mod tests_header;
+#[cfg(test)]
+mod tests_listed;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]
