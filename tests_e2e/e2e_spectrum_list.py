@@ -55,6 +55,10 @@ def check_list(pg, table):
     pasted = clipboard(pg, table, "Copy list", rows.count())
     assert pasted[0] == ["m/z", "Intensity", "Rel. (%)"]
     assert pasted[1:] == [expected["body"][i] for i in order]
+    pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='int'; p._spectrumList.sync()}}")
+    assert table.locator('th[aria-sort="descending"]').count() == 1
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
+    pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
 def check_all(pg, table, snapshot):
@@ -85,6 +89,10 @@ try:
         listing = page.locator(".sl-list:visible")
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_list(page, listing)
+        page.evaluate(f"{SPEC}.el.style.maxWidth = '480px'")
+        wait_for_js(page, f"{SPEC}.cv.clientWidth > 0 && {SPEC}.cv.clientWidth <= 480")
+        assert listing.evaluate("l => l.getBoundingClientRect().top >= l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1")
+        page.evaluate(f"{SPEC}.el.style.removeProperty('max-width')")
         switch(page, "List")
         assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)
@@ -95,10 +103,16 @@ try:
         first_row = listing.locator("tbody tr").first.element_handle()
         page.evaluate(f"TABPICCHI.sync({SPEC})")
         assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
+        switch(page, "Both")
+        page.mouse.move(1, 1)  # Avoid hovering a new row when the scan changes.
+        listing.locator("tbody tr").first.get_by_role("button").focus()
+        listing.get_by_role("button", name="Copy list", exact=True).focus()
+        assert page.evaluate(f"!{SPEC}._pkhi.hidden")
         initial_scan = page.evaluate(f"{SPEC}._a.data[0].d.i0")
         assert page.evaluate(f"stepScan(E.panels.find(q => q.id === {SPEC}.link), 1)")
         wait_for_js(page, f"{SPEC}._a?.data?.[0]?.d?.i0 === {SPEC}.si && {SPEC}.si !== {initial_scan}")
         ready(page)
+        assert page.evaluate(f"{SPEC}._pkhi.hidden"), "stale peak marker from previous scan"
         expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC})")
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"

@@ -125,7 +125,7 @@ function bindCopy(p, state, {footer, scroll, list, headers, body}) {
 
 function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
   const {hidden, candidate} = state;
-  let sort, ascending, schema, customSort = false;
+  let sort, ascending, schema, customSort = false, popoverSort;
   function check(name, value, update) {
     const label = add(cols, "label");
     const box = add(label, "input");
@@ -179,6 +179,8 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
     if (schema !== signature) { columns(names); schema = signature; }
   }
   function restore() {
+    if (popoverSort !== p._tp?.sort) customSort = false;
+    popoverSort = p._tp?.sort;
     if (headers.cells.length && customSort) reorder(sort, true);
     else if (headers.cells.length) {
       sort = p._tp.sort === "mz" ? 0 : 1;
@@ -297,6 +299,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     const x = p._a?.data?.[0];
     const inputs = listInputs(p,x);
     const same = state.data && state.data.mz === x?.d?.mz && (state.data.y0 || state.data.y) === (x.d.y0 || x.d.y);
+    if (!same && state.active) PEAKINFO.stick(p,null);
     state.data = x?.d;
     if (!candidate && previous && inputs.every((value,i) => value === previous[i])) return;
     const focused = body.contains(document.activeElement);
