@@ -46,27 +46,6 @@
       "crates/mzlab-core/tests/peak_analytical.rs"
     ]
   },
-  "ORG-MOVE-STRINGS": {
-    "branch": "claude/org-move-strings",
-    "checkout": "89e47accfddd40d8a926fa6fc6c2f47a",
-    "expires": 1797294721,
-    "owner": "Claude",
-    "paths": [
-      ".zenodo.json",
-      "AGENTS.md",
-      "CITATION.cff",
-      "DOWNLOAD.md",
-      "README.md",
-      "SECURITY.md",
-      "codemeta.json",
-      "crates/mzlab-desktop/src/menu_table.rs",
-      "crates/mzlab-desktop/src/update.rs",
-      "docs/agenti/org-move.md",
-      "docs/biotools.json",
-      "tests/test_citazione.py",
-      "tests/test_metadati_software.py"
-    ]
-  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
