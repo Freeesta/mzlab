@@ -763,14 +763,14 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
  #tools:has(>#g-add.adaptive) #navfile{gap:1px}
  #tools:has(>#g-add.adaptive) #fsel{min-width:65px;max-width:76px}
  #tools:has(>#g-add.adaptive) #g-tools{gap:0}
- #tools:has(>#g-add.adaptive) #g-tools button{padding-inline:3px}
+ #tools>#g-add.adaptive~#g-tools button{padding-inline:3px}
 }
 @container tools (width < 490px){
- #tools:has(>#g-add.adaptive:not([hidden])) #np-method span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #tools>#g-add.adaptive:not([hidden])~#np-method span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #tools:has(>#g-add.adaptive:not([hidden])) #np-method{justify-content:center;min-width:36px;padding:4px}
 }
 @container tools (width < 410px){
- #tools:has(>#g-add.adaptive) :is(#navfile,#g-tools) button{min-width:30px;padding-inline:3px}
+ #tools:has(>#g-add.adaptive) :is(#fprev,#fnext,#np-undo,#np-redo,#np-closeall){min-width:30px;padding-inline:3px}
  #tools:has(>#g-add.adaptive) #fsel{min-width:50px;padding-left:17px}
  #tools:has(>#g-add.adaptive) .tbx+.tbx{padding-left:3px}
 }
@@ -920,7 +920,8 @@ header:has([data-v=data].on) :where(.ti,.ic,#np-set:not(:hover),.hq[data-help=he
 header:has([data-v=data].on) :is(.on,[aria-pressed=true]) svg{color:var(--accent)}
 #v-data .pnl .hd .ci{justify-content:center}
 /* Apply to the shapes, not the SVG viewport. The same glyph can render at 14 or 20 px. */
-header:has([data-v=data].on) :is(#sb-toggle,#fs-btn,#np-set,#newrun,#np-addloss,#np-liste) svg > :is(path,rect,circle),
+header #nav:has([data-v=data].on) ~ :is(#sb-toggle,#fs-btn,#np-set) svg > :is(path,rect,circle),
+header #nav:has([data-v=data].on) ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#np-addloss,#np-liste) svg > :is(path,rect,circle),
 #v-data :is(#navfile,#g-tools,#sb-header) button svg[stroke] > :is(path,rect),
 #v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
  vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
