@@ -1,6 +1,6 @@
 //! The maker's name of the experiment of a scan, as the instrument software calls it: SCIEX `Q1 MS`, `EMS`, `EPI`; Thermo `Full ms`,
 //! `SIM ms`; Agilent `Scan`, `Product Ion`; Bruker `TOF MS`, `PASEF`; Shimadzu `Q1 Scan`. Read from the scan-type tag of the scan table or
-//! from the filter text; `None` when the file does not name it (Waters functions, a plain mzML), so the page shows only the generic kind.
+//! from the filter text; `None` when the file does not name it (a lock mass, a plain mzML), so the page shows only the generic kind.
 
 use crate::idxread::{Scan, KINDS, SPECIAL};
 
@@ -64,6 +64,8 @@ pub fn from_filter(f: &str) -> Option<String> {
             out.push_str(scan(t));
         }
         ["EI", t] => out.push_str(scan(t)),
+        // Waters (`waters::scans`): `function 1 MS`, `function 2 MSe`, `function 3 MS/MS`; a lock mass or an unknown function names nothing
+        ["function", _, t] if matches!(*t, "MS" | "MSe" | "MS/MS") => out.push_str(t),
         // Thermo: the text from the scan-type word through at most two stage words after it
         _ => {
             let (mut at, mut n) = (None, 0);
