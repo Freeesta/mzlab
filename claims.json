@@ -137,5 +137,46 @@
       "tests_e2e/e2e_spectrum_list.py",
       "tools/tipi/moduli.json"
     ]
+  },
+  "XIC-LENS-NOISE": {
+    "branch": "claude/xic-lens-noise",
+    "expires": 1797299405,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/related_rows.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/peak_candidates_cmd.rs",
+      "crates/mzlab-cli/src/peak_candidates_cmd_tests.rs",
+      "crates/mzlab-cli/src/peak_exits_tests.rs",
+      "crates/mzlab-cli/src/plain.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/peakq.rs",
+      "crates/mzlab-core/src/peakq/candidates.rs",
+      "crates/mzlab-core/src/peakq/candidates_tests.rs",
+      "crates/mzlab-core/src/peakq/page_kernels_text.rs",
+      "crates/mzlab-desktop/src/rpc_peaks.rs",
+      "crates/mzlab-wasm/src/peak_area.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/fast-viewer.md",
+      "docs/manual/cli/ref-peak.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/trace-candidates-1.json",
+      "mzlab/web/lang/contesto/xiclens.json",
+      "mzlab/web/lang/en/xiclens.js",
+      "mzlab/web/mappa.js",
+      "mzlab/web/peaks-kernel.js",
+      "mzlab/web/qualita.js",
+      "mzlab/web/xic-lente-disegno.js",
+      "mzlab/web/xic-lente.js",
+      "tests/test_trace_candidates_parita.py",
+      "tests/xic_lente_disegno_node.js",
+      "tests_e2e/e2e_mappa_mirino.py",
+      "tests_e2e/e2e_mappa_mirino_diff.py",
+      "tests_e2e/e2e_xic_lente.py"
+    ]
   }
 }
