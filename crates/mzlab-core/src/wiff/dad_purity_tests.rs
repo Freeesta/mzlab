@@ -1,4 +1,10 @@
-#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)]
 use super::*;
 
 /// A standard normal number for each cell (Box-Muller on a hash of the cell): the same noise in every run.
@@ -27,7 +33,9 @@ fn run(peaks: &[(f64, f64, f64)]) -> DadData {
             wavelengths_nm.iter().map(move |&w| {
                 let analytes: f64 = peaks
                     .iter()
-                    .map(|&(rt, nm, h)| h * (-((t - rt) / 0.06).powi(2)).exp() * (-((w - nm) / 18.0).powi(2)).exp())
+                    .map(|&(rt, nm, h)| {
+                        h * (-((t - rt) / 0.06).powi(2)).exp() * (-((w - nm) / 18.0).powi(2)).exp()
+                    })
                     .sum();
                 (5.0 + analytes + 0.05 * gauss(t, w)) as f32
             })
@@ -46,7 +54,13 @@ fn run(peaks: &[(f64, f64, f64)]) -> DadData {
 }
 
 fn ask(set: &str) -> Ask {
-    Ask { rt0: 1.7, rt1: 2.5, nm0: f64::NAN, nm1: f64::NAN, set: set.into() }
+    Ask {
+        rt0: 1.7,
+        rt1: 2.5,
+        nm0: f64::NAN,
+        nm1: f64::NAN,
+        set: set.into(),
+    }
 }
 
 fn doc(d: &DadData, set: &str) -> crate::json::Value {
@@ -54,16 +68,27 @@ fn doc(d: &DadData, set: &str) -> crate::json::Value {
 }
 
 fn sum(v: &crate::json::Value, k: &str) -> f64 {
-    v.get("summary").and_then(|s| s.get(k)).and_then(crate::json::Value::f64).unwrap()
+    v.get("summary")
+        .and_then(|s| s.get(k))
+        .and_then(crate::json::Value::f64)
+        .unwrap()
 }
 
 #[test]
 fn a_pure_peak_stays_within_the_noise_threshold() {
     let v = doc(&run(&[(2.0, 254.0, 100.0)]), "");
-    assert_eq!(sum(&v, "n_over"), 0.0, "{}", purity_json(&run(&[(2.0, 254.0, 100.0)]), &ask("")).unwrap());
+    assert_eq!(
+        sum(&v, "n_over"),
+        0.0,
+        "{}",
+        purity_json(&run(&[(2.0, 254.0, 100.0)]), &ask("")).unwrap()
+    );
     assert!(sum(&v, "n_compared") >= 10.0);
     assert!(sum(&v, "min_similarity") > 0.999);
-    assert_eq!(v.get("threshold").and_then(crate::json::Value::str), Some("noise"));
+    assert_eq!(
+        v.get("threshold").and_then(crate::json::Value::str),
+        Some("noise")
+    );
     assert!((v.get("apex_rt").and_then(crate::json::Value::f64).unwrap() - 2.0).abs() < 0.011);
 }
 
@@ -71,22 +96,44 @@ fn a_pure_peak_stays_within_the_noise_threshold() {
 fn a_hidden_shoulder_of_another_spectrum_goes_over_it() {
     let d = run(&[(2.0, 254.0, 100.0), (2.12, 300.0, 30.0)]);
     let v = doc(&d, "");
-    assert!(sum(&v, "n_over") >= 3.0, "{}", purity_json(&d, &ask("")).unwrap());
+    assert!(
+        sum(&v, "n_over") >= 3.0,
+        "{}",
+        purity_json(&d, &ask("")).unwrap()
+    );
     assert!(sum(&v, "max_angle_deg") > sum(&v, "threshold_at_max_deg"));
     // a typed threshold replaces the noise one and is logged as given
     let v = doc(&d, "{\"threshold_deg\":89}");
     assert_eq!(sum(&v, "n_over"), 0.0);
-    assert_eq!(v.get("threshold").and_then(crate::json::Value::str), Some("given"));
+    assert_eq!(
+        v.get("threshold").and_then(crate::json::Value::str),
+        Some("given")
+    );
 }
 
 #[test]
 fn bad_requests_are_refused_with_their_key() {
     let d = run(&[(2.0, 254.0, 100.0)]);
-    for (set, key) in [("{\"nope\":1}", "err.dad.purityParam"), ("{\"min_rel\":1.5}", "err.dad.purityValue"), ("{\"noise_factor\":0.5}", "err.dad.purityValue")] {
+    for (set, key) in [
+        ("{\"nope\":1}", "err.dad.purityParam"),
+        ("{\"min_rel\":1.5}", "err.dad.purityValue"),
+        ("{\"noise_factor\":0.5}", "err.dad.purityValue"),
+    ] {
         assert_eq!(purity_json(&d, &ask(set)).unwrap_err().key, key);
     }
-    let few = Ask { rt0: 2.0, rt1: 2.005, ..ask("") };
+    let few = Ask {
+        rt0: 2.0,
+        rt1: 2.005,
+        ..ask("")
+    };
     assert_eq!(purity_json(&d, &few).unwrap_err().key, "err.dad.purityRows");
-    let narrow = Ask { nm0: 250.0, nm1: 251.0, ..ask("") };
-    assert_eq!(purity_json(&d, &narrow).unwrap_err().key, "err.dad.purityNm");
+    let narrow = Ask {
+        nm0: 250.0,
+        nm1: 251.0,
+        ..ask("")
+    };
+    assert_eq!(
+        purity_json(&d, &narrow).unwrap_err().key,
+        "err.dad.purityNm"
+    );
 }

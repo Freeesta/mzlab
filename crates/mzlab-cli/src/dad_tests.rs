@@ -353,14 +353,7 @@ fn purity_is_the_engine_document_and_its_usage_errors_are_exit_2() {
     ] {
         assert_eq!(dad(&bad).code, 2, "{bad:?}");
     }
-    let o = dad(&[
-        "purity",
-        &f,
-        "--rt",
-        "6.9,7.25",
-        "--set",
-        "noise_factor=50",
-    ]);
+    let o = dad(&["purity", &f, "--rt", "6.9,7.25", "--set", "noise_factor=50"]);
     assert_eq!(o.code, 2, "{}", o.stderr);
     assert!(o.stderr.contains("noise_factor"), "{}", o.stderr);
 }

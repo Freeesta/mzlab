@@ -158,7 +158,11 @@ fn option(
 
 /// The checks that need the whole command line: the verb, the number of files, and the options that belong to one verb only.
 fn check(r: &mut Req) -> std::result::Result<(), String> {
-    if !["subtract", "spectrum", "trace", "ms-at", "delay", "peaks", "purity"].contains(&r.verb.as_str()) {
+    if ![
+        "subtract", "spectrum", "trace", "ms-at", "delay", "peaks", "purity",
+    ]
+    .contains(&r.verb.as_str())
+    {
         return Err(format!("unknown dad verb {}", r.verb));
     }
     let want = if r.verb == "subtract" { 2 } else { 1 };
@@ -383,13 +387,25 @@ fn run_req(c: &Req, notes: &mut String) -> Result<String> {
             })
         }
         "peaks" => peaks_answer(c),
-        "purity" => {
-            let ((rt0, rt1), (nm0, nm1)) = (c.rt.unwrap_or_default(), c.nm.unwrap_or((f64::NAN, f64::NAN)));
-            let ask = mzlab_core::wiff::dad_purity::Ask { rt0, rt1, nm0, nm1, set: c.set.clone() };
-            mzlab_core::wiff::dad_purity::purity_json(&*dad_of(a, c.sample)?, &ask)
-        }
+        "purity" => purity_answer(a, c),
         _ => with_ms(a, c.sample, &mut |s| delay_evidence(s.delay()?, s.has_uv())),
     }
+}
+
+/// `dad purity`: the `dad-purity/1` of the peak `--rt` over `--nm` (every wavelength when not given).
+fn purity_answer(a: &Path, c: &Req) -> Result<String> {
+    let ((rt0, rt1), (nm0, nm1)) = (
+        c.rt.unwrap_or_default(),
+        c.nm.unwrap_or((f64::NAN, f64::NAN)),
+    );
+    let ask = mzlab_core::wiff::dad_purity::Ask {
+        rt0,
+        rt1,
+        nm0,
+        nm1,
+        set: c.set.clone(),
+    };
+    mzlab_core::wiff::dad_purity::purity_json(&*dad_of(a, c.sample)?, &ask)
 }
 
 /// `--set a=1,b=2` added to the JSON object `have` (`{..}` or empty); the engine refuses a name or a value it does not take.
@@ -397,9 +413,18 @@ fn set_json(have: &str, v: &str) -> std::result::Result<String, String> {
     let mut o = mzlab_core::json::Out::default();
     o.raw(have.strip_suffix('}').unwrap_or("{"));
     for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-        let (k, x) = item.split_once('=').ok_or(format!("--set needs NAME=VALUE: {item}"))?;
-        let x: f64 = x.parse().ok().filter(|x: &f64| x.is_finite()).ok_or(format!("--set {k} needs a number"))?;
-        o.raw(if o.0.len() > 1 { "," } else { "" }).str(k).raw(":").num(x);
+        let (k, x) = item
+            .split_once('=')
+            .ok_or(format!("--set needs NAME=VALUE: {item}"))?;
+        let x: f64 = x
+            .parse()
+            .ok()
+            .filter(|x: &f64| x.is_finite())
+            .ok_or(format!("--set {k} needs a number"))?;
+        o.raw(if o.0.len() > 1 { "," } else { "" })
+            .str(k)
+            .raw(":")
+            .num(x);
     }
     Ok(o.raw("}").0.clone())
 }

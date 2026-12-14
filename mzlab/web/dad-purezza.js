@@ -19,8 +19,8 @@ function plot(cv, doc, shift) {
   if (!pts.length) return;
   const s = setup(cv), g = s.g, W = s.W, H = s.H, ml = 44, mr = 14, mt = 22, mb = 30, base = H - mb, span = base - mt;
   const t0 = pts[0].rt, t1 = pts[pts.length - 1].rt || t0 + 1, X = (/** @type {number} */ t) => ml + (t - t0) / (t1 - t0 || 1) * (W - ml - mr);
-  const top = Math.max(1, ...cmp.map((/** @type {any} */ p) => Math.max(p.angle_deg, p.threshold_deg))) * 1.15, Y = (/** @type {number} */ a) => base - a / top * span;
-  const hmax = Math.max(...pts.map((/** @type {any} */ p) => p.height), 1e-9);
+  const top = maxOf(cmp.map((/** @type {any} */ p) => Math.max(p.angle_deg, p.threshold_deg)), 1) * 1.15, Y = (/** @type {number} */ a) => base - a / top * span;
+  const hmax = maxOf(pts.map((/** @type {any} */ p) => p.height), 1e-9);
   g.clearRect(0, 0, W, H); g.fillStyle = css("--panel"); g.fillRect(0, 0, W, H); g.font = fpx(12);
   g.globalAlpha = 0.12; g.fillStyle = css("--ink"); g.beginPath(); g.moveTo(X(t0), base);
   for (const p of pts) g.lineTo(X(p.rt), base - Math.max(0, p.height) / hmax * span);
@@ -53,7 +53,7 @@ async function open(k, rt0, rt1, shift) {
     <p class="sm" title="${tr("uvpur.tip")}">${tr("uvpur.sum", { sim: R_.I18N.num(+sm.min_similarity.toFixed(5)), ang: R_.I18N.num(+sm.max_angle_deg.toFixed(2)), thr: R_.I18N.num(+sm.threshold_at_max_deg.toFixed(2)), noise: n3(doc.noise_mau) })}</p>
     <canvas class="mirror" id="uvpur-cv"></canvas></div>`, () => {
     const cv = /** @type {HTMLCanvasElement} */ (document.querySelector("#uvpur-cv"));
-    if (cv) requestAnimationFrame(() => plot(cv, doc, shift));
+    if (cv) FRAME.next(() => plot(cv, doc, shift));
   });
   return doc;
 }
