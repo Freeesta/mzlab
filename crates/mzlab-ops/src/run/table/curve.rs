@@ -392,10 +392,26 @@ pub fn curve_text(
     responses: &[u8],
     standards: &[u8],
 ) -> Result<(String, String, Vec<String>)> {
-    let set = settings(params)?;
+    let mut set = settings(params)?;
     let (resp, skipped) = parse_responses(responses, (set.by_height, set.auto_area), set.states)?;
-    let stds = standards_of(standards, &resp)?;
+    let (stds, missing) = standards_of(standards, &resp)?;
+    // Only the historical pipe syntax allowed padding. Exact sample names win.
+    if params
+        .iter()
+        .any(|(k, v)| k == "exclude" && v.str().is_some_and(|s| !s.is_empty()))
+    {
+        for (_, sample, _) in &mut set.exclude {
+            if !resp.iter().any(|r| r.sample == *sample)
+                && !stds.iter().any(|s| s.sample == *sample)
+            {
+                *sample = sample.trim().to_owned();
+            }
+        }
+    }
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
+    for s in missing {
+        run.note("", &s, "treated_as_sample", "missing_concentration", "");
+    }
     let mut o = Out::default();
     let model = ["quadratic", "linear"][(run.set.model == Model::Linear) as usize];
     o.raw(&run.set.head_json());
@@ -423,8 +439,12 @@ pub fn curve_text(
     o.raw("],\"log\":");
     write_log(&mut o, &run.log);
     o.raw("}\n");
+    Ok((o.0, csv, warnings(&run)))
+}
+
+fn warnings(run: &Run<'_>) -> Vec<String> {
     let excluded = run.log.iter().any(|l| l.choice == "excluded");
-    let unlisted = run.log.iter().any(|l| l.choice == "treated_as_sample");
+    let unlisted = run.log.iter().any(|l| l.reason == "not_in_standards");
     let reason = |r: &str| run.log.iter().any(|l| l.reason == r);
     let not_positive = reason("response_not_positive");
     let (edge, unit) = (reason("peak_at_window_edge"), reason("unit_differs"));
@@ -434,6 +454,7 @@ pub fn curve_text(
         "warn.flow.curve.range",
         "warn.flow.curve.noResponse",
         "warn.flow.curve.unlisted",
+        "warn.flow.curve.missingConcentration",
         "warn.flow.curve.notPositive",
         "warn.flow.curve.edge",
         "warn.flow.curve.unit",
@@ -444,15 +465,16 @@ pub fn curve_text(
         run.warn[1],
         run.warn[2],
         unlisted,
+        reason("missing_concentration"),
         not_positive,
         edge,
         unit,
     ];
-    let warnings = (keys.iter().zip(on))
+    keys.iter()
+        .zip(on)
         .filter(|(_, on)| *on)
         .map(|(k, _)| k.to_string())
-        .collect();
-    Ok((o.0, csv, warnings))
+        .collect()
 }
 
 #[cfg(test)]

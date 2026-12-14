@@ -33,7 +33,18 @@ fn the_sample_table_gives_the_line_of_the_same_standards_written_by_hand() {
         _ => unreachable!(),
     };
     let want = answer(&params, read("peaks.csv").as_bytes(), by_hand.as_bytes()).unwrap();
-    assert_eq!(route(&body(PARAMS)).unwrap(), want);
+    let got = route(&body(PARAMS)).unwrap();
+    let csv = |text: &str| {
+        let doc = mzlab_core::json::parse(text.as_bytes()).unwrap();
+        doc.get("concentrations")
+            .and_then(Value::str)
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(csv(&got), csv(&want));
+    assert!(got.contains("missing_concentration"));
+    assert!(got.contains("warn.flow.curve.missingConcentration"));
+    assert!(!want.contains("missing_concentration"));
 }
 
 #[test]
@@ -54,4 +65,55 @@ fn the_answer_is_the_golden_file() {
 fn a_body_without_standards_is_refused_with_its_key() {
     let e = route(r#"{"responses":"sample,label,area\n"}"#).unwrap_err();
     assert_eq!(e.key, "err.flow.curve.standards");
+}
+
+#[test]
+fn hash_standards_and_sum_sample_survive_the_round_trip() {
+    let samples = read("samples.json")
+        .replace("std1.mzML", "#s1.raw")
+        .replace("std2.mzML", "#s2.raw")
+        .replace("u1.mzML", "sum.mzML");
+    let peaks = b"channel,sample,area,start_min,end_min\nA,#s1.raw,10,1,2\nA,#s2.raw,20,1,2\nA,sum,15,0,2\nA,sum,45,,\n";
+    let standards = b"sample,concentration,unit,role\n# comment\n\"#s1.raw\",1,ng/mL,standard\n\"#s2.raw\",2,ng/mL,standard\nsum,,,sample\n";
+    let got = answer(&[], peaks, samples.as_bytes()).unwrap();
+    assert_eq!(got, answer(&[], peaks, standards).unwrap());
+    let doc = mzlab_core::json::parse(got.as_bytes()).unwrap();
+    let csv = doc.get("concentrations").and_then(Value::str).unwrap();
+    let rows: Vec<_> = csv.lines().filter(|r| r.starts_with("A,sum,")).collect();
+    assert_eq!(rows.len(), 1);
+    let value = rows[0].split(',').nth(7).unwrap().parse::<f64>().unwrap();
+    assert!((value - 1.5).abs() < 1e-9);
+}
+
+#[test]
+fn whitespace_distinguishes_standard_names() {
+    let samples = read("samples.json")
+        .replace("std1.mzML", " std.mzML")
+        .replace("std2.mzML", "std.mzML");
+    let peaks = b"channel,sample,area\nA, std.mzML,10\nA,std.mzML,20\n";
+    let standards =
+        b"sample,concentration,unit,role\n std.mzML,1,ng/mL,standard\nstd.mzML,2,ng/mL,standard\n";
+    let got = answer(&[], peaks, samples.as_bytes()).unwrap();
+    assert_eq!(got, answer(&[], peaks, standards).unwrap());
+    assert!(!got.contains("not_in_standards"));
+    for (key, value) in [
+        ("exclude", "A| std.mzML|test"),
+        ("exclude_json", r#"[["A"," std.mzML","test"]]"#),
+    ] {
+        let params = [(key.into(), Value::Str(value.into()))];
+        let result = answer(&params, peaks, samples.as_bytes()).unwrap();
+        assert!(result.contains(r#"\"sample\":\" std.mzML\",\"choice\":\"excluded\""#));
+        assert!(!result.contains(r#"\"sample\":\"std.mzML\",\"choice\":\"excluded\""#));
+    }
+    let padded = [("exclude".into(), Value::Str("A| std.mzML |tip".into()))];
+    let exact = [("exclude".into(), Value::Str("A|std.mzML|tip".into()))];
+    assert_eq!(
+        answer(&padded, peaks, standards).unwrap(),
+        answer(&exact, peaks, standards).unwrap()
+    );
+    let json = [(
+        "exclude_json".into(),
+        Value::Str(r#"[["A"," std.mzML ","tip"]]"#.into()),
+    )];
+    assert!(answer(&json, peaks, standards).is_err());
 }

@@ -178,7 +178,7 @@ function xlsx() {
   if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, { table: "integration" });
 }
 /** The Calibration view (quancurve.js, loaded on the first click) on the tables of the card. */
-const qcalOpen = () => loadScript("m:quancurve.js").then(() => G.QUANCURVE.open([st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""]));
+const qcalOpen = () => loadScript("m:quancurve.js").then(async () => openReport(G.QUANCURVE, "qcal.fail"));
 /** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
 function qcalBtn() {
   const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
@@ -295,7 +295,7 @@ async function ask() {
     const text = r.ok ? await r.text() : "";
     if (n === st.busy) st.csv = text;
     return r.ok;
-  } catch (_) { return false; }
+  } catch (_) { if (n === st.busy) st.csv = ""; return false; }
 }
 
 /** The table follows the integrations (asked again only when a window, a baseline or a file changes) and the work area. */
@@ -304,16 +304,24 @@ async function sync() {
   const xch = G.MANTR ? await G.MANTR.sync() : false;
   const recs = await records(), ks = [...new Set(recs.map(r => r.k))].sort((a, b) => a - b), windows = windowsOf(recs, ks);
   const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + colors + windows + optCols();   // the time points of the samples as the table of the files has them
-  if (sig !== st.sig || xch) {
+  if (sig !== st.sig || xch !== false) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
-    await ask();
+    if (!await ask()) {
+      st.sig = ""; st.sums = []; draw();   // drop the stale rows and their Copy handler, retry on the next refresh
+      return false;
+    }
     st.sums = optCols().includes("auto") ? await summaries() : [];
-    if (sig === st.sig) { draw(); for (const r of recs) if (r.it.splits) G.draw(r.p); }   // a split window's labels come from the new rows
+    if (sig === st.sig) {
+      draw();
+      // Redrawing split labels schedules another refresh. Never loop on a failed trace request.
+      if (xch !== null) for (const r of recs) if (r.it.splits) G.draw(r.p);
+    }
   } else {
     st.recs = recs;
     const el = card(), ws = document.getElementById("v-workspace");
     if (el && (st.csv || (G.MANTR && G.MANTR.count()))) el.hidden = !(ws && ws.dataset.work === "panels");
   }
+  return xch !== null;
 }
 
 /** Where a record splits at `depth` (0..1): the times of the engine (`api/manvalley`, manint::valleys_text), null when it refused. @param {any} it @param {number} depth */
@@ -362,12 +370,35 @@ async function askFollow(p, src, a, b, ks, c) {
 }
 
 let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+// Both tables cache their signature before the response arrives. Serialize refreshes so a
+// matching signature cannot make a report read the previous CSV while that request is in flight.
+let pending = Promise.resolve(true);
+const refresh = () => {
+  clearTimeout(timer); timer = undefined;
+  pending = pending.then(sync, sync);
+  return pending;
+};
+async function openReport(/** @type {any} */ report, /** @type {string} */ failure) {
+  const tables = await reportTables().catch(() => null);
+  if (!tables) { G.toast(t(failure)); return; }
+  return report.open(tables);
+}
+async function reportTables() {
+  let job = refresh();
+  for (;;) {
+    const ok = await job;
+    if (timer !== undefined) job = refresh();
+    else if (pending !== job) job = pending;
+    else if (!ok) return null;
+    else return [st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""];
+  }
+}
 /** Every redraw of a panel calls this: one sync after the last of a burst (a dragged edge redraws at every move). */
-const soon = () => { clearTimeout(timer); timer = setTimeout(sync, 150); };
+const soon = () => { clearTimeout(timer); timer = setTimeout(refresh, 150); };
 
 /** The notice and the per-file log of an automatic integration, shown at the next draw of the card. @param {string} say @param {string[]} log */
 const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 
-G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: sync, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
+G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
 document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
 soon();

@@ -13,7 +13,8 @@ Files: `crates/mzlab-core/src/calib.rs` (pure math: weights, QR, R², inverse), 
 - `area`: `manual` (default) or `auto` = the `auto_area` column of `peak table --columns auto` (a row with `origin` auto/unmatched keeps `area`; needs `signal=area`); the answer gains `"area":"auto"`. Two runs show how R2 and the concentrations move.
 - `istd`: one name for all analytes or `analyte|IS` pairs separated by `;`. The response becomes area/area of the IS of the same sample; the IS are not calibrated (log row `internal_standard`).
 - `states`: value states a response may have to be used (default `detected`: `peak` = `ok` or `edge`); `peak` flags map to states in `value-states.md`, and the list used is `states` of the `prov/1` activity.
-- `exclude`: `analyte|sample|reason` separated by `;`, `*` = every analyte. It is the only way to exclude a point: no automatic exclusion of outliers; every exclusion goes in the log with the reason written by the user.
+- `exclude`: `analyte|sample|reason` separated by `;`, `*` = every analyte. The fit never excludes outliers automatically. It logs every manual exclusion with the user's reason.
+- For literal separators in a Flow plan, set `istd_literal` to the exact label and leave `istd` empty. Set `exclude_json` to a string encoding an array of triples and leave `exclude` empty. For example, `{"istd_literal":"I|S;","exclude_json":"[[\"B\",\"std8\",\"bad; x|y\"]]"}` gives the same fit as the Data view with that standard and exclusion.
 
 ## Model and solver
 - Weighted least squares with relative weights (scaling them does not change the line). The design (1, x, x²; without the column 1 if `zero`) is multiplied by √w and x is divided by max|x|; the system is solved with Householder QR, never with the normal equations (the conditioning stays that of the design, not its square).

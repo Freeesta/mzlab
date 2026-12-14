@@ -41,3 +41,42 @@ fn a_name_with_a_comma_is_quoted() {
         "sample,concentration,unit,role\n\"a,b\",1,ng/mL,standard\n"
     );
 }
+
+#[test]
+fn reversed_paths_keep_concentrations_and_ambiguous_names_stay_unknown() {
+    let mut s = doc();
+    s.truncate(2);
+    for (i, folder) in ["a", "b"].iter().enumerate() {
+        s[i].file = format!("{folder}/std1.mzML");
+        s[i].kind = "std".into();
+        s[i].conc = Some((i + 1) as f64);
+        s[i].unit = None;
+    }
+    let rows = standards_csv(&s, &names(&["b/std1.mzML", "a/std1.mzML"])).unwrap();
+    assert!(rows.ends_with("b/std1.mzML,2,,standard\na/std1.mzML,1,,standard\n"));
+    assert_eq!(
+        standards_csv(&s, &names(&["std1"])).unwrap(),
+        super::standards::HEAD
+    );
+}
+
+#[test]
+fn a_leading_bom_in_a_standard_name_is_data() {
+    let mut d = doc();
+    d[0].file = "\u{feff}std1.mzML".into();
+    let got = standards_csv(&d, &names(&["\u{feff}std1"])).unwrap();
+    assert!(got.contains("\n\"\u{feff}std1\",1,ng/mL,standard\n"));
+}
+
+#[test]
+fn literal_filename_and_injection_collision_is_not_a_standard() {
+    let mut s = doc();
+    s.truncate(2);
+    s[0].file = "run".into();
+    s[0].sub = "one".into();
+    s[1].file = "run@one".into();
+    assert_eq!(
+        standards_csv(&s, &names(&["run@one"])).unwrap(),
+        super::standards::HEAD
+    );
+}

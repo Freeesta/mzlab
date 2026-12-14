@@ -23,18 +23,47 @@ pub(super) struct Csv {
 impl Csv {
     pub(super) fn read(bytes: &[u8], bad: impl Fn(String) -> Error) -> Result<Csv> {
         let text = String::from_utf8_lossy(bytes);
-        let mut lines = text
-            .lines()
-            .enumerate()
-            .map(|(i, l)| (i + 1, l.trim_start_matches('\u{feff}')))
-            .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
-        let (_, head) = lines.next().ok_or_else(|| bad("empty file".into()))?;
+        let mut lines = text.split_inclusive('\n').enumerate();
+        let (_, head) = lines
+            .by_ref()
+            .map(|(i, l)| (i, l.trim_start_matches('\u{feff}')))
+            .find(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'))
+            .ok_or_else(|| bad("empty file".into()))?;
         let d = [';', '\t', ',']
             .into_iter()
             .find(|d| head.contains(*d))
             .unwrap_or(',');
-        let head = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
-        let rows = lines.map(|(n, l)| (n, fields(l, d))).collect();
+        let head: Vec<_> = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
+        let sample = head.iter().position(|s| s == "sample");
+        // Only skip comments between records. Keep embedded CRLF and the first line number.
+        let mut rows = Vec::new();
+        let (mut record, mut quoted, mut start) = (String::new(), false, 0);
+        for (i, mut line) in lines {
+            if !quoted {
+                line = line.trim_start_matches('\u{feff}');
+                if line.trim().is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                start = i + 1;
+            }
+            let mut first = !quoted;
+            for c in line.chars() {
+                if c == '"' && (quoted || first) {
+                    quoted = !quoted;
+                    first = !quoted; // another quote immediately after a close is an escape
+                } else {
+                    first = !quoted && c == d;
+                }
+            }
+            record.push_str(line);
+            if !quoted {
+                rows.push((start, super::quant::fields_preserving(&record, d, sample)));
+                record.clear();
+            }
+        }
+        if quoted {
+            return Err(bad(format!("line {start}: unclosed quote")));
+        }
         Ok(Csv { d, head, rows })
     }
     pub(super) fn col(&self, name: &str) -> Option<usize> {
@@ -86,7 +115,7 @@ pub(super) struct Resp {
 pub(super) type Skipped = (String, usize, &'static str);
 
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
-/// `sum` rows of `chrom.transitions` are skipped and returned, so that the log can say so.
+/// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
 /// `auto_area`: the signal is the `auto_area` column of `peak table --columns auto` (a row the engine made itself, `origin` auto or unmatched, keeps its `area`).
 pub(super) fn parse_responses(
     bytes: &[u8],
@@ -107,13 +136,15 @@ pub(super) fn parse_responses(
     if names.iter().all(Option::is_none) {
         return Err(bad("no column analyte, name or channel".into()));
     }
+    let bounds = [csv.col("start_min"), csv.col("end_min")];
     let (snr, peak) = (csv.col("snr"), csv.col("peak"));
     let mut out: Vec<Resp> = Vec::new();
     let mut skipped = Vec::new();
     for (n, f) in &csv.rows {
         let s = cell(f, Some(sample)).to_string();
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
-        if s.is_empty() || s == "sum" {
+        let total = s == "sum" && bounds.iter().all(|&i| i.is_some() && cell(f, i).is_empty());
+        if s.is_empty() || total {
             let why = if s.is_empty() { "no_sample" } else { "sum_row" };
             skipped.push((name.unwrap_or("").to_string(), *n, why));
             continue;
@@ -174,24 +205,21 @@ fn role_of(s: &str) -> Option<&'static str> {
 
 /// The standards: the CSV, or a `samples/1` document (the sample table of the Data view) written as that CSV for the samples of the responses,
 /// in their order (`mzlab_core::samples::standards`).
-pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<Vec<Std>> {
+pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<(Vec<Std>, Vec<String>)> {
     let text = String::from_utf8_lossy(bytes);
-    if !text
-        .trim_start_matches('\u{feff}')
-        .trim_start()
-        .starts_with('{')
-    {
-        return parse_standards(bytes);
+    let text = text.trim_start_matches('\u{feff}');
+    if !text.trim_start().starts_with('{') {
+        return Ok((parse_standards(bytes)?, Vec::new()));
     }
-    let samples = mzlab_core::samples::from_json(text.trim_start_matches('\u{feff}').as_bytes())?;
+    let samples = mzlab_core::samples::from_json(text.as_bytes())?;
     let mut names: Vec<String> = Vec::new();
     for r in resp {
         if !names.contains(&r.sample) {
             names.push(r.sample.clone());
         }
     }
-    let csv = mzlab_core::samples::standards::standards_csv(&samples, &names)?;
-    parse_standards(csv.as_bytes())
+    let (csv, missing) = mzlab_core::samples::standards::standards_with_notes(&samples, &names);
+    Ok((parse_standards(csv.as_bytes())?, missing))
 }
 
 fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
@@ -270,6 +298,71 @@ pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
         .with("value", value)
 }
 
+// Text-only Flow parameters also represent labels containing the legacy delimiters.
+fn alternative<'a>(
+    params: &'a [(String, Value)],
+    old: &'static str,
+    key: &'static str,
+) -> Result<Option<&'a str>> {
+    match param(params, key) {
+        None => Ok(None),
+        Some(Value::Str(s)) if s.is_empty() => Ok(None),
+        Some(Value::Str(s)) if !s.trim().is_empty() => {
+            if param(params, old).is_some_and(|v| v.str() != Some("")) {
+                return Err(bad_param(key, "conflicting parameters"));
+            }
+            Ok(Some(s))
+        }
+        _ => Err(bad_param(key, "expected nonblank text")),
+    }
+}
+
+fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)>> {
+    let mut exclude = Vec::new();
+    // The Data view supplies triples so delimiters in labels and reasons stay literal.
+    // Keep the command line's text syntax for existing plans.
+    let literal = alternative(params, "exclude", "exclude_json")?
+        .map(|s| match mzlab_core::json::parse(s.as_bytes()) {
+            Ok(v @ Value::Arr(_)) => Ok(v),
+            _ => Err(bad_param("exclude_json", "expected an array of triples")),
+        })
+        .transpose()?;
+    if let Some(value) = literal.as_ref().or_else(|| param(params, "exclude")) {
+        match value {
+            Value::Arr(rows) => {
+                for row in rows {
+                    match row.arr() {
+                        [Value::Str(a), Value::Str(s), Value::Str(why)]
+                            if !a.trim().is_empty() && !s.trim().is_empty() =>
+                        {
+                            exclude.push((a.trim().to_string(), s.clone(), why.clone()));
+                        }
+                        _ => return Err(bad_param("exclude", "expected three strings")),
+                    }
+                }
+            }
+            Value::Str(_) => {}
+            _ => return Err(bad_param("exclude", "expected text or triples")),
+        }
+    }
+    for item in param(params, "exclude")
+        .and_then(Value::str)
+        .unwrap_or("")
+        .split(';')
+        .filter(|p| !p.trim().is_empty())
+    {
+        let mut parts = item.splitn(3, '|');
+        match (parts.next(), parts.next(), parts.next()) {
+            (Some(a), Some(s), why) if !a.trim().is_empty() && !s.trim().is_empty() => {
+                let reason = why.unwrap_or("").trim();
+                exclude.push((a.trim().into(), s.into(), reason.into()))
+            }
+            _ => return Err(bad_param("exclude", item)),
+        }
+    }
+    Ok(exclude)
+}
+
 pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     let text = |n: &str, d: &'static str| {
         param(params, n)
@@ -302,7 +395,17 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         Some((_, s)) => return Err(bad_param("zero", s.unwrap_or("not a boolean"))),
     };
     let is = text("istd", "");
-    let istd = if is.is_empty() {
+    // The browser selects one literal label. CLI strings retain their A|B;C|D syntax.
+    let istd = if let Some(label) = alternative(params, "istd", "istd_literal")? {
+        vec![(String::new(), label.trim().to_string())]
+    } else if let Some(Value::Obj(fields)) = param(params, "istd") {
+        match fields.as_slice() {
+            [(key, Value::Str(name))] if key == "literal" && !name.trim().is_empty() => {
+                vec![(String::new(), name.trim().to_string())]
+            }
+            _ => return Err(bad_param("istd", "expected a literal name")),
+        }
+    } else if is.is_empty() {
         Vec::new()
     } else if is.contains('|') {
         let mut v = Vec::new();
@@ -318,20 +421,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     } else {
         vec![(String::new(), is)]
     };
-    let mut exclude = Vec::new();
-    for item in text("exclude", "")
-        .split(';')
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-    {
-        let mut parts = item.splitn(3, '|').map(str::trim);
-        match (parts.next(), parts.next(), parts.next()) {
-            (Some(a), Some(s), why) if !a.is_empty() && !s.is_empty() => {
-                exclude.push((a.to_string(), s.to_string(), why.unwrap_or("").to_string()))
-            }
-            _ => return Err(bad_param("exclude", item)),
-        }
-    }
+    let exclude = exclusions(params)?;
     let states = match param(params, "states").and_then(|v| v.str()) {
         None => states::accepted("quant.curve", &[]),
         Some(list) => states::parse(list).map_err(|w| bad_param("states", w))?,
@@ -373,4 +463,37 @@ impl Settings {
         let hits = self.exclude.iter().filter(|(ea, _, _)| ea == a);
         hits.map(|(_, s, why)| (s.clone(), why.clone())).collect()
     }
+}
+
+#[test]
+fn exclusion_triples_keep_literal_separators() {
+    let raw = r#"[[" A|B "," std;1 "," a; b|c "]]"#;
+    let v = mzlab_core::json::parse(raw.as_bytes()).unwrap();
+    for (key, value) in [("exclude", v), ("exclude_json", Value::Str(raw.into()))] {
+        let cfg = settings(&[(key.into(), value)]).unwrap();
+        let expected: (String, String, String) =
+            ("A|B".into(), " std;1 ".into(), " a; b|c ".into());
+        assert_eq!(cfg.exclude, vec![expected]);
+    }
+}
+
+#[test]
+fn standards_preserve_multiline_units() {
+    let csv = b"sample,concentration,unit,role\ns,1,\"ng\n#m\"\"L\",standard\nu,,,sample\n";
+    let rows = parse_standards(csv).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.first().unwrap().unit, "ng\n#m\"L");
+}
+
+#[test]
+fn literal_standard_is_distinct_from_analyte_mapping() {
+    let v = mzlab_core::json::parse(br#"{"literal":" A|B;C "}"#).unwrap();
+    for (key, value) in [("istd", v), ("istd_literal", Value::Str(" A|B;C ".into()))] {
+        let cfg = settings(&[(key.into(), value)]).unwrap();
+        assert_eq!(cfg.istd, vec![(String::new(), "A|B;C".into())]);
+    }
+    let legacy = settings(&[("istd".into(), Value::Str("A|B".into()))]).unwrap();
+    assert_eq!(legacy.istd, vec![("A".into(), "B".into())]);
+    let empty = mzlab_core::json::parse(br#"{"literal":" "}"#).unwrap();
+    assert!(settings(&[("istd".into(), empty)]).is_err());
 }

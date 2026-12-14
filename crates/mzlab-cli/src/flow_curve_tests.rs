@@ -166,3 +166,29 @@ fn the_sample_table_as_standards_gives_the_calibration_view_answer() {
         answer.get("concentrations").and_then(|v| v.str())
     );
 }
+
+#[test]
+fn literal_labels_in_a_flow_plan_match_the_browser() {
+    use mzlab_core::json::{parse, Value};
+    let d = dir("literal");
+    let path = d.join("responses.csv");
+    let responses = std::fs::read_to_string(&path)
+        .unwrap()
+        .replace(",IS,", ",I|S;,");
+    std::fs::write(&path, &responses).unwrap();
+    let plan = r#"{"istd_literal":"I|S;","exclude_json":"[[\"B\",\"std8\",\"bad; x|y\"]]"}"#;
+    let (json, csv, _) = run(&d, plan).unwrap();
+    let browser = br#"{"istd":{"literal":"I|S;"},"exclude":[["B","std8","bad; x|y"]]}"#;
+    let Value::Obj(params) = parse(browser).unwrap() else {
+        unreachable!()
+    };
+    let (j, c, _) = mzlab_ops::run::table::curve::curve_text(
+        &params,
+        responses.as_bytes(),
+        &std::fs::read(d.join("standards.csv")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!((json, csv), (j, c));
+    assert!(run(&d, r#"{"istd":"IS","istd_literal":"I|S;"}"#).is_err());
+    assert!(run(&d, r#"{"exclude_json":"{}"}"#).is_err());
+}
