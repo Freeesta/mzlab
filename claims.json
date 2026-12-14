@@ -59,15 +59,6 @@
       "tools/tipi/moduli.json"
     ]
   },
-  "NIGHT-IPAD-TITLE": {
-    "branch": "claude/night-ipad-title",
-    "checkout": "693086517a7d4f44818073433ed04c21",
-    "expires": 1797261742,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app.css"
-    ]
-  },
   "SEARCH-MDF-ROW": {
     "branch": "claude/search-mdf-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
