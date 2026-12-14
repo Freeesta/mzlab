@@ -41,6 +41,14 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "NIGHT-IPAD-TITLE": {
+    "branch": "claude/night-ipad-title",
+    "expires": 1797261742,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app.css"
+    ]
+  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
