@@ -26,10 +26,12 @@ try:
         def pick_label():
             lb = label_box(0); assert lb, "no peak labels"
             its = [i for i in ctx_items(lb["x"], lb["y"]) if i != "Reset zoom"]; print(lb["m"], its[:4])          # the zoom reset is always there (grey without a zoom)
-            # «Extract MS2 scan» stays in its place, grey, when the files have no MS2 (#4676): these Full Scan files have none
+            # «Extract MS2 scan» stays in the menu, grey, when the files have no MS2 (#4676): these Full Scan files have none
+            # a menu over 12 rows puts grey rows first under «More», always the last row (#4715): open it to see them
+            pg.evaluate("document.querySelector('#ctx [data-azione=\"menu.more\"]')?.click()"); frames(pg, 2)
             grey = pg.evaluate("[...document.querySelectorAll('#ctx div[aria-disabled=true]')].map(d=>d.textContent)")
             assert "Extract MS2 scan" in grey, (its, grey)
-            its = [i for i in its if i != "Extract MS2 scan"]
+            its = [i for i in its if i != "Extract MS2 scan" and i]
             assert its[0] == f"m/z {lb['m']:.1f}" and its[1] == "Copy value" and its[2] == f"Extract XIC of m/z {lb['m']:.1f}", (lb, its)
             pg.keyboard.press("Escape")
             # the bar of the same peak gives the same value
