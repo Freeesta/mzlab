@@ -150,14 +150,13 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     let (mz, it, wide, mob) = if sani {
         (mz, it, wide, mob)
     } else {
+        let fin = |v: &[f64], i: usize| v.get(i).is_none_or(|x| x.is_finite());
         let keep: Vec<bool> = (0..n)
             .map(|i| {
-                mz[i].is_finite()
-                    && it[i].is_finite()
-                    && wide
-                        .as_ref()
-                        .is_none_or(|w| w.get(i).is_none_or(|v| v.is_finite()))
-                    && mob.as_ref().is_none_or(|m| m[i].is_finite())
+                fin(&mz, i)
+                    && it.get(i).is_none_or(|x| x.is_finite())
+                    && wide.as_deref().is_none_or(|w| fin(w, i))
+                    && mob.as_deref().is_none_or(|m| fin(m, i))
             })
             .collect();
         fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {

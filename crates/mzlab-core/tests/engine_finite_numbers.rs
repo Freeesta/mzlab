@@ -104,8 +104,8 @@ fn a_non_finite_time_or_tic_reads_zero_in_the_scan_table_and_is_counted() {
             "rt {rt} tic {tic}"
         );
         let row = &t.rows[1];
-        assert_eq!((row.rt == 0.0) || rt == "1.5", true, "rt {rt} tic {tic}");
-        assert_eq!((row.tic == 0.0) || tic == "1000", true, "rt {rt} tic {tic}");
+        assert!(row.rt == 0.0 || rt == "1.5", "rt {rt} tic {tic}");
+        assert!(row.tic == 0.0 || tic == "1000", "rt {rt} tic {tic}");
     }
 }
 
