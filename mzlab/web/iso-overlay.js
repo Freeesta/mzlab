@@ -38,10 +38,18 @@ function isoParams(/** @type {any} */ iso, /** @type {any} */ f, /** @type {numb
 }
 // first and last m/z an ion's answer looked at (it depends on the ion and the parameters only): the next requests carry just the points around it
 /** @type {Map<string, number[]>} */ const ISO_SPAN = new Map();
+/** The adducts asked: those of the form, or at high resolution with a charge distribution one per charge state of `HR.isoSeries`
+ *  ([M+zH]z+ / [M-zH]z-, which the engine reads for any z). @param {any} iso @param {boolean} hrp @returns {string[]} */
+function isoAdducts(iso, hrp) {
+  const cd = iso.cd;
+  if (!(hrp && cd && (cd.z0 > 1 || cd.hw > 0))) return iso.adds && iso.adds.length ? iso.adds.map((/** @type {any} */ a) => a.ad) : [iso.ad];
+  const zs = HR.isoSeries(iso).map((/** @type {any} */ sr) => sr.ion.z);
+  return [...new Set(zs)].map(z => { const n = Math.abs(z), sg = z > 0 ? "+" : "-"; return n === 1 ? `[M${sg}H]${sg}` : `[M${sg}${n}H]${n}${sg}`; });
+}
 /** One answer per ion of the simulation (one adduct, or the adducts of the Bench form): [{ ad, fit }]. x = { f, d } of the spectrum drawn.
  *  @param {any} p @param {any} x @param {boolean} hrp */
 async function isoFits(p, x, hrp) {
-  const iso = p.iso, d = x.d, par = isoParams(iso, x.f, p.level, hrp), ads = iso.adds && iso.adds.length ? iso.adds.map((/** @type {any} */ a) => a.ad) : [iso.ad];
+  const iso = p.iso, d = x.d, par = isoParams(iso, x.f, p.level, hrp), ads = isoAdducts(iso, hrp);
   const reqs = ads.map((/** @type {string} */ ad) => {
     const head = JSON.stringify({ formula: iso.formula, adduct: ad, ...par, ...(d.pmz ? { kind: "centroid" } : {}) }), w = ISO_SPAN.get(head);
     const [a, b] = w ? spanOf(d.mz, w[0] - 2, w[1] + 2) : [0, d.mz.length];

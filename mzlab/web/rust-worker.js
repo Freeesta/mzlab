@@ -19,7 +19,7 @@ import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { ticFondo } from "./rust-ticfondo.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -238,7 +238,7 @@ async function lrPut(m) {                                              // an upl
   const size = m.gz ? await gzRoom(m.blob) : m.blob.size; let inPlace = false;      // a .mzML.gz asks the room of its mzML
   if (!m.nat) { if (!m.warm && size >= ARCH.BIG) await (await scalda()).makeRoom(size * ARCH.ROOM); inPlace = await sul.room(m, size); }      // a real load wins over the files warmed ahead; room first (error.quota with the MB needed and free), never write hoping; held for the file and its index until lr_index ends
   idxPool().cancel(m.name); una.cancel(m.name);
-  engine.close(slotOf(m.name)); openGate.drop(slotOf(m.name));
+  engine.close(slotOf(m.name)); openGate.drop(slotOf(m.name)); forgetRaw();
   for (const ix of [m.name + ".mzidx", m.name + ".cen.mzidx"]) {         // an index of a newer program stays where it is (lr_index then answers error.newerFormat)
     const cur = await ARCH.get("idx", ix);
     if (!(cur && nuovo("idx", await safe(() => infoDi("idx", cur))))) await ARCH.remove("idx", ix);
@@ -351,7 +351,7 @@ async function lrOp(m) {
     case "lr_formula": return { info: formula_mz(m.f || "", m.adduct || "") };
     case "lr_ion_pattern": return { info: ion_pattern(m.f || "", m.adduct || "", m.mass || "") };
     case "lr_remove": {
-      engine.close(slotOf(m.name)); openGate.drop(slotOf(m.name)); lrFile.delete(m.name); sul.forget(m.name); nativo.forget(m.name); await (CANCELLED.has(m.name) ? ARCH.removeHeld : ARCH.remove)("files", m.name); await tilesDrop(m.name, null); for (const x of [".mzidx", ".cen.mzidx", ".cen.key", ".sul"]) await ARCH.remove("idx", m.name + x); tidySoon();      // the indexes of the file go with it; the rest of the archive is tidied once per burst
+      engine.close(slotOf(m.name)); openGate.drop(slotOf(m.name)); forgetRaw(); lrFile.delete(m.name); sul.forget(m.name); nativo.forget(m.name); await (CANCELLED.has(m.name) ? ARCH.removeHeld : ARCH.remove)("files", m.name); await tilesDrop(m.name, null); for (const x of [".mzidx", ".cen.mzidx", ".cen.key", ".sul"]) await ARCH.remove("idx", m.name + x); tidySoon();      // the indexes of the file go with it; the rest of the archive is tidied once per burst
       return { info: "{}" };
     }
     case "lr_space": { if (m.free) await (m.free === "derived" ? lrFreeDerived() : lrFree()); return { info: JSON.stringify(await lrSpace()) }; }
