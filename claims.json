@@ -1,6 +1,7 @@
 {
   "CODEQL-SMALL": {
     "branch": "claude/codeql-small-fixes",
+    "checkout": "af5cf99e91fc46a69440ddcdba7220f3",
     "expires": 1797293068,
     "owner": "Claude",
     "paths": [
