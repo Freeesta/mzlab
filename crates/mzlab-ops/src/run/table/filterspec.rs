@@ -153,6 +153,7 @@ fn method_json(job: &[(String, Value)]) -> String {
     match param(job, "normalize").and_then(|v| v.str()) {
         Some("sum") => "\"sum\"".to_string(),
         Some("median") => "\"median\"".to_string(),
+        Some("pqn") => "\"pqn\"".to_string(),
         Some("istd") => {
             let mut o = Out::default();
             o.raw("\"istd\",\"istd\":{");
