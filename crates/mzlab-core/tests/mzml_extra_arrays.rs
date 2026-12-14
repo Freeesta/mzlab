@@ -123,3 +123,12 @@ fn only_the_first_sixteen_extra_arrays_of_a_spectrum_are_kept() {
         .collect();
     assert_eq!(extras(&many).len(), 16);
 }
+
+#[test]
+fn short_arrays_do_not_use_up_the_slots_of_a_matching_one() {
+    let mut a: String = (0..20)
+        .map(|i| named(&format!("s{i}"), &[1.0, 2.0]))
+        .collect();
+    a.push_str(&array("MS:1000516", "charge array", &[1.0, 2.0, 3.0]));
+    assert_eq!(extras(&a).len(), 1);
+}

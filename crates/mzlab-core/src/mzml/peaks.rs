@@ -56,8 +56,11 @@ pub(crate) fn decode_peaks<'a>(
                 p.mob = Some(decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0)
             }
             ArrayKind::Extra => {
-                // at most MAX_EXTRA per spectrum bounds what they hold (each is one value per peak)
-                if p.extra.len() >= MAX_EXTRA {
+                // at most MAX_EXTRA arrays of the declared length (and four times as many of any length) are held per spectrum
+                let fits = |v: &Vec<f64>| len == 0 || v.len() == len;
+                if p.extra.iter().filter(|(_, v)| fits(v)).count() >= MAX_EXTRA
+                    || p.extra.len() >= 4 * MAX_EXTRA
+                {
                     continue;
                 }
                 match decode_array(a.num, a.zlib, a.text, len, inf, Want::F64) {
