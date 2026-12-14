@@ -90,6 +90,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
       - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
         run: python crates/mzlab-desktop/tests/e2e_shim_keys.py
+      - name: Peak measures, export ZIP and saved graphs without site modules (native routes)
+        run: python crates/mzlab-desktop/tests/e2e_shim_peaks.py
 
   plan:
     name: plan

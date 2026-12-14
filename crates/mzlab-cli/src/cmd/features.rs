@@ -8,6 +8,8 @@ use std::path::PathBuf;
 #[path = "../table_card_cmd.rs"]
 mod table_card_cmd;
 pub(crate) use table_card_cmd::card_docs_of;
+#[path = "../table_diff_cmd.rs"]
+mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
 mod table_kinetics_cmd;
 #[path = "../table_polpair_cmd.rs"]
@@ -309,8 +311,8 @@ Entry::new(
 )
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
-Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+ and ESI-", table_polpair_cmd::run)
-.schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
+Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same neutral mass in ESI+/ESI-", table_polpair_cmd::run).schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
+Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
     "quant targets",
     "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file",

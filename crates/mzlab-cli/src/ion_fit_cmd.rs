@@ -19,7 +19,8 @@ usage: mzlab-cli ion fit SPEC.json|-|FILE [--set NAME=VALUE,...]
               --set rt=T (nearest scan) or rt=A-B (a window), or scan=N; several with ; (rt=6.2;7.4) make a batch;
               ms_level=N and sample=ID as in `spectrum get`
   --set       comma separated or repeated:
-              formula=C10H12Cl2N2O (the neutral formula) and adduct=[M+H]+ (a name of the catalogue): both needed, here or in the file
+              formula=C10H12Cl2N2O (the neutral formula) and adduct=[M+H]+ (a name of the catalogue, or [M+zH]z+ / [M-zH]z-
+              for any charge z): both needed, here or in the file
               mode=unit (default): the sticks of `ion pattern`, one per nominal mass, tolerance in Da (triple quadrupole);
               mode=hr: the fine structure merged at the width of the instrument, tolerance in ppm
               kind=auto (default) reads from the spacing of the points whether they are a profile or centroids and says so (\"kind\");
@@ -30,6 +31,8 @@ usage: mzlab-cli ion fit SPEC.json|-|FILE [--set NAME=VALUE,...]
               hr:   tol_ppm=5, margin=0.5, sigma_ppm=3, and ONE width: r200=0 (resolving power at m/z 200; 0 = the whole fine structure),
                     width_da or width_ppm (full width at half height)
               sigma_int=0.1 (expected relative intensity error of the score)
+              saturation=N: a peak at or above N counts is saturated: its stick says \"saturated\":true and is left out of the
+              scale and of the intensity score (warning warn.iso.fit.saturated)
               format=json (default) | csv (the table) | xlsx (the same table as an Excel workbook, bytes on stdout) | svg (the figure);
               label=TEXT names the spectrum in the table and the figure
               formula=F;G (several formulas) or several spectra: a batch, iso-fit-batch/1 (or its table as csv or xlsx), one row per

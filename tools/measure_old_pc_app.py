@@ -218,7 +218,8 @@ def session(kind: str, files: list[Path], cfg: tuple[int, int, float], app: str,
     cores, mem, slow = cfg
     cg = make_cgroup(f"mzlab-oldpc-{os.getpid()}-{kind}", mem) if mem and memory == "cgroup" else None
     timeout = 300 * slow
-    env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"))
+    env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"),
+               MZLAB_TEST_DROPPED=os.pathsep.join(str(f) for f in files))  # the app takes only dropped paths (src/dropped.rs): these count as dropped
     drv = subprocess.Popen([driver, "--port", str(DRIVER_PORT)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     time.sleep(1.5)
     w, d, steps = Watch(drv.pid, os.path.realpath(app), slow), Driver(DRIVER_PORT), []

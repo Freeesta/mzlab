@@ -11,7 +11,7 @@
   /** the pool that runs the engine: the native routes in the app, else the worker of mzFinder with only the .wasm `attributio` */
   async function getPool() {
     if (st.pool) return st.pool;
-    const c = /** @type {any} */ (window).QTOOLS.ctx, blob = (/** @type {string} */ n) => URL.createObjectURL(new Blob([c.files[n]], { type: "text/javascript" }));
+    const c = /** @type {any} */ (window).QTOOLS.ctx, blob = (/** @type {string} */ n) => new URL("mzfinder/" + n, c.base).href;
     if (/** @type {any} */ (window).MZLAB_DESKTOP) st.pool = (await import(blob("feat-desktop-pool.js"))).createDesktopPool({});
     else {
       const u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href, man = await (await fetch(u("manifest.json"))).json();

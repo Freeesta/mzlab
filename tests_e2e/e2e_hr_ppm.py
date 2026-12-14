@@ -36,7 +36,9 @@ try:
         step("zoomed: snap, label and tooltip give the centroid with 4 decimals; ruler works below 0.04", zoomed)
         def isotopes():
             rt = 14.3; sp2 = mk(K, rt, 0.012); wait_draw(sp2)
-            pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={sp2});p.iso={{formula:'C14H13F4N3O2S',ad:'[M+H]+'}};p.zoom=[362,370];draw(p)}})()"); pg.wait_for_timeout(900)
+            pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.id=={sp2});p.iso={{formula:'C14H13F4N3O2S',ad:'[M+H]+'}};p.zoom=[362,370];draw(p)}})()")
+            # the fit is asynchronous (the isofit module loads at first use): wait for its legend, not a fixed time
+            pg.wait_for_function("id => (E.panels.find(q => q.id === id).leg2?.textContent || '').startsWith('theoretical')", arg=sp2, timeout=15000)
             t = pg.evaluate(f"E.panels.find(q=>q.id=={sp2}).leg2.textContent"); print(t)
             assert t.startswith("theoretical C14H13F4N3O2S") and "ppm" in t, t           # the legend of the isotope fit (iso.fit.legend, #4535)
             import re

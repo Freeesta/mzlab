@@ -8,7 +8,7 @@ Every open issue labelled `bug` or `suggestion` (from the no-account form, label
 
 ## One round (coordinator's hourly round, or a chat started for it)
 1. Read the «Triage queue» issue; take the issues oldest first.
-2. A bug: reproduce it on synthetic data (`tools/dati_sintetici.py`, the anonymous `mzlab/web/esempi/` files), on `main` and on the site. Comment one of «reproduced» (with the steps and the version), «not reproduced» (what was tried) or «needs info» (the one question). For a confirmed bug, record the task ID, reproduction and acceptance checks on the issue or link the existing task (`docs/coda/BRIEF.md`).
+2. A bug: reproduce it on synthetic data (`tools/dati_sintetici.py`, the anonymous `mzlab/web/esempi/` files), on `main` and on the site. Comment one of «reproduced» (with the steps and the version), «not reproduced» (what was tried) or «needs info» (the one question). For a confirmed bug, record the task ID, reproduction and acceptance checks on the issue or link the existing task (`docs/agenti/issue-workflow.md`).
 3. A suggestion: a short verdict comment (accepted, already there with where to find it, or declined with the reason). For accepted work use the same issue workflow and record a testable outcome. A real product choice goes to the owner through the coordinator.
 4. Label `triaged`. Close only when settled (fixed and merged, declined, duplicate), with the reason in the comment. Never auto-close.
 5. Spam or personal data in an issue: edit the text out, tell the owner, never copy it anywhere.

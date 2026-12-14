@@ -9,7 +9,7 @@ Remove: ROW-ONE, ROW-TWO (done here)
 Add: NEW-ROW, OTHER-ROW (needs first: ROW-ONE)
 
 ### NEW-ROW
-Read docs/coda/BRIEF.md.
+Read docs/agenti/issue-workflow.md.
 Goal.
 
 ---
@@ -92,7 +92,7 @@ def test_only_the_drift_report_can_be_updated(monkeypatch):
 
 
 def test_task_lists_stop_before_prompt_text_and_paths():
-    info = d.parse("Queue IDs: A, `B-1`\n## Queue\nAdd: NEW-JOB: save PNG, SVG and docs/coda/BRIEF.md\nRemove: DONE, OTHER (needs ID)")
+    info = d.parse("Queue IDs: A, `B-1`\n## Queue\nAdd: NEW-JOB: save PNG, SVG and docs/agenti/issue-workflow.md\nRemove: DONE, OTHER (needs ID)")
     assert info["add"] == ["NEW-JOB"]
     assert info["remove"] == ["DONE", "OTHER"]
     assert info["ids"] == ["A", "B-1"]

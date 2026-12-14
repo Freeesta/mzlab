@@ -157,6 +157,9 @@ fn a_unit_resolution_profile_is_read_from_its_spacing_and_keeps_its_mass_shift()
     let kind = d.get("kind").unwrap();
     assert_eq!(kind.get("value").unwrap().str(), Some("profile"));
     assert_eq!(kind.get("source").unwrap().str(), Some("spacing"));
+    // the width of the highest peak, read from its flanks at half height (0.1 Da between points)
+    let w = num(kind, &["fwhm_da"]);
+    assert!((w - 0.7).abs() < 0.03, "{w}");
     for off in [0.0, 2.0] {
         let s = stick(&d, off);
         assert_eq!(s.get("found").unwrap().bool(), Some(true));
@@ -176,6 +179,15 @@ fn a_unit_resolution_profile_is_read_from_its_spacing_and_keeps_its_mass_shift()
         Some("given")
     );
     assert!(!c.get("unexplained").unwrap().arr().is_empty());
+    assert!(
+        c.get("kind")
+            .unwrap()
+            .get("fwhm_da")
+            .unwrap()
+            .f64()
+            .is_none(),
+        "no width for centroids"
+    );
 }
 
 #[test]

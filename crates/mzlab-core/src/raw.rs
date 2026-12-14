@@ -175,12 +175,28 @@ pub(crate) fn scan_or_row<R: Read + Seek>(
     idx: u32,
     profile: bool,
 ) -> Option<(Spectrum, bool)> {
+    scan_or_row_kept(raw, source, idx, profile).map(|(s, bad, _)| (s, bad))
+}
+
+/// The metadata of a decoded scan and the trailer fields they read (`scan_params_known`): what a row of the scan table reads (`rawreader::extra`).
+pub(crate) type Kept = (
+    opentfraw::mzml::ScanMetadata,
+    Option<opentfraw::ScanParams<'static>>,
+);
+
+/// [`scan_or_row`] with the [`Kept`] of a scan whose packet was read.
+pub(crate) fn scan_or_row_kept<R: Read + Seek>(
+    raw: &RawFileReader,
+    source: &mut R,
+    idx: u32,
+    profile: bool,
+) -> Option<(Spectrum, bool, Option<Kept>)> {
     if raw.damaged.binary_search(&idx).is_err()
-        && let Some(rec) = opentfraw::mzml::extract_spectrum(raw, source, idx, profile)
+        && let Some((rec, m, p)) = opentfraw::mzml::extract_spectrum_kept(raw, source, idx, profile)
     {
-        return Some((spectrum(rec), false));
+        return Some((spectrum(rec), false, Some((m, p))));
     }
-    opentfraw::mzml::scan_metadata(raw, source, idx).map(|m| (without_points(&m), true))
+    opentfraw::mzml::scan_metadata(raw, source, idx).map(|m| (without_points(&m), true, None))
 }
 
 /// Opens the container (indexes only: no scan is read).

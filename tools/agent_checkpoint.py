@@ -57,13 +57,19 @@ def snapshot():
     extra = git("ls-files", "--others", "--exclude-standard", "-z")
     info = dict(branch=git("branch", "--show-current"), head=head, task=task,
                 dirty=bool(git("status", "--porcelain")), worktree=str(ROOT))
-    if task or db.exists():
+    cloud = os.getenv("CLAUDE_CODE_REMOTE") == "true" or os.getenv("MZLAB_CLOUD") == "1"
+    if cloud or task or db.exists():
         base = git("merge-base", "origin/main", head)
         diff = ("diff", "--name-only", "--no-renames", "-z")
         # A local reversal must not hide a path in the commit being pushed or the index.
         changed = git(*diff, base, head) + git(*diff, "--cached", base) + git(*diff, base)
         try:
-            guard(db, task, sorted(set((changed + extra).split("\0")) - {""}))
+            files = sorted(set((changed + extra).split("\0")) - {""})
+            if cloud:
+                import cloud_claims
+                _, claims = cloud_claims.read()
+                cloud_claims.check(claims, info["branch"], files, cloud_claims.checkout_id(), required=True)
+            guard(db, task, files)
         except (SystemExit, sqlite3.Error):
             record(info, "failed reservation")
             raise

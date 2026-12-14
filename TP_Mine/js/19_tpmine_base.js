@@ -70,7 +70,7 @@
     if (ready) return ready;
     ready = (async () => {
       const c = ctx(), base = c.base;
-      const url = URL.createObjectURL(new Blob([c.files["tpmine-worker.js"]], { type: "text/javascript" }));
+      const url = new URL("mzfinder/tpmine-worker.js", c.base).href;
       worker = new Worker(url, { type: "module" });
       worker.onmessage = ev => {
         const m = ev.data;
@@ -94,7 +94,6 @@
         worker.onerror = e => rej(new Error(e.message || "worker"));
         worker.postMessage({ type: "init", desktop: !!window.MZLAB_DESKTOP, base });
       });
-      URL.revokeObjectURL(url);
     })();
     ready.catch(() => { ready = null; });
     return ready;
