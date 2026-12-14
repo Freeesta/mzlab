@@ -78,6 +78,13 @@ window.QUALITA = {
     const n = v => (v == null ? NaN : v);
     return call({ op: "noise", rt: f64(x), y: f64(y), ask: f64([NaN, NaN, n(a), n(b)]), params: f64([n(oneIon)]) });
   },
+  /** The peaks of a small XIC that a real elution supports (candidates.rs): the parsed trace-candidates/1, the bytes of `mzlab-cli peak candidates`
+   * ({ state, noise, params, candidates: [{ apex, from, to, i: [apex, lo, hi], base, height, sn, scans, points }], refused: [{ apex, reason }] }); null without the engine.
+   * minSn, minPts: the click guard of the page (PK). */
+  async candidates(x, y, minSn, minPts) {
+    const v = await call({ op: "candidates", rt: f64(x), y: f64(y), params: f64([minSn ?? NaN, minPts ?? NaN]) });
+    try { return typeof v === "string" && v ? JSON.parse(v) : null; } catch (_) { return null; }
+  },
   /** Area of the peak between the times a and b (min) from zero (mode 1) or from the line `line` = [t0, y0, t1, y1] (mode 2), by the engine (baseline.rs):
    * the JSON text { baseline, area (signed, counts x s), below (the part under the line), height, rt }, the bytes of `mzlab-cli peak area`; null without the engine. */
   peakArea(x, y, a, b, mode, line) { return call({ op: "area", rt: f64(x), y: f64(y), a, b, mode, line: f64(line || []) }); },
