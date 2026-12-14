@@ -176,13 +176,15 @@
     if (over) return;
     if (s) s.ptr = [px, py];
     if (p.uv) { moveUv(p, px, inBox); return; }
-    const m = inBox ? specPick(p, px, py) : null;      // the same ion as the hover box: the label under the pointer, else the highlighted peak (owner, 11 Dec)
+    const m = inBox ? flagIon(p, px, py) ?? specPick(p, px, py) : null;      // the same ion as the hover box: a precursor flag, the label under the pointer, else the highlighted peak (owner, 11 Dec)
     if (m == null) { if (s && s.dis != null) s.dis = null; if (cur === p && !(s && s.sticky)) later(p); return; }
     if (s && s.dis === m) return;
     if (cur === p && s && s.m === m && !s.el.hidden) return;
     if (cur === p && want && want.m === m) return;
     open(p, m, false);
   }
+  /** anywhere inside the box of a precursor flag ▼ or ▽ (dda-marcatori.js, `ion`) the pointer means that precursor, wherever it is along x (owner, 14 Dec) @param {any} p @param {number} px @param {number} py @returns {number | null} */
+  const flagIon = (p, px, py) => { const l = (p._a.lbls || []).find((/** @type {any} */ b) => b.ion != null && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h); return l ? l.ion : null; };
   /** UV spectrum: the chromatogram of the wavelength under the pointer (rounded to 1 nm) with a 10 nm window (± UV_HW), sliced from the matrix the spectrum holds @param {any} p @param {number} px @param {boolean} inBox */
   function moveUv(p, px, inBox) {
     const a = p._a, s = ST.get(p), keepIt = !!(s && s.sticky);

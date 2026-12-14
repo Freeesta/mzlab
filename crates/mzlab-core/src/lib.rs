@@ -5,6 +5,7 @@
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 #[cfg(not(feature = "estesi"))]
 pub mod agilent;
+pub mod csv_safe;
 #[cfg(feature = "estesi")]
 #[path = "agilent_ext/mod.rs"]
 pub mod agilent;

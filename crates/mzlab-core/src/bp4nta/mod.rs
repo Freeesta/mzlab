@@ -163,6 +163,7 @@ pub fn sheet_text(i: &Inputs) -> Result<String> {
 }
 
 fn cell(s: &str) -> String {
+    let s = &*crate::csv_safe::text_cell(s);
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

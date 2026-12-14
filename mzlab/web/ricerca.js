@@ -195,6 +195,15 @@ async function ricMembers(/** @type {number[]} */ mzs, /** @type {boolean} */ hr
   if (!ricHasScans() || !mzs.length) return [];
   try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.members(mzs, hr)); } catch (_) { return []; }
 }
+/** The settings of the panel that the words name (ricerca-impostazioni.js, loaded on demand): no group for a number or a short text. */
+async function ricSettings(/** @type {string} */ q) {
+  if (q.trim().length < 3 || /^[\d\s.,+\-]+$/.test(q) || typeof uipDo !== "function") return [];
+  try {
+    await loadScript("ricerca-impostazioni.js");
+    const rows = /** @type {RicRow[]} */ (RICSET.rows(q, EH, ricT("pal.k.set"), RIC_ICON.calc));
+    return rows.length ? [{ id: "settings", title: ricT("pal.res.settings"), rows }] : [];
+  } catch (_) { return []; }
+}
 /** @param {any} res  @returns {Promise<RicGroup[]>} */
 async function ricGroups(res) {
   /** @type {RicGroup[]} */
@@ -216,7 +225,7 @@ async function ricRisultati(q) {
       return { kind: "jump", groups: await RICFRAG.groups(r0 && r0.ms2 ? r0.ms2 : q) };
     }
     const r = await ricAsk(q.trim());
-    if (r) return { kind: r.kind, groups: await ricGroups(r) };
+    if (r) return { kind: r.kind, groups: [...(await ricGroups(r)), ...(await ricSettings(q))] };
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }

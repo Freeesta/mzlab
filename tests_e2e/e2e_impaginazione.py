@@ -213,18 +213,45 @@ def proof(size, touch):
         wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
         q.evaluate("window.scrollTo(0, 0)"); frames(q, 3)
         q.evaluate(CHECK, None)
-        # #g-add scrolls sideways on a narrow screen: a grey «+» button (the files cannot fill it) scrolled out of its box is out of sight, every other one is checked
-        n = q.evaluate("(() => { const g = document.querySelector('#g-add').getBoundingClientRect(), out = b => b.closest('#g-add') && (b.getBoundingClientRect().right <= g.left + 1 || b.getBoundingClientRect().left >= g.right - 1); "
-                       "const bs = [...document.querySelectorAll('#tools button')].filter(b => b.getClientRects().length && !out(b)); return bs.length ? bs.filter(b => window.__swept.some(t => t.e === b)).length / bs.length : -1; })()")
-        assert n == 1, f"{size}: {n} of the #tools buttons were checked (expected all, with a panel open)"
-        lost = q.evaluate("(() => { const g = document.querySelector('#g-add').getBoundingClientRect(); return [...document.querySelectorAll('#g-add button')].filter(b => !b.dataset.why && !window.__swept.some(t => t.e === b) || b.dataset.why && b.getBoundingClientRect().left < g.left).map(b => b.id); })()")
-        assert not lost, f"{size}: the «+» buttons the files can fill come first and stay in sight, not {lost}"
+        # Either all four actions or the Add menu must be reachable, never a clipped subset.
+        ids, missed = q.evaluate("""() => {
+          const g = document.querySelector('#g-add').getBoundingClientRect();
+          const buttons = [...document.querySelectorAll('#tools button')].filter(b => b.getClientRects().length);
+          const add = buttons.filter(b => b.closest('#g-add'));
+          const missed = buttons.filter(b => !window.__swept.some(t => t.e === b));
+          for (const b of add) {
+            const r = b.getBoundingClientRect();
+            if (r.left < g.left - 1 || r.right > g.right + 1) missed.push(b);
+          }
+          return [add.map(b => b.id), missed.map(b => b.id)];
+        }""")
+        assert not missed, (size, missed)
+        if ids == ["np-add-panel"]:
+            q.click("#np-add-panel")
+            ids = q.locator("#stmenu [role^=menuitem]").evaluate_all("bs => bs.map(b => 'np-' + b.dataset.cmd)")
+            q.keyboard.press("Escape")
+        assert ids == ["np-mrm", "np-chrom", "np-spec", "np-map"], (size, ids)
         # a control scrolled under the stuck #pbar with the focus on it is still reported
         q.evaluate("(() => { const b = document.createElement('button'); b.id = 'probe'; b.textContent = 'probe'; b.style.cssText = 'position:relative;display:block;height:30px'; "
                    "const pb = document.querySelector('#pbar'); pb.parentElement.insertBefore(b, pb.nextSibling); const sp = document.createElement('div'); sp.style.height = '4000px'; b.after(sp); const r = b.getBoundingClientRect(); "
                    "scrollBy(0, r.top - document.querySelector('header').getBoundingClientRect().bottom - 4); b.focus({preventScroll: true}); })()"); frames(q, 3)
         got = q.evaluate(CHECK, None)
         assert any("under the header" in f and "probe" in f for f in got), f"{size}: a focused control under #pbar was not reported: {got} {q.evaluate('[scrollY, probe.getBoundingClientRect().top, pbar.getBoundingClientRect().top, pbar.getBoundingClientRect().bottom, getComputedStyle(pbar).position]')}"
+        # A contrasting layer behind the sticky bar cannot show through its rounded corner.
+        q.evaluate("document.querySelector('header').getAnimations().forEach(a => a.finish())")
+        bar = q.locator("#pbar").bounding_box()
+        hd = q.locator("header").bounding_box()
+        assert abs(bar["y"] - hd["y"] - hd["height"]) <= 1, (size, hd, bar)
+        clip = dict(x=bar["x"], y=bar["y"], width=9, height=9)
+        before = q.screenshot(clip=clip)
+        q.evaluate("""() => {
+          const bar = document.querySelector('#pbar'), r = bar.getBoundingClientRect();
+          const tile = document.createElement('div');
+          tile.style.cssText = 'position:fixed;z-index:39;width:10px;height:10px;background:magenta;pointer-events:none';
+          tile.style.left = r.left + 'px'; tile.style.top = r.top + 'px';
+          bar.before(tile);
+        }""")
+        assert q.screenshot(clip=clip) == before, f"{size}: content visible through the toolbar"
     finally:
         q.context.close()
 

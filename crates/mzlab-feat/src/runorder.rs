@@ -16,14 +16,18 @@ const NO_BLANK: &str = "warn.qc.runorder.no_blank_batch";
 const STD_LEVELS: &str = "warn.qc.runorder.std_levels";
 const ORDER_MISSING: &str = "warn.qc.runorder.order_missing";
 const ORDER_DUPLICATE: &str = "warn.qc.runorder.order_duplicate";
+const GROUP_IS_BATCH: &str = "warn.qc.runorder.groupIsBatch";
+const GROUPS_IN_BLOCKS: &str = "warn.qc.runorder.groupsInBlocks";
 /// The keys in the order the warnings of a batch are listed.
-const KEY_ORDER: [&str; 6] = [
+const KEY_ORDER: [&str; 8] = [
     ORDER_MISSING,
     ORDER_DUPLICATE,
     NO_QC,
     QC_GAP,
     NO_BLANK,
     STD_LEVELS,
+    GROUP_IS_BATCH,
+    GROUPS_IN_BLOCKS,
 ];
 
 /// The limits of the step.
@@ -56,6 +60,8 @@ struct Warning {
     batch: String,
     value: Option<u32>,
     files: Vec<String>,
+    /// The condition(s) a design warning is about; empty for the others (not written then).
+    condition: String,
 }
 
 /// The samples of the file with the files that gave no usable injection order (they are set to 1 so the reader accepts them, and left out of every order check).
@@ -166,6 +172,7 @@ fn batch_warnings(batch: &Batch, lim: &Limits) -> Vec<Warning> {
         batch: batch.name.clone(),
         value,
         files,
+        condition: String::new(),
     };
     if batch.of_role(&["qc"]).is_empty() {
         out.push(warn(NO_QC, None, batch.all_files()));
@@ -262,6 +269,7 @@ fn order_warnings(cs: &[samples::Sample], missing: &[bool]) -> Vec<Warning> {
             batch: String::new(),
             value: Some(lost.len() as u32),
             files: lost,
+            condition: String::new(),
         });
     }
     let mut by_order: Vec<(u32, &str)> = cs
@@ -277,7 +285,69 @@ fn order_warnings(cs: &[samples::Sample], missing: &[bool]) -> Vec<Warning> {
             batch: String::new(),
             value: Some(run[0].0),
             files: run.iter().map(|(_, f)| f.to_string()).collect(),
+            condition: String::new(),
         });
+    }
+    out
+}
+
+/// Facts about a design that cannot separate a condition from a batch or from the drift along the injection order (sample files only, by their
+/// `series`): a condition that sits alone in one batch, and, per batch, conditions injected in contiguous blocks (as few runs of labels as the
+/// conditions allow, with at least two conditions of two files). Never a verdict: the user decides.
+fn design_warnings(batches: &[Batch]) -> Vec<Warning> {
+    let mut out = Vec::new();
+    let samples_of = |b: &Batch| -> Vec<(u32, String, String)> {
+        b.files
+            .iter()
+            .filter(|(_, c)| c.kind == "sample")
+            .map(|(o, c)| (*o, c.series.clone(), c.file.clone()))
+            .collect()
+    };
+    let per: Vec<Vec<(u32, String, String)>> = batches.iter().map(samples_of).collect();
+    let mut all: Vec<&String> = per.iter().flatten().map(|f| &f.1).collect();
+    all.sortc();
+    all.dedup();
+    let labels = |v: &[(u32, String, String)]| {
+        let mut l: Vec<&String> = v.iter().map(|f| &f.1).collect();
+        l.sortc();
+        l.dedup();
+        l.len()
+    };
+    for (b, files) in batches.iter().zip(&per) {
+        if labels(files) == 1 && all.len() > 1 {
+            let c = &files[0].1;
+            // every file of this condition is in this batch
+            let elsewhere = per.iter().flatten().filter(|f| f.1 == *c).count() > files.len();
+            if !elsewhere {
+                out.push(Warning {
+                    key: GROUP_IS_BATCH,
+                    batch: b.name.clone(),
+                    value: Some(files.len() as u32),
+                    files: sorted_names(files.iter().map(|f| f.2.clone())),
+                    condition: c.clone(),
+                });
+            }
+        }
+        let n = labels(files);
+        let two = |c: &String| files.iter().filter(|f| f.1 == *c).count() >= 2;
+        let enough = {
+            let mut l: Vec<&String> = files.iter().map(|f| &f.1).collect();
+            l.sortc();
+            l.dedup();
+            l.iter().filter(|c| two(c)).count() >= 2
+        };
+        let runs = 1 + files.windows(2).filter(|w| w[0].1 != w[1].1).count();
+        if enough && n > 1 && runs == n {
+            let mut names: Vec<&str> = files.iter().map(|f| f.1.as_str()).collect();
+            names.dedup();
+            out.push(Warning {
+                key: GROUPS_IN_BLOCKS,
+                batch: b.name.clone(),
+                value: Some(runs as u32),
+                files: files.iter().map(|f| f.2.clone()).collect(),
+                condition: names.join(", "),
+            });
+        }
     }
     out
 }
@@ -347,6 +417,7 @@ pub fn runorder_text(
         write_batch(b, &mut o);
         warnings.extend(batch_warnings(b, &lim));
     }
+    warnings.extend(design_warnings(&batches));
     o.raw("],\"warnings\":[");
     warnings.sortc_by(|a, b| {
         a.batch
@@ -366,6 +437,9 @@ pub fn runorder_text(
         };
         o.raw(",\"files\":");
         strings(&mut o, &w.files);
+        if !w.condition.is_empty() {
+            o.raw(",\"condition\":").str(&w.condition);
+        }
         o.raw("}");
     }
     o.raw("]}");
