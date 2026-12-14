@@ -609,7 +609,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .pnl .ovb.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--tint)}
 .pnl .ovb.dis{opacity:.3;cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 /* the panel title is a focusable control (F2, double click or double tap renames it): 24 px tall for WCAG 2.5.8 with any pointer */
-.hd .ttl{line-height:24px}.pnl .ttl sup{font-size:.7em}.pnl .rtl{font-variant-numeric:tabular-nums}
+.hd .ttl{line-height:24px;min-height:24px}   /* at least 24 px tall as a touch target in WebKit too (iPad night run: just under 24 px, e2e_safari_ipad) */.pnl .ttl sup{font-size:.7em}.pnl .rtl{font-variant-numeric:tabular-nums}
 .pnl .leg .tg.act{font-weight:700}
 button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent;cursor:pointer}button.ppair:hover{background:var(--soft)}
 @media (pointer:coarse){.pnl .ovb{min-width:40px;min-height:40px}}
