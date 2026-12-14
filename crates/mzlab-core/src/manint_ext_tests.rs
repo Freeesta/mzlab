@@ -36,7 +36,10 @@ fn extra_columns_follow_origin() {
     let t = table_text(&files(), w, true).unwrap();
     let head = t.lines().next().unwrap();
     // a window followed to another sample: the two shape columns come last
-    assert_eq!(head, format!("{}{}{}", HEAD.trim_end(), EXT_HEAD, SHAPE_HEAD));
+    assert_eq!(
+        head,
+        format!("{}{}{}", HEAD.trim_end(), EXT_HEAD, SHAPE_HEAD)
+    );
     let rows: Vec<Vec<&str>> = t.lines().skip(1).map(|l| l.split(',').collect()).collect();
     // two samples on the one channel (same label across files), then its sum
     assert_eq!(rows.len(), 3);
