@@ -9,6 +9,28 @@ use crate::idxread::ReadAt;
 use crate::mapgrid::{median_cols, Grid};
 use crate::routes::Routes;
 
+// The accumulator and its float32 output coexist during conversion. Check the
+// grid before either the cached scan-cell path or the peak walk allocates.
+fn cell_count(rows: usize, columns: usize) -> Result<usize> {
+    let n = rows.checked_mul(columns).ok_or_else(crate::error::Error::memory_budget)?;
+    crate::budget::points_fit(n, size_of::<f64>() + size_of::<f32>(), crate::budget::TARGET_BYTES)?;
+    Ok(n)
+}
+
+pub(crate) fn zero_cells<T: Default + Clone>(n: usize) -> Result<Vec<T>> {
+    let mut cells = crate::budget::try_vec(n)?;
+    cells.resize(n, T::default());
+    Ok(cells)
+}
+
+#[test]
+fn map_budget_refuses_outliers_and_overflow_before_allocation() {
+    let grid = crate::mapgrid::session_grid(&[0.0, 24.0], &[100.0, 1e12], false);
+    assert_eq!(cell_count(grid.nrt, grid.nmz).unwrap_err().key, "error.memoryBudget");
+    assert_eq!(cell_count(2, usize::MAX).unwrap_err().key, "error.memoryBudget");
+    assert_eq!(cell_count(600, 2000).unwrap(), 1_200_000);
+}
+
 impl<R: ReadAt> Routes<R> {
     /// The section of a level with its scan RTs; None when the level has no peaks to map.
     fn map_level(&mut self, level: u8) -> Result<Option<(usize, Vec<f64>)>> {
@@ -21,7 +43,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// Per cell the maximum (as float32) or the sum of the intensities of the peaks `a..b` that `cell(scan position, m/z)` puts in a cell.
     fn accumulate(&mut self, si: usize, (a, b): (u64, u64), size: usize, mean: bool, mut cell: impl FnMut(usize, f64) -> Option<usize>) -> Result<Vec<f64>> {
-        let mut acc = vec![0.0f64; size];
+        let mut acc = zero_cells::<f64>(size)?;
         self.idx.each_peak(si, a, b, |p, mz, y| {
             if let Some(c) = cell(p, mz) {
                 if mean {
@@ -51,7 +73,8 @@ impl<R: ReadAt> Routes<R> {
     }
 
     fn build_ion_map(&mut self, level: u8, g: &Grid, mean: bool) -> Result<Vec<f32>> {
-        let Some((si, rt)) = self.map_level(level)? else { return Ok(vec![0.0; g.nrt * g.nmz]) };
+        let size = cell_count(g.nrt, g.nmz)?;
+        let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         let bins = scan_bins(&rt, g.rt0, (g.rt1 - g.rt0).max(1e-9), g.nrt);
         let n_scans = counts(bins.iter().copied(), g.nrt);
         let n = self.idx.sections[si].n_peaks;
@@ -60,17 +83,17 @@ impl<R: ReadAt> Routes<R> {
         let from_cells = if mean { None } else { self.session_from_cells(level, g, &bins, &at)? };
         let acc = match from_cells {
             Some(acc) => acc,
-            None => self.accumulate(si, (0, n), g.nrt * g.nmz, mean, |p, mz| cell_of(bins[p], at(mz), g.nmz))?,
+            None => self.accumulate(si, (0, n), size, mean, |p, mz| cell_of(bins[p], at(mz), g.nmz))?,
         };
-        Ok(finish(acc, mean, &n_scans, g.nmz))
+        finish(acc, mean, &n_scans, g.nmz)
     }
 
     /// `ionmap_region`: a region on bins of its own (RT bins of `(rt1 - rt0) / nrt`, m/z bins of `(mz1 - mz0) / nmz`).
     pub fn region_map(&mut self, level: u8, (rt0, rt1): (f64, f64), nrt: usize, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool), mean: bool) -> Result<Vec<f32>> {
-        let zeros = vec![0.0f32; nrt * nmz];
-        let Some((si, rt)) = self.map_level(level)? else { return Ok(zeros) };
+        let size = cell_count(nrt, nmz)?;
+        let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         if rt1 <= rt0 || mz1 <= mz0 {
-            return Ok(zeros);
+            return zero_cells(size);
         }
         let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
         let bins = scan_bins(&rt, rt0, rt1 - rt0, nrt);
@@ -83,9 +106,9 @@ impl<R: ReadAt> Routes<R> {
         };
         let acc = match from_cells {
             Some(acc) => acc,
-            None => self.accumulate(si, (a, b.max(a)), nrt * nmz, mean, |p, mz| inside[p].then(|| clipped_cell(bins[p], frac(mz, mz0, mz1, log) * nmz as f64, nmz)))?,
+            None => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| inside[p].then(|| clipped_cell(bins[p], frac(mz, mz0, mz1, log) * nmz as f64, nmz)))?,
         };
-        Ok(finish(acc, mean, &n_scans, nmz))
+        finish(acc, mean, &n_scans, nmz)
     }
 
     /// `map_stretch`: for each m/z cell of a region the mean over the scans of the stretch `[rt0, rt1]`.
@@ -98,7 +121,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// `map_background`: for each cell the median over the whole run of the groups of consecutive scans (at most 1500 groups).
     pub(crate) fn run_background(&mut self, level: u8, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool), mean: bool) -> Result<Vec<f32>> {
-        let zeros = vec![0.0f32; nmz];
+        let zeros = zero_cells(cell_count(1, nmz)?)?;
         let Some((si, rt)) = self.map_level(level)? else { return Ok(zeros) };
         if !(mz1 > mz0) || (log && mz0 <= 0.0) {
             return Ok(zeros);
@@ -106,14 +129,15 @@ impl<R: ReadAt> Routes<R> {
         let ns = rt.len();
         let grp = ns.div_ceil(1500).max(1);
         let ng = ns.div_ceil(grp);
+        let size = cell_count(ng, nmz)?;
         let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
         let n_scans = counts((0..ns).map(|p| p / grp), ng);
         let from_cells = if mean || log { None } else { self.background_from_cells(level, (mz0, mz1), nmz, (a, b.max(a)), grp)? };
         let acc = match from_cells {
             Some(acc) => acc,
-            None => self.accumulate(si, (a, b.max(a)), ng * nmz, mean, |p, mz| Some(clipped_cell(p / grp, frac(mz, mz0, mz1, log) * nmz as f64, nmz)))?,
+            None => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| Some(clipped_cell(p / grp, frac(mz, mz0, mz1, log) * nmz as f64, nmz)))?,
         };
-        Ok(median_cols(&finish(acc, mean, &n_scans, nmz), ng, nmz))
+        Ok(median_cols(&finish(acc, mean, &n_scans, nmz)?, ng, nmz))
     }
 
     /// `data_extent`: RT of the first and the last scan that holds peaks, and the lowest and highest m/z; None when the level is empty.
@@ -196,9 +220,14 @@ pub(crate) fn clipped_cell(bin: usize, f: f64, nmz: usize) -> usize {
     bin * nmz + f.floor().clamp(0.0, (nmz - 1) as f64) as usize
 }
 
+/// The cascade and the map must agree even at floating-point bin boundaries.
+pub(crate) fn scan_bin(rt: f64, rt0: f64, span: f64, n: usize) -> usize {
+    ((rt - rt0) / span * n as f64).floor().clamp(0.0, (n - 1) as f64) as usize
+}
+
 /// RT bin of every scan: `clip(floor((rt - rt0) / span * n), 0, n - 1)`.
 pub(crate) fn scan_bins(rt: &[f64], rt0: f64, span: f64, n: usize) -> Vec<usize> {
-    rt.iter().map(|&r| ((r - rt0) / span * n as f64).floor().clamp(0.0, (n - 1) as f64) as usize).collect()
+    rt.iter().map(|&r| scan_bin(r, rt0, span, n)).collect()
 }
 
 pub(crate) fn counts(bins: impl Iterator<Item = usize>, n: usize) -> Vec<usize> {
@@ -208,12 +237,14 @@ pub(crate) fn counts(bins: impl Iterator<Item = usize>, n: usize) -> Vec<usize> 
 }
 
 /// Cells to float32: the maximum as it is, the mean per scan of the RT bin (`n_scans[row]`, at least 1) for the sums.
-pub(crate) fn finish(acc: Vec<f64>, mean: bool, n_scans: &[usize], nmz: usize) -> Vec<f32> {
+fn finish(acc: Vec<f64>, mean: bool, n_scans: &[usize], nmz: usize) -> Result<Vec<f32>> {
+    let mut out = crate::budget::try_vec(acc.len())?;
     if mean {
-        acc.iter().enumerate().map(|(i, v)| (v / n_scans[i / nmz].max(1) as f64) as f32).collect()
+        out.extend(acc.iter().enumerate().map(|(i, v)| (v / n_scans[i / nmz].max(1) as f64) as f32));
     } else {
-        acc.iter().map(|&v| v as f32).collect()
+        out.extend(acc.iter().map(|&v| v as f32));
     }
+    Ok(out)
 }
 
 /// The apex of a peak: of the `(rt, m/z, intensity)` points within ±`drt` minutes of `rt`, the most intense one (the first on a tie), as `(rt, m/z)`.

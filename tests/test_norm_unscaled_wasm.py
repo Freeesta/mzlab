@@ -78,3 +78,30 @@ def test_the_cli_plan_logs_the_same_unscaled_file(outs):
     cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "out"), runner=crun)
     view = json.loads((d / "out" / "f.json").read_text())
     assert view["counts"]["unscaled"] == {"total": 1, "files": ["f2.mzML"]}
+
+
+@pytest.mark.parametrize("with_qc", [False, True])
+def test_pqn_view_bytes_across_native_wasm_and_cli(outs, tmp_path, with_qc):
+    root, _ = outs
+    doc = samples_doc()
+    if with_qc:
+        doc["samples"][0]["kind"] = "qc"
+    samples, spec = tmp_path / "samples.json", tmp_path / "spec.json"
+    samples.write_text(json.dumps(doc))
+    spec.write_text(json.dumps({"normalize": {"method": "pqn"}, "filter": []}))
+    views = []
+    for name, cmd in (("native", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(root / "pkg")])):
+        dest = tmp_path / name
+        dest.mkdir()
+        subprocess.run([*cmd, str(dest), str(TABLE), str(samples), str(spec), "1"], cwd=ROOT, check=True, env={**os.environ, "MZLAB_TABLES_ONLY": "1"})
+        views.append((dest / "view.json").read_bytes())
+    shutil.copy2(TABLE, tmp_path / "table.mzfeat")
+    plan = {"format": "mzflow/2", "inputs": [{"name": "table.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}],
+            "steps": [{"id": "f", "step": "table.filter@2", "in": {"table": "file:table.mzfeat", "samples": "file:samples.json"}, "params": {"normalize": "pqn"}}]}
+    path = tmp_path / "plan.json"
+    path.write_text(json.dumps(plan))
+    cli("flow", "run", str(path), "--in", str(tmp_path), "--out", str(tmp_path / "out"), runner=crun)
+    # The CLI appends provenance to the exact view bytes. Compare without reserializing numbers.
+    raw = (tmp_path / "out" / "f.json").read_bytes()
+    assert json.loads(json.loads(raw)["origin"]["spec"])["normalize"]["method"] == "pqn"
+    assert views[0] == views[1] == raw.rsplit(b',"origin":', 1)[0] + b"}"

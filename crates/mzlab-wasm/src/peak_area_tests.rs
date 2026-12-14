@@ -54,7 +54,7 @@ fn window_end_is_the_core_text() {
 
 #[test]
 fn peak_area_is_the_core_text() {
-    use super::{peak_area_json, Baseline};
+    use mzlab_core::baseline::{peak_area_json, Baseline};
     let (rt, y) = (vec![0.0, 0.5, 1.0, 1.5], vec![1.0, 9.0, 3.0, 1.0]);
     assert_eq!(
         super::peak_area(&rt, &y, 0.0, 1.5, 1, &[]),

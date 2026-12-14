@@ -29,6 +29,7 @@ const INPUT_KEYS: &[&str] = &[
     "err.cli.rawcomp.list",
     "err.export.read",
     "err.cli.input.twice",
+    "err.tablediff.table",
     "err.cli.file",
     "err.flow.io",
     "err.flow.input.missing",
@@ -149,6 +150,7 @@ const DATA_KEYS: &[&str] = &[
     "err.spectrum.compare.empty",
     "err.noise.noBackground",
     "error.polpair.files",
+    "err.tablediff.files",
     "err.flow.review.user_decision",
 ];
 

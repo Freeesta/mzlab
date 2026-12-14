@@ -112,7 +112,8 @@ fn parse_ask(q: &Query, with_ref: bool) -> Option<Ask> {
     };
     let region = if q.some("rt0").is_some() {
         let (rt0, rt1, mz0, mz1) = (number(q, "rt0")?, number(q, "rt1")?, number(q, "mz0")?, number(q, "mz1")?);
-        if !(rt1 > rt0 && mz1 > mz0 && mz0 > 0.0) {
+        if !([rt0, rt1, mz0, mz1].into_iter().all(f64::is_finite)
+            && (rt1 - rt0).is_finite() && rt1 > rt0 && mz1 > mz0 && mz0 > 0.0) {
             return None;
         }
         let axis = |k: &str, top: i64| q.get(k).map_or(Some(400), |v| v.parse::<i64>().ok()).map(|v| v.clamp(1, top) as usize);
@@ -235,6 +236,91 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
     Ok(Some(crate::jsonb::write(&o.put("data", f32s(&m)).done())))
 }
 
+fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
+    if let Some(level) = q.get("level") {
+        level.parse::<std::num::NonZeroU8>().ok()?;
+    }
+    let n = q.some("n").map_or(Some(15), |v| v.parse::<usize>().ok())?;
+    if !(1..=100).contains(&n) {
+        return None;
+    }
+    let bounds = ["rt0", "rt1", "mz0", "mz1"];
+    if bounds.iter().any(|k| q.get(k).is_some()) && bounds.iter().any(|k| q.some(k).is_none()) {
+        return None;
+    }
+    let mut a = parse_ask(q, false)?;
+    if let Some((_, _, lo, hi, _, _)) = a.region && a.log && !(hi / lo).is_finite() {
+        return None;
+    }
+    a.bg = q.get("bg") != Some("0");
+    Some((a, n))
+}
+
+/// Validate the same cascade parameters as the route before opening a file.
+pub fn valid_cascade_query(q: &Query) -> bool {
+    cascade_ask(q).is_some()
+}
+
+/// `api/mapcascade`: the chromatogram cascade of file `k`: the top `n` m/z columns of its map (background taken away unless `bg=0`), each with its trace over RT.
+/// Same grid, region and cells as `api/map` (`rt0..mz1`, `nrt`, `nmz`, `mzscale`, `agg`), so the channels are the ridges of the map the person sees.
+fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
+    let Some(k) = index(q, "k") else { return Ok(None) };
+    let Some((mut a, n)) = cascade_ask(q) else { return Ok(None) };
+    let Some(r) = route(items, routes, k) else { return Ok(None) };
+    let hr = group_is_hr(&r.idx.scans, a.level == 1);
+    let (g, mz1) = match a.region {
+        Some((rt0, rt1, mz0, mz1, nrt, nmz)) => {
+            a.log &= hr;
+            let (m0, m1, c) = if hr { (mz0, mz1, map_cells_hr(mz0, mz1, nmz, a.log)) } else { map_cells(mz0, mz1, nmz) };
+            (Grid { rt0, rt1, nrt, mz0: m0, dmz: (m1 - m0) / c as f64, nmz: c }, m1)
+        }
+        None => {
+            a.log = false;
+            let g = grid_of(items, routes, a.level)?;
+            (g, g.mz0 + g.nmz as f64 * g.dmz)
+        }
+    };
+    let Some(r) = route(items, routes, k) else { return Ok(None) };
+    let m = one_map(r, &a, &g, mz1)?;
+    let dlog = if a.log { libm::log(mz1 / g.mz0) / g.nmz as f64 } else { 0.0 };
+    // A single separation applies to the whole grid. Use the coarsest relative
+    // cell (the low end for a linear grid) and the map's 15 ppm HR width.
+    let relative = if a.log { libm::expm1(dlog) } else { g.dmz / g.mz0 };
+    let sep = cascade_separation(hr, relative);
+    let picks = crate::mapcascade::pick(&m, g.nrt, g.nmz, n, sep);
+    let centre = |j: usize| if a.log { g.mz0 * libm::exp((j as f64 + 0.5) * dlog) } else { g.mz0 + (j as f64 + 0.5) * g.dmz };
+    let dt = (g.rt1 - g.rt0) / g.nrt as f64;
+    let chans: Vec<Value> = picks
+        .iter()
+        .map(|p| {
+            let trace: Vec<f32> = (0..g.nrt).map(|i| m[i * g.nmz + p.col]).collect();
+            Obj::new().n("mz", centre(p.col)).n("height", p.height as f64).n("rt_apex", g.rt0 + (p.row as f64 + 0.5) * dt).i("col", p.col as i64).put("data", f32s(&trace)).done()
+        })
+        .collect();
+    let mut o = map_head(&a, &g, mz1, hr).i("n", n as i64).i("sep", sep as i64).put("channels", Value::Arr(chans));
+    if q.get("sampled") == Some("1") {
+        let rt = match r.idx.section_of(a.level, r.pol) {
+            Some(si) => r.idx.arrays(si)?.rt.as_slice(),
+            None => &[],
+        };
+        o = o.put("sampled", b64(&sampled_rows(rt, &g, a.region.is_some())));
+    }
+    Ok(Some(crate::jsonb::write(&o.done())))
+}
+
+/// One byte per RT row, independent of channel intensity and background subtraction.
+fn sampled_rows(rt: &[f64], g: &Grid, region: bool) -> Vec<u8> {
+    let mut sampled = vec![0; g.nrt];
+    let span = g.rt1 - g.rt0;
+    let span = if region { span } else { span.max(1e-9) };
+    for &t in rt {
+        if !region || (t >= g.rt0 && t < g.rt1) {
+            sampled[crate::mapcells::scan_bin(t, g.rt0, span, g.nrt)] = 1;
+        }
+    }
+    sampled
+}
+
 /// `api/mapsnap`: the local maximum near a click, `{}` when there is none.
 fn snap<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
     let (Some(k), Some(rt), Some(mz)) = (index(q, "k"), number(q, "rt"), number(q, "mz")) else { return Ok(None) };
@@ -343,7 +429,7 @@ fn tiles<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Res
 
 /// Answer for one of the map routes, or `None` when Python must answer.
 pub fn map_route<R: ReadAt>(path: &str, items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Result<Option<String>> {
-    if !matches!(path, "/api/map" | "/api/mapsnap" | "/api/mappunti" | "/api/mappunti3d" | "/api/maptiles") || !indexed(items, routes) {
+    if !matches!(path, "/api/map" | "/api/mapsnap" | "/api/mappunti" | "/api/mappunti3d" | "/api/maptiles" | "/api/mapcascade") || !indexed(items, routes) {
         return Ok(None);
     }
     match path {
@@ -351,6 +437,57 @@ pub fn map_route<R: ReadAt>(path: &str, items: &[ItemMeta], routes: &mut Table<R
         "/api/mapsnap" => snap(items, routes, q),
         "/api/mappunti" => marked(items, routes, q),
         "/api/maptiles" => tiles(items, routes, q),
+        "/api/mapcascade" => cascade(items, routes, q),
         _ => sticks(items, routes, q),
     }
+}
+
+fn cascade_separation(hr: bool, relative: f64) -> usize {
+    if hr && relative > 0.0 && relative <= 15e-6 / 2.0 { 2 } else { 0 }
+}
+
+#[test]
+fn nominal_cells_keep_separated_hr_channels() {
+    let m = [0.0, 5.0, 0.0, 3.0, 0.0];
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.1 / 100.0)).len(), 2);
+    assert_eq!(cascade_separation(true, libm::expm1(5e-6)), 2);
+    assert_eq!(cascade_separation(false, 5e-6), 0);
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 1.0)).len(), 2);
+    assert_eq!(crate::mapcascade::pick(&m, 1, 5, 15, cascade_separation(true, 0.01 / 1500.0)).len(), 1);
+}
+
+#[test]
+fn cascade_validates_explicit_levels() {
+    assert!(valid_cascade_query(&Query::parse("level=2")));
+    for bad in ["level=", "level=0", "level=256", "level=MS1"] {
+        assert!(!valid_cascade_query(&Query::parse(bad)), "{bad}");
+    }
+}
+
+#[test]
+fn cascade_region_requires_all_four_bounds() {
+    assert!(valid_cascade_query(&Query::parse("bg=0")));
+    assert!(valid_cascade_query(&Query::parse(
+        "rt0=1&rt1=2&mz0=300&mz1=400"
+    )));
+    for partial in [
+        "rt0=0&rt1=1&mz0=1e-310&mz1=1e308&mzscale=log&bg=0",
+        "rt0=-inf&rt1=inf&mz0=120&mz1=260&bg=0",
+        "rt0=1&rt1=2&mz0=300&mz1=inf",
+        "rt0=-1e308&rt1=1e308&mz0=120&mz1=260",
+        "mz0=300&mz1=400&bg=0",
+        "rt1=2",
+        "rt0=&rt1=2&mz0=300&mz1=400",
+        "rt0=1&rt1=2&mz0=300",
+    ] {
+        assert!(!valid_cascade_query(&Query::parse(partial)), "{partial}");
+    }
+}
+
+#[test]
+fn cascade_counts_scans_even_without_signal() {
+    let g = Grid { rt0: 1.0, rt1: 6.0, nrt: 5, mz0: 100.0, dmz: 1.0, nmz: 2 };
+    let rt = [0.5, 2.0, 2.5, 4.0, 6.0];
+    assert_eq!(sampled_rows(&rt, &g, true), [0, 1, 0, 1, 0]);
+    assert_eq!(sampled_rows(&rt, &g, false), [1, 1, 0, 1, 1]);
 }

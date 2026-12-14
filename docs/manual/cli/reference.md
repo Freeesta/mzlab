@@ -31,14 +31,14 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Family | Commands | What for |
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
-| [`table`](ref-table.md) | 10 | Work on feature tables. |
+| [`table`](ref-table.md) | 11 | Work on feature tables. |
 | [`quant`](ref-quant.md) | 3 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
 | [`file`](ref-file.md) | 15 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 11 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 10 | Sample names, roles, groups and designs. |
-| [`trace`](ref-trace.md) | 3 | Chromatograms, extracted ion chromatograms and background traces. |
+| [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 6 | UV (diode array) data: spectra, traces and their link to the MS. |
 | [`spectrum`](ref-spectrum.md) | 6 | Single spectra, their comparison and export. |
 | [`peak`](ref-peak.md) | 8 | Peak detection, limits, areas and signal-to-noise. |

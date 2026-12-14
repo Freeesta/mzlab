@@ -33,6 +33,15 @@
     return { ...pt, mz: keep ? prev.c : sp.mz[i], aimed: pt.mz };
   }
 
+  // A fast spectrum can finish before the next pointer event. Give that event a
+  // frame to supersede the second request (XIC) when both would miss the cache.
+  async function stillAimed(pt, current, next) {
+    const matches = () => { const q = current(); return !!q && q.rt === pt.rt && q.mz === pt.mz; };
+    if (!matches()) return false;
+    if (next) await new Promise(resolve => next(resolve));
+    return matches();
+  }
+
   function latest(fn, schedule) {
     const later = schedule || (typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(f, 16));
     let has = false, val, busy = false, queued = false, gen = 0;
@@ -113,7 +122,12 @@
     return { rt: Array.from(rta), y };
   }
 
-  const MIRINO = { nearest, aim, aimAt, latest, lru, budget, trace, column, diffPeaks, diffTrace };
+  function normFactor(/** @type {ArrayLike<number>} */ m, /** @type {string} */ norm) {
+    if (norm !== "max" && norm !== "tic") return 1;
+    let t = 0; for (let i = 0; i < m.length; i++) t = norm === "max" ? Math.max(t, m[i]) : t + m[i];
+    return t > 0 ? (norm === "max" ? 1 : 1000) / t : 1;
+  }
+  const MIRINO = { normFactor, nearest, aim, aimAt, stillAimed, latest, lru, budget, trace, column, diffPeaks, diffTrace };
   if (typeof window !== "undefined") window.MIRINO = MIRINO;
   if (typeof module !== "undefined") module.exports = MIRINO;
 })();

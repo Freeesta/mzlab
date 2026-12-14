@@ -1,5 +1,6 @@
-//! The acquisition program a timsTOF folder names (`AcquisitionSoftware`) goes in the mzML as the generic term `software` with the name in a
-//! userParam, so the strict check of a conversion accepts the file (a vendor name on `MS:1000799` was refused as `err.file.mzmlInvalid`).
+//! The acquisition program a timsTOF folder names (`AcquisitionSoftware`) goes in the mzML as the maker's term `Bruker software` with the name in
+//! a userParam, so the strict check of a conversion accepts the file (a vendor name on `MS:1000799` was refused as `err.file.mzmlInvalid`) and the
+//! PSI mapping finds a child of `software` (the bare `software` term is not allowed there).
 #![cfg(feature = "bruker")]
 
 use mzlab_core::readers::{FileSet, Limits, Member};
@@ -32,7 +33,7 @@ fn the_acquisition_program_is_a_valid_software_term() {
     mzlab_core::mzml_validate::check_written(&out[..]).unwrap();
     let text = String::from_utf8(out).unwrap();
     assert!(
-        text.contains(r#"<cvParam cvRef="MS" accession="MS:1000531" name="software" value=""/><userParam name="software" value="Bruker otofControl"/>"#),
+        text.contains(r#"<cvParam cvRef="MS" accession="MS:1000692" name="Bruker software" value=""/><userParam name="software" value="Bruker otofControl"/>"#),
         "{}",
         &text[..text.find("</softwareList>").unwrap_or(0)]
     );

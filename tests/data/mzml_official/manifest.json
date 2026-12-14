@@ -1,0 +1,244 @@
+{
+ "schema": "mzml_official/1",
+ "note": "Official mzML samples fetched at test time from pinned commits (never stored in git). Counts by level and chromatograms come from an independent stdlib XML count, not from mzLab. A gap names the error mzLab gives today and the queue row that removes it: when that row lands, the gap goes and the counts must match.",
+ "missing": {
+  "host": "www.psidev.info",
+  "files": [
+   "tiny1.mzML1.1.0.mzML",
+   "tiny1.mzData1.05.xml",
+   "tiny1.mzXML2.0.mzXML",
+   "tiny1.mzXML3.0.mzXML",
+   "small_zlib.pwiz.1.1.mzML",
+   "small_miape.pwiz.1.1.mzML",
+   "PDA example",
+   "Proteios samples"
+  ],
+  "why": "served only by psidev.info, which the cloud network does not reach"
+ },
+ "families": [
+  [
+   "tiny1.mzML0.99.0.mzML",
+   "tiny1.mzML0.99.1.mzML",
+   "tiny4_LTQ-FT.mzML0.99.0.mzML",
+   "tiny4_LTQ-FT.mzML0.99.1.mzML"
+  ],
+  [
+   "tiny.pwiz.mzML0.99.9.mzML",
+   "tiny.pwiz.mzML0.99.10.mzML"
+  ],
+  [
+   "tiny.msdata.mzML0.99.9.mzML",
+   "tiny.msdata.mzML0.99.10.mzML"
+  ]
+ ],
+ "files": [
+  {
+   "name": "1min.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/1min.mzML",
+   "sha256": "54eac584d89e9cc0af98456c2c78bcdf566f8f587a63e514aa71a6b5041b2be0",
+   "size": 318529,
+   "spectra": {
+    "1": 13,
+    "2": 26
+   },
+   "chromatograms": 0
+  },
+  {
+   "name": "2min.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/2min.mzML",
+   "sha256": "538314f394b9b52454bed1af9ee12bdff15ba86fe2cd2f1625cce05bbc31db0e",
+   "size": 6083392,
+   "spectra": {
+    "1": 19,
+    "2": 19
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.nonFinite",
+    "row": "MZML-DAMAGED-SPECTRA"
+   }
+  },
+  {
+   "name": "small.pwiz.1.1.mzML",
+   "url": "https://raw.githubusercontent.com/ProteoWizard/pwiz/1a89d7c8e4d0213f98d6e1d69addc4c40f16acbb/example_data/small.pwiz.1.1.mzML",
+   "sha256": "87ddde776c9933857edb22f404116f23e85ca8bddadc84d10308eb8853a58768",
+   "size": 5103183,
+   "spectra": {
+    "1": 14,
+    "2": 34
+   },
+   "chromatograms": 1
+  },
+  {
+   "name": "tiny.msdata.mzML0.99.10.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny.msdata.mzML0.99.10.mzML",
+   "sha256": "73d366bfdc2e6b524785fdfdbbfaf5eaab9ed05991862f70ec4191b7e0575d55",
+   "size": 13527,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0
+  },
+  {
+   "name": "tiny.msdata.mzML0.99.9.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny.msdata.mzML0.99.9.mzML",
+   "sha256": "9fb9f2170245f9a5391a7e1ca92fbfa27eca32253e846e86bfdd23872a62eda7",
+   "size": 13479,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0
+  },
+  {
+   "name": "tiny.pwiz.1.1.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny.pwiz.1.1.mzML",
+   "sha256": "711ac14b666f14817c208bd4d39b738e96ac827574c4639d8f8f6eebbfde9c83",
+   "size": 25072,
+   "spectra": {
+    "1": 3,
+    "2": 1
+   },
+   "chromatograms": 2
+  },
+  {
+   "name": "tiny.pwiz.mzML0.99.10.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny.pwiz.mzML0.99.10.mzML",
+   "sha256": "548d111c85d1b35792aa05719490593c8512b65f1369355b64f7deca5d90c4cc",
+   "size": 15063,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 2
+  },
+  {
+   "name": "tiny.pwiz.mzML0.99.9.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny.pwiz.mzML0.99.9.mzML",
+   "sha256": "3832e56cdf7a25a6a9b23ec64c9fb802f987a4e35be7ec6d227c1bc952f6ef04",
+   "size": 15057,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 2
+  },
+  {
+   "name": "tiny1.mzML0.93.xml",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny1.mzML0.93.xml",
+   "sha256": "cb59dc0bfb8a588faed4f8b306ad737d63c784750c294e1f938e6205017ad57c",
+   "size": 37427,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.notAccepted",
+    "row": "MZML-DRAFT-XML"
+   }
+  },
+  {
+   "name": "tiny1.mzML0.99.0.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny1.mzML0.99.0.mzML",
+   "sha256": "af9d47e9b21d7f85adad4347dcb767127778f1e4e6e8c75739b4c6024f4d94ac",
+   "size": 38251,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0
+  },
+  {
+   "name": "tiny1.mzML0.99.1.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny1.mzML0.99.1.mzML",
+   "sha256": "0b78e1abe4b85e4169176c9463ce940db617452659403f252d322c4b137713ff",
+   "size": 38261,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0
+  },
+  {
+   "name": "tiny2_SRM.mzML0.93.xml",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny2_SRM.mzML0.93.xml",
+   "sha256": "63440979ec6289945e39e2d643ee2a94986c71a68f77e0b301189ab64b19eb54",
+   "size": 23790,
+   "spectra": {
+    "2": 2
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.notAccepted",
+    "row": "MZML-DRAFT-XML"
+   }
+  },
+  {
+   "name": "tiny2_SRM.mzML0.99.0.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny2_SRM.mzML0.99.0.mzML",
+   "sha256": "06efaba958a2b26e87794ae753ef5290ad9283e3b035073e59fa7a01f88d41f3",
+   "size": 24527,
+   "spectra": {
+    "2": 2
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.mzmlLengths",
+    "row": "MZML-DAMAGED-SPECTRA"
+   }
+  },
+  {
+   "name": "tiny2_SRM.mzML0.99.1.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny2_SRM.mzML0.99.1.mzML",
+   "sha256": "1274b1308da285ae93cd48c115dcc7e56da93803ae673db15295ff504b5f3a1e",
+   "size": 24538,
+   "spectra": {
+    "2": 2
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.mzmlLengths",
+    "row": "MZML-DAMAGED-SPECTRA"
+   }
+  },
+  {
+   "name": "tiny4_LTQ-FT.mzML0.93.xml",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny4_LTQ-FT.mzML0.93.xml",
+   "sha256": "efc24064bb44775aa6826c91f1df630280cbecc307016cc6e66d1f6e677da9f4",
+   "size": 38434,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.notAccepted",
+    "row": "MZML-DRAFT-XML"
+   }
+  },
+  {
+   "name": "tiny4_LTQ-FT.mzML0.99.0.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny4_LTQ-FT.mzML0.99.0.mzML",
+   "sha256": "54e250605e803d1aeff309f968a3b383239464736ee80ba895d21ba0d7e46411",
+   "size": 39092,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0
+  },
+  {
+   "name": "tiny4_LTQ-FT.mzML0.99.1.mzML",
+   "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny4_LTQ-FT.mzML0.99.1.mzML",
+   "sha256": "75544a6e200f02e4bc4863750958f09005aa8c9c72dcc385305c4d1f3bacfe48",
+   "size": 39102,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0
+  }
+ ]
+}

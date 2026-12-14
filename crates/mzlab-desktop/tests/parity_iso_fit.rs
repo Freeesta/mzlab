@@ -68,6 +68,31 @@ fn cases() -> Vec<Case> {
             ",\"kind\":\"centroid\"",
             vec!["kind=centroid"],
         ),
+        (
+            "C10H12Cl2N2O",
+            "[M+H]+",
+            vec![
+                (247.04, 800.0),
+                (248.04, 117.0),
+                (249.04, 648.0),
+                (250.04, 76.0),
+                (251.03, 108.0),
+            ],
+            ",\"kind\":\"centroid\",\"saturation\":800",
+            vec!["kind=centroid,saturation=800"],
+        ),
+        (
+            "C60H90N12O14",
+            "[M+5H]5+",
+            vec![
+                (241.541, 1000.0),
+                (241.742, 690.0),
+                (241.942, 280.0),
+                (242.143, 85.0),
+            ],
+            ",\"kind\":\"centroid\"",
+            vec!["kind=centroid"],
+        ),
     ]
 }
 

@@ -2,9 +2,12 @@
 //! (the members and rows of `mzlab-cli raw xic`). A `.wasm` of its own, so that `raw` (`raw info`) keeps its size; fetched by the worker of the engine on the
 //! first request (`load("rawxic")` of `mzlab/web/rust-raw.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
+use std::cell::RefCell;
+
 use js_sys::{Function, Uint8Array};
-use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::routes::{Query, Routes};
+use mzlab_core::routes_held::Held;
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
@@ -54,43 +57,76 @@ impl ReadAt for JsReader {
     }
 }
 
-/// The routes over the index of `size` bytes read by `read`, `pol` as the engine's `set_polarity`; one copy for both exports (not inlined: it holds the index reader).
+thread_local! {
+    /// The index of the last request, kept open for the next request on the same file (`mzlab_core::routes_held`).
+    static HELD: RefCell<Held<JsReader>> = RefCell::default();
+}
+
+/// `route` over the index of `size` bytes read by `read`, `pol` as the engine's `set_polarity` (0 = every section). `key`, the page's name for the index
+/// (changed when it is rebuilt), keeps it open for the next request; none opens it for this one only. Not inlined: one copy holds the index reader.
 #[inline(never)]
-fn open(size: f64, read: Function, pol: i32) -> Result<Routes<JsReader>, JsValue> {
-    let mut r = Routes::new(Index::open(JsReader(read), size as u64).map_err(|e| error_json(&e))?);
-    r.pol = [1, -1].contains(&pol).then_some(pol as i8);
-    Ok(r)
+fn answer(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+    route: Route,
+) -> Result<String, JsValue> {
+    let pol = [1, -1].contains(&pol).then_some(pol as i8);
+    HELD.with_borrow_mut(|h| {
+        h.answer(key, size as u64, JsReader(read), pol, |r| {
+            route(r, &Query::parse(query))
+        })
+    })
+    .map(Option::unwrap_or_default)
+    .map_err(|e| error_json(&e))
+}
+
+/// A route of `Routes` that answers a query.
+type Route = fn(&mut Routes<JsReader>, &Query) -> mzlab_core::Result<Option<String>>;
+
+/// Lets the held index go: the page removed or replaced its file.
+#[wasm_bindgen]
+pub fn forget() {
+    HELD.with_borrow_mut(Held::forget);
 }
 
 /// `api/rawxic?mz=LIST&rt=A,B[&da=..&ms_level=..&mz_offset=..&min_sn=..]` (`Routes::raw_xic_route`) over the `.mzidx` of `size` bytes read by `read`:
 /// `{members, "rows":[..]}`, the bytes `mzlab-cli raw xic` prints per sample; `pol` as the engine's `set_polarity` (0 = every section).
 #[wasm_bindgen]
-pub fn raw_xic(size: f64, read: Function, pol: i32, query: &str) -> Result<String, JsValue> {
-    let mut r = open(size, read, pol)?;
-    let out = r
-        .raw_xic_route(&Query::parse(query))
-        .map_err(|e| error_json(&e))?;
-    Ok(out.unwrap_or_default())
+pub fn raw_xic(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+) -> Result<String, JsValue> {
+    answer(size, read, pol, query, key, Routes::raw_xic_route)
 }
 
 /// `api/specsum?rt0=A&rt1=B[&level=..&precursor=..&fill_ms=..]` (`Routes::spec_sum_route`, the evidence of `mzlab-cli spectrum get --sum`)
 /// over the `.mzidx` of `size` bytes read by `read`; `pol` as in `raw_xic`.
 #[wasm_bindgen]
-pub fn spec_sum(size: f64, read: Function, pol: i32, query: &str) -> Result<String, JsValue> {
-    let mut r = open(size, read, pol)?;
-    let out = r
-        .spec_sum_route(&Query::parse(query))
-        .map_err(|e| error_json(&e))?;
-    Ok(out.unwrap_or_default())
+pub fn spec_sum(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+) -> Result<String, JsValue> {
+    answer(size, read, pol, query, key, Routes::spec_sum_route)
 }
 
 /// `api/xicions?mz=LIST&tol=LIST&ions=1[&ms_level=..&smooth=..&mz_offset=..&scan_type=..&fill_ms=..]` (`Routes::xic_ions_route`, the ion scale of `mzlab-cli trace xic --ions`)
 /// over the `.mzidx` of `size` bytes read by `read`: `{ion_scale, ion_scale_choice, traces}`; `pol` as in `raw_xic`.
 #[wasm_bindgen]
-pub fn xic_ions(size: f64, read: Function, pol: i32, query: &str) -> Result<String, JsValue> {
-    let mut r = open(size, read, pol)?;
-    let out = r
-        .xic_ions_route(&Query::parse(query))
-        .map_err(|e| error_json(&e))?;
-    Ok(out.unwrap_or_default())
+pub fn xic_ions(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+) -> Result<String, JsValue> {
+    answer(size, read, pol, query, key, Routes::xic_ions_route)
 }

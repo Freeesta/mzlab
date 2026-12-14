@@ -38,7 +38,6 @@ jobs:
             tools/coda_drift.py
             tools/controlla_coda.py
             tools/queue_issues.py
-            /docs/coda/*.md
           sparse-checkout-cone-mode: false
       - name: Summarize open pull requests
         if: hashFiles('tools/pr_digest.py') != ''

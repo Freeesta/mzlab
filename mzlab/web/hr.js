@@ -108,33 +108,6 @@ const HR = (() => {
     if (p.iso.style === "profilo" && fw) { const c = isoCurve(pat, fw, p.iso.pts || 10); o.pmz = c.x; o.py = c.y.map(v => top * v / 100); o.mode = "profile"; }
     return o;
   }
-  // the theoretical pattern on a spectrum (red circles): each circle sits on the observed centroid within the tolerance of the profile (and says the
-  // error in ppm), otherwise on the calculated m/z with "not found". Returns the note for the legend.
-  function drawIso(p, g, X, Y, d0, ymax, W, f, pat) {
-    const tol = prof(f, p.level).tol, st = p.iso.style || "centroidi";
-    // no width: whole fine structure
-    const fw = fwhmFn(p.iso, f, p.level), R = p.iso.R === 0 ? 0 : (p.iso.R || (p.level > 1 ? f.res2 : f.res1) || 0);
-    const top = pat.reduce((a, b) => (b.rel > a.rel ? b : a));
-    const find = mz => { /** @type {{ m: number, y: number, e: number } | null} */ let best = null; d0.mz.forEach((m, j) => { if (d0.y[j] <= 0) return; const e = ppm(m, mz); if (Math.abs(e) <= tol && (!best || d0.y[j] > best.y)) best = { m, y: d0.y[j], e }; }); return /** @type {{ m: number, y: number, e: number } | null} */ (best); };
-    const obsTop = find(top.mz), h = obsTop ? obsTop.y : ymax / 1.12 * 0.9;
-    g.save(); g.strokeStyle = g.fillStyle = "#d62728"; g.lineWidth = 1.5;
-    if (st === "profilo" && fw) {                                      // Gaussian profile at the resolution of the scan
-      const c = isoCurve(pat, fw, p.iso.pts || 10); g.beginPath(); let on = false;
-      c.x.forEach((m, i) => { const px = X(m), py = Y(h * c.y[i] / 100); if (px < M.l - 2 || px > W - M.r + 2) { on = false; return; } if (on) g.lineTo(px, py); else { g.moveTo(px, py); on = true; } }); g.stroke();
-    }
-    for (const r of pat) {
-      const ob = find(r.mz), px = X(ob ? ob.m : r.mz), py = Y(h * r.rel / 100); if (px < M.l || px > W - M.r) continue;
-      if (st === "barre") { g.lineWidth = 3; g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke(); g.lineWidth = 1.5; }
-      else if (st === "centroidi") { g.setLineDash([3, 2]); g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.stroke(); }
-      if (r.rel >= 1) {
-        const off = Math.round(r.mz - r.m0), t = (r.tag ? r.tag + " " : "") + (off ? "M+" + off : "M") + " " + (r.rel < 10 ? r.rel.toFixed(1) : Math.round(r.rel)) + "%" + (ob ? ` · ${ob.e >= 0 ? "+" : "−"}${Math.abs(ob.e).toFixed(1)} ppm` : " · " + I18N.t("hr.iso.notFound"));
-        g.font = fpx(10); g.textAlign = "left"; g.fillText(t, px + 5, py - 4);
-      }
-    }
-    g.restore(); g.font = fpx(11);
-    const wtxt = p.iso.fw && p.iso.fw.v > 0 ? " " + (p.iso.def && p.iso.def !== "fwhm" ? I18N.t("hr.iso.widthDef", { v: p.iso.fw.v, unit: p.iso.fw.mode === "ppm" ? "ppm" : "Da", def: p.iso.def }) : I18N.t("hr.iso.width", { v: p.iso.fw.v, unit: p.iso.fw.mode === "ppm" ? "ppm" : "Da" })) : R ? " " + I18N.t("hr.iso.res", { R: Math.round(R) }) : "";
-    return `<span><i style="background:#d62728"></i>${I18N.t("hr.iso.legend", { formula: fmtFormula(p.iso.formula), adduct: fmtAdduct(p.iso.ad), w: wtxt, obs: obsTop ? ` (M: ${obsTop.e >= 0 ? "+" : "−"}${Math.abs(obsTop.e).toFixed(1)} ppm)` : " " + I18N.t("hr.iso.noPeak", { tol: +tol.toFixed(1), mz: top.mz.toFixed(HR.prof(f, p.level).dec) }) })}</span>`;
-  }
   // ---------------------------------------------------------------- XIC of an ion
   // A trace {mz, ion: true} is an ion: its exact m/z. Each file reads it with ITS tolerance: ppm of the profile for a high-resolution file,
   // the unit window of today (xicWin, explore.js) for the others. A classic trace {mz, w} is an explicit window in Da (all files alike).
@@ -162,6 +135,6 @@ const HR = (() => {
     if (!t.ion || !q) return null;
     const d = q.dec, w = t.wda != null ? t.wda : t.mz * (t.ppm ?? q.tol) * 1e-6; return [+(t.mz - w).toFixed(d + 1), +(t.mz + w).toFixed(d + 1)];
   }
-  return { isoSeries, isoPat, mergeBy, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, drawIso, ionTrace, ionText, xicArgs, xicEdges, xicFiles };
+  return { isoSeries, isoPat, mergeBy, resAt, fwhmFn, isoCurve, isoAsSpectrum, WDEF, LOW, prof, isHr, dec, anyHr, tolDa, fmt, ppm, q, label, notice, isoFine, ionTrace, ionText, xicArgs, xicEdges, xicFiles };
 })();
 window.HR = HR;

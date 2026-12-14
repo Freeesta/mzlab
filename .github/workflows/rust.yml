@@ -417,6 +417,9 @@ jobs:
         run: python -m pip install numpy
       # The native test binaries are optimised (opt-level 3) but without the LTO and the single codegen unit of the .wasm profile:
       # these two settings only make the .wasm small, and on ~150 test binaries they cost ~10 minutes of linking.
+      # mzmlwrite/tests_xsd.rs checks the written mzML against the PSI schemas and fails without xmllint (MZML-OUT-VALIDATE)
+      - name: xmllint (the PSI schema tests of the mzML writer)
+        run: sudo apt-get install -y --no-install-recommends libxml2-utils
       - name: Tests of mzlab-core, the readers and the libraries (parity with tests/golden/)
         env:
           MZLAB_GOLDEN_STRICT: "1"

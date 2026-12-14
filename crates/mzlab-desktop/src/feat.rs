@@ -235,7 +235,8 @@ impl State {
         let FeatState {
             table, parts, held, ..
         } = &mut *g;
-        let (table, sha) = crate::feat_held::pick(table.as_deref(), held, s("sha256"))?;
+        let step = table.as_deref();
+        let (table, sha) = crate::feat_held::pick(step, held, s("sha256"))?;
         if kind == "bytes" {
             let (off, len) = (
                 p["off"].as_u64().unwrap_or(0) as usize,
@@ -256,6 +257,7 @@ impl State {
             "report" => t::report_json(&mut at, size, s("samples"), s("spec"), &sha)?,
             "qc" => t::qc_json(&mut at, size, s("samples"), s("spec"))?,
             "tp_table" => t::tp_table_json(&mut at, size, s("samples"), s("spec"))?,
+            "diff" => crate::feat_held::diff(table, step, held, p)?,
             "check" | "plausible" => Self::check_text(kind, &mut at, size, p, pol)?,
             "export" => {
                 return parts.write(table, s("samples"), s("spec"), &sha, pol, s("export_kind"))

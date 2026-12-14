@@ -63,7 +63,7 @@ pub(crate) fn esc_into(out: &mut String, s: &str) {
 
 /// The PSI-MS parent terms a reader gives with a text of the file when the exact term is unknown (a model, a program, a kind of source, analyzer
 /// or detector), with their CV names.
-const GENERIC: [(&str, &str); 12] = [
+const GENERIC: [(&str, &str); 14] = [
     ("MS:1000031", "instrument model"),
     ("MS:1000483", "Thermo Fisher Scientific instrument model"),
     ("MS:1000490", "Agilent instrument model"),
@@ -73,6 +73,8 @@ const GENERIC: [(&str, &str); 12] = [
     ("MS:1000124", "Shimadzu instrument model"),
     ("MS:1000495", "Applied Biosystems instrument model"),
     ("MS:1000531", "software"),
+    ("MS:1000692", "Bruker software"),
+    ("MS:1001557", "Shimadzu Corporation software"),
     ("MS:1000008", "ionization type"),
     ("MS:1000443", "mass analyzer type"),
     ("MS:1000026", "detector type"),
@@ -88,10 +90,13 @@ pub fn generic_name(name: &str) -> Option<&'static str> {
     GENERIC.iter().find(|(_, n)| *n == name).map(|(_, n)| *n)
 }
 
-/// The name of the `userParam` that carries the text of a generic term: `instrument model` for every maker's model term, else the CV name.
+/// The name of the `userParam` that carries the text of a generic term: `instrument model` for every maker's model term, `software` for every
+/// maker's software term (the PSI mapping wants a child of `software`, not the term itself), else the CV name.
 pub fn generic_user_name(cv_name: &str) -> &str {
     if cv_name.ends_with("instrument model") {
         "instrument model"
+    } else if cv_name.ends_with("software") {
+        "software"
     } else {
         cv_name
     }
