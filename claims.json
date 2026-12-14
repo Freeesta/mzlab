@@ -12,6 +12,7 @@
   },
   "OLE-CUT-PARTIAL": {
     "branch": "claude/ole-cut-wiff",
+    "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
     "expires": 1797306508,
     "owner": "Claude",
     "paths": [
