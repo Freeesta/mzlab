@@ -377,14 +377,14 @@ window.MAPPA = (() => {
   const xicTol = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? HR.tolDa(f, mz, f.lv || 1) : 0.5;
   const xicCentre = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? mz : Math.round(mz) + 0.3;
   const canvasOf = (/** @type {Record<string, any>} */ c) => MAPMARGINI.sized(c, devicePixelRatio);
-  // m/z labels of the side spectrum: beyond the bar tip with a panel-colour halo, else above the bar; never on another label (by S/N, MAPREND.pick). s.lbls keeps the boxes.
+  // m/z labels of the side spectrum: beyond the bar tip with a panel-colour halo, else above the bar with a 1 px gap at any text size; never on another label (by S/N, MAPREND.pick). s.lbls keeps the boxes.
   function sideLabels(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ W, /** @type {number[]} */ order, /** @type {(i: number) => Record<string, any>} */ get, /** @type {number} */ x0, /** @type {Record<string, any>} */ s, limit = 8, /** @type {{y: number, end: number} | null} */ guide = null, /** @type {number} */ cur = -1) {
     /** @type {Record<string, any>[]} */ const out = []; s.lbls = out; g.font = fpx(12.5); g.textAlign = "left"; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = ecss("--panel"); g.fillStyle = ecss("--ink");
     const px = parseFloat(g.font) || 12.5, asc = Math.round(px * .8), hh = Math.round(px * 1.05);
     if (cur >= 0) out.push(MAPCURSORE.label(g, W, get(cur), x0, guide, px, asc, hh, fpx));   // the peak under the cursor first, never dropped
     for (const i of order) {
       if (out.length >= limit) break; if (i === cur) continue; const q = get(i);
-      const w = g.measureText(q.t).width, right = q.tip + 5 + w <= W - 2, x = right ? q.tip + 5 : Math.max(x0 + 2, q.tip - 3 - w), by = right ? q.y + Math.round(px * .35) : q.y - 4, bx = { x, y: by - asc, w, h: hh };
+      const w = g.measureText(q.t).width, right = q.tip + 5 + w <= W - 2, x = right ? q.tip + 5 : Math.max(x0 + 2, q.tip - 3 - w), by = right ? q.y + Math.round(px * .35) : q.y - Math.max(4, hh - asc + 1), bx = { x, y: by - asc, w, h: hh };
       if (out.some(o => bx.x < o.x + o.w + 2 && o.x < bx.x + bx.w + 2 && bx.y < o.y + o.h + 1 && o.y < bx.y + bx.h + 1)) continue;
       // the guide line never runs through text: a label that would meet it is left out (the marked peak's own label sits beyond the guide's end)
       if (guide && bx.x < guide.end + 1 && guide.y > bx.y - 2 && guide.y < bx.y + bx.h + 2) continue;

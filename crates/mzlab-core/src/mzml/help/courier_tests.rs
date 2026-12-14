@@ -220,3 +220,34 @@ fn bad_jobs_are_refused() {
     }
     assert!(read_peaks(&[0; 15]).is_none() && read_peaks(&[0; 17]).is_none());
 }
+
+/// A file with damaged spectra: through a courier the items, the losses, the index and its count of damaged spectra are those of the plain parse.
+#[test]
+fn courier_gives_the_same_damage() {
+    use crate::mzml::tests_damaged::{file, Bad};
+    for bad in [Bad::NanMz, Bad::Lengths, Bad::Base64, Bad::Zlib, Bad::NanRt] {
+        let b = file(bad, false);
+        let mut want = Vec::new();
+        let l = mzml::parse_counted(Cursor::new(&b), |it| want.push(it)).unwrap();
+        assert_eq!(l.damaged(), 1, "{bad:?}");
+        for (window, refuse, lose) in [(1, 0, 0), (4, 2, 0), (3, 0, 2)] {
+            let mut got = Vec::new();
+            let mut c = Local::new(window, refuse, lose);
+            let gl =
+                mzml::parse_corriere_counted(Cursor::new(&b), |it| got.push(it), &mut c).unwrap();
+            assert_eq!((got, gl), (want.clone(), l), "{bad:?} window {window}");
+        }
+        let mut v = b.clone();
+        let p = crate::upload::prepare(&mut v, b.len() as u64, "x.mzML").unwrap();
+        let (bytes, st) = mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20).unwrap();
+        // the table and the parse see the same one damaged spectrum: it is counted once
+        assert_eq!(st.damaged, 1, "{bad:?}");
+        let mut c = Local::new(3, 0, 0);
+        let mut out = Cursor::new(Vec::new());
+        let got =
+            mzidx::build_mzml_corriere(&p.table, Cursor::new(&b), &mut out, 64 << 20, None, &mut c)
+                .unwrap();
+        assert!(out.into_inner() == bytes, "{bad:?}: same index bytes");
+        assert_eq!(got.damaged, 1, "{bad:?}");
+    }
+}

@@ -44,9 +44,12 @@ let _workSig = "";
 /** Shows the part of the work area that the state asks for; nothing is written when nothing changed (`force` writes anyway). */
 function syncLeaf(/** @type {boolean} */ show) {
   const w = /** @type {any} */ (window);
-  if (!show) { w.LEAFWIND?.pause(); return; }
+  const hint = workQ("#fl-hint");
+  const visible = show && typeof uipOpeningAnimation !== "undefined" && uipOpeningAnimation;
+  if (hint.hidden === visible) hint.hidden = !visible;
+  if (!visible) { w.LEAFWIND?.pause(); return; }
   if (!w.qqReady || typeof loadScript !== "function") return;
-  loadScript("m:leaf-wind.js").then(() => w.LEAFWIND?.sync()).catch(() => { workQ("#fl-hint").classList.add("rest"); });
+  loadScript("m:leaf-wind.js").then(() => { if (!hint.hidden) w.LEAFWIND?.sync(); }).catch(() => { workQ("#fl-hint").classList.add("rest"); });
 }
 
 function syncWork(/** @type {boolean} */ force = false) {
@@ -72,9 +75,7 @@ function syncWork(/** @type {boolean} */ force = false) {
   TOOLS_OFF.forEach(q => { const b = workQ(q); b.disabled = none; b.setAttribute("aria-disabled", String(none || !!b.dataset.why)); });      // data-why: the files cannot fill it (explore.js toolbar)
   NAV_OFF.forEach(q => { const b = workQ(q); if (none) b.disabled = true; b.setAttribute("aria-disabled", String(b.disabled)); });
   // the empty side list shows a plain hint (it still takes a drop: the dashed box of #fl-dz appears only while a drag is over it)
-  const showHint = none && !up;
-  workQ("#fl-hint").hidden = !showHint;
-  syncLeaf(showHint);
+  syncLeaf(none && !up);
   if (!workQ("#sb-pane").classList.contains("dz-over")) workQ("#fl-dz").hidden = true;
   // the content fades in once in place of the landing (opacity only, transizioni.css)
   // the class leaves when the fade ends (a long task on a slow machine must not remove it before the first frame, or the fade never starts); the timer is only the fallback

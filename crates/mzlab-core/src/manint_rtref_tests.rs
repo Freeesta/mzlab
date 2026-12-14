@@ -113,8 +113,8 @@ fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts()
         .skip(1)
         .map(|l| l.split(',').collect())
         .collect();
-    // apex, start, end, origin, shift_min, rt_shift_min: only what the reference did not explain is left, so max_shift 0.1 refuses nothing
-    let pick = |r: &Vec<&str>| [r[4], r[6], r[7], r[13], r[16], r[17]].map(str::to_string);
+    // apex, start, end, origin, shift_min, rt_shift_min (after the two shape columns): only what the reference did not explain is left, so max_shift 0.1 refuses nothing
+    let pick = |r: &Vec<&str>| [r[4], r[6], r[7], r[13], r[16], r[19]].map(str::to_string);
     assert_eq!(
         pick(&rows[1]),
         ["3.300", "3.100", "3.500", "applied", "0.000", "0.3"].map(str::to_string)
@@ -128,7 +128,8 @@ fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts()
         s.starts_with(r#"[{"file":1,"tr":0,"a":3.1,"b":3.5,"shift":0.3,"found_shift":0"#),
         "{s}"
     );
-    assert!(s.ends_with(r#""origin":"applied"}]"#), "{s}");
+    // the same peak, only later: its shape matches the source's
+    assert!(s.contains(r#""origin":"applied","shape":1,"#), "{s}");
     // without the reference the same window searches from the first sample's place and max_shift refuses the move
     let plain = table_text(&f, drawn, false).unwrap();
     let r1: Vec<&str> = plain.lines().nth(2).unwrap().split(',').collect();

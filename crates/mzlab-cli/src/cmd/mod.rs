@@ -126,6 +126,7 @@ const JSON_DEFAULT: &[&str] = &[
     "spectrum get",
     "spectrum list",
     "spectrum compare",
+    "spectrum residual",
     "file verify",
     "spectrum dda-window",
     "spectrum link",

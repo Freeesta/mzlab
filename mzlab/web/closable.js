@@ -60,6 +60,7 @@ window.CLOSABLE = (() => {
     if (t !== v.el && v.el.contains(t)) return;
     if (t === v.el) { const r = v.el.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return; }   // the backdrop of a modal dialog is the dialog itself
     if (t.closest("[data-cl-keep]")) return;                                              // lists and tips that belong to the surface but live on <body>
+    if (typeof TEMASOFT !== "undefined" && TEMASOFT.busy()) return;                       // during the theme fade every press hits the root (tema-morbido.js), not what is under it
     // closed once the press is over: closing at pointerdown can repaint what was pressed (a bar button), and its click would be lost
     const done = () => { removeEventListener("pointerup", done, true); removeEventListener("pointercancel", done, true); setTimeout(() => { if (open.includes(v)) v.close(); }, 0); };
     addEventListener("pointerup", done, true); addEventListener("pointercancel", done, true);

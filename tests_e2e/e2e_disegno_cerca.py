@@ -83,7 +83,11 @@ try:
               return { n: last.length, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), n1: last.filter(a => a.label === "N").map(a => a.location[1]) };
             }""")
             assert box["n"] == 18 and box["w"] > box["h"], box
-            assert box["n1"][0] > box["n1"][1], "the ring nitrogen (second in SMILES order) sits above the urea nitrogen: " + str(box)   # y grows upward in KET
+            # the rings-above rule is the engine's layout (draw/1, molkit .wasm); without that module (PR jobs build no feat .wasm) Quick draw falls back to Ketcher's layout
+            if not pg.evaluate("(async () => !!(await (await import('/static/disegno-cerca.js')).laidOut('NC(=O)N1c2ccccc2C=Cc2ccccc12')))()"): return
+            # y grows upward in KET (as in the molfile of draw/1): the urea nitrogen (first in SMILES order) hangs below the ring nitrogen,
+            # as the engine's own test carbamazepine_has_its_rings_above_the_urea asks
+            assert box["n1"][0] < box["n1"][1], "the urea nitrogen (first in SMILES order) sits above the ring nitrogen: " + str(box)
         step("a pasted SMILES is drawn straight: long axis horizontal, rings above the urea (carbamazepine)", straight)
 
         def nothing():

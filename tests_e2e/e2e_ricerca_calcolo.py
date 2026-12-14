@@ -1,0 +1,54 @@
+"""Search box, calculations: two masses give their difference and ppm, a window or a resolving power is calculated, a conversion names its molar mass,
+a series of a repeating unit lists its members; each row copies its value. A range such as 250.8-251.5 stays a range (no pair row)."""
+# covers: mzlab/web/ricerca.js, mzlab/web/lang/en/palette.js, crates/mzlab-core/src/search_box
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+EX = ROOT / "mzlab" / "web" / "esempi"
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ricerca_calcolo.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+r = Run(port=8905, wd="/tmp/wd_ricerca_calcolo")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})
+        pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
+        pg.click("#opbtn"); ready(pg)
+        def opn():
+            pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
+        rows = lambda: pg.inner_text("#pal-l")
+        def typ(q, want):
+            pg.fill("#pal-in", q); wait_for_js(pg, f"document.querySelector('#pal-l').innerText.includes({want!r})")
+        def pair():
+            opn(); typ("400.1 400.1023", "Δ +0.0023 Da · +5.7 ppm")
+            first = pg.locator("#pal-l li[role=option]").first.inner_text()
+            assert "Δ +0.0023 Da" in first and "Δ = b − a" in first, ("the Δ row comes first and shows its rule", first)
+            pg.keyboard.press("Enter"); wait_for_js(pg, "document.querySelector('#toast-container') && document.querySelector('#toast-container').innerText.includes('Copied')")
+        step("«400.1 400.1023»: the Δ row first, with its rule; Enter copies", pair)
+        def loss():
+            opn(); typ("305.1234 - 261.1336", "Δ 43.9898"); assert "CO2" in rows(), rows(); pg.keyboard.press("Escape")
+        step("«305.1234 - 261.1336»: Δ 43.9898 and the loss it is compatible with", loss)
+        def rng():
+            opn(); pg.fill("#pal-in", "250.8-251.5");
+            wait_for_js(pg, "!document.querySelector('#pal-l').innerText.includes('Δ')"); assert "Calculation" not in rows(); pg.keyboard.press("Escape")
+        step("«250.8-251.5» stays a range: no pair row", rng)
+        def small():
+            opn(); typ("5 ppm 400", "±0.0020 Da (399.9980-400.0020)"); typ("R 400 0.01", "R 40,000"); typ("R 70000 400", "FWHM 0.0057"); pg.keyboard.press("Escape")
+        step("window and resolving power", small)
+        def conv():
+            opn(); typ("10 ng/mL caffeine in nM", "51.5 nM"); t = rows(); assert "M = 194.19 g/mol" in t, t; pg.keyboard.press("Escape")
+        step("«10 ng/mL caffeine in nM»: the value with the molar mass used", conv)
+        def series():
+            opn(); typ("412.9664 +CF2", "CF2 series"); t = rows(); assert "362.9696" in t and "462.9632" in t, t
+            assert "XIC of the series" in t, t; pg.keyboard.press("Escape")
+        step("«412.9664 +CF2»: the members and the XIC of the series", series)
+        step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
+finally:
+    r.close()
+for s in steps: print("  ", s)
+print("--- BROWSER ERRORS", len(r.errs))
+for e in r.errs: print(e)
+bad = [e for e in r.errs if "escape its sandboxing" not in str(e)]
+sys.exit(1 if any(s[1] != "ok" for s in steps) or bad else 0)
