@@ -1,6 +1,7 @@
 {
   "AUTO-MERGE-SWEEP": {
     "branch": "claude/auto-merge-sweep",
+    "checkout": "13d8a7c53b554cdfa59f852fe3143011",
     "expires": 1797298960,
     "owner": "Claude",
     "paths": [
