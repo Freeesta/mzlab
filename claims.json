@@ -54,6 +54,7 @@
   },
   "LIBS-DIALOG-SIMPLE": {
     "branch": "claude/libs-dialog-simple",
+    "checkout": "aa02a61c384349359d5acd3fa1ea5bc1",
     "expires": 1797302304,
     "owner": "Claude",
     "paths": [
