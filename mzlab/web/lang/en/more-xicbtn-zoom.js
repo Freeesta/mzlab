@@ -1,4 +1,8 @@
 I18N.add("en", {
+  "tbl.pt.spec": "On spectrum",
+  "tbl.pt.spec.tip": "Draw this pattern over the spectrum, to compare it with the measured peaks",
+  "tbl.pt.spec.none": "Open a spectrum first",
+  "tbl.pt.spec.empty": "Build a formula first",
   "zoom.mz": "m/z {lo}–{hi}",
   "zoom.rt": "RT {lo}–{hi} min",
   "xicbtn.title": "XIC of the ion chosen in the spectrum, in the panel below",
