@@ -41,7 +41,7 @@ export function drawBrackets(/** @type {Element} */ g, /** @type {Pt[]} */ pts, 
 
 /**
  * A multicentre attachment (the substituent on «any of these atoms», V3000 ENDPTS), drawn as ChemDraw's variable bond: a plain bond from the substituent atom
- * `sub` into the ring, to `o.centre` (the ring centre; the centre of `ends` when not given), and, when the candidates are only some of the ring atoms
+ * `sub` into the ring, to `o.centre` (where it stops inside the ring; the centre of `ends` when not given), and, when the candidates are only some of the ring atoms
  * (`o.circles`), a small open circle on each of them. `o.gap` leaves the label of the substituent free; `o.width` matches the editor's bonds. Returns the group made (class «mz-multicentro»);
  * nothing with fewer than two candidates.
  * @returns {SVGGElement | null}

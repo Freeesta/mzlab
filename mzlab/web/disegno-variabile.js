@@ -106,9 +106,10 @@ function nearestFree(/** @type {any} */ st, /** @type {number[]} */ ids, /** @ty
  * @returns {Promise<"ok" | "noH" | "fail">}
  */
 export async function addVariable(/** @type {any} */ K, /** @type {number[]} */ ring, /** @type {Pt | null} */ want) {
-  const st = K.editor.struct(), free = ring.filter(i => hOf(st, i) > 0);
-  if (!free.length) return "noH";
-  const s = slot(st, ring, want), anchor = nearestFree(st, free, s.at);
+  const st = K.editor.struct(), withH = ring.filter(i => hOf(st, i) > 0);
+  if (!withH.length) return "noH";
+  const held = new Set(multis(K).map(m => anchorOf(st, m))), free = ring.filter(i => hOf(st, i) > 0 || held.has(i));   // another variable bond's atom stays a candidate
+  const s = slot(st, ring, want), anchor = nearestFree(st, withH, s.at);
   const j = JSON.parse(await K.getKet()), at = ketIndex(j, st, ring);
   if (!at || new Set(at.map(a => a.mol)).size !== 1) return "fail";
   const mol = j[at[0].mol], idx = new Map(ring.map((id, n) => [id, at[n].idx])), n = mol.atoms.length;
@@ -157,11 +158,15 @@ export async function moveVariable(/** @type {any} */ K, /** @type {{ sub: numbe
  * How a variable bond is drawn and written: its anchor, its ring, the candidates that can still take it (an H left, or the anchor), the ring centre, and
  * `full` when the candidates are every free position of the ring (then no circles: «any position» is what the bond into the ring says).
  */
-export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: number[], bond: number }} */ m) {
-  const anchor = anchorOf(st, m), ring = ringOf(st, { ends: m.ends, anchor });
-  const free = (/** @type {number} */ i) => st.atoms.has(i) && (i === anchor || hOf(st, i) > 0), ends = m.ends.filter(free);
-  const c = centre((ring || ends).map(i => st.atoms.get(i).pp));
-  return { anchor, ring, ends, c, full: !!ring && ring.filter(free).every(i => ends.includes(i)) };
+export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: number[], bond: number }} */ m, /** @type {{ sub: number, bond: number }[]} */ all = [m]) {
+  const anchor = anchorOf(st, m), ring = ringOf(st, { ends: m.ends, anchor }), held = new Set(all.map(q => anchorOf(st, q)));
+  // a position taken by a variable bond (this one or another) is still free: the other group may sit there instead
+  const free = (/** @type {number} */ i) => st.atoms.has(i) && (held.has(i) || hOf(st, i) > 0), ends = m.ends.filter(free);
+  const c = centre((ring || ends).map(i => st.atoms.get(i).pp)), ps = (ring || []).map(i => st.atoms.get(i).pp);
+  // the bond stops a little inside the ring (as ChemDraw draws it), so two variable bonds on one ring never meet at the centre
+  const rin = ps.reduce((r, p, i) => { const q = ps[(i + 1) % ps.length]; return Math.min(r, Math.hypot((p.x + q.x) / 2 - c.x, (p.y + q.y) / 2 - c.y)); }, ps.length ? Infinity : 0);
+  const s = st.atoms.get(m.sub).pp, d = Math.hypot(s.x - c.x, s.y - c.y) || 1, k = rin && d > rin ? rin * 0.4 / d : 0;
+  return { anchor, ring, ends, c, end: { x: c.x + (s.x - c.x) * k, y: c.y + (s.y - c.y) * k }, full: !!ring && ring.filter(free).every(i => ends.includes(i)) };
 }
 
 /** the variable bonds of the atoms `ids` (all of them without `ids`) */

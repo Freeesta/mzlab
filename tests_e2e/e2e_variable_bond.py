@@ -3,7 +3,8 @@ that still has an H, plus the multicentre data S-group «MZLAB_ENDPTS» on the r
 is drawn from the substituent to the ring centre (no circles: every free position) and Ketcher's real bond stays hidden. Formula and nominal mass count the
 substituent in place of one H (toluene + variable OH = C7H8O, 108: +O, not +OH). Position-dependent things are grey with the reason: the predicted
 properties, «Copy SMILES» of the menu and MOL/SDF in the export dialog. A drag on the substituent or ←/→ turn it around the ring (formula unchanged);
-TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; Esc turns the tool off; a ring with no H left is refused.
+TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; two variable OH on the benzene ring of a fused system count +O2 and never sit on a
+fusion carbon; Esc turns the tool off; a ring with no H left is refused.
 Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-variabile.js, mzlab/web/disegno-parziali.js, mzlab/web/parentesi.js, mzlab/web/disegno-barra.js, mzlab/web/disegno-menu.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -105,6 +106,18 @@ try:
             wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
             v = pg.evaluate(VARS)[0]; assert len(v) == 6 and 3 not in v, v                  # the N has no H: 5 CH + the new C
         step("an aromatic N without H is not a candidate", pyridine)
+        def two_on_fused():
+            load("O=C1NS(=O)(=O)Nc2ccccc21"); tool_on(); ring = [7, 8, 9, 10, 11, 12]; cx, cy = ring_centre(ring)
+            for t in (9, 11):                                              # two clicks inside the benzene ring, toward two of its CH
+                ax, ay = atom(t); x, y = page_pt(cx + (ax - cx) * 0.5, cy + (ay - cy) * 0.5); pg.mouse.click(x, y)
+                wait_for_js(pg, f"{VARS}.length === {1 if t == 9 else 2}", timeout=8000)
+            v = pg.evaluate(VARS)
+            for q in v: assert 7 not in q and 12 not in q and len(q) == 5, v   # 4 CH + the group: never a fusion carbon; the other group's atom stays a candidate
+            pg.evaluate(f"""(async()=>{{const K={KJ},j=JSON.parse(await K.getKet());const m=j[Object.keys(j).find(k=>j[k]&&j[k].type==='molecule')];m.atoms[13].label='O';m.atoms[14].label='O';await K.setMolecule(JSON.stringify(j))}})()""")
+            wait_for_js(pg, f"/C7H6N2O5S/.test({LABELS}) && /230/.test({LABELS})", timeout=8000)   # 198 + 2 O: each OH takes one ring H
+            ends = pg.evaluate(f"[...{FD}.querySelectorAll('#mz-parziali .mz-multicentro line')].map(l=>l.getAttribute('x2')+','+l.getAttribute('y2'))")
+            assert len(ends) == 2 and ends[0] != ends[1], ends                                   # the two bonds stop inside the ring, apart
+        step("two variable OH on one ring of a fused system: +O2, fusion carbons excluded", two_on_fused)
         def full():
             load("Cc1c(C)c(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 4, 6, 8, 10])
             x, y = page_pt(cx, cy); pg.mouse.click(x, y)

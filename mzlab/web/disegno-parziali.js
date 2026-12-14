@@ -120,7 +120,7 @@ export function multiMolfile(/** @type {any} */ K, /** @type {number[]} */ ids, 
   atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => A.push(`M  V30 ${k + 1} ${a.label} ${f(a.pp.x)} ${f(-a.pp.y)} 0 0${a.charge ? " CHG=" + a.charge : ""}`));
   st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) B.push(`${b.type >= 1 && b.type <= 4 ? b.type : 1} ${idx.get(b.begin)} ${idx.get(b.end)}`); });
   for (const m0 of ms.filter(q => set.has(q.sub))) {
-    const m = { ...m0, ends: look(st, m0).ends.filter(i => set.has(i)) }, pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;   // only the atoms that can still take it
+    const m = { ...m0, ends: look(st, m0, ms).ends.filter(i => set.has(i)) }, pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;   // only the atoms that can still take it
     A.push(`M  V30 ${n} * ${f(pts.reduce((s, p) => s + p.x, 0) / pts.length)} ${f(-pts.reduce((s, p) => s + p.y, 0) / pts.length)} 0 0`);
     B.push(`${st.bonds.get(m.bond).type || 1} ${n} ${idx.get(m.sub)} ENDPTS=(${m.ends.length} ${m.ends.map(i => idx.get(i)).join(" ")}) ATTACH=ANY`);
   }
@@ -181,7 +181,7 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
   const at = (/** @type {number} */ i) => { const a = st.atoms.get(i); return { x: a.pp.x * sc, y: a.pp.y * sc }; };
   if (picked && !ps.some(p => keyOf(p.atoms) === picked)) picked = "";
   for (const p of ps) { const b = drawBrackets(g, p.atoms.filter(i => st.atoms.has(i)).map(at), { text: p.delta, pad: sc * 0.45 }); if (b && keyOf(p.atoms) === picked) { b.setAttribute("stroke-width", "2.8"); b.classList.add("mz-scelta"); } }
-  for (const m of ms) variable(g, st, m, at, sc);
+  for (const m of ms) variable(g, st, m, at, sc, undefined, ms);
   if (ghost) { const q = ghost(); if (q) { const l = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line"); const a = { x: q.at.x * sc, y: q.at.y * sc }, c = { x: q.c.x * sc, y: q.c.y * sc };
     Object.entries({ x1: a.x, y1: a.y, x2: c.x, y2: c.y, stroke: "#0b57d0", "stroke-width": "2", "stroke-dasharray": "5 4", class: "mz-var-ghost" }).forEach(([k, v]) => l.setAttribute(k, String(v))); g.appendChild(l); } }
   hide = texts; anchors = new Set(ms.map(m => m.bond)); kRef = K; hideDat(svg);
@@ -194,11 +194,11 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
 /** @type {(() => { at: { x: number, y: number }, c: { x: number, y: number } } | null) | null} preview of a variable bond being turned (disegno-variabile.js) */ let ghost = null;
 export const setGhost = (/** @type {typeof ghost} */ f) => { ghost = f; };
 /** draws the variable bond `m` in `g` (`at` = atom id → SVG point, `sc` = units per Ketcher unit) */
-function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Multi} */ m, /** @type {(i: number) => { x: number, y: number }} */ at, /** @type {number} */ sc, /** @type {{ x: number, y: number }} */ off = { x: 0, y: 0 }) {
-  const v = look(st, m), a = st.atoms.get(m.sub), labelled = a && a.label !== "C" || (a && a.charge) || (a && a.radical);
+function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Multi} */ m, /** @type {(i: number) => { x: number, y: number }} */ at, /** @type {number} */ sc, /** @type {{ x: number, y: number }} */ off = { x: 0, y: 0 }, /** @type {Multi[]} */ all = [m]) {
+  const v = look(st, m, all), a = st.atoms.get(m.sub), labelled = a && a.label !== "C" || (a && a.charge) || (a && a.radical);
   // the stroke of the editor's own bonds, so the bond into the ring looks like the others
   const kb = (g.closest("svg") || g.ownerDocument).querySelector("path[stroke-width]:not(#mz-parziali *)"), w = kb ? parseFloat(kb.getAttribute("stroke-width") || "") : NaN, col = kb ? kb.getAttribute("stroke") : null;
-  drawMulticenter(g, at(m.sub), v.ends.map(at), { r: sc * 0.12, centre: { x: v.c.x * sc + off.x, y: v.c.y * sc + off.y }, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...(w > 0 && w < 6 ? { width: w } : {}), ...(col && /^#[0-9a-f]{3,6}$/i.test(col) ? { color: col } : {}) });
+  drawMulticenter(g, at(m.sub), v.ends.map(at), { r: sc * 0.12, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...(w > 0 && w < 6 ? { width: w } : {}), ...(col && /^#[0-9a-f]{3,6}$/i.test(col) ? { color: col } : {}) });
 }
 const watched = new WeakSet();
 /** hides Ketcher's own text of the deltas (ours is drawn by parentesi.js) */
@@ -243,7 +243,7 @@ export function addExportPartials(/** @type {any} */ K, /** @type {string} */ sv
     const b = bracketBox(pts, sc * 0.45), w = 13 * 0.6 * p.delta.length + 6;
     x0 = Math.min(x0, b.x0 - 4); y0 = Math.min(y0, b.y0 - 4); x1 = Math.max(x1, b.x1 + w); y1 = Math.max(y1, b.y1 + 4);
   }
-  for (const m of ms) variable(g, st, m, at, sc, { x: off.ox, y: off.oy });
+  for (const m of ms) variable(g, st, m, at, sc, { x: off.ox, y: off.oy }, ms);
   const bg = [...doc.querySelectorAll("rect")].find(r => !r.closest("defs"));
   root.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   const pw = parseFloat(root.getAttribute("width") || ""), ph = parseFloat(root.getAttribute("height") || "");
