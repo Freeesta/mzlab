@@ -99,6 +99,7 @@
   },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
+    "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
     "expires": 1797322358,
     "owner": "Codex",
     "paths": [
