@@ -39,6 +39,15 @@ def check_list(pg, table):
         const p = {SPEC}, j = {expected['ix'][1]}, mark = p._pkhi;
         return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;
     }}""")
+    # Drawing labels must not act like pointing at each peak in turn.
+    assert pg.evaluate(f"""async () => {{
+        const p = {SPEC}, list = p._spectrumList, select = list.select;
+        let changes = 0;
+        list.select = (...args) => {{ changes++; select(...args); }};
+        try {{ await draw(p); }} finally {{ list.select = select; }}
+        return changes;
+    }}""") == 0, "rendering peak labels moved the selected row"
+    assert selected.get_attribute("aria-pressed") == "true"
     table.get_by_role("button", name="Intensity", exact=True).click()
     assert table.locator("thead th[aria-sort=ascending]").count() == 1
     y = pg.evaluate(f"({SNAPSHOT})({SPEC})")[-1]
