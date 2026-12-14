@@ -31,16 +31,6 @@
       "tools/moved_stub"
     ]
   },
-  "SEC-DRAW-FRAME-ORIGIN-1B": {
-    "branch": "claude/draw-frame-isolation-spike",
-    "checkout": "ff322320227f435da4e357cb9f600227",
-    "expires": 1797292019,
-    "owner": "Claude",
-    "paths": [
-      "THIRD-PARTY-NOTICES.txt",
-      "tools/ketcher-npm.json"
-    ]
-  },
   "UI-HEADER-SCROLL-FIX": {
     "branch": "codex/ui-header-scroll-fix",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
