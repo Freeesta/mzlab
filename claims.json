@@ -23,6 +23,7 @@
   },
   "MZML-ENCODINGS": {
     "branch": "claude/mzml-encodings",
+    "checkout": "b151c270c09e47609415f5e9561ba362",
     "expires": 1797293759,
     "owner": "Claude",
     "paths": [
