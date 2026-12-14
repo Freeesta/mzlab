@@ -105,6 +105,10 @@ fn write_rows(o: &mut Out, rows: &[super::Row]) {
         ] {
             o.raw(",\"").raw(k).raw("\":").num(x);
         }
+        for (k, n) in [("nA", r.n_a), ("nB", r.n_b), ("detA", r.det_a), ("detB", r.det_b)] {
+            o.raw(",\"").raw(k).raw("\":").int(n as i64);
+        }
+        o.raw(",\"log2fcDetected\":").num(r.log2fc_detected.unwrap_or(f64::NAN));
         o.raw("}");
     }
     o.raw("]");
@@ -206,6 +210,10 @@ pub fn write_stats(s: &StatsOut, lay: &Layout) -> String {
     write_indices(&mut o, &s.heat_row_order);
     o.raw(",\"colOrder\":");
     write_indices(&mut o, &s.heat_col_order);
+    o.raw(",\"order\":");
+    o.str(s.heat_row_method);
+    o.raw(",\"colOrderMethod\":");
+    o.str(s.heat_col_method);
     o.raw("}}");
     o.0
 }

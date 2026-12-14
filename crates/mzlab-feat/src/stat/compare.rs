@@ -13,6 +13,17 @@ pub const FLOOR: f64 = 1000.0;
 pub const NOISE_FACTOR: f64 = 3.0;
 /// Maximum item count for full O(n^2)-O(n^3) UPGMA clustering before switching to O(n log n) contrast ordering.
 const CLUSTER_UPGMA_MAX: usize = 256;
+/// The two ways a heat map order is made (`StatsOut::heat_row_method`): a dendrogram leaf order, or a sort along one axis.
+pub const ORDER_UPGMA: &str = "upgma";
+pub const ORDER_CONTRAST: &str = "contrast";
+
+fn order_method(items: usize) -> &'static str {
+    if items > CLUSTER_UPGMA_MAX {
+        ORDER_CONTRAST
+    } else {
+        ORDER_UPGMA
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StatsOpts {
@@ -38,6 +49,13 @@ pub struct Row {
     pub mean_b: f64,
     /// log2((mean_b + pseudo) / (mean_a + pseudo)) on the raw areas.
     pub log2fc: f64,
+    /// Files of each condition, and how many of them gave an area (a missing, non-finite or non-positive cell counts as not detected).
+    pub n_a: usize,
+    pub n_b: usize,
+    pub det_a: usize,
+    pub det_b: usize,
+    /// log2 of the ratio of the means of the detected areas only, no pseudocount: `None` when a condition has no detected cell.
+    pub log2fc_detected: Option<f64>,
     pub t: f64,
     pub df: f64,
     pub p: f64,
@@ -91,6 +109,9 @@ pub struct StatsOut {
     /// Deterministic UPGMA cluster leaf order (Eisen et al. 1998) with boundary-leaf orientation flipping (Bar-Joseph et al. 2001) for rows and columns.
     pub heat_row_order: Vec<usize>,
     pub heat_col_order: Vec<usize>,
+    /// How each order was made: `ORDER_UPGMA` or `ORDER_CONTRAST` (more than `CLUSTER_UPGMA_MAX` items).
+    pub heat_row_method: &'static str,
+    pub heat_col_method: &'static str,
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -210,11 +231,25 @@ fn compare_pair(m: &Matrix, lay: &Layout, a: usize, b: usize, pseudo: f64) -> Co
                 files.iter().map(|&f| area(m, r, f)).sum::<f64>() / files.len() as f64
             };
             let (mean_a, mean_b) = (raw(&fa), raw(&fb));
+            let detected = |files: &[usize]| -> (usize, f64) {
+                let d: Vec<f64> = files
+                    .iter()
+                    .map(|&f| area(m, r, f))
+                    .filter(|&a| a > 0.0)
+                    .collect();
+                (d.len(), d.iter().sum::<f64>() / d.len() as f64)
+            };
+            let ((det_a, dm_a), (det_b, dm_b)) = (detected(&fa), detected(&fb));
             Row {
                 feature: r,
                 mean_a,
                 mean_b,
                 log2fc: libm::log2((mean_b + pseudo) / (mean_a + pseudo)),
+                n_a: fa.len(),
+                n_b: fb.len(),
+                det_a,
+                det_b,
+                log2fc_detected: (det_a > 0 && det_b > 0).then(|| libm::log2(dm_b / dm_a)),
                 t,
                 df,
                 p,
@@ -317,7 +352,11 @@ pub fn compare(
             .collect();
         cluster_order(&cols)
     };
+    let (heat_row_method, heat_col_method) =
+        (order_method(heat.len()), order_method(heat_groups.len()));
     Ok(StatsOut {
+        heat_row_method,
+        heat_col_method,
         heat,
         heat_groups,
         heat_row_order,
