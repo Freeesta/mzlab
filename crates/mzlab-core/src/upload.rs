@@ -19,6 +19,7 @@ mod double;
 mod late;
 mod not_mzml;
 mod one_pass;
+mod prints;
 #[cfg(test)]
 mod tests;
 pub use double::index_reader_twice;
@@ -26,6 +27,9 @@ pub use late::prepare_counted;
 #[cfg(not(target_arch = "wasm32"))]
 pub use late::{prepare_late, prepare_late_counted};
 pub use one_pass::Passata;
+pub use prints::with_parallel_prints;
+#[cfg(not(target_arch = "wasm32"))]
+pub use prints::with_parallel_prints_then;
 
 const PROBE: u64 = 65536;
 const STEP: u64 = 1 << 20;
@@ -354,39 +358,6 @@ pub fn index_reader_with(
         Some(&mut late),
     )?;
     Ok((st, sha256))
-}
-
-/// Native only: the fingerprints of the members are taken by a second thread (`recipe` makes its own file set, since a reader does not cross threads)
-/// while `lavoro` decodes the scans. `lavoro` gets the function that waits for them (to hand to `index_reader_with`); the members of the set
-/// it opens carry an empty SHA-1 (`without_sha1`): the table does not read it. SHA-256 and SHA-1 are the same as `impronte` gives.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn with_parallel_prints<R>(
-    recipe: impl FnOnce() -> Result<FileSet> + Send,
-    job: impl FnOnce(&mut dyn FnMut() -> Result<Vec<Fingerprint>>) -> Result<R>,
-) -> Result<R> {
-    std::thread::scope(|s| {
-        let mut h = Some(s.spawn(move || recipe().and_then(|mut fs| impronte(&mut fs))));
-        let mut wait = || match h.take() {
-            Some(h) => h
-                .join()
-                .unwrap_or_else(|_| Err(Error::new("error.workStopped").with("detail", "hash"))),
-            None => Err(Error::new("error.workStopped").with("detail", "hash")),
-        };
-        job(&mut wait)
-    })
-}
-
-/// WASI and the browser cannot spawn a thread: the fingerprints are taken in place when `lavoro` asks for them, the same bytes as the native build.
-#[cfg(target_arch = "wasm32")]
-pub fn with_parallel_prints<R>(
-    recipe: impl FnOnce() -> Result<FileSet> + Send,
-    job: impl FnOnce(&mut dyn FnMut() -> Result<Vec<Fingerprint>>) -> Result<R>,
-) -> Result<R> {
-    let mut recipe = Some(recipe);
-    job(&mut || match recipe.take() {
-        Some(r) => r().and_then(|mut fs| impronte(&mut fs)),
-        None => Err(Error::new("error.workStopped").with("detail", "hash")),
-    })
 }
 
 /// Marks the members as having a SHA-1 already (empty), so the reader does not read the whole file for the header of an mzML nobody asked for: the
