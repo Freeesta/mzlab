@@ -1,4 +1,13 @@
 {
+  "AGENT-MAIL": {
+    "branch": "codex/agent-mail",
+    "expires": 1797328753,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_agent_mail.py",
+      "tools/agent_mail.py"
+    ]
+  },
   "APP-ENGINE-WASM-GAP": {
     "branch": "claude/app-engine-wasm-gap",
     "checkout": "f4869a8846b54355b3dd0f55c4749549",
