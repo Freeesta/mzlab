@@ -53,6 +53,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "if [ \"$CLAUDE_CODE_REMOTE\" = true ] || [ \"$MZLAB_CLOUD\" = 1 ]; then echo 'Cloud worker: read AGENTS.md and docs/agenti/pr-queue.md. Check GitHub issues labeled agent:claude. Start only your assigned task on its own branch. If the ledger is unavailable or no assignment exists, stay read-only. Codex coordinates merges.'; python3 tools/cloud_claims.py list; fi",
+            "timeout": 30
+          },
+          {
+            "type": "command",
             "command": "python3 tools/grafo.py",
             "timeout": 300
           },
