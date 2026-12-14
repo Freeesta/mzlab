@@ -102,19 +102,6 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ]
   },
-  "STAT-DENOMINATORS": {
-    "branch": "claude/stat-denominators",
-    "checkout": "e6882742e7c64ff694533d8008dcb630",
-    "expires": 1797292180,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/stat/compare.rs",
-      "crates/mzlab-feat/src/stat/json.rs",
-      "crates/mzlab-feat/tests/data/stats_zero/stats.json",
-      "crates/mzlab-feat/tests/stat_denominators.rs",
-      "docs/agenti/stat.md"
-    ]
-  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
