@@ -17,7 +17,7 @@ const ms1Pick = c => {
     const h2 = DDA.ms2For(c.p, c.m, { rt: [c.p.r0, c.p.r1] }); return h2.length ? { D, j: h2[0].j, n: h2.length } : null;
   } catch (e) { return null; }
 };
-if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", group: "ms2", order: 5, views: ["spec"], visible: (/** @type {Bag} */ c) => !!ms1Pick(c), needs: () => "lib",
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey: "book", group: "ms2", order: 5, views: ["spec"], visible: (/** @type {Bag} */ c) => !!ms1Pick(c), needs: () => "lib",
   name: () => I18N.t("ctx.libSearch"), aria: (/** @type {Bag} */ c) => I18N.t("ctx.libMs1.aria", { mz: c.lab }),
   tip: (/** @type {Bag} */ c) => { const q = ms1Pick(c); return q ? I18N.t(q.n > 1 ? "ctx.libMs1.tipN" : "ctx.libMs1.tip", { rt: q.D.rt[q.j].toFixed(2), n: q.n }) : ""; },
   run: async (/** @type {Bag} */ c) => {
