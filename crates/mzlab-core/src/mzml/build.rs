@@ -40,22 +40,25 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
     let mut kind = ArrayKind::Other;
     let mut mobility = "";
     let mut name = String::new();
+    let mut extra: Option<String> = None;
     for term in &t.0 {
         let k = match term.acc.as_str() {
             "MS:1000514" => ArrayKind::Mz,
             // the y values of a pressure chromatogram are a `pressure array` (MS:1000821) where the unit is pascal
             "MS:1000515" | "MS:1000821" => ArrayKind::Intensity,
             "MS:1000595" => ArrayKind::Time,
-            // charge, signal-to-noise and named arrays are kept next to the peaks; the name of the last is its value
+            // charge, signal-to-noise and named arrays are kept next to the peaks; they never outrank an m/z, intensity, time or mobility term
             "MS:1000516" | "MS:1000517" | "MS:1000786" => {
-                if term.acc == "MS:1000786" {
-                    name = term.value.clone();
+                if extra.is_none() {
+                    let n = if term.acc == "MS:1000786" {
+                        &term.value
+                    } else {
+                        &term.name
+                    };
+                    let n = if n.is_empty() { &term.name } else { n };
+                    extra = Some(format!("{}\t{n}", term.acc));
                 }
-                if name.is_empty() {
-                    name = term.name.clone();
-                }
-                name = format!("{}\t{name}", term.acc);
-                ArrayKind::Extra
+                continue;
             }
             acc => match mobility_of(acc) {
                 Some(u) => {
@@ -67,6 +70,12 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         };
         kind = k;
         break;
+    }
+    if kind == ArrayKind::Other
+        && let Some(n) = extra
+    {
+        kind = ArrayKind::Extra;
+        name = n;
     }
     // numpress alone and followed by zlib: read as plain floats, a zlib variant gives garbage or an infinity
     if t.0

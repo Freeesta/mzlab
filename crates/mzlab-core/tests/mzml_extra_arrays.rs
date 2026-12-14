@@ -132,3 +132,21 @@ fn short_arrays_do_not_use_up_the_slots_of_a_matching_one() {
     a.push_str(&array("MS:1000516", "charge array", &[1.0, 2.0, 3.0]));
     assert_eq!(extras(&a).len(), 1);
 }
+
+#[test]
+fn an_extra_term_before_the_mz_term_does_not_change_the_primary_role() {
+    let sp = spectrum(0, 1.0, "", "").replacen(
+        "<cvParam cvRef=\"MS\" accession=\"MS:1000514\"",
+        "<cvParam cvRef=\"MS\" accession=\"MS:1000516\" name=\"charge array\"/><cvParam cvRef=\"MS\" accession=\"MS:1000514\"",
+        1,
+    );
+    let bytes = mzml(&[sp]);
+    let mut peaks = 0;
+    mzml::parse(&bytes[..], |it| {
+        if let Item::Spectrum(s) = it {
+            peaks = s.mz.len();
+        }
+    })
+    .unwrap();
+    assert_eq!(peaks, 3);
+}
