@@ -11,6 +11,7 @@
   },
   "INTEGRATE-4737": {
     "branch": "claude/integrate-ten",
+    "checkout": "5cc2e9b4ce3945628a4703da12e87378",
     "expires": 1797259193,
     "owner": "Claude",
     "paths": [
