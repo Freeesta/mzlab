@@ -1,14 +1,14 @@
 //! The score of one trial of `estimate --optimize`: five printed components of the table a trial made (rows, peaks with a good shape, isotope groups,
 //! rows found in a blank, QC CV) and the weights that put them together. Nothing is hidden in one number: the components are in the answer.
 
-use mzlab_feat::norm::measured;
-use mzlab_feat::qc_rsd::cv_percent;
-use mzlab_feat::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
-use mzlab_feat::table::Aligned;
+use crate::norm::measured;
+use crate::qc_rsd::cv_percent;
+use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
+use crate::table::Aligned;
 
 /// Weights of the score, 1 by default; `0` leaves a component out.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Weights {
+pub struct Weights {
     pub rows: f64,
     pub shape: f64,
     pub iso: f64,
@@ -16,7 +16,7 @@ pub(crate) struct Weights {
     pub cv: f64,
 }
 
-pub(crate) const NAMES: [&str; 5] = ["rows", "shape", "iso", "blank", "cv"];
+pub const NAMES: [&str; 5] = ["rows", "shape", "iso", "blank", "cv"];
 
 impl Default for Weights {
     fn default() -> Self {
@@ -32,7 +32,7 @@ impl Default for Weights {
 
 impl Weights {
     /// `rows=2,blank=0.5`: the names of `NAMES`, numbers from 0 up; the others keep 1.
-    pub(crate) fn parse(text: &str) -> Result<Weights, String> {
+    pub fn parse(text: &str) -> Result<Weights, String> {
         let mut w = Weights::default();
         for item in text.split(',').filter(|s| !s.is_empty()) {
             let bad = || {
@@ -59,7 +59,7 @@ impl Weights {
         Ok(w)
     }
 
-    pub(crate) fn list(&self) -> [(&'static str, f64); 5] {
+    pub fn list(&self) -> [(&'static str, f64); 5] {
         [
             ("rows", self.rows),
             ("shape", self.shape),
@@ -72,7 +72,7 @@ impl Weights {
 
 /// What a trial's table shows. `blank` and `cv` are `None` without a blank file or without two QC files with a peak in a row.
 #[derive(Clone, Debug)]
-pub(crate) struct Parts {
+pub struct Parts {
     pub rows: usize,
     /// Share of the rows whose peaks passed the shape, S/N and points gates.
     pub shape: f64,
@@ -85,7 +85,7 @@ pub(crate) struct Parts {
 }
 
 /// The components of `t`; `roles[k]` is the kind of file `k` (`blank`, `qc`, `sample`).
-pub(crate) fn parts(t: &Aligned, roles: &[String]) -> Parts {
+pub fn parts(t: &Aligned, roles: &[String]) -> Parts {
     let n = t.len();
     let share = |count: usize| if n == 0 { 0.0 } else { count as f64 / n as f64 };
     let gates = Q_SHAPE | Q_SNR | Q_POINTS;
@@ -129,7 +129,7 @@ pub(crate) fn parts(t: &Aligned, roles: &[String]) -> Parts {
 
 /// The score: the weighted sum of the components in 0..1 (rows over the most rows of any trial; the QC CV over 100 %, at most 1), the blank share and the
 /// CV taking away. A component that does not exist (no blank, no QC pair) counts 0 and is printed as `null`.
-pub(crate) fn score(p: &Parts, rows_rel: f64, w: &Weights) -> f64 {
+pub fn score(p: &Parts, rows_rel: f64, w: &Weights) -> f64 {
     w.rows * rows_rel + w.shape * p.shape + w.iso * p.iso
         - w.blank * p.blank.unwrap_or(0.0)
         - w.cv * p.cv.map_or(0.0, |c| (c / 100.0).min(1.0))

@@ -14,10 +14,6 @@ use crate::extract::{self, Parsed};
 
 #[path = "estimate_opt.rs"]
 mod opt;
-#[path = "estimate_opt_out.rs"]
-mod opt_out;
-#[path = "estimate_opt_score.rs"]
-mod opt_score;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli estimate: the detection parameters measured on the data of one or more files (noise floor, minimum height, m/z tolerance, RT tolerance, mass

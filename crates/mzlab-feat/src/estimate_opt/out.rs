@@ -4,11 +4,11 @@
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{opt, text, write, Obj};
 
-use super::opt::{set_lines, Trial};
-use super::opt_score::{score, Parts, Weights};
+use super::score::{score, Parts, Weights};
+use super::{set_lines, Trial};
 
 /// What the run decided besides the trials.
-pub(super) struct Run {
+pub struct Run {
     /// The measured floor, minimum height and tolerance (ppm axis only) the grid is around.
     pub center: (f64, f64, Option<f64>),
     pub weights: Weights,
@@ -45,7 +45,7 @@ fn pct(x: Option<f64>) -> String {
 }
 
 /// The text or `estimate-opt/1` of the run.
-pub(super) fn render(run: &Run, done: &[(Trial, Parts)], stopped: bool, as_json: bool) -> String {
+pub fn render(run: &Run, done: &[(Trial, Parts)], stopped: bool, as_json: bool) -> String {
     let rank = ranked(done, &run.weights);
     if as_json {
         return json(run, &rank, done.len(), stopped);
@@ -181,5 +181,5 @@ fn json(run: &Run, rank: &[Ranked], done: usize, stopped: bool) -> String {
         .put("best", best)
         .b("stopped", stopped)
         .done();
-    super::with_citation(&write(&doc))
+    write(&doc)
 }
