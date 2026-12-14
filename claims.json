@@ -57,5 +57,15 @@
       "mzlab/web/libreria-finestra.js",
       "tests/test_panel_capabilities.py"
     ]
+  },
+  "size-limit-grace": {
+    "branch": "claude/size-limit-grace",
+    "expires": 1797281145,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md",
+      "tests/test_controlla_vicini.py",
+      "tools/controlla.py"
+    ]
   }
 }
