@@ -22,13 +22,20 @@ use super::mzml_header::{extra_di, header_from, param_list};
 use super::np_rewrite;
 
 /// The accessions that make an array numpress (the three codecs, alone and followed by zlib).
-const ACCESSION: [&str; 6] = [
+const ACCESSION: [&str; 12] = [
     "MS:1002312",
     "MS:1002313",
     "MS:1002314",
     "MS:1002746",
     "MS:1002747",
     "MS:1002748",
+    // the zstd arrays (MS:1003780-85) travel the same road: `np_rewrite` unpacks them
+    "MS:1003780",
+    "MS:1003781",
+    "MS:1003782",
+    "MS:1003783",
+    "MS:1003784",
+    "MS:1003785",
 ];
 /// The bytes of the start of the file that `riconosci` looks at first; it reads on (doubling) up to the end of the first spectrum, never past `TESTA_MAX`.
 const HEAD: usize = 64 << 10;

@@ -82,12 +82,14 @@ export function slot(/** @type {any} */ st, /** @type {number[]} */ ring, /** @t
   let best = k >= 0 ? ((k % n) + n) % n : 0;
   if (k < 0) {
     const ang = (/** @type {Pt} */ q) => Math.atan2(q.y - c.y, q.x - c.x);
+    const far = (/** @type {Pt} */ q) => { let d = Infinity; st.atoms.forEach((/** @type {any} */ a) => { d = Math.min(d, Math.hypot(a.pp.x - q.x, a.pp.y - q.y)); }); return d; };
+    const out = (/** @type {number} */ i) => { const m = mids[i], l = Math.hypot(m.x - c.x, m.y - c.y) || 1; return { x: c.x + (m.x - c.x) / l * (l + 1), y: c.y + (m.y - c.y) / l * (l + 1) }; };
     if (want && Math.hypot(want.x - c.x, want.y - c.y) > 0.15) {
+      // the side nearest the click, skipping a side whose place is taken (another group already sits there): never two groups on one spot
       const a = ang(want), diff = (/** @type {number} */ x) => Math.abs(Math.atan2(Math.sin(x - a), Math.cos(x - a)));
-      best = mids.reduce((bi, m, i) => diff(ang(m)) < diff(ang(mids[bi])) ? i : bi, 0);
+      const order = mids.map((_m, i) => i).sort((i, j) => diff(ang(mids[i])) - diff(ang(mids[j])));
+      best = order.find(i => far(out(i)) > 0.5) ?? order[0];
     } else {                                                                         // a click on the centre: the freest side
-      const far = (/** @type {Pt} */ q) => { let d = Infinity; st.atoms.forEach((/** @type {any} */ a) => { d = Math.min(d, Math.hypot(a.pp.x - q.x, a.pp.y - q.y)); }); return d; };
-      const out = (/** @type {number} */ i) => { const m = mids[i], l = Math.hypot(m.x - c.x, m.y - c.y) || 1; return { x: c.x + (m.x - c.x) / l * (l + 1), y: c.y + (m.y - c.y) / l * (l + 1) }; };
       best = mids.reduce((bi, _m, i) => far(out(i)) > far(out(bi)) + 1e-6 ? i : bi, 0);
     }
   }
@@ -166,10 +168,15 @@ export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: numb
   // a position taken by a variable bond is still free when it had the H this one needs (the other group may sit there instead): =O needs two on one atom
   const free = (/** @type {number} */ i) => st.atoms.has(i) && (i === anchor || hOf(st, i) + (held.get(i) || 0) >= need), ends = m.ends.filter(free);
   const c = centre((ring || ends).map(i => st.atoms.get(i).pp)), ps = (ring || []).map(i => st.atoms.get(i).pp);
-  // the bond stops a little inside the ring (as ChemDraw draws it), so two variable bonds on one ring never meet at the centre
-  const rin = ps.reduce((r, p, i) => { const q = ps[(i + 1) % ps.length]; return Math.min(r, Math.hypot((p.x + q.x) / 2 - c.x, (p.y + q.y) / 2 - c.y)); }, ps.length ? Infinity : 0);
-  const s = st.atoms.get(m.sub).pp, d = Math.hypot(s.x - c.x, s.y - c.y) || 1, k = rin && d > rin ? rin * 0.4 / d : 0;
-  return { anchor, ring, ends, c, end: { x: c.x + (s.x - c.x) * k, y: c.y + (s.y - c.y) * k }, full: !!ring && ring.filter(i => held.has(i) || hOf(st, i) > 0).every(i => ends.includes(i)) };
+  // as ChemDraw draws it: from the group straight across the middle of the nearest ring bond, stopping 0.3 of a bond length inside the ring (never over
+  // a ring atom, never near the centre, so two groups on one ring never meet); 0.15 on an aromatic ring, so the end stays clear of the drawn circle
+  const s = st.atoms.get(m.sub).pp, rs = new Set(ring || []);
+  let arom = false; st.bonds.forEach((/** @type {any} */ b) => { if (b.type === 4 && rs.has(b.begin) && rs.has(b.end)) arom = true; });
+  const k = arom ? 0.15 : 0.3;
+  const edge = ps.reduce((b, p, i) => { const q = ps[(i + 1) % ps.length], mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, d = Math.hypot(mid.x - s.x, mid.y - s.y);
+    return d < b.d ? { d, mid, len: Math.hypot(q.x - p.x, q.y - p.y) } : b; }, { d: Infinity, mid: c, len: 1 });
+  const u = edge.d > 1e-6 ? { x: (edge.mid.x - s.x) / edge.d, y: (edge.mid.y - s.y) / edge.d } : { x: 0, y: 0 };
+  return { anchor, ring, ends, c, end: { x: edge.mid.x + u.x * edge.len * k, y: edge.mid.y + u.y * edge.len * k }, full: !!ring && ring.filter(i => held.has(i) || hOf(st, i) > 0).every(i => ends.includes(i)) };
 }
 
 /**
@@ -274,6 +281,10 @@ export function mountVariable(o) {
     const cur = slot(st, ring, st.atoms.get(m.sub).pp).edge;
     done(moveVariable(K, m, cur + (e.key === "ArrowRight" ? 1 : -1)));
   }, true);
+  // Ketcher's hover panel of an S-group shows «MZLAB_ENDPTS=ANY» or «MZLAB=+O»: our data, not something to read
+  new (/** @type {any} */ (o.d.defaultView).MutationObserver)(() => {
+    o.d.querySelectorAll('[class*="InfoPanel-module_infoPanel"]').forEach(e => { const h = /^\s*MZLAB/.test(e.textContent || ""); const el = /** @type {HTMLElement} */ (e); if ((el.style.display === "none") !== h) el.style.display = h ? "none" : ""; });
+  }).observe(o.d.body, { childList: true, subtree: true, characterData: true });
   if (docEsc) document.removeEventListener("keydown", docEsc);
   docEsc = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && on) set(false); };   // its own text: e2e_disegno_riprova_doppi counts it apart from the radical one
   document.addEventListener("keydown", docEsc);

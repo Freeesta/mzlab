@@ -30,6 +30,7 @@ pub fn library_text(
 }
 
 fn cell(s: &str) -> String {
+    let s = &*crate::csv_safe::text_cell(s);
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

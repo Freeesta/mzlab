@@ -220,6 +220,16 @@ try:
             assert pg.evaluate("E.panels.some(p=>p.pcaIon&&p.traces[0]&&Math.abs(p.traces[0].mz-%s)<1e-3)" % ft["mz"]), "the XIC panel of the ion is open"
             assert pg.locator("#pca-loadings circle[stroke='var(--ink)']").count() == 1, "the loading is highlighted"
         step("HR: a click on a loading shows the XIC and the time profile", pca_click)
+        def pca_keyboard():
+            assert pg.locator("#pca-tab tbody tr[role], #pca-tab tbody tr[tabindex]").count() == 0, "rows keep native semantics"
+            assert pg.locator("#pca-tab thead th[scope=col]").count() == 6, "header cells stay in the table"
+            pg.focus("#pca-tab tbody tr >> nth=1 >> button")
+            pg.keyboard.press("Enter"); wait_for_js(pg, "document.querySelector('#pca-tab tbody tr[aria-current]')")
+            i = pg.evaluate("document.activeElement.closest('tr').dataset.i")
+            assert pg.evaluate("document.activeElement.tagName") == "BUTTON" and pg.get_attribute("#pca-tab tbody tr[aria-current] ", "data-i") == i, "Enter selects the row and focus stays on its button"
+            pg.keyboard.press("Space"); wait_for_js(pg, "document.activeElement.tagName==='BUTTON'")
+            assert pg.evaluate("document.activeElement.closest('tr').dataset.i") == i, "Space too"
+        step("HR: PCA row buttons work from the keyboard", pca_keyboard)
         def pca_help():
             pg.click("#pca-help"); assert pg.get_attribute("#pca-help", "aria-expanded") == "true" and pg.is_visible("#pca-help-text")
             pg.select_option("#pca-sc", "auto"); assert pg.is_visible("#pca-scnote"), "the note on auto scaling"
