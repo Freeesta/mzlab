@@ -40,6 +40,7 @@
   },
   "MZML-XML-RESYNC": {
     "branch": "claude/mzml-xml-resync",
+    "checkout": "e6882742e7c64ff694533d8008dcb630",
     "expires": 1797290755,
     "owner": "Claude",
     "paths": [
