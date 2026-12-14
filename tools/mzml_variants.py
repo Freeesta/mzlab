@@ -86,3 +86,16 @@ w('empty.mzML', b'')
 w('notxml.mzML', b'hello world')
 w('badb64.mzML', doc(S(**base), []).replace('<binary>', '<binary>!!!', 1))
 w('bigoffsets.mzML', indexed(doc(S(**base), [])).replace('<offset idRef="scan=1">', '<offset idRef="scan=1">9999999999', 1))
+
+# damaged spectra: each file opens with the rest, the damage counted (docs/agenti/mzml-matrix.md, rows "damaged")
+def with_bad(mutate, f64=True, z=False):
+    return doc([mutate(spec(0, 1, f64, z))] + [spec(i, 1, f64, z) for i in range(1, 6)], [chrom(0, "MS:1000235", "TIC", f64, z)])
+nan_mz = np.linspace(100, 500, 40); nan_mz[3] = np.nan
+w('damaged_nan.mzML', doc([spec(0, 1, True, False).replace(base64.b64encode(np.linspace(100, 500, 40).astype('<f8').tobytes()).decode(), base64.b64encode(nan_mz.astype('<f8').tobytes()).decode())] + [spec(i, 1, True, False) for i in range(1, 6)], []))
+short = base64.b64encode(np.linspace(100, 500, 39).astype('<f8').tobytes()).decode()
+w('damaged_lengths.mzML', doc([spec(0, 1, True, False).replace(base64.b64encode(np.linspace(100, 500, 40).astype('<f8').tobytes()).decode(), short)] + [spec(i, 1, True, False) for i in range(1, 6)], []))
+w('damaged_b64.mzML', with_bad(lambda x: x.replace('<binary>', '<binary>!!!', 1)))
+zs = spec(0, 1, True, True)
+zb = re.search(r'<binary>([^<]*)</binary>', zs).group(1)
+w('damaged_zlib.mzML', doc([zs.replace(zb, base64.b64encode(zlib.compress(np.linspace(100, 500, 40).astype('<f8').tobytes())[:20]).decode())] + [spec(i, 1, True, True) for i in range(1, 6)], []))
+w('damaged_trace.mzML', doc(S(**base), [chrom(0, "MS:1000235", "TIC", True, False).replace('<binary>', '<binary>!!!', 1)]))

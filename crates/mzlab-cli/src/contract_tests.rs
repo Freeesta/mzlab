@@ -6,7 +6,7 @@ use crate::cmd::entries;
 use crate::{
     execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
     raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
-    samples_pair::tests::MISSING as PAIR, Outcome,
+    samples_pair::tests::MISSING as PAIR, spectrum_cmd::residual_tests::MISSING as RESID, Outcome,
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
@@ -64,6 +64,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "/nonexistent/cache",
     ],
     &["trace", "chrom", "/nonexistent/x.mzML", "--id", "tic"],
+    &["trace", "cascade", "/nonexistent/x.mzML"],
     &[
         "trace",
         "xic",
@@ -414,6 +415,7 @@ fn a_missing_input_is_exit_4_for_every_command_that_reads_one() {
         .chain(IMPORT)
         .chain(PAIR)
         .chain(FIT)
+        .chain(RESID)
         .collect();
     for a in &cases {
         let o = run(a);
@@ -465,7 +467,6 @@ pub(crate) fn wiff(name: &str) -> (PathBuf, String) {
     let f = dir.join("in/grande.wiff").to_string_lossy().into_owned();
     (dir, f)
 }
-
 #[test]
 fn the_json_of_the_catalogs_starts_with_its_schema_and_every_stdout_ends_with_a_newline() {
     for a in [

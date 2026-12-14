@@ -8,7 +8,7 @@ use crate::isofit::{fit, Fit, How, Params, Width};
 use crate::json::{parse, round, Out, Value};
 
 /// The numeric parameters a request (and `--set` of the CLI) may carry, with what they are.
-pub const PARAMS: [&str; 10] = [
+pub const PARAMS: [&str; 11] = [
     "min_rel",
     "tol_da",
     "tol_ppm",
@@ -19,12 +19,14 @@ pub const PARAMS: [&str; 10] = [
     "r200",
     "width_da",
     "width_ppm",
+    "saturation",
 ];
 const TEXTS: [&str; 5] = ["formula", "adduct", "mode", "kind", "scale"];
 /// The members that are neither the ion nor a parameter: the points, and how the answer is written.
 const OTHER: [&str; 6] = ["mz", "y", "points", "format", "label", "spectra"];
 const NO_MONO: &str = "warn.iso.fit.noMono";
 const FEW: &str = "warn.iso.fit.fewSticks";
+const SATURATED: &str = "warn.iso.fit.saturated";
 
 fn value(name: &'static str) -> Error {
     Error::new("err.iso.fit.value").with("name", name)
@@ -146,7 +148,7 @@ fn numbers(v: &Value, hr: bool, p: &mut Params, given: &mut Vec<&'static str>) -
             .filter(|n| n.is_finite() && (*n > 0.0 || (i == 7 && *n == 0.0)));
         let n = n.ok_or_else(|| value(name))?;
         given.push(name);
-        widths += usize::from(i >= 7);
+        widths += usize::from((7..=9).contains(&i));
         match i {
             0 => p.min_rel = n,
             1 => p.tol_da = n,
@@ -158,7 +160,8 @@ fn numbers(v: &Value, hr: bool, p: &mut Params, given: &mut Vec<&'static str>) -
             7 if n > 0.0 => p.width = Width::R200(n),
             7 => p.width = Width::None,
             8 => p.width = Width::Da(n),
-            _ => p.width = Width::Ppm(n),
+            9 => p.width = Width::Ppm(n),
+            _ => p.saturation = Some(n),
         }
     }
     if widths > 1 {
@@ -294,6 +297,11 @@ pub(crate) fn params_json(o: &mut Out, p: &Params, given: &[&str]) {
         kn(o, "", Some(v), RAW);
         o.raw("}");
     }
+    if let Some(v) = p.saturation {
+        row(o, "saturation", "given");
+        kn(o, "", Some(v), RAW);
+        o.raw("}");
+    }
 }
 
 /// The sticks of the answer: theoretical, observed and their differences (null where no peak was paired).
@@ -333,17 +341,22 @@ pub(crate) fn how_text(f: &Fit) -> &'static str {
 /// The sticks found and the means of the mass and intensity terms over them (none when no stick was found).
 #[inline(never)]
 pub(crate) fn terms(f: &Fit) -> (usize, Option<f64>, Option<f64>) {
-    let (mut n, mut m, mut i) = (0usize, 0.0, 0.0);
+    let (mut n, mut m, mut i, mut ni) = (0usize, 0.0, 0.0, 0usize);
     for s in f.sticks.iter().filter(|s| s.obs.is_some()) {
         n += 1;
         m += s.t_mass;
-        i += s.t_int;
+        // a saturated stick has no intensity term
+        if !s.saturated {
+            ni += 1;
+            i += s.t_int;
+        }
     }
-    let mean = |v: f64| (n > 0).then(|| v / n as f64);
-    (n, mean(m), mean(i))
+    let mean = |v: f64, k: usize| (k > 0).then(|| v / k as f64);
+    (n, mean(m, n), mean(i, ni))
 }
 
-fn sticks_json(o: &mut Out, f: &Fit, rel: impl Fn(f64) -> f64) {
+/// `sat`: the request gave `saturation`, so every stick says whether its peak is saturated (without it the answer keeps its earlier bytes).
+fn sticks_json(o: &mut Out, f: &Fit, sat: bool, rel: impl Fn(f64) -> f64) {
     for (i, s) in f.sticks.iter().enumerate() {
         let open = if i > 0 { ",{\"off\":" } else { "{\"off\":" };
         ki(o, open, i64::from(s.off));
@@ -370,6 +383,10 @@ fn sticks_json(o: &mut Out, f: &Fit, rel: impl Fn(f64) -> f64) {
         ] {
             kn(o, key, v, dec);
         }
+        if sat {
+            o.raw(",\"saturated\":");
+            o.raw(if s.saturated { "true" } else { "false" });
+        }
         o.raw("}");
     }
 }
@@ -395,11 +412,12 @@ fn answer(r: &Request, f: &Fit) -> String {
         ",\"source\":\"spacing\""
     });
     kn(&mut o, ",\"median_step_da\":", f.step, 5);
+    kn(&mut o, ",\"fwhm_da\":", f.fwhm, 5);
     o.raw("},\"params\":[");
     params_json(&mut o, p, &r.given);
     let rel = |y: f64| if f.factor > 0.0 { y / f.factor } else { 0.0 };
     o.raw("],\"sticks\":[");
-    sticks_json(&mut o, f, rel);
+    sticks_json(&mut o, f, p.saturation.is_some(), rel);
     o.raw("],\"unexplained\":[");
     for (i, u) in f.unexplained.iter().enumerate() {
         let open = if i > 0 { ",{\"mz\":" } else { "{\"mz\":" };
@@ -427,16 +445,16 @@ fn answer(r: &Request, f: &Fit) -> String {
         o.raw("}");
     }
     if found < 2 {
-        ks(
-            &mut o,
-            if f.mono_missing {
-                ",{\"key\":"
-            } else {
-                "{\"key\":"
-            },
-            FEW,
-        );
+        let lead = if f.mono_missing { "," } else { "" };
+        ks(&mut o, &[lead, "{\"key\":"].concat(), FEW);
         ki(&mut o, ",\"found\":", found as i64);
+        o.raw("}");
+    }
+    let sat = f.sticks.iter().filter(|s| s.saturated).count();
+    if sat > 0 {
+        let lead = if f.mono_missing || found < 2 { "," } else { "" };
+        ks(&mut o, &[lead, "{\"key\":"].concat(), SATURATED);
+        ki(&mut o, ",\"n\":", sat as i64);
         o.raw("}");
     }
     o.raw("]}");

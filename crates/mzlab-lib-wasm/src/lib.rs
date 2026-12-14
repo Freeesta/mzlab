@@ -17,6 +17,7 @@ use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
 mod fdr;
+mod identity_key;
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -67,11 +68,16 @@ pub fn flow_lookup(
         .map_err(|e| JsValue::from_str(&e))
 }
 
-/// `spectrum-compare/1` (`mzlab_lib::speccmp::compare_json`, the function `mzlab-cli spectrum compare` calls): the cosine of two MS2 spectra at nominal mass from the `rebin=nominal`
-/// answers of `/api/spectrum` that the page holds, with the matched ions and the warnings. The error is the JSON `{"error_key", "params"}` text.
+/// `spectrum-compare/1` (`mzlab_lib::speccmp`, also `mzlab-cli spectrum compare`): the cosine of two `rebin=nominal` route answers; errors as `{"error_key", "params"}`.
 #[wasm_bindgen]
 pub fn spectrum_compare(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
     mzlab_lib::speccmp::compare_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
+}
+
+/// `residual/1` (`mzlab_lib::specresid`, also `mzlab-cli spectrum residual` and the app's `specresidual` op): A minus the scaled B, the sides of `spectrum_compare`.
+#[wasm_bindgen]
+pub fn spectrum_residual(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
+    mzlab_lib::specresid::residual_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
 /// `spectrum-export/1` (`mzlab_lib::specexport::export_json`, the function `mzlab-cli spectrum export` and the app's `specexport` op call): the file of the spectrum panel
@@ -411,8 +417,8 @@ impl Lib {
         Ok(json!({"results": hits.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
-    /// Best identity only, without peaks (for «Identify all MS2»): JSON object or `null`. `alt` is the best hit of another structure (another first
-    /// InChIKey block, or another name when there is no key): the lead of the best over it is the «distinct» gate of the confidence levels.
+    /// Best identity and up to seven rivals, without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
+    /// otherwise normalized names. The browser uses all `rivals` to compute its own confidence margin across libraries.
     // The parameters are the page's call signature (wasm_bindgen API).
     #[allow(clippy::too_many_arguments)]
     pub fn best(
@@ -442,19 +448,17 @@ impl Lib {
         let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}));
         let key = |h: &Hit| {
             let m = self.inner.meta(h.index).unwrap_or_default();
-            let ik: String = m.inchikey.chars().take(14).collect::<String>().to_uppercase();
-            if ik.is_empty() {
-                format!("n:{}", m.name.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>())
-            } else {
-                ik
-            }
+            identity_key::key(&m.inchikey, &m.name)
         };
         Ok(match hits.first() {
             None => "null".into(),
             Some(h) => {
                 let k = key(h);
-                let alt = hits.iter().skip(1).find(|x| key(x) != k).map(&light).unwrap_or(Value::Null);
-                merge(light(h), json!({"alt": alt})).to_string()
+                let alt = hits.iter().skip(1).find(|x| !identity_key::same(&k, &key(x))).map(&light).unwrap_or(Value::Null);
+                // Name or connectivity agreement is not transitive across libraries.
+                // Keep the search window until the worker knows the global winner.
+                let rivals = hits.iter().skip(1).map(&light).collect::<Vec<_>>();
+                merge(light(h), json!({"alt": alt, "rivals": rivals})).to_string()
             }
         })
     }

@@ -2,7 +2,8 @@
 // @ts-strict
 // Peak measures from the Rust engine (crates/mzlab-core/src/peakq.rs): quality of an integrated peak and the two methods of finding peaks.
 // Loaded as a module after the classic scripts; picchi.js uses window.QUALITA. Every call resolves to null when the .wasm is not there
-// (the local development server does not build it) or the worker dies: the page then shows an empty cell, never an error.
+// (the local development server does not build it) or the worker dies: the page then shows an empty cell, never an error. In the app the
+// operations go to the native engine instead (peaks-kernel.js).
 import { compileOnce } from "./rust-supervisor.js";
 const URL_WORKER = new URL("peaks-worker.js", import.meta.url);
 // The engine compiled once for the page (shared with the engine worker's supervisor): the worker instantiates it instead of fetching and compiling the .wasm again.
@@ -22,7 +23,11 @@ function start() {
   worker.onerror = () => { dead = true; worker = null; for (const p of pending.values()) p(null); pending.clear(); };
 }
 
+// The app has no engine .wasm: the same operations go to the native engine (peaks-kernel.js, rpc op "peaks"), loaded only there.
+const app = window.MZLAB_DESKTOP ? import("./peaks-kernel.js").then(m => ({ run: m.runPeaks, K: m.appKernels() })) : null;
+
 function call(msg) {
+  if (app) return app.then(a => a.run(a.K, msg)).catch(() => null);
   start();
   return new Promise(res => {
     if (!worker) return res(null);

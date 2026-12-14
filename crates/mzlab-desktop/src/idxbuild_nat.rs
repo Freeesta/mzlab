@@ -18,15 +18,12 @@ impl IdxBuilder {
         let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat)?;
             let opener = || open_nat(nat, files());
-            let mut l = opener()?;
+            let l = early_then_open(p, nat.c, files(), opener)?;
             let mut par =
                 mzidx_par::parallel_reader(l.format(), nat.centroid).then(|| mzidx_par::Par {
                     open: &opener,
                     decoders: mzidx_par::decoders(),
                 });
-            // the chart of the page while the scans are decoded: the TIC of the scan index
-            let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(nat.c)?);
-            p.early(&rt, &tic);
             // test aid: a wait at the first step of the scans (`early::test_index_pause`, none in the app)
             let mut waited = false;
             let mut step = |d: usize, t: usize| {
@@ -76,6 +73,32 @@ impl IdxBuilder {
     }
 }
 
+/// The chart of the page while the scans are decoded, as early as it can be: the TIC of a `.raw` from its scan head (`rawreader::early_tic`, the
+/// same bits as the index), before `open` reads the file whole and before the fingerprints start; any other file, or a head that cannot say it, gets
+/// the TIC of the opened reader's index (RAW-OPEN-PREVIEW-APP). Returns the reader `open` gives.
+pub(crate) fn early_then_open(
+    p: &crate::idx_progress::Progress,
+    c: usize,
+    mut fs: mzlab_core::readers::FileSet,
+    open: impl FnOnce() -> Result<Box<dyn Reader>, Error>,
+) -> Result<Box<dyn Reader>, Error> {
+    let early = if c == 0 {
+        mzlab_core::rawreader::early_tic(&mut fs)
+    } else {
+        None
+    };
+    drop(fs);
+    if let Some((rt, tic)) = &early {
+        p.early(rt, tic);
+    }
+    let mut l = open()?;
+    if early.is_none() {
+        let (rt, tic) = mzlab_core::readers::tic_ms1(l.index(c)?);
+        p.early(&rt, &tic);
+    }
+    Ok(l)
+}
+
 /// The reader of sample `nat`, as the build reads it: the members with no SHA-1 read, the centroids where the entry asks for them.
 fn open_nat(nat: &Nat, mut fs: mzlab_core::readers::FileSet) -> Result<Box<dyn Reader>, Error> {
     upload::without_sha1(&mut fs);
@@ -107,3 +130,7 @@ fn snapshot(nat: &Nat) -> Result<impl Fn() -> mzlab_core::readers::FileSet + Sen
             .collect(),
     })
 }
+
+#[cfg(test)]
+#[path = "idxbuild_nat_tests.rs"]
+mod tests;

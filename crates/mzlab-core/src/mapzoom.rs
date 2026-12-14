@@ -78,7 +78,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         z.tick = crate::routes::next_tick();
-        let mut acc = vec![0.0f64; nrt * nmz];
+        let mut acc = crate::mapcells::zero_cells::<f64>(nrt * nmz)?;
         for (j, col) in z.cells.chunks_exact(z.n_scans).enumerate() {
             for (p, v) in col.iter().enumerate() {
                 if inside[p] {

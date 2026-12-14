@@ -232,7 +232,7 @@ const FLAG_DEFAULT: &[(&str, &str, &str)] = &[
 ];
 
 /// Commands whose stdout is a CSV table.
-const CSV: &[&str] = &["features", "peak table"];
+const CSV: &[&str] = &["features", "peak table", "quant carryover"];
 
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[

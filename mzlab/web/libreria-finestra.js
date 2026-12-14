@@ -3,7 +3,6 @@
 // of the file) as a sortable table, right the selected one: 2D structure, mirror plot with hover, evidence behind «Details». Rare settings in «Options…»,
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
 import { smilesSvg } from "./mol-svg.js";
-
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
 const EHt = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
@@ -35,7 +34,6 @@ function groupsOf(/** @type {any[]} */ rs) {
   rs.forEach((r, i) => { r._i = i; });
   return /** @type {any[][]} */ (LV().groupOf(rs));
 }
-
 const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-width:min(640px,96vw);min-height:420px;resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
 #libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
 #libwhat .lw-q{flex:1;min-width:120px}#libwhat .lw-prec input{width:96px}#libwhat button,#libwhat summary,#libwhat select,#libwhat input{min-height:24px}#libwhat input{margin:0}#libwhat input[type=checkbox]{width:auto}
@@ -62,11 +60,9 @@ function ensureCss() {
   if (document.getElementById("lwcss")) return;
   const s = document.createElement("style"); s.id = "lwcss"; s.textContent = CSS; document.head.appendChild(s);
 }
-
 const SIZE = "mzlab.libwhat.size", CHUNK = 120;
 const sizeRead = () => { try { return JSON.parse(localStorage.getItem(SIZE) || "null"); } catch (_) { return null; } };
 const sizeSave = (/** @type {number} */ w, /** @type {number} */ hh) => { try { localStorage.setItem(SIZE, JSON.stringify({ w, h: hh })); } catch (_) { /* no storage */ } };
-
 /** The window (created once), emptied for a new use; Esc closes an open popup before the window. */
 function dialog() {
   ensureCss();
@@ -364,12 +360,12 @@ function showQuery(q, ctx) {
   if (st.prec) run(); else msg(t("lib.typePrec"));
 }
 
-/** «What is it?» of the MS2 spectrum of the panel `p`. */
-async function whatIs(/** @type {any} */ p) {
-  const q = LIB().queryOf(p);
+/** «What is it?» of the MS2 spectrum of the panel `p`, or of the peaks `q0` (the remainder of «A − B», spettro-residuo.js) with `p` = `{k}` of the file. */
+async function whatIs(/** @type {any} */ p, /** @type {Query} [q0] */ q0) {
+  const q = q0 || LIB().queryOf(p);
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
   if (await noLibrary()) return;
-  showQuery(q, { p });
+  showQuery(q, q0 ? { k: p.k } : { p });
 }
 /** Without any loaded library the search windows have nothing to show: «Libraries» opens instead, with a toast that says why. */
 async function noLibrary() {
@@ -399,10 +395,11 @@ function allRow(/** @type {any} */ x, /** @type {number} */ i, /** @type {number
 const allHead = (/** @type {any} */ so, /** @type {boolean} */ hasK) => thSort("rt", "RT", so, "num") + thSort("prec", "<i>m/z</i>", so, "num") + h`<th scope="col">${raw(t("lw.col.struct"))}</th>` + thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("cos", t("lib.col.cosine"), so, "num") + thSort("shared", t("lib.col.peaks"), so, "num")
   + thSort("int", `<span title="${EHt(t("lib.all.ms1Tip"))}">${t("lib.col.ms1")}</span>`, so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("lv", t("lw.col.level"), so) + (hasK ? h`<th scope="col">${raw(t("lib.all.contaminant"))}</th>` : "");
 /** The MS2 of the file as library queries, read in blocks of 60 (api/scanbin) with their DDA targets (api/dda). */
-async function readQueries(/** @type {number} */ k2, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
-  const dda = await J(`api/dda?k=${k2}`), tgt = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, dda.tgt[i]])), /** @type {any[]} */ queries = [];
+async function readQueries(/** @type {() => number} */ slot, /** @type {number} */ pol, /** @type {(x: string, v: number, m: number) => void} */ say) {
+  const dda = await J(`api/dda?k=${slot()}`), tgt = new Map(dda.sid.map((/** @type {any} */ s, /** @type {number} */ i) => [s, dda.tgt[i]])), /** @type {any[]} */ queries = [];
   for (let n = 1, i0 = 0; i0 < n; i0 += 60) {
-    const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${k2}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${k2}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
+    const b = typeof scBin === "function" ? await scBin(`api/scanbin?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`) : await J(`api/spectra?k=${slot()}&i0=${i0}&i1=${i0 + 59}&level=2`); n = b.n;
+    slot(); // Reject a page returned after the file slots changed.
     for (const s of b.scans) { const pr = tgt.get(s.sid); if (pr && s.mz.length) queries.push({ key: s.sid, rt: s.rt, prec: pr, pol, peaks: s.mz.map((/** @type {number} */ m, /** @type {number} */ j) => [m, s.y[j]]) }); }
     say(t("lib.all.readingN", { i: Math.min(i0 + 60, n), n }), Math.min(i0 + 60, n), n);
   }
@@ -413,6 +410,7 @@ async function identifyAll(/** @type {number} */ k) {
   if (await noLibrary()) return;
   const k2 = (E.files.find((/** @type {any} */ x) => phys(x) === phys(f) && x.kind === ESP.ms2 && !x.gone) || {}).k;
   if (k2 == null) return info(t("lib.noMs2"));
+  const file = E.files[k2], slot = () => { if (!file || file.gone || E.files[k2] !== file || E.files[k] !== f || f.gone) throw new Error(t("lib.noMs2")); return k2; };
   await loadScript("m:libreria-tutti.js");
   const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL, tok = (/** @type {any} */ (d)._lwOwn = {}), live = () => /** @type {any} */ (d)._lwOwn === tok;   // the dialog is shared: another run (or «What is it?») takes it over and this one stops writing
   const shell = () => {
@@ -427,11 +425,11 @@ async function identifyAll(/** @type {number} */ k) {
   const say = (/** @type {string} */ x, /** @type {number} */ v, /** @type {number} */ m) => { if (!live()) return; $("#li-st").innerHTML = h`${x}${m ? raw(h` <progress max="${m}" value="${v}"></progress>`) : ""}`; };
   try {
     say(t("lib.all.reading"), 0, 1);
-    const pint = DK.intensities(k2), queries = await readQueries(k2, f.polarity === "negative" ? -1 : 1, say);
+    const pint = DK.intensities(slot()), queries = await readQueries(slot, f.polarity === "negative" ? -1 : 1, say);
     const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
     const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01 }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));
-    const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return;
+    const ms = Math.round(performance.now() - t0), PI = await pint; if (!live()) return; slot();
     if (W_.LISTE) await W_.LISTE.ready(); if (!live()) return;
     // contaminant exclusions (liste.js): candidates whose precursor is a contaminant the student excluded stay out of the list, counted, until «Show»
     let showHid = false, all = false, sel = -1, /** @type {{ watch: (r: ParentNode) => void, stop: () => void } | null} */ lazy = null;

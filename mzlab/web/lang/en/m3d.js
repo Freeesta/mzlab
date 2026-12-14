@@ -1,6 +1,13 @@
 I18N.add("en", {
   "m3d.title": "RT × m/z map in 3D",
   "m3d.close": "Close",
+  "casc.title": "Chromatogram cascade of the map",
+  "casc.n": "Channels",
+  "casc.bg": "Background taken away",
+  "casc.rt": "RT (min)",
+  "casc.found": "{n} m/z with signal in the region, lowest m/z at the bottom; the m/z is written on the left, the height on the right",
+  "casc.none": "No m/z with signal in this region",
+  "casc.canvas": "Chromatogram cascade: one trace over retention time for each m/z with real signal",
   "m3d.canvas": "3D map viewer: drag to rotate, Shift+drag to pan, wheel to zoom, arrow keys for the cursor, 1-4 for the views, R to reset, Esc to close",
   "m3d.err.title": "3D viewer not available",
   "m3d.err.nowebgl2": "The browser gives this page no WebGL2 context (neither with the viewer's options nor without). The 3D map needs WebGL2.",

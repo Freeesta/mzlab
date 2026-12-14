@@ -110,3 +110,127 @@ fn a_batch_is_the_single_comparisons_row_by_row() {
     let bad = b.replace("\"label\":\"two\"", "\"label\":\"two\",\"rt\":3");
     assert_eq!(fit_text(&bad).unwrap_err().key, "err.iso.fit.param");
 }
+
+/// Centroid points of the unit pattern of an ion, `counts` per 1 %, the peaks above `clip` flattened to it (a saturated detector).
+fn clipped(formula: &str, adduct: &str, counts: f64, clip: f64) -> String {
+    let (n, z) = crate::isofit::ion_of(formula, adduct).unwrap();
+    let st = crate::ionpattern::unit_pattern(&n, z).unwrap();
+    let pts: Vec<String> = st
+        .iter()
+        .map(|s| format!("[{},{}]", s.mz, (s.rel * counts).min(clip)))
+        .collect();
+    format!("\"points\":[{}]", pts.join(","))
+}
+
+#[test]
+fn a_saturated_monoisotopic_peak_is_flagged_and_left_out_of_the_scale() {
+    let pts = clipped("C10H12Cl2N2O", "[M+H]+", 1000.0, 80_000.0);
+    let base = format!("{{{pts},\"formula\":\"C10H12Cl2N2O\",\"adduct\":\"[M+H]+\"");
+    let plain = parse(fit_text(&format!("{base}}}")).unwrap().as_bytes()).unwrap();
+    let sat = parse(
+        fit_text(&format!("{base},\"saturation\":80000}}"))
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    let m = |v: &crate::json::Value, k: &str| v.get("sticks").unwrap().arr()[0].get(k).cloned();
+    // without the flag the clipped M drags the whole scale down (every other stick reads high); with it the scale is the true one
+    let f0 = plain
+        .get("scale")
+        .unwrap()
+        .get("factor")
+        .unwrap()
+        .f64()
+        .unwrap();
+    assert!(f0 < 900.0, "{f0}");
+    assert!(m(&plain, "d_rel").unwrap().f64().unwrap() < 0.0);
+    assert!(
+        m(&plain, "saturated").is_none(),
+        "no flag without `saturation`: the bytes of before"
+    );
+    assert_eq!(m(&sat, "saturated").unwrap().bool(), Some(true));
+    let factor = sat
+        .get("scale")
+        .unwrap()
+        .get("factor")
+        .unwrap()
+        .f64()
+        .unwrap();
+    assert!((factor - 1000.0).abs() < 1e-6, "{factor}");
+    let score = sat.get("score").unwrap();
+    assert!((score.get("intensity").unwrap().f64().unwrap() - 1.0).abs() < 1e-9);
+    let w = sat.get("warnings").unwrap().arr();
+    assert_eq!(
+        w[0].get("key").unwrap().str(),
+        Some("warn.iso.fit.saturated")
+    );
+    assert_eq!(w[0].get("n").unwrap().f64(), Some(1.0));
+    let params = sat.get("params").unwrap().arr();
+    assert!(params
+        .iter()
+        .any(|p| p.get("name").unwrap().str() == Some("saturation")));
+    // a cap no peak reaches: every stick says false, the numbers do not move
+    let high = parse(
+        fit_text(&format!("{base},\"saturation\":1e9}}"))
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(m(&high, "saturated").unwrap().bool(), Some(false));
+    assert_eq!(
+        m(&high, "d_rel").unwrap().f64(),
+        m(&plain, "d_rel").unwrap().f64()
+    );
+    assert_eq!(
+        fit_text(&format!("{base},\"saturation\":0}}"))
+            .unwrap_err()
+            .key,
+        "err.iso.fit.value"
+    );
+}
+
+#[test]
+fn a_multiply_protonated_ion_is_read_beyond_the_catalogue() {
+    use crate::isofit::ion_of;
+    let (n1, z1) = ion_of("C10H12Cl2N2O", "[M+2H]2+").unwrap();
+    let (n2, z2) = crate::ionpattern::ion_counts("C10H12Cl2N2O", "[M+2H]2+").unwrap();
+    assert_eq!((n1, z1), (n2, z2), "a catalogue adduct is the catalogue's");
+    let (n, z) = ion_of("C10H12Cl2N2O", "[M+5H]5+").unwrap();
+    assert_eq!((n["H"], z), (17, 5));
+    let (n, z) = ion_of("C10H12Cl2N2O", "[M-3H]3-").unwrap();
+    assert_eq!((n["H"], z), (9, -3));
+    for bad in [
+        "[M+5H]4+",
+        "[M+5H]5-",
+        "[M+1H]1+",
+        "[M+05H]5+",
+        "[M+5Na]5+",
+        "[M+5H]",
+    ] {
+        assert_eq!(
+            ion_of("C10H12Cl2N2O", bad).unwrap_err().key,
+            "err.adduct.unknown",
+            "{bad}"
+        );
+    }
+    assert_eq!(
+        ion_of("CH4", "[M-6H]6-").unwrap_err().key,
+        "err.iso.adductTooMany"
+    );
+    // the comparison of a 5+ ion: sticks 1/5 apart, all found on its own pattern
+    let pts = clipped("C60H90N10O20", "[M+5H]5+", 100.0, f64::INFINITY);
+    let v = parse(
+        fit_text(&format!(
+            "{{{pts},\"formula\":\"C60H90N10O20\",\"adduct\":\"[M+5H]5+\"}}"
+        ))
+        .unwrap()
+        .as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(v.get("z").unwrap().f64(), Some(5.0));
+    let s = v.get("sticks").unwrap().arr();
+    let gap =
+        s[1].get("mz_theo").unwrap().f64().unwrap() - s[0].get("mz_theo").unwrap().f64().unwrap();
+    assert!((gap - 0.2).abs() < 0.01, "{gap}");
+    assert!((v.get("score").unwrap().get("value").unwrap().f64().unwrap() - 1.0).abs() < 1e-9);
+}

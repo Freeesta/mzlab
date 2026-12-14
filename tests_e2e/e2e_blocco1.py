@@ -26,12 +26,17 @@ try:
         def pick_label():
             lb = label_box(0); assert lb, "no peak labels"
             its = [i for i in ctx_items(lb["x"], lb["y"]) if i != "Reset zoom"]; print(lb["m"], its[:4])          # the zoom reset is always there (grey without a zoom)
-            # «Extract MS2 scan» stays in its place, grey, when the files have no MS2 (#4676): these Full Scan files have none
-            grey = pg.evaluate("[...document.querySelectorAll('#ctx div[aria-disabled=true]')].map(d=>d.textContent)")
-            assert "Extract MS2 scan" in grey, (its, grey)
-            its = [i for i in its if i != "Extract MS2 scan"]
-            assert its[0] == f"m/z {lb['m']:.1f}" and its[1] == "Copy value" and its[2] == f"Extract XIC of m/z {lb['m']:.1f}", (lb, its)
+            # A disabled MS2 action moves into More when the top-level menu reaches its row limit.
+            ms2 = pg.locator('#ctx [data-azione="spec.extractMs2"]')
+            if not ms2.is_visible():
+                pg.hover('#ctx [data-azione="menu.more"]')
+            assert ms2.is_visible() and ms2.get_attribute("aria-disabled") == "true", its
+            assert ms2.text_content().strip() == "Extract MS2 scan"
+            primary = [i for i in its if i and i != "Extract MS2 scan" and not i.startswith("More panel actions")]
+            assert primary[:3] == [f"m/z {lb['m']:.1f}", "Copy value", f"Extract XIC of m/z {lb['m']:.1f}"], (lb, its)
             pg.keyboard.press("Escape")
+            if pg.locator("#ctx").is_visible():
+                pg.keyboard.press("Escape")
             # the bar of the same peak gives the same value
             bar = pg.evaluate(f"(()=>{{const p={SPEC},q=p.cv.getBoundingClientRect(),a=p._a;return {{x:q.left+a.X({lb['m']}),y:q.top+a.Y(a.ymax*0.02)}}}})()")
             its = ctx_items(bar["x"], bar["y"]); assert its[0] == f"m/z {lb['m']:.1f}", (lb, its); pg.keyboard.press("Escape")

@@ -151,6 +151,10 @@ pub(super) fn precursor_list_into(s: &mut String, list: &[Precursore]) {
         for (a, n) in &p.activation {
             cv_into(s, a, n, "");
         }
+        // the PSI mapping wants a dissociation method on every precursor: the parent term says the file does not name it
+        if p.activation.is_empty() {
+            cv_into(s, "MS:1000044", "dissociation method", "");
+        }
         if let Some((a, v)) = &p.energy
             && let Some((n, ua, un)) = energy_term(a)
         {

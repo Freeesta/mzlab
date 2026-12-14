@@ -2,6 +2,7 @@
 # the provisional TIC panel (xic-provvisorio.js) opens an XIC panel read straight from the scans of the maker's file (worker op natxic); the index is HELD BACK by the test
 # (the page's lr_index rpc waits for a gate), so the trace must appear, fill and be whole with no index at all. When the gate opens and the file opens, the same panel
 # (same object, same canvas) becomes a plain XIC panel of the file and the trace the index gives (api/xicbin, same window) equals the one read from the scans number by number.
+# Several ions (m/z, formula) typed with «;» are one panel read in one pass; a click on a peak of the early spectrum (#scanprov) adds its ion.
 # Synthetic Thermo .raw (crates/mzlab-lettori/examples/thermo_synthetic), no laboratory data. Needs the site with the .wasm and the readers modules (python3 tools/prepara_sito.py).
 import os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -18,7 +19,8 @@ WATCH = """async () => { const rb = await window.MZLAB_RUST_READY, rpc = rb.rpc;
     if (inp && !window.__asked) { window.__asked = true; inp.value = '100.5'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); window.__bad = inp.classList.contains('bad'); }
     if (x && x._pre) { const s = x._a && x._a.sr && x._a.sr[0], ix = x.el.querySelector('.pre-ix');
       window.__x = x; window.__xcv = x.cv; window.__fr.push({ n: s ? s.x.length : 0, ix: ix ? ix.textContent : '', sess: !!S.sess, held: window.__held, tab: x.tab, busy: x.el.getAttribute('aria-busy') });
-      if (s && ix && !/%/.test(ix.textContent) && window.__held) window.__whole = { rt: Array.from(s.x), y: Array.from(s.y), ion: s.ion, mz: x.traces[0].mz, w: x.traces[0].w, win: xicWin(100.5, false), pre: E.panels.filter(q => q._pre).map(q => q.type) }; }
+      if (s && ix && !/%/.test(ix.textContent) && window.__held) window.__whole = { rt: Array.from(s.x), y: Array.from(s.y), ion: s.ion, mz: x.traces[0].mz, w: x.traces[0].w, win: xicWin(100.5, false), pre: E.panels.filter(q => q._pre).map(q => q.type),
+        all: x._a.sr.map(q => ({ rt: Array.from(q.x), y: Array.from(q.y) })), tr: x.traces.map(t => [t.mz, t.w]), labels: x.traces.map(t => t.label) }; }
     if (!S.sess) requestAnimationFrame(look); };
   requestAnimationFrame(look); }"""
 def fills_then_same():
@@ -48,17 +50,40 @@ def fills_then_same():
             w = pg.evaluate("window.__whole")
             assert w["pre"] == ["chrom", "xic"] and len(w["rt"]) == 1500 and 0 < w["w"] < 0.02, f"the second ion takes the place of the first, on a ppm window: {w['pre']} {len(w['rt'])} {w['w']}"
             assert not pg.evaluate("!!S.sess"), "the file opened although its index was held back"
+            # several ions in one question, an m/z, a precise m/z and a formula: one panel, one trace each, all read in one pass
+            pg.evaluate("() => { window.__whole = null; window.__fr = []; }")
+            pg.fill(".pre-xic input", "100.5; 250.1234; C6H12O6"); pg.press(".pre-xic input", "Enter")
+            wait_for_js(pg, "!!window.__whole && window.__whole.tr.length === 3 && window.__whole.all.length === 3", 120000)
+            w = pg.evaluate("window.__whole")
+            assert w["pre"] == ["chrom", "xic"] and all(len(t["rt"]) == 1500 for t in w["all"]), f"three whole traces in one provisional panel: {w['pre']} {[len(t['rt']) for t in w['all']]}"
+            assert abs(w["tr"][2][0] - 181.07066) < 1e-4 and "C6H12O6" in w["labels"][2], f"the formula is taken at its [M+H]+ m/z: {w['tr'][2]} {w['labels'][2]}"
+            # a click on the tallest peak of the early spectrum adds its ion to the question (the drawing of drawScan: 56 px left margin, 10 px right, 2 % padding)
+            wait_for_js(pg, "!!document.querySelector('#scanprov canvas') && !!TICPROV.scan()", 60000)
+            # the tallest stick of the drawing: the topmost painted pixel inside the plot area (56 px left margin, 10 px right, 16 px top, 30 px bottom)
+            pk = pg.evaluate("""() => { const cv = document.querySelector('#scanprov canvas'), R = cv.width / cv.clientWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+              const x0 = Math.ceil(58 * R), x1 = Math.floor(cv.width - 10 * R), y1 = Math.floor(cv.height - 31 * R);
+              for (let y = 0; y < y1; y++) for (let x = x0; x < x1; x++) if (d[(y * cv.width + x) * 4 + 3] > 0) { const r = cv.getBoundingClientRect(); return { x: r.left + x / R, y: r.top + r.height / 2 }; }
+              return null; }""")
+            assert pk, "no peak drawn on the early spectrum"
+            pg.evaluate("() => { window.__whole = null; window.__fr = []; }")
+            pg.mouse.click(pk["x"], pk["y"])
+            wait_for_js(pg, "!!window.__whole && window.__whole.tr.length === 4 && window.__whole.all.length === 4", 120000)
+            w = pg.evaluate("window.__whole")
+            assert all(len(t["rt"]) == 1500 for t in w["all"]) and max(w["all"][3]["y"]) > 0 and w["tr"][3][1] < 0.02, f"the clicked peak is the fourth ion (ppm window), read whole: {w['tr']}"
+            assert not pg.evaluate("!!S.sess"), "the file opened although its index was held back"
             pg.evaluate("window.__go()")
+
             open_first(pg)
             ready(pg)
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !!S.sess")
-            wait_for_js(pg, "(() => { const x = E.panels.find(q => q.type === 'xic'); return !!x && !!x._a && !!x._a.sr && x._a.sr.length === 1 && !x._a.sr[0].provvisorio; })()")
-            got = pg.evaluate("""async () => { const x = E.panels.find(q => q.type === 'xic'), c = E.panels.find(q => q.type === 'chrom'), s = x._a.sr[0], w = window.__whole;
-              const j = await xicBin(`api/xicbin?k=0&mz=${w.mz}&tol=${w.w}&level=1`).then(j => j.traces[0]);
+            wait_for_js(pg, "(() => { const x = E.panels.find(q => q.type === 'xic'); return !!x && !!x._a && !!x._a.sr && x._a.sr.length === 4 && !x._a.sr.some(q => q.provvisorio); })()")
+            got = pg.evaluate("""async () => { const x = E.panels.find(q => q.type === 'xic'), c = E.panels.find(q => q.type === 'chrom'), w = window.__whole;
               const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+              const js = await Promise.all(w.tr.map(([mz, tol]) => xicBin(`api/xicbin?k=0&mz=${mz}&tol=${tol}&level=1`).then(j => j.traces[0])));
               return { same: x === window.__x, cv: x.cv === window.__xcv && x.el.contains(window.__xcv), pre: !!x._pre || x.el.classList.contains('pre') || !!x.el.querySelector('.pre-ix') || !!document.querySelector('.pre-xic'),
                 tab: x.tab, ctab: c && c.tab, under: !!c && x.y >= c.y + c.h, inert: !!x.el.querySelector('.tbs').inert, xics: E.panels.filter(q => q.type === 'xic').length,
-                rt: same(Array.from(j.rt), w.rt), y: same(Array.from(j.y), w.y), drawn: same(Array.from(s.x), w.rt) && same(Array.from(s.y), w.y), null_after: (await (await window.MZLAB_RUST_READY).nativeXic(E.files[0].file, w.mz, w.w, 1, 0)) === null }; }""")
+                rt: js.every((j, i) => same(Array.from(j.rt), w.all[i].rt)), y: js.every((j, i) => same(Array.from(j.y), w.all[i].y)),
+                drawn: x._a.sr.every((q, i) => same(Array.from(q.x), w.all[i].rt) && same(Array.from(q.y), w.all[i].y)), null_after: (await (await window.MZLAB_RUST_READY).nativeXic(E.files[0].file, w.tr, 1, 0)) === null }; }""")
             assert got["same"] and got["cv"] and got["xics"] == 1, f"the XIC panel or its canvas was made again: {got}"
             assert not got["pre"] and got["tab"] == got["ctab"] and got["under"] and not got["inert"], f"the panel did not become a plain XIC panel of the file: {got}"
             assert got["rt"] and got["y"], f"the trace of the index differs from the one read from the scans: {got}"
@@ -67,7 +92,7 @@ def fills_then_same():
             assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
     finally:
         r.close()
-step("the XIC asked from the provisional TIC fills and is whole with the index held back; with the index the same panel shows the same numbers", fills_then_same)
+step("the XICs asked from the provisional TIC (one ion, several ions and a formula, a peak of the early spectrum) fill and are whole with the index held back; with the index the same panel shows the same numbers", fills_then_same)
 shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)

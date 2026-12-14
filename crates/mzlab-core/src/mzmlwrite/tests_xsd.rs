@@ -1,32 +1,48 @@
-//! The indexed file against the PSI schema `mzML1.1.2_idx.xsd` (`xmllint`). The schema files are fetched once into a cache folder; without `xmllint`,
-//! `curl` or network the test says so and passes, so only a machine that can check really checks.
+//! The indexed file against the PSI schemas (`xmllint`): the current `mzML1.1.3_idx.xsd` (with `mzML1.1.1.xsd`) and the older `mzML1.1.2_idx.xsd`
+//! (with `mzML1.1.0.xsd`, stricter on the run id), which tools that predate 1.1.1 still use. The schemas come from a pinned commit of HUPO-PSI/mzML into
+//! a cache folder. A missing `xmllint`, `curl` or network fails the test: only `MZLAB_XSD_OFFLINE=1` skips it, on purpose, for an offline run.
 use super::tests_index::{indexed_header, indexed_sample};
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{Header, MzmlWriter, Options, ProcStep, SpectrumExtra};
 use std::path::PathBuf;
 use std::process::Command;
 
-const BASE: &str = "https://raw.githubusercontent.com/HUPO-PSI/mzML/master/schema/schema_1.1/";
+const BASE: &str =
+    "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/";
+/// The index schemas checked, newest first; each includes its main schema.
+const INDEXED: [&str; 2] = ["mzML1.1.3_idx.xsd", "mzML1.1.2_idx.xsd"];
 
-/// The folder with `mzML1.1.2_idx.xsd` and `mzML1.1.0.xsd`, or why it cannot be had.
+/// The folder with the schemas of `INDEXED` and the main schemas they include.
 fn schemas() -> Result<PathBuf, String> {
     let dir = std::env::var_os("MZLAB_XSD_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("mzlab-psi-xsd"));
+        .unwrap_or_else(|| std::env::temp_dir().join("mzlab-psi-xsd-47c499d"));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    for n in ["mzML1.1.2_idx.xsd", "mzML1.1.0.xsd"] {
+    for n in INDEXED
+        .into_iter()
+        .chain(["mzML1.1.1.xsd", "mzML1.1.0.xsd"])
+    {
         let f = dir.join(n);
         if std::fs::metadata(&f).map_or(true, |m| m.len() < 1000) {
+            // Tests run in parallel: each fetch writes its own file and renames it, so no test reads a half-written schema.
+            let tid = format!("{:?}", std::thread::current().id());
+            let part = dir.join(format!(
+                "{n}.{}.{}.part",
+                std::process::id(),
+                tid.trim_start_matches("ThreadId")
+            ));
             let ok = Command::new("curl")
                 .args(["-fsS", "-m", "30", "-o"])
-                .arg(&f)
+                .arg(&part)
                 .arg(format!("{BASE}{n}"))
                 .status()
                 .map_err(|e| format!("curl: {e}"))?
                 .success();
             if !ok {
+                let _ = std::fs::remove_file(&part);
                 return Err(format!("cannot fetch {n}"));
             }
+            std::fs::rename(&part, &f).map_err(|e| e.to_string())?;
         }
     }
     Ok(dir)
@@ -216,11 +232,15 @@ fn the_tic_of_a_full_scan_validates() {
     validate(&w.finish().unwrap());
 }
 
-/// `idx` against the indexed schema; a machine without `xmllint`, `curl` or network says so and passes.
+/// `idx` against every schema of `INDEXED`. Without `xmllint`, `curl` or network the test fails, unless `MZLAB_XSD_OFFLINE=1` says the run is offline.
 pub(super) fn validate(idx: &[u8]) {
+    let offline = std::env::var("MZLAB_XSD_OFFLINE").is_ok_and(|v| v == "1");
     let dir = match schemas() {
         Ok(d) => d,
-        Err(e) => return eprintln!("skipped: {e}"),
+        Err(e) if offline => return eprintln!("skipped (MZLAB_XSD_OFFLINE=1): {e}"),
+        Err(e) => panic!(
+            "{e}: install curl and reach GitHub, or set MZLAB_XSD_OFFLINE=1 to skip on purpose"
+        ),
     };
     let file = dir.join(format!(
         "sample-{}-{:?}.mzML",
@@ -228,16 +248,26 @@ pub(super) fn validate(idx: &[u8]) {
         std::thread::current().id()
     ));
     std::fs::write(&file, idx).unwrap();
-    let out = Command::new("xmllint")
-        .args(["--noout", "--huge", "--schema"])
-        .arg(dir.join("mzML1.1.2_idx.xsd"))
-        .arg(&file)
-        .output();
-    std::fs::remove_file(&file).ok();
-    match out {
-        Err(e) => eprintln!("skipped: xmllint: {e}"),
-        Ok(o) => assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr)),
+    for xsd in INDEXED {
+        let out = Command::new("xmllint")
+            .args(["--noout", "--huge", "--schema"])
+            .arg(dir.join(xsd))
+            .arg(&file)
+            .output();
+        match out {
+            Err(e) if offline => eprintln!("skipped (MZLAB_XSD_OFFLINE=1): xmllint: {e}"),
+            Err(e) => {
+                std::fs::remove_file(&file).ok();
+                panic!("xmllint: {e}: install libxml2-utils, or set MZLAB_XSD_OFFLINE=1 to skip on purpose")
+            }
+            Ok(o) => assert!(
+                o.status.success(),
+                "{xsd}: {}",
+                String::from_utf8_lossy(&o.stderr)
+            ),
+        }
     }
+    std::fs::remove_file(&file).ok();
 }
 
 /// The run and sample ids are `xs:ID` in the schema: a file name with a space or a leading digit, or a sample with no name, still gives a valid file.

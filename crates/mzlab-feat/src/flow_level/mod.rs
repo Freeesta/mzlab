@@ -113,7 +113,7 @@ pub(super) fn key(c: &Cand) -> String {
         .name
         .to_lowercase()
         .chars()
-        .filter(char::is_ascii_alphanumeric)
+        .filter(|c| c.is_alphanumeric())
         .collect();
     format!("n:{n}")
 }
@@ -132,7 +132,7 @@ fn name_key(name: &str) -> String {
         .concat()
         .to_lowercase()
         .chars()
-        .filter(char::is_ascii_alphanumeric)
+        .filter(|c| c.is_alphanumeric())
         .collect();
     if n.starts_with("unknown") || n == "na" || n == "null" {
         String::new()
@@ -408,4 +408,9 @@ pub(super) fn scans_of(rows: &[(String, Evidence)], e: &Evidence) -> f64 {
 
 fn cmp_opt(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
     a.unwrap_or(f64::NAN).total_cmp(&b.unwrap_or(f64::NAN))
+}
+
+#[test]
+fn greek_letters_distinguish_competitors() {
+    assert_ne!(name_key("α-acid"), name_key("β-acid"));
 }

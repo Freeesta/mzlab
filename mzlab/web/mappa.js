@@ -91,15 +91,7 @@ window.MAPPA = (() => {
   }
   const is2dView = (/** @type {Pannello} */ p) => p.type === "map";
 
-  // -------- the true zoom: the region in view on new bins, asked 150 ms after the last change
-  function normFactor(/** @type {ArrayLike<number>} */ m, /** @type {string} */ norm) {
-    if (norm !== "max" && norm !== "tic") return 1;
-    let t = 0; for (let i = 0; i < m.length; i++) t = norm === "max" ? Math.max(t, m[i]) : t + m[i];
-    return t > 0 ? (norm === "max" ? 1 : 1000) / t : 1;
-  }
-  // -------- the difference (extends the one of explore.js): computed by the server in numpy
-  // with a tolerance in RT (the reference is replaced by its local maximum over +-0.1 min: background lines and small drifts cancel); what it shows
-  // (all | increases only | decreases only) and the noise threshold (fraction of the 99.5th percentile) are choices of this browser
+  // RT tolerance compensates for small drifts. The browser chooses the noise threshold and sign.
   const diffOpt = (diff = true) => ({ show: PREF.neg === false ? "up" : "all", thr: PREF.thr ?? (diff ? 0.02 : 0.004), rttol: PREF.rttol ?? 0.1, fix: !!PREF.fix });
   const diffMap = (/** @type {number} */ k, /** @type {number | null} */ ref, /** @type {number} */ lv, /** @type {string} */ norm) => memo(`mzd${k}|${ref}|${lv}|${norm}|${diffOpt().rttol}`, () => J(`api/map?k=${k}&level=${lv}&ref=${ref}&norm=${norm}&rttol=${diffOpt().rttol}`).then((/** @type {Record<string, any>} */ j) => {
     return MAPDATI.b64f32(j.data);
@@ -154,7 +146,7 @@ window.MAPPA = (() => {
         const a = await getRegion(A.k, A.level, w, (B ? `&ref=${B.k}&norm=${norm}&rttol=${diffOpt().rttol}` : "") + mapBg(p));
         // a newer view was asked meanwhile: this one is not painted
         if (seq !== s.regSeq) return;
-        const fa = B ? 1 : normFactor(A.m, norm), n = a.m.length, v = new Float32Array(n);
+        const fa = B ? 1 : MIRINO.normFactor(A.m, norm), n = a.m.length, v = new Float32Array(n);
         // with a reference the server already gives A - B (normalised, tolerance in RT)
         for (let i = 0; i < n; i++) v[i] = a.m[i] * fa;
         s.reg = { pk, v, nrt: a.nrt, nmz: a.nmz, rt0: a.rt0, rt1: a.rt1, mz0: a.mz0, mz1: a.mz1, dmz: a.dmz, off: paint(liscia() ? splatOf(A, v, a) : v, a.nrt, a.nmz, im, !!B) };
@@ -357,7 +349,14 @@ window.MAPPA = (() => {
   async function exact(/** @type {Pannello} */ p) {
     const q = point(p); if (!q) return;
     const s = st(p), t1 = performance.now();
-    if (!(p._a && p._a.pda)) { await Promise.all([fetchSpec(p, q.rt), fetchTic(p)]); const u = aim(p, q); if (!u.none) await fetchXic(p, u.mz); }
+    const a = p._a;
+    if (a && !a.pda) {
+      const needScan = !specFor(p, q);
+      await Promise.all([fetchSpec(p, q.rt), fetchTic(p)]);
+      const current = () => p._a === a && ask.panel === p ? point(p) : null;
+      const u = aim(p, q);
+      if (!u.none && !xicFor(p, u) && await MIRINO.stillAimed(q, current, needScan ? FRAME.next : null)) await fetchXic(p, u.mz);
+    }
     const t2 = performance.now(), r = point(p); if (!r || !p._a) return;
     // an answer for a point the sight has left is not drawn: the newest point is already queued
     const done = show(p, r); readout(p);
@@ -378,14 +377,14 @@ window.MAPPA = (() => {
   const xicTol = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? HR.tolDa(f, mz, f.lv || 1) : 0.5;
   const xicCentre = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? mz : Math.round(mz) + 0.3;
   const canvasOf = (/** @type {Record<string, any>} */ c) => MAPMARGINI.sized(c, devicePixelRatio);
-  // m/z labels of the side spectrum: beyond the bar tip with a panel-colour halo, else above the bar; never on another label (by S/N, MAPREND.pick). s.lbls keeps the boxes.
+  // m/z labels of the side spectrum: beyond the bar tip with a panel-colour halo, else above the bar with a 1 px gap at any text size; never on another label (by S/N, MAPREND.pick). s.lbls keeps the boxes.
   function sideLabels(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ W, /** @type {number[]} */ order, /** @type {(i: number) => Record<string, any>} */ get, /** @type {number} */ x0, /** @type {Record<string, any>} */ s, limit = 8, /** @type {{y: number, end: number} | null} */ guide = null, /** @type {number} */ cur = -1) {
     /** @type {Record<string, any>[]} */ const out = []; s.lbls = out; g.font = fpx(12.5); g.textAlign = "left"; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = ecss("--panel"); g.fillStyle = ecss("--ink");
     const px = parseFloat(g.font) || 12.5, asc = Math.round(px * .8), hh = Math.round(px * 1.05);
     if (cur >= 0) out.push(MAPCURSORE.label(g, W, get(cur), x0, guide, px, asc, hh, fpx));   // the peak under the cursor first, never dropped
     for (const i of order) {
       if (out.length >= limit) break; if (i === cur) continue; const q = get(i);
-      const w = g.measureText(q.t).width, right = q.tip + 5 + w <= W - 2, x = right ? q.tip + 5 : Math.max(x0 + 2, q.tip - 3 - w), by = right ? q.y + Math.round(px * .35) : q.y - 4, bx = { x, y: by - asc, w, h: hh };
+      const w = g.measureText(q.t).width, right = q.tip + 5 + w <= W - 2, x = right ? q.tip + 5 : Math.max(x0 + 2, q.tip - 3 - w), by = right ? q.y + Math.round(px * .35) : q.y - Math.max(4, hh - asc + 1), bx = { x, y: by - asc, w, h: hh };
       if (out.some(o => bx.x < o.x + o.w + 2 && o.x < bx.x + bx.w + 2 && bx.y < o.y + o.h + 1 && o.y < bx.y + bx.h + 1)) continue;
       // the guide line never runs through text: a label that would meet it is left out (the marked peak's own label sits beyond the guide's end)
       if (guide && bx.x < guide.end + 1 && guide.y > bx.y - 2 && guide.y < bx.y + bx.h + 2) continue;
@@ -980,7 +979,7 @@ window.MAPPA = (() => {
     const g = document.createElement("span"); g.className = "mzg"; g.setAttribute("role", "group"); g.setAttribute("aria-label", T("ctl.map.grp.tools"));
     g.innerHTML = `<span class="seg mzbt"><button data-mz="mark" class="${st(p).mark ? "on" : ""}" aria-pressed="${!!st(p).mark}" title="${T("mappa.btn.mark.title")}">${T("mappa.btn.mark")}</button><button data-mz="snap" class="${PREF.snap === false ? "" : "on"}" aria-pressed="${PREF.snap !== false}" title="${T("mappa.btn.snap.title")}">${T("mappa.btn.snap")}</button><button data-mz="feat" class="${PREF.feat ? "on" : ""}" aria-pressed="${!!PREF.feat}"${featHas() ? "" : " hidden"} title="${T("mappa.btn.feat.title")}">${T("mappa.btn.feat")}</button><button data-mz="mir" class="${mirOn(p) ? "on" : ""}" aria-pressed="${!!mirOn(p)}" title="${T("mappa.btn.mir.title")}">${T("mappa.btn.mir")}</button></span>` +
       `<button data-o="view" data-v="3d" title="${T("ctl.map.open3d.title")}" aria-label="${T("ctl.map.open3d.title")}">${T("ctl.map.open3d")}</button>`;
-    c.appendChild(g); if (window.MZLAB_FLOW) { const s = document.createElement("span"), b = document.createElement("button"); s.className = "mzg"; b.dataset.mz = "ftab"; b.title = T("mapft.btn.title"); b.textContent = T("mapft.btn"); s.appendChild(b); c.appendChild(s); }      // a group of its own, last: on a narrow header it goes to «⋯» first and the mark buttons stay in reach (fitHd, pannelli.js)
+    c.appendChild(g); if (window.MZLAB_FLOW) { const s = document.createElement("span"), b = document.createElement("button"); s.className = "mzg"; b.dataset.mz = "ftab"; b.title = T("mapft.btn.title"); b.textContent = T("mapft.btn"); s.appendChild(b); c.appendChild(s); } const cas = document.createElement("button"); cas.dataset.o = "cascade"; cas.title = T("ctl.map.cascade.title"); cas.setAttribute("aria-label", T("ctl.map.cascade")); cas.innerHTML = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 4h4l1.5-3 1.5 3h7M1 8.5h6l1.5-3 1.5 3h5M1 13h3l1.5-3 1.5 3h8"/></svg>'; c.appendChild(cas);      // a group of its own, last: on a narrow header it goes to «⋯» first and the mark buttons stay in reach (fitHd, pannelli.js); the cascade button after it, so a narrow header sends it to «⋯» before the map tools
     const Q = (/** @type {string} */ k) => /** @type {Record<string, any>} */ (c.querySelector(`[data-mz="${k}"]`)), num = (/** @type {HTMLInputElement} */ el) => numIt(el.value);
     Q("pal").onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { PREF.pal = ev.target.value; prefSave(); draw(p); };
     Q("rend").onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { PREF.rend = ev.target.value; prefSave(); draw(p); };

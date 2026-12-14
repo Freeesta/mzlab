@@ -84,7 +84,7 @@ fn read(src: &mut Stream, which: Which, on_tic: &mut dyn FnMut(&[f64], &[f64])) 
 }
 
 /// The time of the first highest point of the TIC (`apex` of tic-provvisorio.js).
-fn apex(rt: &[f64], tic: &[f64]) -> Option<f64> {
+pub fn apex(rt: &[f64], tic: &[f64]) -> Option<f64> {
     let mut b = 0;
     for i in 1..tic.len() {
         if tic[i] > tic[b] {

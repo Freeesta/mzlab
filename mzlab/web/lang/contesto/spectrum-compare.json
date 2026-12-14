@@ -10,5 +10,10 @@
   "spcmp.off.spread": "Evidence of an automatic m/z offset in the comparison card; {da} = spread of the ion's m/z across its scans in Da.",
   "spcmp.off.used": "Line of the offsets list of the MS2 comparison card for a side with a fixed offset; {side} = A or B, {da} = the offset in Da.",
   "spcmp.off.warned": "An offset line of the MS2 comparison card followed by the engine's warning about it; {line} = the line, {warn} = the warning text.",
-  "spcmp.summary": "Line under the cosine of the card that compares two MS2 spectra; {n} = number of matched bins, {tol} = tolerance between bin centres in Da, {ce} = collision energy tolerance in eV."
+  "spcmp.summary": "Line under the cosine of the card that compares two MS2 spectra; {n} = number of matched bins, {tol} = tolerance between bin centres in Da, {ce} = collision energy tolerance in eV.",
+  "spres.left": "Headline of «A − B» on the compare card: {pct} = the share of the intensity of A left after the subtraction, one decimal.",
+  "spres.summary": "Line under the headline of «A − B»: {scale} = the factor B is multiplied by, {src} = fitted/given/no pairs, {n} = pairs the fit used, {pairs} = pairs found, {shift} = the shift of the shifted pairs in Da.",
+  "spres.search.why": "Tooltip of the greyed «Search the remainder» button: {min} = the min_left share in percent.",
+  "spres.query": "Title of the library window opened on the remainder: {name} = the file of spectrum A.",
+  "spres.plot.desc": "Screen-reader description of the «A − B» plot: {n} = peaks of A, {left} and {shared} = peaks of each class."
 }

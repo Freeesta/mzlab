@@ -19,6 +19,7 @@ const RIC_ICON = {
   pattern: RIC_IC('<path d="M3 13V4M6.5 13V8M10 13V10.5M13.5 13v-1.5"/>'),
   feature: RIC_IC('<path d="M2.5 3h11v10h-11zM2.5 6.5h11M6.5 3v10"/>'),
   formula: RIC_IC('<circle cx="8" cy="8" r="2"/><path d="M8 2v3M8 11v3M2.5 5l2.6 1.5M10.9 9.5l2.6 1.5M2.5 11l2.6-1.5M10.9 6.5l2.6-1.5"/>'),
+  calc: RIC_IC('<path d="M3 5.5h10M3 10.5h10"/>'),
   ext: RIC_IC('<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/>')
 };
 // «frag 91.0542», «nl 43.99», «product 91.05 65.04»: the MS2 scans that hold a fragment or lose a neutral mass (ricerca-frammento.js, lazy)
@@ -52,6 +53,10 @@ let ricContP = null;
 const ricContaminants = () => ricContP || (ricContP = fetch("api/contaminants").then(r => r.json())
   .then(j => JSON.stringify((j.lists || []).flatMap((/** @type {any} */ l) => l.items || []).map((/** @type {any} */ i) => ({ name: i.name || "", adduct: i.adduct || "", mz: i.mz, pol: i.pol || 0 }))))
   .catch(() => { ricContP = null; return "[]"; }));
+/** @type {Promise<string> | null} */
+let ricCatP = null;
+/** The compound catalogue as one JSON string of its CSV text: only asked for by a conversion that names a compound. */
+const ricCatalogue = () => ricCatP || (ricCatP = fetch("static/molecules/catalogue.csv").then(r => r.text()).then(t => JSON.stringify(t)).catch(() => { ricCatP = null; return '""'; }));
 /** @type {{idx: any, text: string}} */
 let ricNames = { idx: null, text: "" };
 async function ricNameList() {
@@ -69,7 +74,7 @@ async function ricAsk(/** @type {string} */ q) {
   let r = await call("");
   const needs = r && Array.isArray(r.needs) ? r.needs : [];
   if (needs.length) {
-    const parts = await Promise.all(needs.map((/** @type {string} */ n) => (n === "contam" ? ricContaminants() : ricNameList()).then(t => `,${JSON.stringify(n)}:${t}`)));
+    const parts = await Promise.all(needs.map((/** @type {string} */ n) => (n === "contam" ? ricContaminants() : n === "catalogue" ? ricCatalogue() : ricNameList()).then(t => `,${JSON.stringify(n)}:${t}`)));
     r = await call(parts.join(""));
   }
   return r && !r.error ? r : null;
@@ -92,10 +97,15 @@ function ricOpenTab(/** @type {any} */ a, /** @type {boolean} */ hr) {
   BARRA.setTab(a.tab, a.q != null ? { q: a.q } : {});
   if (a.f) setTimeout(() => { const i = /** @type {HTMLInputElement | null} */ (document.querySelector("#calcin")); if (i) { i.value = a.f; i.dispatchEvent(new Event("input", { bubbles: true })); } }, 120);
 }
+/** A calculated value to the clipboard, with a short message. */
+function ricCopy(/** @type {string} */ text) {
+  navigator.clipboard.writeText(text).then(() => { if (typeof window.toast === "function") window.toast(ricT("pal.copied")); }, () => { if (typeof window.toast === "function") window.toast(ricT("pal.copyfail")); });
+}
 function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
   const a = act.args || {};
   return () => {
-    if (act.verb === "xic") openXic(null, a.mz != null ? { mz: a.mz, diretto: true } : { formula: a.formula, adduct: a.adducts[0], adducts: a.adducts, diretto: true });
+    if (act.verb === "copy") ricCopy(String(a.text));
+    else if (act.verb === "xic") openXic(null, a.mz != null ? { mz: a.mz, ...(a.mzs ? { mzs: a.mzs } : {}), diretto: true } : { formula: a.formula, adduct: a.adducts[0], adducts: a.adducts, diretto: true });
     else if (act.verb === "go_rt") ricGoRt(a.rt);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);
@@ -104,7 +114,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
 }
 
 // ------------------------------------------------------------------ drawing the rows
-const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
+const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
 const ricD = (/** @type {string} */ t) => ` <span class="pal-d">${t}</span>`;
 /** The isotope pattern as a small stick spectrum, one slot per mass step: sticks as high as the abundance, the % above, M, M+1, M+2… and the m/z below. */
 function ricSticks(/** @type {any} */ v) {
@@ -120,7 +130,7 @@ function ricSticks(/** @type {any} */ v) {
 }
 /** The html and detail of one row of the engine. */
 function ricHtml(/** @type {any} */ r) {
-  const v = r.values || {}, det = r.detail_key === "pal.d.hr" ? ricT("pal.d.hr", { d: v.d, ppm: v.ppm }) : r.detail_key === "pal.d.lr" ? ricT("pal.d.lr") : "";
+  const v = r.values || {}, det = r.detail_key === "pal.d.hr" ? ricT("pal.d.hr", { d: v.d, ppm: v.ppm }) : r.detail_key === "pal.d.lr" ? ricT("pal.d.lr") : r.kind === "calc" && r.detail_key ? ricT(r.detail_key, v) : "";
   switch (r.kind) {
     case "loss": { const nm = ricT(r.label_key); return [ricF(v.formula) + (nm && nm !== r.label_key ? ricD(EH(nm)) : ""), det]; }
     case "adduct": return [EH(v.name) + (v.shift ? ricD(v.shift) : ""), det];

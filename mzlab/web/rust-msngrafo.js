@@ -58,6 +58,11 @@ export async function msnGrafo(name, blob, query, readerFor, asExport = false, i
  * @param {string} json
  */
 export async function msnCompleta(json) {
+  if (/** @type {any} */ (globalThis).MZLAB_DESKTOP) {                // the app has no wasm-feat/: the same completion, native (rpc_peaks.rs)
+    const r = await fetch((/Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/") + "rpc", { method: "POST", body: JSON.stringify({ op: "msncomplete", json }) });
+    if (!r.ok) throw await r.text();
+    return r.text();
+  }
   return (await load("msngrafo")).complete(json);
 }
 
