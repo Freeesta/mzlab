@@ -114,8 +114,13 @@ pub(crate) fn run(p: &Parsed, file: PathBuf, at: At, level: Option<u8>) -> Outco
                 .ok_or_else(|| Error::new("err.scan.none"))?,
         };
         let scans = &s.routes.idx.scans;
-        let of: Vec<_> = scans.iter().filter(|x| x.level == a.level).collect();
         let hr = mzlab_core::iteminfo::hr_profile(scans, a.level == 1, true).on;
+        // the polarity of the scans read (the level's scans in the window), not of the whole file
+        let (w0, w1) = a.window;
+        let of: Vec<_> = scans
+            .iter()
+            .filter(|x| x.level == a.level && x.rt >= w0 - 1e-9 && x.rt <= w1 + 1e-9)
+            .collect();
         let neg = !of.is_empty() && of.iter().all(|x| x.polarity < 0);
         let doc = mzlab_core::specdeconv::deconvolve_text(&request(&text, hr, neg, &set, csv)?)?;
         let note = if csv { String::new() } else { notes(&doc) };

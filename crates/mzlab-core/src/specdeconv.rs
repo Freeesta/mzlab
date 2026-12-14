@@ -19,6 +19,9 @@ pub const PARAMS: [(&str, f64); 4] = [
 ];
 const OTHER: [&str; 6] = ["mz", "y", "points", "mode", "polarity", "format"];
 
+/// The highest m/z read: it bounds the neutral masses (and the averagine cache of the grouping) of a damaged list.
+const MAX_MZ: f64 = 100_000.0;
+
 fn bad(name: &str) -> Error {
     Error::new("err.deconv.value").with("name", name.to_string())
 }
@@ -71,7 +74,7 @@ fn read(text: &str) -> Result<Req> {
                 if i != 1 && i != 2 && (n.fract() != 0.0 || n < 1.0 || (i == 0 && n > 50.0)) {
                     return Err(bad(name));
                 }
-                if i == 1 && n <= 0.0 {
+                if i == 1 && (n <= 0.0 || n > 1000.0) {
                     return Err(bad(name));
                 }
                 n
@@ -126,12 +129,12 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
     let r = read(request)?;
     let [max_charge, tol_ppm, min_rel, min_peaks] = r.num;
     // the peaks kept: above `min_rel` % of the base peak, sorted by m/z (the walk of the grouping is fastest on a sorted list)
-    let top = r.y.iter().copied().fold(0.0, f64::max);
-    let mut keep: Vec<(f64, f64)> = r
-        .mz
-        .iter()
-        .zip(&r.y)
-        .filter(|(m, y)| m.is_finite() && **m > 0.0 && **y > 0.0 && **y >= top * min_rel / 100.0)
+    // a point with no usable m/z (not finite, <= 0, above MAX_MZ) or intensity is left out before the base peak is taken
+    let ok = |m: f64, y: f64| m.is_finite() && m > 0.0 && m <= MAX_MZ && y.is_finite() && y > 0.0;
+    let pts = || r.mz.iter().zip(&r.y).filter(|(m, y)| ok(**m, **y));
+    let top = pts().map(|(_, y)| *y).fold(0.0, f64::max);
+    let mut keep: Vec<(f64, f64)> = pts()
+        .filter(|(_, y)| **y >= top * min_rel / 100.0)
         .map(|(m, y)| (*m, *y))
         .collect();
     crate::sortc::slice_by(&mut keep, |a, b| a.0.total_cmp(&b.0));
@@ -142,6 +145,7 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
         rt_tol: 1.0,
         tol: tol_ppm,
         legacy_plus2_cap: false,
+        neg: r.neg,
     };
     let g = group(
         &Peaks {
@@ -174,6 +178,24 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
     }
     let mut o = Out::default();
     o.raw("{\"schema\":\"spec-deconv/1\",\"params\":[");
+    write_params(&mut o, &r);
+    o.raw(",{\"name\":\"polarity\",\"value\":")
+        .str(if r.neg { "neg" } else { "pos" })
+        .raw("}],\"n_peaks\":")
+        .int(mz.len() as i64);
+    o.raw(",\"n_clusters\":")
+        .int(clusters.len() as i64)
+        .raw(",\"unassigned\":")
+        .int((mz.len() - assigned) as i64)
+        .raw(",\"clusters\":[");
+    write_clusters(&mut o, &found);
+    o.raw("],\"averagine\":").str(AVERAGINE).raw("}");
+    Ok(o.0)
+}
+
+/// The given or default value of every parameter, in `params`.
+#[inline(never)]
+fn write_params(o: &mut Out, r: &Req) {
     for (i, (name, _)) in PARAMS.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"name\":")
@@ -188,15 +210,11 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
             })
             .raw("}");
     }
-    o.raw(",{\"name\":\"polarity\",\"value\":")
-        .str(if r.neg { "neg" } else { "pos" })
-        .raw("}],\"n_peaks\":")
-        .int(mz.len() as i64);
-    o.raw(",\"n_clusters\":")
-        .int(clusters.len() as i64)
-        .raw(",\"unassigned\":")
-        .int((mz.len() - assigned) as i64)
-        .raw(",\"clusters\":[");
+}
+
+/// The `clusters` array of `spec-deconv/1`.
+#[inline(never)]
+fn write_clusters(o: &mut Out, found: &[Found]) {
     for (ci, f) in found.iter().enumerate() {
         o.raw(if ci > 0 { "," } else { "" })
             .raw("{\"mono_mz\":")
@@ -220,8 +238,6 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
         }
         o.raw("]}");
     }
-    o.raw("],\"averagine\":").str(AVERAGINE).raw("}");
-    Ok(o.0)
 }
 
 const AVERAGINE: &str = "C4.9384 H7.7583 N1.3577 O1.4773 S0.0417 per 111.1254 Da";

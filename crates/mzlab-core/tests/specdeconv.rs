@@ -118,3 +118,20 @@ fn the_table_has_one_row_per_peak_and_the_citation() {
     assert!(t.starts_with("cluster,mono_mz,charge,neutral_mass"));
     assert!(t.contains("mzLab"), "{t}");
 }
+
+#[test]
+fn a_damaged_point_does_not_set_the_base_peak_and_a_wide_tolerance_is_refused() {
+    // a zero m/z with a huge intensity and an absurd m/z: both left out, the pair below still makes a cluster
+    let req = format!(
+        "{{\"mz\":[0,100.0,{},1e9],\"y\":[1e9,100,8,1e9]}}",
+        100.0 + D_13C
+    );
+    let v: Value = serde_json::from_str(&deconvolve_text(&req).unwrap()).unwrap();
+    assert_eq!(v["n_peaks"], 2, "{v}");
+    assert_eq!(v["n_clusters"], 1, "{v}");
+    let wide = "{\"mz\":[100.1],\"y\":[1],\"tol_ppm\":5000}";
+    assert_eq!(
+        deconvolve_text(wide).err().map(|e| e.key),
+        Some("err.deconv.value")
+    );
+}

@@ -372,7 +372,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     isofit: async m => ({ text: (await isoMod()).iso_fit(m.request) }),   // iso-fit/1 (mzlab_core::isofit) of the `isofit` module, no JavaScript twin
     isofitBytes: async m => ({ bytes: (await isoMod()).iso_fit_bytes(m.request) }),   // the same request as bytes: the .xlsx workbook (mzlab_core::isofit_json::fit_bytes)
-    specdeconv: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spec_deconv(m.request) }; },   // spec-deconv/1 (mzlab_core::specdeconv)
+    specdeconv: async m => ({ text: (await isoMod()).spec_deconv(m.request) }),   // spec-deconv/1 (mzlab_core::specdeconv) of the lazy `isofit` module
     export: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export(m.format, m.params, m.spectra) }; },   // spectrum-export/1, no JavaScript twin
     exportOptions: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_export_options(m.analyzers) }; },   // spectrum-export-options/1
     searchAll: (m, reqId) => runAll(m, reqId),

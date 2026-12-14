@@ -15,10 +15,10 @@ async function dcText(request) {
   }
   return (await LIB.call("specdeconv", { request })).text;
 }
-/** The request for the spectrum the panel shows (its first file), with the polarity of that file. @param {any} p @param {boolean} csv */
+/** The request for the spectrum the panel shows (its first file: raw intensities, not the relative ones), with the polarity of that file. @param {any} p @param {boolean} csv */
 function dcRequest(p, csv) {
-  const x = p._a.data[0], d = x.d, pol = x.f && x.f.polarity < 0 ? "neg" : "pos";
-  const y = Array.prototype.map.call(d.y, (/** @type {number} */ v) => (v > 0 ? v : 0));
+  const x = p._a.data[0], d = x.d, pol = x.f && x.f.polarity === "negative" ? "neg" : "pos";
+  const y = Array.prototype.map.call(d.y0 || d.y, (/** @type {number} */ v) => (v > 0 ? v : 0));
   return `{"mz":[${Array.prototype.join.call(d.mz, ",")}],"y":[${y.join(",")}],"mode":"hr","polarity":"${pol}"${csv ? ',"format":"csv"' : ""}}`;
 }
 /** The table of the answer. @param {any} v spec-deconv/1 */
@@ -47,12 +47,14 @@ async function dcOpen(p) {
   const pop = document.createElement("div"); pop.className = "sp-pop tp-pop it-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", dcT("dc.title", null));
   pop.innerHTML = h`<div class="it-body muted">${dcT("dc.wait", null)}</div>
     <div class="tp-ft"><button type="button" class="bt" data-f="lbl" title="${dcT("dc.labels.tip", null)}">${dcT("dc.labels", null)}</button><button type="button" class="bt" data-f="csv">${dcT("tabp.csv", null)}</button><button type="button" class="bt" data-f="no">${dcT("tabp.close", null)}</button><span class="sm it-msg" role="status" aria-live="polite"></span></div>`;
-  p.el.appendChild(pop); s.pop = pop;
+  p.el.appendChild(pop); s.pop = pop; s.v = null; window.CLOSABLE?.add(pop, () => dcClose(p, true), p.el);
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).onclick = () => dcClose(p, true);
   const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), hb = hd ? hd.getBoundingClientRect().bottom : pr.top;
   pop.style.left = "6px"; pop.style.top = hb - pr.top + 4 + "px";
   const body = /** @type {HTMLElement} */ (pop.querySelector(".it-body")), msg = /** @type {HTMLElement} */ (pop.querySelector(".it-msg"));
   const fail = (/** @type {any} */ e) => { msg.textContent = String((e && e.message) || e); };
-  try { s.v = JSON.parse(await dcText(dcRequest(p, false))); body.classList.remove("muted"); body.innerHTML = dcTable(s.v); } catch (e) { body.textContent = ""; fail(e); }
+  // the answer is kept only if this pop-up is still the open one (closed or reopened while the engine worked: dropped)
+  try { const v = JSON.parse(await dcText(dcRequest(p, false))); if (s.pop !== pop) return; s.v = v; body.classList.remove("muted"); body.innerHTML = dcTable(v); } catch (e) { if (s.pop !== pop) return; body.textContent = ""; fail(e); }
   const zoom = (/** @type {HTMLElement} */ tr) => {
     const c = s.v && s.v.clusters[+(tr.dataset.i || 0)]; if (!c) return;
     const last = c.peaks[c.peaks.length - 1].mz, w = 1 / c.charge;
@@ -63,7 +65,6 @@ async function dcOpen(p) {
   pop.addEventListener("keydown", e => { const tr = row(e); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); zoom(tr); } });
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="lbl"]')).onclick = () => dcLabels(p);
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).onclick = () => { dcText(dcRequest(p, true)).then(t => dl(plotName(p) + "_" + dcT("dc.file", null) + ".csv", "﻿" + t, "text/csv;charset=utf-8", false)).catch(fail); };
-  /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).onclick = () => dcClose(p, true);
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).focus();
 }
 const SPECDC = { open: dcOpen, close: dcClose, request: dcRequest };

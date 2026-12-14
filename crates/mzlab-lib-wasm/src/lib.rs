@@ -16,7 +16,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
-mod specdeconv;
 mod fdr;
 
 fn js_err(e: Error) -> JsValue {

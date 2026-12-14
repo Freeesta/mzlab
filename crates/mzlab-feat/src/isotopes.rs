@@ -61,6 +61,7 @@ pub fn group(f: &mut FileFeatures, p: &IsoParams) -> Result<()> {
         rt_tol: p.rt_tol,
         tol: p.tol_ppm,
         legacy_plus2_cap: p.legacy_plus2_cap,
+        neg: false,
     };
     let g = isogroup::group(
         &Peaks {

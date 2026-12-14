@@ -20,6 +20,8 @@ pub struct Rule {
     pub rt_tol: f64,
     pub tol: f64,
     pub legacy_plus2_cap: bool,
+    /// negative ions: the neutral mass of the abundance check adds H+ (the feature table is positive)
+    pub neg: bool,
 }
 
 /// The peaks: m/z (any order; sorted is walked faster), time and the intensity the ratios use.
@@ -191,7 +193,12 @@ fn parent_of(
                 {
                     continue;
                 }
-                let mass = (f.mz[i] - ELECTRON_PROTON) * z as f64;
+                let ep = if p.neg {
+                    -ELECTRON_PROTON
+                } else {
+                    ELECTRON_PROTON
+                };
+                let mass = (f.mz[i] - ep) * z as f64;
                 let r = f.area[j] / f.area[i].max(1e-300);
                 if !plausible(r, k, ex.ratios(mass), mass, p.legacy_plus2_cap) {
                     continue;
