@@ -99,6 +99,7 @@
   },
   "NIGHT-MENU": {
     "branch": "claude/night-draw-menu",
+    "checkout": "58726a4be2a64ef68851143cceae13ec",
     "expires": 1797264630,
     "owner": "Claude",
     "paths": [
