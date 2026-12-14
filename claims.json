@@ -48,6 +48,7 @@
   },
   "INT-ORIGINAL-WIRE": {
     "branch": "codex/int-original-wire",
+    "checkout": "eb7191e35d7049f2abbb378c5687f4ea",
     "expires": 1797370024,
     "owner": "Codex",
     "paths": [
