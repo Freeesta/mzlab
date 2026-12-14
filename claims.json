@@ -9,6 +9,25 @@
       "tools/agent_mail.py"
     ]
   },
+  "ORG-MOVE-PREP": {
+    "branch": "claude/org-move-prep",
+    "expires": 1797284460,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      "crates/mzlab-desktop/src/download.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/release.rs",
+      "crates/mzlab-desktop/src/update.rs",
+      "crates/mzlab-desktop/src/update_http.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/agenti/index/org-move.md",
+      "docs/agenti/org-move.md",
+      "tests/test_ci_sito_pages.py",
+      "tests/test_moved_stub.py",
+      "tools/moved_stub"
+    ]
+  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
