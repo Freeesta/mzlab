@@ -1,13 +1,16 @@
 //! Names of the contaminant lists in the search box: one entry per name and formula (the preferred adduct kept), found by every word of the
 //! text with accents and punctuation ignored; each offers its XIC and its features in the table at the m/z of its ion.
 
-use super::{f, quote, s, table_rows, Answer, Ask, Req, Row};
+use super::formula::open_calc;
+use super::{f, fixed, quote, s, short, table_rows, Answer, Ask, Req, Row};
 use crate::error::Result;
 use crate::json::{parse, Value};
 use crate::sortc;
 
 /// Most names of the lists offered for a word.
 const MAX_NAMES: usize = 3;
+/// Most adducts of one name in its XIC row.
+const MAX_ADDUCTS: usize = 4;
 
 /// A name of the lists: lower case, accents and punctuation off.
 struct Name {
@@ -83,24 +86,88 @@ fn name_rows(list: &[Value]) -> Vec<Name> {
     out
 }
 
-/// A word of three letters or more: the names of the lists that hold every word of it (names that start with it first), their XIC and
-/// their features in the table at the m/z of their ion.
-#[inline(never)]
-pub(super) fn for_word(q: &Req, out: &mut Answer) -> Result<()> {
-    if q.text.trim().chars().count() < 3 || (!q.scans && q.table.is_none_or(<[Value]>::is_empty)) {
-        return Ok(());
-    }
-    let Some(list) = q.names else {
-        out.needs.push("names");
-        return Ok(());
+/// The adducts of the polarity of the files that a name offers for its XIC: the common ones of the calculator the XIC can extract.
+fn common_adducts(fm: &str, pol: i32) -> Vec<String> {
+    let Ok(cat) = super::catalog(fm) else {
+        return Vec::new();
     };
-    let w = crate::molecules::fold(&q.text);
+    let ok = crate::elements::adducts();
+    super::rows_of(&cat)
+        .iter()
+        .filter(|a| {
+            a.get("common").and_then(Value::bool) == Some(true)
+                && f(a, "pol") == Some(f64::from(pol))
+        })
+        .map(|a| s(a, "n"))
+        .filter(|n| ok.iter().any(|(x, _)| x == n))
+        .take(MAX_ADDUCTS)
+        .map(str::to_string)
+        .collect()
+}
+
+/// A name, the adduct it is read with and the m/z of that ion (exact, and as shown at the decimals of the files).
+type Ion<'a> = (&'a Name, String, Option<(f64, String)>);
+
+/// One XIC row per name: the adduct typed, else the common adducts of the polarity of the files (the adduct of the list when none fits).
+fn xic_rows(q: &Req, ions: &[Ion], typed: bool) -> Vec<String> {
+    ions.iter()
+        .map(|(r, a, _)| {
+            let ads = if typed {
+                vec![a.clone()]
+            } else {
+                let c = common_adducts(&r.formula, q.pol);
+                if c.is_empty() {
+                    vec![a.clone()]
+                } else {
+                    c
+                }
+            };
+            let quoted: Vec<String> = ads.iter().map(|x| quote(x)).collect();
+            let args = format!(
+                "{{\"formula\":{},\"adducts\":[{}]}}",
+                quote(&r.formula),
+                quoted.join(",")
+            );
+            Row::new("xic", "")
+                .v("name", &r.name)
+                .v("formula", &r.formula)
+                .act("", "xic", &args)
+        })
+        .collect()
+}
+
+/// The ion rows of the names (name, formula, adduct, m/z); the first ion is the one the page asks the open files about.
+fn ion_rows(ions: &[Ion], out: &mut Answer) {
+    let rows: Vec<String> = ions
+        .iter()
+        .filter_map(|(r, a, mz)| {
+            let (_, t) = mz.as_ref()?;
+            let row = Row::new("ion", "")
+                .v("name", &r.name)
+                .v("formula", &r.formula)
+                .v("adduct", a)
+                .v("mz", t);
+            Some(row.act("pal.formula.ion", "open_tab", &open_calc(&r.formula)))
+        })
+        .collect();
+    if !rows.is_empty() {
+        out.groups.push(("nameion", "pal.res.formula", rows));
+    }
+    if let Some((r, a, Some((m, _)))) = ions.first() {
+        out.ion = Some((r.formula.clone(), a.clone()));
+        out.mz = Some(*m);
+    }
+}
+
+/// The names of the lists that hold every word of the text (names that start with it first), at most `MAX_NAMES`.
+fn pick(list: &[Value], text: &str) -> Vec<Name> {
+    let w = crate::molecules::fold(text);
     let words: Vec<&str> = w.split_whitespace().collect();
     if words.is_empty() {
-        return Ok(());
+        return Vec::new();
     }
     let q1 = words.join(" ");
-    let rows: Vec<Name> = name_rows(list)
+    let mut rows: Vec<Name> = name_rows(list)
         .into_iter()
         .filter(|r| words.iter().all(|t| r.key.contains(t)))
         .collect();
@@ -119,41 +186,83 @@ pub(super) fn for_word(q: &Req, out: &mut Answer) -> Result<()> {
         .map(|(i, r)| (rank(r), r.key.len(), i))
         .collect();
     sortc::by(&mut order, |a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
-    let names: Vec<&Name> = order.iter().take(MAX_NAMES).map(|o| &rows[o.2]).collect();
-    let ad = |r: &Name| {
-        if r.adduct.is_empty() {
-            "[M+H]+".to_string()
-        } else {
-            r.adduct.clone()
-        }
+    let pos: Vec<usize> = order.iter().take(MAX_NAMES).map(|o| o.2).collect();
+    let mut out = Vec::new();
+    for i in pos {
+        out.push(std::mem::replace(
+            &mut rows[i],
+            Name {
+                name: String::new(),
+                formula: String::new(),
+                adduct: String::new(),
+                key: String::new(),
+            },
+        ));
+    }
+    out
+}
+
+/// A name of three letters or more, with or without an adduct before or after it (`caffeine M+Na`, `[M+H]+ caffeine`): the names of the lists
+/// that hold every word of it (names that start with it first), the ion of each (the adduct typed, else the preferred one), its XIC (the
+/// adduct typed, else the common ones of the polarity of the files) and its features in the table at that m/z. Two names that tie give two rows.
+#[inline(never)]
+pub(super) fn for_word(q: &Req, out: &mut Answer) -> Result<()> {
+    let (text, typed) = match super::read::split_adduct(&q.text) {
+        Some((t, a)) => (t, Some(a)),
+        None => (q.text.clone(), None),
     };
+    let listed = q.scans || q.table.is_some_and(|t| !t.is_empty());
+    if text.trim().chars().count() < 3 || (typed.is_none() && !listed) {
+        return Ok(());
+    }
+    let Some(list) = q.names else {
+        out.needs.push("names");
+        return Ok(());
+    };
+    let names = pick(list, &text);
+    if names.is_empty() {
+        return Ok(());
+    }
+    let ad = |r: &Name| match typed {
+        Some(a) => a.to_string(),
+        None if r.adduct.is_empty() => "[M+H]+".to_string(),
+        None => r.adduct.clone(),
+    };
+    // the ion of each name: its m/z with the adduct (typed or preferred), at the decimals of the files
+    let ions: Vec<Ion> = names
+        .iter()
+        .map(|r| {
+            let a = ad(r);
+            let j = crate::elements::formula_mz(&r.formula, Some(&a))
+                .ok()
+                .and_then(|t| parse(t.as_bytes()).ok());
+            let mz = j.as_ref().and_then(|j| {
+                let m = f(j, "mz")?;
+                Some((
+                    m,
+                    if out.hr {
+                        fixed(m, 4)
+                    } else {
+                        short(f(j, "mz0")?)
+                    },
+                ))
+            });
+            (r, a, mz)
+        })
+        .collect();
+    if typed.is_some() {
+        ion_rows(&ions, out);
+    }
     if q.scans {
-        let rows: Vec<String> = names
-            .iter()
-            .map(|r| {
-                let args = format!(
-                    "{{\"formula\":{},\"adducts\":[{}]}}",
-                    quote(&r.formula),
-                    quote(&ad(r))
-                );
-                Row::new("xic", "")
-                    .v("name", &r.name)
-                    .v("formula", &r.formula)
-                    .act("", "xic", &args)
-            })
-            .collect();
+        let rows = xic_rows(q, &ions, typed.is_some());
         if !rows.is_empty() {
             out.groups.push(("xicname", "pal.res.xic", rows));
         }
     }
-    for r in names.iter().copied() {
-        let ion = crate::elements::formula_mz(&r.formula, Some(&ad(r))).ok();
-        let mz = ion
-            .and_then(|t| parse(t.as_bytes()).ok())
-            .and_then(|j| f(&j, "mz"));
-        if let Some(m) = mz {
+    for (r, _, mz) in &ions {
+        if let Some((m, _)) = mz {
             out.groups
-                .extend(table_rows(q, out.hr, &Ask::Mz(vec![m]), &r.name));
+                .extend(table_rows(q, out.hr, &Ask::Mz(vec![*m]), &r.name));
         }
     }
     Ok(())

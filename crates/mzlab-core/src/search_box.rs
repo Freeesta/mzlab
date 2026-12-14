@@ -494,4 +494,6 @@ fn route_with<const CALC: bool>(req: &str) -> Result<String> {
 #[cfg(test)]
 mod calc_tests;
 #[cfg(test)]
+mod names_tests;
+#[cfg(test)]
 mod tests;

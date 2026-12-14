@@ -13,7 +13,7 @@ const MAX_PEAKS: usize = 8;
 const MIN_PCT: f64 = 0.5;
 
 /// The adducts tab with the formula typed in the calculator.
-fn open_calc(fm: &str) -> String {
+pub(super) fn open_calc(fm: &str) -> String {
     format!("{{\"tab\":\"adducts\",\"f\":{}}}", quote(fm))
 }
 

@@ -46,6 +46,23 @@ fn calc_cases() -> Vec<(&'static str, Value, bool)> {
     ]
 }
 
+fn ion_cases() -> Vec<(&'static str, Value, bool)> {
+    vec![
+        ("dbp M+Na", json!(true), true),
+        ("dbp [M+H]+", json!(false), true),
+        ("[M+Na]+ phthalate", json!(true), false),
+        ("M+K tributyl phosphate", json!(true), true),
+        ("phthalate M+NH4", json!(true), false),
+        ("tributyl [M+H]+", json!(false), true),
+        ("glycol M-H", json!(true), true),
+        ("dbp m+na", json!(true), false),
+        ("tributyl phosphate M+Cl", json!(true), true),
+        ("phthalate M+Q", json!(true), false),
+        ("M+H", json!(true), false),
+        ("dbp [M+Na]", json!(true), true),
+    ]
+}
+
 /// Over fifty requests: numbers, jumps, formulas, ions, names and feature IDs, with and without a table, at both resolutions, and broken ones.
 fn bodies() -> Vec<String> {
     let contam = json!([{"name": "Solvent cluster A", "adduct": "[M+H]+", "mz": 120.5012, "pol": 1},
@@ -110,6 +127,9 @@ fn bodies() -> Vec<String> {
         v.push(page(t, hr, tb));
     }
     for (t, hr, tb) in calc_cases() {
+        v.push(page(t, hr, tb));
+    }
+    for (t, hr, tb) in ion_cases() {
         v.push(page(t, hr, tb));
     }
     // the page asks first without the lists, then with the one the engine names; a negative-only session and bad requests
