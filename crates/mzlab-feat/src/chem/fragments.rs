@@ -144,26 +144,9 @@ fn cuts_json(m: &Mol, a: i32, b: i32) -> Result<String> {
     Ok(o.0)
 }
 
-/// A delta of a partial structure, «+O -H2»: signed formulas (spaces optional, «+O-H2» too). Empty text = no delta. `error.grafo.delta` with the text otherwise.
-pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
-    let bad = || Error::new("error.grafo.delta").with("delta", s.trim());
-    let c: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-    let mut out = vec![];
-    let mut rest = c.as_str();
-    while !rest.is_empty() {
-        let sign = match rest.chars().next() {
-            Some('+') => 1,
-            Some('-') | Some('\u{2212}') => -1,
-            _ => return Err(bad()),
-        };
-        rest = &rest[rest.chars().next().map_or(1, char::len_utf8)..];
-        let end = rest.find(['+', '-', '\u{2212}']).unwrap_or(rest.len());
-        let f = elements::parse_formula(&rest[..end]).map_err(|_| bad())?;
-        out.push((sign, f));
-        rest = &rest[end..];
-    }
-    Ok(out)
-}
+#[path = "fragments_delta.rs"]
+mod delta;
+pub use delta::{parse_delta, CONJUGATES};
 
 /// The delta written back in the same order, one signed Hill formula per term: «+O -H2».
 pub fn fmt_delta(d: &[(i64, Formula)]) -> String {
@@ -276,7 +259,10 @@ mod molfile_tests {
         assert_eq!(fmt_delta(&d), "+O -H2");
         assert_eq!(fmt_delta(&parse_delta("+O-H2").unwrap()), "+O -H2");
         assert!(parse_delta("").unwrap().is_empty());
-        assert_eq!(parse_delta("O").unwrap_err().key, "error.grafo.delta");
+        assert_eq!(
+            parse_delta("O").unwrap_err().key,
+            "error.grafo.delta.radical"
+        );
         assert_eq!(parse_delta("+Xx").unwrap_err().key, "error.grafo.delta");
         let j = partial_json(ETHANOL, "+O -H2").unwrap();
         assert!(j.contains("\"formula\":\"C2H4O2\""), "{j}");

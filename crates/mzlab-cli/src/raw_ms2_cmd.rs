@@ -17,6 +17,8 @@ use crate::raw_xic_cmd::{choices_of, entry_json};
 use crate::Outcome;
 
 // `raw where` shares the route of `raw ms2` (`op=where`); declared here so that the crate root and `raw_cmd.rs` keep their line counts
+#[path = "raw_mdf_cmd.rs"]
+pub(crate) mod mdf;
 #[path = "raw_where_cmd.rs"]
 pub(crate) mod whr;
 
@@ -91,7 +93,13 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
             } else {
                 key
             };
-            query += &format!("&{key}={}", enc(v));
+            // `find` reads formulas too (`--product C7H7+ --loss CO2`), as the search box does
+            let v = if op == "find" && matches!(key, "frag" | "loss") {
+                mzlab_core::search_box::frag::list(v, key == "loss")
+            } else {
+                v.to_string()
+            };
+            query += &format!("&{key}={}", enc(&v));
         }
     }
     for v in p.all("--set") {

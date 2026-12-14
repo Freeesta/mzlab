@@ -45,7 +45,11 @@ fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
         Row::new("calc", "pal.calc.kmdplot").v("unit", fm).act(
             "",
             "open_tab",
-            "{\"tab\":\"stat\"}",
+            // the unit goes with the tab: the Kendrick panel opens on it (the page keeps the units it knows)
+            &format!(
+                "{{\"tab\":\"stat\",\"unit\":{}}}",
+                crate::json::Out::default().str(fm).0.clone()
+            ),
         ),
     ]
 }

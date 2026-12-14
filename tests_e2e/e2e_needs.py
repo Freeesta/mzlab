@@ -22,25 +22,35 @@ def mrm_only():
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length>=1", timeout=30000)
             pg.click("text=Load data"); ready(pg)
             def add_buttons():
-                for q, why in (("#np-map", "No full-scan file open"), ("#np-chrom", "The open files have no scans"), ("#np-spec", "The open files have no scans")):
-                    b = pg.evaluate(BTN + f"('{q}')"); assert b == {"shown": True, "off": "true", "tip": why}, (q, b)
                 b = pg.evaluate(BTN + "('#np-mrm')"); assert b["shown"] and b["off"] == "false", b
-                n = pg.evaluate("E.panels.length"); pg.click("#np-map", force=True); frames(pg, 4)
+                n = pg.evaluate("E.panels.length")
+                pg.focus("#np-mrm")
+                enabled = pg.eval_on_selector("#np-mrm", "b => getComputedStyle(b).color")
+                for q, why in (("#np-chrom", "The open files have no scans"), ("#np-spec", "The open files have no scans"), ("#np-map", "No full-scan file open")):
+                    b = pg.evaluate(BTN + f"('{q}')"); assert b == {"shown": True, "off": "true", "tip": why}, (q, b)
+                    pg.keyboard.press("Tab")
+                    assert pg.locator(q + ":focus").count(), q
+                    assert pg.eval_on_selector(q, "b => getComputedStyle(b).color") != enabled, q
+                pg.keyboard.press("Enter"); frames(pg, 3)
+                assert pg.evaluate("E.panels.length") == n, "a grey button ignores Enter"
+                pg.click("#np-map", force=True); frames(pg, 4)
                 assert pg.evaluate("E.panels.length") == n and not pg.evaluate("E.panels.some(q => q.type === 'map')"), "a grey button does nothing"
                 if SHOTS: pg.locator("#tools").screenshot(path=f"{SHOTS}/needs-mrm-bar.png")
-            step("MRM file: + Map, + Chromatogram, + Spectrum stay, grey, with the reason; a click does nothing", add_buttons)
+            step("MRM file: + Map, + Chromatogram, + Spectrum stay, grey and focusable with the reason; Enter and click do nothing", add_buttons)
             def search():
-                open_search(pg); pg.fill("#pal-in", "map"); frames(pg, 3)
-                row = pg.evaluate("(() => { const li = [...document.querySelectorAll('#pal-l li[role=option]')].find(l => l.innerText.includes('Add RT-m/z map')); return li ? { off: li.getAttribute('aria-disabled'), tip: li.title, text: li.innerText } : null; })()")
-                assert row and row["off"] == "true" and row["tip"] == "No full-scan file open" and "No full-scan file open" in row["text"], row
-                pg.locator("#pal-l li[role=option]", has_text="Add RT-m/z map").first.click(force=True); frames(pg, 3)
+                open_search(pg); pg.fill("#pal-in", "map")
+                # The first search can still be loading the command matcher.
+                row = pg.locator("#pal-l li[role=option]", has_text="Add RT-m/z map").first
+                assert row.get_attribute("aria-disabled") == "true" and row.get_attribute("title") == "No full-scan file open"
+                assert "No full-scan file open" in row.inner_text()
+                row.click(force=True); frames(pg, 3)
                 assert not pg.evaluate("E.panels.some(q => q.type === 'map')"), "Search runs nothing for a grey row"
                 if SHOTS: pg.locator("#paletta .pal-b").screenshot(path=f"{SHOTS}/needs-search.png")
                 for q, name in (("pressure", "Show pressure on chromatogram"), ("gradient", "Show gradient (%B) on chromatogram")):
-                    pg.fill("#pal-in", q); frames(pg, 3)
-                    row = pg.evaluate(f"(() => {{ const li = [...document.querySelectorAll('#pal-l li[role=option]')].find(l => l.innerText.includes({name!r})); return li ? [li.getAttribute('aria-disabled'), li.title] : null; }})()")
+                    pg.fill("#pal-in", q)
+                    off = pg.locator("#pal-l li[role=option]", has_text=name).first.get_attribute("aria-disabled")
                     has = pg.evaluate("!!lineHere(p => GRADIENTE.%s(p))" % ("pressHave" if q == "pressure" else "have"))
-                    assert row and (row[0] == "true") != has, (q, row, has)      # grey exactly when no trace of the file has it
+                    assert (off == "true") != has, (q, off, has)      # grey exactly when no trace of the file has it
                 pg.keyboard.press("Escape")
             step("Search: the map row is grey with the reason and runs nothing; pressure and gradient grey when no trace has them", search)
             def overlays():
@@ -60,7 +70,8 @@ def mrm_only():
                 pg.keyboard.press("Escape")
             step("right-click on a chromatogram: «Show gradient» and «Show pressure» stay, grey with the reason when its files have none", overlays)
             def libraries():
-                open_search(pg); pg.fill("#pal-in", "library"); frames(pg, 3)
+                open_search(pg); pg.fill("#pal-in", "library")
+                pg.locator("#pal-l li[role=option]", has_text="Identification with the libraries").first.wait_for()
                 rows = pg.evaluate("[...document.querySelectorAll('#pal-l li[role=option]')].map(l => [l.querySelector('.pal-t').innerText, l.getAttribute('aria-disabled'), l.title])")
                 got = {n: [d, t] for n, d, t in rows}
                 assert got.get("Spectral libraries: load and manage") == [None, ""], rows       # found and usable with low-resolution data
@@ -92,7 +103,12 @@ def hr_ms1():
                 if SHOTS: pg.locator("#stmenu").screenshot(path=f"{SHOTS}/needs-scan-menu.png")
                 tab = pg.evaluate("BARRA.curTab"); pg.click("#stmenu [role^=menuitem] >> nth=2", force=True); frames(pg, 3)
                 assert pg.evaluate("BARRA.curTab") == tab and pg.is_visible("#stmenu"), "a grey entry neither runs nor closes the menu"
+                pg.keyboard.press("End")
+                assert pg.locator('#stmenu [aria-disabled=true]:focus').inner_text().strip() == "Fragmentation graph"
+                pg.keyboard.press("Enter")
+                assert pg.evaluate("BARRA.curTab") == tab and pg.is_visible("#stmenu")
                 pg.keyboard.press("Escape")
+                assert pg.locator('#stbar [data-cmd-car=scan][aria-expanded=false]:focus').count()
             step("HR file without MS2: Precursor tree and Fragmentation graph are grey with the reason", scan_menu)
             def mrm_button():
                 b = pg.evaluate(BTN + "('#np-mrm')"); assert b["off"] == "true" and b["tip"] == "No MRM or SIM file open", b

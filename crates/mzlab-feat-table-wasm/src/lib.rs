@@ -10,6 +10,7 @@ use wasm_bindgen::prelude::*;
 
 mod diff;
 mod entry;
+mod iso;
 mod jsread;
 pub(crate) use jsread::{index_opener, table_reader, JsReader, JsSink};
 // plain-Rust modules live in `mzlab-ops`; re-exported under their old paths

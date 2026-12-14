@@ -118,6 +118,19 @@ pub fn spec_sum(
     answer(size, read, pol, query, key, Routes::spec_sum_route)
 }
 
+/// `api/mdf?md=LO-HI[&mz0=A&mz1=B&ms_level=N]` (`Routes::mdf_route`, the mass-defect-filtered chromatogram of `mzlab-cli raw mdf`) over the `.mzidx` of
+/// `size` bytes read by `read`; `pol` as in `raw_xic`.
+#[wasm_bindgen]
+pub fn mdf_trace(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+) -> Result<String, JsValue> {
+    answer(size, read, pol, query, key, Routes::mdf_route)
+}
+
 /// `api/xicions?mz=LIST&tol=LIST&ions=1[&ms_level=..&smooth=..&mz_offset=..&scan_type=..&fill_ms=..]` (`Routes::xic_ions_route`, the ion scale of `mzlab-cli trace xic --ions`)
 /// over the `.mzidx` of `size` bytes read by `read`: `{ion_scale, ion_scale_choice, traces}`; `pol` as in `raw_xic`.
 #[wasm_bindgen]

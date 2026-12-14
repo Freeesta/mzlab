@@ -79,6 +79,6 @@ const KMD = (() => {
       { name: "Parameters", head: [t("kmd.param"), t("kmd.value")], rows: [[t("kmd.unit"), u.id], [t("kmd.unit.mass"), u.mass], [t("kmd.tol"), res.tolMDa], [t("kmd.min"), res.minMembers]], widths: [30, 14] }], { table: "kmd" });
   }
   if (typeof STAT !== "undefined") STAT.add({ id: "kmd", title: "kmd.title", hr: true, visible: () => true, mount });
-  return { mount, compute, plotTable: () => KMDVIEW.plotTable(res), selectRow, get result() { return res; }, get params() { return st; } };
+  return { mount, compute, setUnit: id => { if (KMDCALC.UNITS.some(u => u.id === id)) { st.unit = id; save(); } }, plotTable: () => KMDVIEW.plotTable(res), selectRow, get result() { return res; }, get params() { return st; } };
 })();
 window.KMD = KMD;

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spec-deconv/1",
+  "title": "spec-deconv/1: one high-resolution spectrum as isotope clusters with charge and neutral monoisotopic mass",
+  "description": "The answer of `mzlab-cli spectrum get --deconvolve`, of the app's `specdeconv` op and of `spec_deconv` of the library .wasm: the same bytes for the same lines. The grouping is the feature table's (crates/mzlab-core/src/isogroup.rs); code crates/mzlab-core/src/specdeconv.rs. Evidence, not a verdict.",
+  "type": "object",
+  "required": ["schema", "params", "n_peaks", "n_clusters", "unassigned", "clusters", "averagine"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "spec-deconv/1"},
+    "params": {
+      "description": "Every parameter with its value and where it came from (given or default): max_charge, tol_ppm, min_rel (% of the base peak), min_peaks, then polarity.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "value": {"type": ["number", "string"]},
+          "source": {"enum": ["given", "default"]}
+        }
+      }
+    },
+    "n_peaks": {"description": "Peaks kept (above min_rel).", "type": "integer", "minimum": 0},
+    "n_clusters": {"type": "integer", "minimum": 0},
+    "unassigned": {"description": "Kept peaks in no cluster of at least min_peaks.", "type": "integer", "minimum": 0},
+    "clusters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["mono_mz", "charge", "neutral_mass", "intensity", "n_peaks", "score", "peaks"],
+        "additionalProperties": false,
+        "properties": {
+          "mono_mz": {"type": "number"},
+          "charge": {"type": "integer", "minimum": 1},
+          "neutral_mass": {"description": "(mono_mz - H+) x charge, or + H+ in negative mode.", "type": "number"},
+          "intensity": {"description": "Summed intensity of the peaks.", "type": "number"},
+          "n_peaks": {"type": "integer", "minimum": 1},
+          "score": {"description": "Cosine 0-1 of the abundance per isotope step against the averagine of the neutral mass.", "type": "number"},
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["mz", "step", "y", "ppm"],
+              "additionalProperties": false,
+              "properties": {
+                "mz": {"type": "number"},
+                "step": {"description": "Isotope step above the monoisotopic peak (0 = M).", "type": "integer", "minimum": 0},
+                "y": {"type": "number"},
+                "ppm": {"description": "Error against mono_mz + step x 1.00336 / charge.", "type": "number"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "averagine": {"type": "string"}
+  }
+}
