@@ -12,6 +12,7 @@
   },
   "INT-ORIGINAL": {
     "branch": "codex/int-original",
+    "checkout": "6c197b813715418c8b31a4e765f5aa9b",
     "expires": 1797364345,
     "owner": "Codex",
     "paths": [
