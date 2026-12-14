@@ -204,6 +204,11 @@
     Promise.resolve(L.call("list")).then((/** @type {any} */ l) => { if (l && l.libs && l.libs.length) { go.hidden = false; if (st.res) paint(); } }, () => { /* no library module: no button */ });
   }
 
+  function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids) {
+    const base = grouped ? rows.filter(x => x.grp == null || x.ghead) : rows;
+    return ids ? base.filter(r => ids.has(r.id)) : base;
+  }
+
   /** mounts the step in `box`. o = { extraCols (columns added after the built-in ones), extraTabs ([{key, label, fill(panel, row)}] tabs added to the open row; `redraw()` of the result draws the rows again), session (PIPEQC.open), names, gate, say, cs (samples/1 or null), ppm(), levels (Map id → level, or null), identsOf(id) → [identity of evid/1] } */
   function mount(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
     box.innerHTML = html();
@@ -222,6 +227,7 @@
     /** @type {Map<number, any>} */ const cmp = new Map();
     /** @type {any} */ let T = null;
     /** @type {FtRow[]} */ let last = [];
+    /** @type {FtRow[]} */ let markers = [];
     let shownId = /** @type {number | null} */ (null);
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
@@ -243,7 +249,13 @@
     let timer = 0, seq = 0;
     // «Compare with table» (PIPEDIFF): the rows of one class only, inside the rows of the view
     /** @type {Set<number> | null} */ let only = null;
-    const show = () => { const base = chips.has("grp") ? last.filter(x => x.grp == null || x.ghead) : last; T.setRows(only ? base.filter(r => /** @type {Set<number>} */ (only).has(r.id)) : base); };
+    let total = 0, groupNote = "";
+    const show = () => {
+      markers = visibleRows(last, chips.has("grp"), only);
+      T.setRows(markers);
+      window.dispatchEvent(new Event("featmap"));
+      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + groupNote;
+    };
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
     const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
     const spec = () => specOf(q, chips, tg ? tg.tags() : {});
@@ -255,9 +267,9 @@
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker
         const ng = o.groups ? groupRows(last, o.groups) : 0;             // the rows of one RT (features.companions): one shape on the map, one row per group on request
+        total = c.rows;
+        groupNote = ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "";
         show();
-        window.dispatchEvent(new Event("featmap"));
-        q("#ft-n").textContent = `${c.kept.toLocaleString("en")} of ${c.rows.toLocaleString("en")} rows` + (ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "");
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
     };
@@ -271,7 +283,7 @@
     }));
     q("#ft-moreb").addEventListener("click", () => { const m = q("#ft-more"), open = m.hidden; m.hidden = !open; q("#ft-moreb").setAttribute("aria-expanded", String(open)); });
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
-    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, rows: () => last, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
+    G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, rows: () => markers, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
     return { update, spec, table: T, redraw: show };
   }

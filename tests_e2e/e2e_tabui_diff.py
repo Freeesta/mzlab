@@ -2,7 +2,7 @@
 `view` stand in for the engine, which `tests/test_tablediff_wasm.py`, `crates/mzlab-feat/tests/tablediff.rs` and the app test prove): picking a `.mzfeat` sends its bytes to the session, one chip per
 class shows its count, a chip keeps only the rows of this table in that class and a second click shows them all again, the gained rows are counted but their chip is off, the recipe values that
 differ are named, × closes the comparison, and an error of the engine is shown. Run from the repo root: python3 tests_e2e/e2e_tabui_diff.py"""
-# covers: TP_Mine/js/37_feature_diff.js, docs/schemi/tablediff-1.json
+# covers: TP_Mine/js/37_feature_diff.js, TP_Mine/lazy/feature-diff.js, docs/schemi/tablediff-1.json
 import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -56,7 +56,8 @@ try:
         pg.evaluate(STUB); pg.wait_for_selector("#df-host #ft-t tbody tr.clk", timeout=20000)
         def closed():
             assert pg.evaluate(rows) == "1,2,3,4"
-            assert pg.locator("#df-host #ft-diff").is_hidden(), "no comparison before a table is picked"
+            assert not pg.locator("#df-host #ft-diff").count(), "comparison UI waits for a file"
+            assert not pg.evaluate("performance.getEntriesByType('resource').some(r => r.initiatorType==='script' && r.name.endsWith('/lazy/feature-diff.js'))")
             assert pg.locator("#df-host #ft-diffb").is_enabled()
         step("before a table is picked the bar of classes is hidden", closed)
         def picked():
@@ -70,16 +71,19 @@ try:
             assert "align.ion.ppm: 5.0 → 8.0" in pg.get_attribute("#df-host #ft-diff span[title*='align']", "title")
         step("a picked table gives one chip per class, the area change and the recipe values that differ", picked)
         def filt():
+            pg.evaluate("window.markers = []; window.addEventListener('featmap', () => markers.push(FEATMAP.rows().map(r => r.id)))")
             pg.click("#df-host #ft-diff [data-dc='lost']"); lib.wait_for_js(pg, rows + " === '1'")
             assert pg.get_attribute("#df-host #ft-diff [data-dc='lost']", "aria-pressed") == "true"
             pg.click("#df-host #ft-diff [data-dc='kept']"); lib.wait_for_js(pg, rows + " === '2,4'")
             assert pg.get_attribute("#df-host #ft-diff [data-dc='lost']", "aria-pressed") == "false"
             pg.click("#df-host #ft-diff [data-dc='kept']"); lib.wait_for_js(pg, rows + " === '1,2,3,4'")
+            assert pg.evaluate("markers") == [[1], [2, 4], [1, 2, 3, 4]]
         step("a chip keeps the rows of its class, another chip moves, a second click shows all", filt)
         def close():
             pg.click("#df-host #ft-diff [data-dc='split']"); lib.wait_for_js(pg, rows + " === '3'")
             pg.click("#df-host #ft-diff [data-dx]"); lib.wait_for_js(pg, rows + " === '1,2,3,4'")
             assert pg.locator("#df-host #ft-diff").is_hidden()
+            assert pg.evaluate("markers.slice(-2)") == [[3], [1, 2, 3, 4]]
         step("× closes the comparison and shows every row again", close)
         def error():
             with pg.expect_file_chooser() as fc: pg.click("#df-host #ft-diffb")
@@ -87,6 +91,18 @@ try:
             lib.wait_for_js(pg, "/err.tablediff.files/.test(document.querySelector('#df-host #ft-why').textContent)")
             assert pg.locator("#df-host #ft-diff").is_hidden() and pg.locator("#df-host #ft-diffb").is_enabled()
         step("an error of the engine is shown and the button works again", error)
+        def detached():
+            assert pg.evaluate("""async () => {
+                const mod = await import(new URL('mzfinder/lazy/feature-diff.js', window.QTOOLS.ctx.base).href);
+                const box = document.createElement('div'); box.innerHTML = '<div class="ft-bar"></div>';
+                document.body.append(box);
+                let calls = 0;
+                const view = mod.mount(box, {session:{diff: () => { calls++; }}});
+                const pending = view.compare({arrayBuffer: async () => new ArrayBuffer(8)});
+                box.remove(); await pending;
+                return calls === 0;
+            }""")
+        step("a closed table stops before dispatching its comparison", detached)
         b.close()
 finally:
     srv.terminate()

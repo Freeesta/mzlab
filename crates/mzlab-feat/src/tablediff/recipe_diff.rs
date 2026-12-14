@@ -2,8 +2,13 @@
 //! (`align.ion.ppm`), struct by struct, and the paths whose values differ are listed. A value that is not a struct (a list, `Some(..)`) stays whole.
 
 /// The leaves of one value written by `{:?}`, with their paths under `path`.
-fn leaves(path: &str, s: &str, out: &mut Vec<(String, String)>) {
+fn leaves(remaining: usize, path: &str, s: &str, out: &mut Vec<(String, String)>) {
     let s = s.trim();
+    // Keep unusually deep settings as one value, so changes remain visible.
+    if remaining == 0 {
+        out.push((path.to_owned(), s.to_owned()));
+        return;
+    }
     // `Name { a: 1, b: Other { .. } }`: a struct whose fields are opened one by one
     let open = s
         .find(" { ")
@@ -36,7 +41,7 @@ fn leaves(path: &str, s: &str, out: &mut Vec<(String, String)>) {
         .filter(|x| !x.is_empty() && *x != "..")
     {
         match part.split_once(": ") {
-            Some((name, v)) => leaves(&format!("{path}.{name}"), v, out),
+            Some((name, v)) => leaves(remaining - 1, &format!("{path}.{name}"), v, out),
             None => out.push((path.to_string(), s.to_string())),
         }
     }
@@ -47,7 +52,7 @@ fn flat(text: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         match line.split_once('=') {
-            Some((name, v)) if !name.contains(' ') => leaves(name, v, &mut out),
+            Some((name, v)) if !name.contains(' ') => leaves(32, name, v, &mut out),
             _ => out.push((line.to_string(), String::new())),
         }
     }
@@ -61,19 +66,57 @@ pub fn differ(a: &str, b: &str) -> Vec<(String, Option<String>, Option<String>)>
         return Vec::new();
     }
     let (fa, fb) = (flat(a), flat(b));
-    let get =
-        |f: &[(String, String)], k: &str| f.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+    let index = |rows: &[(String, String)]| {
+        use crate::sortc::SortC;
+        let mut order: Vec<usize> = (0..rows.len()).collect();
+        order.sortc_by(|&i, &j| rows[i].0.cmp(&rows[j].0).then(i.cmp(&j)));
+        order
+    };
+    let first = |rows: &[(String, String)], order: &[usize], key: &str| {
+        let pos = order.partition_point(|&i| rows[i].0.as_str() < key);
+        order.get(pos).copied().filter(|&i| rows[i].0 == key)
+    };
+    let (ia, ib) = (index(&fa), index(&fb));
     let mut out = Vec::new();
     for (k, v) in &fa {
-        let w = get(&fb, k);
+        let w = first(&fb, &ib, k).map(|i| fb[i].1.clone());
         if w.as_deref() != Some(v.as_str()) {
             out.push((k.clone(), Some(v.clone()), w));
         }
     }
     for (k, v) in &fb {
-        if get(&fa, k).is_none() {
+        if first(&fa, &ia, k).is_none() {
             out.push((k.clone(), None, Some(v.clone())));
         }
     }
     out
+}
+
+#[test]
+fn nested_values_remain_comparable_at_the_depth_limit() {
+    let nested = |n| {
+        format!(
+            "settings={}{}{}",
+            "Item { value: ".repeat(35),
+            n,
+            " }".repeat(35)
+        )
+    };
+    let diff = differ(&nested(1), &nested(2));
+    assert_eq!(diff.len(), 1);
+    assert_eq!(diff[0].0.matches(".value").count(), 32);
+    assert!(diff[0].1.as_deref().unwrap().contains("value: 1"));
+    assert!(diff[0].2.as_deref().unwrap().contains("value: 2"));
+}
+
+#[test]
+fn indexed_diff_keeps_first_match_and_source_order() {
+    assert_eq!(
+        differ("z=1\na=2", "a=2\na=3\nb=4\nc=5"),
+        vec![
+            ("z".into(), Some("1".into()), None),
+            ("b".into(), None, Some("4".into())),
+            ("c".into(), None, Some("5".into())),
+        ]
+    );
 }

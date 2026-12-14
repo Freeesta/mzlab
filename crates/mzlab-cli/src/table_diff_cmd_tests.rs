@@ -57,6 +57,9 @@ fn each_failure_has_its_exit_code() {
     assert_eq!(code(&[&a]), 2, "one table");
     assert_eq!(code(&[&a, &b, "--set", "nope=1"]), 2, "unknown parameter");
     assert_eq!(code(&[&a, &b, "--format", "tsv"]), 2);
+    assert_eq!(code(&[&a, &b, "--json", "--format", "csv"]), 2);
+    assert_eq!(code(&[&a, &b, "--format", "csv", "--json"]), 2);
+    assert_eq!(code(&[&a, &b, "--format", "json", "--json"]), 0);
     assert_eq!(
         code(&[&a, &b, "--out", &a]),
         2,

@@ -1,5 +1,5 @@
 //! `table_diff`: what changed between two `.mzfeat` of the same files (`tablediff/1` or its CSV), the engine of `mzlab-cli table diff` and of the
-//! app route `feat/tablediff` (`mzlab_feat::tablediff::table_diff`). Both tables are read by offsets, as the other exports read one.
+//! app route `feat/table (kind=diff)` (`mzlab_feat::tablediff::table_diff`). Both tables are read by offsets, as the other exports read one.
 
 use js_sys::Function;
 use wasm_bindgen::prelude::*;

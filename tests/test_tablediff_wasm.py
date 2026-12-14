@@ -1,6 +1,6 @@
 """`tablediff/1` in the browser: the export `table_diff` of the table .wasm (through Node, reading the tables by offset as the worker does) gives the bytes
 of `mzlab-cli table diff` and of the engine golden (crates/mzlab-feat/tests/data/tablediff, written by `mzlab-feat/tests/tablediff.rs`); the app route
-`feat/tablediff` is the third leg (`crates/mzlab-desktop/src/feat_tablediff_tests.rs`). Skipped without cargo, wasm-bindgen or node on a local machine; in
+`feat/table (kind=diff)` is the third leg (`crates/mzlab-desktop/src/feat_tablediff_tests.rs`). Skipped without cargo, wasm-bindgen or node on a local machine; in
 CI it fails instead."""
 import json
 import subprocess

@@ -60,6 +60,15 @@ pub(crate) struct Side {
     pub shas: Vec<String>,
     pub recipe: String,
     pub unit: bool,
+    pub invalid: usize,
+    pub damaged_areas: usize,
+}
+
+fn usable(t: &Aligned, r: usize) -> bool {
+    t.mz[r].is_finite()
+        && t.mz[r] > 0.0
+        && t.rt[r].is_finite()
+        && t.q3.get(r).is_none_or(|x| x.is_finite())
 }
 
 fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
@@ -68,6 +77,27 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
             .with("table", which)
             .with("detail", e.key.to_string())
     })?;
+    // The store checks each byte range independently. Matching also needs one shared shape.
+    let rows = t.len();
+    let cells = t.area.len();
+    if t.rt.len() != rows
+        || (!t.q3.is_empty() && t.q3.len() != rows)
+        || rows.checked_mul(t.n_files) != Some(cells)
+        || t.state.len() != cells
+        || t.height.len() != cells
+        || t.apex_rt.len() != cells
+        || t.width.len() != cells
+    {
+        return Err(Error::new("err.tablediff.table")
+            .with("table", which)
+            .with("detail", "inconsistent row or cell counts"));
+    }
+    let invalid = (0..t.len()).filter(|&r| !usable(&t, r)).count();
+    if invalid > 0 && invalid == t.len() {
+        return Err(Error::new("err.tablediff.table")
+            .with("table", which)
+            .with("detail", format!("{invalid} rows with invalid coordinates")));
+    }
     let recipe = meta
         .get("recipe")
         .and_then(Value::str)
@@ -75,6 +105,13 @@ fn side<R: ReadAt>(r: &mut R, size: u64, which: &str) -> Result<Side> {
         .to_string();
     let origin = origin_from_meta(&meta);
     Ok(Side {
+        invalid,
+        damaged_areas: t
+            .area
+            .iter()
+            .zip(&t.state)
+            .filter(|(v, state)| !v.is_finite() && !matches!(**state, CELL_ABSENT | CELL_NA))
+            .count(),
         unit: crate::recipe::is_unit_text(&recipe),
         names: input_names(&meta),
         // a file without its SHA-256 is known by its name
@@ -129,42 +166,66 @@ pub fn params_of(text: &str, unit: bool) -> Result<(Params, Vec<&'static str>)> 
 }
 
 /// Sum of the areas of row `r` over the files where it has a value.
-pub(crate) fn row_area(t: &Aligned, r: usize) -> f64 {
+pub(crate) fn row_area(t: &Aligned, r: usize) -> Option<f64> {
     let nf = t.n_files;
     (0..nf)
         .filter(|&k| !matches!(t.state[r * nf + k], CELL_ABSENT | CELL_NA))
         .map(|k| t.area[r * nf + k])
-        .filter(|a| a.is_finite())
+        .map(|a| a.is_finite().then_some(a))
         .sum()
 }
 
+fn kind_by_hash<'a>(samples: &'a [Sample], hash: &str, name: &str) -> Option<&'a str> {
+    let mut matching = samples.iter().filter(|x| x.sha256 == hash);
+    let first = matching.next()?;
+    if matching.next().is_none() {
+        return Some(&first.kind);
+    }
+    let mut exact = samples
+        .iter()
+        .filter(|x| x.sha256 == hash && x.file == name);
+    let row = exact.next()?;
+    exact.next().is_none().then_some(row.kind.as_str())
+}
+
 /// Rows of `s` at the blank level under `samples` (`None` without both a blank and a sample among its files).
-fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<bool>> {
+/// A row is unknown if any contributing blank or sample was not measured.
+fn blank_level(s: &Side, samples: &[Sample], fold: f64) -> Option<Vec<Option<bool>>> {
     let kind = |k: usize| {
-        samples
-            .iter()
-            .find(|x| x.file == s.names[k])
-            .map(|x| x.kind.as_str())
+        let sha = s.shas.get(k).filter(|h| !h.is_empty() && *h != &s.names[k]);
+        if let Some(hash) = sha
+            && samples.iter().any(|x| &x.sha256 == hash)
+        {
+            return kind_by_hash(samples, hash, &s.names[k]);
+        }
+        let mut exact = samples.iter().filter(|x| x.file == s.names[k]);
+        let x = exact.next()?;
+        (exact.next().is_none() && (sha.is_none() || x.sha256.is_empty()))
+            .then_some(x.kind.as_str())
     };
     let blank: Vec<usize> = (0..s.names.len())
         .filter(|&k| kind(k) == Some("blank"))
         .collect();
     let sample: Vec<usize> = (0..s.names.len())
-        .filter(|&k| !matches!(kind(k), Some("blank") | None))
+        .filter(|&k| !matches!(kind(k), Some("blank" | "dark") | None))
         .collect();
     if blank.is_empty() || sample.is_empty() || s.names.len() != s.t.n_files {
         return None;
     }
     let nf = s.t.n_files;
     let top = |r: usize, ks: &[usize]| {
-        ks.iter()
-            .filter(|&&k| !matches!(s.t.state[r * nf + k], CELL_ABSENT | CELL_NA))
-            .map(|&k| s.t.area[r * nf + k])
-            .fold(0.0f64, |m, a| if a.is_finite() { m.max(a) } else { m })
+        ks.iter().try_fold(0.0f64, |m, &k| {
+            let i = r * nf + k;
+            match s.t.state[i] {
+                CELL_NA => None,
+                CELL_ABSENT => Some(m),
+                _ => s.t.area[i].is_finite().then(|| m.max(s.t.area[i])),
+            }
+        })
     };
     Some(
         (0..s.t.len())
-            .map(|r| top(r, &blank) * fold >= top(r, &sample))
+            .map(|r| Some(top(r, &blank)? * fold >= top(r, &sample)?))
             .collect(),
     )
 }

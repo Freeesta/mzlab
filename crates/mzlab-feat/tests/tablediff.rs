@@ -1,5 +1,5 @@
 //! `table diff` (`tablediff/1`): two synthetic tables of the same five files (one blank, four samples) holding one case of each class, with a recipe
-//! value changed; the committed tables and outputs are the shared golden of the engine, the CLI (`table diff`), the app (`feat/tablediff`) and the
+//! value changed; the committed tables and outputs are the shared golden of the engine, the CLI (`table diff`), the app (`feat/table (kind=diff)`) and the
 //! `table` `.wasm` (`tests/test_tablediff_wasm.py`). `MZLAB_UPDATE_TABLEDIFF=1 cargo test -p mzlab-feat --test tablediff` rewrites them.
 mod version_free;
 use version_free::version_free;
@@ -226,4 +226,165 @@ fn the_golden_text_is_the_engine_text() {
         "MZLAB_UPDATE_TABLEDIFF=1 rewrites it"
     );
     assert_eq!(csv.as_bytes(), read("tablediff.csv"));
+}
+
+#[test]
+fn invalid_coordinates_are_refused() {
+    let bad = file(
+        &table(&[(200.0, f64::NAN, UP)]),
+        &Recipe::default(),
+        &"9".repeat(64),
+    );
+    let err = diff(&bad, &bad, "", "", false).unwrap_err();
+    assert_eq!(err.key, "err.tablediff.table");
+}
+
+#[test]
+fn hashed_sample_roles_ignore_dark_areas() {
+    let inputs: Vec<_> = (0..FILES)
+        .map(|k| (format!("renamed{k}.mzML"), format!("{k}").repeat(64)))
+        .collect();
+    let mut roles = mzlab_feat::samples::propose(&inputs);
+    for (s, kind) in roles
+        .iter_mut()
+        .zip(["blank", "sample", "dark", "dark", "dark"])
+    {
+        s.kind = kind.into();
+    }
+    let make = |blank| {
+        file(
+            &table(&[(200.0, 5.0, [blank, 100.0, 1000.0, 1000.0, 1000.0])]),
+            &Recipe::default(),
+            &"4".repeat(64),
+        )
+    };
+    let doc = diff(
+        &make(10.0),
+        &make(40.0),
+        "",
+        &mzlab_feat::samples::to_json(&roles),
+        false,
+    )
+    .unwrap();
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    assert_eq!(
+        v.get("counts").unwrap().get("blank_changed").unwrap().f64(),
+        Some(1.0)
+    );
+}
+
+#[test]
+fn keep_valid_rows_and_report_exclusions() {
+    let a = file(
+        &table(&[(200.0, f64::NAN, UP), (250.0, 5.0, UP)]),
+        &Recipe::default(),
+        &"9".repeat(64),
+    );
+    let b = file(
+        &table(&[(250.0, 5.0, UP)]),
+        &Recipe::default(),
+        &"9".repeat(64),
+    );
+    let doc = diff(&a, &b, "", "", false).unwrap();
+    assert!(doc.contains("invalid coordinates: A=1, B=0"));
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    let counts = v.get("counts").unwrap();
+    assert_eq!(counts.get("kept").unwrap().f64(), Some(1.0));
+    assert_eq!(counts.get("lost").unwrap().f64(), Some(0.0));
+    assert!(diff(&b, &a, "", "", true)
+        .unwrap()
+        .contains("invalid coordinates: A=0 B=1"));
+}
+
+#[test]
+fn damaged_valued_cells_do_not_imply_a_change_in_area() {
+    use mzlab_feat::table::{CELL_ABSENT, CELL_NA};
+    let mut t = table(&[(200.0, 5.0, UP)]);
+    let encode = |t: &Aligned| file(t, &Recipe::default(), &"9".repeat(64));
+    let b = encode(&t);
+    t.area[1] = f64::NAN;
+    t.area[2] = f64::INFINITY;
+    t.area[3] = f64::NAN;
+    t.state[2] = CELL_ABSENT;
+    t.state[3] = CELL_NA;
+    let a = encode(&t);
+    let doc = diff(&a, &b, r#"{"list_kept":1}"#, "", false).unwrap();
+    assert!(doc.contains("non-finite areas: A=1, B=0"));
+    assert!(doc.contains(r#""area_pct":null"#));
+    assert!(doc.contains(r#""pairs":0"#));
+    let csv = diff(&b, &a, "", "", true).unwrap();
+    assert!(csv.contains("non-finite areas: A=0 B=1"));
+    assert!(csv.trim_end().ends_with(','));
+}
+
+#[test]
+fn same_hashes_with_swapped_filenames_preserve_roles() {
+    let a = table(&[(200.0, 5.0, [100.0, 1000.0, 1000.0, 1000.0, 1000.0])]);
+    let mut o = Origin {
+        inputs: NAMES
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.to_string(), i.to_string().repeat(64)))
+            .collect(),
+        ..Origin::default()
+    };
+    let mut roles = mzlab_feat::samples::propose(&o.inputs);
+    for (i, s) in roles.iter_mut().enumerate() {
+        s.kind = if i == 0 { "blank" } else { "sample" }.into();
+    }
+    let before = write_table(&a, &Recipe::default(), &o);
+    o.inputs[0].0 = NAMES[1].into();
+    o.inputs[1].0 = NAMES[0].into();
+    let after = write_table(&a, &Recipe::default(), &o);
+    let doc = diff(
+        &before,
+        &after,
+        "",
+        &mzlab_feat::samples::to_json(&roles),
+        false,
+    )
+    .unwrap();
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    assert_eq!(
+        v.get("counts").unwrap().get("kept").unwrap().f64(),
+        Some(1.0)
+    );
+}
+
+#[test]
+fn widened_many_to_many_links_remain_ambiguous() {
+    let make = |rt| {
+        file(
+            &table(&vec![(200.0, rt, UP); 256]),
+            &Recipe::default(),
+            &"4".repeat(64),
+        )
+    };
+    let doc = diff(&make(5.0), &make(5.2), "", "", false).unwrap();
+    let v = mzlab_core::json::parse(doc.as_bytes()).unwrap();
+    let counts = v.get("counts").unwrap();
+    assert_eq!(counts.get("moved").unwrap().f64(), Some(0.0));
+    assert_eq!(counts.get("lost").unwrap().f64(), Some(256.0));
+    assert_eq!(counts.get("gained").unwrap().f64(), Some(256.0));
+}
+
+#[test]
+fn unmeasured_is_not_a_drop_in_area_but_absence_is() {
+    use mzlab_feat::table::{CELL_ABSENT, CELL_NA};
+    let encode = |t: &Aligned| file(t, &Recipe::default(), &"9".repeat(64));
+    let mut t = table(&[(200.0, 5.0, [100.0, 200.0, 0.0, 0.0, 0.0])]);
+    let full = encode(&t);
+    t.area[0] = f64::NAN;
+    t.state[0] = CELL_NA;
+    let partial = encode(&t);
+    for (a, b) in [(&full, &partial), (&partial, &full)] {
+        let doc = diff(a, b, r#"{"list_kept":1}"#, "", false).unwrap();
+        assert!(doc.contains(r#""area_change":{"pairs":0,"median_pct":null}"#));
+        assert!(doc.contains(r#""area_pct":null"#));
+        assert!(doc.contains("unmeasured cells"));
+        assert!(diff(a, b, "", "", true).unwrap().trim_end().ends_with(','));
+    }
+    t.state[0] = CELL_ABSENT;
+    let doc = diff(&full, &encode(&t), "", "", false).unwrap();
+    assert!(doc.contains(r#""area_change":{"pairs":1,"median_pct":-33.33}"#));
 }

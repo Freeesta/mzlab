@@ -120,9 +120,28 @@ fn head(o: &mut Out, a: &Side, b: &Side, p: &Params, how: &How) {
     );
 }
 
+fn coverage_note(a: &Side, b: &Side) -> Option<&'static str> {
+    [a, b]
+        .iter()
+        .any(|s| s.t.state.contains(&super::CELL_NA))
+        .then_some("Area changes omitted for groups with unmeasured cells in either table.")
+}
+
 /// Every automatic choice, in words.
 fn choices(a: &Side, b: &Side, p: &Params, how: &How) -> Vec<String> {
     let mut choices: Vec<String> = Vec::new();
+    if let Some(note) = coverage_note(a, b) {
+        choices.push(note.to_string());
+    }
+    if a.invalid != 0 || b.invalid != 0 {
+        choices.push(format!(
+            "excluded rows with invalid coordinates: A={}, B={}",
+            a.invalid, b.invalid
+        ));
+    }
+    if a.damaged_areas + b.damaged_areas > 0 {
+        choices.push(format!("non-finite areas: A={}, B={}. Affected groups use unweighted centres and omit area changes.", a.damaged_areas, b.damaged_areas));
+    }
     if a.unit && b.unit && !how.written.contains(&"da") {
         choices.push(format!("da {}: both tables are unit resolution", p.da));
     }
@@ -198,6 +217,21 @@ fn cell(v: Option<f64>, nd: usize) -> String {
 /// The CSV of the groups, every group (kept too): `class,a_ids,b_ids,mz,rt,d_mz_ppm,d_rt,area_pct`, ids joined by `;`.
 pub fn csv(a: &Side, b: &Side, groups: &[Group]) -> String {
     let mut s = String::from("class,a_ids,b_ids,mz,rt,d_mz_ppm,d_rt,area_pct\n");
+    if a.invalid != 0 || b.invalid != 0 {
+        s += &format!(
+            "# excluded rows with invalid coordinates: A={} B={}\n",
+            a.invalid, b.invalid
+        );
+    }
+    if a.damaged_areas + b.damaged_areas > 0 {
+        s += &format!(
+            "# non-finite areas: A={} B={}. Affected percentages omitted.\n",
+            a.damaged_areas, b.damaged_areas
+        );
+    }
+    if let Some(note) = coverage_note(a, b) {
+        s += &format!("# {note}\n");
+    }
     let join = |t: &crate::aligned::Aligned, rows: &[usize]| {
         rows.iter()
             .map(|&r| t.id(r).to_string())

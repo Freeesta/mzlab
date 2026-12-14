@@ -54,3 +54,113 @@ fn the_parameters_take_numbers_and_flags_and_refuse_the_rest() {
         );
     }
 }
+
+#[test]
+fn shared_hash_requires_an_unambiguous_matching_name() {
+    let hash = "a".repeat(64);
+    let files = [
+        ("a.mzML".into(), hash.clone()),
+        ("b.mzML".into(), hash.clone()),
+    ];
+    let mut samples = crate::samples::propose(&files);
+    samples[0].kind = "blank".into();
+    samples[1].kind = "sample".into();
+    assert_eq!(kind_by_hash(&samples, &hash, "a.mzML"), Some("blank"));
+    assert_eq!(kind_by_hash(&samples, &hash, "b.mzML"), Some("sample"));
+    assert_eq!(kind_by_hash(&samples, &hash, "other"), None);
+    samples[1].file = "a.mzML".into();
+    assert_eq!(kind_by_hash(&samples, &hash, "a.mzML"), None);
+}
+
+#[test]
+fn blank_change_requires_measured_blanks_and_samples() {
+    use crate::aligned::CELL_DETECTED;
+    let files = [
+        ("blank".into(), String::new()),
+        ("sample".into(), String::new()),
+    ];
+    let mut samples = crate::samples::propose(&files);
+    samples[0].kind = "blank".into();
+    samples[1].kind = "sample".into();
+    let make = |state: [u8; 2], area: [f64; 2]| Side {
+        t: Aligned {
+            n_files: 2,
+            mz: vec![200.0],
+            rt: vec![5.0],
+            area: area.to_vec(),
+            state: state.to_vec(),
+            ..Aligned::default()
+        },
+        names: vec!["blank".into(), "sample".into()],
+        shas: Vec::new(),
+        recipe: String::new(),
+        unit: false,
+        invalid: 0,
+        damaged_areas: 0,
+    };
+    let class = |a: &Side, b: &Side| {
+        let x = blank_level(a, &samples, DEFAULT.blank_fold);
+        let y = blank_level(b, &samples, DEFAULT.blank_fold);
+        match_rows::groups(&a.t, &b.t, &DEFAULT, (x.as_deref(), y.as_deref()))[0].class
+    };
+    let sample = make([CELL_DETECTED; 2], [100.0, 1000.0]);
+    let absent = make([CELL_DETECTED, CELL_ABSENT], [100.0, f64::NAN]);
+    let no_sample = make([CELL_DETECTED, CELL_NA], [100.0, f64::NAN]);
+    let no_blank = make([CELL_NA, CELL_DETECTED], [f64::NAN, 1000.0]);
+    assert_eq!(class(&sample, &absent), Class::BlankChanged);
+    assert_eq!(class(&sample, &no_sample), Class::Kept);
+    assert_eq!(class(&no_blank, &absent), Class::Kept);
+}
+
+#[test]
+fn inconsistent_table_dimensions_are_rejected_before_matching() {
+    use crate::aligned::CELL_DETECTED;
+    use crate::recipe::Recipe;
+    use crate::store::{write_table, Origin};
+
+    let valid = Aligned {
+        n_files: 2,
+        mz: vec![200.0],
+        rt: vec![5.0],
+        area: vec![100.0, 200.0],
+        state: vec![CELL_DETECTED; 2],
+        height: vec![10.0; 2],
+        apex_rt: vec![5.0; 2],
+        width: vec![0.1; 2],
+        ..Aligned::default()
+    };
+    let read = |t: &Aligned| {
+        let mut bytes = write_table(t, &Recipe::default(), &Origin::default());
+        let size = bytes.len() as u64;
+        side(&mut bytes, size, "B")
+    };
+    assert!(read(&valid).is_ok());
+    for bad in [
+        Aligned {
+            area: vec![100.0],
+            ..valid.clone()
+        },
+        Aligned {
+            state: vec![CELL_DETECTED],
+            ..valid.clone()
+        },
+        Aligned {
+            width: vec![0.1; 3],
+            ..valid.clone()
+        },
+        Aligned {
+            rt: Vec::new(),
+            ..valid.clone()
+        },
+        Aligned {
+            q3: vec![50.0; 2],
+            ..valid
+        },
+    ] {
+        let Err(err) = read(&bad) else {
+            panic!("inconsistent table accepted");
+        };
+        assert_eq!(err.key, "err.tablediff.table");
+        assert!(err.params.contains(&("table", "B".into())));
+    }
+}

@@ -1,5 +1,5 @@
 //! `mzlab-cli table diff`: what changed between two feature tables of the same files (`tablediff/1` or its CSV). One engine,
-//! `mzlab_feat::tablediff::table_diff`: the same bytes as the export `table_diff` of the `table` `.wasm` and the app route `feat/tablediff`.
+//! `mzlab_feat::tablediff::table_diff`: the same bytes as the export `table_diff` of the `table` `.wasm` and the app route `feat/table (kind=diff)`.
 
 use mzlab_core::error::Error;
 
@@ -55,11 +55,9 @@ fn params(sets: &[&str]) -> Result<String, Outcome> {
 }
 
 pub(crate) fn run(args: Vec<String>) -> Outcome {
-    let p = match crate::extract::parse(
-        args,
-        &["--set", "--out", "--samples", "--format"],
-        &["--json"],
-    ) {
+    // The shared argument parser consumes --json without recording it.
+    let json = args.iter().any(|a| a == "--json");
+    let p = match crate::extract::parse(args, &["--set", "--out", "--samples", "--format"], &[]) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -69,7 +67,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     }
     let csv = match p.get("--format") {
         None | Some("json") => false,
-        Some("csv") if !p.flag("--json") => true,
+        Some("csv") if !json => true,
         Some("csv") => return usage("--json and --format csv: one of the two"),
         Some(f) => return usage(&format!("--format {f}: json or csv")),
     };
@@ -95,7 +93,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         std::fs::read(path)
             .map_err(|e| Outcome::fail_error(&crate::error_text::file_error(path, &e)))
     };
-    let (ba, bb) = match (read(&p.pos[0]), read(&p.pos[1])) {
+    let (mut ba, mut bb) = match (read(&p.pos[0]), read(&p.pos[1])) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(o), _) | (_, Err(o)) => return o,
     };
@@ -103,14 +101,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(s) => s.unwrap_or_default(),
         Err(o) => return o,
     };
-    let go = |csv: bool| {
-        mzlab_feat::tablediff::table_diff(
-            (&mut ba.clone(), ba.len() as u64),
-            (&mut bb.clone(), bb.len() as u64),
-            &params,
-            &samples,
-            csv,
-        )
+    let (na, nb) = (ba.len() as u64, bb.len() as u64);
+    let mut go = |csv: bool| {
+        mzlab_feat::tablediff::table_diff((&mut ba, na), (&mut bb, nb), &params, &samples, csv)
     };
     let doc = match go(false) {
         Ok(d) => d,
@@ -125,7 +118,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         format!("{doc}\n")
     };
     let mut done = crate::emit(text, &out);
-    done.stderr = summary(&doc) + "\n";
+    if done.code == 0 {
+        done.stderr = summary(&doc) + "\n";
+    }
     done
 }
 
