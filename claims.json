@@ -126,6 +126,7 @@
   },
   "XIC-LENS-PRECURSOR-FLAG": {
     "branch": "claude/xic-lens-precursor",
+    "checkout": "8b9c43c42da443a295611c10f1c1988e",
     "expires": 1797286335,
     "owner": "Claude",
     "paths": [
