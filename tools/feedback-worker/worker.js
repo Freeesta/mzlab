@@ -1,8 +1,10 @@
 // Cloudflare Worker «mzlab-feedback»: one JSON POST {kind, title, body} of the report panel (mzlab/web/bug-report.js) -> one labelled issue of
-// Freeesta/mzlab. Secret GITHUB_TOKEN (fine-grained, Issues: write, this repo only); bindings RATE, RATE_ALL, CAP (wrangler.toml). Logs nothing.
+// Freeesta/mzlab, opened by a GitHub App when its secrets are set (github-app.js), else with GITHUB_TOKEN; bindings RATE, RATE_ALL, CAP. Logs nothing.
 // Origin is only a browser courtesy (any script forges it). Three limits stop a flood: per IP (an IPv6 /64 counts as one), for everyone per
 // minute, and a hard number of issues per UTC day (CAP, one Durable Object: the only count that many IPs together cannot pass). The text is
 // defanged so an issue cannot notify a person (@name), link another issue (#123) or carry a live link; GitHub's error text is never echoed.
+import { bearer } from "./github-app.js";
+
 const REPO = "Freeesta/mzlab";
 // the site, a local copy, and the desktop app (its page origins as crates/mzlab-desktop/src/links.rs APP_ORIGINS lists them)
 const ORIGINS = ["https://freeesta.github.io", "http://127.0.0.1", "http://localhost", "tauri://localhost", "http://tauri.localhost",
@@ -94,9 +96,11 @@ export default {
     if (!(await today(env))) return reply(o, 429, { error: "daily limit" });
     let r;
     try {
+      const token = await bearer(env);
+      if (!token) return reply(o, 502, { error: "github refused" });
       r = await fetch(`https://api.github.com/repos/${REPO}/issues`, {
         method: "POST",
-        headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, "user-agent": "mzlab-feedback", accept: "application/vnd.github+json", "content-type": "application/json" },
+        headers: { authorization: `Bearer ${token}`, "user-agent": "mzlab-feedback", accept: "application/vnd.github+json", "content-type": "application/json" },
         body: JSON.stringify({ title, body: body + "\n\n_Sent from the form, no account._", labels: [kind, "from-form"] }),
       });
     } catch (_) { return reply(o, 502, { error: "github unreachable" }); }
