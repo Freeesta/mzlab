@@ -29,6 +29,7 @@
   },
   "MSNTREE-DDA-MESSAGE": {
     "branch": "claude/msntree-dda-message",
+    "checkout": "ff322320227f435da4e357cb9f600227",
     "expires": 1797290672,
     "owner": "Claude",
     "paths": [
