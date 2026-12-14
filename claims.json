@@ -11,6 +11,7 @@
   },
   "ORG-MOVE-PREP": {
     "branch": "claude/org-move-prep",
+    "checkout": "89e47accfddd40d8a926fa6fc6c2f47a",
     "expires": 1797284460,
     "owner": "Claude",
     "paths": [
