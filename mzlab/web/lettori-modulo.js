@@ -59,6 +59,11 @@ const LETTORI_MOD = {
   async variante(/** @type {Blob & { name?: string }} */ f) {
     if (!/\.mzml$/i.test(f.name || "")) return "";
     try {
+      // UTF-16 (BOM or `<` with a zero byte) or a prolog that names another encoding: the module transcodes it first
+      const h = new Uint8Array(await f.slice(0, 256).arrayBuffer());
+      if ((h[0] === 255 && h[1] === 254) || (h[0] === 254 && h[1] === 255) || (h[0] === 60 && h[1] === 0) || (h[0] === 0 && h[1] === 60)) return "aperti";
+      const enc = /^[^>]*<\?xml[^>]*encoding\s*=\s*["']([^"']+)/i.exec(String.fromCharCode(...h));
+      if (enc && !/^(utf-?8|us-ascii|ascii)$/i.test(enc[1])) return "aperti";
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
         if (NUMPRESS.test(text)) return text.includes("<mzML") ? "aperti" : "";
