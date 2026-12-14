@@ -23,6 +23,7 @@
   },
   "DRAW-VARIABLE-POLISH": {
     "branch": "claude/variable-bond-polish",
+    "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
     "expires": 1797303942,
     "owner": "Claude",
     "paths": [
