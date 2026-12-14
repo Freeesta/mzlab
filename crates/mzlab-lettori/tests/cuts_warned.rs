@@ -86,3 +86,36 @@ fn a_shimadzu_file_cut_before_its_directory_is_cut_short() {
         assert!(told > 0, "{name}: no cut before the directory");
     }
 }
+
+/// A copy cut inside its raw data, whole in header, directory and FAT, opens with the records it holds and counts the rest as missing (`warn.file.truncated`).
+#[test]
+fn a_shimadzu_file_cut_in_its_data_opens_partly() {
+    for (name, file) in [("x.qgd", common::shimadzu::qgd_with(8, true))] {
+        let (whole, _) = read(name, &file).unwrap();
+        let partly = (0..file.len())
+            .step_by(16)
+            .filter_map(|cut| read(name, &file[..cut]).ok())
+            .filter(|(have, missing)| !have.is_empty() && have.len() < whole.len() && *missing > 0)
+            .count();
+        assert!(partly > 0, "{name}: no cut opened with part of its scans");
+    }
+}
+
+/// A copy cut after its records, in a stream that is no record (here the last one), still reads every scan and says that it lost a stream.
+#[test]
+fn a_shimadzu_file_that_lost_only_a_side_stream_says_so() {
+    let file = common::shimadzu::qgd_with(8, false);
+    let mut told = 0;
+    for cut in (0..file.len()).step_by(16) {
+        let Ok(mut l) = mzlab_lettori::open(fs("x.qgd", &file[..cut]), &Limits::sito()) else {
+            continue;
+        };
+        let loss = l.losses(0).unwrap();
+        if l.index(0).unwrap().len() == 13 && loss.partial() {
+            assert_eq!(loss.unit, "streams", "cut at {cut}");
+            assert_eq!(loss.cause, "warn.file.truncated");
+            told += 1;
+        }
+    }
+    assert!(told > 0, "no cut lost only a side stream");
+}
