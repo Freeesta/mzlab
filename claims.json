@@ -23,6 +23,7 @@
   },
   "PUBLICATION-LEGAL": {
     "branch": "codex/publication-legal",
+    "checkout": "883970b552b9444abac1bf0a813d72c2",
     "expires": 1797343588,
     "owner": "Codex",
     "paths": [
