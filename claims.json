@@ -25,6 +25,27 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
+  "ERR-REPORT-CLI": {
+    "branch": "claude/err-report-cli",
+    "expires": 1797265548,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/docs.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/cmd/report.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/manual/SUMMARY.md",
+      "docs/manual/cli/ref-report.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/report-1.json",
+      "tests/test_report_cli.py",
+      "tools/manual_cli.py"
+    ]
+  },
   "NIGHT-DRAW-TESTS": {
     "branch": "claude/night-draw-tests",
     "checkout": "58726a4be2a64ef68851143cceae13ec",
