@@ -20,19 +20,6 @@
       "tools/moved_stub"
     ]
   },
-  "UI-DATA-ICONS": {
-    "branch": "codex/ui-data-icons",
-    "checkout": "af8c4be276e54f4e8cc55bd0c4e0391f",
-    "expires": 1797350164,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app.css",
-      "mzlab/web/explore.js",
-      "mzlab/web/icons-modi.js",
-      "mzlab/web/index.html",
-      "tests_e2e/e2e_data_icons.py"
-    ]
-  },
   "UI-PANEL-CAPABILITIES": {
     "branch": "codex/ui-panel-capabilities",
     "checkout": "3040adbfcb0e467a9e38a67f89eed57f",
