@@ -94,6 +94,7 @@ function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
 function ricOpenTab(/** @type {any} */ a, /** @type {boolean} */ hr) {
   if (a.tab === "lists") { if (window.LISTE) LISTE.open({ mz: a.mz, hr }); return; }
   if (!window.BARRA) return;
+  if (a.unit && window.KMD) KMD.setUnit(a.unit);
   BARRA.setTab(a.tab, a.q != null ? { q: a.q } : {});
   if (a.f) setTimeout(() => { const i = /** @type {HTMLInputElement | null} */ (document.querySelector("#calcin")); if (i) { i.value = a.f; i.dispatchEvent(new Event("input", { bubbles: true })); } }, 120);
 }
