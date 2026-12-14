@@ -359,11 +359,11 @@ SH = str(HERE / "shots") + "/"
 os.makedirs(SH, exist_ok=True)
 def mz(f): return str(MZ / f"{f}.mzML")
 def wasm_cap(man: dict, key: str) -> int:
-    """Cap in bytes of the .wasm of the manifest key `key`: the `tetto` of the module in tools/moduli/ that lists the key (a fused module has one cap for all its keys)."""
+    """Inclusive byte limit for `key`: apply the build tolerance to the `tetto` of the module in tools/moduli/ that lists the key (a fused module has one cap for all its keys)."""
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
     import moduli
-    return next(r["tetto"] for r in moduli.load_manifests().values() if key in r.get("chiavi", {}))
+    return next(moduli.tollerato(r["tetto"]) for r in moduli.load_manifests().values() if key in r.get("chiavi", {}))
 
 def free_port() -> int:
     import socket

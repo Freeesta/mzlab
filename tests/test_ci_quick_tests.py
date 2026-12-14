@@ -57,3 +57,28 @@ def test_the_workflow_runs_the_round_and_stops_only_a_pull_request():
 
 def test_the_shards_take_nothing_out_for_the_quick_round():
     assert "ci_quick_tests" not in job("pytest-shard")
+
+
+def test_document_tests_have_one_required_owner():
+    import yaml
+
+    jobs = yaml.safe_load(WORKFLOW)["jobs"]
+    shard = jobs["pytest-shard"]
+    assert "rest-a" in [entry["parte"] for entry in shard["strategy"]["matrix"]["include"]]
+    assert jobs["pytest"]["needs"] == "pytest-shard"
+    steps = {step.get("name"): step for step in shard["steps"]}
+    assert steps["Unit tests (documents only)"]["if"] == "steps.solo.outputs.solo == 'true' && matrix.parte == 'rest-a'"
+    assert steps["Install"]["if"] == "steps.solo.outputs.solo != 'true' || matrix.parte == 'rest-a'"
+    assert "tools/ci_solo_doc.py --pytest" in steps["Unit tests (documents only)"]["run"]
+    assert "steps.solo.outputs.solo == 'true' && '--without-docs'" in job("quick")
+
+
+def test_document_split_preserves_all_quick_files_without_overlap():
+    def paths(cmd):
+        return {arg for arg in cmd if arg.startswith("tests/")}
+
+    docs = paths(q.command(docs=True))
+    quick = paths(q.command())
+    remaining = paths(q.command(without_docs=True))
+    assert docs and remaining and docs.isdisjoint(remaining)
+    assert remaining | docs == quick | docs

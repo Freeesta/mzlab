@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 
 ## `msn graph`
 
-Fragment graph of an MSn infusion.
+Fragmentation graph of an MSn infusion.
 
 ```
 mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
@@ -30,7 +30,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn complete`
 
-Graph plus missing nodes.
+Graph with the missing nodes added.
 
 ```
 mzlab-cli msn complete GRAPH.json ...
@@ -128,7 +128,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib export`
 
-Export library spectra.
+Export the library spectra.
 
 ```
 mzlab-cli msn lib export LIB.json
@@ -152,7 +152,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Search the MSn tree library.
+Search the library of MSn trees.
 
 ```
 mzlab-cli msn lib search ...

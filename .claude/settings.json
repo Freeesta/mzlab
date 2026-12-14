@@ -40,6 +40,16 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Read AGENTS.md before resuming. Verify branch, head and ownership against [HANDOFF]. Coordinator: python3 tools/pr_digest.py. Worker: check only your PR.'",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "hooks": [
           {
             "type": "command",

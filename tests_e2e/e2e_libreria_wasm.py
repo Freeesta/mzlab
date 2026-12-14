@@ -63,8 +63,8 @@ try:
         def engine():
             boot(); e = pg.evaluate("LIB.engine.info()"); assert e["wasm"] is True, e
             size = (ROOT / "site" / "static" / "wasm-lib" / "mzlab_lib_wasm_bg.wasm").stat().st_size
-            # the cap of tools/moduli/librerie.toml with the tolerance of the build step (tools/moduli.py: up to 1 % over is a warning there, not a failure); built here without wasm-opt: the size is only checked in the CI, which optimises it
-            if not built_here: assert size <= LIMIT, f"the .wasm is {size} bytes (limit {LIMIT}: the cap of tools/moduli/librerie.toml and its 1 % tolerance)"
+            # the cap of tools/moduli/librerie.toml with the tolerance of the build step (tools/moduli.py: up to 5 % over is a warning there, not a failure); built here without wasm-opt: the size is only checked in the CI, which optimises it
+            if not built_here: assert size <= LIMIT, f"the .wasm is {size} bytes (limit {LIMIT}: the cap of tools/moduli/librerie.toml and its 5 % tolerance)"
         step("the WebAssembly engine loads (the .wasm is within its cap)", engine)
         def tablet():
             # iPadOS Safari sends the Mac user agent; only the page sees its touch points (a worker has no maxTouchPoints), so the page names the device

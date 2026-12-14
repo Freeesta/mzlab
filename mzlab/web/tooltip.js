@@ -19,10 +19,29 @@
   };
   let byKey = false;   // the last input was the keyboard
   const hide = () => { clearTimeout(timer); timer = null; tip.hidden = true; cur = null; };
+  // Resolve only when shown. The action registry owns both readiness and platform formatting.
+  const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
+  function hint(/** @type {HTMLElement} */ t) {
+    if (typeof AZIONI === "undefined" || typeof E === "undefined" || t.matches(":disabled,[aria-disabled=true]") || document.querySelector("dialog[open]")) return;
+    const id = t.matches('[data-a="max"]') ? "view.fullscreen" : t.matches('#nav [data-v="data"]') ? "app.dati" : t.matches('#nav [data-v="draw"]') ? "app.disegno" : buttons.get(t.id);
+    const a = id && AZIONI.get(id);
+    if (!a || !a.shortcut) return;
+    const p = a.shortcut.where === "chart" ? AZIONI.panelOf(document.activeElement) : E.active;
+    if (a.shortcut.where === "chart" && !p?.el.contains(t)) return;
+    if (!a.shortcut.mod && !a.shortcut.alt && AZIONI.inTextField(document.activeElement)) return;
+    const c = { view: a.shortcut.where === "chart" ? p.type : S.view, p };
+    if (AZIONI.shown(a, c) && AZIONI.ready(a, c)) return a.shortcut;
+  }
   // draws the tooltip of t: below, else above, else beside it (never over the element it describes); a tooltip made of HTML (data-tiph) wins over the plain text
   const show = (/** @type {HTMLElement} */ t) => {
     const txt = t.dataset.tip || t.getAttribute("title"), html = t.dataset.tiph;
     if (html) tip.innerHTML = html; else tip.textContent = /** @type {string} */ (txt);
+    const key = hint(t);
+    if (key && !tip.querySelector("kbd")) {
+      if (!html && (t.id === "sb-toggle" || t.id === "fprev" || t.id === "fnext") && key.label) tip.textContent = I18N.t(key.label);
+      const kbd = document.createElement("kbd"); kbd.textContent = AZIONI.keyText(key);
+      tip.append(" ", kbd);
+    }
     tip.hidden = false;
     // a toolbar control keeps the tooltip clear of the whole outermost toolbar, so neighbouring buttons stay visible
     let zone = /** @type {HTMLElement} */ (t); for (let e = t.parentElement; e; e = e.parentElement) if (e.matches("#stbar, #tools, [role=toolbar]")) zone = e;

@@ -1,6 +1,6 @@
 # ISO-FIT-OUTPUTS: parts
 
-The full prompts of the rows merged into `ISO-FIT-OUTPUTS` on 11 Dec 2026, unchanged. The prompt is `docs/coda/prompt/ISO-FIT-OUTPUTS.md`.
+The full prompts of the rows merged into `ISO-FIT-OUTPUTS` on 11 Dec 2026, unchanged. Archived after completion in [#4717](https://github.com/Freeesta/mzlab/pull/4717).
 
 ## ISO-TABLE-XLSX
 

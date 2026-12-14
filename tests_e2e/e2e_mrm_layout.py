@@ -36,7 +36,9 @@ try:
             box = pg.evaluate("(() => { const r = document.querySelector('.pnl.mrm canvas').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
             pg.mouse.click(box[0], box[1]); frames(pg, 2)
             assert pg.evaluate(ol) == "none", "focus ring after a mouse click"
-            pg.keyboard.press("Shift"); pg.evaluate("document.querySelector('.pnl.mrm canvas').blur(); document.querySelector('.pnl.mrm canvas').focus()"); frames(pg, 2)
+            # back by keyboard: Tab away and Shift+Tab back (a focus given back by code keeps the click's mark on purpose, #4659)
+            pg.keyboard.press("Tab"); pg.keyboard.press("Shift+Tab"); frames(pg, 2)
+            assert pg.evaluate("document.activeElement === document.querySelector('.pnl.mrm canvas')"), "Shift+Tab did not come back to the canvas"
             assert pg.evaluate(ol) != "none", "no focus ring for keyboard focus"
         step("canvas focus ring: none after a mouse click, shown for keyboard focus", ring)
         def stacked():

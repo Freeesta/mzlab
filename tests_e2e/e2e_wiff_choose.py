@@ -48,6 +48,8 @@ try:
             assert pg.inner_text("#wiffchoose h2") == "Choose samples of multi.wiff", pg.inner_text("#wiffchoose h2")      # the title names the file
             assert "profile points are kept" not in pg.inner_text("#wiffchoose") and pg.inner_text("#wiffchoose .wc-cen").strip() == "Centroid"      # the box has no explanation text
             assert pg.inner_text("#wiffchoose .wc-sel") == "3/3" and pg.get_attribute("#wiffchoose .wc-sel", "aria-label") == "3 of 3 samples ticked", pg.inner_text("#wiffchoose .wc-sel")
+            # Fractional translation during tr-drop can report 23.99997 px for a 24 px checkbox.
+            pg.eval_on_selector(DLG, "d => Promise.all(d.getAnimations().filter(a => a.animationName === 'tr-drop').map(a => a.finished))")
             # the simple layout: no number box, no Cancel, no "No." column; X at the top right; Open selected centred at the bottom
             assert not pg.query_selector("#wiffchoose .wc-intro") and "Ticked samples start loading" not in pg.inner_text("#wiffchoose")      # no line about the loading
             assert not pg.query_selector("#wc-ids") and not pg.query_selector("#wiffchoose button:text('Cancel')") and not pg.query_selector("#wiffchoose button:text('Tick numbers')")

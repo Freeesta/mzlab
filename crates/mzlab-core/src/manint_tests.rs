@@ -466,3 +466,25 @@ fn follow_text_gives_the_windows_the_table_uses() {
         (o(0, "a").f64().unwrap() * 1e3).round() / 1e3
     );
 }
+
+#[test]
+fn equal_masses_keep_distinct_calibration_channels() {
+    let ion = |name, height| trace(Some(100.0), Some(50.0), name, &[(3.0, height)]);
+    let files = format!(
+        r#"[{{"name":"S","transitions":[{},{}]}},{{"name":"B","transitions":[{},{}]}}]"#,
+        ion("A", 8e4),
+        ion("B", 8e4),
+        ion("B", 4e4),
+        ion("A", 2e4)
+    );
+    let w = |f, t| win(f, t, 2.8, 3.2, "zero");
+    let windows = format!("[{},{},{},{}]", w(0, 0), w(0, 1), w(1, 0), w(1, 1));
+    let csv = table_text(&files, &windows, false).unwrap();
+    for channel in ["100>50 #1", "100>50 #2"] {
+        assert_eq!(
+            csv.lines().filter(|row| row.starts_with(channel)).count(),
+            2,
+            "{csv}"
+        );
+    }
+}

@@ -127,6 +127,7 @@ fn the_fingerprints_taken_beside_the_scans_change_no_byte_and_a_cancel_stops() {
             &mut out,
             budget,
             None,
+            None,
             &mut |_| {},
         )
         .unwrap();
@@ -181,4 +182,42 @@ fn a_dataset_hashed_before_its_index_is_not_read_again_for_its_prints_and_gives_
     std::fs::write(&scan, bytes).unwrap();
     assert!(crate::flow_set::known_prints(&src).unwrap().is_none());
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn mzml_index_and_run_agree_on_the_cause_of_missing_spectra() {
+    let dir = folder("pace_loss");
+    let xml = String::from_utf8(crate::tests::mzml(1.0))
+        .unwrap()
+        .replace("spectrumList count=\"120\"", "spectrumList count=\"121\"");
+    let (cut, _) = xml.split_once("</mzML>").unwrap();
+    for (name, data, cause) in [
+        ("closed.mzML", xml.as_str(), mzlab_core::mzml::FEWER),
+        ("cut.mzML", cut, mzlab_core::readers::TRUNCATED),
+    ] {
+        let path = dir.join(name);
+        let idx = path.with_extension("mzidx");
+        std::fs::write(&path, data).unwrap();
+        for known in [false, true] {
+            if known {
+                crate::flow_set::digest(&path).unwrap();
+            }
+            let losses = crate::flow_pace::build_index_with(
+                &path,
+                "",
+                &idx,
+                mzlab_core::mzidx::DEFAULT_BUDGET,
+                &mut |_, _| {},
+                &None,
+            )
+            .unwrap();
+            assert_eq!(losses, mzlab_core::readers::Losses::of(121, 120, cause));
+            let index = crate::flow_base::open(&idx).unwrap();
+            let lost = index.source.get("lost").unwrap();
+            for key in ["declared", "read", "cause"] {
+                assert_eq!(lost.get(key), losses.note().get(key));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

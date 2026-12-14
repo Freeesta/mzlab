@@ -33,6 +33,7 @@ const NM_MAX = 40;
 const col = (head, c) => head.indexOf(c);
 const ICON = {
   dl: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3 12.5v1h10v-1"/></svg>',
+  carry: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><rect x="2" y="3" width="3" height="10" rx="1"/><rect x="6.5" y="8" width="3" height="5" rx="1"/><rect x="11" y="11" width="3" height="2" rx="1"/></svg>',
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>',
 };
 
@@ -177,6 +178,16 @@ function xlsx() {
   if (X && X.count()) sheets.push(sheetOf(X.csv(), sheets.length ? t("canali.manint.xlsx.traces") : t("int.xlsx.sheet"), X.labels()));
   if (sheets.length) G.dlx(t("int.xlsx.file"), sheets, { table: "integration" });
 }
+/** The Calibration view (quancurve.js, loaded on the first click) on the tables of the card. */
+const qcalOpen = () => loadScript("m:quancurve.js").then(async () => openReport(G.QUANCURVE, "qcal.fail"));
+/** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
+function qcalBtn() {
+  const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
+  return h`<button type="button" class="manint-ic manint-xl" data-qcal aria-label="${t("qcal.open")}" title="${n < 2 ? t("qcal.need") : t("qcal.open")}"${raw(n < 2 ? " disabled" : "")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 13.5l11-10"/><circle cx="4.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.2" r="1.2" fill="currentColor"/><circle cx="11.5" cy="4.6" r="1.2" fill="currentColor"/></svg></button>`;
+}
+/** Puts the Calibration button after the Excel one, wired (each draw and each change of the sample table). @param {Element | null} el */
+const qcalPut = el => { const x = el && el.querySelector(".manint-head [data-xlsx]"); if (!x) return; el.querySelector("[data-qcal]")?.remove(); x.insertAdjacentHTML("afterend", qcalBtn()); el.querySelector("[data-qcal]")?.addEventListener("click", qcalOpen); };
+document.addEventListener("filelist", () => qcalPut(document.getElementById("manint")));
 /** The switches: each one is an undoable setting (`peaks.settings`), then the table is asked again with the columns. @param {HTMLElement} el */
 function wireOpts(el) {
   el.querySelectorAll("input[data-opt]").forEach(i => i.addEventListener("change", () => {
@@ -191,6 +202,16 @@ function wireOpts(el) {
 }
 const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""); };
 
+/** Opens the carry-over dialog on the tables of the card (transitions, traces). */
+const carryOpen = () => loadScript("m:carryover.js").then(async () => openReport(G.CARRYOVER, "carry.fail"));
+/** The carry-over button: grey with its reason while no blank follows a loaded file (carryover.js, loaded on the first click, says the same). */
+function carryBtn() {
+  const kinds = E.files.filter(f => f && !f.gone).map(f => SAMPLES_DOC.kindOf(f));
+  const why = !kinds.includes("blank") ? t("carry.need.blank") : kinds.some((k, j) => k === "blank" && kinds.slice(0, j).some(x => x !== "blank")) ? "" : t("carry.need.after");
+  return h`<button type="button" class="manint-ic manint-xl" data-carry aria-label="${t("carry.open")}" title="${why || t("carry.open")}"${raw(why ? " disabled" : "")}>${raw(ICON.carry)}</button>`;
+}
+// a role changed in the sample table: only the carry-over button follows (its state and reason)
+document.addEventListener("filelist", () => { const b = document.querySelector("#manint [data-carry]"); if (b) b.outerHTML = carryBtn(); const n = document.querySelector("#manint [data-carry]"); if (n && n !== b) n.addEventListener("click", carryOpen); });
 function draw() {
   const el = card(); if (!el) return;
   const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== "");
@@ -209,7 +230,7 @@ function draw() {
     return h`<tr data-org="${r[iO]}"${raw(gate ? ' data-gate="forced"' : "")}${raw(rec ? h` class="manint-go" data-go="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}"` : "")}><th scope="row">${chShown(r[cols[0]])}</th>${raw(tds)}<td>${raw(act)}</td></tr>`;
   }).join("");
   el.innerHTML = h`<div class="manint-head"><h3><button type="button" class="manint-tg" id="manint-h" aria-expanded="${open ? "true" : "false"}" aria-controls="manint-b" aria-describedby="manint-d" title="${t("canali.manint.note")}"><svg class="manint-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>${t("canali.manint.title", { n: total })}</button></h3>
-<button type="button" class="manint-ic" data-dl aria-label="${t("canali.manint.csv")}" title="${t("canali.manint.csv")}">${raw(ICON.dl)}</button><button type="button" class="manint-ic" data-copy aria-label="${t("canali.manint.copy")}" title="${t("canali.manint.copy")}">${raw(ICON.copy)}</button><button type="button" class="manint-ic manint-xl" data-xlsx aria-label="${t("canali.manint.xlsx")}" title="${t("canali.manint.xlsx")}">${raw(ICON.dl)}<span aria-hidden="true">xlsx</span></button>${raw(optsHtml())}<span id="manint-d" class="sr-only">${t("canali.manint.note")}</span><span id="manint-live" class="sr-only" role="status" aria-live="polite"></span></div>
+<button type="button" class="manint-ic" data-dl aria-label="${t("canali.manint.csv")}" title="${t("canali.manint.csv")}">${raw(ICON.dl)}</button><button type="button" class="manint-ic" data-copy aria-label="${t("canali.manint.copy")}" title="${t("canali.manint.copy")}">${raw(ICON.copy)}</button><button type="button" class="manint-ic manint-xl" data-xlsx aria-label="${t("canali.manint.xlsx")}" title="${t("canali.manint.xlsx")}">${raw(ICON.dl)}<span aria-hidden="true">xlsx</span></button>${raw(carryBtn())}${raw(optsHtml())}<span id="manint-d" class="sr-only">${t("canali.manint.note")}</span><span id="manint-live" class="sr-only" role="status" aria-live="polite"></span></div>
 <div id="manint-b" class="manint-wrap" tabindex="0" role="region" aria-labelledby="manint-h" aria-describedby="manint-d"${raw(open ? "" : " hidden")}>${raw(body.length ? h`<table class="qq-tab">
 <thead><tr>${raw(ths)}<th scope="col"><span class="sr-only">${t("canali.manint.h.act")}</span></th></tr></thead><tbody>${raw(trs)}</tbody></table>` : "")}${raw(X ? X.html() : "")}${raw(sumHtml())}</div>${raw(st.log.length && body.some(r => r[iO] === "auto" || r[iO] === "unmatched") ? h`<details class="manint-log"><summary>${t("canali.manint.log.h")}</summary><ul>${raw(st.log.map(l => h`<li>${l}</li>`).join(""))}</ul></details>` : "")}`;
   const ws = document.getElementById("v-workspace");
@@ -220,9 +241,11 @@ function draw() {
   st.reach = reach;
   if (lv && st.say) { lv.textContent = st.say; st.say = ""; }
   const tg = /** @type {HTMLElement} */ (el.querySelector(".manint-tg")), bx = /** @type {HTMLElement} */ (el.querySelector("#manint-b"));
+  qcalPut(el);
   tg.addEventListener("click", () => { const v = bx.hidden; bx.hidden = !v; tg.setAttribute("aria-expanded", String(v)); setOpen(v); });
   wireOpts(el);
   el.querySelector("[data-xlsx]")?.addEventListener("click", xlsx);
+  el.querySelector("[data-carry]")?.addEventListener("click", carryOpen);
   el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", st.csv, "text/csv", { table: "manint" }));
   el.querySelector("[data-copy]")?.addEventListener("click", e => copy(all, /** @type {HTMLElement} */ (e.currentTarget)));
   /** A row shows its integration on the chart (click, Enter or Space); its X deletes it. @param {Element} b */
@@ -284,7 +307,7 @@ async function ask() {
     const text = r.ok ? await r.text() : "";
     if (n === st.busy) st.csv = text;
     return r.ok;
-  } catch (_) { return false; }
+  } catch (_) { if (n === st.busy) st.csv = ""; return false; }
 }
 
 /** The table follows the integrations (asked again only when a window, a baseline or a file changes) and the work area. */
@@ -293,16 +316,24 @@ async function sync() {
   const xch = G.MANTR ? await G.MANTR.sync() : false;
   const recs = await records(), ks = [...new Set(recs.map(r => r.k))].sort((a, b) => a - b), windows = windowsOf(recs, ks);
   const times = JSON.stringify(ks.map(k => E.files[k].time ?? null)), colors = JSON.stringify(ks.map(k => E.files[k].color || "")), sig = ks.join(",") + times + colors + windows + optCols();   // the time points of the samples as the table of the files has them
-  if (sig !== st.sig || xch) {
+  if (sig !== st.sig || xch !== false) {
     st.sig = sig; st.recs = recs; st.ks = ks; st.windows = windows; st.times = times;
-    await ask();
+    if (!await ask()) {
+      st.sig = ""; st.sums = []; draw();   // drop the stale rows and their Copy handler, retry on the next refresh
+      return false;
+    }
     st.sums = optCols().includes("auto") ? await summaries() : [];
-    if (sig === st.sig) { draw(); for (const r of recs) if (r.it.splits) G.draw(r.p); }   // a split window's labels come from the new rows
+    if (sig === st.sig) {
+      draw();
+      // Redrawing split labels schedules another refresh. Never loop on a failed trace request.
+      if (xch !== null) for (const r of recs) if (r.it.splits) G.draw(r.p);
+    }
   } else {
     st.recs = recs;
     const el = card(), ws = document.getElementById("v-workspace");
     if (el && (st.csv || (G.MANTR && G.MANTR.count()))) el.hidden = !(ws && ws.dataset.work === "panels");
   }
+  return xch !== null;
 }
 
 /** Where a record splits at `depth` (0..1): the times of the engine (`api/manvalley`, manint::valleys_text), null when it refused. @param {any} it @param {number} depth */
@@ -351,12 +382,35 @@ async function askFollow(p, src, a, b, ks, c) {
 }
 
 let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+// Both tables cache their signature before the response arrives. Serialize refreshes so a
+// matching signature cannot make a report read the previous CSV while that request is in flight.
+let pending = Promise.resolve(true);
+const refresh = () => {
+  clearTimeout(timer); timer = undefined;
+  pending = pending.then(sync, sync);
+  return pending;
+};
+async function openReport(/** @type {any} */ report, /** @type {string} */ failure) {
+  const tables = await reportTables().catch(() => null);
+  if (!tables) { G.toast(t(failure)); return; }
+  return report.open(tables);
+}
+async function reportTables() {
+  let job = refresh();
+  for (;;) {
+    const ok = await job;
+    if (timer !== undefined) job = refresh();
+    else if (pending !== job) job = pending;
+    else if (!ok) return null;
+    else return [st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""];
+  }
+}
 /** Every redraw of a panel calls this: one sync after the last of a burst (a dragged edge redraws at every move). */
-const soon = () => { clearTimeout(timer); timer = setTimeout(sync, 150); };
+const soon = () => { clearTimeout(timer); timer = setTimeout(refresh, 150); };
 
 /** The notice and the per-file log of an automatic integration, shown at the next draw of the card. @param {string} say @param {string[]} log */
 const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 
-G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: sync, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
+G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
 document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
 soon();

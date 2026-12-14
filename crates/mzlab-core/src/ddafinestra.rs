@@ -6,6 +6,7 @@
 //! `parents=N` reads at most N parent survey scans (default 400; 0 = all of them: the whole-file table of «Identify all the MS2»).
 
 use crate::error::Result;
+use crate::hrroutes::dda_polarity;
 use crate::idxread::ReadAt;
 use crate::iteminfo::hr_profile;
 use crate::json::{round, Out};
@@ -33,6 +34,7 @@ impl<R: ReadAt> Routes<R> {
                 a.min(b),
                 a.max(b),
                 q.get("hr") != Some("0"),
+                self.pol,
                 near(q)?,
                 None,
             )
@@ -66,6 +68,7 @@ impl<R: ReadAt> Routes<R> {
             a.min(b),
             a.max(b),
             q.get("hr") != Some("0"),
+            self.pol,
             near(q)?,
             Some((&mut fill as &mut Fill, cap)),
         )
@@ -100,7 +103,7 @@ type Fill<'a> = dyn FnMut(usize, &[(f64, f64)]) -> Result<Vec<Option<f64>>> + 'a
 
 /// The answer for the scans of a file (also the empty answer of a file without scans).
 pub fn window_json(scans: &[crate::idxread::Scan], lo: f64, hi: f64, hr: bool) -> String {
-    window_with(scans, lo, hi, hr, None, None).unwrap_or_default()
+    window_with(scans, lo, hi, hr, None, None, None).unwrap_or_default()
 }
 
 /// `fill(parent, [(m/z, tolerance)])` gives the intensities of the MS2 whose scan has none, one parent at a time (one spectrum held at once);
@@ -110,6 +113,7 @@ fn window_with(
     lo: f64,
     hi: f64,
     hr: bool,
+    pol: Option<i8>,
     near: Option<(f64, Option<f64>)>,
     fill: Option<(&mut Fill, usize)>,
 ) -> Result<String> {
@@ -119,7 +123,7 @@ fn window_with(
     let tol = |m: f64| if ppm > 0.0 { m * ppm * 1e-6 } else { 0.5 };
     let ms1: Vec<bool> = scans
         .iter()
-        .map(|s| s.level == 1 && lo <= s.rt && s.rt <= hi)
+        .map(|s| s.level == 1 && lo <= s.rt && s.rt <= hi && dda_polarity(s.polarity, pol))
         .collect();
     let in_win =
         |p: Option<i64>| p.is_some_and(|p| p >= 0 && (p as usize) < scans.len() && ms1[p as usize]);
@@ -131,7 +135,9 @@ fn window_with(
             .map(|v| round(v, d))
     };
     let mut kids: Vec<(f64, usize)> = (0..scans.len())
-        .filter(|&i| scans[i].level > 1 && in_win(scans[i].parent))
+        .filter(|&i| {
+            scans[i].level > 1 && in_win(scans[i].parent) && dda_polarity(scans[i].polarity, pol)
+        })
         .filter_map(|i| key(i).map(|m| (m, i)))
         .filter(|&(m, _)| near.is_none_or(|(c, t)| (m - c).abs() <= t.unwrap_or_else(|| tol(c))))
         .collect();
@@ -239,4 +245,40 @@ fn answer(
     }
     o.raw("}");
     o.0
+}
+
+#[test]
+fn mixed_window_filters_both_generations_before_grouping_and_filling() {
+    let scan = |level, polarity, parent| crate::idxread::Scan {
+        level,
+        polarity,
+        parent,
+        precursor: (level == 2).then_some(150.0),
+        ..Default::default()
+    };
+    let scans = [
+        scan(1, -1, None),
+        scan(2, -1, Some(0)),
+        scan(1, 1, None),
+        scan(2, 1, Some(2)),
+        scan(2, -1, Some(2)), // opposite product
+        scan(2, 1, Some(0)),  // opposite parent
+        scan(1, 0, None),
+        scan(2, 0, Some(6)),
+    ];
+    assert!(window_json(&scans, 0., 1., false).contains(r#""sid":[1,3,4,5,7]"#));
+    for (pol, parent, ids) in [(1, 2, "[3,7]"), (-1, 0, "[1,7]")] {
+        let plain = window_with(&scans, 0., 1., false, Some(pol), None, None).unwrap();
+        assert!(plain.contains(r#""ms1":2,"n":2"#), "{plain}");
+        assert!(plain.contains(&format!(r#""sid":{ids}"#)), "{plain}");
+        let mut seen = Vec::new();
+        let mut fill = |p: usize, windows: &[(f64, f64)]| {
+            seen.push(p);
+            Ok(vec![None; windows.len()])
+        };
+        let filled =
+            window_with(&scans, 0., 1., false, Some(pol), None, Some((&mut fill, 2))).unwrap();
+        assert_eq!(seen, [parent, 6]);
+        assert_eq!(plain, filled);
+    }
 }

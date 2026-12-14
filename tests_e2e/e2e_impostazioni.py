@@ -1,6 +1,6 @@
 """Settings and tour: the tour invitation dismisses itself after 30 s on a fake clock (counts as «Not now», never comes back; a pointer on it holds it), the Guided tour button of the settings
 starts the tour in Dati also from Disegno, the storage section is gone (no reset: the header button is the only entry), the accessibility options sit in a submenu."""
-# covers: mzlab/web/tour.js
+# covers: mzlab/web/tour.js, mzlab/web/settings.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8873, wd="/tmp/wd_impost")
@@ -52,6 +52,23 @@ try:
             assert x[0] == "" and x[1] == "0px", f"the close button must show the CSS icon only (one X), got {x}"
             pg.keyboard.press("Escape")
         step("settings: no storage section, one full reset, flat groups, no folds", gear)
+        def opening():
+            pg.click("#np-set")
+            toggle = pg.get_by_role("switch", name="Opening animation")
+            try:
+                assert toggle.is_checked()
+                toggle.press("Space")
+                saved = "JSON.parse(localStorage.getItem(NOMI.KEY('prefs'))).openingAnimation !== false"
+                assert not toggle.is_checked() and not pg.evaluate(saved)
+                pg.click("#uip-reset")
+                assert toggle.is_checked() and pg.evaluate(saved)
+                pg.evaluate("HISTORY.undo()")
+                assert not toggle.is_checked() and not pg.evaluate(saved)
+                pg.evaluate("HISTORY.redo()")
+                assert toggle.is_checked() and pg.evaluate(saved)
+            finally:
+                pg.keyboard.press("Escape")
+        step("Opening animation defaults on, persists and follows reset, undo and redo", opening)
         def tour_from_draw():
             pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(800)
             assert pg.evaluate("S.view") == "draw"

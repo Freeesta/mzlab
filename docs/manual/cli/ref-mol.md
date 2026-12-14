@@ -178,7 +178,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol biot`
 
-BioTransformer in, hypotheses out.
+BioTransformer input, output as hypotheses.
 
 ```
 mzlab-cli mol biot SPEC|OUT.csv

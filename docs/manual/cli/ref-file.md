@@ -51,10 +51,10 @@ See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file m
 
 ## `file index`
 
-Pre-build the index cache.
+Build index cache.
 
 ```
-mzlab-cli file index FILE... [--sample ID] [--out PATH]
+mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]
 ```
 
 | Argument | Kind | Required |
@@ -65,6 +65,7 @@ mzlab-cli file index FILE... [--sample ID] [--out PATH]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
+| `--threads` | int | threads per index |
 
 Output: JSON, schema `index-build/1`.
 
@@ -116,7 +117,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file items`
 
-What the page learns of a file.
+What the page learns about a file.
 
 ```
 mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
