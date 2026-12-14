@@ -115,6 +115,8 @@
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
       tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),
+      // «Compare with table» (`tablediff/1`): this table against the bytes of another `.mzfeat` (the bytes of the app and of `mzlab-cli table diff`)
+      diff: (/** @type {Uint8Array} */ other, /** @type {string} */ params) => run(() => m.table_diff(read, size, (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => other.slice(off, off + len), other.length, params, samples, false)),
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
       // feature-card/1: the table's side from `slots`, the page drawn by `msnfigura` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
       // `dec` the feature-decisions/1 ('' none), whose structure `molkit` draws (loaded only then)
@@ -147,7 +149,7 @@
   async function openNative(/** @type {any} */ a) {
     const bytes = /** @type {Uint8Array} */ (a.bytes), size = bytes.length, sha0 = await G.UNT.sha256Hex(bytes);
     let sha = sha0, gate = Promise.resolve();
-    const url = URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-desktop-pool.js"]], { type: "text/javascript" }));
+    const url = new URL("mzfinder/feat-desktop-pool.js", window.QTOOLS.ctx.base).href;
     const mod = await import(url), pool = mod.createDesktopPool();
     /** @type {(kind: string, p: Record<string, any>) => Promise<string>} */ const T = (kind, p) => pool.table(kind, p);       // its errors carry `key` and `params`
     // a table the app did not build (a Flow result, a file from disk) is handed to it once, by its SHA-256; the table of the last Pipeline step is already there
@@ -168,6 +170,16 @@
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
+      diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params, current = () => true) => {
+        await gate; const o = await G.UNT.sha256Hex(other);
+        // A closed view must not evict the replacement table from the desktop cache.
+        if (!current()) return;
+        const held = JSON.parse(await T("hold", { sha256: o })).held;
+        if (!current()) return;
+        if (!held) await T("hold", { sha256: o, keep_sha256: sha0, base64: base64Of(other) });
+        if (!current()) return;
+        return V("diff", "", { other_sha256: o, params, csv: false });
+      },
       uvQuery: async (/** @type {number} */ id) => V("uv_query", "", { id }),
       card: async (/** @type {number} */ id, uv = "", dec = "") => V("card", "", { id, output: a.output || "", links: a.links || "", traces: await cardTraces(a, bytes, samples, id), uv, decisions: dec, table_sha256: sha0 }),
       cardDocs: async (/** @type {number} */ id) => V("card_docs", "", { id, output: a.output || "", links: a.links || "" }),

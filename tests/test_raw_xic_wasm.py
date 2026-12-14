@@ -25,6 +25,15 @@ const { raw_xic } = require(dir + '/mzlab_rawxic_wasm.js'), fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: raw_xic(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
+# RAW-SIDECAR-INDEX: the same questions over two indexes in turn, each opened afresh (no key) and through the index the module keeps open (a key per file)
+NODE_HELD = """const [dir, a, b, ...queries] = process.argv.slice(2);
+const { raw_xic, forget } = require(dir + '/mzlab_rawxic_wasm.js'), fs = require('fs');
+const files = [a, b].map(p => { const x = fs.readFileSync(p); return { x, read: (off, len) => new Uint8Array(x.subarray(off, off + len)), key: p }; });
+const ask = (f, q, key) => { try { return raw_xic(f.x.length, f.read, 0, q, key); } catch (e) { return String(e); } };
+const out = [];
+for (let round = 0; round < 2; round++) for (const q of queries) for (const f of files) out.push([ask(f, q), ask(f, q, f.key)]);
+forget(); out.push([ask(files[0], queries[0]), ask(files[0], queries[0], files[0].key)]);
+process.stdout.write(JSON.stringify(out));"""
 # `/api/xicions` (`trace xic --ions`): the same call through `xic_ions`, the route of the ion scale of a trace
 NODE_TRACE = NODE.replace("raw_xic", "xic_ions")
 # the CLI flags of `trace xic` and the route query of the same question (`tol` is the half-window in Da of each ion)
@@ -96,6 +105,7 @@ def work(tmp_path_factory):
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     (w / "run_trace.js").write_text(NODE_TRACE, encoding="utf-8")
+    (w / "run_held.js").write_text(NODE_HELD, encoding="utf-8")
     return w
 
 
@@ -136,6 +146,19 @@ def test_a_gated_peak_is_forced_with_its_numbers_and_the_failed_check_in_both(wo
 def test_the_wasm_route_answers_the_members_and_rows_of_the_cli(work, name):
     for (flags, query), got in zip(ASKS, answers(work, name, [q for _, q in ASKS]), strict=True):
         same_bytes(name, flags, query, got, cli("raw", "xic", str(work / name), *flags).stdout)
+
+
+def test_the_index_kept_open_answers_what_a_fresh_open_answers_on_two_files_in_turn(work):
+    cache, paths = work / "cache", []
+    for name in ("FS.mzML", "MS2.mzML"):
+        key = json.loads(cli("raw", "cache", str(work / name), "--cache", str(cache)).stdout)["files"][0]["key"]
+        paths.append(str(cache / key))
+    queries = [q for _, q in ASKS] + [q for _, q, _ in BAD]
+    out = json.loads(subprocess.run(["node", str(work / "run_held.js"), str(work / "pkg"), *paths, *queries], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert len(out) == 2 * len(queries) * 2 + 1
+    for fresh, held in out:
+        assert held == fresh
+    assert sum('"rows":[' in fresh for fresh, _ in out) >= len(ASKS) * 2
 
 
 @pytest.mark.parametrize("sign,pol", [("+", 1), ("-", -1)])

@@ -167,7 +167,7 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
         lr = tmp / "FullScan-smoke.mzML"
         write_lr(lr)
         home = tmp / "home"
-        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"), MZLAB_OPEN_LOG=str(tmp / "opened.log"))
+        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"), MZLAB_OPEN_LOG=str(tmp / "opened.log"), MZLAB_TEST_DROPPED=str(lr))
         log = open(tmp / "driver.log", "w+b")
         drv = subprocess.Popen([driver, "--port", str(DRIVER_PORT)], env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         d, fails, t0 = Driver(DRIVER_PORT), [], time.monotonic()
@@ -182,9 +182,12 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
             if not d.js(f"return !!({READY})"):
                 return [f"the engine did not start: {d.js(STATE)}"]
             print(f"engine ready in {time.monotonic() - t0:.1f} s", file=sys.stderr)
-            r = d.js_async(OPEN, [str(lr)], timeout=timeout)
+            # the file is "dropped" at start (MZLAB_TEST_DROPPED): it registers once, a path never dropped not at all (src/dropped.rs)
+            r = d.js_async(OPEN, [str(lr), str(tmp / "driver.log")], timeout=timeout)
             if r != 1:
                 return [f"register_paths answered {r!r}"]
+            if (r := d.js_async(OPEN, [str(lr)], timeout=timeout)) != 0:
+                return [f"a path dropped once registered twice: {r!r}"]
             try:
                 d.wait(OPENED.format(n=1) + " && " + TIC, timeout)
                 print(f"file open and TIC drawn in {time.monotonic() - t0:.1f} s", file=sys.stderr)

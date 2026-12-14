@@ -43,7 +43,7 @@ async function expand(files, rep) {
       for (const [name, file] of r.files) {
         const slash = name.lastIndexOf("/"), base = name.slice(slash + 1), dir = slash < 0 ? "" : name.slice(0, slash + 1);
         const g = new File([file], base, { lastModified: f.lastModified });
-        out.push(W.CartCarica.setDir(g, dir));
+        out.push(CartCarica.setDir(g, dir));
         temps.push(file.name);
       }
     } catch (e) { fail(f, e); }
