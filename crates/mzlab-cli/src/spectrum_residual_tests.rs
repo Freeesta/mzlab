@@ -5,6 +5,17 @@ use mzlab_core::json::Value;
 use super::compare_tests::{doc, mzml, sample};
 use crate::extract::tests::run;
 
+/// A missing input of `spectrum residual` (contract_tests.rs): exit 4.
+pub(crate) const MISSING: &[&[&str]] = &[&[
+    "spectrum",
+    "residual",
+    "/nonexistent/x.mzML",
+    "--a-rt",
+    "1",
+    "--b-rt",
+    "1",
+]];
+
 #[test]
 fn a_mix_minus_its_reference_leaves_the_other_compound() {
     // reference: 80 (50), 120 (100); the mix adds 95 (60) and 200 more counts at 120

@@ -389,7 +389,7 @@ mod compare_tests;
 mod peak_tests;
 #[cfg(test)]
 #[path = "spectrum_residual_tests.rs"]
-mod residual_tests;
+pub(crate) mod residual_tests;
 #[cfg(test)]
 #[path = "spectrum_sum_tests.rs"]
 mod sum_tests;
