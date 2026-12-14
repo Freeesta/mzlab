@@ -31,7 +31,6 @@
       "mzlab/web/lang/en/more-a11y-fair.js",
       "mzlab/web/lang/en/settings.js",
       "tests/test_bug_report.py",
-      "tests/test_feedback_worker.py",
       "tests_e2e/e2e_bug_report.py",
       "tests_e2e/e2e_tip_impostazioni.py"
     ]
