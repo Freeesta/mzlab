@@ -61,6 +61,21 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "SEARCH-MS2-FORMULA": {
+    "branch": "claude/search-ms2-formula-4741",
+    "expires": 1797285612,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd_tests.rs",
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/frag.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/search-1.json",
+      "mzlab/web/ricerca.js"
+    ]
+  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
