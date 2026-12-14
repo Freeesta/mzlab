@@ -43,12 +43,17 @@ try:
             assert pg.locator("#helppop").is_hidden(), "the guide does not open by itself"
         step("no guide section on the page and nothing opens by itself", guide)
         def button_kbd():
-            pg.focus("#unopen [data-help=convert]"); pg.keyboard.press("Enter")
+            # Focus can scroll the notice into view. A pending scroll would dismiss the help on opening.
+            trigger = "#unopen [data-help=convert]"
+            pg.focus(trigger)
+            wait_still(pg, trigger)
+            pg.keyboard.press("Enter")
             assert pg.locator("#helppop").is_visible()
             assert pg.locator("#helppop ol li").count() == 5
             a = pg.locator("#helppop a")
             assert a.get_attribute("rel") == "noopener noreferrer" and a.get_attribute("target") == "_blank" and a.get_attribute("href").startswith("https://proteowizard")
             pg.keyboard.press("Escape"); assert pg.locator("#helppop").is_hidden()
+            assert pg.locator("#unopen").is_visible(), "Esc should close only the help box"
         step("«How to convert» opens the help box with 5 steps and a safe external link; Esc closes it", button_kbd)
         def again():
             pg.locator("#unopen [data-a=close]").click(); assert pg.locator("#unopen").is_hidden()
