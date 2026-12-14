@@ -179,9 +179,17 @@ const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].ma
  ch.querySelectorAll("[data-demo]").forEach((/** @type {ElementoDati} */ o)=>o.onclick=async()=>{setOpen(false);b.disabled=true;try{await upload([],"data",DEMO_SETS[o.dataset.demo])}finally{b.disabled=false}})})();
 // files of the instruments are not read by the program (no reader of proprietary formats): a message with the recipe instead of a generic error
 // full screen of the whole app (Fullscreen API; the button stays hidden where the browser has none, e.g. iPhone)
-(()=>{const b=$("#fs-btn"),de=document.documentElement;if(!b)return;if(!de.requestFullscreen){b.hidden=true;return}
-  const sync=()=>{const on=!!document.fullscreenElement,k=on?"header.fullscreen.exit":"header.fullscreen";b.setAttribute("aria-pressed",on);b.querySelector(".fs-in").hidden=on;b.querySelector(".fs-out").hidden=!on;b.title=I18N.t(k);b.setAttribute("aria-label",b.title);b.dataset.i18nTitle=b.dataset.i18nAriaLabel=k};
-  b.onclick=()=>{(document.fullscreenElement?document.exitFullscreen():de.requestFullscreen({navigationUI:"hide"})).catch(()=>{})};document.addEventListener("fullscreenchange",sync)})();
+(()=>{const b=$("#fs-btn"),de=document.documentElement;if(!b)return;if(!de.requestFullscreen||!document.exitFullscreen||document.fullscreenEnabled===false){b.hidden=true;return}
+  const sync=()=>{const on=!!document.fullscreenElement,k=on?"header.fullscreen.exit":"header.fullscreen";b.setAttribute("aria-pressed",on);b.querySelector(".fs-in").hidden=on;b.querySelector(".fs-out").hidden=!on;const label=I18N.t(k);
+    if(b.hasAttribute("data-tip"))b.dataset.tip=label;else b.title=label;
+    b.setAttribute("aria-label",label);b.dataset.i18nTitle=b.dataset.i18nAriaLabel=k};
+  b.onclick=async()=>{
+    try {
+      if(document.fullscreenElement) await document.exitFullscreen();
+      else await de.requestFullscreen({navigationUI:"hide"});
+    } catch { sync(); window.toast(I18N.t("header.fullscreen.failed")); }
+  };
+  document.addEventListener("fullscreenchange",sync);sync()})();
 // a Thermo .raw is read as it is by the Rust engine (rust-nativo.js): each file is a sample `x.mzML` and no mzML is written; without the engine the recipe is shown
 async function rawToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null;if(!rb||rb.disabled||!rb.nativo||!files.some(f=>/\.raw$/i.test(f.name)))return files;
   // the same .raw again (same name, size and date, its copy and index still in the browser storage): its sample stays the one of the list, nothing is copied or read again, no second row
