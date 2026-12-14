@@ -31,20 +31,6 @@
       "crates/mzlab-core/src/scantable/json.rs"
     ]
   },
-  "SEC-ATTRIBUTIO-FOLDER": {
-    "branch": "claude/attributio-folder",
-    "checkout": "ff322320227f435da4e357cb9f600227",
-    "expires": 1797289217,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-desktop-pool.js",
-      "TP_Mine/js/52_attributio_banco.js",
-      "crates/mzlab-desktop/src/feat_attributio.rs",
-      "crates/mzlab-desktop/tests/feat_attributio.rs",
-      "docs/agenti/attributio-banco.md",
-      "flow/lazy/flow-review.js"
-    ]
-  },
   "SEC-VENDOR-JS-WATCH": {
     "branch": "claude/vendor-js-watch",
     "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
