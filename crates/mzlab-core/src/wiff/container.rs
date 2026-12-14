@@ -56,7 +56,7 @@ fn finish(ole: Result<Ole>, cut: Option<u64>, name: &str, size: u64, partial: bo
     }
 }
 
-fn truncated(name: &str, size: u64, needed: u64) -> Error {
+pub(super) fn truncated(name: &str, size: u64, needed: u64) -> Error {
     Error::new("err.file.wiffTruncated")
         .with("name", name)
         .with("size", size)

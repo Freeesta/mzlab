@@ -21,7 +21,7 @@
   "err.file.wiffScanType": "A .wiff sample with a scan type the engine does not read (e.g. MS3, code 13): specific message, not the bare code. {type} = type abbreviation (mode table: MS3, TOF MS, ...), {code} = numeric code, {experiment} = experiment number (from 1).",
   "err.file.wiffPeriods": "{periods} = number of periods in the method.",
   "err.file.wiffNeeds2": "No parameters.",
-  "err.file.wiffMassRange": "{experiment} = experiment number in the method (from 1); {expected} = entries announced by the header; {detail} = technical cause in English.",
+  "err.file.wiffMassRange": "{experiment} = experiment number in the method (from 1); {expected} = entries announced by the header. The technical cause stays after the key for scripts, not in the sentence.",
   "err.file.shimadzu": "{detail} = technical reason (English text from the reader).",
   "err.file.unknown": "{detail} = technical reason (English text from the engine).",
   "err.file.folder": "Desktop app: a folder picked for a dataset (the reference MS2 of the Flow parent card, such as an Agilent .D) holds too many files; {max} = the file limit.",
