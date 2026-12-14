@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "residual/1",
+  "title": "residual/1: an MS2 spectrum minus a scaled reference at nominal mass, `mzlab-cli spectrum residual`",
+  "description": "Side a (the spectrum) and side b (the reference) as spectrum-compare/1 takes them. A bin of a pairs one-to-one with a bin of b at the same place or shifted by `shift.da`; the scale is the least squares of the pairs whose ratio a/b is at most `params.shared_ratio` times the lower median ratio; each peak of a is explained, shared or left. Code: crates/mzlab-lib/src/specresid.rs (the function the site .wasm, the app and the CLI call), crates/mzlab-cli/src/spectrum_residual.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "bin",
+    "algorithm",
+    "params",
+    "shift",
+    "scale",
+    "n_pairs",
+    "counts",
+    "left_total",
+    "left_fraction",
+    "search_offered",
+    "a",
+    "b",
+    "peaks",
+    "warnings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "residual/1"
+    },
+    "bin": {
+      "const": "nominal"
+    },
+    "algorithm": {
+      "type": "string",
+      "description": "How the scale is fitted."
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "tol",
+        "ce_tol",
+        "shared_ratio",
+        "min_left",
+        "shift",
+        "scale",
+        "default"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tol": {
+          "type": "number",
+          "description": "Largest distance between two bin centres that still pair, Da; 0 = the same bin."
+        },
+        "ce_tol": {
+          "type": "number",
+          "description": "Collision energies that differ by more than this, eV, give warn.spectrum.ceDiffer."
+        },
+        "shared_ratio": {
+          "type": "number",
+          "description": "A paired peak of a above this many times the scaled reference is shared and keeps the excess (1 or more)."
+        },
+        "min_left": {
+          "type": "number",
+          "description": "Under this share of a left, search_offered is false (0 to 1)."
+        },
+        "shift": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The shift given by the caller, Da; null = chosen by the engine (see shift)."
+        },
+        "scale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The scale given by the caller; null = fitted (see scale)."
+        },
+        "default": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "tol",
+              "ce_tol",
+              "shared_ratio",
+              "min_left"
+            ]
+          },
+          "description": "The parameters that took their default."
+        }
+      }
+    },
+    "shift": {
+      "type": "object",
+      "required": [
+        "da",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "da": {
+          "type": "number",
+          "description": "The shift of the shifted pairs, Da (0 = none)."
+        },
+        "source": {
+          "enum": [
+            "given",
+            "precursors",
+            "none"
+          ],
+          "description": "given; the nominal precursor difference; none (same or unknown precursors)."
+        }
+      }
+    },
+    "scale": {
+      "type": "object",
+      "required": [
+        "value",
+        "source",
+        "pairs_used"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "description": "The factor the reference intensities are multiplied by."
+        },
+        "source": {
+          "enum": [
+            "given",
+            "fitted",
+            "no_pairs"
+          ]
+        },
+        "pairs_used": {
+          "type": "integer",
+          "description": "The pairs the fit used (0 when given or without pairs)."
+        }
+      }
+    },
+    "n_pairs": {
+      "type": "integer",
+      "description": "Peaks of a paired with a peak of b."
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "explained",
+        "shared",
+        "left"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "explained": {
+          "type": "integer"
+        },
+        "shared": {
+          "type": "integer"
+        },
+        "left": {
+          "type": "integer"
+        }
+      }
+    },
+    "left_total": {
+      "type": "number",
+      "description": "The intensity of a left after the subtraction."
+    },
+    "left_fraction": {
+      "type": "number",
+      "description": "left_total over the total intensity of a."
+    },
+    "search_offered": {
+      "type": "boolean",
+      "description": "left_fraction is at least min_left: the remainder is worth a library search."
+    },
+    "a": {
+      "$ref": "#/$defs/side"
+    },
+    "b": {
+      "$ref": "#/$defs/side"
+    },
+    "peaks": {
+      "type": "array",
+      "description": "Every peak of a, ascending.",
+      "items": {
+        "type": "object",
+        "required": [
+          "bin",
+          "mz",
+          "y",
+          "pair",
+          "ref_mz",
+          "ref_y",
+          "scaled",
+          "class",
+          "left"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bin": {
+            "type": "number",
+            "description": "The nominal bin."
+          },
+          "mz": {
+            "type": "number",
+            "description": "The m/z of the bin."
+          },
+          "y": {
+            "type": "number",
+            "description": "Its intensity."
+          },
+          "pair": {
+            "enum": [
+              "direct",
+              "shifted",
+              null
+            ],
+            "description": "How it paired with b, null = no pair."
+          },
+          "ref_mz": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ref_y": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The intensity of the paired peak of b, before the scale."
+          },
+          "scaled": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "ref_y times the scale."
+          },
+          "class": {
+            "enum": [
+              "explained",
+              "shared",
+              "left"
+            ]
+          },
+          "left": {
+            "type": "number",
+            "description": "What stays of the peak: 0 explained, y - scaled shared, y left."
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Each has `key` (warn.spectrum.ceDiffer, ceMixed, ceUnknown or precursorDiffer) and the values its text names.",
+      "items": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "side": {
+      "type": "object",
+      "required": [
+        "name",
+        "query",
+        "scans",
+        "mz_offset_da",
+        "mz_offset",
+        "precursor",
+        "ce",
+        "ce_values",
+        "n_bins",
+        "dropped_bins",
+        "total",
+        "matched",
+        "explained"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The file."
+        },
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The `/api/spectrum` query that selected the scans."
+        },
+        "scans": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Scans the route averaged."
+        },
+        "mz_offset_da": {
+          "type": "number",
+          "description": "The m/z offset taken off before the bins, Da (0 when none was given); `--a-mz-offset` / `--b-mz-offset`."
+        },
+        "mz_offset": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "How the offset was found, as the route states it: `mode` fixed or auto; auto adds ion_mz, rt_min, status (found, wide, not_found), n_scans, apex_rt_min, apex_intensity, spread_da, snr."
+        },
+        "precursor": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ce": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The collision energy, eV; null when the scans carry none or several."
+        },
+        "ce_values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The distinct collision energies of the scans."
+        },
+        "n_bins": {
+          "type": "integer"
+        },
+        "dropped_bins": {
+          "type": "integer",
+          "description": "Bins with no intensity above zero, left out."
+        },
+        "total": {
+          "type": "number",
+          "description": "Counts summed over the bins."
+        },
+        "matched": {
+          "type": "number",
+          "description": "Counts in the matched bins."
+        },
+        "explained": {
+          "type": "number",
+          "description": "matched / total: the share of this spectrum the other one accounts for."
+        }
+      }
+    }
+  }
+}

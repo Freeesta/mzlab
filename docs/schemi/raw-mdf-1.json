@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raw-mdf/1",
+  "title": "raw-mdf/1: the mass-defect-filtered chromatogram of these files. `mzlab-cli raw mdf`",
+  "description": "One row per file: the retention times and the summed intensity of the peaks whose mass defect (m/z minus the integer below it) lies in the window asked and whose m/z lies in the range asked, in every scan of the level. The row is the answer of the route `/api/mdf` that the app and the site give, key for key after `file` and `sample`.",
+  "type": "object",
+  "required": [
+    "schema",
+    "query",
+    "files",
+    "summary",
+    "rows",
+    "warnings",
+    "provenance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "raw-mdf/1"
+    },
+    "query": {
+      "type": "object",
+      "required": [
+        "query",
+        "polarity",
+        "sample"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "container": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "samples": {
+            "type": "array"
+          },
+          "error": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "n_files"
+      ],
+      "properties": {
+        "n_files": {
+          "type": "integer"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "sample",
+          "md",
+          "mz",
+          "level",
+          "windows",
+          "rt",
+          "y"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "sample": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "md": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "the defect window, LO then HI"
+          },
+          "mz": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "the m/z range, LO then HI"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "windows": {
+            "type": "integer",
+            "description": "how many m/z windows (one per integer) the sum covered"
+          },
+          "rt": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "minutes"
+          },
+          "y": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "summed intensity, one per scan"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array"
+    },
+    "provenance": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

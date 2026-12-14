@@ -52,11 +52,7 @@
     "1": 19,
     "2": 19
    },
-   "chromatograms": 0,
-   "gap": {
-    "error": "err.file.nonFinite",
-    "row": "MZML-DAMAGED-SPECTRA"
-   }
+   "chromatograms": 0
   },
   {
    "name": "small.pwiz.1.1.mzML",
@@ -183,11 +179,7 @@
    "spectra": {
     "2": 2
    },
-   "chromatograms": 0,
-   "gap": {
-    "error": "err.file.mzmlLengths",
-    "row": "MZML-DAMAGED-SPECTRA"
-   }
+   "chromatograms": 0
   },
   {
    "name": "tiny2_SRM.mzML0.99.1.mzML",
@@ -197,11 +189,7 @@
    "spectra": {
     "2": 2
    },
-   "chromatograms": 0,
-   "gap": {
-    "error": "err.file.mzmlLengths",
-    "row": "MZML-DAMAGED-SPECTRA"
-   }
+   "chromatograms": 0
   },
   {
    "name": "tiny4_LTQ-FT.mzML0.93.xml",

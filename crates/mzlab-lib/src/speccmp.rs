@@ -17,13 +17,13 @@ const CE_DIFFER: &str = "warn.spectrum.ceDiffer";
 const PRECURSOR_DIFFER: &str = "warn.spectrum.precursorDiffer";
 
 /// One side: its label, the precursor and collision energies the caller found in the scans, and the bins.
-struct Side {
+pub(crate) struct Side {
     name: String,
-    precursor: Option<f64>,
+    pub(crate) precursor: Option<f64>,
     ces: Vec<f64>,
-    bin: Vec<f64>,
-    mz: Vec<f64>,
-    y: Vec<f64>,
+    pub(crate) bin: Vec<f64>,
+    pub(crate) mz: Vec<f64>,
+    pub(crate) y: Vec<f64>,
     /// Bins with no intensity above zero, left out.
     dropped: usize,
     /// The route query that selected the scans, as the caller sent it, and the number of scans the route averaged.
@@ -42,7 +42,7 @@ impl Side {
             _ => None,
         }
     }
-    fn total(&self) -> f64 {
+    pub(crate) fn total(&self) -> f64 {
         self.y.iter().sum()
     }
 }
@@ -62,7 +62,7 @@ fn nums(v: &Value, key: &str, side: &str) -> Result<Vec<f64>> {
         .collect()
 }
 
-fn side_of(v: &Value, label: &str) -> Result<Side> {
+pub(crate) fn side_of(v: &Value, label: &str) -> Result<Side> {
     let sp = v.get("spectrum").ok_or_else(|| bad(label, "spectrum"))?;
     if sp.get("mode").and_then(Value::str) != Some("bins") {
         return Err(bad(
@@ -134,7 +134,7 @@ fn params(text: &str) -> Result<(f64, f64, Vec<&'static str>)> {
     Ok((out[0], out[1], default))
 }
 
-fn side_json(o: &mut Out, s: &Side, matched: f64) {
+pub(crate) fn side_json(o: &mut Out, s: &Side, matched: f64) {
     let total = s.total();
     o.raw("{\"name\":").str(&s.name).raw(",\"query\":");
     match &s.query {
@@ -166,7 +166,7 @@ fn side_json(o: &mut Out, s: &Side, matched: f64) {
         .raw("}");
 }
 
-fn list(o: &mut Out, key: &str, rows: &[String]) {
+pub(crate) fn list(o: &mut Out, key: &str, rows: &[String]) {
     o.raw(",\"")
         .raw(key)
         .raw("\":[")
@@ -175,7 +175,7 @@ fn list(o: &mut Out, key: &str, rows: &[String]) {
 }
 
 /// The warnings: collision energies that differ, mixed or unknown, and precursors that differ.
-fn warnings(a: &Side, b: &Side, ce_tol: f64) -> Vec<String> {
+pub(crate) fn warnings(a: &Side, b: &Side, ce_tol: f64) -> Vec<String> {
     let mut w = Vec::new();
     for (s, label) in [(a, "a"), (b, "b")] {
         if s.ces.is_empty() {

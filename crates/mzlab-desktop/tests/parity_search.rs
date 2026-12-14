@@ -10,6 +10,8 @@ use std::process::Command;
 /// Calculations: two masses, windows, resolving power, conversions, dilutions and series (text, resolution, with a table).
 fn calc_cases() -> Vec<(&'static str, Value, bool)> {
     vec![
+        ("mdf 0.90-0.99 m/z 200-800", Value::Null, false),
+        ("mdf 0.9-0.99", Value::Null, false),
         ("400.1 400.1023", Value::Null, false),
         ("ppm 400.1023 400.1", Value::Null, false),
         ("305.1234 - 261.1336", Value::Null, false),
@@ -89,6 +91,16 @@ fn bodies() -> Vec<String> {
         ("phthalate", json!(true), true),
         ("dbp", json!(false), true),
         ("glycol", json!(true), false),
+        ("frag C7H7+", json!(true), false),
+        ("nl CO2", json!(true), false),
+        ("product C7H7+ 65,0386 loss H2O", json!(true), false),
+        ("fragments C6H5O-", json!(true), false),
+        ("FRAG 91.0542", json!(true), false),
+        ("nl C2H4O CO2", json!(true), false),
+        ("frag C7H7+ nl CO2", json!(true), false),
+        ("frag zz!", json!(true), false),
+        ("frag C6H12O6++", json!(true), false),
+        ("loss H2O", json!(true), false),
         ("smoothing", json!(true), false),
         ("feature 3", json!(true), true),
         ("#4", json!(false), true),
