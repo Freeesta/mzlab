@@ -153,10 +153,16 @@ fn family_ev(source: &str, id: &str, extra: &str) -> String {
 
 /// A UV or analog channel (`uv:*`, `an:*`): its trace from the mzML, or the band `uv:auto` proposes.
 fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Result<Answer> {
+    // Only matrix reads use the original file. TWC and analog offsets address the shell.
+    use mzlab_core::channels_uv::{read_id, Reading};
+    let m = match read_id(id) {
+        Some(Reading::Nm(..) | Reading::Auto) => s.optical.as_mut().unwrap_or(&mut s.mzml),
+        _ => &mut s.mzml,
+    };
     if id == "uv:auto" {
         let text = match win {
-            Some((a, b)) => mzlab_core::channels_uv::spettro(&mut s.mzml, id, a, b)?,
-            None => mzlab_core::channels_uv::trace(&mut s.mzml, &s.chroms, id, n)?,
+            Some((a, b)) => mzlab_core::channels_uv::spettro(m, id, a, b)?,
+            None => mzlab_core::channels_uv::trace(m, &s.chroms, id, n)?,
         };
         return Ok(Answer {
             text,
@@ -165,7 +171,7 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
             schema: "uvband/1",
         });
     }
-    let text = mzlab_core::channels_uv::trace(&mut s.mzml, &s.chroms, id, n)?;
+    let text = mzlab_core::channels_uv::trace(m, &s.chroms, id, n)?;
     // the analog route names its unit (bar, psi, ...); a UV trace is in mAU
     let y_unit = mzlab_core::json::parse(text.as_bytes())
         .ok()

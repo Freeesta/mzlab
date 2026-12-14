@@ -55,7 +55,11 @@ try:
         pg2.evaluate("E.browse=false; E.files.forEach(f=>f.vis=true); renderNav(); renderFileList(); redrawAll()"); ready(pg2)
         pg2.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:253.3,w:0.5,label:'m/z 253'}]})"); ready(pg2)
         def subtraction():
-            pg2.keyboard.press("Control+k"); pg2.keyboard.type("subtract"); frames(pg2, 3); pg2.keyboard.press("Enter"); ready(pg2)
+            pg2.keyboard.press("Control+k")
+            pg2.wait_for_selector("#pal-in:focus", timeout=5000)
+            pg2.keyboard.type("subtract reference")
+            pg2.wait_for_selector('#pal-l [role=option][aria-selected=true]:has-text("Subtract reference")', timeout=5000)
+            pg2.keyboard.press("Enter"); ready(pg2)
             wait_for_js(pg2, "document.querySelectorAll('.subchip').length >= 1", 15000)
             if not pg2.locator(".corrbar:not([hidden])").count(): pg2.locator("[data-o=cinfo]").first.click()
             pg2.locator(".subchip [data-s=pop]").first.click(); pg2.wait_for_selector("#subpop #sp-norm", state="visible")

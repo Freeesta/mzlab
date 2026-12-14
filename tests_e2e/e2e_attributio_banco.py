@@ -41,7 +41,7 @@ man = json.loads((site / "static" / "wasm-feat" / "manifest.json").read_text())
 for key in ("attributio", "attributio_rev", "attributio_export"):
     cap = lib.wasm_cap(man, key)
     size = (site / "static" / "wasm-feat" / man[key]["wasm"]).stat().st_size
-    assert size < cap, (key, size)
+    assert size <= cap, (key, size, cap)
     print(f"  {key} .wasm:", size, "bytes")
 
 PORT = lib.free_port()

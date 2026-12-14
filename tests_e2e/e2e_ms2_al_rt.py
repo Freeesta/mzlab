@@ -15,6 +15,11 @@ try:
         pg.evaluate(f"({ROW}).fn(); 0")
         wait_for_js(pg, "!!E.panels.find(p=>p.level===2&&p.sid!=null&&p._scan)")
         rt = pg.evaluate("E.panels.find(p=>p.level===2)._scan.rt"); assert abs(rt - 0.5) < 0.5, rt
+        pg.evaluate("window.__linked = E.panels.find(q=>q.type==='spec' && q.link===__c.p.id && q.el); __linked.k = -1")
+        try:
+            assert not pg.evaluate(f"!!({ROW})"), "hidden when the linked spectrum belongs to another file"
+        finally:
+            pg.evaluate("__linked.k = __c.k")
         pg.evaluate("E.files[__c.k].dda = false; 0")      # a file without MS2: no item
         assert not pg.evaluate(f"!!({ROW})"), "hidden without MS2"
 finally:

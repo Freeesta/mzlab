@@ -4,7 +4,7 @@
 #![forbid(unsafe_code)]
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
-use mzlab_ops::run::table::{curve, quant};
+use mzlab_ops::run::table::{curve_route, quant};
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
@@ -66,12 +66,11 @@ pub fn flow_curve(
     standards: &[u8],
 ) -> std::result::Result<String, JsValue> {
     let params = params_of(params_json)?;
-    let (json, csv, warnings) = curve::curve_text(&params, responses, standards).map_err(js_err)?;
-    let mut o = Out::default();
-    o.raw("{\"calibration\":");
-    o.str(&json);
-    o.raw(",\"concentrations\":");
-    o.str(&csv);
-    warnings_tail(&mut o, &warnings);
-    Ok(o.0)
+    curve_route::answer(&params, responses, standards).map_err(js_err)
+}
+
+/// The Calibration view of the Data tab (`api/curve`): the body of `curve_route::route`, the same answer as `flow_curve`; the app's `lr_curve`.
+#[wasm_bindgen]
+pub fn quan_curve(body: &str) -> std::result::Result<String, JsValue> {
+    curve_route::route(body).map_err(js_err)
 }

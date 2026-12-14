@@ -116,3 +116,19 @@ fn reads_across_the_window_seeks_and_the_end_are_exact() {
     assert_eq!(calls.get(), before + 1);
     assert!(s.seek(SeekFrom::Current(-1_000_000)).is_err());
 }
+
+#[test]
+fn cached_trailer_bytes_are_unavailable_only_during_packet_decode() {
+    let (mut stream, _) = flow(b"dataTRAILER");
+    let mut packet = [0; 4];
+    stream.read_exact(&mut packet).unwrap();
+    assert_eq!(&packet, b"data");
+    let full = stream.len;
+    stream.len = 4;
+    let mut trailer = [0; 7];
+    let error = stream.read_exact(&mut trailer).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::UnexpectedEof);
+    stream.len = full;
+    stream.read_exact(&mut trailer).unwrap();
+    assert_eq!(&trailer, b"TRAILER");
+}

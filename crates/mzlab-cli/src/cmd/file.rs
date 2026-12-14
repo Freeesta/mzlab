@@ -35,7 +35,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels", crate::file_info_cmd::run)
         .schema("file_info/1")
         .exits(&[0, 2, 4, 5]),
-    Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH]   pre-build the index cache as JSON", crate::file_index_cmd::run)
+    Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   contents of a .wiff + .wiff.scan", |a| crate::wiff_cmd::run(pre("list", a))),

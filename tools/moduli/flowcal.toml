@@ -4,5 +4,5 @@ chiavi = { flowcal = 28 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 512000
-misura = 171506
-nota = "quant.calibrate of the Flow (the calibration curves applied to a feature table); standard cap, decided by the owner on 14 Nov 2026"
+misura = 217381
+nota = "quant.calibrate of the Flow (the calibration curves applied to a feature table); standard cap, decided by the owner on 14 Nov 2026; `quan_curve` and the sample table as standards (`samples::standards`, QUAN-CURVE-VIEW): +6,617 B (+3.1 %, local build: 210,764 on main by the CI size step -> 217,381)"

@@ -1,6 +1,6 @@
 #![cfg(feature = "thermo")]
 //! The Thermo `.raw` read through the `Lettore` contract gives the same spectra as `raw::read`, with an index built without reading peaks, and is
-//! recognised by the registry from its first bytes. Needs the private data repository (MZLAB_DATI or `mzlab-dati` beside this one); skipped without it.
+//! recognised by the registry from its first bytes. Real-file comparisons supplement the synthetic worker test.
 #![allow(clippy::indexing_slicing)]
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
@@ -11,6 +11,8 @@ use mzlab_core::{method, raw, readers_mzml};
 
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
+#[path = "../../mzlab-lettori/tests/common/thermo.rs"]
+mod thermo;
 
 fn raw_files() -> Vec<PathBuf> {
     let Some(hrms) = dati_percorsi::path("dati/HRMS") else {
@@ -305,4 +307,43 @@ fn the_sha1_given_with_the_member_gives_the_same_header_as_the_one_the_reader_re
     assert_eq!(fs.members[0].sha1.as_deref(), Some(imp[0].sha1.as_str()));
     assert_eq!(header(fs), read, "SHA-1 given or read: the same header");
     assert!(read.contains(&imp[0].sha1));
+}
+
+#[test]
+fn parallel_scan_declines_oversized_packets_before_reading_and_restores_the_stream() {
+    let bytes = thermo::Raw::tsq(63, 8).bytes();
+    let compared = check_workers(FileSet {
+        members: vec![Member {
+            name: "test.raw".into(),
+            dim: bytes.len() as u64,
+            data: Box::new(bytes),
+            sha1: None,
+        }],
+    });
+    assert!(compared > 0);
+    if let Some(path) = raw_files().into_iter().next() {
+        // Every packet in the private file may exceed the worker limit.
+        check_workers(set(&path));
+    }
+}
+
+fn check_workers(files: FileSet) -> usize {
+    let mut reader = readers::open(files, &Limits::sito()).unwrap();
+    let mut compared = 0;
+    for k in 0..reader.index(0).unwrap().len().min(64) {
+        assert!(reader.worker_scan(0, k, 0).is_none());
+        let Some(worker) = reader.worker_scan(0, k, 1 << 18) else {
+            continue;
+        };
+        let serial = reader.scan(0, k).unwrap();
+        assert_eq!(worker.filter, serial.filter);
+        assert_eq!(worker.precursor, serial.precursor);
+        assert_eq!(worker.profile, serial.profile);
+        assert_eq!(worker.mz, serial.mz);
+        assert_eq!(worker.intensity, serial.intensity);
+        if !worker.mz.is_empty() {
+            compared += 1;
+        }
+    }
+    compared
 }

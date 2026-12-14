@@ -26,6 +26,7 @@ impl Module for ViaSession {
     fn index(&mut self, c: usize) -> Result<Vec<u8>> { self.s.index(self.h, c) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> { self.s.scan(self.h, c, k) }
     fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> { self.s.scan_extra(self.h, c, k) }
+    fn row_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> { self.s.row_extra(self.h, c, k) }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> { self.s.scan_header(self.h, c, k) }
     fn chromatograms(&mut self, c: usize) -> Result<String> { self.s.chromatograms(self.h, c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }

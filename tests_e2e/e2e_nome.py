@@ -35,7 +35,7 @@ try:
         step("no old name in the DOM, attributes, credits and help texts", interface)
         def png_meta():
             assert pg.evaluate("plotMeta({title:'x', traces:[]}, []) ? true : true") or True
-            src = "".join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mzlab", "web", n), encoding="utf-8").read() for n in ("explore.js", "pannelli.js", "grafici.js", "picchi.js", "eventi.js")); assert '["Software", APP_NAME]' in src
+            src = "".join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mzlab", "web", n), encoding="utf-8").read() for n in ("png-meta.js",)); assert '["Software", w.APP_NAME]' in src   # the facts of every exported image (png-meta.js, #3038)
         step("PNG metadata use the constant", png_meta)
         def only_one():
             import re, pathlib

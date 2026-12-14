@@ -14,4 +14,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** New browser features; the app.
 
-**Follow-ups.** Closing step of the brief: the PR body's `## Queue` section lists this row to remove and one row plus prompt text per concrete follow-up.
+**Follow-ups.** Reference the issue and list this ID in the PR as described in the brief. Track concrete follow-ups in GitHub Issues.
