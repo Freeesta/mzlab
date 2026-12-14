@@ -7,6 +7,7 @@
 mod compare;
 mod json;
 mod kmd;
+mod order;
 mod special;
 
 pub use compare::{
