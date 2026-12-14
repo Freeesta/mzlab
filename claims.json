@@ -11,6 +11,7 @@
   },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
+    "checkout": "dfc9e1472092421b9f446883dff5d811",
     "expires": 1797350196,
     "owner": "Codex",
     "paths": [
