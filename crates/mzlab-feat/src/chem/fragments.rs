@@ -144,25 +144,129 @@ fn cuts_json(m: &Mol, a: i32, b: i32) -> Result<String> {
     Ok(o.0)
 }
 
-/// A delta of a partial structure, «+O -H2»: signed formulas (spaces optional, «+O-H2» too). Empty text = no delta. `error.grafo.delta` with the text otherwise.
+/// A delta of a partial structure: signed formulas («+O -H2», spaces optional, «+O-H2» too) and substituents without a sign, each one in place of an H
+/// at an unknown position («OH», «2 OH», «(OH)2», «Cl», «=O» in place of two H): a substituent is written back as its net change («OH» = «+O»).
+/// Empty text = no delta. `error.grafo.delta` with the text when unreadable, `error.grafo.delta.radical` when a substituent leaves an odd electron count.
 pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
     let bad = || Error::new("error.grafo.delta").with("delta", s.trim());
-    let c: String = s.chars().filter(|c| !c.is_whitespace()).collect();
     let mut out = vec![];
-    let mut rest = c.as_str();
+    let (mut sign, mut count) = (String::new(), None::<u64>);
+    for tok in s
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|t| !t.is_empty())
+    {
+        let t = format!("{sign}{tok}");
+        sign.clear();
+        if matches!(t.as_str(), "+" | "-" | "\u{2212}") {
+            sign = t;
+        } else if t.starts_with(['+', '-', '\u{2212}']) {
+            if count.is_some() {
+                return Err(bad());
+            }
+            signed(&t, &mut out).ok_or_else(bad)?;
+        } else if t.bytes().all(|b| b.is_ascii_digit()) {
+            count = Some(
+                t.parse()
+                    .ok()
+                    .filter(|&n| n > 0 && count.is_none())
+                    .ok_or_else(bad)?,
+            );
+        } else {
+            substituent(&t, count.take().unwrap_or(1), &mut out).map_err(|e| {
+                if e {
+                    Error::new("error.grafo.delta.radical").with("delta", s.trim())
+                } else {
+                    bad()
+                }
+            })?;
+        }
+    }
+    if count.is_some() || !sign.is_empty() {
+        return Err(bad());
+    }
+    Ok(out)
+}
+
+/// «+O-H2»: signed terms one after the other.
+fn signed(t: &str, out: &mut Vec<(i64, Formula)>) -> Option<()> {
+    let mut rest = t;
     while !rest.is_empty() {
         let sign = match rest.chars().next() {
             Some('+') => 1,
             Some('-') | Some('\u{2212}') => -1,
-            _ => return Err(bad()),
+            _ => return None,
         };
         rest = &rest[rest.chars().next().map_or(1, char::len_utf8)..];
         let end = rest.find(['+', '-', '\u{2212}']).unwrap_or(rest.len());
-        let f = elements::parse_formula(&rest[..end]).map_err(|_| bad())?;
-        out.push((sign, f));
+        out.push((sign, elements::parse_formula(&rest[..end]).ok()?));
         rest = &rest[end..];
     }
-    Ok(out)
+    Some(())
+}
+
+/// «2OH», «2xOH», «(OH)2», «=O» (`n` from a count written before, as in «2 OH»): `n` groups, each in place of one H (two with «=»), as the net gain and
+/// loss. Err(true) when the result would have an odd electron count (a group of odd valence parity, like «O» for one H), Err(false) when unreadable.
+fn substituent(t: &str, n: u64, out: &mut Vec<(i64, Formula)>) -> std::result::Result<(), bool> {
+    let d = t.bytes().take_while(u8::is_ascii_digit).count();
+    let mut n = if d > 0 {
+        t[..d].parse::<u64>().map_err(|_| false)? * n
+    } else {
+        n
+    };
+    let mut g = t[d..].trim_start_matches(['x', '\u{d7}', '*']);
+    if d == 0 && g.len() != t.len() || n == 0 {
+        return Err(false);
+    }
+    let h = if let Some(r) = g.strip_prefix('=') {
+        g = r;
+        2
+    } else {
+        1
+    };
+    if let Some(r) = g
+        .strip_prefix('(')
+        .and_then(|r| r.rsplit_once(')'))
+        .filter(|(i, k)| !i.contains(['(', ')']) && k.bytes().all(|b| b.is_ascii_digit()))
+    {
+        n *= if r.1.is_empty() {
+            1
+        } else {
+            r.1.parse::<u64>().map_err(|_| false)?
+        };
+        g = r.0;
+    }
+    let f = elements::parse_formula(g).map_err(|_| false)?;
+    // atoms of odd valence (H, halogens, N, P, B) less the H replaced: odd = an unpaired electron
+    let odd: u64 = f
+        .iter()
+        .filter(|(e, _)| {
+            matches!(
+                e.as_str(),
+                "H" | "D" | "F" | "Cl" | "Br" | "I" | "N" | "P" | "B"
+            )
+        })
+        .map(|(_, c)| c)
+        .sum();
+    if (odd + h) % 2 == 1 {
+        return Err(true);
+    }
+    let mut net: Vec<(String, i64)> = f.iter().map(|(e, c)| (e.clone(), (c * n) as i64)).collect();
+    match net.iter_mut().find(|(e, _)| e == "H") {
+        Some(x) => x.1 -= (h * n) as i64,
+        None => net.push(("H".into(), -((h * n) as i64))),
+    }
+    let part = |gain: bool| -> Formula {
+        net.iter()
+            .filter(|(_, c)| (*c > 0) == gain && *c != 0)
+            .map(|(e, c)| (e.clone(), c.unsigned_abs()))
+            .collect()
+    };
+    for (s, f) in [(1, part(true)), (-1, part(false))] {
+        if !f.is_empty() {
+            out.push((s, f));
+        }
+    }
+    Ok(())
 }
 
 /// The delta written back in the same order, one signed Hill formula per term: «+O -H2».
@@ -276,7 +380,10 @@ mod molfile_tests {
         assert_eq!(fmt_delta(&d), "+O -H2");
         assert_eq!(fmt_delta(&parse_delta("+O-H2").unwrap()), "+O -H2");
         assert!(parse_delta("").unwrap().is_empty());
-        assert_eq!(parse_delta("O").unwrap_err().key, "error.grafo.delta");
+        assert_eq!(
+            parse_delta("O").unwrap_err().key,
+            "error.grafo.delta.radical"
+        );
         assert_eq!(parse_delta("+Xx").unwrap_err().key, "error.grafo.delta");
         let j = partial_json(ETHANOL, "+O -H2").unwrap();
         assert!(j.contains("\"formula\":\"C2H4O2\""), "{j}");

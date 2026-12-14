@@ -117,6 +117,20 @@ try:
             bracket("+Qq"); pg.wait_for_timeout(800)
             n = pg.evaluate(f"(()=>{{let n=0;{KJ}.editor.struct().sgroups.forEach(()=>n++);return n}})()"); assert n == 0, n
         step("an unreadable delta is refused", bad)
+        DATS = f"(()=>{{let n=0;{KJ}.editor.struct().sgroups.forEach(()=>n++);return n}})()"
+        def groups():                                                     # «2 OH»: two groups, each in place of one H = +O2 (DRAW-BRACKET-SUBST)
+            bracket("2 OH"); wait_for_js(pg, f"{DATS} === 1", timeout=8000)
+            pg.wait_for_function("document.querySelector('#kframe').contentDocument.querySelector('#mz-parziali text')?.textContent === '+O2'", timeout=5000)
+            for i in range(20):
+                pg.keyboard.press("Escape"); menu_on_atom(2)
+                try: pg.locator("#ctx div", has_text="With +O2").first.wait_for(state="visible", timeout=1500); break
+                except Exception: pass
+            t = pg.locator("#ctx div", has_text="With +O2").first.inner_text()
+            assert t.startswith("With +O2: C8H10O3 ") and "m/z 155" in t, t                       # C8H10O + O2; [M+H]+ 155 at unit decimals
+            pg.locator("#ctx div", has_text="Remove brackets").first.click(); wait_for_js(pg, f"{DATS} === 0", timeout=8000)
+            bracket("O"); wait_for_js(pg, "/unpaired electron/.test(document.body.textContent)", timeout=5000)   # O for one H: refused with its reason
+            assert pg.evaluate(DATS) == 0
+        step("groups at an unknown position: «2 OH» = +O2, formula and m/z change; «O» refused", groups)
         def multi():
             pg.evaluate(f"{KJ}.editor.selection({{atoms:[6,3,4,5]}})")                # CH2 of the chain + three ring atoms, one of them the drawn attachment
             menu_on_atom(6); pg.locator("#ctx div", has_text="Attached to one of these atoms").first.click()
