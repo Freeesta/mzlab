@@ -12,11 +12,16 @@ const corrText = p => { const r = window.SUBREF ? SUBREF.text(p) : "", f = p.fon
 const ibkStat = ib => I18N.t(`ibk.${ib.mode}`);
 const ibkText = ib => !ib ? I18N.t("ibk.no") : I18N.t("ibk.yes", { ranges: ibkRanges(ib), stat: ibkStat(ib), clip: "" });
 // ---- reference of the session (sottrazione.js): the difference sample minus reference is computed by the API (mzlab/differenza.py), trace by trace
+// the mass-defect-filtered chromatogram of one file (`/api/mdf`, search box «mdf 0.90-0.99»): the same {rt, y} as getXic
+const getMdf = (/** @type {string | number} */ k, /** @type {number[]} */ md, /** @type {number[]} */ mz, /** @type {number} */ lv) =>
+  memo(`d${k}|${md}|${mz}|${lv}`, () => J(`api/mdf?k=${k}&md=${md[0]}-${md[1]}&mz0=${mz[0]}&mz1=${mz[1]}&ms_level=${lv}`).then((/** @type {any} */ j) => ({ rt: j.rt, y: j.y })));
 async function diffTrace(p, s, o0) {
   const f = E.files[s.k]; if (!f) return null;
   const o = { ...o0, clip: false };                               // the numbers are never clipped: «negativi a 0» is only a way of drawing
   if (p.type === "xic") {
-    const tr = p.traces.find(t => t.id === s.tid) || {}, a = tr.ion && window.HR ? HR.xicArgs(f, tr, p) : [s.mz, tr.w ?? p.tol];
+    const tr = p.traces.find(t => t.id === s.tid) || {};
+    if (tr.mdf) return null;      // a mass-defect trace has no single m/z to subtract
+    const a = tr.ion && window.HR ? HR.xicArgs(f, tr, p) : [s.mz, tr.w ?? p.tol];
     const j = await memo(`dx${s.k}|${a[0]}|${a[1]}|${f.lv}${SUBREF.qs(o)}`, () => SUBREF.qs(o) ? J(`api/xic?k=${s.k}&mz=${a[0]}&tol=${a[1]}&level=${f.lv}${SUBREF.qs(o)}`) : xicBin(`api/xicbin?k=${s.k}&mz=${a[0]}&tol=${a[1]}&level=${f.lv}`));
     return j.traces[0];
   }
@@ -95,7 +100,7 @@ async function rawSeries(p) {
   const files = shownFor(p);
   if (p.type === "xic") {
     const ts = p.traces, out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
-    sf.forEach((f, fi) => ts.forEach((t, ti) => out.push(getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null).then(d => (st => ({
+    sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
       x: d.rt, y: d.y, k: f.k, mz: t.mz, tid: t.id, key: `x|${f.k}|${t.mz}`, ion: t.label, tk: "t" + t.id, tf: "f" + f.k, time: f.time,
       color: st.color, dash: st.dash,
       name: ts.length === 1 ? f.label : `${t.label} · ${f.label}`, tid_label: t.label }))(SIMUI.style(f, ti, ts.length, fi))))));

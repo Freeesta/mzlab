@@ -3,7 +3,7 @@
 //! is any formula. Series found over a whole table are the Statistics panel's work, not this one's.
 
 use super::calc::{row, Tok};
-use super::row::fixed;
+use super::row::{fixed, jn};
 use super::{table_rows, Answer, Ask, Req, Row};
 use crate::elements::{mass, parse_formula};
 use crate::error::Result;
@@ -12,6 +12,8 @@ use crate::kendrick::{js_round, kendrick, Unit};
 /// Members on each side of the typed mass, and the most traces one XIC panel holds.
 const SPAN: i32 = 5;
 const MAX_TRACES: usize = 10;
+/// The m/z range of a mass-defect window typed without one (the route's own default).
+const DEFAULT_MZ: (f64, f64) = (0.0, 3000.0);
 
 fn unit_mass(fm: &str) -> Option<f64> {
     fm.starts_with(|c: char| c.is_ascii_uppercase())
@@ -52,7 +54,7 @@ fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
 
 /// `mdf 0.90-0.99 [m/z 200-800]`: the mass-defect window (and the m/z range) of the filtered chromatogram, with the command that draws it
 /// (`mzlab-cli raw mdf`, the route `/api/mdf`). A window outside 0..1 or with its ends the wrong way round is no question.
-pub(super) fn mdf(t: &[Tok], out: &mut Answer) -> bool {
+pub(super) fn mdf(q: &Req, t: &[Tok], out: &mut Answer) -> bool {
     use Tok::{Num, Word};
     let dash = |w: &Tok| matches!(w, Word(s) if s == "-");
     let (md, range) = match t {
@@ -88,7 +90,7 @@ pub(super) fn mdf(t: &[Tok], out: &mut Answer) -> bool {
             ),
         ),
         None => (
-            "0-3000".to_string(),
+            format!("{}-{}", fixed(DEFAULT_MZ.0, 0), fixed(DEFAULT_MZ.1, 0)),
             format!("mzlab-cli raw mdf FILE --md {win}"),
         ),
     };
@@ -98,7 +100,23 @@ pub(super) fn mdf(t: &[Tok], out: &mut Answer) -> bool {
         "pal.calc.mdf.rule",
         &cmd,
     );
-    out.groups.push(("calc", "pal.res.calc", vec![r]));
+    let mut rows = vec![r];
+    // with scans open: one row draws the trace (an XIC panel with the filtered chromatogram of each file)
+    if q.scans {
+        let (a, b) = range.unwrap_or(DEFAULT_MZ);
+        let args = format!(
+            "{{\"md\":[{},{}],\"mz\":[{},{}]}}",
+            jn(lo),
+            jn(hi),
+            jn(a),
+            jn(b)
+        );
+        let draw = Row::new("xic", "pal.calc.mdfplot")
+            .v("md", &win)
+            .v("mz", &mz);
+        rows.push(draw.act("", "mdf", &args));
+    }
+    out.groups.push(("calc", "pal.res.calc", rows));
     true
 }
 
