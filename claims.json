@@ -1,6 +1,7 @@
 {
   "DAD-PEAK-PURITY": {
     "branch": "claude/dad-peak-purity",
+    "checkout": "55de38f1fdec4b4cb323ff4e29de4568",
     "expires": 1797264975,
     "owner": "Claude",
     "paths": [
