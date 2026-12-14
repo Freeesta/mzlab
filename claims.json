@@ -41,6 +41,16 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "MZML-DAMAGED-GAPS": {
+    "branch": "claude/mzml-damaged-gaps",
+    "expires": 1797263166,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/mzml-matrix.md",
+      "tests/data/mzml_official/manifest.json",
+      "tests/test_mzml_official_wasm.py"
+    ]
+  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
