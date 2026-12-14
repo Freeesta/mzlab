@@ -46,8 +46,7 @@ def test_exclusive_paths_and_expiry():
     for path in ["src", "src/file", "src/file/sub"]:
         with pytest.raises(SystemExit):
             c.reserve(claims, "Y", "y", "Codex", [path], 1, {})
-    with pytest.raises(SystemExit):
-        c.reserve(claims, "Y", "y", "Codex", ["lib"], 1, {12: {"lib/a"}})
+    c.reserve(claims, "Z", "z", "Codex", ["lib"], 1, {12: {"lib/a"}})  # open PR: warning only
     c.reserve(claims, "Y", "y", "Codex", ["src/file2"], 1, {})
     with pytest.raises(SystemExit):
         c.check(claims, "x", ["other"], "one")
@@ -97,3 +96,9 @@ def test_mixed_push_checks_non_deleted_branch(monkeypatch):
     ref = f"(delete) {zero} refs/heads/old {zero}\nHEAD {zero[:-1]}1 refs/heads/wrong {zero}\n"
     r = subprocess.run(["sh", str(hook)], input=ref, text=True, capture_output=True, cwd=hook.parent)
     assert r.returncode != 0 and "assigned branch" in r.stderr
+
+
+def test_own_branch_pr_is_skipped(monkeypatch):
+    rows = [{"number": 1, "head": {"ref": "mine"}}, {"number": 2, "head": {"ref": "other"}}]
+    monkeypatch.setattr(c.pr_queue, "pages", lambda url: rows if url.startswith("pulls?state") else [{"filename": "f" + url.split("/")[1]}])
+    assert set(c.pr_queue.open_files("mine")) == {2}

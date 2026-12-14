@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 import uuid
 
@@ -43,8 +44,10 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     paths = pr_queue.validate(paths)
     if task in claims or any(c["branch"] == branch for c in claims.values()):
         raise SystemExit("Existing assignment. Reconcile before reassigning.")
-    busy = list(pr_queue.conflicts(paths, prs))
-    busy.extend(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
+    # Open PRs of other branches are only a warning. Active reservations of others block.
+    for line in pr_queue.conflicts(paths, prs):
+        print("Warning: overlap with open PR " + line, file=sys.stderr)
+    busy = list(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
     if busy:
         raise SystemExit("Overlap with " + " / ".join(busy))
     # Slots count tasks, not agents. Expired leases free their slot. The coordinator always fits.
@@ -100,7 +103,7 @@ def main():
         if not a.owner or not a.branch:
             parser.error("--owner and --branch required")
         git("check-ref-format", "--branch", a.branch)
-        reserve(claims, a.task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files())
+        reserve(claims, a.task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files(a.branch))
     else:
         if a.task not in claims:
             parser.error("Unknown task")
