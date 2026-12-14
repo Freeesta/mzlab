@@ -23,6 +23,7 @@
   },
   "EHT-SAFE": {
     "branch": "claude/eht-safe-fallback",
+    "checkout": "af5cf99e91fc46a69440ddcdba7220f3",
     "expires": 1797293701,
     "owner": "Claude",
     "paths": [
