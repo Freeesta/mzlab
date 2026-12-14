@@ -9,21 +9,6 @@
       "tools/agent_mail.py"
     ]
   },
-  "APP-FULLSCREEN": {
-    "branch": "codex/app-fullscreen",
-    "expires": 1797332866,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/header.md",
-      "mzlab/web/app.css",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/shell.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_focus_intestazione.py",
-      "tests_e2e/e2e_fs_centrata.py",
-      "tests_e2e/e2e_schermo_intero.py"
-    ]
-  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
