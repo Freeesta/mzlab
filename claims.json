@@ -55,17 +55,6 @@
       "tools/moved_stub"
     ]
   },
-  "RAW-TABLE-FLOATS": {
-    "branch": "claude/project-thread-o6lf73",
-    "checkout": "3dfd9223896f494f821752c8350469cd",
-    "expires": 1797289596,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/f32_text.rs",
-      "crates/mzlab-core/src/scantable/json.rs"
-    ]
-  },
   "SEARCH-SETTINGS-FIND": {
     "branch": "claude/search-settings-find-4742",
     "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
