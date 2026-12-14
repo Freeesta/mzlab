@@ -10,6 +10,8 @@ use std::process::Command;
 /// Calculations: two masses, windows, resolving power, conversions, dilutions and series (text, resolution, with a table).
 fn calc_cases() -> Vec<(&'static str, Value, bool)> {
     vec![
+        ("mdf 0.90-0.99 m/z 200-800", Value::Null, false),
+        ("mdf 0.9-0.99", Value::Null, false),
         ("400.1 400.1023", Value::Null, false),
         ("ppm 400.1023 400.1", Value::Null, false),
         ("305.1234 - 261.1336", Value::Null, false),

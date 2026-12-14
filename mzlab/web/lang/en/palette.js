@@ -39,6 +39,8 @@ I18N.add("en", {
   "pal.calc.xics": "XIC of the series ({n} traces)",
   "pal.calc.kmd": "KM {km} · NKM {nkm} · KMD {kmd}",
   "pal.calc.kmd.rule": "KM = m/z × nominal ÷ exact mass of the unit · KMD = NKM − KM",
+  "pal.calc.mdf": "Mass defect {md} · m/z {mz}",
+  "pal.calc.mdf.rule": "Mass defect = m/z minus the integer below it · chromatogram of the peaks in the window: mzlab-cli raw mdf FILE --md {md}",
   "pal.calc.kmdplot": "Open the KMD panel",
   "pal.k.xic": "XIC",
   "pal.k.go": "Go to",

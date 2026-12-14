@@ -1,4 +1,4 @@
-//! `mzlab-cli raw ms2 list|spectrum|xic|find FILE` (`raw-ms2/1`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, the mean product spectrum of
+//! `mzlab-cli raw ms2 list|spectrum|xic FILE`, `find FILE...` (`raw-ms2/1`, `docs/agenti/raw-ms2.md`): which precursors were fragmented, the mean product spectrum of
 //! one, the product traces of one with their verdicts. The members, the summary and the rows come from `mzlab_core::rawms2` (the `/api/rawms2` route the
 //! app and the site answer), so their bytes are the route's; this file reads the flags, opens the sample, caps the rows and adds the `provenance`.
 
@@ -27,12 +27,13 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
   xic       the trace of each product inside the precursor's scans, judged as raw xic does (peak, trace, nothing), with r_to_precursor (Pearson with
             the MS1 trace of the precursor over --rt, null without MS1 scans or under 3 points)
   find      the MS2 scans that hold a fragment (--product) and/or lose a neutral mass (--loss): a peak within the tolerance, at least min_rel % of
-            the scan's base peak; every target must be in the scan; rows by their weakest peak, highest first, with the error in Da and ppm
+            the scan's base peak; every target must be in the scan; rows by their weakest peak, highest first, with the error in Da and ppm;
+            several files: their rows one after the other, in the order given (each row tagged with its file and sample)
 
 usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 spectrum FILE --precursor P [--rt A,B] [--ce E] [--top N] [--bin nominal|0.1] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
-       mzlab-cli raw ms2 find FILE [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 find FILE... [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   --loss LIST   find: neutral losses; --product the fragments, at least one of the two, every target must be in the scan; numbers (Da, m/z)
@@ -40,7 +41,7 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
   --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
   --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
   --limit N     most rows printed (default 50); `n_total`, `truncated` say what was cut
-exit 0 answered, 1 the file could not be read (its entry has `error`), 2 usage, 4 the file is missing, 5 unknown sample or a precursor that matches
+exit 0 answered, 1 a file could not be read (its entry has `error`), 2 usage, 4 the file is missing, 5 unknown sample or a precursor that matches
 no group (the hint names the nearest three), 6 --out not writable";
 
 const LIMIT: usize = 50;
@@ -54,7 +55,8 @@ const SET_KEYS: &[&str] = &[
 ];
 
 struct Ms2Ask {
-    file: PathBuf,
+    /// one file, or several for `find`
+    files: Vec<PathBuf>,
     ask: Ask,
     limit: usize,
     pol: Option<i8>,
@@ -65,10 +67,10 @@ fn usage(key: &'static str) -> Error {
 }
 
 fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
-    let file = match &p.pos[..] {
-        [f] => PathBuf::from(f),
-        _ => return Err(usage("err.cli.rawms2.needsFile")),
-    };
+    let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
+    if files.is_empty() || (files.len() > 1 && op != "find") {
+        return Err(usage("err.cli.rawms2.needsFile"));
+    }
     let mut query = format!("op={}", enc(op));
     for (flag, key) in [
         ("--rt", "rt"),
@@ -132,7 +134,7 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
     // the route reads the same text, so a value the site would refuse is refused here before the file is opened
     let ask = Ask::of(&Query::parse(&query))?;
     Ok(Ms2Ask {
-        file,
+        files,
         ask,
         limit,
         pol,
@@ -298,6 +300,45 @@ fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
     })
 }
 
+/// What the files answered, in their order: entries, summaries, rows, provenance files, warnings, choices, notes; `bad` when one could not be read.
+#[derive(Default)]
+struct Gathered {
+    entries: Vec<String>,
+    summaries: Vec<String>,
+    rows: Vec<String>,
+    provs: Vec<String>,
+    warnings: Vec<String>,
+    choices: Vec<String>,
+    notes: String,
+    bad: bool,
+}
+
+/// Each file through `one` (several only for `find`, as `raw xic`); a file that cannot be read keeps its place with an `error` entry, a
+/// whole-run failure ends the command.
+fn gather(p: &Parsed, a: &Ms2Ask) -> std::result::Result<Gathered, Outcome> {
+    let mut g = Gathered::default();
+    for f in &a.files {
+        let sample = p.sample(f).map_err(|m| Outcome::fail(&m))?;
+        match one(f, sample, a) {
+            Ok((e, s, r, pv, w, c, n)) => {
+                g.entries.push(e);
+                g.summaries.push(s);
+                g.rows.extend(r);
+                g.provs.push(pv);
+                g.warnings.extend(w);
+                g.choices.extend(c);
+                g.notes += &n;
+            }
+            Err(e) if whole_run(&e) => return Err(crate::sample_select::fail(&e)),
+            Err(e) => {
+                g.bad = true;
+                g.entries.push(error_entry(f, &e, "raw ms2"));
+            }
+        }
+    }
+    Ok(g)
+}
+
 fn run_op(op: &str, args: Vec<String>) -> Outcome {
     let command: Vec<String> = ["mzlab-cli", "raw", "ms2", op]
         .iter()
@@ -330,46 +371,33 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(e) => return Outcome::fail_error(&e),
     };
-    let files = [a.file.clone()];
-    if let Some(e) = missing(&files) {
+    if let Some(e) = missing(&a.files) {
         return crate::sample_select::fail(&e);
     }
     let params = params_json(op, &p, &a);
     if p.flag("--dry-run") {
-        return plan_of(&p, &files, "raw ms2", &params);
+        return plan_of(&p, &a.files, "raw ms2", &params);
     }
-    let sample = match p.sample(&a.file) {
-        Ok(s) => s,
-        Err(m) => return Outcome::fail(&m),
+    let g = match gather(&p, &a) {
+        Ok(g) => g,
+        Err(o) => return o,
     };
-    let (entry, summary, mut rows, provs, warnings, choices, note, bad) =
-        match one(&a.file, sample, &a) {
-            Ok((e, s, r, pv, w, c, n)) => (e, s, r, vec![pv], w, c, n, false),
-            Err(e) if whole_run(&e) => return crate::sample_select::fail(&e),
-            Err(e) => (
-                error_entry(&a.file, &e, "raw ms2"),
-                String::new(),
-                Vec::new(),
-                Vec::new(),
-                Vec::new(),
-                Vec::new(),
-                String::new(),
-                true,
-            ),
-        };
+    let (mut rows, bad) = (g.rows, g.bad);
     let n_total = rows.len();
     let truncated = n_total > a.limit;
     rows.truncate(a.limit);
     let text = format!(
-        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{entry}],\"summary\":[{summary}],\"rows\":[{}],\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
+        "{{\"schema\":\"raw-ms2/1\",\"query\":{params},\"files\":[{}],\"summary\":[{}],\"rows\":[{}],\"n_total\":{n_total},\"limit\":{},\"truncated\":{truncated},\"warnings\":[{}],{}}}\n",
+        g.entries.join(","),
+        g.summaries.join(","),
         rows.join(","),
         a.limit,
-        warnings.join(","),
-        provenance(&command, &provs, &params, &choices)
+        g.warnings.join(","),
+        provenance(&command, &g.provs, &params, &g.choices)
     );
     let mut o = crate::emit(text, &p.out());
     if o.code == 0 {
-        o.stderr = note;
+        o.stderr = g.notes;
         if bad {
             o.code = crate::exit::DATA;
         }

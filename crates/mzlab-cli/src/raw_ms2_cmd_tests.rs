@@ -257,3 +257,46 @@ fn json_rows(out: &str) -> usize {
         .and_then(|v| v.get("rows").map(|r| r.arr().len()))
         .unwrap_or(0)
 }
+
+#[test]
+fn find_over_several_files_is_the_single_calls_one_after_the_other() {
+    let (d, a) = two_precursors("ms2findn");
+    let b = d.join("b.mzML");
+    std::fs::copy(&a, &b).unwrap();
+    let b = b.to_string_lossy().into_owned();
+    let ask = |files: &[&str]| {
+        let mut w = vec!["raw", "ms2", "find"];
+        w.extend(files);
+        w.extend([
+            "--product",
+            "232.3",
+            "--set",
+            "min_rel=0",
+            "--limit",
+            "1000",
+        ]);
+        let o = run(&w);
+        (o.code, json(&o))
+    };
+    let (ca, va) = ask(&[&a]);
+    let (cb, vb) = ask(&[&b]);
+    let (cn, vn) = ask(&[&a, &b]);
+    assert_eq!((ca, cb, cn), (0, 0, 0));
+    let text = |v: &Value, k: &str| {
+        v.get(k)
+            .unwrap()
+            .arr()
+            .iter()
+            .map(|x| format!("{x:?}"))
+            .collect::<Vec<_>>()
+    };
+    for k in ["files", "summary", "rows"] {
+        assert_eq!(text(&vn, k), [text(&va, k), text(&vb, k)].concat(), "{k}");
+    }
+    let n = |v: &Value| v.get("n_total").unwrap().f64().unwrap();
+    assert_eq!(n(&vn), n(&va) + n(&vb));
+    assert!(n(&va) > 0.0);
+    // the other operations take one file
+    assert_eq!(run(&["raw", "ms2", "list", &a, &b]).code, 2);
+    let _ = std::fs::remove_dir_all(d);
+}

@@ -9,12 +9,12 @@ const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) =
 const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.manint.h.channel"), sample: t("canali.manint.h.sample"), time_min: t("canali.manint.h.time"),
   start_min: t("canali.manint.h.start"), end_min: t("canali.manint.h.end"), apex_rt_min: t("canali.manint.h.apex"), area: t("canali.manint.h.area"),
   height: t("canali.manint.h.height"), snr: t("canali.manint.h.snr"), baseline: t("canali.manint.h.base"), overlap: t("canali.manint.h.overlap"),
-  pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
+  pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
   gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
   auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState") });
 /** The tooltips of the columns of a split window. */
-const TIPS = () => /** @type {Record<string, string>} */ ({ overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
+const TIPS = () => /** @type {Record<string, string>} */ ({ shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
   area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip") });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
 const optCols = () => typeof INTOPT === "undefined" ? [] : [INTOPT.sn && "sn", INTOPT.par && "fig", INTOPT.q && "quality", INTOPT.au && "auto"].filter(Boolean);
@@ -40,8 +40,10 @@ const ICON = {
 /** @typedef {{ p: any, it: any, k: number, tr: number, label: string, fol?: boolean, src?: boolean }} Rec */
 /** `had`: rows at the last draw (null before the first), so an integration after none opens the card; `say`: the text for the live status at the next draw; `log`: the
  * per-file lines of the last automatic integration (this session only). */
-/** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[] }} */
-const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", busy: 0, focus: null, had: null, reach: 0, say: "", log: [], sums: [] };
+/** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[], byShape: boolean }} */
+const st = { sig: "", recs: [], ks: [], windows: "[]", times: "[]", csv: "", busy: 0, focus: null, had: null, reach: 0, say: "", log: [], sums: [], byShape: false };
+/** The rows as shown: by the shape of a followed window, lowest first (empty last), when the user sorted by it (`st.byShape`). @param {string[][]} body @param {string[]} head */
+const ordered = (body, head) => { const i = head.indexOf("shape"), v = (/** @type {string[]} */ r) => r[i] === "" ? 2 : +r[i]; return st.byShape && i >= 0 ? [...body].sort((x, y) => v(x) - v(y)) : body; };
 
 /** The rows of a CSV with quoted fields. @param {string} text */
 function rows(text) {
@@ -200,7 +202,7 @@ function wireOpts(el) {
     rec.p._pickNoise = rec.it; G.reveal(rec.p); G.stepMsg(rec.p, t("int.pickNoise.msg"), true);
   }));
 }
-const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""); };
+const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return ordered(all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""), head); };
 
 /** Opens the carry-over dialog on the tables of the card (transitions, traces). */
 const carryOpen = () => loadScript("m:carryover.js").then(async () => openReport(G.CARRYOVER, "carry.fail"));
@@ -214,14 +216,16 @@ function carryBtn() {
 document.addEventListener("filelist", () => { const b = document.querySelector("#manint [data-carry]"); if (b) b.outerHTML = carryBtn(); const n = document.querySelector("#manint [data-carry]"); if (n && n !== b) n.addEventListener("click", carryOpen); });
 function draw() {
   const el = card(); if (!el) return;
-  const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== "");
+  const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = ordered(all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""), head);
   const X = G.MANTR, xn = X ? X.count() : 0, total = body.length + xn;      // + the windows on the traces the page makes itself (integrazioni-tracce.js)
   const had = st.had; st.had = total;
   if (!total) { el.hidden = true; el.innerHTML = ""; return; }
   if (had === 0) setOpen(true);      // an integration after none opens the card; otherwise it stays as the user left it (a reload included)
-  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min"].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state"];
+  const H = HEADS(), tips = TIPS(), cols = head.map((_, i) => i).filter(c => head[c] === "origin" ? body.some(r => r[c] !== "manual") : !["sample_id", "file"].includes(head[c]) && (!["overlap", "pv", "shift_min", "shape", "shape_points"].includes(head[c]) || body.some(r => r[c] !== ""))), open = isOpen(), plain = ["channel", "sample", "time_min", "baseline", "overlap", "label", "origin", "auto_state"];
   const cls = (/** @type {string} */ c) => [plain.includes(c) ? "" : "num", KEY.includes(c) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = (/** @type {string} */ c) => cls(c) ? ` class="${cls(c)}"` : "";
-  const ths = cols.map(c => h`<th scope="col"${raw(clsAttr(head[c]))}${raw(tips[head[c]] ? h` title="${tips[head[c]]}"` : "")}>${H[head[c]] || head[c]}</th>`).join("");
+  // the shape column sorts (a native button in its header, the order in aria-sort): the samples where an interference changed the peak come first
+  const ths = cols.map(c => head[c] === "shape" ? h`<th scope="col" class="num" aria-sort="${st.byShape ? "ascending" : "none"}"><button type="button" class="manint-sort" data-shsort title="${tips.shape}">${H.shape}</button></th>`
+    : h`<th scope="col"${raw(clsAttr(head[c]))}${raw(tips[head[c]] ? h` title="${tips[head[c]]}"` : "")}>${H[head[c]] || head[c]}</th>`).join("");
   const trs = body.map((r, i) => {
     const rec = recOf(r, head), who = { ch: chShown(r[0]), s: r[iS] };
     const act = rec && !rec.fol ? h`<button type="button" class="manint-x" data-del="${i}" aria-label="${t("canali.manint.del.aria", who)}" title="${t("canali.manint.del")}">×</button>` : "";
@@ -245,6 +249,7 @@ function draw() {
   tg.addEventListener("click", () => { const v = bx.hidden; bx.hidden = !v; tg.setAttribute("aria-expanded", String(v)); setOpen(v); });
   wireOpts(el);
   el.querySelector("[data-xlsx]")?.addEventListener("click", xlsx);
+  el.querySelector("[data-shsort]")?.addEventListener("click", () => { st.byShape = !st.byShape; draw(); /** @type {HTMLElement | null} */ (el.querySelector("[data-shsort]"))?.focus(); });
   el.querySelector("[data-carry]")?.addEventListener("click", carryOpen);
   el.querySelector("[data-dl]")?.addEventListener("click", () => G.dl("manual-integrations.csv", st.csv, "text/csv", { table: "manint" }));
   el.querySelector("[data-copy]")?.addEventListener("click", e => copy(all, /** @type {HTMLElement} */ (e.currentTarget)));

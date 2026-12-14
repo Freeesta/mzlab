@@ -18,8 +18,11 @@ use crate::rpc::Answer;
 
 /// Questions kept at once, running or answered: the oldest goes (and stops) when one more arrives.
 const KEPT: usize = 8;
+/// Windows of one question at most (the rows of «Extract ions»).
+const WINDOWS: usize = 10;
 
-type Key = (String, u64, u64, u8, i8);
+/// File, windows (bits of centre and half width, in the order asked), level and polarity.
+type Key = (String, Vec<u64>, u8, i8);
 
 #[derive(Default)]
 struct Jobs {
@@ -32,26 +35,29 @@ fn jobs() -> &'static Mutex<Jobs> {
     JOBS.get_or_init(Default::default)
 }
 
-/// `[state, scans read, scans of the sample, n, rt(n), y(n)]` as doubles: state 0 = still reading, 1 = whole; the numbers are rounded as
-/// `Routes::xic_into` rounds them.
+/// `readerxic::Trace::answer` as little-endian doubles: `[state, scans read, scans of the sample]`, then `n, rt(n), y(n)` per window.
 fn answer(job: &Job) -> Result<Answer> {
     let s = job.state.lock().unwrap_or_else(|p| p.into_inner());
     if let Some(e) = &s.error {
         return Err(e.clone());
     }
-    let points = s.trace.rounded(0);
-    let head = [
-        f64::from(u8::from(s.done)),
-        s.trace.upto as f64,
-        s.total.unwrap_or(0) as f64,
-        (points.len() / 2) as f64,
-    ];
+    let v = s.trace.answer(s.done, s.total.unwrap_or(0));
     Ok(Answer::Bytes(
-        head.iter()
-            .chain(&points)
-            .flat_map(|v| v.to_le_bytes())
-            .collect(),
+        v.iter().flat_map(|v| v.to_le_bytes()).collect(),
     ))
+}
+
+/// The windows of a question: `windows: [[mz, tol], ...]` (one pass over the scans for all of them), else the one `mz`, `tol`. `None` when one
+/// is not a pair of finite numbers or there is none (at most [`WINDOWS`]).
+fn windows_of(p: &Value) -> Option<Vec<(f64, f64)>> {
+    let pair = |m: &Value, t: &Value| {
+        Some((m.as_f64()?, t.as_f64()?)).filter(|(m, t)| m.is_finite() && t.is_finite())
+    };
+    let w: Option<Vec<(f64, f64)>> = match p["windows"].as_array() {
+        Some(list) => list.iter().map(|w| pair(&w[0], &w[1])).collect(),
+        None => pair(&p["mz"], &p["tol"]).map(|w| vec![w]),
+    };
+    w.filter(|w| !w.is_empty() && w.len() <= WINDOWS)
 }
 
 /// The reader of sample `id` for an XIC. The SHA-1 of the members (the header of an mzML) is not wanted here: left unset, every reader would
@@ -72,29 +78,23 @@ fn open_plain(
 }
 
 impl State {
-    /// `natxic {name, mz, tol, level[, pol]}`: the trace of a sample of a maker's file as far as it has been read; no bytes for a file that is not one
-    /// or whose index is built.
+    /// `natxic {name, mz, tol | windows, level[, pol]}`: the traces of a sample of a maker's file as far as it has been read, every window in one pass
+    /// over the scans; no bytes for a file that is not one or whose index is built.
     pub(crate) fn nat_xic(&self, p: &Value) -> Result<Answer> {
         let name = p["name"].as_str().unwrap_or("");
-        let (mz, tol) = (
-            p["mz"].as_f64().unwrap_or(f64::NAN),
-            p["tol"].as_f64().unwrap_or(f64::NAN),
-        );
-        if !mz.is_finite() || !tol.is_finite() {
+        let Some(windows) = windows_of(p) else {
             return Err(Error::new("err.file.raw").with("detail", "natxic: mz, tol"));
-        }
+        };
         let level = p["level"].as_u64().unwrap_or(1) as u8;
         let pol = p["pol"]
             .as_i64()
             .filter(|v| *v == 1 || *v == -1)
             .map(|v| v as i8);
-        let key: Key = (
-            name.to_string(),
-            mz.to_bits(),
-            tol.to_bits(),
-            level,
-            pol.unwrap_or(0),
-        );
+        let bits = windows
+            .iter()
+            .flat_map(|(m, t)| [m.to_bits(), t.to_bits()])
+            .collect();
+        let key: Key = (name.to_string(), bits, level, pol.unwrap_or(0));
         // the index is there: it answers from now on (`idxxicbin`), and what was being read for this file stops
         if self.indexer()?.size(name).is_some() {
             self.nat_xic_stop(p)?;
@@ -129,7 +129,7 @@ impl State {
             }
         }
         let job = Arc::new(Job::new(Ask {
-            windows: vec![(mz, tol)],
+            windows,
             level,
             pol,
         }));

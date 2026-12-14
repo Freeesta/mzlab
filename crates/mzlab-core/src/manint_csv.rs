@@ -74,6 +74,11 @@ pub(super) fn csv_text(
     }
     out += &cols.head();
     out += &extra.head();
+    // the shape of a followed window (`manint_follow::Found`), last: only when a window was applied to another sample, so other tables keep their bytes
+    let shape = rows.iter().any(|r| r.1.found.is_some());
+    if shape {
+        out += SHAPE_HEAD;
+    }
     out.push('\n');
     for ch in 0..keys.len() {
         let mine: Vec<&Row> = rows.iter().filter(|r| r.0 == ch).map(|r| &r.1).collect();
@@ -82,25 +87,7 @@ pub(super) fn csv_text(
         }
         let head = channel_field(keys, ch);
         for r in &mine {
-            out += &format!(
-                "{head},{},{},{},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{},{}\n",
-                field(&samples[r.file].0),
-                minutes_text(samples[r.file].2),
-                field(&labels[r.label]),
-                r.apex,
-                sci(r.area, 5),
-                r.a,
-                r.b,
-                sci(r.height, 5),
-                r.snr.map_or(String::new(), |v| format!("{v:.1}")),
-                r.base,
-                if r.drop { "drop" } else { "" },
-                r.pv.map_or(String::new(), |v| format!("{v:.1}")),
-                r.origin,
-                r.file,
-                field(&samples[r.file].3),
-                r.found.map_or(String::new(), |d| format!("{d:.3}"))
-            );
+            out += &row_line(&head, r, samples, labels);
             if ext {
                 out.pop();
                 out += &ext_cells(&samples[r.file].1[r.tr], r, &corrs[r.label]);
@@ -111,6 +98,10 @@ pub(super) fn csv_text(
                 out.pop();
                 out += &more;
                 out.push('\n');
+            }
+            if shape {
+                out.pop();
+                out += &shape_cells(r);
             }
         }
         if sums {
@@ -129,9 +120,51 @@ pub(super) fn csv_text(
                 out += &extra.sum_cells(&rows);
                 out.push('\n');
             }
+            if shape {
+                out.pop();
+                out += ",,\n";
+            }
         }
     }
     out
+}
+
+/// The base cells of one row, line break included.
+fn row_line(head: &str, r: &Row, samples: &[Sample], labels: &[String]) -> String {
+    format!(
+        "{head},{},{},{},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{},{}\n",
+        field(&samples[r.file].0),
+        minutes_text(samples[r.file].2),
+        field(&labels[r.label]),
+        r.apex,
+        sci(r.area, 5),
+        r.a,
+        r.b,
+        sci(r.height, 5),
+        r.snr.map_or(String::new(), |v| format!("{v:.1}")),
+        r.base,
+        if r.drop { "drop" } else { "" },
+        r.pv.map_or(String::new(), |v| format!("{v:.1}")),
+        r.origin,
+        r.file,
+        field(&samples[r.file].3),
+        r.found.map_or(String::new(), |d| format!("{:.3}", d.shift))
+    )
+}
+
+/// The columns of the shape of a followed window, after every other one.
+pub const SHAPE_HEAD: &str = ",shape,shape_points";
+
+/// The shape cells of a row (with the leading commas and the line break): empty for a row that was not applied from another sample or found no peak.
+fn shape_cells(r: &Row) -> String {
+    match r.found {
+        Some(f) => format!(
+            ",{},{}\n",
+            f.shape.map_or(String::new(), |v| format!("{v:.3}")),
+            f.points
+        ),
+        None => ",,\n".to_string(),
+    }
 }
 
 /// The five extra cells of a row (with the leading comma and the line break): panel, concentration and its unit, correction note, below, area unit.

@@ -18,7 +18,7 @@ impl IdxBuilder {
         let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat)?;
             let opener = || open_nat(nat, files());
-            let mut l = early_then_open(p, nat.c, files(), opener)?;
+            let l = early_then_open(p, nat.c, files(), opener)?;
             let mut par =
                 mzidx_par::parallel_reader(l.format(), nat.centroid).then(|| mzidx_par::Par {
                     open: &opener,
