@@ -15,7 +15,7 @@ Split from `raw-access.md` (the other `raw` commands: `raw info`, `raw xic`, `ra
   The tolerance is the one of the other ops (`--tol`/`--ppm`, else 10 ppm for a high-resolution analyzer, else 0.5 Da; `tolerance.source`). A list item is a number; formula words wait for the common text reader.
   Row: `scan` (the section's scan id), `rt`, `precursor_mz`, `ce`, `rel_min` (the weakest peak), `hits[]` = `kind` frag|loss, `target`, `mz` (the strongest peak in the window), `error_da`, `error_ppm`, `rel`. Sorted by `rel_min`, highest first, then rt.
   `summary`: `n_scans` read, `n_matches`, `n_shown`, `limit`; the route keeps 200 rows (`limit=0` all), the CLI asks for all and cuts at `--limit` (`n_total`, `truncated`).
-  The text `q=frag 91.0542 65.0386 nl 43.99` (words `frag`, `fragment`, `product`, `nl`, `loss`) is read by `rawms2_find::read_text` for the search box.
+  Formulas (`frag C7H7+`, `nl CO2`; `--product C7H7+ --loss CO2` on the CLI) are turned into numbers outside this module by `mzlab_core::search_box::frag` (the formula reader never enters `rawms2`): the page reads the rewritten text from the `ms2` field of `search/1`, the CLI calls `frag::list`, so both send the same numbers to `op=find` (a fragment: the ion m/z, cation unless the formula ends in `-`; a loss: the neutral mass). The text `q=frag 91.0542 65.0386 nl 43.99` (words `frag`, `fragment`, `product`, `nl`, `loss`) is read by `rawms2_find::read_text` for the search box.
   Tests: `rawms2_find_tests.rs`, `raw_ms2_cmd_tests.rs`, `tests/test_raw_ms2_wasm.py`, `parity_routes/raw_ms2.rs`.
 
 ## `raw where FILE... --mz X [--ppm N | --tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]` (`raw-where/1`)
