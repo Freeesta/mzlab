@@ -144,11 +144,12 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--a-mz-offset", "A: DA|auto:MZ"),
     ("--b-mz-offset", "B: DA|auto:MZ"),
     ("--minus", "blank to subtract"),
-    ("--minus-sample", "blank's sample"),
-    ("--minus-rt", "blank window, min"),
+    ("--minus-sample", "blank sample"),
+    ("--minus-rt", "blank RT, min"),
     ("--fill-ms", "fill time, ms"),
     ("--bin", "mass bins"),
-    ("--sum", "add the window's scans"),
+    ("--sum", "sum scans"),
+    ("--deconvolve", "z to mass"),
     ("--format", "see usage line"),
     ("--formula", "start ion formula"),
     ("--decoy", "decoy spectra seed"),
@@ -234,7 +235,6 @@ const FLAG_DEFAULT: &[(&str, &str, &str)] = &[
 
 /// Commands whose stdout is a CSV table.
 const CSV: &[&str] = &["features", "peak table", "quant carryover"];
-
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[
     (exit::OK, "ok"),

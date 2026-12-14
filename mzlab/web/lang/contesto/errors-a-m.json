@@ -128,6 +128,7 @@
   "error.label.isotope": "Engine error message (drawing labels); {label} = atom symbol with the isotope.",
   "error.grafo.delta": "Engine error message; {delta} = change written.",
   "error.grafo.delta.neg": "Engine error message; {element} = element.",
+  "error.grafo.delta.radical": "Engine error message; {delta} = change written.",
   "error.grafo.element": "Engine error message; {element} = element.",
   "error.graph.smiles": "Engine error message; {smiles} = SMILES.",
   "error.grafo.tooBig": "Engine error message; {max} = maximum.",
@@ -314,5 +315,8 @@
   "err.export.format": "Usage error of spectrum export: {format} = the format asked for, {formats} = the formats it takes, separated by commas.",
   "err.export.input": "Error of spectrum export, from the shared function: {what} = the member of the spectrum document that is missing.",
   "err.export.read": "Error of spectrum export --spectrum: {path} = the file and the reason it could not be read.",
-  "error.finder": "Engine error message; {detail} = technical detail."
+  "error.finder": "Engine error message; {detail} = technical detail.",
+  "err.deconv.input": "Error of the charge deconvolution (spectrum get --deconvolve, spec-deconv/1): {what} = the request member that is missing or unreadable (json, points).",
+  "err.deconv.param": "Error of the charge deconvolution: {name} = the unknown member of the request.",
+  "err.deconv.value": "Error of the charge deconvolution: {name} = the member whose value cannot be used."
 }

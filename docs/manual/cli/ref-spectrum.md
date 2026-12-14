@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json spectrum`. Every command also has `--j
 One spectrum as JSON or CSV.
 
 ```
-mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--format json|csv] [--out PATH]
+mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -23,13 +23,14 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--ms-level` | string | MS level, default 1 |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--sum` | bool | add the window's scans |
+| `--sum` | bool | sum scans |
 | `--fill-ms` | string | fill time, ms |
 | `--minus` | path | blank to subtract |
-| `--minus-sample` | string | blank's sample |
-| `--minus-rt` | string | blank window, min |
+| `--minus-sample` | string | blank sample |
+| `--minus-rt` | string | blank RT, min |
 | `--bin` | string | bins: nominal or 0.1 |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | see usage line |
 | `--out` | path | output file |
 | `--peak` | string | auto: apex of the window |
