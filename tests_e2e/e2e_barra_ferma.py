@@ -17,12 +17,12 @@ try:
         rt = pg.evaluate("()=>{const s=E.panels[0]._a.sr[0];let m=0;s.ys.forEach((v,i)=>{if(v>s.ys[m])m=i});return s.x[m]}")
         def stable():
             c = pg.evaluate("""([x])=>{const p=E.panels[0],r=p.cv.getBoundingClientRect();return {px:r.left+p._a.X(x),py:r.top+r.height/2}}""", [rt])
-            pg.mouse.click(c["px"], c["py"]); pg.wait_for_timeout(1000)
-            pg.mouse.move(2, 2); pg.wait_for_timeout(300)
+            pg.mouse.click(c["px"], c["py"]); wait_for_js(pg, "E.active===E.panels[0] && E.panels[0].cur!=null")
+            pg.mouse.move(2, 2); frames(pg, 3)
             base = pg.evaluate(POS); assert len(base) > 2, base
             seen = set()
             for k in ["ArrowRight"] * 6 + ["ArrowLeft"] * 12:
-                pg.keyboard.press(k); pg.wait_for_timeout(250)
+                c0 = pg.evaluate("E.panels[0].cur"); pg.keyboard.press(k); wait_for_js(pg, f"E.panels[0].cur!=={c0}"); frames(pg, 2)
                 seen.add(pg.evaluate("(document.querySelector('#pbar .pbread')||{}).textContent||''"))
                 assert pg.evaluate(POS) == base, (k, base, pg.evaluate(POS))
             assert len(seen) > 2, ("the reading never changed", seen, pg.evaluate("E.panels[0].cur"))
@@ -31,16 +31,16 @@ try:
             base = pg.evaluate(POS)
             box = pg.evaluate("(()=>{const r=E.panels[0].cv.getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
             for f in (0.15, 0.4, 0.6, 0.9):
-                pg.mouse.move(box[0] + box[2] * f, box[1] + box[3] / 2); pg.wait_for_timeout(200)
+                pg.mouse.move(box[0] + box[2] * f, box[1] + box[3] / 2); frames(pg, 2)
                 assert pg.evaluate(POS) == base, (f, base, pg.evaluate(POS))
-            pg.mouse.move(2, 2); pg.wait_for_timeout(200); assert pg.evaluate(POS) == base, "after leaving"
+            pg.mouse.move(2, 2); frames(pg, 2); assert pg.evaluate(POS) == base, "after leaving"
         step("tool buttons keep their position under the pointer", hover)
         def long_text():
             # a reading or a time longer than usual (big counts, 3-digit minutes) must not push the buttons
             base = pg.evaluate(POS); hd0 = pg.evaluate(HD)
             pg.evaluate("""()=>{const e=document.querySelector('#pbar .pbread');if(e)e.textContent='123.456 min · 9.87654321e+12 counts per second';
                 const r=E.panels.find(p=>p.type==='spec').el.querySelector('.rtl');r.textContent='123.45 min'}""")
-            pg.wait_for_timeout(200)
+            frames(pg, 2)
             assert pg.evaluate(POS) == base, ("bar", base, pg.evaluate(POS))
             assert pg.evaluate(HD) == hd0, ("header", hd0, pg.evaluate(HD))
         step("long reading and 3-digit time do not move the buttons", long_text)
