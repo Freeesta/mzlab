@@ -17,7 +17,8 @@
     "owner": "Codex",
     "paths": [
       "mzlab/web/integra-originale.js",
-      "tests/test_integra_originale.py"
+      "tests/test_integra_originale.py",
+      "tools/tipi/moduli.json"
     ]
   },
   "NOISE-FLAT": {
