@@ -2,7 +2,7 @@
 //! same decimals as `export::csv_full`) and joined by `mzlab_core::series_union` into ONE target list for `quant.targets`, with the `union/1` document
 //! of every merge, conflict, drop and automatic choice. The CLI executor calls `union_text`; the `flowtab` `.wasm` calls its parts (`table_polarity`,
 //! `series_signs`, `signed_csv`, `signs_logged`) around the join of the `rotte` `.wasm`, so the bytes are the same. A `polarity` column is written only
-//! when two tables were made in known, different polarities (a negative A table beside a positive C table), so a union of one polarity keeps its bytes.
+//! when table signs differ or a CSV gives row signs. Row signs are never overwritten.
 //! A series may also be a plain CSV target list (`plain_csv`): the marked points of the map join the table without replacing a row.
 
 use crate::export::fix;
@@ -23,15 +23,32 @@ pub struct Made {
 
 /// A series given as a CSV target list instead of a `.mzfeat` (the points a user marked on the map, `marked.csv`): `id,mz,rt` first, the window
 /// columns optional. It is taken as written; `series_union` checks every line and names the bad one (`err.union.table`).
-fn plain_csv(table: &[u8]) -> Option<String> {
-    table
-        .starts_with(b"id,mz,rt")
-        .then(|| String::from_utf8_lossy(table).into_owned())
+fn plain_csv(table: &[u8]) -> Result<Option<String>> {
+    if !table.starts_with(b"id,mz,rt") {
+        return Ok(None);
+    }
+    let text = String::from_utf8_lossy(table);
+    // The downstream reader consumes physical lines. Escaped quotes occur in pairs.
+    for (i, line) in text.lines().enumerate() {
+        if !line.trim_start().starts_with('#')
+            && line.bytes().filter(|&b| b == b'"').count() % 2 != 0
+        {
+            return Err(Error::new("err.union.table")
+                .with("table", "targets")
+                .with("row", (i + 1).to_string())
+                .with("detail", "unfinished_quote"));
+        }
+    }
+    Ok(Some(text.into_owned()))
 }
 
 /// The CSV of one series from its `.mzfeat`: the ids are the stable row ids of the table, the window is the median RT range of the row (empty without one).
 pub fn series_csv(table: &[u8]) -> Result<String> {
-    if let Some(c) = plain_csv(table) {
+    if let Some(mut c) = plain_csv(table)? {
+        // Keep the CSV cells and quoting intact but hide state columns from the aligned reader.
+        let end = c.find('\n').unwrap_or(c.len());
+        let header = c[..end].replace("datafile:", "ignored:");
+        c.replace_range(..end, &header);
         return Ok(c);
     }
     let (t, _) = read_table(table)?;
@@ -58,7 +75,7 @@ pub fn series_csv(table: &[u8]) -> Result<String> {
 /// keeps the rows whose state is accepted; `F` is the input name without its extension, `fileN` for a table that names none.
 pub fn aligned_csv(table: &[u8]) -> Result<String> {
     // a CSV target list has no files and no states: it stays one series
-    if let Some(c) = plain_csv(table) {
+    if let Some(c) = plain_csv(table)? {
         return Ok(c);
     }
     let (t, meta) = read_table(table)?;
@@ -89,11 +106,18 @@ pub fn aligned_csv(table: &[u8]) -> Result<String> {
     Ok(out)
 }
 
+// Only used between the table reader and series_signs (also via flowtab). The CSV owns its polarity column.
+const ROW_SIGNS: i32 = 2;
+
 /// The polarity a `.mzfeat` was made in, from its recipe: the registry polarity of a `tp.suspects` table, else the detection polarity
-/// (`tables::recipe_polarity`); 0 when the recipe does not say. Reads the meta only.
+/// (`tables::recipe_polarity`); 0 when the recipe does not say, 2 for a CSV with row signs.
 pub fn table_polarity(table: &[u8]) -> Result<i32> {
-    if plain_csv(table).is_some() {
-        return Ok(0);
+    if let Some(csv) = plain_csv(table)? {
+        return Ok(if mzlab_core::series_union::signed_targets(&csv) {
+            ROW_SIGNS
+        } else {
+            0
+        });
     }
     let meta = open(&mut Slice(table), table.len() as u64, "table")?.meta;
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
@@ -106,12 +130,13 @@ pub fn table_polarity(table: &[u8]) -> Result<i32> {
     })
 }
 
-/// The sign each series CSV carries: `+` or `-` only when the known polarities of `pols` differ, else none at all (no column, the bytes of before);
+/// The sign each series CSV carries: `+` or `-` when table signs differ or a CSV has explicit signs, else none at all (no column, the bytes of before);
 /// a table of unknown polarity never gets one (its rows stay "every scan").
 pub fn series_signs(pols: &[i32]) -> Vec<&'static str> {
-    let mixed = pols.iter().any(|&p| p > 0) && pols.iter().any(|&p| p < 0);
+    let mixed = pols.contains(&ROW_SIGNS) || (pols.contains(&1) && pols.contains(&-1));
     pols.iter()
         .map(|&p| match p {
+            ROW_SIGNS => "",
             _ if !mixed => "",
             1.. => "+",
             ..=-1 => "-",
@@ -210,3 +235,30 @@ pub fn join_params(params: &[(String, Value)]) -> Vec<(String, Value)> {
 
 /// The parameters of the contaminant columns of the list.
 pub const BLANK_PARAMS: [&str; 2] = ["blank_fold", "blank_tol"];
+
+#[test]
+fn signed_csv_preserves_table_signs_without_rewriting_rows() {
+    let csv = b"id,mz,rt,polarity\n\"a,b\",200,5,+\n";
+    let p = table_polarity(csv).unwrap();
+    assert_eq!(series_signs(&[1, p]), ["+", ""]);
+    assert_eq!(series_signs(&[-1, p]), ["-", ""]);
+    assert_eq!(table_polarity(b"id,mz,rt,polarity\na,200,5,\n").unwrap(), 0);
+}
+
+#[test]
+fn state_expansion_requires_opt_in() {
+    let csv =
+        b"id,mz,rt,datafile:a:feature_state,datafile:b:feature_state\np,200,5,DETECTED,DETECTED\n";
+    assert!(!series_csv(csv).unwrap().contains("datafile:"));
+    assert_eq!(aligned_csv(csv).unwrap().as_bytes(), csv);
+}
+
+#[test]
+fn quoted_notes_cannot_create_phantom_targets() {
+    let bad = b"id,mz,rt,note\na,200,5,\"x\nb,201,6,\"\n";
+    let good = b"id,mz,rt,note\na,200,5,\"x, \"\"y\"\"\"\n";
+    for export in [series_csv, aligned_csv] {
+        assert_eq!(export(bad).unwrap_err().key, "err.union.table");
+        assert_eq!(export(good).unwrap().as_bytes(), good);
+    }
+}

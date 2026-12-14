@@ -301,6 +301,25 @@
     await drain(x); await pump(x);
   };
 
+  // The session keeps previous outputs for reuse. Never pair a fresh target list with old measurements.
+  const currentFiles = (/** @type {any} */ live, /** @type {any[]} */ nodes) => {
+    const files = new Map(live.files), ready = new Set(nodes.filter(n => n.state === "done" || n.state === "reused").map(n => n.instance));
+    const unavailable = new Set();
+    for (const i of live.plan.steps) if (base(i) === "features.union" && !ready.has(i.id)) unavailable.add(i.id + ".targets");
+    for (const i of live.plan.steps) {
+      const kind = base(i);
+      if (kind === "table.kinetic_class") {
+        const params = { ...F.defaults(i, F.stepOf(live.S.reg, i), true), ...i.params };
+        if (!ready.has(i.id) || params.columns !== "on") files.delete(i.id + ".features");
+      } else if (kind === "features.union" || kind === "quant.targets") {
+        if (ready.has(i.id) && !(kind === "quant.targets" && unavailable.has(F.refs(i, "targets")[0]))) continue;
+        files.delete(i.id);
+        files.delete(i.id + (kind === "features.union" ? ".union" : ".log"));
+      }
+    }
+    return files;
+  };
+
   /** runs the plan of S in the live session: starts it if it is not running, and resolves when every step this browser can do is done or reused. Resolves with { steps, table, llm }, rejects with {key, params}
    * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [opts] */
   const runGuarded = async (S, opts = {}) => {
@@ -318,6 +337,7 @@
     // what happened since the last run is reported again to this run; with nothing new, every finished step is reused
     // only the steps of the current plan: the log also holds the events of a plan that was replaced (the default plan before a template)
     const hist = live.log.slice(live.logFrom).filter((/** @type {any} */ ev) => instOf(live, ev.passo));
+    /** @type {Map<any, any>} */ let filesByKey;
     if (o.onEvent) live.listeners.add(o.onEvent);
     try {
       if (hist.length) for (const ev of hist) { if (o.onEvent) o.onEvent(ev); document.dispatchEvent(new CustomEvent("flow:web-step", { detail: ev })); }
@@ -333,9 +353,11 @@
         before = seen;
         await new Promise(res => { live.waiters.push(res); setTimeout(res, 5000); });
       }
-      const bad = /** @type {any[]} */ ((await call(live, "nodes"))).find(n => n.state === "error" || n.state === "refused");
+      const finalNodes = /** @type {any[]} */ (await call(live, "nodes"));
+      const bad = finalNodes.find(n => n.state === "error" || n.state === "refused");
       // a run that failed keeps its record too, as `flow run` writes prov.json with the error of the step
       if (bad) { await recordOf(live); throw refused(live, bad.instance); }
+      filesByKey = currentFiles(live, finalNodes);
     } finally { live.listeners.delete(o.onEvent); }
     live.logFrom = live.log.length;
     // the table of the first alignment, or of its first gap filling when only fillings read it
@@ -343,16 +365,17 @@
     const table = key ? await (await kit().getPool()).fs.read(F.liveJobs.DIR + key + ".mzfeat") : null;
     const record = await recordOf(live);
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
-    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(live, i.id)), llm: S.llmRef || null };
+    return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(filesByKey, live, i.id)), llm: S.llmRef || null };
   };
 
   /** `runGuarded` while this tab holds the run folder: a second tab is refused with err.cli.run.busy (flow-live-jobs.js) @param {any} S @param {any} [opts] */
   const run = (S, opts) => F.liveJobs.guard(() => runGuarded(S, opts));
 
-  /** the texts a step made in the live session `live`: one, or one per file of the plan for a per-file step (keyed by job, in the order of the files) @param {any} live @param {string} id */
-  const filesOf = (live, id) => {
-    const one = live.files.get(id), names = (live.plan.inputs || []).map((/** @type {any} */ f) => f.name);
-    return one ? [one] : names.map((/** @type {string} */ n) => live.files.get(id + "|" + n)).filter(Boolean);
+  /** The current output of a step, or its per-file outputs in expanded live plan order.
+   * @param {Map<any, any>} files @param {any} live @param {string} id */
+  const filesOf = (files, live, id) => {
+    const one = files.get(id), inputs = /** @type {any[]} */ (live.plan.inputs || []);
+    return one ? [one] : inputs.map(f => files.get(id + "|" + f.name)).filter(Boolean);
   };
 
   /** the estimate of the alignment when every detection of the live session is kept in OPFS, else null @param {any} S */

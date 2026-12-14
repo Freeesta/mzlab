@@ -13,11 +13,13 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 _man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 if not (_man.is_file() and '"feat"' in _man.read_text(encoding="utf-8")): build_feat(ROOT / "site" / "static")   # the .wasm of mzFinder the Flow runner of the page loads (built once in the shared site)
+if not shutil.which("cargo"): raise SystemExit("cargo is required for marked-row CLI parity")
 r = Run(port=8897, wd="/tmp/wd_mappa_tabella")
 M = "E.panels.find(q=>q.type==='map')"
 FT = M + "._mz.ft"
 try:
-    with sync_playwright() as p:
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as p:
+        FILES = [Path(shutil.copy2(f, Path(work) / ("batch," + f.name))) for f in FILES]
         b = p.chromium.launch(); r.b = b
         ctx = b.new_context(locale="en-US", viewport={"width": 1440, "height": 950}, accept_downloads=True)
         pg = ctx.new_page()
@@ -67,7 +69,6 @@ try:
             assert "reused" in txt(".mzft-l"), txt(".mzft-l")
         step("a second Run reuses the steps", again)
         def cli():
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
@@ -87,6 +88,7 @@ try:
             wait_for_js(pg, f"!!{FT} && !!{FT}.marked && /^Done/.test((document.querySelector('.pnl.map .mzft-s')||{{}}).textContent||'')")
             q = pg.evaluate(f"{FT}.marked"); lines = q.strip().split("\n")
             assert lines[0].startswith("file,id,area"), lines[0]
+            assert lines[1].startswith('"batch,'), lines[1]
             uni = pg.evaluate(f"(() => {{ const z = {FT}; return z.F.live.state().files.get(z.F.findStep(z.S.plan, 'features.union').id).text; }})()").strip().split("\n")
             assert sum(1 for l in uni if l.endswith("+marked.csv")) == 1, uni[:3]
             assert sum(1 for l in uni if l.endswith(",marked.csv")) == 1, [l for l in uni if "marked" in l]
@@ -94,13 +96,14 @@ try:
             ids = pg.evaluate(f"{FT}.markedIds"); assert len(ids) == 2, ids
             shown = pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-m table.flx-table')].at(-1).querySelectorAll('tbody tr').length"); assert shown == 2 * len(ids), shown
             txt_m = pg.evaluate("document.querySelector('.pnl.map .mzft-m .mzft-c').textContent"); assert "M1" in txt_m and "with a table row" in txt_m and "(new)" in txt_m, txt_m
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
             plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=marked]').click()")
             d.value.save_as(str(data / "marked.csv"))
+            expected = hashlib.sha256((data / "marked.csv").read_bytes()).hexdigest()
+            assert pg.evaluate(f"{FT}.S.plan.inputs.find(i => i.name === 'marked.csv').sha256") == expected
             out = tmp / "run"
             subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "flow", "run", str(plan), "--in", str(data), "--out", str(out)], cwd=ROOT, check=True, capture_output=True, text=True)
             qid = pg.evaluate(f"{FT}.markId"); cli = next(out.rglob(qid + ".csv")).read_text(encoding="utf-8")
@@ -115,9 +118,10 @@ try:
             wait_for_js(pg, f"({M}._mz.fml || '') !== ''"); assert "time 0" in pg.evaluate(f"{M}._mz.fml")
             ks = set(pg.evaluate(f"{M}._mz.fmc.dots.map(d => d.k)")); assert ks and "plain" not in ks, ks
             assert pg.evaluate("!document.querySelector('.pnl.map [data-mzff=kin]')"), "the table has classes: no offer"
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
+            marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")
+            if marked is not None: (data / "marked.csv").write_bytes(marked.encode("utf-8"))
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
             plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
             web = pg.evaluate("(async () => { const b = " + FT + ".table; return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''); })()")
@@ -141,9 +145,10 @@ try:
             heads = pg.evaluate("FEATMAP.rows().filter(r => r.grp == null || r.ghead).length")
             pg.evaluate("document.querySelector('.pnl.map [data-fc=grp]').click()")
             wait_for_js(pg, f"document.querySelector('.pnl.map [data-fc=grp]').getAttribute('aria-pressed') === 'true'")
-            if not shutil.which("cargo"): print("SKIP the CLI comparison: no cargo"); return
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
+            marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")
+            if marked is not None: (data / "marked.csv").write_bytes(marked.encode("utf-8"))
             with pg.expect_download() as d: pg.evaluate("document.querySelector('.pnl.map [data-ft=plan]').click()")
             plan = tmp / "plan.mzflow.json"; d.value.save_as(str(plan))
             web = pg.evaluate(f"(() => {{ const z = {FT}; return z.F.live.state().files.get(z.compId).text; }})()")
