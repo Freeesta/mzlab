@@ -67,8 +67,9 @@ try:
             # unit resolution: the palette's «Isotope simulation» opens the same form, centred, on the active spectrum; no Bench tool in the bar
             pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])"); pg.keyboard.type("isotope simulation")
             wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('Isotope simulation')")
-            assert "Only with high-resolution" not in pg.inner_text("#pal-l"), pg.inner_text("#pal-l")
-            pg.keyboard.press("Enter"); pg.wait_for_selector("#isodlg[open]")
+            row = pg.evaluate("(()=>{const r=[...document.querySelectorAll('#pal-l [role=option]')].find(o=>o.innerText.startsWith('Isotope simulation'));return r&&[r.id,r.getAttribute('aria-disabled'),r.innerText]})()")
+            assert row and row[1] != "true" and "Only with high-resolution" not in row[2], row
+            pg.click("#" + row[0]); pg.wait_for_selector("#isodlg[open]")
             box = pg.evaluate("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('#isodlg').getBoundingClientRect())"); assert abs(box[0] - 700) < 10 and abs(box[1] - 500) < 10, box
             seen = pg.evaluate("[...document.querySelectorAll('#stbar [data-cmd],#stbar [data-cmd-main]')].filter(b=>b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
             assert pg.evaluate("BARRA.curTab") != "iso" and not {"form", "cmp", "iso", "scan"} & set(seen), seen
