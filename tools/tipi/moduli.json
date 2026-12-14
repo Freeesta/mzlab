@@ -97,6 +97,7 @@
     "../../mzlab/web/libreria-finestra.js",
     "../../mzlab/web/libreria-tutti.js",
     "../../mzlab/web/spettro-confronto.js",
+    "../../mzlab/web/dad-purezza.js",
     "../../mzlab/web/spettro-residuo.js",
     "../../mzlab/web/mol-svg.js",
     "../../mzlab/web/infusione-grafo.js",

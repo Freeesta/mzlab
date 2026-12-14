@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dad-purity/1",
+  "title": "dad-purity/1: UV peak purity across one DAD peak",
+  "description": "The answer of `mzlab-cli dad purity FILE --rt START,END` and of the page's api/uvpurity (crates/mzlab-core/src/wiff/dad_purity.rs through itemroutes::pda_purity, same bytes in the site and the app). The spectra of the rows in the window, less the straight baseline between the two edge spectra, are compared with the apex spectrum (cosine and angle); each compared point has its threshold angle (`noise_factor` times the angle noise alone gives both spectra, or `threshold_deg`). Numbers only: `summary.n_over` counts the points over their threshold.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "params",
+    "rt0",
+    "rt1",
+    "apex_rt",
+    "nm0",
+    "nm1",
+    "n_wavelengths",
+    "noise_mau",
+    "threshold",
+    "summary",
+    "points",
+    "warnings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "dad-purity/1"
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": [
+              "min_rel",
+              "threshold_deg",
+              "noise_factor"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "given",
+              "default"
+            ]
+          }
+        }
+      },
+      "description": "min_rel (default 0.1): the least height compared, a share of the apex; threshold_deg (default 0 = from the noise); noise_factor (default 1.5, 1 to 10)."
+    },
+    "rt0": {
+      "type": "number",
+      "description": "Time of the first row in the window, min (the left baseline point)."
+    },
+    "rt1": {
+      "type": "number",
+      "description": "Time of the last row, min (the right baseline point)."
+    },
+    "apex_rt": {
+      "type": "number",
+      "description": "Time of the row with the largest height after the baseline, min."
+    },
+    "nm0": {
+      "type": "number",
+      "description": "First wavelength used, nm."
+    },
+    "nm1": {
+      "type": "number",
+      "description": "Last wavelength used, nm."
+    },
+    "n_wavelengths": {
+      "type": "integer"
+    },
+    "noise_mau": {
+      "type": "number",
+      "description": "Noise of one absorbance value, mAU: median absolute second difference along the wavelengths of the two edge spectra x 1.4826 / sqrt(6)."
+    },
+    "threshold": {
+      "enum": [
+        "noise",
+        "given"
+      ],
+      "description": "Where the threshold angles come from."
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_compared",
+        "n_over",
+        "min_similarity",
+        "max_angle_deg",
+        "threshold_at_max_deg"
+      ],
+      "properties": {
+        "n_compared": {
+          "type": "integer"
+        },
+        "n_over": {
+          "type": "integer",
+          "description": "Compared points whose angle is over their threshold."
+        },
+        "min_similarity": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max_angle_deg": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "threshold_at_max_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The threshold at the point of max_angle_deg."
+        }
+      }
+    },
+    "points": {
+      "type": "array",
+      "description": "Every row of the window, in time order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rt",
+          "height",
+          "similarity",
+          "angle_deg",
+          "threshold_deg",
+          "compared",
+          "over"
+        ],
+        "properties": {
+          "rt": {
+            "type": "number",
+            "description": "min"
+          },
+          "height": {
+            "type": "number",
+            "description": "Sum of the baseline-corrected absorbances over the wavelengths, mAU."
+          },
+          "similarity": {
+            "type": "number",
+            "description": "Cosine to the apex spectrum."
+          },
+          "angle_deg": {
+            "type": "number",
+            "description": "arccos of the similarity, degrees."
+          },
+          "threshold_deg": {
+            "type": "number",
+            "description": "Threshold angle of this point, degrees."
+          },
+          "compared": {
+            "type": "boolean",
+            "description": "Height at least min_rel of the apex."
+          },
+          "over": {
+            "type": "boolean",
+            "description": "Compared and over its threshold."
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "few_points"
+        ]
+      },
+      "description": "few_points: fewer than 5 points compared."
+    }
+  }
+}

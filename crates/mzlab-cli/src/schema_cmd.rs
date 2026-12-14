@@ -36,6 +36,7 @@ embed!(
     "context-1.json",
     "cut-1.json",
     "dad-delay-1.json",
+    "dad-purity-1.json",
     "decision_saved-1.json",
     "descriptors-1.json",
     "design-1.json",
