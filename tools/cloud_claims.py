@@ -39,13 +39,13 @@ def read():
     """(heads, claims): heads maps each store ref to its commit; each claim carries `_store`, the store it lives in."""
     heads, claims = {}, {}
     for i, ref in enumerate(stores()):
-        try:
-            git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(i)}")
-            head = git("rev-parse", _tracking(i))
-        except subprocess.CalledProcessError:
-            if i == 0 and len(stores()) == 1:
-                raise
-            continue
+        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(i)}"], cwd=ROOT, capture_output=True, text=True)
+        if done.returncode:
+            # Only a ref that is confirmed absent may be skipped; any other failure hides claims.
+            if "couldn't find remote ref" in done.stderr and (i > 0 or len(stores()) > 1):
+                continue
+            raise subprocess.CalledProcessError(done.returncode, "git fetch", done.stdout, done.stderr)
+        head = git("rev-parse", _tracking(i))
         heads[ref] = head
         for task, c in json.loads(git("show", head + ":claims.json")).items():
             claims.setdefault(task, dict(c, _store=ref))
