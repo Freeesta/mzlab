@@ -102,11 +102,18 @@ function ricOpenTab(/** @type {any} */ a, /** @type {boolean} */ hr) {
 function ricCopy(/** @type {string} */ text) {
   navigator.clipboard.writeText(text).then(() => { if (typeof window.toast === "function") window.toast(ricT("pal.copied")); }, () => { if (typeof window.toast === "function") window.toast(ricT("pal.copyfail")); });
 }
+/** The mass-defect-filtered chromatogram (`mdf 0.90-0.99 m/z 200-800`) as an XIC panel: one trace, drawn for every file by `api/mdf` (grafici.js, getMdf). */
+function ricOpenMdf(/** @type {any} */ a) {
+  const md = `${a.md[0].toFixed(2)}-${a.md[1].toFixed(2)}`;
+  const p = addPanel("xic", { traces: [{ id: E.seq++, mdf: a.md, mzr: a.mz, mz: a.md[0], ion: false, label: ricT("pal.mdf.trace", { md }) }] });
+  reveal(p);
+}
 function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
   const a = act.args || {};
   return () => {
     if (act.verb === "copy") ricCopy(String(a.text));
     else if (act.verb === "xic") openXic(null, a.mz != null ? { mz: a.mz, ...(a.mzs ? { mzs: a.mzs } : {}), diretto: true } : { formula: a.formula, adduct: a.adducts[0], adducts: a.adducts, diretto: true });
+    else if (act.verb === "mdf") ricOpenMdf(a);
     else if (act.verb === "go_rt") ricGoRt(a.rt);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);

@@ -216,7 +216,7 @@ pub(super) fn answer(q: &Req, out: &mut Answer) -> Result<bool> {
     if convert::answer(q, &t, out)? {
         return Ok(true);
     }
-    if series::mdf(&t, out) {
+    if series::mdf(q, &t, out) {
         return Ok(true);
     }
     series::answer(q, &t, out)

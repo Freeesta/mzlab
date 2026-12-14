@@ -44,6 +44,14 @@ try:
             opn(); typ("412.9664 +CF2", "CF2 series"); t = rows(); assert "362.9696" in t and "462.9632" in t, t
             assert "XIC of the series" in t, t; pg.keyboard.press("Escape")
         step("«412.9664 +CF2»: the members and the XIC of the series", series)
+        def mdf():
+            opn(); typ("mdf 0.00-0.99 m/z 100-1000", "Draw the filtered chromatogram")
+            pg.locator("#pal-l li[role=option]", has_text="Draw the filtered chromatogram").first.click()
+            wait_for_js(pg, "E.panels.some(p => p.type === 'xic' && p.traces.some(t => t.mdf))")
+            # the trace of the window that holds every defect is the whole signal of the file: the route answered and the panel got numbers
+            tot = pg.evaluate("(async () => { const f = E.files[0], d = await getMdf(f.k, [0, 0.99], [100, 1000], f.lv); return d.y.reduce((a, b) => a + b, 0); })()")
+            assert tot > 0, tot
+        step("«mdf 0.00-0.99 m/z 100-1000»: a row draws the filtered chromatogram in an XIC panel", mdf)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()

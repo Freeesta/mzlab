@@ -254,6 +254,32 @@ fn a_mass_defect_window_is_one_row_with_its_command() {
 }
 
 #[test]
+fn with_scans_the_mass_defect_window_also_draws_its_trace() {
+    let v = ask("mdf 0.90-0.99 m/z 200-800", r#","contam":[],"scans":true"#);
+    let r = all_rows(&v);
+    assert_eq!(r.len(), 2, "the copy row and the drawing row");
+    let act = r[1].get("action").unwrap();
+    assert_eq!(act.get("verb").and_then(Value::str), Some("mdf"));
+    let a = act.get("args").unwrap();
+    let pair = |k: &str| {
+        let x = a.get(k).unwrap().arr();
+        (x[0].f64().unwrap(), x[1].f64().unwrap())
+    };
+    assert_eq!((pair("md"), pair("mz")), ((0.9, 0.99), (200.0, 800.0)));
+    // no m/z range typed: the route's default
+    let w = ask("mdf 0.9-0.99", r#","contam":[],"scans":true"#);
+    let a = all_rows(&w)[1]
+        .get("action")
+        .unwrap()
+        .get("args")
+        .unwrap()
+        .clone();
+    assert_eq!(a.get("mz").unwrap().at(1).unwrap().f64(), Some(3000.0));
+    // without scans there is nothing to draw
+    assert_eq!(all_rows(&ask("mdf 0.90-0.99", r#","contam":[]"#)).len(), 1);
+}
+
+#[test]
 fn series_of_a_repeating_unit_and_the_kendrick_numbers() {
     let v = ask(
         "CF2 series 412.9664",
