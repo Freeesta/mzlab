@@ -256,7 +256,7 @@ fn transcode(m: mzlab_core::readers::Member, enc: Enc, limits: &Limits) -> Resul
     let _ = limits;
     let need = m.dim;
     let mut src = Utf8Of::new(std::io::BufReader::with_capacity(1 << 16, super::mzml_gz::Stream::new(m)), enc);
-    super::mzml_gz_spill::from_reader(&mut src, need)
+    spill::from_reader(&mut src, need)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -276,3 +276,60 @@ fn transcode(m: mzlab_core::readers::Member, enc: Enc, limits: &Limits) -> Resul
 #[cfg(test)]
 #[path = "mzml_enc_tests.rs"]
 mod tests;
+
+/// The transcoded bytes in a temp file read by offset (app and CLI); the file goes away with the value.
+#[cfg(not(target_arch = "wasm32"))]
+mod spill {
+    use mzlab_core::error::{Error, Result};
+    use mzlab_core::idxread::ReadAt;
+    use std::fs::{File, OpenOptions};
+    use std::io::{Read, Write};
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+    struct Spill {
+        file: File,
+        path: PathBuf,
+    }
+
+    impl ReadAt for Spill {
+        fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+            self.file.read_at(off, buf)
+        }
+    }
+
+    impl Drop for Spill {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+
+    fn disk_full(detail: impl std::fmt::Display) -> Error {
+        Error::new("err.file.diskFull").with("detail", detail)
+    }
+
+    /// Beside the index cache when `MZLAB_CACHE` names an existing folder, else the system temp folder (as the gzip spill does).
+    pub(super) fn from_reader(src: &mut dyn Read, _need: u64) -> Result<(Box<dyn ReadAt>, u64)> {
+        let dir = match std::env::var_os("MZLAB_CACHE").map(PathBuf::from) {
+            Some(d) if d.is_dir() => d,
+            _ => std::env::temp_dir(),
+        };
+        let path = dir.join(format!("mzlab-enc-{}-{}.tmp", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed)));
+        let file = OpenOptions::new().read(true).write(true).create_new(true).open(&path).map_err(disk_full)?;
+        // from here the guard removes the file on every exit
+        let mut spill = Spill { file, path };
+        let mut block = vec![0u8; 1 << 20];
+        let mut total = 0u64;
+        loop {
+            let n = src.read(&mut block).map_err(|e| Error::new("err.file.xml").with("detail", e))?;
+            if n == 0 {
+                break;
+            }
+            spill.file.write_all(&block[..n]).map_err(disk_full)?;
+            total += n as u64;
+        }
+        Ok((Box::new(spill), total))
+    }
+}

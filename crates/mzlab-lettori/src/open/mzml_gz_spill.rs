@@ -119,28 +119,6 @@ pub(super) fn inflate_in(mut m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, 
     Ok((Box::new(spill), total))
 }
 
-/// `src` (already decoded: a transcoded mzML) into a temp file of the spill folder; `need` is a lower bound of its size, for the disk check.
-pub(super) fn from_reader(src: &mut dyn Read, need: u64) -> Result<(Box<dyn ReadAt>, u64)> {
-    let dir = spill_dir();
-    if let Some(free) = free_bytes(&dir).filter(|f| need.saturating_mul(2) > *f) {
-        return Err(disk_full(format!("{} MB needed, {} MB free", need >> 20, free >> 20)));
-    }
-    let path = dir.join(format!("mzlab-enc-{}-{}.tmp", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed)));
-    let file = OpenOptions::new().read(true).write(true).create_new(true).open(&path).map_err(disk_full)?;
-    let mut spill = Spill { file, path };
-    let mut block = vec![0u8; 1 << 20];
-    let mut total = 0u64;
-    loop {
-        let n = src.read(&mut block).map_err(|e| Error::new("err.file.xml").with("detail", e))?;
-        if n == 0 {
-            break;
-        }
-        spill.file.write_all(&block[..n]).map_err(disk_full)?;
-        total += n as u64;
-    }
-    Ok((Box::new(spill), total))
-}
-
 pub(super) fn inflate(m: Member) -> Result<(Box<dyn ReadAt>, u64)> {
     inflate_in(m, &spill_dir())
 }
