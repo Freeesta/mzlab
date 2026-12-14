@@ -40,6 +40,17 @@
       "docs/agenti/readers-open.md"
     ]
   },
+  "MZML-XML-RESYNC": {
+    "branch": "claude/mzml-xml-resync",
+    "expires": 1797292593,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/resync.rs",
+      "crates/mzlab-core/src/mzml/tests_head.rs",
+      "crates/mzlab-core/src/spechead.rs"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
