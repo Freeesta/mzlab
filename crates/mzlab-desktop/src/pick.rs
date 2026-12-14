@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mzlab_desktop::dropped::Dropped;
 use mzlab_desktop::recent::Kind;
 use mzlab_desktop::{dialog, opening, State};
 use serde::Serialize;
@@ -122,14 +123,23 @@ pub(crate) async fn pick_folder(
         .collect())
 }
 
-/// Files dropped on the window (the webview gives paths, not `File` objects).
+/// Files dropped on the window (the webview gives paths, not `File` objects): only the paths the native drop event noted (`Dropped`), each once.
 #[tauri::command]
 pub(crate) fn register_paths(
     app: tauri::AppHandle,
     state: tauri::State<'_, Arc<State>>,
+    dropped: tauri::State<'_, Dropped>,
     paths: Vec<String>,
 ) -> Vec<PickedFile> {
-    let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+    let paths = dropped.take(paths);
     crate::recent_cmd::note(&app, &paths, Kind::File);
     register(&state, paths)
+}
+
+/// The native drop event of any window: its paths are the only ones `register_paths` takes.
+pub(crate) fn on_drop(w: &tauri::Window, e: &tauri::WindowEvent) {
+    use tauri::Manager;
+    if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = e {
+        w.state::<Dropped>().note(paths.iter().cloned());
+    }
 }

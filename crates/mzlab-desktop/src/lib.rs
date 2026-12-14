@@ -15,6 +15,7 @@ mod conv_stamp;
 pub mod dialog;
 pub mod download;
 pub mod download_sources;
+pub mod dropped;
 mod early;
 pub use early::test_index_pause;
 pub mod engine;

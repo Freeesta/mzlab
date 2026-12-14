@@ -42,6 +42,35 @@ pub fn decide(url: &str) -> Verdict {
     }
 }
 
+/// The origins of the app's own page and engine protocol on every system (Linux and macOS custom schemes, Windows `http(s)://<scheme>.localhost`).
+const APP_ORIGINS: [&str; 6] = [
+    "tauri://localhost",
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+    "mzlab://localhost",
+    "http://mzlab.localhost",
+    "https://mzlab.localhost",
+];
+
+/// The origin of the page on this system: what an `mzlab://` answer names when the request carries no `Origin`.
+pub const PAGE_ORIGIN: &str = if cfg!(windows) {
+    "http://tauri.localhost"
+} else {
+    "tauri://localhost"
+};
+
+/// The `Access-Control-Allow-Origin` of an `mzlab://` answer for a request with this `Origin` header: the app's own origin, never `*`.
+/// `None`: a foreign (or opaque `null`) origin, which the engine refuses without running the route (S2 of the security study).
+pub fn allow_origin(origin: Option<&str>) -> Option<&str> {
+    match origin {
+        None => Some(PAGE_ORIGIN),
+        Some(o) => APP_ORIGINS
+            .iter()
+            .copied()
+            .find(|a| a.eq_ignore_ascii_case(o)),
+    }
+}
+
 /// The host of `//user@host:port/path`, lower case; None when there is none.
 fn host(rest: &str) -> Option<String> {
     let after = rest.strip_prefix("//")?;

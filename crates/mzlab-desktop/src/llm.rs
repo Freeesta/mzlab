@@ -85,7 +85,9 @@ impl State {
             Some(r) => {
                 let prov = find(s("provider"))?;
                 let v = mzlab_core::json::parse(r.as_bytes())?;
-                (prov, false, provider::Request::from_value(&v)?)
+                // only the body is the page's: URL, headers and key slot are the provider's own (`pin::page_request`)
+                let req = provider::pin::page_request(&prov, provider::Request::from_value(&v)?)?;
+                (prov, false, req)
             }
             None => {
                 let (prov, conv, req) = build(s("conv"))?;

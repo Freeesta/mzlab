@@ -58,7 +58,7 @@
     if (pool) return pool;
     const c = await tpCtx("feat-worker.js"), u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href;
     const man = await (await fetch(u("manifest.json"))).json();
-    const url = URL.createObjectURL(new Blob([c.files["feat-worker.js"]], { type: "text/javascript" }));
+    const url = new URL("mzfinder/feat-worker.js", c.base).href;
     const mod = await import(/* webpackIgnore: true */ url);
     const w = (/** @type {any} */ m) => ({ jsUrl: u(m.js), wasmUrl: u(m.wasm), sha256: m.sha256 });
     pool = mod.createFeatPool({ workerUrl: url, size: mod.poolSize(false, navigator.hardwareConcurrency), wasm: { feat: w(man.feat), proofs: w(man.proofs), ...(man.interp ? { interp: w(man.interp) } : {}), ...(man.table ? { table: w(man.table) } : {}), ...(man.finder_lr ? { finder_lr: w(man.finder_lr) } : {}), ...(man.attributio_ms2 ? { attributio_ms2: w(man.attributio_ms2) } : {}), ...(man.formula ? { formula: w(man.formula) } : {}), ...(man.flowtab ? { flowtab: w(man.flowtab) } : {}), ...(man.flowstat ? { flowstat: w(man.flowstat) } : {}), ...(man.flowcompare ? { flowcompare: w(man.flowcompare) } : {}), ...(man.flowkinclass ? { flowkinclass: w(man.flowkinclass) } : {}), ...(man.flowpillars ? { flowpillars: w(man.flowpillars) } : {}), ...(man.flowtrend ? { flowtrend: w(man.flowtrend) } : {}), ...(man.quanttargets ? { quanttargets: w(man.quanttargets) } : {}), ...(man.quantions ? { quantions: w(man.quantions) } : {}), ...(man.flowcal ? { flowcal: w(man.flowcal) } : {}), ...(man.flowkin ? { flowkin: w(man.flowkin) } : {}), ...(man.chem ? { chem: w(man.chem) } : {}), ...(man.msnfigura ? { msnfigura: w(man.msnfigura) } : {}), ...(man.molkit ? { molkit: w(man.molkit) } : {}) } });

@@ -98,6 +98,7 @@ fn a_ready_request_for_another_origin_never_leaves_with_the_key() {
         "https://evil.org/v1/messages",
         "https://api.anthropic.com@evil.org/",
         "https://api.anthropic.com.evil.org/",
+        "https://api.anthropic.com/v1/files",
     ] {
         assert_eq!(
             send(u),
