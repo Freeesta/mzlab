@@ -16,7 +16,7 @@ pub(super) fn injection(file: &str, sub: &str) -> String {
 
 /// A literal filename and a shortcut spelling the same injection cannot
 /// be distinguished without the sub_sample column.
-pub(super) fn ambiguous_shortcut(samples: &[&Sample], name: &str) -> bool {
+pub(in crate::samples) fn ambiguous_shortcut(samples: &[&Sample], name: &str) -> bool {
     name.contains('@')
         && samples
             .iter()
@@ -30,7 +30,7 @@ pub(super) fn ambiguous_shortcut(samples: &[&Sample], name: &str) -> bool {
         })
 }
 
-pub(super) fn match_injections(
+pub(in crate::samples) fn match_injections(
     samples: &[&Sample],
     files: &[File<'_>],
 ) -> (Vec<Option<usize>>, Vec<String>) {

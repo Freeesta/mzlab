@@ -11,7 +11,7 @@ use crate::json::{parse, round, Out, Value};
 use files::{injection, match_injections};
 use std::collections::HashMap;
 
-mod files;
+pub(super) mod files;
 mod input;
 
 pub const SCHEMA: &str = "carryover/1";

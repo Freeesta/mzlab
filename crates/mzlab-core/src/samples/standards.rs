@@ -2,81 +2,27 @@
 //! roles and concentrations the user set in the sample table are the ones the line uses: no second table to keep in step with the first.
 //! The rows are the sample names of the peak table, paired with the files of the document (exact name first, then without the extension).
 
-use super::order::{base, stem};
+use super::carryover::files::{ambiguous_shortcut, match_injections};
 use super::Sample;
 use crate::error::Result;
 
-/// Resolve explicit injections before plain filenames, then basenames and stems.
-/// A literal filename can collide with a file@sub label. Leave both unmatched.
+/// Keep ambiguous labels unknown without losing the indices of unambiguous files.
 fn match_files(samples: &[Sample], files: &[String]) -> Vec<Option<usize>> {
-    let mut used: Vec<_> = files
+    let refs: Vec<_> = samples.iter().collect();
+    let unique: Vec<_> = files
         .iter()
-        .map(|name| {
-            name.contains('@')
-                && samples
-                    .iter()
-                    .any(|s| stem(&s.file).eq_ignore_ascii_case(stem(name)))
-                && samples.iter().any(|s| {
-                    !s.sub.is_empty()
-                        && name
-                            .strip_suffix(&s.sub)
-                            .and_then(|v| v.strip_suffix('@'))
-                            .is_some_and(|file| stem(file).eq_ignore_ascii_case(stem(&s.file)))
-                })
-        })
+        .enumerate()
+        .filter(|(_, name)| !ambiguous_shortcut(&refs, name))
         .collect();
-    let mut out = vec![None; samples.len()];
-    for pass in (if samples.iter().all(|s| s.sub.is_empty()) {
-        3
-    } else {
-        0
-    })..6
-    {
-        let same = |name: &str, sample: &Sample| {
-            let a = if pass >= 3 {
-                name
-            } else if sample.sub.is_empty() {
-                return false;
-            } else {
-                let Some(file) = name
-                    .strip_suffix(sample.sub.as_str())
-                    .and_then(|v| v.strip_suffix('@'))
-                else {
-                    return false;
-                };
-                file
-            };
-            let b = sample.file.as_str();
-            match pass % 3 {
-                0 => a == b,
-                1 => base(a) == base(b),
-                _ => stem(a).eq_ignore_ascii_case(stem(b)),
-            }
-        };
-        for (si, s) in samples.iter().enumerate() {
-            if out[si].is_some() {
-                continue;
-            }
-            let mut hits = files
-                .iter()
-                .enumerate()
-                .filter(|(fi, f)| !used[*fi] && same(f, s));
-            let Some((fi, file)) = hits.next() else {
-                continue;
-            };
-            // A plain container must be unique even among injections already matched by suffix.
-            if hits.next().is_none()
-                && !samples
-                    .iter()
-                    .enumerate()
-                    .any(|(i, x)| i != si && same(file, x))
-            {
-                used[fi] = true;
-                out[si] = Some(fi);
-            }
-        }
-    }
-    out
+    let keys: Vec<_> = unique
+        .iter()
+        .map(|(_, name)| (name.as_str(), None))
+        .collect();
+    let (indices, _) = match_injections(&refs, &keys);
+    indices
+        .into_iter()
+        .map(|index| index.map(|i| unique[i].0))
+        .collect()
 }
 
 /// The header of the table (`curve_read::parse_standards` reads it).

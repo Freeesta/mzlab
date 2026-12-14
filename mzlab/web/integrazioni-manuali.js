@@ -203,7 +203,7 @@ function wireOpts(el) {
 const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"); return all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""); };
 
 /** Opens the carry-over dialog on the tables of the card (transitions, traces). */
-const carryOpen = () => loadScript("m:carryover.js").then(() => G.CARRYOVER.open([st.csv, G.MANTR && G.MANTR.count() ? G.MANTR.csv() : ""]));
+const carryOpen = () => loadScript("m:carryover.js").then(async () => openReport(G.CARRYOVER, "carry.fail"));
 /** The carry-over button: grey with its reason while no blank follows a loaded file (carryover.js, loaded on the first click, says the same). */
 function carryBtn() {
   const kinds = E.files.filter(f => f && !f.gone).map(f => SAMPLES_DOC.kindOf(f));
