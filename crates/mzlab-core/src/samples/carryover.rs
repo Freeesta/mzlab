@@ -5,13 +5,12 @@
 
 use super::csv::detect;
 use super::csv_fields::records;
+use super::injections::{ambiguous_shortcut, injection, match_injections};
 use super::{from_value, Sample};
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
-use files::{injection, match_injections};
 use std::collections::HashMap;
 
-pub(super) mod files;
 mod input;
 
 pub const SCHEMA: &str = "carryover/1";
@@ -73,6 +72,11 @@ fn bad_table(what: &str) -> Error {
     Error::new("err.carryover.table").with("detail", what)
 }
 
+/// Manual CSV totals lack a filename and bounds. A measured sample may itself be called sum.
+fn manual_total(sample: &str, file: &str, bounds: [&str; 2], manual: bool) -> bool {
+    manual && sample == "sum" && file.is_empty() && bounds.iter().all(|v| v.trim().is_empty())
+}
+
 /// Reads the area table (`,`, `;` or tab).
 fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let recs = records(text, detect(text))?;
@@ -98,16 +102,12 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let (mut files, mut file_ids, mut rows) = (Vec::new(), HashMap::new(), Vec::new());
     let (start, end) = (col("start_min"), col("end_min"));
     let (sub, origin, panel) = (col("sub_sample"), col("origin"), col("panel"));
+    let manual =
+        (start.is_some() && end.is_some()) || (file.is_some() && channel.is_some() && id.is_none());
     for r in it {
         let cell = |i: Option<usize>| i.and_then(|i| r.get(i)).map_or("", |(c, _)| c.as_ref());
-        if cell(sample) == "sum"
-            && cell(file).is_empty()
-            && cell(start).trim().is_empty()
-            && cell(end).trim().is_empty()
-            && ((start.is_some() && end.is_some())
-                || (file.is_some() && channel.is_some() && id.is_none()))
-        {
-            continue; // the sum rows of the manual integrations
+        if manual_total(cell(sample), cell(file), [cell(start), cell(end)], manual) {
+            continue;
         }
         let f = match cell(file) {
             "" => cell(sample),
@@ -138,11 +138,7 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
             cell(end),
         ));
     }
-    if sub.is_none()
-        && files
-            .iter()
-            .any(|(f, _)| files::ambiguous_shortcut(order, f))
-    {
+    if sub.is_none() && files.iter().any(|(f, _)| ambiguous_shortcut(order, f)) {
         return Err(bad_table(
             "ambiguous file@sub_sample requires sub_sample column",
         ));

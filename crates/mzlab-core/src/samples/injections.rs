@@ -1,5 +1,5 @@
 //! Match the file and sub-sample independently when the table supplies both.
-use super::super::order::{base, stem};
+use super::order::{base, stem};
 use super::Sample;
 
 type File<'a> = (&'a str, Option<&'a str>);
@@ -16,7 +16,7 @@ pub(super) fn injection(file: &str, sub: &str) -> String {
 
 /// A literal filename and a shortcut spelling the same injection cannot
 /// be distinguished without the sub_sample column.
-pub(in crate::samples) fn ambiguous_shortcut(samples: &[&Sample], name: &str) -> bool {
+pub(super) fn ambiguous_shortcut(samples: &[&Sample], name: &str) -> bool {
     name.contains('@')
         && samples
             .iter()
@@ -30,7 +30,7 @@ pub(in crate::samples) fn ambiguous_shortcut(samples: &[&Sample], name: &str) ->
         })
 }
 
-pub(in crate::samples) fn match_injections(
+pub(super) fn match_injections(
     samples: &[&Sample],
     files: &[File<'_>],
 ) -> (Vec<Option<usize>>, Vec<String>) {

@@ -2,7 +2,7 @@
 //! roles and concentrations the user set in the sample table are the ones the line uses: no second table to keep in step with the first.
 //! The rows are the sample names of the peak table, paired with the files of the document (exact name first, then without the extension).
 
-use super::carryover::files::{ambiguous_shortcut, match_injections};
+use super::injections::{ambiguous_shortcut, match_injections};
 use super::Sample;
 use crate::error::Result;
 
