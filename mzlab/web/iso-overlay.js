@@ -50,10 +50,12 @@ function isoAdducts(iso, hrp) {
  *  @param {any} p @param {any} x @param {boolean} hrp */
 async function isoFits(p, x, hrp) {
   const iso = p.iso, d = x.d, par = isoParams(iso, x.f, p.level, hrp), ads = isoAdducts(iso, hrp);
+  // unit resolution compares the profile line of a profile scan (the engine finds its apexes and measures the peak width), high resolution the centroids
+  const pr = !hrp && d.pmz && d.pmz.length > 0, X = pr ? d.pmz : d.mz, Yv = pr ? d.py : d.y;
   const reqs = ads.map((/** @type {string} */ ad) => {
-    const head = JSON.stringify({ formula: iso.formula, adduct: ad, ...par, ...(d.pmz ? { kind: "centroid" } : {}) }), w = ISO_SPAN.get(head);
-    const [a, b] = w ? spanOf(d.mz, w[0] - 2, w[1] + 2) : [0, d.mz.length];
-    return { ad, head, text: `${head.slice(0, -1)},"mz":[${Array.prototype.slice.call(d.mz, a, b).join(",")}],"y":[${Array.prototype.slice.call(d.y, a, b).map((/** @type {number} */ v) => (v > 0 ? v : 0)).join(",")}]}` };
+    const head = JSON.stringify({ formula: iso.formula, adduct: ad, ...par, ...(d.pmz ? { kind: pr ? "profile" : "centroid" } : {}) }), w = ISO_SPAN.get(head);
+    const [a, b] = w ? spanOf(X, w[0] - 2, w[1] + 2) : [0, X.length];
+    return { ad, head, text: `${head.slice(0, -1)},"mz":[${Array.prototype.slice.call(X, a, b).join(",")}],"y":[${Array.prototype.slice.call(Yv, a, b).map((/** @type {number} */ v) => (v > 0 ? v : 0)).join(",")}]}` };
   });
   const key = reqs.map((/** @type {any} */ r) => r.text).join("\n");
   if (p._isoFit && p._isoFit.key === key) return p._isoFit.val;
@@ -89,8 +91,9 @@ function isoPaint(p, g, list) {
     g.strokeStyle = g.fillStyle = ecss("--muted");
     for (const u of fit.unexplained) { const px = X(u.mz); if (!inX(px)) continue; g.beginPath(); g.arc(px, Y(0), 3, 0, 7); g.fillStyle = ecss("--panel"); g.fill(); g.stroke(); }      // quiet ring on the baseline: a peak of the cluster no stick explains
     g.strokeStyle = g.fillStyle = col;
-    const fw = hr && p.iso.style === "profilo" ? HR.fwhmFn(p.iso, A.data[0].f, p.level) : null;
-    if (fw && fit.sticks.length) {                                    // the Gaussian line of the simulation at its peak width, on the engine's scale
+    // the Gaussian line of the simulation: at high resolution the width of the form; at unit resolution the width the engine measured on the profile
+    const uw = !hr && fit.kind.fwhm_da > 0 ? fit.kind.fwhm_da : 0, fw = hr && p.iso.style === "profilo" ? HR.fwhmFn(p.iso, A.data[0].f, p.level) : uw ? () => uw : null;
+    if (fw && fit.sticks.length) {
       const c = HR.isoCurve(fit.sticks.map((/** @type {any} */ s) => ({ mz: s.mz_theo, rel: s.rel_theo })), fw, p.iso.pts || 10); let on = false; g.beginPath();
       c.x.forEach((/** @type {number} */ m, /** @type {number} */ i) => { const px = X(m); if (!inX(px)) { on = false; return; } const py = cut(Y(up * k * c.y[i])); if (on) g.lineTo(px, py); else { g.moveTo(px, py); on = true; } }); g.stroke();
     }
@@ -119,7 +122,7 @@ function isoPaint(p, g, list) {
     const m0 = fit.sticks.find((/** @type {any} */ s) => s.off === 0 && s.found);
     // the peak width of the simulation, as the form or the file gave it (the engine merged the fine structure with it)
     const R = fit.params.find((/** @type {any} */ q) => q.name === "r200"), wd = p.iso.fw && p.iso.fw.v > 0 ? { v: p.iso.fw.v, unit: p.iso.fw.mode === "ppm" ? "ppm" : "Da", def: p.iso.def } : null;
-    const wtxt = !hr ? "" : wd ? " " + (wd.def && wd.def !== "fwhm" ? isoT("hr.iso.widthDef", wd) : isoT("hr.iso.width", wd)) : R && R.value > 0 ? " " + isoT("hr.iso.res", { R: Math.round(R.value) }) : "";
+    const wtxt = !hr ? (uw ? " " + isoT("hr.iso.width", { v: +uw.toFixed(2), unit: "Da" }) : "") : wd ? " " + (wd.def && wd.def !== "fwhm" ? isoT("hr.iso.widthDef", wd) : isoT("hr.iso.width", wd)) : R && R.value > 0 ? " " + isoT("hr.iso.res", { R: Math.round(R.value) }) : "";
     notes.push(isoT("iso.fit.legend", { formula: fmtFormula(fit.formula), adduct: fmtAdduct(fit.adduct) + wtxt, scale: ISO_HOW[fit.scale.how] ? ISO_HOW[fit.scale.how]() : fit.scale.how, score: fit.score.value.toFixed(2), found: fit.score.found, sticks: fit.score.sticks,
       shift: m0 ? isoT("iso.fit.shift", { v: hr ? isoSg(m0.d_mz_ppm, 1) + " ppm" : isoSg(m0.d_mz_da, 2) + " Da" }) : isoT("iso.fit.noMono") }));
   }

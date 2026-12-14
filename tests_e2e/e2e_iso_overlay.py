@@ -80,8 +80,13 @@ try:
         step("Esc removes the pattern, undo restores it and then takes it back with its zoom", esc_undo)
         def lr_profile():
             open_file("P_FullMass-t15.mzML", 1); put(LR); f = picture(False)
-            assert f["kind"]["value"] == "centroid" and f["kind"]["source"] == "given", f["kind"]       # the centroids of the scan (the ones the m/z labels show) are compared, the profile line is only drawn
-        step("unit resolution, profile scans: the centroids of the scan are compared, same picture", lr_profile)
+            assert f["kind"]["value"] == "profile" and f["kind"]["source"] == "given" and f["kind"]["fwhm_da"] > 0, f["kind"]      # the profile line is compared, its width measured
+            leg = pg.evaluate(SPEC + ".leg2.innerText"); assert "(width %s Da)" % format(round(f["kind"]["fwhm_da"], 2), "g") in leg, leg
+            # the peaks the engine finds on the profile against the m/z labels of the panel (its centroids): the same peaks, a few hundredths of Da apart
+            d = pg.evaluate(f"(()=>{{const d={SPEC}._a.data[0].d;return Array.from(d.mz)}})()")
+            gap = max(min(abs(s["mz_obs"] - m) for m in d) for s in f["sticks"] if s["found"])
+            print("INFO profile apexes vs centroid labels, largest gap Da:", round(gap, 4)); assert gap < 0.1, gap
+        step("unit resolution, profile scans: the profile line is compared and its width drawn", lr_profile)
         def hr():
             open_file(ds.HR_NAMES["exploris"], 2); put(ds.HR_PARENT); f = picture(True)
             assert [q["value"] for q in f["params"] if q["name"] == "mode"] == ["hr"] and f["window"]["mz1"] - f["window"]["mz0"] < 4, f["window"]

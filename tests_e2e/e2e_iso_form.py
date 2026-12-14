@@ -63,6 +63,33 @@ try:
                 bad = [v["id"] for v in res["violations"] if v["impact"] in ("serious", "critical")]; assert not bad, bad
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#isodlg').open")
         step("axe: no serious violation in the form", a11y)
+        def palette_lr():
+            # unit resolution: the palette's «Isotope simulation» opens the same form, centred, on the active spectrum; no Bench tool in the bar
+            pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])"); pg.keyboard.type("isotope simulation")
+            wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('Isotope simulation')")
+            assert "Only with high-resolution" not in pg.inner_text("#pal-l"), pg.inner_text("#pal-l")
+            pg.keyboard.press("Enter"); pg.wait_for_selector("#isodlg[open]")
+            box = pg.evaluate("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('#isodlg').getBoundingClientRect())"); assert abs(box[0] - 700) < 10 and abs(box[1] - 500) < 10, box
+            assert pg.evaluate("BARRA.curTab") != "iso" and pg.locator("#stbar [data-cmd=form], #stbar [data-cmd=cmp]").count() == 0
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#isodlg').open")
+        step("unit resolution: the palette command opens the form, centred", palette_lr)
+        def from_table():
+            # the periodic table's «Build a formula» → «On spectrum»: the dialog closes, the pattern is drawn and zoomed on, one undo step
+            pg.evaluate(f"(()=>{{const p={SPEC};COMMANDS.run('spec.isotopes',p,()=>{{p.iso=null;p.zoom=null}});return draw(p)}})()"); ready(pg)
+            pg.evaluate("QQQRef.open('pt')"); wait_for_js(pg, "document.querySelectorAll('#refbody .pt-c').length >= 118")
+            assert pg.get_attribute("#pt-spec", "aria-disabled") == "true" and pg.get_attribute("#pt-spec", "title") == "Build a formula first"
+            pg.fill("#pt-f", LR); pg.select_option("#pt-ion", "[M+H]+"); wait_for_js(pg, "document.querySelector('#pt-spec').getAttribute('aria-disabled') === 'false'")
+            pg.click("#pt-spec"); wait_for_js(pg, f"!document.querySelector('#refdlg').open && !!{SPEC}.iso"); ready(pg)
+            i = pg.evaluate(SPEC + ".iso"); assert i["formula"] == LR and i["ad"] == "[M+H]+", i
+            f = pg.evaluate(SPEC + "._isoFit.val[0].fit"); assert pg.evaluate(SPEC + ".zoom") == [f["window"]["mz0"], f["window"]["mz1"]]
+            pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(SPEC + ".iso") is None, "one undo step"
+            # with the m/z of the whole ion: the engine's filled ion, written as the neutral molecule of [M+H]+
+            pg.evaluate("QQQRef.open('pt')"); wait_for_js(pg, "!!document.querySelector('#pt-f')")
+            pg.fill("#pt-f", "C6"); pg.fill("#pt-mass", "364"); wait_for_js(pg, "document.querySelector('#pt-info').textContent.includes('rest filled in')")
+            wait_for_js(pg, "document.querySelector('#pt-spec').getAttribute('aria-disabled') === 'false'")
+            pg.click("#pt-spec"); wait_for_js(pg, f"!document.querySelector('#refdlg').open && !!{SPEC}.iso"); ready(pg)
+            f = pg.evaluate(SPEC + "._isoFit.val[0].fit"); assert f["adduct"] == "[M+H]+" and abs(f["sticks"][0]["mz_theo"] - 364) < 0.5, f["sticks"][0]
+        step("periodic table: «On spectrum» draws the formula built there, also from a total m/z", from_table)
         def hr_same():
             open_file(ds.HR_NAMES["exploris"], 2); from_menu()
             assert pg.locator("#isodlg [data-k=rm]").count() == 1 and pg.locator("#isodlg [data-k=rep]").count() == 1, "high resolution: width and Replace are in the form"

@@ -19,7 +19,30 @@
 
   // periodic table: markup, layout and behaviour live in tavola-periodica.js, loaded when the dialog first opens (not in the start-up list)
   /** @type {any} */ let PT = null;
-  const ptLoad = async () => { if (!PT) { await Promise.all([loadScript("tavola-periodica.js"), loadScript("ricerca.js")]); const data = await (await fetch("api/elements")).json(); PT = TAVOLA.create({ data, t: (/** @type {string} */ k, /** @type {Bag | undefined} */ p) => I18N.t(k, p), ions: ADD.map(a => a.n), ask: J, read: (/** @type {string} */ q) => RICERCA.ion(q) }); } return PT; };
+  const ptLoad = async () => { if (!PT) { await Promise.all([loadScript("tavola-periodica.js"), loadScript("ricerca.js")]); const data = await (await fetch("api/elements")).json(); PT = TAVOLA.create({ data, t: (/** @type {string} */ k, /** @type {Bag | undefined} */ p) => I18N.t(k, p), ions: ADD.map(a => a.n), ask: J, read: (/** @type {string} */ q) => RICERCA.ion(q), spec: PT_SPEC }); } return PT; };
+  // «On spectrum» of «Build a formula»: the pattern over the active spectrum panel (iso-overlay.js), one undo step, zoomed on it
+  const ptSpecOf = () => { const a = E.active; return a && a.type === "spec" && E.panels.includes(a) ? a : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"); };
+  const PT_SPEC = {
+    why: () => (ptSpecOf() ? "" : I18N.t("tbl.pt.spec.none")),
+    /** @param {Bag} d @param {string} formula @param {string} adduct */
+    go: async (d, formula, adduct) => {
+      const sp = ptSpecOf(); if (!sp) return;
+      Qs("#refdlg").close(); await loadScript("iso-overlay.js");
+      await ISOOVER.set(sp, ptIon(d, formula, adduct));
+    },
+  };
+  /** The ion of the pattern as the overlay reads it. With the m/z of the whole ion, the formula is the engine's filled ion (n, z) written as the
+   *  neutral molecule of a protonated (deprotonated) ion, so the overlay compares the same atoms. @param {Bag} d @param {string} formula @param {string} adduct */
+  function ptIon(d, formula, adduct) {
+    if (!d.rest) return { formula, ad: adduct };
+    const n = { ...d.n }, z = d.z, k = Math.abs(z);
+    n.H = (n.H || 0) - z;
+    const f = Object.keys(n).filter(s => n[s] > 0).map(s => s + (n[s] > 1 ? n[s] : "")).join("");
+    // too few H to take the charge off (a singly charged ion): the whole ion as [M]+ / [M]-
+    if (n.H < 0 && k === 1) return { formula: Object.keys(d.n).filter(s => d.n[s] > 0).map(s => s + (d.n[s] > 1 ? d.n[s] : "")).join(""), ad: z < 0 ? "[M]-" : "[M]+" };
+    const sg = z > 0 ? "+" : "-";
+    return { formula: f, ad: k === 1 ? `[M${sg}H]${sg}` : `[M${sg}${k}H]${k}${sg}` };
+  }
   const periodic = () => PT.periodic(), bindPeriodic = (/** @type {HTMLElement} */ root) => PT.bindPeriodic(root);
 
 
