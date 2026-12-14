@@ -21,6 +21,7 @@ Claude coordinates assignments and is the only agent that merges. Codex, Copilot
 GitHub Issues is the backlog. The dedicated `agent-claims` branch contains only transient
 task IDs, worker names, branch names, paths, expiry and random checkout identifiers.
 Never merge, delete, force-push or check out that branch. Keep private data out of it.
+A session that may push only to `claude/*` branches writes the second store, `claude/agent-claims`, without any setting: when the push to `agent-claims` is refused, `cloud_claims.py` puts the new claim there. Every session reads both stores, so overlaps are seen across them. A claim is started, renewed and released from a session that may push to the store it lives in.
 
 1. On startup, after compaction and before editing, run `python3 tools/cloud_claims.py list`.
    Match the assignment against the current GitHub issue and check open PRs.
