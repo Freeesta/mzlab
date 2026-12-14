@@ -52,3 +52,10 @@ def test_a_calculation_goes_from_the_light_module_to_the_calc_module():
     assert marker.replace('"', '\\"') in (ROOT / "crates" / "mzlab-core" / "src" / "search_box.rs").read_text(encoding="utf-8")
     assert "route_light" in (ROOT / "crates" / "mzlab-search-wasm" / "src" / "lib.rs").read_text(encoding="utf-8")
     assert "search_box::route(" in (ROOT / "crates" / "mzlab-calc-wasm" / "src" / "lib.rs").read_text(encoding="utf-8")
+
+
+def test_the_kmd_row_opens_the_statistics_tab_on_the_unit_typed():
+    kmd = (ROOT / "mzlab/web/kmd.js").read_text(encoding="utf-8")
+    assert "KMD.setUnit(a.unit)" in PAGE
+    assert "setUnit: id =>" in kmd
+    assert '\\"unit\\"' in (BOX / "series.rs").read_text(encoding="utf-8")
