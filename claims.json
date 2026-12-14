@@ -19,5 +19,22 @@
       "tests/test_updater_manifest.py",
       "tools/moved_stub"
     ]
+  },
+  "UI-ADAPTIVE-HEADER": {
+    "branch": "codex/ui-adaptive-header",
+    "expires": 1797358106,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "mzlab/web/barra.js",
+      "mzlab/web/carica.js",
+      "mzlab/web/lang/contesto/commands.json",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/toolbar-groups.js",
+      "tests_e2e/e2e_barra_fit.py",
+      "tests_e2e/e2e_barra_split.py",
+      "tests_e2e/e2e_strumenti.py",
+      "tools/tipi/moduli.json"
+    ]
   }
 }
