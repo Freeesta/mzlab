@@ -21,10 +21,9 @@ pub fn scan_ref(q: &str) -> Option<ScanRef<'_>> {
         (r.trim_start_matches([' ', ':', '=', '#']), 0)
     } else if let Some(r) = strip_ci(s, "#s") {
         (r, 0)
-    } else if let Some(r) = strip_ci(s, "index") {
-        (r.trim_start_matches([' ', ':', '=']), 1)
     } else {
-        return None;
+        let r = strip_ci(s, "index")?;
+        (r.trim_start_matches([' ', ':', '=']), 1)
     };
     let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
     let n: u64 = rest.get(..digits)?.parse().ok()?;
