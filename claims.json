@@ -46,6 +46,17 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
+  "INT-ORIGINAL-WIRE": {
+    "branch": "codex/int-original-wire",
+    "expires": 1797370024,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-base.js",
+      "mzlab/web/integra-originale.js",
+      "mzlab/web/integra-tutti.js",
+      "tests/test_integra_originale.py"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
