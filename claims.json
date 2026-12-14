@@ -52,19 +52,6 @@
       "tests/test_metadati_software.py"
     ]
   },
-  "RUNORDER-CONFOUND": {
-    "branch": "claude/runorder-confound",
-    "checkout": "e6882742e7c64ff694533d8008dcb630",
-    "expires": 1797292298,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/runorder.rs",
-      "crates/mzlab-feat/src/runorder_tests.rs",
-      "docs/agenti/cli-passi.md",
-      "docs/schemi/runorder-1.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ]
-  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
