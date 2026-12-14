@@ -193,3 +193,29 @@ fn timing_of_the_parsers() {
     let all = best(&|| read(&t, None, &[]).unwrap().samples.len() + 1);
     eprintln!("records old {old:.2} ms · new {new:.2} ms · leggi (whole) {all:.2} ms");
 }
+
+#[test]
+fn a_name_that_starts_like_a_formula_is_guarded_and_reads_back() {
+    let mut t = crate::samples::Table {
+        samples: vec![
+            crate::samples::Sample::new("=cmd|x", "", 1),
+            crate::samples::Sample::new("(-)-epi", "", 2),
+        ],
+        columns: Vec::new(),
+    };
+    t.samples[0].sample_id = "@SUM(A1)".to_string();
+    t.samples[0].note = "-1+1".to_string();
+    let out = write(&t, ',');
+    assert!(
+        out.contains("'=cmd|x") && out.contains("'@SUM(A1)") && out.contains("'-1+1"),
+        "{out}"
+    );
+    assert!(
+        out.contains("(-)-epi") && !out.contains("'(-)-epi"),
+        "{out}"
+    );
+    let back = read(&out, Some(','), &[]).unwrap();
+    assert_eq!(back.samples[0].file, "=cmd|x");
+    assert_eq!(back.samples[0].sample_id, "@SUM(A1)");
+    assert_eq!(back.samples[0].note, "-1+1");
+}
