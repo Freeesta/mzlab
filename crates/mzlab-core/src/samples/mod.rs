@@ -15,6 +15,7 @@ mod csv_tests;
 mod file_names;
 mod from_file;
 mod import;
+mod injections;
 mod json;
 mod json3;
 mod model;

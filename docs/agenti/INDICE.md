@@ -26,6 +26,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | Bruker timsTOF `.d` reader (`crates/mzlab-lettori/src/bruker/`: minimal SQLite, zstd, `tdf_bin`/`tsf_bin`, m/z calibration, `BrukerD` in `agilent-d.js`) | `docs/agenti/bruker.md` |
 | calibration curve on integrated peaks (`quant.curve`: 1/x..1/y² weights, QR, internal standard, ICH LOD/LOQ and S/N, logged exclusions, `calibration/1`, `calib.rs`, `curve.rs`); Data-tab Calibration view (`api/curve`, `quancurve.js`) | `docs/agenti/calibration.md` |
 | browser capabilities, feature detection, "not available in this browser: use the app" notice (`capacita.js`, `?cap-off=`), closable "better in Chrome or Edge" browser notice (`avviso-browser.js`) | `docs/agenti/capabilities.md` |
+| carry-over in the blanks after a loaded injection (`quant carryover`, `api/samples/carryover`, `carryover/1`, `samples/carryover.rs`, button of the card «Manual integrations», `carryover.js`) | `docs/agenti/carryover.md` |
 | conditional GitHub workflows (concurrency, pages, skipped jobs) | `docs/agenti/ci-fast.md` |
 | CI pytest shards (`target` cache, `doppi`, `aree`, `prebuilt`, order and halves of slow tests) | `docs/agenti/ci-selection.md` |
 | chemical classes from rules (`crates/mzlab-feat/src/classes/`, table `data/classi-1.json`, `classi/1`: diagnostic fragments and neutral losses) | `docs/agenti/classes.md` |
@@ -39,7 +40,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | step by step (area: command line `mzlab-cli features` (`crates/mzlab-cli`: feature…) | `docs/agenti/cli-passi.md` |
 | command line `mzlab-cli features` (`crates/mzlab-cli`: feature table as CSV, same engine and recipe as the page; `features-notes/1` at `--notes` or beside `--out`) | `docs/agenti/cli.md` |
 | running the verification in the cloud container (Chromium, `--setup`, tests against the built site) | `docs/agenti/cloud-environment.md` |
-| roadmap queue of ready DEV tasks (`docs/coda/CODA.md`: one row and one prompt per task, `BRIEF.md` shared rules; a task PR lists its queue changes in its body, a docs-only PR applies them, `tools/controlla_coda.py`) | `docs/coda/CODA.md` |
+| roadmap tasks in GitHub Issues, exact task IDs, grouped checklists, retained specifications and PR links | `docs/coda/BRIEF.md` |
 | colours: the rules (interface slate, file palette, ions, states, gradient curve, themes) and the checks | `docs/agenti/colori.md` |
 | Safari and iPadOS (WebKit): API × minimum version × fallback, 16.4 floor, `compat.js` fallbacks (`AbortSignal.any`, `createWritable`, clipboard, `accept`); Safari, iPad, iPhone memory (budget without `deviceMemory`, calm refusal, `estimate::check_reader`) | `docs/agenti/compat-safari.md` |
 | RT-λ (DAD) map: study of the panel — data flow, causes of subtraction/side strips/3D not working, formats (Agilent/Waters/SCIEX) and DAD→MS discard, design of the link with the MS, split into PRs | `docs/agenti/dad-mappa-studio.md` |
@@ -228,7 +229,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | chemical background of the TIC/BPC (persistent background ions, per-ion baseline, quiet window, blank, excluded m/z windows: `ticbg.rs`, `api/tic_background`, `mzlab-cli trace background`) | `docs/agenti/tic-background.md` |
 | provisional TIC: the chromatogram panel drawn from the early TIC while the index is being built, taken over by the first layout | `docs/agenti/tic-provisional.md` |
 | SIM/MRM transition table of a triple quadrupole (`chrom.transitions`, `transitions/`, per-sample integration, RT candidates, example presets) | `docs/agenti/transitions.md` |
-| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, the «Triage queue» issue, verdicts, queue rows) | `docs/agenti/triage.md` |
+| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, the «Triage queue» issue, verdicts, issue tracking) | `docs/agenti/triage.md` |
 | value states of quantities (AU-3): vocabulary (detected, forced, filled, below_loq, absent, na), `state` + S/N in concentrations, Dig, `peak`, `chrom.transitions`, `raw xic`, audit of surfaces, `quant.targets` shape gates `min_half`, `max_fwhm`, `max_asym` | `docs/agenti/value-states.md` |
 | log of the `.wasm` cap changes of November 2026 (23-30 Nov, moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-11.md` |
 | log of the `.wasm` cap changes of 2-5 December 2026 (moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-12a.md` |

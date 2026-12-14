@@ -139,7 +139,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `file method`
 
-Segment precursor, CE, DP, fill time, Q1.
+Segment precursor, CE, DP, Q1.
 
 ```
 mzlab-cli file method FILE [--sample LIST] [--out PATH]

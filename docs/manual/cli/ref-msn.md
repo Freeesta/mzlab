@@ -82,7 +82,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib add`
 
-Add an infusion to the MSn library.
+Add infusion to MSn library.
 
 ```
 mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]

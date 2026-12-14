@@ -10,11 +10,16 @@ use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::spectrum::{binned_json, Binned, EMPTY};
 
+/// Unknown polarity remains visible in either slot, as in the item index.
+pub(crate) fn dda_polarity(polarity: i8, slot: Option<i8>) -> bool {
+    polarity == 0 || slot.is_none_or(|p| p == polarity)
+}
+
 // Keep the physical IDs used by /api/scan even when a mixed file is split into polarity slots.
 fn dda_ids(scans: &[crate::idxread::Scan], pol: Option<i8>) -> (Vec<usize>, Vec<usize>) {
     let (mut ms1, mut ms2) = (Vec::new(), Vec::new());
     for (i, s) in scans.iter().enumerate() {
-        if pol.is_some_and(|p| p != s.polarity) {
+        if !dda_polarity(s.polarity, pol) {
             continue;
         }
         if s.level == 1 {
@@ -172,8 +177,15 @@ fn dda_polarity_slots_preserve_physical_scan_ids() {
         polarity,
         ..Default::default()
     };
-    let scans = [scan(1, 1), scan(2, 1), scan(1, -1), scan(2, -1)];
-    assert_eq!(dda_ids(&scans, Some(1)), (vec![0], vec![1]));
-    assert_eq!(dda_ids(&scans, Some(-1)), (vec![2], vec![3]));
-    assert_eq!(dda_ids(&scans, None), (vec![0, 2], vec![1, 3]));
+    let scans = [
+        scan(1, 1),
+        scan(2, 1),
+        scan(1, -1),
+        scan(2, -1),
+        scan(1, 0),
+        scan(2, 0),
+    ];
+    assert_eq!(dda_ids(&scans, Some(1)), (vec![0, 4], vec![1, 5]));
+    assert_eq!(dda_ids(&scans, Some(-1)), (vec![2, 4], vec![3, 5]));
+    assert_eq!(dda_ids(&scans, None), (vec![0, 2, 4], vec![1, 3, 5]));
 }

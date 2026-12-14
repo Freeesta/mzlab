@@ -23,15 +23,28 @@ pub struct Made {
 
 /// A series given as a CSV target list instead of a `.mzfeat` (the points a user marked on the map, `marked.csv`): `id,mz,rt` first, the window
 /// columns optional. It is taken as written; `series_union` checks every line and names the bad one (`err.union.table`).
-fn plain_csv(table: &[u8]) -> Option<String> {
-    table
-        .starts_with(b"id,mz,rt")
-        .then(|| String::from_utf8_lossy(table).into_owned())
+fn plain_csv(table: &[u8]) -> Result<Option<String>> {
+    if !table.starts_with(b"id,mz,rt") {
+        return Ok(None);
+    }
+    let text = String::from_utf8_lossy(table);
+    // The downstream reader consumes physical lines. Escaped quotes occur in pairs.
+    for (i, line) in text.lines().enumerate() {
+        if !line.trim_start().starts_with('#')
+            && line.bytes().filter(|&b| b == b'"').count() % 2 != 0
+        {
+            return Err(Error::new("err.union.table")
+                .with("table", "targets")
+                .with("row", (i + 1).to_string())
+                .with("detail", "unfinished_quote"));
+        }
+    }
+    Ok(Some(text.into_owned()))
 }
 
 /// The CSV of one series from its `.mzfeat`: the ids are the stable row ids of the table, the window is the median RT range of the row (empty without one).
 pub fn series_csv(table: &[u8]) -> Result<String> {
-    if let Some(mut c) = plain_csv(table) {
+    if let Some(mut c) = plain_csv(table)? {
         // Keep the CSV cells and quoting intact but hide state columns from the aligned reader.
         let end = c.find('\n').unwrap_or(c.len());
         let header = c[..end].replace("datafile:", "ignored:");
@@ -62,7 +75,7 @@ pub fn series_csv(table: &[u8]) -> Result<String> {
 /// keeps the rows whose state is accepted; `F` is the input name without its extension, `fileN` for a table that names none.
 pub fn aligned_csv(table: &[u8]) -> Result<String> {
     // a CSV target list has no files and no states: it stays one series
-    if let Some(c) = plain_csv(table) {
+    if let Some(c) = plain_csv(table)? {
         return Ok(c);
     }
     let (t, meta) = read_table(table)?;
@@ -99,7 +112,7 @@ const ROW_SIGNS: i32 = 2;
 /// The polarity a `.mzfeat` was made in, from its recipe: the registry polarity of a `tp.suspects` table, else the detection polarity
 /// (`tables::recipe_polarity`); 0 when the recipe does not say, 2 for a CSV with row signs.
 pub fn table_polarity(table: &[u8]) -> Result<i32> {
-    if let Some(csv) = plain_csv(table) {
+    if let Some(csv) = plain_csv(table)? {
         return Ok(if mzlab_core::series_union::signed_targets(&csv) {
             ROW_SIGNS
         } else {
@@ -238,4 +251,14 @@ fn state_expansion_requires_opt_in() {
         b"id,mz,rt,datafile:a:feature_state,datafile:b:feature_state\np,200,5,DETECTED,DETECTED\n";
     assert!(!series_csv(csv).unwrap().contains("datafile:"));
     assert_eq!(aligned_csv(csv).unwrap().as_bytes(), csv);
+}
+
+#[test]
+fn quoted_notes_cannot_create_phantom_targets() {
+    let bad = b"id,mz,rt,note\na,200,5,\"x\nb,201,6,\"\n";
+    let good = b"id,mz,rt,note\na,200,5,\"x, \"\"y\"\"\"\n";
+    for export in [series_csv, aligned_csv] {
+        assert_eq!(export(bad).unwrap_err().key, "err.union.table");
+        assert_eq!(export(good).unwrap().as_bytes(), good);
+    }
 }

@@ -29,24 +29,33 @@ impl<R: ReadAt> Source<'_, R> {
     /// Only a short count needs this pass over the tail. Use the same XML-aware
     /// search as the walk, including when a comment or the end tag spans blocks.
     pub(super) fn mzml_closed(&mut self, from: u64) -> Result<bool> {
-        let (mut buf, mut off) = (Vec::new(), from);
-        let tag = b"</mzML";
-        let Some(pos) = self.next_markup(&mut buf, &mut off, from, Some(tag))? else {
-            return Ok(false);
-        };
-        let mut start = (pos - off) as usize + tag.len();
-        loop {
-            if let Some(b) = buf[start..].iter().find(|b| !b.is_ascii_whitespace()) {
-                return Ok(*b == b'>');
+        Ok(self.close_span(from, b"</mzML")?.is_some())
+    }
+
+    /// XML-aware end tag, including whitespace and delimiters across blocks.
+    /// No matter how long the binary arrays are, only a block is searched at a time.
+    pub(super) fn close_span(&mut self, from: u64, tag: &[u8]) -> Result<Option<(u64, u64)>> {
+        let (mut buf, mut off, mut pos) = (Vec::new(), from, from);
+        while let Some(at) = self.next_markup(&mut buf, &mut off, pos, Some(tag))? {
+            let mut start = (at - off) as usize + tag.len();
+            loop {
+                if let Some(i) = buf[start..].iter().position(|b| !b.is_ascii_whitespace()) {
+                    pos = off + (start + i) as u64;
+                    if buf[start + i] == b'>' {
+                        return Ok(Some((at, pos + 1)));
+                    }
+                    break;
+                }
+                off += buf.len() as u64;
+                if off >= self.size {
+                    return Ok(None);
+                }
+                self.give(buf);
+                buf = self.read(off, off.saturating_add(1 << 16))?;
+                start = 0;
             }
-            off += buf.len() as u64;
-            if off >= self.size {
-                return Ok(false);
-            }
-            self.give(buf);
-            buf = self.read(off, off.saturating_add(1 << 16))?;
-            start = 0;
         }
+        Ok(None)
     }
 
     pub(super) fn next_markup(

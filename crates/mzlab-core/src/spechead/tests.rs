@@ -224,3 +224,25 @@ fn a_draft_0_99_spectrum_reads_like_its_1_1_twin() {
     let p = &h.precursors[0];
     assert_eq!((p.selected(), p.energy()), (Some(445.34), Some(35.0)));
 }
+
+#[test]
+fn only_valid_draft_levels_take_precedence_over_the_body() {
+    for (attr, expected) in [
+        ("", 2),
+        ("0", 2),
+        ("-1", 2),
+        ("1.5", 2),
+        ("bad", 2),
+        ("256", 2),
+        (" 3 ", 3),
+    ] {
+        let xml = format!(
+            r#"<spectrum msLevel="{attr}"><cvParam accession="MS:1000511" value="2"/></spectrum>"#
+        );
+        assert_eq!(
+            parse(&xml, &Groups::new()).unwrap().level(),
+            expected,
+            "{attr}"
+        );
+    }
+}

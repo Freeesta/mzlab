@@ -8,7 +8,7 @@ const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
 const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.reduce((m, v) => (v < m ? v : m), Infinity);
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
-const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < 1e-3 && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
+const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
 const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
 let tables = [], last = null, revision = 0, sampleRevision = 0;
 document.addEventListener("samples", () => { sampleRevision++; });

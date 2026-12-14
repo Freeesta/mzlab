@@ -61,13 +61,8 @@ pub fn run(args: Vec<String>) -> Outcome {
     match p.get("--threads").map(str::parse::<usize>) {
         None => mzlab_core::mzidx_par::set_threads(0),
         Some(Ok(n)) if n > 0 => mzlab_core::mzidx_par::set_threads(n),
-        Some(_) => return Outcome::fail("--threads needs a whole number of at least 1"),
+        Some(_) => return Outcome::fail_error(&Error::new("err.cli.indexThreads")),
     }
-    // the automatic choice is said: how many threads decode the scans of a file that allows it
-    eprintln!(
-        "index: {} decoding threads for a Thermo .raw",
-        mzlab_core::mzidx_par::decoders().max(1)
-    );
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
         return Outcome::fail("file index needs a file");
@@ -75,6 +70,14 @@ pub fn run(args: Vec<String>) -> Outcome {
     let Some(dir) = crate::idx_cache::dir() else {
         return Outcome::fail("file index needs --cache DIR or MZLAB_CACHE");
     };
+    let count = mzlab_core::mzidx_par::decoders().max(1);
+    eprintln!(
+        "{}",
+        crate::error_text::notice_text(
+            "note.cli.indexDecoders",
+            vec![("count".into(), count.to_string())]
+        )
+    );
     let r: Result<Vec<String>> = files
         .iter()
         .map(|f| {

@@ -111,7 +111,7 @@ const SCAN_BYTES: usize = 4 * 1024 * 1024;
 const QUEUED: usize = 6 * RUN * SCAN_BYTES;
 
 fn fitting(requested: usize, scans: usize, peaks: usize, cap: usize, cache: usize) -> usize {
-    // The caller keeps its own trailer group while each decoder opens an independent reader.
+    // The caller and each independent decoder retain their own RAW logs and trailer cache.
     let base = crate::estimate::reader_index_bytes(scans, peaks, 1).saturating_add(cache);
     let per_reader = crate::estimate::table_bytes(scans)
         .saturating_add(QUEUED)
@@ -148,6 +148,15 @@ fn raw_trailer_groups_count_for_the_caller_and_each_decoder() {
     assert_eq!(fitting(2, 64, peaks, cap - 1, cache), 0);
     assert_eq!(fitting(2, 64, peaks, cap, cache), 2);
     assert_eq!(fitting(2, 64, peaks, usize::MAX, usize::MAX), 0);
+}
+
+#[test]
+#[cfg(all(feature = "thermo", target_pointer_width = "64"))]
+fn large_raw_error_logs_reduce_the_decoder_count() {
+    let log = (1 << 24) * size_of::<opentfraw::error_log::ErrorEntry>();
+    let fit = |bytes| fitting(6, 96, 256 << 20, 3072 << 20, bytes);
+    assert_eq!(fit(0), 6);
+    assert_eq!(fit(log), 2);
 }
 
 #[test]

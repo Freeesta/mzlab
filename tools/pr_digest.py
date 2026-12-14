@@ -172,4 +172,4 @@ if __name__ == "__main__":
     prs = load()
     print("\n".join(report(prs, datetime.now(timezone.utc), args.idle_hours)))
     merged = github(queue_status.MERGED)["pullRequests"]["nodes"]
-    print("\n".join(queue_status.summary(queue_status.queue(), prs.values(), merged)))
+    print("\n".join(queue_status.summary(queue_status.queue(github), prs.values(), merged)))

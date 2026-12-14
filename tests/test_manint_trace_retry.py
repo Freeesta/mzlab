@@ -33,5 +33,20 @@ assert.equal(await MANTR.sync(), true);
 assert.equal(await MANTR.sync(), false);
 assert.deepEqual(sizes, [1, 2]);
 assert.equal(attempts, 2);
+// Both traces change shape at the same total intensity. The old fingerprint alone would reuse the CSV.
+globalThis.SUBREF = {eff: () => ({factor: 2}), qs: o => "&factor=" + o.factor};
+panel._a.sr[0].y = [5, 2];
+globalThis.seriesOf = async p => {
+  assert.equal(p._only, 1);
+  return [{...trace("b"), y: [6, 1]}];
+};
+globalThis.fetch = async (url, opts) => {
+  const sources = JSON.parse(JSON.parse(opts.body).files);
+  assert.deepEqual(sources.map(f => f.transitions[0].y), [[5, 2], [6, 1]]);
+  return {ok: true, text: async () => "updated"};
+};
+assert.equal(await MANTR.sync(), true);
+assert.equal(MANTR.csv(), "updated");
+assert.equal(await MANTR.sync(), false);
 """
     subprocess.run(["node", "--input-type=module", "-e", code], cwd=Path(__file__).resolve().parents[1] / "mzlab/web", check=True)

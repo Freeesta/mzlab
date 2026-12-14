@@ -38,7 +38,7 @@ async function open(tables) {
   let parts;
   try { parts = await Promise.all(tables.filter(Boolean).map(x => one(samples, x))); }
   catch (e) { if (mine !== generation) return; if (G.toast) G.toast(t("carry.fail")); console.warn(e); return; }
-  if (mine !== generation) return;
+  if (mine !== generation || JSON.stringify(samples) !== JSON.stringify(SAMPLES_DOC.doc(live()))) return;
   const rows = parts.flatMap(p => p.rows), csv = parts.map((p, i) => i ? p.csv.split("\n").slice(1).join("\n") : p.csv).join("");
   const warning = parts.some(p => p.duplicates) ? h`<p role="status">${t("carry.duplicates")}</p>` : "";
   let d = document.getElementById("carry-dlg");

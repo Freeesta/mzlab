@@ -133,7 +133,7 @@ See also: [`mol draw`](#mol-draw), `ion mz`, [`mol measure`](#mol-measure).
 
 ## `mol parent-ms2`
 
-Check a card's reference MS2 scan.
+Check a card's MS2 scan.
 
 ```
 mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]

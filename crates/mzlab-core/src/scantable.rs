@@ -540,6 +540,9 @@ fn read_listed<R: ReadAt>(
                 if c.is_some() || a + n >= limit {
                     break (chunk, c);
                 }
+                if n >= 1 << 20 {
+                    return Ok(None); // the walk handles long headers within its budget
+                }
                 n *= 4;
             };
             let b = match c {
@@ -590,39 +593,49 @@ fn read_walked<R: ReadAt>(
         if let Some(b) = budget {
             estimate::check_walk(b, rows.len(), a, size)?;
         }
-        // find "</spectrum>" after a: in the buffer that holds `a` when the spectrum ends inside it, else by reading ahead
         let mut from = (a - buf_off) as usize;
-        let mut n: u64 = 1 << 16;
         let mut end = source::spectrum_end(&buf[from..]);
         if end.is_none() && from > 0 && buf_off + (buf.len() as u64) < size {
-            // the spectrum runs past the block: the block starts again at the spectrum, so the spectra after it are found in the same read
+            // Start the next block at this scan so its successors share the read.
             let old = std::mem::replace(&mut buf, src.read(a, a + (1 << 20))?);
             src.give(old);
             (buf_off, from) = (a, 0);
-            n = 4 * buf.len() as u64;
             end = source::spectrum_end(&buf);
         }
+        let chunk = &buf[from..];
         let b = if let Some((p, after)) = end {
-            let chunk = &buf[from..from + p];
-            let hdr_end = find(chunk, b"<binaryDataArrayList").unwrap_or(p);
+            let hdr_end = find(&chunk[..p], b"<binaryDataArrayList").unwrap_or(p);
             push(rows, a, a + after as u64, &chunk[..hdr_end]);
-            Some(a + after as u64)
+            a + after as u64
         } else {
-            loop {
-                let chunk = src.read(a, a + n)?;
-                if let Some((p, after)) = source::spectrum_end(&chunk) {
-                    let b = a + after as u64;
-                    let hdr_end = find(&chunk[..p], b"<binaryDataArrayList").unwrap_or(p);
-                    push(rows, a, b, &chunk[..hdr_end]);
-                    break Some(b);
+            let Some((close, end)) = src.close_span(a, b"</spectrum")? else {
+                break;
+            };
+            if let Some(h) = source::closing(chunk, b"<binaryDataArrayList") {
+                push(rows, a, end, &chunk[..h]);
+            } else {
+                // A block boundary in the header: locate the binary section
+                // without growing a buffer over the rest of the spectrum.
+                let mut header = Source {
+                    r: &mut *src.r,
+                    size: close,
+                    spare: Vec::new(),
+                };
+                let mut off = a;
+                let stop = header
+                    .next_markup(&mut Vec::new(), &mut off, a, Some(b"<binaryDataArrayList"))?
+                    .unwrap_or(close);
+                if let Some(b) = budget {
+                    let bytes = usize::try_from(stop - a).unwrap_or(usize::MAX);
+                    let need = estimate::table_bytes(rows.len()).saturating_add(bytes);
+                    if need > b.left() {
+                        return Err(crate::budget::refusal("table", need, b.left()));
+                    }
                 }
-                if a + n >= size {
-                    break None;
-                }
-                n *= 4;
+                push(rows, a, end, &src.read(a, stop)?);
             }
+            end
         };
-        let Some(b) = b else { break };
         last_end = b;
         pos = b;
     }

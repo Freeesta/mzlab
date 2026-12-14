@@ -15,7 +15,10 @@ pub(super) fn name(n: &str) -> &str {
 
 /// The `msLevel` attribute of a 0.9x `<spectrum>` as the 1.1 `ms level` term (a term in the body, read later, does not replace it: the first wins).
 pub(super) fn level(h: &mut Head, v: Option<&str>) {
-    if let Some(v) = v {
+    if let Some(v) = v
+        .map(str::trim)
+        .filter(|s| s.parse::<u8>().is_ok_and(|n| n > 0))
+    {
         h.terms.0.push(Term {
             acc: "MS:1000511".into(),
             name: "ms level".into(),

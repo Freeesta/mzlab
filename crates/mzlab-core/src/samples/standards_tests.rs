@@ -59,3 +59,30 @@ fn reversed_paths_keep_concentrations_and_ambiguous_names_stay_unknown() {
         super::standards::HEAD
     );
 }
+
+#[test]
+fn a_leading_bom_in_a_standard_name_is_data() {
+    let mut d = doc();
+    d[0].file = "\u{feff}std1.mzML".into();
+    let got = standards_csv(&d, &names(&["\u{feff}std1"])).unwrap();
+    assert!(got.contains("\n\"\u{feff}std1\",1,ng/mL,standard\n"));
+}
+
+#[test]
+fn literal_filename_and_injection_collision_is_not_a_standard() {
+    let mut s = doc();
+    s.truncate(2);
+    s[0].sub = "A".into();
+    for (container, literal, key) in [
+        ("run.wiff", "run.wiff@A", "run.wiff@A"),
+        ("a/run.wiff", "run.wiff@A", "run.wiff@A"),
+        ("a/run.wiff", "b/run@A.mzML", "RUN@A"),
+    ] {
+        s[0].file = container.into();
+        s[1].file = literal.into();
+        assert_eq!(
+            standards_csv(&s, &names(&[key])).unwrap(),
+            super::standards::HEAD
+        );
+    }
+}

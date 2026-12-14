@@ -10,14 +10,18 @@ Only the Coordinator (or its merge thread) merges. GitHub: `gh api` REST only (n
 
 **Watch** each 2 h: sessions with `session-status`; PRs by head-SHA check runs, red jobs by log tail; local runs with `verifier`.
 
-**Spawn**: at most the owner's chat cap (15, always keep 10 busy on new tasks) of worker chats, one UI chat at a time, one task each, parallel only on different files; no new task while about 10 PRs wait for CI. Queue row: prompt `Read docs/coda/prompt/<ID>.md and do it. Authority note: ...`.
+**Dispatch** Keep at most three active agents in total, including the coordinator. Count work already running across tools. Assign one task per worker, one UI worker at a time and one owner per file. Use fewer workers when work overlaps or CI is backed up.
+
+Use GitHub Issues as the only live backlog. Search all states for the exact task ID in titles and bodies. Verify the task title or unchecked checklist entry, dependencies, linked PRs and main. Reserve paths before dispatch. Send the issue number, assigned IDs, optional prompt links, allowed paths and checks (`docs/coda/BRIEF.md`).
 
 **Merge** (`docs/agenti/ci-fast.md`)
-1. Merge as soon as the six required checks are green on the head SHA: `javascript`, `pytest (ubuntu-latest, 3.11)`, `pytest (ubuntu-latest, 3.14)`, `browser (ubuntu-latest, chromium)`, `rust-ok`, `tipi (tsc)`. Optional checks (`e2e changed files`, `sito`, `desktop`) are not awaited and not rerun.
-2. Risky paths (`Cargo.*`, `.github/workflows/`, `*.wasm`, `crates/mzlab-desktop/`, the CSP) are listed in the PR body; `review-pr` is for a PR you doubt.
-3. `gh api -X PUT repos/Freeesta/mzlab/pulls/N/merge -f merge_method=squash -f sha=FULL -f commit_title="<PR title> (#N)" -f commit_message=""`. `behind` without conflict is fine; a conflict (HTTP 405) goes back to the chat for `tools/fondi_main.py`. The commit title never carries values of the real data.
-4. Queue: apply the `## Queue` sections of the merged PRs' bodies to `docs/coda/` in one docs-only PR (`python3 tools/controlla_coda.py`).
-5. **Hourly sweep (owner's rule, 9 Dec 2026)**: every hour list ALL open PRs, old ones too. Merge the green ones; bring `main` into red or `behind` ones with `tools/fondi_main.py` and let CI restart; close the superseded or duplicate ones; report the blocked ones to the coordinator. A PR idle for more than 24 hours is fixed or closed, never left. Reds from days when `main` was red are stale: refresh them, do not wait. The same sweep reads the open issue "Queue drift" (workflow `coda-drift`): if it lists rows, open one docs-only queue PR that removes the done rows, adds the promised ones with their prompts and passes `python3 tools/controlla_coda.py`; the issue closes by itself.
+1. Check that the PR is in your remit and targets main. Verify the live head, required checks and unresolved reviews. Investigate failures before merging. Check the single `Queue IDs:` line against the assigned scope. Grouped issues and incomplete work use `Refs #NUMBER`. Only verified complete single-task issues may use `Closes #NUMBER`.
+2. List risky paths (`Cargo.*`, `.github/workflows/`, `*.wasm`, `crates/mzlab-desktop/`, the CSP) in the PR body. Use `review-pr` when in doubt.
+3. Refresh only to resolve a verified conflict (`tools/fondi_main.py`) or when GitHub requires an updated branch for admission. Record the reason. A red job, age, `behind` or HTTP 405 alone is insufficient. Wait for prerequisites, update only the affected PR with the expected head SHA and recheck CI and review at the new head.
+4. `gh api -X PUT repos/Freeesta/mzlab/pulls/N/merge -f merge_method=squash -f sha=FULL -f commit_title="<PR title> (#N)" -f commit_message=""`. The commit title never carries values of the real data.
+5. After merge verify each delivered ID on main, check off those items in the issue and link the PR. Leave remaining items open. Close a group manually only after all items pass.
+
+**Sweep** Include older PRs. Check owners and blockers. Close a duplicate or superseded PR only after verifying that main covers all its changes and tests. Leave incomplete work open and report blockers. Use `python3 tools/coda_drift.py --print` to investigate mismatches between issues and PRs. Verify evidence before updating GitHub.
 
 **Releases**: the coordinator publishes them itself (owner's standing authorisation, 8 Dec 2026); a worker chat never does. Notes come from the merged PRs; the version shows `+commit` on non-release builds.
 

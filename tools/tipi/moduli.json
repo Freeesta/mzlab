@@ -144,6 +144,7 @@
     "../../mzlab/web/quancurve.js",
     "../../mzlab/web/decima.js",
     "../../mzlab/web/empty-hint.js",
+    "../../mzlab/web/leaf-guests.js",
     "../../mzlab/web/leaf-wind.js",
     "../../mzlab/web/mappa3d.js",
     "../../mzlab/web/mappa3d-data.js",

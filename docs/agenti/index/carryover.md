@@ -1,1 +1,0 @@
-| carry-over in the blanks after a loaded injection (`quant carryover`, `api/samples/carryover`, `carryover/1`, `samples/carryover.rs`, button of the card «Manual integrations», `carryover.js`) | `docs/agenti/carryover.md` |

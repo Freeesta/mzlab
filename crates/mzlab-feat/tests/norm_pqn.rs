@@ -103,3 +103,15 @@ fn the_method_is_saved_and_read_back() {
         .spec_json()
         .starts_with(r#"{"normalize":{"method":"pqn"}"#));
 }
+
+#[test]
+fn distinct_qc_profiles_exclude_the_sample_from_the_reference() {
+    // Equal totals isolate the reference choice. QC medians are [3, 3, 4],
+    // while including the third file gives [2, 2, 6].
+    let t = table(&[[2., 4., 1.], [2., 4., 1.], [6., 2., 8.]]);
+    for (kind, expected) in [("qc", 3.0), ("sample", 2.0)] {
+        let s = samples([kind, kind, "sample"]);
+        let f = norm::factors(&t, &s, &Method::Pqn).unwrap();
+        assert!((f[2] - expected).abs() < 1e-12, "{kind}: {f:?}");
+    }
+}

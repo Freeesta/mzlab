@@ -308,3 +308,22 @@ fn mzml_close_split_across_tail_blocks_ignores_comment_text() {
     src.size -= 1;
     assert!(!src.mzml_closed(0).unwrap());
 }
+
+#[test]
+fn fallback_walk_reads_large_spectrum_bodies_in_blocks() {
+    struct Bounded(Vec<u8>);
+    impl ReadAt for Bounded {
+        fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+            // Only read_head needs more than a single 1 MiB block.
+            assert!(buf.len() <= 1 << 20 || (off == 0 && buf.len() <= 4 << 20));
+            self.0.read_at(off, buf)
+        }
+    }
+    let body = format!("<!--{}</spectrum>-->", " ".repeat(5 << 20));
+    let (data, starts) = indexed_with(2, &[0, 1], "<!-- gap -->", " \n", "", &body);
+    let size = data.len() as u64;
+    let table = read_in(&mut Bounded(data), size, Some(&MemBudget::mb(12.0))).unwrap();
+    assert_eq!(table.rows.len(), 2);
+    assert_eq!(table.rows[0].end, starts[1] - 1);
+    assert_eq!(table.rows[1].start, starts[1]);
+}

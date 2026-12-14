@@ -254,7 +254,7 @@ body.sb-resizing{-webkit-user-select:none!important;user-select:none!important;c
 #cmp-w-log{margin:4px 0;padding-left:18px}#cmp-w-log mark{background:var(--sel);color:var(--ink);font-weight:600;outline:1px solid var(--accent);border-radius:2px}
 .liste-bar{display:flex;flex-direction:column;gap:5px}.lb-row{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center}.lb-row label{display:inline-flex;align-items:center;gap:4px;flex:1 1 110px;min-width:0}.lb-row label.lb-grow{flex:1 1 100%}.lb-row input{flex:1 1 40px;min-width:0;width:100%;padding:2px 6px}#lst-tol-wrap{flex:0 1 112px}.lst-chips{display:inline-flex;flex-wrap:wrap;gap:5px}.lst-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--soft);font-size:calc(12px*var(--tz,1));cursor:pointer}.lst-chip:has(input:checked){border-color:var(--accent);background:var(--panel)}.lst-chip:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .liste-panel .seg button{padding:1px 7px;font-size:calc(11px*var(--tz,1));min-height:0;line-height:1.5;white-space:nowrap}.liste-panel .cq-ctl .seg button{min-width:0;min-height:24px;padding:1px 7px}
-#sb-panel-lists .lct td,#sb-panel-lists .lct th{height:22px;padding:1px 6px;font-size:calc(11px*var(--tz,1));line-height:1.25}#sb-panel-lists .lct th.num{white-space:nowrap}#sb-panel-lists .liste-panel{font-size:calc(12px*var(--tz,1))}#sb-panel-lists .lct td,#sb-panel-lists .lct th{white-space:nowrap}#sb-panel-lists .lct td.lst-name{white-space:normal;overflow-wrap:anywhere;min-width:150px}#sb-panel-lists .lct td.num.font-mono{min-width:6ch}
+#sb-panel-lists .lct td,#sb-panel-lists .lct th{height:22px;padding:1px 6px;font-size:calc(11px*var(--tz,1));line-height:1.25}#sb-panel-lists .lct th.num{white-space:nowrap}#sb-panel-lists .liste-panel{font-size:calc(12px*var(--tz,1))}#sb-panel-lists .lct td,#sb-panel-lists .lct th{white-space:nowrap}#sb-panel-lists .lct td.lst-name{white-space:normal;overflow-wrap:anywhere;min-width:16em}#sb-panel-lists .lct td.num.font-mono{min-width:6ch}
 /* flow-root: the top margin of the first group header stays inside the list, so the list does not move when the first file joins it */
 #sb-panel-file #flst{max-height:none;overflow:visible;display:flow-root}
 .grp-files{padding-left:8px}
@@ -718,7 +718,11 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 /* a restored session shows the last toolbar row at once (buttons disabled until the session is back) */
 #v-data.opn.riga #tools{visibility:visible}
 #flist .tg-head th{text-align:left;font-weight:600;padding:4px 8px;background:var(--surface-2,var(--bg))}#flist .tg-fold{min-width:24px;min-height:24px;padding:0;background:none;border:0;color:inherit;cursor:pointer}
-#flist .tg-head.gdnd-over th,#flist tr.gdnd-onto td{outline:2px solid var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 14%,transparent)}#flist.gdnd-gap{outline:2px dashed var(--accent);outline-offset:-2px}
+/* The sticky actions cell must cover fields scrolling under it. Only the outer cells close the band. */
+#flist .tg-head.gdnd-over th,#flist tr.gdnd-onto td{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+#flist tr.gdnd-onto td{box-shadow:inset 0 2px var(--accent),inset 0 -2px var(--accent),inset var(--gdnd-edge,0) 0 var(--accent)}
+#flist tr.gdnd-onto td:first-child{--gdnd-edge:2px}#flist tr.gdnd-onto td:last-child{--gdnd-edge:-2px}
+#flist .tg-head.gdnd-over th{outline:2px solid var(--accent);outline-offset:-2px}#flist.gdnd-gap{outline:2px dashed var(--accent);outline-offset:-2px}
 /* the line of insertion of a file dragged between two rows of the sample table */
 #flist tr.gdnd-before td{box-shadow:inset 0 3px 0 var(--accent)}#flist tr.gdnd-after td{box-shadow:inset 0 -3px 0 var(--accent)}
 #flist .tg-grip{display:inline-block;min-width:24px;min-height:24px;line-height:24px;text-align:center;cursor:grab;color:var(--muted)}.ldtab.tg-on col.c-use{width:64px}#tb-by{margin-left:10px}

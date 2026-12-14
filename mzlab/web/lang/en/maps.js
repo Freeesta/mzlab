@@ -76,6 +76,7 @@ I18N.add("en", {
   "mapft.cancelled": "Cancelled.",
   "mapft.cli": "the same plan from the command line (the plan file is the button above)",
   "mapft.err.pkg": "The feature table tools of this page could not be loaded.",
+  "mapft.err.stale": "The map or its points changed. Select Rows again on the MS1 map, or reopen the feature table.",
   "mapft.err.windows": "No new run. These ions need different mass windows. Run Rows separately for each m/z.",
   "mapft.err.window": "No new run. Rows needs a mass tolerance of 0.001 to 5 Da. Check the marked m/z and the profile tolerance.",
   "mapft.err.run": "The run stopped: {why}",

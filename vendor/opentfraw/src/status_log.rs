@@ -70,6 +70,12 @@ impl StatusLog {
         })
     }
 
+    /// Storage of the encoded records, without forcing lazy decoding. A status log
+    /// sharing the instrument records has no separate byte buffer.
+    pub fn encoded_bytes(&self) -> usize {
+        self.bytes.capacity()
+    }
+
     /// Time of each record in minutes; empty when the layout of the file has no time before the record.
     pub fn times_min(&self) -> &[f32] {
         &self.decoded().times_min

@@ -77,6 +77,7 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
   }
   async function tableNow(/** @type {Pannello} */ p) {
     const s = st(p), a = p._a; if (!a || !s.grid) return;
+    s.ft?.checkMarks?.();
     let box = s.tab;
     const list = is2d(p) ? pts(p) : [];
     if (!list.length) { if (box) { box.remove(); s.tab = null; grow(p, "tab", 0); } return; }
@@ -109,7 +110,7 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
     box.querySelectorAll("th[data-c]").forEach((/** @type {ElementoDati} */ th) => th.onclick = () => { const c = th.dataset.c; s.sort = { c, d: so.c === c ? -so.d : 1 }; tableNow(p); });
     box.querySelector('[data-t="grp"]').onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { const v = numIt(ev.target.value); if (v > 0) { PREF.grp = v; prefSave(); } tableNow(p); };
     box.querySelector('[data-t="align"]').onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { PREF.align = ev.target.checked; prefSave(); tableNow(p); };
-    box.querySelector('[data-t="xl"]').onclick = () => excel(p); const rb = box.querySelector('[data-t="rows"]'); if (rb) rb.onclick = () => import("./mappa-tabella-run.js").then(m => m.marked(p, "id,mz,rt,rt_range:min,rt_range:max\n" + pts(p).map((/** @type {MappaPunto} */ q, /** @type {number} */ i) => `M${i + 1},${+q.mz.toFixed(5)},${+q.rt.toFixed(4)},,\n`).join("")), console.error);   // the points as a target list (union::plain_csv)
+    box.querySelector('[data-t="xl"]').onclick = () => excel(p); const rb = box.querySelector('[data-t="rows"]'); if (rb) rb.onclick = () => import("./mappa-tabella-run.js").then(m => m.marked(p), console.error);   // the points as a target list (union::plain_csv)
     box.querySelector('[data-t="csv"]').onclick = () => excel(p, true);
     box.querySelector('[data-t="cp"]').onclick = () => copyRows(p);
     box.querySelector('[data-t="clear"]').onclick = () => {          // no question: «Removed · Undo» (history.js) puts the marks back

@@ -1,7 +1,7 @@
 //! Whether the list of offsets of an mzML names every spectrum: a list that skips one (a file cut or edited by hand with its index left as it was) would
 //! give a table with fewer rows than the spectra the engine reads, and the file would be refused. Such a list is set aside and the file is walked.
 
-use super::source::{closing, find_spectrum, spectrum_end, Source};
+use super::source::{closing, find_spectrum, Source};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 
@@ -87,17 +87,7 @@ pub(super) fn tail_end(tail: &[u8]) -> Option<usize> {
 
 /// Byte after the first spectrum end tag following the last listed offset.
 pub(super) fn end_tag<R: ReadAt>(src: &mut Source<'_, R>, from: u64) -> Result<Option<u64>> {
-    let mut n = 1 << 16;
-    loop {
-        let chunk = src.read(from, from + n)?;
-        if let Some((_, p)) = spectrum_end(&chunk) {
-            return Ok(Some(from + p as u64));
-        }
-        if from + n >= src.size {
-            return Ok(None);
-        }
-        n *= 4;
-    }
+    Ok(src.close_span(from, b"</spectrum")?.map(|(_, end)| end))
 }
 
 #[test]

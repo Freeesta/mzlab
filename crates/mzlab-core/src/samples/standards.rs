@@ -2,9 +2,28 @@
 //! roles and concentrations the user set in the sample table are the ones the line uses: no second table to keep in step with the first.
 //! The rows are the sample names of the peak table, paired with the files of the document (exact name first, then without the extension).
 
-use super::carryover::match_files;
+use super::injections::{ambiguous_shortcut, match_injections};
 use super::Sample;
 use crate::error::Result;
+
+/// Keep ambiguous labels unknown without losing the indices of unambiguous files.
+fn match_files(samples: &[Sample], files: &[String]) -> Vec<Option<usize>> {
+    let refs: Vec<_> = samples.iter().collect();
+    let unique: Vec<_> = files
+        .iter()
+        .enumerate()
+        .filter(|(_, name)| !ambiguous_shortcut(&refs, name))
+        .collect();
+    let keys: Vec<_> = unique
+        .iter()
+        .map(|(_, name)| (name.as_str(), None))
+        .collect();
+    let (indices, _) = match_injections(&refs, &keys);
+    indices
+        .into_iter()
+        .map(|index| index.map(|i| unique[i].0))
+        .collect()
+}
 
 /// The header of the table (`curve_read::parse_standards` reads it).
 pub const HEAD: &str = "sample,concentration,unit,role\n";
@@ -20,9 +39,9 @@ fn role(s: &Sample) -> &'static str {
     }
 }
 
-/// Quote a leading hash too: the standards reader treats a line starting with it as a comment.
+/// At a record boundary the standards reader strips a BOM and skips comments.
 fn cell(s: &str) -> String {
-    if s.starts_with('#') || s.contains([',', '"', '\n', '\r']) {
+    if s.starts_with(['#', '\u{feff}']) || s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
         s.to_string()
@@ -38,8 +57,7 @@ pub fn standards_csv(samples: &[Sample], names: &[String]) -> Result<String> {
 /// Return the matched names of standards without concentrations for the calibration audit.
 pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Vec<String>) {
     let mut missing = Vec::new();
-    let refs: Vec<_> = samples.iter().collect();
-    let (pick, _) = match_files(&refs, names);
+    let pick = match_files(samples, names);
     let mut matched = vec![None; names.len()];
     for (sample, index) in samples.iter().zip(pick) {
         if let Some(i) = index {

@@ -470,6 +470,7 @@ const BANCO = (() => {
   }
   function setInfoTab(t) {
     if (I9.some(x => x[0] === t)) {
+      if (t !== "hdr") clearTimeout(ist.t); // A pending header refresh would replace the new tab’s form.
       ist.tab = t;
       isave();
     }

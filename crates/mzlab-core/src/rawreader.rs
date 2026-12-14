@@ -23,11 +23,11 @@ mod early;
 mod extra;
 mod first;
 mod header;
+#[cfg(not(target_arch = "wasm32"))]
+mod memory;
 mod stream;
 
-const MAGIC: [u8; 18] = [
-    0x01, 0xA1, b'F', 0, b'i', 0, b'n', 0, b'n', 0, b'i', 0, b'g', 0, b'a', 0, b'n', 0,
-];
+const MAGIC: [u8; 18] = *b"\x01\xA1F\0i\0n\0n\0i\0g\0a\0n\0";
 
 fn riconosci(fs: &mut FileSet) -> Fiducia {
     let Some(i) = fs.find(".raw") else {
@@ -308,11 +308,9 @@ impl Reader for RawReader {
     fn format(&self) -> Format {
         Format::ThermoRaw
     }
-
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         crate::conv::THERMO
     }
-
     fn samples(&self) -> &[Sample] {
         &self.campioni
     }
@@ -321,7 +319,8 @@ impl Reader for RawReader {
         self.one(c)?;
         Ok(&self.indice)
     }
-    #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { self.raw.scan_parameters.cache_bytes() }
+    #[cfg(not(target_arch = "wasm32"))]
+    #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { memory::reader_bytes(&self.raw) }
     #[rustfmt::skip]
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.bounded_scan(c, k, limit) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {

@@ -5,7 +5,7 @@
 
 use super::csv::detect;
 use super::csv_fields::records;
-use super::order::{base, stem};
+use super::injections::{ambiguous_shortcut, injection, match_injections};
 use super::{from_value, Sample};
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
@@ -36,7 +36,7 @@ pub struct Row {
     pub previous: Option<String>,
     pub prev: Option<Area>,
     pub blk: Option<Area>,
-    /// Blank area / previous area x 100, 2 decimals; none when one of them has no number.
+    /// Blank area / previous area x 100, rounded only on export; none when one of them has no number.
     pub percent: Option<f64>,
     /// `measured`, `no_previous`, `not_in_table`, `previous_absent`, `previous_zero` or `blank_absent`.
     pub reason: &'static str,
@@ -72,6 +72,11 @@ fn bad_table(what: &str) -> Error {
     Error::new("err.carryover.table").with("detail", what)
 }
 
+/// Manual CSV totals lack a filename and bounds. A measured sample may itself be called sum.
+fn manual_total(sample: &str, file: &str, bounds: [&str; 2], manual: bool) -> bool {
+    manual && sample == "sum" && file.is_empty() && bounds.iter().all(|v| v.trim().is_empty())
+}
+
 /// Reads the area table (`,`, `;` or tab).
 fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let recs = records(text, detect(text))?;
@@ -97,10 +102,12 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let (mut files, mut file_ids, mut rows) = (Vec::new(), HashMap::new(), Vec::new());
     let (start, end) = (col("start_min"), col("end_min"));
     let (sub, origin, panel) = (col("sub_sample"), col("origin"), col("panel"));
+    let manual =
+        (start.is_some() && end.is_some()) || (file.is_some() && channel.is_some() && id.is_none());
     for r in it {
-        let cell = |i: Option<usize>| i.and_then(|i| r.get(i)).map_or("", |(c, _)| c.trim());
-        if cell(sample) == "sum" {
-            continue; // the sum rows of the manual integrations
+        let cell = |i: Option<usize>| i.and_then(|i| r.get(i)).map_or("", |(c, _)| c.as_ref());
+        if manual_total(cell(sample), cell(file), [cell(start), cell(end)], manual) {
+            continue;
         }
         let f = match cell(file) {
             "" => cell(sample),
@@ -114,8 +121,8 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
         if f.is_empty() || ion.iter().all(|v| v.is_empty()) {
             continue;
         }
-        let name = injection(f, cell(sub));
-        let fi = *file_ids.entry(name.clone()).or_insert_with(|| {
+        let name = (f, sub.map(|i| cell(Some(i))));
+        let fi = *file_ids.entry(name).or_insert_with(|| {
             files.push(name);
             files.len() - 1
         });
@@ -131,8 +138,13 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
             cell(end),
         ));
     }
+    if sub.is_none() && files.iter().any(|(f, _)| ambiguous_shortcut(order, f)) {
+        return Err(bad_table(
+            "ambiguous file@sub_sample requires sub_sample column",
+        ));
+    }
     let mut t = Table::default();
-    (t.fileof, t.unmatched) = match_files(order, &files);
+    (t.fileof, t.unmatched) = match_injections(order, &files);
     let manual = id
         .is_none()
         .then(|| [panel, channel, label].map(|c| c.is_some()));
@@ -156,77 +168,6 @@ fn manual_id(ion: [&str; 3], columns: [bool; 3]) -> String {
         parts.pop();
     }
     parts.join(" / ")
-}
-
-fn injection(file: &str, sub: &str) -> String {
-    if sub.is_empty() {
-        file.to_owned()
-    } else {
-        format!("{file}@{sub}")
-    }
-}
-
-/// For each sample, the file of the table that names it: the same name first, then the same name without the data extensions.
-pub(super) fn match_files(
-    samples: &[&Sample],
-    files: &[String],
-) -> (Vec<Option<usize>>, Vec<String>) {
-    let mut used = vec![false; files.len()];
-    let mut out = vec![None; samples.len()];
-    // Resolve file@sub_sample first, even when only its basename or stem matches.
-    let plain = samples.iter().all(|s| s.sub.is_empty());
-    for pass in (if plain { 3 } else { 0 })..6 {
-        let same = |name: &str, sample: &Sample| {
-            let a = if pass >= 3 {
-                name
-            } else if sample.sub.is_empty() {
-                return false;
-            } else {
-                let Some(file) = name
-                    .strip_suffix(sample.sub.as_str())
-                    .and_then(|v| v.strip_suffix('@'))
-                else {
-                    return false;
-                };
-                file
-            };
-            let b = sample.file.as_str();
-            match pass % 3 {
-                0 => a == b,
-                1 => base(a) == base(b),
-                _ => stem(a).eq_ignore_ascii_case(stem(b)),
-            }
-        };
-        for (si, s) in samples.iter().enumerate() {
-            if out[si].is_some() {
-                continue;
-            }
-            let mut hits = files
-                .iter()
-                .enumerate()
-                .filter(|(fi, f)| !used[*fi] && same(f, s));
-            let Some((fi, file)) = hits.next() else {
-                continue;
-            };
-            // A plain container must be unique even among injections already matched by suffix.
-            if hits.next().is_none()
-                && !samples
-                    .iter()
-                    .enumerate()
-                    .any(|(i, x)| i != si && same(file, x))
-            {
-                used[fi] = true;
-                out[si] = Some(fi);
-            }
-        }
-    }
-    let unmatched = files
-        .iter()
-        .zip(&used)
-        .filter(|(_, u)| !**u)
-        .map(|(f, _)| f.clone())
-        .collect();
-    (out, unmatched)
 }
 
 /// The report of `samples` (any order; sorted by `injection_order` when every one has it) and the area table `text`.
@@ -320,14 +261,19 @@ fn measure(has_prev: bool, prev: &Option<Area>, blk: &Option<Area>) -> (Option<f
         (None, _) => (None, "previous_absent"),
         (Some(pa), _) if pa <= 0.0 => (None, "previous_zero"),
         (_, None) => (None, "blank_absent"),
-        (Some(pa), Some(ba)) => (Some(round(ba / pa * 100.0, 2)), "measured"),
+        (Some(pa), Some(ba)) => (Some(ba / pa * 100.0), "measured"),
     }
 }
 
 impl Report {
     /// Whether a row is at or over the threshold (none while the threshold is off or the row has no percent).
     pub fn flag(&self, r: &Row) -> Option<bool> {
-        self.threshold.map(|t| r.percent.is_some_and(|p| p >= t))
+        // Decimal inputs, division and scaling can put equality a few ULPs below t.
+        // Bound the allowance relative to p so zero never reaches a positive limit.
+        self.threshold.map(|t| {
+            r.percent
+                .is_some_and(|p| p >= t || (p > 0.0 && t - p <= p * (2.0 * f64::EPSILON)))
+        })
     }
 
     pub fn json(&self) -> String {
@@ -358,7 +304,7 @@ impl Report {
             area(&mut o, "previous", &r.prev);
             area(&mut o, "blank", &r.blk);
             o.raw(",\"carryover_pct\":")
-                .opt(r.percent)
+                .opt(r.percent.map(|p| round(p, 2)))
                 .raw(",\"reason\":")
                 .str(r.reason);
             if let Some(f) = self.flag(r) {
@@ -392,7 +338,7 @@ impl Report {
                 st(&r.prev),
                 num(r.blk.as_ref().and_then(|a| a.area)),
                 st(&r.blk),
-                num(r.percent),
+                num(r.percent.map(|p| round(p, 2))),
                 r.reason.to_string(),
                 self.flag(r).map(|f| f.to_string()).unwrap_or_default(),
             ];

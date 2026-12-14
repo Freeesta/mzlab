@@ -22,6 +22,22 @@ try:
         pg = r.page(p)
         load(pg, [d / "D_DIA-t0.mzML"], 6000, 1)
         wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1&&t.s1._a&&t.s1._a.data&&t.s2&&DDA.ready(t.s1.k)&&t.s1._a.markN!=null})()", 60000); ready(pg)
+        def match_polarity():
+            result = pg.evaluate("""() => {
+                const files = E.files;
+                const select = (polarity, ...choices) => {
+                    E.files = choices.map((p,k) => ({file:"test#"+k, kind:"ms2", polarity:p, k}));
+                    E.files.push({file:"other",kind:"ms2",polarity});
+                    return DDA.ms2Item({file:"test#full",polarity})?.k ?? null;
+                };
+                try {
+                    return [select("positive","unknown"), select("positive","negative"),
+                            select("positive","unknown","positive"), select("unknown","negative","positive"),
+                            select("negative",null,"unknown"), select("unknown","negative")];
+                } finally { E.files = files; }
+            }""")
+            assert result == [0, None, 1, None, None, 0], result
+        step("MS2 selection respects polarity and rejects ambiguous fallbacks", match_polarity)
         def no_flags():
             v = pg.evaluate("(()=>{const t=" + TRIO + ";const f=E.files[t.s1.k];return {acq:f.acq,dia:DDAMARK.dia(f),flags:t.s1._a.flags.length,markN:t.s1._a.markN,why:t.s1._a.ddaWhy,want:I18N.t('dda.dia.why')}})()"); print(v)
             assert v["dia"] and "DIA" in v["acq"], v

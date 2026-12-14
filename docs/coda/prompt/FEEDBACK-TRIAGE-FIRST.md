@@ -10,4 +10,4 @@ Read docs/coda/BRIEF.md.
 
 **Out of scope.** Fixing the bugs found (they become their own rows).
 
-**Follow-ups.** Write findings in the audit PR or a dedicated queue PR.
+**Follow-ups.** Write findings in the audit PR or a linked GitHub issue.
