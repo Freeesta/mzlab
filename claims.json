@@ -68,6 +68,42 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "MZML-DAMAGED-SPECTRA": {
+    "branch": "claude/mzml-damaged",
+    "expires": 1797278119,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-cli/src/mzml_variants_tests.rs",
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/mzidx.rs",
+      "crates/mzlab-core/src/mzidx/late.rs",
+      "crates/mzlab-core/src/mzidx/streamed.rs",
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/mzml/help.rs",
+      "crates/mzlab-core/src/mzml/help/courier.rs",
+      "crates/mzlab-core/src/mzml/help/courier_tests.rs",
+      "crates/mzlab-core/src/mzml/help/pool.rs",
+      "crates/mzlab-core/src/mzml/peaks.rs",
+      "crates/mzlab-core/src/mzml/tests_damaged.rs",
+      "crates/mzlab-core/src/mzml/tests_head.rs",
+      "crates/mzlab-core/src/mzml_tests.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/tests/engine_finite_numbers.rs",
+      "crates/mzlab-core/tests/robustness_mzml.rs",
+      "crates/mzlab-lettori/tests/finite_numbers.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "crates/mzlab-wasm/src/streamed.rs",
+      "docs/agenti/mzml-matrix.md",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lr.js",
+      "tools/mzml_variants.py"
+    ]
+  },
   "OPENING-OFF": {
     "branch": "codex/opening-off",
     "checkout": "9d02b9b29184407eb4e1c7f7f9e930fc",
