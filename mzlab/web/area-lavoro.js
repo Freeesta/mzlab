@@ -18,6 +18,8 @@ const SHEETLBL = {
   },
   refresh() { const tg = document.getElementById("sb-toggle"), tl = tg && tg.querySelector(".tl"); if (tg && tl) this.paint(tg, /** @type {HTMLElement} */ (tl), window.innerWidth < 900); }
 };
+// a turn of the tablet or a resize across 900 px: the label (and the minimum width) of the toggle follow at once, not at the next view change
+if (typeof matchMedia === "function") matchMedia("(max-width:899.98px)").addEventListener("change", () => SHEETLBL.refresh());
 const workQ = (/** @type {string} */ s) => /** @type {HTMLElement & { disabled: boolean }} */ (document.querySelector(s));
 // every panel was closed with the X of the toolbar: the files stay ticked but the landing shows until a panel or a file is opened again
 let closedAll = false;
