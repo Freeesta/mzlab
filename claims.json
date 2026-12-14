@@ -123,6 +123,7 @@
   },
   "XIC-BEFORE-INDEX-ASK": {
     "branch": "claude/xic-before-index-ask",
+    "checkout": "7464d25e02d640bb861b76c230a21568",
     "expires": 1797264676,
     "owner": "Claude",
     "paths": [
