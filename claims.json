@@ -26,6 +26,7 @@
   },
   "NIGHT-THEME-FADE": {
     "branch": "claude/night-theme-fade",
+    "checkout": "693086517a7d4f44818073433ed04c21",
     "expires": 1797277173,
     "owner": "Claude",
     "paths": [
