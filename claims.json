@@ -1,13 +1,4 @@
 {
-  "4876": {
-    "branch": "claude/active-buttons-uniform",
-    "checkout": "2d9aab8eb5c247d69cbfae7f8b6af638",
-    "expires": 1797272287,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app.css"
-    ]
-  },
   "DAD-PEAK-PURITY": {
     "branch": "claude/dad-peak-purity",
     "checkout": "55de38f1fdec4b4cb323ff4e29de4568",
