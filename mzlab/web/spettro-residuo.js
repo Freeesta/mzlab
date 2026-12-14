@@ -56,14 +56,14 @@ const remainderQuery = (doc, f) => ({ peaks: doc.peaks.filter((/** @type {any} *
 /** Shows the document in `out`. @param {HTMLElement} out @param {any} doc @param {any} f */
 function show(out, doc, f) {
   const sc = doc.scale, pct = (doc.left_fraction * 100).toFixed(1);
-  const rows = doc.peaks.map((/** @type {any} */ p) => `<tr><td class="num">${num4(p.mz)}</td><td class="num">${num4(p.y)}</td><td class="num">${p.scaled == null ? "" : num4(p.scaled)}</td><td>${EH(tr("spres.class." + p.class))}${p.pair === "shifted" ? " ↔" : ""}</td><td class="num">${num4(p.left)}</td></tr>`).join("");
+  const rows = doc.peaks.map((/** @type {any} */ p) => h`<tr><td class="num">${num4(p.mz)}</td><td class="num">${num4(p.y)}</td><td class="num">${p.scaled == null ? "" : num4(p.scaled)}</td><td>${tr("spres.class." + p.class)}${p.pair === "shifted" ? " ↔" : ""}</td><td class="num">${num4(p.left)}</td></tr>`).join("");
   const why = doc.search_offered ? "" : tr("spres.search.why", { min: (doc.params.min_left * 100).toFixed(0) });
-  out.innerHTML = `<div class="cos" role="status">${EH(tr("spres.left", { pct }))}</div>
-    <p class="sm">${EH(tr("spres.summary", { scale: num4(sc.value), src: tr(SRC[sc.source]), n: sc.pairs_used, pairs: doc.n_pairs, shift: num4(doc.shift.da) }))}
-      <span class="muted" title="${EH(tr("spres.note.tip"))}">${EH(tr("spres.note"))}</span></p>
-    <p><button type="button" id="spres-search"${doc.search_offered ? "" : ` aria-disabled="true" style="opacity:.45;cursor:default"`} title="${EH(why || tr("spres.search.tip"))}">${EH(tr("spres.search"))}</button></p>
+  out.innerHTML = h`<div class="cos" role="status">${tr("spres.left", { pct })}</div>
+    <p class="sm">${tr("spres.summary", { scale: num4(sc.value), src: tr(SRC[sc.source]), n: sc.pairs_used, pairs: doc.n_pairs, shift: num4(doc.shift.da) })}
+      <span class="muted" title="${tr("spres.note.tip")}">${tr("spres.note")}</span></p>
+    <p><button type="button" id="spres-search"${raw(doc.search_offered ? "" : ' aria-disabled="true" style="opacity:.45;cursor:default"')} title="${why || tr("spres.search.tip")}">${tr("spres.search")}</button></p>
     <canvas class="mirror" id="spres-cv"></canvas>
-    <div class="tbl"><table><tr><th class="num">${tr("spcmp.col.mz")}</th><th class="num">${tr("spcmp.col.int")}</th><th class="num">${tr("spres.col.ref")}</th><th>${tr("spres.col.class")}</th><th class="num">${tr("spres.col.left")}</th></tr>${rows}</table></div>`;
+    <div class="tbl"><table><tr><th class="num">${tr("spcmp.col.mz")}</th><th class="num">${tr("spcmp.col.int")}</th><th class="num">${tr("spres.col.ref")}</th><th>${tr("spres.col.class")}</th><th class="num">${tr("spres.col.left")}</th></tr>${raw(rows)}</table></div>`;
   const cv = /** @type {HTMLCanvasElement} */ (out.querySelector("#spres-cv"));
   sticks(cv, doc);
   /** @type {HTMLButtonElement} */ (out.querySelector("#spres-search")).onclick = async () => { if (!doc.search_offered) return; await loadScript("m:libreria-finestra.js"); R_.LIBWIN.whatIs({ k: f && f.k }, remainderQuery(doc, f)); };
