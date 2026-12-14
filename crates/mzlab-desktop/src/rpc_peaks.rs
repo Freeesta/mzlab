@@ -87,7 +87,7 @@ pub(crate) fn run(p: &Value) -> Result<Answer> {
     bytes(f64::from(r), &out)
 }
 
-/// `rpc` op `msncomplete`: the view of a saved fragmentation graph that has none (`infusione-grafo-apri.js`), the body of the `complete` export
+/// `rpc` op `msncomplete`: the view of a saved fragmentation graph that has none (the window that opens a graph file), the body of the `complete` export
 /// of the `msngrafo` `.wasm`, which the app does not carry. `p` = `{json}`; a refusal is the same `{error_key, params}` the export throws.
 pub(crate) fn msn_complete(p: &Value) -> Result<Answer> {
     text(mzlab_core::msngraph::completa(
@@ -95,7 +95,7 @@ pub(crate) fn msn_complete(p: &Value) -> Result<Answer> {
     )?)
 }
 
-/// `zip` / `unzip` of «Export my data» and «Import my data» (`esporta-dati-worker.js`): the packed entries in, the stored ZIP out, or back
+/// `zip` / `unzip` of «Export my data» and «Import my data»: the packed entries in, the stored ZIP out, or back
 /// (`mzlab_core::zip`, the body of the engine's `zip` and `unzip` exports). The bytes travel as the body of the request and of the answer.
 /// A failure is the text the engine's export throws.
 pub(crate) fn zip(op: &str, body: &[u8]) -> std::result::Result<Vec<u8>, String> {
