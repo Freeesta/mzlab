@@ -9,6 +9,24 @@
       "tools/agent_mail.py"
     ]
   },
+  "SEARCH-CALC-ANSWERS": {
+    "branch": "claude/search-series-where-4740",
+    "expires": 1797296836,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/calc_tests.rs",
+      "crates/mzlab-core/src/search_box/row.rs",
+      "crates/mzlab-core/src/search_box/series.rs",
+      "docs/agenti/data-bar.md",
+      "docs/schemi/search-1.json",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca-dove.js",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ]
+  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
