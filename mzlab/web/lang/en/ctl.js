@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "ctl.selectScans": "Select a file with scans to open a spectrum.",
   "ctl.noMs2": "Does not apply to the MS2 precursor chromatogram.",
   "ctl.noMrm": "Does not apply to MRM: every transition is already selective.",
   "ctl.mode.aria": "Trace layout",
