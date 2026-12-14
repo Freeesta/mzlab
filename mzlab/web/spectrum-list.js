@@ -115,7 +115,7 @@ function bindCopy(p, state, {footer, scroll, list, headers, body}) {
   }
   scroll.addEventListener("keydown", e => {
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
-        e.key.toLowerCase() === "c" && getSelection()?.isCollapsed && !copyList.disabled) {
+        (e.key || "").toLowerCase() === "c" && getSelection()?.isCollapsed && !copyList.disabled) {
       e.preventDefault();
       copy();
     }
