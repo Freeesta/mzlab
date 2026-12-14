@@ -275,7 +275,7 @@ export function mountVariable(o) {
     done(moveVariable(K, m, cur + (e.key === "ArrowRight" ? 1 : -1)));
   }, true);
   if (docEsc) document.removeEventListener("keydown", docEsc);
-  docEsc = (/** @type {KeyboardEvent} */ e) => { if (on && e.key === "Escape") set(false); };
+  docEsc = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && on) set(false); };   // its own text: e2e_disegno_riprova_doppi counts it apart from the radical one
   document.addEventListener("keydown", docEsc);
   return {
     on: () => on,
