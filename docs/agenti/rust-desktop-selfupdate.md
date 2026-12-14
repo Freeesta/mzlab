@@ -41,6 +41,11 @@ Moved from `rust-desktop.md`.
 - `cargo test -p mzlab-desktop --lib selfupdate`: copy and restore (files, bundle folders with links), confirmation, the watcher's decisions with fake processes (kept, closed at once, hanging).
 - `crates/mzlab-desktop/tests/e2e_selfupdate.py` (step of `desktop.yml` `build (Linux)`, after `e2e_window.py`): the real AppImage under xvfb and tauri-driver installs from a local `latest.json`; one signed with another key is refused with nothing changed, a good new version (signed for 99.0.0) is kept in about 3 s, an ELF that exits at once is replaced by the previous AppImage, which starts again. Not run for key-less release installers. macOS and Windows: the same Rust logic; their install paths are the plugin's, not run in CI.
 
+## The web part uses the same key (SEC-WEB-MANIFEST-SIGN, owner 14 Dec 2026)
+- `pages.yml` (`assemble`) signs `static/manifest.json` with this key into `static/manifest.json.sig` (`cargo tauri signer sign`, the pinned CLI); the file is outside the manifest.
+- The app checks it with the public key of its updater configuration before it trusts any hash of the manifest (`update_sign.rs`, `update.error.signature`); a stale `.sig` on the CDN is asked once more with a cache buster. A binary with no key compiled in checks nothing, as it has no self-updater.
+- Without the secret, `assemble` warns and publishes an unsigned manifest: apps with the key then keep their current web part. Residual: an old signed manifest can be served again (no freshness check).
+
 ## Owner's steps (once)
 1. On your own computer (never in a chat, a file of the repository or a log), with Node.js installed: `npx @tauri-apps/cli signer generate -w ~/.tauri/mzlab-updater.key`; choose a password when asked. It writes the private key (`mzlab-updater.key`) and the public one (`mzlab-updater.key.pub`).
 2. GitHub → the repository → Settings → Secrets and variables → Actions. Tab Secrets, «New repository secret»: `TAURI_SIGNING_PRIVATE_KEY` = the whole text of `mzlab-updater.key`; `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` = the password. Tab Variables, «New repository variable»: `TAURI_UPDATER_PUBKEY` = the whole text of `mzlab-updater.key.pub`.
