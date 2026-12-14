@@ -1,4 +1,5 @@
-"""Side list: the tick boxes of a file, of a precursor row and of a group header are one control (same size, border, checked fill and focus ring from the CSS variables), in light and dark."""
+"""Side list: the tick boxes of a file, of a precursor row and of a group header are one control (same size, border width, checked fill and focus ring from the CSS variables), in light and dark;
+the file and precursor boxes show their colour on the border, the group box stays neutral."""
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
@@ -10,7 +11,7 @@ for i in range(2):
 LOOK = """() => { const out = {}; const pick = { file: '#flst .fl>input[data-k]', prec: '#flst .fl.pr>input[data-pr]', group: '#flst .fgh>input.gall' };
   for (const [n, q] of Object.entries(pick)) { const e = document.querySelector(q); if (!e) { out[n] = null; continue; }
     const b = getComputedStyle(e, '::before'), r = e.getBoundingClientRect(); e.focus({ focusVisible: true });
-    out[n] = { w: Math.round(r.width), h: Math.round(r.height), app: getComputedStyle(e).appearance, border: b.borderTopColor, bw: b.borderTopWidth, bg: b.backgroundColor, on: [e.checked, getComputedStyle(e, '::before').backgroundColor], ring: getComputedStyle(e).outlineColor + getComputedStyle(e).outlineWidth }; }
+    out[n] = { w: Math.round(r.width), h: Math.round(r.height), app: getComputedStyle(e).appearance, border: b.borderTopColor, bw: b.borderTopWidth, bg: b.backgroundColor, fc: (c => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })(getComputedStyle(e).getPropertyValue('--fc').trim()), on: [e.checked, getComputedStyle(e, '::before').backgroundColor], ring: getComputedStyle(e).outlineColor + getComputedStyle(e).outlineWidth }; }
   return out; }"""
 steps = []
 def step(name, fn):
@@ -36,14 +37,15 @@ try:
                 f, pr, gr = look["file"], look["prec"], look["group"]
                 for n, v in (("prec", pr), ("group", gr)):
                     for k in ("w", "h", "bw", "bg", "ring"): assert v[k] == f[k], f"{t}: {n} differs from the file box in {k}: {v[k]} / {f[k]}"
-                assert pr["border"] == gr["border"] != f["border"], (t, "the file box alone carries the colour of its file on the border", f["border"], pr["border"], gr["border"])
-                # ticked: a file box is filled with the colour of its file (the one of its border), the precursor boxes share one fill
+                # the file box and the precursor box carry a colour (the precursor a shade of its file colour, #4650); the group box keeps the neutral border
+                assert gr["border"] != f["border"] and gr["border"] != pr["border"], (t, "the group box has the neutral border, file and precursor boxes the colour", f["border"], pr["border"], gr["border"])
+                assert pr["border"] == pr["fc"] and f["border"] == f["fc"], (t, "each coloured box shows its own --fc", f, pr)
+                # ticked: a file box and a precursor box are each filled with their own colour (the one of their border)
                 pg.evaluate("document.querySelectorAll('#flst input[type=checkbox]').forEach(i => { i.checked = true })")
-                on = pg.evaluate("[...document.querySelectorAll('#flst .fl.pr>input[data-pr]')].map(e => getComputedStyle(e, '::before').backgroundColor)")
-                assert len(set(on)) == 1, f"{t}: ticked precursor fills differ: {set(on)}"
-                fl = pg.evaluate("[...document.querySelectorAll('#flst .fl>input[data-k]')].map(e => { const b = getComputedStyle(e, '::before'); return [b.backgroundColor, b.borderTopColor]; })")
-                assert fl and all(a == b for a, b in fl), f"{t}: a ticked file box is not filled with its file colour: {fl}"
-            step(f"{t}: file, precursor and group boxes have one shape; the file box carries the colour of its file", one)
+                for q, what in (("#flst .fl>input[data-k]", "file"), ("#flst .fl.pr>input[data-pr]", "precursor")):
+                    fl = pg.evaluate("q => [...document.querySelectorAll(q)].map(e => { const b = getComputedStyle(e, '::before'); return [b.backgroundColor, b.borderTopColor]; })", q)
+                    assert fl and all(a == b for a, b in fl), f"{t}: a ticked {what} box is not filled with its colour: {fl}"
+            step(f"{t}: file, precursor and group boxes have one shape; file and precursor boxes carry their colour", one)
 finally:
     pass
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n, "" if s == "ok" else s)
