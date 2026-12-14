@@ -61,6 +61,20 @@
       "tests/test_integra_originale.py"
     ]
   },
+  "MS1-LIB-SEARCH": {
+    "branch": "claude/ms1-ctx-library-search",
+    "expires": 1797302256,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/azioni.js",
+      "mzlab/web/lang/contesto/ctx.json",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/ctx.js",
+      "mzlab/web/libreria-ms1.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_ms1_cerca_libreria.py"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
