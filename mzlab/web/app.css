@@ -886,7 +886,6 @@ html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]){box-sizing:bo
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{background:var(--soft);color:var(--ink)}}
 /* Data shares the header with Drawing. Keep its icon tint independent of the labels. */
 header:has([data-v=data].on) #sb-toggle{justify-content:center}
-header:has([data-v=data].on) #sb-toggle .sb-lines{display:none}
 header:has([data-v=data].on) :where(.ti,.ic,#np-set:not(:hover),.hq[data-help=header]:not(:hover)) svg,
 #tools :is(#navfile,#g-tools) button svg,#sb-header :is(#addf,#sb-by) svg,
 #v-data .pnl .hd :is(.ci:not(.act),.corrb:not(.on)) svg{color:var(--muted)}

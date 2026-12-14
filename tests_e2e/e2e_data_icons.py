@@ -12,6 +12,13 @@ GEOMETRY = """() => {
     const s = b.querySelector('svg');
     if (!s || !s.getClientRects().length) continue;
     const id = b.id || b.dataset.a || b.dataset.cmd || b.className;
+    if (id === 'sb-toggle') {
+      const frame = s.querySelector('rect').getBBox(), mark = s.querySelector('path').getBBox();
+      if (mark.x >= frame.x + frame.width / 2 || mark.y <= frame.y ||
+          mark.y + mark.height >= frame.y + frame.height ||
+          Math.abs(mark.y + mark.height / 2 - frame.y - frame.height / 2) > 0.1)
+        issues.push([id, 'left mark must be centered vertically and clear the frame']);
+    }
     const r = b.getBoundingClientRect(), i = s.getBoundingClientRect();
     const x = (i.left + i.right - r.left - r.right) / 2, y = (i.top + i.bottom - r.top - r.bottom) / 2;
     if (Math.abs(y) > 1 || (!b.innerText.trim() && Math.abs(x) > 1)) issues.push([id, x, y]);
