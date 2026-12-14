@@ -52,6 +52,21 @@
       "tests/test_integra_originale.py"
     ]
   },
+  "LIBS-DIALOG-SIMPLE": {
+    "branch": "claude/libs-dialog-simple",
+    "expires": 1797302304,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-link.js",
+      "mzlab/web/libreria-normative.js",
+      "tests_e2e/e2e_libreria.py",
+      "tests_e2e/e2e_libreria_scarica.py",
+      "tests_e2e/e2e_normative_panel.py",
+      "tools/controlla_menu.py"
+    ]
+  },
   "MS1-LIB-SEARCH": {
     "branch": "claude/ms1-ctx-library-search",
     "expires": 1797302256,
