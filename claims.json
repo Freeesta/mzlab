@@ -1,4 +1,19 @@
 {
+  "DRAW-BRACKET-SUBST": {
+    "branch": "claude/bracket-substituents",
+    "expires": 1797273966,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/fragments.rs",
+      "crates/mzlab-feat/tests/delta_substituents.rs",
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "tests_e2e/e2e_parziali.py"
+    ]
+  },
   "PUBLICATION-LEGAL": {
     "branch": "codex/publication-legal",
     "checkout": "883970b552b9444abac1bf0a813d72c2",
