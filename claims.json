@@ -1,6 +1,7 @@
 {
   "AGILENT-DAMAGED-SIM": {
     "branch": "claude/agilent-sim-damaged",
+    "checkout": "780a003ec55b4c42997d27a5d9e04ed4",
     "expires": 1797288926,
     "owner": "Claude",
     "paths": [
