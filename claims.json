@@ -38,22 +38,6 @@
       "tests_e2e/e2e_impostazioni.py"
     ]
   },
-  "RAW-SCAN-EARLY-CLI": {
-    "branch": "claude/project-thread-b34t2n",
-    "checkout": "7464d25e02d640bb861b76c230a21568",
-    "expires": 1797261591,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_cmd.rs",
-      "crates/mzlab-cli/src/raw_tic_cmd.rs",
-      "crates/mzlab-cli/tests/raw_scan_cli.rs",
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/first.rs",
-      "docs/agenti/raw-access.md",
-      "docs/agenti/tic-provisional.md",
-      "docs/manual/cli/ref-raw.md"
-    ]
-  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
