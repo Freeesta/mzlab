@@ -19,5 +19,6 @@ for (const [n, cols] of [[400, 800], [1200, 800], [3000, 800], [50000, 800], [20
 }
 // a one-column negative dip between zeros (background-corrected trace) must survive the dense reduction
 { const n = 4000, x = Array.from({ length: n }, (_, i) => i / (n - 1)), y = x.map((_, i) => (i === 2000 ? -500 : 0));
-  const d = smoothLine(x, y, 0, 1, t => t * 100, v => 50 - v / 10).v; out.push({ dip: Math.max(...d.filter((_, k) => k % 2)) }); }
+  const d = smoothLine(x, y, 0, 1, t => t * 100, v => 50 - v / 10).v; const lg = smoothLine(x, y.map((v, i) => (i === 2000 ? -200 : i === 2001 ? 20 : 0)), 0, 1, t => t * 100, v => 50 - v / 10, 1.5, false).v;
+  out.push({ dip: Math.max(...d.filter((_, k) => k % 2)), logPeak: Math.min(...lg.filter((_, k) => k % 2)) }); }
 console.log(JSON.stringify(out));
