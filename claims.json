@@ -23,6 +23,7 @@
   },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
+    "checkout": "6ac968d9824c4f58b9118555dc2df4fe",
     "expires": 1797372483,
     "owner": "Codex",
     "paths": [
