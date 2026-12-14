@@ -45,6 +45,7 @@
   },
   "ISO-FIT-TABLE": {
     "branch": "claude/iso-fit-table",
+    "checkout": "4d14c29d233e4d0d9a7432dba79b445b",
     "expires": 1797266886,
     "owner": "Claude",
     "paths": [
