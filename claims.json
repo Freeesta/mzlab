@@ -1,14 +1,4 @@
 {
-  "AGENT-MAIL-INBOX": {
-    "branch": "codex/agent-mail-inbox",
-    "checkout": "0fe060a274e646fbb9125f854f9f25a2",
-    "expires": 1797350187,
-    "owner": "Codex",
-    "paths": [
-      "tests/test_agent_mail.py",
-      "tools/agent_mail.py"
-    ]
-  },
   "ORG-MOVE-PREP": {
     "branch": "claude/org-move-prep",
     "checkout": "89e47accfddd40d8a926fa6fc6c2f47a",
