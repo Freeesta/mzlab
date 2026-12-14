@@ -1,23 +1,4 @@
 {
-  "CSV-FORMULA-SAFE": {
-    "branch": "claude/csv-formula-safe",
-    "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
-    "expires": 1797305037,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/bp4nta/mod.rs",
-      "crates/mzlab-core/src/csv_safe.rs",
-      "crates/mzlab-core/src/csv_safe_tests.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/msngraph/tables.rs",
-      "crates/mzlab-core/src/samples/csv.rs",
-      "crates/mzlab-core/src/samples/csv_tests.rs",
-      "crates/mzlab-core/src/samples/standards.rs",
-      "crates/mzlab-core/src/series_union/report.rs",
-      "docs/agenti/study-security.md",
-      "tests/test_csv_writers_guard.py"
-    ]
-  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
