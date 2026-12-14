@@ -83,7 +83,9 @@ try:
               return { n: last.length, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), n1: last.filter(a => a.label === "N").map(a => a.location[1]) };
             }""")
             assert box["n"] == 18 and box["w"] > box["h"], box
-            assert box["n1"][0] > box["n1"][1], "the ring nitrogen (second in SMILES order) sits above the urea nitrogen: " + str(box)   # y grows upward in KET
+            # y grows upward in KET (as in the molfile of draw/1): the urea nitrogen (first in SMILES order) hangs below the ring nitrogen,
+            # as the engine's own test carbamazepine_has_its_rings_above_the_urea asks
+            assert box["n1"][0] < box["n1"][1], "the urea nitrogen (first in SMILES order) sits above the ring nitrogen: " + str(box)
         step("a pasted SMILES is drawn straight: long axis horizontal, rings above the urea (carbamazepine)", straight)
 
         def nothing():

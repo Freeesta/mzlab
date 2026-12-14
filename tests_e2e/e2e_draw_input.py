@@ -128,8 +128,8 @@ try:
         step("a double click on «Draw» draws the structure once", double_draw)
 
         def pick_while_drawing():
-            clear()
-            pg.evaluate(f"""(() => {{ const k = {KJ}, add = k.addFragment.bind(k); k.addFragment = async x => {{ if (x === 'CCO') {{ k.addFragment = add; const f = document.getElementById('ex-smi'); f.value = 'CCN'; document.getElementById('ex-load').click(); }} return add(x); }}; }})()""")
+            clear()                 # the first addFragment (CCO, as typed or as the engine's laid-out molfile since #4477) types CCN and clicks «Draw» again
+            pg.evaluate(f"""(() => {{ const k = {KJ}, add = k.addFragment.bind(k); k.addFragment = async x => {{ k.addFragment = add; const f = document.getElementById('ex-smi'); f.value = 'CCN'; document.getElementById('ex-load').click(); return add(x); }}; }})()""")
             pg.fill("#ex-smi", "CCO"); pg.click("#ex-load")
             wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 6 && document.getElementById('ex-smi').value === ''", timeout=15000)
         step("a text entered while a draw runs is drawn next, not lost", pick_while_drawing)
