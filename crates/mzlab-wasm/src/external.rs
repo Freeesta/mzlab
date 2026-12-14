@@ -355,9 +355,12 @@ impl<M: Module> Reader for ExternalReader<M> {
         e.unwrap_or_default()
     }
     /// The extras a row of the index reads, without the userParams the module would otherwise encode, send and the engine decode for every scan.
-    fn row_extra(&mut self, c: usize, k: usize, _s: &Spectrum) -> SpectrumExtra {
-        let e = self.m.row_extra(c, k).and_then(|b| decode_extra(&b));
-        e.unwrap_or_default()
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        // Retry the full trailer only when the compact reply failed or was truncated.
+        self.m
+            .row_extra(c, k)
+            .and_then(|b| decode_extra(&b))
+            .unwrap_or_else(|_| self.scan_extra(c, k, s))
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         ScanReplies::scan_header(&self.m.scan_header(c, k)?)
