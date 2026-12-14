@@ -131,7 +131,8 @@ const heredado = async (/** @type {Request} */ req, /** @type {string | undefine
   if (!want) return null;
   for (const n of await previas()) {
     try {
-      const hit = await buscar(await caches.open(n), req);
+      // Another worker may have deleted this cache since previas(). Opening it would recreate it.
+      const hit = await caches.match(req, { cacheName: n, ignoreSearch: !!new URL(req.url).search });
       if (hit && hit.status === 200 && await shaDe(hit) === want) return hit;
     } catch (_) { /* that cache is gone: the network answers */ }
   }
