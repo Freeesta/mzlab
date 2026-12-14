@@ -54,6 +54,7 @@
   },
   "SEC-ATTRIBUTIO-FOLDER": {
     "branch": "claude/attributio-folder",
+    "checkout": "ff322320227f435da4e357cb9f600227",
     "expires": 1797289217,
     "owner": "Claude",
     "paths": [
