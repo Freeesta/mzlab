@@ -268,7 +268,12 @@ fn measure(has_prev: bool, prev: &Option<Area>, blk: &Option<Area>) -> (Option<f
 impl Report {
     /// Whether a row is at or over the threshold (none while the threshold is off or the row has no percent).
     pub fn flag(&self, r: &Row) -> Option<bool> {
-        self.threshold.map(|t| r.percent.is_some_and(|p| p >= t))
+        // Decimal inputs, division and scaling can put equality a few ULPs below t.
+        // Bound the allowance relative to p so zero never reaches a positive limit.
+        self.threshold.map(|t| {
+            r.percent
+                .is_some_and(|p| p >= t || (p > 0.0 && t - p <= p * (2.0 * f64::EPSILON)))
+        })
     }
 
     pub fn json(&self) -> String {

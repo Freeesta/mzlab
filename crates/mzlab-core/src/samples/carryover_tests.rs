@@ -231,3 +231,21 @@ fn sum_is_a_sample_when_window_bounds_are_present() {
     assert_eq!(report.rows.len(), 1);
     assert_eq!(report.rows[0].percent, Some(5.0));
 }
+
+#[test]
+fn exact_decimal_threshold_is_inclusive() {
+    let loaded = super::Sample::new("A", "", 1);
+    let mut blank = super::Sample::new("B", "", 2);
+    blank.kind = "blank".into();
+    let samples = [loaded, blank];
+    for (prev, area, threshold, expected) in [
+        ("10000", "7", 0.07, true),
+        ("29", "0.29", 1.0, true),
+        ("29", "0.289999999999", 1.0, false),
+        ("29", "0", 1e-20, false),
+    ] {
+        let table = format!("file,id,area\nA,x,{prev}\nB,x,{area}\n");
+        let report = carryover(&samples, &table, Some(threshold)).unwrap();
+        assert_eq!(report.flag(&report.rows[0]), Some(expected), "{table}");
+    }
+}
