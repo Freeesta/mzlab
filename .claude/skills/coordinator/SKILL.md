@@ -12,7 +12,7 @@ Only the Coordinator (or its merge thread) merges. GitHub: `gh api` REST only (n
 
 **Dispatch** Keep at most three active agents in total, including the coordinator. Count work already running across tools. Assign one task per worker, one UI worker at a time and one owner per file. Use fewer workers when work overlaps or CI is backed up.
 
-Use GitHub Issues as the only live backlog. Search all states for the exact task ID in titles and bodies. Verify the task title or unchecked checklist entry, dependencies, linked PRs and main. Reserve paths before dispatch. Send the issue number, assigned IDs, optional prompt links, allowed paths and checks (`docs/coda/BRIEF.md`).
+Use GitHub Issues as the only live backlog. Search all states for the exact task ID in titles and bodies. Verify the task title or unchecked checklist entry, dependencies, linked PRs and main. Reserve paths before dispatch. Send the issue number, assigned IDs, optional links, allowed paths and checks (`docs/agenti/issue-workflow.md`).
 
 **Merge** (`docs/agenti/ci-fast.md`)
 1. Check that the PR is in your remit and targets main. Verify the live head, required checks and unresolved reviews. Investigate failures before merging. Check the single `Queue IDs:` line against the assigned scope. Grouped issues and incomplete work use `Refs #NUMBER`. Only verified complete single-task issues may use `Closes #NUMBER`.

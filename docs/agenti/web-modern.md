@@ -101,7 +101,7 @@ The three do-now rows remove about 40 lines and fix two small bugs (copy without
 | `startViewTransition`, container queries, `:has`, `<dialog>`, `inert`, WAAPI FLIP in `transizioni.js` | already used; nothing left to replace |
 
 ## Task scope
-Task IDs ordered by lines removed per risk include CLIP-SAVE-UNIFY, NATIVE-SWAPS-SMALL, CALM-MOTION-HELPER. Each task follows `docs/coda/BRIEF.md` and leaves WASM and its caps unchanged. After a task lands, add a new allowed-use line to `tools/safari_api_ammesse.txt` only if `tests/test_safari_api.py` asks for it.
+Task IDs ordered by lines removed per risk include CLIP-SAVE-UNIFY, NATIVE-SWAPS-SMALL, CALM-MOTION-HELPER. Each task follows `docs/agenti/issue-workflow.md` and leaves WASM and its caps unchanged. After a task lands, add a new allowed-use line to `tools/safari_api_ammesse.txt` only if `tests/test_safari_api.py` asks for it.
 
 ## Re-measure
 - Inventory: `grep -cE '<pattern>' mzlab/web/*.js mzlab/web/*/*.js` (skip `vendor/`, `elements.js`, `esempi/`); style injection: `grep -lE 'createElement\("style"\)'`.
