@@ -149,5 +149,24 @@
       "tests_e2e/e2e_sample_time.py",
       "tests_e2e/e2e_samples_sync.py"
     ]
+  },
+  "UI-SPECTRUM-LIST": {
+    "branch": "codex/ui-spectrum-list",
+    "expires": 1797370037,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/spectrum-list.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/spectrum-list.js",
+      "mzlab/web/peak-info.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "mzlab/web/tabella-picchi.js",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tools/tipi/moduli.json"
+    ]
   }
 }
