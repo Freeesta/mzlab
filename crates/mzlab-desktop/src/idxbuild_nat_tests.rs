@@ -69,3 +69,74 @@ fn a_sample_the_head_cannot_serve_takes_the_tic_of_its_index() {
         "a .raw has one sample: its index refuses sample 1"
     );
 }
+
+fn text(a: crate::rpc::Answer) -> String {
+    match a {
+        crate::rpc::Answer::Text(t) => t,
+        crate::rpc::Answer::Bytes(b) => panic!("{} bytes", b.len()),
+    }
+}
+
+/// The source made ready during the build (`natives_warm.rs`) is the one the route would open: the same `guscio` bytes, and the same `lr_entry`
+/// whether the entry takes it or opens the file again.
+///
+/// A state with the `.raw` at `path` registered as a native sample and indexed; true when its warm source was ready within 20 s.
+fn indexed(dir: &std::path::Path, path: &std::path::Path) -> (crate::State, bool) {
+    let st = crate::State::new();
+    st.set_data_folder(dir.join("app"));
+    st.set_index_folder(dir.join("idx")).unwrap();
+    let fid = st.pick(path.to_path_buf()).unwrap().0;
+    let members = serde_json::json!([{"name": "w.raw", "fid": fid}]);
+    let nat =
+        serde_json::json!({"key": "k", "c": 0, "id": 0, "centroid": false, "members": members});
+    st.rpc(
+        "lr_put",
+        &serde_json::json!({"name": "w.raw", "nat": nat}),
+        &[],
+    )
+    .unwrap();
+    st.rpc("lr_index", &serde_json::json!({"name": "w.raw"}), &[])
+        .unwrap();
+    let ready = (0..2000).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        crate::natives::warm::ready()
+    });
+    (st, ready)
+}
+
+#[test]
+fn the_warm_source_is_the_one_the_route_opens() {
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("w.raw");
+    std::fs::write(&path, thermo::Raw::tsq(63, 40).bytes()).unwrap();
+    let members = vec![("w.raw".to_string(), path.clone())];
+
+    // the guscio made during the build, against one made now from a reader opened now
+    let (_st, ready) = indexed(&d.path().join("a"), &path);
+    assert!(ready, "the build left no warm source");
+    let (_, c, g) = crate::natives::warm::take(&members, false).unwrap();
+    let mut l = crate::natives::open(&members, false).unwrap();
+    assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, c).unwrap());
+
+    // the entry that takes the warm source, against the entry that opens the file again
+    let (st, ready) = indexed(&d.path().join("b"), &path);
+    assert!(ready);
+    let warm = text(
+        st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
+            .unwrap(),
+    );
+    assert!(
+        !crate::natives::warm::ready(),
+        "lr_entry did not take the warm source"
+    );
+    let (st, ready) = indexed(&d.path().join("c"), &path);
+    assert!(ready);
+    assert!(crate::natives::warm::take(&members, false).is_some());
+    let cold = text(
+        st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
+            .unwrap(),
+    );
+    let v: Value = serde_json::from_str(&cold).unwrap();
+    assert!(v.is_object());
+    assert_eq!(warm, cold);
+}

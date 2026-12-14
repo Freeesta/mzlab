@@ -82,11 +82,27 @@ impl Nativi {
         }
     }
 
+    /// A dataset not open yet takes the reader and the `guscio` its index build made ready (`natives_warm.rs`).
+    fn adopt_warm(&mut self, ds: &str) {
+        let Some(d) = self.sets.get_mut(ds).filter(|d| d.l.is_none()) else {
+            return;
+        };
+        if let Some((l, c, g)) = crate::natives::warm::take(&d.members, d.centroid) {
+            d.l = Some(l);
+            let key = (ds.to_string(), c);
+            if !self.shells.contains_key(&key) {
+                self.shells.insert(key.clone(), g);
+                self.order.push_back(key);
+            }
+        }
+    }
+
     /// What the routes read for `slot` and its length; None when the slot is not a native sample.
     pub(crate) fn src(&mut self, slot: u32) -> Result<Option<(Src<'_>, u64)>> {
         let Some((ds, c)) = self.slots.get(&slot).cloned() else {
             return Ok(None);
         };
+        self.adopt_warm(&ds);
         let key = (ds.clone(), c);
         let g = match self.shells.get(&key) {
             Some(g) => g.clone(),
