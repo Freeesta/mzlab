@@ -31,17 +31,6 @@
       "tools/moved_stub"
     ]
   },
-  "SEC-VENDOR-JS-WATCH": {
-    "branch": "claude/vendor-js-watch",
-    "checkout": "ff322320227f435da4e357cb9f600227",
-    "expires": 1797288806,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/advisories.yml",
-      "tests/test_vendor_watch.py",
-      "tools/vendor_watch.py"
-    ]
-  },
   "UI-ADAPTIVE-HEADER": {
     "branch": "codex/ui-adaptive-header",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
