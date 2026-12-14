@@ -1,7 +1,8 @@
 //! `row_traces_set/1`: the `row_traces/2` of many rows in one file, beside the table, for a viewer that holds no `.mzidx` (the phone). One header line
 //! `{schema, table_sha256, ppm, rows, ids}`, then one `row_traces/2` per line in the order of `ids`; each `.mzidx` is opened once.
 use crate::aligned::Aligned;
-use crate::row::{check, open_all, traces_in, Look};
+use crate::norm::measured;
+use crate::row::{apex_ms1, check, open_all, traces_in, Look};
 use crate::samples::Sample;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
@@ -47,6 +48,48 @@ pub fn traces_set<R: ReadAt>(
     for &id in ids {
         o.raw(&traces_in(t, s, id, &mut idx, look)?).raw("\n");
     }
+    Ok(o.0)
+}
+
+/// The spectra of an isotope batch (`ion fit`, `iso-fit-batch/1`) over the rows `ids` (empty = every row): `{"spectra":[{"label","mz","y"},..]}`, one MS1 at the
+/// apex of the row in each file with a peak (the spectrum `traces` shows, from 1 below to 4 above the m/z of the row), labelled `row id · file`, rows in the
+/// order asked and files in the order of the series. With the members of the comparison added it is the request of `ion fit`.
+pub fn iso_spectra<R: ReadAt>(
+    t: &Aligned,
+    s: &[Sample],
+    ids: &[u32],
+    mut open: impl FnMut(usize) -> Result<Index<R>>,
+    look: Look,
+) -> Result<String> {
+    let all: Vec<u32> = (1..=t.len() as u32).collect();
+    let ids = if ids.is_empty() { &all[..] } else { ids };
+    let rows = ids
+        .iter()
+        .map(|&id| check(t, s, id))
+        .collect::<Result<Vec<usize>>>()?;
+    let mut idx = open_all(s, &mut open)?;
+    let mut o = Out::default();
+    o.raw("{\"spectra\":[");
+    let mut n = 0;
+    for (&id, &r) in ids.iter().zip(&rows) {
+        for (k, smp) in s.iter().enumerate() {
+            if measured(t, r, k).is_none() {
+                continue;
+            }
+            let Some((_, mz, y)) = apex_ms1(t, r, k, &mut idx[k], look)? else {
+                continue;
+            };
+            o.raw(if n > 0 { ",{\"label\":" } else { "{\"label\":" })
+                .str(&format!("{id} \u{b7} {}", smp.file))
+                .raw(",\"mz\":");
+            o.floats(&mz);
+            o.raw(",\"y\":");
+            o.floats(&y);
+            o.raw("}");
+            n += 1;
+        }
+    }
+    o.raw("]}\n");
     Ok(o.0)
 }
 

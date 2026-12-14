@@ -62,7 +62,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
     }
 }
 
-/// `kind` is `row_traces` (`id`) or `row_traces_set` (`ids`, empty = every row); `p` carries `samples` and `ppm`; `open(k)` gives the index of file `k`.
+/// `kind` is `row_traces` (`id`), `row_traces_set` or `row_iso_spectra` (`ids`, empty = every row); `p` carries `samples` and `ppm`; `open(k)` gives the index of file `k`.
 pub(crate) fn traces<R: ReadAt, I: ReadAt>(
     kind: &str,
     at: &mut R,
@@ -82,5 +82,8 @@ pub(crate) fn traces<R: ReadAt, I: ReadAt>(
             .map(|v| v as u32)
             .collect()
     });
+    if kind == "row_iso_spectra" {
+        return mzlab_ops::run::table::iso::row_iso_spectra_text(at, size, samples, &ids, open);
+    }
     t::row_traces_set_text(at, size, samples, &ids, ppm, open)
 }
