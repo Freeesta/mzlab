@@ -4,7 +4,7 @@ use super::*;
 fn ask(body: &str) -> Value {
     parse(route(body).unwrap().as_bytes()).unwrap()
 }
-fn row<'a>(v: &'a Value) -> Option<&'a Value> {
+fn row(v: &Value) -> Option<&Value> {
     v.get("groups")?
         .arr()
         .iter()
