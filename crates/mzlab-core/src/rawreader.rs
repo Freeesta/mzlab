@@ -324,7 +324,8 @@ impl Reader for RawReader {
     }
 
     fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
-        self.decodificata(c, k, true).map(Some)
+        let s = self.decodificata(c, k, true)?;
+        Ok(s.profile.then_some(s))
     }
 
     /// The points of the scan and the rest from the row of the index: no trailer, no filter, no precursors read again.

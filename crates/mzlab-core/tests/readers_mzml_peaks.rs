@@ -13,6 +13,10 @@ struct Finto {
     campioni: Vec<Sample>,
     indice: Vec<ScanEntry>,
     profilo_ok: bool,
+    /// Scans before this index have centroids only; scans from it onward keep profile points.
+    profile_from: usize,
+    /// If true, `scan_profile` violates the contract by returning a centroid spectrum when `profilo_ok` is false (verifies `profile_of` defense-in-depth).
+    fake_profile: bool,
     /// The scans are the maker's centroids (0.01 Da off the true centres) and the profile is only in `scan_profile`.
     doppio: bool,
 }
@@ -40,6 +44,8 @@ fn finto(profilo_ok: bool) -> Finto {
             })
             .collect(),
         profilo_ok,
+        profile_from: 0,
+        fake_profile: false,
         doppio: false,
     }
 }
@@ -82,6 +88,12 @@ fn spettro(k: usize, profile: bool) -> Spectrum {
     }
 }
 
+impl Finto {
+    fn has_profile_at(&self, k: usize) -> bool {
+        self.profilo_ok && k >= self.profile_from
+    }
+}
+
 impl Reader for Finto {
     fn format(&self) -> Format {
         Format::Altro("finto")
@@ -92,15 +104,22 @@ impl Reader for Finto {
     fn index(&mut self, _c: usize) -> Result<&[ScanEntry]> {
         Ok(&self.indice)
     }
-    // The scans as the reader gives them: profile, or the centroids of the maker when `profilo_ok` is false.
+    // The scans as the reader gives them: profile, or the centroids of the maker when no profile exists.
     fn scan(&mut self, _c: usize, k: usize) -> Result<Spectrum> {
-        if self.doppio {
-            return Ok(centroid_maker(k));
+        if self.doppio || !self.has_profile_at(k) {
+            return Ok(if self.doppio {
+                centroid_maker(k)
+            } else {
+                spettro(k, false)
+            });
         }
-        Ok(spettro(k, self.profilo_ok))
+        Ok(spettro(k, true))
     }
     fn scan_profile(&mut self, _c: usize, k: usize) -> Result<Option<Spectrum>> {
-        Ok(self.profilo_ok.then(|| spettro(k, true)))
+        if self.has_profile_at(k) {
+            return Ok(Some(spettro(k, true)));
+        }
+        Ok(self.fake_profile.then(|| centroid_maker(k)))
     }
     fn scan_header(&mut self, _c: usize, _k: usize) -> Result<Vec<Field>> {
         Ok(Vec::new())
@@ -190,4 +209,43 @@ fn mzlab_reduces_the_profile_of_a_reader_that_keeps_the_maker_centroids_apart() 
 fn mzlab_on_a_file_with_only_centroids_refuses() {
     let e = convert(&mut finto(false), Peaks::Mzlab).unwrap_err();
     assert_eq!(e.key, "err.conv.mzlabNoProfile");
+}
+
+#[test]
+fn mixed_profile_and_centroid_run_with_centroid_scan_0_succeeds_for_mzlab() {
+    let mut mixed = Finto {
+        profile_from: 1,
+        ..thermo_like()
+    };
+    let (doc, spettri) = convert(&mut mixed, Peaks::Mzlab).unwrap();
+    assert!(doc.contains("MS:1000035") && doc.contains("mzLab centroids"));
+    assert!((spettri[0].mz[0] - (CENTRI[0] + 0.01)).abs() < 1e-9);
+    for s in &spettri[1..] {
+        for (m, c) in s.mz.iter().zip(CENTRI) {
+            assert!(
+                (m - c).abs() / c * 1e6 < 0.5,
+                "scan {}: {m} vs {c}",
+                s.index
+            );
+        }
+    }
+    let e = convert(&mut mixed, Peaks::Profilo).unwrap_err();
+    assert_eq!(e.key, "err.conv.noProfile");
+}
+
+#[test]
+fn non_profile_scan_profile_fallback_is_rejected_everywhere() {
+    let mut bad = Finto {
+        fake_profile: true,
+        doppio: true,
+        ..finto(false)
+    };
+    assert_eq!(
+        convert(&mut bad, Peaks::Mzlab).unwrap_err().key,
+        "err.conv.mzlabNoProfile"
+    );
+    assert_eq!(
+        convert(&mut bad, Peaks::Profilo).unwrap_err().key,
+        "err.conv.noProfile"
+    );
 }

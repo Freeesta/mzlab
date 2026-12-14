@@ -58,14 +58,23 @@ pub enum Peaks {
     Mzlab,
 }
 
-/// The parameters of our own centroids when the first scan of sample `c` is profile; the header then says so (`MS:1000035`, the parameters in a userParam,
+/// The parameters of our own centroids when at least one probed scan of sample `c` is profile; the header then says so (`MS:1000035`, the parameters in a userParam,
 /// with `w_basis` = `measured` on N isolated peaks or `fallback`: a fallback width is never written as measured).
 #[cfg(not(target_family = "wasm"))]
 fn centroids_of(l: &mut dyn Reader, c: usize, h: &mut Header) -> Result<Option<Params>> {
-    if l.index_without_tic(c)?.is_empty() {
+    let len = l.index_without_tic(c)?.len();
+    if len == 0 {
         return Ok(None);
     }
-    if profile_of(l, c, 0)?.is_none() {
+    let n = len.min(64);
+    let mut has_profile = false;
+    for i in 0..n {
+        if profile_of(l, c, i * len / n)?.is_some() {
+            has_profile = true;
+            break;
+        }
+    }
+    if !has_profile {
         return Err(Error::new("err.conv.mzlabNoProfile"));
     }
     let e = stima(l, c)?;
@@ -89,7 +98,7 @@ fn centroids_of(l: &mut dyn Reader, c: usize, h: &mut Header) -> Result<Option<P
 /// The profile points of scan `(c, k)`: those the reader keeps apart (`scan_profile`, the maker's centroids being the scan), else the scan when it is
 /// profile; `None` when the file has only centroids for it.
 pub(crate) fn profile_of(l: &mut dyn Reader, c: usize, k: usize) -> Result<Option<Spectrum>> {
-    if let Some(s) = l.scan_profile(c, k)? {
+    if let Some(s) = l.scan_profile(c, k)?.filter(|s| s.profile) {
         return Ok(Some(s));
     }
     Ok(Some(l.scan(c, k)?).filter(|s| s.profile))
@@ -149,13 +158,7 @@ fn scansione_di(
             }
             Ok(s)
         }
-        Peaks::Profilo => match l.scan_profile(c, k)? {
-            Some(s) => Ok(s),
-            // a reader whose scans are the file's own (mzML) has the profile in them
-            None => Some(l.scan(c, k)?)
-                .filter(|s| s.profile)
-                .ok_or_else(|| Error::new("err.conv.noProfile")),
-        },
+        Peaks::Profilo => profile_of(l, c, k)?.ok_or_else(|| Error::new("err.conv.noProfile")),
     }
 }
 
@@ -169,6 +172,7 @@ fn scansione_di(
     match peaks {
         Peaks::Profilo => l
             .scan_profile(c, k)?
+            .filter(|s| s.profile)
             .ok_or_else(|| Error::new("err.conv.noProfile")),
         _ => l.scan(c, k),
     }

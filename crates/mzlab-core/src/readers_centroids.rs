@@ -51,16 +51,15 @@ impl Centroidato {
     }
 }
 
-/// The estimate of the peak picking of sample `c` on at most 64 equally spaced scans of its index (`peaks` 0: the width is the fallback).
+/// The estimate of the peak picking of sample `c` on at most 64 equally spaced profile scans of its index (`peaks` 0: the width is the fallback).
 pub(crate) fn stima(l: &mut dyn Reader, c: usize) -> Result<centroids::Estimate> {
-    let len = l.index(c)?.len();
+    let len = l.index_without_tic(c)?.len();
     let n = len.min(64);
     let mut scans = Vec::new();
     for i in 0..n {
-        // the estimate is made on the points it will reduce: the profile, not the maker's centroids of a reader that keeps both
-        let s = match crate::readers_mzml::profile_of(l, c, i * len / n)? {
-            Some(s) => s,
-            None => l.scan(c, i * len / n)?,
+        // the estimate is made on the profile points it will reduce, skipping centroid-only scans
+        let Some(s) = crate::readers_mzml::profile_of(l, c, i * len / n)? else {
+            continue;
         };
         let y = s
             .wide
