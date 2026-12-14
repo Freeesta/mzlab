@@ -41,23 +41,6 @@
       "tools/tipi/moduli.json"
     ]
   },
-  "SEC-FEEDBACK-CAPS": {
-    "branch": "claude/project-thread-14x0c6",
-    "checkout": "04905cc8987348659f052e4984924a5a",
-    "expires": 1797269784,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/feedback-worker.yml",
-      "Cargo.lock",
-      "docs/agenti/study-security.md",
-      "mzlab/web/errore-rapporto.js",
-      "tests/test_feedback_worker.py",
-      "tests_e2e/e2e_errori.py",
-      "tools/feedback-worker/test/worker.test.mjs",
-      "tools/feedback-worker/worker.js",
-      "tools/feedback-worker/wrangler.toml"
-    ]
-  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
