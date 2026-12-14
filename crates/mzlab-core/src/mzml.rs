@@ -6,7 +6,11 @@ use crate::mzmlarray::{decode_array, Inflate, Want};
 mod build;
 pub(crate) use build::{decode_head, trace, unit_of};
 pub(crate) mod help;
+mod trace;
+use trace::{finish_chromatogram, trace_points};
 mod peaks;
+#[cfg(test)]
+pub(crate) mod tests_damaged;
 #[cfg(test)]
 mod tests_head;
 use crate::numarray::Num;
@@ -98,6 +102,11 @@ pub enum Item {
     Chromatogram(Chromatogram),
     /// Name of a cvParam of an `<analyzer>` component (instrumentConfiguration), e.g. "quadrupole", "orbitrap".
     Analyzer(String),
+    /// The item just before (or this chromatogram) has damaged data and is delivered with no points, or with its finite points: only a marker, counted
+    /// by `parse` into `Losses` (`readers::SPECTRUM_DAMAGED`) and never handed to the caller of `parse` or `read`.
+    Damaged {
+        chromatogram: bool,
+    },
 }
 
 /// The ion mobility of one spectrum: `unit` is `k0` (inverse reduced mobility, V·s/cm²), `ms` (drift time) or `` (an array the CV does not name more precisely).
@@ -128,7 +137,7 @@ pub fn read<R: Read>(reader: R) -> Result<Run> {
         Item::Spectrum(s) => run.spectra.push(s),
         Item::Chromatogram(c) => run.chromatograms.push(c),
         Item::Analyzer(n) => run.analyzers.push(n.to_lowercase()),
-        Item::Mobility(_) => {}
+        Item::Mobility(_) | Item::Damaged { .. } => {}
     })?;
     run.losses = losses;
     Ok(run)
@@ -190,6 +199,8 @@ struct Spec {
     precursor: Option<f64>,
     mobility_scan: Option<(f64, &'static str)>,
     arrays: Vec<Array>,
+    /// An array head the reader cannot use (`err.file.numpress`, a number type the file does not say): the spectrum has no points.
+    unreadable: bool,
 }
 
 struct Chrom {
@@ -197,6 +208,7 @@ struct Chrom {
     id: String,
     len: usize,
     arrays: Vec<Array>,
+    unreadable: bool,
     unit: String,
     /// Terms of the chromatogram: they decide its kind like in `mzlab/reader/mzml.py`.
     pda: bool,
@@ -209,88 +221,16 @@ struct Chrom {
     q3: Option<f64>,
 }
 
-fn finish_spectrum(s: Spec, inf: &mut Inflate) -> Result<(Spectrum, Option<Mobility>)> {
-    let p = peaks::decode_peaks(s.arrays.iter().map(Array::arr), s.len, inf)?;
-    peaks::assemble(s, p)
-}
-
-/// The (time in minutes, intensity) of a chromatogram's arrays, for the parse and for the index reader (`mzmlhead`) alike: the time and the intensity
-/// array (the first other array when there is no intensity one), each with its own number type and zlib flag, the time in its own unit. Arrays
-/// of different lengths are a damaged file (`err.file.mzmlLengths`), never cut to the shorter; `limit` caps the values an array may inflate to.
-/// Without `with_y` only the time array is decoded (the intensity comes back empty and is not compared).
-fn trace_points(
-    id: &str,
-    index: usize,
-    limit: usize,
-    arrays: &[Array],
-    with_y: bool,
-    inf: &mut Inflate,
-) -> Result<(Vec<f64>, Vec<f64>)> {
-    let (mut t, mut y) = (Vec::new(), Vec::new());
-    let mut minutes = 1.0;
-    let mut found = false;
-    for a in arrays {
-        match a.kind {
-            ArrayKind::Time => {
-                t = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
-                minutes = a.minutes;
-            }
-            ArrayKind::Intensity if with_y => {
-                y = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
-                found = true;
-            }
-            _ => {}
-        }
+fn finish_spectrum(s: Spec, inf: &mut Inflate) -> Result<peaks::Decoded> {
+    if s.unreadable {
+        return Ok(peaks::header_only(s));
     }
-    if !found
-        && with_y
-        && let Some(a) = arrays.iter().find(|a| a.kind == ArrayKind::Other)
-    {
-        y = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
+    match peaks::decode_peaks(s.arrays.iter().map(Array::arr), s.len, inf) {
+        Ok(p) => peaks::assemble(s, p),
+        // the spectrum's own bytes do not decode: the header with no points, counted; any other error (memory, cancel) stops the read
+        Err(e) if crate::readers::damages_one(&e) => Ok(peaks::header_only(s)),
+        Err(e) => Err(e),
     }
-    if with_y && t.len() != y.len() {
-        return Err(lengths(id, index, t.len(), y.len()));
-    }
-    if minutes != 1.0 {
-        t.iter_mut().for_each(|v| *v *= minutes);
-    }
-    crate::mzmlarray::finite_points(id, &t, &y)?;
-    Ok((t, y))
-}
-
-fn finish_chromatogram(c: Chrom, inf: &mut Inflate) -> Result<Chromatogram> {
-    let (t, y) = trace_points(&c.id, c.index, c.len, &c.arrays, true, inf)?;
-    let kind = match c.id.as_str() {
-        s if s == "TIC" || s.starts_with("TIC ") => ChromKind::Tic,
-        s if s == "BPC" || s.starts_with("BPC ") => ChromKind::Bpc,
-        "TWC" => ChromKind::Pda,
-        _ if c.pda => ChromKind::Pda,
-        s if c.pressure || s.starts_with("Pump Pressure") => ChromKind::Pressure,
-        s if s.starts_with("SRM") => ChromKind::Srm,
-        _ if c.srm => ChromKind::Srm,
-        s if s.starts_with("SIC ") || s.starts_with("SIM SIC ") => ChromKind::Sic,
-        _ if !c.ms_term => ChromKind::Analog,
-        _ => ChromKind::Other,
-    };
-    let q1 = || c.q1.or_else(|| build::number_after(&c.id, "Q1="));
-    let (q1, q3) = if kind == ChromKind::Srm {
-        (q1(), c.q3.or_else(|| build::number_after(&c.id, "Q3=")))
-    } else if kind == ChromKind::Sic {
-        // msconvert names a SIM trace "SIM SIC Q1=<m/z> ..."; the plain "SIC <m/z>" of our own writer has no Q1
-        (q1(), None)
-    } else {
-        (None, None)
-    };
-    Ok(Chromatogram {
-        index: c.index,
-        id: c.id,
-        kind,
-        q1,
-        q3,
-        unit: c.unit,
-        time: t,
-        intensity: y,
-    })
 }
 
 /// Parses an mzML stream, calling `f` for every spectrum and chromatogram in file order. Spare cores decode the arrays (`help`); the items and their
@@ -314,10 +254,19 @@ pub fn parse_counted<R: Read, F: FnMut(Item)>(reader: R, mut f: F) -> Result<Los
 /// `parse` with the arrays decoded by another instance through `c` (the browser's helper workers, `help::corriere`): the same items in the same order.
 pub fn parse_corriere<R: Read, F: FnMut(Item)>(
     reader: R,
-    mut f: F,
+    f: F,
     c: &mut dyn Corriere,
 ) -> Result<()> {
-    help::parse_with(reader, &mut f, &mut help::courier::Sent::new(c)).map(|_| ())
+    parse_corriere_counted(reader, f, c).map(|_| ())
+}
+
+/// `parse_corriere` that also says what the read lost (`parse_counted`): the damaged spectra counted by `Losses::damaged`.
+pub fn parse_corriere_counted<R: Read, F: FnMut(Item)>(
+    reader: R,
+    mut f: F,
+    c: &mut dyn Corriere,
+) -> Result<Losses> {
+    help::parse_with(reader, &mut f, &mut help::courier::Sent::new(c))
 }
 
 /// A spectrum or chromatogram whose two arrays differ in length: a damaged file, never cut to the shorter.

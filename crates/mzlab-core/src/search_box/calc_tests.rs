@@ -226,6 +226,34 @@ fn dilutions_and_the_speed_of_a_flow() {
 }
 
 #[test]
+fn a_mass_defect_window_is_one_row_with_its_command() {
+    let v = ask("mdf 0.90-0.99 m/z 200-800", r#","contam":[]"#);
+    let r = all_rows(&v);
+    assert_eq!(r.len(), 1);
+    let val = r[0].get("values").unwrap();
+    assert_eq!(val.get("md").and_then(Value::str), Some("0.90-0.99"));
+    assert_eq!(val.get("mz").and_then(Value::str), Some("200-800"));
+    let w = ask("mdf 0.9-0.99", r#","contam":[]"#);
+    assert_eq!(
+        all_rows(&w)[0]
+            .get("values")
+            .unwrap()
+            .get("md")
+            .and_then(Value::str),
+        Some("0.90-0.99")
+    );
+    // a window the other way round or outside 0..1 is no question
+    for q in ["mdf 0.99-0.9", "mdf 1.2-1.5"] {
+        assert!(
+            all_rows(&ask(q, r#","contam":[]"#))
+                .iter()
+                .all(|x| s(x, "kind") != "calc"),
+            "{q}"
+        );
+    }
+}
+
+#[test]
 fn series_of_a_repeating_unit_and_the_kendrick_numbers() {
     let v = ask(
         "CF2 series 412.9664",

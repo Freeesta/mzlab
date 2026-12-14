@@ -1,4 +1,4 @@
-"""«Download .mzML» of a sample the readers module converted at the loading (shell.js `moduloToMzml`) follows the format picked in the menu: the second sample of
+"""«Download .mzML» of a sample the readers module reads (a SCIEX variant pair: a native sample marked `mod: "sciex"`, #4711; no mzML in OPFS) follows the format picked in the menu: the second sample of
 `mistopi` (tools/wiff_mixed_pi.py: a product-ion scan only the `sciex` module reads) is saved as mzML and as mzML + Numpress, and each file is byte for byte the one
 of `mzlab-cli file convert --compression C` (conv.dad false: the optical matrix of the file of the loading is for the UV panel only). Needs cargo, the site, the engine .wasm and the `sciex`
 module: python3 tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static."""
@@ -41,9 +41,9 @@ try:
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
         pg.set_input_files("#pick", [str(x) for x in PAIR])
-        # the mzML files the module wrote at the loading (CONV.files: the pair goes to the module whole); sample 2 is the one the engine does not read
-        pg.wait_for_function("CONV.files.size >= 2 && document.querySelectorAll('#flist [data-dl]').length >= 2", timeout=180000)
-        name, k = sorted(pg.evaluate("[...CONV.files.keys()]"))[1], 1
+        # both samples are in the side list with their download button; sample 2 is the one only the module reads (since #4711 it is read in place, CONV.files stays empty)
+        pg.wait_for_function("document.querySelectorAll('#flist [data-dl]').length >= 2", timeout=180000)
+        name, k = sorted(pg.evaluate("[...document.querySelectorAll('#flist [data-dl]')].map(b => b.dataset.dl)"))[1], 1
         saved = {}
         def save(fmt):
             with pg.expect_download(timeout=120000) as d:

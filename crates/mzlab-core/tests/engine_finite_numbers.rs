@@ -1,5 +1,6 @@
 //! The plain-mzML path of the engine (scan table, parser, chromatogram reader): a NaN or infinite RT, TIC, m/z, intensity or trace point is
-//! `err.file.nonFinite` (scan) or `err.file.nonFiniteTrace`, like the readers of `mzlab-lettori`, never a number passed on to the index or the charts.
+//! `err.file.nonFinite` (scan) or `err.file.nonFiniteTrace` for the scan table and the chromatogram reader, like the readers of `mzlab-lettori`; the parser
+//! drops the point (RT reads 0) and counts the spectrum (`warn.file.damaged`), never a number passed on to the index or the charts.
 use base64::Engine;
 use mzlab_core::mzml::{parse, Item};
 
@@ -86,7 +87,7 @@ fn the_good_file_passes_everywhere() {
 }
 
 #[test]
-fn a_non_finite_time_or_tic_stops_the_scan_table() {
+fn a_non_finite_time_or_tic_reads_zero_in_the_scan_table_and_is_counted() {
     for (rt, tic) in [
         ("NaN", "1000"),
         ("inf", "1000"),
@@ -95,23 +96,41 @@ fn a_non_finite_time_or_tic_stops_the_scan_table() {
         ("1.5", "NaN"),
     ] {
         let b = file(rt, tic, 150.0, 1.5);
-        assert_eq!(table_key(&b), "err.file.nonFinite", "rt {rt} tic {tic}");
+        let mut v = b.clone();
+        let t = mzlab_core::scantable::read(&mut v, b.len() as u64).unwrap();
+        assert_eq!(t.rows.len(), 3, "rt {rt} tic {tic}");
+        assert!(
+            t.rows.iter().all(|r| r.rt.is_finite() && r.tic.is_finite()),
+            "rt {rt} tic {tic}"
+        );
+        let row = &t.rows[1];
+        assert!(row.rt == 0.0 || rt == "1.5", "rt {rt} tic {tic}");
+        assert!(row.tic == 0.0 || tic == "1000", "rt {rt} tic {tic}");
     }
 }
 
 #[test]
-fn a_non_finite_time_stops_the_parser() {
+fn a_non_finite_time_is_read_as_zero_and_counted_by_the_parser() {
     for rt in ["NaN", "inf", "-inf"] {
         let b = file(rt, "1000", 150.0, 1.5);
-        assert_eq!(parser_key(&b), "err.file.nonFinite", "rt {rt}");
+        let run = mzlab_core::mzml::read(&b[..]).unwrap();
+        assert_eq!(run.spectra[1].rt, 0.0, "rt {rt}");
+        assert_eq!(run.spectra[1].mz.len(), 3, "the points stay, rt {rt}");
+        assert_eq!(run.spectra[0].rt, 0.5, "a whole spectrum is as before");
+        assert_eq!(run.losses.cause, "warn.file.damaged", "rt {rt}");
     }
 }
 
 #[test]
-fn a_non_finite_peak_stops_the_parser() {
+fn a_non_finite_peak_is_dropped_and_counted_by_the_parser() {
     for mz in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let b = file("1.5", "1000", mz, 1.5);
-        assert_eq!(parser_key(&b), "err.file.nonFinite", "mz {mz}");
+        let run = mzlab_core::mzml::read(&b[..]).unwrap();
+        // the bad point goes with its intensity, the other two stay; the file has the three spectra
+        assert_eq!(run.spectra.len(), 3);
+        assert_eq!(run.spectra[1].mz, [100.0, 200.0], "mz {mz}");
+        assert_eq!(run.spectra[1].intensity, [10.0, 30.0], "mz {mz}");
+        assert_eq!(run.losses.cause, "warn.file.damaged", "mz {mz}");
     }
 }
 
@@ -119,5 +138,9 @@ fn a_non_finite_peak_stops_the_parser() {
 fn a_non_finite_chromatogram_point_is_an_error_of_the_trace() {
     let b = file("1.5", "1000", 150.0, f64::NAN);
     assert_eq!(chromatogram_key(&b), "err.file.nonFiniteTrace");
-    assert_eq!(parser_key(&b), "err.file.nonFiniteTrace");
+    // the parser keeps the finite points (time and intensity together) and counts the trace
+    let run = mzlab_core::mzml::read(&b[..]).unwrap();
+    assert_eq!(run.chromatograms[0].time, [0.5, 2.5]);
+    assert_eq!(run.chromatograms[0].intensity.len(), 2);
+    assert_eq!(run.losses.cause, "warn.file.damaged");
 }

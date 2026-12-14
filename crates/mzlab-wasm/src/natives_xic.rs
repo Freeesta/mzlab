@@ -21,7 +21,8 @@ pub struct NativeXic {
 
 #[wasm_bindgen]
 impl NativeXic {
-    /// Sample `c` of the dataset (`names`, `sizes`, `read` as for `native_samples`); `pol` +1 or -1 = that polarity part of a mixed file, else all.
+    /// Sample `c` of the dataset (`names`, `sizes`, `read` as for `native_samples`); `windows` = centre, half width of each window (Da), all read in
+    /// one pass over the scans; `pol` +1 or -1 = that polarity part of a mixed file, else all.
     #[wasm_bindgen(constructor)]
     #[allow(clippy::too_many_arguments)]
     pub fn new(
@@ -30,8 +31,7 @@ impl NativeXic {
         read: Function,
         c: u32,
         centroid: bool,
-        mz: f64,
-        tol: f64,
+        windows: &[f64],
         level: u8,
         pol: i8,
     ) -> Result<NativeXic, JsValue> {
@@ -47,7 +47,7 @@ impl NativeXic {
         let walker = Walker::new(&mut *l, c).map_err(|e| error_json(&e))?;
         let total = walker.len();
         let ask = Ask {
-            windows: vec![(mz, tol)],
+            windows: windows.chunks_exact(2).map(|w| (w[0], w[1])).collect(),
             level,
             pol: (pol == 1 || pol == -1).then_some(pol),
         };
@@ -75,16 +75,8 @@ impl NativeXic {
         Ok(self.trace.upto >= self.total)
     }
 
-    /// `[state, scans read, scans of the sample, n, rt(n), y(n)]`: state 1 = whole; rounded as `xic_into` rounds.
+    /// `readerxic::Trace::answer`: `[state, scans read, scans of the sample]` (state 1 = whole), then `n, rt(n), y(n)` per window.
     pub fn points(&self) -> Vec<f64> {
-        let points = self.trace.rounded(0);
-        let mut out = vec![
-            f64::from(u8::from(self.trace.upto >= self.total)),
-            self.trace.upto as f64,
-            self.total as f64,
-            (points.len() / 2) as f64,
-        ];
-        out.extend(points);
-        out
+        self.trace.answer(self.trace.upto >= self.total, self.total)
     }
 }

@@ -89,6 +89,8 @@ I18N.add("en", {
   "err.spectrum.compare.empty": "The {side} spectrum has no bin with an intensity above zero.",
   "err.spectrum.compare.precursor": "The precursor {given} was asked, but the scan holds {found}.",
   "err.spectrum.compare.precursors": "The selection holds MS2 scans of several precursors ({precursors}): name the one to compare with --a-precursor or --b-precursor.",
+  "err.spectrum.residual.param": "«{name}» is not a parameter of spectrum residual: use tol, ce_tol, shared_ratio, min_left, shift or scale.",
+  "err.spectrum.residual.value": "The parameter {name} has a value out of range: shared_ratio 1 or more, min_left 0 to 1, the others zero or more.",
   "err.scan.unknown": "Scan {id} does not exist in this file.",
   "err.scan.level": "This file has scans at MS levels {levels} and none at level 1: choose one with {hint}.",
   "err.scan.mrm": "This file is MRM: it contains only transition chromatograms, no scans.",
