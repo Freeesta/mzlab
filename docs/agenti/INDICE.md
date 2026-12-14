@@ -40,7 +40,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | step by step (area: command line `mzlab-cli features` (`crates/mzlab-cli`: feature…) | `docs/agenti/cli-passi.md` |
 | command line `mzlab-cli features` (`crates/mzlab-cli`: feature table as CSV, same engine and recipe as the page; `features-notes/1` at `--notes` or beside `--out`) | `docs/agenti/cli.md` |
 | running the verification in the cloud container (Chromium, `--setup`, tests against the built site) | `docs/agenti/cloud-environment.md` |
-| roadmap tasks in GitHub Issues, exact task IDs, grouped checklists, retained specifications and PR links | `docs/coda/BRIEF.md` |
+| roadmap tasks in GitHub Issues, exact task IDs, grouped checklists, retained specifications and PR links | `docs/agenti/issue-workflow.md` |
 | colours: the rules (interface slate, file palette, ions, states, gradient curve, themes) and the checks | `docs/agenti/colori.md` |
 | Safari and iPadOS (WebKit): API × minimum version × fallback, 16.4 floor, `compat.js` fallbacks (`AbortSignal.any`, `createWritable`, clipboard, `accept`); Safari, iPad, iPhone memory (budget without `deviceMemory`, calm refusal, `estimate::check_reader`) | `docs/agenti/compat-safari.md` |
 | RT-λ (DAD) map: study of the panel — data flow, causes of subtraction/side strips/3D not working, formats (Agilent/Waters/SCIEX) and DAD→MS discard, design of the link with the MS, split into PRs | `docs/agenti/dad-mappa-studio.md` |
