@@ -43,5 +43,9 @@ def test_committed_config_has_no_key_and_binds_the_version():
     conf = json.loads((Path(__file__).resolve().parents[1] / "crates/mzlab-desktop/tauri.conf.json").read_text())
     up = conf["plugins"]["updater"]
     assert up["pubkey"] == "" and up["requireSignedVersion"] is True
-    assert up["endpoints"] == ["https://github.com/Freeesta/mzlab/releases/latest/download/latest.json"]
+    # new owner first, old one as fallback until the move (docs/agenti/org-move.md)
+    assert up["endpoints"] == [
+        "https://github.com/mzCommons/mzlab/releases/latest/download/latest.json",
+        "https://github.com/Freeesta/mzlab/releases/latest/download/latest.json",
+    ]
     assert "createUpdaterArtifacts" not in conf["bundle"]
