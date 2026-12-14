@@ -884,3 +884,17 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media(min-width:900px){html:not(.phone) header #stbar{height:var(--hdr-h);min-height:var(--hdr-h)}html:not(.phone) header :is(.tb,#tb-search,#newrun){box-sizing:border-box;height:var(--hdr-h);min-height:0;padding-top:0;padding-bottom:0;border-radius:999px;display:inline-flex;align-items:center}html:not(.phone) header #newrun{background:transparent}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]){box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);min-width:0;min-height:0;margin:0;padding:0;border-radius:var(--r-ctl);border-color:transparent;background:transparent;color:var(--muted)}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{background:var(--soft);color:var(--ink)}}
+/* Data shares the header with Drawing. Keep its icon tint independent of the labels. */
+header:has([data-v=data].on) #sb-toggle{justify-content:center}
+header:has([data-v=data].on) #sb-toggle .sb-lines{display:none}
+header:has([data-v=data].on) :where(.ti,.ic,#np-set:not(:hover),.hq[data-help=header]:not(:hover)) svg,
+#tools :is(#navfile,#g-tools) button svg,#sb-header :is(#addf,#sb-by) svg,
+#v-data .pnl .hd :is(.ci:not(.act),.corrb:not(.on)) svg{color:var(--muted)}
+header:has([data-v=data].on) :is(.on,[aria-pressed=true]) svg{color:var(--accent)}
+#v-data .pnl .hd .ci{justify-content:center}
+/* Apply to the shapes, not the SVG viewport. The same glyph can render at 14 or 20 px. */
+header:has([data-v=data].on) :is(#sb-toggle,#fs-btn,#np-set,#newrun,#np-addloss,#np-liste) svg > :is(path,rect,circle),
+#v-data :is(#navfile,#g-tools,#sb-header) button svg[stroke] > :is(path,rect),
+#v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
+ vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
+}
