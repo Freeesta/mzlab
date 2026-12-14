@@ -360,8 +360,8 @@ fn xic_with_a_window_is_one_row_with_its_half_width() {
         let v = ask(q, scans);
         let r = all_rows(&v);
         assert_eq!(r.len(), 1, "{q}");
-        assert_eq!(s(&r[0], "kind"), "xic", "{q}");
-        assert_eq!(s(&r[0], "label_key"), "pal.go.xictol", "{q}");
+        assert_eq!(s(r[0], "kind"), "xic", "{q}");
+        assert_eq!(s(r[0], "label_key"), "pal.go.xictol", "{q}");
         let a = r[0].get("action").unwrap();
         assert_eq!(a.get("verb").and_then(Value::str), Some("xic"));
         let args = a.get("args").unwrap();
