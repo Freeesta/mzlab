@@ -24,18 +24,6 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
-  "ERR-REPORT-CLI": {
-    "branch": "claude/err-report-cli",
-    "checkout": "e0de6f6fa2564687be66a4167a2a1a1f",
-    "expires": 1797262108,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/SUMMARY.md",
-      "docs/manual/cli/ref-report.md",
-      "docs/manual/cli/reference.md",
-      "tools/manual_cli.py"
-    ]
-  },
   "OPENING-OFF": {
     "branch": "codex/opening-off",
     "checkout": "9d02b9b29184407eb4e1c7f7f9e930fc",
