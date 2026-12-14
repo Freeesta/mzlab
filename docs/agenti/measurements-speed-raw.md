@@ -57,3 +57,14 @@ Synthetic HR series (`synthetic_data_large.py`, 18.9 MB index per file) at 20, 6
 ## `file convert`: a multi-sample dataset is hashed once
 
 Synthetic wiff pair (`tools/wiff_grande.py`, 48,000 scans, 42 MB), release CLI, 4 vCPU, bytes from `/proc/PID/io` `rchar`. Before: 4 samples 438 MB read; 32 samples 2,379 MB, 9.2 s. After: 4 samples 438 MB, 3.5 s; 32 samples 622 MB, 3.1 s (`NAME@ID` inputs of one path are hashed once). `--dry-run` reads 46 MB (the sample listing), no hash.
+
+## Index of one `.raw` on several threads (`mzidx_par`, INDEX-RANGES-PARALLEL)
+
+Synthetic DDA `.raw` (`thermo_synthetic --scans 54000 --ms2 8 --dda`, 1.19 GB, 6000 MS1 + 48 000 MS2), `examples/index_threads.rs` (`cli` profile, scratch file, 192 MB budget), 4 vCPU cloud, page cache warmed before each launch, 8 alternated launches, best and median. Same `.mzidx` SHA-256 for every count. Peak memory 503 → 534 MB.
+
+| Threads | Table + pass 1 best / median | Whole index best / median |
+|---|---|---|
+| 1 (serial) | 2.32 / 2.49 s | 4.12 / 4.33 s |
+| 4 (2 decoders) | 1.70 / 1.99 s | 3.69 / 3.94 s |
+
+2 and 3 threads (one decoder) were slower than serial: they are serial (`decoders_for`). The rest of the index (`build_after`: the spill read back, the sections) stays on one thread, about 2 s here. On this machine the thread of the rows (`add_row`, about 1 s) is the limit; an 8-core computer gets 6 decoders but the same row thread.

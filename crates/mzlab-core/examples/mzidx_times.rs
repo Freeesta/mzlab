@@ -182,6 +182,7 @@ fn with_scratch(l: &mut finto::Finto, budget: usize) {
         &mut out,
         budget << 20,
         Some(&mut sp),
+        None,
         &mut |_| {},
     )
     .expect("index")

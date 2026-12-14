@@ -135,3 +135,160 @@ fn info_names_every_sample_of_a_wiff_and_reads_the_chosen_one() {
     assert_eq!(bad.code, 5, "{}", bad.stderr);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The Q1 mzML of `mzml_file` written again with MS-Numpress arrays.
+fn numpress_twin(plain: &str) -> String {
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
+    let mut run = mzlab_core::mzml::read(&std::fs::read(plain).unwrap()[..]).unwrap();
+    // The writer only uses Numpress for arrays of at least three points.
+    let mut reference = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    reference.open_spectra(run.spectra.len()).unwrap();
+    for s in &mut run.spectra {
+        s.mz.extend([300.0, 301.0]);
+        s.intensity.extend([10.0, 20.0]);
+        reference.spectrum(s).unwrap();
+    }
+    reference.close_spectra().unwrap();
+    std::fs::write(plain, reference.finish().unwrap()).unwrap();
+    let mut w = MzmlWriter::with_options(
+        Vec::new(),
+        &Header::default(),
+        Options {
+            numpress: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    w.open_spectra(run.spectra.len()).unwrap();
+    for s in &run.spectra {
+        w.spectrum(s).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = Path::new(plain).with_file_name("np.mzML");
+    let bytes = w.finish().unwrap();
+    let xml = String::from_utf8_lossy(&bytes);
+    assert!(xml.contains("MS:1002312") || xml.contains("MS:1002746"));
+    std::fs::write(&f, bytes).unwrap();
+    f.to_string_lossy().into_owned()
+}
+
+#[test]
+fn a_numpress_mzml_is_read_through_its_reader_and_shown_as_an_mzml() {
+    let (_dir, f) = mzml_file("info_np");
+    let np = numpress_twin(&f);
+    let (a, b) = (run(&["file", "info", &f]), run(&["file", "info", &np]));
+    assert_eq!((a.code, b.code), (0, 0), "{}", b.stderr);
+    let doc = text(&b);
+    assert!(
+        doc.contains("\"container\":\"mzml\"") && doc.contains("\"samples\":[{\"id\":null,"),
+        "{doc}"
+    );
+    let channels = |p: &str| ids(&text(&run(&["file", "channels", p])));
+    assert_eq!(channels(&f), channels(&np));
+    let count = |d: &str, k: &str| {
+        d[d.find(k).unwrap()..]
+            .split([',', '}'])
+            .next()
+            .unwrap()
+            .to_string()
+    };
+    for k in ["\"scans\":", "\"ms1\":", "\"ms2\":"] {
+        assert_eq!(count(&text(&a), k), count(&doc, k), "{k}");
+    }
+}
+
+#[test]
+fn scanless_numpress_srm_preserves_header_polarity() {
+    use mzlab_core::mzml::{ChromKind, Chromatogram};
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
+    let d = tempfile::tempdir().unwrap();
+    for numpress in [false, true] {
+        let mut w = MzmlWriter::with_options(
+            Vec::new(),
+            &Header::default(),
+            Options {
+                numpress,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        w.open_chromatograms(1).unwrap();
+        w.chromatogram(&Chromatogram {
+            index: 0,
+            id: "SRM SIC Q1=100 Q3=50 polarity=negative".into(),
+            kind: ChromKind::Srm,
+            q1: Some(100.0),
+            q3: Some(50.0),
+            unit: String::new(),
+            time: vec![0.1, 0.2, 0.3],
+            intensity: vec![2.0, 3.0, 1.0],
+        })
+        .unwrap();
+        w.close_chromatograms().unwrap();
+        let file = d.path().join(format!("srm-{numpress}.mzML"));
+        let xml = String::from_utf8(w.finish().unwrap())
+            .unwrap()
+            .replace(" polarity=negative", "");
+        std::fs::write(&file, xml).unwrap();
+        let o = run(&["file", "info", &file.display().to_string()]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(
+            text(&o).contains(r#""polarity":"negative""#),
+            "{}",
+            text(&o)
+        );
+    }
+}
+
+#[test]
+fn numpress_ms_keeps_plain_optical_spectra_for_uv_traces() {
+    let (dir, f) = mzml_file("np_optical");
+    let np = numpress_twin(&f);
+    let mut spectra = String::new();
+    for i in 120..122 {
+        // Plain f64 wavelengths [250, 254, 258] and absorbances [1, 8, 2].
+        spectra += &format!(
+            r#"<spectrum index="{i}" id="uv={i}" defaultArrayLength="3">
+<cvParam accession="MS:1000804" name="electromagnetic radiation spectrum"/>
+<cvParam accession="MS:1000016" name="scan start time" value="{i}" unitName="second"/>
+<binaryDataArrayList count="2">
+<binaryDataArray encodedLength="32"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000617"/><binary>AAAAAABAb0AAAAAAAMBvQAAAAAAAIHBA</binary></binaryDataArray>
+<binaryDataArray encodedLength="32"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000515"/><binary>AAAAAAAA8D8AAAAAAAAgQAAAAAAAAABA</binary></binaryDataArray>
+</binaryDataArrayList></spectrum>"#
+        );
+    }
+    let trace = |file: &str| {
+        let xml = std::fs::read_to_string(file)
+            .unwrap()
+            .replace(
+                r#"<spectrumList count="120""#,
+                r#"<spectrumList count="122""#,
+            )
+            .replace("</spectrumList>", &(spectra.clone() + "</spectrumList>"));
+        std::fs::write(file, xml).unwrap();
+        let o = run(&["trace", "chrom", file, "--id", "uv:254", "--format", "csv"]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        o.stdout
+    };
+    assert_eq!(trace(&f), trace(&np));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn numpress_mobility_array_survives_the_chromatogram_shell() {
+    let (dir, f) = mzml_file("info_np_ims");
+    let np = numpress_twin(&f);
+    // The first scan has three points and no scalar mobility.
+    let xml = std::fs::read_to_string(&np).unwrap()
+        .replacen(r#"<binaryDataArrayList count="2">"#, r#"<binaryDataArrayList count="3">"#, 1)
+        .replacen("</binaryDataArrayList>", r#"<binaryDataArray encodedLength="32"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000576"/><cvParam accession="MS:1003008"/><binary>AAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/</binary></binaryDataArray></binaryDataArrayList>"#, 1);
+    std::fs::write(&np, xml).unwrap();
+    let o = run(&["file", "info", &np]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let doc = text(&o);
+    assert!(
+        doc.contains(r#""IMS""#) && doc.contains(r#""ims":{"unit":"k0"}"#),
+        "{doc}"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}

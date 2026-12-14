@@ -8,6 +8,7 @@
 mod conv_help;
 mod fake_reader;
 mod mzidx_meta;
+mod par_same;
 
 use fake_reader::Finto;
 use mzidx_meta::without;
@@ -78,6 +79,8 @@ fn try_with(label: &str, mut l: Finto, with_mzml: bool) {
         assert!(saw_many, "{label}: no budget forced the rounds");
     }
     with_scratch(label, &mut l, &pb, &name, &b);
+    // the same bytes with the scans decoded on other threads (`mzidx_par`)
+    par_same::same(label, &l, &name, &[BIG, 1 << 16, 1 << 12]);
 
     let Some(a) = a else { return };
     // against the mzML: the sections, the rows but for their first two columns, the metadata but for source and version
@@ -140,6 +143,7 @@ fn with_scratch(label: &str, l: &mut Finto, pb: &upload::Prepared, name: &str, b
             &mut out,
             budget,
             Some(&mut sp),
+            None,
             &mut |_| {},
         ) else {
             continue;
@@ -363,6 +367,7 @@ fn the_index_bytes_do_not_depend_on_the_list_entry_name() {
             name,
             &mut out,
             BIG,
+            None,
             None,
             &mut |_| {},
         )
