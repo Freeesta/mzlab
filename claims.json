@@ -58,6 +58,7 @@
   },
   "UI-PANEL-CAPABILITIES": {
     "branch": "codex/ui-panel-capabilities",
+    "checkout": "3040adbfcb0e467a9e38a67f89eed57f",
     "expires": 1797350174,
     "owner": "Codex",
     "paths": [
