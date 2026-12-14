@@ -9,38 +9,6 @@
       "tools/agent_mail.py"
     ]
   },
-  "APP-ENGINE-WASM-GAP": {
-    "branch": "claude/app-engine-wasm-gap",
-    "checkout": "f4869a8846b54355b3dd0f55c4749549",
-    "expires": 1797271208,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-core/src/peakq.rs",
-      "crates/mzlab-core/src/peakq/page_kernels.rs",
-      "crates/mzlab-core/src/peakq/page_kernels_text.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/protocol.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/rpc_peaks.rs",
-      "crates/mzlab-desktop/src/rpc_peaks_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_peaks.py",
-      "crates/mzlab-wasm/src/background_cr.rs",
-      "crates/mzlab-wasm/src/labels.rs",
-      "crates/mzlab-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/peak_area.rs",
-      "docs/agenti/index/rust-desktop-site-modules.md",
-      "docs/agenti/rust-desktop-site-modules.md",
-      "mzlab/web/esporta-dati-worker.js",
-      "mzlab/web/esporta-dati.js",
-      "mzlab/web/peaks-kernel.js",
-      "mzlab/web/peaks-worker.js",
-      "mzlab/web/qualita.js",
-      "mzlab/web/rust-msngrafo.js",
-      "tests/test_app_wasm_guard.py",
-      "tools/tipi/worker.json"
-    ]
-  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
