@@ -43,3 +43,13 @@ impl Num {
         }
     }
 }
+
+/// The accessions of an array compressed with zstd: plain (MS:1003780), byte-shuffled (81), dictionary (82) and Numpress followed by zstd (83-85).
+pub const ZSTD_ACCESSIONS: [&str; 6] = [
+    "MS:1003780",
+    "MS:1003781",
+    "MS:1003782",
+    "MS:1003783",
+    "MS:1003784",
+    "MS:1003785",
+];
