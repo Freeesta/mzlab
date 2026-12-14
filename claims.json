@@ -113,6 +113,7 @@
   },
   "UI-PANEL-VIEWS": {
     "branch": "codex/ui-panel-views",
+    "checkout": "0329a343e50e4dc28d8bd59418413340",
     "expires": 1797369715,
     "owner": "Codex",
     "paths": [
