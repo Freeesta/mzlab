@@ -171,5 +171,13 @@
       "tests_e2e/e2e_registro.py",
       "tests_e2e/e2e_sample_time.py"
     ]
+  },
+  "WATERS-FUNC-NAME": {
+    "branch": "claude/waters-func-name",
+    "expires": 1797292813,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/waters_names.rs"
+    ]
   }
 }
