@@ -157,6 +157,8 @@ def test_stale_check_only_suggests_investigation():
 
 
 def test_scope_includes_committed_staged_and_untracked_paths(monkeypatch, tmp_path):
+    monkeypatch.delenv("MZLAB_CLOUD", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     from tools import agent_checkpoint as c
 
     def fake_git(*args):
