@@ -1,14 +1,4 @@
 {
-  "AGENT-MAIL": {
-    "branch": "codex/agent-mail",
-    "checkout": "7b85c39277d94bdab2ae77fc41361f2a",
-    "expires": 1797328753,
-    "owner": "Codex",
-    "paths": [
-      "tests/test_agent_mail.py",
-      "tools/agent_mail.py"
-    ]
-  },
   "APP-FULLSCREEN": {
     "branch": "codex/app-fullscreen",
     "checkout": "0369d4f20379401eb7b106800142ec2a",
