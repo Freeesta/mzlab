@@ -255,6 +255,12 @@ fn series_of_a_repeating_unit_and_the_kendrick_numbers() {
         (s(&kmd, "km"), s(&kmd, "nkm"), s(&kmd, "kmd")),
         ("412.9928", "413", "0.0072")
     );
+    // the plot row opens the Statistics tab on the unit typed
+    let raw = route(&format!(r#"{{"text":"kmd CF2 412.9664","contam":[]}}"#)).unwrap();
+    assert!(
+        raw.contains(r#"{\"tab\":\"stat\",\"unit\":\"CF2\"}"#) || raw.contains(r#""unit":"CF2"}"#),
+        "{raw}"
+    );
     // the engine of the Statistics panel gives the same numbers
     let u = crate::kendrick::unit_by_id("CF2");
     let (km, _, d) = crate::kendrick::kendrick(412.9664, &u);
