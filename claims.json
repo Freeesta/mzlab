@@ -20,27 +20,6 @@
       "tools/moved_stub"
     ]
   },
-  "SEARCH-MZ-IN-SPECTRUM": {
-    "branch": "claude/search-mz-in-spectrum-4741",
-    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
-    "expires": 1797303609,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/search_cmd.rs",
-      "crates/mzlab-cli/src/search_cmd_tests.rs",
-      "crates/mzlab-core/src/search_box.rs",
-      "crates/mzlab-core/src/search_box/request.rs",
-      "crates/mzlab-core/src/search_box/spectrum.rs",
-      "crates/mzlab-core/src/search_box/spectrum_tests.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "docs/agenti/data-bar.md",
-      "docs/schemi/search-1.json",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js",
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_ricerca_calcolo.py"
-    ]
-  },
   "SEC-ATTRIBUTIO-FOLDER": {
     "branch": "claude/attributio-folder",
     "checkout": "ff322320227f435da4e357cb9f600227",
