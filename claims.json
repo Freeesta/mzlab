@@ -39,6 +39,7 @@
   },
   "MZML-ZSTD": {
     "branch": "claude/mzml-zstd",
+    "checkout": "ff322320227f435da4e357cb9f600227",
     "expires": 1797294073,
     "owner": "Claude",
     "paths": [
