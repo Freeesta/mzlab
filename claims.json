@@ -24,6 +24,16 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
+  "NIGHT-WIN-PYTEST": {
+    "branch": "claude/night-reds-1214",
+    "expires": 1797261542,
+    "owner": "Claude",
+    "paths": [
+      "pyproject.toml",
+      "tests/test_controlla_pip.py",
+      "tests/test_librerie_extra.py"
+    ]
+  },
   "OPENING-OFF": {
     "branch": "codex/opening-off",
     "checkout": "9d02b9b29184407eb4e1c7f7f9e930fc",
