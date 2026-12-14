@@ -170,6 +170,9 @@ pub(super) fn answer(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
         );
     }
     out.groups.push(("calc", "pal.res.calc", rows));
+    if q.scans {
+        out.mzs = Some(members.clone());
+    }
     out.groups
         .extend(table_rows(q, out.hr, &Ask::Mz(members), ""));
     Ok(true)

@@ -254,6 +254,21 @@ fn a_mass_defect_window_is_one_row_with_its_command() {
 }
 
 #[test]
+fn a_series_with_scans_names_its_members_for_the_open_files() {
+    let v = ask("CF2 series 412.9664", r#","contam":[],"scans":true"#);
+    let m = v.get("mzs").unwrap().arr();
+    assert_eq!(m.len(), 11);
+    assert!(
+        (m[5].f64().unwrap() - 412.9664).abs() < 1e-9,
+        "the typed mass is the middle one"
+    );
+    let w = ask("CF2 series 412.9664", r#","contam":[]"#);
+    assert!(w.get("mzs").is_none(), "no scans: nothing to look for");
+    let k = ask("kmd CF2 412.9664", r#","contam":[],"scans":true"#);
+    assert!(k.get("mzs").is_none());
+}
+
+#[test]
 fn series_of_a_repeating_unit_and_the_kendrick_numbers() {
     let v = ask(
         "CF2 series 412.9664",

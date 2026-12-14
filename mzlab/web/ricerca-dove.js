@@ -49,5 +49,20 @@ const RICDOVE = (() => {
     });
     return rows.length ? [{ id: "where", title: ricT("pal.res.where"), rows }] : [];
   }
-  return { groups, sci };
+  /** The members of a homologue series (`CF2 series 412.9664`): a row for every member found in a file, none for the members a file does not hold; one calm row when no file holds any.
+   * @param {number[]} mzs  @param {boolean} hr  @returns {Promise<{id: string, title: string, rows: DoveRow[]}[]>} */
+  async function members(mzs, hr) {
+    const files = scanFiles(E.files.filter((/** @type {any} */ f) => !f.gone));
+    const got = await Promise.all(files.map((/** @type {any} */ f) => Promise.all(mzs.map(m => ask(f, m)))));
+    /** @type {DoveRow[]} */
+    const rows = [];
+    files.forEach((/** @type {any} */ f, /** @type {number} */ i) => mzs.forEach((m, j) => {
+      const r = got[i][j]; if (!r || !r.found) return;
+      const apex = ricT("pal.where.apex", { rt: String(Number(r.apex_rt).toFixed(2)), y: sci(r.apex_intensity ?? 0), n: String(r.n_scans_above) });
+      rows.push({ ic: RIC_ICON.xic, chip: ricT("pal.k.where"), html: `${EH(String(f.label || f.name))} <span class="pal-d">m/z ${hr ? m.toFixed(4) : m.toFixed(1)} · ${EH(apex)}</span>`, detail: "", run: () => { void goFile(f, m, r.apex_rt); } });
+    }));
+    if (!rows.length && files.length) rows.push({ ic: RIC_ICON.xic, chip: ricT("pal.k.where"), html: `<span class="pal-d">${EH(ricT("pal.where.nomembers"))}</span>`, detail: "", run: () => {} });
+    return rows.length ? [{ id: "where", title: ricT("pal.res.where"), rows }] : [];
+  }
+  return { groups, members, sci };
 })();

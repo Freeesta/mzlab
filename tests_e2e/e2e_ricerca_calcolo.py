@@ -44,6 +44,11 @@ try:
             opn(); typ("412.9664 +CF2", "CF2 series"); t = rows(); assert "362.9696" in t and "462.9632" in t, t
             assert "XIC of the series" in t, t; pg.keyboard.press("Escape")
         step("«412.9664 +CF2»: the members and the XIC of the series", series)
+        def members():
+            opn(); typ("CH2 series 180.2", "m/z 194.2")
+            t = rows(); assert "m/z 152.2" in t and "194.2" in t and "apex" in t, ("a row for each member the open file holds", t)
+            typ("CF2 series 900", "no member of the series found"); pg.keyboard.press("Escape")
+        step("«CH2 series 180.2»: a row per member the open file holds; «CF2 series 900»: one calm row", members)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()

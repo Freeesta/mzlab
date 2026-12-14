@@ -169,12 +169,17 @@ async function ricWhere(/** @type {number | null} */ mz) {
   if (!ricHasScans() || !(mz != null && mz > 0)) return [];
   try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.groups(mz)); } catch (_) { return []; }
 }
+/** «In the open files» for every member of a series (ricerca-dove.js). */
+async function ricMembers(/** @type {number[]} */ mzs, /** @type {boolean} */ hr) {
+  if (!ricHasScans() || !mzs.length) return [];
+  try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.members(mzs, hr)); } catch (_) { return []; }
+}
 /** @param {any} res  @returns {Promise<RicGroup[]>} */
 async function ricGroups(res) {
   /** @type {RicGroup[]} */
   const gs = (res.groups || []).map((/** @type {any} */ g) => ({ id: g.id, title: ricT(g.title_key), rows: ricRows(g.rows, res.hr) }));
   // the files that hold the m/z of the question go before the features of the table
-  const where = await ricWhere(res.mz), k = gs.findIndex(g => g.id === "table");
+  const where = Array.isArray(res.mzs) ? await ricMembers(res.mzs, !!res.hr) : await ricWhere(res.mz), k = gs.findIndex(g => g.id === "table");
   gs.splice(k < 0 ? gs.length : k, 0, ...where);
   return gs;
 }

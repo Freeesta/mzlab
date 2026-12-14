@@ -4,6 +4,7 @@
   "pal.res.where": "Group title in Search for the rows that say where a typed m/z is in each open file.",
   "pal.k.where": "Chip of a Search row: where the m/z is in one open file.",
   "pal.k.ms2": "Chip of a Search row that opens the MS2 spectrum nearest the apex of the m/z.",
+  "pal.where.nomembers": "Detail of the Search row under a homologue series when no open file holds any member of it.",
   "pal.where.apex": "Detail of a Search row for one file; {rt} = retention time of the apex in minutes, {y} = its intensity, {n} = the MS1 scans above the noise.",
   "pal.where.none": "Detail of a Search row for a file where the m/z has no signal above the noise (the file is still listed).",
   "pal.where.ms2first": "Detail of a Search row for a file with no MS1 signal for the m/z but MS2 scans of that precursor; {n} = their number, {rt} = retention time in minutes of the first.",

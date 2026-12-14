@@ -138,3 +138,16 @@ pub(super) fn grouped(t: &str) -> String {
 pub(super) fn copy_args(text: &str) -> String {
     format!("{{\"text\":{}}}", quote(text))
 }
+
+/// The members of a series (`mzs`) and the rewritten fragment text (`ms2`) of an answer, each only when there is one: `,"mzs":[..],"ms2":".."`.
+pub fn optional(mzs: Option<&[f64]>, ms2: Option<&str>) -> String {
+    let mut o = String::new();
+    if let Some(m) = mzs {
+        let l: Vec<String> = m.iter().map(|x| jn(*x)).collect();
+        o += &format!(",\"mzs\":[{}]", l.join(","));
+    }
+    if let Some(t) = ms2 {
+        o += &format!(",\"ms2\":{}", quote(t));
+    }
+    o
+}
