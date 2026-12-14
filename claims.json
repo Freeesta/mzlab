@@ -32,22 +32,6 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ]
   },
-  "SEARCH-ION-ANSWERS": {
-    "branch": "claude/search-ions-4741",
-    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
-    "expires": 1797284819,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/search_box.rs",
-      "crates/mzlab-core/src/search_box/formula.rs",
-      "crates/mzlab-core/src/search_box/names.rs",
-      "crates/mzlab-core/src/search_box/names_tests.rs",
-      "crates/mzlab-core/src/search_box/read.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "docs/agenti/text-read.md",
-      "mzlab/web/ricerca.js"
-    ]
-  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
