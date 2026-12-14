@@ -14,6 +14,51 @@ function button(parent, text, action) {
   return b;
 }
 
+// Only numeric cells change decimal separator. Text annotations stay in a single
+// cell and must not become spreadsheet formulas when the TSV is pasted.
+function sheetCell(text, comma, annotation = false) {
+  if (!annotation) return comma ? text.replace(".", ",") : text;
+  const clean = text.replace(/[\t\r\n]/g, " ");
+  return /^\s*[=+@-]/.test(clean) ? "'" + clean : clean;
+}
+function currentTSV(headers, body, comma) {
+  const columns = Array.from(headers.cells).filter(h => !h.hidden);
+  const head = columns.map(h => h.textContent);
+  const lines = Array.from(body.rows, row => columns.map(h =>
+    sheetCell(row.cells[h.cellIndex].textContent, comma, h.hasAttribute("data-candidate"))));
+  return TABPICCHI.tsv({head, body:lines});
+}
+
+// A private drawing object drops the zoom-specific base peak. TABPICCHI keeps
+// the panel's resolution and original y0 values. No source array is modified.
+function fullTSV(p, comma) {
+  const a = p._a, d = a.data[0].d;
+  const full = {level:p.level, prec:p.prec, zoom:null,
+    _a:{...a, _ptop:null}, _tp:{sort:"mz", thr:0, max:d.mz.length, lab:false}};
+  const r = TABPICCHI.indexedRows(full);
+  r.head[2] = t("rel");
+  if (comma) for (const row of r.body) {
+    for (let i=0; i<row.length; i++) row[i] = sheetCell(row[i], true);
+  }
+  return r.body.length ? TABPICCHI.tsv(r) : "";
+}
+
+function manualCopy(host, text) {
+  const dialog = add(host, "dialog");
+  dialog.className = "sl-manual";
+  dialog.setAttribute("aria-label", t("manual"));
+  const label = add(dialog, "label", t("manual"));
+  const area = add(label, "textarea");
+  area.readOnly = true;
+  area.wrap = "off";
+  area.value = text;
+  button(dialog, I18N.t("tabp.close"), () => dialog.close());
+  dialog.onclose = () => dialog.remove();
+  dialog.showModal();
+  area.focus();
+  area.select();
+}
+
 export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMode}) {
   const views = add(toolbar, "div");
   views.className = "sl-modes";
@@ -39,12 +84,47 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
+  const commands = add(footer, "div");
+  commands.className = "sl-commands";
+  const copyList = button(commands, t("copy"), () => copy());
+  const copyAll = button(commands, t("copyAll"), () => copy(true));
+  copyList.title = t("copyTip");
+  copyAll.title = t("allTip");
+  const feedback = add(commands, "span");
+  feedback.setAttribute("role", "status");
   const cols = add(options, "div");
   cols.className = "sl-options";
   const hidden = new Set([3,4]);
   let mode, data, active, sort, ascending, schema, anchor, customSort = false;
   const rows = new Map();
 
+  let comma = false, timer, request = 0;
+  function report(message) {
+    clearTimeout(timer);
+    feedback.textContent = message;
+    timer = setTimeout(() => { feedback.textContent = ""; }, 3000);
+  }
+  async function copy(all = false) {
+    const id = ++request;
+    if (!data || data !== p._a?.data?.[0]?.d || mode === "plot") return false;
+    const text = all ? fullTSV(p, comma) : rows.size && currentTSV(headers, body, comma);
+    if (!text) { report(t("none")); return false; }
+    try {
+      await clipboardCopy({"text/plain":text});
+      if (id === request) report(I18N.t("tabp.copied"));
+      return true;
+    } catch {
+      if (id === request && list.isConnected && !list.hidden) manualCopy(list,text);
+      return false;
+    }
+  }
+  scroll.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
+        e.key.toLowerCase() === "c" && getSelection()?.isCollapsed && !copyList.disabled) {
+      e.preventDefault();
+      copy();
+    }
+  });
   function check(name, value, update) {
     const label = add(cols, "label");
     const box = add(label, "input");
@@ -72,9 +152,11 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     headers.replaceChildren();
     cols.replaceChildren();
     check(t("bars"), !list.classList.contains("sl-plain"), v => list.classList.toggle("sl-plain", !v));
+    check(t("comma"), comma, v => { comma = v; });
     names.forEach((name, i) => {
       const th = add(headers, "th");
       th.scope = "col";
+      if (candidate && i === names.length-1) th.dataset.candidate = "";
       if (i < 2) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));
       else th.textContent = name;
       if (i < 2) return;
@@ -137,7 +219,6 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     const result = data ? TABPICCHI.indexedRows(p) : {head:[], body:[], ix:[]};
     const names = result.head.slice();
     if (names.length) {
-      names[1] = t("abs");
       names[2] = t("rel");
       if (candidate) names.push(t("candidate"));
     }
@@ -174,6 +255,8 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     const first = rows.get(focusKey) || body.firstElementChild;
     anchor = first?.querySelector("button");
     if (anchor) anchor.tabIndex = 0;
+    copyList.disabled = !rows.size;
+    copyAll.disabled = !data?.mz.length;
     count.textContent = rows.size ? I18N.t("tabp.rows",{n:rows.size}) : t("none");
     reference.textContent = rows.size ? t(p.zoom ? "zoom":"all") : "";
     if (key !== null) select(data,key);
@@ -191,5 +274,5 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     onMode?.(mode);
   }
   setMode("plot");
-  return {sync,select,setMode,get mode(){return mode;}};
+  return {sync,select,setMode,copy,get mode(){return mode;}};
 }

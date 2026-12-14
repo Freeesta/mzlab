@@ -27,3 +27,8 @@
 @media (max-width:740px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
 @container spectrum (width < 720px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
 @media (forced-colors:active) {.sl-list [aria-pressed=true],.sl-modes [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
+.sl-list .sl-commands {display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:100%}
+.sl-list .sl-commands button,.sl-list .sl-manual button {width:auto;color:var(--accent);border-color:var(--line)}
+.sl-list .sl-commands button:disabled {color:var(--muted);cursor:default;border-color:transparent}
+.sl-manual {width:min(35rem,80vw);border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--panel)}
+.sl-manual textarea {display:block;width:100%;height:min(14rem,40vh);box-sizing:border-box;margin:8px 0}
