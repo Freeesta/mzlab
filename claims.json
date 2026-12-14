@@ -88,18 +88,6 @@
       "tests/test_metadati_software.py"
     ]
   },
-  "UI-FIGURE-PREVIEW": {
-    "branch": "codex/ui-figure-preview",
-    "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
-    "expires": 1797322358,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-preview.css",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_preview.py"
-    ]
-  },
   "UI-HEADER-SCROLL-FIX": {
     "branch": "codex/ui-header-scroll-fix",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
