@@ -273,3 +273,22 @@ fn numpress_ms_keeps_plain_optical_spectra_for_uv_traces() {
     assert_eq!(trace(&f), trace(&np));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn numpress_mobility_array_survives_the_chromatogram_shell() {
+    let (dir, f) = mzml_file("info_np_ims");
+    let np = numpress_twin(&f);
+    // The first scan has three points and no scalar mobility.
+    let xml = std::fs::read_to_string(&np).unwrap()
+        .replacen(r#"<binaryDataArrayList count="2">"#, r#"<binaryDataArrayList count="3">"#, 1)
+        .replacen("</binaryDataArrayList>", r#"<binaryDataArray encodedLength="32"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000576"/><cvParam accession="MS:1003008"/><binary>AAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/</binary></binaryDataArray></binaryDataArrayList>"#, 1);
+    std::fs::write(&np, xml).unwrap();
+    let o = run(&["file", "info", &np]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let doc = text(&o);
+    assert!(
+        doc.contains(r#""IMS""#) && doc.contains(r#""ims":{"unit":"k0"}"#),
+        "{doc}"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}

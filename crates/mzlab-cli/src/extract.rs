@@ -149,17 +149,23 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let (mut m, k) = open_mzml(file, l.as_mut(), &label, &ids)?;
     let mut chroms = m.chromatograms(end)?;
+    let mut facts: Facts =
+        mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
     let optical = if mzml && l.is_some() {
         let (mut original, _) = open_mzml(file, None, &label, &ids)?;
         if !chroms.is_empty() {
             restore_headers(&mut chroms, original.chromatograms(0)?);
         }
+        // The shell contains chromatograms but no spectrum arrays.
+        facts.ims = mzlab_core::mzmlhead::mobility_kind(&mut original)?;
         Some(original)
     } else {
         None
     };
-    let facts: Facts = mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
     routes.pon_cromatogrammi(&name, &chroms, &facts);
+    if optical.is_some() {
+        routes.idx.layout = mzlab_core::layout::Layout::from_shell(facts);
+    }
     let note = if !mzml && sample.is_none() {
         several_note(&name, &ids, k)
     } else {
