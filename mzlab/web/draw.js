@@ -6,11 +6,11 @@
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
 import { applyFont, mountFont } from "./disegno-font.js";
-import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js";
+import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
-import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
 const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js"));
 
@@ -60,7 +60,7 @@ function start() {
   // the editor stays invisible (.kwait) until hideMacro and the first fit are done: Ketcher's native bars would otherwise show and then jump
   fr.classList.add("kwait");
   p.finally(() => { clearInterval(kldTimer); }).catch(() => {});
-  const whole = starting = p.then(async k => { mountTablet(/** @type {Document} */ (fr.contentDocument)); await window.nbEnsure(); Pulito.mount({ K: () => K, save: doExport }); await restore(); await Pulito.markSaved(); k.editor.subscribe("change", () => { clearTimeout(timer); timer = setTimeout(changed, 500); FRAME.next(drawLabels); exwarn(""); });      // a change makes «Nothing to export» stale
+  const whole = starting = p.then(async k => { mountTablet(/** @type {Document} */ (fr.contentDocument)); await window.nbEnsure(); Pulito.mount({ K: () => K, save: doExport }); await restore(); await Pulito.markSaved(); k.editor.subscribe("change", () => { clearTimeout(timer); timer = setTimeout(() => { if (kVar) kVar.fit(); changed(); }, 500); FRAME.next(drawLabels); exwarn(""); });      // a change makes «Nothing to export» stale
     k.editor.subscribe("selectionChange", () => FRAME.next(showInfo));
     hideMacro(fr); applyFont(k); fitZoom(k, fr); changed(); drawLabels(); frameExtras(fr); mountCut(fr); mountNew(/** @type {Document} */ (fr.contentDocument), k); dnote("");
     [150, 700].forEach(ms => setTimeout(drawLabels, ms));                 // Ketcher redraws its canvas after the first fit: the labels (formula, mass) of the saved options are put back on
@@ -76,6 +76,7 @@ function start() {
   return whole;
 }
 // Ketcher's macromolecule mode (peptides, RNA, DNA) is not needed here and confuses: its switch is hidden
+/** @type {ReturnType<typeof mountVariable> | null} */ let kVar = null;
 /** @type {ReturnType<typeof mountBar> | null} */ let kBar = null;                                                           // drop-down toolbar (disegno-barra.js), null = Ketcher's own bars
 // zoom in / zoom out / reset (100 % and centred) next to the centre button: buttons, no plain-key shortcuts (Ketcher uses «+» and «-» for the charge)
 function addZoomButtons(/** @type {Document} */ d, /** @type {HTMLIFrameElement} */ fr, /** @type {HTMLElement} */ fullBtn, /** @type {HTMLElement} */ btn) {
@@ -225,8 +226,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     const fit0 = fit; kFit = () => { fit0(); if (placePill(d)) fit0(); };
     kFit(); /** @type {Window} */ (d.defaultView).addEventListener("resize", () => kFit());
     d.head.appendChild(st);
-    const rad = mountRadical({ d, K: () => K, changed: () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); } });
-    kBar = mountBar(d, k => I18N.t(k), { radical: { run: rad.run, on: rad.on } });
+    const changed = () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); };
+    const rad = mountRadical({ d, K: () => K, changed });
+    const vb = mountVariable({ d, K: () => K, changed, note: k => (window.toast ? toast(I18N.t(k)) : dnote(I18N.t(k))), others: () => rad.off() }); setGhost(vb.ghost); kVar = vb;   // variable bond on a ring (disegno-variabile.js)
+    kBar = mountBar(d, k => I18N.t(k), { radical: { run: () => { vb.off(); rad.run(); }, on: rad.on }, variable: { run: vb.run, on: vb.on } });
     applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }
 }
@@ -376,16 +379,18 @@ menuAdd({ id: "paste", order: 4, blank: true, label: (/** @type {any} */ c) => I
 menuAdd({ id: "delete", when: "selection", order: 5, label: "draw.ctx.delete", title: "draw.ctx.delete.title", run: () => AP.del() });
 // built-in rows of the canvas menu (disegno-menu.js registry; other modules add theirs with TPDraw.menu.add, between these orders)
 const shortSmi = (/** @type {string} */ s) => s.length > 24 ? s.slice(0, 21) + "…" : s;
-menuAdd({ id: "copy-smiles", order: 10, label: (/** @type {any} */ c) => c.smiles ? I18N.t("draw.ctx.copySmilesOf", { smiles: shortSmi(c.smiles) }) : I18N.t("draw.ctx.copySmiles"), run: (/** @type {any} */ c) => { if (c.smiles) copyText(c.smiles); } });
+// SMILES, InChI and the database links name ONE isomer: with a variable bond in what the menu acts on they stay, grey, with the reason
+const varWhy = (/** @type {any} */ c) => variablesOf(K, c.whole ? null : c.atoms).length ? I18N.t("draw.var.why") : "";
+menuAdd({ id: "copy-smiles", order: 10, why: varWhy, label: (/** @type {any} */ c) => c.smiles && !varWhy(c) ? I18N.t("draw.ctx.copySmilesOf", { smiles: shortSmi(c.smiles) }) : I18N.t("draw.ctx.copySmiles"), run: (/** @type {any} */ c) => { if (c.smiles) copyText(c.smiles); } });
 const ctxMolfile = (/** @type {any} */ c) => pieceMolfile(c.whole ? [...K.editor.struct().atoms.keys()] : [...c.atoms]), convertOf = (/** @type {string} */ mf, /** @type {string} */ f) => indigo(() => K.structService.convert({ struct: mf, output_format: f }, {})).then((/** @type {any} */ r) => String(r.struct));
-menuAdd({ id: "info", order: 15, label: "draw.ctx.info", title: "draw.ctx.info.title", run: (/** @type {any} */ c) => {   // formula, masses, rings, InChI (disegno-selezione.js)
+menuAdd({ id: "info", order: 15, why: varWhy, label: "draw.ctx.info", title: "draw.ctx.info.title", run: (/** @type {any} */ c) => {   // formula, masses, rings, InChI (disegno-selezione.js)
   const mf = ctxMolfile(c);
   if (!mf) { if (window.toast) toast(I18N.t("draw.info.none")); return; }
   import("./disegno-selezione.js").then(m => m.infoOpen({ molfile: mf, part: !c.whole, smiles: c.smiles || "", esc: EH, big: window.big, convert: (/** @type {string} */ f) => convertOf(mf, f) })); } });
-menuAdd({ id: "links", order: 17, rows: (/** @type {any} */ c) => !c.smiles ? [] : import("./disegno-link.js").then(m => m.linkRows(c.smiles, !c.whole, () => { const mf = ctxMolfile(c); return mf ? convertOf(mf, "chemical/x-inchi") : Promise.resolve(""); })) });   // PubChem, ChEBI, BioTransformer: a new tab only on a click (disegno-link.js)
+menuAdd({ id: "links", order: 17, why: varWhy, rows: (/** @type {any} */ c) => !c.smiles ? [] : import("./disegno-link.js").then(m => m.linkRows(c.smiles, !c.whole, () => { const mf = ctxMolfile(c); return mf ? convertOf(mf, "chemical/x-inchi") : Promise.resolve(""); })) });   // PubChem, ChEBI, BioTransformer: a new tab only on a click (disegno-link.js)
 menuAdd({ id: "center", order: 20, label: "draw.ctx.center", run: () => { if (typeof K.editor.centerStruct === "function") { K.editor.centerStruct(); drawLabels(); } } });
 menuAdd({ id: "partials", order: 50, rows: (/** @type {any} */ c) => partialItems(K, c.ev, c.atoms, fragHelpers).catch(() => []) });     // brackets with a delta (disegno-parziali.js)
-menuAdd({ id: "fragments", order: 60, rows: (/** @type {any} */ c) => fragmentItems(K, c.ev, fragHelpers).catch(() => []) });          // the two pieces of the bond, all cuts
+menuAdd({ id: "fragments", order: 60, why: varWhy, rows: (/** @type {any} */ c) => fragmentItems(K, c.ev, fragHelpers).catch(() => []) });          // the two pieces of the bond, all cuts
 // selects the bonds between the given pairs of atoms (ids as in the SMILES just loaded) so Ketcher highlights them; returns how many were found
 function markBonds(/** @type {[number, number][]} */ pairs) {
   const ids = /** @type {number[]} */ ([]); K.editor.struct().bonds.forEach((/** @type {DrawKet} */ b, /** @type {number} */ id) => { if (pairs.some(([a, c]) => (b.begin === a && b.end === c) || (b.begin === c && b.end === a))) ids.push(id); });
@@ -415,9 +420,11 @@ async function showInfo1() {
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
   if (!set.size) { pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
   const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => p.ids.map((/** @type {number} */ i) => atomOf(st.atoms.get(i)))), arrows: [] });
-  const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null }; }));
+  const vsub = new Set(variablesOf(K).map(m => m.sub));                      // a piece with a variable bond: the position is unknown, so are these properties
+  const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null, vb: p.ids.some((/** @type {number} */ x) => vsub.has(x)) }; }));
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
-    p.smi = await pieceSmiles(p.ids); p.mol = null;
+    p.mol = null; if (p.vb) continue;
+    p.smi = await pieceSmiles(p.ids);
     if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi); } catch (_) { /* no properties */ } }
     p.counter = !!p.c && p.c.q !== 0 && p.ids.length === 1;                     // Cl-, Na+ ... counter-ion: not a molecule of its own
     p.nmol = null;
@@ -429,8 +436,9 @@ async function showInfo1() {
   if (run !== infoRun) return;                                                 // the selection changed meanwhile: a newer call wins
   // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
-  const rows = []; let usedNeutral = false, perm = false;
+  const rows = []; let usedNeutral = false, perm = false, vbOff = false;
   for (const p of all) {
+    if (p.vb && p.c) { vbOff = true; const why = EH(I18N.t("draw.var.why")), na = `<td class="num muted" title="${why}">&ndash;</td>`; rows.push(`<tr title="${why}"><td>${fmtF(p.c.formula)}</td>${na.repeat(4)}</tr>`); continue; }
     if (!p.mol || !p.c) continue;
     if (neutOn && p.counter) continue;                                          // counter-ions are dropped
     const ion = p.c.q !== 0, m = ion ? (neutOn ? p.nmol : null) : p.mol;       // an ion: its neutral form, or nothing when the charge is kept
@@ -445,7 +453,8 @@ async function showInfo1() {
   if (!pc.hidden) Q("#prop-body").innerHTML = (rows.length ? `<table class="sm"><tr><th>${EH(I18N.t(set.size ? "draw.props.selection" : "draw.props.structure"))}</th><th class="num">logP</th><th class="num">logS</th><th class="num">TPSA</th><th class="num" title="${EH(I18N.t("draw.props.da.title"))}">D/A</th></tr>${rows.join("")}</table>` : "")
     + (charged ? `<label class="sm" style="display:block;margin-top:4px" title="${EH(I18N.t("draw.props.neutral.title"))}"><input type="checkbox" id="prop-neut"${neutOn ? " checked" : ""}> ${EH(I18N.t("draw.props.neutral.label"))}</label>` : "")
     + (usedNeutral ? '<div class="muted sm">' + EH(I18N.t("draw.props.usedNeutral")) + '</div>' : "")
-    + (perm ? '<div class="muted sm">' + EH(I18N.t("draw.props.permanent")) + '</div>' : "");
+    + (perm ? '<div class="muted sm">' + EH(I18N.t("draw.props.permanent")) + '</div>' : "")
+    + (vbOff ? '<div class="muted sm">' + EH(I18N.t("draw.var.props")) + '</div>' : "");
 }
 // «Formula analysis» card (disegno-analisi.js, loaded when first opened): the selected atoms, or the only structure of the canvas
 let analCard = /** @type {Promise<{ refresh: () => void }> | null} */ (null);
@@ -678,7 +687,7 @@ function noBackground(/** @type {string} */ svgText) {
 }
 async function image(/** @type {string} */ format) {
   await start();
-  const raw = ketWithoutMech(ketWithoutPartials(await K.getKet())), gen = (/** @type {DrawKet} */ k) => indigo(() => K.generateImage(k, { outputFormat: "svg", backgroundColor: "255,255,255" }));
+  const raw = ketWithoutMech(ketWithoutPartials(await K.getKet(), K)), gen = (/** @type {DrawKet} */ k) => indigo(() => K.generateImage(k, { outputFormat: "svg", backgroundColor: "255,255,255" }));
   let svgText = null;
   if (labelsOn()) { try { svgText = addExportLabels(await (await gen(raw)).text(), JSON.parse(raw)); } catch (_) { svgText = null; } }   // real SVG text
   if (!svgText) svgText = await (await gen(ketWithLabels(raw))).text();                                                              // fallback: Ketcher text objects
@@ -712,6 +721,7 @@ async function doExport(/** @type {string} */ kind) {
     await start();
     if (K.editor.struct().isBlank()) { exwarn(I18N.t("draw.export.empty")); return false; }
     if (kind === "ket") { saveBlob(new Blob([await K.getKet()], { type: "application/json" }), exportName("ket")); if (window.toast) toast(I18N.t("draw.export.saved")); await Pulito.markSaved(); return true; }
+    if ((kind === "mol" || kind === "sdf") && variablesOf(K).length) { exwarn(I18N.t("draw.var.export")); return false; }   // a molfile holds one position; the .ket keeps the variable bond
     if (kind === "mol" || kind === "sdf") { await (await import("./disegno-esporta.js")).save(K, kind, Q("#ex-ion").value, exportName(kind), saveBlob); await Pulito.markSaved(); return true; }   // written by the Rust engine
     const clear = Q("#ex-nobg").checked && (kind === "png" || kind === "svg"), blob = await image(kind);
     if (!blob || !blob.size) throw new Error(I18N.t("draw.export.emptyImage"));
@@ -723,6 +733,9 @@ async function doExport(/** @type {string} */ kind) {
 // ONE «Export…» button opens a dialog: format (default .ket), then only the options that format has, the file name and Save
 const HINT = /** @type {Record<string, string>} */ ({ ket: "draw.export.ket.title", mol: "draw.export.mol.title", sdf: "draw.export.sdf.title" });
 function syncFmt() {
+  const vb = !!K && !!K.editor && variablesOf(K).length > 0;                   // MOL / SDF hold one position: grey, with the reason, while a variable bond is drawn
+  for (const o of /** @type {HTMLOptionElement[]} */ ([...Q("#ex-fmt").options])) if (o.value === "mol" || o.value === "sdf") { o.disabled = vb; o.title = vb ? I18N.t("draw.var.export") : ""; }
+  if (vb && Q("#ex-fmt").selectedOptions[0]?.disabled) Q("#ex-fmt").value = "ket";
   const f = Q("#ex-fmt").value; Q("#ex-bgrow").hidden = !(f === "png" || f === "svg"); Q("#ex-ionrow").hidden = f !== "sdf";   // Transparent: PNG and SVG only; the adduct of the SDF m/z
   Q("#ex-hint").textContent = HINT[f] ? I18N.t(HINT[f]) : ""; Q("#ex-hint").hidden = !HINT[f];
 }

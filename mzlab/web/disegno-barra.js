@@ -19,6 +19,9 @@ export const GROUPS = [
   { id: "charge", tool: null, tip: "draw.bar.charge", cols: 3, hide: ['[data-testid="charge-plus"]', '[data-testid="charge-minus"]'], items: [
     { id: "charge-plus", tip: "draw.bar.charge.plus" }, { id: "charge-minus", tip: "draw.bar.charge.minus" },
     { id: "radical", tip: "draw.bar.radical", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="3" y="19" font-size="16" font-family="sans-serif" fill="currentColor">C</text><circle cx="18" cy="6" r="2.6" fill="currentColor"/></svg>' }] },
+  // one item = a plain toggle button, no menu
+  { id: "variable", tool: null, tip: "draw.bar.variable", cols: 1, hide: [], items: [
+    { id: "variable", tip: "draw.bar.variable", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5.2 3v6L10 19l-5.2-3v-6z"/><path d="M10 13l6.2-10.2"/></svg>' }] },
 ];
 
 const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#ecedf0);--tpb-focus:#0b57d0}
@@ -36,7 +39,17 @@ const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#eced
 #tp-bar [role=menu][hidden]{display:none}
 @media (pointer:coarse){#tp-bar button{min-width:calc(40px / var(--ksz,1));min-height:calc(40px / var(--ksz,1))}}
 @media (prefers-reduced-motion:no-preference){#tp-bar button{transition:background .1s}}
-html.tp-rad [class*="StructEditor-module_canvas"] svg{cursor:crosshair!important}`;
+html.tp-rad [class*="StructEditor-module_canvas"] svg,html.tp-var [class*="StructEditor-module_canvas"] svg{cursor:crosshair!important}
+html.tp-var [class*="StructEditor-module_canvas"]{touch-action:none}`;
+
+/** the corner triangle of a button that opens a menu */
+function caret(/** @type {Document} */ d) {
+  const c = d.createElementNS("http://www.w3.org/2000/svg", "svg"); c.setAttribute("viewBox", "0 0 1000 1000"); c.setAttribute("class", "tpb-caret"); c.setAttribute("aria-hidden", "true");
+  c.innerHTML = '<path d="M876 751c0 71-58 129-129 129H201c-71 0-129-58-129-129L748 76c71 0 129 58 129 129v546z" fill="currentColor"/>';
+  return c;
+}
+/** a proxy button that is a plain toggle (one tool, no menu) */
+function toggle(/** @type {HTMLButtonElement} */ btn, /** @type {() => void} */ run) { btn.removeAttribute("aria-haspopup"); btn.removeAttribute("aria-expanded"); btn.onclick = run; }
 
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
@@ -78,7 +91,7 @@ export function mountBar(d, t, own = {}) {
       b.onclick = () => { press(it); v.cur = g.items.indexOf(it); closeAll(true); sync(); };
       menu.appendChild(b); return b;
     });
-    const v = { g, box, btn, menu, items, cur: 0 };
+    const v = { g, box, btn, menu, items, cur: 0 }; if (g.items.length === 1) { toggle(btn, () => { closeAll(); press(g.items[0]); sync(); }); box.append(btn); bar.appendChild(box); views.push(v); continue; }   // a single tool: the button itself toggles it
     // opening a group also selects its current tool (the one drawn on the button), so one click is enough to start drawing; the menu then offers the variants
     const open = (/** @type {number} */ at) => { closeAll(); if (!g.items[at].icon) press(g.items[at]); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); items[at].focus(); sync(); };
     btn.onclick = () => { if (menu.hidden) open(v.cur); else closeAll(); };
@@ -103,8 +116,9 @@ export function mountBar(d, t, own = {}) {
       const mine = v.g.items.findIndex(it => !!it.icon && on(it)), sel = mine >= 0 ? mine : v.g.items.findIndex(on);   // a tool of mzLab that is on wins
       if (sel >= 0) v.cur = sel;
       v.btn.replaceChildren(icon(v.g.items[v.cur]));
-      const caret = d.createElementNS("http://www.w3.org/2000/svg", "svg"); caret.setAttribute("viewBox", "0 0 1000 1000"); caret.setAttribute("class", "tpb-caret"); caret.setAttribute("aria-hidden", "true");
-      caret.innerHTML = '<path d="M876 751c0 71-58 129-129 129H201c-71 0-129-58-129-129L748 76c71 0 129 58 129 129v546z" fill="currentColor"/>'; v.btn.appendChild(caret);
+      v.btn.classList.toggle("tp-sel", sel >= 0); v.btn.setAttribute("aria-pressed", String(sel >= 0));
+      if (v.items.length === 1) continue;                               // a toggle: no caret, no menu
+      v.btn.appendChild(caret(d));
       v.btn.classList.toggle("tp-sel", sel >= 0); v.btn.setAttribute("aria-pressed", String(sel >= 0));
       v.items.forEach((b, i) => b.classList.toggle("tp-sel", i === sel));
     }
