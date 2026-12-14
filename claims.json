@@ -1,6 +1,7 @@
 {
   "ION-RATIO-SITE": {
     "branch": "claude/ion-ratio-site",
+    "checkout": "b6eb7d2943ed4ffa8b8680ba098cd1a1",
     "expires": 1797270991,
     "owner": "Claude",
     "paths": [
