@@ -52,6 +52,16 @@ try:
             tot = pg.evaluate("(async () => { const f = E.files[0], d = await getMdf(f.k, [0, 0.99], [100, 1000], f.lv); return d.y.reduce((a, b) => a + b, 0); })()")
             assert tot > 0, tot
         step("«mdf 0.00-0.99 m/z 100-1000»: a row draws the filtered chromatogram in an XIC panel", mdf)
+        def inspec():
+            c = pg.evaluate("""()=>{const p=E.panels.find(q=>q.type==='chrom'&&q._a),r=p.cv.getBoundingClientRect();return {px:r.left+r.width/2,py:r.top+r.height/2}}""")
+            pg.mouse.dblclick(c["px"], c["py"]); wait_for_js(pg, "E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data.length)"); wait_for_js(pg, "E.panels.filter(p => p.type === 'spec' && p._a && p._a.data && p._a.data.length).length >= 2")
+            m = pg.evaluate("(()=>{const d=ricSpec()._a.data[0].d;let j=0;d.y.forEach((v,i)=>{if(v>d.y[j])j=i});return d.mz[j]})()")
+            opn()
+            typ(f"m/z {m + 0.0003:.4f}", "of the base peak")
+            t = rows(); assert "In this spectrum" in t.replace("IN THIS SPECTRUM", "In this spectrum") and "100 % of the base peak" in t, t
+            typ("m/z 12.3456", "no peak in the window")
+            pg.keyboard.press("Escape")
+        step("«m/z» of the open spectrum: its nearest peak, error and share of the base peak", inspec)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()
