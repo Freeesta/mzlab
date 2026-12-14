@@ -33,6 +33,7 @@ impl Sheet {
     /// Text with `;` between cells, UTF-8, «\n» line ends; a cell with `;`, a quote or a line break goes between quotes; missing cells are empty.
     pub fn csv(&self) -> String {
         let q = |s: &str| {
+            let s = &*mzlab_core::csv_safe::safe_cell(s);
             if s.contains([';', '"', '\r', '\n']) {
                 format!("\"{}\"", s.replace('"', "\"\""))
             } else {
