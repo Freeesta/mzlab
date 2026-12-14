@@ -200,7 +200,7 @@ See also: `tp.generate`, [`mol parent`](#mol-parent), [`mol link`](#mol-link).
 
 ## `mol sel`
 
-Masses, atoms, rings of a selection.
+Masses, atoms, rings.
 
 ```
 mzlab-cli mol sel REQUEST.json|-

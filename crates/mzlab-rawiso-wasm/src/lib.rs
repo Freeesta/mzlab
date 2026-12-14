@@ -3,9 +3,12 @@
 //! `.wasm` of its own, so that `raw` and `rawxic` keep their size; fetched by the worker of the engine on the first request (`load("rawiso")` of
 //! `mzlab/web/rust-raw.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
+use std::cell::RefCell;
+
 use js_sys::{Function, Uint8Array};
-use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::routes::{Query, Routes};
+use mzlab_core::routes_held::Held;
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
@@ -55,16 +58,52 @@ impl ReadAt for JsReader {
     }
 }
 
+thread_local! {
+    /// The index of the last request, kept open for the next request on the same file (`mzlab_core::routes_held`).
+    static HELD: RefCell<Held<JsReader>> = RefCell::default();
+}
+
+/// `route` over the index of `size` bytes read by `read`, `pol` as the engine's `set_polarity` (0 = every section). `key`, the page's name for the index
+/// (changed when it is rebuilt), keeps it open for the next request; none opens it for this one only. Not inlined: one copy holds the index reader.
+#[inline(never)]
+fn answer(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+    route: Route,
+) -> Result<String, JsValue> {
+    let pol = [1, -1].contains(&pol).then_some(pol as i8);
+    HELD.with_borrow_mut(|h| {
+        h.answer(key, size as u64, JsReader(read), pol, |r| {
+            route(r, &Query::parse(query))
+        })
+    })
+    .map(Option::unwrap_or_default)
+    .map_err(|e| error_json(&e))
+}
+
+/// A route of `Routes` that answers a query.
+type Route = fn(&mut Routes<JsReader>, &Query) -> mzlab_core::Result<Option<String>>;
+
+/// Lets the held index go: the page removed or replaced its file.
+#[wasm_bindgen]
+pub fn forget() {
+    HELD.with_borrow_mut(Held::forget);
+}
+
 /// `api/rawiso?mz=M&rt=A,B[&formula=..&adduct=..&bin=nominal&ms_level=..&mz_offset=..&<threshold>=..]` (`Routes::raw_isotopes_route`) over the `.mzidx` of `size`
 /// bytes read by `read`: `{members, "result":{..}}`, the bytes `mzlab-cli raw isotopes` prints per sample; `pol` as the engine's `set_polarity` (0 = every section).
 #[wasm_bindgen]
-pub fn raw_isotopes(size: f64, read: Function, pol: i32, query: &str) -> Result<String, JsValue> {
-    let mut r = Routes::new(Index::open(JsReader(read), size as u64).map_err(|e| error_json(&e))?);
-    r.pol = [1, -1].contains(&pol).then_some(pol as i8);
-    let out = r
-        .raw_isotopes_route(&Query::parse(query))
-        .map_err(|e| error_json(&e))?;
-    Ok(out.unwrap_or_default())
+pub fn raw_isotopes(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+) -> Result<String, JsValue> {
+    answer(size, read, pol, query, key, Routes::raw_isotopes_route)
 }
 
 /// The figure of `raw profile` (`rawprofile_fig::figure_text`): the SVG of a `raw-profile/1` text (the answer of `raw_profile` of the `.wasm`

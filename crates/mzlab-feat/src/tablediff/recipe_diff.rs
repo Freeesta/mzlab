@@ -66,20 +66,26 @@ pub fn differ(a: &str, b: &str) -> Vec<(String, Option<String>, Option<String>)>
         return Vec::new();
     }
     let (fa, fb) = (flat(a), flat(b));
-    let mut first_b = std::collections::BTreeMap::new();
-    for (k, v) in &fb {
-        first_b.entry(k).or_insert(v);
-    }
-    let keys_a: std::collections::BTreeSet<_> = fa.iter().map(|(k, _)| k).collect();
+    let index = |rows: &[(String, String)]| {
+        use crate::sortc::SortC;
+        let mut order: Vec<usize> = (0..rows.len()).collect();
+        order.sortc_by(|&i, &j| rows[i].0.cmp(&rows[j].0).then(i.cmp(&j)));
+        order
+    };
+    let first = |rows: &[(String, String)], order: &[usize], key: &str| {
+        let pos = order.partition_point(|&i| rows[i].0.as_str() < key);
+        order.get(pos).copied().filter(|&i| rows[i].0 == key)
+    };
+    let (ia, ib) = (index(&fa), index(&fb));
     let mut out = Vec::new();
     for (k, v) in &fa {
-        let w = first_b.get(k).copied().cloned();
+        let w = first(&fb, &ib, k).map(|i| fb[i].1.clone());
         if w.as_deref() != Some(v.as_str()) {
             out.push((k.clone(), Some(v.clone()), w));
         }
     }
     for (k, v) in &fb {
-        if !keys_a.contains(k) {
+        if first(&fa, &ia, k).is_none() {
             out.push((k.clone(), None, Some(v.clone())));
         }
     }

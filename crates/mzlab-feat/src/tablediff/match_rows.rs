@@ -88,7 +88,8 @@ fn links<'a>(
         .filter(move |&j| (b.rt[j] - a.rt[i]).abs() <= p.rt_tol * k)
         .filter(move |&j| match (q3(a, i), q3(b, j)) {
             (Some(x), Some(y)) => (x - y).abs() <= tol(p, x, k),
-            _ => true,
+            (None, None) => true,
+            _ => false,
         })
 }
 
@@ -237,4 +238,25 @@ pub fn groups(
     let key = |g: &Group| g.a.first().map_or_else(|| (1, g.b[0]), |&i| (0, i));
     out.sortc_by_key(key);
     out
+}
+
+#[test]
+fn an_ion_is_not_an_mrm_transition_even_with_the_same_q1() {
+    let ion = Aligned {
+        mz: vec![200.0],
+        rt: vec![5.0],
+        ..Aligned::default()
+    };
+    let transition = Aligned {
+        q3: vec![100.0],
+        ..ion.clone()
+    };
+    let params = Params {
+        allow_other_files: true,
+        ..super::DEFAULT
+    };
+    for (a, b) in [(&ion, &transition), (&transition, &ion)] {
+        assert_eq!(links(a, 0, b, &[0], &params, 1.0).count(), 0);
+        assert_eq!(links(a, 0, a, &[0], &params, 1.0).count(), 1);
+    }
 }

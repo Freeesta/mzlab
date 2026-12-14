@@ -74,7 +74,7 @@
   }
   async function clearCache() {
     try {
-      const pool = await st.ctx.pool(), mod = await import(URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-run.js"]], { type: "text/javascript" })));
+      const pool = await st.ctx.pool(), mod = await import(new URL("mzfinder/feat-run.js", window.QTOOLS.ctx.base).href);
       msg(`Cache cleared (${((pool.fs ? await mod.clearDetectCache(pool) : 0) / 1048576).toFixed(1)} MB)`);
     } catch (e) { msg(st.ctx.msg(e.key || "error.featFailed", e.params), true); }
   }
@@ -85,7 +85,7 @@
     if (!st.cs || st.block) return msg(st.block || "The roles and times are not ready.", true);
     st.busy = true; st.gated = st.ctx.gate().ok; $("#pipe-run-go").disabled = $("#pipe-again").disabled = true; $("#pipe-res").innerHTML = "";
     try {
-      const pool = await st.ctx.pool(), url = URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-run.js"]], { type: "text/javascript" })), mod = await import(url);
+      const pool = await st.ctx.pool(), url = new URL("mzfinder/feat-run.js", window.QTOOLS.ctx.base).href, mod = await import(url);
       const recipe = op ? op.recipe : st.ctx.recipe(), parent = await parentOf(files);
       const out = await mod.runFeatPipeline(pool, { files, recipe, parent, onPhase: p => msg(p.state === "start" ? p.phase + "..." : "") });
       st.pair = null; window.PIPEPOL = null;
@@ -103,7 +103,7 @@
   const fail = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return Object.assign(new Error(j ? j.error_key : String(e && e.message || e)), j ? { key: j.error_key, params: j.params } : {}); };
   async function loadRoles() {
     try {
-      if (!st.R) { const url = URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["finder-ruoli.js"]], { type: "text/javascript" })); st.R = await import(url); }
+      if (!st.R) { const url = new URL("mzfinder/finder-ruoli.js", window.QTOOLS.ctx.base).href; st.R = await import(url); }
       if (window.MZLAB_DESKTOP) { const pool = await st.ctx.pool(); st.call = (op, j) => pool.samples(op, j); }     // the app: the native route finder/samples
       else { const m = await /** @type {any} */ (window).PIPEQC.engine(window.QTOOLS.ctx.base); st.call = (op, j) => { try { return m.samples(op, j); } catch (e) { throw fail(e); } }; }
       st.cs = await st.R.build(st.call, st.files, typeof NB !== "undefined" ? NB : null);

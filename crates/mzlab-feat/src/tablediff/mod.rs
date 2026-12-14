@@ -244,7 +244,12 @@ pub fn table_diff<A: ReadAt, B: ReadAt>(
     let (mut sa, mut sb) = (a.shas.clone(), b.shas.clone());
     sa.sortc();
     sb.sortc();
-    let same = sa == sb && !sa.is_empty();
+    // Matching metadata prefixes alone do not identify all area columns.
+    let same = sa.len() == a.t.n_files
+        && sb.len() == b.t.n_files
+        && !sa.is_empty()
+        && sa.iter().all(|id| !id.trim().is_empty())
+        && sa == sb;
     if !same && !p.allow_other_files {
         return Err(Error::new("err.tablediff.files")
             .with("a", a.shas.len())

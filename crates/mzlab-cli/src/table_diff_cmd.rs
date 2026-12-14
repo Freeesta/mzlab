@@ -1,5 +1,5 @@
 //! `mzlab-cli table diff`: what changed between two feature tables of the same files (`tablediff/1` or its CSV). One engine,
-//! `mzlab_feat::tablediff::table_diff`: the same bytes as the export `table_diff` of the `table` `.wasm` and the app route `feat/tablediff`.
+//! `mzlab_feat::tablediff::table_diff`: the same bytes as the export `table_diff` of the `table` `.wasm` and the app route `feat/table (kind=diff)`.
 
 use mzlab_core::error::Error;
 

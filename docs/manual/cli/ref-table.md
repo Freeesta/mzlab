@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Features vs reference and blank.
+Each feature vs reference and blank.
 
 ```
 mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
@@ -274,7 +274,7 @@ See also: [`table pair`](#table-pair), [`table row`](#table-row).
 
 ## `table diff`
 
-Compare rows.
+Two tables, row by row.
 
 ```
 mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]

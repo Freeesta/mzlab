@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "tablediff/1",
  "title": "tablediff/1: what changed between two feature tables of the same files, row by row",
- "description": "The answer of `mzlab-cli table diff`, of `table_diff` of the table .wasm and of the app route `feat/tablediff`, byte for byte. Rows of A and B are linked when m/z (ppm, never below `da`) and RT (and Q3 on an MRM table) agree; linked rows form one group and the shape of the group gives its class; a group is never cut by picking one partner. Every row of both tables is in exactly one group. Nothing is changed in either table. Code: crates/mzlab-feat/src/tablediff/.",
+ "description": "The answer of `mzlab-cli table diff`, of `table_diff` of the table .wasm and of the app route `feat/table (kind=diff)`, byte for byte. Rows of A and B are linked when m/z (ppm, never below `da`) and RT (and Q3 on an MRM table) agree; linked rows form one group and the shape of the group gives its class; a group is never cut by picking one partner. Every row of both tables is in exactly one group. Nothing is changed in either table. Code: crates/mzlab-feat/src/tablediff/.",
  "type": "object",
  "additionalProperties": false,
  "required": [

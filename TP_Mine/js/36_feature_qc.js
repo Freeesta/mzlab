@@ -149,7 +149,7 @@
   async function openNative(/** @type {any} */ a) {
     const bytes = /** @type {Uint8Array} */ (a.bytes), size = bytes.length, sha0 = await G.UNT.sha256Hex(bytes);
     let sha = sha0, gate = Promise.resolve();
-    const url = URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-desktop-pool.js"]], { type: "text/javascript" }));
+    const url = new URL("mzfinder/feat-desktop-pool.js", window.QTOOLS.ctx.base).href;
     const mod = await import(url), pool = mod.createDesktopPool();
     /** @type {(kind: string, p: Record<string, any>) => Promise<string>} */ const T = (kind, p) => pool.table(kind, p);       // its errors carry `key` and `params`
     // a table the app did not build (a Flow result, a file from disk) is handed to it once, by its SHA-256; the table of the last Pipeline step is already there

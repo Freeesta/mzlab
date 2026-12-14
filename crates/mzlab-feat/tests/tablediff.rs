@@ -1,5 +1,5 @@
 //! `table diff` (`tablediff/1`): two synthetic tables of the same five files (one blank, four samples) holding one case of each class, with a recipe
-//! value changed; the committed tables and outputs are the shared golden of the engine, the CLI (`table diff`), the app (`feat/tablediff`) and the
+//! value changed; the committed tables and outputs are the shared golden of the engine, the CLI (`table diff`), the app (`feat/table (kind=diff)`) and the
 //! `table` `.wasm` (`tests/test_tablediff_wasm.py`). `MZLAB_UPDATE_TABLEDIFF=1 cargo test -p mzlab-feat --test tablediff` rewrites them.
 mod version_free;
 use version_free::version_free;
@@ -387,4 +387,25 @@ fn unmeasured_is_not_a_drop_in_area_but_absence_is() {
     t.state[0] = CELL_ABSENT;
     let doc = diff(&full, &encode(&t), "", "", false).unwrap();
     assert!(doc.contains(r#""area_change":{"pairs":1,"median_pct":-33.33}"#));
+}
+
+#[test]
+fn incomplete_identities_do_not_prove_the_same_files() {
+    let t = table(&[(200.0, 5.0, [100.0; 5])]);
+    for inputs in [
+        vec![("only-one".into(), String::new())],
+        vec![(String::new(), String::new()); 5],
+    ] {
+        let o = Origin {
+            inputs,
+            ..Origin::default()
+        };
+        let bytes = write_table(&t, &Recipe::default(), &o);
+        assert_eq!(
+            diff(&bytes, &bytes, "", "", false).unwrap_err().key,
+            "err.tablediff.files"
+        );
+        let doc = diff(&bytes, &bytes, r#"{"allow_other_files":1}"#, "", false).unwrap();
+        assert!(doc.contains(r#""same_files":false"#));
+    }
 }
