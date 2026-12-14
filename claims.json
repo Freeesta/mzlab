@@ -43,6 +43,7 @@
   },
   "FEEDBACK-WORKER-ORG": {
     "branch": "claude/feedback-worker-mzcommons",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "expires": 1797301145,
     "owner": "Claude",
     "paths": [
