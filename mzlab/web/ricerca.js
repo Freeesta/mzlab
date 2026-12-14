@@ -181,6 +181,16 @@ async function ricMembers(/** @type {number[]} */ mzs, /** @type {boolean} */ hr
   if (!ricHasScans() || !mzs.length) return [];
   try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.members(mzs, hr)); } catch (_) { return []; }
 }
+/** The help notes a question finds (ricerca-aiuto.js, loaded on demand): only a text of two words or more, or «cite». */
+async function ricHelp(/** @type {string} */ q) {
+  const t = q.trim();
+  if (!(t.split(/\s+/).length >= 2 || /^(cite|citation|bibtex)$/i.test(t)) || /^[\d\s.,+\-]+$/.test(t)) return [];
+  try {
+    await loadScript("ricerca-aiuto.js");
+    const rows = /** @type {RicRow[]} */ (RICHELP.rows(t, EH, ricT("pal.k.help"), RIC_ICON.ext, ricCopy));
+    return rows.length ? [{ id: "help", title: ricT("pal.res.help"), rows }] : [];
+  } catch (_) { return []; }
+}
 /** @param {any} res  @returns {Promise<RicGroup[]>} */
 async function ricGroups(res) {
   /** @type {RicGroup[]} */
@@ -202,7 +212,7 @@ async function ricRisultati(q) {
       return { kind: "jump", groups: await RICFRAG.groups(r0 && r0.ms2 ? r0.ms2 : q) };
     }
     const r = await ricAsk(q.trim());
-    if (r) return { kind: r.kind, groups: await ricGroups(r) };
+    if (r) return { kind: r.kind, groups: [...(await ricGroups(r)), ...(await ricHelp(q))] };
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }
