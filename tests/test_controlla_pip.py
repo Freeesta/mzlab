@@ -26,4 +26,4 @@ def test_called_workflow_is_checked(tmp_path):
     (wf / "release.yml").write_text("jobs:\n  a:\n    uses: ./.github/workflows/b.yml\n  c:\n    steps:\n      - run: python -m pip install --require-hashes -r tools/requirements-ci.txt && echo ok\n")
     (wf / "b.yml").write_text("jobs:\n  b:\n    steps:\n      - run: python -m pip install numpy\n")
     (wf / "test.yml").write_text("      - run: pip install pytest\n")
-    assert c.unpinned(tmp_path) == [".github/workflows/b.yml:4: pip install numpy"]
+    assert [x.replace("\\", "/") for x in c.unpinned(tmp_path)] == [".github/workflows/b.yml:4: pip install numpy"]  # Windows paths

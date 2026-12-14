@@ -67,6 +67,13 @@
             "number",
             "null"
           ]
+        },
+        "fwhm_da": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Full width at half height of the highest paired profile peak that is not saturated, Da; null on centroids."
         }
       }
     },
@@ -181,6 +188,10 @@
               "null"
             ],
             "description": "100 x d_rel / rel_theo."
+          },
+          "saturated": {
+            "type": "boolean",
+            "description": "Only when the request gave `saturation`: the observed peak is at or above it, so the stick is left out of the scale and of the intensity score (its mass term still counts)."
           }
         }
       }
@@ -305,7 +316,8 @@
           "key": {
             "enum": [
               "warn.iso.fit.noMono",
-              "warn.iso.fit.fewSticks"
+              "warn.iso.fit.fewSticks",
+              "warn.iso.fit.saturated"
             ]
           },
           "mz": {
@@ -313,6 +325,10 @@
           },
           "found": {
             "type": "integer"
+          },
+          "n": {
+            "type": "integer",
+            "description": "warn.iso.fit.saturated: the saturated sticks."
           }
         }
       }

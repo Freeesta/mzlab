@@ -114,7 +114,8 @@ const BARRA = (() => {
     { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", needs: "msn", run: () => pick("scan", "alb") },
     { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", needs: "infOne", run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
-    { id: "iso", item: "form", ic: () => ICONS.iso, panel: "iso", run: () => pick("form", "iso") },
+    // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
+    { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
     { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
@@ -162,9 +163,11 @@ const BARRA = (() => {
   const byId = id => CMD.find(c => c.id === id);
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
   const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && e.offsetParent !== null; };
+  const isoSpec = () => (E.active && E.active.type === "spec" && E.panels.includes(E.active) ? E.active : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"));
+  const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inData() && c.lr();
   /** @param {Bag} c @returns {boolean} */
-  const visible = (c, any = false) => (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inData())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
-  const why = (/** @type {Bag} */ c) => ((c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t("why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
+  const visible = (c, any = false) => lrOk(c) || (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inData())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
+  const why = (/** @type {Bag} */ c) => (!lrOk(c) && (c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t("why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
   const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
   const onBar = (/** @type {Bag} */ c) => visible(c) && (!c.onBar || !!c.onBar());

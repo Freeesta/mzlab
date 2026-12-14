@@ -72,8 +72,6 @@
   "hr.notice": "Temporary notice at the bottom; {files} = file names.",
   "hr.iso.widthDef": "Peak width in the isotope profile legend; {def} = percentage of the height at which it is measured.",
   "hr.iso.res": "Resolution in the isotope profile legend.",
-  "hr.iso.legend": "Entry of the legend below the spectrum; {formula} and {adduct} = already formatted HTML, {w} = width/resolution (with a leading space or empty), {obs} = observed offset or the hr.iso.noPeak sentence.",
-  "hr.iso.noPeak": "{tol} = tolerance in ppm, {mz} = expected m/z.",
   "hr.iso.width": "Peak width in the isotope profile legend; {v} = value, {unit} = ppm or Da.",
   "feat.err.lines": "Error below the ion list. {n} = invalid lines, {list} = numbers of the first lines.",
   "feat.err.many": "Error: list too long, not measured. {n} = ions in the list, {max} = maximum number of ions at a time.",

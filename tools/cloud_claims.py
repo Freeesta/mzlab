@@ -1,8 +1,10 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 import uuid
 
@@ -10,6 +12,12 @@ import pr_queue
 
 REF = "refs/heads/agent-claims"
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_SLOTS = 12  # active tasks; MZLAB_CLAIM_SLOTS overrides
+
+
+def coordinator():
+    """The coordinator owner name. Default Claude; MZLAB_COORDINATOR overrides it."""
+    return os.environ.get("MZLAB_COORDINATOR", "Claude")
 
 
 def git(*args, data=None):
@@ -36,13 +44,16 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     paths = pr_queue.validate(paths)
     if task in claims or any(c["branch"] == branch for c in claims.values()):
         raise SystemExit("Existing assignment. Reconcile before reassigning.")
-    busy = list(pr_queue.conflicts(paths, prs))
-    busy.extend(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
+    # Open PRs of other branches are only a warning. Active reservations of others block.
+    for line in pr_queue.conflicts(paths, prs):
+        print("Warning: overlap with open PR " + line, file=sys.stderr)
+    busy = list(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
     if busy:
         raise SystemExit("Overlap with " + " / ".join(busy))
-    workers = sum(c["owner"] != "Codex" for c in claims.values())
-    if len(claims) >= 3 or (owner != "Codex" and workers >= 2):
-        raise SystemExit("Three slots occupied. Check pending reviews.")
+    # Slots count tasks, not agents. Expired leases free their slot. The coordinator always fits.
+    active = sum(c["expires"] > time.time() for c in claims.values())
+    if owner != coordinator() and active >= int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS)):
+        raise SystemExit("All task slots occupied. Check pending reviews.")
     claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), expires=int(time.time()) + hours * 3600)
 
 
@@ -92,7 +103,7 @@ def main():
         if not a.owner or not a.branch:
             parser.error("--owner and --branch required")
         git("check-ref-format", "--branch", a.branch)
-        reserve(claims, a.task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files())
+        reserve(claims, a.task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files(a.branch))
     else:
         if a.task not in claims:
             parser.error("Unknown task")

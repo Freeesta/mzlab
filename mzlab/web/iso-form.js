@@ -66,11 +66,11 @@ async function isoFormRead(b, hr) {
   if (rv !== "" && x >= 0) { if (mode === "R") o.R = x; else if (x > 0) o.fw = { mode, v: x }; }
   return o;
 }
-/** Draws the pattern `o` on the spectrum panel: over the spectrum through the engine's comparison (iso-overlay.js); a charge distribution and «Replace»
- *  are still the simulation of hr.js. Throws what the engine refuses. @param {any} sp @param {any} o @param {boolean} only */
+/** Draws the pattern `o` on the spectrum panel: over the spectrum through the engine's comparison (iso-overlay.js, a charge distribution included);
+ *  «Replace» is still the simulation of hr.js. Throws what the engine refuses. @param {any} sp @param {any} o @param {boolean} only */
 async function isoFormApply(sp, o, only) {
   sp.isoLast = o;
-  if (!only && !(o.cd && (o.cd.z0 > 1 || o.cd.hw > 0))) { await loadScript("iso-overlay.js"); await ISOOVER.set(sp, { ...o, only: false }); return true; }
+  if (!only) { await loadScript("iso-overlay.js"); await ISOOVER.set(sp, { ...o, only: false }); return true; }
   const pat = await HR.isoPat(o, 0);
   COMMANDS.run("spec.isotopes", sp, () => { sp.iso = { ...o, only: !!only }; sp.zoom = [pat[0].mz - 4, pat[pat.length - 1].mz + 4]; });
   /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(sp); return true;

@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 
 ## `msn graph`
 
-Fragmentation graph of an MSn infusion.
+Fragment graph of an MSn infusion.
 
 ```
 mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
@@ -30,7 +30,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn complete`
 
-Graph with the missing nodes added.
+Graph plus missing nodes.
 
 ```
 mzlab-cli msn complete GRAPH.json ...
@@ -82,7 +82,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib add`
 
-Add an infusion to the MSn library.
+Add infusion to MSn library.
 
 ```
 mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
@@ -128,7 +128,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib export`
 
-Export the library spectra.
+Export library spectra.
 
 ```
 mzlab-cli msn lib export LIB.json
@@ -152,7 +152,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Search the library of MSn trees.
+Search the MSn tree library.
 
 ```
 mzlab-cli msn lib search ...
@@ -177,7 +177,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn rules`
 
-Fragment rules vs library spectra.
+Fragment rules vs library.
 
 ```
 mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]

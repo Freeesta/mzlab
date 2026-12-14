@@ -156,6 +156,9 @@ fn stage(p: &Precursore) -> Stage {
         .iter()
         .map(|(a, n)| term(a, n, "", None))
         .collect();
+    if activation.is_empty() {
+        activation.push(term("MS:1000044", "dissociation method", "", None));
+    }
     if let Some((a, v)) = &p.energy
         && let Some((n, ua, un)) = spectrum::energy_term(a)
     {

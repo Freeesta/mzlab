@@ -294,8 +294,6 @@ I18N.add("en", {
   "hr.iso.width": "(width {v} {unit})",
   "hr.iso.widthDef": "(width {v} {unit} at {def}%)",
   "hr.iso.res": "(R {R} at m/z 200)",
-  "hr.iso.legend": "theoretical profile {formula} {adduct}{w}{obs}",
-  "hr.iso.noPeak": "(no peak observed within {tol} ppm of m/z {mz})",
   "files.prec.row": "Precursor m/z {mz}",
   "gradient.err.point": "Invalid gradient point: time {t}, %B {b} (%B goes from 0 to 100).",
   "gradient.err.few": "At least two points are needed.",

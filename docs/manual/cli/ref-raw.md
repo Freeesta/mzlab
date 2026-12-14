@@ -24,6 +24,7 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 | `--tic` | bool | TIC |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
+| `--scan` | string | scan number |
 
 Output: JSON, schema `raw-info/1`.
 
@@ -33,7 +34,7 @@ See also: `file info`, [`raw cache`](#raw-cache), `trace xic`.
 
 ## `raw cache`
 
-Build or check index cache entries.
+Build or check the index cache.
 
 ```
 mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]
@@ -104,7 +105,7 @@ See also: `file method`, [`raw info`](#raw-info), `trace chrom`.
 
 ## `raw xic`
 
-Peak, trace or nothing at a mass, time.
+Peak or trace at a mass and time.
 
 ```
 mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]

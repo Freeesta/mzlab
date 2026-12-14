@@ -122,6 +122,10 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
   };
   const tools = toolsOf("tools-demo-1.json");
   assert.equal(tools.length, 12);
+  assert.deepEqual(s.allow.tools, [
+    "c72be960c254b917d51aff2d30bb855f3f1b3d8b9389141e135f68c25d630eff",
+    "94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2",
+  ]);
   // the whole catalog (flow_run, code_export, ui_show...) is not the demo's
   await refused(s, post(orchestratorBody({ tools: toolsOf("tools-1.json") })), 400, "err.llm.proxy.body", "tools");
   // the caps of the allow-list are the demo_* limits of the roles file

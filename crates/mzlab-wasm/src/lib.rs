@@ -8,7 +8,7 @@ mod xicbin; mod labels; mod background_cr; mod info; mod diff; mod items; mod me
 use js_sys::{Function, Uint8Array};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::{analysis, budget::MemBudget, mzidx, mzml, peakq, peaks};
+use mzlab_core::{analysis, budget::MemBudget, mzidx, mzml};
 pub(crate) use mzlab_core::coalesce::Accorpa;
 use std::collections::HashMap;
 use std::io::Write;
@@ -570,97 +570,32 @@ pub fn prepare_upload(size: f64, read: Function, name: &str, sha256: Option<Stri
     Ok(out)
 }
 
-/// Fields per peak written by `detect_peaks`: apex, lo, hi, area, height, snr, scans, gaussian, asymmetry (NaN = not measurable), noise score.
-pub const PEAK_FIELDS: usize = 10;
+/// Numbers per peak written by `detect_peaks` (`mzlab_core::peakq::page_kernels`, one body with the app's `rpc` op `peaks`).
+pub use mzlab_core::peakq::page_kernels::PEAK_FIELDS;
 
-fn put_peak(rt: &[f64], y: &[f64], noise: f64, p: &peaks::Peak, out: &mut [f64]) {
-    let q = peakq::quality(rt, y, p.lo, p.hi, noise);
-    out[..PEAK_FIELDS].copy_from_slice(&[
-        p.apex_i as f64,
-        p.lo as f64,
-        p.hi as f64,
-        p.area,
-        p.height,
-        p.snr,
-        p.n_scans as f64,
-        q.gaussian,
-        q.asymmetry.unwrap_or(f64::NAN),
-        q.noise_score,
-    ]);
-}
-
-/// Peaks of a trace (RT in minutes, intensities) into `out` as records of `PEAK_FIELDS` numbers, highest first. `mode` 0 = CWT,
-/// 1 = prominence + local minimum. Returns the number of peaks written (those that fit).
+/// Peaks of a trace into `out` as records of `PEAK_FIELDS` numbers (`page_kernels::detect_peaks`); returns how many were written.
 #[wasm_bindgen]
 pub fn detect_peaks(rt: &[f64], y: &[f64], mode: u8, out: &mut [f64]) -> u32 {
-    let n = rt.len().min(y.len());
-    let (rt, y) = (&rt[..n], &y[..n]);
-    let found = if mode == 1 {
-        peakq::detect_prominence(rt, y, peakq::ProminenceParams { local_snr: 5.0, ..Default::default() })
-    } else {
-        peaks::detect_peaks(rt, y, peaks::Params::default())
-    };
-    let noise = peaks::noise_level(y);
-    let room = out.len() / PEAK_FIELDS;
-    for (i, p) in found.iter().take(room).enumerate() {
-        put_peak(rt, y, noise, p, &mut out[i * PEAK_FIELDS..]);
-    }
-    found.len().min(room) as u32
+    mzlab_core::peakq::page_kernels::detect_peaks(rt, y, mode, out)
 }
 
-/// Every peak whose apex is between `x0` and `x1` (minutes), by RT, into `out` as `[lo, hi, baseline at lo, baseline at hi, area]` (indices,
-/// counts, counts x s; counts x min when `area_unit` is 1, as `mzlab-cli peak auto --set area_unit=min`): the one-click integration of
-/// high-resolution traces (`peakq_auto`). `smooth` = Savitzky-Golay window of the apex picking (points), `snr` = prominence over the noise
-/// (`AutoParams::from_dialog`). Returns the number of peaks written.
+/// The one-click integration of high-resolution traces into `out` (`page_kernels::auto_integrate`); returns how many peaks were written.
 #[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
 pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, smooth: u32, snr: f64, area_unit: f64, out: &mut [f64]) -> u32 {
-    let p = mzlab_core::peakq_auto::AutoParams::from_dialog(smooth as usize, snr);
-    let found = mzlab_core::peakq_auto::auto_integrate(rt, y, x0, x1, p);
-    let room = out.len() / 5;
-    let f = mzlab_core::area_unit::AreaUnit::from_number(Some(area_unit)).factor();
-    for (i, k) in found.iter().take(room).enumerate() {
-        out[5 * i..5 * i + 5].copy_from_slice(&[k.lo as f64, k.hi as f64, k.base_lo, k.base_hi, k.area * f]);
-    }
-    found.len().min(room) as u32
+    mzlab_core::peakq::page_kernels::auto_integrate(rt, y, x0, x1, smooth, snr, area_unit, out)
 }
 
-/// Limits (min) of the peak at time `at` on a low-resolution trace into `out[0..2]` (`peakq_lr`, the page's `autoEdges`): `params` = the 5 numbers
-/// of `LrParams::from_dialog`. Returns 2, or 0 when the peak is under the S/N threshold or the arguments do not fit.
+/// Limits of the low-resolution peak at `at` into `out[0..2]` (`page_kernels::lr_edges`); 2, or 0.
 #[wasm_bindgen]
 pub fn lr_edges(rt: &[f64], y: &[f64], at: f64, mrm: bool, params: &[f64], out: &mut [f64]) -> u32 {
-    let Some(pk) = mzlab_core::peakq_lr::LrParams::from_dialog(params) else { return 0 };
-    let n = rt.len().min(y.len());
-    if out.len() < 2 || n == 0 {
-        return 0;
-    }
-    match mzlab_core::peakq_lr::lr_edges(&rt[..n], &y[..n], at, 0.0, mrm, &pk) {
-        Some((a, b)) => {
-            out[0] = a;
-            out[1] = b;
-            2
-        }
-        None => 0,
-    }
+    mzlab_core::peakq::page_kernels::lr_edges(rt, y, at, mrm, params, out)
 }
 
-/// Quality of the peak between the indices `lo` and `hi` of a trace: `[gaussian, asymmetry (NaN = not measurable), noise score]` into `out`;
-/// the noise of the whole trace is worked out here. Returns 3, or 0 if the arguments do not fit.
+/// Quality of the peak between `lo` and `hi` into `out[0..3]` (`page_kernels::peak_quality`); 3, or 0.
 #[wasm_bindgen]
 pub fn peak_quality(rt: &[f64], y: &[f64], lo: u32, hi: u32, out: &mut [f64]) -> u32 {
-    let n = rt.len().min(y.len());
-    if out.len() < 3 || lo as usize >= hi as usize || hi as usize >= n {
-        return 0;
-    }
-    let q = peakq::quality(
-        &rt[..n],
-        &y[..n],
-        lo as usize,
-        hi as usize,
-        peaks::noise_level(&y[..n]),
-    );
-    out[..3].copy_from_slice(&[q.gaussian, q.asymmetry.unwrap_or(f64::NAN), q.noise_score]);
-    3
+    mzlab_core::peakq::page_kernels::peak_quality(rt, y, lo, hi, out)
 }
 
 fn write_trace(rt: &[f64], y: &[f64], px: u32, out: &mut [f64]) -> u32 {

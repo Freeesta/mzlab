@@ -52,7 +52,7 @@ def parse(body: str) -> dict | None:
             target.extend(task_list(m.group(2)))
     prompts = set()
     for m in re.finditer(r"^###\s+`?(" + TASK + r")`?\s*$(.*?)(?=^###\s|\Z)", sec, re.S | re.M):
-        if "Read docs/coda/BRIEF.md" in m.group(2):
+        if "Read docs/agenti/issue-workflow.md" in m.group(2):
             prompts.add(m.group(1))
     return {"ids": ids, "refs": refs, "remove": remove, "add": add, "prompts": prompts}
 

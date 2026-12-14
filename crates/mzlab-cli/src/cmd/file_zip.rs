@@ -1,6 +1,7 @@
 //! `file unzip`: the mass-spectrometry files of a `.zip` (docs/agenti/zip-open.md). Its own table so the `file` table keeps its size.
 
 use super::Entry;
+#[cfg(target_family = "wasm")]
 use crate::Outcome;
 
 #[cfg(not(target_family = "wasm"))]
