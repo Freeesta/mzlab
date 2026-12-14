@@ -1,20 +1,4 @@
 {
-  "APP-FULLSCREEN": {
-    "branch": "codex/app-fullscreen",
-    "checkout": "0369d4f20379401eb7b106800142ec2a",
-    "expires": 1797332887,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/header.md",
-      "mzlab/web/app.css",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_converti.py",
-      "tests_e2e/e2e_focus_intestazione.py",
-      "tests_e2e/e2e_fs_centrata.py",
-      "tests_e2e/e2e_schermo_intero.py"
-    ]
-  },
   "DAD-PEAK-PURITY": {
     "branch": "claude/dad-peak-purity",
     "checkout": "55de38f1fdec4b4cb323ff4e29de4568",
