@@ -91,6 +91,7 @@
   },
   "SEARCH-HELP-ANSWERS": {
     "branch": "claude/search-help-answers-4742",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "expires": 1797298331,
     "owner": "Claude",
     "paths": [
