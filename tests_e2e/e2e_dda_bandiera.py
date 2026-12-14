@@ -16,8 +16,9 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
-        wait_for_js(pg, "E.panels.some(p=>p.type==='chrom'&&p.tab==='full'&&p._a&&p._a.tri&&p._a.tri.length)")
+        wait_for_js(pg, "E.panels.some(p=>p.type==='chrom'&&p.tab==='full'&&p._a&&p._tri)")
         pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');c.ms2tri=true;draw(c);c.el.scrollIntoView({block:'center'})})()")
+        wait_for_js(pg, "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.tri&&E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.tri.length")
         t = pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');const tr=c._a.tri.filter(q=>q.rt>13.5&&q.rt<15)[0];const r=c.cv.getBoundingClientRect();return {x:r.left+tr.px,y:r.top+M.t+4}})()")
         pg.mouse.click(t["x"], t["y"]); wait_for_js(pg, f"(()=>{{const s={S1};return !!s._a&&s._a.lbls.some(b=>b.fl!=null)}})()")
         pg.evaluate(f"(()=>{{const s={S1};s.mk=true;draw(s);s.el.scrollIntoView({{block:'center'}})}})()")
@@ -34,6 +35,14 @@ try:
             pg.mouse.move(2, 2); wait_for_js(pg, "document.getElementById('ddatip').hidden")
             assert pg.evaluate("document.getElementById('ddatip').hidden"), "leaving the flag hides the text"
         step("the flag text is a fixed box outside the panel and goes away with the pointer", tip_top_layer)
+        def hover_peak():
+            # Marker off: the pointer on a PEAK (not on the flag box, which may sit beside the label) shows the flag of that peak's precursor
+            pg.evaluate(f"(()=>{{const s={S1};s.mk=false;draw(s)}})()"); wait_for_js(pg, f"{S1}._a.lbls.some(b=>b.fl!=null&&b.peakX!=null)")
+            g = pg.evaluate(f"(()=>{{const s={S1};const r=s.cv.getBoundingClientRect(),l=s._a.lbls.find(b=>b.fl!=null);return {{fl:l.fl,x:r.left+l.peakX,y:r.top+s._a.H-M.b-30,off:Math.abs(l.peakX-(l.x+l.w/2))}}}})()")
+            pg.mouse.move(g["x"] + 40, g["y"]); pg.mouse.move(g["x"], g["y"])
+            wait_for_js(pg, f"{S1}._mk=={g['fl']}")
+            pg.mouse.move(2, 2)
+        step("marker off: the pointer on the peak picks that peak's precursor, even when its flag sits beside the label", hover_peak)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

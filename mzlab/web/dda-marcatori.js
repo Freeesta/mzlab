@@ -95,11 +95,11 @@ export function full(I, p, g, X, Y, W, c) {
   g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
   const muted = css("--muted"), rt0 = D.ms1.rt[D.ms1pos.get(d0.sid)];
   near.forEach((idxs, jj) => {
-    const [px, py] = clear(p, X(d0.mz[jj]), Math.max(M.t + MARK + 10, Math.min(Y(Math.min(d0.y[jj], p._a.ymax)), p._a.H - M.b)) - 4);
+    const peakX = X(d0.mz[jj]), [px, py] = clear(p, peakX, Math.max(M.t + MARK + 10, Math.min(Y(Math.min(d0.y[jj], p._a.ymax)), p._a.H - M.b)) - 4);
     idxs.sort((/** @type {number} */ u, /** @type {number} */ v) => Math.abs(D.rt[u] - rt0) - Math.abs(D.rt[v] - rt0));
     if (seen("n" + idxs[0])) { g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore(); }
     const tip = `<b>${T("dda.near.title")}</b><div class="sm">${T("dda.near.line", { n: idxs.length, min: I.NEAR_MIN, prec: (D.prec[idxs[0]]).toFixed(q2.dec) })}</div><div class="sm">${T("dda.near.hint")}</div>`;
-    p._a.lbls.push({ nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
+    p._a.lbls.push({ peakX, nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   kids.forEach((/** @type {number} */ j, /** @type {number} */ n) => {
     const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return;
@@ -111,7 +111,7 @@ export function full(I, p, g, X, Y, W, c) {
     if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
     const tip = `<b>${T("dda.kid.title", { i: n + 1, n: kids.length })}</b><div class="sm">${T("dda.kid.prec", { prec: (D.prec[j] ?? m).toFixed(q2.dec) })}${D.act[j] ? " · " + D.act[j] : ""}${D.ce[j] != null ? " · " + (D.nce ? "NCE " + I.fmt1(D.ce[j]) : "CE " + I.fmt1(D.ce[j]) + " eV") : ""}</div><div class="sm">${T("dda.kid.hint")}</div>`;
     p._a.flags.push({ j, px, py });
-    p._a.lbls.push({ fl: j, ion: D.prec[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
+    p._a.lbls.push({ peakX: px0, fl: j, ion: D.prec[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   g.restore();
 }
@@ -135,12 +135,12 @@ function averaged(I, p, g, X, Y, D, d0, f, s2) {
     if (j == null) return;
     const tm = I.tolOf(f, m); let y0 = 0;
     for (let i = I.lowerBound(d0.mz, m - tm); i < d0.mz.length && d0.mz[i] <= m + tm; i++) if (d0.y[i] > y0) y0 = d0.y[i];
-    const [px, py] = clear(p, X(m), Math.max(M.t + MARK + 10, Math.min(Y(Math.min(y0, p._a.ymax)), p._a.H - M.b)) - 4), chosen = q.sid.some((/** @type {number} */ x) => D.idx.get(x) === here);
+    const peakX = X(m), [px, py] = clear(p, peakX, Math.max(M.t + MARK + 10, Math.min(Y(Math.min(y0, p._a.ymax)), p._a.H - M.b)) - 4), chosen = q.sid.some((/** @type {number} */ x) => D.idx.get(x) === here);
     if (all || p._mk === j || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); }
     if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
     const tip = `<b>${T("dda.grp.title", { i: n + 1, n: gr.length })}</b><div class="sm">${T("dda.grp.line", { prec: m.toFixed(dec), n: q.sid.length })}</div><div class="sm">${T("dda.grp.hint")}</div>`;
     p._a.flags.push({ j, px, py });
-    p._a.lbls.push({ fl: j, keep: true, ion: m, x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
+    p._a.lbls.push({ peakX, fl: j, keep: true, ion: m, x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   g.restore();
 }
