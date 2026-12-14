@@ -41,6 +41,18 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "SEARCH-KMD-OPEN": {
+    "branch": "claude/search-kmd-open-4740",
+    "expires": 1797266050,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box/calc_tests.rs",
+      "crates/mzlab-core/src/search_box/series.rs",
+      "mzlab/web/kmd.js",
+      "mzlab/web/ricerca.js",
+      "tests/test_search_calc.py"
+    ]
+  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
