@@ -86,3 +86,15 @@ fn a_copy_cut_in_its_fat_or_directory_is_still_refused() {
         );
     }
 }
+
+#[test]
+fn the_loss_of_a_cut_container_is_counted_in_streams_never_in_spectra() {
+    use crate::readers::{Losses, STREAMS};
+    let l = Losses::of(460, 459, crate::readers::TRUNCATED).in_streams();
+    assert_eq!(l.unit, STREAMS);
+    assert!(l
+        .report(std::path::Path::new("x.wiff"))
+        .unwrap()
+        .contains("459 of 460 streams of the container"));
+    assert!(!l.unit_word().contains("spectra"));
+}
