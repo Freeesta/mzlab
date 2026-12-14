@@ -114,6 +114,7 @@
   },
   "STAT-DENOMINATORS": {
     "branch": "claude/stat-denominators-main",
+    "checkout": "e6882742e7c64ff694533d8008dcb630",
     "expires": 1797294844,
     "owner": "Claude",
     "paths": [
