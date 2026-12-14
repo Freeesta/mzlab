@@ -21,6 +21,25 @@
       "tools/mzml_corpus_expected.json"
     ]
   },
+  "RAW-FIRST-CLICK-WARM": {
+    "branch": "claude/raw-first-click-warm",
+    "expires": 1797279536,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/first.rs",
+      "crates/mzlab-core/tests/raw_first.rs",
+      "crates/mzlab-lettori-wasm/src/early_tic.rs",
+      "docs/agenti/tic-provisional.md",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/idxpool.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/tic-nativo.js",
+      "tests/test_idxpool.py",
+      "tests/test_tic_nativo.py",
+      "tools/api_byte_ammesse.txt"
+    ]
+  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
