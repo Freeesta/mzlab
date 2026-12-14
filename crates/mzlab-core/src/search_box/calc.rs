@@ -119,7 +119,11 @@ fn xic_tol(q: &Req, mz: f64, v: f64, unit_word: &str, out: &mut Answer) -> bool 
         "mda" => (v / 1000.0, format!("{} mDa", super::row::short(v))),
         _ => (v, format!("{} Da", super::row::short(v))),
     };
-    let args = format!("{{\"mz\":{},\"w\":{}}}", super::row::jn(mz), super::row::jn(fixed_w(da)));
+    let args = format!(
+        "{{\"mz\":{},\"w\":{}}}",
+        super::row::jn(mz),
+        super::row::jn(fixed_w(da))
+    );
     let r = Row::new("xic", "pal.go.xictol")
         .v("mz", &super::row::short(mz))
         .v("tol", &shown)
