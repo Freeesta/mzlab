@@ -81,10 +81,10 @@ fn reader_extensions_are_in_the_page_table() {
             assert!(row(fam).contains(&format!("\"{ext}\"")), "{fam}: {ext}");
         }
     }
-    // `mzxml-gz` is a voice of the app and the CLI only: the page inflates a .mzXML.gz itself (gz-flusso.js) and gives the module the .mzXML
+    // `mzxml-gz` and `mzml-wrapped` are voices of the app and the CLI only: the page inflates a .mzXML.gz itself (gz-flusso.js) and gives the module the .mzXML
     for v in mzlab_lettori::registry()
         .into_iter()
-        .filter(|v| v.id != "mzxml-gz")
+        .filter(|v| v.id != "mzxml-gz" && v.id != "mzml-wrapped")
     {
         let in_table = [
             "agilent", "sciex", "thermo", "aperti", "andi", "waters", "shimadzu", "bruker",
