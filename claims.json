@@ -1,12 +1,1 @@
-{
-  "MZML-GZ-CHROMS": {
-    "branch": "claude/gz-chroms",
-    "checkout": "793daa4f477747bb986d484bf86cec4a",
-    "expires": 1797277777,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mzml_variants_tests.rs",
-      "crates/mzlab-core/src/mzidx_reader.rs"
-    ]
-  }
-}
+{}
