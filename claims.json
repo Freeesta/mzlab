@@ -17,6 +17,15 @@
       "tests_e2e/e2e_parziali.py"
     ]
   },
+  "MZML-GZ-CHROMS": {
+    "branch": "claude/gz-chroms",
+    "expires": 1797277777,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mzml_variants_tests.rs",
+      "crates/mzlab-core/src/mzidx_reader.rs"
+    ]
+  },
   "PUBLICATION-LEGAL": {
     "branch": "codex/publication-legal",
     "checkout": "883970b552b9444abac1bf0a813d72c2",
