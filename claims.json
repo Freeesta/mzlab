@@ -31,6 +31,18 @@
       "tests/test_integra_originale.py"
     ]
   },
+  "MZML-EXTRA-ARRAYS": {
+    "branch": "claude/mzml-extra-writer",
+    "expires": 1797300631,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
+      "crates/mzlab-core/tests/mzml_extra_arrays.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
