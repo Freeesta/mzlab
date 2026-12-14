@@ -18,6 +18,16 @@
       "tests/test_csv_writers_guard.py"
     ]
   },
+  "DDA-FLAG-LABEL": {
+    "branch": "claude/dda-flag-label-4928",
+    "expires": 1797291005,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "tests_e2e/e2e_dda_bandiera.py",
+      "tests_e2e/e2e_hr_dda2.py"
+    ]
+  },
   "MSNTREE-DDA-MESSAGE": {
     "branch": "claude/msntree-dda-message",
     "checkout": "ff322320227f435da4e357cb9f600227",
