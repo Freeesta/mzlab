@@ -1,4 +1,13 @@
 {
+  "AGENT-MAIL-INBOX": {
+    "branch": "codex/agent-mail-inbox",
+    "expires": 1797350187,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_agent_mail.py",
+      "tools/agent_mail.py"
+    ]
+  },
   "UI-DATA-ICONS": {
     "branch": "codex/ui-data-icons",
     "expires": 1797350164,
