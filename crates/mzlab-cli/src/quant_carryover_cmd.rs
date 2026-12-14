@@ -3,7 +3,7 @@
 
 use mzlab_core::error::Error;
 use mzlab_core::json::Out;
-use mzlab_core::samples::carryover::{carryover, Report};
+use mzlab_core::samples::carryover::{carryover, plan as pairs, Report};
 
 use crate::Outcome;
 
@@ -71,15 +71,14 @@ fn plan(r: &Report) -> String {
         o.raw(if i > 0 { "," } else { "" }).str(id);
     }
     o.raw("],\"blanks\":[");
-    let first = r.ids.first();
-    for (i, row) in r.rows.iter().filter(|x| Some(&x.id) == first).enumerate() {
+    for (i, (blank, position, previous)) in r.blanks.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"blank\":")
-            .str(&row.blank)
+            .str(blank)
             .raw(",\"position\":")
-            .int(row.position as i64);
+            .int(i64::from(*position));
         o.raw(",\"previous\":");
-        match &row.previous {
+        match previous {
             Some(p) => o.str(p),
             None => o.raw("null"),
         };
@@ -109,8 +108,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let r = match mzlab_core::samples::from_json(st.as_bytes())
         .map_err(|_| Error::new("error.badSamples").with("file", s))
-        .and_then(|v| carryover(&v, &at, th))
-    {
+        .and_then(|v| {
+            if p.flag("--dry-run") {
+                pairs(&v, &at)
+            } else {
+                carryover(&v, &at, th)
+            }
+        }) {
         Ok(r) => r,
         Err(e) => return refused(&e),
     };
@@ -128,7 +132,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let mut done = crate::emit(body, &p.out());
     if !r.unmatched.is_empty() {
-        done.stderr = format!(
+        done.stderr += &format!(
             "unmatched: {} file(s) of the table that no sample names: {}\n",
             r.unmatched.len(),
             r.unmatched.join(", ")

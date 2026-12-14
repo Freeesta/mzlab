@@ -67,6 +67,88 @@ try:
             pg.keyboard.press("Escape")
             pg.wait_for_function("!document.querySelector('#carry-dlg[open]')", timeout=10000)
         step("the dialog shows the wash after the sample with the engine's percent", dialog)
+        def refresh():
+            result = pg.evaluate("""async () => {
+                const previous = MANTR.csv(), fetch0 = window.fetch, open0 = CARRYOVER.open;
+                let release, started, received;
+                const gate = new Promise(resolve => { release = resolve; });
+                try {
+                    window.fetch = async (url, opts) => {
+                        if (url === "api/mantraces") { started = true; await gate; }
+                        return fetch0(url, opts);
+                    };
+                    CARRYOVER.open = tables => { received = tables[1]; };
+                    const window2 = E.panels.find(p => p.type === "xic").ints[1];
+                    window2.b = (window2.a + window2.b) / 2;
+                    const job = MANINT.now();
+                    for (let n = 0; !started && n < 60; n++) await new Promise(requestAnimationFrame);
+                    if (!started) throw new Error("No trace refresh");
+                    document.querySelector("#manint [data-carry]").click();
+                    await new Promise(requestAnimationFrame);
+                    release();
+                    await job;
+                    for (let n = 0; !received && n < 60; n++) await new Promise(requestAnimationFrame);
+                    return [previous !== MANTR.csv(), received === MANTR.csv()];
+                } finally { release(); window.fetch = fetch0; CARRYOVER.open = open0; }
+            }""")
+            assert result == [True, True], result
+        step("a report waits for the edited window's new area", refresh)
+        def retry():
+            result = pg.evaluate("""async () => {
+                const original = window.fetch, win = E.panels.find(p => p.type === "xic").ints[1];
+                const old = win.b;
+                try {
+                    win.b = (win.a + win.b) / 2;
+                    window.fetch = (url, opts) => url === "api/mantraces"
+                        ? Promise.resolve(new Response("failed", {status: 500})) : original(url, opts);
+                    const failed = await MANINT.now();
+                    window.fetch = original;
+                    const recovered = await MANINT.now();
+                    return [failed, recovered, !!MANTR.csv()];
+                } finally { window.fetch = original; win.b = old; await MANINT.now(); }
+            }""")
+            assert result == [False, True, True], result
+        step("a failed refresh is retried with the same window", retry)
+        def failed_csv():
+            result = pg.evaluate("""async () => {
+                const original = window.fetch, toast = window.toast;
+                let notices = 0;
+                try {
+                    window.toast = () => { notices++; };
+                    window.fetch = async (url, opts) => JSON.parse(opts.body).format === "csv"
+                        ? new Response("failed", {status: 500}) : new Response('{"rows":[]}');
+                    await CARRYOVER.open(["table"]);
+                    return [notices, !!document.querySelector("#carry-dlg[open]")];
+                } finally { window.fetch = original; window.toast = toast; }
+            }""")
+            assert result == [1, False], result
+        step("a failed CSV response leaves the download unavailable", failed_csv)
+        def newest():
+            result = pg.evaluate("""async () => {
+                const original = window.fetch, download = window.dl;
+                let release, csv;
+                const gate = new Promise(resolve => { release = resolve; });
+                try {
+                    window.fetch = async (url, opts) => {
+                        if (url !== "api/samples/carryover") return original(url, opts);
+                        const {table, format} = JSON.parse(opts.body);
+                        if (table === "older") await gate;
+                        const rows = [{id:table, blank:"wash", previous:"std", position:1, reason:"measured"}];
+                        return new Response(format === "csv" ? table : JSON.stringify({rows}));
+                    };
+                    window.dl = (_, text) => { csv = text; };
+                    const old = CARRYOVER.open(["older"]);
+                    await CARRYOVER.open(["latest"]);
+                    release();
+                    await old;
+                    const dlg = document.getElementById("carry-dlg");
+                    dlg.querySelector("[data-carry-dl]").click();
+                    dlg.close();
+                    return [dlg.querySelector("tbody th").textContent, csv];
+                } finally { release(); window.fetch = original; window.dl = download; }
+            }""")
+            assert result == ["latest", "latest"], result
+        step("a slow earlier request cannot replace the rows or CSV", newest)
         def grey():
             pg.evaluate("E.files[1].role = 'sample'; renderFileList()")
             pg.wait_for_function("document.querySelector('#manint [data-carry]') && document.querySelector('#manint [data-carry]').disabled", timeout=30000)

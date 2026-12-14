@@ -5,7 +5,12 @@
 const G = window;
 const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
-const post = body => fetch("api/samples/carryover", { method: "POST", body: JSON.stringify(body) }).then(r => r.text());
+const post = body => fetch("api/samples/carryover", { method: "POST", body: JSON.stringify(body) }).then(r => {
+  if (!r.ok) throw new Error("Carry-over HTTP " + r.status);
+  return r.text();
+});
+let generation = 0;
+document.addEventListener("samples", () => { generation++; });
 const num = v => v == null ? "" : String(v);
 
 /** The rows of one table (the transitions or the traces), with the CSV the download gets. */
@@ -13,7 +18,7 @@ async function one(samples, table) {
   const [j, csv] = await Promise.all([post({ samples, table }), post({ samples, table, format: "csv" })]);
   const v = JSON.parse(j);
   if (v.error_key || !Array.isArray(v.rows)) throw new Error(v.error_key || "carryover");
-  return { rows: v.rows, csv };
+  return { rows: v.rows, csv, duplicates: v.duplicates };
 }
 
 /** Why a row has no percent (the `reason` of carryover/1; literal keys: tools/controlla_i18n.py reads them). */
@@ -28,14 +33,17 @@ function html(rows) {
 
 /** Opens the dialog for the CSV texts of the card (`tables`: the engine's tables, empty ones left out). */
 async function open(tables) {
+  const mine = ++generation;
   const samples = SAMPLES_DOC.doc(live());
   let parts;
   try { parts = await Promise.all(tables.filter(Boolean).map(x => one(samples, x))); }
-  catch (e) { if (G.toast) G.toast(t("carry.fail")); console.warn(e); return; }
+  catch (e) { if (mine !== generation) return; if (G.toast) G.toast(t("carry.fail")); console.warn(e); return; }
+  if (mine !== generation || JSON.stringify(samples) !== JSON.stringify(SAMPLES_DOC.doc(live()))) return;
   const rows = parts.flatMap(p => p.rows), csv = parts.map((p, i) => i ? p.csv.split("\n").slice(1).join("\n") : p.csv).join("");
+  const warning = parts.some(p => p.duplicates) ? h`<p role="status">${t("carry.duplicates")}</p>` : "";
   let d = document.getElementById("carry-dlg");
   if (!d) { d = document.createElement("dialog"); d.id = "carry-dlg"; d.className = "carry-dlg"; d.setAttribute("aria-labelledby", "carry-h"); document.body.append(d); }
-  d.innerHTML = h`<h3 id="carry-h" title="${t("carry.note")}">${t("carry.title")}</h3><div class="qq-scroll">${raw(rows.length ? html(rows) : h`<p>${t("carry.none")}</p>`)}</div><div class="carry-act"><button type="button" class="manint-ic" data-carry-dl aria-label="${t("carry.csv")}" title="${t("carry.csv")}">CSV</button></div>`;
+  d.innerHTML = h`<h3 id="carry-h" title="${t("carry.note")}">${t("carry.title")}</h3>${raw(warning)}<div class="qq-scroll">${raw(rows.length ? html(rows) : h`<p>${t("carry.none")}</p>`)}</div><div class="carry-act"><button type="button" class="manint-ic" data-carry-dl aria-label="${t("carry.csv")}" title="${t("carry.csv")}">CSV</button></div>`;
   d.querySelector("[data-carry-dl]").addEventListener("click", () => G.dl("carryover.csv", csv, "text/csv", { table: "carryover" }));
   if (!d.open) d.showModal();
 }

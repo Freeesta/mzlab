@@ -118,3 +118,116 @@ fn a_table_without_areas_or_a_bad_threshold_is_refused() {
     );
     assert_eq!(route(&body).unwrap_err().key, "err.carryover.param");
 }
+
+#[test]
+fn exact_paths_win_and_absent_peaks_cannot_be_denominators() {
+    let source = read("samples.json")
+        .replace("S1.mzML", "a/X.mzML")
+        .replace("B1.mzML", "b/X.mzML");
+    let samples = from_json(source.as_bytes()).unwrap();
+    let data = "file,id,area,origin\nb/X.mzML,i,5,manual\na/X.mzML,i,100,manual\n";
+    let report = carryover(&samples, data, None).unwrap();
+    assert_eq!(report.rows[0].percent, Some(5.0));
+    let missing = data.replace("100,manual", "100,no_peak");
+    let report = carryover(&samples, &missing, None).unwrap();
+    assert_eq!(report.rows[0].reason, "previous_absent");
+    let report = carryover(&samples, "file,id,area\nX.mzML,i,5\n", None).unwrap();
+    assert!(report.rows.iter().all(|r| r.percent.is_none()));
+}
+
+#[test]
+fn same_label_in_different_panels_keeps_two_traces() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let csv = "file,panel,label,area\nf,UV,A,1\nf,MS,A,2\n";
+    let report = carryover(&s, csv, None).unwrap();
+    assert_eq!(report.ids, ["UV / A", "MS / A"]);
+    assert_eq!(report.duplicates, 0);
+}
+
+#[test]
+fn sub_samples_in_one_file_have_distinct_areas() {
+    let mut a = super::Sample::new("run.wiff", "", 1);
+    a.sub = "first".into();
+    let mut b = a.clone();
+    b.order = 2;
+    b.sub = "wash".into();
+    b.kind = "blank".into();
+    let samples = [a, b];
+    assert!(carryover(
+        &samples,
+        "file,id,area\nrun.wiff,x,5\nrun.wiff,x,100\n",
+        None
+    )
+    .is_err());
+    for table in [
+        "file,id,area,sub_sample\nrun.wiff,x,5,wash\nrun.wiff,x,100,first\n",
+        "file,id,area\nrun.wiff@wash,x,5\nrun.wiff@first,x,100\n",
+    ] {
+        let report = carryover(&samples, table, None).unwrap();
+        assert_eq!(report.duplicates, 0);
+        assert!(report.unmatched.is_empty());
+        let row = &report.rows[0];
+        assert_eq!(row.previous.as_deref(), Some("run.wiff@first"));
+        assert_eq!(row.blank, "run.wiff@wash");
+        assert_eq!(row.percent, Some(5.0));
+    }
+}
+
+#[test]
+fn repeated_windows_match_by_bounds_not_row_order() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let table = "file,channel,label,area,start_min,end_min\nS1,A,,100,1,2\nS1,A,,200,3,4\nB1,A,,20,3.0,4.0\nB1,A,,5,1,2\n";
+    let r = carryover(&s, table, None).unwrap();
+    assert_eq!(r.duplicates, 0);
+    assert_eq!(r.ids, ["A [1-2 min]", "A [3-4 min]"]);
+    let ratios: Vec<_> = r
+        .rows
+        .iter()
+        .filter(|x| x.blank == "B1.mzML")
+        .map(|x| x.percent)
+        .collect();
+    assert_eq!(ratios, [Some(5.0), Some(10.0)]);
+    for invalid in [table.replace("3,4", "1,2"), table.replace("3,4", ",")] {
+        assert_eq!(
+            carryover(&s, &invalid, None).unwrap_err().key,
+            "err.carryover.table"
+        );
+    }
+}
+
+#[test]
+fn shortcut_collision_across_paths_requires_a_sub_sample_column() {
+    let mut loaded = super::Sample::new("a/run.wiff", "", 1);
+    loaded.sub = "A".into();
+    let mut blank = super::Sample::new("b/run@A.mzML", "", 2);
+    blank.kind = "blank".into();
+    let samples = [loaded, blank];
+    let ambiguous = "file,id,area\nRUN@A,x,100\nb/run@A.mzML,x,5\n";
+    assert!(carryover(&samples, ambiguous, None).is_err());
+    let explicit = "file,sub_sample,id,area\na/run.wiff,A,x,100\nb/run@A.mzML,,x,5\n";
+    let report = carryover(&samples, explicit, None).unwrap();
+    assert_eq!(report.rows[0].percent, Some(5.0));
+}
+
+#[test]
+fn preserve_quoted_identity_and_compare_before_rounding() {
+    let loaded = super::Sample::new(" S", "", 1);
+    let mut blank = super::Sample::new("S", "", 2);
+    blank.kind = "blank".into();
+    let table = "file,id,area\n\" S\",x,1000\nS,x,9.96\n";
+    let report = carryover(&[loaded, blank], table, Some(1.0)).unwrap();
+    let row = &report.rows[0];
+    assert!((row.percent.unwrap() - 0.996).abs() < 1e-12);
+    assert_eq!(report.flag(row), Some(false));
+}
+
+#[test]
+fn sum_is_a_sample_when_window_bounds_are_present() {
+    let loaded = super::Sample::new("sum.mzML", "", 1);
+    let mut blank = super::Sample::new("B", "", 2);
+    blank.kind = "blank".into();
+    let table = "sample,channel,area,start_min,end_min\nsum,x,100,1,2\nB,x,5,1,2\nsum,x,105,,\n";
+    let report = carryover(&[loaded, blank], table, None).unwrap();
+    assert_eq!(report.rows.len(), 1);
+    assert_eq!(report.rows[0].percent, Some(5.0));
+}

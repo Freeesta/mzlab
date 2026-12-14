@@ -5,10 +5,14 @@
 
 use super::csv::detect;
 use super::csv_fields::records;
-use super::order::{base, stem};
 use super::{from_value, Sample};
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
+use files::{injection, match_injections};
+use std::collections::HashMap;
+
+mod files;
+mod input;
 
 pub const SCHEMA: &str = "carryover/1";
 /// The CSV header written by `Report::csv`.
@@ -33,7 +37,7 @@ pub struct Row {
     pub previous: Option<String>,
     pub prev: Option<Area>,
     pub blk: Option<Area>,
-    /// Blank area / previous area x 100, 2 decimals; none when one of them has no number.
+    /// Blank area / previous area x 100, rounded only on export; none when one of them has no number.
     pub percent: Option<f64>,
     /// `measured`, `no_previous`, `not_in_table`, `previous_absent`, `previous_zero` or `blank_absent`.
     pub reason: &'static str,
@@ -47,6 +51,8 @@ pub struct Report {
     pub threshold: Option<f64>,
     pub ids: Vec<String>,
     pub rows: Vec<Row>,
+    /// Blank, position and previous injection, even when no ions were measured.
+    pub blanks: Vec<(String, u32, Option<String>)>,
     /// Files of the table that no sample names (their rows are not read).
     pub unmatched: Vec<String>,
     /// Rows of the table whose file and ion came before (the first one is kept).
@@ -54,10 +60,12 @@ pub struct Report {
 }
 
 /// The area table: ions in the order they first appear, and the cells by (file of the table, ion).
+#[derive(Default)]
 struct Table {
     ids: Vec<String>,
-    files: Vec<String>,
-    cells: Vec<(usize, usize, Area)>,
+    fileof: Vec<Option<usize>>,
+    unmatched: Vec<String>,
+    cells: HashMap<(usize, usize), Area>,
     duplicates: usize,
 }
 
@@ -66,7 +74,7 @@ fn bad_table(what: &str) -> Error {
 }
 
 /// Reads the area table (`,`, `;` or tab).
-fn read_table(text: &str) -> Result<Table> {
+fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
     let recs = records(text, detect(text))?;
     let mut it = recs
         .iter()
@@ -87,127 +95,135 @@ fn read_table(text: &str) -> Result<Table> {
     if id.is_none() && channel.is_none() && label.is_none() {
         return Err(bad_table("no id, channel or label column"));
     }
-    let mut t = Table {
-        ids: Vec::new(),
-        files: Vec::new(),
-        cells: Vec::new(),
-        duplicates: 0,
-    };
+    let (mut files, mut file_ids, mut rows) = (Vec::new(), HashMap::new(), Vec::new());
+    let (start, end) = (col("start_min"), col("end_min"));
+    let (sub, origin, panel) = (col("sub_sample"), col("origin"), col("panel"));
     for r in it {
-        let cell = |i: Option<usize>| {
-            i.and_then(|i| r.get(i))
-                .map(|(c, _)| c.trim())
-                .unwrap_or("")
-        };
-        if cell(sample) == "sum" {
+        let cell = |i: Option<usize>| i.and_then(|i| r.get(i)).map_or("", |(c, _)| c.as_ref());
+        if cell(sample) == "sum"
+            && cell(file).is_empty()
+            && cell(start).trim().is_empty()
+            && cell(end).trim().is_empty()
+            && ((start.is_some() && end.is_some())
+                || (file.is_some() && channel.is_some() && id.is_none()))
+        {
             continue; // the sum rows of the manual integrations
         }
-        let f = if cell(file).is_empty() {
-            cell(sample)
+        let f = match cell(file) {
+            "" => cell(sample),
+            name => name,
+        };
+        let ion = if id.is_some() {
+            [cell(id), "", ""]
         } else {
-            cell(file)
+            [cell(panel), cell(channel), cell(label)]
         };
-        let ion = match id {
-            Some(_) => cell(id).to_string(),
-            None => [cell(channel), cell(label)]
-                .iter()
-                .filter(|s| !s.is_empty())
-                .copied()
-                .collect::<Vec<_>>()
-                .join(" / "),
-        };
-        if f.is_empty() || ion.is_empty() {
+        if f.is_empty() || ion.iter().all(|v| v.is_empty()) {
             continue;
         }
-        let a = cell(Some(area))
-            .parse::<f64>()
-            .ok()
-            .filter(|v| v.is_finite());
-        let st = match cell(state) {
-            "" => if a.is_some() { "detected" } else { "absent" }.to_string(),
-            s => s.to_string(),
-        };
-        let fi = index(&mut t.files, f);
-        let ii = index(&mut t.ids, &ion);
-        if t.cells.iter().any(|(x, y, _)| *x == fi && *y == ii) {
-            t.duplicates += 1;
-            continue;
-        }
-        t.cells.push((fi, ii, Area { area: a, state: st }));
+        let name = (f, sub.map(|i| cell(Some(i))));
+        let fi = *file_ids.entry(name).or_insert_with(|| {
+            files.push(name);
+            files.len() - 1
+        });
+        rows.push((
+            fi,
+            ion,
+            if dry_run {
+                [""; 3]
+            } else {
+                [cell(Some(area)), cell(state), cell(origin)]
+            },
+            cell(start),
+            cell(end),
+        ));
     }
+    if sub.is_none()
+        && files
+            .iter()
+            .any(|(f, _)| files::ambiguous_shortcut(order, f))
+    {
+        return Err(bad_table(
+            "ambiguous file@sub_sample requires sub_sample column",
+        ));
+    }
+    let mut t = Table::default();
+    (t.fileof, t.unmatched) = match_injections(order, &files);
+    let manual = id
+        .is_none()
+        .then(|| [panel, channel, label].map(|c| c.is_some()));
+    input::index_cells(&mut t, rows, manual, dry_run)?;
     Ok(t)
 }
 
-fn index(v: &mut Vec<String>, s: &str) -> usize {
-    v.iter().position(|x| x == s).unwrap_or_else(|| {
-        v.push(s.to_string());
-        v.len() - 1
-    })
-}
-
-/// For each sample, the file of the table that names it: the same name first, then the same name without the data extensions.
-fn match_files(samples: &[&Sample], files: &[String]) -> (Vec<Option<usize>>, Vec<String>) {
-    let mut used = vec![false; files.len()];
-    let mut out = vec![None; samples.len()];
-    for exact in [true, false] {
-        for (si, s) in samples.iter().enumerate() {
-            if out[si].is_some() {
-                continue;
-            }
-            let hit = files.iter().enumerate().find(|(fi, f)| {
-                !used[*fi]
-                    && if exact {
-                        base(f) == base(&s.file)
-                    } else {
-                        stem(f).eq_ignore_ascii_case(stem(&s.file))
-                    }
-            });
-            if let Some((fi, _)) = hit {
-                used[fi] = true;
-                out[si] = Some(fi);
-            }
-        }
-    }
-    let unmatched = files
-        .iter()
-        .zip(&used)
-        .filter(|(_, u)| !**u)
-        .map(|(f, _)| f.clone())
+// Escape the separators of the display ID. Keep empty intermediate fields distinct.
+fn manual_id(ion: [&str; 3], columns: [bool; 3]) -> String {
+    let mut parts: Vec<_> = ion
+        .into_iter()
+        .zip(columns)
+        .filter(|(_, c)| *c)
+        .map(|(s, _)| {
+            s.replace('\\', "\\\\")
+                .replace('/', "\\/")
+                .replace('[', "\\[")
+        })
         .collect();
-    (out, unmatched)
+    while parts.last().is_some_and(String::is_empty) {
+        parts.pop();
+    }
+    parts.join(" / ")
 }
 
 /// The report of `samples` (any order; sorted by `injection_order` when every one has it) and the area table `text`.
 pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Result<Report> {
-    let t = read_table(text)?;
+    build(samples, text, threshold, false)
+}
+
+/// The ion identities and blank pairs alone. Areas are neither parsed nor measured.
+pub fn plan(samples: &[Sample], text: &str) -> Result<Report> {
+    build(samples, text, None, true)
+}
+
+fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) -> Result<Report> {
     let mut order: Vec<&Sample> = samples.iter().collect();
     let by_order = !order.is_empty() && order.iter().all(|s| s.order > 0);
     if by_order {
         crate::sortc::slice_by_key(&mut order, |s| s.order);
     }
-    let (fileof, unmatched) = match_files(&order, &t.files);
-    let cell = |si: usize, ii: usize| {
-        fileof[si]
-            .and_then(|fi| t.cells.iter().find(|(x, y, _)| *x == fi && *y == ii))
-            .map(|c| c.2.clone())
-    };
+    let t = read_table(text, &order, dry_run)?;
+    for file in &t.unmatched {
+        if let Some(first) = order.iter().find(|s| !s.sub.is_empty() && s.file == *file)
+            && order.iter().any(|s| s.file == *file && s.sub != first.sub)
+        {
+            return Err(bad_table(
+                "shared file requires sub_sample or file@sub_sample",
+            ));
+        }
+    }
+    let cell = |si: usize, ii: usize| t.fileof[si].and_then(|fi| t.cells.get(&(fi, ii))).cloned();
+    let (mut last, mut pos) = (None::<usize>, 0u32);
+    let mut blanks = Vec::new();
     let mut rows = Vec::new();
-    for (ii, id) in t.ids.iter().enumerate() {
-        let (mut last, mut pos) = (None::<usize>, 0u32);
-        for (si, s) in order.iter().enumerate() {
-            if s.kind != "blank" {
-                (last, pos) = (Some(si), 0);
-                continue;
-            }
-            pos += 1;
+    for (si, s) in order.iter().enumerate() {
+        if s.kind != "blank" {
+            (last, pos) = (Some(si), 0);
+            continue;
+        }
+        pos += 1;
+        blanks.push((si, pos, last));
+    }
+    let name = |i: usize| injection(&order[i].file, &order[i].sub);
+    let measured = if dry_run { &[][..] } else { t.ids.as_slice() };
+    for (ii, id) in measured.iter().enumerate() {
+        for &(si, pos, last) in &blanks {
             let (prev, blk) = (last.and_then(|p| cell(p, ii)), cell(si, ii));
             let (percent, reason) = measure(last.is_some(), &prev, &blk);
             rows.push(Row {
                 id: id.clone(),
-                blank: s.file.clone(),
-                blank_kind: s.blank_kind.clone(),
+                blank: name(si),
+                blank_kind: order[si].blank_kind.clone(),
                 position: pos,
-                previous: last.map(|p| order[p].file.clone()),
+                previous: last.map(name),
                 prev,
                 blk,
                 percent,
@@ -215,17 +231,20 @@ pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Resu
             });
         }
     }
-    let order_source = if by_order {
-        "injection_order"
-    } else {
-        "document"
-    };
     Ok(Report {
-        order_source,
+        order_source: if by_order {
+            "injection_order"
+        } else {
+            "document"
+        },
         threshold,
         ids: t.ids,
         rows,
-        unmatched,
+        blanks: blanks
+            .into_iter()
+            .map(|(i, pos, prev)| (name(i), pos, prev.map(name)))
+            .collect(),
+        unmatched: t.unmatched,
         duplicates: t.duplicates,
     })
 }
@@ -246,7 +265,7 @@ fn measure(has_prev: bool, prev: &Option<Area>, blk: &Option<Area>) -> (Option<f
         (None, _) => (None, "previous_absent"),
         (Some(pa), _) if pa <= 0.0 => (None, "previous_zero"),
         (_, None) => (None, "blank_absent"),
-        (Some(pa), Some(ba)) => (Some(round(ba / pa * 100.0, 2)), "measured"),
+        (Some(pa), Some(ba)) => (Some(ba / pa * 100.0), "measured"),
     }
 }
 
@@ -284,7 +303,7 @@ impl Report {
             area(&mut o, "previous", &r.prev);
             area(&mut o, "blank", &r.blk);
             o.raw(",\"carryover_pct\":")
-                .opt(r.percent)
+                .opt(r.percent.map(|p| round(p, 2)))
                 .raw(",\"reason\":")
                 .str(r.reason);
             if let Some(f) = self.flag(r) {
@@ -307,7 +326,7 @@ impl Report {
         let mut s = String::from(CSV_HEAD);
         let num = |v: Option<f64>| v.map(|x| format!("{x}")).unwrap_or_default();
         for r in &self.rows {
-            let st = |a: &Option<Area>| a.as_ref().map(|a| a.state.clone()).unwrap_or_default();
+            let st = |a: &Option<Area>| a.as_ref().map(|a| q(&a.state)).unwrap_or_default();
             let cells = [
                 q(&r.id),
                 q(&r.blank),
@@ -318,7 +337,7 @@ impl Report {
                 st(&r.prev),
                 num(r.blk.as_ref().and_then(|a| a.area)),
                 st(&r.blk),
-                num(r.percent),
+                num(r.percent.map(|p| round(p, 2))),
                 r.reason.to_string(),
                 self.flag(r).map(|f| f.to_string()).unwrap_or_default(),
             ];

@@ -71,3 +71,23 @@ fn exit_codes_tell_usage_bad_input_and_missing_file_apart() {
         4
     );
 }
+
+#[test]
+fn dry_run_pairs_injections_even_when_their_areas_are_invalid() {
+    let dir = crate::convert_fixtures::folder("carryover_dry_run");
+    let path = dir.join("areas.csv");
+    std::fs::write(&path, "file,id,area\nS1,x,invalid\nB1,x,5\n").unwrap();
+    let mut args = vec![
+        path.to_string_lossy().into_owned(),
+        "--samples".into(),
+        format!("{DATA}samples.json"),
+    ];
+    assert_eq!(run(args.clone()).code, 3);
+    args.push("--dry-run".into());
+    let o = run(args);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert!(text.contains(r#""ids":["x"]"#));
+    assert!(text.contains(r#""blank":"B1.mzML","position":1,"previous":"S1.mzML""#));
+    let _ = std::fs::remove_dir_all(dir);
+}
