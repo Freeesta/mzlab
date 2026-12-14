@@ -10,11 +10,16 @@ use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::spectrum::{binned_json, Binned, EMPTY};
 
+/// Unknown polarity remains visible in either slot, as in the item index.
+pub(crate) fn dda_polarity(polarity: i8, slot: Option<i8>) -> bool {
+    polarity == 0 || slot.is_none_or(|p| p == polarity)
+}
+
 // Keep the physical IDs used by /api/scan even when a mixed file is split into polarity slots.
 fn dda_ids(scans: &[crate::idxread::Scan], pol: Option<i8>) -> (Vec<usize>, Vec<usize>) {
     let (mut ms1, mut ms2) = (Vec::new(), Vec::new());
     for (i, s) in scans.iter().enumerate() {
-        if s.polarity != 0 && pol.is_some_and(|p| p != s.polarity) {
+        if !dda_polarity(s.polarity, pol) {
             continue;
         }
         if s.level == 1 {
