@@ -59,6 +59,11 @@ export async function buildAllowlist(rust, root = ROOT) {
     tools.push(await sha256hex(JSON.stringify(body.tools)));
     llm.free();
   }
+  // Accept the previous demo catalog during the literal calibration input rollout.
+  // Limit compatibility to this exact pair, even if a future catalog changes again.
+  if (tools.includes("c72be960c254b917d51aff2d30bb855f3f1b3d8b9389141e135f68c25d630eff")) {
+    tools.push("94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2");
+  }
   return { schema: "proxy-allow/1", system, phase, schemas, tools };
 }
 

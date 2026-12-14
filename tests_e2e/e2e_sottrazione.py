@@ -22,7 +22,7 @@ try:
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:253.3,w:0.5,label:'m/z 253'}]})"); ready(pg)
         pg.evaluate("addPanel('chrom',{kind:'tic'})"); ready(pg)
         def opn():      # the summary of the corrections is a popover under one icon of the panel: open it (once)
-            if not pg.locator(".corrbar:not([hidden])").count(): pg.locator("[data-o=cinfo]").first.click()
+            if not pg.locator(".corrbar:not([hidden])").count(): pg.locator(".pnl:has(.subchip) [data-o=cinfo]:visible").first.click()
             pg.wait_for_selector(".corrbar:not([hidden])")
         def raw():
             assert pg.locator(".subchip").count() == 0
@@ -57,7 +57,7 @@ try:
         step("what appears is positive", prod)
         def factor():
             a = pg.evaluate(MINS % "xic")["SUB_t10.mzML"]
-            opn(); pg.locator(".subchip [data-s=pop]").first.click(); pg.wait_for_selector("#subpop:not([hidden])")
+            opn(); pg.locator(".subchip [data-s=pop]:visible").first.click(); pg.wait_for_selector("#subpop:not([hidden])")
             pg.fill("#sp-fn", "0.5"); pg.dispatch_event("#sp-fn", "change"); wait_for_js(pg, "S.ref.factor === 0.5"); ready(pg)
             b = pg.evaluate(MINS % "xic")["SUB_t10.mzML"]
             assert abs(b) < abs(a) and pg.evaluate("S.ref.factor") == 0.5, (a, b)
@@ -122,10 +122,10 @@ try:
             pg.evaluate("S.ref.clip=false; SUBREF.refresh(E.tab,true)"); ready(pg)
         step("«clip at zero» also cuts the spectrum", spec_clip)
         def walk():
-            opn(); pg.locator(".subchip [data-s=next]").first.click(); ready(pg)
+            opn(); pg.locator(".subchip [data-s=next]:visible").first.click(); ready(pg)
             assert pg.evaluate("E.files[E.cur].file") != "SUB_t0.mzML"             # E.browse follows the ticked files of the list: with the three ticked the chip only moves the active file
             c1 = pg.evaluate("E.files[E.cur].file")
-            pg.locator(".subchip [data-s=next]").first.click(); ready(pg)
+            opn(); pg.locator(".subchip [data-s=next]:visible").first.click(); ready(pg)
             c2 = pg.evaluate("E.files[E.cur].file"); assert c2 != c1 and c2 != "SUB_t0.mzML", (c1, c2)
             assert pg.evaluate("SUBREF.eff(E.panels.find(q=>q.type==='xic')).file.file") == "SUB_t0.mzML"
         step("◀ ▶ walk through t10, t20 keeping the reference", walk)
@@ -134,7 +134,7 @@ try:
                 assert (b.get_attribute("aria-label") or b.inner_text().strip()), b.inner_html()
         step("every button of the chip has a name", aria)
         def off():
-            opn(); pg.locator(".subchip [data-s=off]").first.click(); ready(pg); wait_for_js(pg, "!document.querySelector('.subchip')")
+            opn(); pg.locator(".subchip [data-s=off]:visible").first.click(); ready(pg); wait_for_js(pg, "!document.querySelector('.subchip')")
             assert pg.locator(".subchip").count() == 0 and pg.evaluate("!SUBREF.isOn()")
             pg.evaluate("E.browse=false; E.files.forEach(f=>f.vis=true); renderNav(); renderFileList(); redrawAll()"); ready(pg)
             m = pg.evaluate(MINS % "xic"); assert len(m) == 3 and all(v >= 0 for v in m.values()), m

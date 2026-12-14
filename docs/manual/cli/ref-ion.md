@@ -98,7 +98,7 @@ See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
 
 ## `ion match`
 
-What a number may be: losses, adducts.
+What a number may be.
 
 ```
 mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]
