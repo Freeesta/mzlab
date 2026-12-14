@@ -151,7 +151,12 @@ pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
     let bad = || Error::new("error.grafo.delta").with("delta", s.trim());
     let mut out = vec![];
     let (mut sign, mut count) = (String::new(), None::<u64>);
-    for tok in s
+    let glued = ["->", "\u{2192}", ">"].iter().fold(s.to_string(), |t, a| {
+        t.replace(&format!(" {a} "), a)
+            .replace(&format!(" {a}"), a)
+            .replace(&format!("{a} "), a)
+    });
+    for tok in glued
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|t| !t.is_empty())
     {
@@ -171,6 +176,20 @@ pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
                     .filter(|&n| n > 0 && count.is_none())
                     .ok_or_else(bad)?,
             );
+        } else if let Some((a, b)) = t
+            .split_once("->")
+            .or_else(|| t.split_once('\u{2192}'))
+            .or_else(|| t.split_once('>'))
+        {
+            // «Cl→H»: one group swapped for another (a dehalogenation), `count` times
+            let k = count.take().unwrap_or(1);
+            let (a, b) = (
+                elements::parse_formula(a).map_err(|_| bad())?,
+                elements::parse_formula(b).map_err(|_| bad())?,
+            );
+            for (sign, f) in [(-1, a), (1, b)] {
+                out.push((sign, f.into_iter().map(|(e, c)| (e, c * k)).collect()));
+            }
         } else {
             substituent(&t, count.take().unwrap_or(1), &mut out).map_err(|e| {
                 if e {
@@ -198,10 +217,39 @@ fn signed(t: &str, out: &mut Vec<(i64, Formula)>) -> Option<()> {
         };
         rest = &rest[rest.chars().next().map_or(1, char::len_utf8)..];
         let end = rest.find(['+', '-', '\u{2212}']).unwrap_or(rest.len());
-        out.push((sign, elements::parse_formula(&rest[..end]).ok()?));
+        let d = rest[..end].bytes().take_while(u8::is_ascii_digit).count();
+        let k: u64 = if d > 0 {
+            rest[..d].parse().ok().filter(|&k| k > 0)?
+        } else {
+            1
+        }; // «-2H» = «-H2»
+        let f = elements::parse_formula(&rest[d..end]).ok()?;
+        out.push((sign, f.into_iter().map(|(e, c)| (e, c * k)).collect()));
         rest = &rest[end..];
     }
     Some(())
+}
+
+/// Named groups of metabolism and transformation products, by abbreviation or name (any case), as their net change.
+pub const CONJUGATES: [(&str, &str, &str); 11] = [
+    ("Me", "methyl", "+CH2"),
+    ("Et", "ethyl", "+C2H4"),
+    ("Ac", "acetyl", "+C2H2O"),
+    ("GlcA", "glucuronide", "+C6H8O6"),
+    ("Hex", "glucoside", "+C6H10O5"),
+    ("Sulf", "sulfate", "+SO3"),
+    ("GSH", "glutathione", "+C10H15N3O6S"),
+    ("Cys", "cysteine", "+C3H5NO2S"),
+    ("NAC", "mercapturate", "+C5H7NO3S"),
+    ("Gly", "glycine", "+C2H3NO"),
+    ("Tau", "taurine", "+C2H5NO2S"),
+];
+
+fn conjugate(g: &str) -> Option<&'static str> {
+    CONJUGATES
+        .iter()
+        .find(|c| c.0.eq_ignore_ascii_case(g) || c.1.eq_ignore_ascii_case(g))
+        .map(|c| c.2)
 }
 
 /// «2OH», «2xOH», «(OH)2», «=O» (`n` from a count written before, as in «2 OH»): `n` groups, each in place of one H (two with «=»), as the net gain and
@@ -216,6 +264,13 @@ fn substituent(t: &str, n: u64, out: &mut Vec<(i64, Formula)>) -> std::result::R
     let mut g = t[d..].trim_start_matches(['x', '\u{d7}', '*']);
     if d == 0 && g.len() != t.len() || n == 0 {
         return Err(false);
+    }
+    if let Some(net) = conjugate(g) {
+        // a named group is its net change already (a conjugate takes the place of an H of the molecule and of its own)
+        for (sign, f) in parse_delta(net).map_err(|_| false)? {
+            out.push((sign, f.into_iter().map(|(e, c)| (e, c * n)).collect()));
+        }
+        return Ok(());
     }
     let h = if let Some(r) = g.strip_prefix('=') {
         g = r;

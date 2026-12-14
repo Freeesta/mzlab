@@ -131,6 +131,16 @@ try:
             bracket("O"); wait_for_js(pg, "/unpaired electron/.test(document.body.textContent)", timeout=5000)   # O for one H: refused with its reason
             assert pg.evaluate(DATS) == 0
         step("groups at an unknown position: «2 OH» = +O2, formula and m/z change; «O» refused", groups)
+        def conjugate():                                                  # a name typed in the Δ field offers the group; a glucuronide counts +C6H8O6
+            pg.evaluate(f"{KJ}.editor.selection({{atoms:[0,1,2,3,4,5]}})")
+            menu_on_atom(0); pg.locator("#ctx div", has_text="Brackets with").first.click()
+            pg.wait_for_selector("#askdlg[open]", timeout=5000); pg.fill("#askin", ""); pg.type("#askin", "glucu")
+            pg.locator("#asksug li", has_text="Glucuronide").first.click(); assert pg.input_value("#askin") == "GlcA", pg.input_value("#askin")
+            pg.click("#askok"); pg.evaluate(f"{KJ}.editor.selection(null)"); wait_for_js(pg, f"{DATS} === 1", timeout=8000)
+            pg.wait_for_function("document.querySelector('#kframe').contentDocument.querySelector('#mz-parziali text')?.textContent === '+C6H8O6'", timeout=5000)
+            wait_for_js(pg, f"/C14H18O7/.test({LABELS})", timeout=8000)                                # C8H10O + C6H8O6
+            menu_on_atom(2); pg.locator("#ctx div", has_text="Remove brackets").first.click(); wait_for_js(pg, f"{DATS} === 0", timeout=8000)
+        step("the Δ field suggests groups by name: Glucuronide = GlcA = +C6H8O6", conjugate)
         def multi():
             pg.evaluate(f"{KJ}.editor.selection({{atoms:[6,3,4,5]}})")                # CH2 of the chain + three ring atoms, one of them the drawn attachment
             menu_on_atom(6); pg.locator("#ctx div", has_text="Attached to one of these atoms").first.click()

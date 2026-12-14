@@ -83,3 +83,45 @@ fn a_partial_with_two_hydroxy_groups_changes_formula_and_mz() {
         "error.grafo.delta.neg"
     );
 }
+
+#[test]
+fn halogens_and_common_groups_take_one_h() {
+    for (g, d) in [
+        ("F", "+F -H"),
+        ("Br", "+Br -H"),
+        ("I", "+I -H"),
+        ("OCH3", "+CH2O"),
+        ("SO3H", "+O3S"),
+        ("CHO", "+CO"),
+        ("CN", "+CN -H"),
+        ("SH", "+S"),
+    ] {
+        assert_eq!(net(g), d, "{g}");
+    }
+}
+
+#[test]
+fn conjugates_by_name_or_abbreviation_give_their_net_change() {
+    for (g, d) in [
+        ("GlcA", "+C6H8O6"),
+        ("glucuronide", "+C6H8O6"),
+        ("Hex", "+C6H10O5"),
+        ("sulfate", "+O3S"),
+        ("GSH", "+C10H15N3O6S"),
+        ("Ac", "+C2H2O"),
+        ("2 Me", "+C2H4"),
+        ("NAC", "+C5H7NO3S"),
+    ] {
+        assert_eq!(fmt_delta(&merged(g)), d, "{g}");
+    }
+}
+
+#[test]
+fn counted_signed_terms_and_swaps_read() {
+    assert_eq!(net("-2H"), "-H2");
+    assert_eq!(net("+2O"), "+O2");
+    assert_eq!(net("Cl->H"), "-Cl +H");
+    assert_eq!(net("Cl → H"), "-Cl +H");
+    assert_eq!(fmt_delta(&merged("2 Cl>H")), "+H2 -Cl2");
+    assert_eq!(parse_delta("Cl->Qq").unwrap_err().key, "error.grafo.delta");
+}
