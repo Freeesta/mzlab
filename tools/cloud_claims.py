@@ -10,7 +10,8 @@ import uuid
 
 import pr_queue
 
-REF = "refs/heads/agent-claims"
+# Two stores of the same claims. Sessions that may push only to claude/* branches write the second one; everybody reads both.
+STORES = ("refs/heads/agent-claims", "refs/heads/claude/agent-claims")
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SLOTS = 12  # active tasks; MZLAB_CLAIM_SLOTS overrides
 
@@ -24,20 +25,78 @@ def git(*args, data=None):
     return subprocess.check_output(["git", *args], cwd=ROOT, input=data, text=True).strip()
 
 
+def stores():
+    """The store refs, the preferred writable one first (MZLAB_CLAIMS_REF picks it)."""
+    first = os.environ.get("MZLAB_CLAIMS_REF") or STORES[0]
+    if not first.startswith("refs/"):
+        first = "refs/heads/" + first  # one canonical name per branch
+    return [first] + [r for r in STORES if r != first]
+
+
+def _tracking(ref):
+    return "refs/remotes/origin/claims/" + ref.removeprefix("refs/heads/")
+
+
 def read():
-    git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin",
-        REF + ":refs/remotes/origin/agent-claims")
-    head = git("rev-parse", "refs/remotes/origin/agent-claims")
-    return head, json.loads(git("show", head + ":claims.json"))
+    """(heads, claims): heads maps each store ref to its commit; each claim carries `_store`, the store it lives in."""
+    heads, claims = {}, {}
+    for i, ref in enumerate(stores()):
+        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(ref)}"], cwd=ROOT, capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+        if done.returncode:
+            # Only a ref that is confirmed absent may be skipped; any other failure hides claims.
+            if "couldn't find remote ref" in done.stderr and (i > 0 or len(stores()) > 1):
+                continue
+            raise subprocess.CalledProcessError(done.returncode, "git fetch", done.stdout, done.stderr)
+        head = git("rev-parse", _tracking(ref))
+        heads[ref] = head
+        for task, c in json.loads(git("show", head + ":claims.json")).items():
+            claims.setdefault(task, dict(c, _store=ref))
+    if not heads:
+        raise subprocess.CalledProcessError(1, "git fetch", "no claims store found")
+    return heads, claims
 
 
-def publish(head, claims):
+def _push(parent, claims, ref):
     blob = git("hash-object", "-w", "--stdin", data=json.dumps(claims, indent=2, sort_keys=True) + "\n")
     tree = git("mktree", data=f"100644 blob {blob}\tclaims.json\n")
-    parent = ["-p", head] if head else []
-    commit = git("commit-tree", tree, *parent, "-m", "Update agent reservations " + uuid.uuid4().hex)
+    commit = git("commit-tree", tree, *(["-p", parent] if parent else []), "-m", "Update agent reservations " + uuid.uuid4().hex)
     # A stale sibling cannot fast-forward the branch. Never force or retry a stale snapshot.
-    git("push", "--quiet", "origin", commit + ":" + REF)
+    done = subprocess.run(["git", "push", "--quiet", "origin", commit + ":" + ref], cwd=ROOT, capture_output=True, text=True)
+    if done.returncode:
+        raise subprocess.CalledProcessError(done.returncode, "git push", done.stdout, done.stderr)
+
+
+def _stored(heads, ref):
+    return json.loads(git("show", heads[ref] + ":claims.json")) if heads.get(ref) else {}
+
+
+def publish(heads, claims):
+    """Write every store whose claims changed. A new claim goes to the first store this session may push to."""
+    heads = heads if isinstance(heads, dict) else {}
+    order = stores()
+    groups = {ref: {} for ref in order}
+    new = []
+    for task, c in claims.items():
+        ref = c.get("_store") or order[0]
+        if not c.get("_store"):
+            new.append(task)
+        groups[ref][task] = {k: v for k, v in c.items() if k != "_store"}
+    written = set()
+    for i, ref in enumerate(order):
+        if ref in written or groups[ref] == _stored(heads, ref):
+            continue
+        try:
+            _push(heads.get(ref), groups[ref], ref)
+        except subprocess.CalledProcessError as e:
+            stale = "non-fast-forward" in (e.stderr or "") or "fetch first" in (e.stderr or "")
+            moved = {t: groups[ref].pop(t) for t in new if t in groups[ref]}
+            if stale or not moved or i + 1 >= len(order):
+                raise
+            # this session may not push there: the new claims go to the next store
+            nxt = order[i + 1]
+            groups[nxt].update(moved)
+            _push(heads.get(nxt), groups[nxt], nxt)
+            written.add(nxt)
 
 
 def reserve(claims, task, branch, owner, paths, hours, prs):
