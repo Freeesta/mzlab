@@ -26,39 +26,6 @@
       "tests_e2e/e2e_numpress_modulo.py"
     ]
   },
-  "SEARCH-MDF-4740": {
-    "branch": "claude/mdf-trace-4740",
-    "checkout": "90147a4b51e243c3aed9a96cd424e852",
-    "expires": 1797282290,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/raw_mdf_cmd.rs",
-      "crates/mzlab-cli/src/raw_mdf_cmd_tests.rs",
-      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/rawinfo.rs",
-      "crates/mzlab-core/src/rawxic_mdf.rs",
-      "crates/mzlab-core/src/rawxic_mdf_tests.rs",
-      "crates/mzlab-desktop/tests/parity_routes/route_steps.rs",
-      "crates/mzlab-rawxic-wasm/src/lib.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-raw.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/raw-mdf-1.json",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "mzlab/web/rust-raw.js",
-      "mzlab/web/rust-worker.js",
-      "tests/rotte_wasm_node.js",
-      "tools/moduli/rawxic.toml"
-    ]
-  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
