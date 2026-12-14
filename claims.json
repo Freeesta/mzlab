@@ -72,6 +72,7 @@
   },
   "PARAM-OPTIMIZE-SITE": {
     "branch": "claude/param-optimize-site",
+    "checkout": "97d41ccf28fd4083aa81a5ca7dc5193f",
     "expires": 1797265678,
     "owner": "Claude",
     "paths": [
