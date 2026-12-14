@@ -1,6 +1,6 @@
-# Delivering an mzLab task
+# Delivering an mzLab task from a GitHub issue
 
-Read `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. [GitHub Issues](https://github.com/Freeesta/mzlab/issues) is the only live backlog. Record the owner, priority, prerequisites, blockers, acceptance checks and completion there. A saved prompt is a specification, even if it mentions a former queue or an old branch.
+Read `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. [GitHub Issues](https://github.com/Freeesta/mzlab/issues) is the only backlog and the only home of task specifications. No queue or prompt files exist in the repo. Record the owner, priority, prerequisites, blockers, acceptance checks and completion in the issue.
 
 ## Find and claim the work
 1. At assignment and after context loss, substitute the exact ID for TASK-ID in `gh issue list --repo Freeesta/mzlab --state all --search '"TASK-ID" in:title,body' --json number,title,state`. Read the matching issue and check the full ID in its title or checklist. Related links, prefixes and text matches alone do not identify the task.
@@ -12,7 +12,7 @@ Read `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. [GitHub Issues](https:/
    ~~~
 
    Mark waiting items with `blocked` and the prerequisite ID, required hardware or owner decision. A checked item is complete even if its group is open. An unchecked item can be blocked or already in progress. Resolve conflicting or missing records with the coordinator before dispatch.
-3. Read only the assigned issue, relevant `docs/coda/prompt/<ID>.md` and linked `docs/coda/parti/` sections. New tasks may carry the full specification in GitHub. Retain specifications after merge. Do not recreate task tables or track status in prompt files.
+3. Read only the assigned issue and what it links. The issue carries the full specification (goal, files to read first, done means, out of scope). Older specifications live in the [former prompt files](https://github.com/Freeesta/mzlab/tree/9273463f062ca4517471eaed4803f5f15f0ca764/docs/coda/prompt), kept in history only. Never recreate task tables, prompt files or status files.
 4. Check current main, linked and overlapping PRs and existing reservations. Verify prerequisite outcomes on main. Leave owner decisions, missing hardware and unmet dependencies open. Reserve paths under one owner as described in `docs/agenti/pr-queue.md`. A checklist group can span several PRs. Combine items only when their outcome, changes and checks fit together.
 
 ## Delivery rules
@@ -39,6 +39,6 @@ Use `Refs #NUMBER` for every group, even its last item, and for partial single t
 
 After merge, verify the result and tests for each ID on main. Update only completed checkboxes with the merged PR link. Keep partial groups open and note remaining checks. Close a group manually only after every item is verified. Reassess dependent tasks. Search for existing issues before filing follow-ups from reviews, studies or audits. Include the ID, evidence, scope, dependencies and a testable outcome. Reuse an existing issue where possible.
 
-Use `python3 tools/controlla_coda.py` for offline specification checks and `python3 tools/coda_drift.py --print` to compare issue and PR evidence. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
+Use `python3 tools/coda_drift.py --print` to compare issue and PR evidence. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
 
 The [former task tables](https://github.com/Freeesta/mzlab/tree/d5497f9ebf448ba9091fb66524aa3912ce0c2832/docs/coda) preserve historical context only.

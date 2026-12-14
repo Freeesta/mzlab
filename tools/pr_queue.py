@@ -20,10 +20,12 @@ def pages(endpoint):
     return [json.loads(line) for line in subprocess.check_output(cmd).splitlines()]
 
 
-def open_files():
+def open_files(skip_branch=None):
     files = {}
     for pr in pages("pulls?state=open&per_page=100"):
         number = pr["number"]
+        if skip_branch and pr["head"]["ref"] == skip_branch:
+            continue  # the branch's own PR is not a rival
         rows = pages(f"pulls/{number}/files?per_page=100")
         if len(rows) >= 3000 or not rows:
             raise SystemExit(f"#{number}: incomplete file list, check by hand")
