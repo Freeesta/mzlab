@@ -61,6 +61,14 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "SEARCH-KMD-FIX": {
+    "branch": "claude/search-kmd-open-4740",
+    "expires": 1797264286,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box/calc_tests.rs"
+    ]
+  },
   "SEARCH-MS2-FORMULA": {
     "branch": "claude/search-ms2-formula-4741",
     "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
