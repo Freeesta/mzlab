@@ -74,6 +74,7 @@
   },
   "MS2-RESIDUAL": {
     "branch": "claude/ms2-residual",
+    "checkout": "dde1aed29ad8443d81508e022a0fe3d3",
     "expires": 1797259747,
     "owner": "Claude",
     "paths": [
