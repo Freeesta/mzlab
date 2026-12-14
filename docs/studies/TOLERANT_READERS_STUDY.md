@@ -63,7 +63,7 @@ T3, A5, H1 and M3 change data with no word (H1 did leave a note, "records not de
 
 ## Fixed in the study's PR
 - `readers::plausible`: a scan whose m/z array has a negative value, goes back down, or repeats one value more than four times in a row is `err.file.scanImplausible` in the guard every reader goes through (`readers_finite.rs`): left out and counted, exit 3. T4, T5 (were refused) and A5 (was silent) are now partial.
-- mzML: an array whose decoded count differs from the spectrum's `defaultArrayLength` is `err.file.mzmlArrayLength` (M3 was decoded as noise; M6 had the misleading `err.file.mzmlLengths`).
+- mzML: an array whose decoded count differs from the spectrum's `defaultArrayLength` was `err.file.mzmlArrayLength`; since MZML-DAMAGED-SPECTRA that spectrum opens with no points and is counted (`warn.file.damaged`) (M3 was decoded as noise; M6 had the misleading `err.file.mzmlLengths`).
 - Shimadzu: records that do not decode are losses (`warn.file.damaged`, MRM cycles when the file has no scans), exit 3. H1 is now partial.
 - `tools/tolerance_sweep.py` and the generated `docs/reader-tolerance.md`.
 
