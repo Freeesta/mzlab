@@ -130,12 +130,21 @@ try:
             a = pg.evaluate(f"(()=>{{const st={KJ}.editor.struct();let o=-1;st.bonds.forEach(b=>{{if(b.begin===6)o=b.end;if(b.end===6)o=b.begin}});return o}})()")
             assert a in (2, 3, 4, 5), a
             wait_for_js(pg, f"{FD}.querySelectorAll('#mz-parziali .mz-multicentro circle').length === 4", timeout=5000)   # only the CH2 are candidates
+            assert pg.evaluate(f"{FD}.querySelectorAll('#mz-parziali .mz-multicentro line').length") == 2   # =O drawn as a double bond
             load("Cc1ccccc1"); tool_on(); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); pg.mouse.click(*page_pt(cx + 0.3, cy))
             wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
             pg.evaluate(KETONE.replace("NEW", "7"))
             wait_for_js(pg, "/needs a ring atom with two H/.test(document.body.textContent)", timeout=8000)   # an aromatic ring takes no =O: the note says why
             wait_for_js(pg, f"(()=>{{let t=0;{KJ}.editor.struct().bonds.forEach(b=>{{if(b.begin===7||b.end===7)t=b.type}});return t===1}})()", timeout=8000)   # and the bond is single again
         step("a variable =O (ketone) sits only on a ring atom with two H", ketone)
+        def one_left():                                                   # one CH left: the position is known, the real bond is drawn
+            load("Cc1cc(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 3, 5, 7, 9]); pg.mouse.click(*page_pt(cx + 0.2, cy))
+            wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
+            n = pg.evaluate(f"{KJ}.editor.struct().atoms.size") - 1
+            wait_for_js(pg, f"""(()=>{{const K={KJ},st=K.editor.struct();let id=-1;st.bonds.forEach((b,k)=>{{if(b.begin==={n}||b.end==={n})id=k}});
+              const ps=K.editor.render.ctab.bonds.get(id).visel.paths;return ps.length>0&&ps.every(p=>(p.node||p[0]).style.visibility!=='hidden')}})()""", timeout=8000)
+            assert pg.evaluate(f"{FD}.querySelectorAll('#mz-parziali .mz-multicentro').length") == 0
+        step("a variable bond with one candidate left shows the real bond", one_left)
         def full():
             load("Cc1c(C)c(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 4, 6, 8, 10])
             x, y = page_pt(cx, cy); pg.mouse.click(x, y)
