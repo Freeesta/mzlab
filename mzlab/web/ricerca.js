@@ -111,7 +111,7 @@ function ricOpenMdf(/** @type {any} */ a) {
 /** `xic 305.1234 5 ppm`: one XIC panel with that window (half-width `a.w` in Da, the same for every file), as a classic trace of the XIC dialog. */
 function ricOpenXicWindow(/** @type {any} */ a) {
   const lo = a.mz - a.w, hi = a.mz + a.w, f = (/** @type {number} */ v) => String(Number(v.toFixed(5)));   // not fmz: it rounds to the resolution of the file and would hide the window
-  const p = openWithUndo(addPanel("xic", { traces: [{ id: E.seq++, mz: a.mz, w: a.w, label: `m/z ${f(lo)}\u2013${f(hi)}` }] }));
+  const p = openWithUndo(addPanel("xic", { traces: [{ id: E.seq++, mz: a.mz, w: a.w, label: `m/z ${f(lo)}\u2013${f(hi)}` }], tab: suTab(tabNuovo(true)) }));
   reveal(p);
 }
 function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
