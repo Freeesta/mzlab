@@ -30,6 +30,14 @@ pub struct DmScan {
 /// `DmScan::kind` of a SIM scan.
 pub const KIND_SIM: u8 = 3;
 
+/// Scans a `data.ms` that does not parse declares in its header: they are lost with it, and counted.
+fn declared_lost(b: &[u8]) -> usize {
+    if b.get(..2) != Some(&[0x01, 0x32]) {
+        return 0;
+    }
+    be32(b, COUNT_AT).map_or(0, |n| n as usize)
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct DataMs {
     /// (offset, text) of the Pascal strings of the header.
@@ -323,6 +331,7 @@ impl AgilentD {
             .is_some_and(|m| m.mode.eq_ignore_ascii_case("SIM"));
         // a `dataSim.ms` that cannot be read leaves the scans of the main file, and is named
         let mut notes = Vec::new();
+        let mut main_lost = 0;
         let sim = match f.data_sim.map(parse) {
             Some(Ok(s)) => Some(s),
             Some(Err(e)) => {
@@ -335,6 +344,8 @@ impl AgilentD {
         let d = match parse(bytes) {
             Ok(d) => Some(d),
             Err(e) if sim.is_some() => {
+                // the scans the unreadable file declared are lost: counted, not silently dropped
+                main_lost = declared_lost(bytes);
                 notes.push(format!("{}: could not be read ({})", main_file(f), e.key));
                 None
             }
@@ -387,7 +398,7 @@ impl AgilentD {
             file_sha1: hashes(f),
             inline: Some(inline),
             missing: d.as_ref().map_or(0, |m| m.cut) + sim_cut,
-            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged,
+            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged + main_lost,
             calibration: Default::default(),
             lcm: None,
             devices_all: Vec::new(),

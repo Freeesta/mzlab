@@ -67,6 +67,7 @@
   "err.file.scanImplausible": "Reader error message for one damaged scan (left out of a whole read and counted); {scan} = scan id or number, {check} = mz.negative, mz.order or mz.repeat.",
   "err.file.xml": "Engine error message; {detail} = technical detail.",
   "err.file.mzmlPrecision": "mzML engine error message; {scan} = id or number of the scan or chromatogram.",
+  "err.file.mzmlCompression": "{term} = accession of the array compression term of the mzML (for example MS:1003781).",
   "err.file.mzmlLengths": "mzML engine error message; {scan} = id or number; {a} and {b} = lengths of the two arrays (m/z and intensity, or time and intensity).",
   "err.file.mzmlNoItems": "mzML engine error message; {count} = spectra and chromatograms declared by the file's lists.",
   "err.file.zlib": "Engine error message; {detail} = technical detail.",

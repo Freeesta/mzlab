@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress;
 use mzlab_core::readers::Limits;
 
@@ -79,7 +80,7 @@ pub fn rewrite<'a>(xml: &'a [u8], limits: &Limits) -> Result<Cow<'a, [u8]>> {
     let Ok(s) = std::str::from_utf8(xml) else {
         return Ok(Cow::Borrowed(xml));
     };
-    if !FULL.iter().any(|a| s.contains(a)) {
+    if !FULL.iter().chain(&ZSTD_ACCESSIONS).any(|a| s.contains(a)) {
         return Ok(Cow::Borrowed(xml));
     }
     let expected = s
@@ -125,6 +126,9 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
         let fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
         cv.push((a, fine, attribute(&b[a..fine], "accession").unwrap_or("")));
         da = fine;
+    }
+    if let Some((_, _, acc)) = cv.iter().find(|(_, _, a)| ZSTD_ACCESSIONS.contains(a)) {
+        return zstd_block(b, &cv, acc, expected, limits);
     }
     let Some((np, z)) = cv
         .iter()
@@ -174,6 +178,85 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     out.push_str("</binary>");
     out.push_str(&b[bin_f..]);
     Ok(Cow::Owned(out))
+}
+
+/// An array compressed with plain zstd (MS:1003780) written again with no compression, its number type kept. The other zstd terms (byte shuffle, dictionary,
+/// Numpress behind zstd) have layouts this build does not read yet: `err.file.mzmlCompression` names the term, the array is never taken for plain bytes.
+fn zstd_block<'a>(
+    b: &'a str,
+    cv: &[(usize, usize, &str)],
+    acc: &str,
+    expected: usize,
+    limits: &Limits,
+) -> Result<Cow<'a, str>> {
+    use std::io::Read;
+    if acc != "MS:1003780" {
+        return Err(Error::new("err.file.mzmlCompression").with("term", acc));
+    }
+    let Some(i) = b.find("<binary>") else {
+        // `<binary/>` or none: an empty array, only the compression term goes
+        return Ok(Cow::Owned(swap_compression(b, cv, 0, 0, "")));
+    };
+    let f = b[i..]
+        .find("</binary>")
+        .ok_or_else(|| error("unclosed binary"))?;
+    let text = &b[i + "<binary>".len()..i + f];
+    let bin_f = i + f + "</binary>".len();
+    let width = cv
+        .iter()
+        .find_map(|(_, _, a)| mzlab_core::numarray::Num::of_accession(a))
+        .map_or(8, |n| n.width());
+    // an array holds what the spectrum declares; when it declares nothing, no more than the limit of the run
+    let cap = match expected.saturating_mul(width) {
+        0 => limits.byte,
+        n => (n as u64).min(limits.byte),
+    };
+    let packed = base64::Engine::decode(
+        &base64::engine::general_purpose::STANDARD,
+        text.split_ascii_whitespace().collect::<String>(),
+    )
+    .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
+    let mut dec = ruzstd::decoding::StreamingDecoder::new(&packed[..])
+        .map_err(|e| Error::new("err.file.zstd").with("detail", e))?;
+    let mut raw = Vec::new();
+    (&mut dec)
+        .take(cap + 1)
+        .read_to_end(&mut raw)
+        .map_err(|e| Error::new("err.file.zstd").with("detail", e))?;
+    if raw.len() as u64 > cap {
+        return Err(Error::fixed_limit("zstd array", cap));
+    }
+    let plain = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw);
+    Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, &plain)))
+}
+
+/// `b` with the zstd term replaced by "no compression" and the text of `<binary>` (from `bin_a` to `bin_f`; both 0 for no `<binary>`) by `plain`.
+fn swap_compression(
+    b: &str,
+    cv: &[(usize, usize, &str)],
+    bin_a: usize,
+    bin_f: usize,
+    plain: &str,
+) -> String {
+    let mut out = String::with_capacity(b.len() + plain.len());
+    let mut da = 0usize;
+    for (a, f, acc) in cv {
+        if ZSTD_ACCESSIONS.contains(acc) {
+            out.push_str(&b[da..*a]);
+            out.push_str("<cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\" value=\"\"/>");
+            da = *f;
+        }
+    }
+    if bin_f == 0 {
+        out.push_str(&b[da..]);
+    } else {
+        out.push_str(&b[da..bin_a]);
+        out.push_str("<binary>");
+        out.push_str(plain);
+        out.push_str("</binary>");
+        out.push_str(&b[bin_f..]);
+    }
+    out
 }
 
 #[cfg(test)]

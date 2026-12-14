@@ -63,6 +63,13 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
     {
         return Err(Error::new("err.file.numpress"));
     }
+    // zstd arrays (MS:1003780-85) are read by the readers module (`np_rewrite`), as numpress ones are: the engine keeps its refusal
+    if t.0
+        .iter()
+        .any(|x| crate::numarray::ZSTD_ACCESSIONS.contains(&x.acc.as_str()))
+    {
+        return Err(Error::new("err.file.zstd"));
+    }
     let num = t.0.iter().find_map(|x| Num::of_accession(&x.acc));
     let has_data = !a.text.trim().is_empty();
     let num = match num {
@@ -97,7 +104,11 @@ fn arrays_loose(h: &mut Head, item: &str) -> Result<(Vec<Array>, bool)> {
     match arrays(h, item) {
         Ok(a) => Ok((a, false)),
         // a Numpress array stays a refusal of the file: the page's engine does not decode it, and the loader routes the file to the module that does
-        Err(e) if e.key != "err.file.numpress" && crate::readers::damages_one(&e) => {
+        Err(e)
+            if e.key != "err.file.numpress"
+                && e.key != "err.file.zstd"
+                && crate::readers::damages_one(&e) =>
+        {
             Ok((Vec::new(), true))
         }
         Err(e) => Err(e),

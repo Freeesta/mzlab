@@ -111,7 +111,7 @@ const PCA = (() => {
     const r = res.r, order = r.features.map((_, i) => i).sort((a, b) => Math.hypot(r.loadings[b][0], r.loadings[b][1]) - Math.hypot(r.loadings[a][0], r.loadings[a][1])).slice(0, 60);
     return `<div class="qq-scroll"><table class="qq-tab" id="pca-tab"><thead><tr><th scope="col">ID</th><th scope="col">m/z</th><th scope="col">RT</th><th scope="col">${t("pca.col.pc", { n: 1 })}</th><th scope="col">${t("pca.col.pc", { n: 2 })}</th><th scope="col">${t("pca.col.stab")}</th></tr></thead><tbody>${order.map(i => {
       const ft = res.feats[i];
-      return `<tr data-i="${i}" tabindex="0" role="button" aria-label="${eh(t("pca.row.aria", { mz: fmt(ft.mz, 4), rt: fmt(ft.rt, 2) }))}"${sel === i ? ' aria-current="true" class="sel"' : ""}><td class="num">${eh(ft.id)}</td><td class="num">${fmt(ft.mz, 4)}</td><td class="num">${fmt(ft.rt, 2)}</td><td class="num">${fmt(r.loadings[i][0])}</td><td class="num">${fmt(r.loadings[i][1])}</td><td class="num">${fmt(r.stability[i], 2)}</td></tr>`; }).join("")}</tbody></table></div>`;
+      return `<tr data-i="${i}"${sel === i ? ' aria-current="true" class="sel"' : ""}><td class="num"><button type="button" class="lnk" aria-label="${eh(t("pca.row.aria", { mz: fmt(ft.mz, 4), rt: fmt(ft.rt, 2) }))}">${eh(ft.id)}</button></td><td class="num">${fmt(ft.mz, 4)}</td><td class="num">${fmt(ft.rt, 2)}</td><td class="num">${fmt(r.loadings[i][0])}</td><td class="num">${fmt(r.loadings[i][1])}</td><td class="num">${fmt(r.stability[i], 2)}</td></tr>`; }).join("")}</tbody></table></div>`;
   }
   function stepsHtml() {
     const r = res.r, n = Object.fromEntries(r.steps.map(s => [s.step, s])), bp = BIANCO.params;
@@ -156,9 +156,12 @@ const PCA = (() => {
   function select(i, box) {
     sel = i;
     const ft = res.feats[i];
+    // the table is redrawn: a keyboard user gets the focus back on the same row button
+    const back = !!(box && document.activeElement && document.activeElement.closest && document.activeElement.closest("#pca-tab"));
     if (box) { box.querySelector("#pca-loadings").outerHTML = loadingsSvg(); box.querySelector("#pca-tab").outerHTML = tableHtml(); }
     openIonXic(ft.mz);
     if (window.PROFILO) PROFILO.show(ft.mz, ft.rt);
+    if (back) { const b = box.querySelector(`#pca-tab tbody tr[data-i="${i}"] button`); if (b) b.focus({ preventScroll: true }); }
   }
   function mount(box) {
     curBox = box;
@@ -176,7 +179,6 @@ const PCA = (() => {
       const el = e.target.closest("#pca-tab tbody tr, #pca-loadings circle[data-i]");
       if (el && res) select(+el.dataset.i, box);
     };
-    box.onkeydown = e => { const tr = e.target.closest && e.target.closest("#pca-tab tbody tr"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tr.click(); } };
   }
   function xlsx() {
     const r = res.r, nc = r.explained.length;

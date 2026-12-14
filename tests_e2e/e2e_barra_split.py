@@ -23,15 +23,18 @@ try:
             for g in info:
                 assert g["role"] == "group" and g["name"] and g["popup"] == "menu" and g["exp"] == "false", g
                 if g["on"]: assert g["pressed"] == "true" and g["mb"] == g["cb"] and g["mbg"] == g["cbg"] and g["mc"] == g["cc"], g
-                else: assert g["pressed"] == "false", g
+                else:
+                    assert g["pressed"] == "false", g
+                    assert g["mb"] == g["cb"] == "rgba(0, 0, 0, 0)", g
             return info
         def each():
             for g in state():
                 sel = f'#stbar [data-cmd-main="{g["id"]}"]'
                 grp = "document.querySelector('#stbar .tb-split[data-cmd=" + g["id"] + "]').classList.contains('on')"
                 pg.click(sel); wait_for_js(pg, grp)
-                for th in ("light", "dark"):
-                    pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", th); frames(pg)
+                for th, tone in (("dark", ""), ("light", ""), ("light", "paper"), ("light", "sage"),
+                                 ("light", "lavender"), ("light", "slate"), ("light", "graphite")):
+                    pg.evaluate("([theme,tone]) => Object.assign(document.documentElement.dataset, {theme, tone})", [th, tone]); frames(pg)
                     now = {x["id"]: x for x in state()}
                     assert now[g["id"]]["on"], (th, now[g["id"]])
                     assert not any(x["on"] for k, x in now.items() if k != g["id"]), now
@@ -41,11 +44,11 @@ try:
                     style = lens.evaluate("""b => [getComputedStyle(b.querySelector('svg')).color,
                         getComputedStyle(b).backgroundColor, getComputedStyle(b).borderTopColor]""")
                     active = now[g["id"]]
-                    assert style == [active["mc"], active["mbg"], active["mb"]], (th, style, active)
-                pg.click(sel); wait_for_js(pg, "!" + grp)
+                    assert style == [active["mc"], active["mbg"], active["mb"]], (th, tone, style, active)
+                pg.click(sel); pg.mouse.move(0, 0); wait_for_js(pg, "!" + grp)
                 now = {x["id"]: x for x in state()}
                 assert not now[g["id"]]["on"], now[g["id"]]
-        step("every split button: main part and caret share the active state, and lose it together (light and dark)", each)
+        step("every split button: main part and caret share the active state, and lose it together (light, dark and all light tones)", each)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()
