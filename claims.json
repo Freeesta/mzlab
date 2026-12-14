@@ -32,15 +32,6 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
-  "EHT-SAFE": {
-    "branch": "claude/eht-safe-fallback",
-    "checkout": "af5cf99e91fc46a69440ddcdba7220f3",
-    "expires": 1797293701,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/libreria-corpo.js"
-    ]
-  },
   "FEEDBACK-WORKER-ORG": {
     "branch": "claude/feedback-worker-mzcommons",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
