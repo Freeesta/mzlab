@@ -37,25 +37,6 @@
       "mzlab/web/lettori-modulo.js"
     ]
   },
-  "MZML-ZSTD": {
-    "branch": "claude/mzml-zstd",
-    "checkout": "ff322320227f435da4e357cb9f600227",
-    "expires": 1797294073,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/numarray.rs",
-      "crates/mzlab-lettori/Cargo.toml",
-      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
-      "crates/mzlab-lettori/src/open/np_rewrite.rs",
-      "crates/mzlab-lettori/tests/common/mod.rs",
-      "crates/mzlab-lettori/tests/open_zstd.rs",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/lettori-famiglie.js"
-    ]
-  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
