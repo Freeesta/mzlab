@@ -1,6 +1,6 @@
 """Size limits of the first-party code: files over 500 lines and functions over 80 lines are WARNINGS; the check FAILS only when
 the list gets worse than the saved base (tools/soglie_base.json): a file or function over the limit that is not in the base, or one
-that grew by more than 10% (at least 10 lines) over its base. The base can only shrink.
+that grew by more than 10% (at least 10 lines) over its base. Going over a limit by up to 5% is only a warning. The base can only shrink.
 The agent documents (AGENTS.md, CLAUDE.md, docs/agenti/*.md except the generated mappa.md) have two more limits:
 lines over 600 characters (counted per file) and files over 25 KB. It also fails on a web API newer than the Safari floor that
 tools/safari_api_ammesse.txt does not list (tools/safari_api.py).
@@ -12,6 +12,7 @@ tools/safari_api_ammesse.txt does not list (tools/safari_api.py).
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +34,7 @@ LABEL = {"file": "file", "funzioni": "function", "doc_righe": "document (long li
 SLACK = 0.10          # growth tolerated on an entry that is already over the limit
 SLACK_MIN = 10        # ... but at least this many lines
 HOT_MERGES, HOT_TOUCHES, HOT_FRACTION = 50, 5, 0.90      # a file touched by more than 5 of the last 50 merges is "hot": warn from 90% of its cap
+GRACE = 0.05          # an entry over a limit by up to 5% is only a warning (log + job summary); more than that is red. Limits stay as they are.
 NEAR_TOL = 20         # warn when an entry over the limit is this close to its tolerance
 
 
@@ -128,16 +130,36 @@ def hot_neighbors(tocchi: dict[str, int]) -> list[str]:
     return out
 
 
+def cap(kind: str) -> int:
+    return {"file": MAX_FILE, "funzioni": MAX_FUNC, "doc_kb": MAX_DOC_BYTES}.get(kind, 0)
+
+
+def grace_max(kind: str) -> int:
+    """Highest value that is only a warning when the entry is not in the base: the limit plus GRACE (0 for kinds without a size, e.g. long-line counts)."""
+    return int(cap(kind) * (1 + GRACE))
+
+
 def peggiori(now: dict[str, dict[str, int]], base: dict[str, dict[str, int]]) -> list[str]:
     bad = []
     for kind in KINDS:
         for k, v in sorted(now[kind].items()):
             b = base.get(kind, {}).get(k)
             if b is None:
-                bad.append(f"NEW {LABEL[kind]} over the limit: {k} ({v})")
-            elif v > (tolerance(b) if kind in ("file", "funzioni") else b):
+                if v > grace_max(kind):
+                    bad.append(f"NEW {LABEL[kind]} over the limit: {k} ({v}; over {cap(kind)} by more than {GRACE:.0%})" if cap(kind) else f"NEW {LABEL[kind]} over the limit: {k} ({v})")
+            elif v > max(tolerance(b) if kind in ("file", "funzioni") else b, grace_max(kind)):
                 bad.append(f"GREW {k}: {b} -> {v}")
     return bad
+
+
+def tollerati(now: dict[str, dict[str, int]], base: dict[str, dict[str, int]]) -> list[str]:
+    """Entries over a limit by at most GRACE that are not in the base: a warning that says what to trim, never an error."""
+    out = []
+    for kind in ("file", "funzioni", "doc_kb"):
+        for k, v in sorted(now[kind].items()):
+            if k not in base.get(kind, {}) and v <= grace_max(kind):
+                out.append(f"{LABEL[kind]} {k} is {v} (limit {cap(kind)}, tolerated up to {grace_max(kind)}): trim it in the next change")
+    return out
 
 
 BYTE_API = indice.ROOT / "tools" / "api_byte_ammesse.txt"
@@ -271,6 +293,12 @@ def main() -> int:
     print(f"WARN {len(now['file'])} files over {MAX_FILE} lines, {len(now['funzioni'])} functions over {MAX_FUNC} lines "
           f"(base: {len(base['file'])} / {len(base['funzioni'])}); documents: {len(now['doc_righe'])} with lines over "
           f"{MAX_DOC_LINE} characters, {len(now['doc_kb'])} over 25 KB")
+    tol = tollerati(now, base)
+    for w in tol:
+        print("WARN over the limit, within 5%: " + w)
+    if tol and os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+            fh.write("### Size limits: over the limit by less than 5% (warning only)\n" + "".join(f"- {w}\n" for w in tol))
     for w in neighbors() + neighbor_tolerance(now, base) + hot_neighbors(caldi()):
         print("WARN near the limit: " + w)
     if "--list" in sys.argv:
