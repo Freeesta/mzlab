@@ -1,6 +1,8 @@
 # Cloudflare Worker of the no-account report form. Deploy: the manual workflow `.github/workflows/feedback-worker.yml` (secrets
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID), or `wrangler deploy` here. The GitHub token is a Worker secret set once with
 # `wrangler secret put GITHUB_TOKEN` (fine-grained, Issues: write on Freeesta/mzlab only); a deploy keeps it.
+# Better (SEC-FEEDBACK-BOT): a GitHub App with Issues: read and write, installed on Freeesta/mzlab only, and the secrets APP_ID,
+# APP_INSTALLATION_ID and APP_PRIVATE_KEY (the .pem it downloads): issues are then opened by the App, and GITHUB_TOKEN can be deleted.
 name = "mzlab-feedback"
 main = "worker.js"
 compatibility_date = "2026-12-01"

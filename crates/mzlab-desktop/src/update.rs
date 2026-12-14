@@ -20,6 +20,8 @@ use sha2::{Digest, Sha256};
 mod http;
 #[path = "update_serve.rs"]
 mod serve;
+#[path = "update_sign.rs"]
+pub mod sign;
 #[path = "update_stamp.rs"]
 mod stamp;
 #[path = "update_trial.rs"]
@@ -562,7 +564,7 @@ pub fn apply_refetch(
 ) -> Result<usize, UpdateError> {
     match apply(data, local, remote, native, src, &mut on) {
         Err(e) if e.key == "update.error.hash" => {
-            let fresh = parse_manifest(&src.get(MANIFEST)?)?;
+            let fresh = sign::fetch(src)?;
             if fresh == *remote {
                 Err(e)
             } else {

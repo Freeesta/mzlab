@@ -24,18 +24,17 @@ onmessage = async ev => {
   const m = ev.data;
   if (m.op === "module") { if (!ready) { wasmModule = m.module || null; initWith(m.module); } startInit(); return; }
   await waiting; await ready;
-  await (m.op === "early" ? early(m) : m.op === "earlyscan" ? earlyScan(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
+  await (m.op === "earlyscan" ? earlyScan(m) : m.op === "warm" ? warm(m) : m.op === "xic" ? xic(m) : build(m));      // op "stream": the one-pass spike (una-passata.js), built by build() from m.ring
 };
 
-// The provisional TIC of a sample of a .raw (tic-nativo.js): its scan index (and events) read from the dropped files, while the engine's worker copies them; nothing is written.
+// The provisional TIC of a sample of a .raw (`warm` when the file cannot be kept open): its scan index (and events) read from the dropped files, while the engine's worker copies them; nothing is written.
 // With it, from the same reading of the head, the scan at the apex of the TIC (`early_first` of the module): the page shows it as soon as the TIC.
 async function early(m) {
   try {
     await ext.prepara(m.names, undefined);
     const sizes = Float64Array.from(m.files.map(f => f.size)), first = m.c === 0 && !m.centroid ? ext.earlyFirst("thermo") : null;
     // the TIC goes out as soon as it is read (progress), the scan after it with the end of the job
-    const tell = (/** @type {Float64Array} */ v) => { const n = v.length / 2; postMessage({ op: "progress", tic: { rt: Array.from(v.subarray(0, n)), tic: Array.from(v.subarray(n)), y: Array.from(v.subarray(n)) } }); };
-    const got = first ? split(first(m.names, sizes, reader(m.files, undefined), -1, NaN, tell)) : null;
+    const got = first ? split(first(m.names, sizes, reader(m.files, undefined), -1, NaN, tellTic)) : null;
     if (got) { postMessage({ op: "done", stats: { rt: got.rt, tic: got.tic, y: got.tic, scan: got.scan }, ms: 0 }, got.scan ? [got.scan] : []); return; }
     const fromHead = ext.earlyTic("thermo");
     // a .raw from its scan index and events alone (`early_tic` of the module): empty when the head cannot say it, then the index as before
@@ -45,6 +44,8 @@ async function early(m) {
     postMessage({ op: "done", stats: { rt, tic, y: tic }, ms: 0 });
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
+/** the TIC of a `.raw` (`rt[n]` then `tic[n]`) out as soon as the module reads it: a progress of the job */
+function tellTic(/** @type {Float64Array} */ v) { const n = v.length / 2; postMessage({ op: "progress", tic: { rt: Array.from(v.subarray(0, n)), tic: Array.from(v.subarray(n)), y: Array.from(v.subarray(n)) } }); }
 /** the bytes of `early_first`: n, rt[n], tic[n] (doubles), then the scan (`early_scan/1`) or nothing; null when empty (the head cannot say the TIC) */
 /** An mzML whose spectra or traces do not decode one by one: they stay as rows without points, counted (a cut file keeps its own cause). */
 function noteDamaged(/** @type {any} */ st) {
@@ -67,6 +68,24 @@ async function earlyScan(m) {
     if (got && got.scan) { postMessage({ op: "done", stats: { buf: got.scan }, ms: 0 }, [got.scan]); return; }
     const b = native_early_scan(m.names, sizes, reader(m.files, undefined), m.c, !!m.centroid, k, m.rt == null ? -Infinity : m.rt);
     postMessage({ op: "done", stats: { buf: b.buffer }, ms: 0 }, [b.buffer]);
+  } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
+}
+
+// The `.raw` of a loading sample read once and kept open (tic-nativo.js): its TIC (a progress, as `early`), the scan at its apex (a progress
+// `apex`), then its scans asked on `m.port` ({ id, k, rt }) read from the head already read (`early_warm` of the module), answered { id, buf }
+// with the bytes of `early_first`'s scan, or no buffer when that scan is left to the reader. A file that cannot be kept open goes the `early` way
+// (its end ends the job); else the page ends this worker when the index arrives.
+async function warm(m) {
+  try {
+    await ext.prepara(m.names, undefined);
+    const w = m.c === 0 && !m.centroid ? ext.earlyWarm("thermo") : null;
+    if (!w || !w.open(m.names, Float64Array.from(m.files.map(f => f.size)), reader(m.files, undefined), tellTic)) return early(m);
+    const at = (/** @type {number} */ k, /** @type {number} */ rt) => { try { const b = w.scan(k, rt); return b && b.length ? b.buffer : null; } catch (_) { return null; } };      // a module that trapped: the page reads the long way
+    const apex = at(-1, NaN); postMessage({ op: "progress", apex }, apex ? [apex] : []); postMessage({ op: "side" });      // from now on it only waits: its place in the pool goes to an index
+    m.port.onmessage = (/** @type {MessageEvent} */ ev) => {
+      const q = ev.data, buf = at(q.k == null ? -1 : q.k, q.rt == null ? -Infinity : q.rt);
+      m.port.postMessage({ id: q.id, buf }, buf ? [buf] : []);
+    };
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
 

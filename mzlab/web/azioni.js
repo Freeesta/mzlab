@@ -33,8 +33,29 @@ const cleanMenu = items => {
 const NEEDS = (() => {
   const G = /** @type {any} */ (globalThis);
   const files = (/** @type {string} */ t) => (typeof tabFiles === "function" ? tabFiles(t).length > 0 : true);
-  const base = (/** @type {any} */ f) => String(f.file || "").split("#")[0];
-  /** @type {Record<string, [string, (f?: any) => boolean]>} */
+  // Spectrum contexts use k = 0 for the cursor. Only the spectrum itself names its file.
+  // A trace under the pointer wins over the selection. For the bar prefer the selection if drawn.
+  /** @param {Context} [c] @returns {MzFile | undefined} */
+  function panelFile(c) {
+    if (!c || typeof E === "undefined") return;
+    const p = c.p;
+    if (c.view === "spec") return E.files[p?.k];
+    const k = c.k ?? p?.k;
+    if (k != null) return E.files[k];
+    if (!p?._a?.sr) return E.files[E.cur];
+    const drawn = plotFiles(p).filter(f => !f.gone);
+    return drawn.find(f => f.k === E.cur) ?? drawn[0];
+  }
+  // Resolve on demand so changing a filter, removing a sibling or undoing removal needs no invalidation.
+  /** @param {Context} [c] @param {MzFile} [f] */
+  function capabilities(c, f = panelFile(c)) {
+    if (!f || f.gone) return null;
+    const level = (c?.view === "spec" ? c.p?.level : c?.p?.flv) ?? f.lv ?? 1;
+    const hr = !!G.HR?.isHr(f, level), hrProduct = level > 1 ? hr : !!G.HR?.isHr(f, 2);
+    const product = f.file && G.DDA?.ms2Item?.(f);
+    return { file: f, level, hr, hrProduct, ms2: !!product && !product.gone };
+  }
+  /** @type {Record<string, [string, (f?: MzFile, c?: Context, action?: Action) => boolean]>} */
   const T = {
     scans: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData()],      // full scan, MS2 or infusion: XIC, chromatogram, spectrum
     full: ["why.full", () => files("full")],                                                 // RT x m/z map
@@ -45,12 +66,17 @@ const NEEDS = (() => {
     grad: ["why.grad", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.have(p))],     // gradient over a trace
     press: ["why.press", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.pressHave(p) && !isAnalog(p.kind))],      // pressure over a trace
     gradHere: ["why.gradHere", () => false], pressHere: ["why.pressHere", () => false],      // the chart's own files (gradiente.js tests the panel, these carry the reason)
-    // MS2 of a high-resolution file (DDA list, flags, triangles, MS2 of a peak, identify all): its MS2 scans are a sibling entry of the same file; low resolution: not this rule
-    ms2f: ["why.ms2f", f => !f || !G.HR || !(G.HR.isHr(f, 1) || G.HR.isHr(f, 2)) || (typeof E !== "undefined" && E.files.some((/** @type {any} */ x) => !x.gone && x.kind === ESP.ms2 && base(x) === base(f)))]
+    // Identification needs the matching product even with a low-resolution survey and HR products.
+    // LR extraction uses the session's ms2Exps.
+    ms2f: ["why.ms2f", (f, c, action) => {
+      if (!G.HR) return true;
+      const data = capabilities(c, f);
+      return !!data && (data.ms2 || (action?.id !== "chrom.identAll" && !data.hr && !data.hrProduct));
+    }]
   };
-  /** The reason the open files (f: the file of the panel, for the per-file needs) cannot do it, "" when they can. @param {string | undefined | null} need @param {any} [f] */
-  const lacks = (need, f) => { const n = need ? T[need] : null; return !n || n[1](f) ? "" : I18N.t(n[0]); };
-  return { T, lacks };
+  /** @param {string | undefined | null} need @param {MzFile} [f] @param {Context} [c] @param {Action} [action] */
+  const lacks = (need, f, c, action) => { const n = need ? T[need] : null; return !n || n[1](f, c, action) ? "" : I18N.t(n[0]); };
+  return { T, lacks, capabilities };
 })();
 const AZIONI = (() => {
   // the order of the groups in every menu: one table for all the panels
@@ -74,7 +100,7 @@ const AZIONI = (() => {
   /** @param {Action} a @param {Context} c */
   const shown = (a, c) => (a.views.includes(c.view) || a.views.includes("*")) && (!a.visible || a.visible(c));
   const avail = (/** @type {Action} */ a, /** @type {Context} */ c) => !a.available || a.available(c);
-  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs, typeof E !== "undefined" && c ? E.files[(c.view === "spec" ? c.p?.k : c.k ?? c.p?.k) ?? E.cur] : null);      // the reason the files cannot do it (`needs`: a NEEDS key, or a function giving one), "" when they can
+  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs, undefined, c, a);
   const ready = (/** @type {Action} */ a, /** @type {Context} */ c) => avail(a, c) && !why(a, c);
   // the actions of the view in the order of the groups (inside a group: `order`, then the order of registration)
   /** @param {Context} c @param {"menu" | "barra" | "all"} [where] */

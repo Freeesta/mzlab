@@ -57,5 +57,7 @@
   "pal.calc.xics": "Search row that draws the chromatograms of a series; {n} = number of traces.",
   "pal.calc.kmd": "Search row with the Kendrick values of one m/z: {km} = Kendrick mass, {nkm} = nominal Kendrick mass, {kmd} = Kendrick mass defect.",
   "pal.calc.mdf": "Search row for a mass-defect window: {md} = the defect window, {mz} = the m/z range.",
+  "pal.calc.mdfplot": "Search row that draws the mass-defect-filtered chromatogram of the open files in an XIC panel.",
+  "pal.mdf.trace": "Name of the trace of that panel; {md} = the defect window, e.g. 0.90-0.99.",
   "pal.calc.mdf.rule": "Tooltip of the mass-defect row: how the defect is defined and the command that draws the chromatogram; {md} = the defect window."
 }

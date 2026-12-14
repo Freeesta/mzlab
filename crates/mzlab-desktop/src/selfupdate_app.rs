@@ -44,10 +44,10 @@ fn prepare(ctx: &mut tauri::Context) -> bool {
     let Some(up) = ctx.config_mut().plugins.0.get_mut("updater") else {
         return false;
     };
-    let has_key = up
-        .get("pubkey")
-        .and_then(|k| k.as_str())
-        .is_some_and(|k| !k.trim().is_empty());
+    let key = up.get("pubkey").and_then(|k| k.as_str());
+    // the same key signs the manifest of the web part (SEC-WEB-MANIFEST-SIGN)
+    mzlab_desktop::update::sign::set_pubkey(key);
+    let has_key = key.is_some_and(|k| !k.trim().is_empty());
     if let Ok(url) = std::env::var(TEST_ENDPOINT)
         && has_key
         && url.starts_with("http://127.0.0.1:")

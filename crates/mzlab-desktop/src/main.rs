@@ -34,7 +34,7 @@ use mzlab_desktop::download::{self, Policy};
 use mzlab_desktop::libraries::{self, Config};
 use mzlab_desktop::opening::Pending;
 use mzlab_desktop::{msstore, release};
-use mzlab_desktop::update::{self, Http, Source, UpdateError};
+use mzlab_desktop::update::{self, Http, UpdateError};
 use mzlab_desktop::{dialog, folder};
 use mzlab_desktop::{handle_body, State};
 use pick::{register, PickedFile};
@@ -174,7 +174,7 @@ fn json_or_error(r: Result<String, UpdateError>) -> String {
 
 fn do_check(app: &AppHandle) -> Result<String, UpdateError> {
     let local = update::local_manifest(&data_dir(app)?, &embedded_manifest(app))?;
-    let remote = update::parse_manifest(&Http::new().get(update::MANIFEST)?)?;
+    let remote = update::sign::fetch(&Http::new())?;
     serde_json::to_string(&update::check(&local, &remote, NATIVE)).map_err(|e| UpdateError {
         key: "update.error.io",
         detail: e.to_string(),
@@ -185,7 +185,7 @@ fn do_apply(app: &AppHandle) -> Result<String, UpdateError> {
     let data = data_dir(app)?;
     let local = update::local_manifest(&data, &embedded_manifest(app))?;
     let src = Http::new();
-    let remote = update::parse_manifest(&src.get(update::MANIFEST)?)?;
+    let remote = update::sign::fetch(&src)?;
     let files = update::apply_refetch(&data, &local, &remote, NATIVE, &src, |p| {
         let _ = app.emit("update-progress", p);
     })?;

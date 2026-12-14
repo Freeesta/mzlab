@@ -24,6 +24,7 @@ function fake(script) {{
       seen.push(m.prep);
       const act = script(n, attempts[n]);
       if (act === "hang") return;
+      if (act === "side") {{ setTimeout(() => {{ if (!this.dead) this.onmessage({{ data: {{ op: "side" }} }}); }}, 3); return; }}      // done with its share, it only waits
       setTimeout(() => {{
         if (this.dead) return;
         const msg = {{ done: {{ op: "done", stats: {{ passes: 1 }} }}, mem: {{ op: "error", text: '{{"error_key":"error.memoryBudget","params":{{}}}}', fatal: false }},
@@ -141,6 +142,18 @@ await out(async () => {
   return { rs: rs.map(r => r.reason), later: later.reason, off: p.unavailable() };
 });""")
     assert got == {"rs": ["unavailable", "unavailable"], "later": "unavailable", "off": True}
+
+
+def test_a_worker_that_only_waits_gives_its_place_back_and_cancel_still_ends_it():
+    got = run("""
+await out(async () => {
+  const p = createPool({ workerUrl: "x", size: 1, WorkerClass: fake((n) => n === "w" ? "side" : "done") });
+  const rw = p.build(job("w")), rb = await p.build(job("b"));
+  const during = { active: p.active, live };
+  p.cancel("w");
+  return { b: rb.ok, w: (await rw).reason, during, after: { active: p.active, live } };
+});""")
+    assert got == {"b": True, "w": "cancelled", "during": {"active": 0, "live": 1}, "after": {"active": 0, "live": 0}}
 
 
 def test_a_file_error_is_not_retried_and_cancel_stops_a_queued_job():

@@ -49,6 +49,14 @@ try:
             t = rows(); assert "m/z 152.2" in t and "194.2" in t and "apex" in t, ("a row for each member the open file holds", t)
             typ("CF2 series 900", "no member of the series found"); pg.keyboard.press("Escape")
         step("«CH2 series 180.2»: a row per member the open file holds; «CF2 series 900»: one calm row", members)
+        def mdf():
+            opn(); typ("mdf 0.00-0.99 m/z 100-1000", "Draw the filtered chromatogram")
+            pg.locator("#pal-l li[role=option]", has_text="Draw the filtered chromatogram").first.click()
+            wait_for_js(pg, "E.panels.some(p => p.type === 'xic' && p.traces.some(t => t.mdf))")
+            # the trace of the window that holds every defect is the whole signal of the file: the route answered and the panel got numbers
+            tot = pg.evaluate("(async () => { const f = E.files[0], d = await getMdf(f.k, [0, 0.99], [100, 1000], f.lv); return d.y.reduce((a, b) => a + b, 0); })()")
+            assert tot > 0, tot
+        step("«mdf 0.00-0.99 m/z 100-1000»: a row draws the filtered chromatogram in an XIC panel", mdf)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()

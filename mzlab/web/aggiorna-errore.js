@@ -4,7 +4,7 @@
 // (key, detail, commit and manifest version for a bug report).
 const DESKUPDERR = (() => {
   let last = /** @type {Bag | null} */ (null), ctx = /** @type {Bag | null} */ (null);
-  const KEYS = ["update.error.offline", "update.error.http", "update.error.manifest", "update.error.hash", "update.error.newapp"];
+  const KEYS = ["update.error.offline", "update.error.http", "update.error.manifest", "update.error.hash", "update.error.signature", "update.error.newapp"];
   const errText = (/** @type {Bag} */ r) => I18N.t(KEYS.includes(String(r.error_key)) ? String(r.error_key) : "update.error.io");
   const fail = (/** @type {Bag} */ c, /** @type {Bag} */ r) => {
     ctx = c; last = r;

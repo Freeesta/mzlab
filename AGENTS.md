@@ -44,6 +44,7 @@ On start or resume, load only the matching guidance. Use installed skills or rea
 - **English only, no Italian anywhere in the repo**: code, comments, docstrings, docs, test names, log/print/error messages, argparse help, commits, PRs and saved formats are all English, developer-only text included. mzLab is English only (site, desktop app, CLI): user-facing text goes through `lang/` keys (`mzlab/web/lang/en/`), never as a bare literal.
 - **Runners are shared** (40 jobs at once for the whole repo): push a PR when it is ready and green locally (`tools/pre_pr.py`), group fixes into one commit and one push, never push to "see what CI says"; never merge `main` in only because the PR is behind (a newer push already cancels the run in progress; `docs/agenti/issue-workflow.md`).
 - **Git**: never push to `main`; work on `claude/<topic>` from `origin/main`, open the PR ready for review, workers never merge their own work; merge `main` in only on a real conflict (`tools/fondi_main.py`) or when the coordinator verifies that GitHub requires an updated branch for admission; never rebase or force-push.
+- **Size limits** (`tools/controlla.py`): up to 5% over a limit is only a warning in the log and job summary; more is red. Trim the entry in the next change. Limits never go up.
 - **Never skip, disable or quarantine a test.** Fix the cause.
 - **The user decides**: show the evidence (scores, errors, parameters) and log every automatic choice; no disclaimers, no blocked results.
 - **Comments**: brief, on the why; 2-4 line header per module; no commented-out code.

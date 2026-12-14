@@ -7,7 +7,8 @@
 //    a planned refusal (with `fase`, the builder's estimate) fails the file at once with its numbers (its row says it); a lowering is told once (notice error.poolLowered);
 //  - no WASM / no OPFS: unavailable() is true and every job answers { ok: false, reason: "unavailable" } (the upload fails with an error key).
 // The same pool runs other short-lived workers (a worker of its own): a job may carry its own message to the worker (`msg`, with `transfer`), an `onProgress(m)`
-// for the { op: "progress" } messages of the worker, and the worker's `done` message may carry `parts` (the result's `parts`).
+// for the { op: "progress" } messages of the worker, and the worker's `done` message may carry `parts` (the result's `parts`). A worker that has done its
+// part of the work and only waits from then on says { op: "side" }: it runs beside the pool, as a `side` job, until its job ends.
 //  - helpers: with cross-origin isolation a builder gets the places of the pool no other file uses, as helper workers that decode its arrays (idx-aiuti.js).
 // A job's result: { ok: true, stats, parts } or { ok: false, reason: "unavailable" | "cancelled" | "crash" | "memory" | "error", text }.
 export function poolSize(small, cores) {
@@ -68,7 +69,7 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
     }
   }
   function run(job) {
-    const n = job.side ? 0 : 1; active += n; if (gate) gate.used += n;      // a `side` job runs beside the pool: it takes no place
+    let n = job.side ? 0 : 1; active += n; if (gate) gate.used += n;      // a `side` job runs beside the pool: it takes no place
     let w, ended = false, inited = false;           // per run: a late event of a worker already ended must not end it twice
     const end = () => { if (ended) return; ended = true; if (running.get(job) === w) running.delete(job); try { w.terminate(); } catch (_) { /* gone */ } active -= n; if (gate) gate.used -= n; };
     // the worker is lost: once more at the front of the queue, then the error
@@ -86,7 +87,7 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
       const m = ev.data;
       if (job.done || ended) return;
       if (m.op === "ready") { inited = true; started(1); w.postMessage(job.msg || { blob: job.blob, inputs: job.inputs, prep: job.prep, part: job.part, partCen: job.partCen, budget: job.budget || budget, cap: job.cap, nat: job.nat, name: job.name, aiuti: job.nat ? 0 : aiuti ?? aiutiPer(limit, gate ? gate.used : active, isolated) }, job.transfer || []); return; }   // aiuti: the helpers of an mzML builder (aiutiPer)
-      if (m.op === "progress") { if (job.onProgress) job.onProgress(m); return; }
+      if (m.op === "progress" || m.op === "side") { if (m.op === "side" && n) { active -= n; if (gate) gate.used -= n; n = 0; job.side = true; wake(); } else if (m.op === "progress" && job.onProgress) job.onProgress(m); return; }      // side: a worker that goes on waiting (a `.raw` kept open, tic-nativo.js) gives its place back
       if (m.op === "unavailable") return noStart(m.text);
       if (m.op === "done") { end(); finish(job, { ok: true, stats: m.stats, ms: m.ms, parts: m.parts }); wake(); return; }
       if (m.op === "error") {

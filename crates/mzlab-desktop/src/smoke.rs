@@ -6,7 +6,7 @@
 //! path, then under trial), so the check runs on a new site in this binary: the gate of `pages.yml` before a site is published.
 //! The report also carries `times` (not a gate): the page ready, the files open, and the wall time the engine was busy while they opened.
 
-use mzlab_desktop::update::{self, Http, Source};
+use mzlab_desktop::update::{self, Http};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -134,7 +134,7 @@ pub fn apply_web(app: &AppHandle) {
         let data = super::data_dir(app)?;
         let local = update::local_manifest(&data, &super::embedded_manifest(app))?;
         let src = Http::with_base(&base);
-        let remote = update::parse_manifest(&src.get(update::MANIFEST)?)?;
+        let remote = update::sign::fetch(&src)?;
         update::apply(&data, &local, &remote, super::NATIVE, &src, |_| {})?;
         Ok(remote.version)
     };
