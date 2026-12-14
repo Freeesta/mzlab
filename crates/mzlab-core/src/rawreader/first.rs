@@ -54,8 +54,20 @@ fn read(src: &mut Stream, which: Which, on_tic: &mut dyn FnMut(&[f64], &[f64])) 
     let head = RawFileReader::scan_head(&mut *src).ok()?;
     let (rt, tic) = super::early::from_head(&head)?;
     on_tic(&rt, &tic);
-    // the rows of the index as far as the head says them: time and level (`from_head` has checked that the levels are the index's)
-    let rows: Vec<(f64, u8)> = head
+    let (rows, finite) = rows(&head);
+    let scan = pick(which, &rt, &tic, &rows)
+        .filter(|_| finite)
+        .and_then(|k| {
+            let raw = opened(head, src, rows.len())?;
+            scan(&raw, src, rows.len(), k)
+        });
+    Some(First { rt, tic, scan })
+}
+
+/// The rows of the index as far as the head says them (time and level: `from_head` has checked that the levels are the index's), and whether every
+/// time and TIC is a number: one that is not makes the reader refuse the index (`readers_finite`), so that file goes the reader's way.
+fn rows(head: &opentfraw::ScanHead) -> (Vec<(f64, u8)>, bool) {
+    let rows = head
         .scans()
         .iter()
         .enumerate()
@@ -67,20 +79,62 @@ fn read(src: &mut Stream, which: Which, on_tic: &mut dyn FnMut(&[f64], &[f64])) 
             )
         })
         .collect();
-    // a time or TIC that is not a number makes the reader refuse the index (`readers_finite`): that file goes the reader's way
     let finite = head
         .scans()
         .iter()
         .all(|e| e.start_time.is_finite() && e.total_current.is_finite());
-    let k = match which {
+    (rows, finite)
+}
+
+/// The number of the scan `which` names.
+fn pick(which: Which, rt: &[f64], tic: &[f64], rows: &[(f64, u8)]) -> Option<usize> {
+    match which {
         Which::K(k) => Some(k),
-        Which::Rt(t) => early_scan::nearest_rows(&rows, t),
-        Which::Apex => apex(&rt, &tic).and_then(|t| early_scan::nearest_rows(&rows, t)),
-    };
-    let scan = k
-        .filter(|_| finite)
-        .and_then(|k| scan(head, src, rows.len(), k));
-    Some(First { rt, tic, scan })
+        Which::Rt(t) => early_scan::nearest_rows(rows, t),
+        Which::Apex => apex(rt, tic).and_then(|t| early_scan::nearest_rows(rows, t)),
+    }
+}
+
+/// A `.raw` kept open after its head is read: the container opened once from that head, so each scan asked later reads its own trailer and points
+/// and nothing else (the clicks on the provisional TIC of the site while the index is built). Each answer is the one [`first`] gives for the same
+/// [`Which`], byte for byte.
+pub struct Warm {
+    src: Stream,
+    raw: RawFileReader,
+    rows: Vec<(f64, u8)>,
+    rt: Vec<f64>,
+    tic: Vec<f64>,
+}
+
+impl Warm {
+    /// Opens the `.raw` of `fs` (it keeps that member); `None` when [`first`] would give no scan of it (no `.raw`, a head that cannot say the TIC,
+    /// a time or TIC that is not a number, a container that does not open from the head). `on_tic` hears the TIC of [`first`] as soon as it is read.
+    pub fn open(mut fs: FileSet, on_tic: &mut dyn FnMut(&[f64], &[f64])) -> Option<Warm> {
+        let i = fs.find(".raw")?;
+        if fs.testa(i, MAGIC.len()) != MAGIC {
+            return None;
+        }
+        let m = fs.members.swap_remove(i);
+        let mut src = Stream::new(m.data, m.dim);
+        let head = RawFileReader::scan_head(&mut src).ok()?;
+        let (rt, tic) = super::early::from_head(&head)?;
+        on_tic(&rt, &tic);
+        let (rows, finite) = rows(&head);
+        let raw = opened(head, &mut src, rows.len()).filter(|_| finite)?;
+        Some(Warm {
+            src,
+            raw,
+            rows,
+            rt,
+            tic,
+        })
+    }
+
+    /// The bytes of `early_scan/1` of the scan `which` names; `None` when that scan is left to the reader (past the index, damaged).
+    pub fn scan(&mut self, which: Which) -> Option<Vec<u8>> {
+        let k = pick(which, &self.rt, &self.tic, &self.rows)?;
+        scan(&self.raw, &mut self.src, self.rows.len(), k)
+    }
 }
 
 /// The time of the first highest point of the TIC (`apex` of tic-provvisorio.js).
@@ -94,16 +148,21 @@ pub fn apex(rt: &[f64], tic: &[f64]) -> Option<f64> {
     rt.get(b).copied()
 }
 
-/// Scan `k` as `early_scan::bytes` of the reader gives it: its row (`entry` of its metadata, the trailer of this scan alone) and its points.
-fn scan(head: opentfraw::ScanHead, src: &mut Stream, n: usize, k: usize) -> Option<Vec<u8>> {
+/// The container opened from the head already read, when it has the scans of the head.
+fn opened(head: opentfraw::ScanHead, src: &mut Stream, n: usize) -> Option<RawFileReader> {
     let raw = RawFileReader::from_head(head, &mut *src).ok()?;
+    (raw.num_scans as usize == n).then_some(raw)
+}
+
+/// Scan `k` as `early_scan::bytes` of the reader gives it: its row (`entry` of its metadata, the trailer of this scan alone) and its points.
+fn scan(raw: &RawFileReader, src: &mut Stream, n: usize, k: usize) -> Option<Vec<u8>> {
     let idx = u32::try_from(k).ok()?;
-    if raw.num_scans as usize != n || k >= n {
+    if k >= n {
         return None;
     }
-    let meta = opentfraw::mzml::scan_metadata(&raw, &mut *src, idx)?;
-    let row = super::entry(&raw, &meta);
-    let (s, bad) = crate::raw::scan_or_row(&raw, &mut *src, idx, false)?;
+    let meta = opentfraw::mzml::scan_metadata(raw, &mut *src, idx)?;
+    let row = super::entry(raw, &meta);
+    let (s, bad) = crate::raw::scan_or_row(raw, &mut *src, idx, false)?;
     let s = crate::mzidx_reader::cut(s).ok()?;
     let finite = row.rt.is_finite()
         && row.tic.is_finite()

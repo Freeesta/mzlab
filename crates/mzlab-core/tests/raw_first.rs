@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::early_scan;
-use mzlab_core::rawreader::{early_tic, first, Which};
+use mzlab_core::rawreader::{early_tic, first, Warm, Which};
 use mzlab_core::readers::{self, tic_ms1, FileSet, Limits, Member, Reader};
 
 #[path = "../../../tools/dati_percorsi.rs"]
@@ -109,6 +109,7 @@ fn check(name: &str, fs: &dyn Fn() -> FileSet) -> bool {
             );
         }
     }
+    warm(name, fs, &want_tic, &index, &picks);
     // past the index: no scan, the TIC still
     assert!(
         first(&mut fs(), Which::K(n), &mut |_, _| {})
@@ -118,6 +119,36 @@ fn check(name: &str, fs: &dyn Fn() -> FileSet) -> bool {
         "{name}: a scan past the index"
     );
     true
+}
+
+/// One reader kept warm answers each scan of `picks` as a fresh first window, asked in any order (the clicks of the site, RAW-FIRST-CLICK-WARM),
+/// and tells the same TIC.
+fn warm(
+    name: &str,
+    fs: &dyn Fn() -> FileSet,
+    want_tic: &(Vec<f64>, Vec<f64>),
+    index: &[readers::ScanEntry],
+    picks: &[usize],
+) {
+    let n = index.len();
+    let mut heard = (Vec::new(), Vec::new());
+    let mut warm = Warm::open(fs(), &mut |rt, tic| heard = (rt.to_vec(), tic.to_vec()))
+        .expect("a warm reader where the first window gave a scan");
+    assert_eq!(
+        (&heard.0, &heard.1),
+        (&want_tic.0, &want_tic.1),
+        "{name}: warm TIC"
+    );
+    let mut asks: Vec<Which> = picks.iter().map(|&k| Which::K(k)).collect();
+    asks.extend(picks.iter().rev().map(|&k| Which::Rt(index[k].rt + 0.001)));
+    asks.extend([Which::Apex, Which::K(n), Which::K(0)]);
+    for w in asks {
+        assert_eq!(
+            warm.scan(w),
+            first(&mut fs(), w, &mut |_, _| {}).unwrap().scan,
+            "{name}: warm"
+        );
+    }
 }
 
 #[test]
@@ -156,6 +187,7 @@ fn the_first_window_of_the_synthetic_raw_is_the_reader_s() {
         }],
     };
     assert!(first(&mut not_raw, Which::Apex, &mut |_, _| {}).is_none());
+    assert!(Warm::open(not_raw, &mut |_, _| {}).is_none());
 }
 
 #[test]
