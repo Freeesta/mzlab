@@ -139,7 +139,7 @@ I18N.add("en", {
   "err.trend.points": "No condition has two points in time, so there is no trend to measure: {detail}.",
   "err.tree.formula": "Invalid formula: {formula}",
   "err.tree.noPath": "The file has no MSn scans with the fragmentation path in the filter (an MS3 or higher file is needed).",
-  "err.tree.needStages": "The tree is for MSn files with at least two stages of fragmentation (MS3 or higher).",
+  "err.tree.needStages": "The tree needs an MSn infusion file with at least two stages of fragmentation (MS3 or higher). This file has MS2 only, as a data-dependent (DDA) run does: its MS2 scans are listed under MSn experiments.",
   "err.tree.tooMany": "{n} fragmentation paths: too many for a tree (it is meant for MSn infusion).",
   "err.qaqc.roles": "One type per file is needed.",
   "err.stat.metric": "The measure must be «area» or «height».",
