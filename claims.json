@@ -33,6 +33,7 @@
   },
   "SEC-DRAW-FRAME-ORIGIN-1": {
     "branch": "claude/draw-frame-isolation-spike",
+    "checkout": "ff322320227f435da4e357cb9f600227",
     "expires": 1797289999,
     "owner": "Claude",
     "paths": [
