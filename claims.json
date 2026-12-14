@@ -9,18 +9,6 @@
       "tools/agent_mail.py"
     ]
   },
-  "MZML-CORPUS-SWEEP": {
-    "branch": "claude/mzml-corpus",
-    "checkout": "793daa4f477747bb986d484bf86cec4a",
-    "expires": 1797279513,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reader-coverage.md",
-      "docs/mzml-corpus.md",
-      "tools/mzml_corpus.py",
-      "tools/mzml_corpus_expected.json"
-    ]
-  },
   "RAW-FIRST-CLICK-WARM": {
     "branch": "claude/raw-first-click-warm",
     "checkout": "7464d25e02d640bb861b76c230a21568",
