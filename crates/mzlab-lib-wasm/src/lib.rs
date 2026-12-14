@@ -68,11 +68,16 @@ pub fn flow_lookup(
         .map_err(|e| JsValue::from_str(&e))
 }
 
-/// `spectrum-compare/1` (`mzlab_lib::speccmp::compare_json`, the function `mzlab-cli spectrum compare` calls): the cosine of two MS2 spectra at nominal mass from the `rebin=nominal`
-/// answers of `/api/spectrum` that the page holds, with the matched ions and the warnings. The error is the JSON `{"error_key", "params"}` text.
+/// `spectrum-compare/1` (`mzlab_lib::speccmp`, also `mzlab-cli spectrum compare`): the cosine of two `rebin=nominal` route answers; errors as `{"error_key", "params"}`.
 #[wasm_bindgen]
 pub fn spectrum_compare(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
     mzlab_lib::speccmp::compare_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
+}
+
+/// `residual/1` (`mzlab_lib::specresid`, also `mzlab-cli spectrum residual` and the app's `specresidual` op): A minus the scaled B, the sides of `spectrum_compare`.
+#[wasm_bindgen]
+pub fn spectrum_residual(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
+    mzlab_lib::specresid::residual_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
 /// `spectrum-export/1` (`mzlab_lib::specexport::export_json`, the function `mzlab-cli spectrum export` and the app's `specexport` op call): the file of the spectrum panel

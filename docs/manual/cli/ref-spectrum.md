@@ -77,6 +77,41 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `spectra.match`.
 
+## `spectrum residual`
+
+MS2 minus a scaled reference.
+
+```
+mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `FILE_B` | path | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--a-rt` | string | A: min or A,B |
+| `--a-scan` | string | A: scan no |
+| `--b-rt` | string | B: min or A,B |
+| `--b-scan` | string | B: scan no |
+| `--a-precursor` | string | A: precursor |
+| `--b-precursor` | string | B: precursor |
+| `--set` | set | NAME=VALUE |
+| `--a-mz-offset` | string | A: DA\|auto:MZ |
+| `--b-mz-offset` | string | B: DA\|auto:MZ |
+| `--a-sample` | string | A: sample id |
+| `--b-sample` | string | B: sample id |
+| `--ms-level` | string | MS level, default 1 |
+| `--out` | path | output file |
+
+Output: JSON, schema `residual/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`spectrum compare`](#spectrum-compare), [`spectrum get`](#spectrum-get), `spectra.match`.
+
 ## `spectrum export`
 
 Export.
