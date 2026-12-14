@@ -1,14 +1,4 @@
 {
-  "CLI-NUMPRESS-SCAN-GET": {
-    "branch": "claude/cli-numpress-scan-get",
-    "checkout": "ff322320227f435da4e357cb9f600227",
-    "expires": 1797294824,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/extract.rs",
-      "crates/mzlab-cli/src/file_info_tests.rs"
-    ]
-  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
