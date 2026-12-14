@@ -68,6 +68,14 @@
       "tools/controlla_menu.py"
     ]
   },
+  "MAIN-RED-MS2-SFUMATURE": {
+    "branch": "claude/ms2-sfumature-tip",
+    "expires": 1797295377,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_ms2_sfumature.py"
+    ]
+  },
   "MS1-LIB-SEARCH": {
     "branch": "claude/ms1-ctx-library-search",
     "expires": 1797302256,
