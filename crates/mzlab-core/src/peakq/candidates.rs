@@ -35,8 +35,8 @@ impl CandParams {
         let d = CandParams::default();
         let at = |i: usize| p.get(i).copied().filter(|v| v.is_finite());
         CandParams {
-            min_sn: at(0).unwrap_or(d.min_sn),
-            min_points: at(1).map_or(d.min_points, |v| v.max(1.0) as usize),
+            min_sn: at(0).map_or(d.min_sn, |v| v.max(0.0)),
+            min_points: at(1).map_or(d.min_points, |v| v.clamp(1.0, 1_000_000.0) as usize),
             max_gap: at(2).filter(|v| *v > 1.0).unwrap_or(d.max_gap),
         }
     }
@@ -177,7 +177,7 @@ pub fn candidates(rt: &[f64], y: &[f64], p: CandParams) -> Candidates {
         out.state = "signed";
         return out;
     }
-    if n < p.min_points.max(4) {
+    if n < p.min_points.max(7) {
         out.state = "short";
         return out;
     }

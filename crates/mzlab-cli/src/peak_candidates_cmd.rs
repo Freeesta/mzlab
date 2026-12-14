@@ -33,9 +33,9 @@ fn set(p: &mut CandParams, kv: &str) -> Result<(), String> {
         .ok_or(format!("{k} must be a number not below 0"))?;
     match k {
         "min_sn" => p.min_sn = n,
-        "min_points" if n >= 1.0 => p.min_points = n as usize,
+        "min_points" if (1.0..=1_000_000.0).contains(&n) => p.min_points = n as usize,
         "max_gap" if n > 1.0 => p.max_gap = n,
-        "min_points" => return Err("min_points must be 1 or more".into()),
+        "min_points" => return Err("min_points must be from 1 to 1000000".into()),
         "max_gap" => return Err("max_gap must be above 1".into()),
         _ => return Err(format!("unknown parameter {k}")),
     }
@@ -51,7 +51,8 @@ pub fn run(args: Vec<String>) -> Outcome {
                 "--set" => set(&mut p, &it.next().ok_or("--set needs NAME=VALUE")?)?,
                 "--help" | "-h" => return Err(String::new()),
                 o if o.starts_with("--") => return Err(format!("unknown option {o}")),
-                o => src = Some(o.to_string()),
+                o if src.is_none() => src = Some(o.to_string()),
+                _ => return Err("peak candidates takes one trace".into()),
             }
         }
         Ok(())
