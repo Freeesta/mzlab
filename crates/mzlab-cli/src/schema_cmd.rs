@@ -81,6 +81,7 @@ embed!(
     "inspection-1.json",
     "interp-1.json",
     "iso-fit-1.json",
+    "spec-deconv-1.json",
     "iso-fit-batch-1.json",
     "ion_mz-1.json",
     "ion_pattern-1.json",
@@ -90,6 +91,7 @@ embed!(
     "raw-companions-1.json",
     "raw-info-1.json",
     "raw-isotopes-1.json",
+    "raw-mdf-1.json",
     "raw-ms2-1.json",
     "raw-plan-1.json",
     "raw-profile-1.json",
@@ -193,6 +195,7 @@ embed!(
     "uvband-1.json",
     "verify-1.json",
     "licenses-1.json",
+    "report-1.json",
     "version-1.json",
     "xicplan-1.json",
 );

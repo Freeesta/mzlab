@@ -182,7 +182,12 @@ async function ricGroups(res) {
  * @param {string} q  @returns {Promise<{kind: string, groups: RicGroup[]}>} */
 async function ricRisultati(q) {
   try {
-    if (RIC_FRAG.test(q) && ricHasScans()) { await loadScript("ricerca-frammento.js"); return { kind: "jump", groups: await RICFRAG.groups(q) }; }
+    if (RIC_FRAG.test(q) && ricHasScans()) {
+      // the engine of the search box turns formulas (`frag C7H7+`, `nl CO2`) into the numbers `op=find` reads
+      const r0 = await ricAsk(q.trim()).catch(() => null);
+      await loadScript("ricerca-frammento.js");
+      return { kind: "jump", groups: await RICFRAG.groups(r0 && r0.ms2 ? r0.ms2 : q) };
+    }
     const r = await ricAsk(q.trim());
     if (r) return { kind: r.kind, groups: await ricGroups(r) };
   } catch (_) { /* no engine for this route: no results, the commands remain */ }

@@ -65,8 +65,8 @@ try:
         step("the group opens the single field; the diagnostics hold no file name", opens)
         def field():
             pg.fill("#bug-what", "The chart " + SECRET + " does not open")
-            t = report(); assert "## What happened\n\nThe chart" in t and "What I expected" not in t and "## Diagnostics" in t and "- mzLab:" in t
-        step("the field builds the text; the diagnostics are always added", field)
+            assert "## What happened" in report() and "## Diagnostics" not in report()
+        step("diagnostics are opt-in", field)
         def copy():
             pg.click("#bug-copy"); wait_for_js(pg, "document.querySelector('#bug-st').textContent !== ''")
             clip = pg.evaluate("navigator.clipboard.readText()"); assert clip == report() and "## What happened" in clip
@@ -80,14 +80,23 @@ try:
                 posts.append(route.request.post_data_json); route.fulfill(status=201, content_type="application/json", headers=cors, body='{"number": 77}')
             pg.route("https://mzlab-feedback.*/**", fake)
             pg.fill("#bug-what", "Send test"); assert not posts, "nothing is sent before the press"
-            prev = pg.text_content("#bug-out"); assert prev.startswith("[Bug] Send test") and "## Diagnostics" in prev, "the preview is the text that goes out"
+            prev = pg.text_content("#bug-out"); assert prev.startswith("[Bug] Send test") and "## Diagnostics" not in prev
+            pg.click("#bug-send")
+            assert pg.inner_text("#feedback-preview") == prev and "public" in pg.inner_text("#feedback-warning")
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector("#feedback-preview", state="detached", timeout=3000)
+            assert pg.is_visible("#bug-what")
+            pg.click("#bug-send")
+            pg.click("#askno")
+            assert not posts and pg.input_value("#bug-what") == "Send test"
+            assert not pg.locator("#feedback-preview").count()
             text = report()      # what the panel holds before the press: the field is emptied by the send, so it cannot be read after
-            pg.click("#bug-send"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.includes('#77')")
+            pg.click("#bug-send"); pg.click("#askok"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.includes('#77')")
             assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == text and prev == posts[0]["title"] + "\n\n" + posts[0]["body"]
             assert pg.input_value("#bug-what") == "", "the field is emptied after a send"
             pg.unroute("https://mzlab-feedback.*/**")
             pg.fill("#bug-what", "Fail test"); pg.route("https://mzlab-feedback.*/**", lambda r: r.abort())
-            pg.click("#bug-send"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.startsWith('Not sent')")
+            pg.click("#bug-send"); pg.click("#askok"); wait_for_js(pg, "document.querySelector('#bug-st').textContent.startsWith('Not sent')")
             assert pg.input_value("#bug-what") == "Fail test", "a failed send keeps the text"
             r.errs[:] = [e for e in r.errs if "mzlab-feedback" not in str(e) and e != ("console.error", "Failed to load resource: net::ERR_FAILED")]      # the aborted request above is the test itself, not a page error
             pg.unroute("https://mzlab-feedback.*/**"); pg.fill("#bug-what", "")
@@ -96,9 +105,9 @@ try:
             pg.fill("#bug-what", "The chart " + SECRET + " does not open")      # the send steps above empty the field: this step writes its own text
             a = pg.locator("#bug-go"); href = a.get_attribute("href"); u = urlparse(href); q = parse_qs(u.query)
             assert u.netloc == "github.com" and u.path == "/Freeesta/mzlab/issues/new" and q["template"] == ["bug.yml"] and q["labels"] == ["bug"], href
-            assert q["title"][0].startswith("[Bug] The chart") and "does not open" in q["cosa"][0] and len(href) <= 6000 and q["ambiente"][0].startswith("Mozilla/5.0")
+            assert set(q) == {"template", "labels"}
             assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and a.inner_text() == "GitHub"
-            pg.fill("#bug-what", "x" * 20000); h = pg.get_attribute("#bug-go", "href"); assert len(h) <= 6000 and pg.inner_text("#bug-st"), "long text: the link is cut and the panel says so"
+            pg.fill("#bug-what", "x" * 20000); assert pg.get_attribute("#bug-go", "href") == href
             pg.fill("#bug-what", "")
         step("Open on GitHub: expected link, new tab, never more than 6000 characters", link)
         def fields():
@@ -107,9 +116,11 @@ try:
             for need in ("- Language: en", "- Screen and window: screen ", "pixel ratio", "- Cross-origin isolated:", "- OPFS available:", "- Engine:", "- Active tool:", "- Open cards:", "- Changed settings:", "- Stored state:", "- Recent actions (oldest first):", "- Recent errors (last"):
                 assert need in t, (need, t)
             assert SECRET not in t and "ZZ" not in t and ".mzML" not in t and "/tmp" not in t, t
-            n = pg.locator("#bug-diagtxt input[type=checkbox]").count(); assert n >= 12 and pg.locator("#bug-diagtxt input:not(:checked)").count() == 0, "every field is ticked and visible"
-        step("the diagnostics list the new fields, all ticked, with no name", fields)
+            n = pg.locator("#bug-diagtxt input[type=checkbox]").count(); assert n >= 12 and pg.locator("#bug-diagtxt input:checked").count() == 0, "every field is optional and visible"
+        step("the diagnostics list the new fields, all optional, with no name", fields)
         def untick():
+            for key in ("version", "errors", "actions"):
+                pg.check(f"#bug-diagtxt input[data-k={key}]")
             pg.fill("#bug-what", "boom"); assert "Recent errors" in report() and "Recent actions" in report()
             pg.uncheck("#bug-diagtxt input[data-k=errors]"); pg.uncheck("#bug-diagtxt input[data-k=actions]")
             r = report(); assert "Recent errors" not in r and "Recent actions" not in r and "- mzLab:" in r
@@ -143,6 +154,10 @@ try:
         step("«Suggest an improvement» sits next to «Report a bug», same pattern, labelled fields, short tooltips", sug_open)
         def sug_text():
             pg.fill("#sug-what", "Add a dark palette for " + SECRET)
+            assert "## Diagnostics" not in report("suggestion")
+            pg.click("#uip-sug details > summary")
+            for key in ("version", "view", "lang"):
+                pg.check(f"#sug-diagtxt input[data-k={key}]")
             t = report("suggestion")
             assert t.startswith("## Suggestion\n\nAdd a dark palette") and "What I was doing" not in t and "\n## Diagnostics\n" in t, t
             d = t.split("## Diagnostics")[1]
@@ -155,10 +170,10 @@ try:
         def sug_link():
             a = pg.locator("#sug-go"); href = a.get_attribute("href"); u = urlparse(href); q = parse_qs(u.query)
             assert u.netloc == "github.com" and u.path == "/Freeesta/mzlab/issues/new" and q["template"] == ["suggestion.yml"] and q["labels"] == ["suggestion"], href
-            assert q["title"][0].startswith("Suggestion: Add a dark palette") and "## Suggestion" in q["idea"][0] and "ambiente" not in q and len(href) <= 6000
+            assert set(q) == {"template", "labels"}
             assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and a.inner_text() == "GitHub"
-            pg.fill("#sug-what", "x" * 20000); h = pg.get_attribute("#sug-go", "href"); assert len(h) <= 6000 and "too long for a link" in pg.inner_text("#sug-st") and "«Copy»" in pg.inner_text("#sug-st") and "Download" not in pg.inner_text("#sug-st") and "email" not in pg.inner_text("#sug-st"), "long text: say it on screen"
-        step("Suggestion on GitHub: issue form suggestion.yml, label suggestion, nothing sent; long text says so", sug_link)
+            pg.fill("#sug-what", "x" * 20000); assert pg.get_attribute("#sug-go", "href") == href
+        step("Suggestion on GitHub: issue form suggestion.yml, label suggestion, nothing sent; long text stays local", sug_link)
         def sug_copy_dl():
             pg.fill("#sug-what", "Add a dark palette")
             pg.click("#sug-copy"); wait_for_js(pg, "document.querySelector('#sug-st').textContent !== ''")
@@ -184,7 +199,11 @@ try:
             pg.wait_for_function("() => !!window.TPDraw", timeout=60000)
             pg.evaluate("() => { TPDraw.when().then(() => { window.bugEditorReady = true; }); }")
             pg.wait_for_function("() => window.bugEditorReady === true", timeout=60000)
-            opengroup(); assert "draw" in report(); closepanel()
+            opengroup()
+            pg.click("#uip-bug details > summary")
+            pg.check("#bug-diagtxt input[data-k=view]")
+            assert "draw" in report()
+            closepanel()
             pg.click("#nav button[data-v=data]")
         step("the report is in the settings of Data and Drawing", other_views)
         def english():

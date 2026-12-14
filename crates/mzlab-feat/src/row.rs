@@ -340,6 +340,29 @@ fn ms1_at<R: ReadAt>(
     Ok((rts[near], sx, sy))
 }
 
+/// The MS1 at the apex of the cell of file `k` of row `r`, the spectrum `traces` shows for the file with the largest area: none without a peak in that file
+/// or an MS1 section of the polarity asked.
+pub(crate) fn apex_ms1<R: ReadAt>(
+    t: &Aligned,
+    r: usize,
+    k: usize,
+    index: &mut Index<R>,
+    look: Look,
+) -> Result<Option<Peaks>> {
+    if measured(t, r, k).is_none() {
+        return Ok(None);
+    }
+    let Some((si, _)) = section_pol(index, 1, look.pol) else {
+        return Ok(None);
+    };
+    let rts = index.arrays(si)?.rt.clone();
+    if rts.is_empty() {
+        return Ok(None);
+    }
+    let (apex, _, _) = window(t, r, k, None);
+    ms1_at(index, si, &rts, apex, t.mz[r]).map(Some)
+}
+
 /// The MS2 the exports use for a row of the file of `q`: `(precursor, m/z, intensity)`.
 fn ms2_of<R: ReadAt>(
     index: &mut Index<R>,

@@ -174,6 +174,33 @@ def test_cli_table_row_set_gives_the_bytes_of_the_app_and_of_the_wasm(built):
     assert n["rows"] == len(everything.splitlines()) - 1 and n["ids"] == list(range(1, n["rows"] + 1))
 
 
+def test_the_isotope_spectra_of_rows_are_the_same_in_the_wasm_the_app_and_the_cli(built):
+    """ISO-FIT-TABLE: the MS1 at the apex of each row in each file with a peak (`table row --traces --iso`, `table_row_iso_spectra`, `feat/table` `row_iso_spectra`)
+    has the same bytes in the .wasm, the native example (the app function) and the CLI, and `ion fit -` reads it as a batch: one row per spectrum."""
+    root, idx, pkg, table = built
+    args = [str(table), str(root / "samples.json"), "-", "1", *idx]
+    outs = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-iso"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        outs[name] = (out / "row_iso_spectra.json").read_text()
+    assert outs["nat"] == outs["wasm"]
+    flags = ["--samples", str(root / "samples.json"), "--traces", "--index", str(Path(idx[0]).parent), "--iso"]
+    text = cli("table", "row", str(table), "--id", "3,1,2", *flags, runner=run)
+    assert text == outs["nat"]
+    spectra = json.loads(text)["spectra"]
+    labels = [s["label"] for s in spectra]
+    assert spectra and all(len(s["mz"]) == len(s["y"]) > 0 for s in spectra), labels
+    assert [int(l.split(" \u00b7 ")[0]) for l in labels] == sorted((int(l.split(" \u00b7 ")[0]) for l in labels), key=[3, 1, 2].index), labels
+    # the batch: one row per spectrum, the same document from a file and from a pipe
+    req = root / "iso.json"
+    req.write_text(text)
+    fit = json.loads(cli("ion", "fit", str(req), "--set", "formula=C10H12Cl2N2O,adduct=[M+H]+", runner=run))
+    assert fit["schema"] == "iso-fit-batch/1" and len(fit["rows"]) == len(spectra), fit
+    assert [r["spectrum"] for r in fit["rows"]] == labels
+
+
 def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(built):
     """`tables/1`: the entry of the table is the same text from the .wasm (OPFS-style reads), the native function and `mzlab-cli flow tables` over a run folder whose
     `prov.json` names the same step as the one the page passes."""

@@ -5,6 +5,7 @@
 mod calc;
 mod convert;
 mod formula;
+pub mod frag;
 mod names;
 pub mod read;
 mod row;
@@ -62,6 +63,8 @@ pub struct Answer {
     pub ion: Option<(String, String)>,
     /// The m/z of the question (a number, a typed m/z, an ion): the page asks the open files where it is.
     pub mz: Option<f64>,
+    /// A fragment text (`frag C7H7+`) rewritten for `op=find`, formulas as numbers.
+    pub ms2: Option<String>,
 }
 
 fn f(v: &Value, k: &str) -> Option<f64> {
@@ -376,7 +379,12 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         needs: Vec::new(),
         ion: None,
         mz: None,
+        ms2: None,
     };
+    if let Some(t) = frag::resolve_text(&q.text) {
+        out.ms2 = Some(t);
+        return Ok((Kind::Word, out));
+    }
     if let Some(id) = read::feature_id(&q.text) {
         out.groups = table_rows(q, out.hr, &Ask::Id(id), "");
         return Ok((Kind::Word, out));
@@ -461,6 +469,9 @@ fn route_with<const CALC: bool>(req: &str) -> Result<String> {
         Some(m) => o.num(m),
         None => o.raw("null"),
     };
+    if let Some(t) = &a.ms2 {
+        o.raw(",\"ms2\":").str(t);
+    }
     o.raw(",\"needs\":[").raw(
         &a.needs
             .iter()

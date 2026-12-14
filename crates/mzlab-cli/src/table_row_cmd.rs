@@ -11,7 +11,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table row: everything one row of a feature table knows, for the page of one feature (row/2).
 
-usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P] [--dry-run]] [--json] [--out PATH]
+usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P] [--dry-run] [--iso]] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
@@ -20,6 +20,8 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
   --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
+  --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labelled
+                `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv|xlsx`)
   --dry-run     with --traces: print row_traces_plan/1 (the ids, the `.mzidx` of every file and its bytes, `missing`, `est_bytes` of the traces) and read no trace; write nothing
   --json        accepted: the answer is always JSON
   --out PATH    write there instead of the standard output
@@ -67,12 +69,13 @@ struct Job {
     index: Option<std::path::PathBuf>,
     ppm: f64,
     dry: bool,
+    iso: bool,
     out: Option<std::path::PathBuf>,
 }
 
 fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'static str>, String> {
     let valued = ["--id", "--samples", "--links", "--index", "--ppm", "--out"];
-    let Some(p) = extract::parse(args, &valued, &["--traces", "--dry-run"])? else {
+    let Some(p) = extract::parse(args, &valued, &["--traces", "--dry-run", "--iso"])? else {
         return Ok(Err(HELP));
     };
     let table = match p.pos.as_slice() {
@@ -86,6 +89,9 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
     let traces = p.flag("--traces");
     if traces && p.get("--index").is_none() {
         return Err("--traces needs --index DIR".into());
+    }
+    if p.flag("--iso") && !traces {
+        return Err("--iso needs --traces --index DIR".into());
     }
     if matches!(rows, Rows::Set(_)) && !traces {
         return Err("a list of ids or `all` needs --traces --index DIR".into());
@@ -104,6 +110,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         index: traces.then(|| p.get("--index").map(Into::into)).flatten(),
         ppm,
         dry: p.flag("--dry-run"),
+        iso: p.flag("--iso"),
         out: p.out(),
     }))
 }
@@ -267,6 +274,21 @@ fn answer(j: &Job) -> Result<(String, bool)> {
     let size = table.len() as u64;
     let (samples, proposed) = samples_of(j.samples.as_deref(), &table)?;
     let dir = j.index.as_deref();
+    if let (true, Some(dir)) = (j.iso, dir) {
+        let ids = match &j.rows {
+            Rows::One(id) => vec![*id],
+            Rows::Set(ids) => ids.clone(),
+        };
+        let names = series_names(&table, &samples)?;
+        let text = mzlab_ops::run::table::iso::row_iso_spectra_text(
+            &mut table.clone(),
+            size,
+            &samples,
+            &ids,
+            opener(dir, &names),
+        )?;
+        return Ok((text, proposed));
+    }
     let (id, text) = match (&j.rows, dir) {
         (Rows::Set(ids), Some(dir)) => {
             let names = series_names(&table, &samples)?;
