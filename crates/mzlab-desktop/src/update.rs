@@ -1,6 +1,6 @@
 //! Updates of the web part of the desktop app (pure logic, no window; `main.rs` only wires it to commands).
 //!
-//! The published site (`https://freeesta.github.io/mzlab/`) carries `static/manifest.json`: for every file its SHA-256 and size, the
+//! The published site (`https://mzcommons.github.io/mzlab/`, before the move `https://freeesta.github.io/mzlab/`) carries `static/manifest.json`: for every file its SHA-256 and size, the
 //! commit as `version` and `desktop_min`, the oldest native binary the web part works with. The app compares that manifest with its
 //! own copy (the one in `<app data>/web/static/manifest.json`, else the one embedded in the binary), downloads ONLY the files that
 //! differ, checks each SHA-256, builds the complete new folder next to the old one and swaps the two in a single rename. The protocol
@@ -26,8 +26,14 @@ mod stamp;
 pub mod trial;
 pub use http::Http;
 
-/// Where the published site lives; the only host the program talks to.
-pub const SITE: &str = "https://freeesta.github.io/mzlab/";
+/// Where the site lives after the move to the mzCommons organization (`docs/agenti/org-move.md`).
+pub const SITE_NEW: &str = "https://mzcommons.github.io/mzlab/";
+/// The address before the move: apps built before it only know this one, and it keeps answering until the move night.
+pub const SITE_OLD: &str = "https://freeesta.github.io/mzlab/";
+/// The sites the program talks to, in the order it tries them (the first that answers is kept for the whole update).
+pub const SITES: [&str; 2] = [SITE_NEW, SITE_OLD];
+/// The address shown to the user and opened by Help; one of `SITES`.
+pub const SITE: &str = SITE_OLD;
 /// Manifest path, relative to the site root.
 pub const MANIFEST: &str = "static/manifest.json";
 /// Where the installers of the native part are found.

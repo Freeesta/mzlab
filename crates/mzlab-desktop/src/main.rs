@@ -232,7 +232,7 @@ async fn release_check() -> String {
     if msstore::store_install() {
         return r#"{"status":"none"}"#.to_string();
     }
-    tauri::async_runtime::spawn_blocking(|| release::check(release::API, env!("CARGO_PKG_VERSION")))
+    tauri::async_runtime::spawn_blocking(|| release::check_any(&[release::API_NEW, release::API], env!("CARGO_PKG_VERSION")))
         .await
         .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
 }

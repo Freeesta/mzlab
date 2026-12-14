@@ -525,7 +525,7 @@ jobs:
   # the native release builds of sito-rust.yml's `sito-e2e` (its two slow e2e), with its very commands: only to keep their cache fresh, the site does not use them.
   # A cache saved once a night is evicted by the next morning (the repository saves far more than its 10 GB a day); one saved here on every Rust change is not.
   native-e2e:
-    if: github.repository == 'Freeesta/mzlab'
+    if: contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -613,7 +613,7 @@ jobs:
         run: python3 tools/build_manual.py --out site/docs
       # the built modules, for .github/workflows/metriche.yml (sizes per commit, measured off this critical path; small, kept 1 day)
       - name: .wasm modules for the metrics
-        if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
+        if: github.ref == 'refs/heads/main' && contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: metriche-wasm
@@ -631,7 +631,7 @@ jobs:
   # A branch (workflow_dispatch to try the workflow) runs the round too and never deploys.
   smoke:
     needs: assemble
-    if: github.repository == 'Freeesta/mzlab'
+    if: contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -689,7 +689,7 @@ jobs:
   # so no installed app downloads a web part that does not start. Linux only (xvfb); the same page runs on every system, the native side is not what changes here.
   app-gate:
     needs: assemble
-    if: github.ref == 'refs/heads/main' && github.repository == 'Freeesta/mzlab'
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -723,7 +723,7 @@ jobs:
   deploy:
     needs: [assemble, smoke, app-gate]
     # a branch (workflow_dispatch to try the workflow) builds but never publishes; on main the smoke round and the app trial must be green (a fork, which has no tests, skips them)
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab')) && (needs.app-gate.result == 'success' || (needs.app-gate.result == 'skipped' && github.repository != 'Freeesta/mzlab')) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.assemble.result == 'success' && (needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && !contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository))) && (needs.app-gate.result == 'success' || (needs.app-gate.result == 'skipped' && !contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -740,9 +740,9 @@ jobs:
     steps:
       # a re-run of an old run must not publish an older site over a newer one: skip only when a NEWER pages run on main exists (a docs-only commit starts none)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.repository == 'Freeesta/mzlab'
+        if: contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
       - id: newer
-        if: github.repository == 'Freeesta/mzlab'
+        if: contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/ci_cancello.py --deploy-decision

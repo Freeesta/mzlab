@@ -1,7 +1,8 @@
 //! The published site over HTTPS as a `Source` of `update.rs` (split off to keep that file small).
 
-use super::{safe_rel, Source, UpdateError, SITE};
+use super::{safe_rel, Source, UpdateError, SITES};
 use std::io::Read;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 /// Connections kept open for reuse: at least the download threads of `update.rs`.
@@ -10,14 +11,19 @@ const POOL: usize = 16;
 /// The published site over HTTPS: no redirects (the host cannot change), time limits, size limit.
 pub struct Http {
     agent: ureq::Agent,
-    base: String,
+    bases: Vec<String>,
+    /// Index in `bases` of the site that answered last: after a move the dead one is asked once, not for every file.
+    live: AtomicUsize,
 }
 
 impl Http {
     pub fn new() -> Self {
-        Self::with_base(SITE)
+        Self::with_bases(&SITES)
     }
     pub fn with_base(base: &str) -> Self {
+        Self::with_bases(&[base])
+    }
+    pub fn with_bases(bases: &[&str]) -> Self {
         let agent = ureq::AgentBuilder::new()
             .redirects(0)
             .timeout_connect(Duration::from_secs(10))
@@ -30,7 +36,8 @@ impl Http {
             .build();
         Http {
             agent,
-            base: base.to_string(),
+            bases: bases.iter().map(|b| b.to_string()).collect(),
+            live: AtomicUsize::new(0),
         }
     }
 }
@@ -83,9 +90,32 @@ impl Source for Http {
 impl Http {
     fn fetch(&self, rel: &str, version: Option<&str>, max: u64) -> Result<Vec<u8>, UpdateError> {
         safe_rel(rel)?;
+        let first = self.live.load(Ordering::Relaxed).min(self.bases.len() - 1);
+        let mut last = None;
+        for k in 0..self.bases.len() {
+            let i = (first + k) % self.bases.len();
+            match self.fetch_from(&self.bases[i], rel, version, max) {
+                Ok(b) => {
+                    self.live.store(i, Ordering::Relaxed);
+                    return Ok(b);
+                }
+                // a site that answers with an error status (404 before the move, the notice page after it) gives way to the next one
+                Err(e) => last = Some(e),
+            }
+        }
+        Err(last.expect("at least one site"))
+    }
+
+    fn fetch_from(
+        &self,
+        base: &str,
+        rel: &str,
+        version: Option<&str>,
+        max: u64,
+    ) -> Result<Vec<u8>, UpdateError> {
         let url = match version {
-            Some(v) => versioned_url(&self.base, rel, v),
-            None => format!("{}{}", self.base, rel),
+            Some(v) => versioned_url(base, rel, v),
+            None => format!("{base}{rel}"),
         };
         let resp = self.agent.get(&url).call().map_err(|e| match e {
             ureq::Error::Status(code, _) => UpdateError::new("update.error.http", code.to_string()),

@@ -22,13 +22,14 @@ pub const READER: u16 = 2;
 pub const CATALOG: &str = "static/librerie/catalogo.json";
 const LIBS_DIR: &str = "static/librerie/";
 /// Hosts the external downloads may use (and follow redirects to): the sources named in the catalog and where they keep their files.
-pub const ALLOWED_HOSTS: [&str; 6] = [
+pub const ALLOWED_HOSTS: [&str; 7] = [
     "external.gnps2.org",
     "github.com",
     "release-assets.githubusercontent.com",
     "objects.githubusercontent.com",
     "zenodo.org",
     "freeesta.github.io",
+    "mzcommons.github.io",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
