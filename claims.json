@@ -1,6 +1,7 @@
 {
   "AGENT-MAIL-INBOX": {
     "branch": "codex/agent-mail-inbox",
+    "checkout": "0fe060a274e646fbb9125f854f9f25a2",
     "expires": 1797350187,
     "owner": "Codex",
     "paths": [
