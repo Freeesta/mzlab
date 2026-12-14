@@ -17,6 +17,7 @@ pub struct ScanHead {
     pub(super) scan_index: Vec<ScanIndexEntry>,
     pub(super) damaged: Vec<u32>,
     pub(super) num_scans: u32,
+    pub(super) declared_scans: u32,
     pub(super) data_addr: u64,
     pub(super) flat_peaks: bool,
     pub(super) scan_format: crate::scan_format::ScanDataFormat,
@@ -131,6 +132,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             file_len,
         });
     }
+    let declared_scans = num_scans;
 
     // 7. Scan index. A file cut inside the index keeps the entries that are whole.
     let entry_size = ScanIndexEntry::min_size_for_version(version);
@@ -317,6 +319,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         scan_index,
         damaged,
         num_scans,
+        declared_scans,
         data_addr,
         flat_peaks,
         scan_format,
@@ -363,7 +366,7 @@ impl ScanHead {
         let row = self.scan_index.get(idx)?;
         let slot = event_slot(
             self.scan_events.len(),
-            self.scan_index.len(),
+            self.declared_scans as usize,
             idx,
             row.scan_event,
         );
