@@ -39,7 +39,7 @@ def read():
     """(heads, claims): heads maps each store ref to its commit; each claim carries `_store`, the store it lives in."""
     heads, claims = {}, {}
     for i, ref in enumerate(stores()):
-        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(i)}"], cwd=ROOT, capture_output=True, text=True)
+        done = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", f"+{ref}:{_tracking(i)}"], cwd=ROOT, capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
         if done.returncode:
             # Only a ref that is confirmed absent may be skipped; any other failure hides claims.
             if "couldn't find remote ref" in done.stderr and (i > 0 or len(stores()) > 1):
