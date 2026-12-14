@@ -9,18 +9,6 @@
       "tools/agent_mail.py"
     ]
   },
-  "SEC-FEEDBACK-BOT": {
-    "branch": "claude/feedback-bot",
-    "checkout": "04905cc8987348659f052e4984924a5a",
-    "expires": 1797281085,
-    "owner": "Claude",
-    "paths": [
-      "tools/feedback-worker/github-app.js",
-      "tools/feedback-worker/test/github-app.test.mjs",
-      "tools/feedback-worker/worker.js",
-      "tools/feedback-worker/wrangler.toml"
-    ]
-  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
