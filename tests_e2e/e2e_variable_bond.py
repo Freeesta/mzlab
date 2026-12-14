@@ -1,6 +1,6 @@
 """Drawing: variable bond on a ring (button of the left bar, disegno-variabile.js). With the tool on, a click inside a ring adds a C bonded to a ring atom
 that still has an H, plus the multicentre data S-group «MZLAB_ENDPTS» on the ring atoms with an H (an aromatic N without H is not a candidate); the bond
-is drawn from the substituent to the ring centre (no circles: every free position) and Ketcher's real bond stays hidden. Formula and nominal mass count the
+is drawn as a short bond that crosses the nearest ring bond, in the colour and width of the ring bonds (no circles: every free position; no Ketcher S-group box or hover panel) and Ketcher's real bond stays hidden. Formula and nominal mass count the
 substituent in place of one H (toluene + variable OH = C7H8O, 108: +O, not +OH). Position-dependent things are grey with the reason: the predicted
 properties, «Copy SMILES» of the menu and MOL/SDF in the export dialog. A drag on the substituent or ←/→ turn it around the ring (formula unchanged);
 TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; two variable OH on the benzene ring of a fused system count +O2 and never sit on a
@@ -60,6 +60,26 @@ try:
               const ps=K.editor.render.ctab.bonds.get(id).visel.paths;return ps.length>0&&ps.every(p=>(p.node||p[0]).style.visibility==='hidden')}})()""")
             assert hidden, "the real bond is drawn"
         step("a click inside a ring adds the variable bond (candidates = ring atoms with an H, real bond hidden)", add)
+        SHOWN = f"""(()=>{{const c={KJ}.editor.render.ctab,seen=new Set(),out=[];
+          const walk=(o,d)=>{{if(!o||typeof o!=='object'||seen.has(o)||d>7)return;seen.add(o);if(o.nodeType)return;const n=o.node&&o.node.tagName?o.node:null;if(n){{if(getComputedStyle(n).visibility!=='hidden'&&n.getBBox().width>0)out.push(n.tagName);return}}
+            for(const k of Object.keys(o))if(!/^(render|item|sgroup|struct|molecule)$/.test(k))walk(o[k],d+1)}};
+          for(const m of [c.sgroups,c.sgroupData])m&&m.forEach(r=>walk(r.visel,0));return out}})()"""
+        def look():                                                       # DRAW-VARIABLE-LOOK: as a ring bond, short, no Ketcher boxes or panel
+            k = pg.evaluate(f"""(()=>{{const K={KJ},st=K.editor.struct(),c=K.editor.render.ctab,sc=K.editor.render.options.microModeScale||40;let id=-1;
+              st.bonds.forEach((b,i)=>{{if(b.begin===2&&b.end===3||b.begin===3&&b.end===2)id=i}});const n=c.bonds.get(id).visel.paths[0];const p=(n.node||n[0].node||n[0]);
+              const l=K.editor.render.paper.canvas.ownerDocument.querySelector('#mz-parziali .mz-multicentro line');
+              const r=[1,2,3,4,5,6].map(i=>st.atoms.get(i).pp),x=r.reduce((s,q)=>s+q.x,0)/6,y=r.reduce((s,q)=>s+q.y,0)/6,e={{x:+l.getAttribute('x2')/sc,y:+l.getAttribute('y2')/sc}};
+              let near=9;r.forEach((q,i)=>{{const w=r[(i+1)%6];near=Math.min(near,Math.hypot((q.x+w.x)/2-e.x,(q.y+w.y)/2-e.y)/Math.hypot(w.x-q.x,w.y-q.y))}});
+              const G=l.parentNode;return {{bond:[p.getAttribute('stroke'),p.getAttribute('stroke-width')],line:[G.getAttribute('stroke'),G.getAttribute('stroke-width')],near,inR:Math.hypot(e.x-x,e.y-y),R:Math.hypot(r[0].x-x,r[0].y-y)}}}})()""")
+            assert k["line"] == k["bond"], k                                                       # same colour and width as the ring's own bonds
+            assert k["near"] < 0.5 and k["inR"] < k["R"], k                                       # the end crosses a ring bond and stops just inside
+            pg.evaluate(f"{KJ}.editor.selection({{atoms:[0,1,2,3,4,5,6,7]}})")
+            wait_for_js(pg, f"{SHOWN}.length === 0", timeout=5000)                               # no S-group box or label after select-all
+            pg.evaluate(f"{KJ}.editor.selection(null)")
+            pg.keyboard.press("Escape"); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); pg.mouse.move(*page_pt(cx + 0.4, cy)); pg.mouse.move(*page_pt(cx, cy), steps=4)   # select tool, over the ring
+            wait_for_js(pg, f"!!{FD}.querySelector('[class*=InfoPanel-module_infoPanel]')", timeout=5000)   # Ketcher made its hover panel of the S-group
+            assert not pg.evaluate(f"[...{FD}.querySelectorAll('[class*=InfoPanel-module_infoPanel]')].some(d=>d.offsetParent&&/MZLAB/.test(d.textContent))"), "MZLAB_ENDPTS panel on hover"
+        step("the variable bond looks like a ring bond: same stroke, short end inside the ring, no S-group boxes or hover panel", look)
         def formula():
             wait_for_js(pg, f"/C8H10/.test({LABELS}) && /106/.test({LABELS})", timeout=8000)      # + CH2 in place of an H
             pg.evaluate(f"""(async()=>{{const K={KJ},j=JSON.parse(await K.getKet());const m=j[Object.keys(j).find(k=>j[k]&&j[k].type==='molecule')];m.atoms[7].label='O';await K.setMolecule(JSON.stringify(j))}})()""")

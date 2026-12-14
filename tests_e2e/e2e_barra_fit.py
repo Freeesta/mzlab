@@ -1,17 +1,17 @@
-# e2e_barra_fit: the toolbar fits at six widths (nothing overflows, the labels step down as the room shrinks), fit() forces few layouts, and Ctrl+B still toggles the drawer
-# covers: mzlab/web/barra.js
+# e2e_barra_fit: the toolbar fits across desktop, tablet and phone widths (nothing overflows, the labels step down as the room shrinks), fit() forces few layouts, and Ctrl+B still toggles the drawer
+# covers: mzlab/web/barra.js, mzlab/web/toolbar-groups.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
-WIDTHS = (320, 480, 768, 1024, 1366, 1920)
+WIDTHS = (320, 480, 500, 768, 820, 834, 1024, 1180, 1280, 1366, 1440, 1920)
 r = Run(port=8842, wd="/tmp/wd_barrafit")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        pg.set_input_files("#pick", [mz("B_FullMass-t0")])
+        pg.set_input_files("#pick", [mz(f"B_FullMass-t{t}") for t in (0, 10, 15)])
         frames(pg, 3); pg.click("text=Load data"); ready(pg)
         cdp = pg.context.new_cdp_session(pg); cdp.send("Performance.enable")
         layouts = lambda: next(m["value"] for m in cdp.send("Performance.getMetrics")["metrics"] if m["name"] == "LayoutCount")
@@ -23,8 +23,8 @@ try:
                 over = pg.evaluate("(()=>{const b=document.querySelector('#stbar');return b.scrollWidth-b.clientWidth})()")
                 res[w] = (pg.evaluate("BARRA.labelLevel"), n)
                 assert over <= 0, (w, "overflow", over)
-                assert n <= 12, (w, "layouts", n)               # the loop is one layout per step (3 label levels + at most 9 dropped groups)
-        step("six widths: no overflow, bounded layouts", fits)
+                assert n <= 12, (w, "layouts", n)
+        step("desktop, tablet and phone widths: no overflow, bounded layouts", fits)
         def steps_down():
             order = ["all", "main", "none"]
             lv = [order.index(res[w][0]) for w in WIDTHS]
@@ -36,16 +36,34 @@ try:
             stops = pg.locator('#stbar button[tabindex="0"]:visible')
             for w, h in ((1440, 900), (500, 800), (820, 1180), (1180, 820), (1280, 900)):
                 pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
+                # Exercise a constrained bar even if the browser frees a whole row at 500 px.
+                pg.evaluate("w => { Q('#stbar').style.maxWidth = w === 500 ? '156px' : ''; BARRA.fit(); }", w)
                 ids = pg.locator("#stbar button:visible").evaluate_all("""bs => bs
                     .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
                     .map(b => b.dataset.cmd)""")
-                assert ids == (["file", "search"] if w == 500 else ["file", "addloss", "lists", "ptable", "search"]), (w, ids)
+                wide = ["file", "libraries", "addloss", "lists", "ptable", "search"]
+                compact = ["file", "libraries", "chemistry", "search"]
+                assert ids[:2] == ["file", "libraries"] and ids[-1] == "search", (w, ids)
+                assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"]), (w, ids)
+                if w >= 1180: assert ids == wide, (w, ids)
+                if w == 500: assert ids == compact, (w, ids)
                 assert gear.locator("svg").is_visible() and not gear.inner_text().strip() and gear.get_attribute("aria-label") == "Settings", w
                 pg.keyboard.press("Alt+0")
                 for i, cmd in enumerate(ids):
                     pg.keyboard.press("ArrowRight" if i else "Home")
                     focused = stops.evaluate_all("bs => bs.map(b => b === document.activeElement && b.dataset.cmd)")
                     assert focused == [cmd], (w, cmd, focused)
+                    if cmd in ("libraries", "chemistry"):
+                        pg.keyboard.press("Enter")
+                        items = pg.locator("#stmenu [role^=menuitem]")
+                        expected = ["libs", "lists", "labcont"] if cmd == "libraries" else ["addloss", "ptable"]
+                        assert items.evaluate_all("bs => bs.map(b => b.dataset.cmd)") == expected, (w, cmd)
+                        pg.keyboard.press("Home")
+                        pg.keyboard.press("ArrowDown")
+                        assert items.nth(1).evaluate("b => b === document.activeElement")
+                        pg.keyboard.press("Escape")
+                        assert not pg.is_visible("#stmenu")
+                        assert stops.evaluate("b => b === document.activeElement && b.getAttribute('aria-expanded') === 'false'")
                 if w == 500:
                     pg.keyboard.press("Enter"); pg.wait_for_selector("#pal-in:focus")
                     pg.keyboard.press("Escape"); pg.wait_for_selector("#tb-search:focus")
@@ -62,6 +80,56 @@ try:
             pg.keyboard.press("Control+b"); frames(pg, 3)
             assert pg.evaluate("BARRA.isOpen()") != before, "Ctrl+B did not toggle the drawer"
         step("Ctrl+B toggles the drawer (merged keydown handler)", ctrlb)
+        def add_strip():
+            def check(w, panel):
+                pg.set_viewport_size({"width": w, "height": 900})
+                pg.evaluate("BARRA.show('file',{noFocus:true})" if panel else "BARRA.close(false)")
+                if panel: pg.evaluate("width => BARRA.setWidth(width)", panel)
+                frames(pg, 5)
+                geometry = pg.evaluate("""() => {
+                    const add = document.querySelector('#g-add'), rect = add.getBoundingClientRect();
+                    const tools = document.querySelector('#tools');
+                    const buttons = [...add.querySelectorAll('button')].filter(b => b.offsetParent);
+                    return {ids: buttons.map(b => b.id), overflow: tools.scrollWidth - tools.clientWidth,
+                        clipped: buttons.filter(b => {const r = b.getBoundingClientRect();
+                            return r.left < rect.left - 1 || r.right > rect.right + 1 ||
+                                   b.scrollWidth > b.clientWidth + 1;}).map(b => b.id)};
+                }""")
+                assert not geometry["clipped"] and geometry["overflow"] <= 1, (w, panel, geometry)
+                assert pg.is_visible("#tools #np-method")
+                return geometry["ids"]
+            direct = ["np-chrom", "np-spec", "np-map", "np-mrm"]
+            assert check(1440, 0) == direct
+            for w, panel in ((1180, 280), (1180, 460), (834, 0), (820, 0), (1024, 280)):
+                assert check(w, panel) in (direct, ["np-add-panel"]), (w, panel)
+            pg.evaluate("""() => {
+                document.documentElement.style.setProperty('--tz', '1.46');
+                for (const el of document.querySelectorAll('#g-add button:not(#np-add-panel) span, #stbar .tl'))
+                    el.textContent += ' with an extended translation';
+            }""")
+            assert check(1024, 470) in (direct, ["np-add-panel"])
+            # Even four icons cannot fit in this narrow workspace.
+            assert check(500, 0) == ["np-add-panel"]
+            assert pg.evaluate("Q('#stbar').scrollWidth <= Q('#stbar').clientWidth")
+            count = pg.evaluate("BARRA.fitStats.n")
+            frames(pg, 8)
+            assert pg.evaluate("BARRA.fitStats.n") - count <= 1, "continuous refit at steady width"
+            trigger = pg.locator("#g-add.deck #np-add-panel")
+            trigger.press("Enter"); pg.wait_for_selector("#stmenu")
+            rows = pg.locator("#stmenu [role^=menuitem]")
+            assert rows.evaluate_all("bs => bs.map(b => b.dataset.cmd)") == ["chrom", "spec", "map", "mrm"]
+            assert rows.last.get_attribute("aria-disabled") == "true"
+            pg.keyboard.press("Home"); pg.keyboard.press("ArrowDown")
+            assert rows.nth(1).evaluate("b => document.activeElement === b")
+            pg.keyboard.press("Escape"); pg.wait_for_selector("#np-add-panel:focus")
+            assert not pg.is_visible("#stmenu") and trigger.get_attribute("aria-expanded") == "false"
+            before = pg.locator(".pnl.spec").count()
+            trigger.press("Enter"); pg.keyboard.press("Home"); pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter")
+            wait_for_js(pg, f"document.querySelectorAll('.pnl.spec').length === {before + 1}")
+            pg.click("#np-undo")
+            wait_for_js(pg, f"document.querySelectorAll('.pnl.spec').length === {before}")
+        step("Add stays whole as the sidebar resizes, supports enlarged text, keyboard, Escape and Undo", add_strip)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
+sys.exit(1 if any(result != "ok" for _, result in steps) else 0)

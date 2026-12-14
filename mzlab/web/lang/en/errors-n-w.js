@@ -256,6 +256,8 @@ I18N.add("en", {
   "warn.qc.mass.is_rt": "The RT of the internal standard moves between files.",
   "warn.qc.mass.offset": "The mass error is shifted: check the calibration.",
   "warn.qc.mass.spread": "The mass error is spread over a wide range: check the calibration.",
+  "warn.qc.runorder.groupIsBatch": "A condition is injected in one batch with no other condition, so group and batch cannot be told apart.",
+  "warn.qc.runorder.groupsInBlocks": "The conditions are injected in blocks, so drift along the run cannot be told from a group difference.",
   "warn.qc.runorder.no_blank_batch": "A batch has no blank.",
   "warn.qc.runorder.no_qc": "The series has no QC injection.",
   "warn.qc.runorder.order_duplicate": "Two files have the same injection order.",

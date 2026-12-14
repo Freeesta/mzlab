@@ -23,7 +23,12 @@ pub struct DmScan {
     /// Ascending.
     pub mz: Vec<f64>,
     pub y: Vec<f64>,
+    /// Low byte of the record flag: 1 full scan, 3 SIM.
+    pub kind: u8,
 }
+
+/// `DmScan::kind` of a SIM scan.
+const KIND_SIM: u8 = 3;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DataMs {
@@ -176,6 +181,7 @@ fn scan_at(b: &[u8], at: usize) -> std::result::Result<(DmScan, usize), Lost> {
         base_value: abundance(bv),
         mz,
         y,
+        kind: b.get(at + 9).copied().unwrap_or(0),
     };
     Ok((s, 2 * words))
 }
@@ -254,18 +260,19 @@ impl AgilentD {
     pub(super) fn open_data_ms(name: &str, f: &Files, bytes: &[u8]) -> Result<AgilentD> {
         let d = parse(bytes)?;
         let method = f.acqmeth.map(method::parse);
-        let scan_type = if method
+        let sim_method = method
             .as_ref()
-            .is_some_and(|m| m.mode.eq_ignore_ascii_case("SIM"))
-        {
-            SCAN_SIM
-        } else {
-            SCAN_FULL
-        };
+            .is_some_and(|m| m.mode.eq_ignore_ascii_case("SIM"));
         let mut inline = Vec::with_capacity(d.scans.len());
         let mut records = Vec::with_capacity(d.scans.len());
         for (k, s) in d.scans.iter().enumerate() {
             let n = s.mz.len() as u32;
+            // as in the `agilent` module: a record flagged SIM, or a SIM method, makes a SIM scan
+            let scan_type = if s.kind == KIND_SIM || sim_method {
+                SCAN_SIM
+            } else {
+                SCAN_FULL
+            };
             records.push(ScanRec {
                 ordinal: k,
                 id: k as i32 + 1,

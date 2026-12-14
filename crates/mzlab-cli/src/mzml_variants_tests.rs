@@ -44,13 +44,15 @@ const REFUSED: [(&str, &str); 2] = [
 ];
 
 /// Variants with damaged spectra or traces: they open with all the rest and the CLI counts the damage on stderr (`warn.file.damaged`).
-const DAMAGED: [&str; 6] = [
+const DAMAGED: [&str; 8] = [
     "badb64.mzML",
     "damaged_nan.mzML",
     "damaged_lengths.mzML",
     "damaged_b64.mzML",
     "damaged_zlib.mzML",
     "damaged_trace.mzML",
+    "damaged_xml.mzML",
+    "damaged_xml_trace.mzML",
 ];
 
 /// Opens with the spectra it has; its scan table says how many its list declares (`table_of_truncated_file_declares_more_than_it_holds`).
@@ -98,7 +100,7 @@ fn every_variant_opens_or_fails_with_its_key() {
     }
     assert_eq!(
         PARTIAL.len() + OPEN.len() + REFUSED.len() + DAMAGED.len(),
-        25
+        27
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
