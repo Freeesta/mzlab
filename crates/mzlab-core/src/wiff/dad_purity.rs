@@ -35,26 +35,30 @@ fn bad(name: &str) -> Error {
 
 /// The parameter values and the names the request gave.
 fn params(text: &str) -> Result<([f64; 3], Vec<&'static str>)> {
-    let mut out = [PARAMS[0].1, PARAMS[1].1, PARAMS[2].1];
+    let mut out = PARAMS.map(|(_, d)| d);
     let mut given = Vec::new();
     if text.trim().is_empty() {
         return Ok((out, given));
     }
     let v = parse(text.as_bytes())?;
     for (k, x) in v.entries() {
-        let i = PARAMS
+        let (i, name) = PARAMS
             .iter()
-            .position(|(n, _)| n == k)
+            .enumerate()
+            .find(|(_, (n, _))| n == k)
+            .map(|(i, (n, _))| (i, *n))
             .ok_or_else(|| Error::new("err.dad.purityParam").with("name", k.as_str()))?;
         let n = x
             .f64()
             .filter(|n| n.is_finite() && *n >= 0.0)
-            .ok_or_else(|| bad(PARAMS[i].0))?;
+            .ok_or_else(|| bad(name))?;
         if (i == 0 && n >= 1.0) || (i == 1 && n >= 90.0) || (i == 2 && !(1.0..=10.0).contains(&n)) {
-            return Err(bad(PARAMS[i].0));
+            return Err(bad(name));
         }
-        out[i] = n;
-        given.push(PARAMS[i].0);
+        if let Some(slot) = out.get_mut(i) {
+            *slot = n;
+        }
+        given.push(name);
     }
     Ok((out, given))
 }
@@ -66,7 +70,11 @@ fn span(dad: &DadData, a: &Ask) -> Result<(Vec<usize>, Vec<usize>)> {
         return Err(bad("rt"));
     }
     let rows: Vec<usize> = (0..dad.points().min(dad.time_min.len()))
-        .filter(|&i| dad.time_min[i] >= lo - 1e-9 && dad.time_min[i] <= hi + 1e-9)
+        .filter(|&i| {
+            dad.time_min
+                .get(i)
+                .is_some_and(|t| *t >= lo - 1e-9 && *t <= hi + 1e-9)
+        })
         .collect();
     let (n0, n1) = if a.nm0.is_finite() && a.nm1.is_finite() {
         (a.nm0.min(a.nm1), a.nm0.max(a.nm1))
@@ -96,12 +104,12 @@ fn corrected(dad: &DadData, rows: &[usize], cols: &[usize]) -> Vec<Vec<f64>> {
             .and_then(|s| s.get(j))
             .map_or(0.0, |v| f64::from(*v))
     };
-    let (first, last) = (rows[0], rows[rows.len() - 1]);
-    let (t0, t1) = (dad.time_min[first], dad.time_min[last]);
+    let (first, last) = ends(rows);
+    let (t0, t1) = (tm(dad, first), tm(dad, last));
     rows.iter()
         .map(|&i| {
             let f = if t1 > t0 {
-                (dad.time_min[i] - t0) / (t1 - t0)
+                (tm(dad, i) - t0) / (t1 - t0)
             } else {
                 0.0
             };
@@ -116,16 +124,32 @@ fn corrected(dad: &DadData, rows: &[usize], cols: &[usize]) -> Vec<Vec<f64>> {
 /// deviation (x 1.4826 / sqrt(6)). A smooth band has small second differences, so the noise is what is left.
 fn noise(dad: &DadData, rows: &[usize], cols: &[usize]) -> f64 {
     let mut d: Vec<f64> = Vec::new();
-    for &i in [rows[0], rows[rows.len() - 1]].iter() {
+    let (first, last) = ends(rows);
+    for i in [first, last] {
         let s = dad.spectrum_at(i).unwrap_or(&[]);
         let v = |j: usize| s.get(j).map_or(0.0, |x| f64::from(*x));
         for w in cols.windows(3) {
-            d.push((v(w[0]) - 2.0 * v(w[1]) + v(w[2])).abs());
+            if let [a, b, c] = *w {
+                d.push((v(a) - 2.0 * v(b) + v(c)).abs());
+            }
         }
     }
     crate::sortc::slice_by(&mut d, |a, b| a.total_cmp(b));
-    let med = if d.is_empty() { 0.0 } else { d[d.len() / 2] };
+    let med = d.get(d.len() / 2).copied().unwrap_or(0.0);
     med * 1.4826 / 6f64.sqrt()
+}
+
+/// The time of row `i` (0 past the end, never reached: the rows come from `span`).
+fn tm(dad: &DadData, i: usize) -> f64 {
+    dad.time_min.get(i).copied().unwrap_or(0.0)
+}
+
+/// The first and the last row of the window.
+fn ends(rows: &[usize]) -> (usize, usize) {
+    (
+        rows.first().copied().unwrap_or(0),
+        rows.last().copied().unwrap_or(0),
+    )
 }
 
 fn norm(v: &[f64]) -> f64 {
@@ -151,9 +175,11 @@ fn points(
     p: [f64; 3],
 ) -> (Vec<Point>, usize) {
     let height: Vec<f64> = spectra.iter().map(|s| s.iter().sum()).collect();
-    let apex = (0..height.len()).fold(0, |b, i| if height[i] > height[b] { i } else { b });
-    let (ap, na) = (&spectra[apex], norm(&spectra[apex]));
-    let n = (spectra[apex].len() as f64).sqrt();
+    let h = |k: usize| height.get(k).copied().unwrap_or(0.0);
+    let apex = (0..height.len()).fold(0, |b, i| if h(i) > h(b) { i } else { b });
+    let ap: &[f64] = spectra.get(apex).map_or(&[], |v| v.as_slice());
+    let na = norm(ap);
+    let n = (ap.len() as f64).sqrt();
     let pts = spectra
         .iter()
         .enumerate()
@@ -183,8 +209,8 @@ fn points(
             };
             let both = libm::hypot(noise_rad(ns, k), noise_rad(na, apex)) * p[2];
             Point {
-                rt: dad.time_min[rows[k]],
-                height: height[k],
+                rt: tm(dad, rows.get(k).copied().unwrap_or(0)),
+                height: h(k),
                 cos,
                 angle: libm::acos(cos).to_degrees(),
                 threshold: if p[1] > 0.0 {
@@ -192,7 +218,7 @@ fn points(
                 } else {
                     both.to_degrees().clamp(FLOOR_DEG, 90.0)
                 },
-                compared: height[apex] > 0.0 && height[k] >= p[0] * height[apex],
+                compared: h(apex) > 0.0 && h(k) >= p[0] * h(apex),
             }
         })
         .collect();
@@ -206,7 +232,8 @@ pub fn purity_json(dad: &DadData, a: &Ask) -> Result<String> {
     let spectra = corrected(dad, &rows, &cols);
     let sigma = noise(dad, &rows, &cols);
     let (pts, apex) = points(dad, &rows, &spectra, sigma, p);
-    if pts[apex].height <= 0.0 {
+    let rt_of = |q: Option<&Point>| round(q.map_or(0.0, |q| q.rt), 5);
+    if pts.get(apex).is_none_or(|q| q.height <= 0.0) {
         return Err(Error::new("err.dad.purityFlat"));
     }
     let cmp: Vec<&Point> = pts.iter().filter(|q| q.compared).collect();
@@ -214,17 +241,21 @@ pub fn purity_json(dad: &DadData, a: &Ask) -> Result<String> {
     let mut o = Out::default();
     o.raw("{\"schema\":\"dad-purity/1\",\"params\":[");
     write_params(&mut o, &p, &given);
-    let wl = |j: usize| dad.wavelengths_nm[cols[j]];
+    let wl = |j: Option<&usize>| {
+        j.and_then(|&j| dad.wavelengths_nm.get(j))
+            .copied()
+            .unwrap_or(0.0)
+    };
     o.raw("],\"rt0\":")
-        .num(round(pts[0].rt, 5))
+        .num(rt_of(pts.first()))
         .raw(",\"rt1\":")
-        .num(round(pts[pts.len() - 1].rt, 5));
+        .num(rt_of(pts.last()));
     o.raw(",\"apex_rt\":")
-        .num(round(pts[apex].rt, 5))
+        .num(rt_of(pts.get(apex)))
         .raw(",\"nm0\":")
-        .num(wl(0))
+        .num(wl(cols.first()))
         .raw(",\"nm1\":")
-        .num(wl(cols.len() - 1));
+        .num(wl(cols.last()));
     o.raw(",\"n_wavelengths\":")
         .int(cols.len() as i64)
         .raw(",\"noise_mau\":")
@@ -273,12 +304,12 @@ mod tests;
 
 /// The `params` members: each value with its source.
 fn write_params(o: &mut Out, p: &[f64; 3], given: &[&str]) {
-    for (i, (name, _)) in PARAMS.iter().enumerate() {
+    for (i, ((name, _), v)) in PARAMS.iter().zip(p).enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"name\":")
             .str(name)
             .raw(",\"value\":")
-            .num(p[i]);
+            .num(*v);
         o.raw(",\"source\":")
             .str(if given.contains(name) {
                 "given"
