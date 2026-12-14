@@ -1,4 +1,25 @@
 {
+  "DRAW-VARIABLE-BOND": {
+    "branch": "claude/project-thread-ibxpu9",
+    "expires": 1797276617,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/drawing.md",
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-cip.js",
+      "mzlab/web/disegno-menu.js",
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/disegno-variabile.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/parentesi.js",
+      "tests_e2e/e2e_disegno_barra.py",
+      "tests_e2e/e2e_parziali.py",
+      "tests_e2e/e2e_variable_bond.py",
+      "tools/tipi/pagina.json",
+      "tools/verifica.py"
+    ]
+  },
   "PUBLICATION-LEGAL": {
     "branch": "codex/publication-legal",
     "checkout": "883970b552b9444abac1bf0a813d72c2",
