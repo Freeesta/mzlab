@@ -1,7 +1,7 @@
 // @ts-strict
 // «Report a bug» and «Suggest an improvement» groups of the settings panel (settings.js loads this module when a group is opened; `mount(host, kind)`, kind «bug» or «suggestion»).
-// One free field; the diagnostics (bug-report-dati.js, bug-report-testo.js, no names) are a list of fields, each with a tick the user can remove.
-// Three actions: «Send» (only when FEEDBACK_URL is set: ONE POST after the press, of the text shown under «What will be sent», no account, no file), open a new issue of the public repository in a new tab with the text already in the form (nothing is sent by the site: the user reads and presses «Submit» on GitHub), or copy it.
+// The description stays local until confirmation. Share only explicitly selected diagnostics.
+// GitHub links contain fixed template metadata. Copy uses the full report.
 // Keyboard and focus are those of the settings panel.
 import { campiDiagnostica, righe, rapporto, titolo, urlIssue, TIPI, FEEDBACK_URL, FEEDBACK_MAX } from "./bug-report-testo.js";
 import { istantanea, nomi } from "./bug-report-dati.js";
@@ -12,7 +12,8 @@ const glob = (/** @type {() => any} */ f) => { try { return f(); } catch (_) { r
 const DG = () => glob(() => DIAG);
 const t = (/** @type {string} */ k) => (W.I18N ? W.I18N.t(k) : k);
 const STYLE_ID = "bug-style";
-const CSS = `#uipset .bg-box{display:flex;flex-direction:column;gap:8px}
+const CSS = `#feedback-preview{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem}
+#uipset .bg-box{display:flex;flex-direction:column;gap:8px}
 #uipset .bg-box textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:88px;width:100%;box-sizing:border-box}
 #uipset .bg-box pre{margin:4px 0 0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:var(--ink)}
 #uipset .bg-box summary{cursor:pointer;min-height:24px;font-size:.8125rem;color:var(--muted)}
@@ -46,12 +47,12 @@ const q = (f, s) => /** @type {any} */ (f.host).querySelector(s);
 async function raccogli(kind) {
   const f = forms[kind], names = nomi(), pul = DG() ? (/** @type {string} */ s) => DG().pulisci(s, 400) : undefined;
   f.fields = campiDiagnostica(await istantanea(kind === "suggestion"), names, pul, TIPI[/** @type {keyof typeof TIPI} */ (kind)].keys);
-  f.off = new Set();
+  f.off = new Set(f.fields.map(fl => fl.key));
   const box = q(f, "#" + f.p + "-diagtxt");
   box.textContent = "";
   for (const fl of f.fields) {
     const row = document.createElement("label"), cb = document.createElement("input"), nm = document.createElement("span"), pre = document.createElement("pre");
-    row.className = "bg-f"; cb.type = "checkbox"; cb.checked = true; cb.dataset.k = fl.key; nm.textContent = fl.label; cb.title = t("bug.field.tip");
+    row.className = "bg-f off"; cb.type = "checkbox"; cb.dataset.k = fl.key; nm.textContent = fl.label; cb.title = t("bug.field.tip");
     cb.addEventListener("change", () => { if (cb.checked) f.off.delete(fl.key); else f.off.add(fl.key); row.classList.toggle("off", !cb.checked); aggiorna(kind); });
     row.append(cb, nm); pre.textContent = fl.lines.join("\n"); box.append(row, pre);
   }
@@ -64,10 +65,11 @@ export async function mount(host, kind = "bug") {
   const p = kind === "suggestion" ? "sug" : "bug", K = KEYS[/** @type {keyof typeof KEYS} */ (kind)], f = (forms[kind] = { host, p, fields: [], off: new Set(), corpo: "" });
   host.innerHTML = `<div class="bg-box">
 <label for="${p}-what" class="sr-only"></label>
+<div data-i18n="bug.public"></div>
 <textarea id="${p}-what" rows="4"></textarea>
 <details><summary data-i18n="bug.info.btn" data-i18n-title="bug.info.tip"></summary><div id="${p}-diagtxt"></div></details>
 ${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn" data-i18n-title="bug.prev.tip"></summary><pre id="${p}-out"></pre></details>` : ""}
-<div class="bg-act">${FEEDBACK_URL ? `<button type="button" id="${p}-send" class="bg-go" data-i18n-title="bug.send.tip">${ICO.send}<span data-i18n="bug.send"></span></button>` : ""}<a id="${p}-go"${FEEDBACK_URL ? "" : ' class="bg-go"'} target="_blank" rel="noopener noreferrer" href="#" data-i18n-title="bug.open.tip">${ICO.gh}<span data-i18n="bug.open"></span></a><button type="button" id="${p}-copy" data-i18n-title="bug.copy.tip">${ICO.copy}<span data-i18n="bug.copy"></span></button></div>
+<div class="bg-act">${FEEDBACK_URL ? `<button type="button" id="${p}-send" class="bg-go" data-i18n-title="bug.send.tip">${ICO.send}<span data-i18n="bug.review"></span></button>` : ""}<a id="${p}-go"${FEEDBACK_URL ? "" : ' class="bg-go"'} target="_blank" rel="noopener noreferrer" href="#" data-i18n-title="bug.open.tip">${ICO.gh}<span data-i18n="bug.open"></span></a><button type="button" id="${p}-copy" data-i18n-title="bug.copy.tip">${ICO.copy}<span data-i18n="bug.copy"></span></button></div>
 <div class="bg-st" id="${p}-st" role="status" aria-live="polite"></div></div>`;
   // the keys of the kind are set here (written whole in KEYS), not in the template: the tooltip inventory reads literal keys only
   q(f, `label[for=${p}-what]`).dataset.i18n = K.what;
@@ -91,12 +93,26 @@ async function invia(kind) {
   const f = forms[kind], st = q(f, `#${f.p}-st`), btn = q(f, `#${f.p}-send`), what = q(f, `#${f.p}-what`).value;
   if (!what.trim()) { st.textContent = t(KEYS[/** @type {keyof typeof KEYS} */ (kind)].empty); return; }
   if (navigator.onLine === false) { st.textContent = t("bug.offline"); return; }
+  const payload = carico(kind);
+  const answer = W.yesno('<strong id="feedback-warning"></strong><pre id="feedback-preview" tabindex="0"></pre>');
+  W.document.getElementById("feedback-warning").textContent = t("bug.confirm");
+  W.document.getElementById("feedback-preview").textContent = payload.title + "\n\n" + payload.body;
+  // Let Escape cancel this dialog without also dismissing Settings and losing the draft.
+  const dialog = W.document.getElementById("askdlg");
+  const stop = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") e.stopPropagation(); };
+  dialog.addEventListener("keydown", stop);
+  const confirmed = await answer;
+  dialog.removeEventListener("keydown", stop);
+  dialog.querySelector("#feedback-preview")?.remove();
+  if (!confirmed || !f.host.isConnected) return;
   btn.disabled = true; st.textContent = t("bug.sending");
   try {
-    const r = await fetch(FEEDBACK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(carico(kind)) });
+    const r = await fetch(FEEDBACK_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
-    q(f, `#${f.p}-what`).value = ""; aggiorna(kind);      // aggiorna clears the status line: the thanks goes after it
+    if (forms[kind] !== f || !f.host.isConnected) return;
+    if (q(f, `#${f.p}-what`).value === what) q(f, `#${f.p}-what`).value = "";
+    aggiorna(kind);      // aggiorna clears the status line: the thanks goes after it
     st.textContent = (W.I18N ? W.I18N.t("bug.sent", { n: j.number }) : "#" + j.number);
   } catch (_) { st.textContent = t("bug.sendFail"); }
   btn.disabled = false;
@@ -118,10 +134,8 @@ function aggiorna(kind) {
   f.corpo = body;
   const prev = q(f, `#${f.p}-out`);
   if (prev) { const c = carico(kind); prev.textContent = c.title + "\n\n" + c.body; }
-  const tp = TIPI[/** @type {keyof typeof TIPI} */ (kind)];
-  const u = urlIssue({ kind, title: titolo(what, t(KEYS[/** @type {keyof typeof KEYS} */ (kind)].empty), tp.prefix), body, ambiente: kind === "bug" ? navigator.userAgent : undefined, cut: "\n\n" + t("bug.cut") });
-  q(f, `#${f.p}-go`).href = u.url;
-  q(f, `#${f.p}-st`).textContent = u.truncated ? t("bug.cutNote") : "";
+  q(f, `#${f.p}-go`).href = urlIssue({ kind }).url;
+  q(f, `#${f.p}-st`).textContent = "";
 }
 
 W.BUGREP = { mount, corpo: (/** @type {string} */ kind = "bug") => (forms[kind] ? forms[kind].corpo : "") };

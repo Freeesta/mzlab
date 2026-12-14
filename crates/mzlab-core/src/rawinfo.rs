@@ -33,7 +33,7 @@ pub struct Probe {
     pub inten: Vec<f64>,
 }
 
-/// `Routes::handle` plus `/api/rawinfo`, `/api/rawxic`, `/api/xicions`, `/api/rawscan`, `/api/rawms2`, `/api/rawiso` and `/api/rawcomp`, which are outside the engine's dispatch so that the engine `.wasm` does not carry them:
+/// `Routes::handle` plus `/api/rawinfo`, `/api/rawxic`, `/api/xicions`, `/api/mdf`, `/api/rawscan`, `/api/rawms2`, `/api/rawiso` and `/api/rawcomp`, which are outside the engine's dispatch so that the engine `.wasm` does not carry them:
 /// the app's routes.
 pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Option<String>> {
     if path == "/api/rawinfo" {
@@ -45,6 +45,9 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
     }
     if path == "/api/xicions" {
         return r.xic_ions_route(q);
+    }
+    if path == "/api/mdf" {
+        return r.mdf_route(q);
     }
     if path == "/api/rawscan" {
         return r.raw_scan_route(q);

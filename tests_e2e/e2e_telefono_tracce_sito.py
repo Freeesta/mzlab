@@ -3,7 +3,7 @@ it reads every row's traces from the .mzidx of the series in OPFS through the ta
 with the same bytes as `mzlab-cli table row --id all --traces --samples` (the samples/1 the page holds) (wasm = CLI; the app route `feat/table` `row_traces_set` = CLI is tests/test_feat_table_wasm.py). «Stop» drops a run.
 At 390 px the control fits the width. Then the phone viewer (`?telefono=1`, same browser storage) draws the XIC slot of the table chosen alone: the traces come from OPFS, without the picker.
 Needs cargo, wasm-bindgen and numpy (SKIP without, as the other Flow «This browser» tests). Run from the repo root: python3 tests_e2e/e2e_telefono_tracce_sito.py"""
-# covers: flow/lazy/flow-views-features.js, TP_Mine/files/feat-worker.js, mzlab/web/telefono-tabelle.js, mzlab/web/lang/en/phone.js
+# covers: flow/lazy/flow-views-features.js, TP_Mine/files/feat-worker.js, TP_Mine/files/feat-desktop-pool.js, mzlab/web/telefono-tabelle.js, mzlab/web/lang/en/phone.js
 import hashlib, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -106,6 +106,20 @@ try:
             assert r[0] >= 0 and r[1] <= 390 and r[2] >= 24, r
             pg.set_viewport_size({"width": 1280, "height": 900})
         step("at 390 px the control fits the width", narrow)
+
+        def isotopes():
+            # ISO-FIT-TABLE: «Isotope fit» of the same view, one row per row and file, and its CSV with the bytes of the CLI's two steps
+            iso = nat / "iso.json"
+            sh("cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "table", "row", str(TABLE), "--id", "all", "--samples", str(nat / "samples.json"), "--traces", "--index", str(data), "--iso", "--out", str(iso))
+            want = sh("cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "ion", "fit", str(iso), "--set", "formula=C10H12Cl2N2O,adduct=[M+H]+,format=csv")
+            n = len(__import__("json").loads(iso.read_text())["spectra"])
+            pg.fill(".flx-res [data-isob=formula]", "C10H12Cl2N2O"); pg.click(".flx-res [data-isob=run]")
+            wait_for_js(pg, "document.querySelector('.flx-res [data-isob=table]')", timeout=180000)
+            assert pg.evaluate("document.querySelectorAll('.flx-res [data-isob=table] tr').length") == n + 1, n
+            with pg.expect_download(timeout=60000) as dl: pg.click(".flx-res [data-isob=csv]")
+            assert dl.value.suggested_filename == "series.isotopes.csv", dl.value.suggested_filename
+            got = Path(dl.value.path()).read_text(encoding="utf-8"); assert got == want, (got[:300], want[:300])
+        step("«Isotope fit»: one row per row and file, the CSV is the one of table row --iso | ion fit", isotopes)
 
         def phone():
             q = ctx.new_page(); q.set_viewport_size({"width": 390, "height": 844})
