@@ -69,16 +69,20 @@ function draw(/** @type {any} */ p) {
   const O = /** @type {Record<string, string>} */ ({ typed: T("mapft.o.typed"), measured: T("mapft.o.measured"), default: T("mapft.o.default") });
   const rows = ROWS.flatMap(r => r.params.map(([spec, measured]) => ({ r, c: cell(z, r.step, /** @type {string} */ (spec), /** @type {boolean} */ (measured)) })));
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const W = F.runners.web, web = !!(W.available && W.available()) || !!(/** @type {any} */ (window).MZLAB_DESKTOP && F.desktopPost);   // «Variants»: the browser runner, or the native route of the app
   const html = `<p class="mzft-d">${T("mapft.intro")}</p><p class="mzft-f"><b>${T("mapft.files", { n: files.length })}</b> ${esc(files.join(", "))}</p>` +
     `<p class="mzft-f"><b>${T("mapft.profile")}</b> ${T(z.unit ? "mapft.profile.unit" : "mapft.profile.hr")}</p>` +
     `<table class="mzft-t"><caption>${T("mapft.params")}</caption><thead><tr><th scope="col">${T("mapft.col.step")}</th><th scope="col">${T("mapft.col.param")}</th><th scope="col">${T("mapft.col.value")}</th><th scope="col">${T("mapft.col.origin")}</th></tr></thead><tbody>` +
     rows.map(({ r, c }, i) => `<tr><th scope="row">${esc(F.nameOf(r.step)[0])}</th><td>${esc(c.name)}</td><td><input data-i="${i}" type="number" step="any" value="${c.value ?? ""}" placeholder="${T("mapft.recipe")}" aria-label="${esc(c.name)}"></td><td data-o="${c.origin}">${O[c.origin]}</td></tr>`).join("") +
-    `</tbody></table><p class="mzft-b"><button type="button" data-ft="run">${T("mapft.run")}</button> <button type="button" data-ft="cancel" disabled>${T("mapft.cancel")}</button> <button type="button" data-ft="plan">${T("mapft.plan")}</button> <button type="button" data-ft="marked" hidden title="${T("mapft.marked.dl")}">${MARKED}</button> <button type="button" data-ft="off">${T("mapft.close")}</button></p>` +
-    `<p class="mzft-s" role="status"></p><ul class="mzft-l"></ul><p class="mzft-c"><code>mzlab-cli flow run plan.mzflow.json --in FOLDER --out RUN</code> — ${T("mapft.cli")}</p><div class="mzft-h"></div>`;
+    `</tbody></table><p class="mzft-b"><button type="button" data-ft="run">${T("mapft.run")}</button> <button type="button" data-ft="cancel" disabled>${T("mapft.cancel")}</button> <button type="button" data-ft="opt"${web ? "" : " disabled"} title="${T(web ? "mapft.opt.tip" : "mapft.opt.off")}">${T("mapft.opt")}</button> <button type="button" data-ft="plan">${T("mapft.plan")}</button> <button type="button" data-ft="marked" hidden title="${T("mapft.marked.dl")}">${MARKED}</button> <button type="button" data-ft="off">${T("mapft.close")}</button></p>` +
+    `<p class="mzft-s" role="status"></p><ul class="mzft-l"></ul><p class="mzft-c"><code>mzlab-cli flow run plan.mzflow.json --in FOLDER --out RUN</code> — ${T("mapft.cli")}</p><div class="mzft-v"></div><div class="mzft-h"></div>`;
   box.innerHTML = h`${raw(html)}`;   // every piece is a lang/ text or esc()aped
   box.querySelectorAll("input[data-i]").forEach((/** @type {any} */ e) => { const i = +e.dataset.i; e.addEventListener("change", () => { const { c } = rows[i], v = /** @type {HTMLInputElement} */ (e).value.trim(); F.setParam(c.inst, c.step, c.name, v === "" ? null : +v); draw(p); }); });
   const q = (/** @type {string} */ k) => /** @type {HTMLButtonElement} */ (box.querySelector(`[data-ft="${k}"]`));
   q("run").onclick = () => run(p); q("cancel").onclick = () => cancel(z); q("off").onclick = () => close(p);
+  const busy = (/** @type {boolean} */ on) => { q("run").disabled = on; q("opt").disabled = on || !web; q("cancel").disabled = !on; };
+  q("opt").onclick = () => import("./mappa-tabella-varianti.js").then(m => m.variants(p, z, { names: E.files.filter((/** @type {any} */ f) => (f.lv || 1) === (p._a.f.lv || 1)).map((/** @type {any} */ f) => f.file), busy, redraw: () => draw(p) }), console.error);
+  if (z.opt) import("./mappa-tabella-varianti.js").then(m => m.again(p, z, () => draw(p)), console.error);
   syncInputs(p, z);
   q("plan").onclick = () => { if (z.checkMarks?.() === false) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([F.exportText(S.plan)], { type: "application/json" })); a.download = "plan.mzflow.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);

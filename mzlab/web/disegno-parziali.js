@@ -276,7 +276,22 @@ export async function partialExport(K, molfile, v2000) {
   return { smiles: plainSmiles(await K.getSmiles()), delta, level: delta || ms.length ? 3 : null, positionUnknown: ms.length > 0, molfile: mf, info };
 }
 
-/** @typedef {{ pieces: () => { ids: number[] }[], pieceMolfile: (ids: number[]) => string | null, num: (v: number) => string, t: (k: string, p?: any) => string, copy: (s: string) => void, ask: (title: string, def: string) => Promise<string | null>, note: (s: string) => void, label?: (ids: number[], delta: string) => Promise<{ formula: string, mass: string } | null> }} Helpers */
+/** groups offered under the Δ field: [i18n key of the name, text typed]; the engine reads every one (parse_delta of fragments.rs, its CONJUGATES for the names) */
+const GROUPS = [["draw.grp.hydroxy", "OH"], ["draw.grp.ketone", "=O"], ["draw.grp.methyl", "CH3"], ["draw.grp.methoxy", "OCH3"], ["draw.grp.amino", "NH2"], ["draw.grp.nitro", "NO2"], ["draw.grp.fluoro", "F"], ["draw.grp.chloro", "Cl"],
+  ["draw.grp.bromo", "Br"], ["draw.grp.iodo", "I"], ["draw.grp.cyano", "CN"], ["draw.grp.thiol", "SH"], ["draw.grp.carboxy", "COOH"], ["draw.grp.formyl", "CHO"], ["draw.grp.sulfo", "SO3H"], ["draw.grp.glucuronide", "GlcA"],
+  ["draw.grp.glucoside", "Hex"], ["draw.grp.sulfate", "Sulf"], ["draw.grp.glutathione", "GSH"], ["draw.grp.cysteine", "Cys"], ["draw.grp.mercapturate", "NAC"], ["draw.grp.acetyl", "Ac"], ["draw.grp.glycine", "Gly"],
+  ["draw.grp.taurine", "Tau"], ["draw.grp.dehydro", "-2H"], ["draw.grp.dechloro", "Cl->H"]];
+
+/** rows of the suggestions for the last word typed (name or text); a pick puts the group in place of that word */
+const groupSuggest = (/** @type {(k: string) => string} */ t) => ({
+  rows: (/** @type {string} */ q) => {
+    const w = q.split(/\s+/), last = (w.pop() || "").toLowerCase(), head = w.length ? w.join(" ") + " " : "";
+    return last.length < 1 ? [] : GROUPS.map(([k, v]) => ({ name: t(k), formula: v, full: head + v })).filter(r => r.name.toLowerCase().includes(last) || r.formula.toLowerCase().startsWith(last)).slice(0, 8);
+  },
+  text: (/** @type {any} */ r) => r.full,
+});
+
+/** @typedef {{ pieces: () => { ids: number[] }[], pieceMolfile: (ids: number[]) => string | null, num: (v: number) => string, t: (k: string, p?: any) => string, copy: (s: string) => void, ask: (title: string, def: string, opts?: any) => Promise<string | null>, note: (s: string) => void, label?: (ids: number[], delta: string) => Promise<{ formula: string, mass: string } | null> }} Helpers */
 /** @typedef {{ text: string, title?: string, run?: () => void }} Item */
 
 /**
@@ -307,10 +322,12 @@ export async function partialItems(/** @type {any} */ K, /** @type {MouseEvent} 
   if (ids.length && !ids.some(i => ps.some(q => q.atoms.includes(i)))) items.push({ text: h.t("draw.part.add"), title: h.t("draw.part.add.title"), run: async () => {
     const piece = h.pieces().find(q => q.ids.includes(ids[0]));
     if (!piece || !ids.every(i => piece.ids.includes(i))) { h.note(h.t("draw.part.onePiece")); return; }
-    const d = await h.ask(h.t("draw.part.ask"), "+O"); if (!d) return;
+    await loadScript("ask-suggerisci.js").catch(() => {});
+    const d = await h.ask(h.t("draw.part.ask"), "OH", { suggest: groupSuggest(h.t) }); if (!d) return;
     const mf = h.pieceMolfile(piece.ids), r = mf ? await checkDelta(mf, d) : null;
-    if (r && r.error) { h.note(h.t(r.error === "error.grafo.delta.neg" ? "draw.part.neg" : "draw.part.bad", { delta: d })); return; }
-    if (!(await addPartial(K, ids, r ? r.delta : d.trim()))) h.note(h.t("draw.part.onePiece"));
+    if (r && r.error) { h.note(h.t(/** @type {Record<string, string>} */ ({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }
+    if (!r) { h.note(h.t("draw.part.bad", { delta: d })); return; }       // never store text the engine has not read (mzFinder would skip it)
+    if (!(await addPartial(K, ids, r.delta))) h.note(h.t("draw.part.onePiece"));
   } });
   return items;
 }
