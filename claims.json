@@ -1,13 +1,4 @@
 {
-  "AUTO-MERGE-SWEEP": {
-    "branch": "claude/auto-merge-sweep",
-    "checkout": "13d8a7c53b554cdfa59f852fe3143011",
-    "expires": 1797298960,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/auto-merge-sweep.yml"
-    ]
-  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
