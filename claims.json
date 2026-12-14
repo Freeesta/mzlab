@@ -94,21 +94,6 @@
       "tools/tipi/pagina.json"
     ]
   },
-  "MZML-EXTRA-ARRAYS": {
-    "branch": "claude/mzml-extra-arrays",
-    "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
-    "expires": 1797318839,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/centroids/convert.rs",
-      "crates/mzlab-core/src/mzml.rs",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzml/help/courier.rs",
-      "crates/mzlab-core/src/mzml/peaks.rs",
-      "crates/mzlab-core/src/mzml/trace.rs",
-      "crates/mzlab-core/tests/mzml_extra_arrays.rs"
-    ]
-  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
