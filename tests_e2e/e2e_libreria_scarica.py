@@ -95,6 +95,9 @@ try:
             assert not any(u.endswith(".bin") for u in reqs), reqs
             assert "None yet" in pg.inner_text("#libdlg #lib-list")
         step("opening the window loads the list of the site and no package", no_network)
+        def reg_visible():
+            pg.evaluate("document.querySelector('#lib-reg-more').open = true"); pg.wait_for_selector("#libdlg #lib-reg-check", state="visible", timeout=10000)
+        step("the regulatory controls are visible in the real dialog (its CSS hides only the legend)", reg_visible)
         def show():
             t = pg.text_content("#lib-avail-list"); tip = pg.get_attribute("#lib-avail-list tr", "title"); assert "Prova · ESI+ · MS2" in t, t
             assert "CC0" in tip and "Attribuzione di prova 1" in tip, tip
