@@ -1,0 +1,27 @@
+# e2e_pulsante_fermo: the side-panel toggle (#sb-toggle) and the tabs after it stay where they are when the view goes from Data to Drawing and back
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+BOX = "() => ['#sb-toggle', '#nav button[data-v=data]', '#nav button[data-v=draw]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width].map(v => Math.round(v * 2) / 2); })"
+r = Run(port=8885, wd="/tmp/wd_pulsante_fermo")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        def same(w, h):
+            def f():
+                pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(1500)      # a reload: the label of a narrow window is written at the start
+                pg.click("#nav button[data-v=data]"); pg.wait_for_timeout(300); a = pg.evaluate(BOX)
+                pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(500); b = pg.evaluate(BOX)
+                pg.click("#nav button[data-v=data]"); pg.wait_for_timeout(300); c = pg.evaluate(BOX)
+                assert a == b, f"Data {a} -> Drawing {b}"
+                assert a == c, f"Data {a} -> Drawing -> Data {c}"
+            return f
+        for w, h in ((1280, 800), (1440, 900), (1180, 820), (1024, 768), (899, 1000), (820, 1180), (768, 1024)):
+            step(f"{w} px: toggle and tabs do not move between Data and Drawing", same(w, h))
+finally:
+    r.close(); r.report()
+print("\nSTEPS"); [print(" ", s) for s in steps]
+sys.exit(1 if any(s[1] != "ok" for s in steps) else 0)

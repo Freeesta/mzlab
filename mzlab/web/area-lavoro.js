@@ -10,6 +10,7 @@
 const SHEETLBL = {
   paint(/** @type {HTMLElement} */ tg, /** @type {HTMLElement} */ tl, /** @type {boolean} */ narrow) {
     tg.dataset.lbl = "1";      // from now on .tl holds the label (app.css shows .tln before)
+    tg.style.minInlineSize = narrow ? "10em" : "";      // «Files (N)» (Data) and «Hide/Show panels» (Drawing) differ in width: the button, and the tabs after it, stay put between the two views
     if (!narrow || S.view !== "data") { delete tg.dataset.sheet; return false; }
     const txt = I18N.t("cmd.panel.files", { n: ST.files.length });
     delete tl.dataset.i18n; tl.textContent = txt; tg.dataset.sheet = "1";
