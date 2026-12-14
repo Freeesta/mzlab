@@ -90,6 +90,34 @@
       "tests/test_metadati_software.py"
     ]
   },
+  "SEARCH-SCAN-FILE-JUMP": {
+    "branch": "claude/search-scan-jump-4742",
+    "expires": 1797298925,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/search_cmd.rs",
+      "crates/mzlab-cli/src/search_cmd_tests.rs",
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/request.rs",
+      "crates/mzlab-core/src/search_box/scanfile.rs",
+      "crates/mzlab-core/src/search_box/scanfile_tests.rs",
+      "crates/mzlab-core/src/search_box/spectrum.rs",
+      "crates/mzlab-core/src/search_box/spectrum_tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "docs/agenti/data-bar.md",
+      "docs/schemi/search-1.json",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca-aiuto.js",
+      "mzlab/web/ricerca.js",
+      "tests/test_search_help.py",
+      "tests_e2e/e2e_ricerca_aiuto.py",
+      "tests_e2e/e2e_ricerca_calcolo.py",
+      "tools/tipi/pagina.json",
+      "tools/verifica.py"
+    ]
+  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
