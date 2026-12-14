@@ -26,6 +26,9 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("licenses", "mzlab-cli licenses [--json]   licence notices of the crates compiled into mzLab", super::licenses::run)
         .schema("licenses/1")
         .exits(&[0, 2]),
+    Entry::new("report", "mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing", super::report::run)
+        .schema("report/1")
+        .exits(&[0, 2]),
     Entry::new("mcp", "", super::mcp::run),
     Entry::new("help-md", "", run).exits(&[0, 2]),
 ];
