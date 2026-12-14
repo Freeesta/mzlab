@@ -10,12 +10,14 @@ r = Run(port=8885, wd="/tmp/wd_pulsante_fermo")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        def go(v):
+            pg.click(f"#nav button[data-v={v}]"); wait_for_js(pg, f"S.view === '{v}'"); frames(pg, 3)
         def same(w, h):
             def f():
-                pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(1500)      # a reload: the label of a narrow window is written at the start
-                pg.click("#nav button[data-v=data]"); pg.wait_for_timeout(300); a = pg.evaluate(BOX)
-                pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(500); b = pg.evaluate(BOX)
-                pg.click("#nav button[data-v=data]"); pg.wait_for_timeout(300); c = pg.evaluate(BOX)
+                pg.set_viewport_size({"width": w, "height": h}); pg.reload(); wait_for_js(pg, "document.getElementById('sb-toggle') && document.getElementById('sb-toggle').dataset.lbl === '1'"); frames(pg, 3)      # a reload: the label of a narrow window is written at the start
+                go("data"); a = pg.evaluate(BOX)
+                go("draw"); b = pg.evaluate(BOX)
+                go("data"); c = pg.evaluate(BOX)
                 assert a == b, f"Data {a} -> Drawing {b}"
                 assert a == c, f"Data {a} -> Drawing -> Data {c}"
             return f
