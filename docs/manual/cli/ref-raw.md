@@ -24,6 +24,7 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 | `--tic` | bool | TIC |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
+| `--scan` | string | scan number |
 
 Output: JSON, schema `raw-info/1`.
 
