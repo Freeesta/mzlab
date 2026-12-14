@@ -11,6 +11,7 @@
   },
   "SEC-WEB-MANIFEST-SIGN": {
     "branch": "claude/web-manifest-sign",
+    "checkout": "04905cc8987348659f052e4984924a5a",
     "expires": 1797281413,
     "owner": "Claude",
     "paths": [
