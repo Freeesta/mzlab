@@ -19,7 +19,8 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
-        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_timeout(800)
+        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
+        wait_for_js(pg, "!!document.querySelector('#kframe').contentDocument.querySelector('#tp-bar [data-tp=variable]')", timeout=20000)
         KJ = "document.querySelector('#kframe').contentWindow.ketcher"
         FD = "document.querySelector('#kframe').contentDocument"
         LABELS = f"[...{FD}.querySelectorAll('svg g[id$=labels] text')].map(t=>t.textContent).join(' | ')"
@@ -32,7 +33,7 @@ try:
         def atom(i):
             return pg.evaluate(f"(()=>{{const a={KJ}.editor.struct().atoms.get({i}).pp;return [a.x,a.y]}})()")
         def load(smi):
-            pg.evaluate(f"{KJ}.setMolecule('{smi}')"); pg.wait_for_timeout(1200)
+            pg.evaluate(f"{KJ}.setMolecule('{smi}')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size > 5 && {VARS}.length === 0", timeout=8000)
         def tool_on():
             if pg.evaluate(f"{FD}.querySelector('#tp-bar [data-tp=variable]').getAttribute('aria-pressed')") != "true":
                 pg.frame_locator("#kframe").locator("#tp-bar [data-tp=variable]").click()
@@ -106,7 +107,8 @@ try:
         step("an aromatic N without H is not a candidate", pyridine)
         def full():
             load("Cc1c(C)c(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 4, 6, 8, 10])
-            x, y = page_pt(cx, cy); pg.mouse.click(x, y); pg.wait_for_timeout(1200)
+            x, y = page_pt(cx, cy); pg.mouse.click(x, y)
+            wait_for_js(pg, "/no free position/.test(document.body.textContent)", timeout=8000)   # the note says why
             assert pg.evaluate(f"{VARS}.length") == 0
         step("a ring with no H left is refused", full)
         def esc():

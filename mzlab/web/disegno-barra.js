@@ -42,6 +42,15 @@ const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#eced
 html.tp-rad [class*="StructEditor-module_canvas"] svg,html.tp-var [class*="StructEditor-module_canvas"] svg{cursor:crosshair!important}
 html.tp-var [class*="StructEditor-module_canvas"]{touch-action:none}`;
 
+/** the corner triangle of a button that opens a menu */
+function caret(/** @type {Document} */ d) {
+  const c = d.createElementNS("http://www.w3.org/2000/svg", "svg"); c.setAttribute("viewBox", "0 0 1000 1000"); c.setAttribute("class", "tpb-caret"); c.setAttribute("aria-hidden", "true");
+  c.innerHTML = '<path d="M876 751c0 71-58 129-129 129H201c-71 0-129-58-129-129L748 76c71 0 129 58 129 129v546z" fill="currentColor"/>';
+  return c;
+}
+/** a proxy button that is a plain toggle (one tool, no menu) */
+function toggle(/** @type {HTMLButtonElement} */ btn, /** @type {() => void} */ run) { btn.removeAttribute("aria-haspopup"); btn.removeAttribute("aria-expanded"); btn.onclick = run; }
+
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
  * @param {(key: string) => string} t translator
@@ -82,12 +91,7 @@ export function mountBar(d, t, own = {}) {
       b.onclick = () => { press(it); v.cur = g.items.indexOf(it); closeAll(true); sync(); };
       menu.appendChild(b); return b;
     });
-    const v = { g, box, btn, menu, items, cur: 0 };
-    if (g.items.length === 1) {                                         // a single tool: the button itself toggles it
-      btn.removeAttribute("aria-haspopup"); btn.removeAttribute("aria-expanded");
-      btn.onclick = () => { closeAll(); press(g.items[0]); sync(); };
-      box.append(btn); bar.appendChild(box); views.push(v); continue;
-    }
+    const v = { g, box, btn, menu, items, cur: 0 }; if (g.items.length === 1) { toggle(btn, () => { closeAll(); press(g.items[0]); sync(); }); box.append(btn); bar.appendChild(box); views.push(v); continue; }   // a single tool: the button itself toggles it
     // opening a group also selects its current tool (the one drawn on the button), so one click is enough to start drawing; the menu then offers the variants
     const open = (/** @type {number} */ at) => { closeAll(); if (!g.items[at].icon) press(g.items[at]); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); items[at].focus(); sync(); };
     btn.onclick = () => { if (menu.hidden) open(v.cur); else closeAll(); };
@@ -114,8 +118,7 @@ export function mountBar(d, t, own = {}) {
       v.btn.replaceChildren(icon(v.g.items[v.cur]));
       v.btn.classList.toggle("tp-sel", sel >= 0); v.btn.setAttribute("aria-pressed", String(sel >= 0));
       if (v.items.length === 1) continue;                               // a toggle: no caret, no menu
-      const caret = d.createElementNS("http://www.w3.org/2000/svg", "svg"); caret.setAttribute("viewBox", "0 0 1000 1000"); caret.setAttribute("class", "tpb-caret"); caret.setAttribute("aria-hidden", "true");
-      caret.innerHTML = '<path d="M876 751c0 71-58 129-129 129H201c-71 0-129-58-129-129L748 76c71 0 129 58 129 129v546z" fill="currentColor"/>'; v.btn.appendChild(caret);
+      v.btn.appendChild(caret(d));
       v.btn.classList.toggle("tp-sel", sel >= 0); v.btn.setAttribute("aria-pressed", String(sel >= 0));
       v.items.forEach((b, i) => b.classList.toggle("tp-sel", i === sel));
     }

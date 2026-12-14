@@ -102,12 +102,12 @@ function nearestFree(/** @type {any} */ st, /** @type {number[]} */ ids, /** @ty
 
 /**
  * Adds a variable bond on `ring` toward the point `want`: a C at the slot, bonded to the nearest ring atom with an H, and the S-group on the ring atoms with an
- * H. "full" when no ring atom has an H left, "fail" when the .ket could not be written.
- * @returns {Promise<"ok" | "full" | "fail">}
+ * H. "noH" when no ring atom has an H left, "fail" when the .ket could not be written.
+ * @returns {Promise<"ok" | "noH" | "fail">}
  */
 export async function addVariable(/** @type {any} */ K, /** @type {number[]} */ ring, /** @type {Pt | null} */ want) {
   const st = K.editor.struct(), free = ring.filter(i => hOf(st, i) > 0);
-  if (!free.length) return "full";
+  if (!free.length) return "noH";
   const s = slot(st, ring, want), anchor = nearestFree(st, free, s.at);
   const j = JSON.parse(await K.getKet()), at = ketIndex(j, st, ring);
   if (!at || new Set(at.map(a => a.mol)).size !== 1) return "fail";
@@ -206,7 +206,7 @@ export function mountVariable(o) {
     }
     const ring = ringAt(st, p);
     if (!ring) { o.note("draw.var.noRing"); return; }
-    done(addVariable(K, ring, p).then(r => { if (r === "full") o.note("draw.var.full"); else if (r === "fail") o.note("draw.part.onePiece"); else { const ms = multis(o.K()); if (ms.length) last = ms[ms.length - 1].sub; } }));
+    done(addVariable(K, ring, p).then(r => { if (r === "noH") o.note("draw.var.full"); else if (r === "fail") o.note("draw.part.onePiece"); else { const ms = multis(o.K()); if (ms.length) last = ms[ms.length - 1].sub; } }));
   }, true);
   o.d.addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
