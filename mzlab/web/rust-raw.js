@@ -28,8 +28,16 @@ export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf, channelOf
     if (!r) return "";
     query = JSON.parse(r).query;
   }
-  return ask(blob.size, readerFor(blob, ["idx", name + ".mzidx"]), polOf(m.slot), query);
+  if (key !== "raw") held.add(mod);
+  // the key changes when the index is rebuilt: a module keeps the last index it opened for the next request on the same one (RAW-SIDECAR-INDEX); `raw` ignores it
+  return ask(blob.size, readerFor(blob, ["idx", name + ".mzidx"]), polOf(m.slot), query, name + "|" + blob.size + "|" + (/** @type {any} */ (blob).lastModified || 0));
 }
+
+/** the lazy modules that may hold an index open (`forget` of mzlab_core::routes_held) */
+const held = new Set();
+
+/** lets every held index go: the worker calls it when a file is removed or replaced */
+export function forgetRaw() { for (const mod of held) mod.forget(); }
 
 /**
  * `raw profile` (`raw_profile` of the lazy .wasm `rawprofile`, crates/mzlab-rawprofile-wasm): the `/api/rawxic` answers of the files of a series (one mass) ordered by

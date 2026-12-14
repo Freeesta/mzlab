@@ -48,7 +48,7 @@ PR changes, submitted or dismissed reviews and completion of the test workflow a
 
 ## Recover an assignment
 
-[GitHub Issues](https://github.com/Freeesta/mzlab/issues) is the only live backlog. On resume search open and closed issues by exact ID in title and body. Confirm the ID in the issue title or group checklist. Check the current owner, unchecked items, blockers, linked PRs, main and file claims against the handoff. A prompt in `docs/coda/prompt/` and linked `docs/coda/parti/` material supply the specification. Follow `docs/coda/BRIEF.md` if an old prompt mentions queue tables.
+[GitHub Issues](https://github.com/Freeesta/mzlab/issues) is the only live backlog. On resume search open and closed issues by exact ID in title and body. Confirm the ID in the issue title or group checklist. Check the current owner, unchecked items, blockers, linked PRs, main and file claims against the handoff. The issue supplies the specification. Follow `docs/agenti/issue-workflow.md`.
 
 Group tasks in one PR only when scope, owner and verification fit. One `Queue IDs:` line lists the exact IDs in scope. Use `Refs #NUMBER` for groups or partial work. Only a fully delivered single-task issue may use `Closes #NUMBER`. Verify on main after merge and link the PR to completed items. Keep open items unchecked. Close a group manually after checking every item.
 

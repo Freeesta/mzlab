@@ -14,3 +14,32 @@ The default SQLite file is in the common Git directory shared by worktrees. Inde
 
 ## Batch assignment
 Put a local JSON object like `{"read":["src/raw"],"export":["src/raw/out"],"labels":["lang"]}` in a file outside the repository. Run `python3 tools/pr_queue.py dispatch /tmp/jobs.json A B` with idle worker IDs. In one transaction it reserves compatible jobs in input order and prints assignments and wait reasons. Here A gets read, B gets labels and export waits. The coordinator starts only the assigned workers. Recover active assignments with `list` after interrupted output. Verify actual worker state separately. The tool spends no model tokens and launches no processes for workers.
+
+## Independent cloud clones
+
+Claude coordinates assignments and is the only agent that merges. Codex, Copilot and others are developers and take one assigned issue at a time. Set `MZLAB_COORDINATOR` to change the coordinator name (default `Claude`).
+GitHub Issues is the backlog. The dedicated `agent-claims` branch contains only transient
+task IDs, worker names, branch names, paths, expiry and random checkout identifiers.
+Never merge, delete, force-push or check out that branch. Keep private data out of it.
+
+1. On startup, after compaction and before editing, run `python3 tools/cloud_claims.py list`.
+   Match the assignment against the current GitHub issue and check open PRs.
+   If a read fails, stop writing. Never infer ownership from a branch prefix.
+2. Only the coordinator runs `python3 tools/cloud_claims.py reserve TASK path/to/file --branch claude/topic --owner Claude --hours 4`.
+   Include generated files. Check outstanding local claims and other active work first.
+   Record the handoff in the issue body. Open PRs of other branches only warn; active reservations of others block. A branch's own PR is ignored. Slots count active tasks, not agents: 12 by default, set `MZLAB_CLAIM_SLOTS` to change. One owner may hold several tasks, the coordinator always fits and expired leases free their slot.
+3. In a separate checkout on the exact assigned branch run
+   `python3 tools/cloud_claims.py start TASK --owner Claude` before editing. Substitute the assigned
+   owner exactly. Repeat on resume. A competing checkout or stale write must stop and reread the ledger.
+   A checkout ID is a coordination marker, never a credential. Do not copy it to another clone.
+4. Set `MZLAB_CLOUD=1` for cloud preflight outside Claude Code Remote. Leave `MZLAB_TASK` unset
+   unless using the same local SQLite database. Run `python3 tools/pre_pr.py --fast` before pushing.
+   Stop on scope changes. Use one PR, report tests and outstanding checks in its body and leave merges
+   to the coordinator. Keep checking PR overlaps even after acquiring a lease.
+5. The coordinator runs `python3 tools/cloud_claims.py renew TASK --hours 4` before expiry.
+   Expiry stops work and keeps paths blocked pending reconciliation. Check branches, SHA, active
+   PRs and unsaved work before `python3 tools/cloud_claims.py release TASK`. A replacement checkout
+   needs a fresh assignment. Release any local mirror separately.
+
+Reservations coordinate cooperating agents. They do not authenticate users or replace GitHub protection.
+For local-only work use the SQLite protocol above. Never assume that file is shared between clouds.

@@ -567,6 +567,11 @@ impl GenericRecordStream {
         })
     }
 
+    /// The number of fields a whole record has (`get`).
+    pub fn width(&self) -> usize {
+        self.header.fields.len().min(self.labels.len())
+    }
+
     /// The positions of the fields whose label `keep` takes, in order.
     pub fn positions(&self, keep: impl Fn(&str) -> bool) -> Vec<usize> {
         (0..self.labels.len())

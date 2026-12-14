@@ -4,10 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-if __package__:
-    from .controlla_coda import ID_RE
-else:
-    from controlla_coda import ID_RE
+ID_RE = re.compile(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*")
 
 ISSUES = """
 query($owner:String!, $name:String!, $cursor:String) {

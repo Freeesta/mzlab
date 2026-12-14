@@ -5,6 +5,8 @@ route `/api/rawinfo`), `rawxic.rs`, `rawxic_judge.rs`, `rawxic_json.rs` (route `
 `rawxic_tests.rs`, `raw_cmd_tests.rs`, `raw_xic_cmd_tests.rs`, `crates/mzlab-cli/tests/raw_xic_cli.rs` (equal to `quant targets`), `tests/test_raw_info_wasm.py`, `tests/test_raw_xic_wasm.py` (the `raw` and `rawxic` `.wasm` vs the CLI, byte for byte),
   `crates/mzlab-desktop/tests/parity_routes.rs` and `parity_routes/raw_pol.rs` (app vs `.wasm`: the shared example is positive-only, `raw_pol.rs` is a file of alternating polarity read on every section, `+` and `-`; `--sample` on the app leg: each sample is its own native index, pinned app vs CLI in `parity_raw_sample.rs`; the wasm row also equals `quant targets` and `trace xic | peak auto-lr`).
 
+Held index (RAW-SIDECAR-INDEX): the lazy modules `rawxic`, `rawscan`, `rawms2`, `rawiso`, `rawcomp` and `specpeak` keep the last index they opened (`mzlab_core::routes_held::Held`) under the key `rust-raw.js` passes (name, size, `lastModified` of the `.mzidx`), so the next request on the same file does not parse its scan table again; the worker calls `forget` when a file is removed or replaced; `raw` (one `raw info` per file) opens per call. The app and the CLI hold their index already.
+
 ## `raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]`
 - Per file `file`, `container`, `sha256`, `size_bytes`, `samples` (the sample read: `--sample`, else the first, logged in `provenance.choices`); per sample, from the index only:
   `polarity` (`+`, `-`, `unknown`), `rt` [min, max], `n_scans`, `ms_levels` [{`level`, `n_scans`}], `n_chromatograms`, `scan_types` (the scan channels of `file channels`:

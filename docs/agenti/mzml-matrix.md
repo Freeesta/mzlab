@@ -43,3 +43,8 @@ A generic term with a text from the file (`GENERIC`: `MS:1000031` and the vendor
 `tests/test_mzml_secondo_parser.py` reads with lxml (libxml2, no recovery) the `convert` mzML of every synthetic family, in Standard and Smallest.
 
 Validator (`mzml_validate`): first a strict XML 1.0 pass (`wellformed.rs`: characters outside `Char`, malformed or repeated attributes, `<` in a value, unknown entities, content outside the root; it stops at the first, code `xml`). Every mzML written by a conversion goes through `check_written`: an error is `err.file.mzmlInvalid` and the file is not kept (`convert.mzml` of the CLI, `nat2mzml` of the app, "Download .mzML" of the site with the `valida` module: `CONV.valid`).
+
+Official samples (`tests/test_mzml_official_wasm.py`, manifest `tests/data/mzml_official/manifest.json`): the HUPO-PSI `examples/` (1.1, 0.99.x and 0.93 drafts) and ProteoWizard's `small.pwiz.1.1.mzML`, fetched from pinned commits with their SHA-256 into `target/mzml-official/` (never in git).
+Each file: `file info` counts by level and chromatograms equal an independent stdlib XML count; the site `.mzidx` equals the CLI one; draft twins read alike.
+A `gap` records today's error and the row that removes it (`MZML-DAMAGED-SPECTRA`, `MZML-DRAFT-XML`); when the file opens the test fails until the gap is removed.
+The psidev.info-only samples (tiny1 1.1.0/mzData/mzXML, small_zlib, small_miape, PDA, Proteios) wait for network access to that host.

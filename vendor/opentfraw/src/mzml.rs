@@ -452,7 +452,33 @@ pub fn extract_spectrum<R: Read + Seek>(
 ) -> Option<SpectrumRecord> {
     let (meta, mz, intensity, effective_scan_mode) =
         extract_parts(raw, source, idx, include_profile)?;
-    Some(SpectrumRecord {
+    Some(record(meta, mz, intensity, effective_scan_mode))
+}
+
+/// [`extract_spectrum`] with the metadata and the trailer fields it reads (`scan_params_known`) the spectrum was built from, for a caller that reads them for the same scan next
+/// (a scan table takes the extra fields of each scan right after its points: one trailer decoding and one filter instead of two).
+pub fn extract_spectrum_kept<R: Read + Seek>(
+    raw: &RawFileReader,
+    source: &mut R,
+    idx: u32,
+    include_profile: bool,
+) -> Option<(
+    SpectrumRecord,
+    ScanMetadata,
+    Option<crate::reader::ScanParams<'static>>,
+)> {
+    let ((meta, mz, intensity, mode), params) =
+        extract_parts_with_params(raw, source, idx, include_profile, true)?;
+    Some((record(meta.clone(), mz, intensity, mode), meta, params))
+}
+
+fn record(
+    meta: ScanMetadata,
+    mz: Vec<f64>,
+    intensity: Vec<f32>,
+    effective_scan_mode: Option<crate::ScanMode>,
+) -> SpectrumRecord {
+    SpectrumRecord {
         index: meta.index,
         scan_number: meta.scan_number,
         ms_level: meta.ms_level,
@@ -473,7 +499,7 @@ pub fn extract_spectrum<R: Read + Seek>(
         precursor: meta.precursor,
         mz,
         intensity,
-    })
+    }
 }
 
 /// A scan's metadata, its peak arrays and the scan mode those arrays are in.
@@ -485,20 +511,27 @@ fn extract_parts<R: Read + Seek>(
     idx: u32,
     include_profile: bool,
 ) -> Option<ScanParts> {
-    extract_parts_with_params(raw, source, idx, include_profile).map(|(p, _)| p)
+    extract_parts_with_params(raw, source, idx, include_profile, true).map(|(p, _)| p)
 }
 
-/// [`extract_parts`] and the trailer record of the scan (read once for the metadata and the extra fields).
+/// [`extract_parts`] and the trailer record of the scan (read once for the metadata and the extra fields); `known`: only the fields the metadata
+/// reads (`scan_params_known`, the same metadata), for a caller that does not list the whole record.
 fn extract_parts_with_params<R: Read + Seek>(
     raw: &RawFileReader,
     source: &mut R,
     idx: u32,
     include_profile: bool,
+    known: bool,
 ) -> Option<(ScanParts, Option<crate::reader::ScanParams<'static>>)> {
     if idx >= raw.num_scans {
         return None;
     }
-    let params = raw.scan_params(source, raw.run_header.sample_info.first_scan_number + idx);
+    let number = raw.run_header.sample_info.first_scan_number + idx;
+    let params = if known {
+        raw.scan_params_known(source, number)
+    } else {
+        raw.scan_params(source, number)
+    };
     let meta = scan_metadata_with(raw, idx, params.as_ref().map(|p| p.borrowed()))?;
     let event = raw.scan_event(idx as usize);
     let (mz, intensity, effective_scan_mode) = resolve_scan_arrays(
@@ -1295,7 +1328,7 @@ impl<'a, R: Read + Seek> msc::SpectrumSource for OpenTfRawSource<'a, R> {
                 let cur = idx;
                 idx += 1;
                 if let Some((parts, params)) =
-                    extract_parts_with_params(raw, source, cur, include_profile)
+                    extract_parts_with_params(raw, source, cur, include_profile, false)
                 {
                     let extra = scan_extras_with(raw, params, &parts.0, extra_fields);
                     return Some(to_msc_record(parts, extra));

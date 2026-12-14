@@ -8,6 +8,7 @@ use mzlab_core::error::Error;
 use mzlab_core::idxread::Index;
 use wasm_bindgen::prelude::*;
 
+mod diff;
 mod entry;
 mod jsread;
 pub(crate) use jsread::{index_opener, table_reader, JsReader, JsSink};

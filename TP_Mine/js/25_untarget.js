@@ -20,7 +20,7 @@
   /** the app: the readers are the native route feat/import (feat-desktop-pool.js). The table comes back as a promise; check_structure is synchronous, so `prime` asks for all the annotations of a table in ONE request and the answers are read from a cache */
   /** @type {any} */ let native = null;
   async function readyNative() {
-    const mod = await import(URL.createObjectURL(new Blob([G.QTOOLS.ctx.files["feat-desktop-pool.js"]], { type: "text/javascript" })));
+    const mod = await import(new URL("mzfinder/feat-desktop-pool.js", G.QTOOLS.ctx.base).href);
     const pool = mod.createDesktopPool(), staged = /** @type {any[]} */ ([]), cache = new Map();
     native = { pool, cache };
     return use({

@@ -54,14 +54,14 @@
   async function getPool() {
     if (st.pool) return st.pool;
     if (window.MZLAB_DESKTOP) {      // the app: the native routes feat/* (feat-desktop-pool.js), no wasm-feat/ and no OPFS
-      const mod = await import(URL.createObjectURL(new Blob([window.QTOOLS.ctx.files["feat-desktop-pool.js"]], { type: "text/javascript" })));
+      const mod = await import(new URL("mzfinder/feat-desktop-pool.js", window.QTOOLS.ctx.base).href);
       st.pool = mod.createDesktopPool({ notify: (k, p) => say(msg(k, p)) });
       st.crate = await st.pool.crateVersion();
       return st.pool;
     }
     const c = window.QTOOLS.ctx, u = p => new URL("wasm-feat/" + p, c.base).href;
     const man = await (await fetch(u("manifest.json"))).json();
-    const url = URL.createObjectURL(new Blob([c.files["feat-worker.js"]], { type: "text/javascript" }));
+    const url = new URL("mzfinder/feat-worker.js", c.base).href;
     const mod = await import(url);
     const w = m => ({ jsUrl: u(m.js), wasmUrl: u(m.wasm), sha256: m.sha256 });
     st.pool = mod.createFeatPool({ workerUrl: url, size: 1, wasm: { feat: w(man.feat), proofs: w(man.proofs), ...(man.table ? { table: w(man.table) } : {}), ...(man.untargeted ? { untargeted: w(man.untargeted) } : {}), ...(man.attributio ? { attributio: w(man.attributio) } : {}), ...(man.interp ? { interp: w(man.interp) } : {}) }, notify: (k, p) => say(msg(k, p)) });

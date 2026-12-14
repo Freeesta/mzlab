@@ -75,3 +75,29 @@ fn only_outside_links_are_opened() {
     assert!(open_outside("file:///etc/passwd").is_err());
     assert!(open_outside("tauri://localhost/").is_err());
 }
+
+#[test]
+fn the_engine_answers_only_the_app_origin() {
+    assert_eq!(allow_origin(None), Some(PAGE_ORIGIN));
+    for o in [
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "mzlab://localhost",
+        "HTTP://MZLAB.localhost",
+    ] {
+        assert!(
+            allow_origin(Some(o)).is_some_and(|a| a.eq_ignore_ascii_case(o)),
+            "{o}"
+        );
+    }
+    for o in [
+        "null",
+        "https://evil.org",
+        "http://tauri.localhost.evil.org",
+        "http://localhost:8080",
+        "tauri://evil",
+        "",
+    ] {
+        assert_eq!(allow_origin(Some(o)), None, "{o}");
+    }
+}
