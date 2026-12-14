@@ -143,5 +143,16 @@
       "tests_e2e/e2e_registro.py",
       "tests_e2e/e2e_sample_time.py"
     ]
+  },
+  "UI-SPECTRUM-LIST": {
+    "branch": "codex/ui-spectrum-list",
+    "expires": 1797322347,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/en/spectrum-list.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py"
+    ]
   }
 }
