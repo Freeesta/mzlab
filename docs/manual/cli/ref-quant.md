@@ -94,7 +94,7 @@ mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--o
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
-Output: Text, schema `carryover/1`.
+Output: CSV by default. `--json` returns `carryover/1`. `--dry-run` returns `carryover-plan/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
