@@ -9,6 +9,25 @@
       "tools/agent_mail.py"
     ]
   },
+  "SEC-WEB-MANIFEST-SIGN": {
+    "branch": "claude/web-manifest-sign",
+    "expires": 1797281454,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      "Cargo.lock",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/smoke.rs",
+      "crates/mzlab-desktop/src/update.rs",
+      "crates/mzlab-desktop/src/update_sign.rs",
+      "crates/mzlab-desktop/src/update_sign_tests.rs",
+      "docs/agenti/rust-desktop-selfupdate.md",
+      "mzlab/web/aggiorna-errore.js",
+      "mzlab/web/lang/en/more-press-xic.js"
+    ]
+  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
