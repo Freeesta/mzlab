@@ -74,6 +74,7 @@
     "owner": "Codex",
     "paths": [
       "mzlab/web/azioni.js",
+      "mzlab/web/libreria-finestra.js",
       "tests/test_panel_capabilities.py"
     ]
   }
