@@ -46,20 +46,6 @@
       "tests_e2e/e2e_numpress_modulo.py"
     ]
   },
-  "OPENING-OFF": {
-    "branch": "codex/opening-off",
-    "checkout": "9d02b9b29184407eb4e1c7f7f9e930fc",
-    "expires": 1797332988,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/area-lavoro.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/settings.js",
-      "mzlab/web/leaf-wind.js",
-      "mzlab/web/settings.js",
-      "tests_e2e/e2e_impostazioni.py"
-    ]
-  },
   "SPEC-CHARGE-DECONV": {
     "branch": "claude/spec-charge-deconv",
     "checkout": "ff481da5aa23481ab4e1c607be05b257",
