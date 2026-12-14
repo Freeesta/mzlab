@@ -11,6 +11,7 @@
   },
   "MZML-GZ-CHROMS": {
     "branch": "claude/gz-chroms",
+    "checkout": "793daa4f477747bb986d484bf86cec4a",
     "expires": 1797283881,
     "owner": "Claude",
     "paths": [
