@@ -11,7 +11,7 @@ import pr_queue
 
 REF = "refs/heads/agent-claims"
 ROOT = Path(__file__).resolve().parents[1]
-MAX_WORKERS = 2  # plus the coordinator: three agents at most
+DEFAULT_SLOTS = 12  # active tasks; MZLAB_CLAIM_SLOTS overrides
 
 
 def coordinator():
@@ -47,12 +47,10 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     busy.extend(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
     if busy:
         raise SystemExit("Overlap with " + " / ".join(busy))
-    # Expired leases do not hold a slot. One worker owner may hold several tasks.
-    now = time.time()
-    boss = coordinator()
-    workers = {c["owner"] for c in claims.values() if c["expires"] > now and c["owner"] != boss}
-    if owner != boss and owner not in workers and len(workers) >= MAX_WORKERS:
-        raise SystemExit("Worker slots occupied. Check pending reviews.")
+    # Slots count tasks, not agents. Expired leases free their slot. The coordinator always fits.
+    active = sum(c["expires"] > time.time() for c in claims.values())
+    if owner != coordinator() and active >= int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS)):
+        raise SystemExit("All task slots occupied. Check pending reviews.")
     claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), expires=int(time.time()) + hours * 3600)
 
 
