@@ -93,7 +93,7 @@ try:
     from pyteomics import mzml
     with opener(path, "rb") as f, mzml.read(f, use_index=False) as r:
         for s in r:
-            lv = int(s.get("ms level", 1))
+            lv = int(s.get("ms level") or s.get("msLevel") or 1)  # 0.99 files use the msLevel attribute
             out["spectra"] += 1
             out["ms1" if lv == 1 else "ms2" if lv == 2 else "ms3"] += 1
     n = 0
