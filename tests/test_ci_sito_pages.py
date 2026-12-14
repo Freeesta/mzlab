@@ -84,8 +84,8 @@ def test_deploy_waits_for_the_smoke_round_and_for_no_other_workflow():
     cond = j["deploy"]["if"]
     assert "github.ref == 'refs/heads/main'" in cond and "needs.assemble.result == 'success'" in cond
     # green, or skipped where the job cannot run (a fork): never a red or cancelled round
-    assert "(needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && github.repository != 'Freeesta/mzlab'))" in cond
-    assert j["smoke"]["if"] == "github.repository == 'Freeesta/mzlab'"
+    assert "(needs.smoke.result == 'success' || (needs.smoke.result == 'skipped' && !contains(fromJSON('[\"Freeesta/mzlab\",\"mzCommons/mzlab\"]'), github.repository)))" in cond
+    assert j["smoke"]["if"] == "contains(fromJSON('[\"Freeesta/mzlab\",\"mzCommons/mzlab\"]'), github.repository)"
 
 
 def test_the_smoke_round_opens_the_published_artifact_and_builds_nothing():

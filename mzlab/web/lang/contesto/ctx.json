@@ -36,5 +36,10 @@
   "amp.custom.tip": "Tooltip of the row «Other factor…».",
   "amp.custom.ask": "Prompt for a custom amplification factor.",
   "amp.custom.bad": "Error when the typed factor is not a positive number; {v} = what was typed.",
-  "amp.factor.tip": "Tooltip of a factor row (×2, ×5…); {k} = factor."
+  "amp.factor.tip": "Tooltip of a factor row (×2, ×5…); {k} = factor.",
+  "uvpur.title": "Title of the UV peak purity dialog; {rt0} and {rt1} = the start and end of the peak in minutes.",
+  "uvpur.impure": "Verdict of the UV peak purity dialog; {n} = spectra over the noise threshold, {m} = spectra compared.",
+  "uvpur.none": "UV peak purity dialog; {pct} = the share of the apex height a spectrum needs to be compared (min_rel).",
+  "uvpur.sum": "UV peak purity summary; {sim} = lowest similarity (0-1), {ang} = largest angle in degrees, {thr} = the noise threshold at that spectrum, {noise} = noise in mAU.",
+  "uvpur.plot.desc": "Screen-reader description of the purity plot; {n} = spectra compared, {over} = spectra over the threshold."
 }

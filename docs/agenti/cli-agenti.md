@@ -91,7 +91,7 @@ How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan examp
 | 9 | time limit |
 <!--/exits-->
   A bug never ends as signal 134 (the release profile aborts on a panic): `main` answers first with its own exit 7 (in no `exit_codes`: any command can end so), `err.run.internal` (the panic message and position in `params.detail`) and, under `--json`, one `error/1`; the test `no_command_panics_on_an_empty_or_garbage_input` runs every command on empty and garbage files. Bad or empty input is still exit 2 or 4 with its own key.
-  Codes a command can end with: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
+  Exit codes: `commands --json PATH` (`exit_codes`; the derived rule is in the listing's `exit_codes_note`).
 
 ## Learn the CLI in one call
 - `mzlab-cli commands [--json] [PATH...]`: the `commands/2` catalog: per command its `synopsis` (the usage line of `--help`, from which `args` and `flags` are read, so help and catalog cannot differ), flags with type, unit, default and enum (null and false members left out), `stdout` (`format` json|csv|text, `schema` when there is one), `exit_codes` (meanings once at the top) and examples. `PATH...` narrows it (`commands --json flow`); unknown path: exit 5; `--find`: `commands-find/1`.
@@ -116,8 +116,8 @@ How any AI agent should drive `mzlab-cli` from a shell. Recipes and a plan examp
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots|tag|kinetics|uv|polpair|diff`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks`, `spectrum get|compare|residual|list|dda-window|link`, `trace cascade`, `peak auto|auto-lr|noise|edges|area|window`
-`msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula|match`, `search`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
+`table row|slots|tag|kinetics|uv|polpair|diff`, `campaign decide`, `flow report|record`, `file info|index|inventory|verify|items|method|channels`, `raw info|cache|masscal|log|xic|scan|ms2`, `sample vars|group|table|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background`, `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`, `spectrum get|compare|residual|list|dda-window|link`, `trace cascade`
+`peak auto|auto-lr|noise|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula|match`, `search`, `mol label|anal|check|cip|measure|hilite|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
 `table compare|pfas|card|pair`, `quant targets|union`, `estimate`, `quant carryover`, `flow run|check|steps|tables|defaults|bp4nta|archive|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert`, `spectrum export`, `file unzip`, `peak table`, `msn lib export`, `ion elements`, `mol parent|parent-ms2|biot|ecosar|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`, `report`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):

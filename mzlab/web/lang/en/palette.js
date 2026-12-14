@@ -54,6 +54,7 @@ I18N.add("en", {
   "pal.inspec.none": "no peak in the window",
   "pal.k.ms2": "MS2",
   "pal.where.apex": "apex {rt} min · {y} · {n} scans above the noise",
+  "pal.where.nomembers": "no member of the series found",
   "pal.where.none": "not found (max < noise)",
   "pal.where.ms2first": "{n} MS2 scans fragment it · the first at {rt} min",
   "pal.where.ms2": "{n} MS2 scans fragment it · nearest the apex at {rt} min",

@@ -319,3 +319,41 @@ fn a_peak_outside_the_ms_scans_is_kept_without_ions_and_says_why() {
         assert!(p.get("scan_rt").unwrap().f64().is_none());
     }
 }
+
+#[test]
+fn purity_is_the_engine_document_and_its_usage_errors_are_exit_2() {
+    let f = example();
+    let ask = mzlab_core::wiff::dad_purity::Ask {
+        rt0: 6.9,
+        rt1: 7.25,
+        nm0: f64::NAN,
+        nm1: f64::NAN,
+        set: String::new(),
+    };
+    let want = mzlab_core::wiff::dad_purity::purity_json(&engine_dad(), &ask).unwrap() + "\n";
+    let o = dad(&["purity", &f, "--rt", "6.9,7.25"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(t, want);
+    let v = parse(t.as_bytes()).unwrap();
+    assert_eq!(v.get("schema").unwrap().str(), Some("dad-purity/1"));
+    let o = dad(&[
+        "purity",
+        &f,
+        "--rt",
+        "6.9,7.25",
+        "--set",
+        "threshold_deg=89",
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    for bad in [
+        vec!["purity", &f],
+        vec!["purity", &f, "--rt", "7"],
+        vec!["spectrum", &f, "--rt", "1,2", "--set", "min_rel=0.2"],
+    ] {
+        assert_eq!(dad(&bad).code, 2, "{bad:?}");
+    }
+    let o = dad(&["purity", &f, "--rt", "6.9,7.25", "--set", "noise_factor=50"]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("noise_factor"), "{}", o.stderr);
+}

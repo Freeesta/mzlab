@@ -35,6 +35,7 @@ fn every_sibling_has_its_own_help() {
             "dad ms-at",
             "dad delay",
             "dad peaks",
+            "dad purity",
         ],
         &[
             "msn lib add",

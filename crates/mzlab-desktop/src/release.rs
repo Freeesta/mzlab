@@ -9,6 +9,8 @@ use serde::Deserialize;
 
 /// Public API: the latest release that is neither a draft nor a prerelease.
 pub const API: &str = "https://api.github.com/repos/Freeesta/mzlab/releases/latest";
+/// The same after the move to the mzCommons organization (the old one answers with a redirect that is not followed).
+pub const API_NEW: &str = "https://api.github.com/repos/mzCommons/mzlab/releases/latest";
 /// Page where the installers of the latest release are found.
 pub const PAGE: &str = "https://github.com/Freeesta/mzlab/releases/latest";
 
@@ -80,7 +82,16 @@ fn fetch(url: &str, redirects: u32) -> Option<Vec<u8>> {
 
 /// JSON for the page: `{"status":"newer","version":"X","url":PAGE}` or `{"status":"none"}`.
 pub fn check(url: &str, current: &str) -> String {
-    match fetch_latest(url).and_then(|b| newer_tag(&b, current)) {
+    check_any(&[url], current)
+}
+
+/// `check` over several addresses: the first that answers with a release decides.
+pub fn check_any(urls: &[&str], current: &str) -> String {
+    match urls
+        .iter()
+        .find_map(|u| fetch_latest(u))
+        .and_then(|b| newer_tag(&b, current))
+    {
         Some(v) => serde_json::json!({ "status": "newer", "version": v, "url": PAGE }).to_string(),
         None => r#"{"status":"none"}"#.to_string(),
     }
