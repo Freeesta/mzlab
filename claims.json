@@ -1,4 +1,24 @@
 {
+  "ORG-MOVE-PREP": {
+    "branch": "claude/org-move-prep",
+    "expires": 1797285665,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      "crates/mzlab-desktop/src/download.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/release.rs",
+      "crates/mzlab-desktop/src/update.rs",
+      "crates/mzlab-desktop/src/update_http.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/agenti/index/org-move.md",
+      "docs/agenti/org-move.md",
+      "tests/test_ci_sito_pages.py",
+      "tests/test_moved_stub.py",
+      "tests/test_updater_manifest.py",
+      "tools/moved_stub"
+    ]
+  },
   "UI-DATA-ICONS": {
     "branch": "codex/ui-data-icons",
     "checkout": "af8c4be276e54f4e8cc55bd0c4e0391f",
