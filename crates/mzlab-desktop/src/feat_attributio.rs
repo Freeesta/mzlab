@@ -4,7 +4,8 @@
 //! The route `feat/attributio/export` gives the exports (`schymanski`, `publication`, `quantify`, `gradient`, `sirius`, `evidence`) as the JSON of their files.
 //! The route `feat/attributio/ms2` answers a request of the MS2 engine (`{root, request, files}`, extra files under `__ms2/`).
 //! The route `feat/attributio/review` is the Banco 2b: `{root, files, kind: "review", pol, id}` answers the JSON of the review of one feature; `{root, files, kind: "decision",
-//! decision, folder?}` answers `{path, added, replaced, unchanged, text, written}`, and writes the decisions file straight into `folder` (the campaign folder on disk) when it is given.
+//! decision}` answers `{path, added, replaced, unchanged, text, written}`. The route writes nothing (`written` is always false): the page saves the text through the
+//! folder handle the user chose, or downloads it. A path to write into, sent by a window script, could pick any folder of the disk (SEC-ATTRIBUTIO-FOLDER).
 
 use mzlab_core::json::Out;
 use mzlab_core::{Error, Result};
@@ -34,14 +35,12 @@ impl State {
         if p["kind"].as_str() == Some("decision") {
             let d = p["decision"].as_str().unwrap_or("");
             let s = decision_text(&io, root, d).map_err(fail)?;
-            let written = write_in(p["folder"].as_str().unwrap_or(""), &s.path, &s.text)?;
             let mut o = Out::default();
             o.raw("{\"path\":").str(&s.path);
             o.raw(",\"added\":").int(s.added as i64);
             o.raw(",\"replaced\":").int(s.replaced as i64);
             o.raw(",\"unchanged\":").int(s.unchanged as i64);
-            o.raw(",\"written\":")
-                .raw(if written { "true" } else { "false" });
+            o.raw(",\"written\":false");
             o.raw(",\"text\":").str(&s.text).raw("}");
             return text(o.0);
         }
@@ -105,76 +104,6 @@ impl State {
             .raw("}");
         text(o.0)
     }
-}
-
-/// `path` (relative, inside the folder) written under `folder`. Both come from the window, so the
-/// write is held to a plain, non-hidden `.csv` name under an existing absolute folder, checked again
-/// after symlinks are resolved: no absolute path, `..`, drive or stream (`:`), dot file or other extension.
-fn write_in(folder: &str, path: &str, text: &str) -> Result<bool> {
-    use std::path::{Component, Path};
-    if folder.is_empty() || path.is_empty() {
-        return Ok(false);
-    }
-    let refuse = || {
-        Error::new("error.attributio").with(
-            "detail",
-            format!("path outside the campaign folder: {path}"),
-        )
-    };
-    let rel = Path::new(path);
-    let plain = rel.components().all(|c| match c {
-        Component::Normal(n) => n
-            .to_str()
-            .is_some_and(|n| !n.starts_with('.') && !n.contains(':') && !n.contains('\\')),
-        _ => false,
-    });
-    let csv = rel
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
-    // Windows device names (`CON`, `NUL`, `COM1`, ...) open a device whatever the extension
-    let device = rel.components().any(|c| {
-        let stem = c
-            .as_os_str()
-            .to_str()
-            .unwrap_or("")
-            .split('.')
-            .next()
-            .unwrap_or("")
-            .to_ascii_uppercase();
-        matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-            || ((stem.starts_with("COM") || stem.starts_with("LPT"))
-                && stem.len() == 4
-                && stem.as_bytes().get(3).is_some_and(u8::is_ascii_digit))
-    });
-    if !plain || !csv || device || !Path::new(folder).is_absolute() {
-        return Err(refuse());
-    }
-    let base = std::fs::canonicalize(folder).map_err(|_| refuse())?;
-    if !base.is_dir() {
-        return Err(refuse());
-    }
-    let dest = base.join(rel);
-    // containment is checked on what exists before anything is created: walking down, every
-    // existing ancestor must resolve inside the folder (a link out is refused, not followed)
-    let mut at = base.clone();
-    for c in rel.parent().into_iter().flat_map(Path::components) {
-        at.push(c);
-        if std::fs::symlink_metadata(&at).is_ok() {
-            let real = std::fs::canonicalize(&at).map_err(|_| refuse())?;
-            if !real.starts_with(&base) || !real.is_dir() {
-                return Err(refuse());
-            }
-        }
-    }
-    if std::fs::symlink_metadata(&dest).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(refuse());
-    }
-    if let Some(dir) = dest.parent() {
-        std::fs::create_dir_all(dir).map_err(|_| Error::new("error.io"))?;
-    }
-    std::fs::write(&dest, text).map_err(|_| Error::new("error.io"))?;
-    Ok(true)
 }
 
 /// The text files of the folder the page sent.

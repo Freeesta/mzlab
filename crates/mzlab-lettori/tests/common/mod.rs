@@ -26,6 +26,10 @@ pub enum Cod {
     Piano,
     /// 64-bit floats, no compression (every byte of the base64 is a value: the hostile-number tests flip them).
     Nudo,
+    /// 64-bit floats, plain zstd (MS:1003780).
+    Zstd,
+    /// 64-bit floats under a zstd term the build does not read yet (the accession is the one given).
+    ZstdTerm(&'static str),
     /// Linear prediction for m/z, `intensita` for the intensities, with or without zlib after.
     Np { intensities: Np, zlib: bool },
 }
@@ -48,6 +52,14 @@ pub fn array(v: &[f64], cod: Cod, g: Family) -> String {
             "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam cvRef=\"MS\" accession=\"MS:1000576\" name=\"no compression\"/>".into(),
             v.iter().flat_map(|x| x.to_le_bytes()).collect(),
         ),
+        Cod::Zstd | Cod::ZstdTerm(_) => {
+            let acc = if let Cod::ZstdTerm(a) = cod { a } else { "MS:1003780" };
+            let raw: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+            (
+                format!("<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"zstd\"/>"),
+                ruzstd::encoding::compress_to_vec(&raw[..], ruzstd::encoding::CompressionLevel::Fastest),
+            )
+        }
         Cod::Np { intensities, zlib: z } => {
             let (np, bytes) = match (g, intensities) {
                 (Family::Intensita, Np::Pic) => (Np::Pic, numpress::encode_pic(v)),

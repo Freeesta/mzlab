@@ -19,7 +19,7 @@ MIN = 44
 # the controls under test; a pill (button.ppair) is small on purpose and has an invisible 44 px hit area centred on it
 CONTROLS = """() => {
   const sels = ['#flst .fl:not(.pr):not(.pend) > input[data-k]', '#flst .fl-x', '#flst .fgh > input', '#flst .fgh .chv', '#flst .fl.pr > input[data-pr]', '#flst .pr-tog',
-    '#sb-by', '#addf', '#sb-header .sb-dock-btn', '#fprev', '#fnext', '#fsel', '#np-chrom', '#np-spec', '#np-undo', '#np-redo', '#np-closeall',
+    '#sb-by', '#addf', '#sb-header .sb-dock-btn', '#fprev', '#fnext', '#fsel', '#g-add button', '#np-undo', '#np-redo', '#np-closeall',
     '#dpanels .pnl .hd :is(button,select,[role=button]):not(.ttl)', '#dpanels .pnl .hd input:not([type=hidden]):not([type=checkbox])'];
   const seen = new Set(), out = [];
   for (const s of sels) for (const e of document.querySelectorAll(s)) {
@@ -108,14 +108,23 @@ try:
         load(pg, MS2)
         pg.evaluate("document.querySelectorAll('#flst .pr-container').forEach(c => { c.style.display = '' })")
         step("1024: the precursor rows of an MS2 file are 44 px targets", lambda: targets_ok(pg, "ms2"))
-        def strip_cut():
-            # the toolbar 30 px too narrow for its buttons (a wider font, as on the CI runner): the add strip scrolls and its last button lies partly under the strip's edge
-            cut = pg.evaluate("""(() => { const t = document.querySelector('#tools'), sp = t.querySelector('.sp'), g = document.querySelector('#g-add');
-              t.style.maxWidth = (t.getBoundingClientRect().width - sp.getBoundingClientRect().width - 30) + 'px'; t.getBoundingClientRect();
-              return document.querySelector('#np-spec').getBoundingClientRect().right - g.getBoundingClientRect().right; })()""")
-            frames(pg, 3); assert cut > 5, f"the add strip does not scroll: its last button ends {cut:.1f} px past it"
-            targets_ok(pg, "ms2, add strip scrolled")
-        step("1024: with the add strip scrolled, its cut button and Undo do not overlap", strip_cut)
+        def compact_add():
+            pg.evaluate("""() => {
+              const t = document.querySelector('#tools'), sp = t.querySelector('.sp');
+              t.style.maxWidth = (t.getBoundingClientRect().width - sp.getBoundingClientRect().width - 30) + 'px';
+            }""")
+            frames(pg, 6)
+            targets_ok(pg, "ms2, compact Add")
+            buttons = pg.locator("#g-add button:visible")
+            ids = buttons.evaluate_all("bs => bs.map(b => b.id)")
+            assert pg.evaluate("g => g.scrollWidth <= g.clientWidth + 1", pg.query_selector("#g-add")), ids
+            if ids == ["np-add-panel"]:
+                buttons.first.tap()
+                rows = pg.locator("#stmenu [role^=menuitem]")
+                ids = rows.evaluate_all("bs => bs.map(b => 'np-' + b.dataset.cmd)")
+                pg.keyboard.press("Escape")
+            assert sorted(ids) == ["np-chrom", "np-map", "np-mrm", "np-spec"], ids
+        step("1024: a narrower toolbar keeps all Add actions reachable without overlapping Undo", compact_add)
         pg.close()
         # the desktop keeps its compact list
         pg = r.page(p, viewport={"width": 1300, "height": 900})

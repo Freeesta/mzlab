@@ -59,6 +59,8 @@ I18N.add("en", {
   "err.file.notMzml": "{name} does not look like an mzML file.",
   "err.file.cdfDamaged": "This .cdf file is damaged or cut short: its header describes more data than the file holds, so nothing was loaded. Copy the file again, or export it again as netCDF-3/AIA from the instrument software.",
   "err.file.netcdf4": "This is a netCDF-4 (HDF5) file: export it as netCDF-3/AIA (.cdf) from the instrument software.",
+  "err.file.mzmlCompression": "An array of this mzML is compressed with {term}, which mzLab cannot read yet. Convert the file with zlib or no compression.",
+  "err.file.zstd": "This mzML has zstd-compressed arrays: the readers module is needed to open it.",
   "err.file.numpress": "Numpress compression is not supported: convert with zlib or no compression.",
   "err.file.notDam": "{name} is not a valid .dam method.",
   "err.file.removedElsewhere": "«{name}» is no longer in the browser storage: it was removed in another tab or window. Drop it again to open it.",

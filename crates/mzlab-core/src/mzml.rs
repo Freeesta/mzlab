@@ -13,6 +13,8 @@ mod peaks;
 pub(crate) mod tests_damaged;
 #[cfg(test)]
 mod tests_head;
+#[cfg(test)]
+mod tests_resync;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
@@ -292,7 +294,7 @@ pub(crate) fn name_of(id: &str, index: usize) -> String {
 fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode) -> Result<Losses> {
     let mut xml = Reader::from_reader(BufReader::with_capacity(1 << 16, reader));
     let mut buf = Vec::new();
-    let (mut n_spec, mut n_chrom) = (0usize, 0usize);
+    let mut n = Counts::default();
     let mut rd = spechead::Reader::default();
     rd.keep_binary = true;
     let mut levels = build::Levels::default();
@@ -300,11 +302,26 @@ fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode)
     // items the lists declare and the items met: a file that declares some and shows none was not understood
     let (mut declared, mut met) = (0usize, 0usize);
     // the spectra the list declares, the spectra whose end was read (optical ones included) and whether the document closes
-    let (mut spec_declared, mut spec_read, mut closed) = (0usize, 0usize, false);
+    let (mut spec_declared, mut closed) = (0usize, false);
+    // inside an item (a chromatogram when true) and whether the rest of a broken one is being skipped
+    let (mut inside, mut skipping) = (None::<bool>, false);
     loop {
+        let at = xml.buffer_position();
         let ev = match xml.read_event_into(&mut buf) {
             // every syntax error of the reader is input that ends inside a markup: a cut file, read up to its last whole item
             Err(quick_xml::Error::Syntax(_)) => break,
+            // a broken element: the item goes on as its header with no points, the rest is skipped to the next item; outside an item, refused
+            Err(_) if (inside.is_some() || skipping) && xml.buffer_position() > at => {
+                if let Some(mut h) = inside.take().and(rd.take()) {
+                    h.arrays.clear();
+                    finish_item(h, true, &mut n, &mut levels, f, out)?;
+                }
+                skipping = true;
+                // the reader keeps the broken element open: end tags are not matched from here on
+                xml.config_mut().check_end_names = false;
+                buf.clear();
+                continue;
+            }
             ev => ev.map_err(xml_error)?,
         };
         match ev {
@@ -319,18 +336,20 @@ fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode)
                         out.item(Item::Analyzer(get(&a, "name").unwrap_or("").to_string()), f)?
                     }
                     "spectrumList" | "chromatogramList" => {
-                        let n: usize = get(&a, "count")
-                            .and_then(|v| v.trim().parse().ok())
-                            .unwrap_or(0);
-                        declared += n;
-                        if name == "spectrumList" {
-                            spec_declared += n;
-                        }
+                        let c = list_count(&a);
+                        declared += c;
+                        spec_declared += c * usize::from(name == "spectrumList");
                     }
-                    "spectrum" | "chromatogram" => met += 1,
+                    "spectrum" | "chromatogram" => {
+                        met += 1;
+                        skipping = false;
+                        inside = (!empty).then_some(name == "chromatogram");
+                    }
                     _ => {}
                 }
-                rd.start(name, &a, empty);
+                if !skipping {
+                    rd.start(name, &a, empty);
+                }
             }
             Event::Text(ref t) if rd.in_binary() => {
                 // base64 has no entities and decode_array drops white space itself: take the raw text unless it has a reference
@@ -348,21 +367,9 @@ fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode)
                     "mzML" => closed = true,
                     _ => {}
                 }
-                match rd.end(name) {
-                    Some(h) if h.chromatogram => {
-                        out.chromatogram(build::chromatogram(h, n_chrom)?, f)?;
-                        n_chrom += 1;
-                    }
-                    Some(h) => {
-                        spec_read += 1;
-                        let (id, level) = (h.id.clone(), h.level());
-                        if let Some(s) = build::spectrum(h, n_spec, &levels)? {
-                            out.spectrum(s, f)?;
-                            n_spec += 1;
-                        }
-                        levels.push(id, level);
-                    }
-                    None => {}
+                if let Some(h) = rd.end(name).filter(|_| !skipping) {
+                    inside = None;
+                    finish_item(h, false, &mut n, &mut levels, f, out)?;
                 }
             }
             _ => {}
@@ -377,7 +384,50 @@ fn parse_loop<R: Read>(reader: R, f: &mut dyn FnMut(Item), out: &mut dyn Decode)
     } else {
         crate::readers::TRUNCATED
     };
-    Ok(Losses::of(spec_declared, spec_read, cause))
+    Ok(Losses::of(spec_declared, n.read, cause))
+}
+
+/// The `count` of a `spectrumList` or `chromatogramList`, 0 when absent or not a number.
+fn list_count(a: &[(&str, std::borrow::Cow<str>)]) -> usize {
+    get(a, "count")
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+/// The counters of `parse_loop`: spectra delivered, chromatograms delivered, spectra whose end was read (optical ones included).
+#[derive(Default)]
+struct Counts {
+    spec: usize,
+    chrom: usize,
+    read: usize,
+}
+
+/// A finished header becomes its item. `broken`: the item's XML broke, so it goes on as its header with no points (the table counts it, so the engine
+/// does too), `damaged`, counted by `parse`.
+fn finish_item(
+    h: spechead::Head,
+    broken: bool,
+    n: &mut Counts,
+    levels: &mut build::Levels,
+    f: &mut dyn FnMut(Item),
+    out: &mut dyn Decode,
+) -> Result<()> {
+    if h.chromatogram {
+        let mut c = build::chromatogram(h, n.chrom)?;
+        c.unreadable |= broken;
+        out.chromatogram(c, f)?;
+        n.chrom += 1;
+        return Ok(());
+    }
+    n.read += 1;
+    let (id, level) = (h.id.clone(), h.level());
+    if let Some(mut s) = build::spectrum(h, n.spec, levels)? {
+        s.unreadable |= broken;
+        out.spectrum(s, f)?;
+        n.spec += 1;
+    }
+    levels.push(id, level);
+    Ok(())
 }
 
 /// Cause of a complete file whose `spectrumList` declares more spectra than it holds.

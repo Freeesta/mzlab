@@ -23,6 +23,14 @@ def test_anonymize_strips_names_and_files():
     assert node("B.anonimizza('x'.repeat(500), [], s=>s, 50).length") == 51
 
 
+def test_anonymize_strips_folders_with_spaces():
+    for p in ["/Users/jane/My Drive/project 1/a.raw", "/home/lab group/data set/a.mzML", "C:\\\\Users\\\\Jane Doe\\\\Lab Data\\\\a.wiff", "~/Lab Group/run 2/a.raw"]:
+        out = node("B.anonimizza('Cannot read " + p.replace("'", "") + " now')")
+        assert out == "Cannot read <folder>/<file> now", (p, out)
+        for w in ("jane", "Jane", "My Drive", "project", "lab group", "Lab", "Group", "run 2"):
+            assert w not in out, (p, out)
+
+
 def test_file_summary_without_names():
     out = node("B.riassuntoFile([{file:'Segreto_Mario.mzML',size:2097152},{file:'altro.wiff.scan#2',size:512,format:'wiff'},{file:'x.mzML',size:3}])")
     assert out == "3 (mzML ×2, wiff ×1; total <10 MB)" and "Segreto" not in out

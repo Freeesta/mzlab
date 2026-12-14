@@ -197,6 +197,26 @@ fn a_numpress_mzml_is_read_through_its_reader_and_shown_as_an_mzml() {
     }
 }
 
+/// `spectrum get` names a scan of a Numpress mzML: the peaks come from its reader, as the shell holds none (issue 4972).
+#[test]
+fn spectrum_get_reads_a_scan_of_a_numpress_mzml() {
+    let (_dir, f) = mzml_file("get_np");
+    let np = numpress_twin(&f);
+    let (a, b) = (
+        run(&["spectrum", "get", &f, "--scan", "1"]),
+        run(&["spectrum", "get", &np, "--scan", "1"]),
+    );
+    assert_eq!((a.code, b.code), (0, 0), "{}", b.stderr);
+    let n = |d: &str| {
+        d.split("\"n_points\":")
+            .nth(1)
+            .and_then(|r| r.split(',').next())
+            .map(str::to_string)
+    };
+    assert!(n(&text(&b)).is_some_and(|k| k != "0"), "{}", text(&b));
+    assert_eq!(n(&text(&a)), n(&text(&b)));
+}
+
 #[test]
 fn scanless_numpress_srm_preserves_header_polarity() {
     use mzlab_core::mzml::{ChromKind, Chromatogram};
