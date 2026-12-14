@@ -144,3 +144,28 @@ mzlab-cli dad peaks FILE ...
 Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+## `dad purity`
+
+UV peak purity.
+
+```
+mzlab-cli dad purity FILE --rt START,END ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rt` | string | min: A,B or A |
+| `--nm` | string | wavelength(s), nm |
+| `--set` | set | NAME=VALUE |
+
+Output: JSON, schema `dad-purity/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+See also: [`dad peaks`](#dad-peaks), [`dad spectrum`](#dad-spectrum), [`dad delay`](#dad-delay).

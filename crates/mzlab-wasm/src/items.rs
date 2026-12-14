@@ -168,6 +168,13 @@ impl Engine {
         mzlab_core::itemroutes::pda_propose(&mut m, rt0, rt1).map_err(|e| error_json(&e))
     }
 
+    /// `/api/uvpurity`: the UV peak purity of `rt0`..`rt1` over `nm0`..`nm1` (`dad-purity/1`), the `--set` parameters as JSON `set`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn item_pda_purity(&mut self, slot: u32, size: f64, read: Function, rt0: f64, rt1: f64, nm0: f64, nm1: f64, set: &str) -> Result<String, JsValue> {
+        let mut m = self.mzml_of(slot, size, read)?;
+        mzlab_core::itemroutes::pda_purity(&mut m, rt0, rt1, nm0, nm1, set).map_err(|e| error_json(&e))
+    }
+
     /// `api/chrom` of the MRM file at `slot`: the chromatogram of the mzML with that kind (`tic`, `bpc`, `srm`).
     pub fn mrm_chrom(
         &mut self,

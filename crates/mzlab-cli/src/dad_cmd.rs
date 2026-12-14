@@ -1,4 +1,4 @@
-//! `mzlab-cli dad subtract|spectrum|trace|ms-at|delay|peaks`: the DAD / PDA matrix of a file for agents, the same engine routes as the site and the app (`itemroutes`,
+//! `mzlab-cli dad subtract|spectrum|trace|ms-at|delay|peaks|purity`: the DAD / PDA matrix of a file for agents, the same engine routes as the site and the app (`itemroutes`,
 //! `wiff::dad_ops`). Every answer is JSON on stdout with stable keys; progress and errors go to stderr; with `--json` an error is also an `error/1` on stdout.
 //! Exit codes: 0 done, 1 data error (no DAD, nothing overlaps, no scan or peak found), 2 usage, 4 a file that is missing, 5 a `--sample` the file does not have.
 
@@ -26,6 +26,7 @@ usage: mzlab-cli dad subtract A B [--view report|map|spectrum|trace] [--scale no
        mzlab-cli dad ms-at FILE --rt T [--offset MIN] [--level N]
        mzlab-cli dad delay FILE
        mzlab-cli dad peaks FILE [--nm N0[,N1]] [--top N] [--offset MIN|auto] [--level N] [--format json|csv]
+       mzlab-cli dad purity FILE --rt START,END [--nm N0,N1] [--set min_rel=F,threshold_deg=D,noise_factor=K]
 
   --shift auto  estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its
               correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later)
@@ -40,6 +41,9 @@ usage: mzlab-cli dad subtract A B [--view report|map|spectrum|trace] [--scale no
   peaks       the peaks of the UV trace (total, or the band --nm) with their lambda-max (the apex spectrum less the rows at the peak's edges) and, for each, the
               --top (default 5) strongest ions of the MS scan nearest to its time + the DAD-MS delay: --offset auto (default) is the engine's estimate, logged on
               stderr and kept in `offset`, a number is minutes; `rt_ms`, `scan_rt`, `gap_min` and `warnings` say which scan was taken; csv has a row per ion
+  purity      UV peak purity (dad-purity/1): each spectrum of the peak START..END (minutes; its edges are the baseline, a straight line in time) against
+              the apex spectrum over --nm (default all): cosine, angle and the threshold angle of each point (noise_factor x the angle noise alone gives,
+              or threshold_deg), the points over it and the least similarity. min_rel (default 0.1): the least height compared, a share of the apex
   --sample ID the sample of a file with several (.wiff); --minus-sample ID the same for B
   --format F  trace: json (default) or csv with the header rt_min,intensity, the input of every `peak` command (a difference: its rows too); peaks: a row per ion
   --json      accepted; every answer is JSON, and an error is also an error/1 document on stdout
@@ -66,6 +70,8 @@ struct Req {
     csv: bool,
     json: bool,
     out: Option<PathBuf>,
+    /// `--set` of `dad purity` as the JSON object of the engine.
+    set: String,
 }
 
 fn pair(v: &str, what: &str) -> std::result::Result<(f64, f64), String> {
@@ -138,6 +144,7 @@ fn option(
                 .map_err(|_| "--level needs a number")?
         }
         "--rt" => r.rt = Some(pair(&val("--rt")?, "--rt")?),
+        "--set" => r.set = set_json(&r.set, &val("--set")?)?,
         "--nm" => r.nm = Some(pair(&val("--nm")?, "--nm")?),
         "--sample" => r.sample = Some(sample_id(val("--sample")?, "--sample")?),
         "--minus-sample" => {
@@ -151,7 +158,7 @@ fn option(
 
 /// The checks that need the whole command line: the verb, the number of files, and the options that belong to one verb only.
 fn check(r: &mut Req) -> std::result::Result<(), String> {
-    if !["subtract", "spectrum", "trace", "ms-at", "delay", "peaks"].contains(&r.verb.as_str()) {
+    if !["subtract", "spectrum", "trace", "ms-at", "delay", "peaks", "purity"].contains(&r.verb.as_str()) {
         return Err(format!("unknown dad verb {}", r.verb));
     }
     let want = if r.verb == "subtract" { 2 } else { 1 };
@@ -174,6 +181,12 @@ fn check(r: &mut Req) -> std::result::Result<(), String> {
     if r.verb != "subtract" && r.view != "report" {
         return Err("--view is for dad subtract".into());
     }
+    if !r.set.is_empty() && r.verb != "purity" {
+        return Err("--set is for dad purity".into());
+    }
+    if r.verb == "purity" && r.rt.is_none_or(|(a, b)| a == b) {
+        return Err("dad purity needs --rt START,END".into());
+    }
     if r.minus.is_some() && !["subtract", "spectrum", "trace"].contains(&r.verb.as_str()) {
         return Err("--minus is for spectrum and trace".into());
     }
@@ -184,7 +197,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Req>, String> {
     let mut it = args.into_iter();
     let verb = it
         .next()
-        .ok_or("dad needs a verb: subtract, spectrum, trace, ms-at, delay or peaks")?;
+        .ok_or("dad needs a verb: subtract, spectrum, trace, ms-at, delay, peaks or purity")?;
     if verb == "--help" || verb == "-h" {
         return Ok(None);
     }
@@ -208,6 +221,7 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Req>, String> {
         csv: false,
         json: false,
         out: None,
+        set: String::new(),
     };
     while let Some(a) = it.next() {
         if !option(&mut r, &a, &mut it)? {
@@ -369,8 +383,25 @@ fn run_req(c: &Req, notes: &mut String) -> Result<String> {
             })
         }
         "peaks" => peaks_answer(c),
+        "purity" => {
+            let ((rt0, rt1), (nm0, nm1)) = (c.rt.unwrap_or_default(), c.nm.unwrap_or((f64::NAN, f64::NAN)));
+            let ask = mzlab_core::wiff::dad_purity::Ask { rt0, rt1, nm0, nm1, set: c.set.clone() };
+            mzlab_core::wiff::dad_purity::purity_json(&*dad_of(a, c.sample)?, &ask)
+        }
         _ => with_ms(a, c.sample, &mut |s| delay_evidence(s.delay()?, s.has_uv())),
     }
+}
+
+/// `--set a=1,b=2` added to the JSON object `have` (`{..}` or empty); the engine refuses a name or a value it does not take.
+fn set_json(have: &str, v: &str) -> std::result::Result<String, String> {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw(have.strip_suffix('}').unwrap_or("{"));
+    for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let (k, x) = item.split_once('=').ok_or(format!("--set needs NAME=VALUE: {item}"))?;
+        let x: f64 = x.parse().ok().filter(|x: &f64| x.is_finite()).ok_or(format!("--set {k} needs a number"))?;
+        o.raw(if o.0.len() > 1 { "," } else { "" }).str(k).raw(":").num(x);
+    }
+    Ok(o.raw("}").0.clone())
 }
 
 fn json_str(s: &str) -> String {

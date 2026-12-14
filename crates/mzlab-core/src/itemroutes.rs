@@ -271,6 +271,14 @@ pub fn pda_propose<M: ReadAt>(m: &mut Mzml<M>, rt0: f64, rt1: f64) -> Result<Str
     Err(Error::new("err.pda.none"))
 }
 
+/// `/api/uvpurity` (`dad-purity/1`, `wiff::dad_purity`): the UV spectra across the peak `rt0`..`rt1` against its apex spectrum, over `nm0`..`nm1` (the
+/// whole range when not finite), with the `--set` parameters as JSON `set`; `err.pda.none` when the file has no optical matrix.
+#[cfg(feature = "mappa-dad")]
+pub fn pda_purity<M: ReadAt>(m: &mut Mzml<M>, rt0: f64, rt1: f64, nm0: f64, nm1: f64, set: &str) -> Result<String> {
+    let a = crate::wiff::dad_purity::Ask { rt0, rt1, nm0, nm1, set: set.to_string() };
+    crate::wiff::dad_purity::purity_json(&*pda_dad(m)?, &a)
+}
+
 /// The UV-Vis slot of a feature (`feature-uv/1`, `uvfeat`) for the DAD of `a`, against the DAD `blank` of the chosen blank or T0 run when there is one.
 #[cfg(feature = "mappa-dad")]
 pub fn pda_uv<M: ReadAt>(a: &mut Mzml<M>, blank: Option<&crate::wiff::dad::DadData>, query: &str, delay_min: f64, source: &str) -> Result<String> {

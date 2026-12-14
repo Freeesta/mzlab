@@ -20,6 +20,8 @@ pub mod dad_ops;
 #[cfg(feature = "mappa-dad")]
 pub mod dad_peaks;
 #[cfg(feature = "mappa-dad")]
+pub mod dad_purity;
+#[cfg(feature = "mappa-dad")]
 pub mod dad_uv;
 mod devices;
 pub mod idx;
@@ -170,8 +172,7 @@ pub struct Record {
 }
 
 impl Record {
-    /// The block does not lie whole in a `.wiff.scan` of `scan_len` bytes (a copy cut short): the last block ends at the end of the file, so its own
-    /// length tells whether it was cut.
+    /// The block does not lie whole in a `.wiff.scan` of `scan_len` bytes (a copy cut short): the last block ends at the file end, so its length tells.
     pub fn cut(&self, scan_len: u64) -> bool {
         self.at >= scan_len
             || self.end > scan_len
@@ -426,8 +427,7 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
 }
 
 impl Wiff {
-    /// A sample whose method the reader refuses, kept in the list with no scans: `readable` gives `failure` when its data are asked for, so that one sample
-    /// never makes the whole file fail.
+    /// A sample whose method the reader refuses, kept in the list with no scans: `readable` gives `failure` when its data are asked for (never the file).
     pub fn refused(sample: u32, scan_len: u64, failure: Error) -> Wiff {
         Wiff {
             sample,

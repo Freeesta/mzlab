@@ -40,7 +40,7 @@ export function createMethodRoutes({ rpc, json, items }) {
       if (!its) return json({ warnings: [] });
       return raw(await rpc({ op: "lr_method_warnings", have: [...new Set(its.map(x => x.kind))].sort() }));
     }
-    if (!["/api/method", "/api/metodo", "/api/filemethod", "/api/analog", "/api/registro", "/api/delay", "/api/gradient", "/api/pdasub"].includes(path) && !(path === "/api/chrom" && q.get("kind") === "pda") && !(path === "/api/map" && q.get("kind") === "pda") && path !== "/api/uvspec" && path !== "/api/uvpropose") return undefined;
+    if (!["/api/method", "/api/metodo", "/api/filemethod", "/api/analog", "/api/registro", "/api/delay", "/api/gradient", "/api/pdasub"].includes(path) && !(path === "/api/chrom" && q.get("kind") === "pda") && !(path === "/api/map" && q.get("kind") === "pda") && path !== "/api/uvspec" && path !== "/api/uvpropose" && path !== "/api/uvpurity") return undefined;
     const it = item(q), name = it && it.file;
     if (path === "/api/pdasub") {
       // file k minus the DAD of file `ref` (k of the other item); view = map | spectrum | trace, a/b = rt0/rt1 or nm0/nm1
@@ -74,7 +74,7 @@ export function createMethodRoutes({ rpc, json, items }) {
       if (path === "/api/map") return raw(await rpc({ op: "lr_pda_map", name }));
       if (path === "/api/uvspec") return raw(await rpc({ op: "lr_pda_spectrum", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN) }));
       // the XWC band the engine proposes (at the strongest TWC peak, or in rt0..rt1)
-      if (path === "/api/uvpropose") return raw(await rpc({ op: "lr_pda_propose", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN) }));
+      if (path === "/api/uvpropose") return raw(await rpc({ op: "lr_pda_propose", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN) })); if (path === "/api/uvpurity") return raw(await rpc({ op: "lr_pda_purity", name, rt0: num(q, "rt0", NaN), rt1: num(q, "rt1", NaN), nm0: num(q, "nm0", NaN), nm1: num(q, "nm1", NaN), set: q.get("set") || "" }));      // UV peak purity (dad-purity/1), `set` = parameters as JSON
       // a part of a mixed file with a PDA reads its own scans: not served (null)
       return raw(await rpc({ op: "lr_delay", name }));
     } catch (e) { return fail(e, 500); }

@@ -412,6 +412,11 @@ function ctxFor(p, e, x, px, py) {
     run: /** @param {any} c */ c => { if (c.dbl) { c.p.sel = null; c.p.cur = c.x; draw(c.p); } return uvOpen(c.p, c.k, c.x - pdaT(c.p), c.x - pdaT(c.p), c.dbl ? "dbl" : "menu"); } });
   reg({ id: "chrom.uvAvgSel", group: "extract", views: ["chrom"], visible: /** @param {any} c */ c => c.p.kind === "pda", available: /** @param {any} c */ c => !!c.p.sel, name: () => T("ctx.uv.avgSel"),
     run: /** @param {any} c */ c => uvOpen(c.p, c.k, c.p.sel[0] - pdaT(c.p), c.p.sel[1] - pdaT(c.p)) });
+  // UV peak purity (dad-purezza.js, lazy): the integration under the pointer, else the selected one, else the dragged range
+  /** @param {any} c @returns {number[] | null} */
+  const purRange = c => { const it = (c.p.ints || []).find((/** @type {any} */ i) => c.x >= iLo(i) && c.x <= iHi(i)) || (c.p.ints || []).find((/** @type {any} */ i) => i.id === c.p.isel); return it ? [iLo(it), iHi(it)] : c.p.sel ? [c.p.sel[0], c.p.sel[1]] : null; };
+  reg({ id: "chrom.uvPurity", group: "extract", views: ["chrom"], visible: /** @param {any} c */ c => c.p.kind === "pda", available: /** @param {any} c */ c => !!purRange(c), name: () => T("ctx.uv.purity"), tip: () => T("uvpur.menu.tip"),
+    run: /** @param {any} c */ c => { const r = purRange(c); if (r) loadScript("m:dad-purezza.js").then(() => window.DADPUR.open(c.k, r[0] - pdaT(c.p), r[1] - pdaT(c.p), pdaT(c.p))); } });
   reg({ id: "chrom.wl", group: "xic", views: ["chrom"], visible: /** @param {any} c */ c => c.p.kind === "pda", shortcut: { key: "x", where: "chart", label: "scorc.wl" }, name: () => T("ctx.chrom.wl"), run: /** @param {any} c */ c => wlOpen(c.p) });
   reg({ id: "chrom.xic", group: "xic", views: ["chrom"], visible: /** @param {any} c */ c => c.p.kind !== "pda" && !(window.SIMUI && SIMUI.ions(c.p).length), shortcut: { key: "x", where: "chart", label: "scorc.xic" }, name: () => T("ctx.chrom.xic"), run: /** @param {any} c */ c => openXic(null, { after: c.p }) });
   // the one entry of the XIC dialog outside a chart: the hint of the panel bar, key X in the Data view, Search (barra.js); available only with scan data

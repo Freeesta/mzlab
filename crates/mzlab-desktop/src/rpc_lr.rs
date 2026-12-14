@@ -55,6 +55,15 @@ impl State {
         Ok(Answer::Text(mzlab_core::itemroutes::pda_subtract(&mut m, &db, &o, v)?))
     }
 
+    /// `lr_pda_purity`: `itemroutes::pda_purity` of the file `name` over `rt0..rt1`; a missing `nm0`/`nm1` is every wavelength, `set` the parameters as JSON.
+    fn pda_purity(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
+        let g = |k: &str| p[k].as_f64().unwrap_or(f64::NAN);
+        let name = p["name"].as_str().unwrap_or("").split('#').next().unwrap_or("");
+        let (mut m, _, _) = self.chroms(eng, name)?;
+        let r = mzlab_core::itemroutes::pda_purity(&mut m, g("rt0"), g("rt1"), g("nm0"), g("nm1"), p["set"].as_str().unwrap_or(""))?;
+        Ok(Answer::Text(r))
+    }
+
     /// `lr_pda_peaks`: `Routes::pda_peaks_item` of the file `name`; a missing `nm0`, `nm1` or `offset` is the total trace / the delay the engine estimates.
     fn pda_peaks(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -326,7 +335,7 @@ impl State {
                 let (a, b) = (p["rt0"].as_f64().unwrap_or(f64::NAN), p["rt1"].as_f64().unwrap_or(f64::NAN));
                 text(if op == "lr_pda_propose" { mzlab_core::itemroutes::pda_propose(&mut m, a, b) } else { mzlab_core::itemroutes::pda_spectrum(&mut m, a, b) }?)
             }
-            "lr_pda_sub" => self.pda_sub(eng, p),
+            "lr_pda_sub" => self.pda_sub(eng, p), "lr_pda_purity" => self.pda_purity(eng, p),
             "lr_pda_peaks" => self.pda_peaks(eng, p), "lr_pda_uv" => self.pda_uv(eng, p),
             "lr_delay" => {
                 let name = s("name").split('#').next().unwrap_or("");
