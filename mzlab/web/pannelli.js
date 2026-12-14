@@ -868,12 +868,14 @@ const fmt2 = (/** @type {number | string} */ v) => String(+(+v).toFixed(2));
 /** @param {number | string} v @param {Pannello | null} [p] @param {number} [lv] */
 const fmz = (v, p, lv = 1) => String(rh(v, mzd(p, lv)));  // 363.8, 364 (no trailing zeros)
 // THE tool that extracts an ion (XIC). The student gives ONE m/z value, or the NEUTRAL formula plus the adduct; at unit resolution the window is
-// [n - XIC_BELOW, n + XIC_ABOVE] around the nearest integer n of that m/z (HR: ppm, hr.js). Every way to create an XIC (XIC button, warning when integrating from a TIC,
+// the unit cell [n - XIC_BELOW, n + 1 - XIC_BELOW] of the spectrum peaks (specpeaks.rs, peaks.py) that holds that m/z (HR: ppm, hr.js). Every way to create an XIC (XIC button, warning when integrating from a TIC,
 // right click on a chromatogram, on a spectrum, on the RT-m/z map, Calcolatrice, Disegno) opens this window, possibly pre-filled:
 //   pre = { mz, obs }   one m/z value (obs = an OBSERVED centroid)   pre = { formula, adduct }
 const TIP_DELAY = 850;   // ms before the label of a button appears (one value for the whole program)
-const XIC_BELOW = 0.2, XIC_ABOVE = 0.3;  // 264 -> 263.8..264.3, clicked or typed alike (_obs is kept for the callers): n-1 and n+1 stay out
-const xicWin = (/** @type {number} */ v, /** @type {any} */ _obs) => { const n = rh(v, 0); return [rh(n - XIC_BELOW, 1), rh(n + XIC_ABOVE, 1)]; };
+// 264 and 264.31 -> 263.8..264.8, clicked or typed alike (_obs is kept for the callers): the XIC of a peak sums every centroid the spectrum merged into it.
+// A narrower window (n + 0.3, until Dec 2026) cut the centroids of an instrument about +0.3 Da off in every other scan: a comb with false zeros.
+const XIC_BELOW = 0.2;
+const xicWin = (/** @type {number} */ v, /** @type {any} */ _obs) => { const n = Math.floor(v + XIC_BELOW); return [rh(n - XIC_BELOW, 1), rh(n + 1 - XIC_BELOW, 1)]; };
 /** @type {Bag | null} */
 let XIC_LAST = null;  // the last ion the student asked for ({mz} or {formula, adduct}): the window opens with it, still editable
 // Right click on a spectrum peak: the XIC appears at once (default unit window, no dialog); the window changes from the XIC header.

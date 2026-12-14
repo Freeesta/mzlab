@@ -39,7 +39,7 @@ try:
                 hover(14.38, mz)
                 L = pg.evaluate(f"({M}._mz.lbls||[]).map(l=>({{...l}}))"); W = pg.evaluate(f"{M}._mz.sp.getBoundingClientRect().width"); gd = pg.evaluate(f"{M}._mz.gd")
                 cur = [l for l in L if l.get("cur")]; assert len(cur) == 1, (mz, L)
-                c = cur[0]; cen = pg.evaluate(f"Math.round({M}._mz.hov.mz)+0.3")                 # one pixel is more than a dalton: the label is a peak of the XIC window of the sight (round(m/z)+0.3 +- 0.5)
+                c = cur[0]; cen = pg.evaluate(f"Math.floor({M}._mz.hov.mz+0.2)+0.3")                 # one pixel is more than a dalton: the label is a peak of the XIC window of the sight (the unit cell floor(m/z+0.2)+0.3 +- 0.5, as xicWin)
                 assert abs(float(c["t"]) - cen) <= 0.55, (c["t"], cen, mz)
                 assert pg.evaluate(f"{M}._mz.spec.mz.some(m=>Math.abs(m-{float(c['t'])})<0.06)"), ("the label is a peak of the spectrum", c["t"])
                 assert c["x"] >= 0 and c["x"] + c["w"] <= W, ("clipped at the edge", c, W)

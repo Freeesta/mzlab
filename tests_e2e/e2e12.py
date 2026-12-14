@@ -52,7 +52,7 @@ with sync_playwright() as p:
         # XIC panel with a chosen window, then auto + manual integration on a chosen file
         open_xic(pg); pg.fill("#xic-mz", "364"); pg.click("#xic-go"); ready(pg)
         xi = pg.evaluate("E.panels.findIndex(p=>p.type==='xic')"); xp = pg.locator('.pnl.xic').first
-        assert pg.evaluate(f"E.panels[{xi}].traces[0].w") == 0.25
+        assert pg.evaluate(f"E.panels[{xi}].traces[0].w") == 0.5
         bar(pg, ".pnl.xic", "iauto"); assert shown(pg, ".pnl.xic", "intf")
         xbox = xp.locator("canvas").bounding_box(); xx = pg.evaluate(f"E.panels[{xi}]._a.X(14.33)")
         bar_pick(pg, ".pnl.xic", "intf", value="all"); pg.mouse.click(xbox["x"] + xx, xbox["y"] + 120); pg.wait_for_timeout(600)
@@ -67,11 +67,11 @@ with sync_playwright() as p:
         bar(pg, ".pnl.xic", "iman")
         # header: only the m/z range; quick file chooser; RT readout bottom right; clear integrations
         xp.locator('[data-a=cpar]').click()      # the m/z edges live in «Range»
-        assert xp.locator('[data-o=xlo]').input_value() == "363.8" and xp.locator('[data-o=xhi]').input_value() == "364.3" and xp.locator('#xic-q, [data-o=tol]').count() == 0
+        assert xp.locator('[data-o=xlo]').input_value() == "363.8" and xp.locator('[data-o=xhi]').input_value() == "364.8" and xp.locator('#xic-q, [data-o=tol]').count() == 0
         ready(pg)      # a redraw of the header still in flight would replace the typed fields (seen on a slow runner)
-        xp.locator('[data-o=xlo]').fill("363,9"); xp.locator('[data-o=xlo]').press("Enter")      # the upper edge keeps 364.3: filling it again fires no change, so the pair would wait for a blur
-        wait_for_js(pg, f"Math.abs(E.panels[{xi}].traces[0].w - 0.2) < 0.011", 15000)
-        tw = pg.evaluate(f"[E.panels[{xi}].traces[0].mz, E.panels[{xi}].traces[0].w]"); assert abs(tw[0] - 364.1) < 0.011 and abs(tw[1] - 0.2) < 0.011, tw
+        xp.locator('[data-o=xlo]').fill("363,9"); xp.locator('[data-o=xlo]').press("Enter")      # the upper edge keeps 364.8: filling it again fires no change, so the pair would wait for a blur
+        wait_for_js(pg, f"Math.abs(E.panels[{xi}].traces[0].w - 0.45) < 0.011", 15000)
+        tw = pg.evaluate(f"[E.panels[{xi}].traces[0].mz, E.panels[{xi}].traces[0].w]"); assert abs(tw[0] - 364.35) < 0.011 and abs(tw[1] - 0.45) < 0.011, tw
         nv = pg.evaluate("tabFiles().filter(f=>f.vis).length")
         xp.locator('.fcount').click(); pg.wait_for_timeout(200); assert pg.locator("#fpop input").count() == pg.evaluate("tabFiles().length")
         pg.locator("#fpop input").first.uncheck(); pg.wait_for_timeout(1200); assert pg.evaluate("tabFiles().filter(f=>f.vis).length") == nv - 1

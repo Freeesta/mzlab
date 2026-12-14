@@ -1,6 +1,6 @@
 """XIC panel (low resolution): the «m/z from / to» fields of the «Range» popover (not the title row) take ABSOLUTE m/z edges, keep what was typed and extract that window, whichever edge is
 written first; bad input is refused with a calm note and the old edges back, Esc drops a half-written pair; undo, redo and a reload keep the edges;
-a clicked peak gets the default window [n-0.2, n+0.3] around its nearest integer n, and the popover fits an iPad-wide window. A range typed in «Extract ions»
+a clicked peak gets the default window [n-0.2, n+0.8], the cell that holds it, and the popover fits an iPad-wide window. A range typed in «Extract ions»
 («250.8-251.5») is that window, never an m/z shifted below zero."""
 # covers: mzlab/web/xic-bordi.js, mzlab/web/campi.js, mzlab/web/xic-nomi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -72,7 +72,7 @@ try:
         def several():
             pg.evaluate(f"xicDirect(300.4, null, {X})"); frames(pg, 4); ready(pg)
             assert pg.evaluate(f"{X}.traces.length") == 2
-            assert edges(pg, 1) == [299.8, 300.3] and pg.evaluate(f"{X}.traces[1].label") == "m/z 299.8\u2013300.3", (edges(pg, 1), pg.evaluate(f"{X}.traces[1].label"))
+            assert edges(pg, 1) == [299.8, 300.8] and pg.evaluate(f"{X}.traces[1].label") == "m/z 299.8\u2013300.8", (edges(pg, 1), pg.evaluate(f"{X}.traces[1].label"))
             pg.select_option("#dpanels .pnl.xic .hd [data-o=xt]", "1"); frames(pg, 2)
             write(pg, "xlo", "299.9", "Tab"); write(pg, "xhi", "300.5", "Enter")
             assert edges(pg, 1) == [299.9, 300.5], edges(pg, 1)
