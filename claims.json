@@ -59,22 +59,6 @@
       "tools/tipi/moduli.json"
     ]
   },
-  "SEARCH-MDF-ROW": {
-    "branch": "claude/search-mdf-4740",
-    "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
-    "expires": 1797269102,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/search_box/calc.rs",
-      "crates/mzlab-core/src/search_box/calc_tests.rs",
-      "crates/mzlab-core/src/search_box/series.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js",
-      "tools/moduli/calc.toml",
-      "tools/moduli/search.toml"
-    ]
-  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
