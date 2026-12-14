@@ -1,7 +1,7 @@
 // @ts-check
 // @ts-strict
 // Brackets of a partial structure (a piece with a change whose position is unknown, «+O -H2»): square brackets around a set of points, the delta at the upper
-// right (the lower right is where the editors write formula and mass), and optional dashed bonds (an attachment to «any atom of the ring»). Pure SVG drawing,
+// right (the lower right is where the editors write formula and mass), optional dashed bonds, and the variable bond of a substituent on «any ring atom». Pure SVG drawing,
 // no editor behind it: the Disegno tab draws it over Ketcher (disegno-parziali.js) and mzFinder can draw the same on its own structures. Coordinates are in the
 // units of the SVG that receives the group.
 
@@ -40,19 +40,22 @@ export function drawBrackets(/** @type {Element} */ g, /** @type {Pt[]} */ pts, 
 }
 
 /**
- * A multicentre attachment (the substituent on «any of these atoms», V3000 ENDPTS): a dashed bond from the substituent atom `sub` to the centre of the
- * candidate atoms `ends`, and a small open circle on each candidate. Returns the group made (class «mz-multicentro»); nothing with fewer than two candidates.
+ * A multicentre attachment (the substituent on «any of these atoms», V3000 ENDPTS), drawn as ChemDraw's variable bond: a plain bond from the substituent atom
+ * `sub` into the ring, to `o.centre` (the ring centre; the centre of `ends` when not given), and, when the candidates are only some of the ring atoms
+ * (`o.circles`), a small open circle on each of them. `o.gap` leaves the label of the substituent free; `o.width` matches the editor's bonds. Returns the group made (class «mz-multicentro»);
+ * nothing with fewer than two candidates.
  * @returns {SVGGElement | null}
  */
-export function drawMulticenter(/** @type {Element} */ g, /** @type {Pt} */ sub, /** @type {Pt[]} */ ends, /** @type {{ color?: string, r?: number }} */ o = {}) {
+export function drawMulticenter(/** @type {Element} */ g, /** @type {Pt} */ sub, /** @type {Pt[]} */ ends, /** @type {{ color?: string, r?: number, centre?: Pt, circles?: boolean, gap?: number, width?: number }} */ o = {}) {
   if (ends.length < 2) return null;
   const doc = g.ownerDocument, color = o.color || "#3b3b3b", r = o.r || 4, f = (/** @type {number} */ v) => v.toFixed(1);
-  const cx = ends.reduce((s, p) => s + p.x, 0) / ends.length, cy = ends.reduce((s, p) => s + p.y, 0) / ends.length;
+  const c = o.centre || { x: ends.reduce((s, p) => s + p.x, 0) / ends.length, y: ends.reduce((s, p) => s + p.y, 0) / ends.length };
+  const l = Math.hypot(c.x - sub.x, c.y - sub.y) || 1, k = Math.min(o.gap || 0, l / 2) / l, s0 = { x: sub.x + (c.x - sub.x) * k, y: sub.y + (c.y - sub.y) * k };
   const grp = /** @type {SVGGElement} */ (doc.createElementNS(NS, "g"));
-  grp.setAttribute("class", "mz-multicentro"); grp.setAttribute("fill", "none"); grp.setAttribute("stroke", color); grp.setAttribute("stroke-width", "1.4");
-  const add = (/** @type {string} */ tag, /** @type {Record<string, string>} */ at) => { const e = doc.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); grp.appendChild(e); };
-  add("line", { x1: f(sub.x), y1: f(sub.y), x2: f(cx), y2: f(cy), "stroke-dasharray": "4 3" });
-  for (const p of ends) add("circle", { cx: f(p.x), cy: f(p.y), r: String(r) });
+  grp.setAttribute("class", "mz-multicentro"); grp.setAttribute("fill", "none"); grp.setAttribute("stroke", color); grp.setAttribute("stroke-width", String(o.width || 1.4));
+  const add = (/** @type {string} */ tag, /** @type {Record<string, string>} */ at) => { const e = doc.createElementNS(NS, tag); for (const [k2, v] of Object.entries(at)) e.setAttribute(k2, v); grp.appendChild(e); };
+  add("line", { x1: f(s0.x), y1: f(s0.y), x2: f(c.x), y2: f(c.y), "stroke-linecap": "round" });
+  if (o.circles !== false) for (const p of ends) add("circle", { cx: f(p.x), cy: f(p.y), r: String(r) });
   g.appendChild(grp);
   return grp;
 }

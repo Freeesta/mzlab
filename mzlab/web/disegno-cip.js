@@ -4,6 +4,7 @@
 // their atoms. A note says that mass spectrometry cannot tell these stereoisomers apart: the labels describe the drawing, not a sample.
 import { ask, ketcher, message } from "./disegno-verifica.js";
 import { molfileOf } from "./disegno-molfile.js";
+import { variablesOf } from "./disegno-variabile.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
 let on = false, timer = 0, run = 0, listening = false;
@@ -33,6 +34,8 @@ export async function cipNow() {
     if (me !== run || !on) return null;
     list.textContent = "";
     if (!ids.length) { status.textContent = t("draw.cip.empty"); return null; }
+    if (variablesOf(K).length) { status.textContent = t("draw.var.why"); return null; }   // R/S and E/Z of a drawing whose substituent has no fixed place
+
     const r = JSON.parse(await ask(JSON.stringify({ molfile: molfileOf(st, ids, undefined, () => true) }), "cip"));
     if (me !== run || !on) return null;
     const name = (/** @type {number} */ i) => (st.atoms.get(ids[i]).label || "") + (i + 1);

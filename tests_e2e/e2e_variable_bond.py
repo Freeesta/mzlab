@@ -1,0 +1,119 @@
+"""Drawing: variable bond on a ring (button of the left bar, disegno-variabile.js). With the tool on, a click inside a ring adds a C bonded to a ring atom
+that still has an H, plus the multicentre data S-group «MZLAB_ENDPTS» on the ring atoms with an H (an aromatic N without H is not a candidate); the bond
+is drawn from the substituent to the ring centre (no circles: every free position) and Ketcher's real bond stays hidden. Formula and nominal mass count the
+substituent in place of one H (toluene + variable OH = C7H8O, 108: +O, not +OH). Position-dependent things are grey with the reason: the predicted
+properties, «Copy SMILES» of the menu and MOL/SDF in the export dialog. A drag on the substituent or ←/→ turn it around the ring (formula unchanged);
+TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; Esc turns the tool off; a ring with no H left is refused.
+Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
+# covers: mzlab/web/disegno-variabile.js, mzlab/web/disegno-parziali.js, mzlab/web/parentesi.js, mzlab/web/disegno-barra.js, mzlab/web/disegno-menu.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "static", "wasm-feat", "manifest.json")):
+    print("SKIP site/static/wasm-feat is missing (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+r = Run(port=8993, wd="/tmp/wd_variable_bond")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
+        pg.click("#nav [data-v=draw]")
+        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_timeout(800)
+        KJ = "document.querySelector('#kframe').contentWindow.ketcher"
+        FD = "document.querySelector('#kframe').contentDocument"
+        LABELS = f"[...{FD}.querySelectorAll('svg g[id$=labels] text')].map(t=>t.textContent).join(' | ')"
+        VARS = f"(()=>{{const o=[];{KJ}.editor.struct().sgroups.forEach(s=>{{if(s.type==='DAT'&&s.data.fieldName==='MZLAB_ENDPTS')o.push([...s.atoms])}});return o}})()"
+        def page_pt(x, y):                                                # Ketcher coordinates -> page pixels
+            return pg.evaluate(f"""(()=>{{const K={KJ},R=K.editor.render,o1=R.page2obj({{clientX:0,clientY:0}}),o2=R.page2obj({{clientX:100,clientY:100}}),f=document.querySelector('#kframe').getBoundingClientRect();
+              return [f.left+({x}-o1.x)*100/(o2.x-o1.x),f.top+({y}-o1.y)*100/(o2.y-o1.y)]}})()""")
+        def ring_centre(ids):
+            return pg.evaluate(f"(()=>{{const st={KJ}.editor.struct(),a={ids}.map(i=>st.atoms.get(i).pp);return [a.reduce((s,p)=>s+p.x,0)/a.length,a.reduce((s,p)=>s+p.y,0)/a.length]}})()")
+        def atom(i):
+            return pg.evaluate(f"(()=>{{const a={KJ}.editor.struct().atoms.get({i}).pp;return [a.x,a.y]}})()")
+        def load(smi):
+            pg.evaluate(f"{KJ}.setMolecule('{smi}')"); pg.wait_for_timeout(1200)
+        def tool_on():
+            if pg.evaluate(f"{FD}.querySelector('#tp-bar [data-tp=variable]').getAttribute('aria-pressed')") != "true":
+                pg.frame_locator("#kframe").locator("#tp-bar [data-tp=variable]").click()
+        def button():
+            b = pg.frame_locator("#kframe").locator("#tp-bar [data-tp=variable]")
+            assert b.count() == 1 and b.get_attribute("aria-haspopup") is None, "no plain button"
+            assert "Variable bond" in (b.get_attribute("title") or ""), b.get_attribute("title")
+            box = b.bounding_box(); assert box["width"] >= 24 and box["height"] >= 24, box
+            b.click(); assert b.get_attribute("aria-pressed") == "true"
+        step("the left bar has a «Variable bond» toggle button", button)
+        load("Cc1ccccc1")                                                  # toluene: atom 0 = CH3, 1..6 the ring
+        def add():
+            tool_on(); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); ax, ay = atom(4)
+            x, y = page_pt(cx + (ax - cx) * 0.5, cy + (ay - cy) * 0.5)    # inside the ring, toward atom 4 (para to CH3)
+            pg.mouse.click(x, y)
+            wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
+            v = pg.evaluate(VARS)[0]; n = pg.evaluate(f"{KJ}.editor.struct().atoms.size")
+            assert n == 8 and len(v) == 6 and 7 in v and 1 not in v, (n, v)   # 5 ring CH + the new C; the C-CH3 ring atom is no candidate
+            wait_for_js(pg, f"!!{FD}.querySelector('#mz-parziali .mz-multicentro line')", timeout=5000)
+            assert pg.evaluate(f"{FD}.querySelectorAll('#mz-parziali .mz-multicentro circle').length") == 0
+            hidden = pg.evaluate(f"""(()=>{{const K={KJ},st=K.editor.struct();let id=-1;st.bonds.forEach((b,k)=>{{if(b.begin===7||b.end===7)id=k}});
+              const ps=K.editor.render.ctab.bonds.get(id).visel.paths;return ps.length>0&&ps.every(p=>(p.node||p[0]).style.visibility==='hidden')}})()""")
+            assert hidden, "the real bond is drawn"
+        step("a click inside a ring adds the variable bond (candidates = ring atoms with an H, real bond hidden)", add)
+        def formula():
+            wait_for_js(pg, f"/C8H10/.test({LABELS}) && /106/.test({LABELS})", timeout=8000)      # + CH2 in place of an H
+            pg.evaluate(f"""(async()=>{{const K={KJ},j=JSON.parse(await K.getKet());const m=j[Object.keys(j).find(k=>j[k]&&j[k].type==='molecule')];m.atoms[7].label='O';await K.setMolecule(JSON.stringify(j))}})()""")
+            wait_for_js(pg, f"/C7H8O/.test({LABELS}) && /108/.test({LABELS})", timeout=8000)      # cresol: toluene 92 + O
+            assert pg.evaluate(f"{VARS}.length") == 1
+        step("formula and mass: the substituent takes the place of one H (+O, not +OH)", formula)
+        def props():
+            pg.evaluate(f"{KJ}.editor.selection({{atoms:[0,1,2,3,4,5,6,7]}})")
+            wait_for_js(pg, "/position of the variable bond is unknown/.test(document.querySelector('#prop-body').textContent)", timeout=15000)
+            assert "C7H8O" in pg.inner_text("#prop-body") and pg.locator("#prop-body td.muted").count() == 4, pg.inner_text("#prop-body")
+            pg.evaluate(f"{KJ}.editor.selection(null)")
+        step("predicted properties: grey, with the reason", props)
+        def menu():
+            x, y = page_pt(*atom(7))
+            pg.evaluate("""([x,y])=>{const f=document.querySelector('#kframe'),r=f.getBoundingClientRect(),d=f.contentDocument,cx=x-r.left,cy=y-r.top;
+              (d.elementFromPoint(cx,cy)||d.body).dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:cx,clientY:cy}))}""", [x, y])
+            row = pg.locator("#ctx [data-row=copy-smiles]"); row.wait_for(state="visible", timeout=8000)
+            tip = row.get_attribute("title") or row.get_attribute("data-tip") or ""                 # tooltip.js moves a hovered title to data-tip
+            assert row.get_attribute("aria-disabled") == "true" and "unknown" in tip and "(" not in row.inner_text(), (tip, row.inner_text())   # no SMILES of one isomer
+            pg.keyboard.press("Escape")
+        step("«Copy SMILES» of the menu is grey with the reason", menu)
+        def export():
+            pg.click("#ex-open"); pg.wait_for_selector("#ex-dlg[open]")
+            assert pg.evaluate("[...document.querySelectorAll('#ex-fmt option')].filter(o=>o.disabled).map(o=>o.value).sort().join()") == "mol,sdf"
+            pg.click("#ex-cancel")
+        step("MOL and SDF are grey in the export dialog", export)
+        def partial():
+            o = pg.evaluate("TPDraw.partial()")
+            assert o["positionUnknown"] is True and o["level"] == 3 and "ENDPTS=(5 " in o["molfile"] and "ATTACH=ANY" in o["molfile"], o
+        step("TPDraw.partial(): positionUnknown and V3000 with ENDPTS", partial)
+        def turn():
+            tool_on(); before = atom(7); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); d0 = ((before[0] - cx) ** 2 + (before[1] - cy) ** 2) ** 0.5
+            sx, sy = page_pt(*before); tx, ty = page_pt(cx + (cx - before[0]), cy + (cy - before[1]))   # to the other side of the ring
+            pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move((sx + tx) / 2 + 30, (sy + ty) / 2, steps=5); pg.mouse.move(tx, ty, steps=5); pg.mouse.up()
+            wait_for_js(pg, f"(()=>{{const st={KJ}.editor.struct(),a=st.atoms.get(7).pp,r=[1,2,3,4,5,6].map(i=>st.atoms.get(i).pp),x=r.reduce((s,p)=>s+p.x,0)/6,y=r.reduce((s,p)=>s+p.y,0)/6;return Math.hypot(a.x-x-({before[0]-cx}),a.y-y-({before[1]-cy}))>1}})()", timeout=8000)   # moved relative to the ring (setMolecule may shift the whole drawing)
+            cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); after = atom(7); d = ((after[0] - cx) ** 2 + (after[1] - cy) ** 2) ** 0.5
+            assert abs(d - d0) < 0.05, (d, d0)                                                    # same distance from the centre: it turned
+            wait_for_js(pg, f"/C7H8O/.test({LABELS}) && {VARS}.length === 1", timeout=8000)
+            pos = atom(7); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); pg.keyboard.press("ArrowRight")
+            wait_for_js(pg, f"(()=>{{const st={KJ}.editor.struct(),a=st.atoms.get(7).pp,r=[1,2,3,4,5,6].map(i=>st.atoms.get(i).pp),x=r.reduce((s,p)=>s+p.x,0)/6,y=r.reduce((s,p)=>s+p.y,0)/6;return Math.hypot(a.x-x-({pos[0]-cx}),a.y-y-({pos[1]-cy}))>0.5}})()", timeout=8000)
+        step("a drag or ←/→ turn the substituent around the ring", turn)
+        def pyridine():
+            load("c1ccncc1"); tool_on(); cx, cy = ring_centre([0, 1, 2, 3, 4, 5])
+            x, y = page_pt(cx + 0.3, cy); pg.mouse.click(x, y)
+            wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
+            v = pg.evaluate(VARS)[0]; assert len(v) == 6 and 3 not in v, v                  # the N has no H: 5 CH + the new C
+        step("an aromatic N without H is not a candidate", pyridine)
+        def full():
+            load("Cc1c(C)c(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 4, 6, 8, 10])
+            x, y = page_pt(cx, cy); pg.mouse.click(x, y); pg.wait_for_timeout(1200)
+            assert pg.evaluate(f"{VARS}.length") == 0
+        step("a ring with no H left is refused", full)
+        def esc():
+            pg.keyboard.press("Escape")
+            assert pg.evaluate(f"{FD}.querySelector('#tp-bar [data-tp=variable]').getAttribute('aria-pressed')") == "false"
+        step("Esc turns the tool off", esc)
+finally:
+    r.close()
+r.report()
+for s in steps: print(" ", s)

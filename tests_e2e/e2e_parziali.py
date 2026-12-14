@@ -3,7 +3,7 @@ parentesi.js over the canvas; on the brackets the menu gives formula, mass and m
 the label under the structure counts the delta too (formula and nominal mass of structure + Δ, the same values as the bracket's menu line); the delta shows once,
 also after a selection change; a click on the bracket line picks it, Delete removes it and undo brings it back; right click on the line offers «Remove brackets»;
 TPDraw.smiles() has no CXSMILES «|…|» and TPDraw.partial() gives {smiles, delta, level: 3, info: formula and m/z with the delta}; «Remove brackets» takes them away. Multicentre: ring atoms +
-the substituent atom selected, «Attached to one of these atoms» = dashed bond to the centre and circles on the candidates, and TPDraw.partial() gives
+the substituent atom selected, «Attached to one of these atoms» = a bond into the ring and circles on the candidates, and TPDraw.partial() gives
 positionUnknown and a V3000 with a «*» atom and ENDPTS ... ATTACH=ANY.
 Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-frammenti.js, mzlab/web/disegno-parziali.js, mzlab/web/disegno-molfile.js, mzlab/web/parentesi.js
@@ -122,16 +122,16 @@ try:
             menu_on_atom(6); pg.locator("#ctx div", has_text="Attached to one of these atoms").first.click()
             pg.evaluate(f"{KJ}.editor.selection(null)")
             pg.wait_for_function("document.querySelector('#kframe').contentDocument.querySelectorAll('#mz-parziali .mz-multicentro circle').length === 3", timeout=8000)
-            assert pg.evaluate("!!document.querySelector('#kframe').contentDocument.querySelector('#mz-parziali .mz-multicentro line[stroke-dasharray]')"), "no dashed bond"
+            assert pg.evaluate("!!document.querySelector('#kframe').contentDocument.querySelector('#mz-parziali .mz-multicentro line')"), "no bond into the ring"
             o = call("TPDraw.partial()"); mf = o["molfile"]
             assert o["positionUnknown"] is True and o["level"] == 3 and o["delta"] == "", o
             lines = mf.split("\n")
             assert "M  V30 COUNTS 10 9 0 0 0" in mf and any(l.split()[3:4] == ["*"] for l in lines if l.startswith("M  V30 ")), mf
             assert any("ENDPTS=(3 " in l and l.endswith("ATTACH=ANY") for l in lines), mf
-        step("multicentre: dashed bond, circles on the candidates, V3000 with ENDPTS", multi)
+        step("multicentre: bond into the ring, circles on the candidates, V3000 with ENDPTS", multi)
         def multi_svg():
-            t = svg_text(); assert 'class="mz-multicentro"' in t and t.count("<circle") >= 3 and "stroke-dasharray" in t, t[:300]
-        step("exported SVG has the dashed attachment", multi_svg)
+            t = svg_text(); assert 'class="mz-multicentro"' in t and t.count("<circle") >= 3 and "<line" in t, t[:300]
+        step("exported SVG has the variable attachment", multi_svg)
         def multi_off():
             for i in range(10):
                 pg.keyboard.press("Escape"); menu_on_atom(6)

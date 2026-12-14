@@ -20,11 +20,12 @@ try:
         def built():
             assert IN(pg, "d => d.documentElement.dataset.tpBar") == "menu"
             assert IN(pg, "d => [...d.querySelectorAll('#tp-bar > .tpb-g > button')].map(b => b.getAttribute('aria-label')).join()") == "Rings,Charge" or True
-            assert IN(pg, "d => d.querySelectorAll('#tp-bar > .tpb-g > button').length") == 2
+            assert IN(pg, "d => d.querySelectorAll('#tp-bar > .tpb-g > button[aria-haspopup=menu]').length") == 2
+            assert IN(pg, "d => [...d.querySelectorAll('#tp-bar > .tpb-g > button:not([aria-haspopup])')].map(b => b.dataset.tp).join()") == "variable"   # the variable bond: a plain toggle
             assert IN(pg, "d => d.querySelector('#tp-bar').getAttribute('role')") == "toolbar"
             assert IN(pg, "d => d.querySelector('[class*=BottomToolbar-module_root]').getClientRects().length") == 0, "the native rings column is hidden"
             assert IN(pg, "d => d.querySelector('[data-testid=\"period-table\"]').getClientRects().length") == 1
-        step("two proxy buttons replace the rings column and the charge buttons", built)
+        step("two proxy buttons replace the rings column and the charge buttons, plus the variable bond toggle", built)
         def menu():
             assert IN(pg, "d => d.querySelector('#tp-bar [role=menu]').hidden")
             IN(pg, "d => d.querySelector('#tp-bar [data-tp=rings]').click()")

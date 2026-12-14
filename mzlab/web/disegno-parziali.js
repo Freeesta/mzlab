@@ -8,6 +8,7 @@
 // The export for mzFinder is {smiles, delta, level: 3} (level 3 of Schymanski: a generic class with many plausible isomers, never one structure), plus positionUnknown and the V3000.
 import { drawBrackets, drawMulticenter, bracketBox } from "./parentesi.js";
 import { loadWasm } from "./disegno-frammenti.js";
+import { look } from "./disegno-variabile.js";
 
 export const KEY = "MZLAB", KEY_M = "MZLAB_ENDPTS", ANY = "ANY";
 
@@ -118,8 +119,8 @@ export function multiMolfile(/** @type {any} */ K, /** @type {number[]} */ ids, 
   const f = (/** @type {number} */ v) => v.toFixed(4), A = /** @type {string[]} */ ([]), B = /** @type {string[]} */ ([]), drop = new Set(ms.map(m => m.bond));
   atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => A.push(`M  V30 ${k + 1} ${a.label} ${f(a.pp.x)} ${f(-a.pp.y)} 0 0${a.charge ? " CHG=" + a.charge : ""}`));
   st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) B.push(`${b.type >= 1 && b.type <= 4 ? b.type : 1} ${idx.get(b.begin)} ${idx.get(b.end)}`); });
-  for (const m of ms.filter(q => set.has(q.sub))) {
-    const pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;
+  for (const m0 of ms.filter(q => set.has(q.sub))) {
+    const m = { ...m0, ends: look(st, m0).ends.filter(i => set.has(i)) }, pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;   // only the atoms that can still take it
     A.push(`M  V30 ${n} * ${f(pts.reduce((s, p) => s + p.x, 0) / pts.length)} ${f(-pts.reduce((s, p) => s + p.y, 0) / pts.length)} 0 0`);
     B.push(`${st.bonds.get(m.bond).type || 1} ${n} ${idx.get(m.sub)} ENDPTS=(${m.ends.length} ${m.ends.map(i => idx.get(i)).join(" ")}) ATTACH=ANY`);
   }
@@ -175,25 +176,50 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
   if (!g) { g = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g"); g.id = "mz-parziali"; g.setAttribute("pointer-events", "none"); }
   svg.appendChild(g);
   g.textContent = "";
-  const st = K.editor.struct(), ps = partials(K), ms = multis(K), texts = new Set([...ps.map(p => p.delta), ...(ms.length ? [ANY] : [])]);
+  const st = K.editor.struct(), ps = partials(K), ms = multis(K), anyDat = [...st.sgroups.values()].some((/** @type {any} */ sg) => sg.type === "DAT" && sg.data && sg.data.fieldName === KEY_M);
+  const texts = new Set([...ps.map(p => p.delta), ...(anyDat ? [ANY] : [])]);   // «ANY» also of a variable bond whose substituent was deleted
   const at = (/** @type {number} */ i) => { const a = st.atoms.get(i); return { x: a.pp.x * sc, y: a.pp.y * sc }; };
   if (picked && !ps.some(p => keyOf(p.atoms) === picked)) picked = "";
   for (const p of ps) { const b = drawBrackets(g, p.atoms.filter(i => st.atoms.has(i)).map(at), { text: p.delta, pad: sc * 0.45 }); if (b && keyOf(p.atoms) === picked) { b.setAttribute("stroke-width", "2.8"); b.classList.add("mz-scelta"); } }
-  for (const m of ms) drawMulticenter(g, at(m.sub), m.ends.map(at), { r: sc * 0.12 });
-  hide = texts; hideDat(svg);
+  for (const m of ms) variable(g, st, m, at, sc);
+  if (ghost) { const q = ghost(); if (q) { const l = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line"); const a = { x: q.at.x * sc, y: q.at.y * sc }, c = { x: q.c.x * sc, y: q.c.y * sc };
+    Object.entries({ x1: a.x, y1: a.y, x2: c.x, y2: c.y, stroke: "#0b57d0", "stroke-width": "2", "stroke-dasharray": "5 4", class: "mz-var-ghost" }).forEach(([k, v]) => l.setAttribute(k, String(v))); g.appendChild(l); } }
+  hide = texts; anchors = new Set(ms.map(m => m.bond)); kRef = K; hideDat(svg);
   // Ketcher draws the DAT text again on a selection change or a zoom, with no change event: hidden again whenever it adds nodes, or «+O» shows twice
-  if (!watched.has(svg)) { watched.add(svg); new (/** @type {any} */ (svg.ownerDocument.defaultView).MutationObserver)(() => { if (hide.size) hideDat(svg); }).observe(svg, { childList: true, subtree: true }); }
+  if (!watched.has(svg)) { watched.add(svg); new (/** @type {any} */ (svg.ownerDocument.defaultView).MutationObserver)(() => { if (hide.size || anchors.size) hideDat(svg); }).observe(svg, { childList: true, subtree: true }); }
 }
 /** @type {Set<string>} */ let hide = new Set();
+/** @type {Set<number>} the real bonds of the variable bonds: Ketcher draws them, they stay hidden (the bond into the ring stands for them) */ let anchors = new Set();
+/** @type {any} */ let kRef = null;
+/** @type {(() => { at: { x: number, y: number }, c: { x: number, y: number } } | null) | null} preview of a variable bond being turned (disegno-variabile.js) */ let ghost = null;
+export const setGhost = (/** @type {typeof ghost} */ f) => { ghost = f; };
+/** draws the variable bond `m` in `g` (`at` = atom id → SVG point, `sc` = units per Ketcher unit) */
+function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Multi} */ m, /** @type {(i: number) => { x: number, y: number }} */ at, /** @type {number} */ sc, /** @type {{ x: number, y: number }} */ off = { x: 0, y: 0 }) {
+  const v = look(st, m), a = st.atoms.get(m.sub), labelled = a && a.label !== "C" || (a && a.charge) || (a && a.radical);
+  // the stroke of the editor's own bonds, so the bond into the ring looks like the others
+  const kb = (g.closest("svg") || g.ownerDocument).querySelector("path[stroke-width]:not(#mz-parziali *)"), w = kb ? parseFloat(kb.getAttribute("stroke-width") || "") : NaN, col = kb ? kb.getAttribute("stroke") : null;
+  drawMulticenter(g, at(m.sub), v.ends.map(at), { r: sc * 0.12, centre: { x: v.c.x * sc + off.x, y: v.c.y * sc + off.y }, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...(w > 0 && w < 6 ? { width: w } : {}), ...(col && /^#[0-9a-f]{3,6}$/i.test(col) ? { color: col } : {}) });
+}
 const watched = new WeakSet();
 /** hides Ketcher's own text of the deltas (ours is drawn by parentesi.js) */
 function hideDat(/** @type {SVGSVGElement} */ svg) {
+  if (kRef && anchors.size) { const rb = kRef.editor.render && kRef.editor.render.ctab && kRef.editor.render.ctab.bonds;
+    if (rb) anchors.forEach(id => { const v = rb.get(id), ps = v && v.visel && v.visel.paths; (ps || []).forEach((/** @type {any} */ p) => { const n = p && (p.node || p[0]); if (n && n.style.visibility !== "hidden") n.style.visibility = "hidden"; }); }); }
   svg.querySelectorAll("text").forEach(t => { if (!t.closest("#mz-parziali, #" + (typeof NOMI !== "undefined" ? NOMI.KEY("labels") : "qqq-labels"))) { const v = hide.has((t.textContent || "").trim()) ? "hidden" : ""; if (t.style.visibility !== v) t.style.visibility = v; } });
 }
 
-/** the .ket text without the data S-groups of the partial structures: the exported image gets their brackets from `addExportPartials`, not Ketcher's DAT text */
-export function ketWithoutPartials(/** @type {string} */ ket) {
+/**
+ * The .ket text without the data S-groups of the partial structures: the exported image gets their brackets from `addExportPartials`, not Ketcher's DAT text.
+ * With Ketcher `K`, the real bonds of the variable bonds go too (the image draws the bond into the ring instead).
+ */
+export function ketWithoutPartials(/** @type {string} */ ket, /** @type {any} */ K = null) {
   const j = JSON.parse(ket);
+  if (K) for (const m of multis(K)) {
+    const st = K.editor.struct(), b = st.bonds.get(m.bond), at = ketIndex(j, st, [b.begin, b.end]);
+    if (!at || at[0].mol !== at[1].mol) continue;
+    const mol = j[at[0].mol], x = at[0].idx, y = at[1].idx;
+    mol.bonds = (mol.bonds || []).filter((/** @type {any} */ q) => !((q.atoms[0] === x && q.atoms[1] === y) || (q.atoms[0] === y && q.atoms[1] === x)));
+  }
   for (const k of Object.keys(j)) if (j[k] && j[k].type === "molecule" && j[k].sgroups) j[k].sgroups = j[k].sgroups.filter((/** @type {any} */ s) => !(s.type === "DAT" && (s.fieldName === KEY || s.fieldName === KEY_M)));
   return JSON.stringify(j);
 }
@@ -217,7 +243,7 @@ export function addExportPartials(/** @type {any} */ K, /** @type {string} */ sv
     const b = bracketBox(pts, sc * 0.45), w = 13 * 0.6 * p.delta.length + 6;
     x0 = Math.min(x0, b.x0 - 4); y0 = Math.min(y0, b.y0 - 4); x1 = Math.max(x1, b.x1 + w); y1 = Math.max(y1, b.y1 + 4);
   }
-  for (const m of ms) drawMulticenter(g, at(m.sub), m.ends.map(at), { r: sc * 0.12 });
+  for (const m of ms) variable(g, st, m, at, sc, { x: off.ox, y: off.oy });
   const bg = [...doc.querySelectorAll("rect")].find(r => !r.closest("defs"));
   root.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   const pw = parseFloat(root.getAttribute("width") || ""), ph = parseFloat(root.getAttribute("height") || "");

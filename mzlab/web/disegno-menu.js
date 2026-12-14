@@ -57,8 +57,12 @@ export async function copyText(/** @type {string} */ text, /** @type {string} */
   return ok;
 }
 
+/** a grey row: reachable with the arrows, says why in its tooltip, does nothing */
+function dim(/** @type {HTMLElement} */ m, /** @type {string} */ text, /** @type {string} */ why) {
+  const e = ctxRow(m, text, () => {}, why); e.classList.add("dim"); e.setAttribute("aria-disabled", "true"); return e;
+}
 // Registry of the canvas menu. An entry: {id, when: "selection" | "whole" | "any", order, label: i18n key or (ctx) => text,
-// title?: key or (ctx) => text, show?: (ctx) => boolean, run: (ctx) => void} or, for rows computed at open time, {id, when, order, rows: async (ctx) => [{text, title?, id?, run}]} (id: the row's data-row, else the entry's);
+// title?: key or (ctx) => text, show?: (ctx) => boolean, why?: (ctx) => reason ("" = usable; else the row is grey with it), run: (ctx) => void} or, for rows computed at open time, {id, when, order, rows: async (ctx) => [{text, title?, id?, run}]} (id: the row's data-row, else the entry's);
 // a computed row with `sub: [{text, title?, id?, run}]` (and no run) opens a submenu of those rows.
 // ctx: {K, ev, sel, atoms (Set of atom ids), bonds (selected bond ids), whole (no selection), smiles, x, y, kbd}. Same id = replaced.
 /** @type {any[]} */
@@ -82,16 +86,17 @@ export async function menuFill(/** @type {any} */ m, /** @type {any} */ c) {
     if (c.blank && !r.blank) continue;                                   // an empty canvas: only the rows that say so (paste)
     if (r.when === "selection" ? c.whole : r.when === "whole" ? !c.whole : false) continue;
     try {
+      const why = r.why ? r.why(c) : "";                                 // a row that cannot act on this drawing: kept in place, grey, with the reason
       if (r.rows) {
         const rows = await r.rows(c); if (m._gen !== gen) return false;
         for (const it of rows) {
-          if (it.sub) { if (it.sub.length) ctxSub(m, it.text, it.sub, done, it.title).dataset.row = it.id || r.id; continue; }
-          ctxRow(m, it.text, () => { done(); if (it.run) it.run(); }, it.title).dataset.row = it.id || r.id;
+          if (it.sub && !why) { if (it.sub.length) ctxSub(m, it.text, it.sub, done, it.title).dataset.row = it.id || r.id; continue; }
+          (why ? dim(m, it.text, why) : ctxRow(m, it.text, () => { done(); if (it.run) it.run(); }, it.title)).dataset.row = it.id || r.id;
         }
         continue;
       }
       if (r.show && !r.show(c)) continue;
-      ctxRow(m, txt(r.label, c), () => { done(); r.run(c); }, txt(r.title, c)).dataset.row = r.id;
+      (why ? dim(m, txt(r.label, c), why) : ctxRow(m, txt(r.label, c), () => { done(); r.run(c); }, txt(r.title, c))).dataset.row = r.id;
     } catch (_) { /* this row is not offered */ }
   }
   return true;
