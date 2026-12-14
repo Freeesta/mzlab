@@ -50,6 +50,7 @@
   },
   "SEARCH-MDF-FIX": {
     "branch": "claude/mdf-trace-4740",
+    "checkout": "90147a4b51e243c3aed9a96cd424e852",
     "expires": 1797263543,
     "owner": "Claude",
     "paths": [
