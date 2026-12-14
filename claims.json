@@ -1,19 +1,4 @@
 {
-  "CLOUD-CLAIMS": {
-    "branch": "claude/cross-agent-89",
-    "checkout": "6121b164390d4789a9082e9c70f383eb",
-    "expires": 1797251660,
-    "owner": "Codex",
-    "paths": [
-      ".claude/settings.json",
-      "docs/agenti/pr-queue.md",
-      "tests/test_cloud_claims.py",
-      "tools/agent_checkpoint.py",
-      "tools/cloud_claims.py",
-      "tools/hook_pre_push.sh",
-      "tests/test_pr_digest.py"
-    ]
-  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "expires": 1797323427,
