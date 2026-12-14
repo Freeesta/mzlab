@@ -67,10 +67,9 @@ fn the_index_is_the_same_bytes_with_any_threads() {
 #[test]
 fn threads_that_are_not_a_count_are_a_usage_error() {
     for n in ["0", "x", "-2"] {
-        assert_eq!(
-            run(&["file", "index", "a.mzML", "--threads", n, "--cache", "c"]).code,
-            2,
-            "{n}"
-        );
+        let out = run(&["file", "index", "a.mzML", "--threads", n, "--cache", "c"]);
+        assert_eq!(out.code, 2, "{n}");
+        assert_eq!(out.error.unwrap().key, "err.cli.indexThreads");
+        assert!(out.stderr.contains("--threads needs"));
     }
 }

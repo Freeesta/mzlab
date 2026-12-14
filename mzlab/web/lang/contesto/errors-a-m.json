@@ -155,6 +155,8 @@
   "error.generic": "Error without its own text; {detail} = technical message from the engine.",
   "error.generic.native": "The command line and the app variant of the previous key; {detail} = technical message from the engine.",
   "err.cli.answer": "CLI error: an engine route answered in a shape the command cannot split; {route} = the route.",
+  "err.cli.indexThreads": "CLI file index usage error for a missing positive integer. Keep --threads literal.",
+  "note.cli.indexDecoders": "CLI progress before indexing. {count} is the maximum number of decoding threads.",
   "err.cli.usage": "Engine error message of a command line the CLI cannot use; {message} = what is wrong.",
   "err.manint.autoIons": "Error of the integrations table: the optional auto column group was asked together with the ion scale, which leaves it out.",
   "err.cli.file": "CLI error: a file cannot be read; {path} = the file.",
