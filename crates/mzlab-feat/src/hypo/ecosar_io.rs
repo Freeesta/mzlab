@@ -30,6 +30,7 @@ pub(super) const ID_NAMES: &[&str] = &[
 const SMILES: &[&str] = &["smiles", "canonicalsmiles", "structure"];
 
 fn quote(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\"").replace(['\n', '\r'], " "))
     } else {

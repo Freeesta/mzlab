@@ -4,8 +4,8 @@
 
 use crate::samples::{columns, samples_of, Sample};
 use crate::stat::{
-    compare, comparisons_from_design, kmd_json, layout_from_design, pca_json, write_stats,
-    StatsOpts,
+    compare, comparisons_from_design, fold_reinjections, kmd_json, layout_with, pca_json,
+    reinjection_bases, write_stats, StatsOpts,
 };
 use crate::store::{origin_from_meta, read_table};
 use crate::value_state::{area_states, cell_state, counts};
@@ -36,6 +36,17 @@ fn accepted_states(params: &[(String, Value)]) -> Result<u8> {
     }
 }
 
+/// The `reinjections` parameter: `leave_out` (default; a re-injection is not a replicate) or `mean` (one value per sample: the mean of its injections).
+fn reinjections_mean(params: &[(String, Value)]) -> Result<bool> {
+    match text(params, "reinjections").as_deref() {
+        None | Some("leave_out") => Ok(false),
+        Some("mean") => Ok(true),
+        Some(w) => Err(Error::new("error.stats.param")
+            .with("name", "reinjections")
+            .with("value", w)),
+    }
+}
+
 /// The `stat/1` text of the comparisons of `design` on `table`.
 pub fn stats_text(
     params: &[(String, Value)],
@@ -50,20 +61,26 @@ pub fn stats_text(
     }
     let cols = columns(&inputs, &samples_of(samples)?);
     let design = design::from_json(design)?;
-    let lay = layout_from_design(&cols, &design);
+    let mean = reinjections_mean(params)?;
+    let lay = layout_with(&cols, &design, mean);
+    let bases = reinjection_bases(&cols);
     let pairs = comparisons_from_design(&design, &lay)?;
     let accepted = accepted_states(params)?;
     // a cell whose state is not accepted is a missing area (0), the way an absent cell is
     let matrix: Vec<Vec<f64>> = (0..t.len())
         .map(|r| {
-            (r * t.n_files..(r + 1) * t.n_files)
+            let mut row: Vec<f64> = (r * t.n_files..(r + 1) * t.n_files)
                 .map(
                     |c| match states::has(accepted, cell_state(t.state[c], false)) {
                         true => t.area[c],
                         false => 0.0,
                     },
                 )
-                .collect()
+                .collect();
+            if mean {
+                fold_reinjections(&mut row, &bases);
+            }
+            row
         })
         .collect();
     let defaults = StatsOpts::default();
@@ -135,7 +152,19 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
         return Err(Error::new("error.badStatInput"));
     }
     let cols = columns(&inputs, &samples_of(samples)?);
-    let roles: Vec<&str> = cols.iter().map(|s| page_role(&s.kind)).collect();
+    let mean = reinjections_mean(params)?;
+    let bases = reinjection_bases(&cols);
+    // a re-injection is no sample of its own: left out, or folded into its first injection (`mean`)
+    let roles: Vec<&str> = cols
+        .iter()
+        .map(|s| {
+            if s.reinjection && s.kind == "sample" {
+                "reinjection"
+            } else {
+                page_role(&s.kind)
+            }
+        })
+        .collect();
     let mask = area_states(params).map_err(|w| {
         Error::new("error.stats.param")
             .with("name", "states")
@@ -145,17 +174,24 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
     o.raw("{\"matrix\":[");
     for r in 0..t.len() {
         o.raw(if r > 0 { "," } else { "" }).raw("[");
-        for (f, a) in t.area[r * t.n_files..(r + 1) * t.n_files]
+        let mut row: Vec<f64> = t.area[r * t.n_files..(r + 1) * t.n_files]
             .iter()
             .enumerate()
-        {
+            .map(|(f, a)| {
+                let kept = counts(mask, t.state[r * t.n_files + f]);
+                if kept && a.is_finite() && *a > 0.0 {
+                    *a
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        if mean {
+            fold_reinjections(&mut row, &bases);
+        }
+        for (f, a) in row.iter().enumerate() {
             o.raw(if f > 0 { "," } else { "" });
-            let kept = counts(mask, t.state[r * t.n_files + f]);
-            o.num(if kept && a.is_finite() && *a > 0.0 {
-                *a
-            } else {
-                0.0
-            });
+            o.num(*a);
         }
         o.raw("]");
     }

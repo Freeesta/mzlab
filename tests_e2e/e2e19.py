@@ -1,5 +1,5 @@
 """Block 1 (MS2 tab): one loading screen only, arrows jump to the nearest scan with data, precursor chromatogram + spectrum coupled
-with an arrow, controls in the header row that make no sense are grey (not removed), the bar hides the log button, time next to the file name, precursor list in the sidebar."""
+with an arrow, controls in the header row that make no sense are grey (not removed), the bar hides the log button, polarity next to the file name, precursor list in the sidebar."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -36,9 +36,17 @@ try:
         step("precursor chromatogram: kind/m-z/blank/baseline grey with tooltips, log hidden in the bar, no TIC/BPC", dis)
         def side():
             drawer(pg); open_ms2(pg); t = pg.inner_text("#flst"); assert "PRODUCT ION" in t.upper() and "229.1" in t, t      # grouped by experiment: the MS2 group lists its precursors
-            r = pg.evaluate("""()=>{const f=document.querySelector('#flst .fl:not(.pr) .fi');const b=f.querySelector('.nm').getBoundingClientRect(),s=f.querySelector('small').getBoundingClientRect();return [b.top,s.top,b.right,s.left]}""")
-            assert abs(r[0] - r[1]) < 12 and r[3] >= r[2] - 1, r
-        step("sidebar: precursors first, time to the right of the file name", side)
+            r = pg.evaluate("""() => {
+                const f = document.querySelector('#flst .fl[data-k] .fi');
+                const name = f.querySelector('.nm').getBoundingClientRect();
+                const sign = f.querySelector('.pol');
+                const badge = sign.getBoundingClientRect();
+                return [name.right, badge.left, badge.right, f.getBoundingClientRect().right,
+                        sign.textContent, f.querySelector('.fmeta small:not(.mk)')?.textContent || ''];
+            }""")
+            assert r[4] in ("+", "−", "±") and not r[5], r
+            assert r[0] <= r[1] + 1 and abs(r[2] - r[3]) <= 1 and r[2] > r[1], r
+        step("sidebar: precursors remain available and polarity follows the name without a time tag", side)
         def toggle():
             n = lambda: pg.evaluate("E.panels.filter(p=>p.tab==='ms2').length")
             assert n() == 2, n()                                                     # ONE pair at the start (chromatogram + spectrum)
