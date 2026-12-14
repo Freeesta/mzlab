@@ -80,13 +80,13 @@ function blocks(files, B = 1 << 20, KEEP = 16) {
   };
 }
 
-// An XIC of a sample that is still loading (xic-nativo.js): the window summed scan by scan from the dropped files, a range at a time; what is read so far goes out
+// An XIC of a sample that is still loading (xic-nativo.js): the windows (`windows`: centre, half width, ...) summed in one pass scan by scan from the dropped files, a range at a time; what is read so far goes out
 // about ten times a second, so the trace on the page fills from the left. Nothing is written.
 async function xic(m) {
   let x = null;
   try {
     await ext.prepara(m.names, undefined);
-    x = new NativeXic(m.names, Float64Array.from(m.files.map(f => f.size)), blocks(m.files), m.c, m.centroid, m.mz, m.tol, m.level, m.pol);
+    x = new NativeXic(m.names, Float64Array.from(m.files.map(f => f.size)), blocks(m.files), m.c, m.centroid, Float64Array.from(m.windows), m.level, m.pol);
     for (let last = performance.now(); !x.step(128);) {
       if (performance.now() - last < 100) continue;
       last = performance.now();
