@@ -41,6 +41,22 @@
       "crates/mzlab-core/tests/peak_analytical.rs"
     ]
   },
+  "OLE-CUT-PARTIAL": {
+    "branch": "claude/ole-cut-wiff",
+    "expires": 1797309330,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-core/src/conv.rs",
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/wiff/container.rs",
+      "crates/mzlab-core/src/wiff/container_partial_tests.rs",
+      "crates/mzlab-core/src/wiff/losses.rs",
+      "crates/mzlab-core/src/wiff/mod.rs"
+    ]
+  },
   "ORG-MOVE-STRINGS": {
     "branch": "claude/org-move-strings",
     "checkout": "89e47accfddd40d8a926fa6fc6c2f47a",
