@@ -119,16 +119,20 @@ fn xic_tol(q: &Req, mz: f64, v: f64, unit_word: &str, out: &mut Answer) -> bool 
         "mda" => (v / 1000.0, format!("{} mDa", super::row::short(v))),
         _ => (v, format!("{} Da", super::row::short(v))),
     };
+    let w = fixed_w(da);
+    if w <= 0.0 {
+        return false; // a window that rounds to nothing must not open the default one
+    }
     let args = format!(
         "{{\"mz\":{},\"w\":{}}}",
         super::row::jn(mz),
-        super::row::jn(fixed_w(da))
+        super::row::jn(w)
     );
     let r = Row::new("xic", "pal.go.xictol")
         .v("mz", &super::row::short(mz))
         .v("tol", &shown)
         .act("", "xic", &args);
-    out.mz = Some(mz);
+    // no `mz` in the answer: the per-file rows would open the default window and lose the one typed
     out.groups.push(("jump", "pal.res.jump", vec![r]));
     true
 }

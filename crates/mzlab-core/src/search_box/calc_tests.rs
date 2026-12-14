@@ -371,4 +371,7 @@ fn xic_with_a_window_is_one_row_with_its_half_width() {
     // without scan files there is nothing to extract from, and a missing or zero window is no command
     assert!(all_rows(&ask("xic 305.1234 5 ppm", r#","contam":[]"#)).is_empty());
     assert!(all_rows(&ask("xic 305.1234 0 ppm", scans)).is_empty());
+    assert!(all_rows(&ask("xic 100 0.0001 mDa", scans)).is_empty());
+    // the per-file rows of a plain m/z would lose the window, so the answer names no m/z for them
+    assert!(ask("xic 305.1234 5 ppm", scans).get("mz").is_none_or(|m| matches!(m, Value::Null)));
 }
