@@ -48,6 +48,7 @@
   },
   "NIGHT-START-LEAF": {
     "branch": "claude/night-start-leaf",
+    "checkout": "693086517a7d4f44818073433ed04c21",
     "expires": 1797279727,
     "owner": "Claude",
     "paths": [
