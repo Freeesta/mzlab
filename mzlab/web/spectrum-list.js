@@ -1,6 +1,6 @@
 // Display only. The shared peak table owns filtering, ranking and formatting.
 // Link by source object and original index, including peaks with identical printed m/z.
-const t = (id, params) => I18N.t("slist." + id, params);
+const t = (id, params) => I18N.t(`slist.${id}`, params);
 function add(parent, type, text = "") {
   const node = document.createElement(type);
   node.textContent = text;
@@ -59,13 +59,7 @@ function manualCopy(host, text) {
   area.select();
 }
 
-export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMode}) {
-  const views = add(toolbar, "div");
-  views.className = "sl-modes";
-  views.setAttribute("role", "group");
-  views.setAttribute("aria-label", t("mode"));
-  const modes = ["plot", "list", "both"];
-  const buttons = modes.map(id => button(views, t(id), () => setMode(id)));
+function buildList(layout, options) {
   const list = add(layout, "section");
   list.className = "sl-list";
   const scroll = add(list, "div");
@@ -84,6 +78,13 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
+  const cols = add(options, "div");
+  cols.className = "sl-options";
+  return {list, scroll, headers, body, footer, count, reference, live, cols};
+}
+
+function bindCopy(p, state, {footer, scroll, list, headers, body}) {
+  const {rows} = state;
   const commands = add(footer, "div");
   commands.className = "sl-commands";
   const copyList = button(commands, t("copy"), () => copy());
@@ -92,13 +93,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
   copyAll.title = t("allTip");
   const feedback = add(commands, "span");
   feedback.setAttribute("role", "status");
-  const cols = add(options, "div");
-  cols.className = "sl-options";
-  const hidden = new Set([3,4]);
-  let mode, data, active, sort, ascending, schema, anchor, customSort = false;
-  const rows = new Map();
-
-  let comma = false, timer, request = 0;
+  let timer, request = 0;
   function report(message) {
     clearTimeout(timer);
     feedback.textContent = message;
@@ -106,8 +101,8 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
   }
   async function copy(all = false) {
     const id = ++request;
-    if (!data || data !== p._a?.data?.[0]?.d || mode === "plot") return false;
-    const text = all ? fullTSV(p, comma) : rows.size && currentTSV(headers, body, comma);
+    if (!state.data || state.data !== p._a?.data?.[0]?.d || state.mode === "plot") return false;
+    const text = all ? fullTSV(p, state.comma) : rows.size && currentTSV(headers, body, state.comma);
     if (!text) { report(t("none")); return false; }
     try {
       await clipboardCopy({"text/plain":text});
@@ -125,6 +120,12 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
       copy();
     }
   });
+  return {copy, copyList, copyAll};
+}
+
+function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
+  const {hidden, candidate} = state;
+  let sort, ascending, schema, customSort = false;
   function check(name, value, update) {
     const label = add(cols, "label");
     const box = add(label, "input");
@@ -138,7 +139,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     customSort = true;
     if (!restore) ascending = sort === col ? !ascending : true;
     sort = col;
-    const values = col === 0 ? data.mz : data.y0 || data.y;
+    const values = col === 0 ? state.data.mz : state.data.y0 || state.data.y;
     const order = Array.from(body.rows);
     order.sort((a,b) => (values[a.dataset.j] - values[b.dataset.j]) * (ascending ? 1 : -1));
     for (const row of order) body.append(row);
@@ -152,7 +153,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     headers.replaceChildren();
     cols.replaceChildren();
     check(t("bars"), !list.classList.contains("sl-plain"), v => list.classList.toggle("sl-plain", !v));
-    check(t("comma"), comma, v => { comma = v; });
+    check(t("comma"), state.comma, v => { state.comma = v; });
     names.forEach((name, i) => {
       const th = add(headers, "th");
       th.scope = "col";
@@ -168,22 +169,45 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
       });
     });
   }
+  function update(head) {
+    const names = head.slice();
+    if (names.length) {
+      names[2] = t("rel");
+      if (candidate) names.push(t("candidate"));
+    }
+    const signature = JSON.stringify(names);
+    if (schema !== signature) { columns(names); schema = signature; }
+  }
+  function restore() {
+    if (headers.cells.length && customSort) reorder(sort, true);
+    else if (headers.cells.length) {
+      sort = p._tp.sort === "mz" ? 0 : 1;
+      ascending = sort === 0;
+      for (const th of headers.cells) th.removeAttribute("aria-sort");
+      headers.cells[sort].setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    }
+  }
+  return {update, restore};
+}
+
+function bindSelection(p, state, {list, body}) {
+  const {rows} = state;
   function select(source, j, reveal = true) {
-    const row = source === data && data === p._a?.data?.[0]?.d ? rows.get(j) : null;
-    if (row === active) return;
-    if (active) active.querySelector("button").setAttribute("aria-pressed", "false");
-    active = row;
+    const row = source === state.data && state.data === p._a?.data?.[0]?.d ? rows.get(j) : null;
+    if (row === state.active) return;
+    if (state.active) state.active.querySelector("button").setAttribute("aria-pressed", "false");
+    state.active = row;
     if (!row) return;
     row.querySelector("button").setAttribute("aria-pressed", "true");
     if (reveal && !list.hidden) row.scrollIntoView({block:"nearest",inline:"nearest"});
   }
   function mark(row) {
-    if (!data || data !== p._a?.data?.[0]?.d) return;
+    if (!state.data || state.data !== p._a?.data?.[0]?.d) return;
     const j = Number(row.dataset.j);
-    select(data,j,false);
-    if (mode === "both") {
+    select(state.data,j,false);
+    if (state.mode === "both") {
       const x = p._a.data[0];
-      const h = p._a.tipOf({m:data.mz[j], y:data.y[j], y0:(data.y0 || data.y)[j], f:x.f, multi:x.multi, prec:x.prec});
+      const h = p._a.tipOf({m:state.data.mz[j], y:state.data.y[j], y0:(state.data.y0 || state.data.y)[j], f:x.f, multi:x.multi, prec:x.prec});
       PEAKINFO.stick(p, {px:h.px, ...h.stick});
     }
   }
@@ -196,10 +220,10 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
     if (tr) mark(tr);
   };
   body.onfocusin = e => {
-    if (anchor) anchor.tabIndex = -1;
-    anchor = e.target;
-    anchor.tabIndex = 0;
-    mark(anchor.closest("tr"));
+    if (state.anchor) state.anchor.tabIndex = -1;
+    state.anchor = e.target;
+    state.anchor.tabIndex = 0;
+    mark(state.anchor.closest("tr"));
   };
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -208,71 +232,84 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMo
       Home:body.firstElementChild,End:body.lastElementChild}[e.key];
     if (next) { e.preventDefault(); next.querySelector("button").focus(); }
   };
+  return select;
+}
+
+function renderRows({rows, hidden, candidate}, body, result, x) {
+  const fragment = document.createDocumentFragment();
+  rows.clear();
+  result.body.forEach((line,i) => {
+    const j = result.ix[i];
+    const tr = add(fragment, "tr");
+    tr.dataset.j = String(j);
+    rows.set(j,tr);
+    const th = add(tr, "th");
+    th.scope = "row";
+    const b = button(th,line[0],null);
+    b.tabIndex = -1;
+    b.setAttribute("aria-pressed","false");
+    if (candidate) line.push(candidate(x,j) ?? "");
+    for (let c=1; c<line.length; c++) {
+      const td = add(tr,"td",line[c]);
+      td.hidden = hidden.has(c);
+      if (c === 2) td.style.setProperty("--relative", line[c]+"%");
+    }
+  });
+  body.replaceChildren(fragment);
+}
+
+export function spectrumList(p, {toolbar, layout, plot, options, candidate, onMode}) {
+  const views = add(toolbar, "div");
+  views.className = "sl-modes";
+  views.setAttribute("role", "group");
+  views.setAttribute("aria-label", t("mode"));
+  const modes = ["plot", "list", "both"];
+  const buttons = modes.map(id => button(views, t(id), () => setMode(id)));
+  const ui = buildList(layout, options);
+  const {body, scroll, count, reference, cols, list} = ui;
+  const state = {
+    candidate, rows:new Map(), hidden:new Set([3,4]), comma:false,
+    data:null, mode:null, active:null, anchor:null
+  };
+  const {rows} = state;
+  const {copy, copyList, copyAll} = bindCopy(p, state, ui);
+  const columns = bindColumns(p, state, ui);
+  const select = bindSelection(p, state, ui);
+
   function sync() {
-    if (mode === "plot") return;
+    if (state.mode === "plot") return;
     const x = p._a?.data?.[0];
     const focused = body.contains(document.activeElement);
-    const same = data && data === x?.d;
-    const key = same && active ? Number(active.dataset.j) : null;
-    const focusKey = same && anchor ? Number(anchor.closest("tr").dataset.j) : null;
-    data = x?.d;
-    const result = data ? TABPICCHI.indexedRows(p) : {head:[], body:[], ix:[]};
-    const names = result.head.slice();
-    if (names.length) {
-      names[2] = t("rel");
-      if (candidate) names.push(t("candidate"));
-    }
-    const signature = JSON.stringify(names);
-    if (schema !== signature) { columns(names); schema = signature; }
-    const fragment = document.createDocumentFragment();
-    rows.clear();
-    active = anchor = null;
-    result.body.forEach((line,i) => {
-      const j = result.ix[i];
-      const tr = add(fragment, "tr");
-      tr.dataset.j = String(j);
-      rows.set(j,tr);
-      const th = add(tr, "th");
-      th.scope = "row";
-      const b = button(th,line[0],null);
-      b.tabIndex = -1;
-      b.setAttribute("aria-pressed","false");
-      if (candidate) line.push(candidate(x,j) ?? "");
-      for (let c=1; c<line.length; c++) {
-        const td = add(tr,"td",line[c]);
-        td.hidden = hidden.has(c);
-        if (c === 2) td.style.setProperty("--relative", line[c]+"%");
-      }
-    });
-    body.replaceChildren(fragment);
-    if (headers.cells.length && customSort) reorder(sort, true);
-    else if (headers.cells.length) {
-      sort = p._tp.sort === "mz" ? 0 : 1;
-      ascending = sort === 0;
-      for (const th of headers.cells) th.removeAttribute("aria-sort");
-      headers.cells[sort].setAttribute("aria-sort", ascending ? "ascending" : "descending");
-    }
+    const same = state.data && state.data === x?.d;
+    const key = same && state.active ? Number(state.active.dataset.j) : null;
+    const focusKey = same && state.anchor ? Number(state.anchor.closest("tr").dataset.j) : null;
+    state.data = x?.d;
+    const result = state.data ? TABPICCHI.indexedRows(p) : {head:[], body:[], ix:[]};
+    columns.update(result.head);
+    state.active = state.anchor = null;
+    renderRows(state, body, result, x);
+    columns.restore();
     const first = rows.get(focusKey) || body.firstElementChild;
-    anchor = first?.querySelector("button");
-    if (anchor) anchor.tabIndex = 0;
+    state.anchor = first?.querySelector("button");
+    if (state.anchor) state.anchor.tabIndex = 0;
     copyList.disabled = !rows.size;
-    copyAll.disabled = !data?.mz.length;
+    copyAll.disabled = !state.data?.mz.length;
     count.textContent = rows.size ? I18N.t("tabp.rows",{n:rows.size}) : t("none");
     reference.textContent = rows.size ? t(p.zoom ? "zoom":"all") : "";
-    if (key !== null) select(data,key);
-    if (focused) (anchor || scroll).focus();
+    if (key !== null) select(state.data,key);
+    if (focused) (state.anchor || scroll).focus();
   }
   function setMode(next) {
-    if (!modes.includes(next) || mode === next) return;
-    mode = next;
-    layout.dataset.spectrum = mode;
-    plot.hidden = mode === "list";
-    cols.hidden = list.hidden = mode === "plot";
+    if (!modes.includes(next) || state.mode === next) return;
+    state.mode = next;
+    layout.dataset.spectrum = state.mode;
+    plot.hidden = state.mode === "list";
+    cols.hidden = list.hidden = state.mode === "plot";
     buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(modes[i] === next)));
     PEAKINFO.stick(p,null);
     sync();
-    onMode?.(mode);
+    onMode?.(state.mode);
   }
   setMode("plot");
-  return {sync,select,setMode,copy,get mode(){return mode;}};
+  return {sync,select,setMode,copy,get mode(){return state.mode;}};
 }
