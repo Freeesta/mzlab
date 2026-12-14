@@ -22,6 +22,7 @@
   },
   "SPEC-CHARGE-DECONV": {
     "branch": "claude/spec-charge-deconv",
+    "checkout": "ff481da5aa23481ab4e1c607be05b257",
     "expires": 1797261046,
     "owner": "Claude",
     "paths": [
