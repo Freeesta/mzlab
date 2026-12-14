@@ -82,6 +82,14 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
         },
         Err(e) => error(&e),
     };
+    let raw = |r: Result<Vec<u8>, Error>| match r {
+        Ok(body) => Response {
+            status: 200,
+            content_type: "application/octet-stream",
+            body,
+        },
+        Err(e) => error(&e),
+    };
     match path.trim_start_matches('/') {
         "open" => match (u("slot"), u("id")) {
             (Some(slot), Some(id)) => match state.open(slot, id) {
@@ -138,14 +146,7 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             _ => bad(),
         },
         "file" => match (u("id"), n("off"), n("len")) {
-            (Some(id), Some(off), Some(len)) => match state.chunk(id, off, len) {
-                Ok(body) => Response {
-                    status: 200,
-                    content_type: "application/octet-stream",
-                    body,
-                },
-                Err(e) => error(&e),
-            },
+            (Some(id), Some(off), Some(len)) => raw(state.chunk(id, off, len)),
             _ => bad(),
         },
         "idx/build" => match (u("id"), q.get("name")) {
@@ -156,17 +157,7 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             _ => bad(),
         },
         "idx/read" => match (q.get("name"), n("off"), n("len")) {
-            (Some(name), Some(off), Some(len)) => match state
-                .indexer()
-                .and_then(|b| b.read(&decode(name), off, len))
-            {
-                Ok(body) => Response {
-                    status: 200,
-                    content_type: "application/octet-stream",
-                    body,
-                },
-                Err(e) => error(&e),
-            },
+            (Some(name), Some(off), Some(len)) => raw(state.indexer().and_then(|b| b.read(&decode(name), off, len))),
             _ => bad(),
         },
         "idx/stat" => match q.get("name") {
@@ -186,6 +177,7 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             None => bad(),
         },
         "rpc" => rpc_route(state, body).unwrap_or_else(bad),
+        "zip" | "unzip" => zip_route(path, body),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
         r if r.starts_with("lib/") => lib_route(state, &r[4..], &q, body),
         r if r.starts_with("normative/") => normative_route(state, &r[10..], &q, body),
@@ -352,6 +344,22 @@ fn lib_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) -
 }
 
 /// `rpc`: one operation of the page's engine (`rpc.rs`); None = the body is not a request.
+/// `zip` / `unzip`: the bytes of «Export my data» and «Import my data» (`rpc_peaks::zip`); a failure is the text the engine export throws.
+fn zip_route(path: &str, body: &[u8]) -> Response {
+    match crate::rpc_peaks::zip(path.trim_start_matches('/'), body) {
+        Ok(b) => Response {
+            status: 200,
+            content_type: "application/octet-stream",
+            body: b,
+        },
+        Err(e) => Response {
+            status: 500,
+            content_type: "text/plain; charset=utf-8",
+            body: e.into_bytes(),
+        },
+    }
+}
+
 fn rpc_route(state: &State, body: &[u8]) -> Option<Response> {
     let v: serde_json::Value = serde_json::from_slice(body).ok()?;
     Some(match state.rpc(v["op"].as_str()?, &v, body) {
