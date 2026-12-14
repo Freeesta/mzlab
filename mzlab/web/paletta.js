@@ -158,7 +158,7 @@ const PALETTE = (() => {
     if (!box) build();
     if (!box.hidden) { input.focus(); return; }
     prev = document.activeElement;
-    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) input.style.paddingRight = "34px"; }      // the X sits over the end of the field: the box keeps no side room, so the line under the field spans the whole window like the results
+    box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) input.style.paddingRight = matchMedia("(pointer:coarse)").matches ? "44px" : "34px"; }      // the X sits over the end of the field: the box keeps no side room, so the line under the field spans the whole window like the results
     input.value = "";
     render("");
     input.focus();
