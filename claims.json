@@ -44,6 +44,18 @@
       "tools/moved_stub"
     ]
   },
+  "STAT-DENOMINATORS": {
+    "branch": "claude/stat-denominators",
+    "expires": 1797292180,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/stat/compare.rs",
+      "crates/mzlab-feat/src/stat/json.rs",
+      "crates/mzlab-feat/tests/data/stats_zero/stats.json",
+      "crates/mzlab-feat/tests/stat_denominators.rs",
+      "docs/agenti/stat.md"
+    ]
+  },
   "UI-HEADER-SCROLL-FIX": {
     "branch": "codex/ui-header-scroll-fix",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
