@@ -59,5 +59,29 @@
       "mzlab/web/explore.js",
       "tests_e2e/e2e_polarita.py"
     ]
+  },
+  "UI-SPECTRUM-LIST": {
+    "branch": "codex/ui-spectrum-list",
+    "expires": 1797372860,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "mzlab/web/carica.js",
+      "mzlab/web/index.html",
+      "mzlab/web/iso-overlay.js",
+      "mzlab/web/lang/contesto/spectrum-list.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/spectrum-list.js",
+      "mzlab/web/peak-info.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "mzlab/web/tabella-picchi.js",
+      "tests_e2e/e2e_iso_overlay.py",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tests_e2e/e2e_spettro.py",
+      "tests_e2e/e2e_spettro_hr.py",
+      "tools/tipi/moduli.json"
+    ]
   }
 }
