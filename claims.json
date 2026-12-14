@@ -52,6 +52,22 @@
       "tests/test_metadati_software.py"
     ]
   },
+  "TOOLS-REPO-MOVE": {
+    "branch": "claude/tools-repo-mzcommons",
+    "expires": 1797296521,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_agent_mail.py",
+      "tools/agent_mail.py",
+      "tools/agent_merge.py",
+      "tools/changelog_prs.py",
+      "tools/ci_attesa.py",
+      "tools/ci_metrics_api.py",
+      "tools/issue_labels.py",
+      "tools/pr_queue.py",
+      "tools/state_pr.py"
+    ]
+  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
