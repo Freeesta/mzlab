@@ -68,6 +68,7 @@
   },
   "OLE-CUT-SHIMADZU": {
     "branch": "claude/ole-cut-shimadzu",
+    "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
     "expires": 1797308559,
     "owner": "Claude",
     "paths": [
