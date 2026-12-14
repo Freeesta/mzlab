@@ -100,6 +100,19 @@ try:
                     else: pg.keyboard.press("Space")
                     assert scan.get_attribute("aria-expanded") == "false" and not full.is_visible()
                     assert pg.evaluate("[E.cur, E.files.map(f => f.vis)]") == current
+                    modifier = ["Control", "Meta"][i]
+                    scan.click(modifiers=[modifier])
+                    assert pg.evaluate("[E.cur, E.files.map(f => f.vis)]") == current, modifier
+                    assert scan.get_attribute("aria-expanded") == "true" and full.is_visible()
+                    scan.click()
+                # The shortcut still toggles visibility on the ordinary row name.
+                other = 1 if current[0] == 0 else 0
+                name = pg.locator(f'#flst .fl[data-k="{other}"] .nm')
+                for modifier in ("Control", "Meta"):
+                    name.click(modifiers=[modifier])
+                    assert pg.evaluate(f"E.files[{other}].vis") != current[1][other]
+                    name.click(modifiers=[modifier])
+                    assert pg.evaluate("[E.cur, E.files.map(f => f.vis)]") == current
             finally:
                 pg.evaluate("files => { E.files = files; renderFileList.now(); }", state)
                 state.dispose()

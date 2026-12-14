@@ -188,7 +188,7 @@ function bindListaFile() {
   // Ctrl / Cmd + click on a row (not on a box): adds the file to the visible ones or takes it away, the active file does not change
   if (!L.dataset.cap) L.addEventListener("click", e => {
     const row = /** @type {Element} */ (e.target).closest(".fl:not(.pr)");
-    if (!(e.ctrlKey || e.metaKey) || !lrTog() || !row || /** @type {Element} */ (e.target).closest("input")) return;
+    if (!(e.ctrlKey || e.metaKey) || !lrTog() || !row || /** @type {Element} */ (e.target).closest("input,button.mk")) return;
     const f = fileOf(row.querySelector(".nm"), ".nm"); if (f) { e.stopPropagation(); setVisOf([f], !f.vis); }
   }, true);
   // the keyboard way to the right-click menus of a row or of a user group header (WCAG 2.1.1); F2 renames a user group
