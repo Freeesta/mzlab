@@ -22,6 +22,7 @@
   },
   "RAW-TABLE-FLOATS": {
     "branch": "claude/project-thread-o6lf73",
+    "checkout": "3dfd9223896f494f821752c8350469cd",
     "expires": 1797289596,
     "owner": "Claude",
     "paths": [
