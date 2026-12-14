@@ -44,6 +44,7 @@
   },
   "STAT-REINJECTION-REPLICATES": {
     "branch": "claude/stat-reinjection",
+    "checkout": "780a003ec55b4c42997d27a5d9e04ed4",
     "expires": 1797289844,
     "owner": "Claude",
     "paths": [
