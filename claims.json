@@ -46,7 +46,6 @@
     "expires": 1797339989,
     "owner": "Codex",
     "paths": [
-      "mzlab/web/app.css",
       "mzlab/web/explore.js",
       "mzlab/web/impostazioni-comp.css",
       "mzlab/web/index.html",
