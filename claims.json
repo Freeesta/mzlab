@@ -10,7 +10,8 @@
       "tests/test_cloud_claims.py",
       "tools/agent_checkpoint.py",
       "tools/cloud_claims.py",
-      "tools/hook_pre_push.sh"
+      "tools/hook_pre_push.sh",
+      "tests/test_pr_digest.py"
     ]
   },
   "SEARCH-CALC-ANSWERS": {
