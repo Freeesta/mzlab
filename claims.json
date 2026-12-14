@@ -34,6 +34,7 @@
       "docs/users/privacy.md",
       "mzlab/web/bug-report-testo.js",
       "mzlab/web/bug-report.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
       "mzlab/web/lang/en/settings.js",
       "tests/test_bug_report.py",
       "tests/test_feedback_worker.py",
