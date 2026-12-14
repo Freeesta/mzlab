@@ -57,7 +57,9 @@ try:
             k = pg.evaluate(f"E.files.find(f => f.label.startsWith('Sample_river')).k")
             sel = f"#flst .fl[data-k='{k}']"
             assert pg.evaluate(f"document.querySelector(\"{sel} .nm\").textContent") == pg.evaluate(f"E.files[{k}].label"), "the text keeps the whole name"
-            assert pg.get_attribute(sel, "data-tip") == pg.evaluate(f"E.files[{k}].label")
+            # the row tooltip is the label, followed by " · file" when the label differs from the file name (lista-file.js)
+            lab = pg.evaluate(f"E.files[{k}].label"); tip = pg.get_attribute(sel, "data-tip")
+            assert tip == lab or tip.startswith(lab + " · "), (tip, lab)
             box = pg.evaluate(f"""() => {{ const n = document.querySelector("{sel} .nm"), b = n.querySelector('.nm-b'), a = n.querySelector('.nm-a'); const R = n.getBoundingClientRect(), B = b.getBoundingClientRect();
                 return {{ tail: b.textContent, inside: B.right <= R.right + 1 && B.left >= R.left - 1, cut: a.scrollWidth > a.clientWidth }}; }}""")
             assert box["tail"].endswith("MS2-t45") or box["tail"].endswith("-t45"), box
