@@ -36,6 +36,24 @@ impl Extra for NoExtra {
     }
 }
 
+/// Distinct method transitions may share the same displayed Q1/Q3. Number
+/// only those collisions by the producer's key, not the order of the samples.
+/// This keeps the CSV columns and does not export private method names.
+fn channel_field(keys: &[Channel], ch: usize) -> String {
+    let (key, label, _) = &keys[ch];
+    if key.0 == i64::MIN {
+        return field(label); // supplied traces already carry the panel and label
+    }
+    let peers = keys
+        .iter()
+        .filter(|(k, l, _)| k.0 != i64::MIN && l == label);
+    if peers.clone().nth(1).is_none() {
+        return field(label);
+    }
+    let rank = 1 + peers.filter(|(k, _, _)| k < key).count();
+    field(&format!("{label} #{rank}"))
+}
+
 /// The CSV: the header, then for each channel (in the order of `keys`) its rows, and the `sum` row after them when `sums`.
 pub(super) fn csv_text(
     rows: &[(usize, Row)],
@@ -57,12 +75,12 @@ pub(super) fn csv_text(
     out += &cols.head();
     out += &extra.head();
     out.push('\n');
-    for (ch, (_, label, _)) in keys.iter().enumerate() {
+    for ch in 0..keys.len() {
         let mine: Vec<&Row> = rows.iter().filter(|r| r.0 == ch).map(|r| &r.1).collect();
         if mine.is_empty() {
             continue;
         }
-        let head = field(label);
+        let head = channel_field(keys, ch);
         for r in &mine {
             out += &format!(
                 "{head},{},{},{},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{},{}\n",

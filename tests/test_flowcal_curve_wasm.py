@@ -63,3 +63,18 @@ def test_an_error_is_the_same_key(pkg):
     with pytest.raises(Exception) as e:
         wasm(pkg, {"weight": "1/x3"})
     assert "err.flow.curve.param" in str(e.value)
+
+
+QUAN = ROOT / "tests" / "data" / "quan_curve"
+
+
+@needs
+def test_the_calibration_view_route_is_the_golden_answer(pkg, tmp_path):
+    """quan_curve (the site's api/curve) on the sample table of tests/data/quan_curve: the bytes of curve_route_tests.rs, which the app's lr_curve and
+    `flow run` give too (parity_curve.rs, flow_curve_tests.rs)."""
+    params = {"istd": "IS", "weight": "1/x", "exclude": "A|std5|tip clogged"}
+    body = {"params": params, "responses": (QUAN / "peaks.csv").read_text(encoding="utf-8").replace("\r\n", "\n"),
+            "standards": (QUAN / "samples.json").read_text(encoding="utf-8").replace("\r\n", "\n")}
+    (tmp_path / "body.json").write_text(json.dumps(body), encoding="utf-8")
+    got = run("node", str(ROOT / "tests" / "flowcal_wasm_node.js"), str(pkg / "pkg"), "--route", str(tmp_path / "body.json")).stdout
+    assert got == (QUAN / "answer.json").read_text(encoding="utf-8").replace("\r\n", "\n")

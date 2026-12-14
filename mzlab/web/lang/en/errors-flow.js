@@ -119,6 +119,7 @@ I18N.add("en", {
   "err.flow.type": "These two steps cannot be linked: {from} does not fit {to}.",
   "err.flow.unavailable": "The step {step} is not available on {platform}.",
   "err.flow.worker": "The calculation stopped before it finished: try again.",
+  "warn.flow.curve.missingConcentration": "Standards without a concentration were treated as unknown samples.",
   "warn.flow.curve.edge": "Some peaks are cut at the edge of their window: they are kept, the log of the calibration says which (exclude leaves them out).",
   "warn.flow.curve.excluded": "Some standards were left out of the fit: the log of the calibration says which and why.",
   "warn.flow.curve.failed": "A calibration curve could not be fitted: its samples have no concentration, the calibration says why.",
