@@ -238,7 +238,13 @@ fn run(batch: &str, from: u32, series: &[&str]) -> Vec<Sample> {
         .iter()
         .enumerate()
         .map(|(k, s)| {
-            let mut c = file(&format!("{batch}{k:02}"), "sample", from + k as u32, batch, None);
+            let mut c = file(
+                &format!("{batch}{k:02}"),
+                "sample",
+                from + k as u32,
+                batch,
+                None,
+            );
             c.series = (*s).into();
             c
         })
@@ -256,12 +262,13 @@ fn design_keys(cs: &[Sample]) -> Vec<String> {
 #[test]
 fn conditions_injected_in_blocks_are_reported_and_interleaved_ones_are_not() {
     let blocks = run("A", 1, &["a", "a", "a", "b", "b", "b"]);
-    assert_eq!(
-        design_keys(&blocks),
-        ["warn.qc.runorder.groupsInBlocks:A"]
-    );
+    assert_eq!(design_keys(&blocks), ["warn.qc.runorder.groupsInBlocks:A"]);
     let text = runorder_text(&[], &v3(&blocks), None).unwrap();
-    let w = warning(&parse(text.as_bytes()).unwrap(), "warn.qc.runorder.groupsInBlocks").clone();
+    let w = warning(
+        &parse(text.as_bytes()).unwrap(),
+        "warn.qc.runorder.groupsInBlocks",
+    )
+    .clone();
     assert_eq!(w.get("value").unwrap().f64(), Some(2.0));
     assert_eq!(w.get("condition").unwrap().str(), Some("a, b"));
     let mixed = run("A", 1, &["a", "b", "a", "b", "a", "b"]);
