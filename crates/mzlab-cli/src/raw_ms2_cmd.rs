@@ -17,6 +17,8 @@ use crate::raw_xic_cmd::{choices_of, entry_json};
 use crate::Outcome;
 
 // `raw where` shares the route of `raw ms2` (`op=where`); declared here so that the crate root and `raw_cmd.rs` keep their line counts
+#[path = "raw_mdf_cmd.rs"]
+pub(crate) mod mdf;
 #[path = "raw_where_cmd.rs"]
 pub(crate) mod whr;
 

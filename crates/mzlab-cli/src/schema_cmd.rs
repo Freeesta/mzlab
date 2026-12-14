@@ -90,6 +90,7 @@ embed!(
     "raw-companions-1.json",
     "raw-info-1.json",
     "raw-isotopes-1.json",
+    "raw-mdf-1.json",
     "raw-ms2-1.json",
     "raw-plan-1.json",
     "raw-profile-1.json",

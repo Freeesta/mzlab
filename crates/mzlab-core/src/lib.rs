@@ -201,6 +201,7 @@ pub mod rawprofile_fig;
 pub mod shape_gates;
 mod rawxic_judge;
 pub mod rawxic_trace;
+pub mod rawxic_mdf;
 pub mod ionscale;
 pub mod quant_ions;
 pub mod ionfacts;
