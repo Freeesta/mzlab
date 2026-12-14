@@ -1,6 +1,7 @@
 {
   "CMD-ARGS-XIC-TOL": {
     "branch": "claude/search-cmd-xic-tol",
+    "checkout": "ef795553ca4b44bb9f1e75dec3d051a2",
     "expires": 1797306679,
     "owner": "Claude",
     "paths": [
