@@ -47,8 +47,8 @@ def git(*args, data=None):
 def check_origin():
     for flags in [(), ("--push",)]:
         url = git("remote", "get-url", *flags, "--all", "origin")
-        if not re.fullmatch(r"(https://github\.com/|git@github\.com:)freeesta/mzlab(\.git)?", url.lower()):
-            raise ValueError("Expected one Freeesta/mzlab origin")
+        if not re.fullmatch(r"(https://github\.com/|git@github\.com:)mzcommons/mzlab(\.git)?", url.lower()):
+            raise ValueError("Expected one mzCommons/mzlab origin")
 
 
 def validate(role, key, kind, number, sha, *, receipt=False):
@@ -164,7 +164,7 @@ def recipient(body):
 def replies(role):
     # gh emits one JSON object per line. Wait for every page before marking any seen.
     command = ["gh", "api", "--hostname", "github.com", "--method", "GET", "--paginate",
-               "repos/Freeesta/mzlab/issues/4827/comments?per_page=100",
+               "repos/mzCommons/mzlab/issues/4827/comments?per_page=100",
                "--jq", ".[] | {id, login: .user.login, body}"]
     output = subprocess.check_output(command, cwd=ROOT, timeout=30, encoding="utf-8")
     for line in output.split("\n"):
@@ -193,7 +193,7 @@ def inbox(role, replay=False):
             if db.execute(insert, (role, key)).rowcount or replay:
                 # Only expose bounded references and topic words, never arbitrary instructions.
                 terms = list(dict.fromkeys(MENTIONS.findall(body.lower())))[:8]
-                url = f"https://github.com/Freeesta/mzlab/pull/4827#issuecomment-{key}"
+                url = f"https://github.com/mzCommons/mzlab/pull/4827#issuecomment-{key}"
                 new.append({"url": url, "mentions": terms})
         if new:
             report = {"conversation_replies": new}

@@ -6,7 +6,7 @@ import json
 import re
 import subprocess
 
-REPO = "Freeesta/mzlab"
+REPO = "mzCommons/mzlab"
 QUERY = """
 query($number:Int!) {
   repository(owner:"Freeesta", name:"mzlab") {

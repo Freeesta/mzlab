@@ -7,7 +7,7 @@ import json
 import subprocess
 import sys
 
-REPO = "Freeesta/mzlab"
+REPO = "mzCommons/mzlab"
 LABELS = {
     "bug": ("d73a4a", "Something does not work"),
     "question": ("d876e3", "A question on how to use mzLab"),
