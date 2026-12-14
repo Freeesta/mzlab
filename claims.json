@@ -46,6 +46,17 @@
       "tests_e2e/e2e_numpress_modulo.py"
     ]
   },
+  "NIGHT-START-LEAF": {
+    "branch": "claude/night-start-leaf",
+    "expires": 1797279727,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tauri.conf.json",
+      "mzlab/web/index.html",
+      "mzlab/web/leaf-wind.js",
+      "tests_e2e/e2e_foglia.py"
+    ]
+  },
   "XIC-BEFORE-INDEX-ASK": {
     "branch": "claude/xic-before-index-ask",
     "checkout": "7464d25e02d640bb861b76c230a21568",
