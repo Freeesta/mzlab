@@ -50,17 +50,6 @@
       "mzlab/web/pannelli.js"
     ]
   },
-  "UI-HEADER-SCROLL-FIX": {
-    "branch": "codex/ui-header-scroll-fix",
-    "checkout": "c0be4627815041c58dbf7b9156797bf7",
-    "expires": 1797362815,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app.css",
-      "tests_e2e/e2e_impaginazione.py",
-      "tests_e2e/e2e_lista_tocco.py"
-    ]
-  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
