@@ -117,15 +117,6 @@
       "tools/tipi/moduli.json"
     ]
   },
-  "NIGHT-MENU": {
-    "branch": "claude/night-draw-menu",
-    "checkout": "58726a4be2a64ef68851143cceae13ec",
-    "expires": 1797262908,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/panel-menu.js"
-    ]
-  },
   "NIGHT-PANELS-MAP": {
     "branch": "claude/night-panels-map",
     "checkout": "6a5f9500d94f44c7be11fe1656a6dd59",
