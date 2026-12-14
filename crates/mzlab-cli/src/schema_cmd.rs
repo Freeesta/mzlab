@@ -21,6 +21,7 @@ embed!(
     "ecosar-1.json",
     "ecosar-input-1.json",
     "assist-roles-1.json",
+    "carryover-1.json",
     "channels-1.json",
     "check-1.json",
     "companions-1.json",

@@ -12,7 +12,7 @@ fn trace_file(name: &str) -> (Vec<f64>, Vec<f64>, String) {
         .iter()
         .map(|t| 1.0e5 * (-((t - 2.0) / 0.05).powi(2) / 2.0).exp() + 2000.0)
         .collect();
-    let f = std::env::temp_dir().join(name);
+    let f = std::env::temp_dir().join(format!("{}-{name}", std::process::id()));
     let body: Vec<String> = rt
         .iter()
         .zip(&y)
@@ -71,7 +71,7 @@ fn the_area_is_the_text_of_the_page() {
 
 #[test]
 fn no_baseline_named_is_from_zero() {
-    let (_, _, p) = trace_file("mzlab_peak_area_trace3.tsv");
+    let (_, _, p) = trace_file("mzlab_peak_area_zero.tsv");
     let plain = run(args(&[&p, "--from", "1.7", "--to", "2.3"]));
     let zero = run(args(&[
         &p,
@@ -218,7 +218,7 @@ fn a_line_with_a_point_under_zero_is_held_at_zero_in_the_same_bytes_as_the_page(
 /// `base_*` numbers describe a line: without `--baseline line` they contradict the mode, exit 2 (usage) with the reason.
 #[test]
 fn line_numbers_without_a_line_are_a_usage_error() {
-    let (_, _, p) = trace_file("mzlab_peak_area_trace3.tsv");
+    let (_, _, p) = trace_file("mzlab_peak_area_line_error.tsv");
     for mode in [None, Some("zero")] {
         let mut a = vec![p.as_str(), "--from", "1", "--to", "3"];
         if let Some(m) = mode {

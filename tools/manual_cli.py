@@ -84,7 +84,10 @@ def command_md(c: dict, meaning: dict, known: set[str]) -> str:
             meaning_txt = f.get("help", "") + (f" (default {f['default']})" if "default" in f else "")
             out.append(f"| `{f['name']}` | {cell(typ)} | {cell(meaning_txt)} |")
         out.append("")
-    out += [f"Output: {stdout_text(c.get('stdout'))}", ""]
+    output = stdout_text(c.get("stdout"))
+    if c["path"] == "quant carryover":
+        output = "CSV by default. `--json` returns `carryover/1`. `--dry-run` returns `carryover-plan/1`."
+    out += [f"Output: {output}", ""]
     if c.get("exit_codes"):
         out += ["Exit codes: " + ", ".join(f"{k} ({meaning[str(k)]})" for k in c["exit_codes"]) + ".", ""]
     if c.get("see_also"):
