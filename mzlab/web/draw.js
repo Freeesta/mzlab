@@ -390,7 +390,7 @@ menuAdd({ id: "info", order: 15, why: varWhy, label: "draw.ctx.info", title: "dr
 menuAdd({ id: "links", order: 17, why: varWhy, rows: (/** @type {any} */ c) => !c.smiles ? [] : import("./disegno-link.js").then(m => m.linkRows(c.smiles, !c.whole, () => { const mf = ctxMolfile(c); return mf ? convertOf(mf, "chemical/x-inchi") : Promise.resolve(""); })) });   // PubChem, ChEBI, BioTransformer: a new tab only on a click (disegno-link.js)
 menuAdd({ id: "center", order: 20, label: "draw.ctx.center", run: () => { if (typeof K.editor.centerStruct === "function") { K.editor.centerStruct(); drawLabels(); } } });
 menuAdd({ id: "partials", order: 50, rows: (/** @type {any} */ c) => partialItems(K, c.ev, c.atoms, fragHelpers).catch(() => []) });     // brackets with a delta (disegno-parziali.js)
-menuAdd({ id: "fragments", order: 60, rows: (/** @type {any} */ c) => fragmentItems(K, c.ev, fragHelpers).catch(() => []) });          // the two pieces of the bond, all cuts
+menuAdd({ id: "fragments", order: 60, why: varWhy, rows: (/** @type {any} */ c) => fragmentItems(K, c.ev, fragHelpers).catch(() => []) });          // the two pieces of the bond, all cuts
 // selects the bonds between the given pairs of atoms (ids as in the SMILES just loaded) so Ketcher highlights them; returns how many were found
 function markBonds(/** @type {[number, number][]} */ pairs) {
   const ids = /** @type {number[]} */ ([]); K.editor.struct().bonds.forEach((/** @type {DrawKet} */ b, /** @type {number} */ id) => { if (pairs.some(([a, c]) => (b.begin === a && b.end === c) || (b.begin === c && b.end === a))) ids.push(id); });

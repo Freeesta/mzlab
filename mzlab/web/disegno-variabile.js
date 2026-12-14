@@ -161,9 +161,10 @@ export async function moveVariable(/** @type {any} */ K, /** @type {{ sub: numbe
  * `full` when the candidates are every free position of the ring (then no circles: «any position» is what the bond into the ring says).
  */
 export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: number[], bond: number }} */ m, /** @type {{ sub: number, bond: number }[]} */ all = [m]) {
-  const anchor = anchorOf(st, m), ring = ringOf(st, { ends: m.ends, anchor }), held = new Set(all.map(q => anchorOf(st, q))), need = needOf(st, m);
-  // a position taken by a variable bond (this one or another) is still free: the other group may sit there instead; a double bond needs two H on one atom
-  const free = (/** @type {number} */ i) => st.atoms.has(i) && (held.has(i) || hOf(st, i) >= need), ends = m.ends.filter(free);
+  const anchor = anchorOf(st, m), ring = ringOf(st, { ends: m.ends, anchor }), need = needOf(st, m);
+  const held = new Map(all.map(q => [anchorOf(st, q), needOf(st, q)]));          // atom -> H its group took
+  // a position taken by a variable bond is still free when it had the H this one needs (the other group may sit there instead): =O needs two on one atom
+  const free = (/** @type {number} */ i) => st.atoms.has(i) && (i === anchor || hOf(st, i) + (held.get(i) || 0) >= need), ends = m.ends.filter(free);
   const c = centre((ring || ends).map(i => st.atoms.get(i).pp)), ps = (ring || []).map(i => st.atoms.get(i).pp);
   // the bond stops a little inside the ring (as ChemDraw draws it), so two variable bonds on one ring never meet at the centre
   const rin = ps.reduce((r, p, i) => { const q = ps[(i + 1) % ps.length]; return Math.min(r, Math.hypot((p.x + q.x) / 2 - c.x, (p.y + q.y) / 2 - c.y)); }, ps.length ? Infinity : 0);
@@ -173,7 +174,8 @@ export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: numb
 
 /**
  * After the variable bond was made double (a ketone): an anchor that cannot carry it (aromatic, or a valence Ketcher flags) hands the bond to the nearest
- * candidate with two H. "noH" when no candidate has them (an aromatic ring takes no =O), "ok" when moved, null when nothing to do.
+ * candidate with two H; with none (an aromatic ring takes no =O) the bond goes back to single and the answer is "noH". "ok" when moved, null when nothing to do.
+ * Each place is fitted once: an undo of the fit is left as the user wants it.
  * @returns {Promise<"ok" | "noH" | null>}
  */
 export async function fitOrders(/** @type {any} */ K) {
@@ -182,20 +184,25 @@ export async function fitOrders(/** @type {any} */ K) {
     const anchor = anchorOf(st, m), need = needOf(st, m), a = st.atoms.get(anchor);
     let arom = false; st.bonds.forEach((/** @type {any} */ b) => { if (b.type === 4 && (b.begin === anchor || b.end === anchor)) arom = true; });
     if (need < 2 || !a || !(a.badConn || arom)) continue;                              // Ketcher does not flag an aromatic C with an extra double bond
+    const sp = st.atoms.get(m.sub).pp, key = [a.pp.x, a.pp.y, sp.x, sp.y].map(v => v.toFixed(2)).join();
+    if (fitted.has(key)) continue;                                                     // fixed once and undone by the user: their choice stands
+    fitted.add(key);
     const to = nearestFree(st, m.ends.filter(i => i !== anchor), a.pp, -1, need);
-    if (to < 0) return "noH";
-    const j = JSON.parse(await K.getKet()), at = ketIndex(j, st, [anchor, m.sub, to]);
+    const j = JSON.parse(await K.getKet()), at = ketIndex(j, st, [anchor, m.sub, to < 0 ? anchor : to]);
     if (!at || new Set(at.map(x => x.mol)).size !== 1) return null;
     const mol = j[at[0].mol], [ia, is, it] = at.map(x => x.idx);
     const bd = (mol.bonds || []).find((/** @type {any} */ b) => b.atoms.includes(ia) && b.atoms.includes(is));
     if (!bd) return null;
-    bd.atoms = bd.atoms[0] === is ? [is, it] : [it, is];
+    if (to < 0) bd.type = 1;                                                           // no atom with two H (an aromatic ring): back to a single bond
+    else bd.atoms = bd.atoms[0] === is ? [is, it] : [it, is];
     for (const i of [ia, it]) delete mol.atoms[i].implicitHCount;                       // Ketcher counts the H again
     await K.setMolecule(JSON.stringify(j));
-    return "ok";
+    return to < 0 ? "noH" : "ok";
   }
   return null;
 }
+/** anchor and substituent places of the double bonds already fitted once (an undo brings the same places back) */
+const fitted = new Set();
 
 /** the variable bonds of the atoms `ids` (all of them without `ids`) */
 export function variablesOf(/** @type {any} */ K, /** @type {Iterable<number> | null} */ ids = null) {

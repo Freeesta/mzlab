@@ -308,7 +308,7 @@ I18N.add("en", {
   "draw.bar.variable": "Variable bond: click a ring, drag to move it around; Esc to stop",
   "draw.var.noRing": "Click inside a ring",
   "draw.var.full": "This ring has no free position (no H left)",
-  "draw.var.double": "A double bond (=O) needs a ring atom with two H",
+  "draw.var.double": "A double bond (=O) needs a ring atom with two H: made single",
   "draw.var.why": "The position of the variable bond is unknown",
   "draw.var.props": "Not available: the position of the variable bond is unknown",
   "draw.var.export": "MOL and SDF need one position: save as .ket to keep the variable bond",

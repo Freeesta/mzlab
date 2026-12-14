@@ -4,7 +4,7 @@ is drawn from the substituent to the ring centre (no circles: every free positio
 substituent in place of one H (toluene + variable OH = C7H8O, 108: +O, not +OH). Position-dependent things are grey with the reason: the predicted
 properties, «Copy SMILES» of the menu and MOL/SDF in the export dialog. A drag on the substituent or ←/→ turn it around the ring (formula unchanged);
 TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; two variable OH on the benzene ring of a fused system count +O2 and never sit on a
-fusion carbon; a variable =O moves to a ring atom with two H (none on an aromatic ring: a note says why); Esc turns the tool off; a ring with no H left is
+fusion carbon; a variable =O moves to a ring atom with two H (none on an aromatic ring: back to single, a note says why); Esc turns the tool off; a ring with no H left is
 refused.
 Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-variabile.js, mzlab/web/disegno-parziali.js, mzlab/web/parentesi.js, mzlab/web/disegno-barra.js, mzlab/web/disegno-menu.js
@@ -134,6 +134,7 @@ try:
             wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
             pg.evaluate(KETONE.replace("NEW", "7"))
             wait_for_js(pg, "/needs a ring atom with two H/.test(document.body.textContent)", timeout=8000)   # an aromatic ring takes no =O: the note says why
+            wait_for_js(pg, f"(()=>{{let t=0;{KJ}.editor.struct().bonds.forEach(b=>{{if(b.begin===7||b.end===7)t=b.type}});return t===1}})()", timeout=8000)   # and the bond is single again
         step("a variable =O (ketone) sits only on a ring atom with two H", ketone)
         def full():
             load("Cc1c(C)c(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 4, 6, 8, 10])

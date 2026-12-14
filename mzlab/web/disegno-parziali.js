@@ -117,10 +117,11 @@ export function multiMolfile(/** @type {any} */ K, /** @type {number[]} */ ids, 
   const st = K.editor.struct(), set = new Set(ids), idx = new Map(ids.map((id, n) => [id, n + 1])), atoms = ids.map(i => st.atoms.get(i));
   if (atoms.some((/** @type {any} */ a) => !/^[A-Z][a-z]?$/.test(a.label))) return null;
   const f = (/** @type {number} */ v) => v.toFixed(4), A = /** @type {string[]} */ ([]), B = /** @type {string[]} */ ([]), drop = new Set(ms.map(m => m.bond));
-  atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => A.push(`M  V30 ${k + 1} ${a.label} ${f(a.pp.x)} ${f(-a.pp.y)} 0 0${a.charge ? " CHG=" + a.charge : ""}`));
+  atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => A.push(`M  V30 ${k + 1} ${a.label} ${f(a.pp.x)} ${f(-a.pp.y)} 0 0${a.charge ? " CHG=" + a.charge : ""}${a.radical ? " RAD=" + a.radical : ""}${a.isotope ? " MASS=" + a.isotope : ""}`));
   st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) B.push(`${b.type >= 1 && b.type <= 4 ? b.type : 1} ${idx.get(b.begin)} ${idx.get(b.end)}`); });
   for (const m0 of ms.filter(q => set.has(q.sub))) {
     const m = { ...m0, ends: look(st, m0, ms).ends.filter(i => set.has(i)) }, pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;   // only the atoms that can still take it
+    if (!pts.length) return null;
     A.push(`M  V30 ${n} * ${f(pts.reduce((s, p) => s + p.x, 0) / pts.length)} ${f(-pts.reduce((s, p) => s + p.y, 0) / pts.length)} 0 0`);
     B.push(`${st.bonds.get(m.bond).type || 1} ${n} ${idx.get(m.sub)} ENDPTS=(${m.ends.length} ${m.ends.map(i => idx.get(i)).join(" ")}) ATTACH=ANY`);
   }
