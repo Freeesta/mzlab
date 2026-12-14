@@ -1,6 +1,7 @@
 {
   "APP-ENGINE-WASM-GAP": {
     "branch": "claude/app-engine-wasm-gap",
+    "checkout": "f4869a8846b54355b3dd0f55c4749549",
     "expires": 1797271059,
     "owner": "Claude",
     "paths": [
