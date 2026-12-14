@@ -165,14 +165,17 @@ fn is_formula_like(text: &str) -> bool {
 
 /// The rule key of a conversion: with or without a molar mass, with or without the water assumption, or the reading of `ppt`.
 fn rule_key(mw: bool, water: bool, ppt: Option<bool>) -> String {
-    let m = if mw { "m" } else { "r" };
-    let w = match ppt {
-        Some(true) => "t",
-        Some(false) => "k",
-        None if water => "w",
-        None => "",
+    let k = match (mw, ppt, water) {
+        (true, Some(true), _) => "pal.calc.conv.mt",
+        (true, Some(false), _) => "pal.calc.conv.mk",
+        (true, None, true) => "pal.calc.conv.mw",
+        (true, None, false) => "pal.calc.conv.m",
+        (false, Some(true), _) => "pal.calc.conv.rt",
+        (false, Some(false), _) => "pal.calc.conv.rk",
+        (false, None, true) => "pal.calc.conv.rw",
+        (false, None, false) => "pal.calc.conv.r",
     };
-    format!("pal.calc.conv.{m}{w}")
+    k.to_string()
 }
 
 #[inline(never)]

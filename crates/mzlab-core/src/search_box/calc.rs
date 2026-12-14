@@ -87,9 +87,9 @@ fn window(v: f64, unit_word: &str, mz: f64) -> Option<String> {
             let (d, lo, hi) = (fixed(da, 4), fixed(mz - da, 4), fixed(mz + da, 4));
             let c = format!("±{d} Da ({lo}-{hi})");
             row(
-                "pal.calc.win_da",
+                "pal.calc.winda",
                 &[("da", &d), ("lo", &lo), ("hi", &hi)],
-                "pal.calc.win_da.rule",
+                "pal.calc.winda.rule",
                 &c,
             )
         }
@@ -97,9 +97,9 @@ fn window(v: f64, unit_word: &str, mz: f64) -> Option<String> {
             let da = if u == "mda" { v / 1000.0 } else { v };
             let p = fixed(da / mz * 1e6, 1);
             row(
-                "pal.calc.win_ppm",
+                "pal.calc.winppm",
                 &[("ppm", &p)],
-                "pal.calc.win_ppm.rule",
+                "pal.calc.winppm.rule",
                 &format!("±{p} ppm"),
             )
         }
@@ -123,9 +123,9 @@ fn resolution(a: f64, b: f64) -> Option<String> {
     };
     let (rs, ws, ms) = (grouped(&unit(r)), fixed(w, 4), fixed(mz, 4));
     let (key, rule) = if b < 1.0 {
-        ("pal.calc.res_r", "pal.calc.res_r.rule")
+        ("pal.calc.resr", "pal.calc.resr.rule")
     } else {
-        ("pal.calc.res_w", "pal.calc.res_w.rule")
+        ("pal.calc.resw", "pal.calc.resw.rule")
     };
     let copy = if b < 1.0 { rs.clone() } else { ws.clone() };
     Some(row(
