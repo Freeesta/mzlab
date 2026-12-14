@@ -96,6 +96,7 @@
   },
   "SWEEP-SKIP-DIRTY": {
     "branch": "claude/sweep-skip-dirty",
+    "checkout": "1e3184a015bb49d3b04d9848d27e028f",
     "expires": 1797305722,
     "owner": "Claude",
     "paths": [
