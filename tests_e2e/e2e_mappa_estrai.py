@@ -41,7 +41,7 @@ try:
             assert not pg.evaluate(M + "._mz.ex")
         step("off at the start; the bar has the button", nothing_before)
         def on():
-            # the cursor goes on a real peak of the spectrum at the brightest cell of the map, so the 0.5 Da window of the box always holds data (a fixed fraction of the canvas, or a bin centre, can fall between peaks)
+            # the cursor goes on a real peak of the spectrum at the brightest cell of the map, so the 1 Da window of the box always holds data (a fixed fraction of the canvas, or a bin centre, can fall between peaks)
             rt0, mz0 = pg.evaluate("""(async () => { const a = %s._a, m = a.mat, f = a.f; let b = 0; for (let k = 1; k < m.v.length; k++) if (m.v[k] > m.v[b]) b = k;
               const i = Math.floor(b / m.nmz), j = b - i * m.nmz, rt = m.rt0 + (i + .5) * (m.rt1 - m.rt0) / m.nrt, mz = m.mz0 + (j + .5) * m.dmz, h = (a.x1 - a.x0) / 40;
               const sj = await (await fetch(`api/spectrum?k=${f.k}&rt0=${rt - h}&rt1=${rt + h}&level=${f.lv || 1}&precursor=&bin=0.1`)).json();
@@ -53,7 +53,7 @@ try:
             pg.evaluate(f"{M}._mz.lock = null")                    # the box is placed: the cursor is the pointer's again
             assert pg.evaluate("!!" + M + "._mz.ex")
             assert pg.evaluate(f"!{M}.el.querySelector('.mzside').hidden && !{M}.el.querySelector('.mzbot').hidden"), "the two plots at the margins are on"
-            n = win(); assert abs(n["win"]["mz1"] - n["win"]["mz0"] - 0.5) < 1e-6 and n["win"]["rt1"] > n["win"]["rt0"], n
+            n = win(); assert abs(n["win"]["mz1"] - n["win"]["mz0"] - 1.0) < 1e-6 and n["win"]["rt1"] > n["win"]["rt0"], n
             assert pg.inner_text(".pnl.map .mzex").count("Σ") >= 1 and "XIC" in pg.inner_text(".pnl.map .mzex")
             assert pg.evaluate("document.querySelector('.pnl.map .mzex').getAttribute('role')") == "region"
         step("turning it on: box at the pointer, XIC, spectrum, numbers and the rule", on)

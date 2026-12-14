@@ -1,7 +1,7 @@
 """Prompt 2, block 1: right click takes the SAME peak as the label, one live spectrum per chromatogram, XIC straight from the spectrum, overlay entries,
 'Reset zoom' first, grey dashed annotations that disappear out of the zoom, RT with 2 decimals."""
 # covers: mzlab/web/pannelli.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
@@ -46,8 +46,8 @@ try:
             ctx_items(lb["x"], lb["y"]); pg.locator("#ctx div", has_text="Extract XIC").first.click(); wait_for_js(pg, f"E.panels.filter(p=>p.type==='xic').length==={n0+1}")
             assert not pg.evaluate("document.querySelector('#xicdlg').open"), "no dialog"
             assert pg.evaluate("E.panels.filter(p=>p.type==='xic').length") == n0 + 1
-            tr = pg.evaluate("E.panels.filter(p=>p.type==='xic').pop().traces[0]"); n = round(lb["m"] - 0.25)
-            assert abs(tr["mz"] - (n + 0.05)) < 0.06 and abs(tr["w"] - 0.25) < 1e-9, (tr, lb)
+            tr = pg.evaluate("E.panels.filter(p=>p.type==='xic').pop().traces[0]"); n = math.floor(lb["m"] + 0.2)
+            assert abs(tr["mz"] - (n + 0.3)) < 1e-9 and abs(tr["w"] - 0.5) < 1e-9, (tr, lb)
         step("1.3: the XIC from the spectrum appears at once", xic_direct)
         def overlay():
             pg.evaluate(f"{SPEC}.el.scrollIntoView({{block:'center'}})"); frames(pg, 2)

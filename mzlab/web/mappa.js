@@ -373,9 +373,9 @@ window.MAPPA = (() => {
   }
   // pointer events come faster than frames
   const frame = (/** @type {Pannello} */ p) => { const s = st(p); if (!s.raf) s.raf = FRAME.next(() => { s.raf = 0; const t = performance.now(); overlay(p); margins(p); if (MEAS) (window.__mirFrame || (window.__mirFrame = [])).push(performance.now() - t); }); };
-  // LR: window [n - 0.2, n + 0.8] = centre n + 0.3, +-0.5
+  // LR: window [n - 0.2, n + 0.8] = centre n + 0.3, +-0.5, n the nominal mass of the spectrum cell (xicWin, specpeaks.rs)
   const xicTol = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? HR.tolDa(f, mz, f.lv || 1) : 0.5;
-  const xicCentre = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? mz : Math.round(mz) + 0.3;
+  const xicCentre = (/** @type {MzFile} */ f, /** @type {number} */ mz) => isHrF(f) ? mz : Math.floor(mz + XIC_BELOW) + 0.3;
   const canvasOf = (/** @type {Record<string, any>} */ c) => MAPMARGINI.sized(c, devicePixelRatio);
   // m/z labels of the side spectrum: beyond the bar tip with a panel-colour halo, else above the bar with a 1 px gap at any text size; never on another label (by S/N, MAPREND.pick). s.lbls keeps the boxes.
   function sideLabels(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ W, /** @type {number[]} */ order, /** @type {(i: number) => Record<string, any>} */ get, /** @type {number} */ x0, /** @type {Record<string, any>} */ s, limit = 8, /** @type {{y: number, end: number} | null} */ guide = null, /** @type {number} */ cur = -1) {
