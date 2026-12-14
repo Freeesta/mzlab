@@ -130,10 +130,14 @@ const COLUMNS: [&str; 17] = [
 fn cell(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
-        Some(Value::Str(s)) if s.contains([',', '"', '\n', '\r']) => {
-            format!("\"{}\"", s.replace('"', "\"\""))
+        Some(Value::Str(s)) => {
+            let s = &*mzlab_core::csv_safe::safe_cell(s);
+            if s.contains([',', '"', '\n', '\r']) {
+                format!("\"{}\"", s.replace('"', "\"\""))
+            } else {
+                s.to_string()
+            }
         }
-        Some(Value::Str(s)) => s.clone(),
         Some(other) => write(other),
     }
 }

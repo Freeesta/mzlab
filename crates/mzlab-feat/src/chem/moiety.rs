@@ -40,6 +40,7 @@ fn read_params(v: &Value) -> Result<Params> {
 
 /// A cell written back: in double quotes when it holds the delimiter, a quote or a line break, or starts with `#` (a comment line otherwise).
 fn cell(s: &str, d: char) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([d, '"', '\n', '\r']) || s.starts_with('#') {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

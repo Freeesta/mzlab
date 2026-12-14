@@ -24,6 +24,7 @@ fn fix(v: f64, d: usize) -> String {
 
 /// A CSV cell, quoted when it holds a comma, a quote or a line break (a lone `\r` ends a record for RFC 4180 readers too).
 pub(super) fn cell(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
