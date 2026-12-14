@@ -21,6 +21,24 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "MZML-WRAPPED": {
+    "branch": "claude/mzml-wrapped",
+    "expires": 1797292556,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "THIRD-PARTY-NOTICES.txt",
+      "crates/mzlab-lettori/Cargo.toml",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/open/mod.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz_spill.rs",
+      "crates/mzlab-lettori/src/open/mzml_wrapped.rs",
+      "crates/mzlab-lettori/src/open/mzml_wrapped_tests.rs",
+      "crates/mzlab-lettori/tests/data/run.mzML.bz2",
+      "crates/mzlab-lettori/tests/open_wrapped.rs",
+      "docs/agenti/readers-open.md"
+    ]
+  },
   "NOISE-FLAT": {
     "branch": "codex/noise-flat",
     "checkout": "792d04b699b24d079c6acb9b07237471",
