@@ -60,7 +60,7 @@ function start() {
   // the editor stays invisible (.kwait) until hideMacro and the first fit are done: Ketcher's native bars would otherwise show and then jump
   fr.classList.add("kwait");
   p.finally(() => { clearInterval(kldTimer); }).catch(() => {});
-  const whole = starting = p.then(async k => { mountTablet(/** @type {Document} */ (fr.contentDocument)); await window.nbEnsure(); Pulito.mount({ K: () => K, save: doExport }); await restore(); await Pulito.markSaved(); k.editor.subscribe("change", () => { clearTimeout(timer); timer = setTimeout(changed, 500); FRAME.next(drawLabels); exwarn(""); });      // a change makes «Nothing to export» stale
+  const whole = starting = p.then(async k => { mountTablet(/** @type {Document} */ (fr.contentDocument)); await window.nbEnsure(); Pulito.mount({ K: () => K, save: doExport }); await restore(); await Pulito.markSaved(); k.editor.subscribe("change", () => { clearTimeout(timer); timer = setTimeout(() => { if (kVar) kVar.fit(); changed(); }, 500); FRAME.next(drawLabels); exwarn(""); });      // a change makes «Nothing to export» stale
     k.editor.subscribe("selectionChange", () => FRAME.next(showInfo));
     hideMacro(fr); applyFont(k); fitZoom(k, fr); changed(); drawLabels(); frameExtras(fr); mountCut(fr); mountNew(/** @type {Document} */ (fr.contentDocument), k); dnote("");
     [150, 700].forEach(ms => setTimeout(drawLabels, ms));                 // Ketcher redraws its canvas after the first fit: the labels (formula, mass) of the saved options are put back on
@@ -76,6 +76,7 @@ function start() {
   return whole;
 }
 // Ketcher's macromolecule mode (peptides, RNA, DNA) is not needed here and confuses: its switch is hidden
+/** @type {ReturnType<typeof mountVariable> | null} */ let kVar = null;
 /** @type {ReturnType<typeof mountBar> | null} */ let kBar = null;                                                           // drop-down toolbar (disegno-barra.js), null = Ketcher's own bars
 // zoom in / zoom out / reset (100 % and centred) next to the centre button: buttons, no plain-key shortcuts (Ketcher uses «+» and «-» for the charge)
 function addZoomButtons(/** @type {Document} */ d, /** @type {HTMLIFrameElement} */ fr, /** @type {HTMLElement} */ fullBtn, /** @type {HTMLElement} */ btn) {
@@ -227,7 +228,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     d.head.appendChild(st);
     const changed = () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); };
     const rad = mountRadical({ d, K: () => K, changed });
-    const vb = mountVariable({ d, K: () => K, changed, note: k => (window.toast ? toast(I18N.t(k)) : dnote(I18N.t(k))), others: () => rad.off() }); setGhost(vb.ghost);   // variable bond on a ring (disegno-variabile.js)
+    const vb = mountVariable({ d, K: () => K, changed, note: k => (window.toast ? toast(I18N.t(k)) : dnote(I18N.t(k))), others: () => rad.off() }); setGhost(vb.ghost); kVar = vb;   // variable bond on a ring (disegno-variabile.js)
     kBar = mountBar(d, k => I18N.t(k), { radical: { run: () => { vb.off(); rad.run(); }, on: rad.on }, variable: { run: vb.run, on: vb.on } });
     applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }

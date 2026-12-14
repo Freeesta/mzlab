@@ -4,7 +4,8 @@ is drawn from the substituent to the ring centre (no circles: every free positio
 substituent in place of one H (toluene + variable OH = C7H8O, 108: +O, not +OH). Position-dependent things are grey with the reason: the predicted
 properties, «Copy SMILES» of the menu and MOL/SDF in the export dialog. A drag on the substituent or ←/→ turn it around the ring (formula unchanged);
 TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; two variable OH on the benzene ring of a fused system count +O2 and never sit on a
-fusion carbon; Esc turns the tool off; a ring with no H left is refused.
+fusion carbon; a variable =O moves to a ring atom with two H (none on an aromatic ring: a note says why); Esc turns the tool off; a ring with no H left is
+refused.
 Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-variabile.js, mzlab/web/disegno-parziali.js, mzlab/web/parentesi.js, mzlab/web/disegno-barra.js, mzlab/web/disegno-menu.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -118,6 +119,22 @@ try:
             ends = pg.evaluate(f"[...{FD}.querySelectorAll('#mz-parziali .mz-multicentro line')].map(l=>l.getAttribute('x2')+','+l.getAttribute('y2'))")
             assert len(ends) == 2 and ends[0] != ends[1], ends                                   # the two bonds stop inside the ring, apart
         step("two variable OH on one ring of a fused system: +O2, fusion carbons excluded", two_on_fused)
+        KETONE = f"""(async()=>{{const K={KJ},j=JSON.parse(await K.getKet());const m=j[Object.keys(j).find(k=>j[k]&&j[k].type==='molecule')];m.atoms[NEW].label='O';
+          m.bonds.find(b=>b.atoms.includes(NEW)).type=2;await K.setMolecule(JSON.stringify(j))}})()"""
+        def ketone():
+            load("C1=CCCCC1"); tool_on(); ring = [0, 1, 2, 3, 4, 5]; cx, cy = ring_centre(ring); ax, ay = atom(0)   # cyclohexene: 0, 1 = CH; 2..5 = CH2
+            x, y = page_pt(cx + (ax - cx) * 0.5, cy + (ay - cy) * 0.5); pg.mouse.click(x, y)
+            wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
+            pg.evaluate(KETONE.replace("NEW", "6"))                       # the group made =O: a CH cannot carry it, the bond moves to a CH2
+            wait_for_js(pg, f"/C6H8O/.test({LABELS}) && /96/.test({LABELS})", timeout=8000)      # cyclohexenone: 82 + O - 2 H
+            a = pg.evaluate(f"(()=>{{const st={KJ}.editor.struct();let o=-1;st.bonds.forEach(b=>{{if(b.begin===6)o=b.end;if(b.end===6)o=b.begin}});return o}})()")
+            assert a in (2, 3, 4, 5), a
+            wait_for_js(pg, f"{FD}.querySelectorAll('#mz-parziali .mz-multicentro circle').length === 4", timeout=5000)   # only the CH2 are candidates
+            load("Cc1ccccc1"); tool_on(); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); pg.mouse.click(*page_pt(cx + 0.3, cy))
+            wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
+            pg.evaluate(KETONE.replace("NEW", "7"))
+            wait_for_js(pg, "/needs a ring atom with two H/.test(document.body.textContent)", timeout=8000)   # an aromatic ring takes no =O: the note says why
+        step("a variable =O (ketone) sits only on a ring atom with two H", ketone)
         def full():
             load("Cc1c(C)c(C)c(C)c(C)c1C"); tool_on(); cx, cy = ring_centre([1, 2, 4, 6, 8, 10])
             x, y = page_pt(cx, cy); pg.mouse.click(x, y)

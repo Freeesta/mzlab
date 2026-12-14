@@ -69,6 +69,8 @@ export function ringOf(/** @type {any} */ st, /** @type {{ ends: number[], ancho
 
 /** the anchor (ring atom bonded to the substituent) of a multicentre */
 export const anchorOf = (/** @type {any} */ st, /** @type {{ sub: number, bond: number }} */ m) => { const b = st.bonds.get(m.bond); return b.begin === m.sub ? b.end : b.begin; };
+/** H a candidate needs for the variable bond: its order (=O takes two H from one atom, so only a CH2 can carry a ketone) */
+export const needOf = (/** @type {any} */ st, /** @type {{ bond: number }} */ m) => { const t = st.bonds.get(m.bond)?.type; return t === 2 || t === 3 ? t : 1; };
 
 /**
  * Where the substituent of a ring goes for the direction `want` (from the ring centre): out of the middle of the ring bond closest to that direction, one
@@ -93,10 +95,10 @@ export function slot(/** @type {any} */ st, /** @type {number[]} */ ring, /** @t
   return { at: { x: c.x + (m.x - c.x) / l * (l + 1), y: c.y + (m.y - c.y) / l * (l + 1) }, edge: best, c };
 }
 
-/** the candidate with an H nearest to `p` (`keep` counts as having one: it is the anchor now) */
-function nearestFree(/** @type {any} */ st, /** @type {number[]} */ ids, /** @type {Pt} */ p, /** @type {number} */ keep = -1) {
+/** the candidate with `need` H nearest to `p` (`keep` counts as having them: it is the anchor now) */
+function nearestFree(/** @type {any} */ st, /** @type {number[]} */ ids, /** @type {Pt} */ p, /** @type {number} */ keep = -1, need = 1) {
   let best = -1, d = Infinity;
-  for (const i of ids) { if (i !== keep && hOf(st, i) < 1) continue; const a = st.atoms.get(i).pp, e = Math.hypot(a.x - p.x, a.y - p.y); if (e < d) { d = e; best = i; } }
+  for (const i of ids) { if (i !== keep && hOf(st, i) < need) continue; const a = st.atoms.get(i).pp, e = Math.hypot(a.x - p.x, a.y - p.y); if (e < d) { d = e; best = i; } }
   return best;
 }
 
@@ -139,7 +141,7 @@ export async function moveVariable(/** @type {any} */ K, /** @type {{ sub: numbe
   const a0 = Math.atan2(p0.y - s.c.y, p0.x - s.c.x), a1 = Math.atan2(s.at.y - s.c.y, s.at.x - s.c.x), cos = Math.cos(a1 - a0), sin = Math.sin(a1 - a0);
   if (Math.abs(a1 - a0) < 1e-3) return false;
   const rot = (/** @type {Pt} */ p) => ({ x: s.c.x + (p.x - s.c.x) * cos - (p.y - s.c.y) * sin, y: s.c.y + (p.x - s.c.x) * sin + (p.y - s.c.y) * cos });
-  const to = nearestFree(st, m.ends, s.at, anchor);
+  const to = nearestFree(st, m.ends, s.at, anchor, needOf(st, m));
   const ids = [...new Set([...part, ...m.ends, anchor, to])], j = JSON.parse(await K.getKet()), at = ketIndex(j, st, ids);
   if (!at || new Set(at.map(a => a.mol)).size !== 1 || to < 0) return false;
   const mol = j[at[0].mol], idx = new Map(ids.map((id, n) => [id, at[n].idx]));
@@ -159,14 +161,40 @@ export async function moveVariable(/** @type {any} */ K, /** @type {{ sub: numbe
  * `full` when the candidates are every free position of the ring (then no circles: «any position» is what the bond into the ring says).
  */
 export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: number[], bond: number }} */ m, /** @type {{ sub: number, bond: number }[]} */ all = [m]) {
-  const anchor = anchorOf(st, m), ring = ringOf(st, { ends: m.ends, anchor }), held = new Set(all.map(q => anchorOf(st, q)));
-  // a position taken by a variable bond (this one or another) is still free: the other group may sit there instead
-  const free = (/** @type {number} */ i) => st.atoms.has(i) && (held.has(i) || hOf(st, i) > 0), ends = m.ends.filter(free);
+  const anchor = anchorOf(st, m), ring = ringOf(st, { ends: m.ends, anchor }), held = new Set(all.map(q => anchorOf(st, q))), need = needOf(st, m);
+  // a position taken by a variable bond (this one or another) is still free: the other group may sit there instead; a double bond needs two H on one atom
+  const free = (/** @type {number} */ i) => st.atoms.has(i) && (held.has(i) || hOf(st, i) >= need), ends = m.ends.filter(free);
   const c = centre((ring || ends).map(i => st.atoms.get(i).pp)), ps = (ring || []).map(i => st.atoms.get(i).pp);
   // the bond stops a little inside the ring (as ChemDraw draws it), so two variable bonds on one ring never meet at the centre
   const rin = ps.reduce((r, p, i) => { const q = ps[(i + 1) % ps.length]; return Math.min(r, Math.hypot((p.x + q.x) / 2 - c.x, (p.y + q.y) / 2 - c.y)); }, ps.length ? Infinity : 0);
   const s = st.atoms.get(m.sub).pp, d = Math.hypot(s.x - c.x, s.y - c.y) || 1, k = rin && d > rin ? rin * 0.4 / d : 0;
-  return { anchor, ring, ends, c, end: { x: c.x + (s.x - c.x) * k, y: c.y + (s.y - c.y) * k }, full: !!ring && ring.filter(free).every(i => ends.includes(i)) };
+  return { anchor, ring, ends, c, end: { x: c.x + (s.x - c.x) * k, y: c.y + (s.y - c.y) * k }, full: !!ring && ring.filter(i => held.has(i) || hOf(st, i) > 0).every(i => ends.includes(i)) };
+}
+
+/**
+ * After the variable bond was made double (a ketone): an anchor that cannot carry it (aromatic, or a valence Ketcher flags) hands the bond to the nearest
+ * candidate with two H. "noH" when no candidate has them (an aromatic ring takes no =O), "ok" when moved, null when nothing to do.
+ * @returns {Promise<"ok" | "noH" | null>}
+ */
+export async function fitOrders(/** @type {any} */ K) {
+  const st = K.editor.struct();
+  for (const m of multis(K)) {
+    const anchor = anchorOf(st, m), need = needOf(st, m), a = st.atoms.get(anchor);
+    let arom = false; st.bonds.forEach((/** @type {any} */ b) => { if (b.type === 4 && (b.begin === anchor || b.end === anchor)) arom = true; });
+    if (need < 2 || !a || !(a.badConn || arom)) continue;                              // Ketcher does not flag an aromatic C with an extra double bond
+    const to = nearestFree(st, m.ends.filter(i => i !== anchor), a.pp, -1, need);
+    if (to < 0) return "noH";
+    const j = JSON.parse(await K.getKet()), at = ketIndex(j, st, [anchor, m.sub, to]);
+    if (!at || new Set(at.map(x => x.mol)).size !== 1) return null;
+    const mol = j[at[0].mol], [ia, is, it] = at.map(x => x.idx);
+    const bd = (mol.bonds || []).find((/** @type {any} */ b) => b.atoms.includes(ia) && b.atoms.includes(is));
+    if (!bd) return null;
+    bd.atoms = bd.atoms[0] === is ? [is, it] : [it, is];
+    for (const i of [ia, it]) delete mol.atoms[i].implicitHCount;                       // Ketcher counts the H again
+    await K.setMolecule(JSON.stringify(j));
+    return "ok";
+  }
+  return null;
 }
 
 /** the variable bonds of the atoms `ids` (all of them without `ids`) */
@@ -248,5 +276,7 @@ export function mountVariable(o) {
     run: () => set(!on),
     /** the preview of a drag: substituent point and ring centre (Ketcher units), or null */
     ghost: () => drag && drag.ghost ? { at: drag.ghost, c: drag.c } : null,
+    /** after a change of the drawing: a double variable bond on an atom without two H moves to one that has them */
+    fit: () => { const K = o.K(); if (K && !drag) done(fitOrders(K).then(r => { if (r === "noH") o.note("draw.var.double"); })); },
   };
 }
