@@ -26,6 +26,7 @@
   },
   "NIGHT-WIN-PYTEST": {
     "branch": "claude/night-reds-1214",
+    "checkout": "2448747c6c67439cb8e903e96474d6c9",
     "expires": 1797261237,
     "owner": "Claude",
     "paths": [
