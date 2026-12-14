@@ -108,10 +108,17 @@ function ricOpenMdf(/** @type {any} */ a) {
   const p = addPanel("xic", { traces: [{ id: E.seq++, mdf: a.md, mzr: a.mz, mz: a.md[0], ion: false, label: ricT("pal.mdf.trace", { md }) }] });
   reveal(p);
 }
+/** `xic 305.1234 5 ppm`: one XIC panel with that window (half-width `a.w` in Da, the same for every file), as a classic trace of the XIC dialog. */
+function ricOpenXicWindow(/** @type {any} */ a) {
+  const lo = a.mz - a.w, hi = a.mz + a.w, f = (/** @type {number} */ v) => (typeof fmz === "function" ? fmz(v) : v.toFixed(4));
+  const p = addPanel("xic", { traces: [{ id: E.seq++, mz: a.mz, w: a.w, label: `m/z ${f(lo)}\u2013${f(hi)}` }] });
+  reveal(p);
+}
 function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
   const a = act.args || {};
   return () => {
     if (act.verb === "copy") ricCopy(String(a.text));
+    else if (act.verb === "xic" && a.w > 0) ricOpenXicWindow(a);
     else if (act.verb === "xic") openXic(null, a.mz != null ? { mz: a.mz, ...(a.mzs ? { mzs: a.mzs } : {}), diretto: true } : { formula: a.formula, adduct: a.adducts[0], adducts: a.adducts, diretto: true });
     else if (act.verb === "mdf") ricOpenMdf(a);
     else if (act.verb === "go_rt") ricGoRt(a.rt);

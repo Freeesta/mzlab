@@ -347,3 +347,28 @@ fn the_molar_mass_is_the_average_mass() {
     assert!((m - 194.19).abs() < 0.01, "{m}");
     assert!((convert::molar_mass_of("H2O") - 18.015).abs() < 0.01);
 }
+
+#[test]
+fn xic_with_a_window_is_one_row_with_its_half_width() {
+    let scans = r#","contam":[],"scans":true"#;
+    for (q, w) in [
+        ("xic 305.1234 5 ppm", 0.001526),
+        ("xic 305.1234 5ppm", 0.001526),
+        ("xic 305.1234 0.01 Da", 0.01),
+        ("xic 305.1234 10 mDa", 0.01),
+    ] {
+        let v = ask(q, scans);
+        let r = all_rows(&v);
+        assert_eq!(r.len(), 1, "{q}");
+        assert_eq!(s(&r[0], "kind"), "xic", "{q}");
+        assert_eq!(s(&r[0], "label_key"), "pal.go.xictol", "{q}");
+        let a = r[0].get("action").unwrap();
+        assert_eq!(a.get("verb").and_then(Value::str), Some("xic"));
+        let args = a.get("args").unwrap();
+        assert_eq!(args.get("mz").and_then(Value::f64), Some(305.1234), "{q}");
+        assert_eq!(args.get("w").and_then(Value::f64), Some(w), "{q}");
+    }
+    // without scan files there is nothing to extract from, and a missing or zero window is no command
+    assert!(all_rows(&ask("xic 305.1234 5 ppm", r#","contam":[]"#)).is_empty());
+    assert!(all_rows(&ask("xic 305.1234 0 ppm", scans)).is_empty());
+}
