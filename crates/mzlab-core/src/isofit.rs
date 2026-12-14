@@ -245,6 +245,28 @@ fn protonated(a: &str) -> Option<(i32, i32)> {
     (ok && z1 == z2 && (2..1000).contains(&z) && z.to_string() == z1).then_some((sign, z))
 }
 
+/// The mass and intensity terms of each stick paired with a peak, `rel` = observed intensity in % of the pattern.
+fn judge(st: &mut [Stick], p: &Params, zf: f64, rel: impl Fn(f64) -> f64) {
+    for s in st.iter_mut() {
+        let Some(o) = s.obs else { continue };
+        let d = o.mz - s.mz;
+        s.t_mass = if p.hr {
+            libm::exp(-0.5 * (d / s.mz * 1e6 / p.sigma_ppm).powi(2))
+        } else {
+            libm::exp(-0.5 * (d * zf / p.sigma_da).powi(2))
+        };
+        let r = rel(o.y);
+        // a saturated stick is judged on its mass alone
+        s.t_int = if s.saturated {
+            1.0
+        } else if r > 0.0 {
+            libm::exp(-0.5 * (libm::log(r / s.rel) / p.sigma_int).powi(2))
+        } else {
+            0.0
+        };
+    }
+}
+
 /// The comparison of `formula` + `adduct` with the points `(mz, y)` of one spectrum.
 pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Result<Fit> {
     let (n, z) = ion_of(formula, adduct)?;
@@ -282,24 +304,7 @@ pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Re
         _ => (seen.top / 100.0, How::WindowTop),
     };
     let rel = |v: f64| if factor > 0.0 { v / factor } else { 0.0 };
-    for s in st.iter_mut() {
-        let Some(o) = s.obs else { continue };
-        let d = o.mz - s.mz;
-        s.t_mass = if p.hr {
-            libm::exp(-0.5 * (d / s.mz * 1e6 / p.sigma_ppm).powi(2))
-        } else {
-            libm::exp(-0.5 * (d * zf / p.sigma_da).powi(2))
-        };
-        let r = rel(o.y);
-        // a saturated stick is judged on its mass alone
-        s.t_int = if s.saturated {
-            1.0
-        } else if r > 0.0 {
-            libm::exp(-0.5 * (libm::log(r / s.rel) / p.sigma_int).powi(2))
-        } else {
-            0.0
-        };
-    }
+    judge(&mut st, p, zf, rel);
     let tol = if p.hr {
         last * p.tol_ppm * 1e-6
     } else {
