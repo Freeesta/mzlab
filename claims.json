@@ -10,6 +10,16 @@
       "mzlab/web/tables.js"
     ]
   },
+  "CSV-GUARD-FOLLOWUP": {
+    "branch": "claude/csv-guard-followup",
+    "expires": 1797300957,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/csv_safe.rs",
+      "crates/mzlab-core/src/csv_safe_tests.rs",
+      "mzlab/web/xlsx.js"
+    ]
+  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
