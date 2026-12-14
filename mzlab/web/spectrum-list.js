@@ -219,12 +219,12 @@ function bindSelection(p, state, {list, body}) {
     const tr = e.target.closest("tr");
     if (tr) mark(tr);
   };
-  body.onfocusin = e => {
+  body.addEventListener("focusin", e => {
     if (state.anchor) state.anchor.tabIndex = -1;
     state.anchor = e.target;
     state.anchor.tabIndex = 0;
     mark(state.anchor.closest("tr"));
-  };
+  });
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tr = e.target.closest("tr");
