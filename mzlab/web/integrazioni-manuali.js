@@ -121,7 +121,7 @@ function live(rec) {
 /** An area or height of the CSV (7.84077E+04) in the one form of the page; a baseline by its name; the time of a sample (minutes) as its tag («3h»). @param {string} v @param {string} col */
 const fmt = (v, col) => col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "origin" ? ORIGINS()[v] || v : col === "baseline" ? BASES()[v] || v : col === "overlap" ? (v === "drop" ? t("canali.manint.drop") : v) : /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 /** A channel as shown: the m/z, «q1 > q3», or «ione N». @param {string} c */
-const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n: +n })).replace(">", " > ");
+const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n: +n })).replaceAll(">", " > ");
 const COPY = ["apex_rt_min", "area", "height"];
 /** The two columns the eye looks for (the apex RT and the area): semi-bold on a light tint, header included (app.css `.manint-key`). */
 const KEY = ["apex_rt_min", "area"];

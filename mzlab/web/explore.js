@@ -155,23 +155,21 @@ const sibsOf = (/** @type {FileAperto} */ f) => E.files.filter((/** @type {FileA
 const TOL0 = 1.0;                                   // dated instrument: XIC window of +-1 Da
 
 // ------------------------------------------------------------------ loading screen
-// small inline icons (no external files): download arrow; the reset zoom is a house (the home view of plotting tools; corners read as full screen)
+// Small inline icons follow the button's colour.
 const IC_DL = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 1v7M3 5.5 6 8.5 9 5.5M1.5 11h9"/></svg>';
-// one peak for the three integration tools, a mark in the corner tells them apart at 15 px: area + sparkle = automatic
-const IC_AUTO = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 14.5h14"/><path d="M1.5 14.5C4 14.5 4.5 5 7 5s3 9.5 5.5 9.5z" fill="currentColor" fill-opacity=".3"/><path d="M13 .8l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="currentColor" stroke="none"/></svg>';
-// peak with its area + pencil = manual (drawn by hand)
-const IC_MAN = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 14.5h14"/><path d="M1.5 14.5C4 14.5 4.5 5 7 5s3 9.5 5.5 9.5z" fill="currentColor" fill-opacity=".3"/><path d="M10.2 6.3l.6-2.1 3.4-3.4 1.5 1.5-3.4 3.4z"/></svg>';
-// peak with an X = delete integration
-const IC_DEL_INT = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 14.5h14"/><path d="M1.5 14.5C4 14.5 4.5 5 7 5s3 9.5 5.5 9.5"/><path d="M11 1.2l4 4M15 1.2l-4 4" stroke-width="1.5"/></svg>';
-// magnifier = zoom tool
-const IC_ZOOM = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.6"/><path d="M10 10l4.6 4.6M4.4 6.5h4.2M6.5 4.4v4.2"/></svg>';
+const panelToolIcon = (/** @type {string} */ body) => `<svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+// Automatic detection fills the peak. Manual integration marks the two ends of the interval.
+const IC_AUTO = panelToolIcon('<path d="M1 14C4 14 3.5 4 6 4S8 14 12 14Z" fill="currentColor" fill-opacity=".4"/><path d="M12 1Q12.4 4 15 4.5Q12.4 5 12 8Q11.6 5 9 4.5Q11.6 4 12 1Z" fill="currentColor" stroke-width=".8"/>');
+const IC_MAN = panelToolIcon('<path d="M1.5 7v7h13V7M1.5 12C6 12 5 2 8 2s2 10 6.5 10"/>');
+const IC_DEL_INT = panelToolIcon('<path d="M1 14C4 14 3.5 4 6 4S8 14 12 14h3M10.5 2l4.5 4.5M15 2l-4.5 4.5"/>');
+const IC_ZOOM = panelToolIcon('<circle cx="6.5" cy="6.5" r="4.6"/><path d="M10 10l4.6 4.6M4.4 6.5h4.2M6.5 4.4v4.2"/>');
+const IC_FIT = panelToolIcon('<path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4M5 10l2-4 2 3 2-1"/>');
 // enlarge the panel: arrows pointing out (the browser full screen of the header has corners)
 const IC_FS = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M8.5 1.5h4v4M12.5 1.5 8 6M5.5 12.5h-4v-4M1.5 12.5 6 8"/></svg>';
 // restore the panel: arrows pointing in
 const IC_FSX = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 5.5H8.5V2M8.5 5.5 13 1M2 8.5h3.5V12M5.5 8.5 1 13"/></svg>';
 const IC_SMOOTH = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 11L2.6 7.5 4 10.5 5.6 5.5 7 9.5 8.6 4.5 10 8.5 11.6 6 13 9.5 15 7" stroke-width="1" stroke-opacity=".6"/><path d="M1 11C4 11 5 4 8 4s4 7 7 7" stroke-width="2"/></svg>';
 const IC_RANGE = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v10M12 2v10M2 7h10M4.5 4.7 2 7l2.5 2.3M9.5 4.7 12 7l-2.5 2.3"/></svg>';
-const IC_FIT = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M2 7.5 8 2.5l6 5"/><path d="M3.8 6.2V13.5h8.4V6.2"/><path d="M6.6 13.5v-3.6h2.8v3.6"/></svg>';
 const IC_LOCK = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="2.5" y="6.2" width="9" height="6.3" rx="1.2"/><path d="M4.5 6.2V4.3a2.5 2.5 0 0 1 5 0v1.9"/></svg>';
 const IC_UNLOCK = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="2.5" y="6.2" width="9" height="6.3" rx="1.2"/><path d="M4.5 6.2V4.3a2.5 2.5 0 0 1 4.8-1"/></svg>';
 // the loading phrases (ldNext, ldShow, ldRefresh) are in avvio.js: the first one shows at once, then one every 5 s; a status text or loading(true) never swaps the phrase early
@@ -679,74 +677,6 @@ function bindDragDrop(/** @type {ElementoDati} */ el, /** @type {number} */ k) {
   };
 }
 
-// drag and drop (and long press on touch screens) to reorder the files of the list (called by renderFileList)
-function bindFileReorder() {
-  // Reorder files via HTML5 drag & drop and touch long-press
-  let touchTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), touchDragging = /** @type {number | null} */ (null), touchStartX = 0, touchStartY = 0;
-  Q("#flst").querySelectorAll(".fl[data-k]:not(.pr)").forEach((/** @type {ElementoDati} */ el) => {
-    const k = +el.dataset.k;
-
-    bindDragDrop(el, k);
-
-    el.onpointerdown = (/** @type {PointerEvent} */ e) => {
-      if (/** @type {HTMLElement} */ (e.target).closest("input") || /** @type {HTMLElement} */ (e.target).closest(".pr-tog") || e.button !== 0) return;
-      touchStartX = e.clientX; touchStartY = e.clientY; loadScript("groups-dnd.js");
-      touchTimer = setTimeout(() => {
-        touchDragging = k; loadScript("groups-dnd.js").then(() => GDND.start(k, true));
-        el.classList.add("fl-dragging");
-        try { el.setPointerCapture(e.pointerId); } catch (_) { /* the pointer is already gone: dragging still works without capture */ }
-      }, 350);
-    };
-
-    el.onpointermove = (/** @type {PointerEvent} */ e) => {
-      if (!touchDragging && touchTimer) {
-        if (Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY) > 8) {
-          clearTimeout(touchTimer);
-          touchTimer = null;
-        }
-      }
-      if (touchDragging != null) {
-        if (window.GDND && GDND.move(e.clientY)) { document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("drop-before", "drop-after")); return; }
-        const target = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(e.clientX, e.clientY)?.closest(".fl[data-k]:not(.pr)"));
-        document.querySelectorAll("#flst .fl").forEach(f => {
-          if (f !== target) f.classList.remove("drop-before", "drop-after");
-        });
-        if (target && target !== el) {
-          const rect = target.getBoundingClientRect();
-          if (e.clientY < rect.top + rect.height / 2) {
-            target.classList.add("drop-before");
-            target.classList.remove("drop-after");
-          } else {
-            target.classList.add("drop-after");
-            target.classList.remove("drop-before");
-          }
-        }
-      }
-    };
-
-    const endTouch = (/** @type {PointerEvent} */ e) => {
-      if (touchTimer) {
-        clearTimeout(touchTimer);
-        touchTimer = null;
-      }
-      if (touchDragging != null) {
-        const fromK = touchDragging;
-        touchDragging = null;
-        try { el.releasePointerCapture(e.pointerId); } catch (_) { /* capture already released with the pointer */ }
-        if (e.type === "pointerup" && window.GDND && GDND.end(e.clientY)) { document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("fl-dragging", "drop-before", "drop-after")); return; }
-        const target = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(e.clientX, e.clientY)?.closest(".fl[data-k]:not(.pr)"));
-        const isBefore = target?.classList.contains("drop-before");
-        document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("fl-dragging", "drop-before", "drop-after"));
-        if (target && +(/** @type {string} */ (target.dataset.k)) !== fromK) {
-          reorderFiles(fromK, +(/** @type {string} */ (target.dataset.k)), isBefore);
-        }
-      }
-    };
-    el.onpointerup = endTouch;
-    el.onpointercancel = (/** @type {PointerEvent} */ e) => { if (touchDragging != null && window.GDND) GDND.cancel(); endTouch(e); };
-  });
-}
-
 // short tag of a standard / blank file (3 letters, the full word in the tooltip)
 const typeTag = (/** @type {boolean} */ blank) => `<abbr class="ftag" title="${blank ? I18N.t("files.type.blk.title") : I18N.t("files.type.std.title")}">${blank ? I18N.t("files.type.blk") : I18N.t("files.type.std")}</abbr>`;
 // While files are still being read or opened, renders are throttled to one per interval (files arrive one every ~150 ms, so one frame merges nothing); the trailing render always runs. Outside loading the call is synchronous; renderFileList.now() always renders at once.
@@ -768,19 +698,18 @@ function renderFileList() {
   if (E.ugBy && E.ugBy.by !== "custom" && E.ugBy.by !== "flat") loadScript("groups.js").then(() => GROUPS.follow());
   if (window.GROUPS) GROUPS.order(groups); ugArrange(groups);
   if (window.BANCO && BANCO.on() && E.tab === "mrm") groups.sort((a, b) => ["standard", "sample", "blank"].indexOf(a.g) - ["standard", "sample", "blank"].indexOf(b.g));
-  const sub = (/** @type {FileAperto} */ f) => f.type === "sample" ? ((ESP.voce(f.kind) || {}).tempo ? fmtTimeList(f.time) : timeBadge(f.time)) : (f.type === "blank" ? typeTag(true) : typeTag(false) + (f.conc != null && f.kind === "mrm" ? " " + f.conc + " " + (f.cunit || "") : "")); const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });   // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
-  const row = (/** @type {FileAperto} */ f) => {
-    const hasPr = lrTog() && f.kind === "ms2" && f.precursors && f.precursors.length;
-    const prOpen = f._prOpen !== false;
-    const prList = hasPr ? [...new Set(f.precursors)].sort((a, b) => a - b) : [];
-    return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(f.label)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">
-      <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color)}" title="${I18N.t("files.showHide")}" aria-label="${I18N.t("files.showHide")} ${EH(f.label)}"><div class="fi"><b class="nm" data-k="${f.k}">${nmMid(f.label)}</b><span class="fmeta">${polSign(f)}<small>${sub(f)}</small>${mkMixed.has(f.k) && mkOf(f).length ? `<small class="mk">${EH(mkOf(f).join(", "))}</small>` : ""}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}</span></div>
-      <button type="button" class="fl-x" data-rm="${f.k}" aria-label="${EH(I18N.t("files.row.remove", { name: f.label }))}" title="${EH(I18N.t("files.row.remove", { name: f.label }))}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      ${hasPr ? `<div class="pr-container" style="padding-left:22px;width:100%;box-sizing:border-box;margin-top:2px;${prOpen ? "" : "display:none;"}">` +
-        prList.map(pr => `<div class="fl pr" style="padding-left:0;min-height:0;margin-bottom:2px;border-bottom:none"><input type="checkbox" data-pr="${pr}" data-pk="${f.k}" id="pr-${f.k}-${EH(pr)}" ${ms2RowOn(pr, f.k) ? "checked" : ""} style="--fc:${EH(precShade(f, pr))};--fc-on:${fcOn(precShade(f, pr))}" title="${I18N.t("files.addPair.title")}" aria-label="${EH(f.label)} · ${EH(I18N.t("files.prec.row", { mz: String(pr) }))}"><div class="fi"><b class="pn" data-pg="${pr}" data-pk="${f.k}" title="${I18N.t("files.precGo.title")}">${pr}</b></div></div>`).join("") +
-        '</div>' : ""}
-    </div>`;
+  const sub = (/** @type {FileAperto} */ f) => {
+    if (f.role === "qc") return `<abbr class="ftag" title="${I18N.t("files.type.qc.title")}">${I18N.t("load.role.qc")}</abbr>`;
+    if (f.type === "blank") return typeTag(true);
+    if (f.type !== "standard") return "";
+    return typeTag(false) + (f.conc != null && ESP.voce(f.kind)?.spettri === false ? " " + EH(f.conc + " " + (f.cunit || "")) : "");
   };
+  const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });   // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
+  const fileInfo = (/** @type {FileAperto} */ f, /** @type {boolean} */ hasPr, /** @type {boolean} */ prOpen, /** @type {string} */ sign) => {
+    const role = sub(f);
+    return `<div class="fi"><b class="nm" data-k="${f.k}" style="flex-basis:0">${nmMid(f.label)}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${mkMixed.has(f.k) && mkOf(f).length ? `<small class="mk">${EH(mkOf(f).join(", "))}</small>` : ""}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}${sign}</span></div>`;
+  };
+  const row = fileRowRenderer(fileInfo);
   const pre = window.DDA && DDA.listMode() ? DDA.listBlock() : "";
   E._grpOpen = E._grpOpen || {};
   // by default only the first group is expanded; a group the student opened or closed (E._grpOpen) keeps that choice

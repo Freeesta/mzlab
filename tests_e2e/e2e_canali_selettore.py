@@ -30,9 +30,17 @@ try:
             pg.click(".pnl.chrom [data-o=kind]")
             wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) [role=treeitem]')")
             g = pg.evaluate("[...document.querySelectorAll('.can-pop:not([hidden]) [role=group]')].map(e => e.getAttribute('aria-label'))")
-            assert g[0] == "Mass spectrometry" and "Detectors" in g, g
+            assert g[0] == "Mass spectrometry" and "Instrument" in g, g
             h = pg.evaluate("[...document.querySelectorAll('.can-pop:not([hidden]) .can-hd span')].map(e => e.textContent)")
-            assert h[:4] == ["Channel", "Experiment", "Points", "Time (min)"], h
+            assert h == ["Channel", "Acquisition mode", "Scans", "Time (min)"], h
+            rows = pg.locator(".can-pop:not([hidden]) [data-group]")
+            assert rows.evaluate_all("rs => rs.slice(0,2).map(r=>[r.dataset.group,r.getAttribute('aria-level'),r.querySelector('.can-et').textContent])") == [
+                ["tic", "1", "TIC · all levels"], ["bpc", "1", "Base Peak · all levels"]]
+            assert rows.nth(2).locator(".can-et").text_content().startswith("TIC · MS¹")
+            assert "scans" in rows.first.get_attribute("aria-description")
+            src = pg.evaluate("E.files[0].analog.find(a=>a.kind==='pressure')")
+            detail = pg.locator(".can-pop:not([hidden]) [data-kind=press] .can-detail").text_content()
+            assert src["id"] in detail and src["unit"] in detail, detail
             ms1 = pg.evaluate("(document.querySelector('.can-pop:not([hidden]) [data-group^=\"ms|1\"]') || {}).title || ''")
             assert ms1 == "TIC of the MS¹ scans only", ms1          # lang/en/channels.js canali.tip.ms1
         step("groups, column names and the hover text of MS¹", groups)
@@ -57,6 +65,18 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('.can-pop').hidden")
             pg.focus(".pnl.chrom [data-o=kind]"); pg.keyboard.press("ArrowDown")
             wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) .can-row:focus')")
+            assert pg.evaluate("document.activeElement.dataset.group") == "tic"
+            pg.keyboard.press("ArrowDown")
+            assert pg.evaluate("document.activeElement.dataset.group") == "bpc"
+            pg.keyboard.press("Space"); ready(pg)
+            assert pg.evaluate(f"{CH}.channels") == ["tic", "bpc"]
+            pg.focus(".can-pop:not([hidden]) [data-group=bpc]")
+            pg.keyboard.press("Space"); ready(pg)
+            assert pg.evaluate(f"CANALI.chosen({CH})") == ["tic"]
+            # A focused row may already have its tooltip open on slower machines.
+            if pg.is_visible("#qtip"):
+                pg.keyboard.press("Escape")
+                assert pg.is_visible(".can-pop")
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('.can-pop').hidden")
             assert pg.evaluate("document.activeElement.dataset.o") == "kind"
         step("keyboard: ArrowDown opens, Escape closes and returns the focus", keys)
@@ -71,6 +91,50 @@ try:
             pg.evaluate(f"(()=>{{const p={CH}; p.kind='press'; ctl(p)}})()")
             w1 = pg.evaluate(f"{CH}.el.querySelector('[data-o=kind]').getBoundingClientRect().width"); assert w0 >= 100 and w1 >= 100, (w0, w1)
         step("the button keeps a stable minimum width", shift)
+        def sparse_channels():
+            # Exercise partial channel responses in detached controls. Restore the cache before yielding to the page.
+            cases = pg.evaluate("""() => {
+              const p = E.panels.find(q=>q.type==='chrom'&&q.tab==='full');
+              const data = CANALI.cached(E.files[0].k), saved = data.channels;
+              const render = (channels, cx = {}) => {
+                data.channels = channels;
+                const view = document.createElement('div');
+                view.innerHTML = CANALI.html({...p, _canOpen:true}, {hasScan:false, hasPda:false, an:[], reg:false, ...cx});
+                const all = q => [...view.querySelectorAll(q)];
+                return {heads:all('.can-hd span').map(x=>x.textContent), groups:all('.can-gh').map(x=>x.textContent),
+                        rows:all('.can-row').map(r=>[r.getAttribute('aria-level'), r.querySelector('.can-et').textContent,
+                          r.querySelector('.can-n')?.textContent, r.getAttribute('aria-description')])};
+              };
+              const tic = {id:'tic',group:'tic',label:'TIC',family:'tic'};
+              const ms = {id:'ms:ms1',group:'ms|1',label:'MS¹',family:'ms',ms_level:1,polarity:1,generator:0,n_points:2};
+              const ms2 = {...ms,id:'ms:ms2',group:'ms|2',label:'MS² 125',ms_level:2,generator:1,code:'EPI'};
+              const tr = {id:'srm:123>55',group:'srm|2|123>55',label:'MRM 123→55',family:'srm',generator:0,n_points:0};
+              try {
+                return [render([tic,tr]), render([tic,ms,ms2,{...ms,id:'ms:ms1#-',group:'ms|1|-',polarity:-1}], {hasScan:true}),
+                        render([], {hasPda:true}), render([], {an:[['an:CC_Temp',{id:'CC_Temp',unit:'°C'}]]}),
+                        render([], {an:[['press',{id:'Pump A',unit:'bar'}]]}), render([])];
+              } finally { data.channels = saved; }
+            }""")
+            mrm, mixed, uv, temp, pressure, empty = cases
+            assert mrm["heads"] == ["Channel", "Points"] and mrm["rows"][0][2] == "", mrm
+            assert mrm["rows"][1][1:] == ["123>55", "0", "0 points"], mrm
+            assert mixed["heads"] == ["Channel", "Acquisition mode", "Scans"], mixed
+            assert [r[:2] for r in mixed["rows"][1:]] == [["1", "TIC · MS¹ (+)"], ["2", "TIC · MS² 125 (+)"], ["1", "TIC · MS¹ (−)"]], mixed
+            assert uv["groups"] == ["UV/Vis"] and not uv["heads"], uv
+            assert temp["groups"] == ["Instrument"] and temp["rows"][0][3] == "CC_Temp · °C", temp
+            assert pressure["groups"] == ["Instrument"] and pressure["rows"][0][3] == "Pump A · bar", pressure
+            assert not any(empty.values()), empty
+        step("zero and missing counts, precursor chains, polarity, UV and instrument-only files", sparse_channels)
+        def fit_picker():
+            pg.set_viewport_size({"width": 820, "height": 1180})
+            frames(pg, 8)
+            button = pg.locator(".pnl.chrom [data-o=kind]").first
+            button.click()
+            pg.evaluate(f"fitHd({CH})")
+            frames(pg, 4)
+            assert button.is_visible() and pg.locator(".can-pop .can-row:visible").count() > 0
+            assert pg.evaluate(f"{CH}.el.querySelector('.can-pop').getBoundingClientRect().right <= innerWidth")
+        step("an open picker does not push itself into hidden panel options on refit", fit_picker)
         def miss():
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0, pg.evaluate("window.MZLAB_LR_MISS")
         step("no request left unanswered", miss)
