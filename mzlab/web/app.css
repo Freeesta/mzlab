@@ -280,7 +280,7 @@ button.x::before{content:"";display:block;width:12px;height:12px;background:curr
 #np-closeall{display:inline-grid;place-items:center}#np-closeall svg{display:block}
 .pnl .x{font-size:calc(18px*var(--tz,1));min-width:28px;min-height:24px;padding:0 8px;margin-left:6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:background .15s,color .15s}.pnl .x:hover{background:var(--soft);color:var(--bad)}
 .pnl .ctl{display:contents}.pnl .ctl label{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.pnl .ctl input[type=checkbox]{padding:0;margin:0}.pnl .ctl select{max-width:170px}
-.pnl{transition:top .38s cubic-bezier(.4,0,.2,1)}.pnl .bt:disabled,.bt[aria-disabled=true]{opacity:.3;cursor:default}.pnl .lk{font-size:calc(11px*var(--tz,1));font-weight:600;color:var(--accent);margin-left:6px;cursor:help;white-space:nowrap}.pnl .rtl{font-weight:700;color:var(--accent);font-size:calc(1em + 1px);white-space:nowrap;margin:0 6px 0 -2px;display:inline-block;font-variant-numeric:tabular-nums;text-align:left;min-width:5.8em}   /* min-width = the width of «RT 88.88 min» (measured: 6.5em), so the buttons do not move with the cursor */.pnl.drag{transition:none;opacity:.94;box-shadow:0 6px 18px rgba(30,40,60,.25)}/* the active panel: a bar on the left (the pair colour wins when the panel is paired) */
+.pnl{transition:top .38s cubic-bezier(.4,0,.2,1)}.pnl .bt:disabled,.bt[aria-disabled=true]{opacity:.3;cursor:default}.pnl .lk{font-size:calc(11px*var(--tz,1));font-weight:600;color:var(--accent);margin-left:6px;cursor:help;white-space:nowrap}.pnl .rtl{font-weight:700;color:var(--accent);font-size:calc(1em + 1px);white-space:nowrap;margin:0 6px 0 -2px;display:inline-block;font-variant-numeric:tabular-nums;text-align:left;min-width:10ch}   /* min-width = the width of «RT 88.88 min» (measured: 6.5em), so the buttons do not move with the cursor */.pnl.drag{transition:none;opacity:.94;box-shadow:0 6px 18px rgba(30,40,60,.25)}/* the active panel: a bar on the left (the pair colour wins when the panel is paired) */
 .pnl .zr{position:absolute;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid var(--accent);pointer-events:none;z-index:2}.cpop .zreset{align-self:stretch;text-align:center;justify-content:center}.cpop .zreset[aria-disabled="true"]{opacity:.45;cursor:default}.zbar{position:absolute;height:6px;z-index:2}.zl{position:absolute;pointer-events:none;z-index:2;--zc:var(--accent);background-repeat:no-repeat}
 .zl.v{width:16px;background:linear-gradient(var(--zc),var(--zc)) right/1px 100%,linear-gradient(var(--zc),var(--zc)) top/9px 1px,linear-gradient(var(--zc),var(--zc)) bottom/9px 1px,color-mix(in srgb,var(--zc) 15%,transparent);background-repeat:no-repeat}
 .zl.h{height:16px;background:linear-gradient(var(--zc),var(--zc)) top/100% 1px,linear-gradient(var(--zc),var(--zc)) left/1px 9px,linear-gradient(var(--zc),var(--zc)) right/1px 9px,color-mix(in srgb,var(--zc) 15%,transparent);background-repeat:no-repeat}
@@ -832,7 +832,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar{position:sticky;top:var(--hh,40px);z-index:40;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-left:3px solid var(--pc,var(--accent));border-radius:6px;background:var(--panel);overflow-x:auto;white-space:nowrap}
 #pbar[hidden]{display:none}
 #pbar .pbchip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
-#pbar .pbread{flex:none;box-sizing:content-box;min-width:28ch;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
+#pbar .pbread{flex:none;box-sizing:content-box;width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
 /* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears; a margin (the reading and the gap after it), so the box of the tools does not move either (no layout shift) */
 #pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 21px)}
 #pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
@@ -844,7 +844,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #pbar .pbmore,#pbar .pbscrim{display:none}
 @media (max-width:599px){
 #pbar{gap:4px;padding:0 4px;min-height:44px}
-#pbar .pbchip{max-width:22%}#pbar .pbread{padding:0 4px;font-size:calc(12px*var(--tz,1));min-width:24ch}
+#pbar .pbchip{max-width:22%}#pbar .pbread{padding:0 4px;font-size:calc(12px*var(--tz,1));width:24ch}
 #pbar:not([data-more]) .pbchip+.pbtools{margin-left:0}#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(24ch + 11px);font-size:calc(12px*var(--tz,1))}
 #pbar .bt,#pbar select{min-height:44px;min-width:44px}
 #pbar.phone .pbtools{gap:2px}#pbar.phone .tbg{display:contents}
