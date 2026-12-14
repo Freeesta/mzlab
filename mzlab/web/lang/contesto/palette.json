@@ -54,5 +54,7 @@
   "pal.calc.unit": "Search row that names a repeating unit; {unit} = its formula, {mass} = its monoisotopic mass.",
   "pal.calc.series": "Search row listing the members of a repeating series; {unit} = unit formula, {n} = number of members, {list} = their m/z.",
   "pal.calc.xics": "Search row that draws the chromatograms of a series; {n} = number of traces.",
-  "pal.calc.kmd": "Search row with the Kendrick values of one m/z: {km} = Kendrick mass, {nkm} = nominal Kendrick mass, {kmd} = Kendrick mass defect."
+  "pal.calc.kmd": "Search row with the Kendrick values of one m/z: {km} = Kendrick mass, {nkm} = nominal Kendrick mass, {kmd} = Kendrick mass defect.",
+  "pal.calc.mdf": "Search row for a mass-defect window: {md} = the defect window, {mz} = the m/z range.",
+  "pal.calc.mdf.rule": "Tooltip of the mass-defect row: how the defect is defined and the command that draws the chromatogram; {md} = the defect window."
 }
