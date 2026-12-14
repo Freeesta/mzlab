@@ -185,12 +185,24 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
   for (const m of ms) variable(g, st, m, at, sc, undefined, ms);
   if (ghost) { const q = ghost(); if (q) { const l = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line"); const a = { x: q.at.x * sc, y: q.at.y * sc }, c = { x: q.c.x * sc, y: q.c.y * sc };
     Object.entries({ x1: a.x, y1: a.y, x2: c.x, y2: c.y, stroke: "#0b57d0", "stroke-width": "2", "stroke-dasharray": "5 4", class: "mz-var-ghost" }).forEach(([k, v]) => l.setAttribute(k, String(v))); g.appendChild(l); } }
-  const dr = drawnVariables(st, ms); hide = texts; anchors = new Set(dr.map(m => m.bond)); shownAnchors = new Set(ms.filter(m => !dr.includes(m)).map(m => m.bond)); kRef = K; hideDat(svg);
+  const dr = drawnVariables(st, ms); hide = texts; sgIds = new Set(); st.sgroups.forEach((/** @type {any} */ sg, /** @type {number} */ id) => { if (sg.type === "DAT" && sg.data && sg.data.fieldName === KEY_M) sgIds.add(id); }); anchors = new Set(dr.map(m => m.bond)); shownAnchors = new Set(ms.filter(m => !dr.includes(m)).map(m => m.bond)); kRef = K; hideDat(svg);
   // Ketcher draws the DAT text again on a selection change or a zoom, with no change event: hidden again whenever it adds nodes, or «+O» shows twice
-  if (!watched.has(svg)) { watched.add(svg); new (/** @type {any} */ (svg.ownerDocument.defaultView).MutationObserver)(() => { if (hide.size || anchors.size || shownAnchors.size) hideDat(svg); }).observe(svg, { childList: true, subtree: true }); }
+  if (!watched.has(svg)) { watched.add(svg); new (/** @type {any} */ (svg.ownerDocument.defaultView).MutationObserver)(() => { if (hide.size || anchors.size || shownAnchors.size || sgIds.size) hideDat(svg); }).observe(svg, { childList: true, subtree: true }); }
 }
 /** @type {Set<string>} */ let hide = new Set();
 /** @type {Set<number>} the real bonds of the variable bonds: Ketcher draws them, they stay hidden (the bond into the ring stands for them) */ let anchors = new Set();
+/** @type {Set<number>} ids of the S-groups of the variable bonds (their render is hidden) */ let sgIds = new Set();
+/** hides every SVG node Ketcher keeps on a render object (its paths, hover and selection plates: Raphael sets nest them five levels down) */
+function hideNodes(/** @type {any} */ ro) {
+  const seen = new Set();
+  const walk = (/** @type {any} */ x, /** @type {number} */ d) => {
+    if (!x || typeof x !== "object" || seen.has(x) || d > 7) return; seen.add(x);
+    const n = x.node && x.node.tagName ? x.node : null;
+    if (n) { if (n.style.visibility !== "hidden") n.style.visibility = "hidden"; return; }
+    for (const k of Object.keys(x)) if (!["render", "item", "sgroup", "struct", "molecule"].includes(k)) walk(x[k], d + 1);
+  };
+  walk(ro, 0);
+}
 /** @type {Set<number>} real bonds of variable bonds left with one candidate: the position is known, so the real bond shows */ let shownAnchors = new Set();
 /** the variable bonds that still have two candidates or more (one left = a known position: the real bond is drawn, not a bond into the ring) */
 export const drawnVariables = (/** @type {any} */ st, /** @type {Multi[]} */ ms) => ms.filter(m => look(st, m, ms).ends.length >= 2);
@@ -199,14 +211,31 @@ export const drawnVariables = (/** @type {any} */ st, /** @type {Multi[]} */ ms)
 export const setGhost = (/** @type {typeof ghost} */ f) => { ghost = f; };
 /** draws the variable bond `m` in `g` (`at` = atom id → SVG point, `sc` = units per Ketcher unit) */
 function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Multi} */ m, /** @type {(i: number) => { x: number, y: number }} */ at, /** @type {number} */ sc, /** @type {{ x: number, y: number }} */ off = { x: 0, y: 0 }, /** @type {Multi[]} */ all = [m]) {
-  const v = look(st, m, all), a = st.atoms.get(m.sub), labelled = a && a.label !== "C" || (a && a.charge) || (a && a.radical);
-  // the stroke of the editor's own bonds, so the bond into the ring looks like the others
-  const kb = (g.closest("svg") || g.ownerDocument).querySelector("path[stroke-width]:not(#mz-parziali *)"), w = kb ? parseFloat(kb.getAttribute("stroke-width") || "") : NaN, col = kb ? kb.getAttribute("stroke") : null;
-  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, r: sc * 0.12, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...(w > 0 && w < 6 ? { width: w } : {}), ...(col && /^#[0-9a-f]{3,6}$/i.test(col) ? { color: col } : {}) });
+  const v = look(st, m, all), a = st.atoms.get(m.sub);
+  let deg = 0; st.bonds.forEach((/** @type {any} */ b) => { if (b.begin === m.sub || b.end === m.sub) deg++; });
+  const labelled = a && (a.label !== "C" || deg <= 1 || a.charge || a.radical);       // a terminal C shows as «CH3»: the bond starts after its text
+  const k = bondStroke(g);
+  // every free position = no marks, as ChemDraw; only a subset of the ring gets a small circle on each candidate
+  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...k });
+}
+
+/** colour and width of the editor's own bonds: the most common stroke among its paths (a selection or hover path is never the most common) */
+function bondStroke(/** @type {Element} */ g) {
+  const n = /** @type {Map<string, number>} */ (new Map());
+  (g.closest("svg") || g.ownerDocument).querySelectorAll("path[stroke][stroke-width]").forEach(p => {
+    if (p.closest("#mz-parziali")) return;
+    const c = p.getAttribute("stroke") || "", w = p.getAttribute("stroke-width") || "";
+    if (/^#[0-9a-f]{3,8}$/i.test(c) && +w > 0 && +w < 6) n.set(c + " " + w, (n.get(c + " " + w) || 0) + 1);
+  });
+  const best = [...n.entries()].reduce((b, e) => e[1] > b[1] ? e : b, ["#000000 1.4", 0])[0].split(" ");
+  return { color: best[0], width: +best[1] };
 }
 const watched = new WeakSet();
 /** hides Ketcher's own text of the deltas (ours is drawn by parentesi.js) */
 function hideDat(/** @type {SVGSVGElement} */ svg) {
+  const c = kRef && kRef.editor.render && kRef.editor.render.ctab;
+  // the S-groups of the variable bonds are data for us only: Ketcher's bracket, text box, hover contours and selection plate of them stay hidden
+  if (c && sgIds.size) sgIds.forEach(id => { for (const ro of [c.sgroups && c.sgroups.get(id), c.sgroupData && c.sgroupData.get(id)]) hideNodes(ro); });
   if (kRef && (anchors.size || shownAnchors.size)) { const rb = kRef.editor.render && kRef.editor.render.ctab && kRef.editor.render.ctab.bonds;
     if (rb) shownAnchors.forEach(id => { const v = rb.get(id); ((v && v.visel && v.visel.paths) || []).forEach((/** @type {any} */ p) => { const n = p && (p.node || p[0]); if (n && n.style.visibility === "hidden") n.style.visibility = ""; }); });
     if (rb) anchors.forEach(id => { const v = rb.get(id), ps = v && v.visel && v.visel.paths; (ps || []).forEach((/** @type {any} */ p) => { const n = p && (p.node || p[0]); if (n && n.style.visibility !== "hidden") n.style.visibility = "hidden"; }); }); }
