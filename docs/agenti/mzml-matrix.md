@@ -50,5 +50,5 @@ Validator (`mzml_validate`): first a strict XML 1.0 pass (`wellformed.rs`: chara
 
 Official samples (`tests/test_mzml_official_wasm.py`, manifest `tests/data/mzml_official/manifest.json`): the HUPO-PSI `examples/` (1.1, 0.99.x and 0.93 drafts) and ProteoWizard's `small.pwiz.1.1.mzML`, fetched from pinned commits with their SHA-256 into `target/mzml-official/` (never in git).
 Each file: `file info` counts by level and chromatograms equal an independent stdlib XML count; the site `.mzidx` equals the CLI one; draft twins read alike.
-A `gap` records today's error and the row that removes it (`MZML-DAMAGED-SPECTRA`, `MZML-DRAFT-XML`); when the file opens the test fails until the gap is removed.
+A `gap` records today's error and the row that removes it (`MZML-DRAFT-XML`); when the file opens the test fails until the gap is removed.
 The psidev.info-only samples (tiny1 1.1.0/mzData/mzXML, small_zlib, small_miape, PDA, Proteios) wait for network access to that host.
