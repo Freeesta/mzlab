@@ -11,6 +11,7 @@
   },
   "MZML-CORPUS-SWEEP": {
     "branch": "claude/mzml-corpus",
+    "checkout": "793daa4f477747bb986d484bf86cec4a",
     "expires": 1797279513,
     "owner": "Claude",
     "paths": [
