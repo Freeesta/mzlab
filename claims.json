@@ -70,6 +70,7 @@
   },
   "ORG-MOVE-STRINGS": {
     "branch": "claude/org-move-strings",
+    "checkout": "89e47accfddd40d8a926fa6fc6c2f47a",
     "expires": 1797294721,
     "owner": "Claude",
     "paths": [
