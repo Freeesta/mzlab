@@ -57,17 +57,6 @@
       "tools/tipi/moduli.json"
     ]
   },
-  "NIGHT-PANELS-MAP": {
-    "branch": "claude/night-panels-map",
-    "checkout": "6a5f9500d94f44c7be11fe1656a6dd59",
-    "expires": 1797271995,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/mappa.js",
-      "tests_e2e/e2e_lista_casella.py",
-      "tests_e2e/e2e_numpress_modulo.py"
-    ]
-  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
