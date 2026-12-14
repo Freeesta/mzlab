@@ -1,6 +1,7 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -10,6 +11,12 @@ import pr_queue
 
 REF = "refs/heads/agent-claims"
 ROOT = Path(__file__).resolve().parents[1]
+MAX_WORKERS = 2  # plus the coordinator: three agents at most
+
+
+def coordinator():
+    """The coordinator owner name. Default Claude; MZLAB_COORDINATOR overrides it."""
+    return os.environ.get("MZLAB_COORDINATOR", "Claude")
 
 
 def git(*args, data=None):
@@ -40,9 +47,12 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     busy.extend(pr_queue.conflicts(paths, {k: c["paths"] for k, c in claims.items()}))
     if busy:
         raise SystemExit("Overlap with " + " / ".join(busy))
-    workers = sum(c["owner"] != "Codex" for c in claims.values())
-    if len(claims) >= 3 or (owner != "Codex" and workers >= 2):
-        raise SystemExit("Three slots occupied. Check pending reviews.")
+    # Expired leases do not hold a slot. One worker owner may hold several tasks.
+    now = time.time()
+    boss = coordinator()
+    workers = {c["owner"] for c in claims.values() if c["expires"] > now and c["owner"] != boss}
+    if owner != boss and owner not in workers and len(workers) >= MAX_WORKERS:
+        raise SystemExit("Worker slots occupied. Check pending reviews.")
     claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), expires=int(time.time()) + hours * 3600)
 
 

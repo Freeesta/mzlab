@@ -58,13 +58,27 @@ def test_exclusive_paths_and_expiry():
         c.check(claims, "x", ["src/file"], "one")
 
 
-def test_coordinator_has_a_slot():
+def test_coordinator_has_a_slot(monkeypatch):
+    monkeypatch.delenv("MZLAB_COORDINATOR", raising=False)
+    claims = {}
+    c.reserve(claims, "a", "a", "Codex", ["a"], 1, {})
+    c.reserve(claims, "a2", "a2", "Codex", ["a2"], 1, {})  # several tasks per owner
+    c.reserve(claims, "b", "b", "Copilot", ["b"], 1, {})
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "c", "c", "Antigravity", ["c"], 1, {})  # no fourth agent
+    c.reserve(claims, "d", "d", "Claude", ["d"], 1, {})  # coordinator keeps its slot
+    claims["b"]["expires"] = 0  # an expired lease frees the slot
+    c.reserve(claims, "c", "c", "Antigravity", ["c"], 1, {})
+
+
+def test_coordinator_is_configurable(monkeypatch):
+    monkeypatch.setenv("MZLAB_COORDINATOR", "Codex")
     claims = {}
     for task in ("a", "b"):
-        c.reserve(claims, task, task, task, [task], 1, {})
-    with pytest.raises(SystemExit):
-        c.reserve(claims, "c", "c", "Claude", ["c"], 1, {})
+        c.reserve(claims, task, task, "W" + task, [task], 1, {})
     c.reserve(claims, "c", "c", "Codex", ["c"], 1, {})
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "d", "d", "Claude", ["d"], 1, {})
 
 
 def test_mixed_push_checks_non_deleted_branch(monkeypatch):
