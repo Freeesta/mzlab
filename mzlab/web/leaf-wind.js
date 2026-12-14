@@ -469,7 +469,8 @@ function sync() {
   if (!vis) { pause(); return; }
   if (sim.wasVisible) return;
   sim.wasVisible = true;
-  if (FRAME.calm()) { applyModel(pickModel()); settleNow(); return; }
+  // a still page keeps the leaf of index.html where it is: a random species or resting spot here would change the first drawing (e2e_primo_disegno)
+  if (FRAME.calm()) { settleNow(); return; }
   replay();
 }
 
