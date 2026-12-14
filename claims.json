@@ -45,6 +45,7 @@
   },
   "XIC-UNIT-CELL": {
     "branch": "claude/project-thread-m43rk6",
+    "checkout": "8b9c43c42da443a295611c10f1c1988e",
     "expires": 1797285230,
     "owner": "Claude",
     "paths": [
