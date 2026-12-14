@@ -1,6 +1,7 @@
 {
   "DRAW-BRACKET-SUBST": {
     "branch": "claude/bracket-substituents",
+    "checkout": "65c18714aaa5468da546be0f7126f794",
     "expires": 1797275084,
     "owner": "Claude",
     "paths": [
