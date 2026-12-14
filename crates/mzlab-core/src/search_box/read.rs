@@ -232,3 +232,31 @@ pub fn decimals(q: &str) -> usize {
         None => 0,
     }
 }
+
+/// The adducts a name can be typed with, as written inside the brackets (`M+Na`); the order is the one of `elements::adducts`.
+const ADDUCT_CORES: [&str; 7] = ["M+H", "M+NH4", "M+Na", "M+K", "M-H", "M+Cl", "M+HCOO"];
+
+/// One word as an adduct of the catalogue: `M+Na`, `[M+Na]+`, `[M-H]-`, any case; `None` for any other word.
+fn adduct_word(w: &str) -> Option<&'static str> {
+    let core = match w.rfind(']') {
+        Some(p) => w[..p].strip_prefix('[')?,
+        None => w,
+    };
+    let at = ADDUCT_CORES
+        .iter()
+        .position(|c| c.eq_ignore_ascii_case(core))?;
+    Some(crate::elements::adducts()[at].0)
+}
+
+/// A name or SMILES with an adduct before or after it (`caffeine M+Na`, `[M+H]+ caffeine`): the text without the adduct, and the adduct
+/// as the catalogue writes it. `None` when no adduct is typed or nothing else is.
+pub fn split_adduct(text: &str) -> Option<(String, &'static str)> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.len() < 2 {
+        return None;
+    }
+    if let Some(a) = adduct_word(words[words.len() - 1]) {
+        return Some((words[..words.len() - 1].join(" "), a));
+    }
+    adduct_word(words[0]).map(|a| (words[1..].join(" "), a))
+}
