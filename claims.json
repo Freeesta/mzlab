@@ -25,34 +25,6 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
-  "ISO-FIT-TABLE": {
-    "branch": "claude/iso-fit-table",
-    "checkout": "4d14c29d233e4d0d9a7432dba79b445b",
-    "expires": 1797260741,
-    "owner": "Claude-iso",
-    "paths": [
-      "TP_Mine/files/feat-desktop-pool.js",
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/table_row_cmd.rs",
-      "crates/mzlab-desktop/src/feat.rs",
-      "crates/mzlab-desktop/src/feat_row.rs",
-      "crates/mzlab-feat-table-wasm/examples/table.rs",
-      "crates/mzlab-feat-table-wasm/src/iso.rs",
-      "crates/mzlab-feat-table-wasm/src/lib.rs",
-      "crates/mzlab-feat/src/row.rs",
-      "crates/mzlab-feat/src/rowset.rs",
-      "crates/mzlab-ops/src/run/table/iso.rs",
-      "crates/mzlab-ops/src/run/table/mod.rs",
-      "docs/agenti/isotope-fit.md",
-      "docs/agenti/mzfeat-table-view.md",
-      "flow/lazy/flow-views-features.js",
-      "mzlab/web/lang/contesto/flow-ms2links.json",
-      "mzlab/web/lang/en/flow-ms2links.js",
-      "tests/feat_table_node.js",
-      "tests/test_feat_table_wasm.py",
-      "tests_e2e/e2e_telefono_tracce_sito.py"
-    ]
-  },
   "NIGHT-MENU": {
     "branch": "claude/night-draw-menu",
     "checkout": "58726a4be2a64ef68851143cceae13ec",
