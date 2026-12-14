@@ -27,9 +27,7 @@ mod header;
 mod memory;
 mod stream;
 
-const MAGIC: [u8; 18] = [
-    0x01, 0xA1, b'F', 0, b'i', 0, b'n', 0, b'n', 0, b'i', 0, b'g', 0, b'a', 0, b'n', 0,
-];
+const MAGIC: [u8; 18] = *b"\x01\xA1F\0i\0n\0n\0i\0g\0a\0n\0";
 
 fn riconosci(fs: &mut FileSet) -> Fiducia {
     let Some(i) = fs.find(".raw") else {

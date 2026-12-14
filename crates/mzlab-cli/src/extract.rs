@@ -100,6 +100,17 @@ pub(crate) fn several_note(name: &str, ids: &[u32], k: usize) -> String {
     )
 }
 
+fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
+    let idx = tmp.join("0.mzidx");
+    crate::flow_pace::build_index_of(
+        file,
+        label,
+        &idx,
+        mzlab_core::budget_auto::native_index_budget(),
+    )?;
+    Ok(Routes::new(crate::open(&idx)?))
+}
+
 /// Sample `sample` of `file` (the first when `None`), its index built in `tmp`. An id the file does not have is `err.sample.unknown` (exit 5).
 pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Result<Sample> {
     let name = file
@@ -138,14 +149,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     if let Some(id) = sample {
         mzlab_core::readers::selection::resolve(&ids, &[id])?;
     }
-    let idx = tmp.join("0.mzidx");
-    crate::flow_pace::build_index_of(
-        file,
-        &label,
-        &idx,
-        mzlab_core::budget_auto::native_index_budget(),
-    )?;
-    let mut routes = Routes::new(crate::open(&idx)?);
+    let mut routes = sample_routes(file, &label, tmp)?;
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let (mut m, k) = open_mzml(file, l.as_mut(), &label, &ids)?;
     let mut chroms = m.chromatograms(end)?;
