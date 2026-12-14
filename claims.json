@@ -70,6 +70,7 @@
   },
   "MAIN-RED-MS2-SFUMATURE": {
     "branch": "claude/ms2-sfumature-tip",
+    "checkout": "240639c26f2146f68db252bc8a37fa3a",
     "expires": 1797295377,
     "owner": "Claude",
     "paths": [
