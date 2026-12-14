@@ -144,26 +144,6 @@
       "docs/schemi/tools-demo-1.json"
     ]
   },
-  "UI-ADAPTIVE-HEADER": {
-    "branch": "codex/ui-adaptive-header",
-    "checkout": "c0be4627815041c58dbf7b9156797bf7",
-    "expires": 1797358106,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app.css",
-      "mzlab/web/barra.js",
-      "mzlab/web/carica.js",
-      "mzlab/web/lang/contesto/commands.json",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/toolbar-groups.js",
-      "tests_e2e/e2e_barra_fit.py",
-      "tests_e2e/e2e_barra_split.py",
-      "tests_e2e/e2e_impaginazione.py",
-      "tests_e2e/e2e_lista_tocco.py",
-      "tests_e2e/e2e_strumenti.py",
-      "tools/tipi/moduli.json"
-    ]
-  },
   "UI-PANEL-VIEWS": {
     "branch": "codex/ui-panel-views",
     "checkout": "0329a343e50e4dc28d8bd59418413340",
