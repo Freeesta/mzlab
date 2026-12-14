@@ -110,6 +110,7 @@
   },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
+    "checkout": "ef122394ce144ca9bf082055cd4f4395",
     "expires": 1797303049,
     "owner": "Codex",
     "paths": [
