@@ -271,8 +271,6 @@ pub mod channels;
 pub mod channels_uv;
 pub mod routes;
 pub mod routes_open;
-pub mod page_kernels;
-pub mod page_kernels_text;
 pub mod mzcal;
 mod mzcal_polar;
 mod mzcal_routes;

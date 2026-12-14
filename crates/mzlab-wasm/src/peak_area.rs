@@ -1,8 +1,8 @@
 //! `peak_area`, `window_end`, `lr_auto_integrate`, `noise_floor`, `lr_click`, `hr_click` of the engine: wasm-bindgen wrappers of
-//! `mzlab_core::page_kernels_text` (one body with the app's `rpc` op `peaks`; the bytes of `mzlab-cli peak area`, `peak window`, `peak auto-lr`,
+//! `mzlab_core::peakq::page_kernels_text` (one body with the app's `rpc` op `peaks`; the bytes of `mzlab-cli peak area`, `peak window`, `peak auto-lr`,
 //! `peak noise`, `peak edges --set click=1`, `peak auto --set click=1`), reached by the page through `peaks-worker.js` (`QUALITA`).
 
-use mzlab_core::page_kernels_text as k;
+use mzlab_core::peakq::page_kernels_text as k;
 use wasm_bindgen::prelude::*;
 
 /// The area of the Data view between the times `a` and `b` against zero (`mode` 1), the line `line` = `[t0, y0, t1, y1]` (`mode` 2) or the line between

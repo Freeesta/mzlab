@@ -570,32 +570,32 @@ pub fn prepare_upload(size: f64, read: Function, name: &str, sha256: Option<Stri
     Ok(out)
 }
 
-/// Numbers per peak written by `detect_peaks` (`mzlab_core::page_kernels`, one body with the app's `rpc` op `peaks`).
-pub use mzlab_core::page_kernels::PEAK_FIELDS;
+/// Numbers per peak written by `detect_peaks` (`mzlab_core::peakq::page_kernels`, one body with the app's `rpc` op `peaks`).
+pub use mzlab_core::peakq::page_kernels::PEAK_FIELDS;
 
 /// Peaks of a trace into `out` as records of `PEAK_FIELDS` numbers (`page_kernels::detect_peaks`); returns how many were written.
 #[wasm_bindgen]
 pub fn detect_peaks(rt: &[f64], y: &[f64], mode: u8, out: &mut [f64]) -> u32 {
-    mzlab_core::page_kernels::detect_peaks(rt, y, mode, out)
+    mzlab_core::peakq::page_kernels::detect_peaks(rt, y, mode, out)
 }
 
 /// The one-click integration of high-resolution traces into `out` (`page_kernels::auto_integrate`); returns how many peaks were written.
 #[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
 pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, smooth: u32, snr: f64, area_unit: f64, out: &mut [f64]) -> u32 {
-    mzlab_core::page_kernels::auto_integrate(rt, y, x0, x1, smooth, snr, area_unit, out)
+    mzlab_core::peakq::page_kernels::auto_integrate(rt, y, x0, x1, smooth, snr, area_unit, out)
 }
 
 /// Limits of the low-resolution peak at `at` into `out[0..2]` (`page_kernels::lr_edges`); 2, or 0.
 #[wasm_bindgen]
 pub fn lr_edges(rt: &[f64], y: &[f64], at: f64, mrm: bool, params: &[f64], out: &mut [f64]) -> u32 {
-    mzlab_core::page_kernels::lr_edges(rt, y, at, mrm, params, out)
+    mzlab_core::peakq::page_kernels::lr_edges(rt, y, at, mrm, params, out)
 }
 
 /// Quality of the peak between `lo` and `hi` into `out[0..3]` (`page_kernels::peak_quality`); 3, or 0.
 #[wasm_bindgen]
 pub fn peak_quality(rt: &[f64], y: &[f64], lo: u32, hi: u32, out: &mut [f64]) -> u32 {
-    mzlab_core::page_kernels::peak_quality(rt, y, lo, hi, out)
+    mzlab_core::peakq::page_kernels::peak_quality(rt, y, lo, hi, out)
 }
 
 fn write_trace(rt: &[f64], y: &[f64], px: u32, out: &mut [f64]) -> u32 {

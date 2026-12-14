@@ -1,11 +1,11 @@
 //! `rpc` op `peaks`: the peak measures of `qualita.js` (`window.QUALITA`) in the app, which carries no engine `.wasm` (APP-ENGINE-WASM-GAP). The page
 //! sends the name of the `.wasm` export `peaks-worker.js` would call and its arguments in order (`peaks-kernel.js`); this calls the same body in
-//! `mzlab_core::page_kernels` / `page_kernels_text`. A number that JSON cannot hold travels as text ("NaN", "Infinity", "-Infinity", "-0"), so every
+//! `mzlab_core::peakq::page_kernels` / `page_kernels_text`. A number that JSON cannot hold travels as text ("NaN", "Infinity", "-Infinity", "-0"), so every
 //! argument arrives with its bits. Answer: the text of a text kernel, else little-endian `f64`: the return value, then the `out` buffer.
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::page_kernels as k;
-use mzlab_core::page_kernels_text as t;
+use mzlab_core::peakq::page_kernels as k;
+use mzlab_core::peakq::page_kernels_text as t;
 use serde_json::Value;
 
 use crate::rpc::{text, Answer};

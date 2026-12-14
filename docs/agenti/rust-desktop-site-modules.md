@@ -4,7 +4,7 @@ The app ships the page of the site without `static/wasm/`, `wasm-feat/` and `was
 
 | Script (page) | Site module | In the app |
 |---|---|---|
-| `qualita.js` (`window.QUALITA`: quality, detection, labels, one-click integration, edges, noise, area, window ends, flat window, background, front, main peak) | engine `.wasm` through `peaks-worker.js` | `rpc` op `peaks` (`rpc_peaks.rs`): the page sends the export name and its arguments (`peaks-kernel.js`); same bodies in `mzlab_core::page_kernels` / `page_kernels_text` |
+| `qualita.js` (`window.QUALITA`: quality, detection, labels, one-click integration, edges, noise, area, window ends, flat window, background, front, main peak) | engine `.wasm` through `peaks-worker.js` | `rpc` op `peaks` (`rpc_peaks.rs`): the page sends the export name and its arguments (`peaks-kernel.js`); same bodies in `mzlab_core::peakq::page_kernels` / `page_kernels_text` |
 | `esporta-dati.js`, `importa-dati.js` (export and import of all data) | engine `.wasm` `zip` / `unzip` in `esporta-dati-worker.js` | routes `zip` and `unzip` of `protocol.rs` (`mzlab_core::zip`); the worker keeps only op `opfs` and loads the engine on first zip |
 | `infusione-grafo-apri.js` (open a saved fragmentation graph without its view) | `msngrafo` of `wasm-feat/` (`rust-msngrafo.js msnCompleta`) | `rpc` op `msncomplete` (`mzlab_core::msngraph::completa`) |
 | `disegno-frammenti.js`, `disegno-verifica.js`, `libreria-normative.js`, `libreria-corpo.js` | `wasm-feat/`, `wasm-lib/` | their own app routes |
