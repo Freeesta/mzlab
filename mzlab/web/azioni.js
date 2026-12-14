@@ -52,10 +52,10 @@ const NEEDS = (() => {
     if (!f || f.gone) return null;
     const level = (c?.view === "spec" ? c.p?.level : c?.p?.flv) ?? f.lv ?? 1;
     const hr = !!G.HR?.isHr(f, level), hrProduct = level > 1 ? hr : !!G.HR?.isHr(f, 2);
-    const product = f.file && G.DDA?.ms2Item(f);
+    const product = f.file && G.DDA?.ms2Item?.(f);
     return { file: f, level, hr, hrProduct, ms2: !!product && !product.gone };
   }
-  /** @type {Record<string, [string, (f?: MzFile, c?: Context) => boolean]>} */
+  /** @type {Record<string, [string, (f?: MzFile, c?: Context, action?: Action) => boolean]>} */
   const T = {
     scans: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData()],      // full scan, MS2 or infusion: XIC, chromatogram, spectrum
     full: ["why.full", () => files("full")],                                                 // RT x m/z map
@@ -68,14 +68,14 @@ const NEEDS = (() => {
     gradHere: ["why.gradHere", () => false], pressHere: ["why.pressHere", () => false],      // the chart's own files (gradiente.js tests the panel, these carry the reason)
     // Identification needs the matching product even with a low-resolution survey and HR products.
     // LR extraction uses the session's ms2Exps.
-    ms2f: ["why.ms2f", (f, c) => {
+    ms2f: ["why.ms2f", (f, c, action) => {
       if (!G.HR) return true;
       const data = capabilities(c, f);
-      return !!data && (data.ms2 || !(data.hr || data.hrProduct));
+      return !!data && (data.ms2 || (action?.id !== "chrom.identAll" && !data.hr && !data.hrProduct));
     }]
   };
-  /** @param {string | undefined | null} need @param {MzFile} [f] @param {Context} [c] */
-  const lacks = (need, f, c) => { const n = need ? T[need] : null; return !n || n[1](f, c) ? "" : I18N.t(n[0]); };
+  /** @param {string | undefined | null} need @param {MzFile} [f] @param {Context} [c] @param {Action} [action] */
+  const lacks = (need, f, c, action) => { const n = need ? T[need] : null; return !n || n[1](f, c, action) ? "" : I18N.t(n[0]); };
   return { T, lacks, capabilities };
 })();
 const AZIONI = (() => {
@@ -100,7 +100,7 @@ const AZIONI = (() => {
   /** @param {Action} a @param {Context} c */
   const shown = (a, c) => (a.views.includes(c.view) || a.views.includes("*")) && (!a.visible || a.visible(c));
   const avail = (/** @type {Action} */ a, /** @type {Context} */ c) => !a.available || a.available(c);
-  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs, undefined, c);
+  const why = (/** @type {Action} */ a, /** @type {Context} */ c) => NEEDS.lacks(typeof a.needs === "function" ? a.needs(c) : a.needs, undefined, c, a);
   const ready = (/** @type {Action} */ a, /** @type {Context} */ c) => avail(a, c) && !why(a, c);
   // the actions of the view in the order of the groups (inside a group: `order`, then the order of registration)
   /** @param {Context} c @param {"menu" | "barra" | "all"} [where] */

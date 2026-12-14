@@ -408,9 +408,9 @@ async function readQueries(/** @type {() => number} */ slot, /** @type {number} 
 async function identifyAll(/** @type {number} */ k) {
   const L = LIB(), f = E.files[k]; if (!f) return;
   if (await noLibrary()) return;
-  const k2 = (E.files.find((/** @type {any} */ x) => phys(x) === phys(f) && x.kind === ESP.ms2 && !x.gone) || {}).k;
-  if (k2 == null) return info(t("lib.noMs2"));
-  const file = E.files[k2], slot = () => { if (!file || file.gone || E.files[k2] !== file || E.files[k] !== f || f.gone) throw new Error(t("lib.noMs2")); return k2; };
+  const file = f.file && W_.DDA?.ms2Item(f), k2 = file?.k;
+  if (k2 == null || file.gone || f.gone || E.files[k] !== f || E.files[k2] !== file) return info(t("lib.noMs2"));
+  const slot = () => { if (!file || file.gone || E.files[k2] !== file || E.files[k] !== f || f.gone) throw new Error(t("lib.noMs2")); return k2; };
   await loadScript("m:libreria-tutti.js");
   const d = dialog(), $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s)), DK = W_.LIBALL, tok = (/** @type {any} */ (d)._lwOwn = {}), live = () => /** @type {any} */ (d)._lwOwn === tok;   // the dialog is shared: another run (or «What is it?») takes it over and this one stops writing
   const shell = () => {
@@ -425,7 +425,7 @@ async function identifyAll(/** @type {number} */ k) {
   const say = (/** @type {string} */ x, /** @type {number} */ v, /** @type {number} */ m) => { if (!live()) return; $("#li-st").innerHTML = h`${x}${m ? raw(h` <progress max="${m}" value="${v}"></progress>`) : ""}`; };
   try {
     say(t("lib.all.reading"), 0, 1);
-    const pint = DK.intensities(slot()), queries = await readQueries(slot, f.polarity === "negative" ? -1 : 1, say);
+    const pint = DK.intensities(slot()), queries = await readQueries(slot, file.polarity === "negative" || f.polarity === "negative" ? -1 : 1, say);
     const t0 = performance.now(); if (!live()) return;
     say(t("lib.all.comparing"), 0, queries.length);
     const r = await L.call("searchAll", { queries, tol: { v: L.profOf(f).v, unit: "ppm" }, frag: 0.01 }, (/** @type {any} */ m) => say(t("lib.all.comparingN", { i: m.read, n: m.total }), m.read, m.total));

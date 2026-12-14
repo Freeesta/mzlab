@@ -140,3 +140,62 @@ def test_no_data_and_transition_only_session():
     assert.equal(AZIONI.lacks("scans"), "why.scans");
     assert.equal(AZIONI.lacks("full"), "why.full");
     """)
+
+
+def test_identify_all_reads_the_matching_product_and_passes_its_sign_to_search():
+    check("""
+    {
+    const src = require("node:fs").readFileSync("libreria-finestra.js", "utf8");
+    // Run the real query builder and action. Stop at the library boundary, before rendering results.
+    const empty = () => "", W_ = window, t = key => key, raw = empty, h = empty, head = empty;
+    const dialog = () => ({open: true, querySelector: () => ({})});
+    const thrHtml = empty, loadScript = empty, noLibrary = () => false;
+    window.LIBALL = {intensities: empty, dockBtn: empty, is: empty};
+    const requests = [], queries = [], messages = [];
+    const info = text => messages.push(text);
+    const LIB = () => ({profOf: () => ({v: 5}), call(op, payload) {
+        queries.push([op, payload.queries[0].pol]);
+        throw Error("stop after search");
+    }});
+    const J = url => {
+        requests.push(url);
+        return url.startsWith("api/dda") ? {sid: [1], tgt: [123]} :
+            {n: 1, scans: [{sid: 1, rt: 1, mz: [23], y: [3]}]};
+    };
+    const identify = eval(src.slice(src.indexOf("async function readQueries("),
+        src.indexOf("function gotoScan(")) + "; identifyAll");
+    (async () => {
+        for (const sign of ["positive", "negative"]) for (const reverse of [false, true]) {
+            E.files = [];
+            const f = add("pair#MS1", high, HR.LOW);
+            f.polarity = sign;
+            const c = {view: "chrom", k: f.k, p: {flv: 2}};
+            const action = AZIONI.get("chrom.identAll");
+            assert.equal(AZIONI.ready(action, c), false);
+            const products = (reverse ? ["negative", "positive"] : ["positive", "negative"]).map(pol =>
+                Object.assign(add("pair#" + pol, high, HR.LOW, "ms2"), {polarity: pol}));
+            const product = products.find(p => p.polarity === sign);
+            assert.equal(AZIONI.ready(action, c), true);
+            await identify(f.k);
+            assert.deepEqual(requests.splice(0), ["api/dda?k=" + product.k,
+                "api/spectra?k=" + product.k + "&i0=0&i1=59&level=2"]);
+            assert.deepEqual(queries.splice(0), [["searchAll", sign === "negative" ? -1 : 1]]);
+            product.gone = true;
+            assert.equal(AZIONI.ready(action, c), false);
+            await identify(f.k);
+            assert.equal(messages.pop(), "lib.noMs2");
+            product.gone = false;
+            f.polarity = "unknown";
+            await identify(f.k);
+            assert.equal(messages.pop(), "lib.noMs2");
+            assert.deepEqual(requests, []);
+        }
+        E.files = [];
+        const f = add("single#MS1", high, high);
+        f.polarity = "unknown";
+        add("single#MS2", high, high, "ms2").polarity = "negative";
+        await identify(f.k);
+        assert.deepEqual(queries, [["searchAll", -1]]);
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+    }
+    """)
