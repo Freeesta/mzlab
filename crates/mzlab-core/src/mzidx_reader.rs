@@ -37,7 +37,7 @@ pub(crate) fn cut(mut s: Spectrum) -> Result<Spectrum> {
 /// reads from the header text `mzmlwrite::spectrum_head` would write. A scan whose extras say more than that row (precursors and cvParams of
 /// `precursori`, accessions in ids, filters or userParams) gets the header as `spechead` would read it, built with no text
 /// (`mzmlwrite::spectrum_terms`); the writer is only used for a scan with a text it would escape or replace.
-/// `n_chromatograms` counts every chromatogram the reader lists, empty ones too, as the mzML declares them.
+/// `n_chromatograms` counts, as in the mzML, the chromatograms the writer writes (a kind it knows, at least one point); for an mzML input, every declared trace.
 pub fn righe(l: &mut dyn Reader, c: usize) -> Result<Table> {
     table(l, c, None)
 }
@@ -189,7 +189,22 @@ pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
 }
 
 pub(crate) fn chromatograms_written(l: &mut dyn Reader, c: usize) -> Result<usize> {
-    Ok(l.chromatograms(c)?.len())
+    let all = l.chromatograms(c)?;
+    // an mzML declares its traces, empty ones too, and the index says what the file holds; a vendor reader may list a trace it has no points for
+    // (a SIM ion that is absent), which the writer leaves out
+    if matches!(
+        l.format(),
+        crate::readers::Format::Mzml | crate::readers::Format::Altro("mzml-numpress")
+    ) {
+        return Ok(all.len());
+    }
+    let mut n = 0;
+    for v in all {
+        if !l.chromatogram(c, &v.id)?.time.is_empty() {
+            n += 1;
+        }
+    }
+    Ok(n)
 }
 
 /// The two tables of a sample (the scans as the file has them, and as centroids) and pass 1 of the two `.mzidx` builders, from ONE decoding of the scans:
