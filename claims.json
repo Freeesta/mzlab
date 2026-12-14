@@ -40,6 +40,15 @@
       "tools/moved_stub"
     ]
   },
+  "PCA-ROW-A11Y": {
+    "branch": "claude/pca-row-a11y",
+    "expires": 1797290243,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/pca.js",
+      "tests_e2e/e2e_statistica.py"
+    ]
+  },
   "RAW-TABLE-FLOATS": {
     "branch": "claude/project-thread-o6lf73",
     "checkout": "3dfd9223896f494f821752c8350469cd",
