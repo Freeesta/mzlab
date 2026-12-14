@@ -3102,6 +3102,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
 
 [[package]]
+name = "num-dual"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3277bc2cc02ea62cff7a33b0a0498e4d1a0745b2e448456c9cdb382848655f9"
+dependencies = [
+ "approx",
+ "nalgebra",
+ "num-traits",
+ "simba",
+]
+
+[[package]]
 name = "num-integer"
 version = "0.1.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4242,9 +4254,9 @@ dependencies = [
 
 [[package]]
 name = "sci-form"
-version = "2.3.0"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1631ea201b50f695d5eba0597c5094d7f64daa9c2e8bb576e4eea2bd19732c1"
+checksum = "cfb34b5e298fd2de924eaccb8d79898e8fce88f865d6b13f09dd81db8286f86f"
 dependencies = [
  "flate2",
  "libm",
@@ -4252,6 +4264,116 @@ dependencies = [
  "petgraph",
  "rand",
  "rustfft",
+ "sci-form-conformer",
+ "sci-form-core",
+ "sci-form-dynamics",
+ "sci-form-ff",
+ "sci-form-qm",
+ "sci-form-spectroscopy",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sci-form-conformer"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c95d88e31bd522b9cc611dcb10ff4c0a838cf239062cc02cc24d8e6eabee2b0e"
+dependencies = [
+ "nalgebra",
+ "petgraph",
+ "rand",
+ "rayon",
+ "sci-form-core",
+ "sci-form-ff",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sci-form-core"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7acaafa96a450dd27a3c101c88bbe1dba52d440c0bdf9b9979d433cb81f3cc74"
+dependencies = [
+ "flate2",
+ "libm",
+ "nalgebra",
+ "petgraph",
+ "rand",
+ "rayon",
+ "rustfft",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sci-form-dynamics"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "762a2c128962064998e0d7e15268ad98a7099bb8ef407dc6e8f284d30d597b68"
+dependencies = [
+ "libm",
+ "nalgebra",
+ "petgraph",
+ "rand",
+ "rayon",
+ "sci-form-conformer",
+ "sci-form-core",
+ "sci-form-ff",
+ "sci-form-qm",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sci-form-ff"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f993084f65a0126cd24e77c93b3af1414228fb194259c97c284cad14df8539a3"
+dependencies = [
+ "nalgebra",
+ "petgraph",
+ "rand",
+ "rayon",
+ "sci-form-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sci-form-qm"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fa4c6d006a9f4de3745b7fded255952fef82ca13c36f7825f53c98f299c2e3c9"
+dependencies = [
+ "nalgebra",
+ "num-dual",
+ "petgraph",
+ "rand",
+ "rayon",
+ "rustfft",
+ "sci-form-conformer",
+ "sci-form-core",
+ "sci-form-ff",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sci-form-spectroscopy"
+version = "3.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e0223e8ed23f563f5370d0ef0e167d43dc17df5d7a39a0fb46761da37b7301a"
+dependencies = [
+ "nalgebra",
+ "petgraph",
+ "rand",
+ "rayon",
+ "sci-form-core",
+ "sci-form-dynamics",
+ "sci-form-ff",
+ "sci-form-qm",
  "serde",
  "serde_json",
 ]
