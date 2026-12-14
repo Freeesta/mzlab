@@ -72,11 +72,17 @@ fn a_leading_bom_in_a_standard_name_is_data() {
 fn literal_filename_and_injection_collision_is_not_a_standard() {
     let mut s = doc();
     s.truncate(2);
-    s[0].file = "run".into();
-    s[0].sub = "one".into();
-    s[1].file = "run@one".into();
-    assert_eq!(
-        standards_csv(&s, &names(&["run@one"])).unwrap(),
-        super::standards::HEAD
-    );
+    s[0].sub = "A".into();
+    for (container, literal, key) in [
+        ("run.wiff", "run.wiff@A", "run.wiff@A"),
+        ("a/run.wiff", "run.wiff@A", "run.wiff@A"),
+        ("a/run.wiff", "b/run@A.mzML", "RUN@A"),
+    ] {
+        s[0].file = container.into();
+        s[1].file = literal.into();
+        assert_eq!(
+            standards_csv(&s, &names(&[key])).unwrap(),
+            super::standards::HEAD
+        );
+    }
 }

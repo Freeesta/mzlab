@@ -3,7 +3,6 @@
 //! The rows are the sample names of the peak table, paired with the files of the document (exact name first, then without the extension).
 
 use super::order::{base, stem};
-
 use super::Sample;
 use crate::error::Result;
 
@@ -14,11 +13,15 @@ fn match_files(samples: &[Sample], files: &[String]) -> Vec<Option<usize>> {
         .iter()
         .map(|name| {
             name.contains('@')
-                && samples.iter().any(|s| s.file == *name)
+                && samples
+                    .iter()
+                    .any(|s| stem(&s.file).eq_ignore_ascii_case(stem(name)))
                 && samples.iter().any(|s| {
                     !s.sub.is_empty()
-                        && name.strip_suffix(&s.sub).and_then(|v| v.strip_suffix('@'))
-                            == Some(&s.file)
+                        && name
+                            .strip_suffix(&s.sub)
+                            .and_then(|v| v.strip_suffix('@'))
+                            .is_some_and(|file| stem(file).eq_ignore_ascii_case(stem(&s.file)))
                 })
         })
         .collect();
