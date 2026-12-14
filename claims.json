@@ -11,6 +11,7 @@
   },
   "ERR-REPORT-CLI": {
     "branch": "claude/err-report-cli",
+    "checkout": "e0de6f6fa2564687be66a4167a2a1a1f",
     "expires": 1797259484,
     "owner": "Claude",
     "paths": [
