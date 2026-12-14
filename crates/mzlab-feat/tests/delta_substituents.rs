@@ -155,3 +155,15 @@ fn review_cases_huge_counts_salts_swaps_and_signed_conjugates() {
     assert_eq!(net("-GlcA"), "-C6H8O6");
     assert_eq!(net("+2Ac"), "+C4H4O2");
 }
+
+#[test]
+fn spaces_inside_a_signed_formula_still_join_it() {
+    assert_eq!(net("+C2 H4"), "+C2H4");
+    assert_eq!(net("+C2H4 O"), "+C2H4O");
+    assert_eq!(net("-H 2"), "-H2");
+    assert_eq!(net("+ C2 H4"), "+C2H4");
+    // a comma ends the signed term: what follows is a substituent
+    assert_eq!(net("+Na, OH"), "+Na +O");
+    // a substituent first, then signed terms
+    assert_eq!(net("OH +Na -H"), "+O +Na -H");
+}
