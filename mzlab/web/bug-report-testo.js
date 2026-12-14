@@ -17,6 +17,8 @@ export const TIPI = {
   crash: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: ["version", "ua", "mode", "engine", "errors"] },
 };
 const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzxml|raw|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|peg|smp|mzdata|cdf|dam|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
+/** an absolute path prefix with the folders up to the last separator of the line (spaces allowed): `/Users/…`, `/home/…`, `/Volumes/…`, `C:\\…`, `~/…`; what `FILE_LIKE` leaves of a path with spaces would keep the folder names */
+const FOLDERS = /(?:\b[A-Za-z]:[\\/]|\/(?:Users|home|Volumes|mnt|media)\/|~\/)(?:[^"'<>|\\/\r\n]+[\\/])*/g;
 
 /** @param {string} s */
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -25,6 +27,7 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * @param {unknown} text @param {string[]} [nomi] names to hide @param {(s: string) => string} [pulisci] DIAG.pulisci @param {number} [max] */
 export function anonimizza(text, nomi = [], pulisci = s => s, max = 160) {
   let s = String(text == null ? "" : text).split(/\r?\n/)[0];
+  s = s.replace(FOLDERS, "<folder>/");
   const hide = new Set();
   for (const n of nomi) {
     const full = String(n || "").split("#")[0];
@@ -33,7 +36,7 @@ export function anonimizza(text, nomi = [], pulisci = s => s, max = 160) {
     if (base.length >= 3) hide.add(base);
   }
   for (const h of [...hide].sort((a, b) => b.length - a.length)) s = s.replace(new RegExp(esc(h), "gi"), "<file>");
-  s = pulisci(s).replace(FILE_LIKE, "<file>");
+  s = pulisci(s).replace(FILE_LIKE, "<file>").replace("<folder><file>", "<folder>/<file>");
   return s.length > max ? s.slice(0, max) + "…" : s;
 }
 
