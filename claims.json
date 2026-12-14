@@ -47,15 +47,6 @@
       "tools/manual_cli.py"
     ]
   },
-  "ISO-FIT-TABLE": {
-    "branch": "claude/iso-fit-table",
-    "checkout": "4d14c29d233e4d0d9a7432dba79b445b",
-    "expires": 1797265731,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs"
-    ]
-  },
   "NIGHT-PANELS-MAP": {
     "branch": "claude/night-panels-map",
     "checkout": "6a5f9500d94f44c7be11fe1656a6dd59",
