@@ -179,6 +179,11 @@ export function rawLine(x, y, x0, x1, X, V, ppx = 1.5) {
   if (!isSorted(x)) return { v: polylineScan(x, y, x0, x1, X, V), thin: false };
   const [i0, i1] = windowIdx(x, x0, x1), cols = Math.abs(X(x1) - X(x0));
   if (i1 - i0 <= cols * ppx) return { v: m4(x, y, i0, i1, X, V), thin: false };
+  return { v: envelope(x, y, i0, i1, X, V), thin: true };
+}
+
+/** The highest value of each pixel column as flat [px, py, ...] (x sorted, window i0..i1). @param {Vec} x @param {Vec} y @param {number} i0 @param {number} i1 @param {(v: number) => number} X @param {(v: number) => number} V @returns {number[]} */
+function envelope(x, y, i0, i1, X, V) {
   /** @type {number[]} */
   const out = [];
   let cx = Math.round(X(x[i0])), top = y[i0];
@@ -187,7 +192,23 @@ export function rawLine(x, y, x0, x1, X, V, ppx = 1.5) {
     if (c !== cx) { out.push(cx, V(top)); cx = c; top = v; } else if (v > top) top = v;
   }
   out.push(cx, V(top));
-  return { v: out, thin: true };
+  return out;
+}
+
+/**
+ * A smoothed trace: one vertex per point while there are at most `ppx` points per pixel column (a plain line, no vertical strokes: first/lowest/highest/last per column
+ * drew steps and teeth on a curve that is meant to be smooth), the peak envelope of each column (thin line) when denser. An unsorted x: polylineScan().
+ * @param {Vec} x @param {Vec} y @param {number} x0 @param {number} x1 @param {(v: number) => number} X @param {(v: number) => number} V @param {number} [ppx]
+ * @returns {{ v: number[], thin: boolean }}
+ */
+export function smoothLine(x, y, x0, x1, X, V, ppx = 1.5) {
+  if (!isSorted(x)) return { v: polylineScan(x, y, x0, x1, X, V), thin: false };
+  const [i0, i1] = windowIdx(x, x0, x1);
+  if (i1 - i0 > Math.abs(X(x1) - X(x0)) * ppx) return { v: envelope(x, y, i0, i1, X, V), thin: true };
+  /** @type {number[]} */
+  const out = [];
+  for (let i = i0; i < i1; i++) out.push(X(x[i]), V(y[i]));
+  return { v: out, thin: false };
 }
 
 /**
