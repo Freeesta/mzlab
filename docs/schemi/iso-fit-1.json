@@ -67,6 +67,13 @@
             "number",
             "null"
           ]
+        },
+        "fwhm_da": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Full width at half height of the highest paired profile peak that is not saturated, Da; null on centroids."
         }
       }
     },

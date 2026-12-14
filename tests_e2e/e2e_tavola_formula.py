@@ -42,6 +42,8 @@ try:
             assert 50 < float(got[1][1]) < 60 and got[1][0].startswith("81.92"), got
             assert pg.evaluate("[...document.querySelectorAll('#refbody .pt-c.in')].map(c=>c.dataset.s).sort().join()") == "O,Zn"
             assert pg.evaluate("document.querySelectorAll('#pt-info .pt-pat svg line:not(.ax)').length") == 5
+            # no spectrum open: «On spectrum» is grey, its reason in the tooltip
+            assert pg.get_attribute("#pt-spec", "aria-disabled") == "true" and pg.get_attribute("#pt-spec", "title") == "Open a spectrum first"
             same()
         step("on: Zn then O gives ZnO and its five sticks", clicks)
 
