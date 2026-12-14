@@ -51,12 +51,7 @@ pub fn early_first(
         Err(_) if rt.is_nan() => Which::Apex,
         Err(_) => Which::Rt(rt),
     };
-    let mut tell = |rt: &[f64], tic: &[f64]| {
-        if let Some(f) = on_tic.dyn_ref::<Function>() {
-            let v: Vec<f64> = rt.iter().chain(tic).copied().collect();
-            let _ = f.call1(&JsValue::NULL, &js_sys::Float64Array::from(&v[..]));
-        }
-    };
+    let mut tell = teller(&on_tic);
     let Some(f) = mzlab_core::rawreader::first(&mut fs, which, &mut tell) else {
         return Vec::new();
     };
@@ -67,4 +62,57 @@ pub fn early_first(
         .for_each(|v| out.extend_from_slice(&v.to_le_bytes()));
     out.extend_from_slice(f.scan.as_deref().unwrap_or_default());
     out
+}
+
+// The `.raw` of the sample this worker keeps warm while the index is built (`mzlab_core::rawreader::Warm`): one per worker, a side worker of the
+// index pool lives for one sample (idx-worker.js op "warm").
+thread_local! { static WARM: std::cell::RefCell<Option<mzlab_core::rawreader::Warm>> = const { std::cell::RefCell::new(None) }; }
+
+/// Opens the `.raw` of the dataset and keeps it: `true` when its scans can be read from the head (`early_warm_scan`), `false` when they are left to
+/// the reader as before. `on_tic` (a function, or nothing) hears the TIC as `early_first` gives it (`rt[n]` then `tic[n]`) as soon as it is read.
+#[wasm_bindgen]
+pub fn early_warm(names: js_sys::Array, sizes: &[f64], read: Function, on_tic: JsValue) -> bool {
+    let names: Vec<String> = names
+        .iter()
+        .map(|v| v.as_string().unwrap_or_default())
+        .collect();
+    if names.len() != sizes.len() {
+        return false;
+    }
+    let sizes = sizes.to_vec();
+    let mut tell = teller(&on_tic);
+    let w = mzlab_core::rawreader::Warm::open(Members { names, sizes, read }.fileset(), &mut tell);
+    let ok = w.is_some();
+    WARM.with(|s| *s.borrow_mut() = w);
+    ok
+}
+
+/// The bytes of `early_scan/1` of scan `k` of the kept `.raw` (`k` < 0: the scan nearest to `rt`, or with `rt` not a number the one at the apex of
+/// the TIC), as `early_first` gives them; empty when that scan is left to the reader or nothing is kept.
+#[wasm_bindgen]
+pub fn early_warm_scan(k: i32, rt: f64) -> Vec<u8> {
+    use mzlab_core::rawreader::Which;
+    let which = match usize::try_from(k) {
+        Ok(k) => Which::K(k),
+        Err(_) if rt.is_nan() => Which::Apex,
+        Err(_) => Which::Rt(rt),
+    };
+    WARM.with(|s| s.borrow_mut().as_mut().and_then(|w| w.scan(which)))
+        .unwrap_or_default()
+}
+
+/// Lets the kept `.raw` go (its memory goes back with the worker that ends after it).
+#[wasm_bindgen]
+pub fn early_warm_close() {
+    WARM.with(|s| *s.borrow_mut() = None);
+}
+
+/// The TIC handed to the page's `on_tic` (a function, or nothing) as `rt[n]` then `tic[n]`.
+fn teller(on_tic: &JsValue) -> impl FnMut(&[f64], &[f64]) + '_ {
+    move |rt, tic| {
+        if let Some(f) = on_tic.dyn_ref::<Function>() {
+            let v: Vec<f64> = rt.iter().chain(tic).copied().collect();
+            let _ = f.call1(&JsValue::NULL, &js_sys::Float64Array::from(&v[..]));
+        }
+    }
 }
