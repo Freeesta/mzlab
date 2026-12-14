@@ -8,6 +8,18 @@
       "tools/agent_mail.py"
     ]
   },
+  "UI-CHART-CONTRACT": {
+    "branch": "codex/ui-chart-contract",
+    "expires": 1797350196,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_banco_barra.py",
+      "tests_e2e/e2e_barra_fit.py",
+      "tests_e2e/e2e_barra_split.py",
+      "tests_e2e/e2e_needs.py",
+      "tests_e2e/lib_barra.py"
+    ]
+  },
   "UI-DATA-ICONS": {
     "branch": "codex/ui-data-icons",
     "expires": 1797350164,
