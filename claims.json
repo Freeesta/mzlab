@@ -1,6 +1,7 @@
 {
   "DRAW-VARIABLE-BOND": {
     "branch": "claude/project-thread-ibxpu9",
+    "checkout": "c8d472dd9b654abc82dab2e530312ab5",
     "expires": 1797271115,
     "owner": "Claude",
     "paths": [
