@@ -189,6 +189,7 @@ pub mod tabcheck;
 pub mod tags;
 pub mod table;
 pub mod tables;
+pub mod tablediff;
 pub mod target;
 pub mod tp;
 mod tp_block;

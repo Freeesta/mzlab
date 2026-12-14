@@ -163,3 +163,19 @@ fn the_table_an_interpretation_replaces_stays_readable_by_its_sha() {
     assert_eq!(report(json!({"table_sha256": sha})), site);
     assert!(report(json!({})).contains(&sha_hex(&interp)));
 }
+
+#[test]
+fn three_disk_tables_keep_the_active_one() {
+    let st = State::new();
+    let first = sha_hex(&table(4, 0.0));
+    for k in 0..3 {
+        let t = table(4, k as f64);
+        call(
+            &st,
+            json!({"kind":"hold", "sha256":sha_hex(&t), "base64":to_base64(&t), "keep_sha256":first}),
+        )
+        .unwrap();
+        assert!(view(&st, &first).is_ok());
+        assert!(view(&st, &sha_hex(&t)).is_ok());
+    }
+}
