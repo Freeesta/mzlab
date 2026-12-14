@@ -619,6 +619,16 @@ function bindFileRows() {
   // the WHOLE row selects the file (colour square, time, empty space); only the check box shows / hides. The list is not rebuilt on a click (only the classes change), so a double click on the name still reaches it.
   Q("#flst").querySelectorAll(".fl:not(.pr)").forEach((/** @type {ElementoDati} */ row) => {
     const nm = row.querySelector(".nm"); if (!nm) return;
+    const scan = /** @type {HTMLButtonElement | null} */ (row.querySelector("button.mk"));
+    if (scan) {
+      scan.onpointerdown = e => e.stopPropagation();   // the row starts a drag on long press
+      scan.onclick = e => {
+        e.stopPropagation();
+        const full = /** @type {HTMLElement} */ (row.querySelector(".mk-full"));
+        full.hidden = !full.hidden;
+        scan.setAttribute("aria-expanded", String(!full.hidden));
+      };
+    }
     row.onclick = (/** @type {PointerEvent} */ e) => {
       if (/** @type {HTMLElement} */ (e.target).closest("input") || /** @type {HTMLElement} */ (e.target).closest(".pr-tog")) return;
       const f0 = E.files[+nm.dataset.k];
@@ -706,8 +716,10 @@ function renderFileList() {
   };
   const mkMixed = new Set(); groups.forEach(G => { if (!G.g.startsWith("u:") && new Set(G.fs.map(f => mkOf(f).join())).size > 1) G.fs.forEach(f => mkMixed.add(f.k)); });   // a group whose files the instrument names differently (Q1 MS and EMS): each row says its own name
   const fileInfo = (/** @type {FileAperto} */ f, /** @type {boolean} */ hasPr, /** @type {boolean} */ prOpen, /** @type {string} */ sign) => {
-    const role = sub(f);
-    return `<div class="fi"><b class="nm" data-k="${f.k}" style="flex-basis:0">${nmMid(f.label)}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${mkMixed.has(f.k) && mkOf(f).length ? `<small class="mk" style="flex:0 1 auto;max-inline-size:9ch;overflow:hidden;text-overflow:ellipsis" title="${EH(mkOf(f).join(", "))}">${EH(mkOf(f).join(", "))}</small>` : ""}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}${sign}</span></div>`;
+    const role = sub(f), scan = mkMixed.has(f.k) ? EH(mkOf(f).join(", ")) : "";
+    const trigger = scan ? `<button type="button" class="mk" aria-expanded="false" aria-controls="mk-${f.k}" data-tip="${scan}" style="min-width:24px;min-height:24px;max-inline-size:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;outline-offset:-2px">${scan}</button>` : "";
+    const detail = scan ? `<small hidden class="mk-full" id="mk-${f.k}" style="order:1;flex:0 0 100%;min-width:0;white-space:normal;overflow-wrap:anywhere">${scan}</small>` : "";
+    return `<div class="fi"><b class="nm" data-k="${f.k}" style="flex-basis:0">${nmMid(f.label)}</b><span class="fmeta">${role ? `<small>${role}</small>` : ""}${trigger}${f._provisional ? `<span class="sm muted provvisorio" title="${I18N.t("load.ph.index")}"> ⏳</span>` : ""}${hasPr ? `<span class="pr-tog${prOpen ? " on" : ""}" role="button" tabindex="0" aria-expanded="${prOpen}" aria-label="${I18N.t("files.showHidePrec")}" data-prk="${f.k}" title="${I18N.t("files.showHidePrec")}"></span>` : ""}${sign}</span></div>${detail}`;
   };
   const row = fileRowRenderer(fileInfo);
   const pre = window.DDA && DDA.listMode() ? DDA.listBlock() : "";
