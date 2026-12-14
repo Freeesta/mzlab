@@ -25,6 +25,15 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
+  "MZML-DAMAGED-SPECTRA": {
+    "branch": "claude/mzml-damaged",
+    "expires": 1797257813,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml/peaks.rs",
+      "crates/mzlab-core/tests/engine_finite_numbers.rs"
+    ]
+  },
   "NIGHT-MENU": {
     "branch": "claude/night-draw-menu",
     "checkout": "58726a4be2a64ef68851143cceae13ec",
