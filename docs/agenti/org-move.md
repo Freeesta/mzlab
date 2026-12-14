@@ -20,7 +20,7 @@ Pages for a user site serve the path `/mzlab/` from the repository `Freeesta/Fre
 1. Create the public repo `Freeesta/Freeesta.github.io`.
 2. Copy `tools/moved_stub/*` (with `.nojekyll`) into its folder `mzlab/`, and add an empty `index.html` at its root only if the root must answer too.
 3. Pages: deploy from branch `main`, folder `/`.
-4. `mzlab/sw.js` replaces the old service worker (it unregisters itself and reloads the open pages).
+4. `sw.js` in that folder replaces the old service worker (it unregisters itself and reloads the open pages).
 5. Check `https://freeesta.github.io/mzlab/`, `.../mzlab/anything` (the 404 page is the same notice) and that `https://freeesta.github.io/qqq/` still shows its own notice.
 
 ## Night checklist
