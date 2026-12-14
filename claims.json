@@ -117,6 +117,7 @@
   },
   "UI-HEADER-SCROLL-FIX": {
     "branch": "codex/ui-header-scroll-fix",
+    "checkout": "c0be4627815041c58dbf7b9156797bf7",
     "expires": 1797362815,
     "owner": "Codex",
     "paths": [
