@@ -125,8 +125,17 @@ export function pack(entries) {
   return out;
 }
 
+/** zip / unzip in the app, which carries no engine .wasm: the same Rust writer and reader, native (crates/mzlab-desktop/src/rpc_peaks.rs). @param {Record<string, any>} msg */
+async function appZip(msg) {
+  const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+  const r = await fetch(base + msg.op, { method: "POST", body: msg.op === "unzip" ? msg.zip : msg.packed });
+  if (!r.ok) throw new Error(await r.text());
+  const out = await r.arrayBuffer();
+  return msg.op === "unzip" ? { packed: out } : { zip: out };
+}
+
 /** One request to the worker of the ZIP (esporta-dati-worker.js); the buffers in `transfer` are handed over. @param {Record<string, any>} msg @param {ArrayBuffer[]} [transfer] @returns {Promise<any>} */
-export const work = (msg, transfer = []) => new Promise((res, rej) => {
+export const work = (msg, transfer = []) => window.MZLAB_DESKTOP && msg.op !== "opfs" ? appZip(msg) : new Promise((res, rej) => {
   const w = new Worker(new URL("esporta-dati-worker.js", import.meta.url), { type: "module" });
   w.onmessage = ev => { w.terminate(); ev.data.error ? rej(new Error(ev.data.error)) : res(ev.data); };
   w.onerror = ev => { w.terminate(); rej(new Error(ev.message || "worker")); };
