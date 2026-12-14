@@ -133,27 +133,14 @@ fn cases() -> Vec<(&'static str, Vec<Scan>)> {
     ]
 }
 
-/// The refusal a case must end with (`None`: it must give bytes). A non-finite intensity makes a non-finite TIC, which the upload refuses.
-fn refusal(name: &str) -> Option<&'static str> {
-    ["nan and inf", "nan only", "inf only"]
-        .contains(&name)
-        .then_some("err.file.nonFinite")
-}
-
 #[test]
 fn degenerate_series_end_cleanly_and_give_the_same_bytes_twice() {
     for (name, scans) in cases() {
         let first =
             std::panic::catch_unwind(|| detect(&scans)).unwrap_or_else(|_| panic!("{name}: panic"));
         assert_eq!(first, detect(&scans), "{name}: two runs differ");
-        match (refusal(name), &first) {
-            (None, Ok(_)) => {}
-            (Some(key), Err(e)) => assert!(e.contains(key), "{name}: {e}"),
-            (want, got) => panic!(
-                "{name}: want {want:?}, got {:?}",
-                got.as_ref().map(|_| "bytes")
-            ),
-        }
+        // a NaN or infinite intensity is a damaged spectrum (its point is dropped, the file counted), never a refusal: every case gives bytes
+        assert!(first.is_ok(), "{name}: {first:?}");
     }
 }
 

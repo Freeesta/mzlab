@@ -45,16 +45,19 @@ impl<'a> Walk<'a> {
     pub(super) fn finish(mut self, stopped: bool) -> Report {
         if !stopped {
             if !self.stack.is_empty() {
+                // a file cut short stops at its first fault like any other XML error: the index checks of a half file only repeat it
                 self.fatal(format!(
                     "unexpected end of file with {} elements open",
                     self.stack.len()
                 ));
-            } else if self.root.is_none() {
-                self.err("", "required", "no mzML or indexedmzML element".into());
+            } else {
+                if self.root.is_none() {
+                    self.err("", "required", "no mzML or indexedmzML element".into());
+                }
+                let mut out = Vec::new();
+                self.idx.check(&mut out);
+                self.probs.append(&mut out);
             }
-            let mut out = Vec::new();
-            self.idx.check(&mut out);
-            self.probs.append(&mut out);
         }
         Report {
             problems: self.probs,

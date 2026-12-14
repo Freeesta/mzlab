@@ -37,6 +37,11 @@ function stdColor(u) {                                       // u in 0..1
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
 let uipOpeningAnimation = true;
+function uipSetOpening(/** @type {boolean} */ on) {
+  if (uipOpeningAnimation === on) return;
+  uipOpeningAnimation = on;
+  syncWork();
+}
 function uipLoad() {
   QA11Y.apply(QA11Y.read());
   try { const o = JSON.parse(uipRead(UIP_KEY) || "{}"); uipOpeningAnimation = o.openingAnimation !== false;
@@ -55,7 +60,7 @@ COMMANDS.handler("app.settings", {
   read: () => JSON.stringify([UIP.theme, UIP.pal, UIP.hrPpm, UIP.hrDec, QA11Y.read(), UIP.xicLens, UIP.tone, UIP.palAuto, UIP.xicFull, UIP.uvLens, uipOpeningAnimation]),
   apply: (_p, snap) => {
     const [theme, pal, hrPpm, hrDec, a11y, xicLens, tone, palAuto, xicFull, uvLens, openingAnimation] = JSON.parse(snap);
-    uipOpeningAnimation = openingAnimation !== false;
+    uipSetOpening(openingAnimation !== false);
     Object.assign(UIP, { theme, pal, palAuto: palAuto !== false, hrPpm, hrDec, xicLens: xicLens !== false, tone: tone || "day", xicFull: xicFull === true, uvLens: uvLens !== false }); QA11Y.write(a11y); uipSave(); uipApply();
     CACHE.clear(); SC.m.clear(); SC.n.clear();
     const open = Q("#uipset"), btn = Q("#np-set"); if (open && btn) { open.remove(); uipOpen(btn); }
@@ -135,7 +140,7 @@ function uipContOn() { try { return localStorage.getItem(NOMI.KEY("contaminants.
 const UIP_GROUP_KEY = id => NOMI.KEY("set." + id);
 function uipGroupOpen(id, dflt) { try { const v = localStorage.getItem(UIP_GROUP_KEY(id)); return v === null ? dflt : v === "1"; } catch (_) { return dflt; } }
 function uipRestore() {            // theme, colours, reading and high-resolution options go back to the factory values; files and sessions are never touched
-  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipOpeningAnimation = true; QA11Y.write({}); });
+  uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipSetOpening(true); QA11Y.write({}); });
   uipSave(); uipApply();
 }
 /** fetch (not run) the three form modules as soon as the panel opens: the field then shows at the click, not after a network round trip */
@@ -202,7 +207,7 @@ function uipOpen(btn) {
   radio("uip-size", v => { const c = QA11Y.read(); c.size = v; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); window.dispatchEvent(new Event("resize")); });
   radio("uip-font", v => { const c = QA11Y.read(); c.font = v; uipDo(() => QA11Y.write(c)); });
   on("#uip-hc", "change", e => { const c = QA11Y.read(); c.bg = e.target.checked ? "hc" : ""; uipDo(() => QA11Y.write(c)); if (typeof redrawAll === "function") redrawAll(); });
-  on("#uip-opening-animation", "change", e => { uipDo(() => { uipOpeningAnimation = e.target.checked; }); uipSave(); });
+  on("#uip-opening-animation", "change", e => { uipDo(() => { uipSetOpening(e.target.checked); }); uipSave(); });
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
   pal.onchange = () => { uipDo(() => { UIP.palAuto = false; setPal(pal.value); }); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
   on("#uip-xiclens", "change", e => { uipDo(() => { UIP.xicLens = e.target.checked; }); uipSave(); if (window.XICBTN) XICBTN.setLens(UIP.xicLens); });

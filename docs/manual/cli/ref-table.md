@@ -251,7 +251,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 
 ## `table polpair`
 
-Same neutral mass in ESI+ and ESI-.
+Same neutral mass in ESI+/ESI-.
 
 ```
 mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]
@@ -293,7 +293,7 @@ mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|c
 | `--format` | json\|csv | see usage line |
 | `--out` | path | output file |
 
-Output: Text, schema `tablediff/1`.
+Output: JSON, schema `tablediff/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 

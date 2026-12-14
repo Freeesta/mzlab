@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of the search box: the `search/1` route (`mzlab_core::search_box::route`), which `mzlab-cli search` and the app answer too.
+//! wasm-bindgen bridge of the search box: the `search/1` route without the calculations (`mzlab_core::search_box::route_light`; a text with their shape gets `{"delegate":"calc"}` and the page asks the `calc` module).
 //! A `.wasm` of its own because inside the engine it would push `mzlab-wasm` over its cap; fetched on the first `api/search` request
 //! (`mzlab/web/rust-worker.js`). Errors are JSON `{"error_key", "params"}`.
 #![forbid(unsafe_code)]
@@ -27,5 +27,5 @@ pub fn start() {
 /// The search/1 request (`{"text", "hr"?, "pol"?, "scans"?, "rt_range"?, "table"?, "contam"?, "names"?, "tol_*"?}`) → the search/1 answer.
 #[wasm_bindgen]
 pub fn search_box(req: &str) -> Result<String, JsValue> {
-    mzlab_core::search_box::route(req).map_err(|e| JsValue::from_str(&e.to_json()))
+    mzlab_core::search_box::route_light(req).map_err(|e| JsValue::from_str(&e.to_json()))
 }

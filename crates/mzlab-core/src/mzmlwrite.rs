@@ -417,8 +417,12 @@ fn source_list(h: &Header) -> String {
         return String::new();
     }
     let mut s = format!("<sourceFileList count=\"{}\">", h.sources.len());
+    let named = source_terms::by_name(&h.sources);
     for (i, f) in h.sources.iter().enumerate() {
-        let mut inner: String = h.source_cv.iter().map(|(a, n)| cv(a, n, "")).collect();
+        let mut inner: String = match h.source_cv.is_empty() {
+            true => named[i].iter().filter(|(a, _)| !a.is_empty()).map(|(a, n)| cv(a, n, "")).collect(),
+            false => h.source_cv.iter().map(|(a, n)| cv(a, n, "")).collect(),
+        };
         if let Some(x) = h.source_sha1.get(i) {
             inner += &cv("MS:1000569", "SHA-1", esc(x));
         }
@@ -428,6 +432,7 @@ fn source_list(h: &Header) -> String {
 }
 
 mod encoding;
+mod source_terms;
 mod compression;
 pub use compression::compression_options;
 mod matrix;

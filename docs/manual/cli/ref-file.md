@@ -73,7 +73,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `file inventory`
 
-Contents of a .wiff + .wiff.scan.
+WIFF pair contents.
 
 ```
 mzlab-cli file inventory FILE.wiff... [--full]
@@ -117,7 +117,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file items`
 
-What the page learns about a file.
+What the page learns of a file.
 
 ```
 mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
@@ -139,7 +139,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `file method`
 
-Segment precursor, CE, DP, fill time, Q1.
+Segment precursor, CE, DP, Q1.
 
 ```
 mzlab-cli file method FILE [--sample LIST] [--out PATH]
@@ -162,7 +162,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 
 ## `file channels`
 
-Channels of a file as JSON.
+Channels JSON.
 
 ```
 mzlab-cli file channels FILE [--sample LIST] [--out PATH]
@@ -185,7 +185,7 @@ See also: `trace chrom`, `peak table`.
 
 ## `file pair`
 
-Other half of a SCIEX pair.
+SCIEX companion file.
 
 ```
 mzlab-cli file pair FILE... [--json]

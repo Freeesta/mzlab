@@ -43,9 +43,11 @@ Cloudflare Worker that forwards the site assistant's requests to the provider wi
 
 ## Owner steps (no chat does them)
 1) Anthropic Console: workspace «mzlab-demo», monthly limit $180, one key for that workspace only.
-2) Cloudflare (free plan): from the `proxy/` folder `npx wrangler secret put ANTHROPIC_KEY`, `npx wrangler secret put OWNER_SHA256` (SHA-256 of the secret phrase, computed locally), then `npx wrangler deploy`.
-3) Only the proxy's public address goes to the Coordinator (for the transport CSP), never key or phrase.
-4) Phase 1: `PHASE = "1"` in `wrangler.toml` or in the dashboard. In the same PR that adds the proxy host to a CSP, publish the kept assistant section of `docs/users/privacy.md` (an HTML comment until then) and name the host there: `tests/test_privacy_csp.py` fails otherwise. To turn off: `ASSIST_OFF = 1` or key revocation.
+2) For the literal calibration inputs, deploy the proxy with both demo catalog digests before publishing the site. Check both versions against the fake provider. Remove the older digest and its test expectation once older clients have drained.
+
+3) Cloudflare (free plan): from the `proxy/` folder `npx wrangler secret put ANTHROPIC_KEY`, `npx wrangler secret put OWNER_SHA256` (SHA-256 of the secret phrase, computed locally), then `npx wrangler deploy`.
+4) Only the proxy's public address goes to the Coordinator (for the transport CSP), never key or phrase.
+5) Phase 1: `PHASE = "1"` in `wrangler.toml` or in the dashboard. In the same PR that adds the proxy host to a CSP, publish the kept assistant section of `docs/users/privacy.md` (an HTML comment until then) and name the host there: `tests/test_privacy_csp.py` fails otherwise. To turn off: `ASSIST_OFF = 1` or key revocation.
 
 ## Cost
 - Prices (USD per million tokens, input / cache write 5 min / 1 h / read / output): Sonnet 5.5 2 / 2.5 / 4 / 0.10 / 10; Haiku 5.5 0.10 / 0.125 / 0.20 / 0.01 / 0.50 (prompt ≤ 100 000 tokens). `inference_geo: "us"` costs ×1.1 and is not used. Reasoning is paid as output; `max_tokens` per role limits it.

@@ -20,14 +20,16 @@ function prefetchApi(/** @type {any} */ h) {
 /** the XIC of a sample that is still being indexed, read from its scans (docs/agenti/xic-before-index.md) */
 function xicApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: string) => Error} */ fail) {
   return {
-    /** the XIC of `name`, a sample of a maker's file that is still being indexed, read from its scans as far as they have been read (docs/agenti/xic-before-index.md):
-     *  { done, read, total, rt, y }, a prefix of the whole trace with the numbers of `api/xicbin`; null when the file is not such a sample or its index is ready */
-    async nativeXic(/** @type {string} */ name, /** @type {number} */ mz, /** @type {number} */ tol, /** @type {number} */ level, /** @type {number} */ pol) {
-      const r = await h.rpc({ op: "natxic", name: h.base(name), mz, tol, level, pol });
+    /** the XICs of `name`, a sample of a maker's file that is still being indexed, read from its scans as far as they have been read, every window `[mz, tol]` of
+     *  `windows` in one pass (docs/agenti/xic-before-index.md): { done, read, total, traces: [{ rt, y }] }, prefixes of the whole traces with the numbers of `api/xicbin`;
+     *  null when the file is not such a sample or its index is ready */
+    async nativeXic(/** @type {string} */ name, /** @type {number[][]} */ windows, /** @type {number} */ level, /** @type {number} */ pol) {
+      const r = await h.rpc({ op: "natxic", name: h.base(name), windows, level, pol });
       if (r.error && !r.dead) throw fail(r, "err.engine.indexWhy", name);
       if (r.dead || !r.buf || !r.len) return null;
-      const v = new Float64Array(r.buf, 0, r.len), n = v[3];
-      return { done: v[0] === 1, read: v[1], total: v[2], rt: v.slice(4, 4 + n), y: v.slice(4 + n, 4 + 2 * n) };
+      const v = new Float64Array(r.buf, 0, r.len), traces = [];
+      for (let i = 3; i < v.length && traces.length < windows.length;) { const n = v[i]; traces.push({ rt: v.slice(i + 1, i + 1 + n), y: v.slice(i + 1 + n, i + 1 + 2 * n) }); i += 1 + 2 * n; }
+      return { done: v[0] === 1, read: v[1], total: v[2], traces };
     },
   };
 }

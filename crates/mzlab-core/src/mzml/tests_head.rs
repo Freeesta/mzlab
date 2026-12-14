@@ -211,6 +211,12 @@ fn prefixed_names_and_cdata_read_like_plain_ones() {
 #[test]
 fn refusals_have_their_keys() {
     let key = |x: String| read(x.as_bytes()).unwrap_err().key.to_string();
+    // a spectrum whose own data are unusable stays as a header with no points, counted: the file opens
+    let damaged = |x: String| {
+        let run = read(x.as_bytes()).unwrap();
+        assert!(run.spectra[0].mz.is_empty() && run.spectra[0].intensity.is_empty());
+        assert_eq!(run.losses.cause, "warn.file.damaged");
+    };
     // no number type
     let s = spec(
         "s",
@@ -218,7 +224,7 @@ fn refusals_have_their_keys() {
         2,
         &(arr("MS:1000514", "", &b64(&[1.0, 2.0])) + &arr("MS:1000515", F64, &b64(&[1.0, 2.0]))),
     );
-    assert_eq!(key(file("", &[s], &[])), "err.file.mzmlPrecision");
+    damaged(file("", &[s], &[]));
     // arrays of two lengths
     let s = spec(
         "s",
@@ -226,7 +232,7 @@ fn refusals_have_their_keys() {
         2,
         &(arr("MS:1000514", F64, &b64(&[1.0, 2.0])) + &arr("MS:1000515", F64, &b64(&[1.0]))),
     );
-    assert_eq!(key(file("", &[s], &[])), "err.file.mzmlLengths");
+    damaged(file("", &[s], &[]));
     // a list that declares spectra the reader cannot see
     let hidden = file("", &[plain("")], &[])
         .replace("<spectrum ", "<spectra ")

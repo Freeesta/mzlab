@@ -224,6 +224,8 @@ try:
             assert n == 0, n
         step("macromolecule mode switch hidden", macro)
         def zoom():
+            # start from 100 %: Quick draw of the step above fits the zoom a moment later (fitZoom), so the first width is read only once the zoom is settled
+            pg.evaluate(KQ + ".editor.zoom(1)"); frames(pg, 10)
             b0 = pg.evaluate("document.getElementById('kframe').contentWindow.document.querySelector('#mzlab-labels text').getBoundingClientRect().width")
             pg.evaluate(KQ + ".editor.zoom(2)"); wait_for_js(pg, f"document.getElementById('kframe').contentWindow.document.querySelector('#mzlab-labels text').getBoundingClientRect().width > {b0} * 1.6")
             b1 = pg.evaluate("document.getElementById('kframe').contentWindow.document.querySelector('#mzlab-labels text').getBoundingClientRect().width")

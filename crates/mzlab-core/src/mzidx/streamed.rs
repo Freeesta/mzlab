@@ -43,7 +43,7 @@ pub fn build_mzml_streamed<R: Read, S: Read + Seek>(
     let first = {
         let mut before = First::new(budget, lent.as_mut().map(|s| s as &mut dyn Spill));
         let mut failure = None;
-        let parsed = mzml::parse_corriere(
+        let parsed = mzml::parse_corriere_counted(
             Fermabile {
                 inner: &mut stream,
                 stop: &never,
@@ -63,12 +63,13 @@ pub fn build_mzml_streamed<R: Read, S: Read + Seek>(
             },
             c,
         );
-        (parsed.is_ok() && failure.is_none()).then_some(before)
+        let damaged = parsed.as_ref().map_or((0, 0), |l| (l.damaged(), l.traces));
+        (parsed.is_ok() && failure.is_none()).then_some((before, damaged))
     };
     let t = table()?;
     let agree = agrees(&t, hr1, &seen);
     match first {
-        Some(before) if agree => {
+        Some((before, damaged)) if agree => {
             let mut pass = |on: &mut dyn FnMut(Spectrum)| {
                 again.seek(SeekFrom::Start(0)).map_err(io_error)?;
                 mzml::parse_corriere(
@@ -84,13 +85,23 @@ pub fn build_mzml_streamed<R: Read, S: Read + Seek>(
                     &mut *c,
                 )
             };
-            build_after(&t, before, &mut pass, out, budget, false, None).map(|st| (st, true))
+            build_after(&t, before, &mut pass, out, budget, false, None)
+                .map(|st| (counted(st, damaged), true))
         }
         other => {
             drop(other);
             again.seek(SeekFrom::Start(0)).map_err(io_error)?;
             build_mzml_corriere(&t, again, out, budget, spill, c).map(|st| (st, false))
         }
+    }
+}
+
+/// The statistics with the damaged spectra and traces that pass 1 counted (`Losses::damaged`, `Losses::traces`).
+fn counted(st: Stats, (damaged, damaged_traces): (usize, usize)) -> Stats {
+    Stats {
+        damaged,
+        damaged_traces,
+        ..st
     }
 }
 

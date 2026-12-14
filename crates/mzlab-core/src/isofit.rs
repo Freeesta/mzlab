@@ -4,7 +4,7 @@
 
 use crate::error::Result;
 use crate::ionpattern::ion_counts;
-use crate::isofit_peaks::{observed, Obs};
+use crate::isofit_peaks::{observed, Obs, Seen};
 use crate::isoscore::fine_pattern_cut;
 use crate::pysum::pysum;
 use std::collections::BTreeMap;
@@ -102,6 +102,8 @@ pub struct Fit {
     pub profile: bool,
     /// Median distance between two points of the window, Da (the evidence of `profile` when it was not given).
     pub step: Option<f64>,
+    /// Full width at half height of the highest paired profile peak that is not saturated, Da (none on centroids).
+    pub fwhm: Option<f64>,
     pub sticks: Vec<Stick>,
     pub unexplained: Vec<Obs>,
     /// Counts per 1 % of the pattern.
@@ -267,6 +269,17 @@ fn judge(st: &mut [Stick], p: &Params, zf: f64, rel: impl Fn(f64) -> f64) {
     }
 }
 
+/// Full width at half height of the highest paired peak that is not saturated, as `observed` measured it (none on centroids).
+fn width_of(st: &[Stick], seen: &Seen) -> Option<f64> {
+    let o = st
+        .iter()
+        .filter(|s| !s.saturated)
+        .filter_map(|s| s.obs)
+        .max_by(|a, b| a.y.total_cmp(&b.y))?;
+    let i = seen.peaks.iter().position(|q| *q == o)?;
+    seen.widths[i]
+}
+
 /// The comparison of `formula` + `adduct` with the points `(mz, y)` of one spectrum.
 pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Result<Fit> {
     let (n, z) = ion_of(formula, adduct)?;
@@ -318,12 +331,14 @@ pub fn fit(mz: &[f64], y: &[f64], formula: &str, adduct: &str, p: &Params) -> Re
         .map(|(o, _)| *o)
         .collect();
     let parts = (st.len() + unexplained.len()) as f64;
+    let fwhm = width_of(&st, &seen);
     let score = pysum(st.iter().map(|s| s.t_mass * s.t_int)) / parts;
     Ok(Fit {
         n,
         z,
         profile: seen.profile,
         step: seen.step,
+        fwhm,
         window: (mz0, mz1, seen.top.max(factor * 100.0)),
         sticks: st,
         unexplained,

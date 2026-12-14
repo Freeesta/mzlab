@@ -1,0 +1,104 @@
+//! The file format and native ID format of a `sourceFile` known from its name, for a reader that gives no `source_cv`. The PSI mapping rule
+//! `sourcefile_must` wants both terms and a checksum on every source; a companion file (`.wiff.scan`, `analysis.tdf_bin`) takes the terms of the
+//! file it goes with, the one before it. A name with no known format gets none: no guess.
+
+/// (name ending, file format term, native ID format term), lower case.
+const BY_NAME: [(&str, [(&str, &str); 2]); 9] = [
+    (
+        ".raw",
+        [
+            ("MS:1000563", "Thermo RAW format"),
+            ("MS:1000768", "Thermo nativeID format"),
+        ],
+    ),
+    (
+        ".wiff",
+        [
+            ("MS:1000562", "ABI WIFF format"),
+            ("MS:1000770", "WIFF nativeID format"),
+        ],
+    ),
+    (
+        ".wiff2",
+        [
+            ("MS:1003448", "SCIEX WIFF2 format"),
+            ("MS:1000770", "WIFF nativeID format"),
+        ],
+    ),
+    (
+        ".cdf",
+        [
+            ("MS:1002441", "Andi-MS format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".mzxml",
+        [
+            ("MS:1000566", "ISB mzXML format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".tdf",
+        [
+            ("MS:1002817", "Bruker TDF format"),
+            ("MS:1002818", "Bruker TDF nativeID format"),
+        ],
+    ),
+    (
+        ".tsf",
+        [
+            ("MS:1003282", "Bruker TSF format"),
+            ("MS:1003283", "Bruker TSF nativeID format"),
+        ],
+    ),
+    (
+        ".baf",
+        [
+            ("MS:1000815", "Bruker BAF format"),
+            ("MS:1000772", "Bruker BAF nativeID format"),
+        ],
+    ),
+    (
+        ".lcd",
+        [
+            ("MS:1003009", "Shimadzu Biotech LCD format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+];
+
+const NONE: [(&str, &str); 2] = [("", ""), ("", "")];
+
+/// The terms of each source of `names`, in order (`NONE` where none is known).
+pub(super) fn by_name(names: &[String]) -> Vec<&'static [(&'static str, &'static str); 2]> {
+    let mut last = &NONE;
+    names
+        .iter()
+        .map(|n| {
+            let n = n.to_ascii_lowercase();
+            if let Some((_, t)) = BY_NAME.iter().find(|(end, _)| n.ends_with(end)) {
+                last = t;
+            }
+            last
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::by_name;
+
+    #[test]
+    fn a_companion_takes_the_terms_of_its_file_and_an_unknown_name_gets_none() {
+        let names = ["a.wiff", "a.wiff.scan", "x.qgd"].map(String::from);
+        let t = by_name(&names);
+        assert_eq!(t[0][0].0, "MS:1000562");
+        assert_eq!(t[1], t[0]);
+        let names = ["x.qgd", "s.d/analysis.tdf", "s.d/analysis.tdf_bin"].map(String::from);
+        let t = by_name(&names);
+        assert_eq!(t[0][0].0, "");
+        assert_eq!((t[1][0].0, t[2][1].0), ("MS:1002817", "MS:1002818"));
+    }
+}

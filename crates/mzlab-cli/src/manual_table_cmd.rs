@@ -42,8 +42,9 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   I = the sample (from 0, in the order above), J = its transition in the list of the file, a and b the edges in min,
                   NAME the name given to the window (at most 40 characters, optional). follow: apply the window to the same channel of every
                   other sample that has no window of its own on it (the apex is searched within the window's width on each side; an apex
-                  outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far); names: a name for one
-                  sample alone, by its place I; \"max_shift\": MIN on a window is its own --max-shift
+                  outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far; last columns shape,
+                  shape_points: peak vs source correlation 0..1, apexes aligned, empty under 5 points); names: a name for one sample alone,
+                  by its place I; \"max_shift\": MIN on a window is its own --max-shift
   --max-shift MIN  a followed window never moves more than MIN minutes (0 = rigid: windows never move): when the apex found in another sample is farther
               from the source's apex, the window stays where it was, its origin is too_far, and shift_min holds the shift that was refused; MIN is in
               retention time units (min); without it a window follows its apex wherever it is
@@ -55,8 +56,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
   --sums      after the windows of each channel a row sum with the sum of their areas
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
-              [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\"}}] (the bytes of the page's api/manfollow); found_shift = the shift the
-              apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
+              [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\"}}] (the bytes of the page's api/manfollow);
+              found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
               {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed
   --with-table  with --auto: one answer, the same keys plus \"schema\": \"peak-table-auto/1\" and \"table\" (the --json table of those windows, --columns state by default)
@@ -475,16 +476,14 @@ pub fn run(args: Vec<String>) -> Outcome {
 }
 
 #[cfg(test)]
-#[path = "manual_table_cmd_tests.rs"]
-mod tests;
-
+#[path = "manual_table_fullscan_tests.rs"]
+mod fullscan_tests;
 #[cfg(test)]
 #[path = "manual_table_ions_tests.rs"]
 mod ions_tests;
-
 #[cfg(test)]
-#[path = "manual_table_fullscan_tests.rs"]
-mod fullscan_tests;
+#[path = "manual_table_cmd_tests.rs"]
+mod tests;
 
 #[cfg(test)]
 #[path = "manual_table_traces_tests.rs"]

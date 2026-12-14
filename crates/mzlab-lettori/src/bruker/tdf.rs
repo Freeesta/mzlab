@@ -397,7 +397,9 @@ impl Reader for BrukerReader {
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.one(c)?;
-        let (f, names) = self.file();
+        let (f, mut names) = self.file();
+        // every source of the mzML carries its checksum (PSI mapping rule); only the conversion pays for reading the whole `*_bin`
+        names[1].1 = mzlab_core::method::sha1_dyn(&mut *self.bin, self.dim_bin).ok();
         let doc = self.testata.document(f);
         let folder = cartella(&self.name).unwrap_or(&self.name).to_string();
         Ok(Some(self.testata.header(&folder, &names, doc)))

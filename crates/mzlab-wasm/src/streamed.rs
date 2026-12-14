@@ -76,7 +76,7 @@ pub fn build_mzidx_streamed(
     .map_err(|e| error_json(&e))?;
     out.fine().map_err(|e| error_json(&e))?;
     Ok(format!(
-        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"one_pass\":{one}}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes
+        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"damaged\":{},\"damaged_traces\":{},\"one_pass\":{one}}}",
+        st.scans, st.peaks, st.sections, st.passes, st.bytes, st.damaged, st.damaged_traces
     ))
 }

@@ -252,4 +252,16 @@ impl Trace {
         out.extend(y.iter().map(|&v| crate::json::round(v, 1)));
         out
     }
+
+    /// The answer of the worker op `natxic` (site and app, same bytes): `[state, scans read, scans of the sample]` (state 1 = whole), then for
+    /// each window in the order asked `n, rt(n), y(n)` rounded as [`Trace::rounded`]. With one window it is `[state, read, total, n, rt, y]`.
+    pub fn answer(&self, done: bool, total: usize) -> Vec<f64> {
+        let mut out = vec![f64::from(u8::from(done)), self.upto as f64, total as f64];
+        for w in 0..self.windows {
+            let points = self.rounded(w);
+            out.push((points.len() / 2) as f64);
+            out.extend(points);
+        }
+        out
+    }
 }

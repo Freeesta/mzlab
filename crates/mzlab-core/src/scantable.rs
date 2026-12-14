@@ -693,31 +693,32 @@ pub(crate) fn read_counted<R: ReadAt>(
     };
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
-    let table = finished(rows.finish(chroms.len(), Some(chroms)))?;
+    let (table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {
         crate::mzml::FEWER
     } else {
         crate::readers::TRUNCATED
     };
-    let losses = crate::readers::Losses::of(table.declared, read, cause);
+    let losses = crate::readers::Losses::of(table.declared, read, cause).with_damaged(damaged, 0);
     Ok((table, losses))
 }
 
-/// A NaN or infinite retention time or TIC is a damaged file (`err.file.nonFinite`, the scan by its position), like the readers' guard
-/// (`mzlab_lettori::finiti`): it never reaches the index, the TIC or the charts.
-fn finished(t: Table) -> Result<Table> {
-    for (k, r) in t.rows.iter().enumerate() {
-        for (what, x) in [("rt", r.rt), ("tic", r.tic)] {
-            if !x.is_finite() {
-                return Err(crate::error::Error::new("err.file.nonFinite")
-                    .with("scan", k + 1)
-                    .with("what", what)
-                    .with("value", x));
+/// A NaN or infinite retention time or TIC of a row reads 0 and the row is counted (`readers::SPECTRUM_DAMAGED`): a damaged header is flagged, never a
+/// refusal of the file, and the NaN never reaches the index, the TIC or the charts (the parser reads the spectrum's own RT the same way).
+fn finished(mut t: Table) -> (Table, usize) {
+    let mut bad = 0;
+    for r in t.rows.iter_mut() {
+        if !(r.rt.is_finite() && r.tic.is_finite()) {
+            bad += 1;
+            for x in [&mut r.rt, &mut r.tic] {
+                if !x.is_finite() {
+                    *x = 0.0;
+                }
             }
         }
     }
-    Ok(t)
+    (t, bad)
 }
 
 #[cfg(test)]

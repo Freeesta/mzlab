@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import choose_table_during_refresh
 from lib import free_port, wait_for_js; PORT = free_port()
 CEILING = 8          # tab + four steps + export (+ slack for one correction); a flow that needs more is a regression
 ADMIN = 5            # clicks on the logo that show the tab, once per browser
@@ -17,7 +18,6 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
-
 tmp = Path(tempfile.mkdtemp())
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
 from lib_sito import add_wasm; add_wasm(tmp / "site")
@@ -194,7 +194,7 @@ try:
             pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8")
             pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
             pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 8 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
-            pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'); pg.click('.flx-tc[data-tpl="table"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+            choose_table_during_refresh(pg)
             pg.click("#flx-add"); pg.click('.flx-pop button:has-text("Confidence level")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 3")
             pg.click('.fln:has-text("Confidence level")')
             assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 2, pg.inner_text(".fl-insp")
@@ -340,13 +340,13 @@ try:
             pg.evaluate("""() => { window.__e = E.files; E.files = [{ file: 'blank.mzML', role: 'blank', type: 'blank' }, { file: 'x_t5.mzML', role: 'sample', time: 5, type: 'sample' }]; FLOW.current.redraw(); }""")
             pg.click('.fln:has-text("Sample list")'); wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc') && ![...document.querySelectorAll('.fl-insp button')].find(b => b.textContent === 'Generate metadata').disabled")
             pg.click('.fl-insp button:has(> span:text-is("Generate metadata"))')
-            wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc').getAttribute('aria-rowcount') === '3' && /^[0-9a-f]{12}/.test(document.querySelector('.fl-insp code').textContent)")
+            wait_for_js(pg, "document.querySelector('.fl-insp .mg-sc').getAttribute('aria-rowcount') === '3' && document.querySelector('.fl-insp').innerText.includes('No t0') && /^[0-9a-f]{12}/.test(document.querySelector('.fl-insp code').textContent)")
             sha = pg.evaluate("FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256"); assert len(sha) == 64, sha
             c = pg.evaluate("+document.querySelector('.fl-insp [role=columnheader]:has(button[data-sort=\\'time\\'])').getAttribute('aria-colindex') - 1")
             pg.click(f".fl-insp .mg-sc [data-r='1'][data-c='{c}']"); pg.keyboard.press("Enter"); pg.keyboard.press("Control+a"); pg.keyboard.type("10"); pg.keyboard.press("Tab")
             wait_for_js(pg, "FLOW.current.plan.inputs.find(i => i.type === 'samples').sha256 !== '%s'" % sha)
             assert pg.evaluate("Object.values(FLOW.current.samples)[0].samples[1].time_min") == 10
-            assert "No t0" in pg.inner_text('.fl-insp'); pg.evaluate("() => { E.files = window.__e; }")
+            wait_for_js(pg, "document.querySelector('.fl-insp').innerText.includes('No t0')"); pg.evaluate("() => { E.files = window.__e; }")
         step("the sample list is filled from Data or edited in place, and the input keeps its SHA-256", samples_in_place)
 
         def samples_fix():

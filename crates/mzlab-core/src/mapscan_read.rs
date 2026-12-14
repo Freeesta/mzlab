@@ -24,7 +24,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let first = (g.mz0 - sc.phase).round() as i64;
-        let mut acc = sc.fold(g.nrt, (g.nmz, w), first, |p| Some(bins[p]));
+        let mut acc = sc.fold(g.nrt, (g.nmz, w), first, |p| Some(bins[p]))?;
         for e in &sc.edge {
             if let Some(c) = cell_of(bins[e.pos], at(e.mz), g.nmz)
                 && (e.y as f32) as f64 > acc[c]
@@ -52,7 +52,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let first = (mz0 - sc.phase).round() as i64;
-        let mut acc = sc.fold(sc.n_scans.div_ceil(grp), (nmz, w), first, |p| Some(p / grp));
+        let mut acc = sc.fold(sc.n_scans.div_ceil(grp), (nmz, w), first, |p| Some(p / grp))?;
         for e in sc.edge.iter().filter(|e| e.at >= a && e.at < b) {
             let c = clipped_cell(e.pos / grp, frac(e.mz, mz0, mz1, false) * nmz as f64, nmz);
             if (e.y as f32) as f64 > acc[c] {
@@ -79,7 +79,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let first = (mz0 - sc.phase).round() as i64;
-        let mut acc = sc.fold(nrt, (nmz, w), first, |p| inside[p].then_some(bins[p]));
+        let mut acc = sc.fold(nrt, (nmz, w), first, |p| inside[p].then_some(bins[p]))?;
         for e in sc
             .edge
             .iter()
