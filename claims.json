@@ -65,14 +65,5 @@
       "tests_e2e/e2e_mappa_varianti.py",
       "tools/tipi/moduli.json"
     ]
-  },
-  "XSD-FETCH-RACE": {
-    "branch": "claude/xsd-fetch-race",
-    "checkout": "4d14c29d233e4d0d9a7432dba79b445b",
-    "expires": 1797265906,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs"
-    ]
   }
 }
