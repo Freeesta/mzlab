@@ -1,19 +1,4 @@
 {
-  "CMD-ARGS-XIC-TOL": {
-    "branch": "claude/search-cmd-xic-tol",
-    "checkout": "ef795553ca4b44bb9f1e75dec3d051a2",
-    "expires": 1797306679,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/search_box/calc.rs",
-      "crates/mzlab-core/src/search_box/calc_tests.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "docs/agenti/data-bar.md",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js",
-      "mzlab/web/ricerca.js"
-    ]
-  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
