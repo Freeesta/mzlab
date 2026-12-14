@@ -20,6 +20,15 @@
       "tests/test_integra_originale.py"
     ]
   },
+  "NOISE-FLAT": {
+    "branch": "codex/noise-flat",
+    "expires": 1797321319,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lr.rs",
+      "crates/mzlab-core/tests/peak_analytical.rs"
+    ]
+  },
   "OLE-CUT-PARTIAL": {
     "branch": "claude/ole-cut-wiff",
     "checkout": "f449c9befd524a5e892d9dbdadc4eb5e",
