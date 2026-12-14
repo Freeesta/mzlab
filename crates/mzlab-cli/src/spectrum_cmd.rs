@@ -28,11 +28,14 @@ mod list_cmd;
 mod minus;
 #[path = "spectrum_peak.rs"]
 mod peak;
+#[path = "spectrum_residual.rs"]
+mod residual_cmd;
 #[path = "spectrum_sum.rs"]
 mod sum;
 pub use compare_cmd::compare;
 pub use export_cmd::export;
 pub use list_cmd::list;
+pub use residual_cmd::residual;
 fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
     match r {
         Err(e) => crate::sample_select::fail(&e),
@@ -384,6 +387,9 @@ mod compare_tests;
 #[cfg(test)]
 #[path = "spectrum_peak_tests.rs"]
 mod peak_tests;
+#[cfg(test)]
+#[path = "spectrum_residual_tests.rs"]
+pub(crate) mod residual_tests;
 #[cfg(test)]
 #[path = "spectrum_sum_tests.rs"]
 mod sum_tests;

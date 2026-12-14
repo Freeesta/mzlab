@@ -162,6 +162,7 @@ embed!(
     "sample-pair-1.json",
     "sample-select-1.json",
     "samples-1.json",
+    "residual-1.json",
     "row-2.json",
     "row_traces-2.json",
     "row_traces_set-1.json",
@@ -192,6 +193,7 @@ embed!(
     "uvband-1.json",
     "verify-1.json",
     "licenses-1.json",
+    "report-1.json",
     "version-1.json",
     "xicplan-1.json",
 );

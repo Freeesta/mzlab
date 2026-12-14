@@ -40,7 +40,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`sample`](ref-sample.md) | 10 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 6 | UV (diode array) data: spectra, traces and their link to the MS. |
-| [`spectrum`](ref-spectrum.md) | 6 | Single spectra, their comparison and export. |
+| [`spectrum`](ref-spectrum.md) | 7 | Single spectra, their comparison and export. |
 | [`peak`](ref-peak.md) | 8 | Peak detection, limits, areas and signal-to-noise. |
 | [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 6 | Masses, isotope patterns and formulas. |
@@ -51,4 +51,5 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`commands`](ref-commands.md) | 1 | The list of every command, for people and for AI agents. |
 | [`schema`](ref-schema.md) | 1 | The JSON Schema of every output document. |
 | [`licenses`](ref-licenses.md) | 1 | The licences of the libraries mzLab is built with. |
+| [`report`](ref-report.md) | 1 | An anonymous error report to paste into a bug report; sends nothing. |
 | [`mcp`](ref-mcp.md) | 1 | Serves the commands to AI assistants. |

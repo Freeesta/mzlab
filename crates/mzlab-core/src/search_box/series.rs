@@ -50,6 +50,58 @@ fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
     ]
 }
 
+/// `mdf 0.90-0.99 [m/z 200-800]`: the mass-defect window (and the m/z range) of the filtered chromatogram, with the command that draws it
+/// (`mzlab-cli raw mdf`, the route `/api/mdf`). A window outside 0..1 or with its ends the wrong way round is no question.
+pub(super) fn mdf(t: &[Tok], out: &mut Answer) -> bool {
+    use Tok::{Num, Word};
+    let dash = |w: &Tok| matches!(w, Word(s) if s == "-");
+    let (md, range) = match t {
+        [Word(k), Num(lo, d), w, Num(hi, e)] if dash(w) && k.eq_ignore_ascii_case("mdf") => {
+            ((*lo, *hi, (*d).max(*e).max(2)), None)
+        }
+        [Word(k), Num(lo, d), w, Num(hi, e), Word(m), Num(a, _), w2, Num(b, _)]
+            if dash(w)
+                && dash(w2)
+                && k.eq_ignore_ascii_case("mdf")
+                && ["m/z", "mz"].contains(&m.to_ascii_lowercase().as_str()) =>
+        {
+            ((*lo, *hi, (*d).max(*e).max(2)), Some((*a, *b)))
+        }
+        _ => return false,
+    };
+    let (lo, hi, dec) = md;
+    if !(0.0..1.0).contains(&lo)
+        || !(0.0..1.0).contains(&hi)
+        || lo > hi
+        || range.is_some_and(|(a, b)| a > b)
+    {
+        return false;
+    }
+    let win = format!("{}-{}", fixed(lo, dec), fixed(hi, dec));
+    let (mz, cmd) = match range {
+        Some((a, b)) => (
+            format!("{}-{}", fixed(a, 0), fixed(b, 0)),
+            format!(
+                "mzlab-cli raw mdf FILE --md {win} --mz {},{}",
+                fixed(a, 0),
+                fixed(b, 0)
+            ),
+        ),
+        None => (
+            "0-3000".to_string(),
+            format!("mzlab-cli raw mdf FILE --md {win}"),
+        ),
+    };
+    let r = row(
+        "pal.calc.mdf",
+        &[("md", &win), ("mz", &mz)],
+        "pal.calc.mdf.rule",
+        &cmd,
+    );
+    out.groups.push(("calc", "pal.res.calc", vec![r]));
+    true
+}
+
 pub(super) fn answer(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
     use Tok::{Num, Word};
     let (fm, x, kmd) = match t {

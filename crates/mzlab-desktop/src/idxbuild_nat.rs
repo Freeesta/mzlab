@@ -18,7 +18,7 @@ impl IdxBuilder {
         let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat)?;
             let opener = || open_nat(nat, files());
-            let mut l = early_then_open(p, nat.c, files(), opener)?;
+            let l = early_then_open(p, nat.c, files(), opener)?;
             let mut par =
                 mzidx_par::parallel_reader(l.format(), nat.centroid).then(|| mzidx_par::Par {
                     open: &opener,
@@ -40,8 +40,15 @@ impl IdxBuilder {
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
             let _slot =
                 mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), Some(stop))?;
-            upload::with_parallel_prints(
+            // the fingerprints taken, the source of the sample is opened beside the scans still decoded, ready for `lr_entry`
+            let taken = |v: &[upload::Fingerprint]| {
+                let sha1: Vec<_> = v.iter().map(|f| (f.dim, f.sha1.clone())).collect();
+                natives::remember_sha1(&nat.members, &sha1);
+                natives::warm::start(nat.members.clone(), nat.centroid, nat.c);
+            };
+            upload::with_parallel_prints_then(
                 || Ok(files()),
+                taken,
                 |impronte| {
                     // the SHA-1 of the members, taken with the other fingerprints, is kept for the readers opened after the build
                     let mut sha1 = Vec::new();

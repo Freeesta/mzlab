@@ -38,10 +38,19 @@ const OPEN: [&str; 16] = [
 ];
 
 /// Variants that fail cleanly, with the key of the error.
-const REFUSED: [(&str, &str); 3] = [
+const REFUSED: [(&str, &str); 2] = [
     ("empty.mzML", "err.file.notMzml"),
     ("notxml.mzML", "err.file.notMzml"),
-    ("badb64.mzML", "err.file.base64"),
+];
+
+/// Variants with damaged spectra or traces: they open with all the rest and the CLI counts the damage on stderr (`warn.file.damaged`).
+const DAMAGED: [&str; 6] = [
+    "badb64.mzML",
+    "damaged_nan.mzML",
+    "damaged_lengths.mzML",
+    "damaged_b64.mzML",
+    "damaged_zlib.mzML",
+    "damaged_trace.mzML",
 ];
 
 /// Opens with the spectra it has; its scan table says how many its list declares (`table_of_truncated_file_declares_more_than_it_holds`).
@@ -70,7 +79,27 @@ fn every_variant_opens_or_fails_with_its_key() {
     }
     let o = cli(&["file", "channels", p("truncated.mzML").to_str().unwrap()]);
     assert_eq!(o.code, 0, "{}", o.stderr);
-    assert_eq!(PARTIAL.len() + OPEN.len() + REFUSED.len(), 20);
+    for n in DAMAGED {
+        let o = cli(&["file", "channels", p(n).to_str().unwrap()]);
+        assert_eq!(o.code, 0, "{n}: {}", o.stderr);
+        // the index build says what it lost (the CLI writes it on stderr): one damaged spectrum or trace, the others read
+        let idx = dir.join(format!("{n}.mzidx"));
+        let l = crate::flow_pace::build_index_with(
+            &p(n),
+            "",
+            &idx,
+            mzlab_core::budget_auto::native_index_budget(),
+            &mut |_, _| {},
+            &None,
+        )
+        .unwrap();
+        assert_eq!(l.cause, "warn.file.damaged", "{n}");
+        assert_eq!(l.damaged() + l.traces, 1, "{n}");
+    }
+    assert_eq!(
+        PARTIAL.len() + OPEN.len() + REFUSED.len() + DAMAGED.len(),
+        25
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
