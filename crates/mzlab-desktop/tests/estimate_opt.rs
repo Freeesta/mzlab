@@ -20,11 +20,7 @@ fn the_route_answers_the_bytes_of_the_cli_without_its_citation() {
             .unwrap();
     }
     let got = match st
-        .rpc(
-            "lr_estimate_opt",
-            &json!({"names": FILES, "files": 4}),
-            &[],
-        )
+        .rpc("lr_estimate_opt", &json!({"names": FILES, "files": 4}), &[])
         .unwrap()
     {
         Answer::Text(t) => t,
