@@ -149,10 +149,12 @@ fn catalogue_formula(csv: &str, key: &str) -> Option<String> {
 
 /// The compound of the text: a formula, or a name of the catalogue. `None` = not found.
 fn compound(q: &Req, text: &str) -> Option<(String, f64)> {
-    if text.starts_with(|c: char| c.is_ascii_uppercase()) {
-        if let Ok(f) = parse_formula(text) {
-            return Some((text.to_string(), molar_mass(&f)));
-        }
+    let formula = text
+        .starts_with(|c: char| c.is_ascii_uppercase())
+        .then(|| parse_formula(text).ok())
+        .flatten();
+    if let Some(f) = formula {
+        return Some((text.to_string(), molar_mass(&f)));
     }
     let fm = catalogue_formula(q.catalogue?, &crate::molecules::fold(text))?;
     let f = parse_formula(&fm).ok()?;

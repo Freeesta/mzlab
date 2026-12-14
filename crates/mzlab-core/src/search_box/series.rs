@@ -66,13 +66,10 @@ pub(super) fn answer(q: &Req, t: &[Tok], out: &mut Answer) -> Result<bool> {
     let Some(um) = unit_mass(fm) else {
         return Ok(false);
     };
-    let decimals = match t
+    let decimals = t
         .iter()
         .find_map(|k| if let Num(_, d) = k { Some(*d) } else { None })
-    {
-        Some(d) => d,
-        None => 4,
-    };
+        .unwrap_or(4);
     out.hr = q.hr_files.unwrap_or(decimals >= 3 || x.is_none());
     let mut rows = vec![row(
         "pal.calc.unit",
