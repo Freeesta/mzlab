@@ -41,6 +41,15 @@
       "mzlab/web/libreria-corpo.js"
     ]
   },
+  "FEEDBACK-WORKER-ORG": {
+    "branch": "claude/feedback-worker-mzcommons",
+    "expires": 1797301145,
+    "owner": "Claude",
+    "paths": [
+      "tools/feedback-worker/worker.js",
+      "tools/feedback-worker/wrangler.toml"
+    ]
+  },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
     "checkout": "6ac968d9824c4f58b9118555dc2df4fe",
