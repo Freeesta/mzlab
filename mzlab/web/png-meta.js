@@ -19,7 +19,7 @@ export async function pngWithMeta(/** @type {Blob} */ blob, /** @type {string[][
 /** Software facts of the build, the same in every image: name, version, short commit, DOI (only when it exists) and the address of the code. */
 export function softwareFields() {
   const w = /** @type {Record<string, string>} */ (/** @type {unknown} */ (window));
-  /** @type {string[][]} */ const f = [["Software", w.APP_NAME || "mzLab"], ["Version", w.MZLAB_VERSION || "?"], ["Commit", (w.MZLAB_COMMIT || "dev").slice(0, 12)]];
+  /** @type {string[][]} */ const f = [["Software", w.APP_NAME], ["Version", w.MZLAB_VERSION || "?"], ["Commit", (w.MZLAB_COMMIT || "dev").slice(0, 12)]];
   if (w.MZLAB_DOI) f.push(["DOI", w.MZLAB_DOI]);
   f.push(["Source code", "https://github.com/Freeesta/mzlab"], ["Creation Time", new Date().toISOString()]);
   return f;
