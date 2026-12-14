@@ -41,6 +41,15 @@
       "tests_e2e/e2e_ricerca_calcolo.py"
     ]
   },
+  "SEC-ERRREPORT-PATHS": {
+    "branch": "claude/err-report-paths",
+    "expires": 1797302625,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/bug-report-testo.js",
+      "tests/test_bug_report.py"
+    ]
+  },
   "UI-ADAPTIVE-HEADER": {
     "branch": "codex/ui-adaptive-header",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
