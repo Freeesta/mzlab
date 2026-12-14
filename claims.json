@@ -60,5 +60,24 @@
       "tools/manual_cli.py",
       "tools/tipi/moduli.json"
     ]
+  },
+  "PUBLICATION-LEGAL": {
+    "branch": "codex/publication-legal",
+    "expires": 1797343588,
+    "owner": "Codex",
+    "paths": [
+      "LEGAL.md",
+      "THIRD-PARTY-LICENSES.md",
+      "docs/agenti/header.md",
+      "docs/manual/about/privacy.md",
+      "docs/users/privacy.md",
+      "mzlab/web/bug-report-testo.js",
+      "mzlab/web/bug-report.js",
+      "mzlab/web/lang/en/settings.js",
+      "tests/test_bug_report.py",
+      "tests/test_feedback_worker.py",
+      "tests_e2e/e2e_bug_report.py",
+      "tests_e2e/e2e_tip_impostazioni.py"
+    ]
   }
 }
