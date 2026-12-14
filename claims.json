@@ -51,25 +51,6 @@
       "tools/tipi/moduli.json"
     ]
   },
-  "SEARCH-CALC-ANSWERS": {
-    "branch": "claude/search-mdf-panel-4740",
-    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
-    "expires": 1797296000,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/search_box/calc.rs",
-      "crates/mzlab-core/src/search_box/calc_tests.rs",
-      "crates/mzlab-core/src/search_box/series.rs",
-      "docs/agenti/data-bar.md",
-      "mzlab/web/browser.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js",
-      "mzlab/web/ricerca.js",
-      "mzlab/web/rust-bridge.js",
-      "tests_e2e/e2e_ricerca_calcolo.py"
-    ]
-  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
