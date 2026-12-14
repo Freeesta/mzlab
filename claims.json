@@ -63,6 +63,7 @@
   },
   "SEARCH-KMD-FIX": {
     "branch": "claude/search-kmd-open-4740",
+    "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
     "expires": 1797264286,
     "owner": "Claude",
     "paths": [
