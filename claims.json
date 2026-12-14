@@ -27,6 +27,7 @@
   },
   "OPENING-OFF": {
     "branch": "codex/opening-off",
+    "checkout": "9d02b9b29184407eb4e1c7f7f9e930fc",
     "expires": 1797332988,
     "owner": "Codex",
     "paths": [
