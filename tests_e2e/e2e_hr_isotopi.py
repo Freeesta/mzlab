@@ -41,6 +41,15 @@ try:
             }""", arg=sp, timeout=10000)
             leg = pg.evaluate(f"E.panels.find(q=>q.id=={sp}).el.innerText"); assert "theoretical" in leg and "R " in leg, leg[-300:]
         step("the legend of the simulation says the resolving power used", menu)
+        def charges():
+            sp = pg.evaluate("(()=>{const s=E.panels.find(q=>q.type==='spec'&&q._a&&q._a.hrp);return s?s.id:null})()"); assert sp is not None
+            pg.evaluate(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});s.iso={{formula:'C60H90N12O14',ad:'[M+H]+',cd:{{z0:3,hw:2}}}};s._isoFit=null;draw(s)}})()")
+            # one engine answer per charge state of the distribution, no simulation of hr.js
+            pg.wait_for_function("id => (E.panels.find(q => q.id === id)._isoFit?.val || []).length > 2", arg=sp, timeout=15000)
+            v = pg.evaluate(f"(()=>{{const s=E.panels.find(q=>q.id=={sp});return {{ads:s._isoFit.val.map(x=>x.ad),z:s._isoFit.val.map(x=>x.fit.z),hrp:typeof HR.drawIso}}}})()")
+            assert "[M+3H]3+" in v["ads"] and "[M+H]+" in v["ads"] and 3 in v["z"], v
+            assert v["hrp"] == "undefined", v
+        step("a charge distribution is drawn by the engine, one request per charge state", charges)
         def curve():
             v = pg.evaluate("(async()=>{const i=QQQRef.ionCounts('C13H24N4O3S','[M+H]+');const pat=HR.mergeBy(await HR.isoFine(i.n,i.z),m=>0.01);const c=HR.isoCurve(pat,m=>0.01,10);const mx=Math.max(...c.y);const k=c.y.indexOf(mx);return {mx,mz:c.x[k],n:c.x.length,top:pat.reduce((a,b)=>b.rel>a.rel?b:a).mz,w10:HR.WDEF['10']}})()")
             assert abs(v["mx"] - 100) < 1e-6 and abs(v["mz"] - v["top"]) < 0.005 and v["n"] > 100, v

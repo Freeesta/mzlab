@@ -46,3 +46,14 @@ The pytest shards of `test.yml`: `target` cache, diff-based exclusions (`doppi`,
   | All cancelled | 411 | 49 % |
   Of the runs cancelled by a push, the successor push was a real change for 118 h, docs only for 25 h, a "merge main" push for 15 h; for 256 h the successor push is not in the events. 299 pushes on 168 PRs (1.8 a PR); 49 pushes (16 %) were "merge main", and the runs of their heads cost 89 h; 60 of 131 gaps between two pushes of one PR were under 30 minutes. Most cancelled hours: PRs 4478, 4505 (28 runs), 4475, 4541, 4540, 4423. The data carry no chat name, only the PR.
   Rows to act on: CI-PUSH-WAIT and CI-MERGE-MAIN-GUARD (see the PR body).
+- **Did the levers of PR 4449 help? (stat-ci, 14 Dec 2026, CI-LEVERS-MEASURE)**: per UTC day, `job` events (deduplicated by `k`), `run` events for queue time and pushes (distinct `pr`+`sha`), `pr` events with `azione=unita` for `merge_main` (summed over the PRs merged that day, so not comparable with the 11/15 of PR 4449). PR 4449 merged 9 Dec 18:56 UTC; 12 Dec is a Saturday with a work pause.
+  | | 7 Dec | 8 Dec | 10 Dec | 11 Dec | 12 Dec |
+  |---|---|---|---|---|---|
+  | all job-hours | 504 | 522 | 578 | 566 | 243 |
+  | `desktop` on main | 21.8 | 19.9 | 26.7 | 9.2 | 4.6 |
+  | `desktop` minutes per PR push | 11.3 | 18.1 | 12.2 | 8.3 | 12.2 |
+  | PR job-hours cancelled | 43 | 78 | 70 | 145 | 15 |
+  | pushes per PR | 1.89 | 1.66 | 1.63 | 2.08 | 2.52 |
+  | `merge_main` commits of merged PRs | 30 (88 PRs) | 26 (104) | 282 (141) | 199 (80) | 50 (22) |
+  | run queue, median / p90 (min) | 8 / 31 | 5 / 34 | 1 / 63 | 13 / 38 | 3 / 34 |
+  Installers three times a day: helped from 11 Dec (10 Dec had the 1.0.3 release builds), still above the expected 3 h. Windows-only desktop PR builds: no clear change per push. Fewer pushes: did not help, pushes per PR and cancelled hours went up and "merge main" commits grew tenfold. Follow-up rows: CI-MERGE-MAIN-SOURCE, CI-DESKTOP-PR-COST.
