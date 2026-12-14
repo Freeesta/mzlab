@@ -21,6 +21,15 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
+  "INT-LR-ORDER": {
+    "branch": "codex/int-lr-order",
+    "expires": 1797372483,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-tutti.js",
+      "tests/test_integra_originale.py"
+    ]
+  },
   "MZML-EXTRA-ARRAYS": {
     "branch": "claude/mzml-extra-arrays",
     "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
