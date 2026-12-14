@@ -144,6 +144,16 @@
       "docs/schemi/tools-demo-1.json"
     ]
   },
+  "UI-HEADER-SCROLL-FIX": {
+    "branch": "codex/ui-header-scroll-fix",
+    "expires": 1797362815,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "tests_e2e/e2e_impaginazione.py",
+      "tests_e2e/e2e_lista_tocco.py"
+    ]
+  },
   "UI-PANEL-VIEWS": {
     "branch": "codex/ui-panel-views",
     "checkout": "0329a343e50e4dc28d8bd59418413340",
