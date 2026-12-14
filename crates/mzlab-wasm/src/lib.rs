@@ -509,8 +509,8 @@ pub fn build_mzidx(
     ).map_err(|e| error_json(&e))?;
     out.fine().map_err(|e| error_json(&e))?;
     Ok(format!(
-        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{}}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes
+        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"damaged\":{},\"damaged_traces\":{}}}",
+        st.scans, st.peaks, st.sections, st.passes, st.bytes, st.damaged, st.damaged_traces
     ))
 }
 

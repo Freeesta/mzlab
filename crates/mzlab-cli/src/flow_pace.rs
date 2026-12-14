@@ -13,7 +13,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::build_mzml_late;
 use mzlab_core::mzidx_par;
-use mzlab_core::readers::{FileSet, Limits, Losses, Member};
+use mzlab_core::readers::{FileSet, Limits, Losses, Member, SPECTRUM_DAMAGED};
 use mzlab_core::upload::{
     index_reader_with, prepare_counted, probe, with_parallel_prints, without_sha1,
 };
@@ -226,7 +226,10 @@ pub(crate) fn build_index_with(
             }
             None => prepare_unknown(path, &mut file, size, &name)?,
         };
-        if let Some(message) = losses.report(Path::new(&name)) {
+        // a cut file or a wrong count is told now; the damaged spectra only once the arrays have been decoded (below)
+        if losses.cause != SPECTRUM_DAMAGED
+            && let Some(message) = losses.report(Path::new(&name))
+        {
             eprintln!("{message}");
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
@@ -251,7 +254,14 @@ pub(crate) fn build_index_with(
         );
         drop(scratch);
         let _ = std::fs::remove_file(&scratch_path);
-        built?;
+        // the arrays the parse could not decode: counted with the headers the table could not read (`Losses::with_damaged_total`)
+        let built = built?;
+        let losses = losses.with_damaged_total(built.damaged, built.damaged_traces);
+        if losses.cause == SPECTRUM_DAMAGED
+            && let Some(message) = losses.report(Path::new(&name))
+        {
+            eprintln!("{message}");
+        }
         losses
     } else {
         index_reader(path, label, idx, &mut out, budget, &mut pace, stop)?

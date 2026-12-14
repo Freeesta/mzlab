@@ -44,7 +44,9 @@ fn with_parse<R: Read + Seek>(
     mut c: Option<&mut dyn Corriere>,
 ) -> Result<Stats> {
     let stop = Cell::new(false);
-    build_with_spill(
+    // every pass reads the same file: the damaged items the parse counted
+    let damaged = Cell::new((0usize, 0usize));
+    let built = build_with_spill(
         table,
         &mut |on| {
             src.seek(SeekFrom::Start(0)).map_err(io_error)?;
@@ -57,10 +59,12 @@ fn with_parse<R: Read + Seek>(
                     on(s)
                 }
             };
-            match c.as_deref_mut() {
-                Some(c) => mzml::parse_corriere(src, f, c),
-                None => mzml::parse(src, f),
-            }
+            let l = match c.as_deref_mut() {
+                Some(c) => mzml::parse_corriere_counted(src, f, c),
+                None => mzml::parse_counted(src, f),
+            }?;
+            damaged.set((l.damaged(), l.traces));
+            Ok(())
         },
         out,
         budget,
@@ -68,7 +72,12 @@ fn with_parse<R: Read + Seek>(
         spill,
         late_source,
         Some(&stop),
-    )
+    );
+    built.map(|st| Stats {
+        damaged: damaged.get().0,
+        damaged_traces: damaged.get().1,
+        ..st
+    })
 }
 
 /// The mzML of a pass, which stops being read once pass 1 has failed (`build_with_spill`): the parser ends with an error that is not the answer.

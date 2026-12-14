@@ -41,6 +41,8 @@ pub mod spec;
 pub mod speccmp;
 #[cfg(feature = "flow")]
 pub mod specexport;
+#[cfg(feature = "flow")]
+pub mod specresid;
 pub mod stein;
 pub mod topk;
 pub mod util;

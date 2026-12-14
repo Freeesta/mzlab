@@ -62,7 +62,7 @@ The best trial is given as `--set` lines; nothing is applied.
 The files of a trial run in parallel and the trials one after the other, so the answer is the same for any number of workers.
 `--budget` stops between trials (the measured trial always runs): exit 9, the answer under `report` of the `error/1`.
 Tests: `estimate_opt_tests.rs`, `tests/test_estimate_optimize.py`.
-The site button ("Try variants" of the estimate panel) is a separate task.
+The grid, the subset, the components and the answer live in `mzlab_feat::estimate_opt` (`plan_text`, `parts_text`, `render_text`); the CLI only reads the files and runs the trials. The site runs them from «Variants» of the map's feature table panel (`data-map-feature-table.md`).
 
 ## Not in this slice (follow-ups)
 none from the drift (the curve limits are fixed numbers printed in `drift.curve`, not `--set` flags).

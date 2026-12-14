@@ -214,10 +214,10 @@ fn a_follow_window_starts_from_each_sample_reference_and_shifts_agrees() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     let csv = String::from_utf8(o.stdout).unwrap();
     let late: Vec<&str> = csv.lines().nth(2).unwrap().split(',').collect();
-    // start, end, origin, shift_min, rt_shift_min: the reference explains the whole drift, the apex search adds nothing
+    // start, end, origin, shift_min, shape, rt_shift_min: the reference explains the whole drift, the apex search adds nothing, the peak is the same
     assert_eq!(
-        (late[6], late[7], late[13], late[16], late[17]),
-        ("3.100", "3.500", "applied", "0.000", "0.3")
+        (late[6], late[7], late[13], late[16], late[17], late[19]),
+        ("3.100", "3.500", "applied", "0.000", "1.000", "0.3")
     );
     let s = run(&[&args[..], &["--rt-ref", "300.2@5", "--shifts"]].concat());
     let s = String::from_utf8(s.stdout).unwrap();
