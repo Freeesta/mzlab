@@ -1,0 +1,13 @@
+{
+  "SMOOTH-STEPS": {
+    "branch": "claude/smoothing-curve-steps",
+    "expires": 1797330437,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/decima.js",
+      "mzlab/web/grafici.js",
+      "tests/smooth_line_node.mjs",
+      "tests/test_smooth_line.py"
+    ]
+  }
+}
