@@ -1,5 +1,5 @@
 """Toolbar split buttons of the HR group (Scan, Formulas): the active state covers the main part AND the caret (one control), the group is named, the caret announces its menu. Synthetic Orbitrap DDA file."""
-# covers: mzlab/web/barra.js
+# covers: mzlab/web/barra.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -35,6 +35,13 @@ try:
                     now = {x["id"]: x for x in state()}
                     assert now[g["id"]]["on"], (th, now[g["id"]])
                     assert not any(x["on"] for k, x in now.items() if k != g["id"]), now
+                    # The spectrum crosshair used to keep a white icon on a light tint (#4876).
+                    lens = pg.locator('.pnl.spec [data-a=xicp][aria-pressed=true]:visible').first
+                    assert lens.is_visible(), th
+                    style = lens.evaluate("""b => [getComputedStyle(b.querySelector('svg')).color,
+                        getComputedStyle(b).backgroundColor, getComputedStyle(b).borderTopColor]""")
+                    active = now[g["id"]]
+                    assert style == [active["mc"], active["mbg"], active["mb"]], (th, style, active)
                 pg.click(sel); wait_for_js(pg, "!" + grp)
                 now = {x["id"]: x for x in state()}
                 assert not now[g["id"]]["on"], now[g["id"]]
