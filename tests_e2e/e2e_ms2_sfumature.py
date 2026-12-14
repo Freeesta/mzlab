@@ -59,7 +59,7 @@ try:
             assert pg.evaluate(f"document.querySelector(\"{sel} .nm\").textContent") == pg.evaluate(f"E.files[{k}].label"), "the text keeps the whole name"
             # the row tooltip is the whole name: the file name, or "label · file" when the label differs from it (lista-file.js)
             lab = pg.evaluate(f"E.files[{k}].label"); tip = pg.get_attribute(sel, "data-tip")
-            assert tip.startswith(lab), (tip, lab)
+            assert tip in (lab, lab + ".mzML") or tip.startswith(lab + " · "), (tip, lab)
             box = pg.evaluate(f"""() => {{ const n = document.querySelector("{sel} .nm"), b = n.querySelector('.nm-b'), a = n.querySelector('.nm-a'); const R = n.getBoundingClientRect(), B = b.getBoundingClientRect();
                 return {{ tail: b.textContent, inside: B.right <= R.right + 1 && B.left >= R.left - 1, cut: a.scrollWidth > a.clientWidth }}; }}""")
             assert box["tail"].endswith("MS2-t45") or box["tail"].endswith("-t45"), box
