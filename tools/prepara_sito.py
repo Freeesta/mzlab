@@ -19,6 +19,7 @@ import ci_toolchain
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
+ROUTES = ("rotte", "flowcal", "ticfondo", "isofit", "pack", "raw", "rawxic", "rawscan", "rawms2", "rawiso", "rawcomp", "specpeak", "filemethod", "methodview", "rolewords", "samplepair", "textread", "zip", "search", "cmdfuzzy")
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -54,6 +55,8 @@ def up_to_date() -> bool:
     st = ROOT / "site" / "static"
     if not out.exists() or not (ROOT / "site" / "index.html").exists() or not (st / "wasm-lib" / "mzlab_lib_wasm.js").exists() or not (st / "wasm-lettori" / "manifest.json").exists():
         return False
+    if not (st / "wasm-feat" / "flowcal" / "mzlab_flowcal_wasm_bg.wasm").is_file():
+        return False
     t = out.stat().st_mtime
     sources = [ROOT / "Cargo.lock", *(ROOT / "mzlab" / "web").rglob("*"), *(ROOT / "TP_Mine").rglob("*"), *(ROOT / "flow").rglob("*"), *(ROOT / "crates").rglob("*.rs")]   # TP_Mine and flow/: the mzFinder and Flow scripts that build_site.py copies
     # a test that imports from TP_Mine/tests leaves a fresh __pycache__ there: bytecode is no source of the site
@@ -61,11 +64,11 @@ def up_to_date() -> bool:
 
 
 def add_routes() -> None:
-    """The lazy modules `rotte` (statistics, molecules, Data and Flow routes, crates/mzlab-rotte-wasm) and `ticfondo` (api/tic_background) and `isofit` (the isotope comparison, iso-fit/1) and `pack` (file pack/unpack/verify-pack) and `zip` (file unzip) and `raw` (api/rawinfo) and `rawxic` (api/rawxic) and `rawscan` (api/rawscan) and `rawms2` (api/rawms2) and `rawiso` (api/rawiso) and `rawcomp` (api/rawcomp) and `specpeak` (api/specpeak) and `filemethod` (api/filemethod, file_method/1) and `methodview` (its lc and dad views) and `rolewords` (the samples `model` op with `roles`) and `samplepair` (the samples `pair` op) and `textread` (`api/read`) and `cmdfuzzy` (the command part of the search box, cmd-fuzzy/1) and `search` (api/search, search/1) into
+    """The lazy modules `rotte` (statistics, molecules, Data and Flow routes, crates/mzlab-rotte-wasm), `flowcal` (api/curve) and `ticfondo` (api/tic_background) and `isofit` (the isotope comparison, iso-fit/1) and `pack` (file pack/unpack/verify-pack) and `zip` (file unzip) and `raw` (api/rawinfo) and `rawxic` (api/rawxic) and `rawscan` (api/rawscan) and `rawms2` (api/rawms2) and `rawiso` (api/rawiso) and `rawcomp` (api/rawcomp) and `specpeak` (api/specpeak) and `filemethod` (api/filemethod, file_method/1) and `methodview` (its lc and dad views) and `rolewords` (the samples `model` op with `roles`) and `samplepair` (the samples `pair` op) and `textread` (`api/read`) and `cmdfuzzy` (the command part of the search box, cmd-fuzzy/1) and `search` (api/search, search/1) into
     site/static/wasm-feat with their manifest entries; the rest of the manifest is the CI's."""
     mp = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     m = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
-    for key in ("rotte", "ticfondo", "isofit", "pack", "raw", "rawxic", "rawscan", "rawms2", "rawiso", "rawcomp", "specpeak", "filemethod", "methodview", "rolewords", "samplepair", "textread", "zip", "search", "cmdfuzzy"):
+    for key in ROUTES:
         mod = mp.parent / key
         run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(mod), str(WASM.with_name(f"mzlab_{key}_wasm.wasm"))])
         m[key] = {"js": f"{key}/mzlab_{key}_wasm.js", "wasm": f"{key}/mzlab_{key}_wasm_bg.wasm", "sha256": hashlib.sha256((mod / f"mzlab_{key}_wasm_bg.wasm").read_bytes()).hexdigest()}
@@ -86,6 +89,8 @@ def main() -> int:
         return 1
     run([sys.executable, "tools/build_site.py"])
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-isofit-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-rawxic-wasm", "-p", "mzlab-rawscan-wasm", "-p", "mzlab-rawms2-wasm", "-p", "mzlab-rawiso-wasm", "-p", "mzlab-rawcomp-wasm", "-p", "mzlab-specpeak-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-methodview-wasm", "-p", "mzlab-rolewords-wasm", "-p", "mzlab-samplepair-wasm", "-p", "mzlab-textread-wasm", "-p", "mzlab-zip-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-cmdfuzzy-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    # flowcal enables mzlab-core/statcmp, which the engine and rotte leave off for size.
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-flowcal-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed
     run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", "site/static/wasm", str(WASM)])
     add_routes()

@@ -7,12 +7,14 @@ import prepara_sito as ps  # noqa: E402
 
 def _tree(root: Path) -> Path:
     st = root / "site" / "static"
-    for rel in ("wasm/mzlab_wasm_bg.wasm", "wasm-lib/mzlab_lib_wasm.js", "wasm-lettori/manifest.json"):
+    for rel in ("wasm/mzlab_wasm_bg.wasm", "wasm-lib/mzlab_lib_wasm.js", "wasm-lettori/manifest.json", "wasm-feat/flowcal/mzlab_flowcal_wasm_bg.wasm"):
         (st / rel).parent.mkdir(parents=True, exist_ok=True); (st / rel).write_text("x")
     (root / "site" / "index.html").write_text("x")
     for d in ("mzlab/web", "TP_Mine/js", "flow/js", "crates"): (root / d).mkdir(parents=True)
     (root / "Cargo.lock").write_text("x")
-    return st / "wasm" / "mzlab_wasm_bg.wasm"
+    wasm = st / "wasm" / "mzlab_wasm_bg.wasm"
+    wasm.touch()
+    return wasm
 
 
 def test_a_newer_script_in_any_copied_folder_makes_the_site_stale(tmp_path, monkeypatch):
@@ -26,3 +28,12 @@ def test_a_newer_script_in_any_copied_folder_makes_the_site_stale(tmp_path, monk
         assert not ps.up_to_date(), rel
         os.utime(f, (old, old)); assert ps.up_to_date(), rel
     assert wasm.exists()
+
+
+def test_calibration_route_required_on_the_browser_site(tmp_path, monkeypatch):
+    monkeypatch.setattr(ps, "ROOT", tmp_path)
+    _tree(tmp_path)
+    assert ps.up_to_date()
+    assert "flowcal" in ps.ROUTES
+    (tmp_path / "site/static/wasm-feat/flowcal/mzlab_flowcal_wasm_bg.wasm").unlink()
+    assert not ps.up_to_date()

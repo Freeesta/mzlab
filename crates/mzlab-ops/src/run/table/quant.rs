@@ -25,8 +25,20 @@ struct Curve {
 }
 
 pub(super) fn fields(line: &str, d: char) -> Vec<String> {
+    fields_preserving(line, d, None)
+}
+
+/// The sample column is a file identity. Only the record terminator is outside its value.
+pub(super) fn fields_preserving(line: &str, d: char, sample: Option<usize>) -> Vec<String> {
+    let field = |s: &str, i| {
+        if Some(i) == sample {
+            s.to_string()
+        } else {
+            s.trim().to_string()
+        }
+    };
     let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-    let mut it = line.chars().peekable();
+    let mut it = line.trim_end_matches(['\r', '\n']).chars().peekable();
     while let Some(c) = it.next() {
         match c {
             '"' if quoted && it.peek() == Some(&'"') => {
@@ -34,11 +46,14 @@ pub(super) fn fields(line: &str, d: char) -> Vec<String> {
                 it.next();
             }
             '"' if quoted || cur.is_empty() => quoted = !quoted,
-            c if c == d && !quoted => out.push(std::mem::take(&mut cur).trim().to_string()),
+            c if c == d && !quoted => {
+                out.push(field(&cur, out.len()));
+                cur.clear();
+            }
             c => cur.push(c),
         }
     }
-    out.push(cur.trim().to_string());
+    out.push(field(&cur, out.len()));
     out
 }
 
