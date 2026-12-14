@@ -16,11 +16,3 @@ pub fn iso_fit(request_json: &str) -> Result<String, JsValue> {
 pub fn iso_fit_bytes(request_json: &str) -> Result<Vec<u8>, JsValue> {
     mzlab_core::isofit_json::fit_bytes(request_json).map_err(|e| JsValue::from_str(&e.to_json()))
 }
-
-/// `spec-deconv/1` (`mzlab_core::specdeconv::deconvolve_text`, the function of `mzlab-cli spectrum get --deconvolve` and the app's `specdeconv` op): one
-/// high-resolution spectrum into isotope clusters with charge and neutral mass. Here because it shares the averagine patterns of `iso_fit` and is as rare.
-#[wasm_bindgen]
-pub fn spec_deconv(request_json: &str) -> Result<String, JsValue> {
-    mzlab_core::specdeconv::deconvolve_text(request_json)
-        .map_err(|e| JsValue::from_str(&e.to_json()))
-}

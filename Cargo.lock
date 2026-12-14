@@ -2944,6 +2944,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-specdeconv-wasm"
+version = "1.0.3"
+dependencies = [
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-specpeak-wasm"
 version = "1.0.3"
 dependencies = [
