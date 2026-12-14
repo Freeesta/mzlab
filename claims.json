@@ -11,6 +11,7 @@
   },
   "ISO-OVERLAY-MORE": {
     "branch": "claude/iso-overlay-more",
+    "checkout": "4d14c29d233e4d0d9a7432dba79b445b",
     "expires": 1797256861,
     "owner": "Claude-iso",
     "paths": [
