@@ -57,27 +57,5 @@
       "mzlab/web/leaf-wind.js",
       "tests_e2e/e2e_foglia.py"
     ]
-  },
-  "XIC-BEFORE-INDEX-ASK": {
-    "branch": "claude/xic-before-index-ask",
-    "checkout": "7464d25e02d640bb861b76c230a21568",
-    "expires": 1797264676,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/readerxic.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-desktop/src/nat_xic.rs",
-      "crates/mzlab-desktop/tests/nat_xic.rs",
-      "crates/mzlab-wasm/src/natives_xic.rs",
-      "docs/agenti/xic-before-index.md",
-      "mzlab/web/grafici.js",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/rust-nativo-pagina.js",
-      "mzlab/web/tic-provvisorio.js",
-      "mzlab/web/xic-nativo.js",
-      "mzlab/web/xic-provvisorio.js",
-      "tests_e2e/e2e_xic_provvisorio.py"
-    ]
   }
 }
