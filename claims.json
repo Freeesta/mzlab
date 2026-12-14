@@ -25,6 +25,18 @@
       "tests_e2e/e2e_schermo_intero.py"
     ]
   },
+  "OPENING-OFF": {
+    "branch": "codex/opening-off",
+    "expires": 1797332988,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/lang/en/settings.js",
+      "mzlab/web/leaf-wind.js",
+      "mzlab/web/settings.js",
+      "tests_e2e/e2e_impostazioni.py"
+    ]
+  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
