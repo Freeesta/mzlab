@@ -21,6 +21,14 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
+  "EHT-SAFE": {
+    "branch": "claude/eht-safe-fallback",
+    "expires": 1797293701,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-corpo.js"
+    ]
+  },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
     "checkout": "6ac968d9824c4f58b9118555dc2df4fe",
