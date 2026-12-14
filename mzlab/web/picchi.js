@@ -205,7 +205,7 @@ const lastMs2 = () => {
 };
 function hoverMark(/** @type {Pannello} */ p, /** @type {number} */ px) {
   if (!p._a || p._a.markN == null || markOn(p)) { if (p._mk != null) { p._mk = null; drawSoon(p); } return; }
-  const l = (p._a.lbls || []).find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && Math.abs(px - (b.x + b.w / 2)) <= 9), k = l ? (l.fl != null ? l.fl : "n" + l.nb[0]) : null;
+  const l = (p._a.lbls || []).find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && Math.abs(px - (b.peakX ?? b.x + b.w / 2)) <= 9), k = l ? (l.fl != null ? l.fl : "n" + l.nb[0]) : null;
   if (k !== (p._mk ?? null)) { p._mk = k; drawSoon(p); }
 }
 // The window of a spectrum holds no scan of the kind shown (DDA, MS1/MS2 filters): the window moves to the nearest scan of that kind (on a tie the earlier one)

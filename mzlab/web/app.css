@@ -925,3 +925,5 @@ header:has([data-v=data].on) :is(#sb-toggle,#fs-btn,#np-set,#newrun,#np-addloss,
 #v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
  vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
 }
+/* Close the rounded corners while charts pass underneath the sticky toolbar. */
+header.scrolled ~ #v-data #pbar{border-radius:0;box-shadow:inset 2px 0 var(--pc,var(--accent)),0 -1px var(--bg),0 4px var(--bg)}
