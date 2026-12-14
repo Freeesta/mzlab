@@ -4,6 +4,7 @@
 use crate::norm::measured;
 use crate::qc_rsd::cv_percent;
 use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
+use crate::sortc::SortC;
 use crate::table::Aligned;
 
 /// Weights of the score, 1 by default; `0` leaves a component out.
@@ -109,7 +110,7 @@ pub fn parts(t: &Aligned, roles: &[String]) -> Parts {
             cv_percent(&a)
         })
         .collect();
-    cvs.sort_by(f64::total_cmp);
+    cvs.sortc_by(f64::total_cmp);
     let cv = (!cvs.is_empty()).then(|| {
         let m = cvs.len() / 2;
         if cvs.len() % 2 == 1 {

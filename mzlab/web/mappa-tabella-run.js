@@ -69,7 +69,7 @@ function draw(/** @type {any} */ p) {
   const O = /** @type {Record<string, string>} */ ({ typed: T("mapft.o.typed"), measured: T("mapft.o.measured"), default: T("mapft.o.default") });
   const rows = ROWS.flatMap(r => r.params.map(([spec, measured]) => ({ r, c: cell(z, r.step, /** @type {string} */ (spec), /** @type {boolean} */ (measured)) })));
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const web = F.runners.web.available();
+  const W = F.runners.web, web = !!(W.available && W.available());
   const html = `<p class="mzft-d">${T("mapft.intro")}</p><p class="mzft-f"><b>${T("mapft.files", { n: files.length })}</b> ${esc(files.join(", "))}</p>` +
     `<p class="mzft-f"><b>${T("mapft.profile")}</b> ${T(z.unit ? "mapft.profile.unit" : "mapft.profile.hr")}</p>` +
     `<table class="mzft-t"><caption>${T("mapft.params")}</caption><thead><tr><th scope="col">${T("mapft.col.step")}</th><th scope="col">${T("mapft.col.param")}</th><th scope="col">${T("mapft.col.value")}</th><th scope="col">${T("mapft.col.origin")}</th></tr></thead><tbody>` +

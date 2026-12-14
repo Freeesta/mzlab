@@ -2,6 +2,7 @@
 //! around the measured values, the components of a trial's table and the `estimate-opt/1` answer. The CLI runs the trials itself; the page runs each trial
 //! as a Flow plan and hands the aligned tables back here, so the three give the same bytes (`plan_text`, `parts_text`, `render_text`).
 
+use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use mzlab_core::jsonb::{opt, text, write, Obj};
@@ -61,7 +62,7 @@ pub fn subset(roles: &[String], n: usize) -> Vec<usize> {
         };
         picked.push(rest[at]);
     }
-    picked.sort_unstable();
+    picked.sortc();
     picked.dedup();
     picked
 }

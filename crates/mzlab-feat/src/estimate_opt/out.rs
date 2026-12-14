@@ -1,6 +1,7 @@
 //! The answer of `estimate --optimize`: every trial ranked by its score with its components (`estimate-opt/1` with `--json`, a table otherwise) and the
 //! `--set` lines of the best one. The components are those of `estimate_opt_score`; the rank is the order of the score, the earlier trial first on a tie.
 
+use crate::sortc::SortC;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{opt, text, write, Obj};
 
@@ -32,7 +33,7 @@ fn ranked<'a>(
             (i, t, p, rel, score(p, rel, w))
         })
         .collect();
-    v.sort_by(|a, b| b.4.total_cmp(&a.4).then(a.0.cmp(&b.0)));
+    v.sortc_by(|a, b| b.4.total_cmp(&a.4).then(a.0.cmp(&b.0)));
     v
 }
 
