@@ -56,8 +56,11 @@ try:
                     });
                 };
                 try {
-                    E.files = files.map(f => ({...f, label, role: 'qc', type: 'sample'}));
+                    E.files = files.map((f,i) => ({...f, label, role: 'qc', type: 'sample', manual: false, scan_names: ['Scan'.repeat(40) + i]}));
                     const signs = read();
+                    const names = [...document.querySelectorAll('#flst .fl[data-k] .fmeta .mk')];
+                    if (names.length !== 2 || names.some(n => n.scrollWidth <= n.clientWidth || n.title !== n.textContent))
+                        throw Error('Expected two clipped scan names with full text');
                     E.files[0].polarity = 'mixed';
                     Object.assign(E.files[1], {polarity: 'unknown', role: 'blank', type: 'blank'});
                     return [signs, read()];
