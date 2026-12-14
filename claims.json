@@ -27,6 +27,16 @@
       "tests_e2e/e2e_dda_bandiera.py"
     ]
   },
+  "MSNTREE-DDA-MESSAGE": {
+    "branch": "claude/msntree-dda-message",
+    "expires": 1797290672,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/msntree.rs",
+      "crates/mzlab-core/src/msntree/dda_tests.rs",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ]
+  },
   "MZML-XML-RESYNC": {
     "branch": "claude/mzml-xml-resync",
     "expires": 1797290168,
