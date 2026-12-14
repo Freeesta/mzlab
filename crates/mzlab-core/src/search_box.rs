@@ -344,7 +344,7 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         Kind::Formula => formula::for_formula(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
-    if let Some(x) = out.mz {
+    if let Some(x) = out.mz.filter(|_| CALC) {
         spectrum::rows(q, x, out.hr, &mut out);
     }
     Ok((kind, out))
@@ -358,7 +358,7 @@ pub fn route(req: &str) -> Result<String> {
 /// What the light module answers to a text that is a calculation: the page asks the `calc` module (`route`) instead.
 pub const DELEGATE_CALC: &str = "{\"schema\":\"search/1\",\"delegate\":\"calc\"}";
 
-/// `route` for the `.wasm` module of the search box, without the calculations: a text with their shape gets `DELEGATE_CALC`.
+/// `route` for the `.wasm` module of the search box, without the calculations: a text with their shape, or a request with the peaks of a spectrum, gets `DELEGATE_CALC`.
 pub fn route_light(req: &str) -> Result<String> {
     route_with::<false>(req)
 }
@@ -367,7 +367,7 @@ pub fn route_light(req: &str) -> Result<String> {
 fn route_with<const CALC: bool>(req: &str) -> Result<String> {
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
-    if !CALC && calc::looks_like(&q.text) {
+    if !CALC && (calc::looks_like(&q.text) || q.spectrum.is_some()) {
         return Ok(DELEGATE_CALC.to_string());
     }
     let (kind, a) = answer_with::<CALC>(&q)?;
