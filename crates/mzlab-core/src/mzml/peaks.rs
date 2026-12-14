@@ -1,7 +1,7 @@
 //! The arrays of one spectrum decoded (`decode_peaks`) and put together with its header (`assemble`): `finish_spectrum` does both on the parser,
 //! the browser's helper workers (`help::corriere`) do the first in another instance and send the arrays back.
 
-use super::{Array, ArrayKind, Mobility, Spec, Spectrum};
+use super::{Array, ArrayKind, Item, Mobility, Spec, Spectrum};
 use crate::error::Result;
 use crate::mzmlarray::{decode_array, Inflate, Want};
 use crate::numarray::Num;
@@ -65,15 +65,65 @@ pub(crate) fn decode_peaks<'a>(
     Ok(p)
 }
 
+/// A spectrum as the parser delivers it: with its mobility, and whether its own data were damaged (`damaged`: it is the header with no points, or
+/// with the points that were finite). The count goes to `Losses` (`readers::SPECTRUM_DAMAGED`), never a refusal of the file.
+pub(crate) struct Decoded {
+    pub(crate) spectrum: Spectrum,
+    pub(crate) mobility: Option<Mobility>,
+    pub(crate) damaged: bool,
+}
+
+impl Decoded {
+    /// The items in file order: the damage marker, the mobility (when it has one), the spectrum.
+    pub(crate) fn items(self) -> Vec<Item> {
+        let mut out = Vec::with_capacity(3);
+        if self.damaged {
+            out.push(Item::Damaged {
+                chromatogram: false,
+            });
+        }
+        out.extend(self.mobility.map(Item::Mobility));
+        out.push(Item::Spectrum(self.spectrum));
+        out
+    }
+}
+
+/// The header `s` with no points: its own data do not decode.
+pub(crate) fn header_only(s: Spec) -> Decoded {
+    Decoded {
+        spectrum: with(s, Vec::new(), Vec::new(), None),
+        mobility: None,
+        damaged: true,
+    }
+}
+
+fn with(s: Spec, mz: Vec<f64>, it: Vec<f32>, wide: Option<Vec<f64>>) -> Spectrum {
+    Spectrum {
+        index: s.index,
+        id: s.id,
+        level: s.level,
+        // a NaN or infinite RT reads 0 (counted by the caller)
+        rt: if s.rt.is_finite() { s.rt } else { 0.0 },
+        polarity: s.polarity,
+        profile: s.profile,
+        filter: s.filter,
+        precursor: s.precursor,
+        mz,
+        intensity: it,
+        wide,
+    }
+}
+
 /// True when `ok` holds for every value: `&` without short-circuit, so the loop has no branch and vectorises.
 fn all<T: Copy>(v: &[T], ok: impl Fn(T) -> bool) -> bool {
     v.iter().fold(true, |a, &x| a & ok(x))
 }
 
-/// The spectrum of the header `s` with its decoded arrays `p`; a NaN or infinite RT or peak is a damaged file (`err.file.nonFinite`, like the readers'
-/// guard `mzlab_lettori::finiti`), checked here because both the parser and the helpers' answers pass through.
+/// The spectrum of the header `s` with its decoded arrays `p`. A spectrum whose own data are damaged is never a refusal of the file: arrays that do
+/// not decode to the declared count or to each other leave the header with no points; a NaN or infinite point is dropped (m/z and intensity, mobility
+/// together, the rest kept) and a NaN or infinite RT reads 0; each is counted (`Decoded::damaged`). Both the parser and the helpers' answers pass here.
 #[inline(never)]
-pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<(Spectrum, Option<Mobility>)> {
+pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     let Peaks { mz, it, wide, mob } = p;
     let mob_unit = s
         .arrays
@@ -82,68 +132,58 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<(Spectrum, Option<Mobility>)
         .find(|a| a.kind == ArrayKind::Mobility)
         .map_or("", |a| a.mobility);
     // arrays that all decode to another count than the spectrum declares were not decoded as written (a compression or number type this
-    // reader does not know, changed bytes): the spectrum is damaged, never noise passed for peaks; one array of the declared count and one
-    // of another stay `err.file.mzmlLengths`
+    // reader does not know, changed bytes), and two arrays of other counts do not belong together: the spectrum is damaged, never noise
+    // passed for peaks
     let off = |n: usize| s.len > 0 && n > 0 && n != s.len;
-    if off(mz.len()) && (off(it.len()) || it.is_empty()) {
-        return Err(crate::error::Error::new("err.file.mzmlArrayLength")
-            .with("scan", super::name_of(&s.id, s.index))
-            .with("found", mz.len())
-            .with("declared", s.len));
-    }
-    if mz.len() != it.len() {
-        return Err(super::lengths(&s.id, s.index, mz.len(), it.len()));
+    if (off(mz.len()) && (off(it.len()) || it.is_empty())) || mz.len() != it.len() {
+        return Ok(header_only(s));
     }
     let n = mz.len();
     // an array of another length does not belong to these peaks
     let mob = mob.filter(|m| m.len() == n && n > 0);
-    // a branch-free pass over each array (vectorised); the search that names the value runs only on a damaged file
-    let sani = s.rt.is_finite()
-        && all(&mz, |v| v.is_finite())
+    // a branch-free pass over each array (vectorised); the rest runs only on a damaged file
+    let sani = all(&mz, |v| v.is_finite())
         && all(&it, |v| v.is_finite())
         && wide.as_deref().is_none_or(|w| all(w, |v| v.is_finite()))
         && mob.as_deref().is_none_or(|m| all(m, |v| v.is_finite()));
-    let guasto = (!sani)
-        .then(|| {
-            std::iter::once(("rt", s.rt))
-                .chain(mz.iter().map(|v| ("mz", *v)))
-                .chain(it.iter().map(|v| ("intensity", f64::from(*v))))
-                .chain(wide.iter().flatten().map(|v| ("intensity", *v)))
-                .chain(mob.iter().flatten().map(|v| ("mobility", *v)))
-                .find(|(_, v)| !v.is_finite())
-        })
-        .flatten();
-    if let Some((cosa, v)) = guasto {
-        let chi = if s.id.is_empty() {
-            (s.index + 1).to_string()
-        } else {
-            s.id.clone()
-        };
-        return Err(crate::error::Error::new("err.file.nonFinite")
-            .with("scan", chi)
-            .with("what", cosa)
-            .with("value", v));
-    }
+    let rt_bad = !s.rt.is_finite();
+    let (mz, it, wide, mob) = if sani {
+        (mz, it, wide, mob)
+    } else {
+        let keep: Vec<bool> = (0..n)
+            .map(|i| {
+                mz[i].is_finite()
+                    && it[i].is_finite()
+                    && wide
+                        .as_ref()
+                        .is_none_or(|w| w.get(i).is_none_or(|v| v.is_finite()))
+                    && mob.as_ref().is_none_or(|m| m[i].is_finite())
+            })
+            .collect();
+        fn pick<T: Copy>(v: &[T], keep: &[bool]) -> Vec<T> {
+            v.iter()
+                .zip(keep)
+                .filter(|(_, k)| **k)
+                .map(|(x, _)| *x)
+                .collect()
+        }
+        (
+            pick(&mz, &keep),
+            pick(&it, &keep),
+            wide.map(|w| pick(&w, &keep)),
+            mob.map(|m| pick(&m, &keep)),
+        )
+    };
+    let damaged = !sani || rt_bad;
     let mobility = (mob.is_some() || s.mobility_scan.is_some()).then_some(Mobility {
         index: s.index,
         values: mob,
         unit: mob_unit,
         scan: s.mobility_scan,
     });
-    Ok((
-        Spectrum {
-            index: s.index,
-            id: s.id,
-            level: s.level,
-            rt: s.rt,
-            polarity: s.polarity,
-            profile: s.profile,
-            filter: s.filter,
-            precursor: s.precursor,
-            mz,
-            intensity: it,
-            wide,
-        },
+    Ok(Decoded {
+        spectrum: with(s, mz, it, wide),
         mobility,
-    ))
+        damaged,
+    })
 }

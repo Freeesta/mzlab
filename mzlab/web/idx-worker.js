@@ -46,6 +46,12 @@ async function early(m) {
   } catch (e) { postMessage({ op: "error", text: typeof e === "string" ? e : String(/** @type {any} */ (e)?.message || e), fatal: false }); }
 }
 /** the bytes of `early_first`: n, rt[n], tic[n] (doubles), then the scan (`early_scan/1`) or nothing; null when empty (the head cannot say the TIC) */
+/** An mzML whose spectra or traces do not decode one by one: they stay as rows without points, counted (a cut file keeps its own cause). */
+function noteDamaged(/** @type {any} */ st) {
+  if (st.missing || !(st.damaged || st.damaged_traces)) return;
+  st.missing = st.damaged || st.damaged_traces;
+  st.cause = st.damaged ? "warn.file.damaged" : "warn.file.damagedTrace";
+}
 function split(/** @type {Uint8Array} */ b) {
   if (!b || b.length < 8) return null;
   const n = new DataView(b.buffer, b.byteOffset, 8).getFloat64(0, true), v = new Float64Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + 16 * n));
@@ -159,7 +165,7 @@ async function build(m) {
     if (ac) { ac.flush(); ac.close(); ac = null; }
     await dropSpill();
     const st = JSON.parse(stats);
-    if (declared > st.scans) st.missing = declared - st.scans;      // a truncated mzML: the spectra its list declares beyond the ones it holds
+    if (declared > st.scans) st.missing = declared - st.scans; noteDamaged(st);      // a truncated mzML: the spectra its list declares beyond the ones it holds
     postMessage({ op: "done", stats: st, ms: Math.round(performance.now() - t0) });
   } catch (e_) { const e = /** @type {Lanciato|string} */ (e_);
     if (ah) { try { ah.close(); } catch (_) { /* already closed */ } }

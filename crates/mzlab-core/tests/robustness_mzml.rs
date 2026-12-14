@@ -188,7 +188,7 @@ fn a_zlib_array_that_inflates_to_hundreds_of_megabytes() {
 }
 
 /// A spectrum that declares no points (`defaultArrayLength` 0 or missing) and holds a zlib array of 60 MB: the inflate limit follows the bytes of the file and
-/// the refusal is `error.fixedLimit` (the size, not damage, and not the memory the pool retries). A truly corrupt stream keeps `err.file.zlib`.
+/// the refusal is `error.fixedLimit` (the size, not damage, and not the memory the pool retries). A truly corrupt stream leaves the spectrum with no points, counted.
 #[test]
 fn a_zlib_array_of_a_spectrum_that_declares_no_points() {
     let bomb = b64(&zlib(&vec![0u8; 60 << 20]));
@@ -201,7 +201,10 @@ fn a_zlib_array_of_a_spectrum_that_declares_no_points() {
     let mut broken = zlib(&vec![7u8; 64 << 10]);
     broken.truncate(broken.len() / 2);
     let text = mzml_with("0", &b64(&broken), &b64(&broken), true);
-    assert_eq!(reads(text), ["err.file.zlib"]);
+    // a corrupt stream is the spectrum's own damage: the file opens, the spectrum has no points and is counted
+    let run = mzlab_core::mzml::read(text.as_bytes()).unwrap();
+    assert!(run.spectra[0].mz.is_empty());
+    assert_eq!(run.losses.cause, "warn.file.damaged");
     verde(g);
 }
 

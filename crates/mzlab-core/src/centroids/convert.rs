@@ -147,7 +147,7 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
                 }
             }
             Item::Chromatogram(c) => chroms.push(c),
-            Item::Analyzer(_) | Item::Mobility(_) => {}
+            Item::Analyzer(_) | Item::Mobility(_) | Item::Damaged { .. } => {}
         }
     })?;
     if let Some(e) = failed {

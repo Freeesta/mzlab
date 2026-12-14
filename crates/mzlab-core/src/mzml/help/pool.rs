@@ -1,8 +1,9 @@
 //! The pool of helper threads of `parse` (native only): see the module `help`.
 
+use super::chromatogram_items;
 use super::{parse_with, Decode};
 use crate::error::{Error, Result};
-use crate::mzml::{finish_chromatogram, finish_spectrum, Chrom, Item, Mobility, Spec, Spectrum};
+use crate::mzml::{finish_chromatogram, finish_spectrum, Chrom, Item, Spec};
 use crate::mzmlarray::Inflate;
 use std::collections::VecDeque;
 use std::io::Read;
@@ -129,14 +130,9 @@ impl Helped {
     }
 }
 
-/// The items of a decoded spectrum: its mobility (when it has one) and then the spectrum.
-fn ready_items(r: Result<(Spectrum, Option<Mobility>)>) -> Result<Vec<Item>> {
-    r.map(|(sp, m)| {
-        m.map(Item::Mobility)
-            .into_iter()
-            .chain([Item::Spectrum(sp)])
-            .collect()
-    })
+/// The items of a decoded spectrum.
+fn ready_items(r: Result<crate::mzml::peaks::Decoded>) -> Result<Vec<Item>> {
+    r.map(|d| d.items())
 }
 
 impl Decode for Helped {
@@ -159,7 +155,7 @@ impl Decode for Helped {
     }
 
     fn chromatogram(&mut self, c: Chrom, f: &mut dyn FnMut(Item)) -> Result<()> {
-        let r = finish_chromatogram(c, &mut self.inf).map(|c| vec![Item::Chromatogram(c)]);
+        let r = finish_chromatogram(c, &mut self.inf).map(chromatogram_items);
         self.push_ready(r, f)
     }
 
