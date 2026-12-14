@@ -46,6 +46,7 @@
   },
   "UI-DATA-ICONS": {
     "branch": "codex/ui-data-icons",
+    "checkout": "af8c4be276e54f4e8cc55bd0c4e0391f",
     "expires": 1797350164,
     "owner": "Codex",
     "paths": [
