@@ -1,0 +1,1 @@
+| desktop app without site .wasm modules: which page scripts load `wasm/`, `wasm-feat/`, `wasm-lettori/` and the native route that replaces each (`rpc_peaks.rs`, `peaks-kernel.js`, `tests/test_app_wasm_guard.py`) | `docs/agenti/rust-desktop-site-modules.md` |

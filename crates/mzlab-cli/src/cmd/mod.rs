@@ -12,6 +12,7 @@ mod file_zip;
 mod flow;
 mod ion;
 mod licenses;
+mod mapview;
 pub(crate) mod mcp;
 mod msn;
 mod peak;
@@ -73,6 +74,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion formula",
     "file method",
     "table polpair",
+    "table diff",
     "campaign decide",
     "table row",
     "table slots",
@@ -132,6 +134,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion mz",
     "ion match",
     "trace background",
+    "trace cascade",
     "db ref-list",
     "peak edges",
     "peak auto",
@@ -201,12 +204,13 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 }
 
 /// The families in the order of the help text.
-static FAMILIES: [&[Entry]; 12] = [
+static FAMILIES: &[&[Entry]] = &[
     features::TABLE,
     quant::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    mapview::TABLE,
     file_zip::TABLE,
     peak::TABLE,
     msn::TABLE,

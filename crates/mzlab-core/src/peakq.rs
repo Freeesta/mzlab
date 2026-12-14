@@ -6,6 +6,10 @@
 //! numbers to discuss the quality of an integration: they never say "good" or "bad".
 //! Everything is O(n) in the points of the peak (the detector is O(n log n) at most in the trace).
 
+/// The peak measures of the page (`qualita.js`): one body for the site `.wasm` and the app `rpc` op `peaks`.
+pub mod page_kernels;
+pub mod page_kernels_text;
+
 use crate::peaks::{noise_level, parabola_height, savgol, Peak};
 
 /// Measures of one peak between the limits `lo..=hi` of the raw trace.

@@ -416,7 +416,7 @@ pub(super) fn header(id: (&str, u64, &str), fam: Fam, d: &Data, m: &Meta) -> Hea
     h.sources.push(name.to_string());
     h.source_sha1.push(id.2.to_string());
     h.extra_software.push((
-        "MS:1000531".to_string(),
+        "MS:1001557".to_string(),
         software(fam).to_string(),
         m.software.clone().unwrap_or_default(),
     ));

@@ -90,8 +90,15 @@ try:
         def resize():
             for w in (900, 600, 1400):
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 5); near(pg, "%d px" % w)
-            pg.evaluate("(() => { const q = %s; q.el.style.width = '420px'; })()" % P); frames(pg, 5); near(pg, "panel 420 px wide")
-            pg.evaluate("(() => { const q = %s; q.el.style.width = ''; })()" % P); frames(pg, 5); near(pg, "panel back")
+            # A manual width change can detach the panel from the host. Restore its
+            # original layout mode before testing subsequent window resizes.
+            full = pg.evaluate("%s.full" % P)
+            try:
+                pg.evaluate("(() => { const q = %s; q.el.style.width = '420px'; })()" % P); frames(pg, 5); near(pg, "panel 420 px wide")
+            finally:
+                pg.evaluate("full => { const q = %s; q.el.style.width = ''; q.full = full; fitWidth(); }" % P, full)
+                frames(pg, 5)
+            near(pg, "panel back")
         step("a resize of the window or of the panel moves the arrow: its end stays under the picker button", resize)
 
         def phone():

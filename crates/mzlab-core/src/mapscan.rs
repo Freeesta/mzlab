@@ -75,8 +75,8 @@ impl ScanCells {
         (nmz, w): (usize, i64),
         first: i64,
         row_of: impl Fn(usize) -> Option<usize>,
-    ) -> Vec<f64> {
-        let mut acc = vec![0.0f64; rows * nmz];
+    ) -> Result<Vec<f64>> {
+        let mut acc = crate::mapcells::zero_cells::<f64>(rows * nmz)?;
         for p in (0..self.n_scans).filter_map(|p| row_of(p).map(|r| (p, r))) {
             let (p, row) = p;
             let out = &mut acc[row * nmz..][..nmz];
@@ -90,7 +90,7 @@ impl ScanCells {
                 }
             }
         }
-        acc
+        Ok(acc)
     }
 }
 

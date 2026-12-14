@@ -160,7 +160,16 @@ impl BrukerHeader {
                 .trim_end_matches(".D")
                 .to_string(),
             software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
-            instrument: self.model.clone().map(|m| ("MS:1000031".to_string(), m)),
+            // with no model in the file, the maker's model term (the PSI mapping wants one on every configuration)
+            instrument: Some(self.model.clone().map_or_else(
+                || {
+                    (
+                        "MS:1000122".to_string(),
+                        "Bruker Daltonics instrument model".to_string(),
+                    )
+                },
+                |m| ("MS:1000031".to_string(), m),
+            )),
             serial: self.series.clone(),
             acquired: self.created.clone(),
             sources: files.iter().map(|f| f.0.clone()).collect(),
@@ -176,10 +185,10 @@ impl BrukerHeader {
             .collect(),
             ..Header::default()
         };
-        // the generic term `software`: the writer keeps its CV name and puts the program the file names in a userParam (`header_term`)
+        // the generic term `Bruker software`: the writer keeps its CV name and puts the program the file names in a userParam (`header_term`)
         if let Some((n, v)) = &self.software {
             h.extra_software.push((
-                "MS:1000531".into(),
+                "MS:1000692".into(),
                 n.clone(),
                 v.clone().unwrap_or_default(),
             ));
