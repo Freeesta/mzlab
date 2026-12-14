@@ -1,4 +1,4 @@
-"""The Worker of the no-account report form (tools/feedback-worker/): runs `node --test` on it (size, content type, keys, rate limit, defanged
+"""The Worker of the no-account report form (tools/feedback-worker/): runs `node --test` on it (size, content type, keys, rate limits, daily cap, defanged
 @/#/links, no GitHub error echoed) and checks that the site posts exactly the keys and limits the Worker takes. Skipped without node outside CI."""
 import re
 import shutil
@@ -32,5 +32,8 @@ def test_site_and_worker_agree_on_limits():
 
 def test_rate_binding_declared():
     toml = (W / "wrangler.toml").read_text(encoding="utf-8")
-    assert 'name = "RATE"' in toml and 'type = "ratelimit"' in toml and "limit = 5, period = 60" in toml
+    for line in ('name = "RATE"', "simple = { limit = 3, period = 60 }", 'name = "RATE_ALL"', "simple = { limit = 10, period = 60 }",
+                 'name = "CAP"', 'class_name = "DailyCap"', 'new_sqlite_classes = ["DailyCap"]'):
+        assert line in toml, line
+    assert "[[unsafe.bindings]]" not in toml, "the rate limit binding is GA: [[ratelimits]]"
     assert "GITHUB_TOKEN" not in re.sub(r"(?m)^#.*$", "", toml), "the token is a secret, never in wrangler.toml"

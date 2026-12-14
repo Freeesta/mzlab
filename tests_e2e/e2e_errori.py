@@ -56,6 +56,7 @@ try:
         shown = pg.input_value("#errrep-txt")
         pg.click("#errrep .er-send"); wait_for_js(pg, "document.querySelector('#errrep .er-st').textContent.includes('#91')")
         assert len(posts) == 1 and set(posts[0]) == {"kind", "title", "body"} and posts[0]["kind"] == "bug" and posts[0]["body"] == shown and posts[0]["title"].startswith("[Bug] "), posts
+        assert pg.is_disabled("#errrep .er-send"), "a sent report cannot be sent twice"
         pg.unroute("https://mzlab-feedback.*/**")
         assert not sent, sent      # the page never talks to github.com itself
         pg.click("#errrep .er-close"); pg.wait_for_selector("#errrep", state="detached", timeout=5000)      # the dialog removes itself on its close event

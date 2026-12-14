@@ -1,6 +1,7 @@
 {
   "draw.part.line": "Right-click menu row on a partial structure (in parentheses). {delta} = normalized Δ (e.g. +O -H2), {formula} = formula with the Δ, {mass} = neutral mass, {mz} = m/z of [M+H]+.",
   "draw.part.bad": "Warning when the Δ written for a parenthesis cannot be read; {delta} = the text written.",
+  "draw.part.radical": "Warning when a group written for a parenthesis would leave an unpaired electron; {delta} = the text written.",
   "draw.info.ringsValue": "Value of the Rings row in the Information window of the Drawing. {n} = number of rings (cycles of the graph), {a} = how many are aromatic.",
   "draw.link.title": "Description (title) of the entries of the \"PubChem\" and \"Other sites\" submenus of the right-click menu in the Drawing. {host} = site name (e.g. pubchem.ncbi.nlm.nih.gov).",
   "draw.info.copyOf": "Accessible label of the Copy button in the Information window of the Drawing. {what} = name of the row (Formula, InChI, ...).",

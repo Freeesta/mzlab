@@ -79,7 +79,7 @@ fn readings(t: &Aligned, p: &Params, a: usize, b: usize) -> Vec<Read> {
             let max = if c13 == 1 {
                 (2.5 * 0.000_475 * mass).max(0.1)
             } else {
-                crate::isotopes::plus2_cap(mass, 0.0)
+                mzlab_core::isogroup::plus2_cap(mass, 0.0)
             };
             if *ratio_ab.get_or_insert_with(|| ratio(t, a, b)) <= max {
                 best = Some(Read { k, z, err });
