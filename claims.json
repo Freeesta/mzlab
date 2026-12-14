@@ -12,6 +12,7 @@
   },
   "CSV-GUARD-FOLLOWUP": {
     "branch": "claude/csv-guard-followup",
+    "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
     "expires": 1797300957,
     "owner": "Claude",
     "paths": [
