@@ -83,18 +83,6 @@
       "tests_e2e/e2e_ricerca_calcolo.py"
     ]
   },
-  "SEC-DRAW-FRAME-ORIGIN-1": {
-    "branch": "claude/draw-frame-isolation-spike",
-    "checkout": "ff322320227f435da4e357cb9f600227",
-    "expires": 1797289999,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/vendor/README.md",
-      "mzlab/web/vendor/ketcher/assets/index-CVWz0NsB.js",
-      "mzlab/web/vendor/ketcher/index.html",
-      "mzlab/web/vendor/ketcher/opaque-shim.js"
-    ]
-  },
   "STAT-REINJECTION-REPLICATES": {
     "branch": "claude/stat-reinjection",
     "checkout": "780a003ec55b4c42997d27a5d9e04ed4",
