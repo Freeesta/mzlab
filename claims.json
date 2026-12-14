@@ -48,15 +48,6 @@
       "mzlab/web/ricerca.js"
     ]
   },
-  "SEARCH-MDF-FIX": {
-    "branch": "claude/mdf-trace-4740",
-    "checkout": "90147a4b51e243c3aed9a96cd424e852",
-    "expires": 1797263543,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_cmd_tests.rs"
-    ]
-  },
   "TINT-SKY": {
     "branch": "codex/tint-sky",
     "expires": 1797339989,
