@@ -30,7 +30,7 @@ jobs:
             tools/pr_digest.py
             tools/queue_issues.py
             tools/coda_drift.py
-            tools/controlla_coda.py   # still on main until this change merges
+            tools/controlla_coda.py
           sparse-checkout-cone-mode: false
       - name: Compare the pull requests of the last 3 days with the queue
         run: python3 tools/coda_drift.py --days 3
