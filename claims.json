@@ -19,19 +19,6 @@
       "tools/moved_stub"
     ]
   },
-  "UI-CHART-CONTRACT": {
-    "branch": "codex/ui-chart-contract",
-    "checkout": "dfc9e1472092421b9f446883dff5d811",
-    "expires": 1797350196,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_banco_barra.py",
-      "tests_e2e/e2e_barra_fit.py",
-      "tests_e2e/e2e_barra_split.py",
-      "tests_e2e/e2e_needs.py",
-      "tests_e2e/lib_barra.py"
-    ]
-  },
   "UI-DATA-ICONS": {
     "branch": "codex/ui-data-icons",
     "checkout": "af8c4be276e54f4e8cc55bd0c4e0391f",
