@@ -247,6 +247,14 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
   };
 }
 
+// Hover selects a row. Painting the labels only reads their tooltip text.
+/** @param {Pannello} p @param {number} px */
+function spectrumPeakTip(p, px, followPointer = false) {
+  const b = p._a.snap(px, window.PEAKINFO ? PEAKINFO.tol(false) : 14);
+  if (followPointer) p._spectrumList?.select(b?.source, b?.j);
+  return b ? p._a.tipOf(b) : null;
+}
+
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
   const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
@@ -360,12 +368,7 @@ async function drawSpec(p, snapped) {
     const rf = p.meas && p.meas.ref != null ? `<div>Δ<i>m/z</i> <b>${Math.abs(b.m - p.meas.ref).toFixed(hrp ? DECP : 1)}</b> <span class="sm">from ${p.meas.ref.toFixed(hrp ? DECP : 1)}</span>${hrp ? ` <span class="sm">(${((b.m - p.meas.ref) * 1000).toFixed(1)} mDa)</span>` : ""}</div>` : "";
     return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y * AK(b.m), ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}` };
   };
-  const peakTip = (/** @type {number} */ px, followPointer = false) => {
-    const b = p._a.snap(px, window.PEAKINFO ? PEAKINFO.tol(false) : 14);
-    if (followPointer) p._spectrumList?.select(b?.source, b?.j);
-    return b ? p._a.tipOf(b) : null;
-  };
-  p._a.hov = (/** @type {number} */ px) => peakTip(px, true);
+  p._a.hov = (/** @type {number} */ px) => spectrumPeakTip(p, px, true);
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge
   // «Amplify region…» (amplifica.js): only the drawn height changes; a panel restored with amplified stretches is drawn again once the module is in
   if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p)); const AK = (/** @type {number} */ m) => (window.AMPLI ? AMPLI.k(p, m) : 1);
@@ -418,7 +421,7 @@ async function drawSpec(p, snapped) {
     if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, px, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
     g.fillText(t, px, ly);
     if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.fillText(subText(fo.text), px, yb - 4); g.restore(); }
-    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + 12 * fz(), tip: (peakTip(px) || { html: "" }).html }); }
+    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + 12 * fz(), tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
   g.font = fpx(12);
   contMarks(p, g, X, Y, W, data, cst, hidOf, x0, x1, ymax);
   if (window.XICBTN) XICBTN.mark(p, g, X, Y, W, d0);   // the peak chosen for the XIC button
