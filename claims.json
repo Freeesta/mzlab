@@ -1,4 +1,14 @@
 {
+  "CODEQL-SMALL": {
+    "branch": "claude/codeql-small-fixes",
+    "expires": 1797293068,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/lazy/groups-view.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/tables.js"
+    ]
+  },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
     "checkout": "a056f196b283443491b57f47c69a65f3",
