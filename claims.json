@@ -9,6 +9,17 @@
       "tools/agent_mail.py"
     ]
   },
+  "MZML-CORPUS-SWEEP": {
+    "branch": "claude/mzml-corpus",
+    "expires": 1797279513,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reader-coverage.md",
+      "docs/mzml-corpus.md",
+      "tools/mzml_corpus.py",
+      "tools/mzml_corpus_expected.json"
+    ]
+  },
   "UI-CHART-CONTRACT": {
     "branch": "codex/ui-chart-contract",
     "checkout": "dfc9e1472092421b9f446883dff5d811",
