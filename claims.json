@@ -20,6 +20,7 @@
   },
   "DDA-FLAG-LABEL": {
     "branch": "claude/dda-flag-label-4928",
+    "checkout": "a056f196b283443491b57f47c69a65f3",
     "expires": 1797291005,
     "owner": "Claude",
     "paths": [
