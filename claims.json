@@ -129,16 +129,6 @@
       "tests_e2e/e2e_figure_preview.py"
     ]
   },
-  "UI-POLARITY-OVERFLOW": {
-    "branch": "codex/ui-polarity-overflow",
-    "checkout": "ef122394ce144ca9bf082055cd4f4395",
-    "expires": 1797372467,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "tests_e2e/e2e_polarita.py"
-    ]
-  },
   "UI-SPECTRUM-LIST": {
     "branch": "codex/ui-spectrum-list",
     "checkout": "404a2b797f564189b7ac318fed622982",
