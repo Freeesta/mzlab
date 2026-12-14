@@ -23,6 +23,8 @@ mod early;
 mod extra;
 mod first;
 mod header;
+#[cfg(not(target_arch = "wasm32"))]
+mod memory;
 mod stream;
 
 const MAGIC: [u8; 18] = [
@@ -308,11 +310,9 @@ impl Reader for RawReader {
     fn format(&self) -> Format {
         Format::ThermoRaw
     }
-
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         crate::conv::THERMO
     }
-
     fn samples(&self) -> &[Sample] {
         &self.campioni
     }
@@ -321,7 +321,8 @@ impl Reader for RawReader {
         self.one(c)?;
         Ok(&self.indice)
     }
-    #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { self.raw.scan_parameters.cache_bytes() }
+    #[cfg(not(target_arch = "wasm32"))]
+    #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { memory::reader_bytes(&self.raw) }
     #[rustfmt::skip]
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.bounded_scan(c, k, limit) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
