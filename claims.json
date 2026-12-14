@@ -40,29 +40,5 @@
       "tests/test_app_wasm_guard.py",
       "tools/tipi/worker.json"
     ]
-  },
-  "SEARCH-CALC-ANSWERS": {
-    "branch": "claude/search-calc-4740",
-    "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
-    "expires": 1797313966,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/search_cmd.rs",
-      "crates/mzlab-cli/src/search_cmd_tests.rs",
-      "crates/mzlab-core/src/search",
-      "crates/mzlab-core/src/search.rs",
-      "crates/mzlab-core/src/search_box",
-      "crates/mzlab-core/src/search_box.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "crates/mzlab-search-wasm",
-      "crates/mzlab-wasm/src/search.rs",
-      "mzlab/web/lang/en/palette.js",
-      "mzlab/web/paletta.js",
-      "mzlab/web/ricerca-calcolo.js",
-      "mzlab/web/ricerca.js",
-      "tests/test_search_calc.py",
-      "tests_e2e/e2e_ricerca.py",
-      "tests_e2e/e2e_ricerca_calcolo.py"
-    ]
   }
 }
