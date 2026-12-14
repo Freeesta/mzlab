@@ -1,6 +1,7 @@
 {
   "RAW-MS2-FIND-FILES": {
     "branch": "claude/raw-ms2-find-files",
+    "checkout": "37b7319e4de5400498598e5f5d1bde52",
     "expires": 1797259708,
     "owner": "Claude",
     "paths": [
