@@ -295,7 +295,8 @@ export async function partialItems(/** @type {any} */ K, /** @type {MouseEvent} 
     const d = await h.ask(h.t("draw.part.ask"), "OH", { suggest: groupSuggest(h.t) }); if (!d) return;
     const mf = h.pieceMolfile(piece.ids), r = mf ? await checkDelta(mf, d) : null;
     if (r && r.error) { h.note(h.t(/** @type {Record<string, string>} */ ({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }
-    if (!(await addPartial(K, ids, r ? r.delta : d.trim()))) h.note(h.t("draw.part.onePiece"));
+    if (!r) { h.note(h.t("draw.part.bad", { delta: d })); return; }       // never store text the engine has not read (mzFinder would skip it)
+    if (!(await addPartial(K, ids, r.delta))) h.note(h.t("draw.part.onePiece"));
   } });
   return items;
 }

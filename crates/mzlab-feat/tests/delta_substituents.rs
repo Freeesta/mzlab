@@ -125,3 +125,33 @@ fn counted_signed_terms_and_swaps_read() {
     assert_eq!(fmt_delta(&merged("2 Cl>H")), "+H2 -Cl2");
     assert_eq!(parse_delta("Cl->Qq").unwrap_err().key, "error.grafo.delta");
 }
+
+#[test]
+fn review_cases_huge_counts_salts_swaps_and_signed_conjugates() {
+    // a count past the cap is unreadable, never a wrapped sign
+    for s in [
+        "9223372036854775808 OH",
+        "9223372036854775807 =O",
+        "4294967296 4294967296OH",
+        "+O18446744073709551615",
+        "20000 OH",
+        "(OH)0",
+    ] {
+        assert_eq!(parse_delta(s).unwrap_err().key, "error.grafo.delta", "{s}");
+    }
+    // Na and K are monovalent: a salt in place of one H is no radical
+    assert_eq!(net("SO3Na"), "+NaO3S -H");
+    assert_eq!(net("ONa"), "+NaO -H");
+    assert_eq!(net("COOK"), "+CKO2 -H");
+    // a swap that leaves an unpaired electron is refused
+    for s in ["O->H", "Cl->H2"] {
+        assert_eq!(
+            parse_delta(s).unwrap_err().key,
+            "error.grafo.delta.radical",
+            "{s}"
+        );
+    }
+    assert_eq!(fmt_delta(&merged("2 x OH")), "+O2");
+    assert_eq!(net("-GlcA"), "-C6H8O6");
+    assert_eq!(net("+2Ac"), "+C4H4O2");
+}

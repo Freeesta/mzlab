@@ -164,6 +164,8 @@ pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
         sign.clear();
         if matches!(t.as_str(), "+" | "-" | "\u{2212}") {
             sign = t;
+        } else if count.is_some() && matches!(t.as_str(), "x" | "\u{d7}" | "*") {
+            // «2 x OH»: the sign of the count, nothing to add
         } else if t.starts_with(['+', '-', '\u{2212}']) {
             if count.is_some() {
                 return Err(bad());
@@ -173,7 +175,7 @@ pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
             count = Some(
                 t.parse()
                     .ok()
-                    .filter(|&n| n > 0 && count.is_none())
+                    .filter(|&n| n > 0 && n <= MAX_COUNT && count.is_none())
                     .ok_or_else(bad)?,
             );
         } else if let Some((a, b)) = t
@@ -187,8 +189,11 @@ pub fn parse_delta(s: &str) -> Result<Vec<(i64, Formula)>> {
                 elements::parse_formula(a).map_err(|_| bad())?,
                 elements::parse_formula(b).map_err(|_| bad())?,
             );
+            if (odd_atoms(&a) + odd_atoms(&b)) % 2 == 1 {
+                return Err(Error::new("error.grafo.delta.radical").with("delta", s.trim()));
+            }
             for (sign, f) in [(-1, a), (1, b)] {
-                out.push((sign, f.into_iter().map(|(e, c)| (e, c * k)).collect()));
+                out.push((sign, scaled(f, k).ok_or_else(bad)?));
             }
         } else {
             substituent(&t, count.take().unwrap_or(1), &mut out).map_err(|e| {
@@ -223,11 +228,43 @@ fn signed(t: &str, out: &mut Vec<(i64, Formula)>) -> Option<()> {
         } else {
             1
         }; // «-2H» = «-H2»
-        let f = elements::parse_formula(&rest[d..end]).ok()?;
-        out.push((sign, f.into_iter().map(|(e, c)| (e, c * k)).collect()));
+        if let Some(net) = conjugate(&rest[d..end]) {
+            // «-GlcA»: a conjugate taken away (or added) by name, as its net change
+            for (s, f) in parse_delta(net).ok()? {
+                out.push((s * sign, scaled(f, k)?));
+            }
+        } else {
+            out.push((
+                sign,
+                scaled(elements::parse_formula(&rest[d..end]).ok()?, k)?,
+            ));
+        }
         rest = &rest[end..];
     }
     Some(())
+}
+
+/// Largest count of one element a delta term may carry: far above any real change, far below an overflow.
+const MAX_COUNT: u64 = 10_000;
+
+/// `f` times `k`; None past `MAX_COUNT`.
+fn scaled(f: Formula, k: u64) -> Option<Formula> {
+    f.into_iter()
+        .map(|(e, c)| c.checked_mul(k).filter(|&v| v <= MAX_COUNT).map(|v| (e, v)))
+        .collect()
+}
+
+/// Atoms of odd valence (H, D, halogens, N, P, Na, K): an odd total in a change leaves an unpaired electron.
+fn odd_atoms(f: &Formula) -> u64 {
+    f.iter()
+        .filter(|(e, _)| {
+            matches!(
+                e.as_str(),
+                "H" | "D" | "F" | "Cl" | "Br" | "I" | "N" | "P" | "Na" | "K"
+            )
+        })
+        .map(|(_, c)| c)
+        .sum()
 }
 
 /// Named groups of metabolism and transformation products, by abbreviation or name (any case), as their net change.
@@ -257,7 +294,11 @@ fn conjugate(g: &str) -> Option<&'static str> {
 fn substituent(t: &str, n: u64, out: &mut Vec<(i64, Formula)>) -> std::result::Result<(), bool> {
     let d = t.bytes().take_while(u8::is_ascii_digit).count();
     let mut n = if d > 0 {
-        t[..d].parse::<u64>().map_err(|_| false)? * n
+        t[..d]
+            .parse::<u64>()
+            .ok()
+            .and_then(|k| k.checked_mul(n))
+            .ok_or(false)?
     } else {
         n
     };
@@ -268,7 +309,7 @@ fn substituent(t: &str, n: u64, out: &mut Vec<(i64, Formula)>) -> std::result::R
     if let Some(net) = conjugate(g) {
         // a named group is its net change already (a conjugate takes the place of an H of the molecule and of its own)
         for (sign, f) in parse_delta(net).map_err(|_| false)? {
-            out.push((sign, f.into_iter().map(|(e, c)| (e, c * n)).collect()));
+            out.push((sign, scaled(f, n).ok_or(false)?));
         }
         return Ok(());
     }
@@ -283,29 +324,24 @@ fn substituent(t: &str, n: u64, out: &mut Vec<(i64, Formula)>) -> std::result::R
         .and_then(|r| r.rsplit_once(')'))
         .filter(|(i, k)| !i.contains(['(', ')']) && k.bytes().all(|b| b.is_ascii_digit()))
     {
-        n *= if r.1.is_empty() {
+        let k = if r.1.is_empty() {
             1
         } else {
             r.1.parse::<u64>().map_err(|_| false)?
         };
+        n = n.checked_mul(k).filter(|&v| v > 0).ok_or(false)?; // «(OH)0» is no group
         g = r.0;
     }
+    if n > MAX_COUNT {
+        return Err(false);
+    }
     let f = elements::parse_formula(g).map_err(|_| false)?;
-    // atoms of odd valence (H, halogens, N, P, B) less the H replaced: odd = an unpaired electron
-    let odd: u64 = f
-        .iter()
-        .filter(|(e, _)| {
-            matches!(
-                e.as_str(),
-                "H" | "D" | "F" | "Cl" | "Br" | "I" | "N" | "P" | "B"
-            )
-        })
-        .map(|(_, c)| c)
-        .sum();
-    if (odd + h) % 2 == 1 {
+    // atoms of odd valence plus the H replaced: odd = an unpaired electron
+    if (odd_atoms(&f) + h) % 2 == 1 {
         return Err(true);
     }
-    let mut net: Vec<(String, i64)> = f.iter().map(|(e, c)| (e.clone(), (c * n) as i64)).collect();
+    let f = scaled(f, n).ok_or(false)?;
+    let mut net: Vec<(String, i64)> = f.iter().map(|(e, c)| (e.clone(), *c as i64)).collect();
     match net.iter_mut().find(|(e, _)| e == "H") {
         Some(x) => x.1 -= (h * n) as i64,
         None => net.push(("H".into(), -((h * n) as i64))),
