@@ -146,7 +146,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = String(e && e.message || e); });
     }
     if (!d.open) d.showModal();
-    refresh(); loadCatalog();      // the list of ready libraries comes by itself (the site's own catalogue)
+    refresh(); if (/** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
   /** @type {string[]} */ let toIndex = [];
   async function refresh() {

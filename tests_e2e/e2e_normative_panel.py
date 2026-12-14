@@ -46,7 +46,7 @@ try:
         except Exception: threading.Event().wait(0.1)
     errs = []
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page()
+        b = p.chromium.launch(); pg = b.new_page(); pg.add_init_script("window.MZLAB_AUTO_CATALOGS = true")
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         pg.goto(f"http://127.0.0.1:{port}/"); pg.wait_for_function("window.NP_READY === 1")
         def download():

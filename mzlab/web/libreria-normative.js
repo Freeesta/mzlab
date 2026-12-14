@@ -44,6 +44,8 @@ async function importFile(/** @type {string} */ reader, /** @type {File} */ file
 }
 
 /** The package next to this module (`static/normative/`), whatever page loads it. */
+// the lists come by themselves on the real site and in the app; a development server has no package, so it would only log a 404 (tests set MZLAB_AUTO_CATALOGS)
+const autoOk = () => G.MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
 let autoTried = false;
 const OPT = { base: new URL("normative/", import.meta.url).href };
 const count = (/** @type {any} */ l, /** @type {string} */ k) => Number((l.coverage && l.coverage[k]) || 0);
@@ -123,7 +125,7 @@ export async function mount(box, note = "") {
   /** @type {any} */ let cat = null;
   try { cat = await installed(); } catch (e) { fail(e); }
   get.hidden = !!cat;
-  if (!cat && !autoTried) { autoTried = true; get.click(); return; }     // the lists come by themselves, once per page; «Download lists» stays only as the retry after an error
+  if (!cat && !autoTried && autoOk()) { autoTried = true; get.click(); return; }     // the lists come by themselves, once per page; «Download lists» stays only as the retry after an error
   /** @type {any[]} */ let mine = [];
   try { mine = await importedLists(); } catch (_) { /* none */ }
   if (!cat && !mine.length) { body.append(el("p", { class: "sm muted", text: t("normative.dl.check.none") })); return; }
