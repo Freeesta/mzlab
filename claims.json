@@ -54,6 +54,7 @@
   },
   "TOOLS-REPO-MOVE": {
     "branch": "claude/tools-repo-mzcommons",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "expires": 1797296521,
     "owner": "Claude",
     "paths": [
