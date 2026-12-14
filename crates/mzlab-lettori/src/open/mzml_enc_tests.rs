@@ -28,7 +28,10 @@ fn a_lone_surrogate_and_an_odd_byte_become_the_replacement_character() {
 #[test]
 fn latin_maps_windows_1252_and_the_prolog_says_utf8() {
     let b = b"<?xml version=\"1.0\" encoding=\"windows-1252\"?><a>\xE9\x80</a>";
-    assert_eq!(run(b, Enc::Latin), "<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>é€</a>");
+    assert_eq!(
+        run(b, Enc::Latin),
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>é€</a>"
+    );
 }
 
 #[test]
@@ -37,6 +40,12 @@ fn sniff_tells_the_encodings() {
     assert_eq!(sniff(&[0xFE, 0xFF, 0, b'<']), Ok(Some(Enc::Utf16Be)));
     assert_eq!(sniff(b"<?xml version=\"1.0\"?><mzML/>"), Ok(None));
     assert_eq!(sniff(b"<?xml version='1.0' encoding='UTF-8'?>"), Ok(None));
-    assert_eq!(sniff(b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"), Ok(Some(Enc::Latin)));
-    assert_eq!(sniff(b"<?xml version=\"1.0\" encoding=\"Shift_JIS\"?>"), Err("shift_jis".to_string()));
+    assert_eq!(
+        sniff(b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
+        Ok(Some(Enc::Latin))
+    );
+    assert_eq!(
+        sniff(b"<?xml version=\"1.0\" encoding=\"Shift_JIS\"?>"),
+        Err("shift_jis".to_string())
+    );
 }

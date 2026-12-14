@@ -33,7 +33,11 @@ pub(super) fn sniff(head: &[u8]) -> std::result::Result<Option<Enc>, String> {
         [0, b'<', 0, b'?', ..] => return Ok(Some(Enc::Utf16Be)),
         _ => {}
     }
-    let start = if head.starts_with(&[0xEF, 0xBB, 0xBF]) { 3 } else { 0 };
+    let start = if head.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        3
+    } else {
+        0
+    };
     let prolog = &head[start..head.len().min(start + 200)];
     let text = String::from_utf8_lossy(prolog).to_ascii_lowercase();
     if !text.trim_start().starts_with("<?xml") {
@@ -128,7 +132,8 @@ impl<R: Read> Utf8Of<R> {
     fn push(&mut self, c: u32) {
         let ch = char::from_u32(c).unwrap_or('\u{FFFD}');
         let mut b = [0u8; 4];
-        self.out.extend_from_slice(ch.encode_utf8(&mut b).as_bytes());
+        self.out
+            .extend_from_slice(ch.encode_utf8(&mut b).as_bytes());
     }
 
     fn fill(&mut self) -> std::io::Result<()> {
@@ -151,7 +156,9 @@ impl<R: Read> Utf8Of<R> {
                 }
                 for &b in &raw[i..] {
                     let c = match b {
-                        0x80..=0x9F if C1[(b - 0x80) as usize] != 0 => C1[(b - 0x80) as usize] as u32,
+                        0x80..=0x9F if C1[(b - 0x80) as usize] != 0 => {
+                            C1[(b - 0x80) as usize] as u32
+                        }
                         _ => b as u32,
                     };
                     self.push(c);
@@ -159,7 +166,10 @@ impl<R: Read> Utf8Of<R> {
                 i = raw.len();
             }
             Enc::Utf16Le | Enc::Utf16Be => {
-                if self.first && raw.len() >= 2 && matches!((raw[0], raw[1]), (0xFF, 0xFE) | (0xFE, 0xFF)) {
+                if self.first
+                    && raw.len() >= 2
+                    && matches!((raw[0], raw[1]), (0xFF, 0xFE) | (0xFE, 0xFF))
+                {
                     i = 2;
                 }
                 while i + 1 < raw.len() {
@@ -234,49 +244,6 @@ impl<R: Read> Read for Utf8Of<R> {
     }
 }
 
-fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let i = fs.find(".mzml").ok_or_else(|| fs.not_accepted())?;
-    let head = fs.testa(i, 64 << 10);
-    let enc = match sniff(&head) {
-        Ok(Some(e)) => e,
-        Ok(None) => return Err(fs.not_accepted()),
-        Err(label) => return Err(Error::new("err.file.xml").with("detail", format!("unsupported encoding {label}"))),
-    };
-    let m = fs.members.swap_remove(i);
-    let name = m.name.clone();
-    let (data, dim) = transcode(m, enc, limits)?;
-    let set = FileSet {
-        members: vec![mzlab_core::readers::Member { name, dim, data, sha1: None }],
-    };
-    super::mzml_numpress::open(set, limits)
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn transcode(m: mzlab_core::readers::Member, enc: Enc, limits: &Limits) -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
-    let _ = limits;
-    let need = m.dim;
-    let mut src = Utf8Of::new(std::io::BufReader::with_capacity(1 << 16, super::mzml_gz::Stream::new(m)), enc);
-    spill::from_reader(&mut src, need)
-}
-
-#[cfg(target_arch = "wasm32")]
-fn transcode(m: mzlab_core::readers::Member, enc: Enc, limits: &Limits) -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
-    let mut out = Vec::new();
-    Utf8Of::new(std::io::BufReader::with_capacity(1 << 16, super::mzml_gz::Stream::new(m)), enc)
-        .take(limits.byte + 1)
-        .read_to_end(&mut out)
-        .map_err(|e| Error::new("err.file.xml").with("detail", e))?;
-    if out.len() as u64 > limits.byte {
-        return Err(Error::fixed_limit("mzML file transcoded", limits.byte));
-    }
-    let dim = out.len() as u64;
-    Ok((Box::new(out), dim))
-}
-
-#[cfg(test)]
-#[path = "mzml_enc_tests.rs"]
-mod tests;
-
 /// The transcoded bytes in a temp file read by offset (app and CLI); the file goes away with the value.
 #[cfg(not(target_arch = "wasm32"))]
 mod spill {
@@ -316,14 +283,25 @@ mod spill {
             Some(d) if d.is_dir() => d,
             _ => std::env::temp_dir(),
         };
-        let path = dir.join(format!("mzlab-enc-{}-{}.tmp", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed)));
-        let file = OpenOptions::new().read(true).write(true).create_new(true).open(&path).map_err(disk_full)?;
+        let path = dir.join(format!(
+            "mzlab-enc-{}-{}.tmp",
+            std::process::id(),
+            SERIAL.fetch_add(1, Ordering::Relaxed)
+        ));
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(disk_full)?;
         // from here the guard removes the file on every exit
         let mut spill = Spill { file, path };
         let mut block = vec![0u8; 1 << 20];
         let mut total = 0u64;
         loop {
-            let n = src.read(&mut block).map_err(|e| Error::new("err.file.xml").with("detail", e))?;
+            let n = src
+                .read(&mut block)
+                .map_err(|e| Error::new("err.file.xml").with("detail", e))?;
             if n == 0 {
                 break;
             }
@@ -332,4 +310,73 @@ mod spill {
         }
         Ok((Box::new(spill), total))
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn transcode_mem(
+    m: mzlab_core::readers::Member,
+    enc: Enc,
+    limits: &Limits,
+) -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
+    let mut out = Vec::new();
+    Utf8Of::new(
+        std::io::BufReader::with_capacity(1 << 16, super::mzml_gz::Stream::new(m)),
+        enc,
+    )
+    .take(limits.byte + 1)
+    .read_to_end(&mut out)
+    .map_err(|e| Error::new("err.file.xml").with("detail", e))?;
+    if out.len() as u64 > limits.byte {
+        return Err(Error::fixed_limit("mzML file transcoded", limits.byte));
+    }
+    let dim = out.len() as u64;
+    Ok((Box::new(out), dim))
+}
+
+#[cfg(test)]
+#[path = "mzml_enc_tests.rs"]
+mod tests;
+
+fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    let i = fs.find(".mzml").ok_or_else(|| fs.not_accepted())?;
+    let head = fs.testa(i, 64 << 10);
+    let enc = match sniff(&head) {
+        Ok(Some(e)) => e,
+        Ok(None) => return Err(fs.not_accepted()),
+        Err(label) => {
+            return Err(
+                Error::new("err.file.xml").with("detail", format!("unsupported encoding {label}"))
+            )
+        }
+    };
+    let m = fs.members.swap_remove(i);
+    let name = m.name.clone();
+    #[cfg(not(target_arch = "wasm32"))]
+    let (data, dim) = transcode(m, enc, limits)?;
+    #[cfg(target_arch = "wasm32")]
+    let (data, dim) = transcode_mem(m, enc, limits)?;
+    let set = FileSet {
+        members: vec![mzlab_core::readers::Member {
+            name,
+            dim,
+            data,
+            sha1: None,
+        }],
+    };
+    super::mzml_numpress::open(set, limits)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn transcode(
+    m: mzlab_core::readers::Member,
+    enc: Enc,
+    limits: &Limits,
+) -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
+    let _ = limits;
+    let need = m.dim;
+    let mut src = Utf8Of::new(
+        std::io::BufReader::with_capacity(1 << 16, super::mzml_gz::Stream::new(m)),
+        enc,
+    );
+    spill::from_reader(&mut src, need)
 }

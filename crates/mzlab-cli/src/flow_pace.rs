@@ -180,7 +180,9 @@ fn prepare_unknown(
 fn is_numpress_mzml(path: &Path) -> bool {
     flow_set::file_set(path)
         .ok()
-        .and_then(|mut fs| mzlab_lettori::riconosci(&mut fs).map(|v| matches!(v.id, "mzml-numpress" | "mzml-enc")))
+        .and_then(|mut fs| {
+            mzlab_lettori::riconosci(&mut fs).map(|v| matches!(v.id, "mzml-numpress" | "mzml-enc"))
+        })
         .unwrap_or(false)
 }
 
