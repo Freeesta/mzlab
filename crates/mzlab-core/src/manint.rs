@@ -75,9 +75,8 @@ struct Row {
     origin: &'static str,
     /// The start of the window all the rows of a peak come from: rows are ordered by channel, this, then sample.
     gkey: f64,
-    /// The shift (min) the apex search found against the source's apex, for a window applied to another sample (empty otherwise): also the one
-    /// that `max_shift` refused (`too_far`).
-    found: Option<f64>,
+    /// What the apex search found for a window applied to another sample (empty otherwise): the shift, also a refused one (`too_far`), and the shape.
+    found: Option<follow::Found>,
 }
 
 /// The group of a channel across files: Q1 and Q3 at 0.01 (or the place in the list without Q1), the name the method gives it and `Trace::dup`.
@@ -296,7 +295,7 @@ struct Item {
     shift: f64,
     origin: &'static str,
     gkey: f64,
-    found: Option<f64>,
+    found: Option<follow::Found>,
 }
 
 /// One window measured on its channel: (the place of the channel in `keys`, a row, or a row per part when `splits` cuts it). `w` is the window
@@ -458,7 +457,7 @@ pub use edges::{edges_json, edges_measure, EdgesMeasure};
 #[path = "manint_csv.rs"]
 mod csv;
 use csv::csv_text;
-pub use csv::EXT_HEAD;
+pub use csv::{EXT_HEAD, SHAPE_HEAD};
 #[path = "manint_ions.rs"]
 mod ions;
 pub use ions::{choices_text, IONS_HEAD};

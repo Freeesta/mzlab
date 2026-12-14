@@ -1,8 +1,8 @@
 //! The pieces of `estimate --optimize` that need no file: the subset rule, the weights, the score and the grid.
 
 use super::{grid, subset, Center};
-use crate::estimate_cmd::opt_score::{parts, score, Weights};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use super::{parts, score, Weights};
+use crate::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
 
 fn roles(text: &str) -> Vec<String> {
     text.split(' ').map(String::from).collect()
@@ -61,7 +61,7 @@ fn the_components_count_the_blank_rows_and_the_qc_cv() {
     assert_eq!(p.shape, 1.0, "a table without row meta has no gate to fail");
     assert!((p.blank.unwrap() - 1.0 / 3.0).abs() < 1e-12);
     // two rows have two QC peaks: the RSD of 100/110 and 0 for 10/10; the median of the two
-    let want = (mzlab_feat::qc_rsd::cv_percent(&[100.0, 110.0]).unwrap() + 0.0) / 2.0;
+    let want = (crate::qc_rsd::cv_percent(&[100.0, 110.0]).unwrap() + 0.0) / 2.0;
     assert!((p.cv.unwrap() - want).abs() < 1e-9);
     // no blank and no QC pair: the components are absent, not 0
     let q = parts(&t, &roles("sample sample sample"));
@@ -102,4 +102,49 @@ fn the_grid_starts_with_the_measured_values_and_changes_one_thing_at_a_time_beyo
         g.len() - 2,
         "on the Da axis the tolerance is not tried"
     );
+}
+
+/// The aggregate `estimate/1` members `center_of` reads, with invented values.
+const ESTIMATE: &str = r#"{"summary":{"axis":"ppm"},"params":[{"step":"features.detect","param":"floor","value":1200},{"step":"features.detect","param":"min_height","value":30000},{"step":"features.align","param":"ppm","value":4}]}"#;
+
+#[test]
+fn the_page_pieces_give_the_bytes_of_the_cli_answer() {
+    let names: Vec<String> = ["s1.mzML", "qc1.mzML", "s2.mzML", "blank.mzML", "qc2.mzML"]
+        .map(String::from)
+        .to_vec();
+    let bare = super::plan_text(&names, 4, None).unwrap();
+    assert!(
+        !bare.contains("trials"),
+        "without an estimate only the subset: {bare}"
+    );
+    let plan = super::plan_text(&names, 4, Some(ESTIMATE)).unwrap();
+    let center = super::Center {
+        floor: 1200.0,
+        min_height: 30000.0,
+        ppm: Some(4.0),
+    };
+    let trials = grid(&center);
+    let picked = subset(&super::roles_of(&names), 4);
+    assert!(plan.contains(r#""files":[{"index":0,"#), "{plan}");
+    // two trials done: the components the CLI would compute, as the page hands them over
+    let t = table(&[[0.0, 100.0, 110.0], [50.0, 10.0, 10.0]]);
+    let roles = super::roles_of(&picked.iter().map(|&k| names[k].clone()).collect::<Vec<_>>());
+    let p = parts(&t, &roles[..3]);
+    let bytes = crate::store::write_table_like(&t, "", &crate::store::Origin::default());
+    let one = super::parts_text(&bytes, &roles[..3]).unwrap();
+    let page = super::render_text(&plan, &format!("[{one},{one}]"), "", true).unwrap();
+    let run = super::Run {
+        center: (1200.0, 30000.0, Some(4.0)),
+        weights: Weights::default(),
+        planned: trials.len(),
+        subset: picked
+            .iter()
+            .map(|&k| (names[k].clone(), super::roles_of(&names)[k].clone()))
+            .collect(),
+        rule: super::RULE,
+    };
+    let done = vec![(trials[0].clone(), p.clone()), (trials[1].clone(), p)];
+    assert_eq!(page, super::render(&run, &done, true, true));
+    assert!(super::render_text(&plan, "[]", "", false).is_err());
+    assert!(super::render_text(&plan, &format!("[{one}]"), "rows=x", false).is_err());
 }

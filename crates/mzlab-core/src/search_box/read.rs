@@ -9,6 +9,8 @@ pub enum Kind {
     Number,
     Formula,
     Word,
+    /// A calculation typed in words and numbers (two masses, a window, a conversion, a series): `calc`.
+    Calc,
 }
 
 impl Kind {
@@ -19,6 +21,7 @@ impl Kind {
             Kind::Number => "number",
             Kind::Formula => "formula",
             Kind::Word => "word",
+            Kind::Calc => "calc",
         }
     }
 }
@@ -31,7 +34,7 @@ pub struct Jump {
 }
 
 /// `\d+([.,]\d+)?` at the start of `s`: the number (a comma is a decimal point) and the rest.
-fn number_at(s: &str) -> Option<(f64, &str)> {
+pub(super) fn number_at(s: &str) -> Option<(f64, &str)> {
     let b = s.as_bytes();
     let int = b.iter().take_while(|c| c.is_ascii_digit()).count();
     if int == 0 {

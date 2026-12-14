@@ -1,6 +1,6 @@
 uscita = "wasm-feat/specdeconv"
 pacchetto = "mzlab-specdeconv-wasm"
-chiavi = { specdeconv = 58 }
+chiavi = { specdeconv = 59 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 118784

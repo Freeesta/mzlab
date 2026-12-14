@@ -7,7 +7,7 @@ use crate::extract::tests::{dir, run};
 /// One scan: its time, precursor, collision energy and the `(m/z, counts)` peaks (centroids at whole masses).
 type Scan = (f64, f64, f64, Vec<(f64, f32)>);
 
-fn mzml(tag: &str, name: &str, scans: &[Scan]) -> (std::path::PathBuf, String) {
+pub(super) fn mzml(tag: &str, name: &str, scans: &[Scan]) -> (std::path::PathBuf, String) {
     use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
     let d = dir(tag);
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
@@ -38,11 +38,11 @@ fn mzml(tag: &str, name: &str, scans: &[Scan]) -> (std::path::PathBuf, String) {
     (d, f.to_string_lossy().into_owned())
 }
 
-fn sample(prec: f64, ce: f64, peaks: &[(f64, f32)]) -> Vec<Scan> {
+pub(super) fn sample(prec: f64, ce: f64, peaks: &[(f64, f32)]) -> Vec<Scan> {
     vec![(1.0, prec, ce, peaks.to_vec())]
 }
 
-fn doc(args: &[&str]) -> (Value, String) {
+pub(super) fn doc(args: &[&str]) -> (Value, String) {
     let o = run(args);
     assert_eq!(o.code, 0, "{}", o.stderr);
     (parse(&o.stdout).unwrap(), o.stderr)
