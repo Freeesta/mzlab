@@ -128,6 +128,7 @@
   "error.label.isotope": "Engine error message (drawing labels); {label} = atom symbol with the isotope.",
   "error.grafo.delta": "Engine error message; {delta} = change written.",
   "error.grafo.delta.neg": "Engine error message; {element} = element.",
+  "error.grafo.delta.radical": "Engine error message; {delta} = change written.",
   "error.grafo.element": "Engine error message; {element} = element.",
   "error.graph.smiles": "Engine error message; {smiles} = SMILES.",
   "error.grafo.tooBig": "Engine error message; {max} = maximum.",
