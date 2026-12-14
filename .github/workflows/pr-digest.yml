@@ -36,6 +36,7 @@ jobs:
             tools/pr_digest.py
             tools/queue_status.py
             tools/coda_drift.py
+            tools/controlla_coda.py   # still on main until this change merges
             tools/queue_issues.py
           sparse-checkout-cone-mode: false
       - name: Summarize open pull requests
