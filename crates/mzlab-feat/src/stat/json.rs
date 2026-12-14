@@ -51,6 +51,7 @@ fn layout_of(v: &Value) -> Result<Layout> {
         group_of,
         blank,
         reference,
+        left_out: Vec::new(),
     })
 }
 

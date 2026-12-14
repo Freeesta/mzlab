@@ -288,6 +288,13 @@ pub fn compare(
         .filter(|&g| !lay.files_of(g).is_empty())
         .collect();
     let mut warnings = Vec::new();
+    for (g, &n) in lay.left_out.iter().enumerate().filter(|(_, n)| **n > 0) {
+        warnings.push(Warning {
+            code: "reinjectionLeftOut",
+            group: g,
+            n,
+        });
+    }
     for &g in &groups {
         let n = lay.files_of(g).len();
         if n < MIN_REPLICATES as usize {
