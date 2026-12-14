@@ -9,24 +9,6 @@
       "tools/agent_mail.py"
     ]
   },
-  "ERR-REPORT-CLI": {
-    "branch": "claude/err-report-cli",
-    "checkout": "e0de6f6fa2564687be66a4167a2a1a1f",
-    "expires": 1797259484,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/docs.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/cmd/report.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/schemi/report-1.json",
-      "tests/test_report_cli.py"
-    ]
-  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
