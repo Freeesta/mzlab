@@ -41,6 +41,14 @@
       "crates/mzlab-core/tests/peak_analytical.rs"
     ]
   },
+  "UI-FIGURE-PREVIEW": {
+    "branch": "codex/ui-figure-preview",
+    "expires": 1797372566,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/pannelli.js"
+    ]
+  },
   "UI-HEADER-SCROLL-FIX": {
     "branch": "codex/ui-header-scroll-fix",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
