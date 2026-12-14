@@ -39,6 +39,11 @@ fn py_float(o: &mut Out, v: f64) {
         o.raw("null");
         return;
     }
+    let mut s = String::new();
+    if super::f32_text::push_widened_f32(&mut s, v) {
+        o.raw(&s);
+        return;
+    }
     let s = format!("{v:?}");
     if let Some((m, e)) = s.split_once('e') {
         let n: i32 = e.parse().unwrap_or(0);

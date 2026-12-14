@@ -479,6 +479,7 @@ mod guess;
 mod head_read;
 mod inert;
 pub(crate) use inert::extra_inerte;
+mod f32_text;
 mod json;
 mod listed_check;
 mod rows;
