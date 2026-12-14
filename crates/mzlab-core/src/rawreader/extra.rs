@@ -4,7 +4,7 @@ use opentfraw::extra::scan_extras_with;
 use opentfraw::mzml::scan_metadata_with;
 use opentfraw::{Activation, ExtraFields, ScanParams};
 
-use super::{field, header_fields, raw_error, Field, RawReader, Stream};
+use super::{header_fields, raw_error, Field, RawReader, Stream};
 use crate::error::Result;
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{CvPar, Precursore, SpectrumExtra};
@@ -133,6 +133,21 @@ fn precursors(
     }]
 }
 
+/// A header field of a scan.
+pub(super) fn field(
+    name: &str,
+    value: impl ToString,
+    unita: Option<&str>,
+    cv: Option<&str>,
+) -> Field {
+    Field {
+        name: name.into(),
+        valore: value.to_string(),
+        unita: unita.map(str::to_string),
+        cv: cv.map(str::to_string),
+    }
+}
+
 /// `Lettore::scan_extra` of the `.raw`: nothing when the sample cannot be opened, the plain precursor of the spectrum when the scan cannot be read.
 /// `row`: `Lettore::row_extra`, the same without the userParams no row of the scan table reads.
 pub(super) fn di_scansione(
@@ -246,8 +261,20 @@ pub(super) fn named_parent(
 fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<SpectrumExtra> {
     let idx = l.row(k).ok()?;
     let first = l.raw.run_header.sample_info.first_scan_number;
-    let params = l.raw.scan_params(&mut l.src, first + idx);
-    let m = scan_metadata_with(&l.raw, idx, params.as_ref().map(|p| p.borrowed()))?;
+    // a scan table decodes the scan just before: its metadata are taken as they are, and the trailer fields they read are all a row reads unless the
+    // trailer is too long for the short way of `user_params`; the mzML lists the whole trailer
+    let kept = l.kept.take().filter(|(j, _)| *j == k).map(|(_, x)| x);
+    let (m, params) = match kept {
+        Some((m, p)) if row && l.raw.scan_parameters.width() <= ROW_TRAILER_MAX => (m, p),
+        Some((m, _)) => (m, l.raw.scan_params(&mut l.src, first + idx)),
+        None => {
+            let p = l.raw.scan_params(&mut l.src, first + idx);
+            (
+                scan_metadata_with(&l.raw, idx, p.as_ref().map(|p| p.borrowed()))?,
+                p,
+            )
+        }
+    };
     let mut e = SpectrumExtra {
         tic: Some(m.total_ion_current),
         base_peak: Some((m.base_peak_mz, m.base_peak_intensity)),
