@@ -2,7 +2,7 @@ I18N.add("en", {
 "flow.isob.formula": "Formula",
 "flow.isob.adduct": "Adduct",
 "flow.isob.run": "Isotope fit",
-"flow.isob.tip": "Compare the isotope pattern of the formula with the MS1 at the apex of every row in every file. Several formulas: separate them with ;",
+"flow.isob.tip": "Isotope pattern vs the MS1 at each row apex, in every file. Several formulas: use ;",
 "flow.isob.csv": "Download isotope fit as CSV",
 "flow.isob.xlsx": "Download isotope fit as Excel workbook",
 "flow.isob.noFormula": "Write a formula first.",
