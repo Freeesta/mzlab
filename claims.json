@@ -43,6 +43,7 @@
   },
   "SEC-CRATE-BUMP": {
     "branch": "claude/security-crate-bump",
+    "checkout": "04905cc8987348659f052e4984924a5a",
     "expires": 1797276821,
     "owner": "Claude",
     "paths": [
