@@ -2,8 +2,9 @@
 `spectrum-compare/1` document: the cosine, the matched ions with both intensities, the ions of each side the other lacks, the collision-energy warning.
 Two synthetic files of whole-mass centroids with a known cosine: A = 100/101/102 at 4/9/16 (CE 35), B = 100/101/103 at 4/9/25 (CE 20): 13 / sqrt(29 * 38) = 0.3916.
 A third file holds A's ions shifted by +0.55 Da (a miscalibrated standard) and an MS1 ion at 200.55: without an offset its bins miss A's (cosine 18 / 29 = 0.6207), with the offset
-of 0.55 Da, typed or measured with auto:200@0.5, they are the same (1.0000)."""
-# covers: mzlab/web/spettro-confronto.js, mzlab/web/libreria.js, mzlab/web/libreria-worker.js, mzlab/web/lang/en/spectrum-compare.js
+of 0.55 Da, typed or measured with auto:200@0.5, they are the same (1.0000).
+«A − B» (`residual/1`): the pairs 100 and 101 give scale 1, both explained; 102 is left (16 of 29: 55.2 %) and the search of the remainder is offered."""
+# covers: mzlab/web/spettro-confronto.js, mzlab/web/spettro-residuo.js, mzlab/web/libreria-finestra.js, mzlab/web/libreria.js, mzlab/web/libreria-worker.js, mzlab/web/lang/en/spectrum-compare.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
@@ -52,6 +53,17 @@ def compare(pg):
     assert [r[3] for r in side[1:]] == ["35", "20"], side                                         # the collision energy of each
     w = pg.inner_text("#spcmp-out"); assert "35" in w and "20 eV" in w and "differ" in w, w       # the warning, from the catalogue
     assert "(default)" in pg.inner_text("#spcmp-out"), "the defaults used are shown"
+def residual(pg):
+    """«A − B» on the same two sides: the share left, the classes in the table and the canvas, the search button enabled."""
+    pg.click("#spcmp-res"); wait_for_js(pg, "document.querySelector('#spres-cv')", 60000)
+    t = pg.inner_text("#spcmp-out .cos"); assert "55.2 %" in t, t
+    rows = pg.evaluate("[...document.querySelector('#spcmp-out table').rows].slice(1).map(r => [...r.cells].map(c => c.textContent.trim()))")
+    assert [(r[0], r[3], r[4]) for r in rows] == [("100", "Explained", "0"), ("101", "Explained", "0"), ("102", "Left", "16")], rows
+    bars = pg.evaluate("JSON.parse(document.querySelector('#spres-cv').dataset.bars)")
+    assert bars == [[100, "explained", 0], [101, "explained", 0], [102, "left", 1]], bars
+    assert pg.evaluate("document.querySelector('#spres-search').getAttribute('aria-disabled')") is None, "the search is offered"
+    assert "Scale 1 (fitted, 2 of 2 pairs)" in pg.inner_text("#spcmp-out"), pg.inner_text("#spcmp-out")
+    pg.click("#spcmp-go"); wait_for_js(pg, "document.querySelector('#spcmp-cv')", 60000)   # back to the comparison for the steps that follow
 def mirror(pg):
     """The canvas draws A up and B down: the two matched ions (100, 101) as joined bars of one colour, 102 only above and 103 only below in the other; the data table lists them."""
     bars = pg.evaluate("JSON.parse(document.querySelector('#spcmp-cv').dataset.bars)")
@@ -125,9 +137,9 @@ def run(port, wd, body, size=None):
             errs = [e for e in r.errs if e[0] == "pageerror"]; assert not errs, errs
     finally: r.close()
 def whole(pg):
-    card(pg); compare(pg); mirror(pg); parameters(pg); offsets(pg); empty(pg)
+    card(pg); compare(pg); mirror(pg); residual(pg); parameters(pg); offsets(pg); empty(pg)
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "horizontal page scroll"
-step("menu → card → cosine 0.3916, matched ions with both intensities, the mirror canvas and its table, the ions of each side, the CE warning, the parameters, an m/z offset per side (fixed, auto, not found, refused), an empty window", lambda: run(8931, "/tmp/wd_spc1", whole))
+step("menu → card → cosine 0.3916, A − B with its classes, matched ions with both intensities, the mirror canvas and its table, the ions of each side, the CE warning, the parameters, an m/z offset per side (fixed, auto, not found, refused), an empty window", lambda: run(8931, "/tmp/wd_spc1", whole))
 def narrow(pg):
     """The context menu is a right click (the phone has long press): the card is opened as the menu entry does, and must fit the width."""
     pg.evaluate(f"loadScript('m:spettro-confronto.js').then(() => SPCMP.open({SP2}))"); wait_for_js(pg, "document.querySelector('#spcmp') && document.querySelector('#spcmp').open")

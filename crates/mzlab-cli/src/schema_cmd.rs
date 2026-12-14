@@ -162,6 +162,7 @@ embed!(
     "sample-pair-1.json",
     "sample-select-1.json",
     "samples-1.json",
+    "residual-1.json",
     "row-2.json",
     "row_traces-2.json",
     "row_traces_set-1.json",

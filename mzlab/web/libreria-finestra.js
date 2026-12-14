@@ -364,12 +364,12 @@ function showQuery(q, ctx) {
   if (st.prec) run(); else msg(t("lib.typePrec"));
 }
 
-/** «What is it?» of the MS2 spectrum of the panel `p`. */
-async function whatIs(/** @type {any} */ p) {
-  const q = LIB().queryOf(p);
+/** «What is it?» of the MS2 spectrum of the panel `p`, or of the peaks `q0` (the remainder of «A − B», spettro-residuo.js) with `p` = `{k}` of the file. */
+async function whatIs(/** @type {any} */ p, /** @type {Query} [q0] */ q0) {
+  const q = q0 || LIB().queryOf(p);
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
   if (await noLibrary()) return;
-  showQuery(q, { p });
+  showQuery(q, q0 ? { k: p.k } : { p });
 }
 /** Without any loaded library the search windows have nothing to show: «Libraries» opens instead, with a toast that says why. */
 async function noLibrary() {
