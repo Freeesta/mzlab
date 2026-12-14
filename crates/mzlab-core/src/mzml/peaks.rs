@@ -1,7 +1,7 @@
 //! The arrays of one spectrum decoded (`decode_peaks`) and put together with its header (`assemble`): `finish_spectrum` does both on the parser,
 //! the browser's helper workers (`help::corriere`) do the first in another instance and send the arrays back.
 
-use super::{Array, ArrayKind, Item, Mobility, Spec, Spectrum};
+use super::{Array, ArrayKind, Extra, Item, Mobility, Spec, Spectrum};
 use crate::error::Result;
 use crate::mzmlarray::{decode_array, Inflate, Want};
 use crate::numarray::Num;
@@ -13,6 +13,8 @@ pub(crate) struct Peaks {
     pub(crate) it: Vec<f32>,
     pub(crate) wide: Option<Vec<f64>>,
     pub(crate) mob: Option<Vec<f64>>,
+    /// Extra arrays as (`accession<TAB>name`, values); one that does not decode is left out, never a damage of the spectrum.
+    pub(crate) extra: Vec<(String, Vec<f64>)>,
 }
 
 /// What `decode_peaks` needs of one array.
@@ -22,6 +24,7 @@ pub(crate) struct Arr<'a> {
     pub(crate) num: Num,
     pub(crate) zlib: bool,
     pub(crate) text: &'a str,
+    pub(crate) name: &'a str,
 }
 
 impl Array {
@@ -31,6 +34,7 @@ impl Array {
             num: self.num,
             zlib: self.zlib,
             text: &self.text,
+            name: &self.name,
         }
     }
 }
@@ -47,6 +51,11 @@ pub(crate) fn decode_peaks<'a>(
         match a.kind {
             ArrayKind::Mobility => {
                 p.mob = Some(decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0)
+            }
+            ArrayKind::Extra => {
+                if let Ok((v, _)) = decode_array(a.num, a.zlib, a.text, len, inf, Want::F64) {
+                    p.extra.push((a.name.to_string(), v));
+                }
             }
             ArrayKind::Mz => p.mz = decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0,
             ArrayKind::Intensity => {
@@ -70,6 +79,7 @@ pub(crate) fn decode_peaks<'a>(
 pub(crate) struct Decoded {
     pub(crate) spectrum: Spectrum,
     pub(crate) mobility: Option<Mobility>,
+    pub(crate) extra: Vec<Extra>,
     pub(crate) damaged: bool,
 }
 
@@ -83,6 +93,7 @@ impl Decoded {
             });
         }
         out.extend(self.mobility.map(Item::Mobility));
+        out.extend(self.extra.into_iter().map(Item::Extra));
         out.push(Item::Spectrum(self.spectrum));
         out
     }
@@ -93,6 +104,7 @@ pub(crate) fn header_only(s: Spec) -> Decoded {
     Decoded {
         spectrum: with(s, Vec::new(), Vec::new(), None),
         mobility: None,
+        extra: Vec::new(),
         damaged: true,
     }
 }
@@ -119,12 +131,34 @@ fn all<T: Copy>(v: &[T], ok: impl Fn(T) -> bool) -> bool {
     v.iter().fold(true, |a, &x| a & ok(x))
 }
 
+/// The extra arrays of spectrum `index` as items: the key is `accession<TAB>name`.
+fn named_extras(index: usize, extra: Vec<(String, Vec<f64>)>) -> Vec<Extra> {
+    extra
+        .into_iter()
+        .map(|(k, values)| {
+            let (cv, name) = k.split_once('\t').unwrap_or((&k, ""));
+            Extra {
+                index,
+                cv: cv.to_string(),
+                name: name.to_string(),
+                values,
+            }
+        })
+        .collect()
+}
+
 /// The spectrum of the header `s` with its decoded arrays `p`. A spectrum whose own data are damaged is never a refusal of the file: arrays that do
 /// not decode to the declared count or to each other leave the header with no points; a NaN or infinite point is dropped (m/z and intensity, mobility
 /// together, the rest kept) and a NaN or infinite RT reads 0; each is counted (`Decoded::damaged`). Both the parser and the helpers' answers pass here.
 #[inline(never)]
 pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
-    let Peaks { mz, it, wide, mob } = p;
+    let Peaks {
+        mz,
+        it,
+        wide,
+        mob,
+        extra,
+    } = p;
     let mob_unit = s
         .arrays
         .iter()
@@ -141,14 +175,18 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     let n = mz.len();
     // an array of another length does not belong to these peaks
     let mob = mob.filter(|m| m.len() == n && n > 0);
+    let extra: Vec<(String, Vec<f64>)> = extra
+        .into_iter()
+        .filter(|(_, v)| v.len() == n && n > 0)
+        .collect();
     // a branch-free pass over each array (vectorised); the rest runs only on a damaged file
     let sani = all(&mz, |v| v.is_finite())
         && all(&it, |v| v.is_finite())
         && wide.as_deref().is_none_or(|w| all(w, |v| v.is_finite()))
         && mob.as_deref().is_none_or(|m| all(m, |v| v.is_finite()));
     let rt_bad = !s.rt.is_finite();
-    let (mz, it, wide, mob) = if sani {
-        (mz, it, wide, mob)
+    let (mz, it, wide, mob, extra) = if sani {
+        (mz, it, wide, mob, extra)
     } else {
         let fin = |v: &[f64], i: usize| v.get(i).is_none_or(|x| x.is_finite());
         let keep: Vec<bool> = (0..n)
@@ -171,6 +209,10 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
             pick(&it, &keep),
             wide.map(|w| pick(&w, &keep)),
             mob.map(|m| pick(&m, &keep)),
+            extra
+                .into_iter()
+                .map(|(k, v)| (k, pick(&v, &keep)))
+                .collect(),
         )
     };
     let damaged = !sani || rt_bad;
@@ -180,9 +222,11 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
         unit: mob_unit,
         scan: s.mobility_scan,
     });
+    let extra = named_extras(s.index, extra);
     Ok(Decoded {
         spectrum: with(s, mz, it, wide),
         mobility,
+        extra,
         damaged,
     })
 }

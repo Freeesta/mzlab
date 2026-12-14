@@ -39,12 +39,24 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
     let t = &a.terms;
     let mut kind = ArrayKind::Other;
     let mut mobility = "";
+    let mut name = String::new();
     for term in &t.0 {
         let k = match term.acc.as_str() {
             "MS:1000514" => ArrayKind::Mz,
             // the y values of a pressure chromatogram are a `pressure array` (MS:1000821) where the unit is pascal
             "MS:1000515" | "MS:1000821" => ArrayKind::Intensity,
             "MS:1000595" => ArrayKind::Time,
+            // charge, signal-to-noise and named arrays are kept next to the peaks; the name of the last is its value
+            "MS:1000516" | "MS:1000517" | "MS:1000786" => {
+                if term.acc == "MS:1000786" {
+                    name = term.value.clone();
+                }
+                if name.is_empty() {
+                    name = term.name.clone();
+                }
+                name = format!("{}\t{name}", term.acc);
+                ArrayKind::Extra
+            }
             acc => match mobility_of(acc) {
                 Some(u) => {
                     mobility = u;
@@ -75,7 +87,7 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
     let num = match num {
         Some(n) => n,
         // 32-bit data read as 64-bit is garbage: a file that does not say its number type is refused
-        None if has_data && kind != ArrayKind::Other => {
+        None if has_data && !matches!(kind, ArrayKind::Other | ArrayKind::Extra) => {
             return Err(Error::new("err.file.mzmlPrecision").with("scan", item));
         }
         None => Num::F64,
@@ -87,6 +99,7 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         zlib: t.has("MS:1000574"),
         minutes,
         mobility,
+        name,
         text: a.text,
     })
 }
