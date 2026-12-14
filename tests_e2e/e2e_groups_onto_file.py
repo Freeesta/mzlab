@@ -86,6 +86,30 @@ try:
             assert not pg.evaluate("document.querySelectorAll('#flist tr.tg-head').length") and not any(pg.evaluate(f"Object.values({SIDE})"))
             assert pg.evaluate("document.querySelectorAll('#flist .tg-grip').length") == 30
         step("starting point: 30 files, no group, every table row has its grip", start)
+        def band():
+            before = snap(pg)
+            saved = pg.evaluate("async () => { await loadScript('columns-samples.js'); const old = NB.sampleCols; NB.sampleCols = {on:['batch','vial'],custom:[]}; renderFiles(); return old; }")
+            try:
+                wait_still(pg, "#flist")
+                target = trow(pg, "MQ_Wash_1")
+                def inspect():
+                    pg.mouse.move(box(target)["x"] + 90, centre(target)[1], steps=5)
+                    assert pg.locator("#flist .gdnd-onto").count() == 1 and not pg.is_visible("#drop-all")
+                    assert target.evaluate("""tr => {
+                        const cells = [...tr.cells].map(c => getComputedStyle(c));
+                        const edges = cells.map(c => c.getPropertyValue('--gdnd-edge').trim());
+                        return tr.closest('table').querySelectorAll('col.c-x').length === 2 &&
+                            cells.every(c => c.outlineStyle === 'none' && c.boxShadow.includes('inset') && c.backgroundColor === cells[0].backgroundColor) &&
+                            edges[0] === '2px' && edges.at(-1) === '-2px' && edges.slice(1,-1).every(e => !e);
+                    }"""), "only the perimeter of the row is highlighted"
+                    pg.keyboard.press("Escape")
+                drag(pg, trow(pg, "MQ_blk").locator(".tg-grip"), target, hold=inspect)
+                assert not pg.locator("#flist .gdnd-onto").count() and snap(pg) == before
+            finally:
+                pg.keyboard.press("Escape"); pg.mouse.up()
+                pg.evaluate("old => { NB.sampleCols = old; renderFiles(); }", saved)
+                wait_still(pg, "#flist")
+        step("one continuous row across extra columns, no file import, Escape clears the target", band)
         def outer():
             wait_still(pg, "#flst"); before = snap(pg); order = pg.evaluate("E.files.map(f => f.file)")
             drag(pg, srow(pg, "TW_blk"), srow(pg, "MQ_blk"), where=0.1, rest=0)           # the top third: insert before, as ever

@@ -522,6 +522,12 @@ impl GenericRecordStream {
         self.n
     }
 
+    /// Maximum bytes of grouped records held by a reader. On a group change
+    /// the next buffer is filled before the previous buffer is released.
+    pub fn cache_bytes(&self) -> usize {
+        self.record_size.saturating_mul(self.n.min(2 * GROUP))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.n == 0
     }
@@ -671,6 +677,19 @@ mod tests {
     fn try_read(bytes: Vec<u8>) -> Result<Option<GenericDataHeader>> {
         let mut r = BinaryReader::new(Cursor::new(bytes));
         GenericDataHeader::try_read(&mut r)
+    }
+
+    #[test]
+    fn cache_includes_the_group_being_loaded() {
+        let mut stream = GenericRecordStream::empty();
+        assert_eq!(stream.cache_bytes(), 0);
+        stream.record_size = 8 << 20;
+        stream.n = 64;
+        assert_eq!(stream.cache_bytes(), 512 << 20);
+        stream.n = 65;
+        assert_eq!(stream.cache_bytes(), 520 << 20);
+        stream.n = 256;
+        assert_eq!(stream.cache_bytes(), 1024 << 20);
     }
 
     #[test]

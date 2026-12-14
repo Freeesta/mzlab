@@ -102,6 +102,9 @@ fn narrow(x: f64) -> f32 {
 }
 
 impl Reader for Centroidato {
+    fn worker_cache_bytes(&self) -> usize {
+        self.l.worker_cache_bytes()
+    }
     fn format(&self) -> Format {
         self.l.format()
     }
@@ -113,6 +116,10 @@ impl Reader for Centroidato {
     }
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.l.index_without_tic(c)
+    }
+    // Centroid estimation is serial and must never pass through an uncentroided worker result.
+    fn worker_scan(&mut self, _c: usize, _k: usize, _input_limit: usize) -> Option<Spectrum> {
+        None
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let mut s = match self.last.take() {
@@ -183,6 +190,7 @@ impl Reader for Centroidato {
         self.l.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize) -> Result<()> { self.l.decoded_elsewhere(c) }
     #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.l.listing() }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {

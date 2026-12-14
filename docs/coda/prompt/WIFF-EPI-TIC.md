@@ -14,7 +14,7 @@ Read docs/coda/BRIEF.md.
 3. Add a parity test on a synthetic EPI-like file (use `tools/dati_sintetici.py`; invent values) that checks the TIC exists, its length equals the number of scans and the mzML output is indexed and identical in site, app and CLI.
 4. If the CLI has a chromatogram listing (`--json`), make sure the new TIC shows there with stable keys; update catalogs only with their tools.
 
-**Done means.** An EPI file shows a TIC chromatogram in site, app and CLI; its values match msconvert on the library file (checked, numbers kept out of the repo); `python3 tools/pre_pr.py` green; the PR body has a `## Queue` section.
+**Done means.** An EPI file shows a TIC chromatogram in site, app and CLI; its values match msconvert on the library file (checked, numbers kept out of the repo); `python3 tools/pre_pr.py` green; the PR body identifies the task and issue as specified in the brief.
 
 **Out of scope.** Other scan types, other vendors, changing existing TIC values for modes that already have one.
 

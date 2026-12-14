@@ -68,6 +68,12 @@ def test_site_modules_are_built_through_cargo_wasm_only():
     assert "CARGO_WASM" in (ROOT / "tools" / "prepara_sito.py").read_text(encoding="utf-8")
 
 
+def test_size_build_installs_bindgen_before_first_use():
+    steps = _code((ROOT / "tools/build_misura_ci.sh").read_text(encoding="utf-8"))
+    install = steps.index("python3 tools/ci_tool.py wasm-bindgen")
+    assert install < next(i for i, line in enumerate(steps) if line.lstrip().startswith("wasm-bindgen "))
+
+
 def _archive(kind):
     buf = io.BytesIO()
     if kind == "zip":

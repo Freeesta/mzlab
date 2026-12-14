@@ -1,5 +1,6 @@
 //! The walk of an mzML without an index list: the rows against the spectra placed in the text, the bytes it reads, and the tag search.
 
+use super::source::find_tag;
 use super::*;
 use crate::window::Windowed;
 

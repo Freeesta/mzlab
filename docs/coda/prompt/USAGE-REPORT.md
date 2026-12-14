@@ -12,7 +12,7 @@ Read docs/coda/BRIEF.md.
 3. `--json` with stable keys and `--since`/`--until`; a test runs the formatter on a canned SQL answer (synthetic, no network).
 4. A scheduled GitHub Action (weekly) that writes the report as a workflow summary, only if the secret exists; it never commits data.
 
-**Done means.** The formatter test passes; the owner gets one table a week; each clear finding becomes a queue row (`docs/coda/BRIEF.md`, closing step).
+**Done means.** The formatter test passes; the owner gets one table a week; each clear finding becomes a GitHub issue or checklist item (`docs/coda/BRIEF.md`, closing step).
 
 **Out of scope.** Collecting data (`USAGE-STATS`), dashboards hosted anywhere.
 

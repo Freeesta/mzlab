@@ -70,6 +70,8 @@ I18N.add("en", {
   "settings.size.lg": "Large",
   "settings.size.xl": "Extra large",
   "settings.hc.label": "High contrast",
+  "settings.opening.label": "Opening animation",
+  "settings.opening.tip": "Animate on launch unless reduced motion is enabled.",
   "settings.pal.label": "Chart colors",
   "settings.pal.title": "How the chart traces are coloured",
   "settings.pal.file": "By file",

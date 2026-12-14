@@ -7,8 +7,10 @@
 /** @typedef {{ dur: number, swings: number, amp: number, beta: number, thetaDeg: number, lag: number, rxMax: number, ryMax: number, settleDeg: number }} FlutterCfg */
 /** @typedef {{ dur: number, turns: number, coneDeg: number, viewTiltDeg: number, settleDeg: number }} SamaraCfg */
 /** @typedef {{ g: number, kPar: number, kPerp: number, cLift: number, cTorque: number, rotorLift: number, gustGain: number }} WindCfg */
-/** @typedef {{ id: string, mode: "flutter" | "samara", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
-/** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, species: string[] }} LeafWindApi */
+/** @typedef {{ id: string, mode: "flutter" | "samara" | "guest", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
+/** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, guests: string[], species: string[] }} LeafWindApi */
+
+import { guests, drawGuest, launch, stepGuest, windGain, drawIndex, squash } from "./leaf-guests.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
@@ -16,13 +18,12 @@ const MAX_UP = 86;
 const SETTLE_S = 0.38;
 const SAMARA_N = 100;
 
-const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
 /** @type {LeafModel[]} */
 const MODELS = [
   {
     id: "ginkgo", mode: "flutter", origin: "50% 50%",
-    blade: "M19 24C24 9 40 3 58 6C64 8 67 14 65 20L48 24L65 28C67 34 63 41 56 43C39 45 24 37 19 24Z",
-    veins: "M4 31Q11 27 19 24M19 24Q36 13 56 9M35 15Q47 15 59 16M19 24Q36 35 55 39M35 33Q47 33 59 32",
+    blade: "M19 24Q26 20 33 11Q41 2 47 6Q53 2 57 7Q63 6 63 12Q69 16 65 20Q58 20 49 24Q55 26 65 26Q69 32 63 35Q63 41 57 40Q53 45 47 42C37 45 30 29 19 24Z",
+    veins: "M4 32Q12 25 19 24Q33 18 44 8M32 17Q48 8 54 9M19 24Q37 21 59 14M19 24Q37 28 59 30M19 24Q34 31 45 39M32 31Q43 36 56 37",
     fall: { dur: 3.35, swings: 3, amp: 52, beta: 0.92, thetaDeg: 28, lag: 0.25, rxMax: 34, ryMax: 20, settleDeg: 4 },
     wind: { g: 165, kPar: 1.05, kPerp: 5.4, cLift: 1.85, cTorque: 0.0046, rotorLift: 0, gustGain: 1.08 }
   },
@@ -35,7 +36,7 @@ const MODELS = [
   },
   {
     id: "beech", mode: "flutter", origin: "50% 50%",
-    blade: "M18 24C26 10 49 8 68 23C52 37 29 39 18 24Z",
+    blade: "M18 24Q21 18 28 16Q35 11 42 13Q49 12 55 16Q61 20 69 22Q63 25 59 29Q51 34 45 33Q36 37 30 33Q22 31 18 24Z",
     veins: "M4 29C10 26 14 25 18 24C34 22 51 23 66 23M27 23.3Q34 17 41 13.5M36 22.8Q43 17.5 50 15M45 22.8Q51 19 57 17.5M29 23.5Q36 29 42 33.5M38 23.2Q45 28.5 51 32M47 23.2Q53 27 58 29",
     fall: { dur: 3.05, swings: 2, amp: 50, beta: 0.84, thetaDeg: 26, lag: 0.23, rxMax: 30, ryMax: 18, settleDeg: 3.5 },
     wind: { g: 178, kPar: 1, kPerp: 5.2, cLift: 1.75, cTorque: 0.0048, rotorLift: 0, gustGain: 1 }
@@ -50,7 +51,7 @@ const MODELS = [
   {
     id: "maple", mode: "flutter", origin: "46% 50%",
     blade: "M19 24L13 20L12 14L18 15L22 18L24 9L28 10L33 3L36 10L41 9L40 18L53 14L52 19L69 24L52 29L53 34L40 30L41 39L36 38L33 45L28 38L24 39L22 30L18 33L12 34L13 28Z",
-    veins: "M4 25Q12 24 19 24L62 24M19 24L32 7M19 24L32 41M19 24L14 16M19 24L14 32",
+    veins: "M4 25Q12 24 19 24L62 24M39 24L49 17M39 24L49 31M19 24L32 7M19 24L32 41M19 24L14 16M19 24L14 32",
     fall: { dur: 3.5, swings: 3, amp: 54, beta: 0.94, thetaDeg: 30, lag: 0.26, rxMax: 36, ryMax: 22, settleDeg: 4.5 },
     wind: { g: 152, kPar: 1.1, kPerp: 5.8, cLift: 1.95, cTorque: 0.005, rotorLift: 0, gustGain: 1.22 }
   },
@@ -63,13 +64,19 @@ const MODELS = [
   },
   {
     id: "olive", mode: "flutter", origin: "50% 50%",
-    blade: "M13 24C26 14 52 14 70 23.5C52 33.5 27 34 13 24Z",
-    veins: "M3 26.5Q8 24.5 13 24Q40 22.5 66 23.5M27 23.3Q35 19.5 41 18M41 22.9Q49 20 54 19M29 23.7Q37 28 43 29.5M43 23.5Q51 27 56 28",
+    blade: "M13 24C31 10 50 21 70 21C54 32 31 35 13 24Z",
+    veins: "M3 26.5Q8 24.5 13 24Q40 25 66 22M27 23.3Q35 19.5 41 18M41 22.9Q49 20 54 19M29 23.7Q37 28 43 29.5M43 23.5Q51 27 56 28",
     fall: { dur: 2.95, swings: 2, amp: 56, beta: 0.86, thetaDeg: 27, lag: 0.24, rxMax: 32, ryMax: 20, settleDeg: 3.8 },
     wind: { g: 174, kPar: 0.82, kPerp: 5.1, cLift: 2.05, cTorque: 0.0046, rotorLift: 0, gustGain: 1.1 }
   }
 ];
 
+const all = MODELS.concat(guests.map(id => ({
+  ...MODELS[2], id, mode: /** @type {const} */ ("guest"),
+  wind: { ...MODELS[2].wind, gustGain: windGain(id) }
+})));
+let pose = /** @type {((t:number)=>void) | null} */ (null);
+let contact = 1;
 const sim = {
   /** @type {HTMLElement | null} */ hint: null,
   /** @type {SVGSVGElement | null} */ svg: null,
@@ -89,10 +96,11 @@ const sim = {
   rx: 0, ry: 0, vrx: 0, vry: 0,
   vspin: 0,
   /** @type {number | null} */ samaraTarget: null,
-  opacity: 1,
+  bias: 0, opacity: 1,
   /** @type {{ x: number, y: number, t: number } | null} */ ptrPrev: null
 };
 
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
 const smoothstep = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
@@ -118,48 +126,64 @@ const samaraSpin = (/** @type {number} */ u) => {
 };
 
 const isVisible = () => !!(sim.hint && !sim.hint.hidden && sim.hint.offsetParent !== null && !document.hidden);
-const maxAmpX = () => Math.max(20, ((sim.hint && sim.hint.clientWidth) || 256) / 2 - (sim.model.mode === "samara" ? 60 : 42));
+const maxAmpX = () => Math.max(10, (1 - Math.abs(sim.bias)) * (((sim.hint && sim.hint.clientWidth) || 256) / 2 - (sim.model.mode === "samara" ? 60 : 44)));
 
 /** Swap SVG path data via createElementNS and keep the 72x48 viewBox constant. @param {LeafModel} m */
 function applyModel(m) {
-  sim.model = m;
+  sim.model = m; sim.x = 0;
   if (!sim.svg || !sim.hint) return;
+  // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
+  sim.bias = (Math.random() * 2 - 1) * .78;
+  const offset = 'calc(' + (50 * sim.bias) + '% - ' + (44 * sim.bias) + 'px)';
+  sim.svg.style.position = "relative";
+  sim.svg.style.left = offset;
+  if (sim.sh) sim.sh.style.left = 'calc(50% + ' + offset + ')';
   sim.svg.style.transformOrigin = m.origin;
   sim.hint.dataset.leafKind = m.id;
-  let lf = /** @type {SVGPathElement | null} */ (sim.svg.querySelector("path.lf"));
-  let vn = /** @type {SVGPathElement | null} */ (sim.svg.querySelector("path:not(.lf)"));
-  if (!lf) {
-    lf = /** @type {SVGPathElement} */ (document.createElementNS(SVG_NS, "path"));
-    lf.setAttribute("class", "lf");
-    sim.svg.replaceChildren(lf);
-  }
-  if (!vn) {
-    vn = /** @type {SVGPathElement} */ (document.createElementNS(SVG_NS, "path"));
-    sim.svg.appendChild(vn);
-  }
-  while (sim.svg.children.length > 2 && sim.svg.lastElementChild) sim.svg.lastElementChild.remove();
+  pose = null;
+  if (m.mode === "guest") { pose = drawGuest(sim.svg, m.id); return; }
+  const lf = document.createElementNS(SVG_NS, "path");
+  lf.setAttribute("class", "lf");
   lf.setAttribute("d", m.blade);
+  const vn = document.createElementNS(SVG_NS, "path");
   vn.setAttribute("d", m.veins);
+  vn.style.strokeWidth = "1.5";
+  vn.style.opacity = ".78";
+  const shade = lf.cloneNode();
+  sim.svg.replaceChildren(lf, vn);
+  if (shade instanceof SVGPathElement) {
+    shade.removeAttribute("class");
+    shade.style.stroke = "none";
+    shade.style.fill = "var(--accent)";
+    shade.style.opacity = ".14";
+    shade.style.clipPath = "polygon(0 53%,100% 47%,100% 100%,0 100%)";
+    sim.svg.insertBefore(shade, vn);
+  }
 }
 
 /** @param {string} [kind] */
 function pickModel(kind) {
-  const found = kind ? MODELS.find(m => m.id === kind) : null;
-  return found || MODELS[Math.floor(Math.random() * MODELS.length)];
+  const found = kind ? all.find(m => m.id === kind) : null;
+  if (found) return found;
+  return all[drawIndex(all.length, sim.hint?.dataset.leafKind ? all.indexOf(sim.model) : -1)];
 }
 
 function renderLeaf() {
   if (!sim.svg) return;
   if (sim.regime === "idle") {
-    sim.svg.style.transform = "";
+    pose?.(1);
+    sim.svg.style.transform = sim.x ? `translateX(${sim.x}px)` : "";
     sim.svg.style.opacity = "";
     if (sim.sh) { sim.sh.style.opacity = "0"; sim.sh.style.transform = ""; }
     return;
   }
+  pose?.(sim.y < 0 ? sim.y / 35 : contact);
+  const q = sim.model.mode === "guest" ? squash(sim.model.id, contact) : 0;
   const rz = ((sim.angle * 180) / Math.PI).toFixed(2);
   sim.svg.style.transform =
     `perspective(420px) translate3d(${sim.x.toFixed(2)}px,${sim.y.toFixed(2)}px,0) ` +
-    `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)`;
+    `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)` +
+    (q ? ` translateY(${20*q}px) scale(${1+q*.5},${1-q})` : "");
   sim.svg.style.opacity = sim.opacity.toFixed(3);
   if (sim.sh) {
     const hr = clamp(-sim.y / DROP_H, 0, 1.3);
@@ -176,7 +200,8 @@ function settleNow() {
   if (sim.raf) { FRAME.cancel(sim.raf); sim.raf = 0; }
   sim.active = false;
   sim.regime = "idle";
-  sim.x = 0; sim.y = 0; sim.vx = 0; sim.vy = 0;
+  if (sim.model.mode !== "guest" || sim.y < 0) sim.x = 0;
+  sim.y = 0; sim.vx = 0; sim.vy = 0;
   sim.angle = 0; sim.omega = 0;
   sim.rx = 0; sim.vrx = 0; sim.vry = 0; sim.vspin = 0;
   sim.ry = sim.model.mode === "samara" ? Math.round(sim.ry / 360) * 360 : 0;
@@ -205,7 +230,7 @@ function stepFall(dt) {
       sim.ry = spinDeg;
     } else {
       const f = /** @type {FlutterCfg} */ (sim.model.fall);
-      const omega = (f.swings + 0.5) * Math.PI, phase = omega * u;
+      const omega = (f.swings + 0.5) * Math.PI, phase = omega * u + .24 * Math.sin(2 * Math.PI * u) * s;
       const amp = Math.min(mx * 0.86, f.amp);
       sim.x = clamp(s * amp * Math.pow(1 - u, 1.08) * Math.cos(phase), -mx, mx);
       const baseY = -DROP_H * Math.pow(1 - u, 1.08);
@@ -286,20 +311,23 @@ function stepFlutterWind(dt) {
 /** @param {number} dt */
 function stepWind(dt) {
   sim.opacity = 1;
-  if (sim.model.mode === "samara") stepSamaraWind(dt);
+  if (sim.model.mode === "guest") {
+    contact = stepGuest(sim, sim.model.id, dt) ? 0 : Math.min(1, contact + dt / .32);
+  } else if (sim.model.mode === "samara") stepSamaraWind(dt);
   else stepFlutterWind(dt);
   const mx = maxAmpX();
-  if (sim.y < -MAX_UP) { sim.y = -MAX_UP; if (sim.vy < 0) sim.vy *= -0.15; }
+  if (sim.y < -MAX_UP && sim.vy < 0) { sim.y = -MAX_UP; if (sim.vy < 0) sim.vy *= -0.15; }
   if (sim.y > 0) { sim.y = 0; if (sim.vy > 0) sim.vy = 0; }
-  const edge = mx - 14;
+  const edge = sim.model.mode === "guest" ? mx : mx - 14;
   if (Math.abs(sim.x) > edge) sim.vx -= Math.sign(sim.x) * (Math.abs(sim.x) - edge) * 18 * dt;
   if (sim.x > mx) { sim.x = mx; if (sim.vx > 0) sim.vx *= -0.2; }
   else if (sim.x < -mx) { sim.x = -mx; if (sim.vx < 0) sim.vx *= -0.2; }
 }
 
 function isWindSettled() {
+  if (sim.model.mode === "guest" && contact < 1) return false;
   const sp = Math.hypot(sim.vx, sim.vy);
-  if (Math.abs(sim.y) >= 0.35 || Math.abs(sim.x) >= 0.35 || sp >= 1.2 || Math.abs(sim.rx) >= 0.6) return false;
+  if (Math.abs(sim.y) >= 0.35 || (sim.model.mode !== "guest" && Math.abs(sim.x) >= 0.35) || sp >= 1.2 || Math.abs(sim.rx) >= 0.6) return false;
   if (sim.model.mode === "samara") {
     const mod = ((sim.ry % 360) + 540) % 360 - 180;
     return Math.abs(sim.vspin) < 3 && Math.abs(mod) < 1.2 && Math.abs(sim.angle) < 0.015;
@@ -353,6 +381,8 @@ function onPointerMove(ev) {
     sim.regime = "wind"; sim.samaraTarget = null;
     if (sim.model.mode === "samara") sim.vspin = Math.max(sim.vspin, 140);
   }
+  if (sim.model.id === "ion") sim.vx -= Math.sign(rx) * falloff * dt * 1500;
+  if (sim.model.id === "plane" && ry > 0) sim.vy -= 1400 * dt * falloff;
   const couple = clamp(12 * falloff * sim.model.wind.gustGain * dt, 0, 0.55);
   const excess = Math.max(0, sp - 110), liftUp = 0.19 * sp + 0.00024 * excess * excess;
   sim.vx += (vxp * 0.34 - sim.vx) * couple;
@@ -379,8 +409,16 @@ function replay(kind) {
   sim.fallT = sim.model.fall.dur * (0.95 + Math.random() * 0.1);
   sim.fallSide = Math.random() < 0.5 ? -1 : 1;
   sim.vx = 0; sim.vy = 0; sim.omega = 0; sim.vrx = 0; sim.vry = 0; sim.vspin = 0; sim.samaraTarget = null;
-  if (sim.model.mode === "samara") sim.ry = 0;
-  stepFall(0.001);
+  sim.ry = 0;
+  if (sim.model.mode === "guest") {
+    sim.regime = "wind";
+    sim.x = 0; sim.y = -DROP_H; sim.rx = 0; sim.angle = 0;
+    launch(sim, sim.model.id, sim.fallSide, maxAmpX());
+    contact = 1;
+  } else {
+    stepFall(0.001);
+    sim.vx = sim.vy = sim.omega = sim.vspin = 0;
+  }
   renderLeaf();
   startLoop();
 }
@@ -431,7 +469,7 @@ function sync() {
   if (!vis) { pause(); return; }
   if (sim.wasVisible) return;
   sim.wasVisible = true;
-  if (FRAME.calm()) { applyModel(pickModel()); settleNow(); return; }
+  if (FRAME.calm() || (typeof uipOpeningAnimation !== "undefined" && !uipOpeningAnimation)) { applyModel(pickModel()); settleNow(); return; }
   replay();
 }
 
@@ -442,6 +480,7 @@ const api = {
   replay,
   gust,
   state: () => ({ active: sim.active, regime: sim.regime, kind: sim.model.id, x: sim.x, y: sim.y }),
+  guests,
   species: MODELS.map(m => m.id)
 };
 

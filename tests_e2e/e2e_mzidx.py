@@ -87,7 +87,8 @@ try:
         def new_session():
             pg.click("#newrun"); pg.wait_for_selector("#resetdlg [data-reset=files]", timeout=10000); pg.click("#resetdlg [data-reset=files]")
             ok = False
-            for _ in range(60):
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
                 try:
                     if pg.evaluate(LIST, "files") == [] and pg.evaluate(LIST, "idx") == []: ok = True; break
                 except Exception: pass                     # the page is reloading
