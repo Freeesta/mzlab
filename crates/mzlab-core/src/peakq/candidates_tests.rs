@@ -73,7 +73,7 @@ fn a_spike_on_a_zero_baseline_is_refused() {
 }
 
 #[test]
-fn a_peak_on_a_zero_baseline_has_no_sn_and_is_kept() {
+fn a_peak_on_a_zero_baseline_is_kept_with_a_finite_sn() {
     let rt = grid();
     let y: Vec<f64> = gauss(&rt, 1.5, 0.04, 900.0)
         .iter()
@@ -81,9 +81,15 @@ fn a_peak_on_a_zero_baseline_has_no_sn_and_is_kept() {
         .collect();
     let c = run(&rt, &y);
     assert_eq!(c.found.len(), 1, "{c:?}");
+    assert!(c.noise > 0.0 && c.found[0].sn.unwrap() > 10.0, "{c:?}");
+}
+
+#[test]
+fn a_trace_without_change_has_no_noise_and_no_sn() {
+    let rt = grid();
+    let c = run(&rt, &vec![7.0; 400]);
     assert_eq!(c.noise, 0.0);
-    assert!(c.found[0].sn.is_none());
-    assert!(c.to_json(&rt).contains("\"sn\":null"));
+    assert!(c.to_json(&rt).contains("\"noise\":0,"));
 }
 
 #[test]

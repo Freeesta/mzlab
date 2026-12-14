@@ -14,7 +14,8 @@ usage: mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
   TRACE.csv    two columns, RT (min, ascending) and intensity; - = the standard input
   --set        min_sn (3: height over the local baseline / noise of the raw trace), min_points (5: points from edge to edge),
                max_gap (3: a step inside the peak longer than this many median steps is an acquisition gap)
-  rule         CWT peaks with the default settings of the engine on the whole trace; noise = 1.4826 MAD of the first differences / sqrt 2;
+  rule         CWT peaks with the default settings of the engine on the whole trace; noise = 1.4826 MAD of the first differences / sqrt 2
+               (their mean deviation x 1.2533 when the MAD is 0, a counting trace of zeros);
                baseline = the line between the means of 3 raw points at each edge; a candidate needs S/N >= min_sn (sn null when the noise
                is 0), 2 or more contiguous scans at half height (one is a spike), min_points and no gap. A peak with one scan above half
                height cannot be told from a spike: it is refused as spike

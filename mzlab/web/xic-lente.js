@@ -226,7 +226,7 @@
   function showChosen(p, m) {
     if (!UIP.xicLens || p._exp) return;
     const s = ST.get(p);
-    if (s && cur === p && (s.m === m || (want && want.m === m))) return;            // the lens of the hover already shows it: a click keeps it as it is
+    if (s && cur === p && (s.m === m || (want && want.m === m))) { if (!s.sticky) { s.sticky = true; if (s.tr) paint(p, s); } return; }      // the lens of the hover already shows it: a click pins it as it is (no new request)
     const s2 = st(p); s2.ptr = null;
     open(p, m, true);
   }

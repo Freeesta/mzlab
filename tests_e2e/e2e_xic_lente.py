@@ -188,7 +188,7 @@ try:
 
         def narrow_peak():
             # a 0.05 min peak on a 20 min axis at 160 px: a visible peak (tall, filled as a candidate of the engine), round equidistant ticks, no "min" on them
-            r = pg.evaluate("""(async()=>{const n=4000,rt=[],y=[];for(let i=0;i<n;i++){const t=20*i/(n-1);rt.push(t);y.push(Math.exp(-(((t-14.3)/0.015)**2)/2)*1000+1+(i%7)*0.3)}
+            r = pg.evaluate("""(async()=>{const n=4000,rt=[],y=[];for(let i=0;i<n;i++){const t=20*i/(n-1);rt.push(t);const q=Math.sin(i*12.9898)*43758.5453;y.push(Math.exp(-(((t-14.3)/0.015)**2)/2)*1000+1+(q-Math.floor(q))*2)}
               const cs=(await QUALITA.candidates(rt,y,3,5)).candidates;
               const c=document.createElement('canvas');c.width=160;c.height=96;const g=c.getContext('2d');
               const d=XICDRAW.draw(g,160,96,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:null,label:true,cands:cs});
@@ -201,7 +201,7 @@ try:
         step("a 0.05 min peak on 20 min at 160 px is drawn as a tall filled peak; the axis has round equidistant ticks", narrow_peak)
         def spike():
             # #4766: a tiny autoscaled XIC whose top is one electronic spike: a plain line (no accent pixel, no apex label); the real small peak is the only fill
-            r = pg.evaluate("""(async()=>{const n=600,rt=[],y=[];for(let i=0;i<n;i++){const t=6*i/(n-1);rt.push(t);y.push(20+((i*7919)%13)+Math.exp(-(((t-4)/0.03)**2)/2)*60)}
+            r = pg.evaluate("""(async()=>{const n=600,rt=[],y=[];for(let i=0;i<n;i++){const t=6*i/(n-1);rt.push(t);const q=Math.sin(i*12.9898)*43758.5453;y.push(20+(q-Math.floor(q))*6+Math.exp(-(((t-4)/0.03)**2)/2)*60)}
               y[150]=900;const j=await QUALITA.candidates(rt,y,3,5),c=document.createElement('canvas');c.width=232;c.height=130;const g=c.getContext('2d'),txt=[],ft=g.fillText.bind(g);
               g.fillText=(s,x,yy,m)=>{txt.push(s);ft(s,x,yy,m)};
               const d=XICDRAW.draw(g,232,130,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:rt[150],label:true,cands:j.candidates,title:'m/z 1',max:'Max'});

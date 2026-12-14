@@ -73,6 +73,21 @@ fn end(y: &[f64], i: usize) -> f64 {
     (y[a..=b].iter().sum::<f64>() / (b - a + 1) as f64).max(0.0)
 }
 
+/// Noise sigma of the raw trace: `peaks::noise_level` (1.4826 MAD of the first differences / sqrt 2). When most differences are exactly zero
+/// (a counting trace of zeros and single ions, a flat stretch) the MAD is 0 and every two-scan bump would pass; the mean absolute deviation of
+/// the differences (x 1.2533 for a normal law) then stands in. 0 only for a trace with no change at all.
+fn noise_of(y: &[f64]) -> f64 {
+    let n = peaks::noise_level(y);
+    if n > 0.0 || y.len() < 4 {
+        return n;
+    }
+    let mut d: Vec<f64> = y.windows(2).map(|w| w[1] - w[0]).collect();
+    sortc::by(&mut d, |a, b| a.total_cmp(b));
+    let med = d[d.len() / 2];
+    let mad = d.iter().map(|v| (v - med).abs()).sum::<f64>() / d.len() as f64;
+    1.2533 * mad / std::f64::consts::SQRT_2
+}
+
 /// The median step between scans (min).
 fn median_step(rt: &[f64]) -> f64 {
     let mut d: Vec<f64> = rt.windows(2).map(|w| w[1] - w[0]).collect();
@@ -166,7 +181,7 @@ pub fn candidates(rt: &[f64], y: &[f64], p: CandParams) -> Candidates {
         out.state = "short";
         return out;
     }
-    out.noise = peaks::noise_level(y);
+    out.noise = noise_of(y);
     let step = median_step(rt);
     for pk in peaks::detect_peaks(rt, y, peaks::Params::default()) {
         match judge(rt, y, pk.lo, pk.hi, out.noise, step, &p) {

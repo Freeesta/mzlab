@@ -135,7 +135,7 @@ const XICDRAW = (() => {
   /** @param {number} v the intensity as «1.2E5» */
   const sci = v => v >= 1000 ? v.toExponential(1).replace("e+", "E") : String(Math.round(v * 10) / 10);
   /** max: the word before the top of the scale ("Max"), empty = none; cands: the candidates of the whole trace (null: not known yet, or a trace no method judges: a line only);
-   * note: one short line of evidence under the title (pinned lens), drawn in the top margin, so the plot keeps its size.
+   * note: one short line of evidence under the title (pinned or focused lens only: the plot gives it 12 px, a hover keeps the full plot).
    * @typedef {{ line: string, ink: string, muted: string, accent: string, scanRt?: number | null, label?: boolean, win?: number[] | null, title?: string, max?: string, cands?: Cand[] | null, note?: string }} Look */
   /**
    * @param {CanvasRenderingContext2D} g (already scaled to css px) @param {number} w @param {number} h css size
@@ -144,7 +144,7 @@ const XICDRAW = (() => {
    * the labelled apex (the highest point when no candidate) and the labelled candidate
    */
   function draw(g, w, h, t, o) {
-    const L = 6, R = 6, Tp = o.title ? 26 : 12, Bt = 14, pw = w - L - R, ph = h - Tp - Bt, base = Tp + ph;
+    const L = 6, R = 6, Tp = o.title ? (o.note ? 38 : 26) : 12, Bt = 14, pw = w - L - R, ph = h - Tp - Bt, base = Tp + ph;
     if (o.win) t = windowOf(t, o.win[0], o.win[1]);
     const n = t.rt.length;
     g.clearRect(0, 0, w, h); g.font = "10px sans-serif"; g.textBaseline = "alphabetic";
@@ -173,7 +173,7 @@ const XICDRAW = (() => {
     trace(g, t, X, Y, base, pw, o.ink);
     const shown = cands(g, t, o.cands, X, Y, o.accent);
     if (nl && !o.title) { g.fillStyle = o.muted; g.textAlign = "left"; g.font = "9px sans-serif"; g.fillText(nl, L, 9); g.font = "10px sans-serif"; }
-    if (o.note && o.title) { g.fillStyle = o.muted; g.textAlign = "left"; g.font = "9px sans-serif"; g.fillText(o.note, L, 23, pw); g.font = "10px sans-serif"; }
+    if (o.note && o.title) { g.fillStyle = o.muted; g.textAlign = "left"; g.font = "9px sans-serif"; g.fillText(o.note, L, 25, pw); g.font = "10px sans-serif"; }
     const pick = labelled(shown, o.scanRt);
     let b = apex(t); if (pick) { b = 0; for (let i = 1; i < n; i++) if (Math.abs(t.rt[i] - pick.apex) < Math.abs(t.rt[b] - pick.apex)) b = i; }
     const ax = X(t.rt[b]), ay = Y(t.y[b]);
