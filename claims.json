@@ -10,6 +10,17 @@
       "tests_e2e/e2e_hr_dda2.py"
     ]
   },
+  "DRAW-VARIABLE-LOOK": {
+    "branch": "claude/variable-bond-look",
+    "expires": 1797292795,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/drawing.md",
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/disegno-variabile.js",
+      "tests_e2e/e2e_variable_bond.py"
+    ]
+  },
   "INT-ORIGINAL": {
     "branch": "codex/int-original",
     "checkout": "6c197b813715418c8b31a4e765f5aa9b",
