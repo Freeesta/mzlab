@@ -151,6 +151,7 @@
   },
   "UI-SPECTRUM-LIST": {
     "branch": "codex/ui-spectrum-list",
+    "checkout": "404a2b797f564189b7ac318fed622982",
     "expires": 1797369728,
     "owner": "Codex",
     "paths": [
