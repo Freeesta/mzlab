@@ -1,6 +1,7 @@
 {
   "CSV-FORMULA-SAFE": {
     "branch": "claude/csv-formula-safe",
+    "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
     "expires": 1797298862,
     "owner": "Claude",
     "paths": [
