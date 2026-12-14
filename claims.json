@@ -21,6 +21,14 @@
       "tools/tipi/moduli.json"
     ]
   },
+  "MZML-STANDARD-AUDIT": {
+    "branch": "claude/mzml-standard-audit",
+    "expires": 1797292758,
+    "owner": "Claude",
+    "paths": [
+      "docs/studies/MZML_STANDARD_AUDIT.md"
+    ]
+  },
   "MZML-WRAPPED": {
     "branch": "claude/mzml-wrapped",
     "checkout": "ff322320227f435da4e357cb9f600227",
