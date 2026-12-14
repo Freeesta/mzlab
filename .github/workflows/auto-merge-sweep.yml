@@ -29,13 +29,15 @@ jobs:
     steps:
       - name: Turn on auto-merge and report stuck PRs
         run: |
-          set -u
+          set -euo pipefail
           # 4827 is the agent mailbox: never merged
-          gh pr list --state open --limit 100 --json number,isDraft,mergeable,autoMergeRequest \
-            --jq '.[] | select(.number != 4827) | [.number, .isDraft, .mergeable, (.autoMergeRequest != null)] | @tsv' |
-          while IFS=$'\t' read -r n draft mergeable auto; do
+          gh pr list --state open --limit 1000 --json number,isDraft,mergeable,mergeStateStatus,autoMergeRequest \
+            --jq '.[] | select(.number != 4827) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null)] | @tsv' |
+          while IFS=$'\t' read -r n draft mergeable state auto; do
             if [ "$draft" = true ]; then echo "- #$n draft: skipped" >> "$GITHUB_STEP_SUMMARY"; continue; fi
             if [ "$mergeable" = CONFLICTING ]; then echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"; fi
+            # A merge made with GITHUB_TOKEN starts no push workflows (tests, Pages): never merge a clean PR here
+            if [ "$state" = CLEAN ] && [ "$auto" = false ]; then echo "- #$n is clean but has no auto-merge: merge it with a user token" >> "$GITHUB_STEP_SUMMARY"; continue; fi
             if [ "$auto" = false ]; then
               if gh pr merge "$n" --auto --squash >/dev/null 2>&1; then
                 echo "- #$n auto-merge turned on" >> "$GITHUB_STEP_SUMMARY"
