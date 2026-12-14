@@ -65,5 +65,38 @@
       "tests_e2e/e2e_lista_casella.py",
       "tests_e2e/e2e_numpress_modulo.py"
     ]
+  },
+  "PARAM-OPTIMIZE-SITE": {
+    "branch": "claude/param-optimize-site",
+    "expires": 1797267776,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-cli/src/estimate_cmd.rs",
+      "crates/mzlab-cli/src/estimate_opt.rs",
+      "crates/mzlab-cli/src/estimate_opt_out.rs",
+      "crates/mzlab-cli/src/estimate_opt_score.rs",
+      "crates/mzlab-cli/src/estimate_opt_tests.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-desktop/src/feat_estimate.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/tests/estimate_opt.rs",
+      "crates/mzlab-feat-wasm/src/estimate_opt_js.rs",
+      "crates/mzlab-feat-wasm/src/lib.rs",
+      "crates/mzlab-feat/src/estimate_opt/mod.rs",
+      "crates/mzlab-feat/src/estimate_opt/out.rs",
+      "crates/mzlab-feat/src/estimate_opt/score.rs",
+      "crates/mzlab-feat/src/estimate_opt/tests.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "docs/agenti/data-map-feature-table.md",
+      "docs/agenti/estimate.md",
+      "mzlab/web/lang/contesto/maps.json",
+      "mzlab/web/lang/en/maps.js",
+      "mzlab/web/mappa-tabella-run.js",
+      "mzlab/web/mappa-tabella-varianti.js",
+      "tests_e2e/e2e_mappa_varianti.py",
+      "tools/tipi/moduli.json"
+    ]
   }
 }
