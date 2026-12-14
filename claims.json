@@ -1,4 +1,12 @@
 {
+  "AUTO-MERGE-SWEEP": {
+    "branch": "claude/auto-merge-sweep",
+    "expires": 1797298960,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/auto-merge-sweep.yml"
+    ]
+  },
   "CSV-FORMULA-SAFE": {
     "branch": "claude/csv-formula-safe",
     "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
