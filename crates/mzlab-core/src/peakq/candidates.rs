@@ -115,7 +115,7 @@ fn judge(
     let span = (rt[hi] - rt[lo]).max(1e-12);
     let line = |j: usize| b0 + (b1 - b0) * (rt[j] - rt[lo]) / span;
     let height = y[apex] - line(apex);
-    if !(height > 0.0) {
+    if height.is_nan() || height <= 0.0 {
         return Err((apex, "baseline"));
     }
     let sn = (noise > 0.0).then(|| height / noise);
@@ -190,8 +190,8 @@ pub fn candidates(rt: &[f64], y: &[f64], p: CandParams) -> Candidates {
             Err(e) => out.refused.push(e),
         }
     }
-    out.found.sort_by_key(|c| c.apex);
-    out.refused.sort_by_key(|e| e.0);
+    crate::sortc::slice_by_key(&mut out.found, |c| c.apex);
+    crate::sortc::slice_by_key(&mut out.refused, |e| e.0);
     out
 }
 
