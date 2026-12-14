@@ -62,6 +62,7 @@ I18N.add("en", {
   "update.error.http": "The website did not answer as expected. Nothing was changed.",
   "update.error.manifest": "The update list is not valid. Nothing was changed.",
   "update.error.hash": "A downloaded file is damaged. Nothing was changed.",
+  "update.error.signature": "The update list is not signed by mzLab. Nothing was changed.",
   "update.error.io": "The update could not be saved on this computer. Nothing was changed.",
   "update.error.newapp": "This update needs a newer version of the desktop app. Nothing was changed.",
   "workflow.err.invalidFormat": "Invalid or unrecognized .mzflow format.",

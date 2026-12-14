@@ -608,6 +608,22 @@ jobs:
           assert not bad, f"manifest differs from the site: {bad[:5]}"
           print(f"manifest ok: {len(m['files'])} files")
           PY
+      # SEC-WEB-MANIFEST-SIGN: the updater key signs the manifest (static/manifest.json.sig, outside the manifest); an app with the public key compiled in
+      # refuses an unsigned or wrongly signed manifest (crates/mzlab-desktop/src/update_sign.rs). The key is only in this step's environment.
+      - name: Sign the manifest for the desktop app
+        env:
+          TAURI_CLI: "2.12.3"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning::no updater key in this repository: the manifest is not signed, and apps with the key compiled in will not take this web part"
+            exit 0
+          fi
+          python3 tools/ci_tool.py tauri-cli --version "$TAURI_CLI"
+          cargo tauri signer sign site/static/manifest.json > /dev/null
+          test -s site/static/manifest.json.sig
       # the user documentation (docs/manual/) beside the program, at /docs/; outside the manifest, so the offline copy and the app updater never carry it
       - name: Build the documentation
         run: python3 tools/build_manual.py --out site/docs
