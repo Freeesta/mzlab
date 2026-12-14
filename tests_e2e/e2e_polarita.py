@@ -33,6 +33,7 @@ try:
             assert sign.get_attribute("aria-label") == label
             pg.mouse.move(1, 1)  # Test keyboard focus independently of hover on a row that can redraw.
             row.locator(".fl-x").focus()
+            frames(pg, 2)  # Let focus scrolling finish before testing the keyboard tooltip.
             pg.keyboard.press("Shift+Tab")
             assert row.locator("input[data-k]").evaluate("e => e === document.activeElement")
             pg.wait_for_function("s => !document.querySelector('#qtip').hidden && document.querySelector('#qtip').textContent.includes(s)", arg=label, timeout=4000)
