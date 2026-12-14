@@ -46,7 +46,7 @@ def stand_in(tmp_path):
         "import sys, struct\n"
         "a = [x for x in sys.argv[1:] if not x.startswith('--')]\n"
         "src, out = a[0], a[1]\n"
-        f"open({str(tmp_path / 'calls.txt')!r}, 'a').write(src.rsplit('/', 1)[-1] + ' ' + ' '.join(x for x in sys.argv[1:] if x.startswith('--')) + '\\n')\n"
+        f"open({str(tmp_path / 'calls.txt')!r}, 'a').write(src.replace(chr(92), '/').rsplit('/', 1)[-1] + ' ' + ' '.join(x for x in sys.argv[1:] if x.startswith('--')) + '\\n')\n"
         "t = open(src, encoding='utf-8').read()\n"
         "n = t.count('END IONS') or t.count('\\n//')\n"
         "h = b'MZLB' + struct.pack('<HHIIQII', 2, 1, n, 5, 2 * n, 0, 0) + struct.pack('<I', 0)\n"

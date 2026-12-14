@@ -1,6 +1,6 @@
 //! The instrument configuration of the header against the PSI schema: the terms of a param group come before the userParams, and the component list
 //! holds a source, an analyzer and a detector, in that order, whatever the maker's reader gave. The structure is asserted without `xmllint`, the
-//! schema run (`tests_xsd::validate`) only where it can run.
+//! schema run (`tests_xsd::validate`) needs `xmllint` and the schemas (`MZLAB_XSD_OFFLINE=1` skips it on purpose).
 use super::tests_index::indexed_header;
 use super::tests_xsd::validate;
 use crate::mzmlwrite::Header;

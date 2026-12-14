@@ -14,7 +14,9 @@ pub const HELP: &str = "mzlab-cli search: what a typed text is compatible with, 
 usage: mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...] [--out PATH]
 
   TEXT            a number (18, 63.0441), a formula (C6H12O6, C9H8O4-H, C9H8O4 [M-H]-), a jump (m/z 305.1, rt 4.2, 4.2 min), a feature ID
-                  (feature 12, #12) or a name of the built-in contaminant lists (3 letters at least, with scans=1 or --table)
+                  (feature 12, #12), a name of the built-in contaminant lists (3 letters at least, with scans=1 or --table) or a calculation:
+                  two masses (400.1 400.1023, 305.1 - 261.1), a window (5 ppm 400), R 400 0.01, 10 ng/mL caffeine in nM, dilute 1 mg/mL to
+                  10 ng/mL in 1 mL, CF2 series 412.9664, kmd CF2 412.9664
   --table FILE    a feature table, a JSON array of {id, mz, rt} (or {\"features\": [...]}): its features that fit are listed
   --set res=hr|lr   the resolution of the files; unset: a number with three decimals or more is high resolution, the rest is
   --set scans=1     files with scans are open: the XIC rows are offered (default 0)
@@ -28,6 +30,9 @@ usage: mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...] [--out PATH]
 
 The answer is {schema \"search/1\", text, kind, hr, groups: [{id, title_key, rows: [{kind, label_key, values, detail_key, action: {verb, args}}]}],
 ion, needs, params}: compatibilities with their error, never an identification. Exit 0 with an answer (groups may be empty), 2 for an empty TEXT.";
+
+/// The compound catalogue of the pages: a conversion that names a compound (`10 ng/mL caffeine in nM`) takes its formula there.
+const CATALOGUE: &str = include_str!("../../../mzlab/web/molecules/catalogue.csv");
 
 /// The two lists of the request from the built-in contaminant lists: the ions (`contam`) and the names (`names`).
 fn lists() -> (Value, Value) {
@@ -129,7 +134,8 @@ pub(crate) fn request(args: Vec<String>) -> Result<Option<(String, Option<PathBu
         .put("text", text(&t))
         .extend(o)
         .put("contam", contam)
-        .put("names", names);
+        .put("names", names)
+        .put("catalogue", text(CATALOGUE));
     Ok(Some((write(&req.done()), out)))
 }
 

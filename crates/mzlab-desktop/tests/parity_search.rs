@@ -7,7 +7,44 @@ use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
 
-/// Thirty requests: numbers, jumps, formulas, ions, names and feature IDs, with and without a table, at both resolutions, and broken ones.
+/// Calculations: two masses, windows, resolving power, conversions, dilutions and series (text, resolution, with a table).
+fn calc_cases() -> Vec<(&'static str, Value, bool)> {
+    vec![
+        ("400.1 400.1023", Value::Null, false),
+        ("ppm 400.1023 400.1", Value::Null, false),
+        ("305.1234 - 261.1336", Value::Null, false),
+        ("305.1234 261.1336", json!(false), false),
+        ("250.8-251.5", Value::Null, false),
+        ("5 ppm 400", Value::Null, false),
+        ("400 5 ppm", Value::Null, false),
+        ("0.002 Da 400", Value::Null, false),
+        ("3 mDa 300", Value::Null, false),
+        ("R 400 0.01", Value::Null, false),
+        ("R 70000 400", Value::Null, false),
+        ("10 ng/mL caffeine in nM", Value::Null, false),
+        ("10 ng/mL 1,3,7-trimethylxanthine to nM", Value::Null, false),
+        ("10 ppb C8H10N4O2 to µM", Value::Null, false),
+        ("1 mM C6H12O6 in mg/mL", Value::Null, false),
+        ("10 ng/mL unobtainium in nM", Value::Null, false),
+        ("1 ppb in ug/L", Value::Null, false),
+        ("2 ppt in g/L", Value::Null, false),
+        ("min to s", Value::Null, false),
+        ("Da to mDa", Value::Null, false),
+        ("dilute 1 mg/mL to 10 ng/mL in 1 mL", Value::Null, false),
+        (
+            "dilute 1 mg/mL to 10 ng/mL in 1 mL in 3 steps",
+            Value::Null,
+            false,
+        ),
+        ("5 µL/min 2.1 mm", Value::Null, false),
+        ("CF2 series 412.9664", Value::Null, true),
+        ("412.9664 +CF2", json!(true), true),
+        ("C2H4O series", Value::Null, false),
+        ("kmd CF2 412.9664", Value::Null, false),
+    ]
+}
+
+/// Over fifty requests: numbers, jumps, formulas, ions, names and feature IDs, with and without a table, at both resolutions, and broken ones.
 fn bodies() -> Vec<String> {
     let contam = json!([{"name": "Solvent cluster A", "adduct": "[M+H]+", "mz": 120.5012, "pol": 1},
         {"name": "Plasticizer B", "adduct": "[M+Na]+", "mz": 301.1404, "pol": 1}, {"name": "Acid C", "adduct": "[M-H]-", "mz": 255.2330, "pol": -1},
@@ -17,8 +54,10 @@ fn bodies() -> Vec<String> {
         {"name": "Tributyl phosphate", "formula": "C12H27O4P", "adduct": "[M+H]+"}]);
     let table = json!([{"id": "1", "mz": 181.0707, "rt": 2.0}, {"id": "2", "mz": 203.0526, "rt": 2.05}, {"id": 3, "mz": 301.1405, "rt": 7.4},
         {"id": "4", "mz": 412.25, "rt": 1.5}, {"id": "5", "mz": 18.034, "rt": 0.6}]);
+    let catalogue = "id;name;synonyms;molecular_formula;charge;monoisotopic_mass;smiles;inchikey;adducts;collections;classes;cas;pubchem_cid;notes;origin;catalog\n\
+        ik:RYYVLZVUVIJVGH-UHFFFAOYSA-N;caffeine;1,3,7-trimethylxanthine;C8H10N4O2;;194.080376;CN1C=NC2=C1C(=O)N(C(=O)N2C)C;RYYVLZVUVIJVGH-UHFFFAOYSA-N;[M+H]+|[M+Na]+|[M+NH4]+;;group:pharmaceutical;;2519;;catalog;hrms\n";
     let page = |text: &str, hr: Value, with_table: bool| {
-        let mut b = json!({"text": text, "hr": hr, "pol": "+", "scans": true, "rt_range": [0.2, 30.0], "contam": contam, "names": names});
+        let mut b = json!({"text": text, "hr": hr, "pol": "+", "scans": true, "rt_range": [0.2, 30.0], "contam": contam, "names": names, "catalogue": catalogue});
         if with_table {
             b["table"] = table.clone();
         }
@@ -58,8 +97,13 @@ fn bodies() -> Vec<String> {
     ] {
         v.push(page(t, hr, tb));
     }
+    for (t, hr, tb) in calc_cases() {
+        v.push(page(t, hr, tb));
+    }
     // the page asks first without the lists, then with the one the engine names; a negative-only session and bad requests
     v.push(json!({"text": "18"}).to_string());
+    v.push(json!({"text": "305.1234 261.1336"}).to_string());
+    v.push(json!({"text": "10 ng/mL caffeine in nM", "contam": []}).to_string());
     v.push(json!({"text": "phthalate", "scans": true}).to_string());
     v.push(json!({"text": "C6H12O6", "pol": "-", "hr": true, "scans": false}).to_string());
     v.push(json!({"text": "18", "tol_ppm": 0, "contam": []}).to_string());

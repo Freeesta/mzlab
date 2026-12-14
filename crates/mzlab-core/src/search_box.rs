@@ -2,10 +2,13 @@
 //! label, the values to show (already written with their decimals) and one action verb (`xic`, `go_rt`, `profile`, `open_tab`, `link`), never HTML.
 //! The page, the app and `mzlab-cli search` send the same request and get the same bytes; the tolerances are request parameters, echoed in `params`.
 
+mod calc;
+mod convert;
 mod formula;
 mod names;
 pub mod read;
 mod row;
+mod series;
 
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
@@ -43,6 +46,8 @@ pub struct Req<'a> {
     pub table: Option<&'a [Value]>,
     pub contam: Option<&'a [Value]>,
     pub names: Option<&'a [Value]>,
+    /// The compound catalogue as CSV text (name, synonyms, formula): only asked for when a conversion names a compound.
+    pub catalogue: Option<&'a str>,
     pub tol: Tol,
 }
 
@@ -234,13 +239,9 @@ fn shift_text(a: &Value) -> String {
     format!("{km}{}{zs}", signed(f(a, "shift").unwrap_or(0.0), 4))
 }
 
-/// A number: the losses, adduct shifts and contaminants it is compatible with (`mz-match/1`), then the jumps, then the table.
+/// The rows of the losses, adduct shifts and contaminants a number is compatible with (`mz-match/1`), the «more» row included.
 #[inline(never)]
-fn for_number(q: &Req, x: f64, hr: bool, out: &mut Answer) -> Result<()> {
-    let Some(contam) = q.contam else {
-        out.needs.push("contam");
-        return Ok(());
-    };
+pub(super) fn compat_rows(q: &Req, x: f64, hr: bool, contam: &[Value]) -> Result<Vec<String>> {
     let items: Vec<&Value> = contam.iter().filter(|c| f(c, "mz").is_some()).collect();
     let cat = catalog("")?;
     let r = parse(crate::search::match_number(&match_body(q, x, hr, &cat, &items))?.as_bytes())?;
@@ -291,6 +292,17 @@ fn for_number(q: &Req, x: f64, hr: bool, out: &mut Answer) -> Result<()> {
                 .act("", "open_tab", &lists),
         );
     }
+    Ok(rows)
+}
+
+/// A number: the losses, adduct shifts and contaminants it is compatible with (`mz-match/1`), then the jumps, then the table.
+#[inline(never)]
+fn for_number(q: &Req, x: f64, hr: bool, out: &mut Answer) -> Result<()> {
+    let Some(contam) = q.contam else {
+        out.needs.push("contam");
+        return Ok(());
+    };
+    let rows = compat_rows(q, x, hr, contam)?;
     if !rows.is_empty() {
         out.groups.push(("compat", "pal.res.compat", rows));
     }
@@ -335,6 +347,7 @@ pub fn request(r: &Value) -> Result<Req<'_>> {
         table: arr(r, "table")?,
         contam: arr(r, "contam")?,
         names: arr(r, "names")?,
+        catalogue: r.get("catalogue").and_then(Value::str),
         tol: Tol {
             mda: tol(r, "tol_mda", 3.0)?,
             ppm: tol(r, "tol_ppm", 5.0)?,
@@ -349,8 +362,13 @@ fn f64_at(v: &Value, i: usize) -> Option<f64> {
 }
 
 /// The groups of a request, in the order the search box shows them.
-#[inline(never)]
 pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
+    answer_with::<true>(q)
+}
+
+/// `CALC` off: the same answer without the calculations (`calc`, `convert`, `series`), which the `.wasm` of the search box leaves to its `calc` module.
+#[inline(never)]
+fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
     let kind = read::classify(&q.text);
     let mut out = Answer {
         hr: q.hr_files.unwrap_or(true),
@@ -362,6 +380,9 @@ pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
     if let Some(id) = read::feature_id(&q.text) {
         out.groups = table_rows(q, out.hr, &Ask::Id(id), "");
         return Ok((Kind::Word, out));
+    }
+    if CALC && calc::answer(q, &mut out)? {
+        return Ok((Kind::Calc, out));
     }
     match kind {
         Kind::Number => {
@@ -383,16 +404,32 @@ pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
         }
         Kind::Word => names::for_word(q, &mut out)?,
         Kind::Formula => formula::for_formula(q, &mut out),
-        Kind::Empty => {}
+        Kind::Empty | Kind::Calc => {}
     }
     Ok((kind, out))
 }
 
 /// The `search/1` JSON of a request.
 pub fn route(req: &str) -> Result<String> {
+    route_with::<true>(req)
+}
+
+/// What the light module answers to a text that is a calculation: the page asks the `calc` module (`route`) instead.
+pub const DELEGATE_CALC: &str = "{\"schema\":\"search/1\",\"delegate\":\"calc\"}";
+
+/// `route` for the `.wasm` module of the search box, without the calculations: a text with their shape gets `DELEGATE_CALC`.
+pub fn route_light(req: &str) -> Result<String> {
+    route_with::<false>(req)
+}
+
+#[inline(never)]
+fn route_with<const CALC: bool>(req: &str) -> Result<String> {
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
-    let (kind, a) = answer(&q)?;
+    if !CALC && calc::looks_like(&q.text) {
+        return Ok(DELEGATE_CALC.to_string());
+    }
+    let (kind, a) = answer_with::<CALC>(&q)?;
     let mut o = Out::default();
     o.raw("{\"schema\":\"search/1\",\"text\":")
         .str(&q.text)
@@ -443,5 +480,7 @@ pub fn route(req: &str) -> Result<String> {
     Ok(o.0)
 }
 
+#[cfg(test)]
+mod calc_tests;
 #[cfg(test)]
 mod tests;

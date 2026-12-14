@@ -412,6 +412,7 @@ fn answer(r: &Request, f: &Fit) -> String {
         ",\"source\":\"spacing\""
     });
     kn(&mut o, ",\"median_step_da\":", f.step, 5);
+    kn(&mut o, ",\"fwhm_da\":", f.fwhm, 5);
     o.raw("},\"params\":[");
     params_json(&mut o, p, &r.given);
     let rel = |y: f64| if f.factor > 0.0 { y / f.factor } else { 0.0 };

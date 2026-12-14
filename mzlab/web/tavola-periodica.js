@@ -13,6 +13,7 @@
 /** @typedef {{ z: number, symbol: string, name: string, class: string, mono: number | null, avg: number | null, mono_only: boolean, m2_rel: number | null, isotopes: TavIso[] }} TavEl */
 /** @typedef {{ key: string, code: string, name: string }} TavClass */
 /** @typedef {{ n: Record<string, number>, z: number, mass?: number, rest?: Record<string, number>, peaks: { mz: number, abundance_pct: number }[] }} TavPattern */
+/** @typedef {{ why: () => string, go: (d: TavPattern, formula: string, adduct: string) => unknown }} TavSpec */
 window.TAVOLA = (() => {
   // Class colours: Okabe-Ito hues mixed into the panel colour (so the ink keeps its contrast in light, dark and high contrast), a 4 px
   // bar of the pure hue and a fine, faint pattern (one per class, nothing else on the cell): colour is never the only signal (WCAG 1.4.1).
@@ -54,7 +55,7 @@ ${classCss}
 .pt-cls{color:var(--muted)}.pt-key[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
 .pt-key:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .pt-fx{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0;font-size:calc(11px*var(--tz,1))}.pt-fx>*{min-height:24px;font:inherit;font-size:calc(11px*var(--tz,1))}
-.pt-fx #pt-f{flex:1 1 180px;min-width:120px}.pt-fx #pt-mass{width:90px}
+.pt-fx #pt-f{flex:1 1 180px;min-width:120px}.pt-fx #pt-mass{width:90px}.pt-fx #pt-spec[aria-disabled=true]{opacity:.45;cursor:default}
 .pt-fb[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
 .pt-c.in{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.pt-c.in b{text-decoration:underline}.pt-c.in .pt-m{display:none}
 .pt-c.in::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
@@ -121,15 +122,20 @@ ${classCss}
   }
   /** «Build a formula»: while it is on a click adds an atom (Shift + click, Backspace or Delete takes one away) and the card is the pattern of the
    * formula, asked of the engine. `home` puts the element card back. Without the engine's `pattern` there is no row and it stays off.
-   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void }} arg */
-  function builder({ root, t, pattern, read, tiles, box, home }) {
+   * `spec` (optional): «On spectrum» sends the pattern shown to the spectrum panel; `why` is the reason it cannot ("" = it can).
+   * @param {{ root: HTMLElement, t: TavText, pattern?: (formula: string, ion: string, mass: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, tiles: NodeListOf<HTMLElement>, box: HTMLElement, home: () => void, spec?: TavSpec }} arg */
+  function builder({ root, t, pattern, read, tiles, box, home, spec }) {
+    const sb = /** @type {HTMLButtonElement | null} */ (root.querySelector("#pt-spec"));
+    /** @type {{ d: TavPattern, mol: string, adduct: string } | null} */ let shown = null;
+    // grey with its reason until a pattern is shown and a spectrum is open
+    const state = () => { if (!sb || !spec) return; const why = shown ? spec.why() : t("tbl.pt.spec.empty"); sb.setAttribute("aria-disabled", String(!!why)); sb.title = why || t("tbl.pt.spec.tip"); };
     const fb = /** @type {HTMLElement | null} */ (root.querySelector("#pt-fb")), fi = /** @type {HTMLInputElement} */ (root.querySelector("#pt-f")), fm = /** @type {HTMLInputElement} */ (root.querySelector("#pt-mass")), fa = /** @type {HTMLSelectElement} */ (root.querySelector("#pt-ion"));
     let picked = false, building = false, ask = 0, /** @type {number | undefined} */ timer;
     const none = () => `<div class="pt-cls">${EH(t("tbl.pt.pat.none"))}</div>`;
     const draw = async () => {
       const f = fi.value.trim(), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
       tiles.forEach(c => c.classList.toggle("in", used.has(c.dataset.s || "")));
-      let html = none();
+      let html = none(); shown = null;
       // an adduct written after the formula (C9H8O4 [M-H]-, C6H12O6+Na) is read as the search box reads it and wins over the ion list
       if (f && pattern) try {
         const ion = read ? await read(f) : null;
@@ -138,17 +144,19 @@ ${classCss}
         const auto = !ion && !picked && [...fa.options].some(o => o.value === defaultAdduct(f));
         if (auto) fa.value = defaultAdduct(f);
         const mol = ion ? ion.formula : f;
-        html = patternView(await pattern(mol, fa.value, fm.value.trim().replace(",", ".")), t, mol, fa.value, auto && fa.value === "[M]+");
+        const d = await pattern(mol, fa.value, fm.value.trim().replace(",", "."));
+        html = patternView(d, t, mol, fa.value, auto && fa.value === "[M]+"); shown = { d, mol, adduct: fa.value };
       } catch (e) { html = `<div>${EH(/** @type {Error} */ (e).message)}</div>`; }
-      if (my === ask && building) box.innerHTML = html;
+      if (my === ask && building) { box.innerHTML = html; state(); }
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(draw, 200); };
     const setBuild = (/** @type {boolean} */ on) => {
       if (!fb || building === on) return;
       building = on; fb.setAttribute("aria-pressed", String(on)); box.setAttribute("aria-label", t(on ? "tbl.pt.bar" : "tbl.pt.info"));
       root.querySelectorAll(".pt-c.pin").forEach(x => x.classList.remove("pin"));
-      if (on) draw(); else { ask++; tiles.forEach(c => c.classList.remove("in")); home(); }
+      if (on) draw(); else { ask++; shown = null; state(); tiles.forEach(c => c.classList.remove("in")); home(); }
     };
+    if (sb && spec) { state(); sb.onclick = () => { if (shown && !spec.why()) spec.go(shown.d, shown.mol, shown.adduct); }; }
     if (fb) {
       fb.onclick = () => setBuild(!building);
       fi.oninput = () => { setBuild(true); later(); }; fm.oninput = later; fa.onchange = () => { picked = true; if (building) draw(); };
@@ -156,8 +164,8 @@ ${classCss}
     }
     return { on: () => building, atom: (/** @type {HTMLElement} */ c, /** @type {number} */ d) => { fi.value = bump(fi.value, /** @type {string} */ (c.dataset.s), d); draw(); } };
   }
-  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null> }} arg */
-  function create({ data, t, ions, ask, read }) {
+  /** @param {{ data: { classes: TavClass[], elements: TavEl[] }, t: (key: string, params?: Record<string, unknown>) => string, ions?: string[], ask?: (url: string) => Promise<TavPattern>, read?: (text: string) => Promise<{ formula: string, adduct: string } | null>, spec?: TavSpec }} arg */
+  function create({ data, t, ions, ask, read, spec }) {
     const enc = encodeURIComponent, pattern = ask && ((/** @type {string} */ f, /** @type {string} */ ad, /** @type {string} */ mass) => ask(`api/ion_pattern?f=${enc(f)}&adduct=${enc(ad)}${mass ? "&mass=" + enc(mass) : ""}`));
     if (!styled) { styled = true; const s = document.createElement("style"); s.id = "tavola-css"; s.textContent = CSS; document.head.appendChild(s); }
     const elements = data.elements, classes = data.classes;
@@ -196,7 +204,7 @@ ${classCss}
         `<input id="pt-f" autocomplete="off" spellcheck="false" aria-label="${EH(t("tbl.pt.formula"))}" placeholder="${EH(t("tbl.pt.formula.ph"))}">` +
         `<select id="pt-ion" aria-label="${EH(t("tbl.pt.ion"))}">${(ions || []).map(n => `<option>${EH(n)}</option>`).join("")}</select>` +
         `<input id="pt-mass" inputmode="decimal" autocomplete="off" aria-label="${EH(t("tbl.pt.mass"))}" placeholder="${EH(t("tbl.pt.mass"))}" title="${EH(t("tbl.pt.mass.tip"))}">` +
-        `<button type="button" id="pt-fc">${EH(t("tbl.pt.clear"))}</button></div>`;
+        `<button type="button" id="pt-fc">${EH(t("tbl.pt.clear"))}</button>` + (spec ? `<button type="button" id="pt-spec" aria-disabled="true">${EH(t("tbl.pt.spec"))}</button>` : "") + `</div>`;
       const legend = `<div class="pt-leg" role="group" aria-label="${EH(t("tbl.pt.legend"))}">${keys}</div>${build}`;
       // Data sources (kept here, not shown in the page): see crates/mzlab-core/src/periodic.rs. Hovering or focusing an element shows its card
       // (click or Enter pins it); the elements of the formulas are boxed with the accent colour.
@@ -206,7 +214,7 @@ ${classCss}
       /** @type {string | null | undefined} */ let pinned = null; const box = /** @type {HTMLElement} */ (root.querySelector("#pt-info")), grid = /** @type {HTMLElement} */ (root.querySelector(".pt"));
       /** @type {NodeListOf<HTMLElement>} */
       const tiles = root.querySelectorAll(".pt-c"), at = new Map([...tiles].map(c => [`${c.dataset.r},${c.dataset.c}`, c]));
-      const fx = builder({ root, t, pattern, read, tiles, box, home: () => { pinned = null; box.innerHTML = info(EL.C); } });
+      const fx = builder({ root, t, pattern, read, tiles, box, spec, home: () => { pinned = null; box.innerHTML = info(EL.C); } });
       tiles.forEach(c => {
         c.onmouseenter = c.onfocus = () => { if (!pinned && !fx.on()) box.innerHTML = info(EL[/** @type {string} */ (c.dataset.s)]); };
         c.onclick = ev => { if (fx.on()) { fx.atom(c, ev.shiftKey ? -1 : 1); return; }

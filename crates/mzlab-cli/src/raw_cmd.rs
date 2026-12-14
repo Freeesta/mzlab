@@ -24,16 +24,19 @@ pub const INFO_HELP: &str = "mzlab-cli raw info: what kind of data a file holds 
 per sample polarity, RT, scans per MS level, scan types, mass range, and on probed scans the m/z grid, the ion quantum and the spectrum-type label
 against the data (warn.raw.labelMismatch when they differ); `provenance` names the program, files, parameters and automatic choices.
 
-usage: mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]
+usage: mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic [--scan apex|K|@RT]] [--dry-run] [--out PATH]
 
   FILE        an mzML, or any file the app reads (raw scans of any format, not only Thermo .raw); several files give one entry each, in order
   --sample ID one sample of a file with several (.wiff); default the first; an id the file does not have: exit 5
   --probe N   scans looked at for the grid, the quantum and the spectrum type, equally spaced over the lowest MS level (default 64, at most 4096)
   --offset-ion MZ[@RT] measure the m/z offset on this known ion (near RT min): `mass_offset` carries the evidence; default not measured
   --tic       only the TIC each file declares (raw-tic/1), without an index or a hash: a Thermo .raw from its scan index and events alone
+  --scan W    with --tic, also one scan of each file (`scan`: the early_scan/1 head, `mz`, `intensity`), still without an index: apex (the first
+              highest point of the TIC), K (number in the index) or @RT (nearest in the trace, minutes); a .raw reads that scan alone
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
   --out PATH  write there instead of the standard output
-exit 0 answered, 1 a file could not be read (its entry has `error`, the others are answered), 2 usage, 4 a file is missing, 5 unknown sample";
+exit 0 answered, 1 a file could not be read (its entry has `error`, the others are answered), 2 usage (also a --scan the file does not have),
+4 a file is missing, 5 unknown sample";
 
 /// The parsed question of `raw info`.
 pub(crate) struct Ask {
@@ -66,6 +69,9 @@ fn ask_of(p: &Parsed) -> std::result::Result<Ask, String> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
         return Err("raw info needs a file".into());
+    }
+    if p.get("--scan").is_some() && !p.flag("--tic") {
+        return Err("--scan goes with --tic".into());
     }
     let max = mzlab_core::rawinfo::PROBE_MAX;
     let probe = match p.get("--probe") {
@@ -372,7 +378,7 @@ pub fn info_run(args: Vec<String>) -> Outcome {
     let command = command_of("info", &args);
     let p = match extract::parse(
         args,
-        &["--sample", "--probe", "--offset-ion", "--out"],
+        &["--sample", "--probe", "--offset-ion", "--scan", "--out"],
         &["--dry-run", "--tic"],
     ) {
         Ok(Some(p)) => p,
