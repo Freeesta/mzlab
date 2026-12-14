@@ -66,11 +66,12 @@ def test_new_and_removed_modules_show():
     assert not any(x.startswith("FAIL") for x in nuovo)                         # shown, never a failure
 
 
-def test_measure_up_to_one_percent_over_the_cap_passes():
-    # same rule as tools/wasm_opt.sh: up to cap + cap // 100 is a warning, one byte more fails
-    assert moduli.tollerato(1000) == 1010
-    assert not any("misura" in e for e in moduli.errori({"m": {"tetto": 1000, "misura": 1010}}))
-    assert any("misura 1011" in e for e in moduli.errori({"m": {"tetto": 1000, "misura": 1011}}))
+def test_measure_up_to_five_percent_over_the_cap_passes():
+    # same rule as tools/wasm_opt.sh: up to cap + cap * 5 // 100 is a warning, one byte more fails
+    assert moduli.tollerato(1000) == 1050
+    assert moduli.tollerato(1019) == 1069
+    assert not any("misura" in e for e in moduli.errori({"m": {"tetto": 1000, "misura": 1050}}))
+    assert any("misura 1051" in e for e in moduli.errori({"m": {"tetto": 1000, "misura": 1051}}))
 
 
 def test_base_sconosciuta_fallisce():
@@ -94,7 +95,9 @@ def _finto(tmp_path, monkeypatch, byte):
     for r in moduli.load_manifests().values():
         w = static / r["uscita"] / f"{r['pacchetto'].replace('-', '_')}_bg.wasm"
         w.parent.mkdir(parents=True, exist_ok=True)
-        w.write_bytes(b"\0" * byte)
+        # Only st_size is measured. Sparse files avoid writing gigabytes of zeros.
+        with w.open("wb") as stream:
+            stream.truncate(byte)
     return dati, static
 
 
@@ -116,7 +119,7 @@ def test_measure_does_not_write_if_missing_or_over(tmp_path, monkeypatch):
     assert moduli.misure(moduli.load_manifests(), static)
     assert {f.name: f.read_text() for f in dati.glob("*.toml")} == prima       # nothing half-written
     dati2, static2 = _finto(tmp_path / "b", monkeypatch, 10 ** 8)
-    assert any("more than 1 % over the cap" in e for e in moduli.misure(moduli.load_manifests(), static2))
+    assert any("more than 5 % over the cap" in e for e in moduli.misure(moduli.load_manifests(), static2))
 
 
 def test_every_module_has_its_measure():

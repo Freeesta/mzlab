@@ -49,6 +49,20 @@ try:
             finally:
                 c.close()
         step("⌥Tab is left to the browser", option_tab_not_taken)
+        def key_tip(q, sel, expected):
+            q.hover(sel)
+            wait_for_js(q, f"document.querySelector('{sel}').matches(':hover') && !document.getElementById('qtip').hidden", 4000)
+            assert q.locator("#qtip kbd").all_text_contents() == [expected], q.inner_text("#qtip")
+            q.keyboard.press("Escape")
+            assert q.is_hidden("#qtip")
+        def mac_tips():
+            c, q = page_mac(CHROME)
+            try:
+                key_tip(q, "#drop", "⌘O")
+                key_tip(q, '#nav [data-v="draw"]', "⌥2")
+            finally:
+                c.close()
+        step("Mac shortcuts on the file picker and Drawing", mac_tips)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         pnl = lambda t: f"E.panels.filter(q => q.type === '{t}')"
@@ -66,6 +80,24 @@ try:
             if AXE: v = pg.evaluate(RUN, "#scorc"); assert not v, v
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#scorc[open]')")
         step("? opens the panel generated from the registry (axe clean), Esc closes it", panel_lists_registry)
+        def tips():
+            pg.bring_to_front()
+            ready(pg)
+            wait_for_js(pg, "E.panels.length >= 2 && E.panels.every(p => p._a) && !document.getElementById('fnext').disabled")
+            pg.mouse.move(2, 2)
+            frames(pg, 3)
+            mac = pg.evaluate("/Mac|iPhone|iPad/.test(navigator.platform)")
+            pg.focus("#fnext")
+            pg.keyboard.press("Shift")
+            pg.focus("#sb-toggle")
+            pg.wait_for_selector("#qtip kbd:visible", timeout=3500)
+            assert pg.inner_text("#qtip kbd") == ("⇧H" if mac else "Shift+H")
+            pg.keyboard.press("Escape")
+            key_tip(pg, "#fnext", "⌥→" if mac else "Alt+→")
+            key_tip(pg, "#sb-toggle", "⇧H" if mac else "Shift+H")
+            pg.evaluate("E.panels[0].cv.focus()")
+            key_tip(pg, '[data-a="max"]', "F")
+        step("live hints on global and focused chart controls", tips)
         def nothing_in_a_field():
             pg.evaluate("(()=>{const i=document.createElement('input');i.id='tmpin';document.body.appendChild(i);i.focus()})()")
             before = n("spec") + n("xic")

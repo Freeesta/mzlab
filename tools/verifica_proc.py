@@ -45,3 +45,18 @@ def run_logged(cmd, log: Path, timeout: float, env, cwd, beat: float, t_zero: fl
                     return 124, True
                 if t_zero is not None:
                     print(f"[{time.time() - t_zero:5.0f} s] still running {log.stem} ({time.time() - t0:.0f} s of {timeout} s)", file=sys.stderr, flush=True)
+
+
+def prepare_feat(root: Path, log: Path, env, sh):
+    """Build the shared modules once, then seal the cache before starting any browser."""
+    for name, cmd, filename, timeout in (
+        ("build mzFinder", ["bash", "tools/build_feat_wasm.sh", "site/static"], "precompila_feat.log", 3600),
+        ("seal mzFinder", [sys.executable, str(root / "tools" / "build_site.py"), "--build-json"], "reseal.log", 300),
+    ):
+        rc, _, dt = sh(cmd, log / filename, timeout, env=env)
+        print(f"{name} before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)
+        if rc:
+            # A manifest alone would make the next run skip the failed step.
+            (root / "site/static/wasm-feat/manifest.json").unlink(missing_ok=True)
+            return name, "FAIL", dt, [f"see .verifica/log/{filename}"]
+    return None

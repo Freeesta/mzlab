@@ -85,4 +85,4 @@ def test_moved_folders_are_found_in_both_layouts(repo):
         _tocca(repo, novo)
         assert dp.percorso(old) == repo / novo and dp.percorso(novo) == repo / novo
     assert dp.percorso("esperimenti/loc_2026-10-22_x/manca.md") is None
-    assert dp.percorso("coordinamento/CODA.md") is None
+    assert dp.percorso("coordinamento/absent.md") is None

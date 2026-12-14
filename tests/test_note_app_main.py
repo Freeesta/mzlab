@@ -77,7 +77,7 @@ def test_plan_builds_only_when_the_app_changed():
     assert n.plan("workflow_dispatch", a, a) == (True, "started by hand")
     assert n.plan("schedule", a, "none")[0] and n.plan("schedule", a, "garbage")[0]
     assert n.plan("schedule", a, a) == (False, "the published build is this commit")
-    assert not n.plan("schedule", a, b, diff=lambda *_: ["docs/coda/CODA.md", "tests/test_x.py"])[0]
+    assert not n.plan("schedule", a, b, diff=lambda *_: ["docs/coda/BRIEF.md", "tests/test_x.py"])[0]
     for f in ("crates/mzlab-core/src/lib.rs", "mzlab/web/app.js", "Cargo.lock", ".github/workflows/desktop.yml", "docs/download-app.md"):
         assert n.plan("push", a, b, diff=lambda *_, f=f: ["README.md", f])[0], f
     # git cannot compare (a commit gone after a force push, a shallow clone): build

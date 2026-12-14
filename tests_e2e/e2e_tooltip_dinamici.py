@@ -66,6 +66,17 @@ for lang in ("en",):
                 try: wait_for_js(pg, "!document.getElementById('qtip').hidden", 3000)
                 except Exception: pg.mouse.move(2, 2); return None
                 v = pg.evaluate(RENDER); pg.mouse.move(2, 2); return v
+            # The shortcut follows the live binding. Keep the description and accessible name unchanged.
+            control = pg.locator("#sb-toggle")
+            name = control.get_attribute("aria-label")
+            first = hover("#sb-toggle", 0)
+            assert first and first["lines"] <= MAX_LINES and first["ch"] <= MAX_CH
+            assert control.get_attribute("aria-label") == name
+            pg.evaluate("window.oldKey = AZIONI.get('app.pannelli').shortcut; AZIONI.get('app.pannelli').shortcut = null")
+            try:
+                assert hover("#sb-toggle", 0) and not pg.locator("#qtip kbd").count()
+            finally:
+                pg.evaluate("AZIONI.get('app.pannelli').shortcut = window.oldKey")
             for sel, n in todo:
                 v = hover(sel, n)
                 if v: seen[(lang, v["txt"])] = v

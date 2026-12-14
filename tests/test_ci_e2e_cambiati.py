@@ -159,3 +159,63 @@ def test_agent_tools_do_not_expand_browser_selection():
     assert not ci.pick(paths)[0]
     assert ci.pick(paths | {"mzlab/web/explore.js"})[0] == ci.pick({"mzlab/web/explore.js"})[0]
     assert ci.pick({"tools/rabbit.py.extra"})[0]
+
+
+def test_signature_includes_base_image_selection_tree_and_modes():
+    tree = b"100644 blob ab\tapp.js\0"
+    sig = ci.fingerprint(tree, "main", ["a"], "image")
+    for path in (b"README.md", b"AGENTS.md", b"CLAUDE.md", b"CONTRIBUTING.md"):
+        assert ci.fingerprint(tree + b"100644 blob cd\t" + path + b"\0", "main", ["a"], "image") == sig
+    for extra in (b"120000 blob cd\tREADME.md", b"100644 blob cd\ttests/test_fixture.py",
+                  b"100644 blob cd\tdocs/schemi/a.json", b"100644 blob cd\ttools/build.py"):
+        assert ci.fingerprint(tree + extra, "main", ["a"], "image") != sig
+    assert ci.fingerprint(tree.replace(b"ab", b"ef"), "main", ["a"], "image") != sig
+    assert ci.fingerprint(tree, "other", ["a"], "image") != sig
+    assert ci.fingerprint(tree, "main", ["b"], "image") != sig
+    assert ci.fingerprint(tree, "main", ["a"], "new") != sig
+
+
+def test_reuse_requires_the_same_green_pr_and_an_executed_step(monkeypatch, tmp_path):
+    head = "b" * 40
+    out = tmp_path / "out"
+    for k, v in {"PR_NUMBER": "17", "GITHUB_EVENT_NAME": "pull_request", "ImageVersion": "ubuntu",
+                 "GITHUB_OUTPUT": str(out), "GITHUB_RUN_ATTEMPT": "1", "PREVIOUS_HEAD": head}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(ci.subprocess, "check_output", lambda *args: b"100644 blob aa\tfile.js\0")
+    run = dict(id=45, head_sha=head, event="pull_request", conclusion="success", pull_requests=[{"number": 17}],
+               created_at=ci.datetime.now(ci.timezone.utc).isoformat())
+    key = ci.fingerprint(b"100644 blob aa\tfile.js\0", "base", ["a"], "ubuntu")
+    step = dict(name="Verified Chromium tests " + key, conclusion="success")
+    job = dict(name="e2e changed files (chromium) 1/3", conclusion="success", steps=[step])
+    monkeypatch.setattr(ci, "api", lambda path: {"jobs": [job]} if "/jobs?" in path else {"workflow_runs": [run]})
+    assert ci.reuse("base", ["a"], "1/3")
+    assert not ci.reuse("base", ["a"], "2/3")
+    assert not ci.reuse("other", ["a"], "1/3")
+    for obj, field, bad in [(step, "conclusion", "skipped"), (run, "head_sha", "x"), (run, "pull_requests", []),
+                            (run, "created_at", "2020-01-01T00:00:00Z"), (job, "conclusion", "failure"), (run, "conclusion", "cancelled")]:
+        old = obj[field]
+        obj[field] = bad
+        assert not ci.reuse("base", ["a"], "1/3")
+        obj[field] = old
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    assert not ci.reuse("base", ["a"], "1/3")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    def offline(path):
+        raise subprocess.TimeoutExpired("gh", 12)
+    monkeypatch.setattr(ci, "api", offline)
+    assert not ci.reuse("base", ["a"], "1/3")
+
+
+def test_reuse_proof_requires_every_selected_result_to_be_ok(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    report = tmp_path / ".verifica/ultimo.md"
+    report.parent.mkdir()
+    args = ["--proof", "e2e_a,e2e_b"]
+    assert ci.main(args) == 0 and not out.exists()
+    for other in ("", "- SKIP e2e_b: no file", "- NOTO e2e_b", "- FAIL e2e_b", "- OK   e2e_a"):
+        report.write_text("- OK   e2e_a (3 s)\n" + other, encoding="utf-8")
+        assert ci.main(args) == 0 and not out.exists()
+    report.write_text("# Report\n- OK   e2e_b\n- OK   e2e_a (1 s)\n", encoding="utf-8")
+    assert ci.main(args) == 0 and out.read_text() == "verified=true\n"

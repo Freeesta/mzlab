@@ -1,6 +1,7 @@
 """The quick round of pytest: the test files that need no Rust build and take seconds (size caps, catalogues, inventories, the tools' own tests).
 `python3 tools/ci_quick_tests.py` prints them one per line; `--run` runs them (on every core when pytest-xdist is installed) and exits with pytest's code;
 `--run --docs` runs the documents' tests instead (the list of tools/ci_solo_doc.py, what a documents-only pull request runs).
+`--run --without-docs` leaves those files to the required rest-a shard on a documents-only PR.
 Used by the `quick tests` job of test.yml, which starts with the heavy jobs and stops the run of a pull request when one of these is red (the shards would
 end red for the same reason, 20 minutes and 60 runner-minutes later), and by tools/pre_pr.py, so the same reds show before a push.
 Derived from the sources: a file is quick when it does not call cargo (tools/ci_pytest_aree.py), is neither in tools/pytest_lenti.txt (5 s or more)
@@ -40,24 +41,32 @@ def files() -> list[str]:
     return out
 
 
-def command(docs: bool = False) -> list[str]:
+def command(docs: bool = False, *, without_docs: bool = False) -> list[str]:
     """pytest on the quick files (or on the documents' tests); one worker per core when pytest-xdist is there, a file kept in one worker as in the shards."""
     cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     if importlib.util.find_spec("xdist"):
         cmd += ["-n", "auto", "--dist", "loadfile"]
-    return cmd + ([f"tests/{t}.py" for t in ci_solo_doc.PYTEST] if docs else files())
+    document_files = [f"tests/{t}.py" for t in ci_solo_doc.PYTEST]
+    if docs and without_docs:
+        raise ValueError("Choose either --docs or --without-docs")
+    selected = document_files if docs else files()
+    if without_docs:
+        selected = [f for f in selected if f not in document_files]
+    if not selected:
+        raise ValueError("No test files selected")
+    return cmd + selected
 
 
-def run(docs: bool) -> int:
+def run(docs: bool, *, without_docs: bool = False) -> int:
     if not importlib.util.find_spec("pytest"):
         print('pytest is not installed: python3 -m pip install -e ".[test]" pytest-xdist', file=sys.stderr)
         return 1
     if not importlib.util.find_spec("xdist"):
         print("pytest-xdist is not installed: one process, a few minutes instead of one (python3 -m pip install pytest-xdist)", file=sys.stderr)
-    return subprocess.run(command(docs), cwd=ROOT).returncode
+    return subprocess.run(command(docs, without_docs=without_docs), cwd=ROOT).returncode
 
 
 if __name__ == "__main__":
     if "--run" in sys.argv[1:]:
-        sys.exit(run("--docs" in sys.argv[1:]))
+        sys.exit(run("--docs" in sys.argv[1:], without_docs="--without-docs" in sys.argv[1:]))
     print("\n".join(files()))

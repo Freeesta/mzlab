@@ -193,21 +193,12 @@ fn hash_file(p: &Path, sha1: bool) -> Result<(u64, String)> {
 /// same files: only the 128 KB of each `probe` are read. `None` sends the caller to read the members again. A member hashed without its SHA-1 gives an
 /// empty one, as `without_sha1` does: the index never uses it.
 pub(crate) fn known_prints(path: &Path) -> Result<Option<Vec<Fingerprint>>> {
-    let list = members(path)?;
-    let Some(pairs) = list
-        .iter()
-        .map(|(_, p)| known_pair(p))
-        .collect::<Option<Vec<_>>>()
-    else {
-        return Ok(None);
-    };
-    let mut fs = file_set(path)?;
-    let mut values = Vec::with_capacity(pairs.len());
-    for (m, (sha256, sha1)) in fs.members.iter_mut().zip(pairs) {
-        values.push((sha256, sha1.unwrap_or_default(), probe(&mut m.data, m.dim)?));
-    }
-    Ok(known_fingerprints(&mut fs, &values))
+    Snapshot::open(path)?.prints()
 }
+
+#[path = "flow_set_snapshot.rs"]
+mod snapshot;
+pub(crate) use snapshot::Snapshot;
 
 /// SHA-256 of the lone files `digest` has hashed, by path, size and modification time: the `.mzidx` build takes its source's hash from here instead of reading the file again.
 static HASHED: Mutex<Vec<Hashed>> = Mutex::new(Vec::new());

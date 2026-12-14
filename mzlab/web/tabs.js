@@ -123,7 +123,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
     const c = (!nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc)) || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
     const sp = addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
     // a data-dependent file: the MS2 scans sit to the right of the Full Scan
-    if (window.DDA && f0.dda && !nodi) DDA.make(c, sp);
+    if (window.DDA && DDA.trio(f0) && !nodi) DDA.make(c, sp);
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
