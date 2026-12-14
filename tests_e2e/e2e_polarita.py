@@ -31,13 +31,14 @@ try:
             sign = row.locator(".pol")
             label = {"+": "Positive ions", "−": "Negative ions"}[sign.text_content()]
             assert sign.get_attribute("aria-label") == label
-            sign.hover()
-            pg.wait_for_function("s => !document.querySelector('#qtip').hidden && document.querySelector('#qtip').textContent === s", arg=label, timeout=4000)
-            pg.keyboard.press("Escape")
+            pg.mouse.move(1, 1)  # Test keyboard focus independently of hover on a row that can redraw.
             row.locator(".fl-x").focus()
             pg.keyboard.press("Shift+Tab")
             assert row.locator("input[data-k]").evaluate("e => e === document.activeElement")
             pg.wait_for_function("s => !document.querySelector('#qtip').hidden && document.querySelector('#qtip').textContent.includes(s)", arg=label, timeout=4000)
+            pg.keyboard.press("Escape")
+            sign.hover()
+            pg.wait_for_function("s => !document.querySelector('#qtip').hidden && document.querySelector('#qtip').textContent === s", arg=label, timeout=4000)
             pg.keyboard.press("Escape")
         step("sidebar explains ion signs on hover and checkbox focus without assuming ESI", descriptions)
         def metadata():
