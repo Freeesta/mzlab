@@ -17,6 +17,7 @@ pub(crate) mod mcp;
 mod msn;
 mod peak;
 mod quant;
+mod report;
 pub(crate) mod verb_help;
 
 use crate::Outcome;
@@ -25,6 +26,7 @@ use crate::Outcome;
 const JSON_FLAG: &[&str] = &[
     "mcp",
     "licenses",
+    "report",
     "spectrum export",
     "flow run",
     "flow check",
