@@ -171,3 +171,29 @@ for (const [polarity, sign, numeric] of [["positive","+",1],["negative","-",-1]]
 }
 """
     subprocess.run(["node", "--input-type=module", "-e", code], cwd=Path(__file__).resolve().parents[1] / "mzlab/web", check=True)
+
+
+def test_same_file_ppm_change_blocks_stale_exports_and_reruns():
+    code = FIXTURE + r"""
+const plan = {steps: [{id: "features.gapfill", step: "features.gapfill"}]};
+const f = {hr:true, ppm:5}, p = {_a:{f},ft:{box:el(),F,S:{plan}}};
+const csv = "id,mz,rt\nM1,500,5\n";
+const dl = el();
+p.ft.box.querySelector = s => s === '[data-ft="marked"]' ? dl : el();
+let downloads = 0, runs = 0;
+URL.createObjectURL = () => { downloads++; return "blob:test"; };
+F.runners.web.run = async () => { runs++; return {table:new Uint8Array(), filesByKey}; };
+await marked(p, csv);
+assert.equal(F.findStep(plan,"quant.targets").params.da,0.0025);
+f.ppm = 10;
+dl.onclick();
+assert.equal(downloads,0);
+await trends(p);
+assert.equal(runs,1);
+assert.equal(p.ft.markedIds,undefined);
+await marked(p, csv);
+assert.equal(runs,2);
+for (const step of ["features.union","quant.targets"]) assert.equal(F.findStep(plan,step).params.da,0.005);
+assert.deepEqual(p.ft.markedIds,["T1"]);
+"""
+    subprocess.run(["node", "--input-type=module", "-e", code], cwd=Path(__file__).resolve().parents[1] / "mzlab/web", check=True)

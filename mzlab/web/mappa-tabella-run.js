@@ -153,8 +153,11 @@ export async function marked(/** @type {any} */ p) {
   if (!source || p._a.pda || (source.lv || 1) !== 1) return;
   const csv = markedCsv(p), polarity = source.polarity;
   if (!csv) return;
+  // HR widths scale with m/z. Snapshot the slope before awaiting the runner or digest.
+  const slope = () => G.HR && HR.isHr(source, 1) ? HR.tolDa(source, 1, 1) : null;
+  const initialSlope = slope();
   const valid = () => p._a?.f === source && !p._a.pda && (source.lv || 1) === 1 &&
-    source.polarity === polarity && markedCsv(p) === csv;
+    source.polarity === polarity && slope() === initialSlope && markedCsv(p) === csv;
   const opening = st(p).ft ? null : toggle(p);
   const z = st(p).ft; if (!z || z.busy) return;
   const ticket = z.markTicket = {};
