@@ -52,6 +52,19 @@
       "tests_e2e/e2e_ricerca_calcolo.py"
     ]
   },
+  "SEC-ATTRIBUTIO-FOLDER": {
+    "branch": "claude/attributio-folder",
+    "expires": 1797289217,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-desktop-pool.js",
+      "TP_Mine/js/52_attributio_banco.js",
+      "crates/mzlab-desktop/src/feat_attributio.rs",
+      "crates/mzlab-desktop/tests/feat_attributio.rs",
+      "docs/agenti/attributio-banco.md",
+      "flow/lazy/flow-review.js"
+    ]
+  },
   "UI-ADAPTIVE-HEADER": {
     "branch": "codex/ui-adaptive-header",
     "checkout": "c0be4627815041c58dbf7b9156797bf7",
