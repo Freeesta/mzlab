@@ -113,23 +113,6 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ]
   },
-  "SEARCH-HELP-ANSWERS": {
-    "branch": "claude/search-help-answers-4742",
-    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
-    "expires": 1797306903,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-bar.md",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js",
-      "mzlab/web/ricerca-aiuto.js",
-      "mzlab/web/ricerca.js",
-      "tests/test_search_help.py",
-      "tests_e2e/e2e_ricerca_aiuto.py",
-      "tools/tipi/pagina.json",
-      "tools/verifica.py"
-    ]
-  },
   "STAT-DENOMINATORS": {
     "branch": "claude/stat-denominators",
     "checkout": "e6882742e7c64ff694533d8008dcb630",
