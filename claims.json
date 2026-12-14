@@ -47,6 +47,14 @@
       "tools/manual_cli.py"
     ]
   },
+  "ISO-FIT-TABLE": {
+    "branch": "claude/iso-fit-table",
+    "expires": 1797265731,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs"
+    ]
+  },
   "NIGHT-DRAW-TESTS": {
     "branch": "claude/night-draw-tests",
     "checkout": "58726a4be2a64ef68851143cceae13ec",
