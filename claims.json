@@ -111,42 +111,6 @@
       "tests_e2e/e2e_lista_tocco.py"
     ]
   },
-  "UI-PANEL-VIEWS": {
-    "branch": "codex/ui-panel-views",
-    "checkout": "0329a343e50e4dc28d8bd59418413340",
-    "expires": 1797361514,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/azioni-barra.js",
-      "mzlab/web/canali-uv.js",
-      "mzlab/web/canali.css",
-      "mzlab/web/canali.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/contesto/ctl.json",
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/en/channels.js",
-      "mzlab/web/lang/en/ctl.js",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/panel-menu.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/pbar.js",
-      "mzlab/web/registro-serie.js",
-      "tests_e2e/e2e_canali.py",
-      "tests_e2e/e2e_canali_selettore.py",
-      "tests_e2e/e2e_panel_views.py",
-      "tests_e2e/e2e_pbar.py",
-      "tests_e2e/e2e_polarita.py",
-      "tests_e2e/e2e_registro.py",
-      "tests_e2e/e2e_sample_time.py"
-    ]
-  },
   "UI-SPECTRUM-LIST": {
     "branch": "codex/ui-spectrum-list",
     "checkout": "404a2b797f564189b7ac318fed622982",
