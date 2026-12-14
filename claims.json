@@ -43,6 +43,17 @@
       "docs/agenti/native-reading.md"
     ]
   },
+  "NIGHT-DRAW-TESTS": {
+    "branch": "claude/night-draw-tests",
+    "expires": 1797263964,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e6.py",
+      "tests_e2e/e2e_disegno_bersagli.py",
+      "tests_e2e/e2e_disegno_cerca.py",
+      "tests_e2e/e2e_draw_input.py"
+    ]
+  },
   "NIGHT-PANELS-MAP": {
     "branch": "claude/night-panels-map",
     "checkout": "6a5f9500d94f44c7be11fe1656a6dd59",
