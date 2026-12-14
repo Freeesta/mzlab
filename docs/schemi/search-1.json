@@ -144,6 +144,13 @@
       ],
       "description": "The m/z of the question (a number, a typed m/z, a formula ion); the page asks the open files where it is (`raw where`). Null otherwise."
     },
+    "mzs": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Only for a homologue series with scans open (`CF2 series 412.9664`): the m/z of its members; the page asks the open files where each one is (`raw where`). Absent for any other text."
+    },
     "ms2": {
       "type": "string",
       "description": "Only for a fragment text (`frag C7H7+`, `nl CO2`): the text rewritten with every formula as a number, the text `api/rawms2` op=find reads. Absent for any other text."

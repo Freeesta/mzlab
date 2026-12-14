@@ -65,6 +65,8 @@ pub struct Answer {
     pub mz: Option<f64>,
     /// A fragment text (`frag C7H7+`) rewritten for `op=find`, formulas as numbers.
     pub ms2: Option<String>,
+    /// The members of a homologue series (`CF2 series 412.9664`): the page asks the open files where each one is.
+    pub mzs: Option<Vec<f64>>,
 }
 
 fn f(v: &Value, k: &str) -> Option<f64> {
@@ -380,6 +382,7 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         ion: None,
         mz: None,
         ms2: None,
+        mzs: None,
     };
     if let Some(t) = frag::resolve_text(&q.text) {
         out.ms2 = Some(t);
@@ -469,9 +472,7 @@ fn route_with<const CALC: bool>(req: &str) -> Result<String> {
         Some(m) => o.num(m),
         None => o.raw("null"),
     };
-    if let Some(t) = &a.ms2 {
-        o.raw(",\"ms2\":").str(t);
-    }
+    o.raw(&row::optional(a.mzs.as_deref(), a.ms2.as_deref()));
     o.raw(",\"needs\":[").raw(
         &a.needs
             .iter()
