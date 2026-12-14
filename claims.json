@@ -46,6 +46,7 @@
   },
   "RUNORDER-CONFOUND": {
     "branch": "claude/runorder-confound",
+    "checkout": "e6882742e7c64ff694533d8008dcb630",
     "expires": 1797292298,
     "owner": "Claude",
     "paths": [
