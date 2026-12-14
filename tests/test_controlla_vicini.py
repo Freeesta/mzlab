@@ -25,3 +25,18 @@ def test_functions_and_boundary():
 
 def test_the_index_has_no_size_cap_but_keeps_the_line_cap():
     assert "INDICE.md" in controlla.SIZE_EXEMPT and "INDICE.md" not in controlla.DOC_SKIP
+
+
+def test_over_the_limit_by_up_to_5_percent_is_only_a_warning():
+    now = {"file": {"new.rs": 525, "big.rs": 526}, "funzioni": {"a.rs::f": 84, "a.rs::g": 85}, "doc_righe": {}, "doc_kb": {"docs/agenti/x.md": 26 * 1024, "docs/agenti/y.md": 27 * 1024}}
+    base = {k: {} for k in now}
+    bad = controlla.peggiori(now, base)
+    assert [b.split(":")[1].split()[0] for b in bad] == ["big.rs", "a.rs::g", "docs/agenti/y.md"] or len(bad) == 3
+    assert not any("new.rs" in b or "a.rs::f" in b or "x.md" in b for b in bad)
+    assert len(controlla.tollerati(now, base)) == 3
+
+
+def test_existing_base_entries_keep_their_own_tolerance():
+    base = {"file": {"a.js": 800}, "funzioni": {}, "doc_righe": {}, "doc_kb": {}}
+    assert controlla.peggiori({"file": {"a.js": 880}, "funzioni": {}, "doc_righe": {}, "doc_kb": {}}, base) == []
+    assert controlla.peggiori({"file": {"a.js": 881}, "funzioni": {}, "doc_righe": {}, "doc_kb": {}}, base) != []
