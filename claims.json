@@ -9,6 +9,30 @@
       "tools/agent_mail.py"
     ]
   },
+  "ISO-OVERLAY-MORE": {
+    "branch": "claude/iso-overlay-more",
+    "expires": 1797256861,
+    "owner": "Claude-iso",
+    "paths": [
+      "crates/mzlab-core/src/isofit.rs",
+      "crates/mzlab-core/src/isofit_json.rs",
+      "crates/mzlab-core/src/isofit_peaks.rs",
+      "crates/mzlab-core/src/isofit_tests.rs",
+      "docs/agenti/isotope-fit.md",
+      "docs/agenti/periodic-table.md",
+      "docs/schemi/iso-fit-1.json",
+      "mzlab/web/barra.js",
+      "mzlab/web/iso-overlay.js",
+      "mzlab/web/lang/en/more-xicbtn-zoom.js",
+      "mzlab/web/tables.js",
+      "mzlab/web/tavola-periodica.js",
+      "tests_e2e/e2e_hr_ppm.py",
+      "tests_e2e/e2e_iso_form.py",
+      "tests_e2e/e2e_iso_overlay.py",
+      "tests_e2e/e2e_tavola_formula.py",
+      "tools/moduli/isofit.toml"
+    ]
+  },
   "SEARCH-CALC-ANSWERS": {
     "branch": "claude/search-calc-4740",
     "checkout": "3c2bdb04053c45e69287c245e5a3eed6",
