@@ -87,6 +87,7 @@
   },
   "SEARCH-SETTINGS-FIND": {
     "branch": "claude/search-settings-find-4742",
+    "checkout": "5aa6061b488b4ec6a0dae962c0a3a4b6",
     "expires": 1797305734,
     "owner": "Claude",
     "paths": [
