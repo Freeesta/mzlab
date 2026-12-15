@@ -76,6 +76,9 @@
   // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
   addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
+  // «Reopen last session» above the Recent list (session-last.js): one click registers the files of the last run again
+  addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
+
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });
   window.QQQ_SAVE_MZML = window.MZLAB_SAVE_MZML;

@@ -237,7 +237,13 @@ impl State {
                 eng.lr_slot.clear();
                 eng.labs.clear();
                 eng.labs_sig = None;
-                self.store.lock().unwrap_or_else(|e| e.into_inner()).clear_scope(p)?;
+                {
+                    let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
+                    if p["keep"].as_bool() == Some(true) {
+                        self.keep_last_session(&mut st);                                       // a cold start: the files of the run that ends become the «last session»
+                    }
+                    st.clear_scope(p)?;
+                }
                 text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
             }
 

@@ -71,6 +71,9 @@ pub mod recent;
 #[cfg(test)]
 mod recent_tests;
 pub mod release;
+pub mod session_last;
+#[cfg(test)]
+mod session_last_tests;
 pub mod rpc;
 #[cfg(test)]
 mod rpc_idx_tests;
