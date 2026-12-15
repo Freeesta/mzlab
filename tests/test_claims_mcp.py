@@ -74,3 +74,8 @@ def test_timeout_is_a_tool_error_that_names_the_unknown_outcome(monkeypatch):
     monkeypatch.setattr(subprocess, "run", boom)
     text, bad = m.call("claims_accept", {"task": "T", "owner": "Claude"})
     assert bad and "Outcome unknown" in text and "claims_list" in text
+
+
+def test_nul_byte_in_an_argument_is_a_tool_error():
+    text, bad = m.call("claims_note", {"task": "T", "text": "a\x00b"})
+    assert bad and "NUL" in text

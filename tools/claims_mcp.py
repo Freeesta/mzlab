@@ -36,6 +36,8 @@ def call(name, args):
     if name not in TOOLS:
         return f"Unknown tool: {name}", True
     _, action, positional, schema = TOOLS[name]
+    if any(isinstance(v, str) and "\x00" in v for v in args.values()):
+        return "Arguments cannot contain NUL characters", True  # nothing ran
     for key in schema["required"]:
         if key == "task" and name in OPTIONAL_TASK:
             continue
