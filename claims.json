@@ -15,6 +15,7 @@
   },
   "CI-WASM-BALANCE": {
     "branch": "claude/ci-pages-balance",
+    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
     "created": 1797363168,
     "expires": 1797377568,
     "lease": 14400,
