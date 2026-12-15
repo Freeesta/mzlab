@@ -220,5 +220,5 @@ I18N.add("en", {
   "carry.why.previous_absent": "No peak in the file before the blank",
   "carry.why.previous_zero": "The file before the blank has area 0",
   "carry.why.blank_absent": "No peak in the blank",
-  "int.menu.sel": "Integrate selected range"
+  "int.menu.sel": "Integrate peaks in selection"
 });
