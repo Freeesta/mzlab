@@ -151,6 +151,36 @@
     ],
     "seen": 1797341688
   },
+  "SCIFORM-BUDGET": {
+    "branch": "claude/sci-form-budget-4808",
+    "created": 1797341948,
+    "expires": 1797356348,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "THIRD-PARTY-LICENSES.md",
+      "THIRD-PARTY-NOTICES.txt",
+      "crates/mzlab-chem/Cargo.toml",
+      "crates/mzlab-chem/src/eht.rs",
+      "crates/mzlab-chem/src/embed.rs",
+      "crates/mzlab-chem/src/xtb/aes.rs",
+      "crates/mzlab-chem/src/xtb/basis.rs",
+      "crates/mzlab-chem/src/xtb/mod.rs",
+      "crates/mzlab-chem/src/xtb/scc.rs",
+      "crates/mzlab-chem/tests/data/reactivity_cco.json",
+      "crates/mzlab-chem/tests/golden_reactivity.rs",
+      "crates/mzlab-chem/tests/parameters_gfn2.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "tests_e2e/e2e_chem_tempo.py",
+      "tools/build_feat_wasm.sh",
+      "tools/build_misura_ci.sh",
+      "tools/moduli/chem.toml",
+      "tools/third_party_notices.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797341948
+  },
   "STARTUP-CAP-GRACE": {
     "branch": "claude/startup-cap-tolerance",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
