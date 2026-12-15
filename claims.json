@@ -138,6 +138,7 @@
   },
   "WASM-SEARCH-CALC-CDYLIB": {
     "branch": "claude/search-wasm-split",
+    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
     "created": 1797358245,
     "expires": 1797372645,
     "lease": 14400,
