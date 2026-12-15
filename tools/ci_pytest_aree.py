@@ -190,8 +190,11 @@ class Constants:
             self.unknown.add(name.id)
 
     def lists_stay_whole(self, tree: ast.AST) -> None:
-        """A name bound to a list is read only when its single use is `*name` in a call: any other use (`.extend`, `+=`, an alias, a call) could change it."""
+        """A name bound to a list is read only when its single use is `*name` in a call: any other use (`.extend`, `+=`, an alias, a call) could change it. A list bound at module level stays unknown."""
         lists = {n for n, vals in self.values.items() if any(isinstance(v, tuple) for v in vals)}
+        for stmt in getattr(tree, "body", ()):      # another module can import a module-level list and extend it
+            if isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.List):
+                self.unknown.update(t.id for t in stmt.targets if isinstance(t, ast.Name))
         star = {id(c.value) for c in ast.walk(tree) if isinstance(c, ast.Starred)}
         for n in ast.walk(tree):
             if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in lists and id(n) not in star:
@@ -264,11 +267,17 @@ def literal_packages(elts: list[ast.expr], consts: Constants | None = None) -> s
 PREBUILD = {"build", "build_lane"}      # the functions of tools/ci_prebuilt.py that run cargo for the groups it lists
 
 
-def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set[str]]:
-    """How a source reaches the cargo helpers: (local name -> cargo_util helper, names of cargo_util itself, names of ci_prebuilt itself, local names of its building functions).
-    A call counts as a helper call only through these: a function of another module with the same name (`build(work, 8)`) is no helper."""
+def reexports(module: str) -> bool:
+    """A test helper or tool of the repository that imports cargo_util, so a name taken from it may be a cargo_util helper."""
+    return any("cargo_util" in read(f) for d in ("tests", "tools") if (f := ROOT / d / f"{module}.py").is_file())
+
+
+def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set[str], set[str]]:
+    """How a source reaches the cargo helpers: (local name -> cargo_util helper, names of cargo_util itself, names of ci_prebuilt itself, local names of its building functions,
+    local names that another module may re-export from cargo_util). A call counts as a helper call only through the first four: a function of another module
+    with the same name (`build(work, 8)`) is no helper. A call through the last set hides its packages, so the test stays unknown."""
     names: dict[str, str] = {}
-    util, prebuilt, prebuild = set(), set(), set()
+    util, prebuilt, prebuild, foreign = set(), set(), set(), set()
     for n in ast.walk(tree):
         if isinstance(n, ast.ImportFrom):
             last = (n.module or "").split(".")[-1]
@@ -278,11 +287,15 @@ def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set
                 elif last == "ci_prebuilt" and (a.name in PREBUILD or a.name == "*"):
                     prebuild.update(PREBUILD if a.name == "*" else {a.asname or a.name})
                 (util if a.name == "cargo_util" else prebuilt if a.name == "ci_prebuilt" else set()).add(a.asname or a.name)
+                if last not in ("cargo_util", "ci_prebuilt") and (reexports(last) if a.name in HELPERS_P or a.name in CLI_HELPERS else reexports(a.name)):
+                    foreign.add(a.asname or a.name)      # a helper (or a module) of a file that itself imports cargo_util
         elif isinstance(n, ast.Import):
             for a in n.names:
                 last = a.name.split(".")[-1]
                 (util if last == "cargo_util" else prebuilt if last == "ci_prebuilt" else set()).add(a.asname or a.name)      # `import tools.ci_prebuilt` is called as `tools.ci_prebuilt.build`
-    return names, util, prebuilt, prebuild
+                if last not in ("cargo_util", "ci_prebuilt") and reexports(last):
+                    foreign.add(a.asname or a.name)
+    return names, util, prebuilt, prebuild, foreign
 
 
 def packages_in(text: str) -> set[str] | None:
@@ -291,7 +304,7 @@ def packages_in(text: str) -> set[str] | None:
         tree = ast.parse(text)
     except SyntaxError:
         return None
-    consts, (aliases, mods, prebuilt, prebuild) = Constants(tree), helper_names(tree)
+    consts, (aliases, mods, prebuilt, prebuild, foreign) = Constants(tree), helper_names(tree)
     out: set[str] = set()
     looped = {id(n.iter) for n in ast.walk(tree) if isinstance(n, (ast.For, ast.comprehension))}      # `for x in ("cargo", "node")` lists tools, it runs nothing
     for n in ast.walk(tree):
@@ -301,19 +314,23 @@ def packages_in(text: str) -> set[str] | None:
                 return None                                   # builds the groups of tools/ci_prebuilt.py, not the packages named here
             if isinstance(f, ast.Name):
                 fn = aliases.get(f.id, "")
+                if not fn and f.id in foreign and (f.id in HELPERS_P or f.id in CLI_HELPERS):
+                    return None                               # a re-export of a cargo_util helper: its arguments are not readable here
             elif isinstance(f, ast.Attribute) and ast.unparse(f.value) in mods:
                 fn = f.attr
             else:
                 fn = ""
+                if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in foreign and (f.attr in HELPERS_P or f.attr in CLI_HELPERS):
+                    return None
             first = n.args[0] if n.args else None
             named = isinstance(first, ast.Constant) and first.value == "cargo" or isinstance(first, ast.Name) and "cargo" in (consts.get(first.id) or ())
-            if len(n.args) > 1 and named:      # `run("cargo", "test", "-p", ...)` or `run(tool, ...)` with `tool` bound to "cargo", not `which("cargo")`
+            if fn in CLI_HELPERS:                             # a recognised helper keeps its meaning whatever its first argument is
+                out.add("mzlab-cli")
+            elif len(n.args) > 1 and named:      # `run("cargo", "test", "-p", ...)` or `run(tool, ...)` with `tool` bound to "cargo", not `which("cargo")`
                 got = literal_packages(n.args, consts)
                 if got is None:
                     return None
                 out |= got
-            elif fn in CLI_HELPERS:
-                out.add("mzlab-cli")
             elif fn in HELPERS_P:
                 at = HELPERS_P[fn]
                 if at is None:
