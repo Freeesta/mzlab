@@ -1,6 +1,7 @@
 {
   "CLAIMS-MCP": {
     "branch": "claude/project-thread-1ra6e4",
+    "checkout": "8760a03c5a1146478c60d1809878c4ca",
     "created": 1797321293,
     "expires": 1797342893,
     "lease": 21600,
