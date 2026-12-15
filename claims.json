@@ -72,6 +72,7 @@
   },
   "RAW-SCANINFO-HEADER": {
     "branch": "ag/raw-scaninfo-header",
+    "checkout": "7d238308b386478f9ccc4050c1a6084b",
     "created": 1797347255,
     "expires": 1797361655,
     "lease": 14400,
