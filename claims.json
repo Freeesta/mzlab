@@ -255,6 +255,7 @@
   },
   "QUEUE-DRIFT-EXAMPLES": {
     "branch": "claude/queue-drift-strip-examples",
+    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
     "created": 1797373914,
     "expires": 1797381114,
     "lease": 7200,
