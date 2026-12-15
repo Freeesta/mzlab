@@ -56,8 +56,8 @@ try:
         step("a reload keeps the definitions and the values", reload)
         def hide():
             lib.show_table(pg); pg.wait_for_selector("[data-colhide]", timeout=15000)
-            btn = pg.query_selector("[data-colhide]:below(:text('Pump'))") or pg.query_selector("th:has-text('Pump') [data-colhide]")
-            assert btn and "Pump" in (btn.get_attribute("aria-label") or ""), "the × of the Pump header has a named label"
+            btn = pg.locator("#flist thead th:has-text('Pump') [data-colhide]")      # a locator: the table repaints, a handle would go stale
+            assert "Pump" in (btn.get_attribute("aria-label") or ""), "the × of the Pump header has a named label"
             btn.click()
             assert pg.evaluate("NB.sampleCols.on.length") == 1 and pg.evaluate("NB.sampleCols.custom.length") == 1, "hidden from the view, the definition stays"
             assert pg.evaluate("Object.keys(NB.sampleEx['X_t000min.mzML']).length") == 2, "the values stay"
