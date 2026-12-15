@@ -24,6 +24,18 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
+  "INT-BATCH-BRIDGE": {
+    "branch": "codex/int-batch-bridge",
+    "created": 1797319764,
+    "expires": 1797334164,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integrazioni-manuali.js",
+      "tests_e2e/e2e_integrazione_multi.py"
+    ],
+    "seen": 1797319764
+  },
   "INT-BATCH-PLAN": {
     "branch": "codex/int-batch-plan",
     "checkout": "5aad6f3165bb4157961f381bdc5ed628",
