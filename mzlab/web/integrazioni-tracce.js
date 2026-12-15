@@ -106,7 +106,7 @@ const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */
 function cell(r, c, col, uv) {
-  if (col === "sn_zone" && r[c(col)] === "") { const rec = recOf(r, c); if (rec && (rec.it.nz || noiseOf(rec.p, rec.it).noise)) return h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span>`; }
+  if (col === "sn_zone" && r[c(col)] === "") { const rec = recOf(r, c); if (rec && (rec.it.nz || noiseOf(rec.p, rec.it).noise)) return h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`; }
   if (col === "sn_zone" && r[c(col)] === "") return h`<button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`;
   const v = col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
   const shown = col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "baseline" ? BASES()[v] || v : col === "area" || col === "height" || col === "below" || col === "auto_area" ? sci(v) : v;
