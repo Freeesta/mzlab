@@ -22,7 +22,7 @@
   // Resolve only when shown. The action registry owns both readiness and platform formatting.
   const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
   // panel-bar buttons (data-a): the actions whose key they stand for, the first one that applies to the panel wins (stable ids, never the translated text)
-  const barKeys = new Map([["max", ["view.fullscreen"]], ["iauto", ["chrom.intAuto"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]]]);
+  const barKeys = new Map([["max", ["view.fullscreen"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]]]);
   // buttons of the main bar (data-cmd) that run an action with a key
   const cmdKeys = new Map([["report", "app.esporta"], ["xic", "data.xic"]]);
   function hint(/** @type {HTMLElement} */ t) {
@@ -33,7 +33,7 @@
       const a = id && AZIONI.get(id);
       if (!a || !a.shortcut) continue;
       const p = a.shortcut.where === "chart" ? AZIONI.panelOf(document.activeElement) : E.active;
-      if (a.shortcut.where === "chart" && !(p?.el.contains(t) || (p && t.closest("#pbar")))) continue;      // the shared bar (#pbar) is outside the panel but belongs to the focused one
+      if (a.shortcut.where === "chart" && !(p?.el.contains(t) || (p && p === E.active && t.closest("#pbar")))) continue;      // the shared bar (#pbar) is outside the panel but belongs to the active one
       if (!a.shortcut.mod && !a.shortcut.alt && AZIONI.inTextField(document.activeElement)) return;
       const c = { view: a.shortcut.where === "chart" ? p.type : S.view, p };
       if (AZIONI.shown(a, c) && AZIONI.ready(a, c)) return a.shortcut;
