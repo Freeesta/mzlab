@@ -128,3 +128,23 @@ fn draft_declared_length_over_budget_is_refused() {
         crate::mzmlarray::big_to_little(crate::numarray::Num::F64, true, &z, 1 << 40).unwrap_err();
     assert_eq!(e.key, crate::error::Error::memory_budget().key);
 }
+
+/// A draft array with no `arrayLength` of its own reads under the spectrum's `defaultArrayLength`.
+#[test]
+fn draft_zlib_array_uses_the_default_length() {
+    let n = 300_000usize;
+    let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    e.write_all(&bytes(&vec![0.0f64; n], true)).unwrap();
+    let z = b64(&e.finish().unwrap());
+    let arr = |acc: &str| {
+        format!(
+            r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000574"/><cvParam accession="{acc}"/><binary>{z}</binary></binaryDataArray>"#
+        )
+    };
+    let xml = format!(
+        r#"<mzML version="0.99.1"><run><spectrumList count="1"><spectrum index="0" id="scan=1" defaultArrayLength="{n}"><binaryDataArrayList>{}{}</binaryDataArrayList></spectrum></spectrumList></run></mzML>"#,
+        arr("MS:1000514"),
+        arr("MS:1000515")
+    );
+    assert_eq!(read(xml.as_bytes()).unwrap().spectra[0].mz.len(), n);
+}
