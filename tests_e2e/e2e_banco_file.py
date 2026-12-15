@@ -59,6 +59,25 @@ try:
             assert pg.evaluate("document.querySelector('#hri-body .fi-ph').title") != "" and "custom unreleased software tool 1.0.0" in t
             assert "RT 1.58–43.50 min" in t and "1234" in t
         step("empty serial left out, names capitalised (FTMS untouched), placeholder software with its tooltip, copy gives MSn", texts)
+        def params():
+            pairs = [{"name": "ion injection time", "value": "6.179229822009802", "unit": "millisecond"}, {"name": "opentfraw.agc_enabled", "value": "true"},
+                     {"name": "opentfraw.agc_target", "value": "1000000"}, {"name": "opentfraw.analyzer_temperature", "value": "33.04159000393"},
+                     {"name": "opentfraw.max_ion_time_ms", "value": "54"}, {"name": "opentfraw.scan_description", "value": "a long free text of the scan that has to wrap in the cell"}]
+            tab("hdr")
+            for w in (200, 320, 700):
+                pg.add_style_tag(content=f"#dfiles{{width:{w}px!important;min-width:{w}px!important}}")
+                pg.evaluate("p=>{document.querySelector('#hri-body').innerHTML=BFIL.paramsHtml(p)}", pairs); frames(pg, 2)
+                m = pg.evaluate("""() => { const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; };
+                  const b = document.querySelector('#hri-body'); return { rows: [...b.querySelectorAll('.hp-r')].map(r => r.innerText.replace(/\\n/g, ' | ')), over: b.scrollWidth - b.clientWidth,
+                    broken: [...b.querySelectorAll('.hp dd:not(.hp-t)')].filter(e => lines(e) > 1).map(e => e.textContent), nums: getComputedStyle(b.querySelector('.hp dd')).fontVariantNumeric }; }""")
+                assert not m["broken"] and m["over"] <= 1 and "tabular" in m["nums"], (w, m)
+            rows = " # ".join(m["rows"])
+            for t in ("Ion injection time", "6.18 ms", "AGC enabled", "AGC target", "1,000,000", "Analyzer temperature", "33.04 °C", "Max ion time", "54 ms"):
+                assert t in rows, (t, rows)
+            assert "opentfraw" not in rows and "6.1792" not in rows, rows
+            assert pg.evaluate("document.querySelector('.hp dd').title") == "6.179229822009802 millisecond", "the full value stays in the tooltip"
+            assert pg.evaluate("document.querySelectorAll('.hp dt')[1].title") == "opentfraw.agc_enabled", "the reader's key stays in the tooltip"
+        step("header parameters from 200 to 700 px: numbers never break, rounded with abbreviated units, names without the reader prefix, full text in the tooltip", params)
         def lst():
             tab("lst"); pg.wait_for_selector("#hri-list .r", timeout=15000)
             h = pg.inner_text("#sb-title"); n = pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.sr[0].x.length")

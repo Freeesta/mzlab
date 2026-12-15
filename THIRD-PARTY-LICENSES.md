@@ -32,7 +32,7 @@ mzLab (program code, logo and icons) is licensed under the MIT licence (`LICENSE
 
 The files in `mzlab/web/esempi/` (offered by «Try example files») are anonymous synthetic data, created for teaching: they do not come from real samples or instruments. They can be used, copied and modified freely (**CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/).
 
-One file is not synthetic: `GC-EI.mzML` (the GC example) is a cut of a public GC-MS run of linear hydrocarbons, Zenodo record DOI 10.5281/zenodo.8312045 (file `Hydrocarbons.qgd`), licence **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Changes: converted to mzML, cut to the window 14-28 min, scan spectra only, sample and method names removed. Credit the authors of the record when you reuse it.
+One file is not synthetic: `GC-EI.mzML` (the GC example) is a cut of a public GC-MS run of linear hydrocarbons, file `Hydrocarbons.qgd` of "Original dataset of the study entitled Effects of trabectedin on the hepatic metabolism of adult zebrafish Danio rerio" by Évila Damasceno (University of Aveiro), Zenodo, 2023, DOI 10.5281/zenodo.8312045, licence **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Changes: converted to mzML, cut to the window 14-28 min, scan spectra only, sample and method names removed. Credit the author when you reuse it (Damasceno, 2023, CC BY 4.0).
 
 ## In silico candidate package (PubChemLite)
 

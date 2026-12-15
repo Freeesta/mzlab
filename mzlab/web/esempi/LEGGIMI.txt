@@ -42,9 +42,9 @@ fragments (m/z 43, 57, 71, 85 ...) and a weak molecular ion. Good for the retent
 
   GC-EI.mzML            RT window 14-28 min of the run, "EI scan" spectra only (the SIM spectra of the original run are left out)
 
-  Source: Zenodo record 10.5281/zenodo.8312045 (file Hydrocarbons.qgd), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Source: "Original dataset of the study entitled Effects of trabectedin on the hepatic metabolism of adult zebrafish Danio rerio" by Évila Damasceno (University of Aveiro), Zenodo, 2023 (file Hydrocarbons.qgd), DOI 10.5281/zenodo.8312045, licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
   Changes: converted to mzML with mzLab, cut to the window above, sample name and method names removed (tools/crop_mzml.py, --filter-string "EI scan").
-  Credit the authors of the Zenodo record when you reuse this file.
+  Credit the author when you reuse this file (Damasceno, 2023, CC BY 4.0).
 
 The number before "min" in a file name is the treatment time in minutes and the number before "ppm" is the concentration: mzLab reads
 them by itself.

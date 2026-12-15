@@ -220,6 +220,7 @@ fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
 }
 
 mod rec;
+mod text;
 use rec::{finish, norm_key, Rec, K};
 
 // ---------------------------------------------------------------- the parser
@@ -300,7 +301,7 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             return;
         }
         let bytes = std::mem::take(&mut self.line);
-        let s = String::from_utf8_lossy(&bytes);
+        let s = text::decode_line(&bytes);
         let s = s.strip_suffix('\r').unwrap_or(&s);
         let s = s.trim_start_matches('\u{feff}');
         match self.fmt {

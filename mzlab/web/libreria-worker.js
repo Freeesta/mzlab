@@ -320,14 +320,16 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { ids, wIds, pending, byId } = await selection(m);
     if (!wIds.length && !pending) return { results: /** @type {LibHit[]} */ ([]), libs: 0, query: { mz: [], it: [] } };
     const w = await wasm(); if (!w) throw needWasm();
-    const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null);
+    const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50));
+      // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
     }
     out.sort((a, b) => b.ent - a.ent || b.cos - a.cos);
-    return { results: out.slice(0, 50), libs: ids.length, query: query || { mz: [], it: [] } };
+    return { results: out.slice(0, 50), massOnly, libs: ids.length, query: query || { mz: [], it: [] } };
   }
   async function runAnalogs(/** @type {LibMsg} */ m) {
     const { ids, wIds, pending, byId } = await selection(m);

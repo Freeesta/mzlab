@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sequence/1",
+  "title": "sequence/1: the table of a Thermo Xcalibur sequence file (.sld)",
+  "description": "One entry per row of the sequence. An unknown or empty value is absent, never null or 0. A part of the file that is not decoded is a `meta.notDecoded` warning with its place and, in `fields`, the count and SHA-1 of its bytes; a file cut inside the rows keeps the rows read and a `meta.truncated` warning.",
+  "type": "object",
+  "required": ["schema", "origin", "header", "table", "read", "rows", "warnings", "fields"],
+  "properties": {
+    "schema": { "const": "sequence/1" },
+    "origin": {
+      "type": "object",
+      "required": ["format", "version", "verified"],
+      "properties": {
+        "format": { "const": "thermo-sld" },
+        "version": { "type": "integer", "description": "The file version written at offset 36 (the same number as in a .raw)." },
+        "verified": { "type": "boolean", "description": "True for the versions whose rows were checked on files (63, 64, 66); the rest of the range 57 to 66 follows the same layout and is said in a warning." }
+      },
+      "additionalProperties": false
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "audit_start": { "$ref": "#/$defs/audit" },
+        "audit_end": { "$ref": "#/$defs/audit" },
+        "tag": { "type": "string" }
+      },
+      "required": ["audit_start", "audit_end"],
+      "additionalProperties": false
+    },
+    "table": {
+      "type": "object",
+      "required": ["field_names", "strings"],
+      "properties": {
+        "field_names": { "type": "array", "items": { "type": "string" }, "description": "The names of the five header fields of the table (Study, Client, Laboratory, Company, Phone)." },
+        "strings": {
+          "type": "array",
+          "description": "The non-empty ones of the sixteen strings of the table header, with their slot (0 to 15). Which slot is the plate type is not settled: the first slot holds it in the files seen.",
+          "items": { "type": "object", "required": ["slot", "text"], "properties": { "slot": { "type": "integer" }, "text": { "type": "string" } }, "additionalProperties": false }
+        }
+      },
+      "additionalProperties": false
+    },
+    "read": {
+      "type": "object",
+      "required": ["rows_declared", "rows_read"],
+      "properties": { "rows_declared": { "type": "integer" }, "rows_read": { "type": "integer" } },
+      "additionalProperties": false
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["row", "number"],
+        "properties": {
+          "row": { "type": "integer", "description": "The position in the table, from 1." },
+          "number": { "type": "integer", "description": "The row number written in the row; it is not always unique in a file." },
+          "vial": { "type": "string" },
+          "injection_volume": { "type": "number" },
+          "sample_weight": { "type": "number" },
+          "sample_volume": { "type": "number" },
+          "istd_amount": { "type": "number" },
+          "dilution": { "type": "number" },
+          "sample_id": { "type": "string" },
+          "comment": { "type": "string" },
+          "user_labels": { "type": "array", "items": { "type": "string" }, "description": "The five user labels; present when one of them is not empty." },
+          "instrument_method": { "type": "string" },
+          "processing_method": { "type": "string" },
+          "raw_file": { "type": "string" },
+          "data_folder": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "place"],
+        "properties": { "key": { "enum": ["meta.notDecoded", "meta.truncated"] }, "place": { "type": "string" } },
+        "additionalProperties": false
+      }
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["origin", "key", "value"],
+        "properties": { "origin": { "type": "string" }, "key": { "enum": ["undecoded bytes", "undecoded sha1"] }, "value": { "type": "string" } },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "audit": {
+      "type": "object",
+      "properties": { "time": { "type": "number", "description": "Seconds since 1970-01-01 UTC." }, "tag1": { "type": "string" }, "tag2": { "type": "string" } },
+      "additionalProperties": false
+    }
+  }
+}

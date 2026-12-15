@@ -23,11 +23,12 @@ try:
         def opened(head, bond):
             for _ in range(40):                                           # under load Ketcher may need a moment before the menu answers
                 pg.evaluate("document.querySelector('#ctx').hidden = true"); sel(bond); pg.evaluate(OPEN)
-                try: wait_for_js(pg, f"(()=>{{const m=document.querySelector('#ctx');return !m.hidden&&m.getAttribute('aria-label')==={head!r}&&!!m.querySelector('[role=menuitem]')}})()", timeout=1500); return
+                try: wait_for_js(pg, f"(()=>{{const m=document.querySelector('#ctx');return !m.hidden&&m.getAttribute('aria-label')==={head!r}&&!!m.querySelector('[data-row=center]')}})()", timeout=1500); return
                 except Exception: pass
             raise AssertionError("menu named %r did not open: %r" % (head, pg.inner_text("#ctx")))
         # the outside lookups (submenu link-search, order 17) come only with the grafo .wasm and are checked by e2e_menu_link: here they must sit between info and center
         def rows():
+            wait_for_js(pg, "!document.querySelector('#ctx').hidden && !!document.querySelector('#ctx [data-row=center]')")
             rr = pg.evaluate("[...document.querySelectorAll('#ctx div[role=menuitem]')].map(d=>d.dataset.row)")
             ln = [i for i, x in enumerate(rr) if x.startswith("link-")]
             assert not ln or (rr[ln[0] - 1] == "info" and rr[ln[-1] + 1] == "center" and ln == list(range(ln[0], ln[-1] + 1))), rr
@@ -65,6 +66,20 @@ try:
             pg.keyboard.press("ArrowDown"); assert pg.evaluate("document.activeElement.dataset.row") == "info"
             pg.keyboard.press("ArrowUp"); pg.keyboard.press("ArrowUp"); assert pg.evaluate("document.activeElement.getAttribute('role')") == "menuitem"   # arrows wrap over the rows
             pg.keyboard.press("Escape"); assert pg.locator("#ctx").is_hidden()
+            assert pg.evaluate("document.activeElement.id") == "kframe"
+        def narrow():
+            pg.set_viewport_size({"width": 390, "height": 720})
+            opened("Whole drawing", None)
+            search = pg.locator("#ctx [data-row=link-search]")
+            if not search.count(): return  # optional graph module
+            search.click()
+            back = pg.locator("#ctx [data-back]")
+            assert back.is_visible() and not search.is_visible()
+            assert pg.locator("#ctx [data-row=link-pubchem-exact]").is_visible()
+            back.click()
+            assert search.is_visible() and pg.evaluate("document.activeElement.dataset.row") == "link-search"
+            pg.keyboard.press("Escape")
+            assert pg.locator("#ctx").is_hidden()
         def axe_menu():
             if not axe_path(): raise AssertionError("axe-core not available (pip install axe-playwright-python)")
             opened("Selection (2 atoms)", 0)
@@ -74,6 +89,7 @@ try:
             pg.evaluate("document.querySelector('#ctx').hidden = true")
         step("axe: the open menu has no serious violation", axe_menu)
         step("Shift+F10 focuses the first row, arrows wrap, Esc closes", keys)
+        step("narrow viewport: Search replaces the parent and Back restores focus", narrow)
 finally:
     r.close()
 r.report()
