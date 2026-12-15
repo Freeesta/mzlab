@@ -149,6 +149,8 @@ def test_a_partial_vendor_read_validates_and_a_wrong_shape_does_not(lobes_run):
     assert not list(v.iter_errors(doc))
     idx["files"]["c.wiff@1"]["traces"] = 2
     assert not list(v.iter_errors(doc))
+    idx["files"] = {"c.wiff@1": {"spectrum_type": "centroid"}}
+    assert not list(v.iter_errors(doc))
     idx["files"] = {"c.wiff@1": {"declared": 900, "read": "all"}}
     assert list(v.iter_errors(doc))
     idx["files"] = {"": {"side_lobes_dropped": [1, "x"]}}
