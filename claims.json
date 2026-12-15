@@ -1,6 +1,7 @@
 {
   "APP-A11Y-OS-FOLLOW": {
     "branch": "claude/app-a11y-os",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797363234,
     "expires": 1797377634,
     "lease": 14400,
