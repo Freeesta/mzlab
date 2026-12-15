@@ -177,3 +177,18 @@ fn an_ft_icr_cell_is_high_resolution_also_behind_a_quadrupole() {
         "SQMS"
     );
 }
+
+#[test]
+fn a_faims_voltage_joins_the_filter_in_one_text_per_voltage() {
+    use super::rows::faims_filter;
+    assert_eq!(faims_filter("", Some("-45")), "cv=-45");
+    assert_eq!(faims_filter("", Some(" -45.0 ")), "cv=-45");
+    assert_eq!(
+        faims_filter("FTMS + p Full ms [200-1000]", Some("-60.50")),
+        "FTMS + p Full ms cv=-60.5 [200-1000]"
+    );
+    // already named, not a number, or absent: unchanged
+    assert_eq!(faims_filter("x cv=-45.00", Some("-60")), "x cv=-45.00");
+    assert_eq!(faims_filter("x", Some("abc")), "x");
+    assert_eq!(faims_filter("x", None), "x");
+}

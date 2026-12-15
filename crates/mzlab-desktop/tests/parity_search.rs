@@ -141,6 +141,10 @@ fn bodies() -> Vec<String> {
     v.push(json!({"text": "C6H12O6", "pol": "-", "hr": true, "scans": false}).to_string());
     v.push(json!({"text": "18", "tol_ppm": 0, "contam": []}).to_string());
     v.push(json!({"text": "18", "table": 3}).to_string());
+    let sp = json!({"mz": [100.0, 305.1229, 400.0], "y": [5.0, 100.0, 2.0]});
+    v.push(json!({"text": "m/z 305.1234", "hr": true, "spectrum": sp}).to_string());
+    v.push(json!({"text": "250.5", "hr": false, "spectrum": sp}).to_string());
+    v.push(json!({"text": "18", "spectrum": 3}).to_string());
     v.push("{}".into());
     v.push("not json".into());
     v

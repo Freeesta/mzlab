@@ -50,6 +50,11 @@ fn scans(weights: &[(u16, &[(u16, u64)])]) -> (Vec<u8>, Vec<u32>) {
 
 /// A `.qgd` of `n` EI scans of m/z 50–51 (x20 in the file) and a SIM of three ions repeated in the last five.
 pub fn qgd(n: usize) -> Vec<u8> {
+    qgd_with(n, false)
+}
+
+/// `qgd` with the raw stream written after the index streams (`raw_last`): a copy cut inside the raw stream keeps its index.
+pub fn qgd_with(n: usize, raw_last: bool) -> Vec<u8> {
     let sim: &[(u16, u64)] = &[(1000, 10), (1500, 20), (2000, 30)];
     let spec: Vec<Vec<(u16, u64)>> = (0..n)
         .map(|i| {
@@ -70,20 +75,22 @@ pub fn qgd(n: usize) -> Vec<u8> {
         .chain((0..5).map(|_| 60))
         .collect();
     let m = def.len();
-    ole(&[
+    let mut streams = vec![
         ("File Property", file_property()),
         (
             "GCMS Configuration/System",
             b"Shimadzu GCMS-QP2010 Ultra\0".to_vec(),
         ),
-        ("GCMS Raw Data/MS Raw Data", raw),
         ("GCMS Raw Data/Spectrum Index", u32s(&off)),
         (
             "GCMS Raw Data/Retention Time",
             u32s(&(0..m as u32).map(|i| 1000 + 500 * i).collect::<Vec<_>>()),
         ),
         ("GCMS Raw Data/TIC Data", u64s(&tic)),
-    ])
+    ];
+    let at = if raw_last { streams.len() } else { 2 };
+    streams.insert(at, ("GCMS Raw Data/MS Raw Data", raw));
+    ole(&streams)
 }
 
 /// A `.qgd` of MRM records (kind 102): two transitions in each of `n` records.

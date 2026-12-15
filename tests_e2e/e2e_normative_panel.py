@@ -46,17 +46,13 @@ try:
         except Exception: threading.Event().wait(0.1)
     errs = []
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page()
+        b = p.chromium.launch(); pg = b.new_page(); pg.add_init_script("window.MZLAB_AUTO_CATALOGS = true")
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         pg.goto(f"http://127.0.0.1:{port}/"); pg.wait_for_function("window.NP_READY === 1")
-        def empty():
-            assert pg.is_visible("#lib-reg-get") and pg.locator("input[data-reg]").count() == 0
-            assert "not downloaded yet" in pg.inner_text("#lib-reg")
-        step("nothing installed: the download button and no rows", empty)
         def download():
-            pg.click("#lib-reg-get"); pg.wait_for_function("document.querySelectorAll('#lib-reg input[data-reg]').length === 4")
+            pg.wait_for_function("document.querySelectorAll('#lib-reg input[data-reg]').length === 4")
             assert not pg.is_visible("#lib-reg-get")
-        step("«Download lists» installs the package and shows one row per list", download)
+        step("the lists download by themselves and show one row per list", download)
         def rows():
             t = pg.inner_text("#lib-reg table")
             assert "Invented T_LIST_A" in t and "EU" in t and "in force" in t and "2000-01-01" in t, t
@@ -97,8 +93,8 @@ try:
             assert pg.eval_on_selector_all("#lib-reg-kind option", "o => o.map(x => x.value)") == ["svhc", "ca_prop65"]
         step("your own imported lists are listed unticked, with the kind selector and the import button", mine)
         def disclaimer():
-            assert pg.inner_text("#lib-reg-disclaimer") == DISC
-        step("the footer is the report's disclaimer", disclaimer)
+            assert pg.get_attribute("#lib-reg-disclaimer", "title") == DISC
+        step("the disclaimer is the tooltip of the info mark", disclaimer)
         def flow_button():
             # flow-form.js with the few FLOW helpers it calls: the button copies the stored selection into the step's own parameters
             pg.evaluate("""() => new Promise(ok => { const got = {};
