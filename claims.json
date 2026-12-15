@@ -124,20 +124,6 @@
     ],
     "seen": 1797370520
   },
-  "REVIEW-4732-UNION-KEY": {
-    "branch": "claude/review-4732-union-key",
-    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
-    "created": 1797371486,
-    "expires": 1797378686,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-web-union.js",
-      "tests/flow_web_union_node.js",
-      "tests/test_flow_web_union_js.py"
-    ],
-    "seen": 1797371486
-  },
   "SAMPLE-TIME-AUTO": {
     "branch": "claude/sample-time-auto",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
