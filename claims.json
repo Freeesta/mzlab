@@ -38,6 +38,23 @@
     ],
     "seen": 1797367984
   },
+  "OFFICIAL-TITLE": {
+    "branch": "claude/official-title",
+    "created": 1797368556,
+    "expires": 1797382956,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".zenodo.json",
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "README.md",
+      "docs/manual/about/cite.md",
+      "mzlab/web/lang/en/help-header.js",
+      "tests_e2e/e2e_header.py"
+    ],
+    "seen": 1797368556
+  },
   "XIC-LENS-QUIET": {
     "branch": "claude/project-thread-wjr1sy",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
