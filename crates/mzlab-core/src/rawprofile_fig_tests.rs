@@ -53,6 +53,7 @@ fn each_shape_class_has_its_panel_with_its_rule() {
     let doc = route_json(&a, &s, "").unwrap();
     let svg = route_text(&a, &s, "figure=1").unwrap();
     assert!(svg.starts_with("<svg xmlns=") && svg.ends_with("</svg>\n"));
+    assert!(svg.contains(&crate::cite::svg_metadata()), "citation metadata");
     let v = parse(doc.as_bytes()).unwrap();
     let series = v.get("series").unwrap().arr();
     let mut at = 0;

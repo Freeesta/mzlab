@@ -86,6 +86,7 @@ pub fn svg(f: &Figure, title: &str) -> String {
         num(f.x0),
         num(f.y0)
     );
+    o += &mzlab_core::cite::svg_metadata();
     if !title.is_empty() {
         o += &format!("<title>{}</title>\n", escape(title));
     }
