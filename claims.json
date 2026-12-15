@@ -58,22 +58,6 @@
       "tools/controlla_menu.py"
     ]
   },
-  "MS1-LIB-SEARCH": {
-    "branch": "claude/ms1-ctx-library-search",
-    "checkout": "266a765b169440029b92eb757fd58414",
-    "expires": 1797304414,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/azioni.js",
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/libreria-ms1.js",
-      "mzlab/web/libreria.js",
-      "tests_e2e/e2e_ms1_cerca_libreria.py",
-      "tools/tipi/pagina.json"
-    ]
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
