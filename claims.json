@@ -1,22 +1,4 @@
 {
-  "APP-QUIT-RESULTS": {
-    "branch": "claude/quit-bench-entry",
-    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
-    "created": 1797359494,
-    "expires": 1797373894,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/52_attributio_banco.js",
-      "mzlab/web/dirty-registry.js",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/update-chip.js",
-      "tests/dirty_registry_node.mjs",
-      "tests/test_dirty_registry.py",
-      "tests_e2e/e2e_attributio_banco.py"
-    ],
-    "seen": 1797359494
-  },
   "CI-LIMIT-TOLERANCE": {
     "branch": "claude/ci-limit-tolerance",
     "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
