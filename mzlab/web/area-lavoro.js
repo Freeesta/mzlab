@@ -66,12 +66,15 @@ function syncWork(/** @type {boolean} */ force = false) {
   const was = ws.dataset.work;
   _workSig = sig; ws.dataset.work = w;
   // the landing forgets «Sample table»; once empty it waits again for the first file to be shown
-  const rows = workRows(typeof E !== "undefined" ? E.files : []), land = w === "landing" && rows;
+  // Reading starts in the side list. Keep the full drop surface until the first panel opens,
+  // unless the sample table is already on screen or the user explicitly asks for it.
+  const table = workQ("#wtable"), rows = workRows(typeof E !== "undefined" ? E.files : []);
+  const land = w === "landing" && rows && (!up || !table.hidden || was !== "landing");
   workQ("#wdata").hidden = w === "panels" || w === "opening";
   // «Back to work!» waits for a file to go back to, and for the reading to end (it would push the drop area down while the files load)
   workQ("#backwork").hidden = !(S.sess && !none && !up && (w === "add" || w === "landing"));
   workQ("#start").hidden = !(w === "landing" || w === "add");
-  workQ("#wtable").hidden = !(w === "add" || land);
+  table.hidden = !(w === "add" || land);
   // never inert, never a toggle: it shows whenever the table has rows and only brings the table into view (see below)
   const sb = workQ("#samptab"); sb.hidden = !tab; sb.removeAttribute("aria-pressed"); sb.disabled = false;
   if (!openedData && !none && !up && S.sess) {
@@ -118,6 +121,10 @@ function tableToView() {
   const t = workQ("#wtable"), h = /** @type {HTMLElement | null} */ (t.querySelector(".samphead b")) || t;
   if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
   // from the panels the page is new: it is drawn already at the table (instant), a smooth scroll there would move the whole page up just after it appears
+  if (t.hidden && workState() === "landing") {
+    t.hidden = false;
+    if (typeof placeOpeningOptions === "function") placeOpeningOptions();
+  }
   const fresh = S.sess && workState() === "panels";
   if (fresh) {
     STATO.aggiunta(true, "sample-table");
