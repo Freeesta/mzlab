@@ -21,18 +21,6 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
-  "DRAW-VARIABLE-POLISH": {
-    "branch": "claude/variable-bond-polish",
-    "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
-    "expires": 1797303942,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-parziali.js",
-      "mzlab/web/disegno-variabile.js",
-      "tests_e2e/e2e_variable_bond.py"
-    ]
-  },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
     "checkout": "6ac968d9824c4f58b9118555dc2df4fe",
