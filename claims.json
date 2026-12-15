@@ -170,20 +170,6 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
-  "REVIEW-4732-READERS": {
-    "branch": "claude/review-findings-readers",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "created": 1797328720,
-    "expires": 1797339520,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent_ext/datams.rs",
-      "crates/mzlab-core/src/agilent_ext/mod.rs",
-      "crates/mzlab-core/tests/agilent_datams.rs"
-    ],
-    "seen": 1797328720
-  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
