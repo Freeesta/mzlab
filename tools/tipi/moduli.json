@@ -183,6 +183,7 @@
     "../../mzlab/web/integra-batch-live.js",
     "../../mzlab/web/integra-batch.js",
     "../../mzlab/web/integra-estremi.js",
+    "../../mzlab/web/integra-confronto.js",
     "../../mzlab/web/integra-valli.js",
     "../../mzlab/web/integra-tutti.js",
     "../../mzlab/web/integra-originale.js",
