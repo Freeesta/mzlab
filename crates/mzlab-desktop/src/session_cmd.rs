@@ -13,7 +13,8 @@ use tauri::AppHandle;
 use crate::pick::{register, PickedFile};
 
 fn load(app: &AppHandle) -> Last {
-    crate::data_dir(app).map_or_else(|_| Last::default(), |d| Last::load(&d))
+    crate::data_dir(app).map_or_else(|_| Last::default(), |d| Last::load(&d.join("sessione")))
+    // the folder the engine keeps its store in (startup.rs)
 }
 
 /// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).

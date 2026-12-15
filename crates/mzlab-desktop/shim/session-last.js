@@ -19,15 +19,17 @@ export function mount(tau, toFile, give) {
     /** @type {{ n: number, missing: string[] }} */ let v = { n: 0, missing: [] };
     try { v = await tau.core.invoke("session_last"); } catch (_) { /* no session: no button */ }
     box.replaceChildren();
-    box.hidden = !v.n;
-    if (!v.n) return;
+    const open = document.querySelectorAll("#flst > *").length > 0;          // files already open: nothing to reopen
+    box.hidden = !v.n || open;
+    if (!v.n || open) return;
     const b = document.createElement("button");
     b.type = "button"; b.className = "bt"; b.textContent = v.n === 1 ? t("session.reopen.one") : t("session.reopen", { n: v.n });
     b.onclick = async () => {
       b.disabled = true;
       try {
         const r = await tau.core.invoke("session_reopen");
-        if (r.files.length) give(r.files.map(toFile));
+        if (r.files.length) await give(r.files.map(toFile));
+        else b.disabled = false;
         if (r.missing.length && typeof g.toast === "function") g.toast(t("session.missing", { names: r.missing.join(", ") }));
       } catch (_) { b.disabled = false; if (typeof g.toast === "function") g.toast(t("session.failed")); }
     };

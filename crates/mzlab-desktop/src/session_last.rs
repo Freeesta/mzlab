@@ -96,6 +96,11 @@ impl crate::engine::State {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         if p["keep"].as_bool() == Some(true) {
             self.keep_last_session(&mut st);
+        } else if p["scope"].as_str() != Some("files") {
+            // a full reset forgets the last session too (it holds full local paths)
+            if let Ok(dir) = st.data_dir() {
+                let _ = std::fs::remove_file(dir.join(FILE));
+            }
         }
         st.clear_scope(p)
     }
