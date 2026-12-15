@@ -91,6 +91,10 @@
     },
     "aromaticRings": {
       "type": "integer"
+    },
+    "positionUnknown": {
+      "const": true,
+      "description": "Only present when the V3000 file has a variable attachment (ENDPTS ... ATTACH=ANY): it is read as the substituent on the first end point."
     }
   }
 }

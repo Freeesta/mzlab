@@ -304,3 +304,84 @@ fn what_the_graph_cannot_hold_is_refused_by_name_never_dropped() {
         }
     }
 }
+
+/// A variable attachment: the `*` atom and the bond with ENDPTS ... ATTACH=ANY read as the substituent on the first end point.
+fn variable(extra_atom: &str, bond: &str) -> String {
+    format!(
+        "\n  t\n\n  0  0  0  0  0  0  0  0  0  0999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 4 2 0 0 0\nM  V30 BEGIN ATOM\n\
+         M  V30 1 C 0.0000 0.0000 0.0000 0\nM  V30 2 C 1.0000 0.0000 0.0000 0\nM  V30 3 O 2.0000 1.0000 0.0000 0\n{extra_atom}\
+         M  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\n{bond}M  V30 END BOND\nM  V30 END CTAB\nM  END\n"
+    )
+}
+
+#[test]
+fn a_variable_attachment_is_the_substituent_on_its_first_end_point() {
+    let star = "M  V30 4 * 0.5000 0.5000 0.0000 0\n";
+    let ok = variable(star, "M  V30 2 1 4 3 ENDPTS=(2 1 2) ATTACH=ANY\n");
+    // the counts line says 4 atoms and 2 bonds: the star atom and its bond are read as one bond to atom 1 (ethanol)
+    let got = sel(&ok, false);
+    let ethanol = sel(
+        &to_v3000(&mf(&["C", "C", "O"], &[(1, 2, 1), (2, 3, 1)], &[])),
+        false,
+    );
+    assert_eq!(got["atoms"], serde_json::json!(3));
+    assert_eq!(got["positionUnknown"], serde_json::json!(true));
+    assert_eq!(got["label"]["formula"], ethanol["label"]["formula"]);
+    assert!(
+        ethanol.get("positionUnknown").is_none(),
+        "other answers keep their bytes"
+    );
+    // a tab between the keywords is still a variable attachment
+    assert_eq!(
+        sel(&ok.replace(" ENDPTS=", "\tENDPTS="), false)["positionUnknown"],
+        serde_json::json!(true)
+    );
+    // the end points are the same atoms in any order: same formula
+    let swapped = ok.replace("ENDPTS=(2 1 2)", "ENDPTS=(2 2 1)");
+    assert_eq!(
+        sel(&swapped, false)["label"]["formula"],
+        ethanol["label"]["formula"]
+    );
+}
+
+#[test]
+fn a_damaged_variable_attachment_is_refused_by_name() {
+    let star = "M  V30 4 * 0.5000 0.5000 0.0000 0\n";
+    let bonds = |b: &str| format!("M  V30 2 1 4 3 {b}\n");
+    let cases = [
+        // count, atom ids, ATTACH keyword and a bond that joins no star atom
+        (
+            variable(star, &bonds("ENDPTS=(3 1 2) ATTACH=ANY")),
+            "ENDPTS",
+        ),
+        (
+            variable(star, &bonds("ENDPTS=(2 1 9) ATTACH=ANY")),
+            "ENDPTS",
+        ),
+        (variable(star, &bonds("ENDPTS=(2 1 2)")), "ENDPTS"),
+        (
+            variable(star, "M  V30 2 1 1 3 ENDPTS=(2 1 2) ATTACH=ANY\n"),
+            "star atom",
+        ),
+        // a short or keyworded star line
+        (
+            variable("M  V30 4 *\n", &bonds("ENDPTS=(2 1 2) ATTACH=ANY")),
+            "too short",
+        ),
+        (
+            variable(
+                "M  V30 4 * 0 0 0 0 RGROUPS=(1 2)\n",
+                &bonds("ENDPTS=(2 1 2) ATTACH=ANY"),
+            ),
+            "RGROUPS",
+        ),
+        // a star atom with no variable bond would vanish without a word
+        (variable(star, "M  V30 2 1 1 3\n"), "star atom"),
+    ];
+    for (text, what) in cases {
+        let req = serde_json::json!({ "molfile": text }).to_string();
+        let e = sel_json(&req).unwrap_err();
+        assert_eq!(e.key, "error.grafo.molfile", "{what}: {text}");
+        assert!(e.to_string().contains(what), "{what} is not named in {e}");
+    }
+}
