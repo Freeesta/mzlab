@@ -1,6 +1,7 @@
 {
   "APP-RESUME-DATASETS": {
     "branch": "claude/app-resume-datasets",
+    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
     "created": 1797378997,
     "expires": 1797393397,
     "lease": 14400,
