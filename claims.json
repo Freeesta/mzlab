@@ -13,38 +13,6 @@
     ],
     "seen": 1797343667
   },
-  "LIB-PANEL-ENGINE": {
-    "branch": "claude/lib-panel-engine",
-    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
-    "created": 1797344495,
-    "expires": 1797387695,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_export.rs",
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/tests/parity_libmatch.rs",
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "crates/mzlab-lib/src/error.rs",
-      "crates/mzlab-lib/src/lib.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/matchres.rs",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/libmatch_wasm_node.js",
-      "tests/test_libmatch_wasm.py"
-    ],
-    "seen": 1797344495
-  },
   "MENU-CONTAMINANTS-ONCE": {
     "branch": "claude/menu-contaminants-once",
     "checkout": "6d337686a7264118a870b9976e2d1f08",
