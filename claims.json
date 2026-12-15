@@ -26,6 +26,7 @@
   },
   "INT-BATCH-BRIDGE": {
     "branch": "codex/int-batch-bridge",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797319764,
     "expires": 1797334164,
     "lease": 14400,
