@@ -362,27 +362,48 @@ function parts(it) {
   return mine.length > 1 && mine.length === cuts + 1 ? mine.map(r => ({ rt: +r[c("apex_rt_min")], area: +r[c("area")], height: +r[c("height")], wait: false })) : null;
 }
 
-/** @type {WeakMap<any, { sig: string, by: Map<number, { a: number, b: number, origin: string, shift: number }>, ask: Set<number> }>} */ const FW = new WeakMap();
+/** @type {WeakMap<any, { sig: string, source: MzFile, by: WeakMap<MzFile, { a: number, b: number, origin: string, shift: number }>, ask: WeakSet<MzFile> }>} */ const FW = new WeakMap();
+const followKey = (/** @type {any} */ src) => JSON.stringify([src.key, Math.min(src.a, src.b), Math.max(src.a, src.b), baseOf(src)]);
 /** Where a window drawn on one sample lands on sample `k` (api/manfollow, manint::follow_text: the apex searched within the window's width on each side),
  * undefined until the engine answers (the panel is then drawn again); asked for the samples shown, and again only for one that comes later.
  * @param {any} p @param {any} src @param {number} k @param {any[]} sr */
 function follow(p, src, k, sr) {
-  const a = Math.min(src.a, src.b), b = Math.max(src.a, src.b), sig = `${src.key}|${a}|${b}|${JSON.stringify(src.bl || src.bm || "")}`;
-  let c = FW.get(src); if (!c || c.sig !== sig) { c = { sig, by: new Map(), ask: new Set() }; FW.set(src, c); }
-  const got = c.by.get(k); if (got) return got;
-  const want = [...new Set(sr.map(s => s.k))].filter(x => x !== src.k && !c.by.has(x) && !c.ask.has(x));
-  if (want.length) { want.forEach(x => c.ask.add(x)); askFollow(p, src, a, b, want, c); }
+  const source = E.files[src.k], target = E.files[k];
+  if (!source || source.gone || !target || target.gone) return undefined;
+  const a = Math.min(src.a, src.b), b = Math.max(src.a, src.b), sig = followKey(src);
+  let c = FW.get(src);
+  if (!c || c.sig !== sig || c.source !== source) {
+    c = { sig, source, by: new WeakMap(), ask: new WeakSet() };
+    FW.set(src, c);
+  }
+  const got = c.by.get(target); if (got) return got;
+  const want = [...new Set(sr.map(s => s.k))].filter(x => {
+    const f = E.files[x];
+    return f && !f.gone && f !== source && !c.by.has(f) && !c.ask.has(f);
+  });
+  if (want.length) { want.forEach(x => c.ask.add(E.files[x])); askFollow(p, src, a, b, want, c); }
   return undefined;
 }
 /** @param {any} p @param {any} src @param {number} a @param {number} b @param {number[]} ks @param {any} c */
 async function askFollow(p, src, a, b, ks, c) {
-  const m = /^m\|(\d+)\|(.+)$/.exec(src.key || ""); if (!m) return;
+  const m = /^m\|(\d+)\|(.+)$/.exec(src.key || ""); if (!m || +m[1] !== src.k) return;
+  const all = [src.k, ...ks], files = all.map(k => E.files[k]);
+  const current = () => FW.get(src) === c && E.files[src.k] === c.source && !c.source.gone && followKey(src) === c.sig;
   try {
-    const list = await getMrm(+m[1]), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]); if (tr < 0) return;
-    const all = [+m[1], ...ks], r = await fetch(`api/manfollow?k=${all.join(",")}&w=${encodeURIComponent(JSON.stringify({ file: 0, tr, a, b, ...baseOf(src) }))}`);
+    const list = await getMrm(src.k), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]);
+    if (tr < 0 || !current()) return;
+    const r = await fetch(`api/manfollow?k=${all.join(",")}&w=${encodeURIComponent(JSON.stringify({ file: 0, tr, a, b, ...baseOf(src) }))}`);
     if (!r.ok) return;
-    for (const e of JSON.parse(await r.text())) c.by.set(all[e.file], { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
-    G.draw(p);
+    const rows = JSON.parse(await r.text());
+    if (!current()) return;
+    let changed = false;
+    for (const e of rows) {
+      const f = files[e.file];
+      if (!Number.isInteger(e.file) || e.file <= 0 || !f || f.gone || E.files[all[e.file]] !== f) continue;
+      c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
+      changed = true;
+    }
+    if (changed) G.draw(p);
   } catch (_) { /* the window stays where the source put it */ }
 }
 
