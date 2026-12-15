@@ -89,7 +89,8 @@ pub(crate) struct Known {
 pub(crate) fn to_text(p: Option<&Partial>) -> String {
     match p {
         None => "complete\n".to_string(),
-        Some(p) => format!("{}\n{}\n{}\n{}\n", p.declared, p.read, p.cause, p.message),
+        // counts and cause only: the line is made again with the name of the file read now, never with the one that built the entry
+        Some(p) => format!("{}\n{}\n{}\n", p.declared, p.read, p.cause),
     }
 }
 
@@ -104,13 +105,17 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
             declared: l.next()?.parse().ok()?,
             read: l.next()?.parse().ok()?,
             cause: l.next()?.to_string(),
-            message: l.next()?.to_string(),
+            message: String::new(),
             printed: false,
         }),
     })
 }
 
 /// Makes `p` the partial read of this command (an index served from the cache).
-pub(crate) fn restore(p: Partial) {
+pub(crate) fn restore(mut p: Partial, name: &str) {
+    p.message = format!(
+        "{}: {name}: {} of {} spectra read",
+        p.cause, p.read, p.declared
+    );
     add(p);
 }

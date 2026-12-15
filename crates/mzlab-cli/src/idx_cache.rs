@@ -301,7 +301,7 @@ pub(crate) fn make(
     } else if entry.exists() {
         if reuse(&entry, idx, &name) {
             if let Some(p) = known.and_then(|k| k.partial) {
-                crate::partial_read::restore(p);
+                crate::partial_read::restore(p, &name);
             }
             return Ok(Entry {
                 reused: true,
