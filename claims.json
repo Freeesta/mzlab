@@ -60,26 +60,6 @@
     ],
     "seen": 1797371896
   },
-  "LIB-DEFAULT-PICK": {
-    "branch": "claude/lib-default-pick",
-    "checkout": "44b69d9eeff84607878f982f78e94df3",
-    "created": 1797374722,
-    "expires": 1797403522,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/lib_default_cmd.rs",
-      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-lib/src/pick.rs",
-      "crates/mzlab-lib/src/pick_tests.rs",
-      "docs/agenti/lib-default.md",
-      "docs/manual/cli/ref-lib.md"
-    ],
-    "seen": 1797374722
-  },
   "LIB-EI-MATCH": {
     "branch": "claude/lib-ei-match",
     "checkout": "5c931240537b4a9388fa8882f86d4c16",
