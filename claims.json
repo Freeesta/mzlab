@@ -1,18 +1,4 @@
 {
-  "APP-RESUME-FIXES": {
-    "branch": "claude/resume-session-fixes",
-    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
-    "created": 1797367607,
-    "expires": 1797382007,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/src/session_last.rs"
-    ],
-    "seen": 1797367607
-  },
   "DDA-FLAGS-CLARITY": {
     "branch": "claude/project-thread-fli9r4",
     "created": 1797367431,
