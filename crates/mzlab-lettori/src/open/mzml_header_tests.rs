@@ -32,3 +32,12 @@ fn only_the_first_instrument_configuration_makes_the_header() {
         ("r1", Some("2020-01-02T03:04:05Z"))
     );
 }
+
+#[test]
+fn the_product_window_is_its_own_field_not_a_user_param() {
+    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="2"/><precursorList count="1"><precursor><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="301.25"/></isolationWindow></precursor></precursorList><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="123.5"/></isolationWindow></product></productList><binaryDataArrayList count="0"/></spectrum>"#;
+    let e = super::extra_di(spectrum);
+    assert_eq!(e.product, Some(123.5));
+    assert!(e.params.iter().all(|(_, v)| v != "123.5"));
+    assert_eq!(super::extra_di(b"<spectrum/>").product, None);
+}
