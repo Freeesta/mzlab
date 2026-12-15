@@ -24,7 +24,16 @@ The answer is {\"schema\":\"reflist/1\",\"name\",\"compounds\",\"items\":[{line,
 Exit codes: 0 all rows read; 1 some rows have errors (listed with their line, the good rows are in items); 2 usage; 4 unreadable file.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    if args.iter().any(|a| a == "--builtin") {
+    // `--builtin` as an option, not as the value of another option (`--name --builtin` names the list)
+    let is_mode = |(i, a): (usize, &String)| {
+        a == "--builtin"
+            && (i == 0
+                || !matches!(
+                    args[i - 1].as_str(),
+                    "--name" | "--out" | "--match" | "--set"
+                ))
+    };
+    if args.iter().enumerate().any(is_mode) {
         return super::ref_list_builtin::command(args);
     }
     let (mut file, mut name, mut x, mut out) = (None, String::new(), None, None);
