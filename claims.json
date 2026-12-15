@@ -62,6 +62,7 @@
   },
   "LIB-DEFAULT-FIXES": {
     "branch": "claude/lib-default-fixes",
+    "checkout": "44b69d9eeff84607878f982f78e94df3",
     "created": 1797375842,
     "expires": 1797404642,
     "lease": 28800,
