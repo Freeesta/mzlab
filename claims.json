@@ -118,6 +118,17 @@
     ],
     "seen": 1797346714
   },
+  "PR-AGENT-LABEL": {
+    "branch": "claude/pr-agent-label",
+    "created": 1797347096,
+    "expires": 1797361496,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pr-agent-label.yml"
+    ],
+    "seen": 1797347096
+  },
   "RAW-TRUNC-EVENT-SLOT": {
     "branch": "ag/raw-truncated-event-slot",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
