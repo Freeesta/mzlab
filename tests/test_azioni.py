@@ -201,7 +201,7 @@ TOOLS = {
     "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
     "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic dl more max close",
     "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
-    "spec": "ddaw ms2mk xicb xicl fit rul par rel lock dl xicp tabp more max close",
+    "spec": "ddaw ms2mk xicb xicl fit rul par rel lock dl xicp xicf tabp more max close",
     "map": "fit xic dl more max close",
 }
 # the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
@@ -230,7 +230,7 @@ def hidden(html):
 def test_header_keeps_only_download_expand_overflow_close_and_lens(view):
     r = bar(view)
     ids = re.findall(r'data-a="(\w+)"', r["html"]) + (["close"] if 'class="x"' in r["html"] else [])
-    assert ids == (["xicp"] if view == "spec" else []) + ["more", "dl", "max", "close"], "no hidden copy of a tool button in the header; download just left of expand (owner, 8 Dec); the lens switch in the spectrum header (owner, 11 Dec)"
+    assert ids == (["xicp", "xicf"] if view == "spec" else []) + ["more", "dl", "max", "close"], "no hidden copy of a tool button in the header; download just left of expand (owner, 8 Dec); the lens switch and its scope in the spectrum header (owner, 11 Dec)"
     assert sorted(i[len("panel."):] for i in r["ids"]) == sorted(TOOLS[view].split() + BAR_ONLY.get(view, "").split())
     assert all(i.startswith("panel.") for i in r["ids"])
 
@@ -238,8 +238,8 @@ def test_header_keeps_only_download_expand_overflow_close_and_lens(view):
 # the buttons the modules used to append by hand are registry actions too; the UV spectrum has the XWC split button instead of the XIC lens
 def test_buttons_of_the_modules_are_actions_with_a_run():
     r = bar("spec", "p.uv=true;", fn=PB)
-    assert shown(r["html"]) == "xwc fit rul par rel lock tabp dl max".split(), "XWC in the XIC group, no XIC button, no lens switch"
-    assert {"panel.xwc", "panel.xwcs"} <= set(r["ids"]) and "panel.xicp" not in r["ids"]
+    assert shown(r["html"]) == "xwc fit rul par rel lock tabp dl max".split(), "XWC in the XIC group, no XIC button, no lens switch in the shared bar"
+    assert {"panel.xwc", "panel.xwcs", "panel.xicp"} <= set(r["ids"]) and "panel.xicf" not in r["ids"], "a UV spectrum has the chromatogram lens switch in its header and no whole-run button"
     for view in ("spec", "chrom"):
         r = bar(view)
         assert {i for i in r["ids"] if i != "panel.more"} <= set(r["runs"]), "every tool button has a run"
@@ -269,7 +269,7 @@ def test_button_state_comes_from_the_panel():
 
 
 # the shared panel bar (AZIONI.bar with groups, as pbar.js passes them): bar-only rows are drawn, an unavailable action is hidden (not greyed) unless the files lack what it `needs` (grey with the reason), a group is drawn only when it has a button
-PB = "{of:a=>a.bid==='more'||a.bid==='xicp'||a.nodata?'':a.bar==='o'||a.bar==='e'?'o':a.bar==='i'?'a':'v',groups:[['v','V'],['a','A'],['o','O']],wrap:(k,t,s)=>`<g ${k}>${s}</g>`}"
+PB = "{of:a=>a.bid==='more'||a.bid==='xicp'||a.bid==='xicf'||a.nodata?'':a.bar==='o'||a.bar==='e'?'o':a.bar==='i'?'a':'v',groups:[['v','V'],['a','A'],['o','O']],wrap:(k,t,s)=>`<g ${k}>${s}</g>`}"
 
 
 def test_shared_bar_draws_groups_with_the_bar_only_buttons():

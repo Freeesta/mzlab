@@ -351,7 +351,7 @@ pub(super) fn scan_header(l: &mut RawReader, c: usize, k: usize) -> Result<Vec<F
     let m = scan_metadata_with(&l.raw, idx, params.as_ref().map(|p| p.borrowed()))
         .ok_or_else(|| raw_error("scan metadata"))?;
     let mut out = header_fields(&l.raw, params, &m);
-    out.extend(noise_fields(&l.raw, &mut l.src, k as u32));
+    out.extend(noise_fields(&l.raw, &mut l.src, idx));
     Ok(out)
 }
 

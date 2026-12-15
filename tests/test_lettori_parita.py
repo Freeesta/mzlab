@@ -238,6 +238,25 @@ def test_a_mixed_zstd_mzml_is_not_written_with_empty_spectra_when_the_module_zst
     assert out.count("<spectrum ") == 3 and "warn.file.damaged" not in out and all(len(zlib.decompress(base64.b64decode(t))) in (320, 160) for t in re.findall(r"<binary>([^<]+)</binary>", out))
 
 
+METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration (min)","values":[30],"unit":"min"},{"id":"use_lock_masses","label":"Use Lock Masses","value":"Off"},{"id":"stepped_energies","label":"Stepped Energies","values":[20,35,60]}],"periods":[{"experiments":[{"index":1,"type":"MasterScan","ms_level":1,"mz":[150,800],"resolution":60000,"polarity":"Positive","parameters":[{"id":"MSn Level","value":1},{"id":"Orbitrap Resolution","value":60000},{"id":"Maximum Injection Time","value":100,"unit":"ms"}]},{"index":2,"type":"ddMSnScan","ms_level":2,"resolution":22500,"isolation_mz":1.5,"nce":[20,35,60],"parameters":[{"id":"MSn Level","value":2},{"id":"Isolation Window","value":1.5,"unit":"m/z"},{"id":"Orbitrap Resolution","value":22500}]}]}]}'''
+
+
+def test_a_meth_with_a_fusion_summary_gives_the_same_method_in_the_module_and_the_cli(tools):
+    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1`
+    in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
+    import meth_sintetico
+    ds = meth_sintetico.write(tools["tmp"] / "in_meth" / "fusion.meth")
+    cli = da_cli(tools, "meth", ds)
+    wasm = da_wasm(tools, "thermo", ds)
+    assert cli.count(b"<spectrum ") == 0 and b"thermo-meth" in cli
+    # the `ms` section of `method/1`, fixed: a change of the summary decoder that alters its bytes fails here (the Rust leg holds the same text)
+    assert METH_MS in cli.replace(b"&quot;", b'"').decode().replace("&amp;", "&")
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+    r = run([str(tools["cli"]), "file", "method", str(ds)])
+    assert r.returncode == 0, r.stderr[-1500:]
+    assert '"mz_range":[150,800]' in r.stdout, r.stdout[:800]
+
+
 def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_writes_it(tools):
     """The example `synthetic` opens the grouped numpress mzML with the native reader and writes the mzML it gives (`native.mzML`); the module must write the same bytes."""
     synthetic(tools["tmp"])

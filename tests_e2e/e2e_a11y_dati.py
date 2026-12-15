@@ -81,9 +81,9 @@ try:
         def minor_more():
             # states the Data view pass does not open: nested side panels once shared the side pane's region name (landmark-unique), the reset dialog skipped a heading level, the help pop-up and the error line sat outside every landmark
             def mn(what): v = pg.evaluate(RUN_MINOR); assert not v, (what, v)
-            for btn, tab in (("#np-addloss", "addloss"), ("#np-liste", "lists")):
-                pg.click(btn); wait_for_js(pg, f"!!document.querySelector('#sb-panel-{tab}')?.offsetParent"); mn(tab)
-                pg.click(btn); wait_for_js(pg, f"!document.querySelector('#sb-panel-{tab}')?.offsetParent")
+            for btn, tab in (("#np-addloss", "addloss"), (None, "lists")):
+                click_lists(pg) if btn is None else pg.click(btn); wait_for_js(pg, f"!!document.querySelector('#sb-panel-{tab}')?.offsetParent"); mn(tab)
+                click_lists(pg) if btn is None else pg.click(btn); wait_for_js(pg, f"!document.querySelector('#sb-panel-{tab}')?.offsetParent")
             pg.click("#newrun"); wait_for_js(pg, "!!document.querySelector('#resetdlg')?.open"); mn("reset dialog")
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#resetdlg')?.open")
             pg.click(".hq[data-help=header]"); wait_for_js(pg, "!document.querySelector('#helppop').hidden"); mn("help pop-up")

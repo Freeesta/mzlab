@@ -155,6 +155,13 @@ function closePanel(/** @type {Pannello} */ p) {
   if (E.active === p) setActive(null); // after the removal (PBAR.sync)
 }
 
+/** Focus held by a panel or the toolbar that closes it falls on the body when it goes: give it to the last panel left or the drop area. @param {any[]} list */
+const holdsFocus = list => { const a = document.activeElement; return !!a && a !== document.body && (list.some(q => q.el && q.el.contains(a)) || !!a.closest("#tools")); };
+function focusAfterClose(/** @type {boolean} */ had) {
+  const a = document.activeElement, t = E.panels[E.panels.length - 1]?.el?.querySelector("button:not(:disabled)") || document.getElementById("drop");
+  if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
+}
+
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
   const snapshot = JSON.stringify(panelRec(p)), tab = p.tab, rel = { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo };
@@ -162,7 +169,7 @@ function closePanelWithUndo(p) {
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
   const vis0 = visNow();
   let cur = p;
-  const chiudi = () => { closePanel(cur); if (!E.panels.length) untickAll(); after(); };
+  const chiudi = () => { const had = holdsFocus([cur]); closePanel(cur); if (!E.panels.length) untickAll(); after(); focusAfterClose(had); };
   chiudi();
   if (!HISTORY) return;
   HISTORY.removed({ what, tab, data: snapshot, redo: chiudi, undo: () => {
@@ -184,11 +191,11 @@ function visBack(/** @type {number[]} */ ks) { E.files.forEach((/** @type {MzFil
 function closeAllPanels() {
   const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any, any]} */ ([p.id, panelRec(p), { link: p.link, src: p.src, dda: p.dda, dock: p.dock, duo: p.duo }])), vis0 = visNow();
   const go = () => {
-    E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
+    const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
     untickAll(); relayout(); fitHost(); uiSave();
     if (tabFiles("ms2").length) renderFileList();
     redrawAll();
-    workClosedAll();
+    workClosedAll(); focusAfterClose(had);
   };
   go();
   if (!HISTORY || !recs.length) return;
