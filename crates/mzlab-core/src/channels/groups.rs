@@ -139,13 +139,17 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
             ce_int.map(|c| c.to_string()).unwrap_or_default()
         );
     }
+    let cv = crate::idxscan::faims_cv(&s.filter);
+    if let Some(v) = cv {
+        label += &format!(" CV {v}");
+    }
     let group = format!(
         "ms|{}|{masse}|{act}|{}|{}|{}",
         s.level,
         ce_int.map(|c| c.to_string()).unwrap_or_default(),
         sigla.unwrap_or(""),
         pol_label(s.polarity)
-    );
+    ) + &cv.map(|v| format!("|cv{v}")).unwrap_or_default();
     Group {
         id,
         level: s.level,

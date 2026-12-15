@@ -212,6 +212,7 @@ fn base_cell(s: &Settings) -> String {
 
 /// A CSV field: quoted when it holds a comma, a quote or a line break.
 fn field(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

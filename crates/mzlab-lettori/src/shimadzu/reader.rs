@@ -5,6 +5,7 @@ use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SPECTRUM_DAMAGED,
+    TRUNCATED,
 };
 
 use super::load::Fam;
@@ -19,11 +20,27 @@ impl Reader for ShimadzuReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let (bad, n, all) = (self.d.unreadable, self.d.indice.len(), self.d.records);
+        let cause = if self.cut {
+            TRUNCATED
+        } else {
+            SPECTRUM_DAMAGED
+        };
+        let (lost, total) = self.streams;
         Ok(match (bad, n) {
+            (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
-            (_, 0) => Losses::of(all, all.saturating_sub(bad), SPECTRUM_DAMAGED).in_cycles(),
-            _ => Losses::of(n + bad, n, SPECTRUM_DAMAGED),
+            (_, 0) => Losses::of(all, all.saturating_sub(bad), cause).in_cycles(),
+            _ => Losses::of(n + bad, n, cause),
         })
+    }
+
+    /// The records of a copy cut short that lie past its end (they are the unreadable ones: the directory and the streams the index needs are whole).
+    fn missing(&mut self, _c: usize) -> usize {
+        if self.cut {
+            self.d.unreadable
+        } else {
+            0
+        }
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {

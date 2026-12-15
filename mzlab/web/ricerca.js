@@ -44,6 +44,7 @@ function ricHead(/** @type {string} */ q) {
     text: q, hr: fs.length && typeof window.TBL_HR === "function" ? !!window.TBL_HR() : null,
     pol: fs.some((/** @type {any} */ f) => f.polarity === "negative") && !fs.some((/** @type {any} */ f) => f.polarity === "positive") ? "-" : "+",
     scans: ricHasScans(), rt_range: c && c._a ? c._a.full : null,
+    files: fs.map((/** @type {any} */ f) => ({ k: f.k, name: f.label || f.name || "" })),
     table: tb ? tb.features.map((/** @type {any} */ f) => ({ id: String(f.id), mz: f.mz, rt: f.rt })) : null
   };
 }
@@ -71,13 +72,26 @@ async function ricNameList() {
 async function ricAsk(/** @type {string} */ q) {
   const head = JSON.stringify(ricHead(q));
   const call = async (/** @type {string} */ extra) => (await fetch("api/search", { method: "POST", body: head.slice(0, -1) + extra + "}" })).json();
-  let r = await call("");
+  let r = await call(""), lists = "";
   const needs = r && Array.isArray(r.needs) ? r.needs : [];
   if (needs.length) {
     const parts = await Promise.all(needs.map((/** @type {string} */ n) => (n === "contam" ? ricContaminants() : n === "catalogue" ? ricCatalogue() : ricNameList()).then(t => `,${JSON.stringify(n)}:${t}`)));
-    r = await call(parts.join(""));
+    lists = parts.join("");
+    r = await call(lists);
+  }
+  if (r && !r.error && r.mz != null) {                                      // a number is asked about: the open spectrum is searched too, sent only now
+    const sp = ricSpectrum();
+    if (sp) { const r2 = await call(`${lists},"spectrum":${sp}`).catch(() => null); if (r2 && !r2.error) r = r2; }
   }
   return r && !r.error ? r : null;
+}
+/** The spectrum panel to search: the active one, else the first that is drawn. */
+const ricSpec = () => { const a = typeof E !== "undefined" ? E.active : null; return a && a.type === "spec" && E.panels.includes(a) && a._a && a._a.data && a._a.data.length ? a : typeof E !== "undefined" ? E.panels.find((/** @type {any} */ q) => q.type === "spec" && q._a && q._a.data && q._a.data.length) || null : null; };
+/** The peaks of that spectrum as the JSON the engine reads (`{mz, y}`), cut to 20 000 points. */
+function ricSpectrum() {
+  const p = ricSpec(); if (!p) return null;
+  const d = p._a.data[0].d, n = Math.min(d.mz.length, 20000);
+  return JSON.stringify({ mz: Array.from(d.mz).slice(0, n), y: Array.from(d.y).slice(0, n) });
 }
 
 // ------------------------------------------------------------------ the action verbs: the calls of the panels
@@ -89,6 +103,31 @@ function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
   setActive(p);
   if (p.zoom && (t < p.zoom[0] || t > p.zoom[1])) { const w = p.zoom[1] - p.zoom[0]; zoomTo(p, t - w / 2, t + w / 2); } else draw(p);      // zoomTo redraws
   pushLinked(p, t - s / 2, t + s / 2, p._sk != null ? p._sk : E.cur, true, {});
+}
+/** The scan N (the number of the file, any MS level) of a file: the cursor at its time and its spectrum in the linked spectrum panel (opened if none). */
+async function ricGoScan(/** @type {any} */ a) {
+  const p = ricChrom(), k = a.k != null ? a.k : (typeof E !== "undefined" ? E.cur : 0);
+  if (!p || !p._a || !E.files[k]) return;
+  let lo = Infinity, hi = 0;
+  for (let lv = 1; lv <= 4; lv++) {
+    const t = await fetch(`api/scanlist?k=${k}&level=${lv}`).then(r => r.json()).catch(() => null);
+    if (!t || !t.no) continue;
+    const i = t.no.indexOf(a.n);
+    if (i >= 0) { ricShowScan(p, t.rt[i], k); return; }
+    for (const n of t.no) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
+  }
+  if (typeof window.toast === "function") window.toast(hi ? ricT("pal.scan.range", { a: String(lo), b: String(hi) }) : ricT("pal.scan.none"));
+}
+function ricShowScan(/** @type {any} */ p, /** @type {number} */ rt, /** @type {number} */ k) {
+  ricGoRt(rt, p);
+  const d = 0.0005;
+  if (E.panels.some((/** @type {any} */ q) => q.type === "spec" && q.link === p.id)) pushLinked(p, rt - d, rt + d, k, true, {});
+  else if (typeof newSpec === "function") reveal(newSpec(p, rt - d, rt + d, k));
+}
+/** A file of the open ones: it becomes the active file and is shown, as a click on its row of the list does. */
+function ricPickFile(/** @type {number} */ k) {
+  const nm = document.querySelector(`#flst .fl .nm[data-k="${k}"]`);
+  if (nm) /** @type {HTMLElement} */ (nm).click();
 }
 /** The tab of the side panel: losses or lists with the number, the adducts with the formula typed in the calculator. */
 function ricOpenTab(/** @type {any} */ a, /** @type {boolean} */ hr) {
@@ -108,13 +147,23 @@ function ricOpenMdf(/** @type {any} */ a) {
   const p = addPanel("xic", { traces: [{ id: E.seq++, mdf: a.md, mzr: a.mz, mz: a.md[0], ion: false, label: ricT("pal.mdf.trace", { md }) }] });
   reveal(p);
 }
+/** `xic 305.1234 5 ppm`: one XIC panel with that window (half-width `a.w` in Da, the same for every file), as a classic trace of the XIC dialog. */
+function ricOpenXicWindow(/** @type {any} */ a) {
+  const lo = a.mz - a.w, hi = a.mz + a.w, f = (/** @type {number} */ v) => String(Number(v.toFixed(5)));   // not fmz: it rounds to the resolution of the file and would hide the window
+  const p = openWithUndo(addPanel("xic", { traces: [{ id: E.seq++, mz: a.mz, w: a.w, label: `m/z ${f(lo)}\u2013${f(hi)}` }], tab: suTab(tabNuovo(true)) }));
+  reveal(p);
+}
 function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
   const a = act.args || {};
   return () => {
     if (act.verb === "copy") ricCopy(String(a.text));
+    else if (act.verb === "xic" && a.w > 0) ricOpenXicWindow(a);
     else if (act.verb === "xic") openXic(null, a.mz != null ? { mz: a.mz, ...(a.mzs ? { mzs: a.mzs } : {}), diretto: true } : { formula: a.formula, adduct: a.adducts[0], adducts: a.adducts, diretto: true });
     else if (act.verb === "mdf") ricOpenMdf(a);
+    else if (act.verb === "peak") { const p = ricSpec(); if (p && a.mz != null && typeof measSet === "function") { setActive(p); measSet(p, a.mz); } }
     else if (act.verb === "go_rt") ricGoRt(a.rt);
+    else if (act.verb === "go_scan") ricGoScan(a);
+    else if (act.verb === "file_pick") ricPickFile(a.k);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);
     else if (act.verb === "link") { if (a.url) window.open(a.url, "_blank", "noopener"); else if (window.openBT) window.openBT(); }
@@ -122,7 +171,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
 }
 
 // ------------------------------------------------------------------ drawing the rows
-const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
+const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], file: ["xic", "pal.k.file"], where: ["xic", "pal.k.where"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
 const ricD = (/** @type {string} */ t) => ` <span class="pal-d">${t}</span>`;
 /** The isotope pattern as a small stick spectrum, one slot per mass step: sticks as high as the abundance, the % above, M, M+1, M+2… and the m/z below. */
 function ricSticks(/** @type {any} */ v) {
@@ -181,6 +230,16 @@ async function ricMembers(/** @type {number[]} */ mzs, /** @type {boolean} */ hr
   if (!ricHasScans() || !mzs.length) return [];
   try { await loadScript("ricerca-dove.js"); return /** @type {RicGroup[]} */ (await RICDOVE.members(mzs, hr)); } catch (_) { return []; }
 }
+/** The help notes a question finds (ricerca-aiuto.js, loaded on demand): only a text of two words or more, or «cite». */
+async function ricHelp(/** @type {string} */ q) {
+  const t = q.trim();
+  if (!(t.split(/\s+/).length >= 2 || /^(cite|citation|bibtex)$/i.test(t)) || /^[\d\s.,+\-]+$/.test(t)) return [];
+  try {
+    await loadScript("ricerca-aiuto.js");
+    const rows = /** @type {RicRow[]} */ (RICHELP.rows(t, EH, ricT("pal.k.help"), RIC_ICON.ext, ricCopy));
+    return rows.length ? [{ id: "help", title: ricT("pal.res.help"), rows }] : [];
+  } catch (_) { return []; }
+}
 /** The settings of the panel that the words name (ricerca-impostazioni.js, loaded on demand): no group for a number or a short text. */
 async function ricSettings(/** @type {string} */ q) {
   if (q.trim().length < 3 || /^[\d\s.,+\-]+$/.test(q) || typeof uipDo !== "function") return [];
@@ -211,7 +270,7 @@ async function ricRisultati(q) {
       return { kind: "jump", groups: await RICFRAG.groups(r0 && r0.ms2 ? r0.ms2 : q) };
     }
     const r = await ricAsk(q.trim());
-    if (r) return { kind: r.kind, groups: [...(await ricGroups(r)), ...(await ricSettings(q))] };
+    if (r) return { kind: r.kind, groups: [...(await ricGroups(r)), ...(await ricSettings(q)), ...(await ricHelp(q))] };
   } catch (_) { /* no engine for this route: no results, the commands remain */ }
   return { kind: "word", groups: [] };
 }

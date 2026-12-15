@@ -80,7 +80,7 @@ def publish(msp, version, wrong_total=False):
 
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None); ctx = b.new_context(viewport={"width": 1400, "height": 1000}, locale="en-US"); pg = ctx.new_page()
+        b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None); ctx = b.new_context(viewport={"width": 1400, "height": 1000}, locale="en-US"); ctx.add_init_script("window.MZLAB_AUTO_CATALOGS = true"); pg = ctx.new_page()
         pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
         reqs = []
         pg.on("request", lambda r: reqs.append(r.url) if "/static/librerie/" in r.url else None)
@@ -91,15 +91,18 @@ try:
         e1 = publish(MSP1, "1"); assert len(e1["pieces"]) >= 3, len(e1["pieces"])
         boot()
         def no_network():
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg #lib-avail-load", timeout=20000); pg.wait_for_selector("#libdlg #lib-list p.muted", timeout=20000)
-            assert reqs == [], reqs
-            assert "No library loaded" in pg.inner_text("#libdlg #lib-list")
-        step("opening the window asks the network for nothing", no_network)
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']", timeout=20000); pg.wait_for_selector("#libdlg #lib-list p.muted", timeout=20000)
+            assert not any(u.endswith(".bin") for u in reqs), reqs
+            assert "None yet" in pg.inner_text("#libdlg #lib-list")
+        step("opening the window loads the list of the site and no package", no_network)
+        def reg_visible():
+            pg.evaluate("document.querySelector('#lib-reg-more').open = true"); pg.wait_for_selector("#libdlg #lib-reg-check", state="visible", timeout=10000)
+        step("the regulatory controls are visible in the real dialog (its CSS hides only the legend)", reg_visible)
         def show():
-            pg.click("#lib-avail-load"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']", timeout=20000)
-            t = pg.text_content("#lib-avail-list"); assert "Prova · ESI+ · MS2" in t and "Not downloaded" in t and "CC0" in t and "Attribuzione di prova 1" in t, t
+            t = pg.text_content("#lib-avail-list"); tip = pg.get_attribute("#lib-avail-list tr", "title"); assert "Prova · ESI+ · MS2" in t, t
+            assert "CC0" in tip and "Attribuzione di prova 1" in tip, tip
             assert any(u.endswith("catalogo.json") for u in reqs) and not any(u.endswith(".bin") for u in reqs), reqs
-        step("the list comes on a click: name, version, licence, size, state and the attribution", show)
+        step("the list shows the name; version, licence, size and attribution are in the row tooltip", show)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
             plan["prova-pos/002.bin"] = lambda n: "abort" if n == 1 else "ok"
@@ -116,7 +119,7 @@ try:
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 2, hits   # only what was missing
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" in names and not any(n.endswith((".piece", ".new")) for n in names), names
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s
-            assert "Downloaded" in pg.inner_text("#lib-avail-list")
+            assert pg.locator("#lib-avail-list [data-dl]").count() == 0 and "prova-pos" in pg.inner_text("#lib-list")
             r = pg.evaluate("T.search", [[[m + 3, v] for m, v in PEAKS], 321.1]); assert "Voce3" in r, r
         step("the download resumes from the first missing piece and the package is ready and searchable", resumed)
         # a second version, published while the first one is installed
@@ -132,7 +135,7 @@ try:
               await w("prova-pos.mzlib", a); await w(".mzlab/prova-pos.mzlib.pkg.json", b); await w(".mzlab/catalogo.json", c); }""", [keep, side, cat])
             boot()
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s              # the cached catalog is the old one: nothing to update yet
-            pg.evaluate("LIB.open()"); pg.click("#lib-avail-load"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']", timeout=20000)
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']", timeout=20000)
             assert "Update available" in pg.text_content("#lib-avail-list"), pg.text_content("#lib-avail-list")
             assert pg.evaluate("T.states()")[0][2] == "aggiornamento"
             pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
@@ -142,7 +145,7 @@ try:
             assert pg.evaluate("T.b64", "prova-pos.mzlib") == keep
             # the right total: the update replaces it
             e2["sha256"] = hashlib_sha(OUT, e2); (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e2], "external": []}), encoding="utf-8")
-            pg.click("#lib-avail-load"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']"); pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']"); pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "2"]], s
             assert "SoloNellaV2" in pg.evaluate("T.search", [QPEAKS, 300.1])
@@ -153,7 +156,7 @@ try:
         def known_next_visit():
             e3 = json.loads((OUT / "catalogo.json").read_text(encoding="utf-8"))["libraries"][0]; e3["version"] = "3"
             (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e3], "external": []}), encoding="utf-8")
-            pg.click("#lib-avail-load"); pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.includes('Update available')", timeout=20000)
+            pg.evaluate("LIB.open()"); pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.includes('Update available')", timeout=20000)
             before = len(reqs); boot()
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "aggiornamento", "2"]], s
             assert len(reqs) == before, "no network call without a click"
@@ -161,7 +164,7 @@ try:
         def cancel():
             pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
             plan["prova-pos/001.bin"] = lambda n: "hold"
-            pg.evaluate("LIB.open()"); pg.click("#lib-avail-load"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']"); pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']"); pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
             pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
             pg.click("#lib-avail-cancel")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('cancelled')", timeout=30000)

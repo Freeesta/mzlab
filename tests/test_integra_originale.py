@@ -167,3 +167,84 @@ assert.ok(!isExcluded(p, {...it, key: "m|0|ty"}, source, clash));
 assert.ok(!isExcluded(p, it, "another", clash));
 assert.equal(recalculate({...p, ints: [it]}, it, [samples.lr], source, clash).status, "excluded");
 """)
+
+
+def test_every_peak_keeps_signed_result_through_undo_and_notebook_reopen():
+    check(r"""
+const {run} = await import("./integra-tutti.js");
+const hash = "b".repeat(64), file = {sha256: hash, label: "sample", file: "s.mzML", time: null};
+const trace = {k: 0, key: "m|0|tx", name: "trace", ion: "tx", x: [1,2.1,2.3,3,4], y: [3,0,4,0,1]};
+const p = {type: "mrm", k: 0, title: "Test", ints: [], _a: {sr: [trace], x0: 1.5, x1: 3.5}};
+const reply = {params: {half: 2, half_auto: true, valley: 0.1, split: "drop", sn: 5, noise: 2, baseline: "engine"},
+  definitions: {sn: "whole trace"}, peaks: [{lo: 1, hi: 3, t0: 2.1, t1: 3, rt: 2.3, b0: 1, b1: 3,
+    area: 17, below: 24, area_signed: -7, area_zero: 40, height: 12, sn: 6, end0: "valley",
+    end1: "edge", clamp0: "none", clamp1: "trace", state: "detected"}]};
+const frames = [];
+Object.assign(globalThis, {
+  E: {files: [file], seq: 1}, ESP: {mrm: () => true}, PK: {bmode: 0}, intClash: clash,
+  QUALITA: {lrAuto: async () => JSON.stringify(reply)}, I18N: {t: k => k, sciE: String},
+  guardInt: () => true, hrTrace: () => false, isHid: () => false, iLo: i => i.a, iHi: i => i.b,
+  nearMsg() {}, uiSave() {}, draw() {}, pushIh: panel => frames.push(intSnap(panel)),
+  addPanel: (type, options) => ({...options, type})
+});
+Object.assign(window, {QUALITA, MZLAB_VERSION: "test"});
+const explore = readFileSync("explore.js", "utf8");
+const {intRec, snapBase, intSnap, panelRec, reopenPanel} = Function(
+  picchi.slice(picchi.indexOf("const intSnap ="), picchi.indexOf("// noise stretch")) +
+  picchi.slice(picchi.indexOf("function intRec("), picchi.indexOf("// [t0, y0, t1, y1]")) +
+  explore.slice(explore.indexOf("function panelRec("), explore.indexOf("let uiTimer")) +
+  explore.slice(explore.indexOf("function reopenPanel("), explore.indexOf("function restoreUi(")) +
+  "return {intRec, snapBase, intSnap, panelRec, reopenPanel};")();
+Object.assign(globalThis, {intRec, snapBase});
+await run(p);
+assert.equal(frames.length, 1);
+assert.deepEqual(JSON.parse(frames[0]).i, []);
+const it = p.ints[0], saved = originalOf(it, hash);
+assert.equal(saved.area, -7);
+assert.equal(saved.auto.area, 17);
+assert.equal(saved.below, 24);
+assert.deepEqual(saved.my, {a: 1, b: 3});
+assert.deepEqual(it.peakHistory.metadata.indices, [1, 3]);
+assert.deepEqual(it.peakHistory.metadata.search, [1.5, 3.5]);
+assert.deepEqual(it.peakHistory.metadata.method, reply.params);
+assert.equal(it.peakHistory.metadata.noise, reply.definitions.sn);
+assert.equal(it.peakHistory.metadata.file, file.file);
+assert.equal(it.peakHistory.metadata.version, "test");
+assert.equal(it.peakHistory.metadata.unit, "counts x s");
+assert.equal(it.area, undefined); // Live chart measurement is still pending.
+pushIh(p);
+it.a = 2.3; it.my.a = 5; it.splits = [2.7]; it.area = 14; snapBase(trace, it);
+const reopened = reopenPanel(reopen(panelRec(p))), edited = reopened.ints[0];
+assert.ok(protectedPeak(edited, hash));
+assert.deepEqual(originalOf(edited, hash), saved);
+assert.deepEqual(originalOf(JSON.parse(frames[1]).i[0], hash), saved);
+assert.equal(originalOf(edited, "c".repeat(64)), null);
+assert.equal(restoreAuto(reopened, edited, hash, clash).record.area, -7);
+p.ints = []; file.sha256 = "";
+await run(p);
+assert.equal(p.ints[0].peakHistory, undefined);
+p.ints = []; file.sha256 = hash;
+const undoCount = frames.length;
+E.files.push({...file, sha256: "d".repeat(64)});
+QUALITA.lrAuto = async () => { E.files.reverse(); return JSON.stringify(reply); };
+await run(p);
+assert.deepEqual(p.ints, []);
+assert.equal(frames.length, undoCount);
+E.files.reverse();
+E.files.push({...file, sha256: "e".repeat(64)});
+p._a.sr.push({...trace, k: 2, key: "m|2|tx"});
+let calls = 0;
+QUALITA.lrAuto = async () => {
+  if (++calls === 2) [E.files[0], E.files[1]] = [E.files[1], E.files[0]];
+  return JSON.stringify(reply);
+};
+await run(p);
+assert.equal(calls, 2);
+assert.deepEqual(p.ints, []);
+assert.equal(frames.length, undoCount);
+p._a.sr.pop();
+E.files = [file];
+QUALITA.lrAuto = async () => { E.files = [{...file, sha256: "d".repeat(64)}]; return JSON.stringify(reply); };
+await run(p);
+assert.deepEqual(p.ints, []);
+""")

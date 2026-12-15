@@ -6,7 +6,7 @@ root=$(git rev-parse --show-toplevel) || exit 0
 remote=""
 while read -r _ local_sha destination remote_sha; do
   # A lease update has no project files. Starting a worker must precede its first check.
-  [ "$destination" = refs/heads/agent-claims ] && continue
+  case "$destination" in refs/heads/agent-claims | refs/heads/claude/agent-claims) continue ;; esac
   [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
   if [ "$CLAUDE_CODE_REMOTE" = true ] || [ "$MZLAB_CLOUD" = 1 ]; then
     branch=$(git branch --show-current) || exit 1

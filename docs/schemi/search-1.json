@@ -51,7 +51,9 @@
               "jump",
               "table",
               "xicname",
-              "formula"
+              "formula",
+              "inspec",
+              "files"
             ]
           },
           "title_key": {

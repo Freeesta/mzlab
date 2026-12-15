@@ -21,11 +21,9 @@ try:
             assert pg.evaluate("document.querySelector('header .logo, header .wm')") is None, "no logo or name in the header"
             for w in (360, 768, 1500):
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 3)
-                if w < 600:      # very narrow: everything but File is in Search
-                    assert not pg.is_visible("#np-addloss"); open_search(pg); search_run(pg, "Adducts & losses"); pg.click("#al-t-losses")
-                elif pg.is_visible("#np-addloss"):
+                if pg.is_visible("#np-addloss"):      # the header bar keeps this button down to 360 px
                     pg.click("#np-addloss"); pg.click("#al-t-losses")
-                else:      # the toolbar keeps one row: at 768 px the tools that do not fit go to Search
+                else:      # a tool that does not fit the bar goes to Search
                     open_search(pg); search_run(pg, "Adducts & losses"); pg.click("#al-t-losses")
                 wait_for_js(pg, "!!document.querySelector('#sb-panel-losses') && document.querySelector('#sb-panel-losses').offsetParent !== null")
                 assert pg.is_visible("#sb-panel-losses") and pg.inner_text("#sb-title") == "Adducts & losses", w

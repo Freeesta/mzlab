@@ -112,7 +112,18 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
         d.unreadable = tlm(&raw, &idx, &rt, n, &mut srm, limits)?;
         Vec::new()
     } else {
-        scans(&mut d, (fam, &raw, &idx, &rt, &tic), n, &mut srm, limits)?
+        let offs = if ole.is_lost(&format!("{g}/Spectrum Index")) {
+            // a copy cut short lost its index: the records say where they start (`rec::rebuild`), the ones past the cut are counted
+            let mut o = rec::rebuild(&raw, fam == Fam::Gc, n);
+            o.resize(n, raw.len() as u64);
+            o
+        } else {
+            rec::offset(&idx, n).ok_or_else(|| {
+                Error::new("err.file.shimadzu")
+                    .with("detail", "Spectrum Index does not fit the records")
+            })?
+        };
+        scans(&mut d, (fam, &raw, &offs, &rt, &tic), n, &mut srm, limits)?
     };
     if !tic.is_empty() {
         d.cromat.push(Chromatogram {
@@ -190,15 +201,12 @@ fn offset_ko(offs: &[u64], raw: &[u8], n: usize) -> usize {
 /// The scan records of `.qgd` and `Mass Raw Data` into `d.pos`/`d.indice` (MRM records of a `.qgd` into `srm`); returns the hash of the m/z list and the m/z range of each scan.
 fn scans(
     d: &mut Data,
-    (fam, raw, idx, rt, tic): (Fam, &[u8], &[u8], &[u8], &[u8]),
+    (fam, raw, offs, rt, tic): (Fam, &[u8], &[u64], &[u8], &[u8]),
     n: usize,
     srm: &mut Traces,
     limits: &Limits,
 ) -> Result<Vec<(u64, (f64, f64))>> {
-    let offs = rec::offset(idx, n).ok_or_else(|| {
-        Error::new("err.file.shimadzu").with("detail", "Spectrum Index does not fit the records")
-    })?;
-    let ko = offset_ko(&offs, raw, n);
+    let ko = offset_ko(offs, raw, n);
     let mut prints = Vec::new();
     for i in 0..n {
         let a = usize::try_from(offs[i]).unwrap_or(usize::MAX);

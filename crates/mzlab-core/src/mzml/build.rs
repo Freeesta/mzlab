@@ -39,12 +39,27 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
     let t = &a.terms;
     let mut kind = ArrayKind::Other;
     let mut mobility = "";
+    let mut name = String::new();
+    let mut extra: Option<String> = None;
     for term in &t.0 {
         let k = match term.acc.as_str() {
             "MS:1000514" => ArrayKind::Mz,
             // the y values of a pressure chromatogram are a `pressure array` (MS:1000821) where the unit is pascal
             "MS:1000515" | "MS:1000821" => ArrayKind::Intensity,
             "MS:1000595" => ArrayKind::Time,
+            // charge, signal-to-noise and named arrays are kept next to the peaks; they never outrank an m/z, intensity, time or mobility term
+            "MS:1000516" | "MS:1000517" | "MS:1000786" => {
+                if extra.is_none() {
+                    let n = if term.acc == "MS:1000786" {
+                        &term.value
+                    } else {
+                        &term.name
+                    };
+                    let n = if n.is_empty() { &term.name } else { n };
+                    extra = Some(format!("{}\t{n}", term.acc));
+                }
+                continue;
+            }
             acc => match mobility_of(acc) {
                 Some(u) => {
                     mobility = u;
@@ -55,6 +70,12 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         };
         kind = k;
         break;
+    }
+    if kind == ArrayKind::Other
+        && let Some(n) = extra
+    {
+        kind = ArrayKind::Extra;
+        name = n;
     }
     // numpress alone and followed by zlib: read as plain floats, a zlib variant gives garbage or an infinity
     if t.0
@@ -71,11 +92,15 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         return Err(Error::new("err.file.zstd"));
     }
     let num = t.0.iter().find_map(|x| Num::of_accession(&x.acc));
+    // an extra array that does not state its number type is left out rather than read as 64-bit
+    if kind == ArrayKind::Extra && num.is_none() {
+        kind = ArrayKind::Other;
+    }
     let has_data = !a.text.trim().is_empty();
     let num = match num {
         Some(n) => n,
         // 32-bit data read as 64-bit is garbage: a file that does not say its number type is refused
-        None if has_data && kind != ArrayKind::Other => {
+        None if has_data && !matches!(kind, ArrayKind::Other | ArrayKind::Extra) => {
             return Err(Error::new("err.file.mzmlPrecision").with("scan", item));
         }
         None => Num::F64,
@@ -87,6 +112,7 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         zlib: t.has("MS:1000574"),
         minutes,
         mobility,
+        name,
         text: a.text,
     })
 }
@@ -175,21 +201,34 @@ pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
     rest[..end].parse().ok()
 }
 
-/// The unit of a chromatogram: the one on its intensity (or pressure) array or, when that is missing or only the generic counts (what our own writer
-/// puts on every trace but the TIC), the real one the writer keeps in the userParam `unit`.
+/// Follow trace_points_raw: last intensity/pressure array, otherwise first Other/Extra.
+/// The writer stores the real unit in a userParam when the array has only generic counts.
 pub(crate) fn unit_of(h: &Head) -> String {
-    let unit = h
-        .arrays
-        .iter()
-        .find_map(|a| {
-            a.terms
-                .get("MS:1000515")
-                .or_else(|| a.terms.get("MS:1000821"))
-        })
-        .map_or(String::new(), |t| t.unit_name.clone());
+    let mut fallback = "";
+    let mut unit = None;
+    'arrays: for a in h.arrays.iter().rev() {
+        for term in &a.terms.0 {
+            match term.acc.as_str() {
+                "MS:1000515" | "MS:1000821" => {
+                    unit = Some(term.unit_name.as_str());
+                    break 'arrays;
+                }
+                "MS:1000514" | "MS:1000595" => continue 'arrays,
+                acc if mobility_of(acc).is_some() => continue 'arrays,
+                _ => {}
+            }
+        }
+        fallback = a
+            .terms
+            .0
+            .iter()
+            .find(|t| !t.unit_name.is_empty())
+            .map_or("", |t| t.unit_name.as_str());
+    }
+    let unit = unit.unwrap_or(fallback);
     match h.terms.user("unit").or_else(|| h.terms.user("unit\u{e0}")) {
         Some(u) if unit.is_empty() || unit == "number of detector counts" => u.to_string(),
-        _ => unit,
+        _ => unit.to_string(),
     }
 }
 

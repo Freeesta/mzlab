@@ -1,0 +1,256 @@
+// Snapshot the selected plot before opening the dialog. Never redraw the live panel.
+// Supply only identifier-free pixels and scientific labels. Pass identifiers separately.
+// Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
+import { pngWithMeta, softwareFields } from "./png-meta.js";
+
+/** @param {string} key
+ * @param {Record<string, number>} [values] */
+const t = (key, values) => I18N.t(`figure.${key}`, values);
+const areaLimit = 16777216;
+
+/** @param {number} width
+ * @param {number} height */
+function surface(width, height) {
+  if (!width || !height || width * height > areaLimit) throw new RangeError(t("limit"));
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  const g = c.getContext("2d");
+  if (!g) throw new Error(t("error"));
+  return g;
+}
+
+/** @param {{cv:HTMLCanvasElement, anns?:unknown[], _a?:{lbls?:{ann?:unknown}[]}}} panel
+ * @param {{details?:string, legend?:string, annotation?:string, file?:string, sample?:string}} [fields] */
+export function snapshotPanel({ cv, anns, _a }, fields = {}) {
+  // Captions cannot redact text already painted into the pixels, including a stale frame.
+  if (anns?.length || _a?.lbls?.some(label => label.ann)) throw new Error(t("annotated"));
+  const { details, legend, annotation, file, sample } = fields;
+  const g = surface(cv.width, cv.height);
+  g.drawImage(cv, 0, 0);
+  const css = getComputedStyle(document.documentElement);
+  const captions = Object.freeze({ details, legend, annotation, file, sample });
+  return Object.freeze({
+    fields: captions, ink: css.getPropertyValue("--ink"), paper: css.getPropertyValue("--panel"),
+    ratio: Math.max(1, cv.width / (cv.clientWidth || cv.width)),
+    width: cv.width, height: cv.height,
+    paint(/** @type {CanvasRenderingContext2D} */ target, /** @type {number} */ y) { target.drawImage(g.canvas, 0, y); },
+    release() { g.canvas.width = g.canvas.height = 1; }
+  });
+}
+
+// Wrap even unbroken file names. Do not squeeze text or clip the ends of the plot.
+/** @param {CanvasRenderingContext2D} g
+ * @param {string} text
+ * @param {number} width */
+function captionLines(g, text, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.match(/\s+|\S+/g) || []) {
+    if (line && g.measureText(line + word).width > width) {
+      lines.push(line);
+      line = "";
+    }
+    for (const char of word) {
+      if (g.measureText(line + char).width > width) {
+        if (!line) throw new RangeError(t("limit"));
+        lines.push(line);
+        line = "";
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** @param {ReturnType<typeof snapshotPanel>} snap
+ * @param {{scale?:number, transparent?:boolean} & Record<string, number|boolean>} [options] */
+export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}) {
+  if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
+  const text = Object.entries(snap.fields).filter(([k, v]) => include[k] && v).map(([, v]) => v).join("  ·  ");
+  const font = Math.round(14 * snap.ratio);
+  const pad = Math.round(12 * snap.ratio);
+  const g = surface(1, 1);
+  const face = "500 " + font + "px system-ui";
+  g.font = face;
+  const lines = captionLines(g, text, snap.width - 2 * pad);
+  const step = Math.ceil(font * 1.5);
+  const top = lines.length ? lines.length * step + pad * 2 : 0;
+  const width = snap.width * scale, height = (snap.height + top) * scale;
+  if (width * height > areaLimit) throw new RangeError(t("limit"));
+  const c = g.canvas;
+  try {
+    c.width = width;
+    c.height = height;
+    if (!transparent) {
+      g.fillStyle = snap.paper;
+      g.fillRect(0, 0, width, height);
+    }
+    g.scale(scale, scale);
+    g.font = face;
+    g.fillStyle = snap.ink;
+    g.textBaseline = "middle";
+    lines.forEach((s, i) => g.fillText(s, pad, pad + step * (i + 0.5)));
+    snap.paint(g, top);
+    const raw = await new Promise(resolve => c.toBlob(resolve, "image/png"));
+    if (!raw) throw new Error(t("error"));
+    const blob = await pngWithMeta(raw, [...softwareFields(), ["Description", text]]);
+    return { blob, width, height, text };
+  } finally {
+    c.width = c.height = 1;
+  }
+}
+
+/** @param {HTMLElement} parent
+ * @param {string} name
+ * @param {string[][]} [items] */
+function control(parent, name, items) {
+  const label = document.createElement("label");
+  const input = items ? document.createElement("select") : document.createElement("input");
+  input.name = name;
+  if (items && input instanceof HTMLSelectElement) {
+    for (const [value, title] of items) input.add(new Option(title, value));
+    label.append(t(name), input);
+  } else if (input instanceof HTMLInputElement) {
+    input.type = "checkbox";
+    input.checked = ["details", "legend", "annotation"].includes(name);
+    label.append(input, t(name));
+  }
+  parent.append(label);
+  return input;
+}
+
+/** @param {ReturnType<typeof snapshotPanel>} snap */
+function figureDialog(snap) {
+  const d = document.createElement("dialog");
+  d.className = "figure-preview";
+  d.setAttribute("aria-labelledby", "figure-title");
+  d.innerHTML = `<form method="dialog">
+    <header><h2 id="figure-title"></h2><output></output></header>
+    <div class="figure-paper" tabindex="0"><img hidden></div>
+    <div class="figure-options"></div>
+    <details class="figure-advanced"><summary><span></span><small></small></summary>
+      <div class="figure-fields"></div>
+    </details>
+    <footer><button value="cancel"></button><button type="button" disabled></button></footer>
+    </form>`;
+  const el = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (d.querySelector(selector));
+  el("h2").textContent = t("title");
+  el("button").textContent = t("cancel");
+  const save = /** @type {HTMLButtonElement} */ (el("button[type=button]")), img = /** @type {HTMLImageElement} */ (el("img")), paper = el(".figure-paper");
+  save.textContent = t("save");
+  const options = el(".figure-options"), fields = el(".figure-fields");
+  const scale = control(options, "scale", [["1", "1×"], ["2", "2×"]]);
+  scale.autofocus = true;
+  const bg = control(options, "background", [["solid", t("solid")], ["transparent", t("transparent")]]);
+  const actual = control(options, "actual");
+  for (const [k, v] of Object.entries(snap.fields)) if (v) control(fields, k);
+
+  const advanced = el(".figure-advanced");
+  advanced.hidden = !fields.childElementCount;
+  el("summary span").textContent = t("advanced");
+  const disclosure = el("summary small");
+  const output = el("output");
+  return { d, save, img, paper, fields, scale, bg, actual, disclosure, output };
+}
+
+// Only numeric acquisition fields are automatic. The panel title and legends can contain names.
+/** @param {PannelloSpec} p
+ * @param {(blob:Blob, name:string)=>void} saveBlob
+ * @param {number} step */
+export function openSpectrumFigure(p, saveBlob, step) {
+  // The previous canvas survives a slow or failed scan change. Its caption must not follow the new request.
+  const drawn = p._a?.figureSelection;
+  if (!Number.isInteger(p._tok) || p._a?.figureToken !== p._tok || !drawn ||
+      Object.keys(drawn).some(key => p[key] !== drawn[key])) throw new Error(I18N.t("panel.dl.nodata"));
+  const traces = p._a.data, parts = [];
+  if (Number.isInteger(p.level)) parts.push("MS" + p.level);
+  if (p.r0 != null && p.r1 != null && Number.isFinite(p.r0) && Number.isFinite(p.r1)) {
+    const rt = p.r1 - p.r0 > 1.6 * step ? p.r0.toFixed(2) + "–" + p.r1.toFixed(2) : ((p.r0 + p.r1) / 2).toFixed(2);
+    parts.push(I18N.t("hov.rt", { v: rt }));
+  }
+  if (traces.length === 1) {
+    const d = traces[0].d, i = p.si ?? d.i0;
+    const scan = d.scans === 1 ? d.scan : null;
+    const no = scan?.no ?? (Number.isInteger(scan?.sid) ? scan.sid + 1 : null);
+    if (Number.isInteger(no)) {
+      parts.push(I18N.t("dda.scanNo", { n: no }));
+    } else if (d.scans === 1 && Number.isInteger(i)) {
+      parts.push(I18N.t("spec.scanLine.one", { i: i + 1, of: Number.isInteger(d.n) ? "/" + d.n : "" }));
+    } else if (Number.isInteger(d.scans) && d.scans > 1) parts.push(I18N.t("spec.scanLine.avg", { n: d.scans }));
+    if (p.level > 1) {
+      const value = d.scan ? (traces[0].f.acq?.includes("DIA") ? null : scan?.prec) : traces[0].prec;
+      const win = d.scan ? scan : p._win;
+      const prec = typeof value === "string" ? Number(value) : value;
+      if (Number.isFinite(prec) && prec > 0) parts.push(I18N.t("dda.kid.prec", { prec }));
+      if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
+        parts.push(I18N.t("spec.scanLine.win", { lo: win.lo, hi: win.hi }));
+      }
+    }
+  }
+  let details = parts.join(" · ");
+  if (Number.isInteger(p._nCont) && p._nCont > 0) details += I18N.t("spec.contRemoved", { n: p._nCont });
+  const names = new Set(), samples = new Set();
+  for (const { f } of traces) {
+    const basename = f.file?.split("#")[0].split(/[\\/]/).pop();
+    if (basename) names.add(basename);
+    if (f.label) samples.add(f.label);
+  }
+  return openFigure({cv: p.cv, anns: p.anns, _a: p._a}, {details, file: [...names].join(", "), sample: [...samples].join(", ")}, saveBlob);
+}
+
+/** @param {Parameters<typeof snapshotPanel>[0]} panel
+ * @param {Parameters<typeof snapshotPanel>[1]} labels
+ * @param {(blob:Blob, name:string)=>void} saveBlob */
+export function openFigure(panel, labels, saveBlob) {
+  const snap = snapshotPanel(panel, labels);
+  const { d, save, img, paper, fields, scale, bg, actual, disclosure, output } = figureDialog(snap);
+  let version = 0, url = "";
+  /** @type {Blob | undefined} */ let current;
+  async function update() {
+    const request = ++version;
+    save.disabled = true;
+    img.hidden = true;
+    output.textContent = "";
+    if (url) URL.revokeObjectURL(url);
+    try {
+      const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
+      // Keep included identifiers visible even after collapsing the disclosure.
+      disclosure.textContent = ["file", "sample"].filter(k => flags[k]).map(k => t(k)).join(" · ");
+      const result = await renderFigure(snap, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" });
+      if (request !== version || !d.open) return;
+      url = URL.createObjectURL(result.blob);
+      img.src = url;
+      await img.decode();
+      if (request !== version || !d.open) return;
+      current = result.blob;
+      img.alt = [t("preview"), result.text].filter(Boolean).join(" · ");
+      img.hidden = false;
+      paper.classList.toggle("alpha", bg.value === "transparent");
+      output.textContent = t("size", { w: result.width, h: result.height });
+      save.disabled = false;
+    } catch (e) {
+      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : "error");
+    }
+  }
+  d.onchange = event => {
+    if (event.target === actual && actual instanceof HTMLInputElement) paper.classList.toggle("actual", actual.checked);
+    else update();
+  };
+  save.onclick = () => {
+    if (!current || save.disabled) return;
+    saveBlob(current, "figure.png");
+    d.close();
+  };
+  d.onclose = () => {
+    version++;
+    if (url) URL.revokeObjectURL(url);
+    snap.release();
+    d.remove();
+  };
+  document.body.append(d);
+  d.showModal();
+  update();
+  return d;
+}

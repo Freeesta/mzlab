@@ -157,6 +157,7 @@ pub(crate) fn get(
         resolved,
         mut pairs,
         window,
+        ..
     } = asked(s, at, level, chan)?;
     // the evidence of a sum reads the window as the spectrum does, before `mode` joins the query
     let sum_ev = (sum.as_ref())

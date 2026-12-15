@@ -14,7 +14,7 @@ import json
 import sys
 import urllib.request
 
-API = "https://api.github.com/repos/Freeesta/mzlab"
+API = "https://api.github.com/repos/mzCommons/mzlab"
 RED = {"failure", "timed_out", "startup_failure", "action_required"}
 
 

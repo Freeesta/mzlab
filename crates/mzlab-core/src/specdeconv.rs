@@ -313,7 +313,7 @@ fn csv(found: &[Found]) -> String {
         }
     }
     t.raw("\n\"")
-        .raw(&crate::cite::text().replace('"', "\"\""))
+        .raw(&crate::csv_safe::text_cell(&crate::cite::text()).replace('"', "\"\""))
         .raw("\"\n");
     t.0
 }

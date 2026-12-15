@@ -13,7 +13,7 @@ pub fn container(wiff: Vec<u8>, name: &str) -> Result<Ole> {
 pub fn container_within(wiff: Vec<u8>, name: &str, limits: &crate::readers::Limits) -> Result<Ole> {
     let size = wiff.len() as u64;
     let cut = Ole::header_cut(&wiff);
-    finish(Ole::open(wiff, name, limits), cut, name, size)
+    finish(Ole::open(wiff, name, limits), cut, name, size, false)
 }
 
 /// `container_within` over a file read by sector (`Ole::open_at`): a `.wiff` bigger than the memory budget opens, and only the streams asked for are read.
@@ -26,23 +26,37 @@ pub fn container_at(
     let mut head = vec![0u8; usize::try_from(len.min(512)).unwrap_or(512)];
     src.read_at(0, &mut head)?;
     let cut = Ole::header_cut(&head);
-    finish(Ole::open_at(src, len, name, limits), cut, name, len)
+    finish(Ole::open_at(src, len, name, limits), cut, name, len, false)
+}
+
+/// `container_at` for the reader of a pair: a copy cut short whose header, directory and FAT are whole opens, and the streams past the cut read short
+/// (`Ole::lost_streams`, told as `warn.file.truncated` by the reader). One whose header, directory or FAT is cut is still refused (`err.file.wiffTruncated`).
+pub fn container_partial(
+    mut src: Box<dyn crate::idxread::ReadAt>,
+    len: u64,
+    name: &str,
+    limits: &crate::readers::Limits,
+) -> Result<Ole> {
+    let mut head = vec![0u8; usize::try_from(len.min(512)).unwrap_or(512)];
+    src.read_at(0, &mut head)?;
+    let cut = Ole::header_cut(&head);
+    finish(Ole::open_at(src, len, name, limits), cut, name, len, true)
 }
 
 #[inline(never)]
-fn finish(ole: Result<Ole>, cut: Option<u64>, name: &str, size: u64) -> Result<Ole> {
+fn finish(ole: Result<Ole>, cut: Option<u64>, name: &str, size: u64, partial: bool) -> Result<Ole> {
     let ole = ole.map_err(|e| match cut {
         _ if e.key == Error::memory_budget().key || e.key == "error.fixedLimit" => e,
         Some(needed) => truncated(name, size, needed),
         None => Error::new("err.file.notWiff").with("name", name),
     })?;
     match ole.cut_short() {
-        Some(needed) => Err(truncated(name, size, needed)),
-        None => Ok(ole),
+        Some(needed) if !partial => Err(truncated(name, size, needed)),
+        _ => Ok(ole),
     }
 }
 
-fn truncated(name: &str, size: u64, needed: u64) -> Error {
+pub(super) fn truncated(name: &str, size: u64, needed: u64) -> Error {
     Error::new("err.file.wiffTruncated")
         .with("name", name)
         .with("size", size)
@@ -61,5 +75,9 @@ pub(super) fn open_member(
         m.dim,
         std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new())),
     );
-    Ok(container_at(src, len, name, limits)?.with_sha1(known))
+    Ok(container_partial(src, len, name, limits)?.with_sha1(known))
 }
+
+#[cfg(test)]
+#[path = "container_partial_tests.rs"]
+mod partial_tests;

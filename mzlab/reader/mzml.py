@@ -1,9 +1,5 @@
-"""A small reader for mzML files (ProteoWizard / msconvert output, indexed or not).
-
-The file is memory-mapped. One pass finds every <spectrum> and reads the header values (MS level,
-retention time, polarity, precursor, collision energy, filter string). The m/z and intensity arrays
-(base64, zlib or none, 32 or 64 bit) are decoded when needed. Chromatograms (MRM traces) are
-counted but not read: this tool works on full-scan and product-ion scans.
+"""Memory-mapped mzML reader for spectra and chromatograms, indexed or not.
+Scan headers are indexed once. Binary arrays are decoded on demand.
 """
 from __future__ import annotations
 
@@ -13,6 +9,7 @@ import os
 import re
 import time
 import zlib
+from xml.etree import ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,6 +17,28 @@ import numpy as np
 
 from ..i18n import UserError
 from .profile import analyzer_from_components, mass_profile
+
+# Same primary array terms and time scales as mzml::mobility_of and spechead::RtUnit.
+_MOBILITY = {
+    "MS:1002815", "MS:1003006", "MS:1003008", "MS:1003155",
+    "MS:1002476", "MS:1002477", "MS:1003153", "MS:1003156",
+    "MS:1002816", "MS:1003007", "MS:1003154", "MS:1002893",
+}
+
+
+def _minutes(cv):
+    for accession, name, scale in (("UO:0000031", "minute", 1), ("UO:0000010", "second", 1 / 60),
+                                   ("UO:0000028", "millisecond", 1 / 60000), ("UO:0000032", "hour", 60)):
+        if cv.get("unitAccession") == accession or cv.get("unitName") == name:
+            return scale
+    return 1
+
+
+def _params(header, name):
+    # Read only the attributes, for both paired and self-closing XML tags.
+    for tag in re.finditer(rb"<" + name + rb"""\b(?:[^>"']|"[^"]*"|'[^']*')*>""", header):
+        yield ElementTree.fromstring(tag.group()[:-1].rstrip(b"/") + b"/>")
+
 
 _CV = {}
 _ANALYZERS = ("FTMS", "ITMS", "TOFMS", "TQMS", "SQMS")      # first token of a Thermo filter string
@@ -619,44 +638,63 @@ class Run:
         self.release()
         return out
 
+    @staticmethod
+    def _trace_arrays(chunk):
+        """Select the last declared intensity/pressure array, like the Rust decoder."""
+        time = signal = fallback = None
+        minutes = 1
+        for match in re.finditer(rb"<binaryDataArray\b[^>]*>(.*?)</binaryDataArray>", chunk, re.S):
+            head, _, payload = match.group(1).partition(b"<binary>")
+            block = (head, payload)
+            unit = ""
+            for cv in _params(head, b"cvParam"):
+                unit = unit or cv.get("unitName", "")
+                acc = cv.get("accession")
+                if acc == "MS:1000595":
+                    time, minutes = block, _minutes(cv)
+                    break
+                if acc in ("MS:1000515", "MS:1000821"):
+                    signal = (block, cv.get("unitName", ""))
+                    break
+                if acc == "MS:1000514" or acc in _MOBILITY:
+                    break
+            else:
+                if fallback is None:
+                    fallback = (block, unit)
+        y, unit = signal or fallback or (None, "")
+        return time, minutes, y, unit
+
     def chromatogram(self, i: int):
         """(rt in minutes, intensity) of chromatogram i."""
         d = self.chromatograms()[i]
         chunk = self._mm[d["start"]:d["end"]]
-        arrs = []
-        for blk in re.finditer(rb"<binaryDataArray .*?</binaryDataArray>", chunk, re.S):
-            t = blk.group(0)
-            k = t.find(b"<binary>")
-            head = t[:k].decode("utf-8", "replace")
-            raw = base64.b64decode(t[k + 8:t.find(b"</binary>")] or b"")
-            if raw and 'accession="MS:1000574"' in head:   # empty arrays (scans without peaks) carry the flag but no data
+        def decode(block):
+            if block is None:
+                return np.zeros(0)
+            head, payload = block
+            raw = base64.b64decode(payload.partition(b"</binary>")[0])
+            if raw and b'MS:1000574' in head:
                 raw = zlib.decompress(raw)
-            a = np.frombuffer(raw, dtype="<f4" if 'accession="MS:1000521"' in head else "<f8").astype(float)
-            arrs.append((("MS:1000595" in head), a))
-        t = next((a for is_t, a in arrs if is_t), np.zeros(0))
-        y = next((a for is_t, a in arrs if not is_t), np.zeros(0))
+            return np.frombuffer(raw, dtype="<f4" if b'MS:1000521' in head else "<f8").astype(float)
+
+        time, minutes, signal, _ = self._trace_arrays(chunk)
+        t, y = decode(time), decode(signal)
         n = min(len(t), len(y))
-        if 'unitName="second"' in chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace") or b'name="time array" value="" unitCvRef="UO" unitAccession="UO:0000010"' in chunk:
-            t = t / 60.0
+        if minutes != 1:
+            t *= minutes
         return t[:n], y[:n]
 
     def chromatogram_unit(self, i: int) -> str:
-        """The unit of chromatogram i: the unitName of its intensity array or, when that is missing or only the generic ``number of detector counts``
-        (what our own mzML writer puts on every trace but the TIC), the unit kept in the userParam ``unit`` of the chromatogram; '' when there is none."""
+        """Read the selected signal unit, preferring the writer's override for generic counts."""
         d = self.chromatograms()[i]
         chunk = bytes(self._mm[d["start"]:d["end"]])
-        unit = ""
-        for blk in re.finditer(rb"<binaryDataArray .*?</binaryDataArray>", chunk, re.S):
-            t = blk.group(0)
-            head = t[:t.find(b"<binary>")].decode("utf-8", "replace")
-            m = re.search(r'unitName="([^"]*)"', head)
-            if "MS:1000595" not in head and m:
-                unit = m.group(1)
-                break
+        _, _, _, unit = self._trace_arrays(chunk)
         if unit in ("", "number of detector counts"):
-            m = re.search(r'<userParam name="unit(?:\u00e0)?" value="([^"]*)"', chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace"))
-            if m:
-                return m.group(1).replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&amp;", "&")
+            header = chunk.partition(b"<binaryDataArrayList")[0]
+            params = {}
+            for param in _params(header, b"userParam"):
+                params.setdefault(param.get("name"), param.get("value", ""))
+            return params.get("unit", params.get("unità", unit))
         return unit
 
     def metadata(self) -> dict:

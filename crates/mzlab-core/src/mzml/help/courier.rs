@@ -81,6 +81,7 @@ fn read_job(job: &[u8]) -> Option<(usize, Vec<Arr<'_>>)> {
             num: *NUMS.get(usize::from(*h.get(1)?))?,
             zlib: *h.get(2)? == 1,
             text,
+            name: "",
         });
         at = end;
     }
@@ -154,7 +155,13 @@ fn read_peaks(b: &[u8]) -> Option<Peaks> {
         + 4 * ni
         + 8 * (wide.as_ref().map_or(0, Vec::len) + mob.as_ref().map_or(0, Vec::len))
         == b.len())
-    .then_some(Peaks { mz, it, wide, mob })
+    .then_some(Peaks {
+        mz,
+        it,
+        wide,
+        mob,
+        extra: Vec::new(),
+    })
 }
 
 enum Slot {
@@ -239,7 +246,12 @@ impl Decode for Sent<'_> {
         }
         // only the jobs that go out take a number: those out are always the last `out` numbers
         let seq = self.next;
-        if window > 0 && write_job(&s).is_some_and(|(job, bound)| self.c.send(seq, &job, bound)) {
+        // a spectrum with extra arrays is decoded here: the helpers' answer carries only m/z, intensity and mobility
+        let extras = s.arrays.iter().any(|a| a.kind == ArrayKind::Extra);
+        if window > 0
+            && !extras
+            && write_job(&s).is_some_and(|(job, bound)| self.c.send(seq, &job, bound))
+        {
             self.next += 1;
             self.queue.push_back(Slot::Out(seq, s));
             self.out += 1;

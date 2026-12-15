@@ -188,7 +188,7 @@ function bindListaFile() {
   // Ctrl / Cmd + click on a row (not on a box): adds the file to the visible ones or takes it away, the active file does not change
   if (!L.dataset.cap) L.addEventListener("click", e => {
     const row = /** @type {Element} */ (e.target).closest(".fl:not(.pr)");
-    if (!(e.ctrlKey || e.metaKey) || !lrTog() || !row || /** @type {Element} */ (e.target).closest("input")) return;
+    if (!(e.ctrlKey || e.metaKey) || !lrTog() || !row || /** @type {Element} */ (e.target).closest("input,button.mk")) return;
     const f = fileOf(row.querySelector(".nm"), ".nm"); if (f) { e.stopPropagation(); setVisOf([f], !f.vis); }
   }, true);
   // the keyboard way to the right-click menus of a row or of a user group header (WCAG 2.1.1); F2 renames a user group
@@ -337,3 +337,94 @@ function followSpectra(/** @type {any} */ f) {
 
 // the work area follows the files shown and the panels open: panels, loading table or landing (area-lavoro.js, syncWork)
 function syncWorkEmpty() { if (typeof syncWork === "function") syncWork(); }
+
+// drag and drop (and long press on touch screens) to reorder the files of the list (called by renderFileList)
+function bindFileReorder() {
+  // Reorder files via HTML5 drag & drop and touch long-press
+  let touchTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null), touchDragging = /** @type {number | null} */ (null), touchStartX = 0, touchStartY = 0;
+  Q("#flst").querySelectorAll(".fl[data-k]:not(.pr)").forEach((/** @type {ElementoDati} */ el) => {
+    const k = +el.dataset.k;
+
+    bindDragDrop(el, k);
+
+    el.onpointerdown = (/** @type {PointerEvent} */ e) => {
+      if (/** @type {HTMLElement} */ (e.target).closest("input") || /** @type {HTMLElement} */ (e.target).closest(".pr-tog") || e.button !== 0) return;
+      touchStartX = e.clientX; touchStartY = e.clientY; loadScript("groups-dnd.js");
+      touchTimer = setTimeout(() => {
+        touchDragging = k; loadScript("groups-dnd.js").then(() => GDND.start(k, true));
+        el.classList.add("fl-dragging");
+        try { el.setPointerCapture(e.pointerId); } catch (_) { /* the pointer is already gone: dragging still works without capture */ }
+      }, 350);
+    };
+
+    el.onpointermove = (/** @type {PointerEvent} */ e) => {
+      if (!touchDragging && touchTimer) {
+        if (Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY) > 8) {
+          clearTimeout(touchTimer);
+          touchTimer = null;
+        }
+      }
+      if (touchDragging != null) {
+        if (window.GDND && GDND.move(e.clientY)) { document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("drop-before", "drop-after")); return; }
+        const target = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(e.clientX, e.clientY)?.closest(".fl[data-k]:not(.pr)"));
+        document.querySelectorAll("#flst .fl").forEach(f => {
+          if (f !== target) f.classList.remove("drop-before", "drop-after");
+        });
+        if (target && target !== el) {
+          const rect = target.getBoundingClientRect();
+          if (e.clientY < rect.top + rect.height / 2) {
+            target.classList.add("drop-before");
+            target.classList.remove("drop-after");
+          } else {
+            target.classList.add("drop-after");
+            target.classList.remove("drop-before");
+          }
+        }
+      }
+    };
+
+    const endTouch = (/** @type {PointerEvent} */ e) => {
+      if (touchTimer) {
+        clearTimeout(touchTimer);
+        touchTimer = null;
+      }
+      if (touchDragging != null) {
+        const fromK = touchDragging;
+        touchDragging = null;
+        try { el.releasePointerCapture(e.pointerId); } catch (_) { /* capture already released with the pointer */ }
+        if (e.type === "pointerup" && window.GDND && GDND.end(e.clientY)) { document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("fl-dragging", "drop-before", "drop-after")); return; }
+        const target = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(e.clientX, e.clientY)?.closest(".fl[data-k]:not(.pr)"));
+        const isBefore = target?.classList.contains("drop-before");
+        document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("fl-dragging", "drop-before", "drop-after"));
+        if (target && +(/** @type {string} */ (target.dataset.k)) !== fromK) {
+          reorderFiles(fromK, +(/** @type {string} */ (target.dataset.k)), isBefore);
+        }
+      }
+    };
+    el.onpointerup = endTouch;
+    el.onpointercancel = (/** @type {PointerEvent} */ e) => { if (touchDragging != null && window.GDND) GDND.cancel(); endTouch(e); };
+  });
+}
+
+/** @param {(file: FileAperto, hasPr: boolean, prOpen: boolean, sign: string) => string} fileInfo */
+function fileRowRenderer(fileInfo) {
+  const row = (/** @type {FileAperto} */ f) => {
+    const hasPr = lrTog() && f.kind === ESP.ms2 && f.precursors && f.precursors.length;
+    const prOpen = f._prOpen !== false;
+    const prList = hasPr ? [...new Set(f.precursors)].sort((a, b) => a - b) : [];
+    // File metadata reports polarity, not an ion source. Keep the loading table and legend independent.
+    const pol = f.polarity === "positive" ? I18N.t("files.ions.positive") : f.polarity === "negative" ? I18N.t("files.ions.negative") : f.polarity === "mixed" ? I18N.t("files.ions.mixed") : "";
+    const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}</span>` : "";
+    const file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
+    const show = I18N.t("files.showHide") + " " + name;
+    return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(name)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">
+      <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color || "")}" aria-label="${EH(show)}" data-tip="${EH(pol ? show + " · " + pol : show)}"${pol ? ` aria-description="${EH(pol)}"` : ""}>
+      ${fileInfo(f, !!hasPr, prOpen, sign)}
+      <button type="button" class="fl-x" data-rm="${f.k}" aria-label="${EH(I18N.t("files.row.remove", { name }))}" title="${EH(I18N.t("files.row.remove", { name }))}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      ${hasPr ? `<div class="pr-container" style="padding-left:22px;width:100%;box-sizing:border-box;margin-top:2px;${prOpen ? "" : "display:none;"}">` +
+        prList.map(pr => `<div class="fl pr" style="padding-left:0;min-height:0;margin-bottom:2px;border-bottom:none"><input type="checkbox" data-pr="${pr}" data-pk="${f.k}" id="pr-${f.k}-${EH(pr)}" ${ms2RowOn(pr, f.k) ? "checked" : ""} style="--fc:${EH(precShade(f, pr))};--fc-on:${fcOn(precShade(f, pr))}" title="${I18N.t("files.addPair.title")}" aria-label="${EH(f.label)} · ${EH(I18N.t("files.prec.row", { mz: String(pr) }))}"><div class="fi"><b class="pn" data-pg="${pr}" data-pk="${f.k}" title="${I18N.t("files.precGo.title")}">${pr}</b></div></div>`).join("") +
+        '</div>' : ""}
+    </div>`;
+  };
+  return row;
+}

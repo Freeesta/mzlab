@@ -2,11 +2,11 @@
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
 //! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
-//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, params (name, value), base peak, precursors (each with its MS level last), scan
-//! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them.
+//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
+//! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
 use super::guasto;
 use crate::error::Result;
-use crate::mzmlwrite::SpectrumExtra;
+use crate::mzmlwrite::{combination_name, SpectrumExtra};
 #[cfg(feature = "precursori")]
 use crate::mzmlwrite::{CvPar, Precursore};
 
@@ -39,6 +39,18 @@ impl Out {
         for (a, b) in v {
             self.text(a);
             self.text(b);
+        }
+    }
+    fn arrays(&mut self, v: &[crate::mzml::Extra]) {
+        self.count(v.len());
+        for a in v {
+            self.count(a.index);
+            self.text(&a.cv);
+            self.text(&a.name);
+            self.count(a.values.len());
+            for x in &a.values {
+                self.0.extend_from_slice(&x.to_le_bytes());
+            }
         }
     }
     #[cfg(feature = "precursori")]
@@ -91,6 +103,9 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.iso_half);
     o.number(e.tic);
     o.number(e.declustering);
+    o.number(e.combination.map(f64::from));
+    o.number(e.rt_end);
+    o.number(e.product);
     o.texts(&e.params);
     #[cfg(feature = "precursori")]
     {
@@ -106,6 +121,7 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
             o.count(0);
         }
     }
+    o.arrays(&e.arrays);
     o.0
 }
 
@@ -130,6 +146,12 @@ impl In<'_> {
         }
         Ok(n)
     }
+    /// A little-endian `u32` that is a value, not a length: no bound by the bytes left.
+    fn scalar(&mut self) -> Result<usize> {
+        let mut w = [0u8; 4];
+        w.copy_from_slice(self.take(4)?);
+        Ok(u32::from_le_bytes(w) as usize)
+    }
     fn number(&mut self) -> Result<Option<f64>> {
         let there = self.take(1)?.first() == Some(&1);
         let mut w = [0u8; 8];
@@ -147,6 +169,52 @@ impl In<'_> {
     fn texts(&mut self) -> Result<Vec<(String, String)>> {
         (0..self.count()?)
             .map(|_| Ok((self.text()?, self.text()?)))
+            .collect()
+    }
+    /// Step over the base peak and the three lists of a build with `precursori` (the build without it keeps none of them).
+    #[cfg(not(feature = "precursori"))]
+    fn skip_precursor_block(&mut self) -> Result<()> {
+        self.pair()?;
+        for _ in 0..self.count()? {
+            (0..6).try_for_each(|_| self.number().map(drop))?;
+            self.texts()?;
+            self.texts()?;
+            self.number()?;
+            self.texts()?;
+            self.number()?;
+        }
+        for _ in 0..2 {
+            for _ in 0..self.count()? {
+                (0..3).try_for_each(|_| self.text().map(drop))?;
+                self.texts()?;
+            }
+        }
+        Ok(())
+    }
+    fn arrays(&mut self) -> Result<Vec<crate::mzml::Extra>> {
+        (0..self.count()?)
+            .map(|_| {
+                let index = self.scalar()?;
+                let (cv, name) = (self.text()?, self.text()?);
+                let n = self.count()?;
+                // a value is eight bytes: a count past the block is a broken answer, not an allocation
+                if n > self.0.len() / 8 {
+                    return Err(guasto("extra"));
+                }
+                let values = (0..n)
+                    .map(|_| {
+                        let mut w = [0u8; 8];
+                        w.copy_from_slice(self.take(8)?);
+                        Ok(f64::from_le_bytes(w))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                Ok(crate::mzml::Extra {
+                    index,
+                    cv,
+                    name,
+                    values,
+                })
+            })
             .collect()
     }
     #[cfg(feature = "precursori")]
@@ -200,6 +268,13 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         iso_half: i.number()?,
         tic: i.number()?,
         declustering: i.number()?,
+        // a number that is not a small whole one is no term of the list: read as no combination
+        combination: i
+            .number()?
+            .map(|v| v as u16)
+            .filter(|v| combination_name(*v).is_some()),
+        rt_end: i.number()?,
+        product: i.number()?,
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;
@@ -210,6 +285,9 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         e.scan_params = i.terms()?;
         e.cv_params = i.terms()?;
     }
+    #[cfg(not(feature = "precursori"))]
+    i.skip_precursor_block()?;
+    e.arrays = i.arrays()?;
     Ok(e)
 }
 

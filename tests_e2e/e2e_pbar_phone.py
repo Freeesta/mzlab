@@ -97,7 +97,12 @@ try:
             pg.click("#pbar [data-a=smooth]"); wait_for_js(pg, f"!!E.active.smooth==={str(not was).lower()}")
             wait_for_js(pg, "!document.querySelector('#pbar').dataset.more")
             pg.click("#pbar .pbmore"); wait_for_js(pg, "document.querySelector('#pbar').dataset.more==='1'")
-            pg.mouse.click(190, 100); wait_for_js(pg, "!document.querySelector('#pbar').dataset.more")
+            # Wait for the backdrop to receive the pointer before clicking outside the sheet.
+            backdrop = pg.locator("#pbar .pbscrim")
+            assert pg.evaluate("document.elementFromPoint(190, 10)?.matches('.pbscrim')"), "sticky header covers the backdrop"
+            backdrop.click(position={"x": 190, "y": 100})
+            backdrop.wait_for(state="hidden")
+            assert pg.locator("#pbar").get_attribute("data-more") is None
             pg.click("#pbar .pbmore"); pg.click("#pbar [data-a=smooth]"); wait_for_js(pg, f"!!E.active.smooth==={str(was).lower()}")
         step("a tool of the sheet acts on the panel and closes the sheet; a tap outside closes it", use)
         def shift_p():

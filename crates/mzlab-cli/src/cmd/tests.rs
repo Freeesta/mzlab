@@ -68,7 +68,7 @@ fn the_citation_is_in_help_version_catalogs_and_the_run_record() {
     let text = mzlab_core::cite::text();
     assert!(
         text.contains(env!("CARGO_PKG_VERSION"))
-            && text.contains("https://github.com/Freeesta/mzlab")
+            && text.contains("https://github.com/mzCommons/mzlab")
     );
     assert!(
         text.ends_with("DOI: 10.5281/zenodo.24946752"),

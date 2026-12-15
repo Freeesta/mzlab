@@ -12,7 +12,7 @@ from statistics import median
 import subprocess
 import time
 
-REPO = "Freeesta/mzlab"
+REPO = "mzCommons/mzlab"
 
 
 def pages(endpoint):

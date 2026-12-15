@@ -1,6 +1,7 @@
 """V-5: lens of the spectrum (low and high resolution): hovering a peak shows the XIC of that ion (one file) with the same numbers as api/xic (E1), one request in
-flight and the last peak wins on a fast sweep, Esc closes, click or Enter makes it the XIC panel of the button, keyboard only, data table, axe, preference off."""
-# covers: mzlab/web/xic-spettro.js, mzlab/web/xic-lente.js
+flight and the last peak wins on a fast sweep, Esc closes, click or Enter makes it the XIC panel of the button, keyboard only, data table, axe, preference off;
+only supported peaks are filled and labelled, a spike stays a line, pinned evidence (#4766)."""
+# covers: mzlab/web/xic-spettro.js, mzlab/web/xic-lente.js, mzlab/web/xic-lente-disegno.js, mzlab/web/qualita.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -186,16 +187,47 @@ try:
         assert not pg.evaluate("window.MZLAB_LR_MISS&&window.MZLAB_LR_MISS.length"), pg.evaluate("window.MZLAB_LR_MISS")
 
         def narrow_peak():
-            # a 0.05 min peak on a 20 min axis at 160 px: a visible peak (tall, filled, 1.5 px line), round equidistant ticks, no "min" on them
-            r = pg.evaluate("""(()=>{const n=4000,rt=[],y=[];for(let i=0;i<n;i++){const t=20*i/(n-1);rt.push(t);y.push(Math.exp(-(((t-14.3)/0.015)**2)/2)*1000+1)}
+            # a 0.05 min peak on a 20 min axis at 160 px: a visible peak (tall, filled as a candidate of the engine), round equidistant ticks, no "min" on them
+            r = pg.evaluate("""(async()=>{const n=4000,rt=[],y=[];for(let i=0;i<n;i++){const t=20*i/(n-1);rt.push(t);const q=Math.sin(i*12.9898)*43758.5453;y.push(Math.exp(-(((t-14.3)/0.015)**2)/2)*1000+1+(q-Math.floor(q))*2)}
+              const cs=(await QUALITA.candidates(rt,y,3,5)).candidates;
               const c=document.createElement('canvas');c.width=160;c.height=96;const g=c.getContext('2d');
-              const d=XICDRAW.draw(g,160,96,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:null,label:true});
+              const d=XICDRAW.draw(g,160,96,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:null,label:true,cands:cs});
               const im=g.getImageData(0,0,160,96).data;let top=96,fill=0;
               for(let yy=0;yy<96;yy++)for(let xx=0;xx<160;xx++){const i=(yy*160+xx)*4;if(im[i]>150&&im[i+1]<150&&im[i+2]<150&&im[i+3]>60){if(yy<top)top=yy;fill++}}
-              return {d,top,fill,ticks:XICDRAW.ticks(rt[0],rt[n-1])}})()""")
+              return {d:{y0:d.y0,y1:d.y1},n:cs.length,top,fill,ticks:XICDRAW.ticks(rt[0],rt[n-1])}})()""")
+            assert r["n"] == 1, r
             h = (r["d"]["y1"] - r["top"]) / (r["d"]["y1"] - r["d"]["y0"]); assert h >= .6, ("the narrow peak is too low", h, r)
             assert r["fill"] >= 6, ("the peak is a hairline", r["fill"]); assert r["ticks"]["vals"] == [0, 5, 10, 15, 20], r["ticks"]
         step("a 0.05 min peak on 20 min at 160 px is drawn as a tall filled peak; the axis has round equidistant ticks", narrow_peak)
+        def spike():
+            # #4766: a tiny autoscaled XIC whose top is one electronic spike: a plain line (no accent pixel, no apex label); the real small peak is the only fill
+            r = pg.evaluate("""(async()=>{const n=600,rt=[],y=[];for(let i=0;i<n;i++){const t=6*i/(n-1);rt.push(t);const q=Math.sin(i*12.9898)*43758.5453;y.push(20+(q-Math.floor(q))*6+Math.exp(-(((t-4)/0.03)**2)/2)*60)}
+              y[150]=900;const j=await QUALITA.candidates(rt,y,3,5),c=document.createElement('canvas');c.width=232;c.height=130;const g=c.getContext('2d'),txt=[],ft=g.fillText.bind(g);
+              g.fillText=(s,x,yy,m)=>{txt.push(s);ft(s,x,yy,m)};
+              const d=XICDRAW.draw(g,232,130,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:rt[150],label:true,cands:j.candidates,title:'m/z 1',max:'Max'});
+              const im=g.getImageData(0,0,232,130).data,red=[];for(let yy=0;yy<130;yy++)for(let xx=0;xx<232;xx++){const i=(yy*232+xx)*4;if(im[i]>150&&im[i+1]<150&&im[i+2]<150&&im[i+3]>60)red.push(xx)}
+              const X=v=>d.x0+v/6*(d.x1-d.x0);return {j,red:[Math.min(...red),Math.max(...red)],spx:X(rt[150]),pkx:X(4),txt,pick:d.pick&&d.pick.apex}})()""")
+            j = r["j"]; assert len(j["candidates"]) == 1 and abs(j["candidates"][0]["apex"] - 4) < 0.05, j
+            assert any(x["reason"] == "spike" for x in j["refused"]), j["refused"]
+            assert r["red"][0] > r["spx"] + 20 and abs(r["red"][1] - r["pkx"]) < 15, r
+            assert "1.5" not in r["txt"] and "4.0" in r["txt"], r["txt"]           # the scan sits on the spike: the label goes to the real peak, never to the spike
+            assert any(t.startswith(" \u00b7 Max") for t in r["txt"]) and not any("NL" in t for t in r["txt"]), r["txt"]
+        step("a lone spike stays a line: no fill, no label; the real small peak is filled and labelled; Max replaces NL", spike)
+        def evidence():
+            # pinned (a tap): the lens says the S/N of the peak under the scan line, or that none is there; asked once per trace (cache), never per frame
+            pg.evaluate("(()=>{const q=QUALITA,o=q.candidates;window.__xlc=0;q.candidates=function(){__xlc++;return o.apply(this,arguments)}})()")
+            ps = pk(); t = ps[1]; pg.mouse.move(2, 2); frames(pg, 2)
+            pg.mouse.click(t["x"], t["y"]); pg.wait_for_selector(LENS, timeout=10000)
+            pg.wait_for_function("()=>{const p=" + SPEC + ";return !!XICLENS.cands(p)}", timeout=10000)
+            c = pg.evaluate(f"XICLENS.cands({SPEC})"); assert c["schema"] == "trace-candidates/1" and c["state"] == "ok", c
+            lab = pg.get_attribute(".pnl .xl", "aria-label"); words = [pg.evaluate("I18N.t('xiclens.noPeak')"), "S/N", pg.evaluate("I18N.t('xiclens.snZero',{scans:0})").split(" ")[0]]
+            assert any(w in lab for w in words), lab
+            n1 = pg.evaluate("__xlc"); pg.keyboard.press("Escape"); frames(pg, 2)
+            for _ in range(3):
+                pg.mouse.move(2, 2); frames(pg, 2); pg.mouse.move(t["x"], t["y"], steps=4); pg.wait_for_selector(LENS, timeout=10000); frames(pg, 3)
+            assert pg.evaluate("__xlc") == n1, ("the same trace was judged again", n1, pg.evaluate("__xlc"))
+            pg.keyboard.press("Escape")
+        step("pinned: S/N or 'no supported peak' of the scan line; the candidates of a trace are asked once", evidence)
 
         # ---- high resolution
         D = synth("xicbtn")

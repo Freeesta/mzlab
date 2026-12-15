@@ -1,6 +1,7 @@
 """Sight of the map with a file subtracted (two synthetic example files, B subtracted from A): at an RT the side plot holds the whole difference spectrum A − B
 (every m/z, positive and negative; the sum of the differences is the difference of the sums), at an m/z the bottom plot holds the XIC A − B in time, and the TIC
-A − B is read from the two TIC; the colours are the variables of the difference of the map (--diff-pos, --diff-neg)."""
+A − B is read from the two TIC; the colours are the variables of the difference of the map (--diff-pos, --diff-neg); no supported-peak fill on a signed trace (#4766)."""
+# covers: mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -45,6 +46,12 @@ try:
             leg = pg.evaluate(f"{M}.leg.textContent")
             assert leg.count("More in ") == 2 and "no difference" in leg, leg       # the two sides of A − B named by their files (legend of #4362)
         step("the difference A − B is shown on spectrum and legend", plots)
+        def neutral():
+            # #4766: a signed difference has no candidate method yet: it keeps its two colours and is never judged for supported peaks
+            pg.evaluate("(()=>{const q=QUALITA;window.__cq=0;const o=q.candidates;q.candidates=function(){__cq++;return o.apply(this,arguments)}})()")
+            pg.mouse.move(c[0] + c[2] * .4, c[1] + c[3] * .45); ready(pg); pg.mouse.move(c[0] + c[2] * .6, c[1] + c[3] * .55); ready(pg); frames(pg, 4)
+            assert pg.evaluate("__cq") == 0, pg.evaluate("__cq")
+        step("the XIC A − B stays neutral: no candidate is asked", neutral)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

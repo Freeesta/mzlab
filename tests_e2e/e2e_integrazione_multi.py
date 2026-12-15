@@ -61,6 +61,43 @@ try:
         open_first(pg)
         pg.click("#np-mrm"); wait_for_js(pg, "E.panels.some(p => p.type === 'mrm' && p._a)", timeout=60000)
         all_ions(pg)
+        def identities():
+            records = "JSON.stringify(E.panels.map(p => p.ints))"
+            before = pg.evaluate(records)
+            files, answer = pg.evaluate("""async () => {
+                const samples = E.files.filter(f => f && !f.gone);
+                const files = await Promise.all(samples.map(async f => ({
+                    polarity:f.polarity, transitions:(await getMrm(f.k)).map(
+                        ({id,q1,q3,ce,dwell,intensity_unit}) => ({id,q1,q3,ce,dwell,intensity_unit}))
+                })));
+                // Known controls even when the loaded file supplies no usable unit.
+                const ion = {q1:184.1,q3:null,intensity_unit:"counts"};
+                files.push({polarity:"positive",transitions:[ion, {...ion,q3:78.1}]},
+                           {polarity:"positive",transitions:[ion,ion]});
+                const response = await fetch("api/mantraces", {method:"POST",
+                    headers:{"content-type":"application/json"},
+                    body:JSON.stringify({files:JSON.stringify(files),batch_identity:true})});
+                if (!response.ok || !response.headers.get("content-type")?.includes("application/json"))
+                    throw Error("Missing identity response");
+                return [files, await response.text()];
+            }""")
+            need(pg.evaluate(records) == before, "identity lookup changed integration records")
+            traces, windows = D / "metadata.json", D / "identity.json"
+            traces.write_text(json.dumps(files))
+            windows.write_text('[{"batch_identity":true}]')
+            need(answer == cli("peak", "table", "--traces", traces, "--shifts", "--windows", windows).rstrip("\n"),
+                 "metadata differs from native output")
+            rows = json.loads(answer)
+            need(len(rows) == sum(len(f["transitions"]) for f in files) > 0, rows)
+            need(len(files) == len(SAMPLES) + 2 and all(f["transitions"] for f in files), files)
+            sim, mrm, duplicate, repeated = [row["identity"] for row in rows[-4:]]
+            need(sim["channel"] == "SIM" and mrm["channel"] == "MRM", rows[-4:])
+            need(duplicate is None and repeated is None, rows[-2:])
+            for row in rows:
+                f = files[row["file"]]
+                if not f.get("polarity") or not f["transitions"][row["tr"]].get("intensity_unit"):
+                    need(row["identity"] is None, row)
+        step("loaded SIM metadata reaches the worker unchanged without writing an integration", identities)
         a0 = PK[1][0][0]                                   # apex of ion 0 in Sample_A
         def applied():
             pg.evaluate(INTEG, ["Sample_A", 0, a0 - 0.15, a0 + 0.15])
@@ -123,6 +160,42 @@ try:
             need(abs(by[2]["shift"] - 0.04) < 0.01 and by[2]["origin"] == "shifted", by)
             need(by[3]["origin"] in ("shifted", "no_peak") and by[0]["origin"] == "no_peak", by)
         step("a peak that drifted out of the window moves it; none leaves it, and the table says which", shifted)
+        def replacement():
+            pg.evaluate("""async () => {
+                const p = E.panels.find(q => q.type === 'mrm');
+                const src = {...p.ints[0]}, k = E.files.find(f => f && f.k !== src.k).k;
+                const file = E.files[k], original = window.fetch;
+                const follow = () => MANINT.follow(p, src, k, [{k}]);
+                let release, sent;
+                const requested = new Promise(resolve => { sent = resolve; });
+                const delayed = new Promise(resolve => { release = resolve; });
+                window.fetch = (url, ...args) => {
+                    if (!String(url).startsWith('api/manfollow?')) return original(url, ...args);
+                    sent();
+                    return delayed;
+                };
+                try {
+                    follow();
+                    await Promise.race([requested, new Promise((_, reject) =>
+                        setTimeout(() => reject(Error('Follow request missing')), 3000))]);
+                    E.files[k] = {...file};
+                    release({ok:true, text:async () => JSON.stringify([{file:1,tr:0,a:10,b:11,origin:'shifted',shift:1}])});
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()) throw Error('Reused bounds from a replaced sample');
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()?.a !== 10) throw Error('Replacement did not get a fresh result');
+                    E.files[k] = {...file};
+                    if (follow()) throw Error('Reused a cached result for a different sample');
+                    E.files[k] = file;
+                    if (follow()) throw Error('Applied a discarded response after undo');
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()?.a !== 10) throw Error('Restored sample never retried');
+                } finally {
+                    E.files[k] = file;
+                    window.fetch = original;
+                }
+            }""")
+        step("a delayed response cannot populate a replacement sample at the same index", replacement)
         def names():
             n0 = "#manint tbody tr:nth-child(%d) input[data-nm]"
             pg.click(n0 % 2); pg.keyboard.type("Caffeine"); pg.keyboard.press("Enter")            # the row of Sample_A, channel 253.1: the whole group

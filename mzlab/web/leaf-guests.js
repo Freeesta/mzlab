@@ -390,7 +390,6 @@ function drawSketch(kind, path) {
     if (kind === "peak") parts[0].style.transform = `skewX(${pulse*5}deg)`;
     if (kind === "isotopes") parts.forEach((p,i) => { p.style.transform = `translateY(${-Math.abs(pulse)*i*2}px)`; });
   };
-  return null;
 }
 
 /** @param {SVGSVGElement} svg @param {string} kind */

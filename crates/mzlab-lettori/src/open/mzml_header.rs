@@ -144,6 +144,58 @@ pub(super) fn param_list(spectrum: &[u8]) -> Vec<Parameter> {
         .collect()
 }
 
+/// The target m/z of the first product isolation window of a spectrum, if it has one.
+fn product_target(t: &str) -> Option<f64> {
+    let a = t.find("<productList")?;
+    let b = t[a..].find("</productList>").map_or(t.len(), |b| a + b);
+    tag_di(&t[a..b])
+        .into_iter()
+        .find(|g| !g.closing && g.name == "cvParam" && g.get("accession") == "MS:1000827")
+        .and_then(|g| g.get("value").trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+}
+
+/// The combination term of a spectrum (571 sum, 573 median, 575 mean of spectra) and, when it has several scans, the start time (minutes) of the
+/// last one. `None` for the time unless every scan has a usable time: the end is the last scan's own, never an earlier one's. Not capped like `param_list`.
+fn combined(spectrum: &[u8]) -> (Option<u16>, Option<f64>) {
+    let t = String::from_utf8_lossy(spectrum);
+    let fine = t.find("<binaryDataArrayList").unwrap_or(t.len());
+    let mut combination = None;
+    let mut scans: Vec<Option<f64>> = Vec::new();
+    for g in tag_di(&t[..fine]).into_iter().filter(|g| !g.closing) {
+        match (g.name.as_str(), g.get("accession")) {
+            ("scan", _) => scans.push(None),
+            ("cvParam", a @ ("MS:1000571" | "MS:1000573" | "MS:1000575")) => {
+                combination = a.strip_prefix("MS:1000").and_then(|n| n.parse().ok());
+            }
+            ("cvParam", "MS:1000016") => {
+                let per_unit = match (g.get("unitAccession"), g.get("unitName")) {
+                    ("UO:0000010", _) | (_, "second") => 1.0 / 60.0,
+                    ("UO:0000028", _) | (_, "millisecond") => 1.0 / 60_000.0,
+                    ("UO:0000032", _) | (_, "hour") => 60.0,
+                    _ => 1.0,
+                };
+                let v = g
+                    .get("value")
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite());
+                if let Some(last) = scans.last_mut() {
+                    last.get_or_insert_with(|| v.map_or(f64::NAN, |v| v * per_unit));
+                }
+            }
+            _ => {}
+        }
+    }
+    let end = scans
+        .last()
+        .copied()
+        .flatten()
+        .filter(|v| !v.is_nan() && combination.is_some() && scans.len() > 1);
+    (combination, end)
+}
+
 /// What goes into the converted spectrum besides the fields of `Spectrum`: the scan window and, as userParams, every other cvParam with a value (collision energy, isolation width, injection time…).
 pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
     let mut e = SpectrumExtra::default();
@@ -151,6 +203,8 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
     for p in param_list(spectrum) {
         let number = p.value.parse::<f64>().ok();
         match p.acc.as_str() {
+            // the combination and the scan times are read over the whole header (`combined`), not the capped list
+            "MS:1000016" | "MS:1000571" | "MS:1000573" | "MS:1000575" => {}
             "MS:1000501" => lo = number,
             "MS:1000500" => hi = number,
             a if WRITTEN.contains(&a) => {}
@@ -159,6 +213,8 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
         }
     }
     e.window = lo.zip(hi);
+    (e.combination, e.rt_end) = combined(spectrum);
+    e.product = product_target(&String::from_utf8_lossy(spectrum));
     e
 }
 
@@ -251,6 +307,7 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
     };
     let mut stack: Vec<String> = Vec::new();
     let mut st = State::default();
+    let mut source_ids: Vec<String> = Vec::new();
     for g in tag_di(head) {
         if g.closing {
             if stack.pop().as_deref() == Some("software") {
@@ -265,7 +322,10 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
         match g.name.as_str() {
             "referenceableParamGroup" => st.gruppi.push((g.get("id").to_string(), Vec::new())),
             "instrumentConfiguration" => st.ic_seen += 1,
-            "sourceFile" => h.sources.push(g.get("name").to_string()),
+            "sourceFile" => {
+                h.sources.push(g.get("name").to_string());
+                source_ids.push(g.get("id").to_string());
+            }
             "sample" if h.sample.is_none() => {
                 h.sample = Some((g.get("id").to_string(), g.get("name").to_string()))
             }
@@ -294,6 +354,7 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
             stack.push(g.name);
         }
     }
+    h.opaque = super::mzml_opaque::opaque_of(head, &source_ids);
     Ok(h)
 }
 

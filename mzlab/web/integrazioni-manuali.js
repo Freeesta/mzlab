@@ -121,7 +121,7 @@ function live(rec) {
 /** An area or height of the CSV (7.84077E+04) in the one form of the page; a baseline by its name; the time of a sample (minutes) as its tag («3h»). @param {string} v @param {string} col */
 const fmt = (v, col) => col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "origin" ? ORIGINS()[v] || v : col === "baseline" ? BASES()[v] || v : col === "overlap" ? (v === "drop" ? t("canali.manint.drop") : v) : /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 /** A channel as shown: the m/z, «q1 > q3», or «ione N». @param {string} c */
-const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n: +n })).replace(">", " > ");
+const chShown = c => c.replace(/^ion (\d+)$/, (_, n) => t("canali.sim.ion", { n: +n })).replaceAll(">", " > ");
 const COPY = ["apex_rt_min", "area", "height"];
 /** The two columns the eye looks for (the apex RT and the area): semi-bold on a light tint, header included (app.css `.manint-key`). */
 const KEY = ["apex_rt_min", "area"];
@@ -362,28 +362,59 @@ function parts(it) {
   return mine.length > 1 && mine.length === cuts + 1 ? mine.map(r => ({ rt: +r[c("apex_rt_min")], area: +r[c("area")], height: +r[c("height")], wait: false })) : null;
 }
 
-/** @type {WeakMap<any, { sig: string, by: Map<number, { a: number, b: number, origin: string, shift: number }>, ask: Set<number> }>} */ const FW = new WeakMap();
+/** @type {WeakMap<any, { sig: string, source: MzFile, by: WeakMap<MzFile, { a: number, b: number, origin: string, shift: number }>, ask: WeakSet<MzFile> }>} */ const FW = new WeakMap();
+const followKey = (/** @type {any} */ src) => JSON.stringify([src.key, Math.min(src.a, src.b), Math.max(src.a, src.b), baseOf(src)]);
 /** Where a window drawn on one sample lands on sample `k` (api/manfollow, manint::follow_text: the apex searched within the window's width on each side),
  * undefined until the engine answers (the panel is then drawn again); asked for the samples shown, and again only for one that comes later.
  * @param {any} p @param {any} src @param {number} k @param {any[]} sr */
 function follow(p, src, k, sr) {
-  const a = Math.min(src.a, src.b), b = Math.max(src.a, src.b), sig = `${src.key}|${a}|${b}|${JSON.stringify(src.bl || src.bm || "")}`;
-  let c = FW.get(src); if (!c || c.sig !== sig) { c = { sig, by: new Map(), ask: new Set() }; FW.set(src, c); }
-  const got = c.by.get(k); if (got) return got;
-  const want = [...new Set(sr.map(s => s.k))].filter(x => x !== src.k && !c.by.has(x) && !c.ask.has(x));
-  if (want.length) { want.forEach(x => c.ask.add(x)); askFollow(p, src, a, b, want, c); }
+  const source = E.files[src.k], target = E.files[k];
+  if (!source || source.gone || !target || target.gone) return undefined;
+  const a = Math.min(src.a, src.b), b = Math.max(src.a, src.b), sig = followKey(src);
+  let c = FW.get(src);
+  if (!c || c.sig !== sig || c.source !== source) {
+    c = { sig, source, by: new WeakMap(), ask: new WeakSet() };
+    FW.set(src, c);
+  }
+  const got = c.by.get(target); if (got) return got;
+  const want = [...new Set(sr.map(s => s.k))].filter(x => {
+    const f = E.files[x];
+    return f && !f.gone && f !== source && !c.by.has(f) && !c.ask.has(f);
+  });
+  if (want.length) { want.forEach(x => c.ask.add(E.files[x])); askFollow(p, src, a, b, want, c); }
   return undefined;
 }
 /** @param {any} p @param {any} src @param {number} a @param {number} b @param {number[]} ks @param {any} c */
 async function askFollow(p, src, a, b, ks, c) {
-  const m = /^m\|(\d+)\|(.+)$/.exec(src.key || ""); if (!m) return;
+  const all = [src.k, ...ks], files = all.map(k => E.files[k]);
+  const current = () => FW.get(src) === c && E.files[src.k] === c.source && !c.source.gone && followKey(src) === c.sig;
+  let settled = false;
   try {
-    const list = await getMrm(+m[1]), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]); if (tr < 0) return;
-    const all = [+m[1], ...ks], r = await fetch(`api/manfollow?k=${all.join(",")}&w=${encodeURIComponent(JSON.stringify({ file: 0, tr, a, b, ...baseOf(src) }))}`);
+    const m = /^m\|(\d+)\|(.+)$/.exec(src.key || ""); if (!m || +m[1] !== src.k) return;
+    const list = await getMrm(src.k), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]);
+    if (tr < 0 || !current()) return;
+    const r = await fetch(`api/manfollow?k=${all.join(",")}&w=${encodeURIComponent(JSON.stringify({ file: 0, tr, a, b, ...baseOf(src) }))}`);
     if (!r.ok) return;
-    for (const e of JSON.parse(await r.text())) c.by.set(all[e.file], { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
-    G.draw(p);
+    const rows = JSON.parse(await r.text());
+    if (!current()) return;
+    let changed = false;
+    for (const e of rows) {
+      const f = files[e.file];
+      if (!Number.isInteger(e.file) || e.file <= 0 || !f || f.gone || E.files[all[e.file]] !== f) continue;
+      c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
+      changed = true;
+    }
+    settled = true;
+    if (changed) G.draw(p);
   } catch (_) { /* the window stays where the source put it */ }
+  finally {
+    // Undo can restore the same object. Retry discarded requests, but keep
+    // valid no-match results and never clear a replacement's pending request.
+    for (let i = 1; i < files.length; i++) {
+      const f = files[i];
+      if (!settled || f.gone || E.files[all[i]] !== f) c.ask.delete(f);
+    }
+  }
 }
 
 let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);

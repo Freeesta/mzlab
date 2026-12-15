@@ -2,7 +2,7 @@
 
 Goal: the same steps as the interface, in a script, with the same results.
 
-1. Download `mzlab-cli` from the [latest release](https://github.com/Freeesta/mzlab/releases/latest), or use `mzlab cli <command>` from the desktop app.
+1. Download `mzlab-cli` from the [latest release](https://github.com/mzCommons/mzlab/releases/latest), or use `mzlab cli <command>` from the desktop app.
 2. Describe the file.
    ```
    mzlab-cli file info run.mzML --json

@@ -21,6 +21,7 @@ Claude coordinates assignments and is the only agent that merges. Codex, Copilot
 GitHub Issues is the backlog. The dedicated `agent-claims` branch contains only transient
 task IDs, worker names, branch names, paths, expiry and random checkout identifiers.
 Never merge, delete, force-push or check out that branch. Keep private data out of it.
+A session that may push only to `claude/*` branches writes the second store, `claude/agent-claims`, without any setting: when the push to `agent-claims` is refused, `cloud_claims.py` puts the new claim there. Every session reads both stores, so overlaps are seen across them. A claim is started, renewed and released from a session that may push to the store it lives in.
 
 1. On startup, after compaction and before editing, run `python3 tools/cloud_claims.py list`.
    Match the assignment against the current GitHub issue and check open PRs.
@@ -40,6 +41,15 @@ Never merge, delete, force-push or check out that branch. Keep private data out 
    Expiry stops work and keeps paths blocked pending reconciliation. Check branches, SHA, active
    PRs and unsaved work before `python3 tools/cloud_claims.py release TASK`. A replacement checkout
    needs a fresh assignment. Release any local mirror separately.
+
+Visibility and handoff:
+- `list --json` gives one row per claim: owner, state, `stale`, `notes`, `handoff_to`. `status --json` gives the totals: slots, used, free, expired, owners.
+- `prune` lists claims whose branch merged; `prune --apply` frees them. `release --branch B` frees a branch without its task ID.
+- A worker keeps its lease with `renew` (no task ID), from the clone that started the task.
+- `note TASK TEXT` leaves a short hint, never a secret.
+- `handoff TASK --owner A --to B` offers a claim; `accept TASK --owner B --branch BRANCH` takes it.
+  The new owner starts it again from its own clone and still needs a branch it may push to.
+- `python3 tools/claims_mcp.py` serves the same view and the worker actions over stdio MCP (no reserve, release or prune).
 
 Reservations coordinate cooperating agents. They do not authenticate users or replace GitHub protection.
 For local-only work use the SQLite protocol above. Never assume that file is shared between clouds.

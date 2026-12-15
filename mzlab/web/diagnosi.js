@@ -82,7 +82,7 @@ const DIAG = {
   // «Donate this file»: the public form that offers a file mzLab refused or read in part (docs/users/send-files.md). It is filled with the format, the size, the version and the
   // cleaned error, never the name or a path; the file itself is not sent, and the sender reads and submits the form on GitHub. Not offered when the computer was at fault (room, disk, memory).
   // Only for a layout, version or scan type not read yet (the same keys as OFFER_KEYS of error_text.rs, the CLI's hint) and for a partial read: a cut copy or a full disk is no file to donate.
-  OFFER: "https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml&labels=file-offer",
+  OFFER: "https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml&labels=file-offer",
   OFFER_KEYS: ["err.file.wiff", "err.file.wiffScanType", "err.file.wiffPeriods", "err.file.wiffMassRange", "err.file.recordVariant", "err.file.folderDamaged",
     "err.file.rawVersion", "err.file.rawDamaged", "err.file.brukerDamaged", "err.file.shimadzu", "err.file.notAccepted", "err.load.failed"],
   offerta(d, version, outcome = "refused") {

@@ -3425,7 +3425,18 @@
             "properties":{
               "step":{"const":"table.pca@1"},
               "name":{
-                "enum":["factor","stat","min_detect","min_intensity","min_samples","transform","scaling","ncomp","states"]
+                "enum":[
+                  "factor",
+                  "stat",
+                  "min_detect",
+                  "min_intensity",
+                  "min_samples",
+                  "transform",
+                  "scaling",
+                  "ncomp",
+                  "states",
+                  "reinjections"
+                ]
               },
               "value":{
                 "anyOf":[
@@ -3478,6 +3489,11 @@
                   {
                     "type":"string",
                     "description":"Comma list of the cell states whose area counts, the others being missing; below_loq is refused"
+                  },
+                  {
+                    "enum":["leave_out","mean"],
+                    "default":"leave_out",
+                    "description":"A -R file is a second injection: leave_out drops it and warns, mean averages it with the first"
                   }
                 ]
               }
@@ -3528,7 +3544,7 @@
           {
             "properties":{
               "step":{"const":"table.stats@1"},
-              "name":{"enum":["pseudocount","floor","states"]},
+              "name":{"enum":["pseudocount","floor","states","reinjections"]},
               "value":{
                 "anyOf":[
                   {
@@ -3545,6 +3561,11 @@
                   {
                     "type":"string",
                     "description":"Comma list of the cell states whose area counts, the others being missing; the default is every table state"
+                  },
+                  {
+                    "enum":["leave_out","mean"],
+                    "default":"leave_out",
+                    "description":"A -R file is a second injection: leave_out drops it and warns, mean averages it with the first"
                   }
                 ]
               }

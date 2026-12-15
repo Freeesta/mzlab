@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "Freeesta/mzlab"
+REPO = "mzCommons/mzlab"
 KINDS = ("Added", "Changed", "Fixed")
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 LINE = re.compile(r"^\s*(?:[-*]\s*)?(Added|Changed|Fixed|None)\s*:?\s*(.*)$", re.I)
