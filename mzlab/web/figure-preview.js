@@ -3,9 +3,13 @@
 // Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
 import { pngWithMeta, softwareFields } from "./png-meta.js";
 
+/** @param {string} key
+ * @param {Record<string, number>} [values] */
 const t = (key, values) => I18N.t(`figure.${key}`, values);
 const areaLimit = 16777216;
 
+/** @param {number} width
+ * @param {number} height */
 function surface(width, height) {
   if (!width || !height || width * height > areaLimit) throw new RangeError(t("limit"));
   const c = document.createElement("canvas");
@@ -30,12 +34,15 @@ export function snapshotPanel({ cv, anns, _a }, fields = {}) {
     fields: captions, ink: css.getPropertyValue("--ink"), paper: css.getPropertyValue("--panel"),
     ratio: Math.max(1, cv.width / (cv.clientWidth || cv.width)),
     width: cv.width, height: cv.height,
-    paint(target, y) { target.drawImage(g.canvas, 0, y); },
+    paint(/** @type {CanvasRenderingContext2D} */ target, /** @type {number} */ y) { target.drawImage(g.canvas, 0, y); },
     release() { g.canvas.width = g.canvas.height = 1; }
   });
 }
 
 // Wrap even unbroken file names. Do not squeeze text or clip the ends of the plot.
+/** @param {CanvasRenderingContext2D} g
+ * @param {string} text
+ * @param {number} width */
 function captionLines(g, text, width) {
   const lines = [];
   let line = "";
@@ -57,6 +64,8 @@ function captionLines(g, text, width) {
   return lines;
 }
 
+/** @param {ReturnType<typeof snapshotPanel>} snap
+ * @param {{scale?:number, transparent?:boolean} & Record<string, number|boolean>} [options] */
 export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}) {
   if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
   const text = Object.entries(snap.fields).filter(([k, v]) => include[k] && v).map(([, v]) => v).join("  ·  ");
@@ -93,14 +102,17 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
   }
 }
 
+/** @param {HTMLElement} parent
+ * @param {string} name
+ * @param {string[][]} [items] */
 function control(parent, name, items) {
   const label = document.createElement("label");
-  const input = document.createElement(items ? "select" : "input");
+  const input = items ? document.createElement("select") : document.createElement("input");
   input.name = name;
-  if (input instanceof HTMLSelectElement) {
+  if (items && input instanceof HTMLSelectElement) {
     for (const [value, title] of items) input.add(new Option(title, value));
     label.append(t(name), input);
-  } else {
+  } else if (input instanceof HTMLInputElement) {
     input.type = "checkbox";
     input.checked = ["details", "legend", "annotation"].includes(name);
     label.append(input, t(name));
@@ -109,6 +121,7 @@ function control(parent, name, items) {
   return input;
 }
 
+/** @param {ReturnType<typeof snapshotPanel>} snap */
 function figureDialog(snap) {
   const d = document.createElement("dialog");
   d.className = "figure-preview";
@@ -122,10 +135,10 @@ function figureDialog(snap) {
     </details>
     <footer><button value="cancel"></button><button type="button" disabled></button></footer>
     </form>`;
-  const el = selector => d.querySelector(selector);
+  const el = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (d.querySelector(selector));
   el("h2").textContent = t("title");
   el("button").textContent = t("cancel");
-  const save = el("button[type=button]"), img = el("img"), paper = el(".figure-paper");
+  const save = /** @type {HTMLButtonElement} */ (el("button[type=button]")), img = /** @type {HTMLImageElement} */ (el("img")), paper = el(".figure-paper");
   save.textContent = t("save");
   const options = el(".figure-options"), fields = el(".figure-fields");
   const scale = control(options, "scale", [["1", "1×"], ["2", "2×"]]);
@@ -143,6 +156,9 @@ function figureDialog(snap) {
 }
 
 // Only numeric acquisition fields are automatic. The panel title and legends can contain names.
+/** @param {PannelloSpec} p
+ * @param {(blob:Blob, name:string)=>void} saveBlob
+ * @param {number} step */
 export function openSpectrumFigure(p, saveBlob, step) {
   // The previous canvas survives a slow or failed scan change. Its caption must not follow the new request.
   if (!Number.isInteger(p._tok) || p._a?.figureToken !== p._tok) throw new Error(I18N.t("panel.dl.nodata"));
@@ -173,13 +189,17 @@ export function openSpectrumFigure(p, saveBlob, step) {
     if (basename) names.add(basename);
     if (f.label) samples.add(f.label);
   }
-  return openFigure(p, {details, file: [...names].join(", "), sample: [...samples].join(", ")}, saveBlob);
+  return openFigure({cv: p.cv, anns: p.anns, _a: p._a}, {details, file: [...names].join(", "), sample: [...samples].join(", ")}, saveBlob);
 }
 
+/** @param {Parameters<typeof snapshotPanel>[0]} panel
+ * @param {Parameters<typeof snapshotPanel>[1]} labels
+ * @param {(blob:Blob, name:string)=>void} saveBlob */
 export function openFigure(panel, labels, saveBlob) {
   const snap = snapshotPanel(panel, labels);
   const { d, save, img, paper, fields, scale, bg, actual, disclosure, output } = figureDialog(snap);
-  let version = 0, current, url;
+  let version = 0, url = "";
+  /** @type {Blob | undefined} */ let current;
   async function update() {
     const request = ++version;
     save.disabled = true;
@@ -211,6 +231,7 @@ export function openFigure(panel, labels, saveBlob) {
     else update();
   };
   save.onclick = () => {
+    if (!current || save.disabled) return;
     saveBlob(current, "figure.png");
     d.close();
   };
