@@ -97,6 +97,18 @@
       "tools/tipi/pagina.json"
     ]
   },
+  "MZML-PRODUCT-WRITE": {
+    "branch": "claude/mzml-product-write",
+    "expires": 1797324709,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/head.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs",
+      "crates/mzlab-lettori/src/open/mzml_header.rs",
+      "crates/mzlab-lettori/src/open/mzml_header_tests.rs"
+    ]
+  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
