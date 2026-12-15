@@ -115,27 +115,6 @@
     ],
     "seen": 1797375928
   },
-  "LOAD-METHOD-GENERIC": {
-    "branch": "claude/load-method-generic",
-    "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
-    "created": 1797375794,
-    "expires": 1797397394,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/methodcheck.rs",
-      "docs/agenti/method.md",
-      "mzlab/reader/methodinfo.py",
-      "mzlab/web/eventi.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/contesto/method.json",
-      "mzlab/web/lang/en/method.js",
-      "tests_e2e/e2e_load_method.py",
-      "tools/controlla_menu.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797375794
-  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
