@@ -85,8 +85,11 @@ def check_identity(page, folder):
     traces, bounds = folder / "traces.json", folder / "windows.json"
     traces.write_text(json.dumps(files))
     bounds.write_text(json.dumps([window]))
-    native = subprocess.check_output(cli_command() + [
-        "peak", "table", "--traces", str(traces), "--windows", str(bounds), "--shifts"])
+    # Compare the engine bytes directly, without the terminal's trailing newline.
+    output = folder / "identity.json"
+    subprocess.check_call(cli_command() + [
+        "peak", "table", "--traces", str(traces), "--windows", str(bounds), "--shifts", "--out", str(output)])
+    native = output.read_bytes()
     wasm = page.evaluate("""async ([files, window]) => {
         const {load} = await import('./static/rust-msngrafo.js');
         return (await load('rotte')).manual_follow(files, window);
