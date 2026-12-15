@@ -4,7 +4,7 @@
 // The index crosses as one Uint8Array and a scan as its head and views of its columns, read by the engine (`transport.rs`); the engine refuses a module whose `protocollo()` is not its own (err.file.wiffLoad).
 // `native_external(open)` of the engine takes `open(names, sizes, read)` -> the object of a session of the module, or null for a dataset no module reads. The module is loaded BEFORE the engine asks
 // (`prepara`, async): the engine cannot wait for a download.
-import { loadModulo, trapGuard } from "./carica-modulo.js";
+import { loadModulo, trapGuard, installZstd } from "./carica-modulo.js";
 
 /** the family whose module reads a dataset, by the name of its members (the same rule as `LETTORI_FAM` in lettori-famiglie.js, for the families the engine reads through a module); "" when none does */
 export function famigliaEsterna(/** @type {string[]} */ names) {
@@ -78,7 +78,7 @@ export function createEsterno(native_external) {
       if (!takes(fam, names)) return;
       if (!registered) { native_external(open); registered = true; }
       if (loaded.has(fam)) return;
-      try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
+      try { loaded.set(fam, await loadModulo(fam)); if (fam === "aperti") await installZstd(); } catch (e) { throw loadError(fam, e); }   // `scan_parts` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand
     },
     /** the function `fn` of the module that reads the dataset with these members, for the routes the module answers whole (`native_samples`, `sample_ranges` of a SCIEX variant: the listing
      * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
