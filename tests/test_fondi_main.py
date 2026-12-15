@@ -78,9 +78,9 @@ def test_up_to_date_nothing(tmp_path):
     assert f.fondi(clone, {}, [].append) == 0 and sh(clone, "rev-parse", "HEAD") == head
 
 
-def test_the_cli_reference_pages_and_the_help_snapshot_are_regenerated_not_resolved_by_hand():
+def test_the_cli_reference_pages_are_regenerated_but_the_help_snapshot_is_merged_by_hand():
     from pathlib import Path
-    assert "crates/mzlab-cli/tests/data/help/help_snapshot.txt" in f.GENERATI
+    assert "crates/mzlab-cli/tests/data/help/help_snapshot.txt" not in f.GENERATI   # it lists the invocations of the branch: main's copy would drop them
     pages = [k for k in f.GENERATI if k.startswith("docs/manual/cli/")]
     assert "docs/manual/cli/reference.md" in pages and "docs/manual/cli/ref-file.md" in pages
     assert {tuple(f.GENERATI[k]) for k in pages} == {(f.PY, "tools/manual_cli.py")}

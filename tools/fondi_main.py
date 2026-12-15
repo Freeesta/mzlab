@@ -27,8 +27,8 @@ GENERATI: dict[str, list[str]] = {
     "docs/schemi/records-1.json": ["env", "MZLAB_UPDATE_STEPS=1", "cargo", "test", "-p", "mzlab-feat", "--test", "steps_attributio"],
     "docs/schemi/steps-tabui-1.json": ["env", "MZLAB_UPDATE_STEPS=1", "cargo", "test", "-p", "mzlab-chem", "--test", "steps_tabui"],
     "docs/agenti/mappa.md": [PY, "tools/indice.py"],
-    "crates/mzlab-cli/tests/data/help/help_snapshot.txt": ["env", "MZLAB_UPDATE_HELP=1", "cargo", "test", "-p", "mzlab-cli", "--lib", "every_help_and_usage_error_is_unchanged"],
 }
+# help_snapshot.txt is NOT here: it also lists the invocations a branch added, and taking main's copy would drop them (merge it by hand, then MZLAB_UPDATE_HELP=1)
 # the command reference of the manual: one page per family, all written by one run of tools/manual_cli.py (the binary is `cargo run -p mzlab-cli` unless $MZLAB_CLI is set)
 for _page in ["reference.md", *(p.name for p in (ROOT / "docs" / "manual" / "cli").glob("ref-*.md"))]:
     GENERATI[f"docs/manual/cli/{_page}"] = [PY, "tools/manual_cli.py"]

@@ -48,7 +48,9 @@ SHARED = (
 
 
 def shared(path):
-    return any(fnmatch.fnmatchcase(path, g) for g in SHARED)
+    """The directory is compared whole, the wildcard only matches the file name: a nested `ref-x/notes.md` is not a generated page."""
+    folder, _, name = path.rpartition("/")
+    return any(g.rpartition("/")[0] == folder and fnmatch.fnmatchcase(name, g.rpartition("/")[2]) for g in SHARED)
 
 
 def overlaps(paths, other):

@@ -288,3 +288,22 @@ def test_shared_files_never_block_another_reservation_or_check():
         c.reserve(claims, "D", "d", "Claude", ["src"], 1, {})
     # a reservation made only of shared files is never blocked, including a new family page
     c.reserve(claims, "E", "e", "Claude", ["docs/manual/cli/ref-trace.md", "docs/manual/cli/ref-new-family.md"], 1, {})
+
+
+def test_the_wildcard_matches_only_files_of_the_manual_directory():
+    import pr_queue
+    assert pr_queue.shared("docs/manual/cli/ref-file.md") and pr_queue.shared("crates/mzlab-cli/src/contract_tests.rs")
+    assert not pr_queue.shared("docs/manual/cli/ref-x/notes.md") and not pr_queue.shared("docs/manual/ref-file.md") and not pr_queue.shared("docs/manual/cli/glossary.md")
+
+
+def test_the_local_preflight_guard_lets_a_shared_file_through_another_claim(tmp_path):
+    import json, sqlite3, time
+    import agent_checkpoint
+    db = tmp_path / "claims.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE claims (task TEXT, paths TEXT, expires REAL)")
+    con.executemany("INSERT INTO claims VALUES (?, ?, ?)", [("A", json.dumps(["docs/manual/cli/ref-file.md", "src/a.rs"]), time.time() + 99), ("B", json.dumps(["docs/manual/cli/ref-file.md"]), time.time() + 99)])
+    con.commit(); con.close()
+    agent_checkpoint.guard(db, "B", ["docs/manual/cli/ref-file.md"])
+    with pytest.raises(SystemExit):
+        agent_checkpoint.guard(db, "B", ["src/a.rs"])
