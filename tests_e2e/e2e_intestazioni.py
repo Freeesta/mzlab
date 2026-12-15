@@ -88,11 +88,11 @@ try:
             P = f"E.panels.find(p=>p.id=={cid})"; b = f"AZIONI.btn({P}, 'smooth')"
             assert pg.evaluate(f"!{P}.el.querySelector('[data-a=smooth]')"), "no tool button in the panel header"
             pg.evaluate(f"setActive({P})"); wait_for_js(pg, f"!!{b}")      # the button is in the shared bar, which shows the selected panel
-            assert pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "true" and pg.evaluate(f"{b}.tagName") == "BUTTON"
-            pg.evaluate(f"E.active=E.panels.find(p=>p.id=={cid}); BARRA.commands.find(c=>c.id==='smooth').run()"); wait_for_js(pg, f"E.panels.find(p=>p.id=={cid}).smooth===false")
-            assert pg.evaluate(f"E.panels.find(p=>p.id=={cid}).smooth") is False and pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "false"
-            pg.evaluate(f"{b}.click()"); wait_for_js(pg, f"E.panels.find(p=>p.id=={cid}).smooth===true")
+            assert pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "false" and pg.evaluate(f"{b}.tagName") == "BUTTON"
+            pg.evaluate(f"E.active=E.panels.find(p=>p.id=={cid}); BARRA.commands.find(c=>c.id==='smooth').run()"); wait_for_js(pg, f"E.panels.find(p=>p.id=={cid}).smooth===true")
             assert pg.evaluate(f"E.panels.find(p=>p.id=={cid}).smooth") is True and pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "true"
+            pg.evaluate(f"{b}.click()"); wait_for_js(pg, f"E.panels.find(p=>p.id=={cid}).smooth===false")
+            assert pg.evaluate(f"E.panels.find(p=>p.id=={cid}).smooth") is False and pg.evaluate(f"{b}.getAttribute('aria-pressed')") == "false"
         step("Smoothing: a button of the bar, also reachable from the palette command", smoothing)
 
         def drawer_states():
