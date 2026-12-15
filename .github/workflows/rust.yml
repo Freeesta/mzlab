@@ -45,6 +45,9 @@ jobs:
       - id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          # a push to main diffs against the newest commit where this workflow succeeded, so a cancelled run never hides its changes (tools/ci_base.py)
+          CI_BASE_WORKFLOW: rust.yml
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           # the two WASM jobs never found anything in 3 weeks: a pull request skips them (wasm=false) and a push to main always runs them (the newest commit of main only: test.yml/rust.yml groups),
