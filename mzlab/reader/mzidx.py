@@ -25,7 +25,7 @@ import numpy as np
 from .mzml import PeakTable, Scan
 
 MAGIC = b"MZIDX001"
-VERSION = 4                                     # 4 = 3 plus the optional column 23 `fill` (ion injection time); 3 is still read
+VERSION = 5                                     # 5 = 4 plus the optional column 24 `rt_end` (end time of a combined spectrum); 4 = 3 plus the optional column 23 `fill`; 3 and 4 are still read
 HEADER = struct.Struct("<8sIIQQQQQ8x")          # magic, version, flags, meta_off, meta_len, scans_off, scans_len, total_size  (64 bytes)
 BLOCK = 16384                                   # elements per block (also the spacing of the fence values)
 ALIGN = 64
@@ -218,7 +218,7 @@ class MzIdx:
             if len(head) < HEADER.size:
                 raise ValueError("mzidx: file too short")
             magic, ver, _flags, self._moff, self._mlen, self._soff, self._slen, total = HEADER.unpack(head)
-            if magic != MAGIC or ver not in (3, VERSION):
+            if magic != MAGIC or ver not in (3, 4, VERSION):
                 raise ValueError("mzidx: not an index of this version")
             if self._fh.seek(0, os.SEEK_END) != total:
                 raise ValueError("mzidx: file truncated")
