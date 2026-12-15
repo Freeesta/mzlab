@@ -86,5 +86,18 @@
       "tests_e2e/e2e_spectrum_list.py"
     ],
     "seen": 1797369616
+  },
+  "UI-INFO-FIX": {
+    "branch": "codex/ui-info-contact",
+    "created": 1797369931,
+    "expires": 1797384331,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "tests_e2e/e2e_tip_impostazioni.py",
+      "tests_e2e/e2e_tour_scelta.py"
+    ],
+    "seen": 1797369931
   }
 }
