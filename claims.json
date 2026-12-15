@@ -102,6 +102,7 @@
   },
   "NIGHT-HRB-NAME": {
     "branch": "claude/night-red-hrb",
+    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
     "created": 1797343962,
     "expires": 1797354762,
     "lease": 10800,
