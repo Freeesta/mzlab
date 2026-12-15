@@ -182,4 +182,6 @@ def test_the_checks_route_gives_the_bytes_of_raw_ms2_checks(work):
         assert "s" in got, f"{query}: {got}"
         doc = cli("raw", "ms2", "checks", str(work / "MS2.mzML"), *flags).stdout
         route = got["s"]
-        assert route[1:route.index(',"summary":{')] in doc and route[route.index('"rows":[') + 8:-2][1:] in doc, f"{query}:\nwasm {route[:400]}\ncli {doc[:800]}"
+        rows = route[route.index('"rows":[') + 8:-2]
+        assert rows and rows.count('"n_ms2"') == doc.count('"n_ms2"'), f"{query}: row count differs\nwasm {route[:400]}\ncli {doc[:800]}"
+        assert route[1:route.index(',"summary":{')] in doc and rows[1:] in doc, f"{query}:\nwasm {route[:400]}\ncli {doc[:800]}"

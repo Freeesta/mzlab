@@ -3,8 +3,8 @@
 // (a chip next to the spectrum line, amber and worded «chimeric» under 80 %) and, at high resolution, the isotope fit of the formula of each candidate (a small badge).
 // Nothing is hidden or scored here: a file without the numbers shows nothing. Imported by ident-pannello.js.
 
-/** The adducts the engine knows (`composition::adduct_atoms`): a candidate with another one gets no badge. */
-const ADDUCTS = new Set(["[M+H]+", "[M+NH4]+", "[M+Na]+", "[M+K]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-"]);
+/** The adducts and molecular ions the engine knows (`composition::adduct_atoms`): a candidate with another form gets no badge. */
+const ADDUCTS = new Set(["[M+H]+", "[M+NH4]+", "[M+Na]+", "[M+K]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "M+.", "M-.", "[M]+", "[M]-"]);
 /** Half of the RT window around the spectrum (min): the MS2 scans of the precursor read for the checks. */
 const HALF_RT = 0.1;
 /** @typedef {{ purity: number | null, n_purity: number, n_chimeric: number, n_ms2: number, isotope_status: string, isotope: { formula: string, score: number | null, n_missing: number | null }[] }} Checks */
