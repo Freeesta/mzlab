@@ -163,6 +163,7 @@ pub(super) fn param<'a>(params: &'a [(String, Value)], name: &str) -> Option<&'a
 }
 
 pub(super) fn quoted(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([',', ';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

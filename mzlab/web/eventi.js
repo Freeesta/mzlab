@@ -540,7 +540,12 @@ window.openBT = openBT;
 
 // ------------------------------------------------------------------ toolbar
 Q("#np-chrom").onclick = () => reveal(openWithUndo(addPanel("chrom", { tab: suTab(tabNuovo()) })));
-Q("#np-spec").onclick = () => { const t = suTab(tabNuovo(true)), f = scanFiles(tabFiles(t).filter(x => x.vis))[0] || scanFiles(tabFiles(t))[0]; reveal(openWithUndo(addPanel("spec", { k: f?.k ?? 0, level: f?.lv || 1, tab: t }))); };
+Q("#np-spec").onclick = () => {
+  const t = tabNuovo(true), f = scanFiles(tabFiles(t).filter(x => x.vis))[0];
+  if (!f) { nearMsg(I18N.t("ctl.selectScans")); return; }
+  const panel = openWithUndo(addPanel("spec", { k: f.k, level: f.lv || 1, tab: suTab(t) }));
+  setActive(panel); reveal(panel);
+};
 Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }))); };
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");

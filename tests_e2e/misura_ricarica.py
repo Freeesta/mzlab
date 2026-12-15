@@ -305,7 +305,7 @@ def reset(self: Run) -> None:
 
 def args():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="https://freeesta.github.io/mzlab/")
+    ap.add_argument("--url", default="https://mzcommons.github.io/mzlab/")
     ap.add_argument("--mirror", help="serve a local mirror from this folder (filled from --url on demand)")
     ap.add_argument("--profile", default="none", choices=sorted(PROFILES))
     ap.add_argument("--rtt", type=int, default=0, help="latency added by the network profiles, ms")

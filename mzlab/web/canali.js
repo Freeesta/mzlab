@@ -54,17 +54,24 @@
   }
 
   // ---------------------------------------------------------------- the selector
-  /** @typedef {{ group: string, label: string, code: string, family: string, level: number, up: string | null, n: number, rt_start_min: number, rt_end_min: number, ids: string[], files: number, kids: string[] }} Nodo */
+  /** @typedef {{ group: string, label: string, code: string, family: string, level: number, up: string | null, polarity: number, scans: boolean | null, n: number, rt_start_min: number, rt_end_min: number, ids: string[], files: number, kids: string[] }} Nodo */
   /** The channels of the files merged by group, as a tree (parents before children) @param {any[]} files @returns {Nodo[]} */
   function albero(files) {
     /** @type {Map<string, Nodo>} */ const m = new Map();
     files.forEach(f => {
       const c = cached(f.k); if (!c) return;
+      // channels/1 gives TIC no spectra even when it covers all scans. BPC and level rows only exist for scan data.
+      const scanFile = c.channels.some(x => ["ms", "dd", "bpc"].includes(x.family));
       c.channels.forEach(x => {
+        const scans = x.family === "tic" ? scanFile : ["ms", "dd", "bpc"].includes(x.family);
         const up = x.generator != null && c.channels[x.generator] ? c.channels[x.generator].group : null;
         let n = m.get(x.group);
-        if (!n) { n = { group: x.group, label: x.label, code: x.code || "", family: x.family, level: x.ms_level, up, n: 0, rt_start_min: Infinity, rt_end_min: -Infinity, ids: [], files: 0, kids: [] }; m.set(x.group, n); }
-        n.n += x.n_points; n.files++; if (x.n_points) { n.rt_start_min = Math.min(n.rt_start_min, x.rt_start_min); n.rt_end_min = Math.max(n.rt_end_min, x.rt_end_min); }
+        if (!n) { n = { group: x.group, label: x.label, code: x.code || "", family: x.family, level: x.ms_level, polarity: x.polarity, scans, up, n: 0, rt_start_min: Infinity, rt_end_min: -Infinity, ids: [], files: 0, kids: [] }; m.set(x.group, n); }
+        if (n.scans !== scans) n.scans = null;
+        if (n.polarity !== x.polarity) n.polarity = 0;
+        n.n += n.scans !== null && Number.isFinite(x.n_points) ? x.n_points : NaN;
+        n.files++;
+        if (x.n_points !== 0 && Number.isFinite(x.rt_start_min) && Number.isFinite(x.rt_end_min)) { n.rt_start_min = Math.min(n.rt_start_min, x.rt_start_min); n.rt_end_min = Math.max(n.rt_end_min, x.rt_end_min); }
         if (!n.ids.includes(x.id)) n.ids.push(x.id);
       });
     });
@@ -90,26 +97,37 @@
   }
 
   /** @typedef {{ hasScan: boolean, hasPda: boolean, an: [string, any][], reg: boolean, ms2?: boolean }} Ctx what the files of the tab have besides mass spectra */
-  /** the kinds that are not channels of scans: [value, label, title] by group @param {Ctx} cx @returns {[string, string, string][][]} */
+  /** the kinds that are not channels of scans: [value, label, title] by group @param {Ctx} cx @returns {[string, string, string, string?][][]} */
   const others = cx => {
-    /** @type {[string, string, string][]} */ const uv = [];
-    /** @type {[string, string, string][]} */ const det = [];
-    /** @type {[string, string, string][]} */ const log = [];
+    /** @type {[string, string, string, string?][]} */ const uv = [];
+    /** @type {[string, string, string, string?][]} */ const det = [];
+    /** @type {[string, string, string, string?][]} */ const log = [];
     if (cx.hasPda) uv.push(["pda", T("ctl.kind.pda"), T("ctl.kind.pda.title")]);
-    cx.an.forEach(([v, a]) => det.push([v, v === "press" ? T("ctl.kind.press") : anName(a.id), v === "press" ? "" : a.id]));
+    cx.an.forEach(([v, a]) => {
+      const name = v === "press" ? T("ctl.kind.press") : anName(a.id);
+      if (!name) return;
+      const source = a.id && a.id !== name ? a.id : "";
+      det.push([v, name, a.id || "", [source, a.unit].filter(Boolean).join(" · ")]);
+    });
     if (cx.reg) log.push(["reg", T("ctl.kind.reg"), T("ctl.kind.reg.title")]);
     return [uv, det, log];
   };
   /** readable name of a detector trace the vendor names in code (CC_Temp = column compartment temperature); the original name stays in the hover text @param {string} id */
-  const anName = id => /^cc_temp$/i.test(id) ? I18N.t("ctl.an.cc_temp") : String(id).replace(/_/g, " ");
+  const anName = id => /^cc_temp$/i.test(id) ? I18N.t("ctl.an.cc_temp") : String(id || "");
   /** a panel that plots a kind that is not a channel of scans (PDA, pressure, log of the instrument) @param {any} p */
   const isOther = p => ["pda", "press", "reg"].includes(p.kind) || (typeof p.kind === "string" && p.kind.startsWith("an:"));
-  /** the rows of the tree the picker lists: the channels of the files, or TIC and BPC while they are not known @param {Nodo[]} tree @param {Ctx | null} cx @returns {Nodo[]} */
-  function msTree(tree, cx) {
-    const fall = (/** @type {string} */ group, /** @type {string} */ et) => ({ group: group, label: et, code: "", family: group, level: 1, up: null, n: 0, rt_start_min: Infinity, rt_end_min: -Infinity, ids: [], files: 0, kids: [] });
-    // only the families traccia() can draw: a channel with no trace in the list is ticked and nothing appears
-    const t = tree.length ? tree.filter(n => ["tic", "bpc", "ms", "dd", "srm"].includes(n.family)) : [fall("tic", T("ctl.kind.tic")), fall("bpc", T("ctl.kind.bpc"))];
-    return cx && !cx.hasScan ? t.filter(n => n.family !== "bpc") : t;
+  /** Separate the aggregate signals for display only. Preserve real precursor parents and the engine groups used in saved panels.
+   * @param {Nodo[]} tree @returns {Nodo[]} */
+  function msTree(tree) {
+    return tree.filter(n => ["tic", "bpc", "ms", "dd", "srm"].includes(n.family))
+      .map(n => n.group === "tic" ? { ...n, kids: [] } : n.up === "tic" ? { ...n, up: null } : n);
+  }
+  /** @param {Nodo} n */
+  function signal(n) {
+    if (n.group === "tic" || n.group === "bpc") return n.scans ? T("canali.allLevels", { name: label(n) }) : label(n);
+    if (n.family !== "ms" && n.family !== "dd") return label(n);
+    const pol = n.polarity > 0 ? " (+)" : n.polarity < 0 ? " (−)" : "";
+    return T("canali.level", { name: bare(n) }) + pol;
   }
   /** the label of a row: the engine's name, with TIC and BPC in the words of the page; the scan mode (EMS, EPI…) has its own column, so it leaves the name @param {Nodo} n */
   const label = n => n.group === "tic" ? T("ctl.kind.tic") : n.group === "bpc" ? T("ctl.kind.bpc") : n.family === "srm" ? srmLabel(n.label) : n.family === "sim" ? bare(n).replace(/^#(\d+)/, (_, d) => T("canali.sim.ion", { n: d })) : bare(n);
@@ -120,21 +138,26 @@
   const simParts = n => /^(#\d+|[\d.]+)(?:\s+\(([+−])\))?/.exec(bare(n));
   /** true when the SIM ions of the tree come in both polarities @param {Nodo[]} tree */
   const mixedPol = tree => new Set(tree.filter(n => n.family === "sim").map(n => (simParts(n) || [])[2] || "")).size > 1;
-  /** the engine's name without the scan-mode word that the «Experiment» column already shows («MS¹ EMS» → «MS¹») @param {Nodo} n */
+  /** the engine's name without the scan-mode word that the «Acquisition mode» column already shows («MS¹ EMS» → «MS¹») @param {Nodo} n */
   const bare = n => n.code ? n.label.split(" ").filter(w => w !== n.code).join(" ") || n.label : n.label;
   /** a transition in the notation of the legend, «precursor>product role», from the engine's «MRM q1→q3 @CE «role»» @param {string} et */
   const srmLabel = et => { const m = /^MRM\s+([\d.]+)→([\d.]+)(?:\s+@[\d.]+)?(?:\s+«(.*)»)?\s*$/.exec(et); return m ? `${m[1]}>${m[2]}${m[3] ? " " + m[3] : ""}` : et; };
   /** the text of the button: what the panel plots, «TIC + 1» for several channels @param {any} p @param {Nodo[]} tree @param {Ctx} cx */
   function summary(p, tree, cx) {
     if (isOther(p)) { const r = others(cx).flat().find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
-    const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? label(n) : o === "bpc" ? T("ctl.kind.bpc") : T("ctl.kind.tic"); };
+    const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : T("ctl.kind.tic"); };
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
   }
   /** the hover text of a row: what the channel is (time range and points have their own columns) @param {Nodo} n */
-  const tip = n => n.family === "dd" ? T("canali.tip.dd") : n.family === "ms" && n.level === 1 ? T("canali.tip.ms1") : n.group === "tic" ? T("canali.tip.tic") : n.group === "bpc" ? T("ctl.kind.bpc.title") : "";
-  /** the label of the row for screen readers @param {Nodo} n */
-  /** @param {Nodo} n @param {string} et */
-  const rowLabelOf = (n, et) => n.n ? T("canali.row", { et, n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }) : et;
+  const tip = n => n.family === "dd" ? T("canali.tip.dd") : n.family === "ms" && n.level === 1 ? T("canali.tip.ms1") : n.group === "tic" && n.scans ? T("canali.tip.tic") : n.group === "bpc" ? T("ctl.kind.bpc.title") : "";
+  /** @param {Nodo} n */
+  const hasTime = n => Number.isFinite(n.rt_start_min) && Number.isFinite(n.rt_end_min);
+  /** @param {Nodo} n */
+  const description = n => [
+    n.code && sgShort(n.code),
+    Number.isFinite(n.n) && T(n.scans ? "canali.row.scans" : "canali.row.points", { n: n.n }),
+    hasTime(n) && T("canali.row.time", { a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }),
+  ].filter(Boolean).join(", ");
   /** the key a row has in p._look and on its trace (tk): a transition / SIM ion its own key, any other channel its group @param {Nodo} n @param {any} [_o] */
   const key = (/** @type {Nodo} */ n, /** @type {boolean} */ _o) => isTr(n) ? nodeKey(n) : n.group;
   /** the rows of the tree (a collapsed parent hides its descendants); a SIM picker (sim) shows the m/z alone, the rest in the hover text
@@ -146,16 +169,25 @@
     const hidden = new Set(), many = nfiles > 1, mixed = sim && mixedPol(tree);
     tree.forEach(n => { if (n.up && (col.has(n.up) || hidden.has(n.up))) hidden.add(n.group); });
     const vis = tree.filter(n => !hidden.has(n.group) && (!onlySrm || isTr(n)));
-    return vis.map(n => {
-      const lv = onlySrm ? 1 : depth(n), has = n.kids.length > 0 && !onlySrm, open = has && !col.has(n.group), et = sim && n.family === "sim" ? simShort(n, mixed) : label(n);
-      const t = sim ? (n.n ? T("canali.row", { et: n.label, n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }) : n.label) : tip(n) || n.label;
+    const mode = vis.some(n => n.code), time = vis.some(hasTime);
+    const scans = vis.some(n => n.scans && Number.isFinite(n.n)), points = vis.some(n => !n.scans && Number.isFinite(n.n));
+    const cols = [mode && 106, scans && 58, points && 58, time && 90, many && 34].filter(Boolean);
+    const headings = [T("canali.col.canale"), mode && T("canali.col.sigla"), scans && T("canali.col.scans"), points && T("canali.col.n"), time && T("canali.col.rt"), many && T("canali.col.file")];
+    const header = sim || !cols.length ? "" : `<div class="can-hd" aria-hidden="true">${headings.filter(Boolean).map(h => `<span>${EH(h)}</span>`).join("")}</div>`;
+    const body = vis.map(n => {
+      const lv = onlySrm ? 1 : depth(n), has = n.kids.length > 0 && !onlySrm, open = has && !col.has(n.group), et = sim && n.family === "sim" ? simShort(n, mixed) : signal(n);
+      const desc = description(n), t = sim ? [n.label, desc].filter(Boolean).join(", ") : tip(n) || n.label;
       const ck = onlySrm ? `<span class="can-hit" aria-hidden="true" title="${EH(T("canali.pick.ck", { et }))}"><span class="can-ck"${SIMUI.ckLook(p, key(n, onlySrm))}></span></span>` : `<span class="can-ck" aria-hidden="true"${SIMUI.ckLook(p, key(n, onlySrm))}></span>`;
-      const head = `<div class="can-row" role="treeitem" aria-level="${lv}" aria-selected="${sel.has(n.group)}"${has ? ` aria-expanded="${open}"` : ""} tabindex="-1" data-group="${EH(n.group)}" ${sim ? ` aria-label="${EH(rowLabelOf(n, et))}"` : n.n ? ` aria-description="${EH(T("canali.row.desc", { n: n.n, a: +n.rt_start_min.toFixed(2), b: +n.rt_end_min.toFixed(2) }))}"` : ""}${t ? ` title="${EH(t)}"` : ""}>` +
+      const head = `<div class="can-row" role="treeitem" aria-level="${lv}" aria-selected="${sel.has(n.group)}"${has ? ` aria-expanded="${open}"` : ""} tabindex="-1" data-group="${EH(n.group)}"${desc ? ` aria-description="${EH(desc)}"` : ""}${t ? ` title="${EH(t)}"` : ""}>` +
         `<span class="can-in" style="padding-left:${(lv - 1) * 14}px"><span class="can-car" aria-hidden="true">${has ? (open ? "▾" : "▸") : ""}</span>${ck}<span class="can-et">${EH(et)}</span></span>`;
       if (sim) return head + `</div>`;
-      return head + `<span class="can-sg" aria-hidden="true"${sgTitle(n.code)}>${EH(sgShort(n.code))}</span><span class="can-n" aria-hidden="true">${n.n || ""}</span><span class="can-rt" aria-hidden="true">${n.n ? `${+n.rt_start_min.toFixed(1)}–${+n.rt_end_min.toFixed(1)}` : ""}</span>` +
+      const count = (/** @type {boolean} */ scan) => `<span class="can-n" aria-hidden="true">${n.scans === scan && Number.isFinite(n.n) ? n.n : ""}</span>`;
+      return head + (mode ? `<span class="can-sg" aria-hidden="true"${sgTitle(n.code)}>${EH(sgShort(n.code))}</span>` : "") +
+        (scans ? count(true) : "") + (points ? count(false) : "") +
+        (time ? `<span class="can-rt" aria-hidden="true">${hasTime(n) ? `${+n.rt_start_min.toFixed(1)}–${+n.rt_end_min.toFixed(1)}` : ""}</span>` : "") +
         (many ? `<span class="can-fl" aria-hidden="true" title="${EH(T("canali.files.title"))}">${n.files}</span>` : "") + `</div>`;
     }).join("");
+    return { header, body, columns: sim ? "" : cols.map(w => `calc(${w}px * var(--tz,1))`).join(" ") };
   }
   // scan-type codes of the engine (PREC, NL, NG...) are shown by name, never raw; unknown codes stay as they come
   const SG = () => /** @type {Record<string, [string, string]>} */ ({
@@ -165,9 +197,9 @@
   });
   const sgShort = (/** @type {string} */ g) => SG()[g] ? SG()[g][0] : g;
   const sgTitle = (/** @type {string} */ g) => SG()[g] ? ` title="${EH(SG()[g][1])}"` : "";
-  /** the rows of the other kinds (one at a time, a round mark) @param {any} p @param {[string, string, string][]} list */
-  const kindRows = (p, list, cur = p.kind) => list.map(([v, et, t]) =>
-    `<div class="can-row" role="treeitem" aria-level="1" aria-selected="${cur === v}" tabindex="-1" data-kind="${EH(v)}" aria-label="${EH(et)}"${t ? ` title="${EH(t)}"` : ""}><span class="can-in"><span class="can-car" aria-hidden="true"></span><span class="can-ck can-rd" aria-hidden="true"></span><span class="can-et">${EH(et)}</span></span></div>`).join("");
+  /** the rows of the other kinds (one at a time, a round mark) @param {any} p @param {[string, string, string, string?][]} list */
+  const kindRows = (p, list, cur = p.kind) => list.map(([v, et, t, detail]) =>
+    `<div class="can-row" role="treeitem" aria-level="1" aria-selected="${cur === v}" tabindex="-1" data-kind="${EH(v)}" aria-label="${EH(et)}"${detail ? ` aria-description="${EH(detail)}"` : ""}${t ? ` title="${EH(t)}"` : ""}><span class="can-in"><span class="can-car" aria-hidden="true"></span><span class="can-ck can-rd" aria-hidden="true"></span><span class="can-et">${EH(et)}</span>${detail ? `<span class="can-detail">${EH(detail)}</span>` : ""}</span></div>`).join("");
   /** transition key of a merged srm row @param {Nodo} n */
   const nodeKey = n => srmKey(/** @type {any} */ ({ id: n.ids[0] }));
   /** the byGroup that the panel shows as ticked @param {any} p @param {Nodo[]} tree */
@@ -181,26 +213,25 @@
   function html(p, cx) {
     ensure(p);
     const files = filesOf(p), only = ESP.mrm(p), raw = albero(files), ms2 = !!(cx && cx.ms2);
-    if (only && !raw.length) return "";
-    const tree = only ? raw : msTree(raw, cx || null), sel = ticked(p, tree), open = !!p._canOpen, sim = only && isSim(tree);
+    if (only && !raw.some(isTr)) return "";
+    const tree = only ? raw : msTree(raw), sel = ticked(p, tree), open = !!p._canOpen, sim = only && isSim(tree);
     // the how-to reaches screen readers (aria-describedby) and the hover text of the list; on screen the rows speak for themselves
     const hint = `can-hint-${EH(String(p.id))}`, nTr = tree.filter(isTr).length;
     // All / None: one slim row between the trees (buttons are not tree children), with the name of the ion group at its left when other kinds (PDA, DAD) stand above it
     const tools = (/** @type {string} */ name) => only ? `<div class="can-tb${name ? " can-dv" : ""}">${name ? `<span class="can-gh" aria-hidden="true">${EH(name)}</span>` : ""}<span class="can-hint sr-only" id="${hint}">${EH(T("canali.pick.hint"))}</span><button type="button" class="sec sm can-all" aria-label="${EH(T("canali.pick.all.aria"))}" aria-pressed="${sel.size === nTr}">${EH(T("canali.pick.all"))}</button><button type="button" class="sec sm can-none" aria-label="${EH(T("canali.pick.none.aria"))}" aria-pressed="${!sel.size}">${EH(T("canali.pick.none"))}</button></div>` : "";
-    // a SIM list has one column: no header row; the other lists name their columns
-    const head = sim ? "" : ms2 ? `<div class="can-hd" aria-hidden="true"><span>${T("canali.col.canale")}</span></div>` : `<div class="can-hd" aria-hidden="true"><span>${T("canali.col.canale")}</span><span>${T("canali.col.sigla")}</span><span title="${EH(T("canali.col.n.title"))}">${T("canali.col.n")}</span><span title="${EH(T("canali.col.rt.title"))}">${T("canali.col.rt")}</span>${files.length > 1 ? `<span>${T("canali.col.file")}</span>` : ""}</div>`;
     const grp = (/** @type {string} */ name, /** @type {string} */ body) => body ? `<div role="group" aria-label="${EH(name)}"><div class="can-gh" aria-hidden="true">${EH(name)}</div>${body}</div>` : "";
     // a transition / SIM picker names its groups for screen readers only: no header row on screen
     const quiet = (/** @type {string} */ name, /** @type {string} */ body) => body ? `<div role="group" aria-label="${EH(name)}">${body}</div>` : "";
     const [uv, det, log] = cx ? others(cx) : [[], [], []], c0 = ms2 ? "ms2" : p.kind, sec = only ? quiet : grp, kinds = sec(T("canali.grp.uv"), kindRows(p, uv, c0)) + sec(T("canali.grp.det"), kindRows(p, det, c0));
-    const ms = ms2 ? kindRows(p, [["ms2", T("ctl.ms2scans"), T("ctl.noMs2")]], c0) : rows(p, tree, sel, only, files.length, only && sim);
+    const { header, columns, body: ms } = ms2 ? { header: "", columns: "", body: kindRows(p, [["ms2", T("ctl.ms2scans"), T("ctl.noMs2")]], c0) } : rows(p, tree, sel, only, files.length, sim);
+    if (!ms && !kinds && !log.length) return "";
     // PDA / DAD and the detectors first (one tree, one choice), then the ions under a slim divider that carries All / None (a second tree, many choices)
     const tree1 = (/** @type {string} */ b, /** @type {string} */ more = " aria-multiselectable=\"true\"") => `<div role="tree" aria-label="${EH(T("canali.btn"))}"${more} class="can-tree">${b}</div>`;
     const ions = tree1(kinds ? quiet(T("canali.grp.ms"), ms) : ms, ` aria-multiselectable="true" aria-describedby="${hint}" title="${EH(T("canali.pick.hint"))}"`);
     const pop = only ? (kinds ? tree1(kinds, "") + tools(T("canali.grp.ms")) + ions : tools("") + ions) : tree1(grp(T("canali.grp.ms"), ms) + kinds + grp(T("canali.grp.log"), kindRows(p, log)));
-    const txt = ms2 ? T("ctl.ms2scans") : only ? onlyText(tree, sel, sim) : summary(p, tree, /** @type {Ctx} */ (cx)), aria = only ? T("canali.btn.aria", { n: sel.size, v: txt }) : T("canali.kind.aria", { v: txt });
+    const txt = ms2 ? T("ctl.ms2scans") : only ? onlyText(tree, sel, sim) : !ms && !isOther(p) ? T("canali.btn") : summary(p, tree, /** @type {Ctx} */ (cx)), aria = only ? T("canali.btn.aria", { n: sel.size, v: txt }) : T("canali.kind.aria", { v: txt });
     return `<span class="can"><button class="bt canb" type="button" data-o="${only ? "canali" : "kind"}" aria-haspopup="tree" aria-expanded="${open}" title="${EH(T(only ? "canali.btn.title" : "ctl.kind.title"))}" aria-label="${EH(aria)}"><span class="can-bt">${EH(txt)}</span><span class="can-dn" aria-hidden="true">▾</span></button>` +
-      `<div class="sp-pop can-pop${sim ? " can-sim" : ""}" ${open ? "" : "hidden"}>${head}${pop}</div></span>`;
+      `<div class="sp-pop can-pop${sim ? " can-sim" : ""}" ${open ? "" : "hidden"}${columns ? ` style="--can-cols:${columns}"` : ""}>${header}${pop}</div></span>`;
   }
 
   /** a picker of SIM ions only (no MRM transition) @param {Nodo[]} tree */
@@ -265,9 +296,9 @@
     const b = /** @type {HTMLElement | null} */ (c.querySelector('[data-o="canali"],[data-o="kind"]')), pop = /** @type {HTMLElement | null} */ (c.querySelector(".can-pop"));
     if (!b || !pop) return;
     // a transition / SIM panel lists its own rows (msTree keeps only the families the chromatogram draws, no SIM ion)
-    const only = ESP.mrm(p), tree = only ? albero(filesOf(p)) : msTree(albero(filesOf(p)), null);
+    const only = ESP.mrm(p), tree = only ? albero(filesOf(p)) : msTree(albero(filesOf(p)));
     [[".can-all", pickAll], [".can-none", pickNone]].forEach(([q, f]) => { const x = /** @type {HTMLElement | null} */ (pop.querySelector(/** @type {string} */ (q))); if (x) { x.onclick = () => /** @type {Function} */ (f)(p); x.onkeydown = e => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }; } });
-    const place = () => { if (pop.hidden) return; const op = /** @type {HTMLElement} */ (pop.offsetParent || p.el), pr = op.getBoundingClientRect(), br = b.getBoundingClientRect(); const vw = document.documentElement.clientWidth, l = Math.max(4, Math.min(br.left - pr.left, op.clientWidth - pop.offsetWidth - 6)); /* then inside the screen too (phone): shift left, never past its left edge */ pop.style.left = Math.max(4 - pr.left, Math.min(l, vw - 4 - pop.offsetWidth - pr.left)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px"; };
+    const place = () => { if (pop.hidden) return; const op = /** @type {HTMLElement} */ (pop.offsetParent || p.el), pr = op.getBoundingClientRect(), br = b.getBoundingClientRect(); const vw = document.documentElement.clientWidth, l = br.left - pr.left; /* then inside the screen too (phone): shift left, never past its left edge */ pop.style.left = Math.max(4 - pr.left, Math.min(l, vw - 4 - pop.offsetWidth - pr.left)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px"; };
     const rowsOf = () => [...pop.querySelectorAll(".can-row")].filter(x => /** @type {HTMLElement} */ (x).offsetParent);
     const focusRow = (/** @type {Element | null | undefined} */ r) => { if (!r) return; pop.querySelectorAll(".can-row").forEach(x => x.setAttribute("tabindex", "-1")); r.setAttribute("tabindex", "0"); /** @type {HTMLElement} */ (r).focus({ preventScroll: true }); };
     const set = (/** @type {boolean} */ v) => { p._canOpen = v; pop.hidden = !v; b.setAttribute("aria-expanded", String(v)); if (v) { place(); focusRow(pop.querySelector(".can-row[aria-selected=true]") || pop.querySelector(".can-row")); } };
@@ -294,7 +325,7 @@
         else if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(row, -1); }
         else if (e.key === "Home") { e.preventDefault(); moveFocus(row, -1e6); }
         else if (e.key === "End") { e.preventDefault(); moveFocus(row, 1e6); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); if (row.getAttribute("aria-expanded") === "false") { col.delete(group); p._canFocus = group; ctl(p); } else moveFocus(row, 1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); if (row.getAttribute("aria-expanded") === "false") { col.delete(group); p._canFocus = group; ctl(p); } else if (row.hasAttribute("aria-expanded")) moveFocus(row, 1); }
         else if (e.key === "ArrowLeft") {
           e.preventDefault();
           if (row.getAttribute("aria-expanded") === "true") { col.add(group); p._canFocus = group; ctl(p); }

@@ -3,7 +3,7 @@ the V8 code cache, the order of the boot steps, and the isolation reload. Measur
 
     python3 tests_e2e/misura_avvio_sw.py --mirror DIR [--runs 5] [--rtt 0,40,150] [--cpu 1,4] [--scenarios warm,warm-restarted,cold,trace-warm,trace-restarted]
                                          [--out run.json]            # local mirror of --url with GitHub-Pages headers (filled from --url once)
-    python3 tests_e2e/misura_avvio_sw.py --url https://freeesta.github.io/mzlab/ --rtt 0 --cpu 1 --scenarios warm,warm-restarted,cold   # the live site
+    python3 tests_e2e/misura_avvio_sw.py --url https://mzcommons.github.io/mzlab/ --rtt 0 --cpu 1 --scenarios warm,warm-restarted,cold   # the live site
     python3 tests_e2e/misura_avvio_sw.py --variants main=DIR0,A=DIR1,B=DIR1?nav=cache [--rtt ...]   # built sites side by side, one mirror each
 
 Scenarios (every combination of --rtt and --cpu, interleaved over --runs, one new Chromium per run):
@@ -279,7 +279,7 @@ def report(results: dict) -> None:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="https://freeesta.github.io/mzlab/")
+    ap.add_argument("--url", default="https://mzcommons.github.io/mzlab/")
     ap.add_argument("--mirror", help="serve a local mirror from this folder (filled from --url on demand); without it the live --url is measured")
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--rtt", default="0,40,150", help="ms every answer of the mirror waits (ignored for the live site)")

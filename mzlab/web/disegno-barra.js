@@ -21,7 +21,7 @@ export const GROUPS = [
     { id: "radical", tip: "draw.bar.radical", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="3" y="19" font-size="16" font-family="sans-serif" fill="currentColor">C</text><circle cx="18" cy="6" r="2.6" fill="currentColor"/></svg>' }] },
   // one item = a plain toggle button, no menu
   { id: "variable", tool: null, tip: "draw.bar.variable", cols: 1, hide: [], items: [
-    { id: "variable", tip: "draw.bar.variable", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7l5.2 3v6L10 19l-5.2-3v-6z"/><path d="M10 13l6.2-10.2"/></svg>' }] },
+    { id: "variable", tip: "draw.bar.variable", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5l6.9 4v8L11 20.5l-6.9-4v-8z"/><path d="M11 12.5l5.9-9.8"/></svg>' }] },
 ];
 
 const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#ecedf0);--tpb-focus:#0b57d0}

@@ -152,6 +152,37 @@ try:
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length===0")
             pg.evaluate(f"(()=>{{const p={P};p.imode='auto';p.intfFixed=true;draw(p)}})()")
         step("a drag on a free panel with «all traces» still integrates every trace, one undo step", free_panel_all)
+        def repeated_mark():
+            states = pg.evaluate("""p => {
+                const later = window.setTimeout, cancel = window.clearTimeout;
+                const pending = new Map(), ids = [];
+                window.setTimeout = (fn, ms, ...args) => {
+                    if (ms !== 2500) return later(fn, ms, ...args);
+                    const id = -(ids.length + 1);
+                    ids.push(id);
+                    pending.set(id, fn);
+                    return id;
+                };
+                window.clearTimeout = id => { if (!pending.delete(id)) cancel(id); };
+                try {
+                    const trace = p._a.sr[0];
+                    INTCLICK.refuse(p, trace, {refused: []});
+                    const next = ids.length; // nearMsg also schedules a dismissal
+                    INTCLICK.refuse(p, trace, {refused: []});
+                    const first = p._hl === trace.tk;
+                    pending.get(ids[0])?.();
+                    const retained = p._hl === trace.tk;
+                    pending.get(ids[next])?.();
+                    for (const fn of pending.values()) fn();
+                    return [first, retained, p._hl === null];
+                } finally {
+                    window.setTimeout = later;
+                    window.clearTimeout = cancel;
+                }
+            }""", pg.evaluate_handle(P))
+            assert states == [True, True, True], states
+        step("a second mark of the same trace lasts until its own timeout", repeated_mark)
+
         def parity():
             for i, x, force_ in ((ION_B, APEX[ION_B] + 0.02, False), (ION_C, APEX[ION_B], False), (ION_C, APEX[ION_B], True), (ION_D, APEX[ION_D] - 0.03, False)):
                 pg.evaluate(f"(async()=>{{const s={P}._a.sr[{i}];window.__csv='rt,y\\n'+s.x.map((t,k)=>t+','+s.y[k]).join('\\n');window.__mrm=(s.key&&s.key.startsWith('m|'))||s.tr!=null;window.__c=await QUALITA.click(s.x,s.y,{x},window.__mrm,PK,{str(force_).lower()})}})()")

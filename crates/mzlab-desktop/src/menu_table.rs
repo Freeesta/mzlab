@@ -277,7 +277,7 @@ pub fn zoom_step(now: f64, dir: i32) -> f64 {
 }
 
 /// The website the Help menu opens.
-pub const SITE: &str = "https://freeesta.github.io/mzlab/";
+pub const SITE: &str = "https://mzcommons.github.io/mzlab/";
 
 #[cfg(test)]
 #[path = "menu_table_tests.rs"]

@@ -156,7 +156,7 @@ def headers() -> dict:
 
 
 def api_url(path: str) -> str:
-    return f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{os.environ.get('GITHUB_REPOSITORY', 'Freeesta/mzlab')}{path}"
+    return f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{os.environ.get('GITHUB_REPOSITORY', 'mzCommons/mzlab')}{path}"
 
 
 def api_get(path: str):

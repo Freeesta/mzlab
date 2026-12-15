@@ -223,6 +223,8 @@ fn files_of(d: &Value) -> Vec<Sample> {
             order: 0,
             istd: false,
             note: String::new(),
+            reinjection: false,
+            sample_id: String::new(),
         })
         .collect()
 }

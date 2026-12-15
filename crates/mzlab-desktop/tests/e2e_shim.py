@@ -274,9 +274,9 @@ try:
             assert t("update.error.offline") in gear_check()
         step("settings: no internet gives a clear message, not an error", upd_offline)
         def upd_newapp():
-            upd_set({"status": "newapp", "min": "9.9.9", "url": "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml"})
+            upd_set({"status": "newapp", "min": "9.9.9", "url": "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml"})
             gear_check()
-            assert pg.evaluate("document.querySelector('#updbox a').href").startswith("https://github.com/Freeesta/mzlab/")
+            assert pg.evaluate("document.querySelector('#updbox a').href").startswith("https://github.com/mzCommons/mzlab/")
             assert "9.9.9" in pg.inner_text("#updbox")
         step("settings: a web part that needs a newer app points to the installers", upd_newapp)
         def upd_silent():
