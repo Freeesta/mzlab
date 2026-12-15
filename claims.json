@@ -42,6 +42,7 @@
   },
   "INT-BATCH-UNDO": {
     "branch": "codex/int-batch-undo",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797323054,
     "expires": 1797337454,
     "lease": 14400,
