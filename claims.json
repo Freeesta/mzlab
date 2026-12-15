@@ -136,6 +136,7 @@
   },
   "MZML-FAIMS-SPLIT": {
     "branch": "claude/mzml-faims-split",
+    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
     "created": 1797321165,
     "expires": 1797331965,
     "lease": 10800,
