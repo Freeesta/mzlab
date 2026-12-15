@@ -36,3 +36,13 @@ export function forgetIfTrapped(/** @type {string} */ fam, /** @type {any} */ e)
 export function trapGuard(/** @type {string} */ fam, /** @type {Function} */ f, onTrap = () => {}) {
   return (/** @type {any[]} */ ...a) => { try { return f(...a); } catch (e) { if (forgetIfTrapped(fam, e)) onTrap(); throw e; } };
 }
+
+/** the decoder of the module `zstd` (the plain-zstd arrays of an mzML) installed as `globalThis.mzlabZstd`, which the module `aperti` calls (crates/mzlab-lettori-wasm/src/zstd_call.rs); a trap of the decoder drops it, so the next call loads a fresh one */
+export async function installZstd() {
+  const g = /** @type {any} */ (globalThis);
+  if (g.mzlabZstd) return;
+  const z = await loadModulo("zstd");
+  g.mzlabZstd = (/** @type {Uint8Array} */ b, /** @type {number} */ cap) => {
+    try { return z.zstd_decode(b, cap); } catch (e) { if (forgetIfTrapped("zstd", e)) delete g.mzlabZstd; throw e; }
+  };
+}
