@@ -103,6 +103,14 @@
       "tools/tipi/pagina.json"
     ]
   },
+  "NOISE-EXPORT": {
+    "branch": "codex/noise-export",
+    "expires": 1797310895,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/manint_fig_tests.rs"
+    ]
+  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "1905d36b7cc3454bbca6f904dd0d73ef",
