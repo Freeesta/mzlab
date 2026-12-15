@@ -29,6 +29,7 @@
   },
   "CI-FEAT-BALANCE": {
     "branch": "codex/ci-feat-balance",
+    "checkout": "26138580c86e4dcb807ab4983931b165",
     "created": 1797362800,
     "expires": 1797391600,
     "lease": 28800,
