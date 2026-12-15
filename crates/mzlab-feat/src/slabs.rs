@@ -410,6 +410,22 @@ fn first_map(
     })
 }
 
+/// The map of RT the alignment of `r` fits on the stored series `src`: the coarse alignment that finds the anchors for `rtwarp`, run slab by slab as
+/// `ion_slabs` and `family_slabs` run it, so the anchors are the ones the run used. `None` when `r` asks for no correction, joins as mzmine does,
+/// or the files are not listed by m/z (the slabs need that order). What the record says of the correction (`run_meta::rt_warp_note`).
+pub fn warp_map_stored(src: &mut dyn Stored, budget: &MemBudget, r: &Recipe) -> Result<Option<RtMap>> {
+    if !r.align.warp.on() || r.join.is_some() {
+        return Ok(None);
+    }
+    let mut s = survey(src, budget)?;
+    if !s.sorted {
+        return Ok(None);
+    }
+    let _all = budget.reserve("align", s.all.len() * 8)?;
+    let cuts = cuts(&mut s.all, slab_rows(budget.left() / 4), r.align.ion.ppm);
+    first_map(src, &cuts, budget, r, &r.rt, Plan::default()).map(Some)
+}
+
 /// "Per family" mode in slabs: the same steps as `align_families`, with the groups of ions made slab by slab and the votes read a file at a time.
 fn family_slabs(
     src: &mut dyn Stored,
