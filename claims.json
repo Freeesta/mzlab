@@ -169,6 +169,7 @@
   },
   "REVIEW-4732-READERS": {
     "branch": "claude/review-findings-readers",
+    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
     "created": 1797327419,
     "expires": 1797338219,
     "lease": 10800,
