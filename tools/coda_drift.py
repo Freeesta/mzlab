@@ -23,6 +23,7 @@ TOKEN = re.compile(r"(?<![\w-])" + TASK + r"(?![\w-])")
 IDS = re.compile(r"^[ \t]*(?:[-*][ \t]+)?Queue IDs:[ \t]*(.*)$", re.I | re.M)
 REF = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(Refs?|Closes?|Fix(?:es)?|Resolves?)\s+#(\d+)\b", re.I | re.M)
 TITLE = "Queue drift"
+LITERAL = re.compile(r"<!--.*?-->|^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.S | re.M)      # HTML comments and fenced blocks: examples, not references
 
 
 def task_list(line):
@@ -38,7 +39,7 @@ def task_list(line):
 
 def parse(body: str) -> dict | None:
     """Explicit Queue IDs, issue references and legacy Queue sections."""
-    refs = [(verb.lower(), int(n)) for verb, n in REF.findall(body)]
+    refs = [(verb.lower(), int(n)) for verb, n in REF.findall(LITERAL.sub("", body))]
     ids = [task for line in IDS.findall(body) for task in task_list(line)]
     section = re.search(r"^##\s*Queue\s*$(.*?)(?=^##\s|^---\s*$|\Z)", body, re.S | re.M | re.I)
     if not section and not ids and not refs:
