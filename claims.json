@@ -115,6 +115,17 @@
     ],
     "seen": 1797333498
   },
+  "NIGHT-FIRST-PAINT-BAR": {
+    "branch": "claude/night-red-layout",
+    "created": 1797339833,
+    "expires": 1797354233,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app.css"
+    ],
+    "seen": 1797339833
+  },
   "NIGHT-MENU-GOTO": {
     "branch": "claude/menu-test-load",
     "checkout": "939ed2192b194040911a6ec6cf8c98ed",
