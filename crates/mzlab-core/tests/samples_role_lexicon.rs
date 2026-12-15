@@ -115,3 +115,14 @@ fn a_corroborated_blank_word_still_conflicts_with_a_qc_word() {
     let p = suggest_role("qualitatskontrolle_pool_QC.mzML", false);
     assert_eq!((p.pooled, p.lang.as_deref()), (true, Some("en")));
 }
+
+#[test]
+fn an_absent_subtype_is_no_conflict_and_the_named_one_is_shown() {
+    let s = suggest_role("blanco_pos_solvent_blank.mzML", false);
+    assert_eq!(
+        (s.decision, s.subtype.as_deref()),
+        ("suggest", Some("solvent"))
+    );
+    let two = suggest_role("solvent blank matrix blank", false);
+    assert_eq!(two.decision, "review");
+}

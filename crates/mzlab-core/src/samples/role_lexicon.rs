@@ -294,9 +294,17 @@ pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
         let mut it = keep.into_iter();
         hits.retain(|_| it.next().unwrap_or(true));
     }
-    let Some(h) = hits.first() else {
+    let Some(first) = hits.first() else {
         return out;
     };
+    // of hits with one role the one that names a subtype or level is the one shown (`blanco_pos_solvent_blank`)
+    let h = hits
+        .iter()
+        .find(|x| {
+            x.entry.role == first.entry.role
+                && (x.entry.subtype.is_some() || x.entry.level.is_some())
+        })
+        .unwrap_or(first);
     let lex = lexicon();
     let roles: Vec<&str> = hits.iter().map(|h| h.entry.role.as_str()).collect();
     let (start, end) = (toks[h.first].start, toks[h.last - 1].end);
@@ -316,9 +324,9 @@ pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
         return out;
     }
     let kinds = |f: fn(&Entry) -> &Option<String>| {
-        let mut v: Vec<&Option<String>> = hits.iter().map(|h| f(h.entry)).collect();
-        v.dedup();
-        v.len() > 1
+        // only explicit values conflict: a hit with no subtype adds none
+        let v: Vec<&String> = hits.iter().filter_map(|h| f(h.entry).as_ref()).collect();
+        v.iter().any(|x| *x != v[0])
     };
     if hits.len() > 1 && (kinds(|e| &e.subtype) || kinds(|e| &e.level)) {
         out.decision = "review";
