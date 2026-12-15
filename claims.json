@@ -124,5 +124,17 @@
       "tests/test_site_cancel_rest.py"
     ],
     "seen": 1797371776
+  },
+  "UI-INFO-CONTACT": {
+    "branch": "codex/ui-info-contact",
+    "created": 1797371964,
+    "expires": 1797400764,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/en/help-header.js",
+      "tests_e2e/e2e_header.py"
+    ],
+    "seen": 1797371964
   }
 }
