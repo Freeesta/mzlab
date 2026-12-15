@@ -170,6 +170,20 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
     assert sha(wasm) == sha(cli), (fam, len(wasm), len(cli), first_diff(wasm, cli))
 
 
+def test_a_meth_with_a_fusion_summary_gives_the_same_method_in_the_module_and_the_cli(tools):
+    """METH-MEM-PARITY: a synthetic `.meth` (`tools/meth_sintetico.py`: Fusion summary, stepped energies, global settings) gives the same mzML, so the same `method/1`
+    in its run, from the thermo module and from `mzlab-cli file convert` (the app calls the same core); `file method` reads the experiments of the summary."""
+    import meth_sintetico
+    ds = meth_sintetico.write(tools["tmp"] / "in_meth" / "fusion.meth")
+    cli = da_cli(tools, "meth", ds)
+    wasm = da_wasm(tools, "thermo", ds)
+    assert cli.count(b"<spectrum ") == 0 and b"thermo-meth" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+    r = run([str(tools["cli"]), "file", "method", str(ds)])
+    assert r.returncode == 0, r.stderr[-1500:]
+    assert '"mz_range":[150,800]' in r.stdout, r.stdout[:800]
+
+
 def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_writes_it(tools):
     """The example `synthetic` opens the grouped numpress mzML with the native reader and writes the mzML it gives (`native.mzML`); the module must write the same bytes."""
     synthetic(tools["tmp"])
