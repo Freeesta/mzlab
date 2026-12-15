@@ -249,31 +249,33 @@ def act(a, parser, claims):
         for t in found:
             del claims[t]
         return True
-    if a.action == "renew" and not a.task:
+    task, heartbeat = a.task, False
+    if a.action == "renew" and not task:
         # Heartbeat: a worker renews the one claim of its own branch without knowing the task ID.
+        # The task is resolved again on every attempt, so a retry never renews a replacement claim.
         branch = a.branch or git("branch", "--show-current")
         found = [t for t, c in claims.items() if c["branch"] == branch]
         if len(found) != 1:
             parser.error("Expected exactly one claim for this branch; renew by task ID")
-        a.task = found[0]
-    if not a.task:
+        task, heartbeat = found[0], True
+    if not task:
         parser.error("task required")
     if a.action == "reserve":
         if not a.owner or not a.branch:
             parser.error("--owner and --branch required")
         git("check-ref-format", "--branch", a.branch)
-        reserve(claims, a.task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files(a.branch))
+        reserve(claims, task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files(a.branch))
     else:
-        if a.task not in claims:
+        if task not in claims:
             parser.error("Unknown task")
-        c = claims[a.task]
+        c = claims[task]
         if a.action == "release":
-            del claims[a.task]
+            del claims[task]
         elif a.action == "renew":
             if time.time() >= c["expires"]:
                 parser.error("Expired. Reconcile and release before assigning again.")
-            if c.get("checkout") and c["checkout"] != checkout_id():
-                parser.error("Foreign checkout: only the clone that started this task renews it")
+            if heartbeat and c.get("checkout") and c["checkout"] != checkout_id():
+                parser.error("Foreign checkout: a heartbeat comes from the clone that started the task (the coordinator renews by task ID)")
             c["expires"] = max(c["expires"], int(time.time()) + a.hours * 3600)
             c["seen"] = int(time.time())
         else:

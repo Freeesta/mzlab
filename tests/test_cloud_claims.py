@@ -230,5 +230,6 @@ def test_renew_by_branch_is_a_heartbeat(monkeypatch):
     monkeypatch.setattr(c, "checkout_id", lambda: "other")
     with pytest.raises(SystemExit):
         c.act(ns(), parser, claims)  # a foreign clone cannot keep the lease alive
+    assert c.act(ns(task="a"), parser, claims) is True  # the coordinator renews by task ID from any clone
     with pytest.raises(SystemExit):
         c.act(ns(branch="nowhere"), parser, claims)
