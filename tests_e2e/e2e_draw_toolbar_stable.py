@@ -17,7 +17,7 @@ r = Run(port=8992, wd="/tmp/wd_ktb")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
-        pg.set_viewport_size({"width": 1920, "height": 950}); pg.wait_for_timeout(500)
+        pg.set_viewport_size({"width": 1920, "height": 950}); wait_for_js(pg, "innerWidth === 1920"); frames(pg, 3)
         data = pg.evaluate(HDR)
         pg.click("#nav [data-v=draw]"); wait_for_js(pg, "!!window.TPDraw && TPDraw.ready()", 60000); frames(pg, 5)
         ref = {}
