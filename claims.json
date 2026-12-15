@@ -146,25 +146,6 @@
     ],
     "seen": 1797352056
   },
-  "LIB-VERSION-SHOW": {
-    "branch": "claude/lib-version",
-    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
-    "created": 1797352016,
-    "expires": 1797362816,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/matchres.rs",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_ident_librerie.py"
-    ],
-    "seen": 1797352016
-  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
