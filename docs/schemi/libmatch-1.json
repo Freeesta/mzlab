@@ -25,14 +25,16 @@
    "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["index", "name", "kind", "source", "version", "sha256"],
+    "required": ["index", "name", "kind", "source", "version", "sha256", "chrom", "rt_hint"],
     "properties": {
      "index": {"type": "integer", "minimum": 0},
      "name": {"type": "string"},
      "kind": {"enum": ["experimental", "in_silico"]},
      "source": {"type": "string"},
      "version": {"type": "string"},
-     "sha256": {"type": "string"}
+     "sha256": {"type": "string"},
+     "chrom": {"type": "string"},
+     "rt_hint": {"enum": ["comparable", "different", "library_unstated", "query_unstated"]}
     }
    }
   },
@@ -56,7 +58,7 @@
       "items": {
        "type": "object",
        "additionalProperties": false,
-       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "pairs"],
+       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs"],
        "properties": {
         "library": {"type": "integer", "minimum": 0},
         "index": {"type": "integer", "minimum": 0},
@@ -82,6 +84,7 @@
         "library_prec": {"type": "number"},
         "library_mz": {"type": "array", "items": {"type": "number"}},
         "library_it": {"type": "array", "items": {"type": "number", "minimum": 0}},
+        "drt": {"type": ["number", "null"], "description": "Query retention time minus the library spectrum's, in minutes; only when rt_hint of its library is comparable and the spectrum has a retention time. Never used to filter or order."},
         "pairs": {
          "type": "array",
          "items": {

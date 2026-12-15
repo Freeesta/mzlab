@@ -13,6 +13,7 @@ impl<T: Scratch> Builder<T> {
     ) -> Result<u64> {
         let mut info = self.detect.finish(self.opts.declared);
         [info.source, info.version, info.sha256] = std::mem::take(&mut self.source);
+        info.chrom = std::mem::take(&mut self.chrom);
         let json = info.to_json();
         let off = align8(cursor);
         out.write_at(off, &json)?;
