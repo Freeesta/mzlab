@@ -153,6 +153,19 @@
     ],
     "seen": 1797341948
   },
+  "TIP5088": {
+    "branch": "claude/button-tip-keys",
+    "created": 1797345824,
+    "expires": 1797356624,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/test.yml",
+      "mzlab/web/tooltip.js",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1797345824
+  },
   "TSC-LENS-JSDOC": {
     "branch": "claude/tsc-fix",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
