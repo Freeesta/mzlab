@@ -11,6 +11,18 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
+  "INT-BATCH-OWNER": {
+    "branch": "codex/int-batch-owner",
+    "created": 1797328772,
+    "expires": 1797343172,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-live.js",
+      "tests_e2e/e2e_integra_batch_live.py"
+    ],
+    "seen": 1797328772
+  },
   "INT-BATCH-SOURCE": {
     "branch": "codex/int-batch-source",
     "checkout": "5aad6f3165bb4157961f381bdc5ed628",
