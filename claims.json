@@ -162,6 +162,20 @@
     ],
     "seen": 1797339858
   },
+  "UI-E-VERIFY": {
+    "branch": "codex/ui-e-verify",
+    "created": 1797343086,
+    "expires": 1797357486,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_panel_views.py",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1797343086
+  },
   "UI-FIGURE-LEGEND": {
     "branch": "codex/ui-figure-legend",
     "created": 1797343073,
