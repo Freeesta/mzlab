@@ -1,0 +1,85 @@
+"""The «Contaminant lists» section of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: one row per built-in list with its
+tooltip (source, licence, version), the checkbox that is the panel's own switch (the stored map `lists.active`, or LISTE.toggleListActive when the panel is loaded),
+the candidate note, the link-only tables, keyboard and axe-core clean. No site build, no cargo. A screenshot goes to $MZLAB_SHOTS when set."""
+# covers: mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
+import sys, os, json, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+
+ROOT = Path(__file__).resolve().parents[1]
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_libreria_contaminanti.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
+
+tmp = Path(tempfile.mkdtemp(prefix="lc_"))
+shutil.copy(ROOT / "mzlab/web/libreria-contaminanti.js", tmp / "libreria-contaminanti.js"); shutil.copy(ROOT / "mzlab/web/contaminanti.json", tmp / "contaminanti.json")
+(tmp / "lang").mkdir()
+for f in ("libraries.js", "user-list.js"): shutil.copy(ROOT / "mzlab/web/lang/en" / f, tmp / "lang" / f)
+HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>host</title>
+<style>:root{--ink:#1a1a1a;--line:#999}body{background:#fff;color:var(--ink);margin:8px;font:14px sans-serif}.sm{font-size:12px}.muted{color:#555}input{min-width:24px;min-height:24px}</style></head>
+<body><main><fieldset id="lib-cont" aria-label="Contaminant lists"></fieldset></main>
+<script>window.NOMI = { KEY: k => "mzlab." + k }; window.I18N = { d: {}, add(l, o) { Object.assign(this.d, o); }, t(k, p) { let s = this.d[k] ?? k; for (const [a, b] of Object.entries(p || {})) s = s.split("{" + a + "}").join(String(b)); return s; } };</script>
+<script src="lang/libraries.js"></script><script src="lang/user-list.js"></script>
+<script type="module">import * as m from "./libreria-contaminanti.js"; window.LC = m; m.mount(document.getElementById("lib-cont")).then(() => { window.LC_READY = 1; });</script></body></html>"""
+(tmp / "index.html").write_text(HOST)
+DOC = json.loads((ROOT / "mzlab/web/contaminanti.json").read_text(encoding="utf-8"))
+port = free_port()
+srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(tmp)], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+try:
+    import urllib.request
+    for _ in range(100):
+        try: urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1).read(); break
+        except Exception: threading.Event().wait(0.1)
+    errs = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 900, "height": 600}, device_scale_factor=1)
+        pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+        pg.goto(f"http://127.0.0.1:{port}/"); pg.wait_for_function("window.LC_READY === 1")
+        def rows():
+            ids = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.map(x => x.dataset.cont)")
+            assert ids == [l["id"] for l in DOC["lists"]], ids
+            assert "additives" in ids and "environment" in ids and "keller" in ids
+            on = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.every(x => x.checked)")
+            assert on, "every list starts on"
+        step("one row per built-in list, all on at first", rows)
+        def tooltip():
+            tip = pg.get_attribute("#lib-cont td[title*='Plastics']", "title")
+            assert "Licence: chemical data" in tip and "Version: mzLab 2026-12" in tip and "never an identification" in tip, tip
+        step("the tooltip names source, licence and version", tooltip)
+        def toggle():
+            pg.focus("input[data-cont=additives]"); pg.keyboard.press("Space")
+            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.lists.active'))") == {"additives": False}
+            pg.evaluate("window.LISTE = { toggleListActive: (id, on) => { window.TOG = [id, on]; } }")
+            pg.check("input[data-cont=additives]")
+            assert pg.evaluate("window.TOG") == ["additives", True]
+        step("the checkbox is the panel switch (keyboard too; the panel's own function when it is loaded)", toggle)
+        def kept():
+            pg.evaluate("localStorage.setItem('mzlab.lists.active', JSON.stringify({environment: false}))"); pg.reload(); pg.wait_for_function("window.LC_READY === 1")
+            off = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.filter(x => !x.checked).map(x => x.dataset.cont)")
+            assert off == ["environment"], off
+        step("a list switched off stays off after a reload", kept)
+        def links():
+            a = pg.eval_on_selector_all("#lib-cont a", "e => e.map(x => [x.href, x.rel])")
+            assert len(a) == len(DOC["links"]) and all(h.startswith("https://") and "noopener" in r for h, r in a), a
+            t = pg.inner_text("#lib-cont")
+            assert "cannot be copied here" in t and "never an identification" in t, t
+        step("the tables that cannot be copied are links, with the candidate note", links)
+        shots = os.environ.get("MZLAB_SHOTS")
+        if shots: pg.screenshot(path=str(Path(shots) / "contaminant-lists.png"))
+        AXE = axe_path()
+        def axe():
+            pg.add_script_tag(path=AXE)
+            v = pg.evaluate("axe.run('#lib-cont', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.map(v => [v.id, v.impact, v.nodes.length]))")
+            assert not v, v
+        if AXE: step("axe-core: no violation", axe)
+        else: print("SKIP axe-core not available")
+        b.close()
+    assert not errs, errs
+except Exception as e:
+    steps.append(("run", "FAIL " + str(e)[:300]))
+finally:
+    srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
+for n, s in steps: print(s.split(" ")[0].upper(), n, s if s != "ok" else "")
+sys.exit(1 if any(s != "ok" for _, s in steps) else 0)

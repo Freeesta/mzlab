@@ -16,12 +16,17 @@ usage: mzlab-cli db ref-list FILE.csv [--name N] [--match X] [--set unit=da|ppm]
                   a row needs an m/z or a formula
   --name N        the list name carried in the answer
   --match X       also answer what the number X is compatible with in the list (reflist-match/1 under \"match\": the position of each hit in items, diff in Da, err in ppm)
+  --builtin       list the contaminant lists that ship with mzLab (reflist-builtin/1: id, name, source, licence, version, date, ions, compounds, calibration);
+                  tables that cannot be reproduced come under \"links\"; with --list ID the ions of that list; no CSV file is needed
   --out PATH      write there instead of the standard output
 
 The answer is {\"schema\":\"reflist/1\",\"name\",\"compounds\",\"items\":[{line,name,formula,adduct,mz,pol,note}],\"errors\":[{line,key,field,value}]}.
 Exit codes: 0 all rows read; 1 some rows have errors (listed with their line, the good rows are in items); 2 usage; 4 unreadable file.";
 
 pub fn run(args: Vec<String>) -> Outcome {
+    if args.iter().any(|a| a == "--builtin") {
+        return super::ref_list_builtin::command(args);
+    }
     let (mut file, mut name, mut x, mut out) = (None, String::new(), None, None);
     let (mut unit, mut tol, mut pol) = (String::new(), None, String::new());
     let mut it = args.into_iter();

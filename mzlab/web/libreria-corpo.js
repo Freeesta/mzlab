@@ -116,6 +116,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       <input type="file" id="lib-file" accept=".msp,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" title="${I18N.t("lib.avail.intro")}"></div><div class="lib-row"><button id="lib-avail-go" hidden>${I18N.t("lib.avail.go")}</button> <button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div>
+    <details class="lib-more" id="lib-cont-more"><summary title="${I18N.t("lib.cont.sub")}">${I18N.t("lib.cont.title")}</summary><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></details>
     <details class="lib-more" id="lib-reg-more"><summary title="${I18N.t("lib.reg.sub")}">${I18N.t("normative.lib.title")}</summary><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></details>
     <details class="lib-more lib-folder" id="lib-fmore"><summary id="lib-fsum">${I18N.t("lib.folder")}: <span id="lib-fwhere"></span> <span class="sm muted" id="lib-space"></span></summary>
       <div class="sm lib-row"><button id="lib-fchoose" hidden></button> <button id="lib-fgrant" hidden>${I18N.t("lib.folder.grant")}</button> <button id="lib-fbrowser" hidden>${I18N.t("lib.folder.browser")}</button> <button id="lib-fscan">${I18N.t("lib.folder.scan")}</button></div>
@@ -143,6 +144,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       drop.ondrop = (/** @type {DragEvent} */ e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([.../** @type {DataTransfer} */ (e.dataTransfer).files]); };
       listeners.push(() => { if (d.open) refresh(); });
       // the regulatory lists: a module of its own, loaded with the window
+      import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = String(e && e.message || e); });
       import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = String(e && e.message || e); });
     }
     if (!d.open) d.showModal();
