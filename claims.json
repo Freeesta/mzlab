@@ -1,20 +1,4 @@
 {
-  "CLI-PARTIAL-EXIT": {
-    "branch": "claude/cli-partial-exit",
-    "checkout": "0866e6d2887146a8a5e33f8863c55608",
-    "created": 1797358541,
-    "expires": 1797387341,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_limit_tests.rs",
-      "crates/mzlab-cli/src/flow_pace.rs",
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs"
-    ],
-    "seen": 1797358541
-  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
