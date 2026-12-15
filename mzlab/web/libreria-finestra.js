@@ -468,8 +468,8 @@ async function identifyAll(/** @type {number} */ k) {
         showQuery({ peaks: qq.peaks, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
-      const choose = (/** @type {HTMLElement} */ tr) => {
-        if (!DK.is(d) || !DK.pick(rows[Number(tr.dataset.i)].g.best.key, phys(f))) return detail(tr);
+      const choose = async (/** @type {HTMLElement} */ tr) => {
+        if (!DK.is(d) || !(await DK.pick(rows[Number(tr.dataset.i)].g.best.key, phys(f)))) return detail(tr);
         sel = Number(tr.dataset.i); box.querySelectorAll("tr.row.sel").forEach((/** @type {HTMLElement} */ x) => x.classList.remove("sel")); tr.classList.add("sel");
       };
       box.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (e.key === "Enter" && tr && DK.is(d) && !/** @type {HTMLElement} */ (e.target).closest(".lw-th")) { e.preventDefault(); e.stopPropagation(); detail(/** @type {HTMLElement} */ (tr)); } }, true);

@@ -72,8 +72,10 @@ def findings(prs, queue):
         info = parse(pr.get("body") or "")
         tasks = linked(info, queue) if info else set()
         if info:
+            tracked = any(number in queue.numbers for _, number in info["refs"])      # `Refs #N` names an issue: the ID is only a label for it
             for task in set(info["ids"]) - queue.known:
-                out.append(f"#{n}: unknown queue ID `{task}`, verify the issue or ID")
+                if not tracked:
+                    out.append(f"#{n}: unknown queue ID `{task}`, verify the issue or ID")
             for verb, number in info["refs"]:
                 if number in queue.groups:
                     if not verb.startswith("ref"):

@@ -58,6 +58,7 @@ mod edit_sprout;
 mod edit_xy;
 pub mod fragmenter;
 pub mod fragments;
+mod fukui;
 pub mod graph;
 #[cfg(any(feature = "record", feature = "check"))]
 mod graph_record;
