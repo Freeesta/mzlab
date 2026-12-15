@@ -13,6 +13,8 @@ use crate::isoscore::{combined, fragment_constraint, isotope_score, Frag, IsoOpt
 use crate::json::{round, Out};
 
 mod grid;
+pub mod annot;
+pub mod annot_route;
 
 pub type Counts = Vec<(String, i64)>;
 

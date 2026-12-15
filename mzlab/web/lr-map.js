@@ -71,6 +71,8 @@ export async function statRoute(path, body, { rpc }) {
   // the whole answer of the search box (search/1): groups of rows with their action verbs
   if (path === "/api/search") return { status: 200, text: (await rpc({ op: "lr_search", body })).info };
   if (path === "/api/read") return { status: 200, text: (await rpc({ op: "lr_read", body })).info };
+  // the formulas of the peaks of an MS2 spectrum, losses against a reference (ms2-annot/1)
+  if (path === "/api/ms2annot") return { status: 200, text: (await rpc({ op: "lr_ms2annot", body })).info };
   if (path === "/api/reflist") return { status: 200, text: (await rpc({ op: "lr_reflist", body })).info };
   if (path === "/api/reflist_match") return { status: 200, text: (await rpc({ op: "lr_reflist_match", body })).info };
   if (path === "/api/flow/command") {
