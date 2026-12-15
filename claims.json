@@ -40,21 +40,6 @@
     ],
     "seen": 1797350336
   },
-  "INT-NOISE-HARDEN": {
-    "branch": "claude/int-noise-harden",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797356806,
-    "expires": 1797367606,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/integra-parametri.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/integrazioni-tracce.js",
-      "mzlab/web/noise-info.js"
-    ],
-    "seen": 1797356806
-  },
   "KMD-TYPED-POINT": {
     "branch": "ag/kmd-mark-typed-point",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
