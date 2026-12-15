@@ -30,6 +30,7 @@
   },
   "SPECTRUM-VIEW-TOGGLES": {
     "branch": "claude/project-thread-3k36gb",
+    "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
     "created": 1797367506,
     "expires": 1797378306,
     "lease": 10800,
