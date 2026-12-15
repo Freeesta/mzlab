@@ -259,12 +259,28 @@ function spectrumPeakTip(p, px, followPointer = false) {
   return b ? p._a.tipOf(b) : null;
 }
 
+function spectrumRequests(/** @type {Bag[]} */ files, /** @type {Bag} */ p) {
+  /** @type {Bag[]} */ const reqs = [];
+  files.forEach((/** @type {Bag} */ f) => {
+    const isHr = !!window.HR && HR.isHr(f);
+    const split = p.dda == null && p.level > 1 && !isHr && f.precursors && f.precursors.length > 1 && (p.prec == null || p.prec === "");
+    if (split) {
+      const pset = [...new Set(f.precursors)].sort((a, b) => a - b);
+      pset.forEach((pr, i) => reqs.push({ f, prec: pr, multi: true, idx: i }));
+    } else {
+      reqs.push({ f, prec: p.prec, multi: false });
+    }
+  });
+  return reqs;
+}
+
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
   const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
   const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; window.TABPICCHI?.sync(p); p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
   if (!isDda && !p.all && p.level === 1 && E.files[/** @type {number} */ (p.k)] && !E.files[/** @type {number} */ (p.k)].vis) { const v = shownFor(p).find((/** @type {Bag} */ x) => scanFiles([x]).length); if (v) { p.k = v.k; p.kSet = false; ctl(p); } }      // the file of the spectrum was unticked: the first ticked one
+  const figureSelection = { r0: p.r0, r1: p.r1, si: p.si, level: p.level, prec: p.prec, k: p.k, filt: p.filt, sid: p.sid, avg: p.avg, dda: p.dda };
   const targetK = p.link ? /** @type {number} */ (p.k) : (E.browse && (!p.tab || p.tab === E.tab) ? E.cur : /** @type {number} */ (p.k));
   const base = isDda ? [E.files[/** @type {number} */ (p.k)]] : p.all ? shownFor(p) : [E.files[targetK]];
   let files = scanFiles(base.filter(Boolean));
@@ -290,21 +306,13 @@ async function drawSpec(p, snapped) {
   // scan-by-scan walk (arrows): one file, no background subtraction -> the scan comes from the cache of neighbouring scans, not from a window request
   const one = !isDda && files.length === 1 && p.si != null && !bgOf(files[0]) && !p._exp;
   if (one && p.lock && p.lock.fresh) await scFetch(files[0].k, p.level, prk(p.prec, p.filt), p.si - SC_AHEAD, p.si + SC_AHEAD).catch(() => {});   // the axes of the walk look at +-20 scans
+  // Background and cache lookups yield to linked cursor changes. Never request B under A's caption.
+  if (tok !== p._tok || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
   const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
   const relScale = (/** @type {Bag} */ d) => { let mx = 1e-9; for (const v of d.y) if (v > mx) mx = v; const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v >= mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v >= mx ? 100 : v * k) : d.py }; };
-  /** @type {Bag[]} */ const reqs = [];
-  files.forEach((/** @type {Bag} */ f) => {
-    const isHr = !!window.HR && HR.isHr(f);
-    const split = p.level > 1 && !isHr && f.precursors && f.precursors.length > 1 && (p.prec == null || p.prec === "");
-    if (split) {
-      const pset = [...new Set(f.precursors)].sort((a, b) => a - b);
-      pset.forEach((pr, i) => reqs.push({ f, prec: pr, multi: true, idx: i }));
-    } else {
-      reqs.push({ f, prec: p.prec, multi: false });
-    }
-  });
-  const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData(p, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d: rel && !d.diff ? relScale(d) : d }))));
+  const reqs = spectrumRequests(files, figureSelection);
+  const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d: rel && !d.diff ? relScale(d) : d }))));
   if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
@@ -458,6 +466,7 @@ async function drawSpec(p, snapped) {
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
   if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
+  Object.assign(p._a, { figureToken: tok, figureSelection });  // Only a completed draw may be exported.
 }
 
 // Known contaminants on a high-resolution spectrum: a small diamond over the peaks whose m/z is COMPATIBLE with an entry of the lists (a sign, not a verdict).

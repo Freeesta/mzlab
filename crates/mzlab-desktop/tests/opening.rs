@@ -116,7 +116,7 @@ fn accepted_extensions_come_from_the_readers_registry() {
     let all = mzlab_desktop::opening::file_extensions();
     // every single-file reader extension is there, folder-only ones are not
     for e in [
-        ".mzml", ".mzxml", ".raw", ".wiff", ".qgd", ".lcd", ".cdf", ".nc",
+        ".mzml", ".mzxml", ".raw", ".meth", ".wiff", ".qgd", ".lcd", ".cdf", ".nc",
     ] {
         assert!(all.iter().any(|x| x == e), "{e}");
     }
