@@ -30,6 +30,23 @@
     ],
     "seen": 1797343667
   },
+  "INT-NOISE": {
+    "branch": "claude/int-noise",
+    "created": 1797345214,
+    "expires": 1797374014,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/noise-info.js",
+      "tests/test_noise_info.py"
+    ],
+    "seen": 1797345214
+  },
   "LEAF-SHADOW-STAY": {
     "branch": "claude/drop-shadow-fade",
     "checkout": "0ec0215b45224f4a88ee84ca576ce727",
