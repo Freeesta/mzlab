@@ -1,8 +1,8 @@
-"""«Amplify region…» of a spectrum panel (amplifica.js): the right-click entry gives the factors, a drag chooses the stretch (not a zoom), the bars inside
+"""«Amplify region…» of a spectrum panel (and, at the end, of a chromatogram) (amplifica.js): the right-click entry gives the factors, a drag chooses the stretch (not a zoom), the bars inside
 it are drawn taller with «×N» over them, while the measured numbers (hover box, data export) stay as they are; the image description and the info sheet
 name the stretch, the panel record keeps it, one undo step takes it away, Esc drops a waiting factor, the keyboard types the stretch, and «Remove
 amplification» clears it. Synthetic files only."""
-# covers: mzlab/web/amplifica.js, mzlab/web/picchi.js, mzlab/web/eventi.js, mzlab/web/explore.js, mzlab/web/pannelli.js
+# covers: mzlab/web/amplifica.js, mzlab/web/grafici.js, mzlab/web/picchi.js, mzlab/web/eventi.js, mzlab/web/explore.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth
@@ -79,6 +79,36 @@ try:
             ids = menu_ids(); assert ids.get("spec.amplifyOff") == "Remove amplification", ids
             ctx(); pg.evaluate("AZIONI.run('spec.amplifyOff', __c)"); ready(pg); assert not pg.evaluate(f"{SPEC}.amp")
         step("«Remove amplification» clears it", off)
+        # the same entry on a chromatogram: the stretch is a time, the trace is drawn taller there, the measured numbers stay
+        CH = "E.panels.find(p=>p.type==='chrom'&&p._a)"
+        def ctxc(kbd=False):
+            pg.evaluate(f"(()=>{{const p={CH},a=p._a;window.__c={{view:'chrom',p,a,x:a.x0,has:false,e:{{clientX:300,clientY:300,kbd:{'true' if kbd else 'false'},preventDefault(){{}}}},px:300,py:300}}}})()")
+        def trace_amp():
+            wait_for_js(pg, f"!!{CH}"); pg.evaluate(f"(()=>{{const p={CH};E.active=p;p.el.setAttribute('data-shot','chrom')}})()")
+            ct = pg.evaluate(f"(()=>{{const a={CH}._a,s=a.sr[0],w=(a.x1-a.x0)/3;return {{a:a.x0+w,b:a.x1-w,y:[...s.y],x:[...s.x]}}}})()")
+            inn = [i for i, x in enumerate(ct["x"]) if ct["a"] <= x <= ct["b"] and ct["y"][i] > 0]; assert inn, "the synthetic chromatogram has signal in the middle third"
+            cpix = lambda: pg.evaluate(f"(()=>{{const p={CH},a=p._a,c=p.cv,g=c.getContext('2d'),s=c.width/c.clientWidth,x=Math.round(a.X({ct['a']})*s),w=Math.round((a.X({ct['b']})-a.X({ct['a']}))*s);return [...g.getImageData(x,0,w,c.height).data].reduce((t,v)=>t+v,0)}})()")
+            cb = cpix()
+            if SHOTS: pg.locator("[data-shot=chrom]").first.screenshot(path=os.path.join(SHOTS, "amplify-chrom-before.png"))
+            ctxc(); ids = dict(pg.evaluate("(()=>{menu({preventDefault(){},clientX:50,clientY:50},AZIONI.forContext(__c));const o=[...document.querySelectorAll('#ctx [data-azione]')].map(d=>[d.dataset.azione,d.textContent.trim()]);document.querySelector('#ctx').hidden=true;return o})()"))
+            assert ids.get("spec.amplify") == "Amplify region…" and "spec.amplifyOff" not in ids, ids
+            ctxc(); pg.evaluate("AZIONI.run('spec.amplify', __c)"); wait_for_js(pg, "!document.querySelector('#ctx').hidden&&document.querySelector('#ctx').innerText.includes('×10')")
+            pg.locator("#ctx > div", has_text="×10").first.click(); wait_for_js(pg, f"{CH}._ampPick===10")
+            box = pg.evaluate(f"(()=>{{const p={CH},a=p._a,r=p.cv.getBoundingClientRect();return {{x0:r.left+a.X({ct['a']}),x1:r.left+a.X({ct['b']}),y:r.top+a.H/2}}}})()")
+            pg.mouse.move(box["x0"], box["y"]); pg.mouse.down(); pg.mouse.move((box["x0"] + box["x1"]) / 2, box["y"], steps=4); pg.mouse.move(box["x1"], box["y"], steps=4); pg.mouse.up(); ready(pg)
+            amp = pg.evaluate(f"{CH}.amp"); assert amp and len(amp) == 1 and amp[0]["k"] == 10 and abs(amp[0]["a"] - ct["a"]) < 0.05 * (ct["b"] - ct["a"]), amp
+            assert pg.evaluate(f"{CH}.zoom") is None and pg.evaluate(f"{CH}.sel") is None, "the drag chose the stretch: no zoom, no selection"
+            assert cpix() != cb, "the stretch is drawn differently"
+            ys = pg.evaluate(f"(()=>{{const s={CH}._a.sr[0];return {{y:[...s.y],ym:[...s.ym],ys:[...s.ys]}}}})()"); a0, b0 = amp[0]["a"], amp[0]["b"]
+            assert ys["y"] == ct["y"] and ys["ym"] == ct["y"], "the measured intensities are untouched"
+            assert all(abs(ys["ys"][i] - 10 * ct["y"][i]) < 1e-6 * max(1, ct["y"][i]) for i in range(len(ct["x"])) if a0 <= ct["x"][i] <= b0) and all(ys["ys"][i] == ct["y"][i] for i in range(len(ct["x"])) if not (a0 <= ct["x"][i] <= b0)), "×10 inside, ×1 outside"
+            if SHOTS: pg.locator("[data-shot=chrom]").first.screenshot(path=os.path.join(SHOTS, "amplify-chrom-after.png"))
+            sh = pg.evaluate(f"plotSheets({CH})"); top = max(ct["y"][i] for i in inn)
+            nums = [v for r0 in sh[0]["rows"] for v in r0 if isinstance(v, (int, float))]; assert nums and all(abs(v - 10 * top) > 1e-6 * top for v in nums), "the data sheet holds measured intensities"
+            desc = dict(pg.evaluate(f"plotMeta({CH})"))["Description"]; assert "×10" in desc and "min" in desc and "display only" in desc, desc
+            assert pg.evaluate(f"panelRec({CH}).amp[0].k") == 10, "the session keeps the stretch"
+            pg.evaluate("HISTORY.undo()"); ready(pg); assert not pg.evaluate(f"{CH}.amp"), "one undo step"; assert cpix() == cb, "back to the measured drawing"
+        step("a chromatogram: the entry, the drag, the trace drawn ×10, data and description as measured, one undo", trace_amp)
         def clean():
             bad = [x for x in r.errs if x[0] != "console.warning"]; assert not bad, bad[:3]
         step("no console error", clean)
