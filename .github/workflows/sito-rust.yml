@@ -449,8 +449,8 @@ jobs:
         run: |
           echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}"
           test "${{ needs.sito-changes.result }}" = success
-          want=skipped
-          if [ "${{ needs.sito-changes.outputs.run }}" = true ]; then want=success; fi
+          # the filter must have said so: an empty output (the tool failed) is no reason to accept three skipped builds
+          case "${{ needs.sito-changes.outputs.run }}" in true) want=success ;; false) want=skipped ;; *) echo "sito-changes gave no run decision"; exit 1 ;; esac
           for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}"; do test "$r" = "$want"; done
 
   sito:

@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from ci_metrics import secs, ts
 
 # Jobs that block the merge (branch protection of main) and the workflows whose runs are summarised.
-REQUIRED = ("pytest (ubuntu-latest, 3.11)", "pytest (ubuntu-latest, 3.14)", "browser (ubuntu-latest, chromium)", "javascript", "tipi (tsc)", "rust-ok", "sito-wasm")
+REQUIRED = ("pytest (ubuntu-latest, 3.11)", "pytest (ubuntu-latest, 3.14)", "browser (ubuntu-latest, chromium)", "javascript", "tipi (tsc)", "rust-ok")
 WORKFLOWS = ("test", "rust", "pages", "sito-rust")
 
 
