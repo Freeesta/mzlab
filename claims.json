@@ -1,4 +1,15 @@
 {
+  "AGENTS-MAILBOX": {
+    "branch": "claude/agents-read-mailbox",
+    "created": 1797342903,
+    "expires": 1797357303,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md"
+    ],
+    "seen": 1797342903
+  },
   "DRAW-BRACKET-PICKER": {
     "branch": "claude/draw-brackets",
     "checkout": "4b3f0df45b814eb983678c04f0690f7a",
