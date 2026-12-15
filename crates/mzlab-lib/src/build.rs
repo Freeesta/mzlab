@@ -79,6 +79,8 @@ pub struct Builder<T: Scratch> {
     rec_buf: Vec<u8>,
     /// Source id, version and source SHA-256 written to the library info.
     source: [String; 3],
+    /// The chromatography of the retention times, written to the library info.
+    chrom: String,
 }
 
 impl<T: Scratch> Builder<T> {
@@ -95,7 +97,13 @@ impl<T: Scratch> Builder<T> {
             q_buf: Vec::new(),
             rec_buf: Vec::new(),
             source: Default::default(),
+            chrom: String::new(),
         }
+    }
+
+    /// States the chromatography the retention times were measured with (column, mobile phase, gradient); written to the library info.
+    pub fn set_chrom(&mut self, chrom: &str) {
+        self.chrom = chrom.trim().into();
     }
 
     /// States where the library comes from (catalogue id, version, SHA-256 of the source file); written to the library info.

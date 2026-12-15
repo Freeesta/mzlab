@@ -72,6 +72,8 @@ pub struct LibInfo {
     pub version: String,
     /// SHA-256 (hex) of the source file the library was built from, as the caller states it.
     pub sha256: String,
+    /// The chromatography the retention times of the library were measured with, as its author names it (column, mobile phase, gradient); empty when unstated.
+    pub chrom: String,
 }
 
 impl LibInfo {
@@ -84,6 +86,7 @@ impl LibInfo {
             "source": self.source,
             "version": self.version,
             "sha256": self.sha256,
+            "chrom": self.chrom,
         });
         v.to_string().into_bytes()
     }
@@ -111,6 +114,7 @@ impl LibInfo {
             source: text("source"),
             version: text("version"),
             sha256: text("sha256"),
+            chrom: text("chrom"),
         })
     }
 }

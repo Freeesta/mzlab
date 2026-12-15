@@ -96,6 +96,22 @@ try:
             assert "v2026.1" in tip and ("SHA-256 " + sha[:12]) in tip, tip
             nov = pg.evaluate("document.querySelector('#hri-body input[aria-label=grp]').title"); assert "SHA-256 " in nov and not __import__("re").search(r"· v\d", nov), nov
         step("a library shows its declared version and the SHA-256 of the imported file in the tooltip; an import without version shows only the SHA-256", provenance)
+        def retention():
+            text = msp("Entry R", "Positive").replace("Name: Entry R\n", "Name: Entry R\nRetentionTime: 5.0\n")
+            pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'rtlib.msp'), chrom: 'C18 test 18 min'}) })(%s)" % __import__("json").dumps(text))
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            if pg.locator("#idn-fold[aria-expanded=false]").count(): pg.click("#idn-fold")
+            pg.wait_for_selector("#idn-chrom", timeout=15000)
+            pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (c.checked !== (c.getAttribute('aria-label') === 'rtlib')) c.click(); })")
+            pg.click("#idn-go"); pg.wait_for_selector("#idn-res tbody tr", timeout=20000)
+            assert "ΔRT" not in pg.inner_text("#idn-res tbody"), "no chromatography given: no retention hint"
+            pg.fill("#idn-chrom", "c18 TEST 18 min"); pg.press("#idn-chrom", "Enter"); pg.evaluate("document.querySelector('#idn-chrom').dispatchEvent(new Event('change'))")
+            pg.wait_for_function("[...document.querySelectorAll('#idn-res tbody tr')].some(t => t.innerText.includes('Entry R') && t.innerText.includes('ΔRT +0.25'))", timeout=20000)
+            assert "ΔRT +0.25 min" in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody")
+            pg.fill("#idn-chrom", "HILIC"); pg.evaluate("document.querySelector('#idn-chrom').dispatchEvent(new Event('change'))")
+            pg.wait_for_function("[...document.querySelectorAll('#idn-res tbody tr')].some(t => t.innerText.includes('Entry R') && t.innerText.includes('ΔRT unavailable'))", timeout=20000)
+            assert "ΔRT +" not in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody"); assert pg.locator("#idn-res tbody tr").count() >= 1
+        step("retention hint: ΔRT only when the library states the chromatography given for the file; another one says «unavailable» and removes nothing", retention)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")

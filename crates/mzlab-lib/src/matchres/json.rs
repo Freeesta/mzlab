@@ -34,6 +34,10 @@ impl MatchResult {
             text(&mut o, &l.version);
             field(&mut o, "sha256");
             text(&mut o, &l.sha256);
+            field(&mut o, "chrom");
+            text(&mut o, &l.chrom);
+            field(&mut o, "rt_hint");
+            text(&mut o, l.rt_hint);
             o.push('}');
         }
         o.push(']');
@@ -165,6 +169,11 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     flt(o, "library_prec", m.library_prec);
     floats(o, "library_mz", &m.library_mz);
     floats(o, "library_it", &m.library_it);
+    field(o, "drt");
+    match m.drt {
+        Some(d) => num(o, d),
+        None => o.push_str("null"),
+    }
     pairs(o, &m.pairs);
     o.push('}');
 }
