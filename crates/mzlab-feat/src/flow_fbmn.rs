@@ -37,6 +37,7 @@ struct Kept {
 
 /// A text field of a CSV: quoted when it holds a comma, a quote or a line break.
 fn cell(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     let s: String = s
         .chars()
         .map(|c| if matches!(c, '\r' | '\n') { ' ' } else { c })
