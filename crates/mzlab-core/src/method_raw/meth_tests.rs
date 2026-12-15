@@ -69,6 +69,7 @@ fn a_meth_gives_the_method_document_of_its_texts() {
     assert!(doc.contains("\"q3\":90.2"), "{doc}");
     // what only a `.raw` holds is not there, and nothing stands in for it
     assert!(!doc.contains("\"instrument\"") && !doc.contains("\"log_series\""));
+    assert!(!doc.contains("left out"), "{doc}");
 }
 
 #[test]
@@ -109,7 +110,7 @@ fn real_meth_files_open_with_their_lc_program() {
         eprintln!(
             "meth: {} B, head {} warnings {}",
             doc.len(),
-            &doc[..doc.len().min(900)],
+            doc.chars().take(900).collect::<String>(),
             &doc[at.min(doc.len())..]
         );
         let n = doc.matches("\"type\":\"").count();

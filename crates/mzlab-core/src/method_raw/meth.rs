@@ -20,10 +20,8 @@ pub fn from_meth(bytes: Vec<u8>, name: &str, sha1: Option<String>) -> Result<Str
         return Err(not());
     }
     let ole = Ole::open(bytes, name, &crate::readers::Limits::held()).map_err(|_| not())?;
-    let blocks: Vec<String> = ole_raw::streams_of(&ole)
-        .into_iter()
-        .map(|s| s.text)
-        .collect();
+    let (streams, dropped) = ole_raw::streams_counted(&ole);
+    let blocks: Vec<String> = streams.into_iter().map(|s| s.text).collect();
     if blocks.is_empty() {
         return Err(not());
     }
@@ -36,11 +34,11 @@ pub fn from_meth(bytes: Vec<u8>, name: &str, sha1: Option<String>) -> Result<Str
         }],
         sample: None,
     };
-    Ok(document(&blocks, &src))
+    Ok(document(&blocks, &src, dropped))
 }
 
 /// The sections that come from the texts alone, in the order of a `.raw` document.
-fn document(blocks: &[String], src: &Source) -> String {
+fn document(blocks: &[String], src: &Source, dropped: usize) -> String {
     let by = |b: Block| blocks.iter().find(|t| script::classify(t) == b);
     let script_text = by(Block::Script).map(String::as_str).unwrap_or("");
     let pairs = script::script_pairs(script_text);
@@ -52,6 +50,17 @@ fn document(blocks: &[String], src: &Source) -> String {
     let mut warn = Vec::new();
     let (exps, settings) = experiments_of(blocks, &items, &mut warn);
     warn.extend(block_warnings(blocks));
+    if dropped > 0 {
+        warn.push(obj(vec![
+            ("key", Some(V::s("meta.notDecoded"))),
+            (
+                "place",
+                Some(V::s(format!(
+                    "{dropped} damaged or oversized text stream(s) left out"
+                ))),
+            ),
+        ]));
+    }
     let lock = lock::section_of_method(blocks);
     let doc = obj(vec![
         ("schema", Some(V::s(method::SCHEMA))),

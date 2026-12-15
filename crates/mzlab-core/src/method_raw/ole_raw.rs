@@ -68,22 +68,36 @@ pub fn streams<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> Option<Ve
 
 /// The text streams of an open container, in its order (the container of a standalone `.meth` is the whole file).
 pub fn streams_of(ole: &Ole) -> Vec<Stream> {
+    streams_counted(ole).0
+}
+
+/// The same streams and the number of text streams left out (damaged, or past the cap on the decoded texts).
+pub fn streams_counted(ole: &Ole) -> (Vec<Stream>, usize) {
     // entries of a hostile container may share one sector chain: the decoded texts are kept within `MAX` in all, the rest is left out
     let mut kept = 0u64;
-    ole.paths_list()
+    let mut dropped = 0usize;
+    let mut out = Vec::new();
+    for p in ole
+        .paths_list()
         .filter(|p| NAMES.contains(&p.rsplit('/').next().unwrap_or("")))
-        .filter_map(|p| {
-            if kept >= MAX {
-                return None;
+    {
+        let text = if kept >= MAX {
+            None
+        } else {
+            ole.read(p).and_then(|b| decode(&b))
+        };
+        match text {
+            Some(text) => {
+                kept += text.len() as u64;
+                out.push(Stream {
+                    path: p.to_string(),
+                    text,
+                });
             }
-            let text = decode(&ole.read(p)?)?;
-            kept += text.len() as u64;
-            Some(Stream {
-                path: p.to_string(),
-                text,
-            })
-        })
-        .collect()
+            None => dropped += 1,
+        }
+    }
+    (out, dropped)
 }
 
 /// The blocks of text of the method: those of the container, then those the scan finds that the container does not hold (the same text twice is no loss, a text
