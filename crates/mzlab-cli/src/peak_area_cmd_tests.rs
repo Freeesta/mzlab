@@ -308,3 +308,23 @@ fn a_trace_with_nan_or_inf_is_refused_not_printed_as_json() {
         );
     }
 }
+
+#[test]
+fn clamped_area_overflow_emits_no_partial_json() {
+    let (_, _, path) = trace_file("clamped_overflow.tsv");
+    let result = run(args(&[
+        &path,
+        "--from",
+        "0",
+        "--to",
+        "2",
+        "--baseline",
+        "line",
+        "--set",
+        "base_y0=-1e307",
+    ]));
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(result.code, 2);
+    assert!(result.stderr.contains("measurement unavailable"));
+    assert!(result.stdout.is_empty());
+}

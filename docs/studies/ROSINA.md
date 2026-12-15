@@ -56,7 +56,7 @@ Outcome per file: `L` (F0-F5 against V1 or V2 evidence, see Evidence), `P` (a le
 
 ### F.3 Where it runs
 - Public CI (`test.yml`): F0-F4 and F6 on synthetic and small public files; F5 on the synthetic `metodo/1` documents.
-- Private nightly workflow in `mzlab-dati` (text in `rosina/WORKFLOW_NIGHTLY.md`): checks out `Freeesta/mzlab` `main`, runs `cargo test -p mzlab-lettori --features tutte --test 'truth_*'` (one test per family) on every `scratchpad/rosina/verita/**/*.verita.json` (files <= 90 MB); the format x level summary stays in an artefact, never public.
+- Private nightly workflow in `mzlab-dati` (text in `rosina/WORKFLOW_NIGHTLY.md`): checks out `mzCommons/mzlab` `main`, runs `cargo test -p mzlab-lettori --features tutte --test 'truth_*'` (one test per family) on every `scratchpad/rosina/verita/**/*.verita.json` (files <= 90 MB); the format x level summary stays in an artefact, never public.
 - Local (Mac): F8 and the files in the big-files folder, with the same test and `MZLAB_DATI_GRANDI=<path>`.
 
 ### F.4 Edge cases (case x format; an empty cell is "no file", to be found)

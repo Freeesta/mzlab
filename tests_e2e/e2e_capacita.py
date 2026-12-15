@@ -63,7 +63,7 @@ try:
                     pg.evaluate("(() => { const b = document.createElement('button'); b.id = 'probe'; document.body.appendChild(b); CAPACITA.serve('indiceParallelo', b); })()")
                     assert pg.get_attribute("#probe", "aria-disabled") == "true"
                 wait_for_js(pg, "document.getElementById('cap-live')"); t = pg.inner_text("#cap-live"); assert "not available in this browser" in t, t
-                assert any("github.com/Freeesta/mzlab/releases" in h for h in pg.evaluate("[...document.querySelectorAll('#cap-live a')].map(a => a.href)")), "no link to the app"
+                assert any("github.com/mzCommons/mzlab/releases" in h for h in pg.evaluate("[...document.querySelectorAll('#cap-live a')].map(a => a.href)")), "no link to the app"
             step(f"cap-off={cap}: «{fn}» off with the notice and the link", off)
         b.close()
 finally:

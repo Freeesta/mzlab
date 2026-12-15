@@ -150,7 +150,7 @@ impl Default for Http {
         let mut b = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(30))
             .timeout_read(Duration::from_secs(300))
-            .user_agent("mzlab-normative/1 (+https://github.com/Freeesta/mzlab)");
+            .user_agent("mzlab-normative/1 (+https://github.com/mzCommons/mzlab)");
         if let Some(cfg) = tls_with_extra_roots() {
             b = b.tls_config(cfg);
         }

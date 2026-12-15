@@ -113,7 +113,7 @@ function isoPaint(p, g, list) {
       /** @type {{ x: number, y: number, w: number, h: number } | null} */ let box = null;
       for (const side of [1, -1]) {
         const bx = side > 0 ? px + bw / 2 + 4 : px - bw / 2 - 4 - w; if (bx < M.l || bx + w > W - 2) continue;
-        for (let i = 0; i < 16 && !box; i++) { const n = (i + 1 >> 1) * (i & 1 ? 1 : -1), by = mirror ? py + 3 + n * lh : py - lh - 1 - n * lh; if (by < 2 || by + lh > H - M.b - 1) continue; const b = { x: bx, y: by, w, h: lh }; if (!hit(b)) box = b; }
+        for (let i = 0; i < 16 && !box; i++) { const n = (i + 1 >> 1) * (i & 1 ? 1 : -1), by = mirror ? py + 3 + n * lh : py - lh - 1 - n * lh; if (by < (mirror ? y0 : 2) || by + lh > H - M.b - 1) continue; const b = { x: bx, y: by, w, h: lh }; if (!hit(b)) box = b; }
         if (box) break;
       }
       if (!box) continue;

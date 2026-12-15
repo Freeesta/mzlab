@@ -4,7 +4,7 @@
 // only; the host gives the ledger, the secrets, the rate limit and the upstream fetch (adapters/). It never logs content.
 
 export const UPSTREAM = "https://api.anthropic.com/v1/messages";
-export const ORIGINS = new Set(["https://freeesta.github.io", "mzlab://localhost", "http://mzlab.localhost"]);
+export const ORIGINS = new Set(["https://mzcommons.github.io", "https://freeesta.github.io", "mzlab://localhost", "http://mzlab.localhost"]);
 export const MODELS = new Set(["claude-sonnet-5-5", "claude-haiku-5-5"]);
 export const LIMITS = { bodyBytes: 120 * 1024, messages: 40, userChars: 2000 };
 const DOLLAR = 1_000_000;

@@ -58,7 +58,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
   function withAlt(/** @type {LibHit[]} */ cands) {
     const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
-    const a = l.find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
+    const a = l.slice(1).find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
   }
   // A local winner can match the global winner by key and a third hit by name.
   // Compare all shortlisted hits directly with the global winner, including that third hit.
@@ -205,7 +205,20 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // index a file (of the folder or imported) into `.mzlab/` of the folder: the index first, the meta file last (it marks the entry as done)
   async function foldAdd(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId) {
     const key = file.name, sha = new CARTELLA.Sha256(), M = CARTELLA.META;
-    if (/\.mzlib$/i.test(key)) { await FOLD.dir.write(key, file); await foldRefresh(); return { id: CARTELLA.idOf(key), name: CARTELLA.stem(key), n: 0, dropped: 0 }; }
+    if (/\.mzlib$/i.test(key)) {
+      // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
+      const bad = () => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what: "header" } });
+      if (!(await CARTELLA.readHead(file))) throw bad();
+      // the whole package: the engine opens it (directory and sections) before it replaces anything
+      try { w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)).free(); } catch (e) { throw bad(); }
+      const id = CARTELLA.idOf(key), open = WLIBS.get(id);
+      if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
+      await FOLD.dir.write(key, file);
+      await FOLD.dir.remove(M + "/" + key + ".pkg.json");   // the sidecar of the old file would mark this one damaged
+      const v = (await foldRefresh()).voci.find((/** @type {LibVoce} */ x) => x.nome === key);
+      if (!v || v.stato === "danneggiata") throw bad();
+      return { id, name: CARTELLA.stem(key), n: v.info ? v.info.n : 0, dropped: 0 };
+    }
     const { r, id, out, opfs } = await runImport(w, file, reqId, v => sha.update(v));
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {

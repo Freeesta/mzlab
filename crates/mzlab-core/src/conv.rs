@@ -92,7 +92,7 @@ pub(crate) fn resoconto(l: &mut dyn Reader, c: usize) -> Result<String> {
         s.push('"');
         // an MRM sample counts its cycles: the key is there only then, so every other record is as it was
         if !lost.unit.is_empty() {
-            s += ",\"unit\":\"cycles\"";
+            s += &format!(",\"unit\":\"{}\"", lost.unit);
         }
     }
     s += ",\"not_carried\":[";

@@ -18,11 +18,11 @@ Use GitHub Issues as the only live backlog. Search all states for the exact task
 1. Check that the PR is in your remit and targets main. Verify the live head, required checks and unresolved reviews. Investigate failures before merging. Check the single `Queue IDs:` line against the assigned scope. Grouped issues and incomplete work use `Refs #NUMBER`. Only verified complete single-task issues may use `Closes #NUMBER`.
 2. List risky paths (`Cargo.*`, `.github/workflows/`, `*.wasm`, `crates/mzlab-desktop/`, the CSP) in the PR body. Use `review-pr` when in doubt.
 3. Refresh only to resolve a verified conflict (`tools/fondi_main.py`) or when GitHub requires an updated branch for admission. Record the reason. A red job, age, `behind` or HTTP 405 alone is insufficient. Wait for prerequisites, update only the affected PR with the expected head SHA and recheck CI and review at the new head.
-4. `gh api -X PUT repos/Freeesta/mzlab/pulls/N/merge -f merge_method=squash -f sha=FULL -f commit_title="<PR title> (#N)" -f commit_message=""`. The commit title never carries values of the real data.
+4. `gh api -X PUT repos/mzCommons/mzlab/pulls/N/merge -f merge_method=squash -f sha=FULL -f commit_title="<PR title> (#N)" -f commit_message=""`. The commit title never carries values of the real data.
 5. After merge verify each delivered ID on main, check off those items in the issue and link the PR. Leave remaining items open. Close a group manually only after all items pass.
 
 **Sweep** Include older PRs. Check owners and blockers. Close a duplicate or superseded PR only after verifying that main covers all its changes and tests. Leave incomplete work open and report blockers. Use `python3 tools/coda_drift.py --print` to investigate mismatches between issues and PRs. Verify evidence before updating GitHub.
 
 **Releases**: the coordinator publishes them itself (owner's standing authorisation, 8 Dec 2026); a worker chat never does. Notes come from the merged PRs; the version shows `+commit` on non-release builds.
 
-**Reds**: `gh api -X POST repos/Freeesta/mzlab/actions/runs/RUN_ID/rerun-failed-jobs`. Known flakes (`tools/noti_rossi.txt`, temp-file races) get one rerun; a repeat goes to a bug-fix chat.
+**Reds**: `gh api -X POST repos/mzCommons/mzlab/actions/runs/RUN_ID/rerun-failed-jobs`. Known flakes (`tools/noti_rossi.txt`, temp-file races) get one rerun; a repeat goes to a bug-fix chat.

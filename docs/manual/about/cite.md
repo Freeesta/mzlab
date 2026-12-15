@@ -8,10 +8,10 @@ The DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) is th
 
 - In the program, «How to cite» under the «i» button copies the citation with its DOI.
 - `mzlab-cli --version` and `--help` print the citation.
-- The repository has a [CITATION.cff](https://github.com/Freeesta/mzlab/blob/main/CITATION.cff) file; GitHub's «Cite this repository» button formats it.
+- The repository has a [CITATION.cff](https://github.com/mzCommons/mzlab/blob/main/CITATION.cff) file; GitHub's «Cite this repository» button formats it.
 
 State the version you used (shown under the «i» button and by `mzlab-cli --version`) so that others can repeat your analysis.
 
 ## Licence
 
-mzLab is free software under the MIT licence. Its source code is at [github.com/Freeesta/mzlab](https://github.com/Freeesta/mzlab). Third-party components (Ketcher, OpenChemLib) keep their own licences, listed in [THIRD-PARTY-LICENSES.md](https://github.com/Freeesta/mzlab/blob/main/THIRD-PARTY-LICENSES.md).
+mzLab is free software under the MIT licence. Its source code is at [github.com/mzCommons/mzlab](https://github.com/mzCommons/mzlab). Third-party components (Ketcher, OpenChemLib) keep their own licences, listed in [THIRD-PARTY-LICENSES.md](https://github.com/mzCommons/mzlab/blob/main/THIRD-PARTY-LICENSES.md).

@@ -8,7 +8,7 @@
 // Expand is in the bar (Output) and in the header, close only in the header. A panel whose smoothing or log scale is not the default shows a small dot chip in its header (the state of the others stays visible).
 // Phone (under 600 px, PHONE_W of barra.js): one scrollable row with the 4 tools of the kind that matter most (PRI, in that order, 44 px targets) and a «More» button; the rest of the tools are the same buttons shown in a bottom sheet (CSS, data-more), so state and handlers are never copied.
 // Keyboard: Shift+P (registry action pbar.focus) moves the focus into the bar, arrows move, Esc closes the sheet or gives the focus back to the chart of the selected panel (ESC priority 25). The panel is announced in #sb-live when the selection changes.
-// Classic script, uses by name: E, Q, setActive, tabPanels, plotFiles, ptitleP, fitHdSoon, fitHdNow, LAYOUT, AZIONI, I18N, FRAME, ESP.
+// Classic script, uses by name: E, Q, setActive, tabPanels, plotFiles, ptitleP, fitHdSoon, fitHdNow, LAYOUT, AZIONI, I18N, FRAME.
 (() => {
   /** @typedef {any} Pannello */
   const T = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a);
@@ -41,10 +41,10 @@
     for (const g of /** @type {NodeListOf<HTMLElement>} */ (b.querySelectorAll(".pbtools .tbg"))) { const e = ![...g.querySelectorAll("[data-a]")].some(x => !(/** @type {HTMLElement} */ (x)).hidden); if (g.hidden !== e) g.hidden = e; }
     phone(p); rove(/** @type {HTMLElement | null} */ (document.activeElement));
   }
-  /** the states that differ from the default, as [id, text key]: smoothing is on by default but for the SIM/MRM panels @param {Pannello} p */
+  /** the states that differ from the default, as [id, text key]: smoothing is off by default on every chromatogram panel, so the chip says when it is on @param {Pannello} p */
   const odd = p => {
     const l = /** @type {[string, string, string][]} */ ([]); if (!["chrom", "xic", "mrm"].includes(p.type)) return l;
-    if (p.smooth && ESP.mrm(p)) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
+    if (p.smooth) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
     if (p.log) l.push(["log", "pbar.dot.log", "pbar.dot.log.title"]);
     return l;
   };

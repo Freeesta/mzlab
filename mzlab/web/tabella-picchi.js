@@ -24,7 +24,7 @@
   /** the m/z window of a zoomed spectrum, else null @param {any} p */
   const zoomed = p => (p.zoom && p._a && p._a.x0 != null && p._a.x1 != null ? [p._a.x0, p._a.x1] : null);
   /** the rows to show (strings, already formatted) and the header @param {any} p */
-  function rows(p) {
+  function indexedRows(p) {
     const a = p._a, s = st(p), d = a.data[0].d, ms2 = p.level >= 2 && p.prec != null, dec = a.hrp ? a.dec : 2, y = d.y0 || d.y;
     const z = zoomed(p), inz = (/** @type {number} */ j) => !z || (d.mz[j] >= z[0] && d.mz[j] <= z[1]);   // zoomed: the peaks in view, the base peak of that window is 100
     const top = PEAKINFO.top(p);
@@ -35,6 +35,11 @@
     if (s.sort === "mz") ix.sort((u, v) => d.mz[u] - d.mz[v]);
     const head = ["m/z", T("tabp.c.int"), T("tabp.c.rel"), ...(ms2 ? [T("tabp.c.dmz"), T("tabp.c.nl")] : [])];
     const body = ix.map(j => [I18N.num(d.mz[j], dec), I18N.sciE(y[j], 5), I18N.num(y[j] / top * 100, 1), ...(ms2 ? [I18N.num(PEAKINFO.dmz(d.mz[j], p.prec), dec), I18N.num(PEAKINFO.nl(d.mz[j], p.prec), dec)] : [])]);
+    return { head, body, ix };
+  }
+  /** Preserve the clipboard and export contract. @param {any} p */
+  function rows(p) {
+    const { head, body } = indexedRows(p);
     return { head, body };
   }
   /** @param {{ head: string[], body: string[][] }} r */
@@ -58,6 +63,8 @@
   /** @param {any} p */
   function render(p) {
     const s = st(p), pop = s.pop; if (!pop || !p._a) return;
+    const options = p._spectrumList?.options;
+    if (options && !pop.contains(options)) pop.querySelector(".tp-ctl").after(options);
     const r = rows(p), tb = pop.querySelector("table");
     pop.querySelector(".tp-facts").innerHTML = facts(p).map(([k, v]) => h`<div><span class="muted">${k}</span> <b>${v}</b></div>`).join("");
     tb.innerHTML = h`<caption class="sr-only">${T("tabp.title")}</caption><thead><tr>${raw(r.head.map(x => h`<th scope="col">${x}</th>`).join(""))}</tr></thead><tbody>${raw(r.body.map(l => h`<tr>${raw(l.map(c => h`<td class="num">${c}</td>`).join(""))}</tr>`).join(""))}</tbody>`;
@@ -98,11 +105,13 @@
     window.CLOSABLE?.add(pop, () => close(p, true), AZIONI.btn(p, "tabp"));
     pop.addEventListener("input", e => {
       const t = /** @type {HTMLInputElement} */ (e.target), f = t.dataset.f;
+      if (!f) return;
       if (f === "thr") { const v = CAMPI.num(t.value); if (v != null && isFinite(v) && v >= 0 && v <= 100) s.thr = Math.max(0, Math.min(100, v)); }
       else if (f === "max") { const n = CAMPI.num(t.value), v = n == null ? NaN : Math.floor(n); if (isFinite(v) && v >= 1 && v <= 5000) s.max = v; }
       else if (f === "sort") s.sort = t.value === "int" ? "int" : "mz";
       else if (f === "lab") s.lab = t.checked;
       render(p);
+      p._spectrumList?.sync();
     });
     pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close(p, true); } });
     const sc = /** @type {HTMLElement} */ (pop.querySelector(".tp-sc"));
@@ -117,7 +126,22 @@
     render(p);
     /** @type {HTMLElement} */ (pop.querySelector('[data-f="thr"]')).focus();
   }
-  /** after every drawing: the table follows the scan; a spectrum with no peaks closes it @param {any} p */
-  function sync(p) { const s = p._tp; if (s && s.pop) render(p); }
-  window.TABPICCHI = { sync, rows, facts, open, close, save, item, tsv };
+  /** Lazy panel controls, never attached to a temporary export canvas. @param {any} p */
+  function sync(p) {
+    if (p._exp || p.type !== "spec" || !p.el?.isConnected) return;
+    if (p._tp?.pop) {
+      if (p._a?.data?.[0]) render(p);
+      else close(p);
+    }
+    if (p._spectrumList) return p._spectrumList.sync();
+    if (p._listLoading || p.uv || p.iso?.only || p._a?.data?.length !== 1 || p._a.data[0].d.diff) return;
+    const canvas = p.cv;
+    p._listLoading = true;
+    import("./spectrum-list.js").then(({mountSpectrumList}) => {
+      if (p.cv !== canvas || !p.el?.isConnected || p._spectrumList) return;
+      p._spectrumList = mountSpectrumList(p);
+      if (p._tp?.pop && p._spectrumList) render(p);
+    }).catch(e => info(T("draw.error", {message:e.message}))).finally(() => { p._listLoading = false; });
+  }
+  window.TABPICCHI = { sync, rows, indexedRows, facts, open, close, save, item, tsv };
 })();
