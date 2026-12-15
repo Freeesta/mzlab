@@ -178,6 +178,7 @@
   },
   "UI-FIGURE-LEGEND": {
     "branch": "codex/ui-figure-legend",
+    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
     "created": 1797343073,
     "expires": 1797357473,
     "lease": 14400,
