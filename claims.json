@@ -81,6 +81,18 @@
     ],
     "seen": 1797350290
   },
+  "INT-NOISE-TOL": {
+    "branch": "claude/int-noise-tolerance",
+    "created": 1797352276,
+    "expires": 1797359476,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/manint_noise.rs",
+      "crates/mzlab-core/src/manint_noise_tests.rs"
+    ],
+    "seen": 1797352276
+  },
   "INT-TRACE-VALIDATE": {
     "branch": "codex/int-trace-validate",
     "checkout": "26138580c86e4dcb807ab4983931b165",
