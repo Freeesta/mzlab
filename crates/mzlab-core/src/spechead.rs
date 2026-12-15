@@ -188,6 +188,22 @@ impl Head {
         let t = self.terms.get("MS:1000016")?;
         Some((t.float().unwrap_or(0.0), RtUnit::of(t)))
     }
+    /// The number of the combination term of a combined spectrum (`MS:1000571` sum, 573 median, 575 mean of spectra), `None` for no combination.
+    pub fn combination(&self) -> Option<u16> {
+        [571u16, 573, 575]
+            .into_iter()
+            .find(|n| self.terms.has(&format!("MS:1000{n}")))
+    }
+    /// The start time (minutes) of the last scan of a spectrum with several scans: where its time range ends.
+    pub fn rt_end_minutes(&self) -> Option<f64> {
+        let t = self
+            .terms
+            .0
+            .iter()
+            .rfind(|t| t.acc == "MS:1000016")
+            .filter(|_| self.scans > 1)?;
+        Some(t.float().unwrap_or(0.0) * RtUnit::of(t).minutes())
+    }
     /// The retention time in minutes (0 when absent).
     #[inline(never)]
     pub fn rt_minutes(&self) -> f64 {

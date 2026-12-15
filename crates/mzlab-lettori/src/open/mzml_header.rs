@@ -159,9 +159,22 @@ fn product_target(t: &str) -> Option<f64> {
 pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
     let mut e = SpectrumExtra::default();
     let (mut lo, mut hi) = (None, None);
+    let mut times: Vec<f64> = Vec::new();
     for p in param_list(spectrum) {
         let number = p.value.parse::<f64>().ok();
         match p.acc.as_str() {
+            "MS:1000016" => {
+                let per_unit = match p.units.as_deref() {
+                    Some("second") => 1.0 / 60.0,
+                    Some("millisecond") => 1.0 / 60_000.0,
+                    Some("hour") => 60.0,
+                    _ => 1.0,
+                };
+                times.extend(number.map(|v| v * per_unit));
+            }
+            a @ ("MS:1000571" | "MS:1000573" | "MS:1000575") => {
+                e.combination = a.strip_prefix("MS:1000").and_then(|n| n.parse().ok());
+            }
             "MS:1000501" => lo = number,
             "MS:1000500" => hi = number,
             a if WRITTEN.contains(&a) => {}
@@ -170,6 +183,11 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
         }
     }
     e.window = lo.zip(hi);
+    // the range of a combined spectrum: its first scan time is the start, the last one the end
+    e.rt_end = times
+        .last()
+        .copied()
+        .filter(|_| e.combination.is_some() && times.len() > 1);
     e.product = product_target(&String::from_utf8_lossy(spectrum));
     e
 }

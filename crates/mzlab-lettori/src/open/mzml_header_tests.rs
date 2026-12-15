@@ -142,3 +142,15 @@ fn a_product_target_that_is_not_finite_is_not_kept() {
     let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="1e999"/></isolationWindow></product></productList></spectrum>"#;
     assert_eq!(super::extra_di(spectrum).product, None);
 }
+
+#[test]
+fn a_summed_spectrum_keeps_its_combination_and_its_time_range() {
+    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><scanList count="2"><cvParam cvRef="MS" accession="MS:1000571" name="sum of spectra"/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="60" unitName="second"/></scan><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="1.5" unitName="minute"/></scan></scanList><binaryDataArrayList count="0"/></spectrum>"#;
+    let e = super::extra_di(spectrum);
+    assert_eq!((e.combination, e.rt_end), (Some(571), Some(1.5)));
+    assert!(e.params.is_empty(), "{:?}", e.params);
+    // one scan, or no combination term: nothing to keep
+    let one = br#"<spectrum><scanList count="1"><cvParam cvRef="MS" accession="MS:1000795" name="no combination"/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="1" unitName="minute"/></scan></scanList></spectrum>"#;
+    let e = super::extra_di(one);
+    assert_eq!((e.combination, e.rt_end), (None, None));
+}
