@@ -45,22 +45,6 @@
     ],
     "seen": 1797367431
   },
-  "LIB-DLDE": {
-    "branch": "claude/lib-dlde",
-    "checkout": "44b69d9eeff84607878f982f78e94df3",
-    "created": 1797369168,
-    "expires": 1797397968,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "LEGAL.md",
-      "docs/agenti/libraries.md",
-      "tests/test_librerie_pacchetti.py",
-      "tools/librerie_catalogo.json",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1797369168
-  },
   "SAMPLE-ROLE-UI": {
     "branch": "claude/sample-role-review-ui",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
