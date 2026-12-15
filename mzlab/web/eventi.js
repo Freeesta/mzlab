@@ -200,7 +200,17 @@ function attach(p) {
     if (a.map) { const y = a.mzAt(recty(e)); p.zoomY = clampView(y - (y - a.y0) * f, y + (a.y1 - y) * f, a.fullY[0], a.fullY[1]); return void zoomTo(p, x - (x - a.x0) * f, x + (a.x1 - x) * f); }
     const q = p._ds && p.zoom ? p.zoom : [a.x0, a.x1], t = Math.max(a.full[0], Math.min(a.full[1], q[0] + (rect(e) - M.l) / (a.W - M.l - M.r) * (q[1] - q[0]))); p.zoom = clampView(t - (t - q[0]) * f, t + (q[1] - t) * f, a.full[0], a.full[1]); drawSoon(p);      // the steps of one frame = one drawing (120 traces of 50 000 scans: ~50 ms each); a step whose view is not drawn yet starts from it
   }, { passive: false });
+  // a double click (or double tap) on the numbers of an axis puts back that axis only, undoable; never the main action of the graph (a spectrum, the map's spectrum)
+  const axisReset = (/** @type {MouseEvent} */ e) => {
+    const a = p._a; if (!a) return false;
+    const px = rect(e), py = recty(e), plotY = py >= M.t && py <= a.H - M.b, plotX = px >= M.l && px <= a.W - M.r;
+    const k = px < M.l && plotY && (a.map || canYZ(a)) ? "zoomY" : plotX && py > a.H - M.b ? "zoom" : null;
+    if (!k) return false;
+    if (p[k]) { pushZh(p); p[k] = null; if (k === "zoomY" && p.type === "spec") p.lock = null; draw(p); uiSave(); }
+    return true;
+  };
   cv.ondblclick = async e => {
+    if (axisReset(e)) return;
     const hit = (p._a?.lbls || []).find(b => b.ann && rect(e) >= b.x && rect(e) <= b.x + b.w && recty(e) >= b.y && recty(e) <= b.y + b.h);
     if (p.type === "map") {                                              // zoomed = whole view; whole map = the spectrum at that RT (the double tap does the same: mappa.js)
       if (hit) return void editAnn(p, hit.ann);

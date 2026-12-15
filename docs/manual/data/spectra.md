@@ -6,7 +6,7 @@ The spectrum panel shows the ions present at the time chosen on the chromatogram
 
 ## Reading and zooming
 
-Hover a peak to read its m/z and intensity; a click copies the m/z. Drag to zoom into an m/z range, double click to go back.
+Hover a peak to read its m/z and intensity; a click copies the m/z. Drag to zoom into an m/z range, double click to go back. A double click (or double tap) on the numbers of one axis puts back that axis only.
 
 ## Right click on a peak
 
