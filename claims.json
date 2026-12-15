@@ -116,6 +116,7 @@
   },
   "UI-FIGURE-CHROM": {
     "branch": "codex/ui-figure-chrom",
+    "checkout": "0be4834a89fd436a9708a22eecadccb3",
     "created": 1797357075,
     "expires": 1797385875,
     "lease": 28800,
