@@ -85,6 +85,11 @@ function previewBatch(src, targets, replies, current, liveSource) {
   const requested = unique(targets, identity), slots = unique(targets, address);
   const live = unique(current, identity), windows = unique(replies, reply => address(reply));
   const liveSlots = unique(current, address);
+  // The caller may include the source in the live list. Its identity and slot
+  // must then resolve to the same unique acquisition.
+  const listed = live.get(identity(src));
+  const occupied = liveSource ? liveSlots.get(address(liveSource)) : undefined;
+  const ambiguous = listed === null || occupied === null || listed !== occupied;
   const initial = fileConflicts(src, targets);
   const latest = fileConflicts(liveSource ?? src, current);
   return Object.freeze(targets.map(t => {
@@ -100,7 +105,7 @@ function previewBatch(src, targets, replies, current, liveSource) {
     // A shared panel and label can match in manfollow despite different acquisitions.
     if (src.channel !== channel || src.transition !== transition || src.polarity !== polarity ||
         src.unit !== unit) return skip("incompatible");
-    if (initial.has(src.fileId) || latest.has(src.fileId) || initial.has(fileId) || latest.has(fileId))
+    if (ambiguous || initial.has(src.fileId) || latest.has(src.fileId) || initial.has(fileId) || latest.has(fileId))
       return skip("ambiguous");
     if (!requested.get(id) || !slots.get(slot) || now === null || w === null) return skip("ambiguous");
     if (!now) return skip("missing");

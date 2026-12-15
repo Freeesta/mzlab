@@ -188,6 +188,10 @@ def check_preview_guards(page):
             check(flag, [{...a,[flag]:true}]);
             check(flag, [a], [w], [{...a,[flag]:true}]);
         }
+        check('ambiguous', [a,source,{...source,tr:3}]);
+        check('ambiguous', [a,{...source,tr:3}]);
+        check('ambiguous', [a,{...source,transition:'other'}]);
+        if (previewBatch([a], [w], [a,source])[0].status !== 'ready') throw Error('Unique source rejected');
         check('ambiguous', [a,a]);
         check('ambiguous', [a], [w,w]);
         check('ambiguous', [a,b], [w], [a,{...b,file:0}]);
