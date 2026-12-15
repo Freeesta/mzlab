@@ -22,6 +22,18 @@
     ],
     "seen": 1797361244
   },
+  "E2E-KMD-WASM": {
+    "branch": "claude/e2e-needs-wasm",
+    "created": 1797361521,
+    "expires": 1797372321,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_ci_e2e_cambiati.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1797361521
+  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
