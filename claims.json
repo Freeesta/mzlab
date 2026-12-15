@@ -1,17 +1,1 @@
-{
-  "QUEUE-DRIFT-LINKED": {
-    "branch": "claude/queue-drift-linked-issues",
-    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
-    "created": 1797369932,
-    "expires": 1797380732,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/issue-workflow.md",
-      "tests/test_coda_drift.py",
-      "tools/coda_drift.py",
-      "tools/queue_issues.py"
-    ],
-    "seen": 1797369932
-  }
-}
+{}
