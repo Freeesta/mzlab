@@ -16,10 +16,19 @@ try:
                 assert g["w"] >= 24 and g["h"] >= 24 and g["left"] >= 0 and g["right"] >= 0, (scheme, w, g)
         steps.append(("folder button: >= 8 px from the drop label, at least 24 px, inside the viewport, light/dark at 1440 and 400 px", "ok"))
         pg.set_viewport_size({"width": 1440, "height": 900})
+        pg.wait_for_selector("#sb-panel-file #demo")
+        assert pg.is_visible("#drop .drop-ic")
+        height = pg.locator("#dropwrap").bounding_box()["height"]
+        assert abs(height - pg.locator("#dfiles").bounding_box()["height"]) <= 2
         if not pg.is_visible("#demochoice"): pg.click("#demobtn")
         pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=30000)
         pg.click("text=Load data"); ready(pg)
+        pg.click("#addf")
+        pg.wait_for_selector("#wtable")
+        assert pg.locator("#dropwrap").bounding_box()["height"] < height / 2
+        assert pg.locator("#wtable").bounding_box()["y"] < 500
+        pg.click("#backwork")
         for w in (1440, 400):
             for scheme in ("light", "dark"):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900})

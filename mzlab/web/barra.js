@@ -35,7 +35,7 @@ const BARRA = (() => {
   let _side = "left", _w = 260;
   // false = the width follows the longest file name (never wider than the default); true = set by hand
   let _wUser = false, _appliedW = 0, _namesW = 0;
-  // until a file is shown (landing, loading table) the panel is open from the first paint at >= SHEET px with the default width; the saved choice stays (_landOpen)
+  // The empty landing can dock Files from 820 px. After import the chart workspace needs 900 px.
   let _seen = false, /** @type {boolean | undefined} */ _landOpen;
   let /** @type {Record<string, string>} */ _last = { scan: "hdr", form: "cmp" };
   let /** @type {string | null} */ _mode = null;
@@ -61,7 +61,7 @@ const BARRA = (() => {
   const inDataOrOpening = () => inData() || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
-  const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 800 : SHEET;
+  const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 820 : SHEET;
   const sheet = () => window.innerWidth < sheetWidth();
   const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? false
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
@@ -277,10 +277,14 @@ const BARRA = (() => {
     FRAME.ro(dp, () => { if (dp.clientWidth !== _lastW) { snapFull(); refit(); } });
   }
 
+  let wasDockedEmpty = false;
   function applyLayout() {
     const v = Q1("#v-data"), aside = Q1("#dfiles");
     if (!v || !aside) return;
+    // A dock shown automatically on an empty tablet must not turn into a full-screen sheet on import.
+    if (_open && sheet() && wasDockedEmpty) { _open = false; _restore = true; }
     const shown = _open && (inDataOrOpening() || landing());
+    wasDockedEmpty = shown && !sheet() && landing();
     const was = v.classList.contains("sb-open");
     const moved = shown && was && (_side === "right") !== v.classList.contains("sb-right");
     const change = shown !== was || shown && sheet() !== v.classList.contains("sb-sheet") || moved;
@@ -292,7 +296,7 @@ const BARRA = (() => {
       v.classList.toggle("sb-sheet", shown && sheet());
       aside.toggleAttribute("inert", !shown);
       aside.setAttribute("aria-hidden", shown ? "false" : "true");
-      if (typeof placeOpeningOptions === "function") placeOpeningOptions();
+      placeOpeningOptions();
       if (change) { applyWidth(); refitNow(); }
     };
     // coming back to Dati (or leaving it) only restores the layout of a page that was already there: no slide, the panels are at their final place at once
@@ -307,7 +311,7 @@ const BARRA = (() => {
       const on = drawing ? !!dv && !dv.classList.contains("noside") : shown;
       tg.setAttribute("aria-pressed", on ? "true" : "false");
       tg.classList.toggle("on", on);
-      const tl = tg.querySelector(".tl"); if (tl) { if (sheet()) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
+      const tl = tg.querySelector(".tl"); if (tl) { if (innerWidth < SHEET) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
     }
     const h = Q1("#sidebar-resize-handle");
     if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(effW())); }
@@ -321,7 +325,7 @@ const BARRA = (() => {
     if (hr) hr.hidden = true;
     const p = map[id] ? Q1(map[id]) : HR_PANELS.includes(id) ? hr : null;
     if (p) p.hidden = false;
-    if (typeof placeOpeningOptions === "function") placeOpeningOptions();
+    placeOpeningOptions();
   }
 
   let /** @type {string | null} */ _painted = null;                 // the tool whose body was last built (a state restored as open paints it when the data arrive)
@@ -455,6 +459,7 @@ const BARRA = (() => {
     const wasOpen = _open;
     if (wasOpen && _tab !== id && validTab(_tab)) _prev = _tab;
     _tab = id;
+    if (landing()) _landOpen = true;
     _open = true; _restore = false; _forced = innerWidth < AUTO_W;
     if (!_opener || !wasOpen) _opener = opt.opener || openerFor(id);
     renderPane(id, opt);
@@ -483,6 +488,7 @@ const BARRA = (() => {
   function close(/** @type {boolean} */ restoreFocus) {
     if (!_open) return;
     _open = false; _restore = false;
+    if (landing()) _landOpen = false;
     applyLayout();
     updateButtons();
     saveState();
@@ -506,7 +512,7 @@ const BARRA = (() => {
   function toggleDrawer() {
     if (typeof S !== "undefined" && S.view === "draw") { const sd = Q1("#side-toggle"); if (sd) sd.click(); return; }      // Drawing: the same header button shows or hides its panels column
     if (_open && (inDataOrOpening() || landing())) { _opener = Q1("#sb-toggle"); close(true); }      // the focus stays on the button that was pressed
-    else if (landing() && !inData()) { _open = true; applyLayout(); updateButtons(); }
+    else if (landing() && !inData()) { _open = true; _landOpen = true; applyLayout(); updateButtons(); saveState(); }
     else show(validTab(_tab) ? _tab : "file", { opener: Q1("#sb-toggle") });
   }
 
@@ -1048,6 +1054,12 @@ const BARRA = (() => {
   // first paint: the toolbar of the landing (no session), the header icons and the open side panel are drawn here, before the engine is up, so
   // nothing appears or moves when it is ready; init() later rebuilds the same bar
   function primo() {
+    const choices = Q1("#demochoice"), demo = Q1("#demobtn");
+    if (demo && choices && !NOMI.get("opening.imported")) {
+      choices.hidden = false;
+      choices.style.display = "flex";
+      demo.setAttribute("aria-expanded", "true");
+    }
     document.querySelectorAll("header [data-ic]").forEach(e => {
       e.innerHTML = QICON.get(/** @type {HTMLElement} */ (e).dataset.ic, 16);
       e.querySelectorAll("svg").forEach((/** @type {Element} */ v) => { v.removeAttribute("aria-label"); v.removeAttribute("role"); v.setAttribute("aria-hidden", "true"); });
@@ -1126,5 +1138,22 @@ if (typeof document !== "undefined") {
     document.addEventListener("DOMContentLoaded", () => BARRA.init());
   } else {
     BARRA.init();
+  }
+}
+
+// Move existing controls so that listeners and disclosure state survive sidebar changes.
+function placeOpeningOptions() {
+  const workQ = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (document.querySelector(selector));
+  const options = workQ("#opening-options"), links = document.getElementById("dlrow");
+  const side = workQ("#sb-panel-file"), start = workQ("#start");
+  const dock = workQ("#v-workspace").dataset.work === "landing" && !start.hidden
+    && workQ("#samptab").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
+  if (dock === (options.parentElement === side)) return;
+  if (dock) {
+    side.append(options);
+    if (links) workQ("#sb-pane").append(links);
+  } else {
+    workQ("#avvio-drop-info").after(options);
+    if (links) options.after(links);
   }
 }

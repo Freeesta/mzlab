@@ -1,5 +1,5 @@
 // @ts-strict
-// Desktop app: the «Recent» list under the drop area of the start page. The engine keeps the list (`recent.rs`, `recent_cmd.rs`) and gives only names,
+// Desktop app: the «Recent» list before the examples on the start page. The engine keeps the list (`recent.rs`, `recent_cmd.rs`) and gives only names,
 // the number of files, the parent folder's name and a `missing` flag; a click asks it to open the entry again and the files arrive as the stubs of the dialog.
 // Page only, loaded by desktop-shim.js inside the app; the site keeps its files in the browser and has no such list.
 
@@ -31,7 +31,8 @@ export function mount(tau, toFile, give) {
     if (!list.length) return;
     if (!box.dataset.seen) {
       box.dataset.seen = "1";
-      document.querySelector('#demobtn[aria-expanded="true"]')?.dispatchEvent(new MouseEvent("click"));
+      const demo = document.getElementById("demobtn");
+      if (demo?.getAttribute("aria-expanded") === "true") demo.click();
     }
     const head = el("div", "", "recent-head"), ul = el("ul");
     head.append(el("b", t("recent.title")));
