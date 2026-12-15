@@ -81,6 +81,8 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=find&frag=232.3&loss=18&min_rel=1&limit=0"),
         route("?op=find&q=frag%20232.3%20loss%2018&limit=3"),
         route("?op=find&frag=91.0542"),
+        route("?op=checks&precursor=250.3&rt=2.8,3.2"),
+        route("?op=checks&precursor=250.3&ppm=5&formula=C10H15N2O,C10H15Cl2N2O"),
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
@@ -89,7 +91,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         fid,
         &plan,
         &wasm,
-        &[1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13],
+        &[1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     );
     let text = |k: usize| match from_wasm(&wasm[k]) {
         Got::Text(t) => t,
@@ -101,6 +103,18 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
     assert!(text(5).contains("\"verdict\":\"peak\""), "{}", text(5));
     assert!(text(7).contains("\"op\":\"where\""), "{}", text(7));
     assert!(text(8).contains("\"ms2_count\":100"), "{}", text(8));
+    // `checks`: purity is given at unit resolution, the isotope fit only with a ppm tolerance
+    assert!(
+        text(14).contains("\"isotope_status\":\"no_formula\"")
+            || text(14).contains("\"low_resolution\""),
+        "{}",
+        text(14)
+    );
+    assert!(
+        text(15).contains("\"isotope_status\":\"ok\""),
+        "{}",
+        text(15)
+    );
     // `find`: the planted product is found (not an empty equality), a loss of water is the same peak, and an ion no scan holds lists nothing
     assert!(text(10).contains("\"kind\":\"frag\""), "{}", text(10));
     assert!(text(11).contains("\"kind\":\"loss\""), "{}", text(11));

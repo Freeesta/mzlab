@@ -83,6 +83,20 @@ fn list_spectrum_and_xic_print_the_bytes_of_the_route() {
             ],
             "op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2",
         ),
+        (
+            vec![
+                "checks",
+                "--precursor",
+                "250.3",
+                "--rt",
+                "2.8,3.2",
+                "--ppm",
+                "5",
+                "--formula",
+                "C10H15N2O",
+            ],
+            "op=checks&precursor=250.3&rt=2.8,3.2&ppm=5&formula=C10H15N2O",
+        ),
     ] {
         let mut a = vec!["raw", "ms2", args[0], &f];
         a.extend(&args[1..]);

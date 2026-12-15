@@ -61,6 +61,8 @@ pub enum Op {
     Find,
     /// Where an m/z is in the sample: its MS1 apex and the MS2 scans fragmenting it (`rawms2_where.rs`).
     Where,
+    /// Purity of the precursor and isotope fit of ion formulas on the MS1 scan before its MS2 scans (`rawms2_checks.rs`).
+    Checks,
 }
 
 /// The question of `raw ms2` as the route reads it; `xic` keeps the question of `raw xic` (products as `mz`, its window and thresholds).
@@ -79,6 +81,8 @@ pub struct Ask {
     pub xic: Option<crate::rawxic::Ask>,
     /// `op=find`: the fragments and losses looked for.
     pub find: Option<crate::rawms2_find::Find>,
+    /// `op=checks`: the ion formulas and their charge.
+    pub checks: Option<crate::rawms2_checks::Checks>,
 }
 
 /// `a,b` as two finite numbers, `a < b`.
@@ -114,6 +118,7 @@ impl Ask {
             Some("xic") => Op::Xic,
             Some("find") => Op::Find,
             Some("where") => Op::Where,
+            Some("checks") => Op::Checks,
             v => return Err(bad("op", v.unwrap_or(""))),
         };
         let tol = match (num("tol", 1e-6, 5.0)?, num("ppm", 1e-3, 1e4)?) {
@@ -153,6 +158,9 @@ impl Ask {
         let find = (op == Op::Find)
             .then(|| crate::rawms2_find::Find::of(q))
             .transpose()?;
+        let checks = (op == Op::Checks)
+            .then(|| crate::rawms2_checks::Checks::of(q))
+            .transpose()?;
         Ok(Ask {
             op,
             rt: q.some("rt").map(|v| pair("rt", v)).transpose()?,
@@ -164,6 +172,7 @@ impl Ask {
             bin,
             xic,
             find,
+            checks,
         })
     }
 }
@@ -238,6 +247,7 @@ impl<R: ReadAt> Routes<R> {
             Op::Xic => self.ms2_xic(ask),
             Op::Find => self.ms2_find(ask),
             Op::Where => self.ms2_where(ask),
+            Op::Checks => self.ms2_checks(ask),
         }
     }
 
@@ -371,6 +381,7 @@ pub(crate) fn members_head(ask: &Ask, g: &Groups) -> String {
         Op::Xic => "xic",
         Op::Find => "find",
         Op::Where => "where",
+        Op::Checks => "checks",
     });
     o.raw(",\"ms_level\":")
         .int(i64::from(LEVEL))

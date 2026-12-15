@@ -31,15 +31,20 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
   find      the MS2 scans that hold a fragment (--product) and/or lose a neutral mass (--loss): a peak within the tolerance, at least min_rel % of
             the scan's base peak; every target must be in the scan; rows by their weakest peak, highest first, with the error in Da and ppm;
             several files: their rows one after the other, in the order given (each row tagged with its file and sample)
+  checks    two checks on one precursor, read from the MS1 scan before its MS2 scans: purity (share of the ion current of the isolation window that
+            lies on the precursor; chimeric under 0.8) and, per ion formula, the isotope fit of its pattern to the MS1 peaks (high resolution only)
 
 usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 spectrum FILE --precursor P [--rt A,B] [--ce E] [--top N] [--bin nominal|0.1] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 find FILE... [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
   --loss LIST   find: neutral losses; --product the fragments, at least one of the two, every target must be in the scan; numbers (Da, m/z)
   --tol, --ppm  precursor tolerance (for find: the fragment window); default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
+  --formula LIST  checks: ion formulas (adduct atoms included, `C10H15N2O,C10H15Cl2N2O`) whose isotope pattern is scored, charge 1 of the polarity
+                  a --ppm tolerance says the data are high resolution; without it the analyzer of the MS1 scans decides, and unit resolution answers `low_resolution`
   --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
   --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
   --limit N     most rows printed (default 50); `n_total`, `truncated` say what was cut
@@ -85,6 +90,7 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
         ("--product", "product"),
         ("--da", "da"),
         ("--loss", "loss"),
+        ("--formula", "formula"),
     ] {
         if let Some(v) = p.get(flag) {
             // `find` looks for the products asked as fragments
@@ -201,6 +207,13 @@ fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
         }
         None => o.raw("null"),
     };
+    find_checks_json(&mut o, k);
+    o.raw(",\"limit\":").int(a.limit as i64).raw("}");
+    o.0
+}
+
+/// The `find` and `checks` members of `provenance.params`: the targets of `find`, the ion formulas of `checks`, `null` for the other operations.
+fn find_checks_json(o: &mut Out, k: &Ask) {
     o.raw(",\"find\":");
     match &k.find {
         Some(f) => o
@@ -213,8 +226,20 @@ fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
             .raw("}"),
         None => o.raw("null"),
     };
-    o.raw(",\"limit\":").int(a.limit as i64).raw("}");
-    o.0
+    o.raw(",\"checks\":");
+    match &k.checks {
+        Some(c) => {
+            o.raw("{\"formulas\":[");
+            for (i, f) in c.formulas.iter().enumerate() {
+                if i > 0 {
+                    o.raw(",");
+                }
+                o.str(f);
+            }
+            o.raw("]}")
+        }
+        None => o.raw("null"),
+    };
 }
 
 /// `{"file":..,"sample":..,` in front of the members of `obj` (a JSON object).
@@ -410,7 +435,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
 /// `raw ms2 OP FILE ...`: the operation is the first word.
 pub fn ms2_run(args: Vec<String>) -> Outcome {
     match args.first().map(String::as_str) {
-        Some(op @ ("list" | "spectrum" | "xic" | "find")) => {
+        Some(op @ ("list" | "spectrum" | "xic" | "find" | "checks")) => {
             let op = op.to_string();
             run_op(&op, args[1..].to_vec())
         }

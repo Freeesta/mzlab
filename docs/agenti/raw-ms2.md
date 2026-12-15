@@ -30,3 +30,11 @@ Split from `raw-access.md` (the other `raw` commands: `raw info`, `raw xic`, `ra
   - PRM: an MS2-only precursor list cycling over the run (>= 2 centres, >= 5 scans each, each over half the run: `precursor_list_cycling`), also when tied to survey scans.
   - DDA: every scan tied to a survey (`tied_to_survey`); `dda` is false for DIA and PRM.
   - A PRM of >= 5 min is no infusion for a method without LC (`infusion.rs`, `MIN_GRADIENT`); the file name can still say infusion.
+
+## `raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--tol DA|--ppm P]` (LIB-QUERY-CHECKS)
+- Why: a co-isolated ion explains peaks the library mirror cannot, and an ion formula whose isotope pattern does not fit the MS1 scan (Cl, Br, S, large ions) is a weak candidate even with a good MS2. The library panel shows both next to the spectrum. Route `/api/rawms2?op=checks&precursor=P[&rt=A,B][&formula=F1,F2][&z=N][&tol=DA|&ppm=P]` (the same lazy `.wasm` `rawms2`), `crates/mzlab-core/src/rawms2_checks.rs`; CLI `raw ms2 checks`, one file.
+- No new algorithm: purity is the one of `tp.link` (`interp::ms2link`: intensity within the tolerance of the precursor over the whole isolation window of the MS1 scan before the MS2 scan, or the first after it; chimeric under 0.8), the isotope fit is `isoscore::isotope_score` with the options of the ion fit of `tp::candidates`. The window is the file's isolation window, else precursor ±0.5 Da (`window_assumed`). Up to 50 scans of the precursor inside `--rt`, the ones nearest its middle.
+- Row: `n_ms2`, `n_read`, `n_purity`, `purity` (mean), `purity_min_scan`, `n_chimeric`, `ms1_rt` (the MS1 scan of the isotope fit), `isotope_status` (`ok`, `no_formula`, `low_resolution`), `isotope[]` = `formula`, `score`, `n_missing`. `summary.verdict`: `pure`, `chimeric`, `no_ms2`, `no_ms1`.
+- Formulas are ion formulas with their adduct atoms (`C10H15N2O` for [M+H]+), charge 1 of the polarity (`z=` on the route). The isotope fit is for high resolution only: a `--ppm` tolerance says so, else the analyzer of the MS1 scans decides; at unit resolution `isotope_status` is `low_resolution` and nothing is scored (purity is still given, at ±0.5 Da).
+- Tests: `rawms2_checks_tests.rs` (pure, co-isolated, unit resolution), `raw_ms2_cmd_tests.rs` (CLI bytes = route bytes).
+
