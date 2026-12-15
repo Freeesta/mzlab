@@ -1,4 +1,22 @@
 {
+  "APP-JOB-DONE-SIGNAL": {
+    "branch": "claude/app-job-done-signal",
+    "created": 1797349037,
+    "expires": 1797363437,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/capabilities/default.json",
+      "crates/mzlab-desktop/src/conv_queue.rs",
+      "crates/mzlab-desktop/src/job_signal.rs",
+      "crates/mzlab-desktop/src/job_signal_app.rs",
+      "crates/mzlab-desktop/src/job_signal_tests.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/startup.rs"
+    ],
+    "seen": 1797349037
+  },
   "DRAW-TOOLBAR-STABLE": {
     "branch": "claude/draw-toolbar-stable",
     "checkout": "060419747eb74fe6bc8117fc18fde395",
