@@ -34,29 +34,6 @@
     ],
     "seen": 1797368573
   },
-  "MAP-CASCADE-FIGURE": {
-    "branch": "claude/map-cascade-figure",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797367984,
-    "expires": 1797389584,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cascade_cmd.rs",
-      "crates/mzlab-cli/src/cascade_cmd_tests.rs",
-      "crates/mzlab-cli/src/cmd/mapview.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/mapcascade.rs",
-      "crates/mzlab-core/src/mapcascade/figure.rs",
-      "crates/mzlab-core/src/mapcascade/figure_tests.rs",
-      "crates/mzlab-core/src/maproute.rs",
-      "crates/mzlab-desktop/tests/parity_mapcascade.rs",
-      "docs/manual/cli/ref-trace.md",
-      "mzlab/web/mappa-cascade.js",
-      "tests_e2e/e2e_mappa_cascade.py"
-    ],
-    "seen": 1797367984
-  },
   "OFFICIAL-TITLE": {
     "branch": "claude/official-title",
     "checkout": "a218322b81f7452ca1ba83bb8655408b",
