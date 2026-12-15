@@ -60,7 +60,7 @@ const LIVELLI = (() => {
   function ranked(cands, field) { return [...(cands || [])].filter(c => c && c[field] != null).sort((a, b) => b[field] - a[field]); }
   // lead of the first candidate over the first one with another structure (∞ when there is none)
   function marginOf(list, field) {
-    if (!list.length) return null; const o = list.find(c => !same(list[0], c));
+    if (!list.length) return null; const o = list.slice(1).find(c => !same(list[0], c));
     return o ? list[0][field] - o[field] : Infinity;
   }
 
