@@ -112,6 +112,9 @@ fn real_meth_files_open_with_their_lc_program() {
             &doc[..doc.len().min(900)],
             &doc[at.min(doc.len())..]
         );
+        let n = doc.matches("\"type\":\"").count();
+        eprintln!("meth: {n} experiments");
+        assert!(n > 0, "{p}: no experiment");
         for key in ["\"lc\"", "\"gradient\""] {
             assert!(doc.contains(key), "{p}: no {key}");
         }

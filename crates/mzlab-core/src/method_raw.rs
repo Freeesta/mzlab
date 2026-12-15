@@ -13,6 +13,7 @@ mod registry;
 mod script;
 pub(crate) mod series;
 mod settings;
+mod summary;
 #[cfg(test)]
 mod tests;
 pub(crate) mod tsq;
@@ -390,6 +391,9 @@ fn experiments_of(
         .collect();
     let settings = settings::parse(&texts);
     let mut exps = settings::refine(script::experiments(items), &settings);
+    if exps.is_empty() {
+        exps = summary::experiments(&texts);
+    }
     tsq_experiment(blocks, &mut exps, warn);
     inclusion_list(&texts, &mut exps);
     (exps, settings)
