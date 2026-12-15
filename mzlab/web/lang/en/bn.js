@@ -130,7 +130,7 @@ I18N.add("en", {
   "bn.idn.max": "Turn off some libraries: a search covers at most {n} at once.",
   "bn.idn.foldTip": "Show or hide the libraries",
   "bn.idn.chrom": "Chromatography",
-  "bn.idn.chromTip": "Name the column, mobile phase and gradient of this file exactly as a library states its own: a library that states the same one shows the retention time difference (ΔRT). It never removes or reorders a candidate.",
+  "bn.idn.chromTip": "Enter the chromatography exactly as a library states it to see ΔRT.",
   "bn.idn.chromPh": "e.g. C18, water-MeOH, 18 min",
   "bn.idn.drt": "ΔRT {d} min",
   "bn.idn.drtNA": "ΔRT unavailable",

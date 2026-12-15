@@ -104,6 +104,7 @@ try:
             pg.wait_for_selector("#idn-chrom", timeout=15000)
             pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (c.checked !== (c.getAttribute('aria-label') === 'rtlib')) c.click(); })")
             pg.click("#idn-go"); pg.wait_for_selector("#idn-res tbody tr", timeout=20000)
+            pg.wait_for_function("[...document.querySelectorAll('#idn-res tbody tr')].some(t => t.innerText.includes('Entry R'))", timeout=20000)
             assert "ΔRT" not in pg.inner_text("#idn-res tbody"), "no chromatography given: no retention hint"
             pg.fill("#idn-chrom", "c18 TEST 18 min"); pg.press("#idn-chrom", "Enter"); pg.evaluate("document.querySelector('#idn-chrom').dispatchEvent(new Event('change'))")
             pg.wait_for_function("[...document.querySelectorAll('#idn-res tbody tr')].some(t => t.innerText.includes('Entry R') && t.innerText.includes('ΔRT +0.25'))", timeout=20000)

@@ -103,7 +103,8 @@ impl<T: Scratch> Builder<T> {
 
     /// States the chromatography the retention times were measured with (column, mobile phase, gradient); written to the library info.
     pub fn set_chrom(&mut self, chrom: &str) {
-        self.chrom = chrom.trim().into();
+        // a name, not a document: bounded so the library info always stays far below the reader's section limit
+        self.chrom = chrom.trim().chars().take(200).collect();
     }
 
     /// States where the library comes from (catalogue id, version, SHA-256 of the source file); written to the library info.

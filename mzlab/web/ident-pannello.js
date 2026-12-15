@@ -72,7 +72,7 @@ const RT_WHY = /** @type {Record<string, string>} */ ({ comparable: "bn.idn.rt.c
 const chromRow = () => h`<div class="idn-row sm"><label for="idn-chrom" class="muted" title="${I18N.t("bn.idn.chromTip")}">${I18N.t("bn.idn.chrom")}</label><input type="text" id="idn-chrom" maxlength="80" value="${S.chrom}" placeholder="${I18N.t("bn.idn.chromPh")}" title="${I18N.t("bn.idn.chromTip")}" autocomplete="off"></div>`;
 const rtTip = (/** @type {any} */ l) => { const r = S.res && S.res.libraries && S.res.libraries.find((/** @type {any} */ x) => x.name === l.name); return r && r.rt_hint && S.chrom ? ` · ${I18N.t(RT_WHY[r.rt_hint] || RT_WHY.query_unstated)}` : ""; };
 // the retention hint: the signed difference when the library states the chromatography given above; «unavailable» only once one was given
-const rtOf = (/** @type {any} */ r) => (r.drt != null ? I18N.t("bn.idn.drt", { d: (r.drt >= 0 ? "+" : "") + r.drt.toFixed(2) }) : S.chrom && r.hint !== "comparable" ? I18N.t("bn.idn.drtNA") : "");
+const rtOf = (/** @type {any} */ r) => (r.drt != null ? I18N.t("bn.idn.drt", { d: (r.drt >= 0 ? "+" : "") + r.drt.toFixed(2) }) : S.chrom ? I18N.t("bn.idn.drtNA") : "");
 /** A library name without the adduct some sources append («… [M+H]+»). */
 const bare = (/** @type {string} */ n) => { const w = String(n || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); return w.join(" "); };
 /** Links to PubChem and CompTox by InChIKey (opened in a new tab; nothing is fetched from the page). */
@@ -142,7 +142,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
         <input type="file" id="idn-fin" accept=".msp,.mgf,.json,.jsonl,.ndjson,.mzlib" multiple hidden><input type="file" id="idn-din" webkitdirectory multiple hidden></div>
       <div class="sm muted" id="idn-msg" role="status" aria-live="polite">${raw(msgHtml())}</div>${raw(ignHtml())}${raw(libTable)}
       <div id="idn-res" aria-busy="${S.busy}">${raw(tableOf(S.res, prof.unit))}</div></div>`;
-    b.querySelectorAll("input[data-id]").forEach(c => { const i = /** @type {HTMLInputElement} */ (c); i.onchange = () => { S.ticks.set(String(i.dataset.id), i.checked); draw(); }; }); const ch = /** @type {HTMLInputElement} */ (b.querySelector("#idn-chrom")); ch.onchange = () => { S.chrom = ch.value.trim(); S.res && q ? run(false) : draw(); };
+    b.querySelectorAll("input[data-id]").forEach(c => { const i = /** @type {HTMLInputElement} */ (c); i.onchange = () => { S.ticks.set(String(i.dataset.id), i.checked); draw(); }; }); const ch = /** @type {HTMLInputElement} */ (b.querySelector("#idn-chrom")); ch.onchange = () => { S.chrom = ch.value.trim(); S.res || S.busy ? run(false) : draw(); };
     const ig = b.querySelector("#idn-ign"); if (ig) ig.addEventListener("click", () => { S.open = !S.open; draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector("#idn-ign")); if (nb) nb.focus(); });
     const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); });
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
@@ -192,11 +192,11 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const use = ids(); if (!use.length) { say(I18N.t("bn.idn.noSel")); return; }
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
-    S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
+    const cu = S.chrom; S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     try { S.res = adapt(await LIBS.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
       const res = S.res; if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
-    S.busy = false; S.key = key;
+    S.busy = false; S.key = key; if (S.chrom !== cu && !stale()) return run(false);
     if (!stale()) draw();
   }
   // the purity of the precursor comes from the engine once per spectrum; the chip fills its slot when the answer arrives
