@@ -103,3 +103,12 @@ fn builtin_lists_say_their_source_and_licence_and_the_ions_of_one() {
         2
     );
 }
+
+#[test]
+fn builtin_is_a_mode_only_where_it_is_not_the_value_of_another_option() {
+    let w = |a: &[&str]| super::wants_builtin(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    assert!(w(&["--builtin"]) && w(&["--builtin", "--list", "additives"]));
+    assert!(w(&["--out", "--name", "--builtin"]));
+    assert!(!w(&["x.csv", "--name", "--builtin"]));
+    assert!(!w(&["x.csv", "--out", "--builtin"]));
+}

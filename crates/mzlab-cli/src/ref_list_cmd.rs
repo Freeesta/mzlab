@@ -23,17 +23,23 @@ usage: mzlab-cli db ref-list FILE.csv [--name N] [--match X] [--set unit=da|ppm]
 The answer is {\"schema\":\"reflist/1\",\"name\",\"compounds\",\"items\":[{line,name,formula,adduct,mz,pol,note}],\"errors\":[{line,key,field,value}]}.
 Exit codes: 0 all rows read; 1 some rows have errors (listed with their line, the good rows are in items); 2 usage; 4 unreadable file.";
 
+/// `--builtin` as an option, not as the value of another option (`--name --builtin` names the list, `--out --name --builtin` writes to a file named `--name`).
+pub(super) fn wants_builtin(args: &[String]) -> bool {
+    let mut value = false;
+    for a in args {
+        if value {
+            value = false;
+        } else if matches!(a.as_str(), "--name" | "--out" | "--match" | "--set") {
+            value = true;
+        } else if a == "--builtin" {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
-    // `--builtin` as an option, not as the value of another option (`--name --builtin` names the list)
-    let is_mode = |(i, a): (usize, &String)| {
-        a == "--builtin"
-            && (i == 0
-                || !matches!(
-                    args[i - 1].as_str(),
-                    "--name" | "--out" | "--match" | "--set"
-                ))
-    };
-    if args.iter().enumerate().any(is_mode) {
+    if wants_builtin(&args) {
         return super::ref_list_builtin::command(args);
     }
     let (mut file, mut name, mut x, mut out) = (None, String::new(), None, None);
