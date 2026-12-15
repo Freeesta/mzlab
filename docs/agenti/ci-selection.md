@@ -65,6 +65,13 @@ The pytest shards of `test.yml`: `target` cache, diff-based exclusions (`doppi`,
   | `merge_main` commits of merged PRs | 30 (88 PRs) | 26 (104) | 282 (141) | 199 (80) | 50 (22) |
   | run queue, median / p90 (min) | 8 / 31 | 5 / 34 | 1 / 63 | 13 / 38 | 3 / 34 |
   Installers three times a day: helped from 11 Dec (10 Dec had the 1.0.3 release builds), still above the expected 3 h. Windows-only desktop PR builds: no clear change per push. Fewer pushes: did not help, pushes per PR and cancelled hours went up and "merge main" commits grew tenfold. Follow-up rows: CI-MERGE-MAIN-SOURCE, CI-DESKTOP-PR-COST.
+- **Is `desktop` on pull requests worth its cost? (CI-DESKTOP-PR-COST, 15 Dec 2026)**: 500 `desktop` runs of pull requests from 9 to 15 Dec; the jobs of a random 120 of them (job start to end, successful or failed jobs only):
+  | job | runs of 120 | minutes | per run | red | the only red job of its run |
+  |---|---|---|---|---|---|
+  | `build (Windows)` | 9 | 320 | 35.6 | 1 | 0 |
+  | `page + shim + native engine (Chromium)` | 11 | 138 | 12.5 | 1 | 0 |
+  | `plan` | 119 | 17 | 0.1 | 0 | 0 |
+  `plan` already skips both jobs on most pushes (the two ran in 8 % and 9 % of the sampled runs), so the cost of a push to a PR is about 4 minutes on average, down from the 8 to 18 minutes of 7 to 12 Dec. Windows is two thirds of the minutes and was never the only red job, but it runs only when `crates/mzlab-desktop/` changed, and it is the job that would have shown the Windows app broken on 5 to 7 Dec; the shim already runs on main only unless the app crate changed. Decision: no change, the gate stays. Look again if the sampled share of runs that start Windows passes 15 %.
 - **`sito-wasm` (`sito-rust.yml`)**: short summary of `sito-changes` and the three `sito-wasm-*` builds with their size gate (`tools/wasm_opt.sh`, 5 % tolerance); it does not wait for `sito-e2e`, so it ends minutes before `sito` and can be required without making the e2e flakes block merges. Why: without a required `sito-*` job, auto-merge ignores a module over its cap and the red reaches every PR.
   It is green when the three jobs passed, or all skipped because no path of the filter changed. `release-auto.yml` starts `sito-rust.yml` on `release/auto` and waits for it too.
   **Owner step** (only the owner can edit the ruleset): [Settings > Rules > protected main](https://github.com/mzCommons/mzlab/rules/24719150) > Edit > "Require status checks to pass" > Add checks > `sito-wasm` (GitHub Actions) > Save. Until then the job runs but does not block auto-merge. Do it once `sito-wasm` has run on main (GitHub offers only names it has seen).
