@@ -1,6 +1,7 @@
 {
   "CLI-PARTIAL-EXIT": {
     "branch": "claude/cli-partial-exit",
+    "checkout": "0866e6d2887146a8a5e33f8863c55608",
     "created": 1797358541,
     "expires": 1797387341,
     "lease": 28800,
