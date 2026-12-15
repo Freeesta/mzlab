@@ -1,1 +1,34 @@
-{}
+{
+  "INT-NOISE": {
+    "branch": "claude/int-noise",
+    "created": 1797350248,
+    "expires": 1797357448,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-cli/tests/peak_noise_columns_cli.rs",
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_fig.rs",
+      "crates/mzlab-core/src/manint_fig_tests.rs",
+      "crates/mzlab-core/src/manint_noise.rs",
+      "crates/mzlab-core/src/manint_noise_tests.rs",
+      "docs/agenti/transitions.md",
+      "mzlab/web/commands.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/integra-parametri.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/noise-info.js",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797350248
+  }
+}
