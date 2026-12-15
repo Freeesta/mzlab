@@ -51,6 +51,13 @@ try:
         def leg_two():
             t = pg.evaluate("E.panels.filter(p=>p.type==='xic').map(p=>p.leg.innerText).join(' ')"); assert lab in t, ("file name missing in the legend with two files", t)
         step("two files loaded: the file name is in the XIC legend", leg_two)
+        def unticked():
+            # two files loaded, one unticked: the box follows the files the panel draws (no file name, one line, width never shrinks while the pointer moves)
+            pg.evaluate("E.files.filter(f => !f.gone)[1].vis = false"); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
+            sel = pg.evaluate("shownFor(E.panels.find(p=>p.type==='chrom')).length"); assert sel == 1, ("one file drawn", sel)
+            h = hover(pg, "chrom"); assert lab not in h["text"] and lab not in h["bar"], ("file name with one file drawn", h)
+            pg.evaluate("E.files.filter(f => !f.gone)[1].vis = true"); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
+        step("two files loaded, one unticked: no file name in the hover of the chromatogram", unticked)
         def back():
             pg.evaluate("E.files[E.files.length - 1].gone = true"); frames(pg, 2); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
             h = hover(pg, "chrom"); assert h["hidden"] and lab not in h["bar"], ("the rule follows the loaded files: one left, no box, no file name", h["text"], h["bar"])
