@@ -76,18 +76,6 @@
     ],
     "seen": 1797333498
   },
-  "NIGHT-E26-HEADER": {
-    "branch": "claude/night-red-e2e26",
-    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
-    "created": 1797341471,
-    "expires": 1797352271,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e26.py"
-    ],
-    "seen": 1797341471
-  },
   "NIGHT-MENU-GOTO": {
     "branch": "claude/menu-test-load",
     "checkout": "939ed2192b194040911a6ec6cf8c98ed",
