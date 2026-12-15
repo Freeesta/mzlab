@@ -11,7 +11,7 @@ const isXr = p => p && p.ints && p.ints.length && !ESP.mrm(p) && p._a && p._a.sr
 const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl } : it.bm === "edges" && it.base ? { baseline: "line", line: it.base }
   : it.bm === "zero" || it.bm === "edges" ? { baseline: it.bm } : it.zero ? { baseline: "zero" } : it.base ? { baseline: "line", line: it.base } : { baseline: "edges" };
 /** The stretch the S/N takes its noise from (the user's pick for the trace, picchi.js `noiseZone`). */
-const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
+const noiseOf = (p, it) => { const z = it.nz && it.nz.z ? it.nz.z : typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 const sampleOf = n => n.replace(/\.mzml$/i, "");
 
 /** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it. */
@@ -106,6 +106,7 @@ const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */
 function cell(r, c, col, uv) {
+  if (col === "sn_zone" && r[c(col)] === "") { const rec = recOf(r, c); if (rec && (rec.it.nz || noiseOf(rec.p, rec.it).noise)) return h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span>`; }
   if (col === "sn_zone" && r[c(col)] === "") return h`<button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`;
   const v = col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
   const shown = col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "baseline" ? BASES()[v] || v : col === "area" || col === "height" || col === "below" || col === "auto_area" ? sci(v) : v;

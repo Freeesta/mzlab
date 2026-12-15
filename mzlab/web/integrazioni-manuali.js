@@ -23,7 +23,7 @@ const autoParams = () => ({ half: PK.lrSmooth ? (PK.lrSmooth - 1) / 2 : 0, valle
 /** The windows document the engine reads: the windows alone, or with the optional columns asked for. @param {string} w */
 const withCols = w => optCols().length ? `{"windows":${w},"columns":${JSON.stringify(optCols())}${INTOPT.au ? `,"auto_params":${JSON.stringify(autoParams())}` : ""}}` : w;
 /** The stretch a window's noise is measured on (the user's pick, picchi.js `noiseZone`), as the engine's `noise` field. @param {any} p @param {any} it */
-const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
+const noiseOf = (p, it) => { const z = it.nz && it.nz.z ? it.nz.z : typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 /** How a row came to be (manint.rs, column `origin`), as shown. */
 const ORIGINS = () => /** @type {Record<string, string>} */ ({ manual: t("canali.manint.org.manual"), applied: t("canali.manint.org.applied"), shifted: t("canali.manint.org.shifted"), no_peak: t("canali.manint.org.nopeak"), too_far: t("canali.manint.org.toofar"), auto: t("canali.manint.org.auto"), unmatched: t("canali.manint.org.unmatched") });
 const BASES = () => /** @type {Record<string, string>} */ ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
@@ -127,8 +127,12 @@ const COPY = ["apex_rt_min", "area", "height"];
 const KEY = ["apex_rt_min", "area"];
 /** The colour of a sample as the Files list and the chart draw it (`f.color`), by the sample name the engine writes; "" when no file has that name. @param {string} name */
 const colorOfSample = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name); return f && f.color ? String(f.color) : ""; };
+/** A noise zone is set but the engine gives no S/N (fewer than 5 scans, constant, non-finite): «n/a», never 0 or infinity. @param {number} i */
+const hasZone = i => { const rec = recOf(rowsOf()[i], rows(st.csv)[0] || []); return !!rec && !!noiseOf(rec.p, rec.it).noise; };
 /** A cell: its value as shown; apex, area and height are buttons that copy the CSV value (full precision); the name is an input. @param {string} v @param {string} col @param {number} i */
-const cell = (v, col, i) => col === "sn_zone" && v === ""
+const cell = (v, col, i) => col === "sn_zone" && v === "" && hasZone(i)
+  ? h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span>`
+  : col === "sn_zone" && v === ""
   ? h`<button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
   : col === "sample" && colorOfSample(v)
   ? h`<span class="manint-sw" aria-hidden="true" style="background:${colorOfSample(v)}"></span>${v}`
