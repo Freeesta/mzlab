@@ -7,8 +7,6 @@
 .sl-modes button:hover,.sl-list button:hover {background:var(--soft)}
 .sl-modes button[aria-pressed=true] {background:var(--sel);border-color:var(--accent);color:var(--accent)}
 .sl-modes button[aria-disabled=true] {cursor:default}
-/* the peak marker a list row sets in the plot: 2 px and solid, so a short peak still shows it */
-.pnl .pkhi {width:2px;margin-left:-1px;opacity:.85}
 .sl-list {display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border-inline-start:1px solid var(--line);font-size:calc(13px*var(--tz,1));background:var(--panel)}
 .sl-scroll {overflow:auto;scroll-padding-top:48px}
 .sl-list table {width:100%;border-spacing:0;font-variant-numeric:tabular-nums}
