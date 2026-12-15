@@ -96,8 +96,8 @@ fn ion_json<const M: u8>(t: &str, ad: Option<&str>) -> Option<Value> {
 /// A formula with an adduct written after it: the ion, its XIC, its pattern and links, then the table at its m/z. `false` when it is no ion.
 #[inline(never)]
 fn as_ion<const M: u8>(q: &Req, t: &str, out: &mut Answer) -> bool {
-    let Some(j) = ion_json::<M>(t, Some(crate::elements::NO_ADDUCT))
-        .filter(|j| !s(j, "adduct").is_empty())
+    let Some(j) =
+        ion_json::<M>(t, Some(crate::elements::NO_ADDUCT)).filter(|j| !s(j, "adduct").is_empty())
     else {
         return false;
     };
