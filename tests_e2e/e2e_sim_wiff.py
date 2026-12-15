@@ -262,6 +262,8 @@ try:
             wait_for_js(pg, "!document.querySelector('.iep-menu') && document.activeElement.classList.contains('iep')", timeout=5000)
             v = pg.evaluate(REC, new); need(v["snap"][lo] == "man" and abs(v["my"][lo]) < 1e-9, v)
             pg.keyboard.press("ArrowUp"); v2 = pg.evaluate(REC, new); need(v2["my"][lo] > 0 and v2["bl"][1] == v2["my"][lo], (v, v2))
+            wait_for_js(pg, "!!document.querySelector('.icmp-ok') && !document.querySelector('.icmp-ok').disabled", timeout=10000)   # the engine's area is in
+            pg.keyboard.press("Enter"); wait_for_js(pg, "!document.querySelector('.icmp')", timeout=10000)   # the edit stays pending (compare bar) until Enter
             pg.evaluate("HISTORY.undo()"); need(pg.evaluate(REC, new)["my"][lo] == v["my"][lo], "one undo per key")
             # dragging the other anchor (on the curve) 40 px up makes it manual at the pointer's level
             hi = "b" if lo == "a" else "a"; e1 = [x for x in pg.evaluate(ANCH, new) if x[0] == hi][0]

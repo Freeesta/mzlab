@@ -42,6 +42,14 @@ const RESET = (function () {
     }));
   }
   const delDb = name => new Promise(r => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = () => r(true); q.onblocked = () => r(false); });
+  function clearSpectrumChoices() {
+    try {
+      const prefix = NOMI.KEY("spectrumPrefs.");
+      for (const name of Object.keys(localStorage)) if (name.startsWith(prefix)) localStorage.removeItem(name);
+      // Free the space first: a full quota must not prevent the cleanup.
+      localStorage.setItem(NOMI.KEY("spectrumEpoch"), crypto.getRandomValues(new Uint32Array(2)).join("-"));
+    } catch (_) { /* storage unavailable */ }
+  }
   async function idb(mode, rep) {
     // "files" keeps what the user made in the main database (drawing and notebook, saved lists, molecules): only files, manifest, open-files list and sample roles go (qqq-db.js)
     let keepMain = false;
@@ -67,6 +75,7 @@ const RESET = (function () {
     if ((await wait(opfs(mode, rep).then(() => true), ms + 4000)) !== true) rep.errors.push("opfs: timeout");
   }
   async function wipe(mode = "all") {
+    if (mode === "files") clearSpectrumChoices();
     const rep = { mode, opfs: [], idb: [], blocked: [], caches: [], sw: 0, keys: 0, errors: /** @type {string[]} */ ([]) };
     // the engine worker holds sync handles on the files: it must go first
     try { if (window.qqEngineStop) window.qqEngineStop(); } catch (e) { /* no engine */ }
@@ -129,7 +138,11 @@ const RESET = (function () {
     document.body.appendChild(d);
     d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (!b.dataset.reset) { d.close(); return; }
       // «Files» is «Remove all files» (lista-file.js): the same function, in this page, with Undo; the ?reset=files route (wipe and reload) stays for the address and the tests
-      if (b.dataset.reset === "files" && typeof removeAllFiles === "function") { d.close(); removeAllFiles(); return; }
+      if (b.dataset.reset === "files" && typeof removeAllFiles === "function") {
+        d.close(); clearSpectrumChoices();
+        if (typeof NBP !== "undefined") NBP.adoptEpoch();
+        removeAllFiles(); return;
+      }
       d.querySelectorAll("button").forEach(x => { x.disabled = true; }); run(b.dataset.reset); });
     d.addEventListener("close", () => d.remove());
     d.showModal(); /** @type {HTMLElement | null} */ (d.querySelector(".rs-x"))?.focus();

@@ -8,7 +8,11 @@ use mzlab_desktop::awake::{self, Change};
 use mzlab_desktop::{selfupdate, State};
 use tauri::{AppHandle, Manager};
 
+#[path = "job_signal_app.rs"]
+mod job_signal_app;
+
 pub fn start(app: &AppHandle) {
+    job_signal_app::start(app);
     let app = app.clone();
     std::thread::spawn(move || {
         let mut awake = awake::system();

@@ -1,0 +1,17 @@
+# mzLab
+
+> mzLab is a free LC-MS analysis program that runs in the web browser and as a desktop and command-line app. It reads mzML, Thermo .raw and SCIEX .wiff/.wiff.scan files directly (Agilent .D, Waters, Shimadzu and Bruker files are also opened, with less testing), for low-resolution triple-quadrupole and high-resolution data.
+
+Web app: https://mzcommons.github.io/mzlab/
+
+## Documents
+
+- [README](https://github.com/mzCommons/mzlab/blob/main/README.md): What mzLab does, how to open it, and what each tab is for.
+- [Reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md): Which vendor and open formats it reads, and how well each is tested.
+- [Use with Claude](https://github.com/mzCommons/mzlab/blob/main/docs/use-with-claude.md): Running mzLab from an AI assistant.
+- [Command line for agents](https://github.com/mzCommons/mzlab/blob/main/docs/agenti/cli-agenti.md): The `mzlab-cli` commands, JSON output and exit codes.
+- [Citation](https://github.com/mzCommons/mzlab/blob/main/CITATION.cff): How to cite mzLab, with the DOI.
+
+## Cite
+
+Concept DOI (all versions): https://doi.org/10.5281/zenodo.24946752

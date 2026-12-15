@@ -62,7 +62,12 @@ impl MatchResult {
             }
             o.push_str("]}");
         }
-        o.push_str("]}");
+        o.push(']');
+        field(&mut o, "query");
+        o.push('{');
+        floats(&mut o, "mz", &self.query_mz);
+        floats(&mut o, "it", &self.query_it);
+        o.push_str("}}");
         o
     }
 }
@@ -100,6 +105,18 @@ fn txt(o: &mut String, name: &str, v: &str) {
     text(o, v);
 }
 
+fn floats(o: &mut String, name: &str, v: &[f64]) {
+    field(o, name);
+    o.push('[');
+    for (i, x) in v.iter().enumerate() {
+        if i > 0 {
+            o.push(',');
+        }
+        num(o, *x);
+    }
+    o.push(']');
+}
+
 fn pairs(o: &mut String, pairs: &[PeakPair]) {
     field(o, "pairs");
     o.push('[');
@@ -121,6 +138,7 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     int(o, "library", m.lib);
     int(o, "index", m.index);
     txt(o, "accession", &m.accession);
+    txt(o, "inchikey", &m.inchikey);
     flt(o, "score", m.score);
     txt(o, "score_kind", m.score_kind);
     flt(o, "reverse", m.reverse);
@@ -136,6 +154,11 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     txt(o, "instrument", &m.instrument);
     txt(o, "licence", &m.licence);
     int(o, "libraries", m.libs);
+    flt(o, "entropy", m.entropy);
+    flt(o, "cosine", m.cosine);
+    flt(o, "library_prec", m.library_prec);
+    floats(o, "library_mz", &m.library_mz);
+    floats(o, "library_it", &m.library_it);
     pairs(o, &m.pairs);
     o.push('}');
 }

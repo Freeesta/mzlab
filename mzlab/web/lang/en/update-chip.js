@@ -22,6 +22,9 @@ I18N.add("en", {
   "scorc.app.view.data": "Data",
   "scorc.app.view.draw": "Draw",
   "scorc.app.view.sidebar": "Show or hide side panels",
+  "scorc.app.view.zoom.in": "Zoom in",
+  "scorc.app.view.zoom.out": "Zoom out",
+  "scorc.app.view.zoom.reset": "Actual size",
   "scorc.app.std.fullscreen": "Full screen",
   "scorc.app.std.close": "Close window",
   "scorc.app.std.quit": "Quit"
