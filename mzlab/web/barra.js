@@ -61,7 +61,8 @@ const BARRA = (() => {
   const inDataOrOpening = () => inData() || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
-  const sheet = () => window.innerWidth < SHEET;
+  const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 800 : SHEET;
+  const sheet = () => window.innerWidth < sheetWidth();
   const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? false
     : _seen || (typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)));
   const landing = () => (typeof S === "undefined" ? !document.documentElement.classList.contains("in-draw") : S.view === "data" && !(S.sess && S.adding)) && !seen();
@@ -196,7 +197,7 @@ const BARRA = (() => {
     _tab = validTab(s.tab) ? s.tab : "file";
     _open = s.open === undefined ? innerWidth >= AUTO_W : s.open === true;      // first visit: the panel (File list) is open, except on a narrow screen where it would replace the workspace
     _landOpen = typeof s.open === "boolean" ? s.open : undefined;
-    if (landing()) _open = !sheet();
+    if (landing()) _open = _landOpen !== false && !sheet();
     if (s.last && typeof s.last === "object") {
       if (["hdr", "lst", "alb", "gra"].includes(s.last.scan)) _last.scan = s.last.scan;
       if (["cmp", "iso"].includes(s.last.form)) _last.form = s.last.form;
@@ -209,7 +210,7 @@ const BARRA = (() => {
 
   // the narrow window hides the panel before anything else; widening gives it back (the saved state never changes)
   function autoNarrow() {
-    if (window.innerWidth < (landing() ? SHEET : AUTO_W)) { if (_open && !_forced) { _open = false; _restore = true; } }
+    if (window.innerWidth < (landing() ? sheetWidth() : AUTO_W)) { if (_open && !_forced) { _open = false; _restore = true; } }
     else { _forced = false; if (_restore) { _open = true; _restore = false; } }
   }
 
@@ -291,6 +292,7 @@ const BARRA = (() => {
       v.classList.toggle("sb-sheet", shown && sheet());
       aside.toggleAttribute("inert", !shown);
       aside.setAttribute("aria-hidden", shown ? "false" : "true");
+      if (typeof placeOpeningOptions === "function") placeOpeningOptions();
       if (change) { applyWidth(); refitNow(); }
     };
     // coming back to Dati (or leaving it) only restores the layout of a page that was already there: no slide, the panels are at their final place at once
@@ -319,6 +321,7 @@ const BARRA = (() => {
     if (hr) hr.hidden = true;
     const p = map[id] ? Q1(map[id]) : HR_PANELS.includes(id) ? hr : null;
     if (p) p.hidden = false;
+    if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   }
 
   let /** @type {string | null} */ _painted = null;                 // the tool whose body was last built (a state restored as open paints it when the data arrive)

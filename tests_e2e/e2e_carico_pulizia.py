@@ -16,7 +16,8 @@ try:
                 assert g["w"] >= 24 and g["h"] >= 24 and g["left"] >= 0 and g["right"] >= 0, (scheme, w, g)
         steps.append(("folder button: >= 8 px from the drop label, at least 24 px, inside the viewport, light/dark at 1440 and 400 px", "ok"))
         pg.set_viewport_size({"width": 1440, "height": 900})
-        pg.click("#demobtn"); pg.click("#demochoice [data-demo=full]")
+        if not pg.is_visible("#demochoice"): pg.click("#demobtn")
+        pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=30000)
         pg.click("text=Load data"); ready(pg)
         for w in (1440, 400):

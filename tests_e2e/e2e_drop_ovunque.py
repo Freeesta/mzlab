@@ -35,6 +35,12 @@ try:
                     const w = document.querySelector('#dropwrap').getBoundingClientRect();
                     return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, corner: b.top - w.top <= 20 && w.right - b.right <= 20, full: d.width >= w.width - 3 && d.height >= w.height - 3, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
                 assert g["inside"] and g["corner"] and g["full"] and not g["nested"] and not g["over"], (w, g)
+            pg.set_viewport_size({"width": 820, "height": 1180})
+            pg.wait_for_selector("#sb-panel-file #demo")
+            assert pg.is_visible("#drop") and not pg.is_visible("#np-method")
+            with pg.expect_file_chooser() as add:
+                pg.click("#addf")
+            add.value.set_files([])
             pg.set_viewport_size({"width": 1300, "height": 900})
             with pg.expect_file_chooser() as picker:
                 pg.locator("#drop").click(position={"x": 12, "y": 12})

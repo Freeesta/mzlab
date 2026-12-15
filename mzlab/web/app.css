@@ -628,7 +628,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 /* the file menu keeps the width of one name while it is empty (nothing grows when the first file arrives) */
 #fsel:empty{width:16ch}
 /* first paint: the side panel is open next to the landing, except below 900 px where it would replace it (barra.js takes over at once) */
-@media (max-width:899.98px){#v-data.sb-first{grid-template-columns:minmax(0,1fr)}#v-data.sb-first #dfiles{display:none}}
+@media (max-width:799.98px){#v-data.sb-first{grid-template-columns:minmax(0,1fr)}#v-data.sb-first #dfiles{display:none}}
 /* sample table: the name of an open file opens it; side list: one progress row per file being read (upload-rows.js) */
 .ldtab button.lnk{background:none;border:0;padding:0;min-height:24px;font:inherit;color:var(--accent);text-align:left;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
 .ldtab button.lnk:hover,.ldtab button.lnk:focus-visible{text-decoration:underline}
@@ -894,6 +894,20 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
 /* «Open folder» sits in a right-aligned row just above the drop zone (over it, a layout check flags the overlap); the three landing buttons share one hover */
+#sb-panel-file #opening-options{margin:12px 8px;padding:12px 0;border-top:1px solid var(--line)}
+#sb-panel-file #demo{justify-content:flex-start;margin:0}
+#sb-panel-file #demochoice{flex-direction:column;flex-wrap:nowrap;gap:2px;min-width:0}
+#sb-panel-file #demo button,#sb-pane #dlrow a{background:transparent;color:var(--ink);border:0;box-shadow:none;padding:7px 8px;min-height:36px;font-weight:500;line-height:1.35;text-align:start;white-space:normal}
+#sb-panel-file #demo button:hover,#sb-pane #dlrow a:hover{background:var(--sel)}
+#sb-panel-file #demo #demobtn,#sb-pane #dlrow a{color:var(--muted);font-size:calc(14px * var(--tz,1))}
+#sb-panel-file #demochoice button{display:flex;align-items:center;gap:10px;font-size:calc(15px * var(--tz,1));flex-wrap:wrap}
+#demochoice svg{display:none}#sb-panel-file #demochoice svg{display:block;color:var(--accent)}
+#sb-panel-file #demochoice button .muted{margin-inline-start:auto;font-size:calc(12px * var(--tz,1))}
+#sb-pane #dlrow{flex:none;justify-content:flex-start;gap:2px;margin:0 12px 8px;padding-top:6px;border-top:1px solid var(--line)}
+#sb-pane #dlrow svg{flex:none}
+#sb-panel-file #recent:not([hidden]){margin:0 0 12px;padding:6px 6px 12px;border-bottom:1px solid var(--line)}
+#v-workspace[data-work=landing] #start:has(>#dropwrap):not(:has(#opening-options)) #drop{min-height:clamp(320px,calc(100svh - 168px),850px)}
+@media(pointer:coarse){#sb-panel-file #demo button,#sb-pane #dlrow a{min-height:44px}}
 /* The whole surface browses files, including the space around the folder button. */
 #dropwrap{display:grid;grid-template-columns:minmax(0,1fr);border:1px dashed color-mix(in srgb,var(--accent) 56%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--sel) 48%,var(--panel))}
 #start #dropwrap #drop{grid-area:1/1;padding:80px 14px;border:0;background:transparent;box-shadow:none;border-radius:inherit}

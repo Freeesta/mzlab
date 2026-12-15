@@ -55,6 +55,22 @@ function syncLeaf(/** @type {boolean} */ show) {
   loadScript("m:leaf-wind.js").then(() => { if (!hint.hidden) w.LEAFWIND?.sync(); }).catch(() => { workQ("#fl-hint").classList.add("rest"); });
 }
 
+// Keep a single set of controls and listeners when the Files pane closes or changes tab.
+let openedData = NOMI.get("opening.imported") === "1";
+function placeOpeningOptions() {
+  const options = workQ("#opening-options"), links = document.getElementById("dlrow");
+  const side = workQ("#sb-panel-file"), start = workQ("#start");
+  const dock = workQ("#v-workspace").dataset.work === "landing" && !start.hidden
+    && workQ("#samptab").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
+  if (dock === (options.parentElement === side)) return;
+  if (dock) {
+    side.append(options);
+    if (links) workQ("#sb-pane").append(links);
+  } else {
+    workQ("#avvio-drop-info").after(options);
+    if (links) options.after(links);
+  }
+}
 function syncWork(/** @type {boolean} */ force = false) {
   SHEETLBL.refresh();
   const w = workState(), ws = workQ("#v-workspace"), up = UPBUSY > 0 || OPENNOW.busy() > 0;
@@ -73,6 +89,16 @@ function syncWork(/** @type {boolean} */ force = false) {
   workQ("#wtable").hidden = !(w === "add" || land);
   // never inert, never a toggle: it shows whenever the table has rows and only brings the table into view (see below)
   const sb = workQ("#samptab"); sb.hidden = !tab; sb.removeAttribute("aria-pressed"); sb.disabled = false;
+  if (!openedData && !none && !up && S.sess) {
+    openedData = true;
+    NOMI.set("opening.imported", "1");
+  }
+  const demo = workQ("#demobtn");
+  if (!demo.dataset.initialized && w === "landing" && !tab && demo.onclick) {
+    demo.dataset.initialized = "1";
+    if (!openedData && !document.querySelector("#recent:not([hidden])") && demo.getAttribute("aria-expanded") === "false") demo.click();
+  }
+  placeOpeningOptions();
   // the add buttons scroll sideways in a narrow window: with every button disabled the strip has no stop of its own, so the keyboard reaches it directly (axe scrollable-region-focusable)
   const ga = workQ("#g-add"); if (none) ga.tabIndex = 0; else ga.removeAttribute("tabindex");
   TOOLS_OFF.forEach(q => { const b = workQ(q); b.disabled = none; b.setAttribute("aria-disabled", String(none || !!b.dataset.why)); });      // data-why: the files cannot fill it (explore.js toolbar)
