@@ -82,3 +82,42 @@ fn a_symlink_in_an_input_folder_that_leaves_the_root_is_refused() {
         text_of(&r)
     );
 }
+
+#[test]
+fn a_names_file_that_is_xml_or_binary_is_refused() {
+    let mut s = server("guard_names", Share::Summary);
+    std::fs::write(
+        s.root.join("run.mzML"),
+        "<?xml version=\"1.0\"?>\n<mzML/>\n",
+    )
+    .unwrap();
+    std::fs::write(s.root.join("bin.dat"), b"ab\0cd\n").unwrap();
+    std::fs::write(s.root.join("ok.txt"), "A_1\nB_2\n").unwrap();
+    for f in ["run.mzML", "bin.dat"] {
+        let args = format!(r#"{{"flags":{{"names":"{f}"}}}}"#);
+        let r = call(&mut s, "sample_vars", &args);
+        assert_eq!(r.get("isError").unwrap().bool(), Some(true), "{f}");
+        assert!(text_of(&r).contains("err.mcp.names.kind"), "{f}");
+    }
+    let r = call(&mut s, "sample_vars", r#"{"flags":{"names":"ok.txt"}}"#);
+    assert!(!text_of(&r).contains("err.mcp.names.kind"));
+}
+
+#[test]
+fn a_names_file_is_checked_past_its_first_block_and_through_args() {
+    let mut s = server("guard_names_far", Share::Summary);
+    let mut late = " ".repeat(100_000);
+    late.push_str("<mzML/>");
+    std::fs::write(s.root.join("late.txt"), late).unwrap();
+    let mut nul = b"A_1\n".repeat(30_000);
+    nul.push(0);
+    std::fs::write(s.root.join("nul.txt"), nul).unwrap();
+    for f in ["late.txt", "nul.txt"] {
+        let args = format!(r#"{{"flags":{{"names":"{f}"}}}}"#);
+        let r = call(&mut s, "sample_vars", &args);
+        assert!(text_of(&r).contains("err.mcp.names.kind"), "{f}");
+    }
+    let r = call(&mut s, "sample_vars", r#"{"args":["--names","late.txt"]}"#);
+    assert_eq!(r.get("isError").unwrap().bool(), Some(true));
+    assert!(!text_of(&r).contains("<mzML"));
+}

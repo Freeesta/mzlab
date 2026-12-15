@@ -10,15 +10,20 @@ use super::{tokens, usage_of, Flag, Usage, CSV, EXIT_MEANING, FLAG_HELP, GLOBAL}
 use crate::cmd::{entries, Entry};
 use crate::exit;
 
-/// How many commands carry each flag: a flag on two or more has its help said once at the top of the compact listing.
-fn flag_uses() -> BTreeMap<String, usize> {
-    let mut n = BTreeMap::new();
+/// Even for a single command the synopsis already names the flag. Index its
+/// help by that name instead of repeating it in a separate flag object.
+/// Command-specific help with no table entry stays with the flag.
+fn shared_help() -> BTreeMap<String, &'static str> {
+    let mut help = BTreeMap::new();
     for e in entries() {
         for f in usage_of(e).flags {
-            *n.entry(f.name).or_insert(0) += 1;
+            let h = help_of(&f.name);
+            if !h.is_empty() {
+                help.insert(f.name, h);
+            }
         }
     }
-    n
+    help
 }
 
 /// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) that two or more commands carry and all give the same type: said once at the top of the compact listing (`flag_type`).
@@ -165,7 +170,9 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
         }
     };
     add(
-        e.name.starts_with("flow ") || crate::contract::VERDICT.contains(&e.name),
+        e.name.starts_with("flow ")
+            || crate::contract::VERDICT.contains(&e.name)
+            || crate::partial_read::PARTIAL.contains(&e.name),
         exit::INTEGRITY,
     );
     add(reads, exit::INPUT);
@@ -243,7 +250,7 @@ fn flags_json(
     e: &Entry,
     u: &Usage,
     compact: bool,
-    uses: &BTreeMap<String, usize>,
+    help: &BTreeMap<String, &'static str>,
     types: &BTreeMap<String, &'static str>,
 ) -> Vec<Value> {
     // the detail form adds the flags the command's own `--help` names beyond its table line (`full.rs`); the exit codes stay those of the table line
@@ -255,7 +262,7 @@ fn flags_json(
     all.iter()
         .filter(|f| !(compact && implied(f)))
         .map(|f| {
-            let shared = compact && uses.get(&f.name) > Some(&1);
+            let shared = compact && help.contains_key(&f.name);
             // the type is the flag's own, else its `flag_type`, else the one its value placeholder gives (`flag_help_note`)
             let typed = compact
                 && match types.get(&f.name) {
@@ -282,7 +289,7 @@ fn flags_json(
 fn command_json(
     e: &Entry,
     compact: bool,
-    uses: &BTreeMap<String, usize>,
+    help: &BTreeMap<String, &'static str>,
     types: &BTreeMap<String, &'static str>,
 ) -> Value {
     let u = usage_of(e);
@@ -300,7 +307,7 @@ fn command_json(
         .put("synopsis", text(&u.synopsis))
         .put("summary", text(&u.summary));
     let args = args_json(&u, compact);
-    let flags = flags_json(e, &u, compact, uses, types);
+    let flags = flags_json(e, &u, compact, help, types);
     // the whole listing leaves out an empty list (`flag_help_note` says so)
     if !(compact && (args.is_empty() || args_derivable(&u))) {
         o = o.put("args", Value::Arr(args));
@@ -386,11 +393,15 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             )
         })
         .collect();
-    let uses = flag_uses();
+    let help = if compact {
+        shared_help()
+    } else {
+        BTreeMap::new()
+    };
     let types = shared_types();
     let commands: Vec<Value> = entries()
         .filter(|e| under(e, path))
-        .map(|e| command_json(e, compact, &uses, &types))
+        .map(|e| command_json(e, compact, &help, &types))
         .collect();
     let mut doc = Obj::new()
         .put("schema", text("commands/2"))
@@ -398,10 +409,9 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
         .put("exit_code_meaning", meaning)
         .put("global_flags", Value::Arr(global));
     if compact {
-        let shared = uses
+        let shared = help
             .iter()
-            .filter(|(_, n)| **n > 1)
-            .fold(Obj::new(), |o, (name, _)| o.put(name, text(help_of(name))))
+            .fold(Obj::new(), |o, (name, h)| o.put(name, text(h)))
             .done();
         let types_json = types
             .iter()
@@ -413,7 +423,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("flag_help", shared)
             .put("flag_type", types_json)
             .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; enums in synopsis; args: required paths unless optional (... rest); stdin: NAME|-; bare flags in synopsis"))
-            .put("exit_codes_note", text("digits; default 012 +3 flow or VERDICT +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
+            .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
             .put("stdout_note", text("default json (text with json_flag); absent: no schema; string: schema if /, else format"));
     }

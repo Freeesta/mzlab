@@ -1,4 +1,4 @@
-"""Loading screen tidy-up: no «drag here to place side by side» bubble; the folder button keeps its distance from the drop zone and stays on screen (1440 and 400 px, light and dark); the file selector (arrows + name menu) is aligned and the menu is as wide as its content, truncated with the full name in the tooltip."""
+"""Loading screen tidy-up: no «drag here to place side by side» bubble; the folder button leaves the central label clear and stays on screen (1440 and 400 px, light and dark); the file selector (arrows + name menu) is aligned and the menu is as wide as its content, truncated with the full name in the tooltip."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8913, wd="/tmp/wd913")
@@ -6,19 +6,44 @@ steps = []
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        if shots := os.environ.get("MZLAB_LANDING_SHOTS"):
+            os.makedirs(shots, exist_ok=True)
+            for width, height in ((1440, 900), (820, 1180)):
+                screen = r.page(p, touch=width == 820, viewport={"width": width, "height": height})
+                screen.wait_for_selector("#reader-formats")
+                screen.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
+                screen.evaluate("document.fonts.ready")
+                frames(screen, 3)
+                screen.screenshot(path=os.path.join(shots, f"landing-{width}.png"))
+                screen.close()
         for scheme in ("light", "dark"):
             for w in (1440, 400):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_selector("#cartpick", state="visible")
-                # the landing no longer has a titled card: the folder row sits next to the drop zone (above it since #4589), never on it
-                g = pg.evaluate("""() => { const b = document.querySelector('#cartpick').getBoundingClientRect(), d = document.querySelector('#drop').getBoundingClientRect(), v = document.documentElement.clientWidth;
+                # Keep the central file action clear even at narrow widths.
+                g = pg.evaluate("""() => { const b = document.querySelector('#cartpick').getBoundingClientRect(), d = document.querySelector('#drop .drop-tx').getBoundingClientRect(), v = document.documentElement.clientWidth;
                     return { gap: Math.max(b.top - d.bottom, d.top - b.bottom), w: b.width, h: b.height, left: b.left, right: v - b.right } }""")
                 assert g["gap"] >= 8, (scheme, w, g)
                 assert g["w"] >= 24 and g["h"] >= 24 and g["left"] >= 0 and g["right"] >= 0, (scheme, w, g)
-        steps.append(("folder button: >= 8 px from the drop zone, at least 24 px, inside the viewport, light/dark at 1440 and 400 px", "ok"))
+        steps.append(("folder button: >= 8 px from the drop label, at least 24 px, inside the viewport, light/dark at 1440 and 400 px", "ok"))
         pg.set_viewport_size({"width": 1440, "height": 900})
-        pg.click("#demobtn"); pg.click("#demochoice [data-demo=full]")
+        pg.wait_for_selector("#sb-panel-file #demo")
+        assert pg.is_visible("#drop .drop-ic")
+        height = pg.locator("#dropwrap").bounding_box()["height"]
+        assert abs(height - pg.locator("#dfiles").bounding_box()["height"]) <= 2
+        if not pg.is_visible("#demochoice"): pg.click("#demobtn")
+        assert pg.get_attribute("#demobtn", "aria-expanded") == "true"
+        assert pg.locator("#demochoice [data-demo]").count() == 4
+        title = pg.locator("#demobtn").bounding_box()
+        first = pg.locator("#demochoice [data-demo]").first.bounding_box()
+        assert first["x"] > title["x"] and first["y"] >= title["y"] + title["height"], (first, title)
+        pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=30000)
         pg.click("text=Load data"); ready(pg)
+        pg.click("#addf")
+        pg.wait_for_selector("#wtable")
+        assert pg.locator("#dropwrap").bounding_box()["height"] < height / 2
+        assert pg.locator("#wtable").bounding_box()["y"] < 500
+        pg.click("#backwork")
         for w in (1440, 400):
             for scheme in ("light", "dark"):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900})

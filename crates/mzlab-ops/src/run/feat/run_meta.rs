@@ -4,13 +4,14 @@
 //! `mzlab-cli` (`flow_base.rs`) and the feature `.wasm` (`flow_job_meta`).
 
 use super::{recipe_for_estimated, recipe_of_layers};
+use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{lineage_from_text, value_text, Job, Layer};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{Out, Value};
 use mzlab_feat::lrscreen;
 use mzlab_feat::recipe::Recipe;
-use mzlab_feat::slabs::{dropped_lobes, rows_of, stima, Stored};
+use mzlab_feat::slabs::{dropped_lobes, rows_of, stima, warp_map_stored, Stored};
 use mzlab_feat::steps::recipe_map;
 
 /// Gives `r`, the recipe of the first file of a unit-resolution series, the gap-filling floor each of the `n` files estimates on its own (`recipe_of_layers`
@@ -182,6 +183,8 @@ pub struct Meta {
     pub preset: Option<&'static str>,
     /// What an alignment or a gap filling says of its series (`lobes_note`), the `file` of its record.
     pub file: Option<Value>,
+    /// The `warn.*` keys of the series (`warn.feat.rtwarp.noAnchors`), as `flow run` records them for the step.
+    pub warnings: Vec<String>,
 }
 
 /// The note of an alignment that drops side lobes, `{"side_lobes_dropped": [rows per file, in series order]}` (`slabs::dropped_lobes`); `None` when it drops
@@ -195,6 +198,60 @@ pub fn lobes_note(src: &mut dyn Stored, recipe: &Recipe) -> Result<Option<Value>
         "side_lobes_dropped".to_string(),
         Value::Arr(counts),
     )])))
+}
+
+/// What the record says of the RT correction of a series (`rt_warp` other than `off`): `{"rt_warp":{method, state, anchors, files, active_files,
+/// per_file}}`, `state` = `applied` or `off` (fewer than 3 anchors); the key `warn.feat.rtwarp.noAnchors` when it is off. `None` when the recipe asks
+/// for no correction, or the series cannot be read for it. Files that count are the ones with a feature near the batch's own height (blanks do not);
+/// `per_file` is the anchors each file shows.
+pub fn rt_warp_note(
+    src: &mut dyn Stored,
+    recipe: &Recipe,
+    budget_mb: f64,
+) -> Option<(Value, Option<&'static str>)> {
+    let budget = MemBudget::mb(budget_mb.max(64.0));
+    let map = warp_map_stored(src, &budget, recipe).ok().flatten()?;
+    let on = map.ok();
+    let num = |x: usize| Value::Num(x as f64);
+    let note = Value::Obj(vec![(
+        "rt_warp".to_string(),
+        Value::Obj(vec![
+            (
+                "method".into(),
+                Value::Str(recipe.align.warp.method.name().into()),
+            ),
+            (
+                "state".into(),
+                Value::Str(if on { "applied" } else { "off" }.into()),
+            ),
+            ("anchors".into(), num(map.n_anchors)),
+            ("files".into(), num(map.n_files)),
+            ("active_files".into(), num(map.n_active)),
+            (
+                "per_file".into(),
+                Value::Arr(map.per_file.iter().map(|&n| num(n)).collect()),
+            ),
+        ]),
+    )]);
+    Some((note, (!on).then_some("warn.feat.rtwarp.noAnchors")))
+}
+
+/// The notes of a series in one object, the `file` of its record: what the correction of RT did and the side lobes dropped.
+pub fn series_note(
+    src: &mut dyn Stored,
+    recipe: &Recipe,
+    budget_mb: f64,
+) -> Result<(Option<Value>, Vec<String>)> {
+    let mut items = Vec::new();
+    if let Some(Value::Obj(kv)) = lobes_note(src, recipe)? {
+        items.extend(kv);
+    }
+    let mut warnings = Vec::new();
+    if let Some((Value::Obj(kv), warn)) = rt_warp_note(src, recipe, budget_mb) {
+        items.extend(kv);
+        warnings.extend(warn.map(String::from));
+    }
+    Ok(((!items.is_empty()).then_some(Value::Obj(items)), warnings))
 }
 
 /// The meta of the job of `lineage` (the text of `job_lineage_text`): `own` is the index of the file a detection is about, `first` the first index of the series,
@@ -241,13 +298,14 @@ pub fn job_meta_series<R: ReadAt>(
     let (mut recipe, estimates) =
         recipe_of(&l.step, &l.params, (&l.resolved, &l.noresult), base, adjust)?;
     recipe.fill_gaps = l.step == "features.gapfill";
-    let (mem, file) = match stored {
+    let (mem, file, warnings) = match stored {
         Some(src) if !detect => {
             let way = stima(&rows_of(src)?, &recipe, (budget_mb * 1048576.0) as usize);
             let mem = (way.bytes as f64 / 1048576.0, way.via.name());
-            (Some(mem), lobes_note(src, &recipe)?)
+            let (file, warnings) = series_note(src, &recipe, budget_mb)?;
+            (Some(mem), file, warnings)
         }
-        _ => (None, None),
+        _ => (None, None, Vec::new()),
     };
     let preset = (detect && recipe.detect.axis.is_da()).then_some("lr");
     Ok(Meta {
@@ -255,6 +313,7 @@ pub fn job_meta_series<R: ReadAt>(
         mem,
         preset,
         file,
+        warnings,
     })
 }
 
@@ -301,6 +360,13 @@ pub fn meta_json(m: &Meta) -> String {
     }
     if let Some(f) = &m.file {
         o.raw(",\"file\":").raw(&value_text(f));
+    }
+    if !m.warnings.is_empty() {
+        o.raw(",\"warnings\":[");
+        for (i, w) in m.warnings.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).str(w);
+        }
+        o.raw("]");
     }
     o.raw("}").0.clone()
 }

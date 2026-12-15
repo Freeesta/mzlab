@@ -12,7 +12,7 @@
 
 // TAB-BEGIN
 const COMMANDS_TAB = [
-  { id: "view.zoom", name: "history.zoom", module: "eventi.js", where: ["eventi.js", "mappa.js", "pannelli.js", "banco.js", "dda.js", "spettro.js", "azioni-tasti.js", "scroll.js", "tabs.js", "grafici.js", "xic-bordi.js", "zoom-reset.js", "azioni-barra.js", "iso-overlay.js", "iso-form.js", "iso-table.js", "spec-deconv.js"], fields: ["zoom", "zoomY", "lock"],
+  { id: "view.zoom", name: "history.zoom", module: "eventi.js", where: ["eventi.js", "asse.js", "mappa.js", "pannelli.js", "banco.js", "dda.js", "spettro.js", "azioni-tasti.js", "scroll.js", "tabs.js", "grafici.js", "xic-bordi.js", "zoom-reset.js", "azioni-barra.js", "iso-overlay.js", "iso-form.js", "iso-table.js", "spec-deconv.js"], fields: ["zoom", "zoomY", "lock"],
     params: "m/z or RT interval, intensity interval", key: "wheel, Backspace, double click, Shift+drag", merge: "a burst of wheel steps, a drag and a pan are one step", undo: "snapshot" },
   { id: "peaks.integration", name: "history.int", module: "picchi.js", where: ["picchi.js", "eventi.js", "xic-spettro.js", "pannelli.js", "panels-undo.js", "integra-estremi.js", "integra-valli.js", "integra-tutti.js", "integra-clic.js", "integra-confronto.js", "integra-base.js"], fields: ["ints", "isel"],
     params: "limits of the integrated peak", key: "I, Del", merge: "an edge drag is one step", undo: "snapshot" },
@@ -35,7 +35,7 @@ const COMMANDS_TAB = [
   { id: "spec.annotation", name: "cmd.annotation", module: "eventi.js", where: ["spettro.js", "eventi.js", "spec-deconv.js"], fields: ["anns"], params: "add, edit, delete a note", key: "", merge: "", undo: "command" },
   { id: "spec.display", name: "cmd.display", module: "visualizza.js", where: ["visualizza.js", "spettro.js", "pannelli.js", "barra.js", "gradiente.js", "etichette-picchi.js", "dad-mrm.js", "peak-info.js", "azioni-barra.js"], fields: ["thr", "nlab", "dec", "sticks", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff"],
     params: "threshold, labels, decimals, sticks, dots, markers, contaminants, gradient overlay", key: "", merge: "", undo: "command" },
-  { id: "spec.amplify", name: "cmd.spec.amplify", module: "amplifica.js", where: ["amplifica.js"], fields: ["amp"], params: "stretches of m/z drawn taller and their factors (display only)", key: "", merge: "", undo: "command" },
+  { id: "spec.amplify", name: "cmd.spec.amplify", module: "amplifica.js", where: ["amplifica.js"], fields: ["amp"], params: "stretches of m/z (spectrum) or time (chromatogram) drawn taller and their factors (display only)", key: "", merge: "", undo: "command" },
   { id: "spec.isotopes", name: "history.fields", module: "spettro.js", where: ["spettro.js", "iso-form.js", "iso-overlay.js"], fields: ["iso"], params: "isotope pattern over the spectrum, its view and resolution", key: "", merge: "", undo: "command" },
   { id: "spec.background", name: "history.background", module: "fondo-spettro.js", where: ["fondo-spettro.js", "pannelli.js", "grafici.js", "sottrazione.js"], fields: ["bg", "bw0", "bw1", "bwi", "bw2", "bw3"], params: "background window of the spectrum", key: "", merge: "", undo: "command" },
   { id: "peaks.noise", name: "history.int", module: "eventi.js", where: ["eventi.js", "picchi.js", "noise-info.js"], fields: ["noise"], params: "noise stretch of an integration", key: "", merge: "", undo: "snapshot" },

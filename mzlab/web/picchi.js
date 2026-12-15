@@ -68,7 +68,9 @@ function guardInt(/** @type {Bag} */ p) {
 const INT_EPS = 1e-6;
 const iLo = (/** @type {Bag} */ it) => Math.min(it.a, it.b), iHi = (/** @type {Bag} */ it) => Math.max(it.a, it.b);
 /** @param {Bag} p @param {string} key @param {number} a @param {number} b @param {Bag} [skip] */
-const intClash = (p, key, a, b, skip) => p.ints.find((/** @type {Bag} */ i) => i !== skip && i.key === key && iLo(i) < b - INT_EPS && iHi(i) > a + INT_EPS) || null;
+const intClash = (p, key, a, b, skip) => p.ints.find((/** @type {Bag} */ i) => i !== skip && i.key === key && iLo(i) < b - INT_EPS && iHi(i) > a + INT_EPS) || openEditHolds(p, key, a, b, skip);
+/** The window an open compare edit still holds (it is saved and undone as it was): a new window may not take it before Apply. @returns {Bag | null} */
+const openEditHolds = (/** @type {Bag} */ p, /** @type {string} */ key, /** @type {number} */ a, /** @type {number} */ b, /** @type {Bag | undefined} */ skip) => { const c = p._cmp; return c && c.ref !== skip && c.ref.key === key && Math.min(c.prior.a, c.prior.b) < b - INT_EPS && Math.max(c.prior.a, c.prior.b) > a + INT_EPS ? c.ref : null; };
 function nearMsg(/** @type {string} */ t) {                                                     // short notice next to the mouse (role=status; Esc, pointer moving away or 2.5 s dismiss it)
   let d = Q("#qnote"); if (!d) { d = document.createElement("div"); d.id = "qnote"; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite"); d.style.cssText = "position:fixed;z-index:20000;max-width:300px;padding:6px 10px;border-radius:6px;background:#333;color:#fff;font:13px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none"; document.body.appendChild(d); }
   const m = window._mxy || { x: 200, y: 200 }; d.textContent = t; d.hidden = false; d._at = { x: m.x, y: m.y, t: performance.now() }; d.style.left = Math.max(6, Math.min(innerWidth - 310, m.x + 14)) + "px";
@@ -79,7 +81,7 @@ function nearMsg(/** @type {string} */ t) {                                     
 document.addEventListener("mousemove", e => { window._mxy = { x: e.clientX, y: e.clientY }; const d = Q("#qnote"); if (d && !d.hidden && d._at && Math.hypot(e.clientX - d._at.x, e.clientY - d._at.y) > 24) d.hidden = true; }, true);
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const d = Q("#qnote"); if (d) d.hidden = true; E.panels.forEach((/** @type {Bag} */ q) => { q._intCur = null; }); }, true);
 // undo snapshot of a panel: the integrations and the noise zones (one per trace)
-const intSnap = (/** @type {Bag} */ p) => JSON.stringify({ i: p._cmp && window.INTCMP ? INTCMP.committed(p) : p.ints, n: p.noise || {} });   // an open edit (integra-confronto.js) is not part of a snapshot
+const intSnap = (/** @type {Bag} */ p) => JSON.stringify({ i: p._cmp && /** @type {Bag} */ (window).INTCMP ? /** @type {Bag} */ (window).INTCMP.committed(p) : p.ints, n: p.noise || {} });   // an open edit (integra-confronto.js) is not part of a snapshot
 // noise stretch [t0, t1] (min) of the trace of an integration: one per trace of the panel (the same for every file), else the one stored on the integration itself
 const noiseZone = (/** @type {Bag} */ p, /** @type {Bag} */ it) => (p.noise && p.noise[it.ion]) || it.noise || null;
 // the student marks the noise once: it goes to every file of that trace and to the other transition panels of an MRM tab; S/N is switched on
@@ -215,10 +217,15 @@ function hoverMark(/** @type {Pannello} */ p, /** @type {number} */ px) {
 // The window of a spectrum holds no scan of the kind shown (DDA, MS1/MS2 filters): the window moves to the nearest scan of that kind (on a tie the earlier one)
 // and the cursor of the chromatogram it follows snaps to it. False only when the file has no such scan at all, or when a newer drawing (`tok`) moved the window meanwhile.
 async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** @type {number} */ tok) {
+  // Only a point pick may snap across a gap. A selected average must stay
+  // inside its original interval, even if a previous cursor request finishes late.
+  const { r0, r1 } = p;
+  const selected = () => p.averageWindow?.[0] === r0 && p.averageWindow?.[1] === r1;
+  if (selected()) return false;
   try {
     const pr = p.prec != null && p.prec !== "" ? `&precursor=${p.prec}` : "", ft = p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "";
     const n = await J(`api/nearest_scan?k=${f.k}&rt=${(p.r0 + p.r1) / 2}&level=${p.level || 1}${pr}${ft}`);
-    if (!n || n.rt == null || tok !== p._tok) return false;
+    if (!n || n.rt == null || tok !== p._tok || p.r0 !== r0 || p.r1 !== r1 || selected()) return false;
     p.r0 = n.rt - NEAR; p.r1 = n.rt + NEAR;
     const c = E.panels.find((/** @type {Bag} */ q) => q.id === p.link); if (c) { c.cur = n.rt; cursorLine(c); }
     return true;

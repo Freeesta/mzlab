@@ -396,3 +396,92 @@ fn the_result_records_source_version_and_sha256_of_each_library() {
         (Some(""), Some(""))
     );
 }
+
+/// The retention hint is the difference of the retention times, and only for a library that states the chromatography of the query; it never changes the list.
+#[test]
+fn the_retention_hint_needs_the_same_chromatography_and_never_filters() {
+    use mzlab_lib::build::Builder;
+    let mk = |chrom: &str, rt: Option<f64>| {
+        let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+        b.set_chrom(chrom);
+        let mut s = sp("Alpha", KA, 200.1, &MZ_A, &IT_A);
+        s.rt = rt;
+        b.add(&s).unwrap();
+        let mut bytes = Vec::new();
+        b.finish(&mut bytes).unwrap();
+        Library::open(bytes, CACHE_BYTES).unwrap()
+    };
+    let set = LibSet::new(vec![
+        mk("C18 water-MeOH 18 min", Some(5.0)),
+        mk("HILIC", Some(5.0)),
+        mk("", Some(5.0)),
+        mk("c18 water-meoh 18 min", None),
+    ])
+    .unwrap();
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let mut p = params(0b1111);
+    let none = match_query(&set, &q, &p).unwrap();
+    assert!(none.libraries.iter().all(|l| l.rt_hint == "query_unstated"));
+    p.rt = Some(5.4);
+    p.chrom = "C18 water-MeOH 18 min".into();
+    let r = match_query(&set, &q, &p).unwrap();
+    let hints: Vec<&str> = r.libraries.iter().map(|l| l.rt_hint).collect();
+    assert_eq!(
+        hints,
+        ["comparable", "different", "library_unstated", "comparable"]
+    );
+    let mut d: Vec<(u16, Option<f64>)> = r
+        .compounds
+        .iter()
+        .flat_map(|c| c.spectra.iter().map(|s| (s.lib, s.drt)))
+        .collect();
+    d.sort_by_key(|x| x.0);
+    assert!((d[0].1.unwrap() - 0.4).abs() < 1e-5, "{d:?}");
+    assert_eq!((d[1].1, d[2].1, d[3].1), (None, None, None), "{d:?}");
+    let n = |r: &mzlab_lib::matchres::MatchResult| {
+        r.compounds.iter().map(|c| c.spectra.len()).sum::<usize>()
+    };
+    assert_eq!(n(&none), n(&r), "the hint removes nothing");
+}
+
+/// A compound with spectra at three energies carries the envelope (lowest and highest intensity per fragment); one energy carries none.
+#[test]
+fn a_compound_at_three_energies_has_an_envelope_and_one_energy_has_none() {
+    let at = |ce: &str, k: f64, drop_last: bool| {
+        let n = if drop_last { 5 } else { 6 };
+        let it: Vec<f64> = IT_A[..n].iter().map(|v| v * k).collect();
+        let mut s = sp("Alpha", KA, 200.1, &MZ_A[..n], &it);
+        s.meta.ce = ce.into();
+        s.meta.accession = format!("ACC-{ce}");
+        s
+    };
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let doc = |spectra: Vec<Spectrum>| {
+        let set = LibSet::new(vec![open(&spectra, Some(Kind::Experimental))]).unwrap();
+        let r = match_query(&set, &q, &params(1)).unwrap();
+        serde_json::from_str::<Value>(&r.to_json()).unwrap()
+    };
+    let three = doc(vec![
+        at("10", 1.0, false),
+        at("20", 0.5, false),
+        at("40", 1.0, true),
+    ]);
+    let e = &three["compounds"][0]["envelope"];
+    assert_eq!(e["ces"], serde_json::json!(["10", "20", "40"]));
+    let (mz, lo, hi) = (
+        e["mz"].as_array().unwrap(),
+        e["min"].as_array().unwrap(),
+        e["max"].as_array().unwrap(),
+    );
+    assert_eq!(mz.len(), 6, "{e}");
+    assert!(
+        lo.iter().zip(hi).all(|(a, b)| a.as_f64() <= b.as_f64()),
+        "{e}"
+    );
+    assert!(
+        lo[5].as_f64().unwrap() == 0.0,
+        "the energy without the last fragment sets the lowest to 0: {e}"
+    );
+    let one = doc(vec![at("10", 1.0, false)]);
+    assert!(one["compounds"][0].get("envelope").is_none());
+}

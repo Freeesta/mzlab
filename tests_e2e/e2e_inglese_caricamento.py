@@ -36,12 +36,16 @@ try:
             assert pg.get_attribute("header .hq", "title") == "About mzLab", pg.get_attribute("header .hq", "title")
         step("header in English", header)
         def start():
-            t = pg.inner_text("#start")
-            for w in ("Drop files here", ".mzML, .raw, .wiff (+ .wiff.scan)", "Try example files"): assert w in t.replace("optional", "OPTIONAL"), (w, t)
+            assert "Drop files here" in pg.inner_text("#drop")
+            assert "Try example files" in pg.inner_text("#demobtn")
+            assert not pg.get_attribute("#drop", "title")
+            assert pg.get_attribute("#drop", "aria-describedby") == "reader-formats"
+            pg.wait_for_selector("#reader-formats")
+            assert " ".join(pg.inner_text("#reader-formats").split()) == "mzML · .raw · .wiff + .wiff.scan"
             assert not italian_on_screen(pg), italian_on_screen(pg)
         step("start screen in English, no Italian words", start)
         def demo():
-            pg.click("#demobtn"); pg.wait_for_timeout(200)
+            if not pg.is_visible("#demochoice"): pg.click("#demobtn")
             t = pg.inner_text("#demochoice"); assert "5 files · 28 MB" in t and "2 files · 10 MB" in t, t
             assert "5 full scan files" in pg.get_attribute("[data-demo=full]", "title")
             pg.click("#demobtn")

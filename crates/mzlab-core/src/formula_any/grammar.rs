@@ -38,29 +38,39 @@ fn digits(s: &str) -> Option<(u64, &str)> {
     (n > 0).then_some((s[..n].parse().ok()?, &s[n..]))
 }
 
-/// Hydrates: «CuSO4·5H2O», «CuSO4.5H2O», «CuSO4*5H2O» as the sum of their parts, each part times its count. `None` when the text has no dot.
+/// A part of a hydrate: its count (1 when none) and the formula after it.
+fn part(p: &str) -> Option<(u64, &str)> {
+    let d = p.len() - p.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let k = if d == 0 {
+        1
+    } else {
+        p[..d].parse::<u64>().ok()?
+    };
+    Some((k, &p[d..]))
+}
+
+/// Hydrates: «CuSO4·5H2O», «CuSO4.5H2O», «CuSO4*5H2O» as the sum of their parts, each part times its count. `None` when the text has no dot
+/// or a part is empty («C6H12O6.», «.H2O»): the old reading keeps its error.
 pub(crate) fn hydrate(s: &str, known: &dyn Fn(&str) -> bool) -> Option<Result<Formula>> {
-    if !s.contains(['·', '.', '*']) {
+    let dot = |c: char| matches!(c, '·' | '.' | '*');
+    if !s.contains(dot) {
         return None;
     }
-    // an empty part («C6H12O6.», «.H2O») is no hydrate: the old reading keeps its error
-    if s.split(['·', '.', '*'])
-        .any(|p| digits(p).map_or(p, |d| d.1).is_empty())
-    {
+    let parts: Vec<(u64, &str)> = s.split(dot).map(part).collect::<Option<_>>()?;
+    if parts.iter().any(|p| p.1.is_empty()) {
         return None;
     }
     let mut out: Formula = Vec::new();
-    for piece in s.split(['·', '.', '*']) {
-        let (k, rest) = digits(piece).unwrap_or((1, piece));
-        let part = match crate::elements::parse_with(rest, known) {
-            Ok(p) => p,
+    for (k, rest) in parts {
+        match crate::elements::parse_with(rest, known) {
+            Ok(sub) => sub.into_iter().for_each(|(el, n)| {
+                let n = n.saturating_mul(k);
+                match out.iter_mut().find(|(e, _)| *e == el) {
+                    Some(x) => x.1 = x.1.saturating_add(n),
+                    None => out.push((el, n)),
+                }
+            }),
             Err(e) => return Some(Err(e)),
-        };
-        for (el, n) in part {
-            match out.iter_mut().find(|(e, _)| *e == el) {
-                Some(x) => x.1 = x.1.saturating_add(n.saturating_mul(k)),
-                None => out.push((el, n.saturating_mul(k))),
-            }
         }
     }
     Some(Ok(out))
@@ -68,25 +78,26 @@ pub(crate) fn hydrate(s: &str, known: &dyn Fn(&str) -> bool) -> Option<Result<Fo
 
 /// An isotope in brackets at `c[*i]` («[13C]6» gives `("13C", 6)`): moves `i` past it. `None` leaves `i` where it was.
 pub(crate) fn isotope_at(c: &[char], i: &mut usize) -> Option<(String, u64)> {
-    let s: String = c[*i..].iter().collect();
-    let body = s.strip_prefix('[')?;
-    let end = body.find(']')?;
-    let inner = &body[..end];
-    let a: u16 = digits(inner)
-        .filter(|(_, r)| !r.is_empty())?
-        .0
-        .try_into()
-        .ok()?;
-    let el = inner.trim_start_matches(|c: char| c.is_ascii_digit());
-    crate::elements::nuclide(el, Some(a))?;
-    let mut j = *i + 1 + inner.chars().count() + 1;
-    let n = {
-        let start = j;
-        while j < c.len() && c[j].is_ascii_digit() {
-            j += 1;
+    let num = |j: &mut usize| {
+        let (mut v, from) = (0u64, *j);
+        while let Some(d) = c.get(*j).and_then(|x| x.to_digit(10)) {
+            v = v.checked_mul(10)?.checked_add(u64::from(d))?; // a count beyond u64 is no isotope
+            *j += 1;
         }
-        c[start..j].iter().collect::<String>().parse().unwrap_or(1)
+        (*j > from).then_some(v)
     };
+    let mut j = *i + 1;
+    let a = u16::try_from(num(&mut j)?).ok()?;
+    let from = j;
+    while c.get(j).is_some_and(char::is_ascii_alphabetic) {
+        j += 1;
+    }
+    let el: String = c[from..j].iter().collect();
+    if c.get(j) != Some(&']') || crate::elements::nuclide(&el, Some(a)).is_none() {
+        return None;
+    }
+    j += 1;
+    let n = num(&mut j).unwrap_or(1);
     *i = j;
     Some((format!("{a}{el}"), n))
 }
@@ -120,9 +131,11 @@ pub fn parse_adduct(t: &str) -> Option<Adduct> {
     let mut shift = -f64::from(z) * ELECTRON;
     // Skyline labels: «6C13» = six atoms of carbon 13 in M
     while let Some((n, r)) = digits(rest) {
-        let el = r.bytes().take(1).count()
-            + r.bytes().skip(1).take_while(u8::is_ascii_lowercase).count();
-        let (sym, r2) = r.split_at(el.min(r.len()));
+        if !r.starts_with(|c: char| c.is_ascii_uppercase()) {
+            return None; // not an element symbol: no slicing inside a multi-byte character
+        }
+        let el = 1 + r.bytes().skip(1).take_while(u8::is_ascii_lowercase).count();
+        let (sym, r2) = r.split_at(el);
         let (a, r3) = digits(r2)?;
         let heavy = crate::elements::nuclide(sym, Some(u16::try_from(a).ok()?))?.1;
         shift += n as f64 * (heavy - crate::elements::mass_of(sym)?);
@@ -194,7 +207,13 @@ pub fn formula_mz_json(text: &str, offset: Option<f64>) -> Option<Result<String>
         .replace('−', "-");
     let (head, label, z_of): (String, String, Box<dyn Fn(f64) -> f64>) =
         if let Some((f, z)) = bracketed(&t) {
-            (f, String::new(), Box::new(move |m| ion_of(m, z)))
+            let n = if z.abs() > 1 {
+                z.abs().to_string()
+            } else {
+                String::new()
+            };
+            let label = format!("[M]{n}{}", if z > 0 { '+' } else { '-' });
+            (f, label, Box::new(move |m| ion_of(m, z)))
         } else {
             let (f, a) = split_adduct(&t)?;
             (f, a.label.clone(), Box::new(move |m| a.mz(m)))

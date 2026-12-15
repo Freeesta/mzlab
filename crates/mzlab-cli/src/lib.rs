@@ -234,6 +234,7 @@ mod pack_cmd_tests;
 mod pack_read_cmd;
 mod pair_cmd;
 mod par;
+mod partial_read;
 #[cfg(test)]
 mod peak_exits_tests;
 mod peak_noise_cmd;
@@ -451,6 +452,8 @@ mod msn_graph_structures_tests;
 mod msn_graph_tests;
 #[cfg(test)]
 mod msn_lib_tests;
+#[cfg(test)]
+mod partial_read_tests;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod validate_tests;
 
@@ -487,6 +490,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         rest.retain(|a| a != "--json");
     }
     let mut o = out_guard::run(e.name, e.run, rest);
+    partial_read::finish(e.name, &mut o);
     // `index reused` / `index built`: what the cache did, beside the answer (a failure keeps its message first and alone)
     let notes = idx_cache::take_notes();
     if o.code == 0 {

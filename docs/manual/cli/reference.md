@@ -35,7 +35,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`quant`](ref-quant.md) | 3 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
-| [`file`](ref-file.md) | 15 | Open, describe, convert and check files. |
+| [`file`](ref-file.md) | 16 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 12 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 10 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |

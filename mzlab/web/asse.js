@@ -46,5 +46,14 @@ const ASSE = (() => {
   const WHEEL_MAX = 0.24;                                          // largest log-zoom of ONE event (= the old 60 px · 0.004), so a notch is unchanged
   /** factor (< 1 closer) for one wheel event @param {{ deltaY: number, deltaMode?: number }} e @param {number} [k] @param {number} [dy] delta to use instead of e.deltaY */
   const wheelFactor = (e, k = WHEEL_K, dy = e.deltaY) => Math.exp(Math.max(-WHEEL_MAX, Math.min(WHEEL_MAX, dy * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1) * k)));
-  return { gest, clip, tag, key, set, get fix() { return fix; }, held, THR, wheelFactor, WHEEL_K, WHEEL_MAX };
+  /** A double click (or double tap) on the numbers of an axis puts back that axis only (one undo step) and never starts the main action of the graph. True = it was on an axis.
+   *  @param {any} p the panel @param {MouseEvent} e @param {boolean} canY the y axis zooms in this view (not stacked, log or cascade) */
+  function axisReset(p, e, canY) {
+    const a = p._a, r = p.cv.getBoundingClientRect(); if (!a) return false;
+    const px = e.clientX - r.left, py = e.clientY - r.top, y = px < M.l && py >= M.t && py <= a.H - M.b && (a.map || canY), x = px >= M.l && px <= a.W - M.r && py > a.H - M.b;
+    const k = y ? "zoomY" : x ? "zoom" : null; if (!k) return false;
+    if (p[k]) { pushZh(p); p[k] = null; if (y && p.type === "spec") p.lock = null; draw(p); uiSave(); }
+    return true;
+  }
+  return { axisReset, gest, clip, tag, key, set, get fix() { return fix; }, held, THR, wheelFactor, WHEEL_K, WHEEL_MAX };
 })();

@@ -284,7 +284,7 @@ fn cli_spectrum_list_and_file_info_preserve_events_on_truncated_raw() {
     let list_out = cli(&["spectrum", "list", p.to_str().unwrap(), "--json"], d);
     assert_eq!(
         list_out.status.code(),
-        Some(0),
+        Some(3), // a cut file: the answer is whole, the exit says partial
         "{}",
         String::from_utf8_lossy(&list_out.stderr)
     );
@@ -302,7 +302,7 @@ fn cli_spectrum_list_and_file_info_preserve_events_on_truncated_raw() {
     let info_out = cli(&["file", "info", p.to_str().unwrap(), "--json"], d);
     assert_eq!(
         info_out.status.code(),
-        Some(0),
+        Some(3),
         "{}",
         String::from_utf8_lossy(&info_out.stderr)
     );

@@ -36,6 +36,7 @@ fn draw(out: &mut String, scene: &Scene<'_>) -> fmt::Result {
         out,
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">"#
     )?;
+    out.push_str(&crate::cite::svg_metadata());
     if let Some(bg) = scene.background {
         writeln!(
             out,
@@ -87,7 +88,11 @@ fn draw(out: &mut String, scene: &Scene<'_>) -> fmt::Result {
 /// "16384.000,16384.000 " (20 bytes), each label byte at most "&quot;".
 pub fn encode(scene: &Scene<'_>) -> Result<String, SceneError> {
     let totals = scene.validate()?;
-    let capacity = 256 + 192 * scene.primitives.len() + 20 * totals.points + 6 * totals.text_bytes;
+    let capacity = 256
+        + crate::cite::svg_metadata().len()
+        + 192 * scene.primitives.len()
+        + 20 * totals.points
+        + 6 * totals.text_bytes;
     if capacity > MAX_BYTES {
         return Err(SceneError::Limit);
     }

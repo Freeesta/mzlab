@@ -204,6 +204,9 @@ pub fn classify(q: &str) -> Kind {
 
 /// An adduct written after the formula (C6H12O6+Na, C9H8O4-H, C9H8O4[M-H]-): the text (spaces taken out) is already an ion.
 pub fn embedded_adduct(text: &str) -> bool {
+    if crate::formula_any::grammar::split_adduct(text).is_some() {
+        return true; // a free adduct: [2M+Na]+, [M+2H]2+, [M6C13+H]+
+    }
     let t = text.strip_suffix(['+', '-']).unwrap_or(text);
     if let Some(open) = t.rfind("[M")
         && t.ends_with(']')

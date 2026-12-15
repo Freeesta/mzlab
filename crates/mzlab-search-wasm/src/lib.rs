@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of the search box: the `search/1` route without the calculations (`mzlab_core::search_box::route_light`; a text with their shape gets `{"delegate":"calc"}` and the page asks the `calc` module).
+//! wasm-bindgen bridge of the search box: the `search/1` route without the calculations (`mzlab_core::search_box::route_light`; a text with their shape gets `{"delegate":"calc"}`, a SMILES or a free adduct `{"delegate":"ion"}`, and the page asks that module).
 //! A `.wasm` of its own because inside the engine it would push `mzlab-wasm` over its cap; fetched on the first `api/search` request
 //! (`mzlab/web/rust-worker.js`). Errors are JSON `{"error_key", "params"}`.
 #![forbid(unsafe_code)]

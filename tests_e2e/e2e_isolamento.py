@@ -36,7 +36,8 @@ try:
         step("no second reload; capacita.isolamento", once)
         def data_view():
             pg.evaluate("location.hash = '#/data'"); pg.wait_for_selector("#demobtn", timeout=30000)
-            pg.click("#demobtn"); pg.click("#demochoice [data-demo=full]")
+            if not pg.is_visible("#demochoice"): pg.click("#demobtn")
+            pg.click("#demochoice [data-demo=full]")
             pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=60000)
             pg.click("text=Load data"); ready(pg)
             assert pg.evaluate("tabFiles('full').length") == 5

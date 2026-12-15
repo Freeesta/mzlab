@@ -159,7 +159,13 @@ pub(super) fn rt_minutes(c: &Rec) -> Option<f64> {
         })
         .trim()
         .to_lowercase();
-    Some(if unit.starts_with('s') { v / 60.0 } else { v })
+    // minutes, seconds or milliseconds; any other unit is not guessed (a time in an unknown unit would give a false difference)
+    match unit.trim_end_matches('.') {
+        "" | "m" | "min" | "mins" | "minute" | "minutes" => Some(v),
+        "s" | "sec" | "secs" | "second" | "seconds" => Some(v / 60.0),
+        "ms" | "msec" | "millisecond" | "milliseconds" => Some(v / 60_000.0),
+        _ => None,
+    }
 }
 
 /// The retention index of a record: `RI`, `RetentionIndex`, `Kovats`, MassBank `KOVATS_RI`; a plausible positive number only.

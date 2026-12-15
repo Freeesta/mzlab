@@ -48,6 +48,10 @@ fn the_figure_shows_the_numbers_of_the_table() {
     let doc = parse(fit_text(&req("")).unwrap().as_bytes()).unwrap();
     let svg = fit_text(&req(",\"format\":\"svg\",\"label\":\"run 1\"")).unwrap();
     assert!(svg.starts_with("<svg ") && svg.ends_with("</svg>\n"));
+    assert!(
+        svg.contains(&crate::cite::svg_metadata()),
+        "citation metadata"
+    );
     let score = doc
         .get("score")
         .unwrap()
