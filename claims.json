@@ -257,31 +257,5 @@
       "tests/dati/role_lexicon_labels.json"
     ],
     "seen": 1797335878
-  },
-  "SCIFORM-BUDGET": {
-    "branch": "claude/sci-form-budget-4808",
-    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
-    "created": 1797334528,
-    "expires": 1797348928,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "THIRD-PARTY-LICENSES.md",
-      "THIRD-PARTY-NOTICES.txt",
-      "crates/mzlab-chem/Cargo.toml",
-      "crates/mzlab-chem/src/eht.rs",
-      "crates/mzlab-chem/src/embed.rs",
-      "crates/mzlab-chem/src/xtb/aes.rs",
-      "crates/mzlab-chem/src/xtb/basis.rs",
-      "crates/mzlab-chem/src/xtb/mod.rs",
-      "crates/mzlab-chem/src/xtb/scc.rs",
-      "crates/mzlab-chem/tests/parameters_gfn2.rs",
-      "docs/agenti/wasm-caps-log.md",
-      "tools/build_feat_wasm.sh",
-      "tools/build_misura_ci.sh",
-      "tools/moduli/chem.toml"
-    ],
-    "seen": 1797334528
   }
 }
