@@ -86,6 +86,7 @@
   },
   "INT-BATCH-UNIT": {
     "branch": "codex/int-batch-unit",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797331035,
     "expires": 1797345435,
     "lease": 14400,
