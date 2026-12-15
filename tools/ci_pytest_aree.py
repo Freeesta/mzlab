@@ -141,55 +141,176 @@ def attached_selector(tok: str | None) -> bool:
     return bool(tok) and tok != "-p" and tok.startswith(ATTACHED)
 
 
-def literal_packages(elts: list[ast.expr]) -> set[str] | None:
+class Constants:
+    """The literal values a name can hold in one source. A name counts only when every binding of it is a literal (`NAME = "x"`, `for p in ("a", "b")`,
+    `for crate, pkg in (("a", "b"), ...)`); a parameter, an import, an unpacking or any other binding makes it unknown. A value is a string or a tuple of strings."""
+
+    def __init__(self, tree: ast.AST):
+        self.values: dict[str, set] = {}
+        self.unknown: set[str] = set()
+        unpacked = {id(n.target): n.iter.elts for n in ast.walk(tree) if isinstance(n, ast.For) and isinstance(n.target, ast.Tuple) and isinstance(n.iter, (ast.Tuple, ast.List))}
+        for parent in ast.walk(tree):
+            for child in ast.iter_child_nodes(parent):
+                if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
+                    self.bind(child, parent, unpacked)
+            if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                self.unknown.add(parent.name)
+            elif isinstance(parent, ast.arg):
+                self.unknown.add(parent.arg)
+            elif isinstance(parent, (ast.Import, ast.ImportFrom)):
+                self.unknown.update((a.asname or a.name).split(".")[0] for a in parent.names)
+            elif isinstance(parent, ast.ExceptHandler) and parent.name:
+                self.unknown.add(parent.name)
+
+    @staticmethod
+    def literal(node: ast.expr):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, (ast.Tuple, ast.List)) and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in node.elts):
+            return tuple(e.value for e in node.elts)
+        return None
+
+    def bind(self, name: ast.Name, parent: ast.AST, unpacked: dict[int, list[ast.expr]]) -> None:
+        got = None
+        if isinstance(parent, ast.Assign) and parent.targets == [name]:
+            got = [self.literal(parent.value)]
+        elif isinstance(parent, ast.For) and parent.target is name and isinstance(parent.iter, (ast.Tuple, ast.List)):
+            got = [self.literal(e) for e in parent.iter.elts]
+        elif isinstance(parent, ast.Tuple) and id(parent) in unpacked and isinstance(parent.ctx, ast.Store):      # `for a, b in ((..), ..)`: this position of every item
+            i, rows = parent.elts.index(name), unpacked[id(parent)]
+            got = [self.literal(r.elts[i]) if isinstance(r, (ast.Tuple, ast.List)) and len(r.elts) == len(parent.elts) else None for r in rows]
+        if got and None not in got:
+            self.values.setdefault(name.id, set()).update(got)
+        else:
+            self.unknown.add(name.id)
+
+    def get(self, name: str) -> set | None:
+        return None if name in self.unknown else self.values.get(name)
+
+
+MAX_CASES = 64
+
+
+def cases(elts: list[ast.expr], consts: Constants) -> list[list[str | None]] | None:
+    """Every argument list the arguments can be once the names that only literals bind are replaced by those literals: a string for each argument, None for one that
+    cannot be read. None when a `*args` is not such a name or a literal tuple, or when there are more than MAX_CASES lists."""
+    out: list[list[str | None]] = [[]]
+    for a in elts:
+        star = isinstance(a, ast.Starred)
+        node = a.value if star else a
+        if isinstance(node, ast.Name):
+            vals = consts.get(node.id) or set()
+        else:
+            vals = {Constants.literal(node)} - {None}
+        if star:
+            options = [list(v) for v in vals if isinstance(v, tuple)] if vals and all(isinstance(v, tuple) for v in vals) else None
+        else:
+            options = [[v] for v in vals if isinstance(v, str)] if vals and all(isinstance(v, str) for v in vals) else [[None]]
+        if options is None:
+            return None
+        out = [o + opt for o in out for opt in options]
+        if len(out) > MAX_CASES:
+            return None
+    return out
+
+
+def scan(strs: list[str | None]) -> set[str] | None:
     """The `-p` values of one argument list. A variable is allowed only after a flag that takes a value (`--test NAME`) or after `--` (the
-    arguments of the program); anywhere else it could hold `-p` or a package, so the packages stay unknown. None also for a `*args`, no `-p`,
-    a `-p` not followed by a string, or another package selector before `--`."""
-    strs = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in elts]
+    arguments of the program); anywhere else it could hold `-p` or a package, so the packages stay unknown. None also for no `-p`, a `-p` not
+    followed by a string, or another package selector before `--`."""
     out: set[str] = set()
     after_dd = False
-    for i, a in enumerate(elts):
-        if isinstance(a, ast.Starred):
-            return None
-        if strs[i] == "--":
+    for i, s in enumerate(strs):
+        if s == "--":
             after_dd = True
-        elif (strs[i] in OTHER_SELECTORS or attached_selector(strs[i])) and not after_dd:
+        elif (s in OTHER_SELECTORS or attached_selector(s)) and not after_dd:
             return None
-        elif strs[i] is None and not after_dd and not (i and strs[i - 1] in VALUE_FLAGS):
+        elif s is None and not after_dd and not (i and strs[i - 1] in VALUE_FLAGS):
             return None
-        elif strs[i] == "-p" and not after_dd:
+        elif s == "-p" and not after_dd:
             if i + 1 >= len(strs) or strs[i + 1] is None:
                 return None
             out.add(strs[i + 1])
     return out or None
 
 
+def literal_packages(elts: list[ast.expr], consts: Constants | None = None) -> set[str] | None:
+    """The packages of one argument list (see `scan`); a name bound only to literals counts as that literal (`Constants`), a `*args` only when it is one."""
+    got = cases(elts, consts or Constants(ast.Module(body=[], type_ignores=[])))
+    if got is None:
+        return None
+    out: set[str] = set()
+    for strs in got:
+        one = scan(strs)
+        if one is None:
+            return None
+        out |= one
+    return out or None
+
+
+PREBUILD = {"build", "build_lane"}      # the functions of tools/ci_prebuilt.py that run cargo for the groups it lists
+
+
+def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set[str]]:
+    """How a source reaches the cargo helpers: (local name -> cargo_util helper, names of cargo_util itself, names of ci_prebuilt itself, local names of its building functions).
+    A call counts as a helper call only through these: a function of another module with the same name (`build(work, 8)`) is no helper."""
+    names: dict[str, str] = {}
+    util, prebuilt, prebuild = set(), set(), set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            last = (n.module or "").split(".")[-1]
+            for a in n.names:
+                if last == "cargo_util":
+                    names.update({k: k for k in (*HELPERS_P, *CLI_HELPERS)} if a.name == "*" else {a.asname or a.name: a.name})
+                elif last == "ci_prebuilt" and (a.name in PREBUILD or a.name == "*"):
+                    prebuild.add(a.asname or a.name)
+                (util if a.name == "cargo_util" else prebuilt if a.name == "ci_prebuilt" else set()).add(a.asname or a.name)
+        elif isinstance(n, ast.Import):
+            for a in n.names:
+                last = a.name.split(".")[-1]
+                (util if last == "cargo_util" else prebuilt if last == "ci_prebuilt" else set()).add(a.asname or a.name.split(".")[0])
+    return names, util, prebuilt, prebuild
+
+
 def packages_in(text: str) -> set[str] | None:
-    """The packages the cargo calls of one source name with literal packages; None when one call hides its packages (see literal_packages)."""
+    """The packages the cargo calls of one source name with literal packages; None when one call hides its packages (see scan)."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
         return None
+    consts, (aliases, mods, prebuilt, prebuild) = Constants(tree), helper_names(tree)
     out: set[str] = set()
+    looped = {id(n.iter) for n in ast.walk(tree) if isinstance(n, (ast.For, ast.comprehension))}      # `for x in ("cargo", "node")` lists tools, it runs nothing
     for n in ast.walk(tree):
         if isinstance(n, ast.Call):
-            fn = n.func.id if isinstance(n.func, ast.Name) else n.func.attr if isinstance(n.func, ast.Attribute) else ""
-            if fn in CLI_HELPERS:
+            f = n.func
+            if (isinstance(f, ast.Name) and f.id in prebuild) or (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in prebuilt and f.attr in PREBUILD):
+                return None                                   # builds the groups of tools/ci_prebuilt.py, not the packages named here
+            if isinstance(f, ast.Name):
+                fn = aliases.get(f.id, "")
+            elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in mods:
+                fn = f.attr
+            else:
+                fn = ""
+            if len(n.args) > 1 and isinstance(n.args[0], ast.Constant) and n.args[0].value == "cargo":      # `run("cargo", "test", "-p", ...)`, not `which("cargo")`
+                got = literal_packages(n.args, consts)
+                if got is None:
+                    return None
+                out |= got
+            elif fn in CLI_HELPERS:
                 out.add("mzlab-cli")
             elif fn in HELPERS_P:
                 at = HELPERS_P[fn]
-                if at is not None:
-                    a = n.args[at] if len(n.args) > at else None
-                    if not (isinstance(a, ast.Constant) and isinstance(a.value, str)):
-                        return None
-                    out.add(a.value)
-                else:      # a helper call stays strict: every argument literal (a variable could be a package or a feature that adds one)
-                    args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.args]
-                    if None in args or "-p" not in args or args.index("-p") + 1 >= len(args) or any(attached_selector(a) for a in args):
-                        return None
-                    out.update(args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args))
-        elif isinstance(n, (ast.List, ast.Tuple)) and n.elts and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "cargo":
-            got = literal_packages(n.elts)
+                if at is None:
+                    got = literal_packages(n.args, consts)
+                else:
+                    pk = cases(n.args[at:at + 1], consts) if len(n.args) > at and not isinstance(n.args[at], ast.Starred) else None
+                    got = {c[0] for c in pk} if pk and all(c and c[0] is not None for c in pk) else None
+                if got is None:
+                    return None
+                out |= got
+        elif isinstance(n, (ast.List, ast.Tuple)) and n.elts and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "cargo" and id(n) not in looped:
+            got = literal_packages(n.elts, consts)
             if got is None:
                 return None
             out |= got
