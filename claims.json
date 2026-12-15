@@ -200,20 +200,6 @@
     ],
     "seen": 1797372855
   },
-  "SEC-DRAW-FRAME-ORIGIN": {
-    "branch": "claude/draw-frame-csp",
-    "checkout": "1aaed14685d94dd5bbfb332603ad8e8a",
-    "created": 1797374897,
-    "expires": 1797403697,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/study-security.md",
-      "mzlab/web/vendor/ketcher/index.html",
-      "tests/test_ketcher_frame_csp.py"
-    ],
-    "seen": 1797374897
-  },
   "SLD-READ-CORE": {
     "branch": "claude/sld-read-core",
     "checkout": "fe4f322ead434b789579ab88e87c6309",
