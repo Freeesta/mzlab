@@ -67,83 +67,96 @@ fn peaks(text: &str) -> Result<Vec<(f64, f64)>, Outcome> {
     Ok(out)
 }
 
+/// A number option: `name` needs a number.
+fn number(name: &str, v: String) -> Result<f64, Outcome> {
+    v.parse::<f64>()
+        .ok()
+        .ok_or_else(|| Outcome::fail(&format!("{name} needs a number")))
+}
+
+fn reference(v: &str) -> Result<Reference, Outcome> {
+    match v.split_once('=') {
+        None if v == "precursor" => Ok(Reference::Precursor),
+        Some(("index", n)) => n
+            .parse()
+            .map(Reference::Index)
+            .map_err(|_| Outcome::fail("--ref index=I needs a whole number")),
+        Some(("mz", n)) => n
+            .parse()
+            .map(Reference::Mz)
+            .map_err(|_| Outcome::fail("--ref mz=X needs a number")),
+        _ => Err(Outcome::fail("--ref is precursor, index=I or mz=X")),
+    }
+}
+
+/// The options that only fill a field of the request; false when `name` is not one of them.
+fn set(r: &mut Request, name: &str, v: String) -> Result<bool, Outcome> {
+    match name {
+        "--adduct" => r.adduct = v,
+        "--max" => r.max = number(name, v)? as usize,
+        "--elements" => r.elements = v,
+        "--dbe" => {
+            let p: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            let [lo, hi] = p[..] else {
+                return Err(Outcome::fail("--dbe needs MIN,MAX"));
+            };
+            r.dbe = (lo, hi);
+        }
+        "--ee" => {
+            r.parity = match v.as_str() {
+                "all" => Parity::All,
+                "even" => Parity::Even,
+                "odd" => Parity::Odd,
+                _ => return Err(Outcome::fail("--ee is all, even or odd")),
+            }
+        }
+        "--res" => match v.as_str() {
+            "hr" | "lr" => r.lr = v == "lr",
+            _ => return Err(Outcome::fail("--res is hr or lr")),
+        },
+        "--sn" => r.sn = number(name, v)?,
+        "--minrel" => r.minrel = number(name, v)?,
+        "--ref" => r.reference = reference(&v)?,
+        "--ref-formula" => r.ref_formula = v,
+        "--tag" => {
+            let mut o = mzlab_core::json::Out::default();
+            o.str(&v);
+            r.tag = o.0;
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
 fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
     let (mut r, mut out, mut pos, mut spec, mut req) = (Request::default(), None, None, None, None);
     let (mut tol, mut ppm) = (None, true);
     let mut it = args.into_iter();
-    let num = |a: &str, v: Option<String>| {
-        v.and_then(|v| v.parse::<f64>().ok())
-            .ok_or_else(|| Outcome::fail(&format!("{a} needs a number")))
-    };
     while let Some(a) = it.next() {
-        let mut val = || {
-            it.next()
-                .ok_or_else(|| Outcome::fail(&format!("{a} needs a value")))
-        };
         match a.as_str() {
             "--help" | "-h" => return Err(Outcome::ok(format!("{HELP}\n").into_bytes())),
-            "--json" => {}
-            "--out" => out = Some(PathBuf::from(val()?)),
-            "--spectrum" => spec = Some(val()?),
-            "--request" => req = Some(val()?),
-            "--adduct" => r.adduct = val()?,
-            "--tol" => tol = Some(num(&a, Some(val()?))?),
-            "--unit" => {
-                ppm = match val()?.as_str() {
-                    "ppm" => true,
-                    "mda" => false,
-                    _ => return Err(Outcome::fail("--unit is ppm or mda")),
-                }
+            "--json" => continue,
+            o if o.starts_with("--") => {}
+            _ if pos.is_none() => {
+                pos = Some(a);
+                continue;
             }
-            "--res" => match val()?.as_str() {
-                "hr" => r.lr = false,
-                "lr" => r.lr = true,
-                _ => return Err(Outcome::fail("--res is hr or lr")),
-            },
-            "--max" => r.max = num(&a, Some(val()?))? as usize,
-            "--elements" => r.elements = val()?,
-            "--dbe" => {
-                let v = val()?;
-                let p: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
-                let [lo, hi] = p[..] else {
-                    return Err(Outcome::fail("--dbe needs MIN,MAX"));
-                };
-                r.dbe = (lo, hi);
-            }
-            "--ee" => {
-                r.parity = match val()?.as_str() {
-                    "all" => Parity::All,
-                    "even" => Parity::Even,
-                    "odd" => Parity::Odd,
-                    _ => return Err(Outcome::fail("--ee is all, even or odd")),
-                }
-            }
-            "--sn" => r.sn = num(&a, Some(val()?))?,
-            "--minrel" => r.minrel = num(&a, Some(val()?))?,
-            "--ref" => {
-                let v = val()?;
-                r.reference = match v.split_once('=') {
-                    None if v == "precursor" => Reference::Precursor,
-                    Some(("index", n)) => Reference::Index(
-                        n.parse()
-                            .map_err(|_| Outcome::fail("--ref index=I needs a whole number"))?,
-                    ),
-                    Some(("mz", n)) => Reference::Mz(
-                        n.parse()
-                            .map_err(|_| Outcome::fail("--ref mz=X needs a number"))?,
-                    ),
-                    _ => return Err(Outcome::fail("--ref is precursor, index=I or mz=X")),
-                };
-            }
-            "--ref-formula" => r.ref_formula = val()?,
-            "--tag" => {
-                let mut o = mzlab_core::json::Out::default();
-                o.str(&val()?);
-                r.tag = o.0;
-            }
-            o if o.starts_with("--") => return Err(Outcome::fail(&format!("unknown option {o}"))),
-            _ if pos.is_none() => pos = Some(a),
             _ => return Err(Outcome::fail("ms2 annotate takes one formula")),
+        }
+        let v = it
+            .next()
+            .ok_or_else(|| Outcome::fail(&format!("{a} needs a value")))?;
+        match a.as_str() {
+            "--out" => out = Some(PathBuf::from(v)),
+            "--spectrum" => spec = Some(v),
+            "--request" => req = Some(v),
+            "--tol" => tol = Some(number(&a, v)?),
+            "--unit" => match v.as_str() {
+                "ppm" | "mda" => ppm = v == "ppm",
+                _ => return Err(Outcome::fail("--unit is ppm or mda")),
+            },
+            _ if set(&mut r, &a, v)? => {}
+            _ => return Err(Outcome::fail(&format!("unknown option {a}"))),
         }
     }
     if let Some(p) = req {

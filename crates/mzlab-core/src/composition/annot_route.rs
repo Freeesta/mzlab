@@ -2,8 +2,8 @@
 //! the app and `mzlab-cli ms2 annotate` because all three call `run`. Errors are the engine's `Error` (a key and parameters), never a text.
 
 use crate::composition::annot::{
-    annotate, is_known_loss, mass_of_formula, minus, nearest_known, parse_limits, read_ion, Opts,
-    Parity, Peak, Status,
+    annotate, is_known_loss, mass_of_formula, minus, nearest_known, parse_limits, read_ion, Cand,
+    Ion, Opts, Parity, Peak, Status,
 };
 use crate::elements::{fmt, Formula};
 use crate::error::{Error, Result};
@@ -207,6 +207,147 @@ fn reference(
     }
 }
 
+fn tf(b: bool) -> &'static str {
+    if b {
+        "true"
+    } else {
+        "false"
+    }
+}
+
+/// What the writers of the answer share: the reference of the losses and the tolerance.
+struct Ctx {
+    ref_i: Option<usize>,
+    ref_mz: f64,
+    ref_f: Option<Formula>,
+    zz: f64,
+    tol: f64,
+    ppm: bool,
+}
+
+fn write_precursor(j: &mut Out, ion: &Ion) {
+    let ee = crate::composition::annot::even_electron(&ion.counts, ion.z).unwrap_or(true);
+    let dbe = crate::composition::annot::twice_dbe(&ion.counts).map(|t| t as f64 / 2.0);
+    j.raw(",\"precursor\":{\"ion\":").str(&ion.text());
+    j.raw(",\"neutral\":").str(&ion.neutral);
+    j.raw(",\"adduct\":").str(&ion.adduct);
+    j.raw(",\"charge\":").int(i64::from(ion.z));
+    j.raw(",\"mz\":").num(round(ion.mz(), 6));
+    j.raw(",\"dbe\":").opt(dbe);
+    j.raw(",\"ee\":").raw(tf(ee)).raw("}");
+}
+
+fn write_ref(j: &mut Out, c: &Ctx) {
+    j.raw(",\"ref\":{\"kind\":").str(if c.ref_i.is_some() {
+        "peak"
+    } else {
+        "precursor"
+    });
+    j.raw(",\"index\":").opt(c.ref_i.map(|i| i as f64));
+    j.raw(",\"mz\":")
+        .num(round(c.ref_mz, 6))
+        .raw(",\"formula\":");
+    match &c.ref_f {
+        Some(f) => j.str(&fmt(f)),
+        None => j.raw("null"),
+    };
+    j.raw("}");
+}
+
+fn write_settings(j: &mut Out, r: &Request, o: &Opts) {
+    j.raw(",\"settings\":{\"tol\":").num(o.tol);
+    j.raw(",\"unit\":").str(if o.ppm { "ppm" } else { "mda" });
+    j.raw(",\"dbe\":").floats(&[o.dbe.0, o.dbe.1]);
+    j.raw(",\"ee\":").str(match o.parity {
+        Parity::All => "all",
+        Parity::Even => "even",
+        Parity::Odd => "odd",
+    });
+    j.raw(",\"sn\":")
+        .num(o.sn)
+        .raw(",\"minrel\":")
+        .num(o.minrel);
+    j.raw(",\"max\":").int(o.max as i64);
+    j.raw(",\"elements\":").str(&r.elements).raw("}");
+}
+
+fn write_counts(j: &mut Out, peaks: &[Peak]) {
+    let n = |s: Status| peaks.iter().filter(|p| p.status == s).count() as i64;
+    j.raw(",\"counts\":{\"peaks\":").int(peaks.len() as i64);
+    j.raw(",\"noise\":").int(n(Status::Noise));
+    j.raw(",\"assigned\":").int(n(Status::Ok));
+    j.raw(",\"unassigned\":")
+        .int(n(Status::Unassigned))
+        .raw("}");
+}
+
+/// One candidate with its loss against the reference (`delta` is None for a peak at or above it: no loss).
+fn write_cand(j: &mut Out, c: &Cand, delta: Option<f64>, ctx: &Ctx) {
+    j.raw("{\"formula\":").str(&fmt(&c.counts));
+    j.raw(",\"mz\":").num(round(c.mz, 6));
+    j.raw(",\"err_ppm\":").num(round(c.err_ppm, 3));
+    j.raw(",\"err_mda\":").num(round(c.err_mda, 4));
+    j.raw(",\"dbe\":")
+        .opt(c.dbe)
+        .raw(",\"ee\":")
+        .raw(tf(c.ee))
+        .raw(",\"loss\":");
+    let loss = ctx
+        .ref_f
+        .as_ref()
+        .filter(|_| delta.is_some())
+        .and_then(|rf| minus(rf, &c.counts));
+    match loss.filter(|l| !l.is_empty()) {
+        Some(l) => {
+            let m = mass_of_formula(&l);
+            let radical = crate::composition::annot::twice_dbe(&l).is_some_and(|t| t % 2 != 0);
+            j.raw("{\"formula\":")
+                .str(&fmt(&l))
+                .raw(",\"mass\":")
+                .num(round(m, 5));
+            j.raw(",\"err_mda\":")
+                .num(round((delta.unwrap_or(0.0) - m) * 1e3, 4));
+            j.raw(",\"known\":").raw(tf(is_known_loss(&l)));
+            j.raw(",\"radical\":").raw(tf(radical)).raw("}");
+        }
+        None => {
+            j.raw("null");
+        }
+    }
+    j.raw("}");
+}
+
+fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
+    j.raw("{\"i\":")
+        .int(i as i64)
+        .raw(",\"mz\":")
+        .num(p.mz)
+        .raw(",\"y\":")
+        .num(p.y);
+    j.raw(",\"status\":")
+        .str(status(p.status))
+        .raw(",\"truncated\":")
+        .raw(tf(p.truncated));
+    let below = ctx.ref_i != Some(i) && ctx.ref_mz - p.mz > tol_da(ctx.tol, ctx.ppm, ctx.ref_mz);
+    let delta = below.then(|| (ctx.ref_mz - p.mz) * ctx.zz);
+    j.raw(",\"delta\":")
+        .opt(delta.map(|d| round(d, 5)))
+        .raw(",\"hint\":");
+    let hint = delta
+        .filter(|_| p.status != Status::Noise && p.cands.is_empty())
+        .and_then(|d| nearest_known(d, tol_da(ctx.tol, ctx.ppm, p.mz) * ctx.zz));
+    match hint {
+        Some(h) => j.str(&h),
+        None => j.raw("null"),
+    };
+    j.raw(",\"cands\":[");
+    for (k, c) in p.cands.iter().enumerate() {
+        j.raw(if k > 0 { "," } else { "" });
+        write_cand(j, c, delta, ctx);
+    }
+    j.raw("]}");
+}
+
 /// The `ms2-annot/1` document of a request.
 pub fn run(r: &Request) -> Result<String> {
     if r.peaks.len() > MAX_PEAKS || r.max > 20 || r.sn < 0.0 || r.minrel < 0.0 || r.dbe.0 > r.dbe.1
@@ -220,155 +361,40 @@ pub fn run(r: &Request) -> Result<String> {
     if tol <= 0.0 {
         return Err(bad());
     }
+    let limits = parse_limits(&r.elements)?;
     let o = Opts {
         tol,
         ppm,
         dbe: r.dbe,
         parity: r.parity,
-        limits: parse_limits(&r.elements)?,
+        limits,
         sn: r.sn,
         minrel: r.minrel,
         max: r.max.max(1),
     };
     let peaks = annotate(&ion, &r.peaks, &o);
-    let ion_mz = ion.mz();
-    let (ref_i, ref_mz, ref_f) = reference(r, &peaks, ion_mz, &ion.counts)?;
-    let zz = f64::from(ion.z.abs());
-    let n = |s: Status| peaks.iter().filter(|p| p.status == s).count() as i64;
+    let (ref_i, ref_mz, ref_f) = reference(r, &peaks, ion.mz(), &ion.counts)?;
+    let ctx = Ctx {
+        ref_i,
+        ref_mz,
+        ref_f,
+        zz: f64::from(ion.z.abs()),
+        tol,
+        ppm,
+    };
     let mut j = Out::default();
     j.raw("{\"schema\":\"ms2-annot/1\",\"tag\":")
         .raw(&r.tag)
         .raw(",\"key\":")
         .str(&key(r, &o));
-    j.raw(",\"precursor\":{\"ion\":")
-        .str(&ion.text())
-        .raw(",\"neutral\":")
-        .str(&ion.neutral);
-    j.raw(",\"adduct\":")
-        .str(&ion.adduct)
-        .raw(",\"charge\":")
-        .int(i64::from(ion.z));
-    j.raw(",\"mz\":")
-        .num(round(ion_mz, 6))
-        .raw(",\"dbe\":")
-        .opt(crate::composition::annot::twice_dbe(&ion.counts).map(|t| t as f64 / 2.0));
-    j.raw(",\"ee\":")
-        .raw(
-            if crate::composition::annot::even_electron(&ion.counts, ion.z).unwrap_or(true) {
-                "true"
-            } else {
-                "false"
-            },
-        )
-        .raw("}");
-    j.raw(",\"ref\":{\"kind\":")
-        .str(if ref_i.is_some() { "peak" } else { "precursor" })
-        .raw(",\"index\":")
-        .opt(ref_i.map(|i| i as f64));
-    j.raw(",\"mz\":").num(round(ref_mz, 6)).raw(",\"formula\":");
-    match &ref_f {
-        Some(f) => j.str(&fmt(f)),
-        None => j.raw("null"),
-    };
-    j.raw("},\"settings\":{\"tol\":")
-        .num(tol)
-        .raw(",\"unit\":")
-        .str(if ppm { "ppm" } else { "mda" });
-    j.raw(",\"dbe\":")
-        .floats(&[o.dbe.0, o.dbe.1])
-        .raw(",\"ee\":")
-        .str(match o.parity {
-            Parity::All => "all",
-            Parity::Even => "even",
-            Parity::Odd => "odd",
-        });
-    j.raw(",\"sn\":")
-        .num(o.sn)
-        .raw(",\"minrel\":")
-        .num(o.minrel)
-        .raw(",\"max\":")
-        .int(o.max as i64)
-        .raw(",\"elements\":")
-        .str(&r.elements)
-        .raw("}");
-    j.raw(",\"counts\":{\"peaks\":")
-        .int(peaks.len() as i64)
-        .raw(",\"noise\":")
-        .int(n(Status::Noise))
-        .raw(",\"assigned\":")
-        .int(n(Status::Ok));
-    j.raw(",\"unassigned\":")
-        .int(n(Status::Unassigned))
-        .raw("},\"peaks\":[");
+    write_precursor(&mut j, &ion);
+    write_ref(&mut j, &ctx);
+    write_settings(&mut j, r, &o);
+    write_counts(&mut j, &peaks);
+    j.raw(",\"peaks\":[");
     for (i, p) in peaks.iter().enumerate() {
-        j.raw(if i > 0 { "," } else { "" })
-            .raw("{\"i\":")
-            .int(i as i64)
-            .raw(",\"mz\":")
-            .num(p.mz)
-            .raw(",\"y\":")
-            .num(p.y);
-        j.raw(",\"status\":")
-            .str(status(p.status))
-            .raw(",\"truncated\":")
-            .raw(if p.truncated { "true" } else { "false" });
-        let below = ref_i != Some(i) && ref_mz - p.mz > tol_da(tol, ppm, ref_mz);
-        let delta = below.then(|| (ref_mz - p.mz) * zz);
-        j.raw(",\"delta\":")
-            .opt(delta.map(|d| round(d, 5)))
-            .raw(",\"hint\":");
-        match delta
-            .filter(|_| p.status != Status::Noise && p.cands.is_empty())
-            .and_then(|d| nearest_known(d, tol_da(tol, ppm, p.mz) * zz))
-        {
-            Some(h) => j.str(&h),
-            None => j.raw("null"),
-        };
-        j.raw(",\"cands\":[");
-        for (k, c) in p.cands.iter().enumerate() {
-            j.raw(if k > 0 { "," } else { "" })
-                .raw("{\"formula\":")
-                .str(&fmt(&c.counts))
-                .raw(",\"mz\":")
-                .num(round(c.mz, 6));
-            j.raw(",\"err_ppm\":")
-                .num(round(c.err_ppm, 3))
-                .raw(",\"err_mda\":")
-                .num(round(c.err_mda, 4))
-                .raw(",\"dbe\":")
-                .opt(c.dbe);
-            j.raw(",\"ee\":")
-                .raw(if c.ee { "true" } else { "false" })
-                .raw(",\"loss\":");
-            let loss = ref_f
-                .as_ref()
-                .filter(|_| delta.is_some())
-                .and_then(|rf| minus(rf, &c.counts))
-                .filter(|l| !l.is_empty());
-            match loss {
-                Some(l) => {
-                    let m = mass_of_formula(&l);
-                    let radical =
-                        crate::composition::annot::twice_dbe(&l).is_some_and(|t| t % 2 != 0);
-                    j.raw("{\"formula\":")
-                        .str(&fmt(&l))
-                        .raw(",\"mass\":")
-                        .num(round(m, 5))
-                        .raw(",\"err_mda\":")
-                        .num(round((delta.unwrap_or(0.0) - m) * 1e3, 4));
-                    j.raw(",\"known\":")
-                        .raw(if is_known_loss(&l) { "true" } else { "false" })
-                        .raw(",\"radical\":")
-                        .raw(if radical { "true" } else { "false" })
-                        .raw("}");
-                }
-                None => {
-                    j.raw("null");
-                }
-            }
-            j.raw("}");
-        }
-        j.raw("]}");
+        j.raw(if i > 0 { "," } else { "" });
+        write_peak(&mut j, i, p, &ctx);
     }
     j.raw("]}");
     Ok(j.0)
