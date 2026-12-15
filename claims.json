@@ -80,18 +80,6 @@
     ],
     "seen": 1797350290
   },
-  "LANG-TOLERANCE": {
-    "branch": "claude/lang-tolerance",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797353387,
-    "expires": 1797360587,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_lang_parti.py"
-    ],
-    "seen": 1797353387
-  },
   "RUST-IMAGE-META": {
     "branch": "claude/rust-image-meta",
     "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
