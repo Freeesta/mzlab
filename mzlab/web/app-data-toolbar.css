@@ -14,20 +14,18 @@
 #fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 5px,transparent 5.5px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
-/* first paint, before toolbar-groups.js adds .adaptive: same one-row geometry, so the bar does not shrink from several rows to one when the script folds the Add buttons into the + menu */
-#tools:has(>#g-add:not(.adaptive):not([hidden])){flex-wrap:nowrap;column-gap:4px}
-#tools>#g-add:not(.adaptive){flex:1 1 36rem;min-width:46px;flex-wrap:nowrap;overflow:hidden;visibility:hidden;animation:add-show 0s 3s forwards}   /* hidden, not removed: the script then adds the icons and may fold the buttons, and a hidden node cannot shift; the animation shows them if the script never runs */
-@keyframes add-show{to{visibility:visible}}
-@container tools (width < 800px){
- #tools>#g-add:not(.adaptive){flex-basis:0}
- #tools>#g-add:not(.adaptive):not([hidden])~.sp{flex:none;width:0}
-}
 #tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
 #tools>#g-add.adaptive button{display:inline-block;text-align:center;flex:none;padding-inline:5px;min-width:var(--target);white-space:nowrap}
 #tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
-#tools>#g-add .pl{display:inline-block;position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
+#tools>#g-add .pl{position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
 #tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
+/* first paint, before toolbar-groups.js measures the labels: fold them into the + menu where they do not fit (the width the script folds at, English labels) */
+#tools>#g-add.adaptive:not(.set):where(:not(.deck)) #np-add-panel{display:none}
+@container tools (width < 912px){
+ #tools>#g-add.adaptive:not(.set) button:not(#np-add-panel){display:none}
+ #tools>#g-add.adaptive:not(.set) #np-add-panel{display:inline-block}
+}
 @media(pointer:coarse){#tools>#g-add.adaptive{--target:44px}html:not(.phone) header #stbar{min-width:172px}}
 @container tools (width < 800px){
  #tools>#g-add.adaptive{flex-basis:0}

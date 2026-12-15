@@ -44,6 +44,14 @@ pub const RELEASES: &str = "https://github.com/Freeesta/mzlab/actions/workflows/
 pub const CHECK: &str = "check.json";
 /// Files that belong to the native part: they come with the binary and are never downloaded.
 const NATIVE: [&str; 3] = ["static/rust-worker.js", "static/desktop-shim.js", "sw.js"];
+/// The site's engine and reader modules: the binary has no page for them (`desktop.yml` builds with `wasm-lib` only) because the native engine
+/// answers in their place (`tests/test_app_wasm_guard.py`). An update neither downloads, copies nor keeps them; `static/wasm-lib/` stays.
+const SITE_MODULES: [&str; 3] = ["static/wasm/", "static/wasm-feat/", "static/wasm-lettori/"];
+
+/// A file the app never reads: native part or site module.
+fn replaced_by_native(rel: &str) -> bool {
+    NATIVE.contains(&rel) || SITE_MODULES.iter().any(|d| rel.starts_with(d))
+}
 
 const CSP_EXTRA: &str = " mzlab: http://mzlab.localhost ipc: http://ipc.localhost";
 const APP_CSS: &str = "<link rel=\"stylesheet\" href=\"static/app.css\">";
@@ -249,7 +257,7 @@ pub fn diff(local: &Manifest, remote: &Manifest) -> Vec<String> {
     remote
         .files
         .iter()
-        .filter(|(rel, _)| !NATIVE.contains(&rel.as_str()) && rel.as_str() != MANIFEST)
+        .filter(|(rel, _)| !replaced_by_native(rel) && rel.as_str() != MANIFEST)
         .filter(|(rel, e)| local.files.get(*rel).is_none_or(|l| l.sha256 != e.sha256))
         .map(|(rel, _)| rel.clone())
         .collect()
@@ -467,7 +475,8 @@ fn prune(root: &Path, remote: &Manifest) -> Result<(), UpdateError> {
     let mut names = Vec::new();
     walk(root, root, &mut names).map_err(UpdateError::io)?;
     for n in names {
-        if n != CHECK && n != MANIFEST && !remote.files.contains_key(&n) {
+        if n != CHECK && n != MANIFEST && (!remote.files.contains_key(&n) || replaced_by_native(&n))
+        {
             fs::remove_file(root.join(&n)).map_err(UpdateError::io)?;
         }
     }

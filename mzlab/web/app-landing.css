@@ -56,6 +56,9 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @media (prefers-reduced-motion:no-preference){:root:not([data-a11y-reduce]) .empty-leaf:not(.rest) .leaf{animation:leaf-fall 9s ease-in-out 1 forwards}}
 @media (prefers-reduced-motion:no-preference){:root:not([data-a11y-reduce]) #fl-hint:not(.rest):not([data-leaf-live]) .leaf{opacity:0;animation:none}:root:not([data-a11y-reduce]) #fl-hint[data-leaf-live] .leaf{animation:none}}
 [hidden] .empty-leaf .leaf,.empty-leaf[hidden] .leaf{animation-play-state:paused}
+/* still page: the leaf of index.html rests with its shadow (leaf-wind.js draws the same shadow once it takes over), so the first drawing does not change */
+@media (prefers-reduced-motion:reduce){#fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}}
+:root[data-a11y-reduce] #fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}
 @keyframes leaf-fall{0%{opacity:0;transform:translate(-30px,-72px) rotate(18deg)}12%{opacity:1}28%{transform:translate(30px,-50px) rotate(-20deg)}52%{transform:translate(-26px,-28px) rotate(16deg)}74%{opacity:1;transform:translate(20px,-10px) rotate(-11deg)}100%{opacity:1;transform:translate(0,0) rotate(0deg)}}
 
 /* × of a file row: shown on hover and focus, always on touch; the row keeps its height */

@@ -1,5 +1,5 @@
 // @ts-strict
-import { ensureRoom } from "./archivio.js";
+import { ensureRoom, removeHeld } from "./archivio.js";
 // A profile mzML already in the archive -> a copy with one point per peak (rust-worker.js, case "mzml2cen"; the algorithm is crates/mzlab-core/src/centroids/). The copy is written to a file of OPFS
 // (mzlab/conv/) and returned as a File; the page then loads it like any file. `onProgress({ scans, scansTotal, written })`, `signal` (AbortSignal) cancels it: the worker is busy in one long call, so cancelling
 // asks the bridge to stop it and start a new one (h.abort). Resolves with the File, or null when the file has no profile spectrum. Rejects with { cancelled: true } or an Error whose `json` is { error, error_key, params }.
@@ -18,7 +18,8 @@ export function makeConvertCentroids(h) {
     const dest = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mzML`;
     const onAbort = () => { const w = h.current(); if (w) h.abort(w, dest); };
     if (signal) signal.addEventListener("abort", onAbort, { once: true });
-    const drop = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle("mzlab")).then(d => d.getDirectoryHandle("conv")).then(d => d.removeEntry(dest)).catch(() => {});
+    // the stopped worker may still hold the file for a moment: removeHeld tries again
+    const drop = () => removeHeld("conv", dest).catch(() => {});
     const r = await h.rpc({ op: "mzml2cen", name: h.base(name), dest }, onProgress);
     if (signal) signal.removeEventListener("abort", onAbort);
     if (r.cancelled || signal && signal.aborted) { drop(); throw cancelled(); }
