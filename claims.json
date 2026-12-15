@@ -148,5 +148,17 @@
       "tests/test_peso_avvio.py"
     ],
     "seen": 1797339858
+  },
+  "UI-FIGURE-LEGEND": {
+    "branch": "codex/ui-figure-legend",
+    "created": 1797343007,
+    "expires": 1797357407,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/figure-preview.js",
+      "tests_e2e/e2e_figure_preview.py"
+    ],
+    "seen": 1797343007
   }
 }
