@@ -47,6 +47,7 @@
   },
   "FIGURE-SVG-CORE": {
     "branch": "codex/figure-svg-core",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797345305,
     "expires": 1797359705,
     "lease": 14400,
