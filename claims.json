@@ -122,6 +122,19 @@
     ],
     "seen": 1797359209
   },
+  "UI-OPENING-TOUCH": {
+    "branch": "codex/ui-opening-touch",
+    "created": 1797359892,
+    "expires": 1797388692,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_impaginazione.py",
+      "tests_e2e/e2e_manint_layout.py",
+      "tests_e2e/e2e_tocco.py"
+    ],
+    "seen": 1797359892
+  },
   "UI-SPECTRUM-RESET": {
     "branch": "codex/ui-spectrum-reset",
     "checkout": "26138580c86e4dcb807ab4983931b165",
