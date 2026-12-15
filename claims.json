@@ -132,6 +132,18 @@
     ],
     "seen": 1797361438
   },
+  "UI-AVERAGE-PALETTE": {
+    "branch": "codex/ui-average-palette",
+    "created": 1797361682,
+    "expires": 1797390482,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ],
+    "seen": 1797361682
+  },
   "WASM-SEARCH-CALC-CDYLIB": {
     "branch": "claude/search-wasm-split",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
