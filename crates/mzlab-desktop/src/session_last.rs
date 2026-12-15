@@ -91,6 +91,15 @@ pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Pat
 }
 
 impl crate::engine::State {
+    /// `lr_clear` on the store: a cold start (`keep: true`) first keeps the run's files as the last session, then the store is cleared as asked.
+    pub(crate) fn clear_store(&self, p: &serde_json::Value) -> mzlab_core::Result<()> {
+        let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        if p["keep"].as_bool() == Some(true) {
+            self.keep_last_session(&mut st);
+        }
+        st.clear_scope(p)
+    }
+
     /// At a cold start (before the store is cleared): the files of the run that ends become the last session. Failures are not worth an error.
     pub(crate) fn keep_last_session(&self, st: &mut crate::store::Store) {
         let (Ok(dir), Ok(own)) = (st.data_dir(), st.own_dir()) else {
