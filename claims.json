@@ -134,6 +134,19 @@
     ],
     "seen": 1797349276
   },
+  "RUN-REPORT-FILES-SCHEMA": {
+    "branch": "claude/run-report-files-schema",
+    "created": 1797350938,
+    "expires": 1797365338,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/schemi/flowrun-1.json",
+      "docs/schemi/run-report-2.json",
+      "tests/test_run_report_schema.py"
+    ],
+    "seen": 1797350938
+  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
