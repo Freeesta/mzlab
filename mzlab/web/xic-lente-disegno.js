@@ -50,7 +50,7 @@ const XICPIECES = (() => {
     return tx;
   }
   /** The measured trace over `pw` pixel columns, a 1 px line under the current globalAlpha; returns the points drawn.
-   * @param {CanvasRenderingContext2D} g @param {{ rt: number[], y: number[] }} t @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} base @param {number} pw @param {string} color @param {number[]} [dash] */
+   * @param {CanvasRenderingContext2D} g @param {{ rt: number[], y: number[] }} t @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} _base @param {number} pw @param {string} color @param {number[]} [dash] */
   function trace(g, t, X, Y, _base, pw, color, dash) {
     const idx = columns(t, Math.max(2, Math.round(pw)));
     g.strokeStyle = color; g.lineWidth = 1; g.lineJoin = "round"; if (dash) g.setLineDash(dash); g.beginPath();
