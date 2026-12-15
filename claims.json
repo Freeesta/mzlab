@@ -62,20 +62,6 @@
     ],
     "seen": 1797371896
   },
-  "DRAW-VARIABLE-SELECT": {
-    "branch": "codex/draw-variable-select",
-    "checkout": "8cd1a9802ef449829ffce2a9016b1c67",
-    "created": 1797373884,
-    "expires": 1797402684,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/disegno-parziali.js",
-      "mzlab/web/disegno-variabile.js",
-      "tests_e2e/e2e_variable_bond.py"
-    ],
-    "seen": 1797373884
-  },
   "LIB-CANDIDATES-COSINE": {
     "branch": "claude/lib-candidates-cosine",
     "checkout": "f0bdf8cb1d664c5882df67c91d378494",
