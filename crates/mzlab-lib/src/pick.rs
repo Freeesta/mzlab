@@ -75,6 +75,11 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
     Ok(list
         .iter()
         .filter_map(|p| {
+            // only -1, 0 and 1 are polarities of the schema
+            let polarity = p.get("polarity").and_then(Value::as_i64).unwrap_or(0);
+            if !(-1..=1).contains(&polarity) {
+                return None;
+            }
             Some(Pkg {
                 id: p.get("id")?.as_str()?.to_string(),
                 name: p
@@ -82,7 +87,7 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_string(),
-                polarity: p.get("polarity").and_then(Value::as_i64).unwrap_or(0),
+                polarity,
                 size: p.get("size").and_then(Value::as_u64).unwrap_or(0),
             })
         })
