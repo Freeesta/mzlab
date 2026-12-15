@@ -172,22 +172,26 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 
 /// The body of `roles`: the names (words, `--names FILE` or stdin) and `candidates` with the flag.
 pub(crate) fn roles_args(args: Vec<String>) -> Result<String, String> {
-    let (mut src, mut cand, mut given) = ("-".to_string(), false, Vec::new());
+    let (mut src, mut cand, mut given) = (None::<String>, false, Vec::new());
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--names" => src = it.next().ok_or("--names needs a file")?,
+            "--names" => src = Some(it.next().ok_or("--names needs a file")?),
             "--candidates" => cand = true,
             "--json" => {}
             o if !o.starts_with('-') => given.push(o.to_string()),
             o => return Err(format!("unknown option {o}")),
         }
     }
-    if !given.is_empty() && src != "-" {
+    if !given.is_empty() && src.is_some() {
         return Err("--names and NAME words do not go together".into());
     }
+    // no implicit standard input: a server that reads requests there would wait for them
+    if given.is_empty() && src.is_none() {
+        return Err("give NAME words or --names FILE|-".into());
+    }
     let names = if given.is_empty() {
-        crate::argv::names(&src)?
+        crate::argv::names(src.as_deref().unwrap_or("-"))?
     } else {
         given
     };

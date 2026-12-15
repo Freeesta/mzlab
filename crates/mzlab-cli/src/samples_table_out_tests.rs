@@ -80,6 +80,12 @@ fn roles_gives_the_bytes_of_the_engine_route_and_candidates_are_opt_in() {
     let body = r#"{"names":["Bianco solvente_1.mzML","pooled QC 2"],"candidates":false}"#;
     let core = mzlab_core::samples::route_app("role_suggest", body).unwrap();
     assert_eq!((code, String::from_utf8(out).unwrap()), (0, core + "\n"));
+    // NAME words and `--names` (even `-`) are alternatives, never mixed
+    let (code, _, _) = run(&["sample", "roles", "--names", "-", "blank_1"]);
+    assert_eq!(code, 2);
+    // no source at all is an error, never a read of the standard input
+    let (code, _, _) = run(&["sample", "roles"]);
+    assert_eq!(code, 2);
     let (_, off, _) = run(&["sample", "roles", "空白样_01"]);
     let (_, on, _) = run(&["sample", "roles", "空白样_01", "--candidates"]);
     assert!(String::from_utf8(off)

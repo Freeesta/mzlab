@@ -291,6 +291,7 @@ const NO_FILE: &[&str] = &[
     "ion elements",
     "flow recipe",
     "sample vars",
+    "sample roles",
     "sample group",
     "sample table",
     "llm tools",
