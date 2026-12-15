@@ -186,6 +186,7 @@
   },
   "TSC-LENS-JSDOC": {
     "branch": "claude/tsc-fix",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797343376,
     "expires": 1797357776,
     "lease": 14400,
