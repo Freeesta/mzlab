@@ -56,6 +56,11 @@ try:
                 assert r["version"] == "mzlab-chem/1" and r["atoms"] == n and r["method"] == "GFN2-xTB" and r["conv"] == [True, True, True], r
                 assert r["s"] <= limit, f"{r['s']:.2f} s > {limit} s"
             step(f"{name} ({n} atoms) in ≤ {limit:.0f} s", timed)
+        def golden():
+            want = (ROOT / "crates/mzlab-chem/tests/data/reactivity_cco.json").read_text(encoding="utf-8")
+            got = pg.evaluate("""async () => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default(); return m.reactivity('CCO', ''); }""")
+            assert got == want, "the .wasm reactivity('CCO') differs from the native golden (crates/mzlab-chem/tests/data/reactivity_cco.json)"
+        step("the .wasm answer for ethanol is the native golden, byte for byte", golden)
         def bad():
             k = pg.evaluate("""async () => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default();
               try { m.reactivity('C1CC', ''); return ''; } catch (e) { return JSON.parse(e).error_key; } }""")
