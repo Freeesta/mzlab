@@ -12,6 +12,7 @@ fn full() -> SpectrumExtra {
         iso_half: None,
         tic: Some(1e300),
         declustering: Some(-20.0),
+        product: Some(147.25),
         params: vec![
             ("a \"q\"\né".into(), String::new()),
             ("b".into(), "1".into()),

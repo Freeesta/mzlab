@@ -91,6 +91,7 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.iso_half);
     o.number(e.tic);
     o.number(e.declustering);
+    o.number(e.product);
     o.texts(&e.params);
     #[cfg(feature = "precursori")]
     {
@@ -200,6 +201,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         iso_half: i.number()?,
         tic: i.number()?,
         declustering: i.number()?,
+        product: i.number()?,
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;

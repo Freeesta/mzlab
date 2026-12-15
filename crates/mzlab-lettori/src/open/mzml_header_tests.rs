@@ -43,3 +43,9 @@ fn the_product_window_is_its_own_field_not_a_user_param() {
     assert!(e.params.iter().any(|(_, v)| v == "0.4"));
     assert_eq!(super::extra_di(b"<spectrum/>").product, None);
 }
+
+#[test]
+fn a_padded_product_target_is_still_read() {
+    let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value=" 147.25 "/></isolationWindow></product></productList></spectrum>"#;
+    assert_eq!(super::extra_di(spectrum).product, Some(147.25));
+}
