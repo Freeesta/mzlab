@@ -142,6 +142,8 @@ I18N.add("en", {
   "int.cmp.text": "Area before {before}, after {after} ({d}) {u}. The dotted line is the baseline before.",
   "int.cmp.apply": "Apply",
   "int.cmp.cancel": "Cancel",
+  "int.cmp.fail": "Could not record the edit; try Apply again",
+  "int.cmp.open": "Apply or cancel the open edit first",
   "int.restore.menu": "Restore auto",
   "int.restore.tip": "Put the automatic peak back, as first integrated",
   "int.restore.unavailable": "This peak has no automatic original",

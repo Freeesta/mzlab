@@ -74,6 +74,7 @@ function button(/** @type {Bag} */ p) {
     if (p._cmp && (ev.key === "Enter" || ev.key === "Escape") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); ev.stopPropagation(); if (ev.key === "Enter") W.INTCMP.apply(p); else W.INTCMP.cancel(p); return; }
     if (it.snap && (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey))) { ev.preventDefault(); ev.stopPropagation(); menu(p, n); return; }
     if (it.snap && (ev.key === "s" || ev.key === "S") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (p._cmp) { ev.preventDefault(); ev.stopPropagation(); p.el.querySelector(".icmp-ok")?.focus(); return; }   // a mode change waits for Apply or Cancel of the open edit
       ev.preventDefault(); ev.stopPropagation(); setActive(p); n._snap = intSnap(p);
       setMode(p, n, SNAPS[(SNAPS.indexOf(it.snap[n._e]) + 1) % 3], null); draw(p); done(); return;
     }
@@ -97,7 +98,7 @@ function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
   for (const q of SNAPS) {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitemradio"); b.dataset.m = q; b.textContent = I18N.t(`int.snap.${q}`);
     b.setAttribute("aria-checked", String(it.snap[n._e] === q)); b.tabIndex = -1;
-    b.addEventListener("click", () => { n._snap = intSnap(p); setMode(p, n, q, null); draw(p); if (!own(p, n) && intSnap(p) !== n._snap) pushIh(p, n._snap); uiSave(); close(); });
+    b.addEventListener("click", () => { if (p._cmp) { close(); p.el.querySelector(".icmp-ok")?.focus(); return; } n._snap = intSnap(p); setMode(p, n, q, null); draw(p); if (intSnap(p) !== n._snap) pushIh(p, n._snap); uiSave(); close(); });
     m.appendChild(b);
   }
   m.addEventListener("keydown", ev => {

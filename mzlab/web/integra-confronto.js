@@ -24,16 +24,17 @@ export function begin(p, it, snap) {
   const prior = {}; for (const k of KEYS) if (it[k] !== undefined) prior[k] = JSON.parse(JSON.stringify(it[k]));
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key), q = { ...it };
   const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
-  p._cmp = { id: it.id, prior, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
+  p._cmp = { id: it.id, ref: it, prior, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
   return true;
 }
 
-const find = p => p._cmp && p.ints.find(i => i.id === p._cmp.id);
+const find = p => p._cmp && p.ints.find(i => i === p._cmp.ref);   // Undo or Restore replacing the record ends the comparison
 function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
 
 /** Esc / Cancel: the window and baseline as they were; no undo entry. */
 export function cancel(p) {
   const it = find(p); if (!it) return close(p);
+  if (intClash(p, it.key, p._cmp.prior.a, p._cmp.prior.b, it)) { nearMsg(T("int.clash")); return; }   // a neighbour took the freed interval
   for (const k of KEYS) delete it[k];
   Object.assign(it, p._cmp.prior); it.st = E.seq++; close(p);
   uiSave();
@@ -43,14 +44,15 @@ export function cancel(p) {
 export async function apply(p) {
   const c = p._cmp, it = find(p); if (!c || !it) return close(p);
   if (c.busy || live(p, it) == null) return;                    // the engine's area is not there yet, or Apply is running
-  c.busy = true; const draft = { ...it, area: live(p, it) };
+  c.busy = true;
+  try { await loadScript("m:integra-originale.js"); } catch (_) { c.busy = false; nearMsg(T("int.cmp.fail")); return; }   // stays pending: Apply can be tried again
+  if (p._cmp !== c || find(p) !== it) return;                   // cancelled or replaced while the module loaded
+  const draft = { ...it, area: live(p, it) };
   pushIh(p, c.snap);
   try {
-    await loadScript("m:integra-originale.js");
     const rec = G.INTORIGINAL.commitEdit(c.hist ? { ...it, peakHistory: c.hist } : { ...it, ...c.prior }, draft, src(it), { gesture: "handle" });
     it.peakHistory = rec.peakHistory; for (const k of ["auto", "click", "gate", "sn"]) delete it[k];
   } catch (_) { /* a record without a portable history is still edited, just not tracked */ }
-  if (p._cmp !== c) return;                                     // cancelled while the module loaded
   close(p); uiSave();
   G.MANINT?.sync();
 }
@@ -85,10 +87,11 @@ export function sync(p) {
 
 /** «Restore auto»: the engine's automatic record back in place, one undo step. */
 export async function restore(p, it) {
+  if (p._cmp) { nearMsg(T("int.cmp.open")); return false; }     // settle the open edit first
   await loadScript("m:integra-originale.js");
   const snap = intSnap(p), r = G.INTORIGINAL.restoreAuto(p, it, src(it), intClash, { gesture: "restore" });
   if (r.status !== "ok") { nearMsg(T({ stale: "int.restore.stale", clash: "int.restore.clash" }[r.status] || "int.restore.unavailable")); return false; }
-  if (p._cmp?.id === it.id) p._cmp = null;
+  p._cmpEpoch = (p._cmpEpoch || 0) + 1;                          // a move still waiting for the engine is dropped
   pushIh(p, snap); p.ints[p.ints.indexOf(it)] = r.record; p.isel = r.record.id; draw(p); uiSave(); G.MANINT?.sync();
   return true;
 }
