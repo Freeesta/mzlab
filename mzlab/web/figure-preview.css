@@ -23,11 +23,15 @@ dialog.figure-preview {
 .figure-preview .figure-advanced small:not(:empty) {margin-inline-start:12px; color:var(--accent); font-size:inherit; font-weight:500}
 .figure-preview .figure-fields {padding:0 0 10px}
 .figure-preview .figure-fields:empty {display:none}
-.figure-preview label {display:flex; align-items:center; gap:7px; min-height:36px}
+.figure-preview label {display:flex; align-items:center; gap:7px; min-height:36px; max-width:100%}
 .figure-preview input {margin:0; width:17px; height:17px; accent-color:var(--accent)}
-.figure-preview :is(select,button) {
+.figure-preview :is(select,button,textarea) {
   color:inherit; font:inherit; background:var(--panel); border:1px solid var(--line);
   padding:0 12px; border-radius:var(--r-ctl); min-height:36px;
+}
+.figure-preview textarea {
+  box-sizing:border-box; width:24rem; max-width:100%; min-width:0; flex:1 1 auto;
+  resize:vertical; overflow-wrap:anywhere; padding:6px 10px;
 }
 .figure-preview footer {justify-content:flex-end; gap:10px; border-top:1px solid var(--line)}
 .figure-preview button[type=button] {background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
@@ -36,5 +40,5 @@ dialog.figure-preview {
 .figure-preview .figure-paper:focus-visible {outline-offset:-3px}
 @media (pointer:coarse) {
   .figure-preview :is(label,button,select), .figure-preview .figure-advanced summary {min-height:44px}
-  .figure-preview select {font-size:16px}
+  .figure-preview :is(select,textarea) {font-size:16px}
 }

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scaninfo/1",
+  "title": "scaninfo/1: header metadata parameters of one mass spectrum, `mzlab-cli spectrum header` and `/api/scaninfo`",
+  "description": "Every scalar scan attribute plus the full header cvParam/userParam list returned by `mzlab_core::scaninfo::scaninfo` via `Reader::scan_header` on vendor readers or `<spectrum>` header XML on mzML, without decoding peak arrays.",
+  "type": "object",
+  "required": [
+    "schema",
+    "sid",
+    "no",
+    "filter",
+    "rt",
+    "level",
+    "polarity",
+    "profile",
+    "prec",
+    "iso",
+    "act",
+    "ce",
+    "res",
+    "analyzer",
+    "tic",
+    "key",
+    "pairs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "scaninfo/1"
+    },
+    "sid": {
+      "type": "integer"
+    },
+    "no": {
+      "type": "integer"
+    },
+    "filter": {
+      "type": "string"
+    },
+    "rt": {
+      "type": "number",
+      "description": "Retention time, minutes."
+    },
+    "level": {
+      "type": "integer"
+    },
+    "polarity": {
+      "type": "string",
+      "enum": ["positive", "negative", "?"]
+    },
+    "profile": {
+      "type": "boolean"
+    },
+    "prec": {
+      "type": ["number", "null"]
+    },
+    "iso": {
+      "type": ["array", "null"],
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "act": {
+      "type": ["string", "null"]
+    },
+    "ce": {
+      "type": ["number", "null"]
+    },
+    "res": {
+      "type": ["number", "null"]
+    },
+    "analyzer": {
+      "type": ["string", "null"]
+    },
+    "tic": {
+      "type": "number"
+    },
+    "key": {
+      "type": "string"
+    },
+    "pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "value", "unit"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "value": { "type": "string" },
+          "unit": { "type": "string" }
+        }
+      }
+    }
+  }
+}

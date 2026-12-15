@@ -8,6 +8,7 @@
     windows_subsystem = "windows"
 )]
 
+mod awake_app;
 mod blocking;
 mod menu;
 mod open;

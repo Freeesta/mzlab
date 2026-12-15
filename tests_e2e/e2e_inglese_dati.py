@@ -35,7 +35,7 @@ try:
         step("first view of Data: no Italian", first_view)
         def sidebar():
             for t in ("addloss", "lists"):      # the calculator is the top of Adducts & losses and has no button of its own
-                pg.click(f"#stbar [data-cmd={t}]"); wait_for_js(pg, f"BARRA.curTab === '{t}'"); frames(pg, 2)
+                click_lists(pg) if t == "lists" else pg.click(f"#stbar [data-cmd={t}]"); wait_for_js(pg, f"BARRA.curTab === '{t}'"); frames(pg, 2)
                 it = italian(pg); assert not it, (t, it)
                 if t == "addloss":
                     pg.click("#al-t-losses"); frames(pg, 2); it = italian(pg); assert not it, ("losses", it)
