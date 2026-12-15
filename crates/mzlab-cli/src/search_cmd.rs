@@ -1,4 +1,4 @@
-//! `mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...] [--out PATH]`: the answer of the
+//! `mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--set NAME=VALUE...] [--out PATH]`: the answer of the
 //! search box of the pages (`search/1`, `mzlab_core::search_box::route`), byte for byte what the page and the app give for the same request.
 //! The contaminant lists are the built-in ones of the pages (`contaminanti.json`, compiled in).
 
@@ -11,13 +11,14 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli search: what a typed text is compatible with, as the search box of the pages answers it (JSON).
 
-usage: mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--set NAME=VALUE...] [--out PATH]
 
   TEXT            a number (18, 63.0441), a formula (C6H12O6, C9H8O4-H, C9H8O4 [M-H]-), a jump (m/z 305.1, rt 4.2, 4.2 min), a feature ID
                   (feature 12, #12), a name of the built-in contaminant lists (3 letters at least, with scans=1 or --table) or a calculation:
                   two masses (400.1 400.1023, 305.1 - 261.1), a window (5 ppm 400), R 400 0.01, 10 ng/mL caffeine in nM, dilute 1 mg/mL to
                   10 ng/mL in 1 mL, CF2 series 412.9664, kmd CF2 412.9664
   --table FILE    a feature table, a JSON array of {id, mz, rt} (or {\"features\": [...]}): its features that fit are listed
+  --spectrum FILE a spectrum, JSON {mz: [...], y: [...]}: a number is also looked for among its peaks
   --set res=hr|lr   the resolution of the files; unset: a number with three decimals or more is high resolution, the rest is
   --set scans=1     files with scans are open: the XIC rows are offered (default 0)
   --set pol=+|-     the polarity of the files: the common ions of a formula (default +)
@@ -89,6 +90,18 @@ fn table(path: &str) -> Result<Value, String> {
     }
 }
 
+/// The spectrum of `--spectrum`: an object with the two arrays `mz` and `y`.
+fn spectrum(path: &str) -> Result<Value, String> {
+    let t = crate::emit::text_in(path)?;
+    let v = parse(t.as_bytes()).map_err(|_| format!("--spectrum {path}: not JSON"))?;
+    match (v.get("mz"), v.get("y")) {
+        (Some(Value::Arr(_)), Some(Value::Arr(_))) => Ok(v),
+        _ => Err(format!(
+            "--spectrum {path}: needs {{\"mz\": [...], \"y\": [...]}}"
+        )),
+    }
+}
+
 /// The request of the arguments, the built-in lists included; `Ok(None)` = help.
 pub(crate) fn request(args: Vec<String>) -> Result<Option<(String, Option<PathBuf>)>, String> {
     let (mut pos, mut out, mut o) = (Vec::new(), None, Obj::new());
@@ -99,6 +112,7 @@ pub(crate) fn request(args: Vec<String>) -> Result<Option<(String, Option<PathBu
             "--help" | "-h" => return Ok(None),
             "--json" => {}
             "--table" => o.set("table", table(&next("a path")?)?),
+            "--spectrum" => o.set("spectrum", spectrum(&next("a path")?)?),
             "--out" => out = Some(PathBuf::from(next("a path")?)),
             "--set" => {
                 let kv = next("NAME=VALUE")?;

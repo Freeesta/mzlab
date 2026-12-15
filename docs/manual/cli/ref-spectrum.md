@@ -135,7 +135,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--adduct` | string | adduct, signed shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--spectrum` | path | a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]}; for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export |
+| `--spectrum` | path | JSON {mz, y} |
 | `--options` | bool | the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest |
 
 Output: Text. With `--json`: JSON.
