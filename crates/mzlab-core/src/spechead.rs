@@ -264,6 +264,7 @@ impl<'g> Reader<'g> {
     pub fn new(groups: &'g Groups) -> Reader<'g> {
         Reader {
             groups: Cow::Borrowed(groups),
+            big: groups.big_endian,
             ..Reader::default()
         }
     }
@@ -483,7 +484,9 @@ impl<'g> Reader<'g> {
 pub fn groups(header: &str) -> Groups {
     let mut r = Reader::default();
     r.feed(header, |_| {});
-    r.groups.into_owned()
+    let mut g = r.groups.into_owned();
+    g.big_endian = r.big;
+    g
 }
 
 /// The header of the one spectrum or chromatogram in `text` (cut anywhere after its start tag), with the file's `groups`.
