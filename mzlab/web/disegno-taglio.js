@@ -109,7 +109,7 @@ export function mountCutLine(o) {
     Object.assign(layer.style, { left: f.left - hb.left + "px", top: f.top - hb.top + "px", width: f.width + "px", height: f.height + "px",
       clipPath: `inset(${top}px ${right}px 0 ${left}px)` });
   };
-  new ResizeObserver(fit).observe(o.frame);
+  FRAME.ro(o.frame, fit);
   const set = (/** @type {boolean} */ on) => {
     layer.hidden = !on; o.button.setAttribute("aria-pressed", String(on)); from = null; line.setAttribute("visibility", "hidden");
     tool?.setAttribute("aria-pressed", String(on)); tool?.classList.toggle("tp-sel", on);

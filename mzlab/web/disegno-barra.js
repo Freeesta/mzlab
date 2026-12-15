@@ -56,6 +56,16 @@ function caret(/** @type {Document} */ d) {
 /** a proxy button that is a plain toggle (one tool, no menu) */
 function toggle(/** @type {HTMLButtonElement} */ btn, /** @type {() => void} */ run) { btn.removeAttribute("aria-haspopup"); btn.removeAttribute("aria-expanded"); btn.onclick = run; }
 
+// Bond cleavage has its own button, distinct from Ketcher's clipboard scissors. mountCutLine binds the toggle.
+function cutButton(/** @type {Document} */ d, /** @type {(key: string) => string} */ t, /** @type {() => void} */ closeAll) {
+  const cut = d.createElement("button"); cut.type = "button"; cut.dataset.tp = "bond-cuts";
+  cut.setAttribute("aria-label", t("draw.cut.heading")); cut.setAttribute("aria-pressed", "false");
+  cut.title = t("draw.cut.heading") + " · " + t("draw.cut.line.title");
+  cut.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h3m6 0h3"/><path stroke-dasharray="3 3" d="M15 3L9 21"/></svg>';
+  cut.onclick = () => closeAll();
+  return cut;
+}
+
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
  * @param {(key: string) => string} t translator
@@ -112,13 +122,7 @@ export function mountBar(d, t, own = {}) {
     });
     box.append(btn, menu); bar.appendChild(box); views.push(v);
   }
-  // Bond cleavage has its own button, distinct from Ketcher's clipboard scissors.
-  const cut = d.createElement("button"); cut.type = "button"; cut.dataset.tp = "bond-cuts";
-  cut.setAttribute("aria-label", t("draw.cut.heading")); cut.setAttribute("aria-pressed", "false");
-  cut.title = t("draw.cut.heading") + " · " + t("draw.cut.line.title");
-  cut.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h3m6 0h3"/><path stroke-dasharray="3 3" d="M15 3L9 21"/></svg>';
-  cut.onclick = () => closeAll();
-  bar.append(cut);
+  bar.append(cutButton(d, t, closeAll));
   d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
 
   // the proxy shows the icon of the item last chosen (or the selected one) and looks selected while one of its real buttons is
