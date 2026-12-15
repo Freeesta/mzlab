@@ -288,3 +288,24 @@ fn base_peak_mz_survives_the_channel_and_all_levels_paths() {
         assert!(mz.iter().all(|m| !m.is_null()), "{q}");
     }
 }
+
+#[test]
+fn withmz_never_changes_the_intensities_of_the_plain_trace() {
+    let mut r = index(2, &[(1, FULL, None)]);
+    for w in ["mz0=90&mz1=160", "mz0=300&mz1=400", ""] {
+        let q = format!("k=0&kind=bpc&{w}");
+        let plain = crate::json::parse(ask(&mut r, "/api/chrom", &q).as_bytes()).unwrap();
+        let with =
+            crate::json::parse(ask(&mut r, "/api/chrom", &format!("{q}&withmz=1")).as_bytes())
+                .unwrap();
+        let ys = |v: &crate::json::Value| {
+            v.get("y")
+                .unwrap()
+                .arr()
+                .iter()
+                .map(|x| x.f64())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ys(&plain), ys(&with), "{w}");
+    }
+}

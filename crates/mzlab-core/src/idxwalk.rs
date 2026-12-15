@@ -149,9 +149,14 @@ impl<R: ReadAt> Index<R> {
         let n = self.sections[si].n_scans;
         let (mut out, mut at) = (vec![0.0; n], vec![f64::NAN; n]);
         self.each_peak(si, a, b, |p, m, y| {
-            if p < n && (y > out[p] || at[p].is_nan()) {
-                out[p] = y;
-                at[p] = m;
+            if p < n {
+                if y > out[p] {
+                    out[p] = y;
+                    at[p] = m;
+                } else if at[p].is_nan() {
+                    // a peak of zero or negative intensity names its m/z but never changes the intensity of the plain trace
+                    at[p] = m;
+                }
             }
         })?;
         Ok((out, at))
