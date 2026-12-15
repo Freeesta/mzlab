@@ -139,3 +139,38 @@ def test_all_generated_files_are_staged_after_regeneration(tmp_path):
     gen = {"gen.json": [sys.executable, "-c", "open('gen.json','w').write('x\\n');open('other.json','w').write('two\\n')"], "other.json": ["true"]}
     assert f.fondi(clone, gen, [].append) == 0
     assert sh(clone, "status", "--porcelain") == "" and (clone / "other.json").read_text() == "two\n"
+
+
+def test_a_mixed_conflict_resumes_after_the_human_file_is_resolved(tmp_path):
+    origin, clone = tmp_path / "o.git", tmp_path / "c"
+    sh(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    sh(tmp_path, "clone", "-q", str(origin), str(clone))
+    for n in ("gen.json", "h.txt"):
+        write(clone, n, "base\n", "base " + n)
+    sh(clone, "push", "-q", "origin", "HEAD:main")
+    sh(clone, "checkout", "-q", "-b", "claude/x")
+    write(clone, "gen.json", "branch\n", "branch gen")
+    write(clone, "h.txt", "branch\n", "branch h")
+    sh(clone, "checkout", "-q", "main")
+    write(clone, "gen.json", "main\n", "main gen")
+    write(clone, "h.txt", "main\n", "main h")
+    sh(clone, "push", "-q", "origin", "HEAD:main")
+    sh(clone, "checkout", "-q", "claude/x")
+    gen = {"gen.json": [sys.executable, "-c", "open('gen.json','w').write('regenerated\\n')"]}
+    assert f.fondi(clone, gen, [].append) == 1
+    (clone / "h.txt").write_text("both\n")
+    sh(clone, "add", "h.txt")
+    assert f.fondi(clone, gen, [].append) == 0
+    assert (clone / "gen.json").read_text() == "regenerated\n" and (clone / "h.txt").read_text() == "both\n"
+    assert sh(clone, "status", "--porcelain") == ""
+
+
+def test_an_ignored_generated_file_is_never_staged(tmp_path):
+    clone = prepare(tmp_path, "gen.json")
+    (clone / ".gitignore").write_text("map.md\n")
+    sh(clone, "add", ".gitignore")
+    sh(clone, "commit", "-qm", "ignore")
+    (clone / "map.md").write_text("local\n")
+    gen = {"gen.json": [sys.executable, "-c", "open('gen.json','w').write('x\\n')"], "map.md": ["true"]}
+    assert f.fondi(clone, gen, [].append) == 0
+    assert (clone / "map.md").read_text() == "local\n" and "map.md" not in sh(clone, "ls-files")

@@ -51,37 +51,24 @@ def main_has_file(root: Path, path: str) -> bool:
     return r.returncode == 0 and r.stdout.split()[:1] in (["100644"], ["100755"])
 
 
-def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=print, force: bool = False) -> int:
-    """0 merged (conflicts in generated files resolved), 1 conflicts left in human files, 3 refused: no real conflict."""
-    git(root, "fetch", "-q", "origin", "main")
-    # the generators rewrite files the merge never touches: local edits to them would be lost
-    dirty = [f for f in generati if git(root, "status", "--porcelain", "--", f, check=False).stdout.strip()]
-    if dirty:
-        out("refused: uncommitted changes in generated files (commit or discard them first): " + ", ".join(sorted(dirty)))
-        return 1
-    c = conflitto(root)
-    if c is None:
-        out("main is already in this branch: nothing to merge")
-        return 0
-    if not c and not force:
-        out("refused: main merges without a conflict, so this branch needs no merge (a behind PR is fine; the merge thread squashes it).")
-        out("Each merge push costs a full CI run. Use --force only when the branch needs code that is new on main.")
-        return 3
-    # a runner has no git identity: use a placeholder one only when none is configured
-    ident = [] if git(root, "config", "user.email", check=False).stdout.strip() else ["-c", "user.name=fondi_main", "-c", "user.email=fondi_main@invalid"]
-    m = git(root, *ident, "merge", "--no-edit", "origin/main", check=False)
-    if m.returncode == 0:
-        return 0
-    conflicts = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
-    if not conflicts:
-        out("merge failed without conflicts: " + (m.stderr or m.stdout).strip()[:300])
-        return 1
-    umani = [f for f in conflicts if f not in generati]
-    if umani:
-        out("conflicts in files to resolve by hand (merge left open):")
-        for f in umani:
-            out("  " + f)
-        return 1
+def unmerged(root: Path) -> list[str]:
+    return git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
+
+
+def local_edits(root: Path, generati, resuming: bool) -> list[str]:
+    """Generated files with local changes. While resuming a merge, staged merge results and unmerged pages are not edits."""
+    bad = []
+    for f in generati:
+        line = git(root, "status", "--porcelain", "--", f, check=False).stdout.rstrip("\n")
+        if not line or "U" in line[:2] or line[:2] in ("AA", "DD"):
+            continue
+        if not resuming or line[1] != " ":
+            bad.append(f)
+    return bad
+
+
+def resolve_generated(root: Path, generati, conflicts: list[str], ident: list[str], out) -> int:
+    """Take the main side of each conflicted generated page, regenerate the set, stage it and finish the merge."""
     # a generator writes every file it owns, also the ones that did not conflict: none may be a link or leave the checkout (a branch could carry a link to a file elsewhere)
     outside = [f for f in generati if (root / f).is_symlink() or not (root / f).resolve().is_relative_to(root.resolve())]
     if outside:
@@ -97,11 +84,55 @@ def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=prin
     for cmd in {tuple(generati[f]) for f in conflicts}:
         out("regenerating: " + " ".join(cmd))
         subprocess.run(cmd, cwd=root, check=True)
-    # stage every generated file that exists: a generator rewrites the whole set, not only the conflicted pages
-    git(root, "add", "-A", "--", *[f for f in generati if (root / f).exists() or f in conflicts])
+    # stage the whole generated set that exists (a generator rewrites every page), but never an ignored local file such as the code map
+    tracked = [f for f in generati if ((root / f).exists() or f in conflicts) and git(root, "check-ignore", "-q", "--", f, check=False).returncode != 0]
+    git(root, "add", "-A", "--", *tracked)
     git(root, *ident, "-c", "core.editor=true", "commit", "--no-edit")
     out("generated files taken from main and regenerated: " + ", ".join(conflicts))
     return 0
+
+
+def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=print, force: bool = False) -> int:
+    """0 merged (conflicts in generated files resolved), 1 conflicts left in human files, 3 refused: no real conflict.
+
+    Run again inside an open merge (after the human files are resolved and staged) to finish the generated pages."""
+    git(root, "fetch", "-q", "origin", "main")
+    resuming = git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False).returncode == 0
+    # the generators rewrite files the merge never touches: local edits to them would be lost
+    dirty = local_edits(root, generati, resuming)
+    if dirty:
+        out("refused: uncommitted changes in generated files (commit or discard them first): " + ", ".join(sorted(dirty)))
+        return 1
+    # a runner has no git identity: use a placeholder one only when none is configured
+    ident = [] if git(root, "config", "user.email", check=False).stdout.strip() else ["-c", "user.name=fondi_main", "-c", "user.email=fondi_main@invalid"]
+    if resuming:
+        conflicts = unmerged(root)
+        if not conflicts:
+            out("a merge is open and nothing is unmerged: finish it with git commit")
+            return 1
+    else:
+        c = conflitto(root)
+        if c is None:
+            out("main is already in this branch: nothing to merge")
+            return 0
+        if not c and not force:
+            out("refused: main merges without a conflict, so this branch needs no merge (a behind PR is fine; the merge thread squashes it).")
+            out("Each merge push costs a full CI run. Use --force only when the branch needs code that is new on main.")
+            return 3
+        m = git(root, *ident, "merge", "--no-edit", "origin/main", check=False)
+        if m.returncode == 0:
+            return 0
+        conflicts = unmerged(root)
+        if not conflicts:
+            out("merge failed without conflicts: " + (m.stderr or m.stdout).strip()[:300])
+            return 1
+    umani = [f for f in conflicts if f not in generati]
+    if umani:
+        out("conflicts in files to resolve by hand (merge left open):")
+        for f in umani:
+            out("  " + f)
+        return 1
+    return resolve_generated(root, generati, conflicts, ident, out)
 
 
 def main() -> int:
