@@ -109,6 +109,7 @@
   },
   "RUN-REPORT-SPECTRUM-TYPE": {
     "branch": "claude/run-report-spectrum-type",
+    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
     "created": 1797351394,
     "expires": 1797365794,
     "lease": 14400,
