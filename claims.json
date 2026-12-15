@@ -41,6 +41,7 @@
   },
   "INT-BATCH-SOURCE": {
     "branch": "codex/int-batch-source",
+    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
     "created": 1797321265,
     "expires": 1797335665,
     "lease": 14400,
