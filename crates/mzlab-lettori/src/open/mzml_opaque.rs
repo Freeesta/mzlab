@@ -1,11 +1,25 @@
 //! The `contact` and `scanSettingsList` blocks of the header of an mzML, taken as text for `mzml_header::header_from` and written back unchanged
-//! (`mzlab_core::mzmlwrite::opaque`). A block that is not well formed, is too large or points at a group the writer does not have is left out.
+//! (`mzlab_core::mzmlwrite::opaque`). Each block is checked as XML before it is kept; one that is not well formed, is too large, uses a prefix
+//! or a vocabulary the writer does not declare, or points at a group or a source the writer does not have, is left out whole.
 
-use super::mzml_header::tag_di;
 use mzlab_core::mzmlwrite::opaque::Opaque;
 
 /// The most bytes of one block.
 const BLOCK_MAX: usize = 64 * 1024;
+
+/// `head` without its comments (a comment is not an element, whatever it says).
+fn without_comments(head: &str) -> String {
+    let mut out = String::with_capacity(head.len());
+    let mut rest = head;
+    while let Some(a) = rest.find("<!--") {
+        out.push_str(&rest[..a]);
+        match rest[a..].find("-->") {
+            Some(e) => rest = &rest[a + e + 3..],
+            None => return out,
+        }
+    }
+    out + rest
+}
 
 /// The text of every `<name …>…</name>` of `head`, in order.
 fn blocks<'a>(head: &'a str, name: &str) -> Vec<&'a str> {
@@ -14,68 +28,186 @@ fn blocks<'a>(head: &'a str, name: &str) -> Vec<&'a str> {
     let mut at = 0;
     while let Some(p) = head[at..].find(&open) {
         let a = at + p;
-        let after = head[a + open.len()..].chars().next();
         at = a + open.len();
-        if !matches!(after, Some('>' | ' ' | '\n' | '\t' | '\r')) {
+        if !matches!(
+            head[at..].chars().next(),
+            Some('>' | ' ' | '\n' | '\t' | '\r')
+        ) {
             continue;
         }
         let Some(e) = head[a..].find(&close) else {
             break;
         };
-        let end = a + e + close.len();
-        out.push(&head[a..end]);
-        at = end;
+        at = a + e + close.len();
+        out.push(&head[a..at]);
     }
     out
 }
 
-/// True when the tags of `b` open and close in order.
-fn balanced(b: &str) -> bool {
-    let mut stack: Vec<String> = Vec::new();
-    for t in tag_di(b) {
-        match (t.closing, t.empty) {
-            (true, _) => {
-                if stack.pop().as_deref() != Some(t.name.as_str()) {
-                    return false;
-                }
-            }
-            (false, false) => stack.push(t.name),
-            (false, true) => {}
+/// True when every `&` of `s` starts one of the five entities or a character reference.
+fn entities_ok(s: &str) -> bool {
+    let mut rest = s;
+    while let Some(p) = rest.find('&') {
+        let Some(e) = rest[p..].find(';') else {
+            return false;
+        };
+        let name = &rest[p + 1..p + e];
+        let ok = matches!(name, "amp" | "lt" | "gt" | "quot" | "apos")
+            || name
+                .strip_prefix("#x")
+                .is_some_and(|h| !h.is_empty() && h.bytes().all(|b| b.is_ascii_hexdigit()))
+            || name
+                .strip_prefix('#')
+                .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()));
+        if !ok {
+            return false;
         }
+        rest = &rest[p + e + 1..];
     }
-    stack.is_empty()
+    true
 }
 
-/// A `sourceFileRef` names a source of the original; the writer names its own `SRC1…`, in the order of the original, so the refs follow.
-fn remap(block: &str, sources: &[String]) -> Option<String> {
-    let mut out = String::with_capacity(block.len());
-    let mut rest = block;
-    while let Some(p) = rest.find("<sourceFileRef ") {
-        let end = rest[p..].find('>')? + p + 1;
-        let tag = &rest[p..end];
-        let id = tag.split("ref=\"").nth(1)?.split('"').next()?;
-        let k = sources.iter().position(|s| s == id)?;
-        out.push_str(&rest[..p]);
-        out.push_str(&format!("<sourceFileRef ref=\"SRC{}\"/>", k + 1));
-        rest = &rest[end..];
+fn name_ok(n: &str) -> bool {
+    n.chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && n.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+/// A start tag `<name a="v" …>` or `<name …/>` at the start of `s`: (name, attributes with their raw values, empty, bytes used).
+type Start<'a> = (&'a str, Vec<(&'a str, &'a str)>, bool, usize);
+
+fn start_tag(s: &str) -> Option<Start<'_>> {
+    let b = s.as_bytes();
+    let mut i = 1;
+    while i < b.len() && !b[i].is_ascii_whitespace() && !matches!(b[i], b'>' | b'/') {
+        i += 1;
     }
-    out.push_str(rest);
-    Some(out)
+    let name = &s[1..i];
+    if !name_ok(name) {
+        return None;
+    }
+    let mut attr = Vec::new();
+    loop {
+        let before = i;
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        match b.get(i)? {
+            b'>' => return Some((name, attr, false, i + 1)),
+            b'/' if b.get(i + 1) == Some(&b'>') => return Some((name, attr, true, i + 2)),
+            _ if i == before => return None,
+            _ => {}
+        }
+        let k = i;
+        while i < b.len() && !b[i].is_ascii_whitespace() && b[i] != b'=' {
+            i += 1;
+        }
+        let key = &s[k..i];
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if !name_ok(key) || b.get(i) != Some(&b'=') {
+            return None;
+        }
+        i += 1;
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        let q = *b.get(i).filter(|q| matches!(q, b'"' | b'\''))?;
+        let v = i + 1;
+        i = v + s[v..].find(q as char)?;
+        let val = &s[v..i];
+        if val.contains('<') || !entities_ok(val) || attr.iter().any(|(n, _)| *n == key) {
+            return None;
+        }
+        attr.push((key, val));
+        i += 1;
+    }
+}
+
+fn unescape(v: &str) -> String {
+    v.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+}
+
+/// The block checked as one well-formed element and written as it is, but for the `sourceFileRef` ids: the writer names its sources `SRC1…` in the order of the original, so the refs follow.
+fn checked(block: &str, sources: &[String]) -> Option<String> {
+    if block.len() > BLOCK_MAX {
+        return None;
+    }
+    let (mut out, mut rest) = (String::with_capacity(block.len()), block);
+    let (mut stack, mut roots): (Vec<&str>, usize) = (Vec::new(), 0);
+    while !rest.is_empty() {
+        let Some(p) = rest.find('<') else {
+            // text after the last tag
+            return (stack.is_empty() && roots == 1 && entities_ok(rest) && rest.trim().is_empty())
+                .then_some(out + rest);
+        };
+        if !entities_ok(&rest[..p]) {
+            return None;
+        }
+        out.push_str(&rest[..p]);
+        rest = &rest[p..];
+        if let Some(end) = rest.strip_prefix("</") {
+            let e = end.find('>')?;
+            if stack.pop()? != end[..e].trim_end() {
+                return None;
+            }
+            out.push_str(&rest[..e + 3]);
+            rest = &rest[e + 3..];
+            continue;
+        }
+        let (name, attr, empty, used) = start_tag(rest)?;
+        let get = |k: &str| attr.iter().find(|(n, _)| *n == k).map(|(_, v)| *v);
+        if name == "referenceableParamGroupRef"
+            || attr
+                .iter()
+                .any(|(n, v)| matches!(*n, "cvRef" | "unitCvRef") && !matches!(*v, "MS" | "UO"))
+        {
+            return None;
+        }
+        if stack.is_empty() {
+            roots += 1;
+        }
+        if name == "sourceFileRef" {
+            let id = unescape(get("ref")?);
+            let k = sources.iter().position(|s| *s == id)?;
+            out.push_str(&format!("<sourceFileRef ref=\"SRC{}\"/>", k + 1));
+            rest = &rest[used..];
+            if !empty {
+                let t = rest
+                    .trim_start()
+                    .strip_prefix("</sourceFileRef")?
+                    .trim_start()
+                    .strip_prefix('>')?;
+                rest = t;
+            }
+            continue;
+        }
+        out.push_str(&rest[..used]);
+        rest = &rest[used..];
+        if !empty {
+            stack.push(name);
+        }
+    }
+    (stack.is_empty() && roots == 1).then_some(out)
 }
 
 /// The blocks of `head`; `sources` are the ids of its `sourceFile` elements.
 pub(super) fn opaque_of(head: &str, sources: &[String]) -> Opaque {
-    let ok =
-        |b: &&str| b.len() <= BLOCK_MAX && balanced(b) && !b.contains("referenceableParamGroupRef");
+    let head = without_comments(head);
     Opaque {
-        contacts: blocks(head, "contact")
+        contacts: blocks(&head, "contact")
             .into_iter()
-            .filter(ok)
-            .map(str::to_string)
+            .filter_map(|b| checked(b, sources))
             .collect(),
-        scan_settings: blocks(head, "scanSettingsList")
+        scan_settings: blocks(&head, "scanSettingsList")
             .into_iter()
-            .find(ok)
-            .and_then(|b| remap(b, sources)),
+            .find_map(|b| checked(b, sources)),
     }
 }

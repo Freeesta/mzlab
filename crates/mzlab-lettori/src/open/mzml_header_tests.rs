@@ -72,3 +72,54 @@ fn a_block_that_is_not_well_formed_or_cites_an_unknown_source_is_left_out() {
         .scan_settings
         .is_none());
 }
+
+fn settings_of(head: &str) -> mzlab_core::mzmlwrite::opaque::Opaque {
+    header_from(head, "a.mzML", &Limits::sito()).unwrap().opaque
+}
+
+#[test]
+fn a_block_is_kept_only_as_well_formed_xml_the_writer_can_declare() {
+    let kept = |h: &str| settings_of(h).contacts.len();
+    let with = |c: &str| {
+        SETTINGS_HEAD
+            .replace("<contact>", &format!("<contact>{c}"))
+            .replace("</contact><", "</contact><")
+    };
+    // an attribute with a bare `&`, an unquoted one, a prefixed name and an unknown vocabulary are refused
+    assert_eq!(kept(&with(r#"<userParam name="n" value="A & B"/>"#)), 0);
+    assert_eq!(kept(&with(r#"<userParam name=n value="x"/>"#)), 0);
+    assert_eq!(kept(&with(r#"<m:x/>"#)), 0);
+    assert_eq!(
+        kept(&with(r#"<cvParam cvRef="XLS" accession="X:1" name="x"/>"#)),
+        0
+    );
+    // a group reference is an element, a word in an attribute is not
+    assert_eq!(kept(&with(r#"<referenceableParamGroupRef ref="g"/>"#)), 0);
+    assert_eq!(
+        kept(&with(
+            r#"<userParam name="n" value="referenceableParamGroupRef"/>"#
+        )),
+        1
+    );
+    // a comment, even one that names the closing tag, is no part of the block
+    let c = with("<!-- </contact> -->");
+    assert_eq!(settings_of(&c).contacts[0].contains("<!--"), false);
+    assert_eq!(kept(&c), 1);
+}
+
+#[test]
+fn source_refs_are_rewritten_whatever_their_spelling() {
+    for r in [
+        r#"<sourceFileRef ref='RAW1'/>"#,
+        "<sourceFileRef\nref=\"RAW1\"/>",
+        r#"<sourceFileRef ref="RAW1"></sourceFileRef>"#,
+    ] {
+        let h = SETTINGS_HEAD.replace(r#"<sourceFileRef ref="RAW1"/>"#, r);
+        let t = settings_of(&h).scan_settings.unwrap();
+        assert!(t.contains(r#"<sourceFileRef ref="SRC1"/>"#), "{r}: {t}");
+        assert!(
+            !t.contains("RAW1") && !t.contains("</sourceFileRef>"),
+            "{r}: {t}"
+        );
+    }
+}
