@@ -1,4 +1,15 @@
 {
+  "E2E-ORDINE-TIME": {
+    "branch": "claude/e2e-ordine-time",
+    "created": 1797356137,
+    "expires": 1797363337,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_ordine.py"
+    ],
+    "seen": 1797356137
+  },
   "FIGURE-PDF-CORE": {
     "branch": "codex/figure-pdf-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
