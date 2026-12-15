@@ -51,7 +51,7 @@ async function ready(p, sr, ms = 12) {
 /** Text of the label (the number alone on the plot, with "min" in the data table) and of its tooltip: the intensity of the apex (the time is the label itself, the m/z or the wavelength is in the title and the legend). @param {any} l @param {any} [s] */
 function texts(l, s) {
   const rt = l.rt.toFixed(2);
-  return { label: rt, withUnit: `${rt} min`, tip: s && s.ys[l.apex] != null ? T("etpk.tip.int", { y: fmt(s.ys[l.apex]) }) : "" };
+  return { label: rt, withUnit: `${rt} min`, tip: s && (s.ym || s.ys)[l.apex] != null ? T("etpk.tip.int", { y: fmt((s.ym || s.ys)[l.apex]) }) : "" };
 }
 
 /** The highest value (in plotted units) of trace `s` between times r0 and r1, at least `v0` (the apex). @param {any} s @param {(s: any, v: number) => number} U @param {number} r0 @param {number} r1 @param {number} v0 */
