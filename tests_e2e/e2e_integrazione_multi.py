@@ -123,6 +123,42 @@ try:
             need(abs(by[2]["shift"] - 0.04) < 0.01 and by[2]["origin"] == "shifted", by)
             need(by[3]["origin"] in ("shifted", "no_peak") and by[0]["origin"] == "no_peak", by)
         step("a peak that drifted out of the window moves it; none leaves it, and the table says which", shifted)
+        def replacement():
+            pg.evaluate("""async () => {
+                const p = E.panels.find(q => q.type === 'mrm');
+                const src = {...p.ints[0]}, k = E.files.find(f => f && f.k !== src.k).k;
+                const file = E.files[k], original = window.fetch;
+                const follow = () => MANINT.follow(p, src, k, [{k}]);
+                let release, sent;
+                const requested = new Promise(resolve => { sent = resolve; });
+                const delayed = new Promise(resolve => { release = resolve; });
+                window.fetch = (url, ...args) => {
+                    if (!String(url).startsWith('api/manfollow?')) return original(url, ...args);
+                    sent();
+                    return delayed;
+                };
+                try {
+                    follow();
+                    await Promise.race([requested, new Promise((_, reject) =>
+                        setTimeout(() => reject(Error('Follow request missing')), 3000))]);
+                    E.files[k] = {...file};
+                    release({ok:true, text:async () => JSON.stringify([{file:1,tr:0,a:10,b:11,origin:'shifted',shift:1}])});
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()) throw Error('Reused bounds from a replaced sample');
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()?.a !== 10) throw Error('Replacement did not get a fresh result');
+                    E.files[k] = {...file};
+                    if (follow()) throw Error('Reused a cached result for a different sample');
+                    E.files[k] = file;
+                    if (follow()) throw Error('Applied a discarded response after undo');
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()?.a !== 10) throw Error('Restored sample never retried');
+                } finally {
+                    E.files[k] = file;
+                    window.fetch = original;
+                }
+            }""")
+        step("a delayed response cannot populate a replacement sample at the same index", replacement)
         def names():
             n0 = "#manint tbody tr:nth-child(%d) input[data-nm]"
             pg.click(n0 % 2); pg.keyboard.type("Caffeine"); pg.keyboard.press("Enter")            # the row of Sample_A, channel 253.1: the whole group

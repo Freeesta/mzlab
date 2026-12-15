@@ -142,3 +142,39 @@ fn a_product_target_that_is_not_finite_is_not_kept() {
     let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="1e999"/></isolationWindow></product></productList></spectrum>"#;
     assert_eq!(super::extra_di(spectrum).product, None);
 }
+
+#[test]
+fn a_summed_spectrum_keeps_its_combination_and_its_time_range() {
+    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><scanList count="2"><cvParam cvRef="MS" accession="MS:1000571" name="sum of spectra"/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="60" unitName="second"/></scan><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="1.5" unitName="minute"/></scan></scanList><binaryDataArrayList count="0"/></spectrum>"#;
+    let e = super::extra_di(spectrum);
+    assert_eq!((e.combination, e.rt_end), (Some(571), Some(1.5)));
+    assert!(e.params.is_empty(), "{:?}", e.params);
+    // one scan, or no combination term: nothing to keep
+    let one = br#"<spectrum><scanList count="1"><cvParam cvRef="MS" accession="MS:1000795" name="no combination"/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="1" unitName="minute"/></scan></scanList></spectrum>"#;
+    let e = super::extra_di(one);
+    assert_eq!((e.combination, e.rt_end), (None, None));
+}
+
+#[test]
+fn the_end_of_a_combined_spectrum_is_the_last_scans_own_time() {
+    let scan = |t: &str| {
+        format!(
+            r#"<scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{t}" unitCvRef="UO" unitAccession="UO:0000010" unitName=""/></scan>"#
+        )
+    };
+    let wrap = |body: String| {
+        format!(
+            r#"<spectrum id="s"><scanList count="9"><cvParam cvRef="MS" accession="MS:1000575" name="mean of spectra"/>{body}</scanList></spectrum>"#
+        )
+    };
+    // the unit by its accession alone: seconds
+    let e = super::extra_di(wrap(scan("60") + &scan("120")).as_bytes());
+    assert_eq!((e.combination, e.rt_end), (Some(575), Some(2.0)));
+    // more scans than the parameter list keeps: still the last one
+    let many: String = (1..=80).map(|k| scan(&(k * 60).to_string())).collect();
+    assert_eq!(super::extra_di(wrap(many).as_bytes()).rt_end, Some(80.0));
+    // a last scan without a time gives no end, never an earlier scan's time
+    let open = r#"<scan><cvParam cvRef="MS" accession="MS:1000512" name="filter string" value="x"/></scan>"#;
+    let e = super::extra_di(wrap(scan("60") + &scan("120") + open).as_bytes());
+    assert_eq!(e.rt_end, None);
+}

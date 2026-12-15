@@ -2,11 +2,11 @@
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
 //! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
-//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, params (name, value), base peak, precursors (each with its MS level last), scan
+//! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
 use super::guasto;
 use crate::error::Result;
-use crate::mzmlwrite::SpectrumExtra;
+use crate::mzmlwrite::{combination_name, SpectrumExtra};
 #[cfg(feature = "precursori")]
 use crate::mzmlwrite::{CvPar, Precursore};
 
@@ -103,6 +103,8 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.iso_half);
     o.number(e.tic);
     o.number(e.declustering);
+    o.number(e.combination.map(f64::from));
+    o.number(e.rt_end);
     o.number(e.product);
     o.texts(&e.params);
     #[cfg(feature = "precursori")]
@@ -266,6 +268,12 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         iso_half: i.number()?,
         tic: i.number()?,
         declustering: i.number()?,
+        // a number that is not a small whole one is no term of the list: read as no combination
+        combination: i
+            .number()?
+            .map(|v| v as u16)
+            .filter(|v| combination_name(*v).is_some()),
+        rt_end: i.number()?,
         product: i.number()?,
         ..SpectrumExtra::default()
     };

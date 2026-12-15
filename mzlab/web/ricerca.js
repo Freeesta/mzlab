@@ -71,13 +71,26 @@ async function ricNameList() {
 async function ricAsk(/** @type {string} */ q) {
   const head = JSON.stringify(ricHead(q));
   const call = async (/** @type {string} */ extra) => (await fetch("api/search", { method: "POST", body: head.slice(0, -1) + extra + "}" })).json();
-  let r = await call("");
+  let r = await call(""), lists = "";
   const needs = r && Array.isArray(r.needs) ? r.needs : [];
   if (needs.length) {
     const parts = await Promise.all(needs.map((/** @type {string} */ n) => (n === "contam" ? ricContaminants() : n === "catalogue" ? ricCatalogue() : ricNameList()).then(t => `,${JSON.stringify(n)}:${t}`)));
-    r = await call(parts.join(""));
+    lists = parts.join("");
+    r = await call(lists);
+  }
+  if (r && !r.error && r.mz != null) {                                      // a number is asked about: the open spectrum is searched too, sent only now
+    const sp = ricSpectrum();
+    if (sp) { const r2 = await call(`${lists},"spectrum":${sp}`).catch(() => null); if (r2 && !r2.error) r = r2; }
   }
   return r && !r.error ? r : null;
+}
+/** The spectrum panel to search: the active one, else the first that is drawn. */
+const ricSpec = () => { const a = typeof E !== "undefined" ? E.active : null; return a && a.type === "spec" && E.panels.includes(a) && a._a && a._a.data && a._a.data.length ? a : typeof E !== "undefined" ? E.panels.find((/** @type {any} */ q) => q.type === "spec" && q._a && q._a.data && q._a.data.length) || null : null; };
+/** The peaks of that spectrum as the JSON the engine reads (`{mz, y}`), cut to 20 000 points. */
+function ricSpectrum() {
+  const p = ricSpec(); if (!p) return null;
+  const d = p._a.data[0].d, n = Math.min(d.mz.length, 20000);
+  return JSON.stringify({ mz: Array.from(d.mz).slice(0, n), y: Array.from(d.y).slice(0, n) });
 }
 
 // ------------------------------------------------------------------ the action verbs: the calls of the panels
@@ -114,6 +127,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
     if (act.verb === "copy") ricCopy(String(a.text));
     else if (act.verb === "xic") openXic(null, a.mz != null ? { mz: a.mz, ...(a.mzs ? { mzs: a.mzs } : {}), diretto: true } : { formula: a.formula, adduct: a.adducts[0], adducts: a.adducts, diretto: true });
     else if (act.verb === "mdf") ricOpenMdf(a);
+    else if (act.verb === "peak") { const p = ricSpec(); if (p && a.mz != null && typeof measSet === "function") { setActive(p); measSet(p, a.mz); } }
     else if (act.verb === "go_rt") ricGoRt(a.rt);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);
@@ -122,7 +136,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
 }
 
 // ------------------------------------------------------------------ drawing the rows
-const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
+const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], where: ["xic", "pal.k.where"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
 const ricD = (/** @type {string} */ t) => ` <span class="pal-d">${t}</span>`;
 /** The isotope pattern as a small stick spectrum, one slot per mass step: sticks as high as the abundance, the % above, M, M+1, M+2… and the m/z below. */
 function ricSticks(/** @type {any} */ v) {

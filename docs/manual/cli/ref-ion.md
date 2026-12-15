@@ -85,7 +85,7 @@ mzlab-cli ion formula MZ [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | the RAW spectrum around the ion, one `mz intensity` pair per line (- = standard input); the engine centroids and cuts it, reads the isotope peaks (-0.5 to +6.5 m/z) for the isotope score and measures M+1/M and M+2/M |
+| `--spectrum` | path | JSON {mz, y} |
 | `--ms2` | path | mzML with MS2 scans |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
