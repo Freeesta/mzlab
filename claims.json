@@ -68,6 +68,19 @@
     ],
     "seen": 1797377314
   },
+  "LIB-DEFAULT-BOUNDED": {
+    "branch": "claude/lib-default-bounded",
+    "created": 1797378168,
+    "expires": 1797406968,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-lib/src/pick.rs",
+      "crates/mzlab-lib/src/pick_tests.rs"
+    ],
+    "seen": 1797378168
+  },
   "LIB-HUB": {
     "branch": "codex/lib-hub",
     "checkout": "f778f58e3a9d4554a3dce89315382e2b",
