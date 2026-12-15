@@ -45,9 +45,20 @@ def conflitto(root: Path) -> bool | None:
     return git(root, "merge-tree", "--write-tree", "HEAD", "origin/main", check=False).returncode != 0
 
 
+def main_has_file(root: Path, path: str) -> bool:
+    """True when origin/main holds `path` as a regular file (not deleted, not a link)."""
+    r = git(root, "ls-tree", "origin/main", "--", path, check=False)
+    return r.returncode == 0 and r.stdout.split()[:1] in (["100644"], ["100755"])
+
+
 def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=print, force: bool = False) -> int:
     """0 merged (conflicts in generated files resolved), 1 conflicts left in human files, 3 refused: no real conflict."""
     git(root, "fetch", "-q", "origin", "main")
+    # the generators rewrite files the merge never touches: local edits to them would be lost
+    dirty = [f for f in generati if git(root, "status", "--porcelain", "--", f, check=False).stdout.strip()]
+    if dirty:
+        out("refused: uncommitted changes in generated files (commit or discard them first): " + ", ".join(sorted(dirty)))
+        return 1
     c = conflitto(root)
     if c is None:
         out("main is already in this branch: nothing to merge")
@@ -76,14 +87,18 @@ def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=prin
     if outside:
         out("refused: generated files that are links or leave the checkout (merge left open): " + ", ".join(sorted(outside)))
         return 1
-    # a page changed here and deleted on main has no "theirs" side: stop before touching any file
+    # every conflicted page needs a plain file on main: check all of them before touching any
+    if any(not main_has_file(root, f) for f in conflicts):
+        out("a generated file was deleted on main or is not a plain file there: resolve it by hand (merge left open)")
+        return 1
     if any(git(root, "checkout", "--theirs", "--", f, check=False).returncode for f in conflicts):
-        out("a generated file was deleted on main or has no main side: resolve it by hand (merge left open)")
+        out("a generated file has no main side: resolve it by hand (merge left open)")
         return 1
     for cmd in {tuple(generati[f]) for f in conflicts}:
         out("regenerating: " + " ".join(cmd))
         subprocess.run(cmd, cwd=root, check=True)
-    git(root, "add", "--", *conflicts)
+    # stage every generated file that exists: a generator rewrites the whole set, not only the conflicted pages
+    git(root, "add", "-A", "--", *[f for f in generati if (root / f).exists() or f in conflicts])
     git(root, *ident, "-c", "core.editor=true", "commit", "--no-edit")
     out("generated files taken from main and regenerated: " + ", ".join(conflicts))
     return 0

@@ -24,7 +24,7 @@ def prepare(tmp_path, file):
     write(clone, file, "base\n", "base")
     sh(clone, "push", "-q", "origin", "HEAD:main")
     sh(clone, "checkout", "-q", "-b", "claude/x")
-    write(clone, file, "ramo\n", "ramo")
+    write(clone, file, "branch\n", "branch")
     sh(clone, "checkout", "-q", "main")
     write(clone, file, "main\n", "main")
     sh(clone, "push", "-q", "origin", "HEAD:main")
@@ -32,12 +32,12 @@ def prepare(tmp_path, file):
     return clone
 
 
-def test_generato_si_risolve(tmp_path):
+def test_a_conflict_in_a_generated_file_resolves(tmp_path):
     clone = prepare(tmp_path, "gen.json")
-    gen = {"gen.json": [sys.executable, "-c", "open('gen.json','w').write('rigenerato\\n')"]}
+    gen = {"gen.json": [sys.executable, "-c", "open('gen.json','w').write('regenerated\\n')"]}
     rows = []
     assert f.fondi(clone, gen, rows.append) == 0
-    assert (clone / "gen.json").read_text() == "rigenerato\n"
+    assert (clone / "gen.json").read_text() == "regenerated\n"
     assert sh(clone, "status", "--porcelain") == "" and len(sh(clone, "log", "--merges", "--format=%h").split()) == 1
 
 
@@ -53,7 +53,7 @@ def prepare_clean(tmp_path):
     """main moved on a file the branch did not touch: behind, no conflict."""
     clone = prepare(tmp_path, "a.txt")
     sh(clone, "reset", "-q", "--hard", "HEAD~1")
-    write(clone, "b.txt", "ramo\n", "ramo b")
+    write(clone, "b.txt", "branch\n", "branch b")
     return clone
 
 
@@ -92,6 +92,8 @@ def test_a_generated_file_that_is_a_link_outside_the_checkout_is_never_written(t
     target = tmp_path / "elsewhere.txt"
     target.write_text("keep\n")
     (clone / "other.json").symlink_to(target)
+    sh(clone, "add", "other.json")
+    sh(clone, "commit", "-qm", "link")
     gen = {"gen.json": [sys.executable, "-c", "open('other.json','w').write('hacked\\n')"], "other.json": ["true"]}
     rows = []
     assert f.fondi(clone, gen, rows.append) == 1
@@ -106,7 +108,7 @@ def test_a_generated_page_deleted_on_main_stops_before_any_file_changes(tmp_path
     write(clone, "gen.json", "base\n", "base")
     sh(clone, "push", "-q", "origin", "HEAD:main")
     sh(clone, "checkout", "-q", "-b", "claude/x")
-    write(clone, "gen.json", "ramo\n", "ramo")
+    write(clone, "gen.json", "branch\n", "branch")
     sh(clone, "checkout", "-q", "main")
     sh(clone, "rm", "-q", "gen.json")
     sh(clone, "commit", "-qm", "main removes it")
@@ -116,3 +118,24 @@ def test_a_generated_page_deleted_on_main_stops_before_any_file_changes(tmp_path
     assert f.fondi(clone, {"gen.json": ["true"]}, rows.append) == 1
     assert any("deleted on main" in r for r in rows)
     assert "gen.json" in sh(clone, "diff", "--name-only", "--diff-filter=U")
+
+
+def test_local_edits_to_a_generated_file_stop_the_merge_before_anything_happens(tmp_path):
+    clone = prepare(tmp_path, "gen.json")
+    (clone / "other.json").write_text("mine\n")
+    sh(clone, "add", "other.json")
+    sh(clone, "commit", "-qm", "other")
+    (clone / "other.json").write_text("local draft\n")
+    gen = {"gen.json": ["true"], "other.json": ["true"]}
+    rows = []
+    assert f.fondi(clone, gen, rows.append) == 1
+    assert (clone / "other.json").read_text() == "local draft\n" and any("other.json" in r for r in rows)
+    assert not sh(clone, "diff", "--name-only", "--diff-filter=U")
+
+
+def test_all_generated_files_are_staged_after_regeneration(tmp_path):
+    clone = prepare(tmp_path, "gen.json")
+    write(clone, "other.json", "one\n", "other")
+    gen = {"gen.json": [sys.executable, "-c", "open('gen.json','w').write('x\\n');open('other.json','w').write('two\\n')"], "other.json": ["true"]}
+    assert f.fondi(clone, gen, [].append) == 0
+    assert sh(clone, "status", "--porcelain") == "" and (clone / "other.json").read_text() == "two\n"

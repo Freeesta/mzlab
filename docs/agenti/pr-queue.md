@@ -53,7 +53,8 @@ Visibility and handoff:
 
 Shared files (`SHARED` in `tools/pr_queue.py`: `help_snapshot.txt`, `contract_tests.rs`, `cli-agenti.md`, `cli.md`, `docs/manual/cli/reference.md` and `ref-*.md`) never block a reservation or a check and an open PR on them is not a warning:
 almost every CLI PR adds a line to them in a different place, and a PR that waited for the claim of another stood still for an hour (15 Dec). A PR that edits one still lists it in its own reservation.
-A real conflict shows at merge time. `python3 tools/fondi_main.py` regenerates the manual pages (`tools/manual_cli.py`); `help_snapshot.txt` and the other shared files are merged by hand (for the snapshot keep both sides' invocations, then `MZLAB_UPDATE_HELP=1 cargo test -p mzlab-cli every_help_and_usage_error_is_unchanged`). If the snapshot and a manual page conflict together, resolve and stage the snapshot, then run the helper again. The helper stops when a generated file is a link or leaves the checkout. Add a file to `SHARED` only if it is an append-style table or fully generated.
+A real conflict shows at merge time. `python3 tools/fondi_main.py` regenerates the manual pages (`tools/manual_cli.py`); `help_snapshot.txt` and the other shared files are merged by hand (for the snapshot keep both sides' invocations, then `MZLAB_UPDATE_HELP=1 cargo test -p mzlab-cli every_help_and_usage_error_is_unchanged`). If the snapshot and a manual page conflict together, resolve and stage the snapshot, then run the helper again.
+The helper stops when a generated file is a link, leaves the checkout, has local edits, or is not a plain file on main. Add a file to `SHARED` only if it is an append-style table or fully generated.
 
 Reservations coordinate cooperating agents. They do not authenticate users or replace GitHub protection.
 For local-only work use the SQLite protocol above. Never assume that file is shared between clouds.
