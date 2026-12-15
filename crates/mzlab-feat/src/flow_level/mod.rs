@@ -155,7 +155,7 @@ pub(super) fn same(a: &Cand, b: &Cand) -> bool {
 /// Lead of the first hit over the first one of another compound (infinite when there is none).
 fn margin(list: &[Cand], campo: &str) -> Option<f64> {
     let first = list.first()?;
-    Some(match list.iter().find(|c| !same(first, c)) {
+    Some(match list.iter().skip(1).find(|c| !same(first, c)) {
         Some(o) => field(first, campo)? - field(o, campo)?,
         None => f64::INFINITY,
     })
@@ -414,3 +414,7 @@ fn cmp_opt(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
 fn greek_letters_distinguish_competitors() {
     assert_ne!(name_key("α-acid"), name_key("β-acid"));
 }
+
+#[cfg(test)]
+#[path = "margin_tests.rs"]
+mod margin_tests;

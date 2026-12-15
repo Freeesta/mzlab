@@ -193,5 +193,9 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         .ok_or_else(|| Error::new("err.file.wiffNoScan").with("name", &name))?;
     let m = member(fs, wi)?;
     let ole = super::container::open_member(m, &name, limits)?;
+    // a copy cut so early that no sample is listed would read as an empty file: it is told as cut short, never opened with nothing
+    if let Some(needed) = ole.cut_short().filter(|_| super::samples(&ole).is_empty()) {
+        return Err(super::container::truncated(&name, ole.byte_len(), needed));
+    }
     Ok((name, ole, si))
 }

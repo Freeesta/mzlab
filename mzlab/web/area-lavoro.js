@@ -10,6 +10,7 @@
 const SHEETLBL = {
   paint(/** @type {HTMLElement} */ tg, /** @type {HTMLElement} */ tl, /** @type {boolean} */ narrow) {
     tg.dataset.lbl = "1";      // from now on .tl holds the label (app.css shows .tln before)
+    tg.style.minInlineSize = narrow ? "10em" : "";      // «Files (N)» (Data) and «Hide/Show panels» (Drawing) differ in width: the button, and the tabs after it, stay put between the two views
     if (!narrow || S.view !== "data") { delete tg.dataset.sheet; return false; }
     const txt = I18N.t("cmd.panel.files", { n: ST.files.length });
     delete tl.dataset.i18n; tl.textContent = txt; tg.dataset.sheet = "1";
@@ -17,6 +18,8 @@ const SHEETLBL = {
   },
   refresh() { const tg = document.getElementById("sb-toggle"), tl = tg && tg.querySelector(".tl"); if (tg && tl) this.paint(tg, /** @type {HTMLElement} */ (tl), window.innerWidth < 900); }
 };
+// a turn of the tablet or a resize across 900 px: the label (and the minimum width) of the toggle follow at once, not at the next view change
+if (typeof matchMedia === "function") matchMedia("(max-width:899.98px)").addEventListener("change", () => SHEETLBL.refresh());
 const workQ = (/** @type {string} */ s) => /** @type {HTMLElement & { disabled: boolean }} */ (document.querySelector(s));
 // every panel was closed with the X of the toolbar: the files stay ticked but the landing shows until a panel or a file is opened again
 let closedAll = false;

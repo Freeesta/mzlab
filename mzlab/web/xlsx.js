@@ -95,7 +95,7 @@ async function dlx(name, sheets, prov = undefined) {
 function csvBuild(sheet, o = {}) {
   const sep = o.sep || ",", dec = o.dec || ".";
   /** @param {any} v */
-  const cell = v => { if (v && typeof v === "object") v = v.v; let t = typeof v === "number" ? (isFinite(v) ? String(v) : "") : v == null ? "" : String(v); if (typeof v === "number" && dec !== ".") t = t.replace(".", dec); else if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t) && !/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(t)) t = "'" + t; return t.includes(sep) || /["\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const cell = v => { if (v && typeof v === "object") v = v.v; let t = typeof v === "number" ? (isFinite(v) ? String(v) : "") : v == null ? "" : String(v); if (typeof v === "number" && dec !== ".") t = t.replace(".", dec); else if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t) && !/^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(t)) t = "'" + t; return t.includes(sep) || /["\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   return [...(sheet.head ? [sheet.head] : []), ...sheet.rows].map(r => r.map(cell).join(sep)).join("\n") + "\n";
 }
 /** download the first sheet as .csv (same name as the .xlsx). The header is always row 1: the provenance line (if any) closes the file as one quoted `# mzLab ...` row. @param {string} name @param {any[]} sheets @param {any} [prov] */

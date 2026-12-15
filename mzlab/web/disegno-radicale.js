@@ -2,7 +2,7 @@
 // The radical mark of the Drawing (item «Radical •» of the charge menu, disegno-barra.js). Ketcher has no button for it, only the atom dialog:
 // with atoms selected the item puts the mark on them (or takes it off); without, it turns on a tool where a click (or a tap) on an atom does the same.
 // The mark is written into the .ket (one undo step, Ketcher takes one H off as for `M  RAD` doublet); Esc or another tool turn the tool off.
-import { ketIndex } from "./disegno-parziali.js";
+import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";
 
 /** the atom of `st` nearest to the point `p` (Ketcher coordinates, a bond is about 1), or null beyond `max` */
 export function atomAt(/** @type {any} */ st, /** @type {{ x: number, y: number }} */ p, max = 0.45) {
@@ -21,7 +21,7 @@ export async function toggleRadicals(/** @type {any} */ K, /** @type {number[]} 
     if (clear) delete a.radical; else a.radical = 2;
     delete a.implicitHCount;                                                      // Ketcher counts the H again from the valence
   }
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 

@@ -18,6 +18,8 @@ impl WiffReader {
     pub(super) fn losses_of(&mut self, c: usize) -> Result<Losses> {
         let (cut, n, len) = (self.missing(c), self.index(c)?.len(), self.scan_len);
         self.chromatograms(c)?;
+        // streams of the `.wiff` itself past a cut of the copy (`container_partial`): never counted as spectra, they are told in their own unit
+        let (ole_lost, ole_all) = (self.ole.lost_streams(), self.ole.paths_list().count());
         let p = self.ready(c)?;
         let rows = p.w.records.iter().zip(&p.counts);
         let bad = p.damaged
@@ -33,6 +35,12 @@ impl WiffReader {
         // an MRM sample (cycles, no spectra) counts its cycles; a whole one stays `complete(0)`, as every record of it was before cycles were counted
         if n == 0 && p.damaged == 0 && p.cycles != Default::default() && cut + bad > 0 {
             return Ok(Losses::of(p.cycles.read + cut + bad, p.cycles.read, cause).in_cycles());
+        }
+        // the scans are whole but the cut copy lost streams of its own (sample tables, method, traces): that loss is what is told
+        if cut + bad == 0 && ole_lost > 0 {
+            return Ok(
+                Losses::of(ole_all, ole_all.saturating_sub(ole_lost), TRUNCATED).in_streams(),
+            );
         }
         Ok(Losses::of(n + cut + bad, n, cause))
     }

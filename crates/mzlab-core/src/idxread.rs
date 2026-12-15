@@ -130,6 +130,14 @@ impl Scan {
     /// Name of the TYPE of a scan (`explore.scan_key`): the filter without the precursor mass and the range for the survey and the
     /// product ions, the whole path for MSn.
     pub fn key(&self) -> String {
+        let k = self.key_base();
+        match crate::idxscan::faims_cv(&self.filter) {
+            Some(v) if !k.contains("cv=") => format!("{k} cv={v}"),
+            _ => k,
+        }
+    }
+
+    fn key_base(&self) -> String {
         let f = self.filter.as_str();
         if self.level <= 1 {
             let t = strip_range(f);

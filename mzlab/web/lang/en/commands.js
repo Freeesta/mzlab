@@ -267,6 +267,7 @@ I18N.add("en", {
   "why.ms2": "No MS2 scans in the open files",
   "why.msn": "This file has no MS2 or MSn scans",
   "why.infOne": "Only with one MSn infusion file open alone",
+  "why.lib": "No library is loaded: open Libraries and load one",
   "why.ms2f": "This file has no MS2 scans",
   "why.grad": "No gradient in the open files",
   "why.press": "No pressure trace in the open files",

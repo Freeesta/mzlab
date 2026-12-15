@@ -1,6 +1,6 @@
 """Builds the user documentation (docs/manual/, Markdown) into a static site: one HTML page per source page, plus a search box (docs/manual/search.js over search-data.js) with no network use.
 
-    python3 tools/build_manual.py --out site/docs     # what .github/workflows/pages.yml runs: published at https://freeesta.github.io/mzlab/docs/
+    python3 tools/build_manual.py --out site/docs     # what .github/workflows/pages.yml runs: published at https://mzcommons.github.io/mzlab/docs/
     python3 tools/build_manual.py --check             # only the checks, nothing written (exit 1 with the list of problems)
 
 docs/manual/SUMMARY.md gives the order and the sections of the sidebar; every page in it must exist and every page must be in it.
@@ -23,8 +23,8 @@ import manual_search  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "manual"
-SITE = "https://freeesta.github.io/mzlab/"
-REPO = "https://github.com/Freeesta/mzlab"
+SITE = "https://mzcommons.github.io/mzlab/"
+REPO = "https://github.com/mzCommons/mzlab"
 # Never in the public documentation: the hidden Flow interface, refused or private names, comparisons with other software.
 WORDS = [
     (re.compile(r"\bmz ?flow\b", re.I), "the Flow interface is hidden: do not document it"),

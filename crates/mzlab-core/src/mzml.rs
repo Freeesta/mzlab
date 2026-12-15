@@ -101,6 +101,8 @@ pub enum Item {
     Spectrum(Spectrum),
     /// The ion mobility of the spectrum that follows, only for a spectrum that has any (an ion mobility array or a scan attribute).
     Mobility(Mobility),
+    /// An extra per-peak array (charge, signal-to-noise, a named one) of the spectrum that follows, only when it has as many values as the spectrum has peaks.
+    Extra(Extra),
     Chromatogram(Chromatogram),
     /// Name of a cvParam of an `<analyzer>` component (instrumentConfiguration), e.g. "quadrupole", "orbitrap".
     Analyzer(String),
@@ -122,6 +124,15 @@ pub struct Mobility {
     pub scan: Option<(f64, &'static str)>,
 }
 
+/// One extra per-peak array of a spectrum: `cv` is its accession, `name` the CV name or the name given by the file.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Extra {
+    pub index: usize,
+    pub cv: String,
+    pub name: String,
+    pub values: Vec<f64>,
+}
+
 #[derive(Debug, Default)]
 pub struct Run {
     pub spectra: Vec<Spectrum>,
@@ -139,7 +150,7 @@ pub fn read<R: Read>(reader: R) -> Result<Run> {
         Item::Spectrum(s) => run.spectra.push(s),
         Item::Chromatogram(c) => run.chromatograms.push(c),
         Item::Analyzer(n) => run.analyzers.push(n.to_lowercase()),
-        Item::Mobility(_) | Item::Damaged { .. } => {}
+        Item::Mobility(_) | Item::Extra(_) | Item::Damaged { .. } => {}
     })?;
     run.losses = losses;
     Ok(run)
@@ -152,6 +163,8 @@ enum ArrayKind {
     Time,
     /// An ion mobility array; the unit is in `Array.mobility`.
     Mobility,
+    /// A charge (`MS:1000516`), signal-to-noise (`MS:1000517`) or named non-standard (`MS:1000786`) array: one value per peak, kept as `Item::Extra`.
+    Extra,
     Other,
 }
 
@@ -162,6 +175,8 @@ struct Array {
     /// Minutes per unit of a time array.
     minutes: f64,
     mobility: &'static str,
+    /// An `Extra` array: its accession, a tab and its name (the CV name, or the value of `MS:1000786`).
+    name: String,
     text: String,
 }
 
