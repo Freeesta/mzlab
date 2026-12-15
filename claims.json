@@ -100,22 +100,6 @@
       "tests/test_integra_originale.py"
     ]
   },
-  "LIBS-DIALOG-SIMPLE": {
-    "branch": "claude/libs-dialog-simple",
-    "checkout": "aa02a61c384349359d5acd3fa1ea5bc1",
-    "expires": 1797302304,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-link.js",
-      "mzlab/web/libreria-normative.js",
-      "tests_e2e/e2e_libreria.py",
-      "tests_e2e/e2e_libreria_scarica.py",
-      "tests_e2e/e2e_normative_panel.py",
-      "tools/controlla_menu.py"
-    ]
-  },
   "METH-OPEN-FILE": {
     "branch": "claude/meth-open-file",
     "checkout": "6c494c4fea484ef7a74c429dc2233539",
