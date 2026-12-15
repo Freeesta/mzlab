@@ -106,3 +106,12 @@ fn review_findings_stay_fixed() {
         assert!(suggest_role(n, false).pooled, "{n}");
     }
 }
+
+#[test]
+fn a_corroborated_blank_word_still_conflicts_with_a_qc_word() {
+    let s = suggest_role("blanco_pos_QC.mzML", false);
+    assert_eq!((s.decision, s.reason), ("review", Some("mixed-roles")));
+    // the language and status follow the phrase that is shown
+    let p = suggest_role("qualitatskontrolle_pool_QC.mzML", false);
+    assert_eq!((p.pooled, p.lang.as_deref()), (true, Some("en")));
+}

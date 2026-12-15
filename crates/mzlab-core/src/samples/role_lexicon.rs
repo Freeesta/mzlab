@@ -242,21 +242,10 @@ fn find_hits(toks: &[Tok], with_candidates: bool) -> Vec<Hit> {
 /// An ambiguous word (`BL`, `blanco`) alone is a note; with a corroborating token (`pos`, `campione`) it is a suggestion; among other words
 /// of the name it is nothing (`Blanco_sample` may be a surname). A single letter is never corroborated: it is a replicate mark as often as a blank.
 fn settle_ambiguous(out: &mut RoleSuggestion, toks: &[Tok], h: &Hit) {
-    let others: Vec<&Tok> = toks
-        .iter()
-        .enumerate()
-        .filter(|(i, t)| (*i < h.first || *i >= h.last) && t.class != Class::Digit)
-        .map(|(_, t)| t)
-        .collect();
-    let single = toks[h.first].text.chars().count() == 1;
-    if !single
-        && others
-            .iter()
-            .any(|t| lexicon().corroborate.contains(&t.text))
-    {
+    if corroborated(toks, h) {
         return;
     }
-    if others.is_empty() {
+    if others_of(toks, h).is_empty() {
         out.decision = "ambiguous";
         out.reason = Some("needs-corroboration");
     } else {
@@ -266,6 +255,23 @@ fn settle_ambiguous(out: &mut RoleSuggestion, toks: &[Tok], h: &Hit) {
             ..Default::default()
         };
     }
+}
+
+/// The tokens of the name outside the hit, digits left out.
+fn others_of<'a>(toks: &'a [Tok], h: &Hit) -> Vec<&'a Tok> {
+    toks.iter()
+        .enumerate()
+        .filter(|(i, t)| (*i < h.first || *i >= h.last) && t.class != Class::Digit)
+        .map(|(_, t)| t)
+        .collect()
+}
+
+/// Whether a token beside the hit corroborates it; a single letter is never corroborated.
+fn corroborated(toks: &[Tok], h: &Hit) -> bool {
+    toks[h.first].text.chars().count() > 1
+        && others_of(toks, h)
+            .iter()
+            .any(|t| lexicon().corroborate.contains(&t.text))
 }
 
 /// The suggestion for one name; `with_candidates` adds the phrases not validated yet.
@@ -281,7 +287,12 @@ pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
     let mut hits = find_hits(&toks, with_candidates);
     // a definitive word decides: an ambiguous one beside it (`B_blank`) is only a mark
     if hits.iter().any(|h| !h.entry.ambiguous) {
-        hits.retain(|h| !h.entry.ambiguous);
+        let keep: Vec<bool> = hits
+            .iter()
+            .map(|h| !h.entry.ambiguous || corroborated(&toks, h))
+            .collect();
+        let mut it = keep.into_iter();
+        hits.retain(|_| it.next().unwrap_or(true));
     }
     let Some(h) = hits.first() else {
         return out;
@@ -321,6 +332,8 @@ pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
     if let Some(x) = pooled {
         out.pooled = true;
         (out.start, out.end) = (toks[x.first - 1].start, toks[x.last - 1].end);
+        out.lang = Some(x.entry.lang.clone());
+        out.candidate = x.entry.candidate;
         out.phrase = Some(chars[out.start..out.end].iter().collect());
     }
     out.decision = "suggest";

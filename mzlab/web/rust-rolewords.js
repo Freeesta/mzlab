@@ -10,9 +10,10 @@ import { load } from "./rust-msngrafo.js";
  * @param {string} body @param {string} [cop] */
 export async function roleWords(body, cop = "model") {
   if (cop === "pair") return (await load("samplepair")).samples_pair(body);
-  const m = await load("rolewords");
-  if (cop !== "role_suggest") return m.samples_model(body);
-  // an older module without the export gives a request-scoped error, never a worker fault
+  if (cop !== "role_suggest") return (await load("rolewords")).samples_model(body);
+  // suggestions are optional: a module that cannot be fetched, started or lacks the export gives a request-scoped error, never a worker fault
+  const m = await load("rolewords").catch(() => null);
+  if (!m) throw JSON.stringify({ error_key: "error.unavailable", params: [] });
   if (typeof m.samples_suggest !== "function") throw JSON.stringify({ error_key: "error.unavailable", params: [] });
   return m.samples_suggest(body);
 }
