@@ -206,21 +206,6 @@
     ],
     "seen": 1797332842
   },
-  "SAMPLE-COLUMN-REMOVE": {
-    "branch": "claude/sample-column-remove",
-    "checkout": "8590c01ff8f74b2482c44bcf0061a0a5",
-    "created": 1797335560,
-    "expires": 1797349960,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_columns_samples.py"
-    ],
-    "seen": 1797335560
-  },
   "SAMPLE-ROLE-LEXICON": {
     "branch": "claude/sample-role-lexicon",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
