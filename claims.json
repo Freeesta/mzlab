@@ -14,6 +14,7 @@
   },
   "LIB-EI-READ": {
     "branch": "claude/lib-ei-read",
+    "checkout": "5c931240537b4a9388fa8882f86d4c16",
     "created": 1797370669,
     "expires": 1797399469,
     "lease": 28800,
