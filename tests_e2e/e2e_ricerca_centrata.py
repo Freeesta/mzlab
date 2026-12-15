@@ -12,11 +12,11 @@ try:
         def line():
             pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in", state="visible"); pg.fill("#pal-in", "a")
             pg.wait_for_selector("#pal-l li[role=option]")
-            m = pg.evaluate("""() => { const b = document.querySelector('#paletta .pal-b').getBoundingClientRect(), i = document.querySelector('#pal-in').getBoundingClientRect(), l = document.querySelector('#pal-l li[role=option]').getBoundingClientRect();
+            m = pg.evaluate("""() => { const b = document.querySelector('#paletta .pal-b').getBoundingClientRect(), i = document.querySelector('#pal-l').getBoundingClientRect(), l = document.querySelector('#pal-l li[role=option]').getBoundingClientRect();
               return {left: i.left - b.left, right: b.right - i.right, rowLeft: l.left - b.left, rowRight: b.right - l.right}; }""")
             assert abs(m["left"]) < 2 and abs(m["right"]) < 2, f"line does not span the box: {m}"
             assert abs(m["rowLeft"] - m["rowRight"]) < 2, f"results not centred in the box: {m}"
-        step("the line under the field spans the box and the results are centred", line)
+        step("the line under the field (top border of the list) spans the box and the results are centred", line)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

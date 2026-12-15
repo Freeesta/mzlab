@@ -159,3 +159,62 @@ fn an_extra_array_without_a_number_type_is_left_out() {
     );
     assert!(extras(&a).is_empty());
 }
+
+#[test]
+fn the_writer_puts_the_extra_arrays_back_and_the_reader_finds_them() {
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
+    let src = mzml(&[spectrum(
+        0,
+        1.0,
+        "",
+        &format!(
+            "{}{}",
+            array("MS:1000516", "charge array", &[1.0, 2.0, 3.0]),
+            named("a<b", &[0.5, 0.25, 0.125])
+        ),
+    )]);
+    let (mut spec, mut arrays) = (None, Vec::new());
+    mzml::parse(&src[..], |it| match it {
+        Item::Spectrum(s) => spec = Some(s),
+        Item::Extra(e) => arrays.push(e),
+        _ => {}
+    })
+    .unwrap();
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(1).unwrap();
+    // an array of the wrong length is not written
+    arrays.push(mzml::Extra {
+        index: 0,
+        cv: "MS:1000517".into(),
+        name: "signal to noise array".into(),
+        values: vec![1.0],
+    });
+    w.spectrum_with(
+        spec.as_ref().unwrap(),
+        &SpectrumExtra {
+            arrays: arrays.clone(),
+            ..SpectrumExtra::default()
+        },
+    )
+    .unwrap();
+    w.close_spectra().unwrap();
+    let out = w.finish().unwrap();
+    let text = String::from_utf8(out.clone()).unwrap();
+    assert!(text.contains("<binaryDataArrayList count=\"4\">"));
+    let mut back = Vec::new();
+    mzml::parse(&out[..], |it| {
+        if let Item::Extra(e) = it {
+            back.push(e);
+        }
+    })
+    .unwrap();
+    assert_eq!(back.len(), 2);
+    assert_eq!(
+        (back[0].cv.as_str(), back[0].values.clone()),
+        ("MS:1000516", vec![1.0, 2.0, 3.0])
+    );
+    assert_eq!(
+        (back[1].name.as_str(), back[1].values.clone()),
+        ("a<b", vec![0.5, 0.25, 0.125])
+    );
+}

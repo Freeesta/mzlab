@@ -16,6 +16,12 @@ fn full() -> SpectrumExtra {
             ("a \"q\"\né".into(), String::new()),
             ("b".into(), "1".into()),
         ],
+        arrays: vec![crate::mzml::Extra {
+            index: 0,
+            cv: "MS:1000516".into(),
+            name: "charge array".into(),
+            values: vec![1.0, 2.5, -3.0],
+        }],
         ..SpectrumExtra::default()
     };
     #[cfg(feature = "precursori")]
@@ -69,4 +75,19 @@ fn a_cut_or_swollen_block_is_a_broken_answer() {
     let at = big.len() - 4;
     big[at..].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(decode_extra(&big).is_err());
+}
+
+#[test]
+fn an_array_of_a_late_scan_crosses_whole() {
+    // the scan index is a value, not a length: it may be larger than the bytes left in the block
+    let e = SpectrumExtra {
+        arrays: vec![crate::mzml::Extra {
+            index: 100_000,
+            cv: "MS:1000517".into(),
+            name: "signal to noise array".into(),
+            values: vec![4.0],
+        }],
+        ..SpectrumExtra::default()
+    };
+    assert_eq!(decode_extra(&encode_extra(&e)).unwrap().arrays, e.arrays);
 }
