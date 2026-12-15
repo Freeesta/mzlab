@@ -120,6 +120,10 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
                 (rh, pos, true)
             }
             (Some((rh, pos)), _, None) => (rh, pos, true),
+            // a file cut before a controller's run header may have lost the MS one (its data entry is set): that is a cut file, not a 0-MS one
+            (None, Some(_), Some((_, e @ Error::Truncated { .. }))) if data_addr != 0 => {
+                return Err(e);
+            }
             (None, Some((rh, pos)), Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
                 (rh, pos, false)
