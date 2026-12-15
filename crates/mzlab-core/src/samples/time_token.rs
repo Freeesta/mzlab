@@ -28,22 +28,9 @@ const TIME_WORDS: [(&str, &str); 22] = [
 ];
 
 /// Words that make a neighbouring duration something else than a sampling time: `30min_gradient`, `gradient_30min`, `rt_5min`.
-const NOT_SAMPLING: [&str; 12] = [
-    "gradient",
-    "grad",
-    "method",
-    "runtime",
-    "run",
-    "rt",
-    "retention",
-    "hold",
-    "equilibration",
-    "wash",
-    "inj",
-    "injection",
-];
+const NOT_SAMPLING: [&str; 6] = ["gradient", "grad", "method", "runtime", "rt", "retention"];
 /// Words that say the name holds a plate position, so `d1` is a well and not a day.
-const WELL_CONTEXT: [&str; 7] = ["plate", "well", "wells", "pos", "position", "rack", "tray"];
+const WELL_CONTEXT: [&str; 3] = ["plate", "well", "wells"];
 
 /// The word that starts at `i` (letters only), lowercased: the token next to a time.
 fn word_at(s: &[char], i: usize) -> String {
