@@ -93,6 +93,7 @@
   },
   "FILES-AT-500": {
     "branch": "claude/files-at-500",
+    "checkout": "0866e6d2887146a8a5e33f8863c55608",
     "created": 1797372721,
     "expires": 1797394321,
     "lease": 21600,
