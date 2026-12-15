@@ -668,10 +668,11 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
         saveBlob(out, name);
       });
     }},
-    ...(p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list" ? [{
+    ...((p.type === "chrom" ? p._a?.chromFigure?.() : p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list") ? [{
       label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
         const axes = p._a;
         try {
+          if (p.type === "chrom") return (await import("./figure-chrom.js")).openChromFigure(p, axes, saveBlob);
           const { openSpectrumFigure } = await import("./figure-preview.js");
           if (!p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
           openSpectrumFigure(p, saveBlob, scanStep());
@@ -1040,7 +1041,6 @@ function splitPanel(/** @type {Pannello} */ p) {
   rest.forEach((/** @type {Traccia} */ t) => { const q = addPanel("xic", { traces: [t], tol: p.tol, smooth: p.smooth, mode: p.mode, log: p.log }); stackAfter(q, prev); prev = q; });
   relayout(); fitHost(); reveal(prev);
 }
-
 
 /** ‹ › next to the file menu of the 2D map: the neighbouring file of the menu, disabled (not hidden) when there is none; the reference of the difference is jumped. */
 function mapNav(/** @type {Pannello} */ p, /** @type {any[]} */ files, /** @type {boolean} */ fol, /** @type {number | null} */ ref, /** @type {number} */ d) {
