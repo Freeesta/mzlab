@@ -8,21 +8,21 @@ Run `python3 tools/figure_formats_probe.py` from the repository root on Linux wi
 
 The same synthetic spectrum and chromatogram drive a canvas through snapshotPanel and renderFigure, and two independent vector drawings. The scenes include a below-baseline signal and one scientific label each. Integer pixel coordinates refer to the top left. The PDF uses a flipped y axis. At 72 dpi the blue trace bounding boxes in Chromium SVG and Poppler PDF must match the PNG within one pixel on each edge. This checks extents, not every path vertex, typography or label collision.
 
-| Scene | PNG trace bounds (exclusive right and bottom) | SVG bytes | PDF bytes | TIFF bytes |
-| --- | --- | ---: | ---: | ---: |
-| m/z 184.0733 | 40, 84, 660, 316 | 414 | 40445 | 1036998 |
-| RT 3.125 min | 40, 69, 660, 309 | 398 | 40427 | 1036998 |
+| Scene | PNG trace bounds (exclusive right and bottom) | SVG bytes | PDF bytes | TIFF bytes | Deflate TIFF bytes |
+| --- | --- | ---: | ---: | ---: | ---: |
+| m/z 184.0733 | 40, 84, 660, 316 | 414 | 40445 | 1037046 | 3991 |
+| RT 3.125 min | 40, 69, 660, 309 | 398 | 40427 | 1037046 | 8873 |
 
-Two Linux runs with Chromium 156 gave Python peak RSS of 46460 and 46848 KiB including imports and checks. This excludes browser and Poppler processes. Sizes depend on the fixture font and tool versions. Each encoder must reproduce its bytes twice for the same input in one process. PNG creation metadata is excluded from that comparison.
+Two Linux runs with Chromium 156 gave Python peak RSS of 47044 and 47136 KiB including imports and checks. This excludes browser and Poppler processes. Sizes depend on the fixture font and tool versions. Each encoder must reproduce its bytes twice for the same input in one process. PNG creation metadata is excluded from that comparison.
 
 ## Format decisions
 
 - SVG needs a frozen scene with paths and labels from the same rendered frame. The probe emits two polylines and a text element. Only text content accepts supplied strings. XML escaping keeps a script and an external image payload inert. No external resources, event attributes or raster layers are emitted. The font is referenced by family, so glyph metrics can vary offline.
 - PDF needs that same scene and an explicit page scale. The fixture is 720 by 360 points (10 by 5 inches), embeds a TrueType subset and keeps the label searchable with pdftotext. ReportLab invariant mode fixes metadata for the fixture. The output contains no image objects. Production parity requires deterministic object order, font subsetting and Unicode mappings.
-- TIFF can consume the final raster directly. The independent Pillow read verifies all four channels byte for byte, unassociated alpha, 720 by 360 pixels, 300 dpi on both axes and uncompressed storage. The DPI tag changes physical size, not resolution. The probe rejects empty and oversized dimensions before requesting pixel bytes. The preview cap of 16777216 pixels allows 64 MiB per RGBA buffer. This single-strip example copies data and is unsuitable for peak-size export. A production writer needs a checked total allocation budget and bounded strips.
+- TIFF can consume the final raster directly. The independent Pillow read verifies all four channels byte for byte, unassociated alpha, 720 by 360 pixels, 300 dpi on both axes and uncompressed storage. The DPI tag changes physical size, not resolution. The probe rejects empty and oversized dimensions before requesting pixel bytes. The preview cap of 16777216 pixels allows 64 MiB per RGBA buffer. Each strip holds at most 64 rows and 256 KiB. At most 4096 strips are allowed. The probe retains the result in memory. A production writer needs a total allocation budget and streaming output.
 
 ## Dependencies and release boundary
 
-The tools are local comparisons only. ReportLab 4.4.9 uses a BSD license, Pillow 13.0.0 uses MIT-CMU, Playwright 1.62.0 uses Apache-2.0. Poppler tools (GPL) run as separate commands. Chromium has its own third-party notices. The fixture reads system DejaVu Sans under the Bitstream Vera terms with public-domain DejaVu changes. No fonts or generated documents are redistributed. Review the exact font license, embedding rights and notices before shipping any font.
+The tools are local comparisons only. ReportLab 4.4.9 uses a BSD license, Pillow 13.0.0 uses MIT-CMU, Playwright 1.62.0 uses Apache-2.0. Python uses zlib (zlib license) for Deflate. Poppler tools (GPL) run as separate commands. Chromium has its own third-party notices. The fixture reads system DejaVu Sans under the Bitstream Vera terms with public-domain DejaVu changes. No fonts or generated documents are redistributed. Review the exact font license, embedding rights and notices before shipping any font.
 
 A release needs a common Rust implementation for CLI, desktop and lazy web WASM, matching JSON errors and byte fixtures, a startup budget check and peak memory measurements on target devices. The probe does not demonstrate those properties. Keep identifiers opt-in and verify cancellation, repeated saves, dark backgrounds, dense labels and lossless replay of the captured scene before exposing a format.

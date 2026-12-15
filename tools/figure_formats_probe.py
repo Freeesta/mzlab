@@ -6,6 +6,7 @@ import os
 import resource
 from pathlib import Path
 import struct
+import zlib
 import subprocess
 from xml.etree import ElementTree as ET
 
@@ -60,8 +61,8 @@ def pixel_bytes(width, height):
     return width * height * 4
 
 
-def tiff(image):
-    # Classic little-endian TIFF, one strip of straight RGBA. No production encoder.
+def tiff(image, deflate=False):
+    # Classic little-endian TIFF, bounded strips of straight RGBA. No production encoder.
     width, height = image.size
     size = pixel_bytes(width, height)
     if image.mode != "RGBA":
@@ -69,16 +70,44 @@ def tiff(image):
     count = 14
     bits = 8 + 2 + count * 12 + 4
     resolution = bits + 8
-    pixels = resolution + 8
-    tags = [(256, 4, 1, width), (257, 4, 1, height), (258, 3, 4, bits), (259, 3, 1, 1),
-            (262, 3, 1, 2), (273, 4, 1, pixels), (277, 3, 1, 4), (278, 4, 1, height),
-            (279, 4, 1, size), (282, 5, 1, resolution), (283, 5, 1, resolution),
+    # Limit a strip to 256 KiB and bound the offset directory for tall images.
+    stride = width * 4
+    rows = min(64, 262144 // stride)
+    if not rows or height > rows * 4096:
+        raise ValueError("outside the strip budget")
+    strips = (height + rows - 1) // rows
+    offsets = resolution + 8
+    counts = offsets + 4 * strips
+    pixels = offsets if strips == 1 else counts + 4 * strips
+    tags = [(256, 4, 1, width), (257, 4, 1, height), (258, 3, 4, bits), (259, 3, 1, 8 if deflate else 1),
+            (262, 3, 1, 2), (273, 4, strips, pixels if strips == 1 else offsets), (277, 3, 1, 4), (278, 4, 1, rows),
+            (279, 4, strips, size if strips == 1 else counts), (282, 5, 1, resolution), (283, 5, 1, resolution),
             (284, 3, 1, 1), (296, 3, 1, 2), (338, 3, 1, 2)]
     assert len(tags) == count
     header = struct.pack("<2sHIH", b"II", 42, 8, count)
     header += b"".join(struct.pack("<HHII", *t) for t in tags)
     header += struct.pack("<I4HII", 0, 8, 8, 8, 8, DPI, 1)
-    return header + image.tobytes()
+    out = io.BytesIO()
+    out.write(header)
+    out.seek(pixels)
+    for i, y in enumerate(range(0, height, rows)):
+        block = image.crop((0, y, width, min(y + rows, height))).tobytes()
+        if deflate:
+            block = zlib.compress(block)
+        start = out.tell()
+        out.write(block)
+        end = out.tell()
+        if strips > 1:
+            out.seek(offsets + 4 * i)
+            out.write(struct.pack("<I", start))
+            out.seek(counts + 4 * i)
+        else:
+            # One LONG fits in the directory entry itself (StripByteCounts).
+            out.seek(10 + 12 * next(j for j, t in enumerate(tags) if t[0] == 279) + 8)
+        out.write(struct.pack("<I", len(block)))
+        out.seek(end)
+    assert deflate or out.tell() == pixels + size
+    return out.getvalue()
 
 
 def preview(page, label, points):
@@ -137,13 +166,16 @@ def check(page, label, points):
     for other in (raster, printed):
         measured = bounds(other)
         assert measured and max(abs(a - b) for a, b in zip(trace, measured)) <= 1, (trace, measured)
-    raw = tiff(png)
-    assert raw == tiff(png)
-    with Image.open(io.BytesIO(raw)) as decoded:
-        assert decoded.size == png.size and decoded.mode == "RGBA"
-        assert decoded.info["dpi"] == (DPI, DPI) and decoded.tag_v2[259] == 1
-        assert decoded.tobytes() == png.tobytes()
-    return dict(label=label, bounds=trace, svg=len(vector), pdf=len(doc), tiff=len(raw))
+    sizes = {}
+    for deflate in (False, True):
+        raw = tiff(png, deflate)
+        assert raw == tiff(png, deflate)
+        with Image.open(io.BytesIO(raw)) as decoded:
+            assert decoded.size == png.size and decoded.mode == "RGBA"
+            assert decoded.info["dpi"] == (DPI, DPI) and decoded.tag_v2[259] == (8 if deflate else 1)
+            assert decoded.tobytes() == png.tobytes()
+        sizes["deflate" if deflate else "tiff"] = len(raw)
+    return dict(label=label, bounds=trace, svg=len(vector), pdf=len(doc), **sizes)
 
 
 def main():
@@ -155,6 +187,13 @@ def main():
         except ValueError:
             continue
         raise AssertionError(dimensions)
+    # Include partial alpha and a nonzero RGB triplet under a transparent pixel.
+    for height in (1, 64, 65):
+        sample = Image.new("RGBA", (3, height), (11, 99, 207, 123))
+        sample.putpixel((0, height - 1), (255, 25, 137, 0))
+        for deflate in (False, True):
+            with Image.open(io.BytesIO(tiff(sample, deflate))) as decoded:
+                assert decoded.tobytes() == sample.tobytes()
     attack = '</text><image href="https://invalid/"/><script>alert(1)</script>&'
     root = ET.fromstring(svg(attack, AXES))
     assert len(root) == 3 and root[-1].text == attack
