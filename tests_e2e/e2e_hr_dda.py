@@ -60,7 +60,7 @@ try:
         step("the MS2 shows its isolation window as a band (lo-hi of the scan)", window_band)
         def flags():
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {n:t.s1._a.flags.length,lbl:t.s1._a.lbls.filter(l=>l.fl!=null).length,tip:t.s1._a.lbls.find(l=>l.fl!=null).tip}})()"); print(v)
-            assert v["n"] >= 1 and v["lbl"] == v["n"] and "MS2 no. " in v["tip"] and "HCD" in v["tip"] and "NCE 30" in v["tip"], v
+            assert v["n"] >= 1 and v["lbl"] == v["n"] and "MS² 1 of " in v["tip"] and "lick" not in v["tip"] and "HCD" in v["tip"] and "NCE 30" in v["tip"], v
         step("flags ▼ over the precursors of the shown Full Scan, with hover text", flags)
         def flag_lens():
             # anywhere inside the box of a flag the lens shows its precursor, not the nearest peak (owner, 14 Dec; the rule: tests/test_xic_lente_flag.py)
