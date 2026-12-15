@@ -34,16 +34,6 @@
       "tests_e2e/e2e_variable_bond.py"
     ]
   },
-  "FEEDBACK-WORKER-ORG": {
-    "branch": "claude/feedback-worker-mzcommons",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "expires": 1797301145,
-    "owner": "Claude",
-    "paths": [
-      "tools/feedback-worker/worker.js",
-      "tools/feedback-worker/wrangler.toml"
-    ]
-  },
   "INT-INVALID": {
     "branch": "claude/int-invalid",
     "checkout": "26d3107ece2740e1bf6bae87b86ea961",
