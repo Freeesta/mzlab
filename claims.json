@@ -1,17 +1,4 @@
 {
-  "AGILENT-QQQ-READ": {
-    "branch": "claude/agilent-qqq-read",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "created": 1797328361,
-    "expires": 1797339161,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent_ext/lcms.rs",
-      "crates/mzlab-core/src/agilent_ext/lcms_tests.rs"
-    ],
-    "seen": 1797328361
-  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
