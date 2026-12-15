@@ -104,6 +104,35 @@ try:
             wait_for_js(pg, f"/C7H8O/.test({LABELS}) && /108/.test({LABELS})", timeout=8000)      # cresol: toluene 92 + O
             assert pg.evaluate(f"{VARS}.length") == 1
         step("formula and mass: the substituent takes the place of one H (+O, not +OH)", formula)
+        def select_group():
+            selected = f"""(()=>{{const ed={KJ}.editor,s=ed.explicitSelected(),c=ed.render.ctab;
+              return s.atoms.length===1 && s.atoms[0]===7 && !s.bonds.length && ![...c.bonds.values()].some(b=>b.selected)
+              && !!{FD}.querySelector('#mz-parziali .mz-multicentro line[stroke="#0b57d0"]')}})()"""
+            def check(device):
+                wait_for_js(pg, selected, timeout=8000)
+                assert pg.evaluate(f"[...{KJ}.editor.structSelected().atoms.values()].map(a=>a.label)") == ["O"]
+                assert pg.evaluate(f"{VARS}[0].length") == 6
+                pg.screenshot(path=SH + f"variable_OH_{device}.png")
+            pg.mouse.click(*page_pt(*atom(7)))
+            check("desktop")
+            pg.evaluate(f"{KJ}.editor.selection(null)")
+            cdp = pg.context.new_cdp_session(pg)
+            cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+            try:
+                pg.set_viewport_size({"width": 1024, "height": 768})
+                frames(pg, 3)
+                x, y = page_pt(*atom(7))
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 0}]})
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                check("touch")
+            finally:
+                cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+                pg.set_viewport_size({"width": 1440, "height": 900})
+            pg.evaluate(f"{KJ}.editor.tool('eraser')")
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 7 && {KJ}.editor.struct().bonds.size === 7")
+            pg.evaluate("TPDraw.undo()")
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 8 && {VARS}[0]?.length === 6 && /C7H8O/.test({LABELS})")
+        step("a click or tap on variable OH selects only the group for copy and delete, undo restores it", select_group)
         def props():
             pg.evaluate(f"{KJ}.editor.selection({{atoms:[0,1,2,3,4,5,6,7]}})")
             wait_for_js(pg, "/position of the variable bond is unknown/.test(document.querySelector('#prop-body').textContent)", timeout=15000)

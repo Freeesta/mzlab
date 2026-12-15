@@ -334,6 +334,16 @@ impl GenericRecord {
         }
     }
 
+    /// Get an integer field of any width by label: a count the file stores unsigned (`FT Resolution:` is a `UInt32`) is read as `get_i32` reads a signed one.
+    pub fn get_int(&self, label: &str) -> Option<i32> {
+        match self.get(label)? {
+            GenericValue::UInt8(v) => Some(i32::from(*v)),
+            GenericValue::UInt16(v) => Some(i32::from(*v)),
+            GenericValue::UInt32(v) => i32::try_from(*v).ok(),
+            _ => self.get_i32(label),
+        }
+    }
+
     /// Get a string field by label.
     pub fn get_string(&self, label: &str) -> Option<&str> {
         match self.get(label)? {

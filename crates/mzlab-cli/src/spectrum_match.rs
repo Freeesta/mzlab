@@ -21,6 +21,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
+                min_shared (0 or 1, default 1: a candidate with no shared peak, matching only the precursor mass, is left out; 0 keeps it),
                 mask (libraries searched, bit k = the k-th --lib file, default all),
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
@@ -32,13 +33,14 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 11] = [
+const NAMES: [&str; 12] = [
     "tol",
     "tol_unit",
     "frag_da",
     "frag_ppm",
     "top",
     "analogs",
+    "min_shared",
     "mask",
     "chrom",
     "ei",

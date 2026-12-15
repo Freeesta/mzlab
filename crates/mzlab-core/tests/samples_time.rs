@@ -49,6 +49,24 @@ fn time_points_in_sample_names() {
     ] {
         assert_eq!(one(name, "").time_min, None, "{name}");
     }
+    // the length of a gradient or method, or a well of a plate, is not a sampling time
+    for name in [
+        "S_30min_gradient",
+        "S 30 min gradient",
+        "S gradient 30min",
+        "S rt 5min",
+        "Plate02 D1",
+        "S well D3",
+    ] {
+        assert_eq!(one(name, "").time_min, None, "{name}");
+    }
+    // the spaced spellings of the issue, and a real time next to a gradient length
+    assert_eq!(one("S 2 days", "").time_min, Some(2880.0));
+    assert_eq!(one("S 30 min 10min gradient", "").time_min, Some(30.0));
+    assert_eq!(one("S_(30min)", "").time_min, Some(30.0));
+    // an explicit sampling mark next to a gradient word stays a time, on either side
+    assert_eq!(one("S_t0_gradient", "").time_min, Some(0.0));
+    assert_eq!(one("S_30min_gradient_t0", "").time_min, Some(0.0));
     // blanks carry no time, whatever they say
     for name in ["blk 90-10", "blk 3h", "blank 80-20"] {
         let c = one(name, "");

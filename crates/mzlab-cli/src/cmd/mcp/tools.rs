@@ -199,6 +199,10 @@ fn inside(root: &Path, s: &str) -> Result<String, Error> {
 /// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
 fn names_list(path: &str) -> Result<(), Error> {
     let kind = || Error::new("err.mcp.names.kind").with("path", path);
+    // a FIFO or a device with no writer would block the stdio loop at the open
+    if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
+        return Err(kind());
+    }
     let mut f = std::fs::File::open(path).map_err(|_| kind())?;
     let mut buf = vec![0u8; 64 * 1024];
     let mut first = true;
@@ -243,7 +247,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
         let s = text_of(a).ok_or_else(|| bad("args holds strings"))?;
         // an option written as a positional word would skip the checks of the flags
         if s.starts_with("--names") {
-            return Err(bad("pass --names as a flag, not in args"));
+            return Err(Error::new("err.mcp.names.positional"));
         }
         let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
         // the arguments of `commands` and `schema` are command and schema names

@@ -57,7 +57,7 @@ try:
             assert g["dw"] >= 0.9 * g["vw"], g                      # near full-screen
             assert g["over"] <= 1 and g["page"] <= 1, g             # no horizontal overflow
             assert g["ths"][0][2] >= 160, g["ths"]                  # the name is not squeezed
-            assert all(h[1] <= g["lr"] + 1 for h in g["ths"][:4]), g   # Name, Entropy, Shared peaks, Δ ppm visible at 1280 px
+            assert all(h[1] <= g["lr"] + 1 for h in g["ths"][:4]), g   # Name, Entropy, Cosine, Shared peaks visible at 1280 px
             assert g["cut"] == 0, (g["cut"], g["ws"])                # numbers on one line, never cut
         step("1280 px: near full-screen window, table without horizontal overflow, the first four columns visible, numbers on one line", layout)
         def groups():

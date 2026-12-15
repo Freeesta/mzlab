@@ -100,6 +100,13 @@ pub fn spectrum_export_options(analyzers_json: &str) -> std::result::Result<Stri
     mzlab_lib::specexport::options_json(analyzers_json).map_err(|e| JsValue::from_str(&e))
 }
 
+/// `lib-default/1` (`mzlab_lib::pick`, also `mzlab-cli lib default` and the app's `libpick` op): the packages of the catalogue to download for the MS2 scans counted in the open files.
+/// The error is the JSON `{"error_key", "params"}` text.
+#[wasm_bindgen]
+pub fn lib_pick(catalog_json: &str, counts_json: &str) -> std::result::Result<String, JsValue> {
+    mzlab_lib::pick::pick_json(catalog_json, counts_json).map_err(|e| JsValue::from_str(&e.to_json()))
+}
+
 /// Total bytes of block cache for all the open libraries: 64 MB, 32 MB on iPad and phones (the one place is `mzlab_lib::read`).
 #[wasm_bindgen]
 pub fn total_cache_budget(small_device: bool) -> f64 {
@@ -404,7 +411,7 @@ impl Lib {
         self.inner.verify().map_err(js_err)
     }
 
-    /// Identity: the best `top` spectra of the polarity (`pol`: 1, -1, 0 = any) within the precursor tolerance (ppm or Da).
+    /// Identity: the best `top` spectra of the polarity (`pol`: 1, -1, 0 = any) within the precursor tolerance (ppm or Da); `min_shared` 1 counts the precursor-only ones in `massOnly`.
     #[allow(clippy::too_many_arguments)]
     pub fn identity(
         &self,
@@ -416,9 +423,10 @@ impl Lib {
         ppm: bool,
         frag: f64,
         top: u32,
+        min_shared: u32,
     ) -> std::result::Result<String, JsValue> {
         let Some(q) = Query::new(prec, pol as i8, mz, it) else {
-            return Ok(json!({"results": [], "query": {"mz": [], "it": []}}).to_string());
+            return Ok(json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string());
         };
         let hits = identity(
             &self.inner,
@@ -431,7 +439,8 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        Ok(json!({"results": hits.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits.iter().partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
+        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
     /// Best identity and up to seven rivals, without peaks. For single-library callers `alt` compares connectivity blocks when both are known,

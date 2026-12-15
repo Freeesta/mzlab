@@ -27,6 +27,49 @@ const TIME_WORDS: [(&str, &str); 22] = [
     ("s", "s"),
 ];
 
+/// Words that make a neighbouring duration something else than a sampling time: `30min_gradient`, `gradient_30min`, `rt_5min`.
+const NOT_SAMPLING: [&str; 6] = ["gradient", "grad", "method", "runtime", "rt", "retention"];
+/// Words that say the name holds a plate position, so `d1` is a well and not a day.
+const WELL_CONTEXT: [&str; 3] = ["plate", "well", "wells"];
+
+/// The word that starts at `i` (letters only), lowercased: the token next to a time.
+fn word_at(s: &[char], i: usize) -> String {
+    s[i.min(s.len())..]
+        .iter()
+        .take_while(|c| c.is_alphabetic())
+        .collect::<String>()
+        .to_lowercase()
+}
+/// The word that ends just before the separator run that ends at `p`.
+fn word_before(s: &[char], p: usize) -> String {
+    let mut e = p;
+    while e > 0 && (is_sep(s[e - 1]) || s[e - 1] == '(' || s[e - 1] == ')') {
+        e -= 1;
+    }
+    let mut b = e;
+    while b > 0 && s[b - 1].is_alphabetic() {
+        b -= 1;
+    }
+    s[b..e].iter().collect::<String>().to_lowercase()
+}
+/// True when the duration at `p..end` is the length of a method, gradient or run and not the time of the sample.
+fn is_method_duration(s: &[char], p: usize, end: usize, explicit: bool) -> bool {
+    // an explicit `t` mark (`t0`, `t=30`) is the sampling time whatever word is next to it
+    if explicit {
+        return false;
+    }
+    let mut n = end;
+    while n < s.len() && (is_sep(s[n]) || s[n] == '(' || s[n] == ')') {
+        n += 1;
+    }
+    NOT_SAMPLING.contains(&word_at(s, n).as_str())
+        || NOT_SAMPLING.contains(&word_before(s, p).as_str())
+}
+/// True when the name says it holds a plate position (`Plate02_D1`).
+fn has_well_context(s: &[char]) -> bool {
+    after_prefix(s).any(|p| WELL_CONTEXT.contains(&word_at(s, p).as_str()))
+}
+
 pub(super) fn is_sep(c: char) -> bool {
     c == '_' || c == '-' || c.is_whitespace()
 }
@@ -152,9 +195,10 @@ pub(super) struct Time {
 /// (`d1`) counts only when nothing else in the name is a time (`caffeine_D3` stays a doubt for the table, never a guess over a real time).
 pub(super) fn time_of(s: &[char]) -> Option<Time> {
     let mut last = None;
+    let mut skip = 0;
     for p in after_prefix(s) {
         // inside the time just read (`1h 30min`: its `30min` is not another one)
-        if last.as_ref().is_some_and(|l: &Time| p < l.end) {
+        if p < skip || last.as_ref().is_some_and(|l: &Time| p < l.end) {
             continue;
         }
         let after_t = p < s.len() && s[p] == 't';
@@ -183,6 +227,12 @@ pub(super) fn time_of(s: &[char]) -> Option<Time> {
                 } else {
                     (v, tail.unit)
                 };
+                // a gradient or run length is not when the sample was taken: leave the token out
+                // (an explicit `t` mark after the word, as in `gradient_t0`, stays a time); the rejected span is skipped whole
+                if is_method_duration(s, p, tail.end, after_t) {
+                    skip = tail.end;
+                    break;
+                }
                 last = Some(Time {
                     value,
                     unit,
@@ -198,6 +248,10 @@ pub(super) fn time_of(s: &[char]) -> Option<Time> {
 
 /// `d1`, `D14`: a token that is `d` and one to three digits, the day of the experiment; the last one.
 fn day_first(s: &[char]) -> Option<Time> {
+    // `Plate02_D1` is a well: with a position context the day is not read
+    if has_well_context(s) {
+        return None;
+    }
     let mut last = None;
     for p in after_prefix(s) {
         if p < s.len() && s[p] == 'd' {

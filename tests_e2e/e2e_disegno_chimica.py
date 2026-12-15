@@ -44,7 +44,7 @@ try:
         mf = "\n  test\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\nM  RAD  1   2   2\nM  END"
         step("the selection SMILES of the ethyl radical keeps the radical", lambda: selection_smiles(mf, "['C[CH2]', '[CH2]C'].includes(s)"))
         LBL = f"[...{KJ}.editor.render.paper.canvas.querySelectorAll('#mzlab-labels text')].map(t => t.textContent)"
-        def labels(mol, want, dec="0"):                                 # draw, pick the decimals, wait for exactly these label lines
+        def labels(mol, want, dec="nominal"):                                 # draw, pick the decimals, wait for exactly these label lines
             pg.select_option("#lb-dec", dec); pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
             try: pg.wait_for_function(f"JSON.stringify({LBL}) === {json.dumps(json.dumps(want, ensure_ascii=False, separators=(',', ':')))}", timeout=30000)
             except Exception: raise AssertionError(pg.evaluate(LBL))
