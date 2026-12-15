@@ -1,6 +1,6 @@
 """V-5: lens of the spectrum (low and high resolution): hovering a peak shows the XIC of that ion (one file) with the same numbers as api/xic (E1), one request in
 flight and the last peak wins on a fast sweep, Esc closes, click or Enter makes it the XIC panel of the button, keyboard only, data table, axe, preference off;
-only supported peaks are filled and labelled, a spike stays a line, pinned evidence (#4766)."""
+the lens draws the trace and the scan line only (no tint, no label); XICDRAW.draw keeps the supported-peak tint for other callers, a spike stays a line, pinned evidence (#4766)."""
 # covers: mzlab/web/xic-spettro.js, mzlab/web/xic-lente.js, mzlab/web/xic-lente-disegno.js, mzlab/web/qualita.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -247,6 +247,9 @@ try:
             c = pg.evaluate(f"XICLENS.cands({SPEC})"); assert c["schema"] == "trace-candidates/1" and c["state"] == "ok", c
             lab = pg.get_attribute(".pnl .xl", "aria-label"); words = [pg.evaluate("I18N.t('xiclens.noPeak')"), "S/N", pg.evaluate("I18N.t('xiclens.snZero',{scans:0})").split(" ")[0]]
             assert any(w in lab for w in words), lab
+            # the lens is the trace and the scan line only (owner, 15 Dec): no coloured pixel, so no tint, baseline or apex mark, whatever the peak shape
+            chroma = pg.evaluate("(()=>{const c=document.querySelector('.pnl .xl:not([hidden]) canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>20&&Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>60)n++;return n})()")
+            assert chroma == 0, ("the lens draws coloured pixels beyond the trace", chroma)
             n1 = pg.evaluate("__xlc"); pg.keyboard.press("Escape"); frames(pg, 2)
             for _ in range(3):
                 pg.mouse.move(2, 2); frames(pg, 2); pg.mouse.move(t["x"], t["y"], steps=4); pg.wait_for_selector(LENS, timeout=10000); frames(pg, 3)
