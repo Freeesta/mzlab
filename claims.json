@@ -1,6 +1,7 @@
 {
   "CI-WASM-REQUIRED": {
     "branch": "claude/ci-sito-wasm-required",
+    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
     "created": 1797361903,
     "expires": 1797372703,
     "lease": 10800,
