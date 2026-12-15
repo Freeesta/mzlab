@@ -9,7 +9,9 @@ use mzlab_core::readers::{FileSet, Limits, Member};
 use opentfraw::RawFileReader;
 
 mod common_thermo_multi_uv;
-use common_thermo_multi_uv::{build_raw_ms_last, build_raw_ms_last_addrs, AnalogSpec};
+use common_thermo_multi_uv::{
+    build_raw_ms_last, build_raw_ms_last_addrs, build_raw_ms_last_listed, AnalogSpec,
+};
 
 fn uv() -> [AnalogSpec<'static>; 1] {
     [AnalogSpec {
@@ -62,5 +64,22 @@ fn an_unreadable_earlier_run_header_does_not_hide_the_cut_of_the_ms_one() {
     match RawFileReader::open(Cursor::new(&cut)) {
         Err(opentfraw::Error::Truncated { stage, .. }) => assert_eq!(stage, "RunHeader"),
         other => panic!("expected a cut-file refusal, got {:?}", other.map(|_| ())),
+    }
+}
+
+#[test]
+fn a_cut_header_listed_first_keeps_its_truncation_when_no_header_is_readable() {
+    // the MS header is listed first and cut; the only other controller holds a lone UTF-16 surrogate (an error that is not `Truncated`):
+    // no header is readable and the first error is the answer, as before the cut was kept apart
+    let (mut raw, addrs) = build_raw_ms_last_listed(3, &uv(), true);
+    let name0 = addrs[0] as usize + 592;
+    raw[name0..name0 + 2].copy_from_slice(&[0x00, 0xD8]);
+    let cut = raw[..(addrs[1] as usize + 8)].to_vec();
+    match RawFileReader::open(Cursor::new(&cut)) {
+        Err(opentfraw::Error::Truncated { stage, .. }) => assert_eq!(stage, "RunHeader"),
+        other => panic!(
+            "expected the cut-file refusal first, got {:?}",
+            other.map(|_| ())
+        ),
     }
 }
