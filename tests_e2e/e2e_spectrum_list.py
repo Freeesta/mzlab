@@ -110,14 +110,21 @@ def check_all(pg, table, snapshot):
 def check_restore(pg):
     switch(pg, "Both")
     pg.evaluate(f"TABPICCHI.open({SPEC})")
+    controls = pg.locator(".tp-pop .tp-ctl")
+    controls.locator('[data-f="thr"]').fill("3.5")
+    controls.locator('[data-f="max"]').fill("7")
+    controls.locator('[data-f="sort"]').select_option("int")
+    controls.locator('[data-f="lab"]').check()
     options = pg.locator(".tp-pop .sl-options")
     options.get_by_label("Relative bars").uncheck()
     options.get_by_label("Rel. (%)").uncheck()
     options.get_by_label("Decimal comma for Excel").check()
     pg.keyboard.press("Escape")
     snapshot = pg.evaluate(f"({SNAPSHOT})({SPEC})")
+    expected = pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
     pg.evaluate("uiSave(true)")
     saved = pg.evaluate("NB.ui.panels.find(p => p.type === 'spec')")
+    assert saved["spectrumFilter"] == dict(thr=3.5, max=7, sort="int", lab=True)
     assert saved["spectrumView"] == dict(mode="both", bars=False, comma=True, relative=False, delta=False, loss=False)
     pg.evaluate(f"closePanelWithUndo({SPEC})")
     pg.evaluate("HISTORY.undo()")
@@ -125,22 +132,30 @@ def check_restore(pg):
     ready(pg)
     listing = pg.locator(".sl-list.sl-plain:visible")
     assert listing.locator("thead th:visible").count() == 2
+    assert listing.locator("tbody tr").evaluate_all("rs => rs.map(r => +r.dataset.j)") == expected
+    assert listing.locator("thead th[aria-sort=descending]").count() == 1
     assert listing.locator("tbody tr").first.locator("td:visible").count() == 1
     assert pg.evaluate(f"({SNAPSHOT})({SPEC})") == snapshot
     pg.evaluate(f"TABPICCHI.open({SPEC})")
+    assert controls.locator('[data-f="thr"]').input_value() == "3.5"
+    assert controls.locator('[data-f="max"]').input_value() == "7"
+    assert controls.locator('[data-f="sort"]').input_value() == "int"
+    assert controls.locator('[data-f="lab"]').is_checked()
     assert options.get_by_label("Decimal comma for Excel").is_checked()
     pg.keyboard.press("Escape")
     # Old and malformed session records must never leave the plot inaccessible.
-    for prefs in (None, dict(mode="invalid", bars="false", relative=0)):
+    malformed = dict(thr="0", max=1.5, sort="other", lab="false", pop={}, tm=1)
+    for prefs, filters in ((None, None), (dict(mode="invalid", bars="false", relative=0), malformed)):
         pg.evaluate(f"""sp => {{
             closePanel({SPEC});
             const p = reopenPanel(sp);
             ctl(p); redrawAll();
-        }}""", dict(saved, spectrumView=prefs))
+        }}""", dict(saved, spectrumView=prefs, spectrumFilter=filters))
         wait_for_js(pg, f"{SPEC}?._spectrumList?.mode === 'plot'")
         assert pg.evaluate(f"!{SPEC}.cv.inert")
         pg.evaluate(f"{SPEC}._spectrumList.setMode('list')")
         assert pg.locator(".sl-list:not(.sl-plain):visible thead th:visible").count() == 3
+        assert pg.evaluate(f"{SPEC}._tp") == dict(thr=2, max=50, sort="mz", lab=False, pop=None, tm=0)
 
 
 run = Run(port=9273, wd="/tmp/wd9273")

@@ -6,8 +6,17 @@
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
+  /** Whitelist scalar filters for notebook records, excluding live popovers and timers. @param {any} s */
+  function filters(s) {
+    return {
+      thr: Number.isFinite(s?.thr) && s.thr >= 0 && s.thr <= 100 ? s.thr : 2,
+      max: Number.isInteger(s?.max) && s.max >= 1 && s.max <= 5000 ? s.max : 50,
+      sort: s?.sort === "int" ? "int" : "mz",
+      lab: s?.lab === true
+    };
+  }
   /** @param {any} p */
-  const st = p => p._tp || (p._tp = { thr: 2, max: 50, sort: "mz", lab: false, pop: null, tm: 0 });
+  const st = p => p._tp || (p._tp = { ...filters(p.spectrumFilter), pop: null, tm: 0 });
   /** the facts of the spectrum shown: [label, value] @param {any} p */
   function facts(p) {
     const a = p._a, x = a.data[0], f = x.f || {}, d = x.d, i = p.si != null ? p.si : d.i0, ms2 = p.level >= 2;
@@ -106,10 +115,14 @@
     pop.addEventListener("input", e => {
       const t = /** @type {HTMLInputElement} */ (e.target), f = t.dataset.f;
       if (!f) return;
+      const before = s[f];
       if (f === "thr") { const v = CAMPI.num(t.value); if (v != null && isFinite(v) && v >= 0 && v <= 100) s.thr = Math.max(0, Math.min(100, v)); }
       else if (f === "max") { const n = CAMPI.num(t.value), v = n == null ? NaN : Math.floor(n); if (isFinite(v) && v >= 1 && v <= 5000) s.max = v; }
       else if (f === "sort") s.sort = t.value === "int" ? "int" : "mz";
       else if (f === "lab") s.lab = t.checked;
+      if (s[f] === before) return;
+      p.spectrumFilter = filters(s);
+      uiSave();
       render(p);
       p._spectrumList?.sync();
     });
@@ -143,5 +156,5 @@
       if (p._tp?.pop && p._spectrumList) render(p);
     }).catch(e => info(T("draw.error", {message:e.message}))).finally(() => { p._listLoading = false; });
   }
-  window.TABPICCHI = { sync, rows, indexedRows, facts, open, close, save, item, tsv };
+  window.TABPICCHI = { sync, filters, rows, indexedRows, facts, open, close, save, item, tsv };
 })();
