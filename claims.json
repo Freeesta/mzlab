@@ -16,6 +16,18 @@
     ],
     "seen": 1797332764
   },
+  "INT-BATCH-BIND": {
+    "branch": "codex/int-batch-bind",
+    "created": 1797342032,
+    "expires": 1797356432,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-live.js",
+      "tests_e2e/e2e_integra_batch_live.py"
+    ],
+    "seen": 1797342032
+  },
   "INT-BATCH-ENTRY": {
     "branch": "codex/int-batch-entry",
     "created": 1797341919,
