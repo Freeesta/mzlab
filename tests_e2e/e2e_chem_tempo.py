@@ -2,6 +2,7 @@
 ALPB water, f(−) on the lowest conformers) for carbamazepine (30 atoms) ≤ 5 s and valsartan (61 atoms) ≤ 15 s, the method GFN2-xTB with the three SCC converged,
 `version()` = mzlab-chem/1 and a bad SMILES rejected with its key. Uses site/static/wasm-feat/chem when built there, else builds the module (cargo, wasm-bindgen,
 tools/wasm_opt.sh); SKIP without cargo or wasm-bindgen. Run from the repo root: python3 tests_e2e/e2e_chem_tempo.py"""
+# covers: crates/mzlab-chem, crates/mzlab-chem-wasm
 import json, os, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
