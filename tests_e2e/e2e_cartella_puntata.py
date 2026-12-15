@@ -30,6 +30,8 @@ try:
         r.b = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix="cartp_prof_"), viewport={"width": 1500, "height": 2200}, reduced_motion="reduce")
         pg = r.b.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"); pg.add_init_script(INIT)
+        # Match Run.page on this persistent context. Only explicit reloads should interrupt the folder setup.
+        pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload',new URLSearchParams(location.search).get('ripn')||'1');}catch(_){}")
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_selector("#cartpick", timeout=60000)
         for a in (["a.mzML", A, None], ["sub/b.mzML", A, None], ["m.dam", None, "x"], ["l.msp", None, "Name: x\n"], ["t.csv", None, "a,b\n"], ["note.txt", None, "x"], ["sub/.hid.mzML", A, None]): pg.evaluate(PUT, a)
         def grey():

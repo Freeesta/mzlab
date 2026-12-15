@@ -64,10 +64,19 @@ try:
             g = '{"schema":"msn-graph/1","spectra":[{"peaks":[[100.1,5]]}]}'
             assert pg.evaluate("async t => await DROPLIB.isLibrary(new File([t], 'g.json'))", g) is False
             assert pg.evaluate("async t => await DROPLIB.isLibrary(new File([t], 'g.json'))", '[{"name":"x","peaks_json":"[[1,2]]"}]') is True
-        def mzlib_stays():
-            # a .mzlib is not taken by a page drop: the writer would replace a stored library before it validates the new one
-            assert pg.evaluate("async () => await DROPLIB.isLibrary(new File(['x'], 'a.mzlib'))") is False
-        step("a .mzlib dropped on the page is left to the Libraries window", mzlib_stays)
+        def mzlib_page_drop():
+            # a package is a library by its name: a broken one says so and adds nothing; a good one is loaded
+            assert pg.evaluate("async () => await DROPLIB.isLibrary(new File(['x'], 'a.mzlib'))") is True
+            pg.evaluate(DROP, [[["Broken.mzlib", "this is not a library at all", None]]])
+            wait_for_js(pg, "window.__toasts.some(m => /Broken\\.mzlib/.test(m))", 60000)
+            t = pg.evaluate("window.__toasts"); assert any("damaged" in m.lower() for m in t) and not any("Library loaded" in m for m in t), t
+            assert not any("Broken" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
+            b64 = pg.evaluate("""async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie")).getDirectoryHandle(".mzlab");
+                const f = await (await d.getFileHandle("Invented_lib.msp.mzlib")).getFile(), u = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }""")
+            pg.evaluate(DROP, [[["Packed.mzlib", None, b64]]])
+            wait_for_js(pg, "window.__toasts.some(m => /Library loaded/.test(m))", 60000)
+            assert any("Packed" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
+        step("a .mzlib dropped on the page: a broken one fails with a notice, a good one is loaded", mzlib_page_drop)
         step("an msn-graph JSON is not taken for a library, a peaks_json library is", graph_stays)
 finally:
     r.close()

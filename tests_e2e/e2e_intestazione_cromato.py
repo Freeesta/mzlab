@@ -27,12 +27,12 @@ try:
         def smooth():
             b = bar_loc(pg, X, "smooth"); assert pg.locator("#pbar [data-a=smooth]").count() == 1 and b.locator("svg").count() == 1
             assert pg.locator(f'{X} .ctl [data-o=smooth]').count() == 0, "not in the left controls"
-            assert b.get_attribute("aria-label") == "Smoothing" and b.get_attribute("aria-pressed") == "true" and "on" in b.get_attribute("class").split()
-            a = pg.evaluate(SH); b.click(); wait_for_js(pg, f"{XP}.smooth === false && {SH} !== {json.dumps(a)}")
-            assert b.get_attribute("aria-pressed") == "false" and "on" not in b.get_attribute("class").split() and pg.evaluate("E.panels.find(p=>p.type==='xic').smooth") is False
+            assert b.get_attribute("aria-label") == "Smoothing" and b.get_attribute("aria-pressed") == "false" and "on" not in b.get_attribute("class").split()
+            a = pg.evaluate(SH); b.click(); wait_for_js(pg, f"{XP}.smooth === true && {SH} !== {json.dumps(a)}")
+            assert b.get_attribute("aria-pressed") == "true" and "on" in b.get_attribute("class").split() and pg.evaluate("E.panels.find(p=>p.type==='xic').smooth") is True
             assert pg.evaluate(SH) != a, "the trace changes"
-            assert bar_loc(pg, C, "smooth").get_attribute("aria-pressed") == "true", "state per panel"
-            bar_loc(pg, X, "smooth").click(); wait_for_js(pg, f"{XP}.smooth === true")
+            assert bar_loc(pg, C, "smooth").get_attribute("aria-pressed") == "false", "state per panel"
+            bar_loc(pg, X, "smooth").click(); wait_for_js(pg, f"{XP}.smooth === false")
         step("Smoothing: right-hand button, aria-pressed, effect on the trace, per panel", smooth)
         def log():
             b = bar_loc(pg, X, "log"); assert pg.locator("#pbar [data-a=log]").count() == 1 and b.get_attribute("aria-label") == "Log scale" and b.get_attribute("title") == "Logarithmic scale" and b.get_attribute("aria-pressed") == "false"
