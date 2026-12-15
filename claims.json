@@ -41,6 +41,7 @@
   },
   "FIGURE-PDF-CORE": {
     "branch": "codex/figure-pdf-core",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797351884,
     "expires": 1797380684,
     "lease": 28800,
