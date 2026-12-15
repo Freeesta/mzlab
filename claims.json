@@ -81,6 +81,16 @@
       "tools/controlla_menu.py"
     ]
   },
+  "METH-OPEN-FILE": {
+    "branch": "claude/meth-open-reader",
+    "expires": 1797310614,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw.rs",
+      "crates/mzlab-core/src/methreader.rs",
+      "crates/mzlab-core/src/readers.rs"
+    ]
+  },
   "MS1-LIB-SEARCH": {
     "branch": "claude/ms1-ctx-library-search",
     "checkout": "266a765b169440029b92eb757fd58414",
