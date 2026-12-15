@@ -29,6 +29,7 @@ try:
         wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function'")
         def layout():
             # Open folder sits inside the drop surface (no row above), stays a sibling of #drop, and both are reachable by keyboard.
+            assert pg.locator("#dropwrap").evaluate("el => getComputedStyle(el).borderTopStyle") == "none"
             for w, h in ((1280, 800), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h})
                 g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
