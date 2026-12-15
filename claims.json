@@ -1,6 +1,7 @@
 {
   "APP-RESUME-FOLLOWUPS": {
     "branch": "claude/app-resume-followups",
+    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
     "created": 1797377366,
     "expires": 1797391766,
     "lease": 14400,
