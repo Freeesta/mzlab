@@ -1,20 +1,4 @@
 {
-  "NIGHT-ADD-BAR": {
-    "branch": "claude/night-add-bar",
-    "checkout": "52a5bee670f542d2bc250dea26949650",
-    "created": 1797371506,
-    "expires": 1797382306,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/startup.md",
-      "mzlab/web/app.css",
-      "mzlab/web/avvio-progressivo.js",
-      "mzlab/web/index.html",
-      "mzlab/web/toolbar-groups.js"
-    ],
-    "seen": 1797371506
-  },
   "XIC-LENS-QUIET": {
     "branch": "claude/xic-lens-trace-only-17973717056831",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
