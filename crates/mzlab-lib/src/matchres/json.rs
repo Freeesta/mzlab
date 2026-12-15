@@ -1,6 +1,8 @@
 //! `libmatch/1` as JSON text with a fixed field order (docs/schemi/libmatch-1.json).
 
+mod envelope;
 use super::*;
+use envelope::envelope_json;
 use std::fmt::Write;
 
 impl MatchResult {
@@ -70,7 +72,9 @@ impl MatchResult {
                 }
                 spectrum(&mut o, m);
             }
-            o.push_str("]}");
+            o.push(']');
+            envelope_json(&mut o, c, self.hr);
+            o.push('}');
         }
         o.push(']');
         field(&mut o, "query");

@@ -83,6 +83,7 @@ try:
             pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tbody") and pg.locator("#idn-res tr.alt").count() == 2
             pg.evaluate("[...document.querySelectorAll('#idn-res tbody tr')].find(tr => tr.innerText.includes('CE 40')).querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
             assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links
+            note = pg.inner_text("#idn-env"); assert "20 · 40" in note and "lowest to highest" in note, note       # the band of the energies of the group (LIB-CE-ENVELOPE)
             assert pg.evaluate("document.querySelector('#idn-mir').dataset.prec") == "300.1"
         step("one row per compound (first InChIKey block, or the name without adduct and case, from any library) with ×N, its spectra by energy, PubChem/CompTox links, precursor mark", grouped)
         def provenance():
