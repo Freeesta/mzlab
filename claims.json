@@ -1,6 +1,7 @@
 {
   "FIGURE-SVG-CAPTURE": {
     "branch": "codex/figure-svg-capture",
+    "checkout": "11c3303fda8b437093119038cf0aafba",
     "created": 1797350767,
     "expires": 1797365167,
     "lease": 14400,
