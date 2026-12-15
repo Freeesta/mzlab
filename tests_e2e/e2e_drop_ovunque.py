@@ -33,12 +33,16 @@ try:
                 pg.set_viewport_size({"width": w, "height": h})
                 g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
                     const w = document.querySelector('#dropwrap').getBoundingClientRect();
-                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, apart: b.top >= d.bottom - 1, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
-                assert g["inside"] and g["apart"] and not g["nested"] and not g["over"], (w, g)
+                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, corner: b.top - w.top <= 20 && w.right - b.right <= 20, full: d.width >= w.width - 3 && d.height >= w.height - 3, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
+                assert g["inside"] and g["corner"] and g["full"] and not g["nested"] and not g["over"], (w, g)
             pg.set_viewport_size({"width": 1300, "height": 900})
+            with pg.expect_file_chooser() as picker:
+                pg.locator("#drop").click(position={"x": 12, "y": 12})
+            assert picker.value.is_multiple()
+            picker.value.set_files([])
             pg.focus("#drop"); pg.keyboard.press("Tab")
             assert pg.evaluate("document.activeElement.id") == "cartpick"
-        step("Open folder is inside the drop frame under the drop button, no overlap, no row above, keyboard order drop then folder", layout)
+        step("Open folder is inside the drop frame at top right, full drop target, keyboard order drop then folder", layout)
         def cold():
             # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
             pg.evaluate("setView('draw')")
