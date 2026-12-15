@@ -27,7 +27,7 @@ try:
             pg.evaluate("s => a11yApply({ size: s })", "")
             pg.set_input_files("#pick", EX); open_first(pg); ready(pg)
             pg.evaluate("() => document.querySelector('#np-closeall').focus()")
-            pg.keyboard.press("Enter"); pg.wait_for_timeout(500)
+            pg.keyboard.press("Enter"); wait_for_js(pg, "() => document.querySelectorAll('#dpanels .pnl').length === 0", 10000)
             tag = pg.evaluate("() => document.activeElement === document.body ? 'BODY' : (document.activeElement.id || document.activeElement.tagName)")
             assert tag != "BODY", "the focus fell on the page body after closing every panel"
         step("closing the panels from the keyboard leaves the focus on a control", focus_kept)
