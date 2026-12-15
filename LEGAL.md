@@ -29,7 +29,7 @@ People can offer instrument files so that mzLab learns to read more instruments 
 - If a file turns out to hold personal or confidential data, it is removed as soon as we know.
 
 ## Spectral libraries and data
-Library packages keep the licence and the attribution of every record (MassBank records under CC0, CC BY or CC BY-SA; records with a non-commercial licence are left out). Packages from PubChemLite, NORMAN SusDat and PubChem Transformations carry their CC BY 4.0 attribution. Details in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md). The example files in `mzlab/web/esempi/` are synthetic (CC0 1.0), except `GC-EI.mzML`, a cut of a public run under CC BY 4.0 (credit in `THIRD-PARTY-LICENSES.md`).
+Library packages keep the licence and the attribution of every record (MassBank records under CC0, CC BY, CC BY-SA or the German Data licence Germany – attribution – Version 2.0 (BfG records, with provider, licence link, record link and the note that mzLab changed them); records with a non-commercial licence are left out). Packages from PubChemLite, NORMAN SusDat and PubChem Transformations carry their CC BY 4.0 attribution. Details in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md). The example files in `mzlab/web/esempi/` are synthetic (CC0 1.0), except `GC-EI.mzML`, a cut of a public run under CC BY 4.0 (credit in `THIRD-PARTY-LICENSES.md`).
 
 ## Contact
 A rights holder who thinks something here is wrong can open an issue in the repository or write through [`SECURITY.md`](SECURITY.md); it will be looked at and corrected promptly.

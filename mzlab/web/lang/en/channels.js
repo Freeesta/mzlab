@@ -45,6 +45,7 @@ I18N.add("en", {
   "canali.row.points": "{n} points",
   "canali.row.time": "time {a}–{b} min",
   "canali.btn": "Channels",
+  "canali.gone": "Channel not in these files",
   "canali.btn.title": "Choose the channels to plot for each file",
   "canali.btn.aria": "{v}, {n} plotted",
   "canali.col.file": "Files",

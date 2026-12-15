@@ -171,13 +171,13 @@ def test_a_variable_that_names_no_package_does_not_hide_the_packages(crates):
     assert aree.test_packages(crates / "tests/test_build_var.py") == {"pd"}
     assert aree.test_packages(crates / "tests/test_build_star.py") is None
     assert aree.test_packages(crates / "tests/test_build_pvar.py") is None
-    assert aree.test_packages(crates / "tests/test_build_flag.py") is None           # a variable could hold `-p`
+    assert aree.test_packages(crates / "tests/test_build_flag.py") == {"pa", "pd"}   # FLAG is bound only to '-p': it counts as that literal
     assert aree.test_packages(crates / "tests/test_build_pkgflag.py") is None        # `--package` is another selector
     assert aree.test_packages(crates / "tests/test_build_attached.py") is None       # `-ppa` and `--package=pa` are selectors too
-    assert aree.packages_in("build('-p', 'pd', '-ppa')") is None
+    assert aree.packages_in("from cargo_util import build\nbuild('-p', 'pd', '-ppa')") is None
     assert "pkgmod.py" not in [p.name for p, _ in aree.helpers(crates / "tests/test_build_pkg.py")]      # the package wins over a module of the same name
     out = names(["crates/a/src/lib.rs"])
-    assert "tests/test_build_var.py" in out and {"tests/test_build_star.py", "tests/test_build_pvar.py", "tests/test_build_flag.py"}.isdisjoint(out)      # names() = the tests left out
+    assert "tests/test_build_var.py" in out and {"tests/test_build_star.py", "tests/test_build_pvar.py"}.isdisjoint(out)      # names() = the tests left out
 
 
 def test_lockfile_toolchain_and_an_embedded_file_follow_the_crate(crates):
@@ -186,16 +186,77 @@ def test_lockfile_toolchain_and_an_embedded_file_follow_the_crate(crates):
     assert "tests/test_build_list.py" not in out and "tests/test_build_a.py" in out
 
 
-def test_in_the_real_repository_every_non_literal_build_keeps_every_rust_input():
-    import ast
-    for t in aree.tests():
-        if not aree.calls_cargo(t):
-            continue
-        for n in ast.walk(ast.parse(t.read_text(encoding="utf-8"))):
-            fn = getattr(n, "func", None)
-            name = getattr(fn, "id", getattr(fn, "attr", ""))
-            if isinstance(n, ast.Call) and name in ("build", "installed", "wasm_module") and not all(isinstance(a, ast.Constant) for a in n.args):
-                assert aree.crate_dirs(t) is None, t.name
+HEAD = "from cargo_util import build, example\nimport subprocess\nimport shutil\n"
+
+
+def probe(root: Path, text: str):
+    """The packages of a one-file test written under `root` (the caches of the module are per path)."""
+    (root / "tests/test_probe.py").write_text(text, encoding="utf-8")
+    for f in (aree.helpers, aree.test_packages, aree.crate_dirs):
+        f.cache_clear()
+    return aree.test_packages(root / "tests/test_probe.py")
+
+
+@pytest.mark.parametrize("body, packages", [
+    ("for p in ('pa', 'pd'):\n    build('-p', p)\n", {"pa", "pd"}),                                   # a name that only a literal loop binds
+    ("for crate, pkg in (('x', 'pa'), ('y', 'pd')):\n    build('-p', pkg)\n", {"pa", "pd"}),         # one position of every tuple
+    ("for extra in ((), ('--features', 'f')):\n    build('-p', 'pa', *extra)\n", {"pa"}),            # a `*args` that a literal loop binds
+    ("example(PKG, 'demo')\nPKG = 'pc'\n", {"pc"}),
+    ("def f(p):\n    build('-p', p)\n", None),                                                         # a parameter can hold anything
+    ("P = 'pa'\nP = other()\nbuild('-p', P)\n", None),                                                # one binding that is no literal spoils the name
+    ("for p in ('pa', 'pd'):\n    pass\nfor p in NAMES:\n    build('-p', p)\n", None),
+    ("build('-p', 'pa', *EXTRA)\n", None),
+    ("build('-p', 'pa')\ndef build(work, n):\n    return n\nbuild(1, 2)\n", None),               # `build` is bound twice: the import and the def
+    ("subprocess.run(['cargo', 'test', '-p', 'pa'])\nassert all(shutil.which(x) for x in ('cargo', 'node'))\n", {"pa"}),   # a loop over tools runs nothing
+    ("subprocess.run(['cargo', 'test', '-p', 'pa'])\nshutil.which('cargo')\n", {"pa"}),
+    ("run('cargo', 'test', '-p', 'pd', '--test', 't')\n", {"pd"}),                                      # any call whose first argument is cargo
+    ("run('cargo', 'test', '--workspace')\n", None),
+    ("EXTRA = ['-p', 'pa']\nEXTRA.extend(['-p', 'pd'])\nbuild(*EXTRA)\n", None),                      # a list can change before the call
+    ("P = 'pa'\nmatch d:\n    case {'pkg': P}:\n        build('-p', P)\n", None),                      # a match pattern binds a name too
+    ("for tool in ('cargo',):\n    run(tool, 'build', '-p', 'pd')\n", {"pd"}),                          # a command name bound to cargo
+    ("for tool in ('cargo', 'node'):\n    shutil.which(tool)\n", None),
+])
+def test_names_bound_only_to_literals_are_read_and_the_others_stay_unknown(crates, body, packages):
+    assert probe(crates, HEAD + body) == (frozenset(packages) if packages else None)
+
+
+def test_only_the_helpers_of_cargo_util_count_as_helpers(crates):
+    """`build(work, 8)` of a test is no cargo_util.build; `mzidx.build(...)` or `cp.build(...)` neither. Building through ci_prebuilt keeps the packages unknown."""
+    assert probe(crates, "from cargo_util import build as build_cargo\nbuild_cargo('-p', 'pa')\nmzidx.build(run, dest)\nwork(build_ids, 8)\n") == {"pa"}
+    assert probe(crates, "import cargo_util as cu\nimport ci_prebuilt as cp\ncu.build('-p', 'pa')\ncp.build('g', [])\n") is None
+    assert probe(crates, "import cargo_util as cu\nfrom ci_prebuilt import canon\ncu.build('-p', 'pa')\ncanon(['x'])\n") == {"pa"}
+    assert probe(crates, "from ci_prebuilt import *\nfrom cargo_util import cli\ncli('x')\nbuild('native', out)\n") is None
+    assert probe(crates, "import tools.ci_prebuilt\nfrom cargo_util import cli\ncli('x')\ntools.ci_prebuilt.build('native', out)\n") is None
+
+
+# the tests of the real repository whose packages stay unknown (so every Rust input selects them), by reason; make a new test's cargo call literal instead of adding it here
+STAY_UNKNOWN = {
+    "it builds the packages of the tests it runs (tools/verifica.py)": ["test_ci_e2e_cambiati", "test_verifica_aree", "test_verifica_budget", "test_verifica_cap", "test_verifica_sito", "test_verifica_skip", "test_verifica_timeout"],
+    "its cargo wrapper takes `*args` from the caller": ["test_flow_determinismo", "test_run_report_schema"],
+    "it walks the whole workspace (`cargo metadata`)": ["test_third_party_notices"],
+    "it probes or installs tools (`cargo --version`, `cargo install`), no package": ["test_ci_prebuilt", "test_ci_sito_pages", "test_ci_tool", "test_ci_toolchain", "test_prepara_sito_up_to_date"],
+    "it only names cargo (a skip condition, a fixture, a table of commands) and may read crate files": [
+        "test_ci_cargo_famiglie", "test_ci_inputs", "test_ci_pytest_aree", "test_ci_pytest_doppi", "test_ci_quick_tests", "test_controlla_rust_fmt", "test_feedback_worker",
+        "test_fondi_main", "test_metriche", "test_metriche_copilot", "test_metriche_trend", "test_tipi_noany", "test_verita_identificazione", "test_wasm_leg_guard"],
+    "the benchmark and validation helpers of tools/ build a dynamic set": ["test_bench", "test_bench_dati", "test_bench_larghi", "test_bench_mzmine_larghi", "test_bench_patroon", "test_cancello", "test_concordanza_ioni", "test_valida_hr", "test_valida_lr", "test_valida_tp"],
+}
+
+
+def test_every_test_whose_packages_stay_unknown_is_listed_with_its_reason():
+    for f in (aree.helpers, aree.test_packages, aree.crate_dirs, aree.workspace, aree.embedded_by_dir):
+        f.cache_clear()
+    unknown = {t.stem for t in aree.tests() if aree.calls_cargo(t) and aree.crate_dirs(t) is None}
+    listed = {n for names_ in STAY_UNKNOWN.values() for n in names_}
+    assert unknown <= listed, f"name the packages literally (`-p X`, `example('X', ...)`) or list the reason in STAY_UNKNOWN: {sorted(unknown - listed)}"
+    assert listed <= {t.stem for t in aree.tests()}, "a listed test is gone"
+
+
+def test_a_cargo_call_through_run_is_read_in_the_real_repository():
+    """`run("cargo", "test", "-p", "mzlab-desktop", ...)` names a package like a list does: the app parity test must see the app crate."""
+    for f in (aree.helpers, aree.test_packages, aree.crate_dirs):
+        f.cache_clear()
+    assert "mzlab-desktop" in aree.test_packages(ROOT / "tests/test_parita_rotte_app.py")
+    assert "mzlab-core" in aree.test_packages(ROOT / "tests/test_memoria_limite_wasm.py")
 
 
 def test_a_prebuilt_group_is_skipped_when_no_selected_test_needs_it(crates, monkeypatch, capsys):

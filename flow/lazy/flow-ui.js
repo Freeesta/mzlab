@@ -138,6 +138,9 @@
       "error.featMemory": `Not enough memory for the «${q.fase}» phase (about ${q.stima_mb} MB needed of ${q.budget_mb} MB).`,
       "warn.flow.companions.corrFiles": "Correlating rows needs at least as many files as min_corr_samples (3 unless you change it): with fewer files no pair was tested, so there are no edges. The mass relations that fit are listed as weak, with their numbers.",
       "warn.flow.group.corrFiles": "Correlating rows needs at least as many files as min_corr_samples (3 unless you change it): with fewer files none was computed, so there are no correlation edges. Isotopes and ion species stay.",
+      "warn.flow.fbmn.noSpectra": "No spectrum of the MGF belongs to a row of the table (a spectrum joins a row by its FEATURE_ID): a molecular network cannot be built without spectra. Run spectra.ms2 with the same table.",
+      "warn.flow.fbmn.mgf": "A spectrum record of the MGF never ended, or began inside another: it was left out and the other spectra were kept.",
+      "warn.flow.fbmn.edges": "Some ion identity edges were changed or left out: an edge with no score is written with score 0 (the pairs file needs a number), and an edge whose row is not in the table is dropped.",
     };
     // a memory refusal is told by the page's catalogue (IT+EN, the notice of its phase with the next step), as browser.js does
     const I = /** @type {any} */ (globalThis).I18N;

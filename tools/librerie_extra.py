@@ -106,6 +106,17 @@ def keep_gnps(f: dict, rec: list[str]) -> bool:
     return ms2(f) and f.get("LIBRARYQUALITY", "").strip() in GNPS_QUALITY and precursor(f) > 0 and has_peaks(rec) and polarity(f) is not None
 
 
+def clean_value(v: str | None) -> str:
+    """A field value, or "" for the placeholders sources write when they know nothing («N/A», «NA», «null», «InChI=N/A»)."""
+    s = (v or "").strip()
+    return "" if s.upper().replace("INCHI=", "") in ("", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "0") else s
+
+
+def key_of(f: dict) -> str:
+    """The InChIKey a record gives itself; a record with only an InChI gets its key from the Rust reader (`mzlab_lib::inchikey`)."""
+    return clean_value(f.get("INCHIKEY") or f.get("INCHI_KEY"))
+
+
 def write(out, rec: list[str], licence: str) -> None:
     body = rec[:-1]
     if not any(s.upper().startswith(("LICENSE=", "LICENCE=")) for s in body):
@@ -125,6 +136,12 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
                 continue
             write(outs[p], rec, licence)
             counts[p] = counts.get(p, 0) + 1
+            counts["with_key"] = counts.get("with_key", 0) + bool(key_of(f))
+            counts["with_inchi"] = counts.get("with_inchi", 0) + bool(clean_value(f.get("INCHI")))
+            counts["with_smiles"] = counts.get("with_smiles", 0) + bool(clean_value(f.get("SMILES")))
+            seen = counts.setdefault("fields", {})
+            for name in f:
+                seen[name] = seen.get(name, 0) + 1
             n += 1
     return n
 
@@ -183,7 +200,9 @@ def prepare(cache: Path, sources: dict | None = None) -> dict:
     ok = True
     for kind in ("msnlib", "gnps"):
         try:
-            prov["packages"].update(_prepare_one(kind, cache, None if sources is None else sources.get(kind, [])))
+            pk, info = _prepare_one(kind, cache, None if sources is None else sources.get(kind, []))
+            prov["packages"].update(pk)
+            prov.setdefault("fields", {})[kind] = info
         except (ConnectionError, OSError, ValueError) as e:
             ok = False
             print(f"::warning::{kind} packages not built: the download failed ({e})")
@@ -193,7 +212,7 @@ def prepare(cache: Path, sources: dict | None = None) -> dict:
     return prov
 
 
-def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> dict:
+def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict, dict]:
     licence = "CC-BY-4.0" if kind == "msnlib" else "CC0-1.0"
     keep = keep_msnlib if kind == "msnlib" else keep_gnps
     outs = {p: open(cache / f"{kind}-{p}.mgf", "w", encoding="utf-8", newline="\n") for p in ("pos", "neg")}
@@ -225,7 +244,13 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> dict:
     out = {}
     for p in ("pos", "neg"):
         out[f"{kind}-{p}"] = {"file": f"{kind}-{p}.mgf", "records": counts.get(p, 0), "licence": licence, "sources": files, "skipped": counts.get("skipped", 0)}
-    return out
+    kept = counts.get("pos", 0) + counts.get("neg", 0)
+    top = dict(sorted(counts.get("fields", {}).items(), key=lambda kv: -kv[1])[:40])
+    print(f"{kind}: {kept} records kept; with an InChIKey {counts.get('with_key', 0)}, an InChI {counts.get('with_inchi', 0)}, a SMILES {counts.get('with_smiles', 0)}; fields: {', '.join(top)}")
+    if kept and not (counts.get("with_key", 0) or counts.get("with_inchi", 0)):
+        print(f"::warning::{kind}: no record gives an InChIKey or an InChI, so the library cannot be grouped by compound; check the field names above")
+    info = {"kept": kept, "with_key": counts.get("with_key", 0), "with_inchi": counts.get("with_inchi", 0), "with_smiles": counts.get("with_smiles", 0), "fields": top}
+    return out, info
 
 
 def pin() -> str:

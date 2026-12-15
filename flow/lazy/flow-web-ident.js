@@ -41,7 +41,7 @@
     const ref = String(F.refs(inst, port)[k] || "");
     if (!ref) return null;
     if (ref.startsWith("file:")) { const n = ref.slice(5), t = x.S.samplesJson && x.S.samplesJson[n]; return typeof t === "string" ? { name: n, text: t } : null; }
-    const id = ref.split(".")[0], made = x.files.get(id);
+    const id = ref.split(".")[0], made = x.files.get(ref) || x.files.get(id);
     if (made) return { name: made.name, text: made.text };
     const key = x.keys.get(x.jk({ instance: id, item: null })), hit = key ? await J().recall(p, await J().sha(key)) : null;
     return hit ? { name: hit.name, text: hit.text } : null;

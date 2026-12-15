@@ -244,7 +244,7 @@ function nearestFile(p, x) {
   if (sel) return sel.k;
   /** @type {{ v: number, k: number } | null} */
   let best = null;
-  a.sr.forEach(s => { if (E.files[s.k]?.kind === "mrm") return; const v = s.ys[nearIdx(s.x, x)]; if (!best || v > best.v) best = { v, k: s.k }; });
+  a.sr.forEach(s => { if (E.files[s.k]?.kind === "mrm") return; const v = (s.ym || s.ys)[nearIdx(s.x, x)]; if (!best || v > best.v) best = { v, k: s.k }; });
   return best ? /** @type {{ k: number }} */ (best).k : (scanFiles(tabFiles())[0]?.k ?? 0);
 }
 function pushLinked(p, r0, r1, k, keepZoom, o = {}) {
