@@ -1,5 +1,5 @@
 """Centroid layer against the completed MS1 draw and the PNG of that exact frame."""
-# covers: mzlab/web/figure-scene.js
+# covers: mzlab/web/figure-scene.js, mzlab/web/picchi.js
 from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load
 
@@ -21,7 +21,7 @@ CHECK = """async zoom => {
             if (name === 'lineTo' && start && Math.abs(this.lineWidth - 1.4) < 1e-5 &&
                 start[0] === x*s && start[1] > y*s) paths.push([...start, x*s, y*s]);
             if (name === 'fillText' && this.textAlign === 'center') {
-                text.push([x, (y - this.measureText(x).width / 2)*s, baseline*s]);
+                text.push([x, (y - this.measureText(x).width / 2)*s, baseline*s, parseFloat(this.font)*s, this.fillStyle]);
             }
             return original.apply(this, arguments);
         };
@@ -39,8 +39,24 @@ CHECK = """async zoom => {
         if (points.flat().some((v,j) => Math.abs(v-paths[i][j]) > 0.001)) throw Error('stick position');
     });
     for (const label of labels) {
-        if (!text.some(([v,x,y]) => v === label.text && Math.abs(x-label.at[0]) < 0.001 &&
-            Math.abs(y-label.at[1]) < 0.001)) throw Error('m/z precision or baseline');
+        const color = '#' + label.color.map(v => v.toString(16).padStart(2, '0')).join('');
+        if (!text.some(([v,x,y,size,ink]) => v === label.text && Math.abs(x-label.at[0]) < 0.001 &&
+            Math.abs(y-label.at[1]) < 0.001 && size === label.size && ink === color))
+            throw Error('m/z precision, baseline, font size or ink');
+    }
+    // Simulate the theme / export palette changing before this panel repaints.
+    const style = document.documentElement.style, old = style.getPropertyValue('--ink');
+    try {
+        style.setProperty('--ink', '#ff00ff');
+        if (JSON.stringify(capture(p)) !== JSON.stringify(scene)) throw Error('live palette used');
+    } finally { style.setProperty('--ink', old); }
+    // Even without label hit boxes, mutable margins cannot shift a stored stick.
+    for (const k of ['l','r','t','b']) {
+        const previous = M[k];
+        try {
+            M[k]++;
+            if (capture({...p, _a:{...a, lbls:[]}}) !== null) throw Error('shared margins drifted');
+        } finally { M[k] = previous; }
     }
     const snap = snapshotPanel(p);
     try {
@@ -59,7 +75,7 @@ CHECK = """async zoom => {
             tallest.color.every((ch,j) => Math.abs(rgba[i-3+j]-ch) <= 3))) throw Error('peak not in PNG');
     } finally { snap.release(); }
     const dirty = {...p, title:'secret-name', _a:{...a, data:[{...trace, f:{...trace.f,
-        label:'secret-sample', file:'private.mzML'}}], lbls:a.lbls.map(l => ({...l, tip:'<script>unsafe</script>'}))}};
+        label:'secret-sample', file:'private.mzML', color:'#ff00ff'}}], lbls:a.lbls.map(l => ({...l, tip:'<script>unsafe</script>'}))}};
     if (JSON.stringify(capture(dirty)) !== JSON.stringify(scene)) throw Error('identifier leak');
     for (const bad of [{anns:[{}]}, {level:2}, {_tok:p._tok+1}, {dots:true}, {iso:{}}, {amp:[{}]},
         {k:p.k+1}, {zoom:[0,1]}, {_a:{...a,data:[trace,trace]}}, {_a:{...a,lbls:[{...a.lbls[0],ann:{}}]}},

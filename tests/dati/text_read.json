@@ -276,6 +276,41 @@
       "request": "{\"hr\":true,\"text\":\"InChI=2/x\"}"
     },
     {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"CuSO4·5H2O\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"H10CuO9S\",\"neutral_da\":248.9342,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"CuSO4·5H2O\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"[13C]6H12O6\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":70,\"formula\":\"H12[13C]6O6\",\"neutral_da\":186.0835,\"adduct\":null,\"polarity\":0,\"mz\":null,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"[13C]6H12O6\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"[C8H11N4O2]+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":85,\"formula\":\"C8H11N4O2\",\"neutral_da\":195.0882,\"adduct\":null,\"polarity\":1,\"mz\":195.0877,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false},{\"kind\":\"smiles\",\"score\":80,\"smiles\":\"[C8H11N4O2]+\",\"atoms\":1}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"[C8H11N4O2]+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"[C8H12N4O2]2+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":85,\"formula\":\"C8H12N4O2\",\"neutral_da\":196.096,\"adduct\":null,\"polarity\":1,\"mz\":98.0475,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"[C8H12N4O2]2+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4 [2M+Na]+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[2M+Na]+\",\"polarity\":1,\"mz\":383.0737,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4 [2M+Na]+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4[M+2H]2+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[M+2H]2+\",\"polarity\":1,\"mz\":91.0284,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4[M+2H]2+\"}"
+    },
+    {
+      "answer": "{\"schema\":\"read/1\",\"text\":\"C9H8O4 [M6C13+H]+\",\"context\":{\"hr\":true,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"formula\",\"score\":90,\"formula\":\"C9H8O4\",\"neutral_da\":180.0423,\"adduct\":\"[M6C13+H]+\",\"polarity\":1,\"mz\":187.0697,\"offset_da\":null,\"default_adduct\":null,\"default_mz\":null,\"case_guessed\":false}],\"not_wanted\":[]}",
+      "error": null,
+      "request": "{\"hr\":true,\"text\":\"C9H8O4 [M6C13+H]+\"}"
+    },
+    {
       "answer": "{\"schema\":\"read/1\",\"text\":\"305.12\",\"context\":{\"hr\":false,\"pol\":0,\"ans\":0},\"readings\":[{\"kind\":\"mz\",\"score\":60,\"mz\":305.12}],\"not_wanted\":[\"number\",\"rt\"]}",
       "error": null,
       "request": "{\"text\":\"305.12\",\"want\":[\"mz\"]}"

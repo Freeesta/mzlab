@@ -102,6 +102,7 @@ fn everything_of_a_structure_can_be_highlighted_but_not_more_than_its_atoms_and_
         ))
     };
     let ok = svg("c1ccccc1", all).unwrap();
+    assert!(ok.contains(&mzlab_core::cite::svg_metadata()));
     assert_eq!(ok.matches("<circle ").count(), 6);
     // the same bonds written the other way round
     assert!(svg("c1ccccc1", "1-0,2-1,3-2,4-3,5-4,0-5,0,1,2,3,4,5@blue").is_ok());
