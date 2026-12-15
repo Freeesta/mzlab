@@ -111,8 +111,8 @@ try:
         step("a chromatogram: the entry, the drag, the trace drawn ×10, data and description as measured, one undo", trace_amp)
         def review_notes():
             # the copy of the drawn heights is tied to the time values, and is still reused when they are the same
-            v = pg.evaluate("""() => { const p = { type: "chrom", amp: [{ a: 1, b: 2, k: 10 }] }, y = new Float64Array([1, 1, 1, 1]), x1 = [0.5, 1.5, 1.6, 2.5], x2 = [1.5, 2.5, 3.5, 4.5];
-              const a = AMPLI.trace(p, { x: x1 }, y), a2 = AMPLI.trace(p, { x: x1 }, y), b = AMPLI.trace(p, { x: x2 }, y); return [[...a], a === a2, [...b]]; }""")
+            v = pg.evaluate("""() => { const p = { type: "chrom", amp: [{ a: 1, b: 2, k: 10 }] }, y = new Float64Array([1, 1, 1, 1]), x1 = [0.5, 1.5, 1.6, 2.5], x2 = [1.5, 2.5, 3.5, 4.5];       // x1b is a new array with the same times, as an aligned trace gets at every redraw
+              const a = AMPLI.trace(p, { x: x1 }, y), a2 = AMPLI.trace(p, { x: [...x1] }, y), b = AMPLI.trace(p, { x: x2 }, y); return [[...a], a === a2, [...b]]; }""")
             assert v[0] == [1, 10, 10, 1] and v[1] and v[2] == [10, 1, 1, 1], v
             # the file under the pointer is chosen on the measured heights, not on the amplified ones
             k = pg.evaluate("""() => { const sr = [{ k: 7, x: [0, 1], ys: [100, 100], ym: [1, 1] }, { k: 8, x: [0, 1], ys: [50, 50], ym: [5, 5] }];
