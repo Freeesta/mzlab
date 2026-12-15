@@ -1,6 +1,7 @@
 {
   "CI-SHARED-FILES": {
     "branch": "claude/ci-generated-split",
+    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
     "created": 1797362082,
     "expires": 1797372882,
     "lease": 10800,
