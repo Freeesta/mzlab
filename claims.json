@@ -44,6 +44,7 @@
   },
   "LIB-MARGIN-ANON": {
     "branch": "claude/lib-margin-anon",
+    "checkout": "26d3107ece2740e1bf6bae87b86ea961",
     "expires": 1797315188,
     "owner": "Claude",
     "paths": [
