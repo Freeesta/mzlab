@@ -121,13 +121,8 @@ function openUnitSpectrumOptions(c) {
   const p = c.p;
   setActive(p);
   const button = AZIONI.btn(p, "par");
-  AZIONI.run("panel.par", { ...c, b: button?.offsetWidth ? button : p.el.querySelector(".hd") });
-  const popup = p.el.querySelector(".sp-pop");
-  if (!popup) return;
-  popup.querySelector('[data-s="thr"]')?.focus({ preventScroll: true });
-  popup.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
-    if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) p.cv.focus({ preventScroll: true });
-  });
+  const popup = AZIONI.run("panel.par", { ...c, b: button?.offsetWidth ? button : p.el.querySelector(".hd") });
+  popup?.focusFromMenu();
 }
 
 // Reuse the same display action in both layouts. The marker and contaminant switches stay on the bench.
