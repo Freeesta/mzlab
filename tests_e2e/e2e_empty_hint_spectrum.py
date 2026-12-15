@@ -67,7 +67,9 @@ try:
                 s = settle(pg); need(s and s["arrow"] and -1 <= s["gap"] <= 14, "%d px: the arrow must follow the chromatogram: %s" % (w, s))
             pg.evaluate("(() => { %s.el.style.width = '420px'; })()" % S); frames(pg, 5)
             s = settle(pg); need(s and s["arrow"] and -1 <= s["gap"] <= 14, "panel 420 px: %s" % s)
-            pg.evaluate("(() => { %s.el.style.width = ''; })()" % S); frames(pg, 5)
+            # The resize observer can mark the 420 px panel as manually sized.
+            # Clearing CSS width alone can leave it at the 300 px minimum.
+            pg.evaluate("(() => { %s.full = true; fitWidth(); })()" % S); frames(pg, 5)
         step("a resize of the window or of the panel moves the arrow: its end stays at the chromatogram", resize)
 
         def phone():
