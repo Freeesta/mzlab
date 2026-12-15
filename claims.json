@@ -1,15 +1,4 @@
 {
-  "CLAIMS-CLAUDE-STORE": {
-    "branch": "claude/claims-claude-store",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "expires": 1797301595,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/pr-queue.md",
-      "tests/test_cloud_claims.py",
-      "tools/cloud_claims.py"
-    ]
-  },
   "CODEQL-SMALL": {
     "branch": "claude/codeql-small-fixes",
     "checkout": "af5cf99e91fc46a69440ddcdba7220f3",
