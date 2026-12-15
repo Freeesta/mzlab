@@ -151,3 +151,35 @@ fn the_json_of_the_page_is_the_native_result() {
     assert_eq!(v.get("csv").and_then(Value::str), Some(m.csv.as_str()));
     assert_eq!(v.get("model").and_then(Value::str), Some(m.model.as_str()));
 }
+
+#[test]
+fn a_quoted_name_with_a_comma_does_not_shift_the_columns() {
+    let t = table(&rows(&[1.0; 6]));
+    let s = "name,id,conc\n\"A,9\",1,10\n\"B,8\",2,10\n\"C\",3,10\n";
+    let m = estimate(&t, s.as_bytes(), "").unwrap();
+    assert_eq!(field(&m.csv, 1, "conc_estimate_model"), "standard");
+    assert_eq!(field(&m.csv, 3, "conc_estimate_model"), "standard");
+    assert_eq!(field(&m.csv, 4, "conc_estimate_model"), "median");
+}
+
+#[test]
+fn extreme_values_stay_finite_in_log_space() {
+    // an unknown far out on the line: exp(720) would overflow, the log-space value does not
+    let r: Vec<(f64, Option<f64>)> = (0..5)
+        .map(|k| {
+            (
+                1.0 + k as f64,
+                Some(10.0 * libm::exp(10.0 + 2.0 * (1.0 + k as f64))),
+            )
+        })
+        .chain([(355.0, Some(1e10))])
+        .collect();
+    let m = estimate(
+        &table(&r),
+        "id,conc\n1,10\n2,10\n3,10\n4,10\n5,10\n".as_bytes(),
+        "",
+    )
+    .unwrap();
+    let est: f64 = field(&m.csv, 6, "conc_estimate").parse().unwrap();
+    assert!(est > 0.0 && est < 1e-300, "{est}");
+}

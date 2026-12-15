@@ -17,13 +17,13 @@ pub(super) fn quant_semi_estimate() -> Step {
         ],
         params: vec![Param::text("unit", "Unit label")
             .default_str("ng/mL")
-            .doc("Written in every row of the output; it converts nothing")],
+            .doc("Written in every row of the output; it converts nothing. 1 to 16 bytes, no comma, quote or line break (checked when the step runs, not by this schema)")],
         runs_in: RunsIn {
             wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },
-        errors: vec!["err.flow.semi.standards", "err.flow.semi.params"],
+        errors: vec!["err.flow.semi.standards", "err.flow.semi.params", "err.flow.semi.table"],
         ..Step::core(
             "quant.semi_estimate",
             "Semi-quantitative estimate",

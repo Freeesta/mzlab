@@ -47,6 +47,7 @@ I18N.add("en", {
   "err.flow.annotations.level": "Unknown identification level: {level}.",
   "err.flow.semi.standards": "The standards file is not usable: it needs the columns id and conc (a number above 0), and at least 2 standards that have a peak in the table.",
   "err.flow.semi.params": "The unit label is not valid: use a short text without a comma or a quote.",
+  "err.flow.semi.table": "The feature table is damaged: its areas or states do not match its rows and files.",
   "err.flow.fbmn.groups": "The ion identity file is not valid: it must be the ionnet/1 text of features.group.",
   "err.flow.annotations.manifest": "The list of annotation files is not valid: check the files you passed.",
   "err.flow.cancelled": "The run was cancelled.",

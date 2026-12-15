@@ -81,7 +81,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     };
     let mut done = crate::emit(body, &p.out());
     for w in &m.warnings {
-        done.stderr += &format!("warning: {w}\n");
+        done.stderr += &format!(
+            "warning: {}\n",
+            crate::error_text::notice_text(w, Vec::new())
+        );
     }
     done
 }

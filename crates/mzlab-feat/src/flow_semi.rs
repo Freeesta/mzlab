@@ -16,6 +16,8 @@ use std::fmt::Write;
 pub const ERR_STANDARDS: &str = "err.flow.semi.standards";
 /// The parameters are not `{"unit": text}`.
 pub const ERR_PARAMS: &str = "err.flow.semi.params";
+/// The table has fewer area or state cells than its rows and files need.
+pub const ERR_TABLE: &str = "err.flow.semi.table";
 /// Warning: standards left out (no peak in the table, or a row that is not in it).
 pub const WARN_LEFT_OUT: &str = "warn.flow.semi.leftOut";
 /// Warning: fewer than 5 standards, the line against retention time is not fitted and the interval is wide.
@@ -123,7 +125,7 @@ fn predict(f: &Fit, area: f64, rt: f64) -> (f64, f64) {
         1.0 / f.n as f64
     };
     let hw = t90(f.df) * f.sigma * (1.0 + h).sqrt();
-    (area / libm::exp(f.a + f.b * rt), hw)
+    (libm::exp(libm::log(area) - (f.a + f.b * rt)), hw)
 }
 
 /// The standards file: `id` and `conc` columns (a `name` column is ignored), one standard per line, a positive concentration.
@@ -131,10 +133,23 @@ fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let bad = || Error::new(ERR_STANDARDS);
     let text = String::from_utf8_lossy(bytes);
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
+    // a quoted field may hold a comma: the ignored `name` column must not shift `id` and `conc`
     let split = |l: &str| -> Vec<String> {
-        l.split(',')
-            .map(|c| c.trim().trim_matches('"').trim().to_string())
-            .collect()
+        let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
+        let mut it = l.chars().peekable();
+        while let Some(c) = it.next() {
+            match c {
+                '"' if quoted && it.peek() == Some(&'"') => {
+                    cur.push('"');
+                    it.next();
+                }
+                '"' => quoted = !quoted,
+                ',' if !quoted => out.push(std::mem::take(&mut cur).trim().to_string()),
+                _ => cur.push(c),
+            }
+        }
+        out.push(cur.trim().to_string());
+        out
     };
     let head: Vec<String> = split(lines.next().ok_or_else(bad)?)
         .into_iter()
@@ -212,13 +227,18 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
     let unit = unit_of(params)?;
     let listed = read_standards(standards)?;
     let (t, _) = read_table(table)?;
+    let cells = t.len().checked_mul(t.n_files);
+    if cells != Some(t.area.len()) || cells != Some(t.state.len()) || t.rt.len() != t.len() {
+        return Err(Error::new(ERR_TABLE));
+    }
     let areas: Vec<Option<f64>> = (0..t.len())
         .map(|r| {
             let v: Vec<f64> = (0..t.n_files)
                 .filter_map(|k| crate::norm::measured(&t, r, k))
                 .filter(|a| a.is_finite() && *a > 0.0)
                 .collect();
-            (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
+            let n = v.len() as f64;
+            (!v.is_empty()).then(|| v.iter().map(|a| a / n).sum::<f64>())
         })
         .collect();
     let row_of: HashMap<u32, usize> = (0..t.len()).map(|r| (t.id(r), r)).collect();
@@ -228,7 +248,7 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
             Some((r, a)) if !std_ids.contains(id) => {
                 std.push(Std {
                     rt: t.rt[r],
-                    ln_rf: libm::log(a / conc),
+                    ln_rf: libm::log(a) - libm::log(*conc),
                     conc: *conc,
                 });
                 std_ids.push(*id);

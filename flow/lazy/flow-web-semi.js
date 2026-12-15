@@ -9,8 +9,7 @@
   const STEPS = ["quant.semi_estimate"];
   const J = () => F.liveJobs, kit = () => F.runners.web.kit;
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
-  const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
-  /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
+    /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
   const asError = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e; };
   /** the words of the warnings on the card @param {any} x @param {any} inst @param {string[] | undefined} w */
   const note = (x, inst, w) => { if (w && w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
@@ -22,19 +21,17 @@
 
   /** quant.semi_estimate @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool();
-    const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && ["features.align", "features.gapfill"].includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null;
+    const j = J().job(spec), p = await kit().getPool(), tab = await J().tableOf(x, p, inst, "table");
     const stds = await F.webIdent.textOf(x, p, inst, "standards");
-    if (!alKey || !stds || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const unit = String((inst.params && inst.params.unit) || F.defaults(inst, F.stepOf(x.S.reg, inst), true).unit || ""), params = unit ? JSON.stringify({ unit }) : "";
-    const key = await J().sha(spec.key + "\n" + await J().sha(stds.text) + "\n" + params + "\n" + alKey), hit = await J().recall(p, key);
+    if (!tab || !stds) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const own = inst.params && inst.params.unit, unit = String(own !== undefined && own !== null ? own : F.defaults(inst, F.stepOf(x.S.reg, inst), true).unit || ""), params = JSON.stringify({ unit });
+    const key = await J().sha(spec.key + "\n" + await J().sha(stds.text) + "\n" + params + "\n" + tab.key), hit = await J().recall(p, key);
     if (hit && hit.bundle) { await keep(x, inst, hit.bundle); note(x, inst, hit.warnings); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return J().detached(x, spec, inst, async () => {
       let out;
-      try { out = await p.ident("flowtab", "flow_semi", { table: (await J().wholeRead(x, spec, p, [J().DIR + alKey + ".mzfeat"], true, stds.text.length))[0], standards: enc(stds.text), params }); } catch (e) { throw asError(e); }
+      try { await J().wholeRead(x, spec, p, [J().DIR + tab.key.split("\n")[0] + ".mzfeat"], true, stds.text.length); out = await p.ident("flowtab", "flow_semi", { table: await tab.read(), standards: enc(stds.text), params }); } catch (e) { throw asError(e); }
       const b = JSON.parse(out.text || out), warnings = b.warnings || [];
       await J().remember(p, key, { name: inst.id + ".semi.csv", text: b.csv, bundle: b, warnings });
       await keep(x, inst, b); note(x, inst, warnings);
