@@ -35,6 +35,7 @@
   },
   "INT-INVALID-CUT": {
     "branch": "codex/int-invalid-cut",
+    "checkout": "11c3303fda8b437093119038cf0aafba",
     "created": 1797308609,
     "expires": 1797323009,
     "owner": "Codex",
