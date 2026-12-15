@@ -1,16 +1,4 @@
 {
-  "AGENTS-MAILBOX": {
-    "branch": "claude/agents-read-mailbox",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797342903,
-    "expires": 1797357303,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "AGENTS.md"
-    ],
-    "seen": 1797342903
-  },
   "BPC-HOVER-MZ-UI": {
     "branch": "claude/bpc-hover-mz-ui",
     "checkout": "78ffc696be7644d3bde339b3d4331ef1",
