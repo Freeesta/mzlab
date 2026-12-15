@@ -107,6 +107,7 @@
   },
   "METH-MEM-PARITY": {
     "branch": "claude/meth-mem-parity",
+    "checkout": "0866e6d2887146a8a5e33f8863c55608",
     "created": 1797343215,
     "expires": 1797372015,
     "lease": 28800,
