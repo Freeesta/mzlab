@@ -12,10 +12,11 @@ JS = FAKE + """async ([name, b64, kind, view]) => {
     const el = document.querySelector(view) || document.body;
     el.dispatchEvent(ev('dragenter')); for (let i = 0; i < 3; i++) { el.dispatchEvent(ev('dragover')); await new Promise(r => setTimeout(r, 120)); }
     const on = !document.getElementById('drop-all').hidden, txt = document.getElementById('drop-all').textContent;
+    const icon = getComputedStyle(document.getElementById('drop-all'), '::before').maskImage !== 'none';
     if (kind === 'leave') { window.dispatchEvent(new DragEvent('dragleave', { dataTransfer: dt, relatedTarget: null })); }
     else if (kind === 'cancel') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     else el.dispatchEvent(ev('drop'));
-    return { on, txt, after: !document.getElementById('drop-all').hidden };
+    return { on, txt, icon, after: !document.getElementById('drop-all').hidden };
 }"""
 steps = []
 def step(n, f):
@@ -122,7 +123,7 @@ try:
             pg.evaluate("setView('draw')")
             assert pg.evaluate("S.view") == "draw"
             a = pg.evaluate(JS, ["Drop_all_1.mzML", B64, "leave", "body"])
-            assert a["on"] and "Release" in a["txt"], a
+            assert a["on"] and a["icon"] and "Release" in a["txt"], a
             assert not a["after"], "the overlay goes when the drag leaves"
             a = pg.evaluate(JS, ["Cancel.mzML", B64, "cancel", "body"])
             assert a["on"] and not a["after"], a
@@ -130,6 +131,7 @@ try:
         def bad():
             a = pg.evaluate(JS, ["notes.txt", None, "drop", "body"])
             assert a["on"] and pg.evaluate("S.view") == "draw", a
+            assert pg.locator("#drop-all").evaluate("el => getComputedStyle(el, '::before').content") == "none"
             assert "Not data files" in pg.inner_text("#drop-all") and pg.evaluate("ST.files.length") == 4
         step("a .txt dropped there is refused with a message, nothing opens", bad)
         pg.wait_for_function("() => document.getElementById('drop-all').hidden", timeout=8000)
