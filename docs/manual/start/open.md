@@ -2,7 +2,7 @@
 
 ## In the browser
 
-Open [freeesta.github.io/mzlab](https://freeesta.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 10-15 MB; after that the page also works without internet.
+Open [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in a recent Chrome, Edge, Firefox or Safari, on a computer or a tablet. There is nothing to install. The first visit downloads about 10-15 MB; after that the page also works without internet.
 
 You can install the site as an app: in Chrome or Edge use «Install» in the address bar, in Safari «Add to Dock» or «Add to Home Screen». On a phone, use a computer or a tablet for the Data and Drawing views.
 
@@ -12,7 +12,7 @@ Chromium-based browsers get the most testing. Firefox and Safari pass the essent
 
 The desktop app shows the same page in a window, with a native engine that opens large files faster. It is optional: the site works on its own.
 
-Download it from the [latest release](https://github.com/Freeesta/mzlab/releases/latest):
+Download it from the [latest release](https://github.com/mzCommons/mzlab/releases/latest):
 
 | System | File |
 |---|---|

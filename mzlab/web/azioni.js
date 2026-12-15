@@ -68,6 +68,7 @@ const NEEDS = (() => {
     gradHere: ["why.gradHere", () => false], pressHere: ["why.pressHere", () => false],      // the chart's own files (gradiente.js tests the panel, these carry the reason)
     // Identification needs the matching product even with a low-resolution survey and HR products.
     // LR extraction uses the session's ms2Exps.
+    lib: ["why.lib", () => !G.LIB || !G.LIB.hasLib || G.LIB.hasLib()],             // a spectral library loaded (as far as the engine said)
     ms2f: ["why.ms2f", (f, c, action) => {
       if (!G.HR) return true;
       const data = capabilities(c, f);

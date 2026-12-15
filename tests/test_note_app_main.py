@@ -18,7 +18,7 @@ DESKTOP = (ROOT / ".github/workflows/desktop.yml").read_text(encoding="utf-8")
 
 
 def test_notes_name_the_commit_the_dates_and_the_mac_steps():
-    t = n.notes("Freeesta/mzlab", SHA, "2026-11-26", "2026-11-26T10:00Z")
+    t = n.notes("mzCommons/mzlab", SHA, "2026-11-26", "2026-11-26T10:00Z")
     assert SHA in t and f"`{SHA[:12]}`" in t and "2026-11-26T10:00Z" in t and "Commit date: 2026-11-26" in t
     assert "Not a release" in t and "not published" in t
     assert "right-click" in t and "xattr -dr com.apple.quarantine" in t and "Open Anyway" in t
@@ -29,7 +29,7 @@ def test_notes_name_the_commit_the_dates_and_the_mac_steps():
 
 def test_notes_refuse_a_short_commit():
     with pytest.raises(ValueError):
-        n.notes("Freeesta/mzlab", "abc123", "d", "b")
+        n.notes("mzCommons/mzlab", "abc123", "d", "b")
 
 
 def test_names_are_fixed_and_unique():
@@ -41,8 +41,8 @@ def test_names_are_fixed_and_unique():
 
 def test_cli_exit_codes():
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), *a], capture_output=True, text=True)  # noqa: E731
-    assert run("--repo", "Freeesta/mzlab", "--sha", SHA).returncode == 0
-    assert run("--repo", "Freeesta/mzlab", "--sha", "nope").returncode == 2
+    assert run("--repo", "mzCommons/mzlab", "--sha", SHA).returncode == 0
+    assert run("--repo", "mzCommons/mzlab", "--sha", "nope").returncode == 2
     assert run().returncode == 2
 
 

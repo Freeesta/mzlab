@@ -35,7 +35,9 @@ jobs:
             --jq '.[] | select(.number != 4827) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null)] | @tsv' |
           while IFS=$'\t' read -r n draft mergeable state auto; do
             if [ "$draft" = true ]; then echo "- #$n draft: skipped" >> "$GITHUB_STEP_SUMMARY"; continue; fi
-            if [ "$mergeable" = CONFLICTING ]; then echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"; fi
+            if [ "$mergeable" = CONFLICTING ]; then echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            # Never put a conflicting PR back in the merge queue: its owner has to push first
+            if [ "$state" = DIRTY ]; then continue; fi
             # A merge made with GITHUB_TOKEN starts no push workflows (tests, Pages): never merge a clean PR here
             if [ "$state" = CLEAN ] && [ "$auto" = false ]; then echo "- #$n is clean but has no auto-merge: merge it with a user token" >> "$GITHUB_STEP_SUMMARY"; continue; fi
             if [ "$auto" = false ]; then

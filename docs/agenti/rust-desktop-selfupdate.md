@@ -28,7 +28,7 @@ The app installs a new release with the Tauri updater (`tauri-plugin-updater`, f
 
 ## Notice only
 Moved from `rust-desktop.md`.
-- **New app version notice** (`src/release.rs`, pure logic, test `tests/release.rs`; command `release_check` of `main.rs`; page: `release()` of `aggiorna.js`): without self-update (`rust-desktop-selfupdate.md`), at start, at most once a day (`qqq.rel.last`), the Rust asks `https://api.github.com/repos/Freeesta/mzlab/releases/latest` (5 s in all, no redirect, no user data) and compares `tag_name` with the binary's version (`CARGO_PKG_VERSION`, semver `X.Y.Z`; drafts, prereleases and tags with a suffix ignored). 
+- **New app version notice** (`src/release.rs`, pure logic, test `tests/release.rs`; command `release_check` of `main.rs`; page: `release()` of `aggiorna.js`): without self-update (`rust-desktop-selfupdate.md`), at start, at most once a day (`qqq.rel.last`), the Rust asks `https://api.github.com/repos/mzCommons/mzlab/releases/latest` (5 s in all, no redirect, no user data) and compares `tag_name` with the binary's version (`CARGO_PKG_VERSION`, semver `X.Y.Z`; drafts, prereleases and tags with a suffix ignored). 
   If a newer one exists the page shows `#relbox` ("New version X available", link to `releases/latest`, "Close"; closed = `qqq.rel.seen` for that version). Offline, error or a binary without the command: silence. The CSP does not change (network only in the Rust). Tests: `cargo test -p mzlab-desktop --test release`, "release" steps of `tests_e2e/e2e_aggiorna.py`. Opt-in newer build of main (`build_check`): `release.md`.
 
 ## Builds and the key

@@ -1,4 +1,4 @@
-# AGENTS.md - mzLab (Freeesta/mzlab)
+# AGENTS.md - mzLab (mzCommons/mzlab)
 
 Professional free LC-MS analysis program: in the browser only (https://mzcommons.github.io/mzlab/, Pages from `main`) plus a desktop/CLI app. Low-resolution triple-quad (ESI+) and HR non-targeted screening, feature tables, reproducible reports. Files never leave the user's computer. The `qqq` lab site is retired (Dec 2026): it shows only a notice that points here. Read the matching rules in `.claude/rules/` when editing crates or WASM build scripts (rust.md), web, TP_Mine or browser tests (frontend.md), and agent docs (docs.md).
 
