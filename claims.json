@@ -89,6 +89,7 @@
   },
   "INT-TRACE-VALIDATE": {
     "branch": "codex/int-trace-validate",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797349251,
     "expires": 1797363651,
     "lease": 14400,
