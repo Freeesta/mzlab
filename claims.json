@@ -88,36 +88,6 @@
     ],
     "seen": 1797355764
   },
-  "LIB-RT-HINT": {
-    "branch": "claude/lib-rt",
-    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
-    "created": 1797356218,
-    "expires": 1797367018,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "crates/mzlab-lib/src/build.rs",
-      "crates/mzlab-lib/src/build_parts/index.rs",
-      "crates/mzlab-lib/src/libinfo.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/src/matchres/rthint.rs",
-      "crates/mzlab-lib/tests/matchres.rs",
-      "docs/agenti/spectral-match.md",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/contesto/bn.json",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/libreria-match.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_ident_librerie.py"
-    ],
-    "seen": 1797356218
-  },
   "READ-REPORT-ONE": {
     "branch": "claude/read-report-core",
     "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
