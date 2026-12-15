@@ -250,6 +250,37 @@ pub(crate) fn peek(dir: &Path, path: &Path, label: &str) -> Result<(&'static str
     Ok((status, key, sha))
 }
 
+/// Keeps the index just built as `entry` and writes the record of its completeness; an entry that cannot be kept is an error only with `strict`.
+fn settle(
+    dir: &Path,
+    idx: &Path,
+    entry: &Path,
+    name: &str,
+    strict: bool,
+    from_app: bool,
+    seen: usize,
+) -> Result<()> {
+    if from_app {
+        return Ok(());
+    }
+    match keep(dir, idx, entry).map_err(|e| cache_error("cannot keep the index", dir, e)) {
+        Ok(()) => {
+            note(format!("index built: {name}"));
+            // the record of completeness goes after the entry: a call between the two finds none and rebuilds
+            let lost = crate::partial_read::since(seen).pop();
+            let side = PathBuf::from(format!("{}.partial", entry.display()));
+            let _ = std::fs::write(&side, crate::partial_read::to_text(lost.as_ref()));
+        }
+        // an entry that cannot be replaced (another process has it open) costs only this call's keeping
+        Err(e) if strict && !entry.exists() => return Err(e),
+        Err(e) => note(format!(
+            "warn.cache.unusable: {name}: {}; index built, not kept",
+            crate::error_text::human_error(&e)
+        )),
+    }
+    Ok(())
+}
+
 /// Puts the index of (`path`, `label`) at `idx`: the entry of `dir` when there is a sound one, else what `build` writes there, which is then kept.
 /// With `strict` a cache that cannot be read or written is an error (exit 6); without it the index is built and kept nowhere, and stderr says so.
 pub(crate) fn make(
@@ -321,25 +352,7 @@ pub(crate) fn make(
         crate::flow_out::limit::guard()?;
         build()?;
     }
-    let kept = match from_app {
-        true => Ok(()),
-        false => keep(dir, idx, &entry).map_err(|e| cache_error("cannot keep the index", dir, e)),
-    };
-    match kept {
-        Ok(()) if from_app => {}
-        Ok(()) => {
-            note(format!("index built: {name}"));
-            // the record of completeness goes after the entry: a call between the two finds none and rebuilds
-            let lost = crate::partial_read::since(seen).pop();
-            let _ = std::fs::write(&side, crate::partial_read::to_text(lost.as_ref()));
-        }
-        // an entry that cannot be replaced (another process has it open) costs only this call's keeping
-        Err(e) if strict && !entry.exists() => return Err(e),
-        Err(e) => note(format!(
-            "warn.cache.unusable: {name}: {}; index built, not kept",
-            crate::error_text::human_error(&e)
-        )),
-    }
+    settle(dir, idx, &entry, &name, strict, from_app, seen)?;
     Ok(Entry {
         reused: from_app,
         key,
