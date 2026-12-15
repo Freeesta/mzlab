@@ -68,7 +68,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles [NAME... | --names FILE|-] [--candidates]   blank, QC or wash suggested by name words
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -239,7 +239,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles [NAME... | --names FILE|-] [--candidates]   blank, QC or wash suggested by name words
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -410,7 +410,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles [NAME... | --names FILE|-] [--candidates]   blank, QC or wash suggested by name words
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -976,7 +976,7 @@ exit 0
 usage: mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles [NAME... | --names FILE|-] [--candidates]   blank, QC or wash suggested by name words
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
