@@ -1,4 +1,17 @@
 {
+  "CI-CARGO-3": {
+    "branch": "claude/ci-cargo-name-packages",
+    "created": 1797354835,
+    "expires": 1797362035,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_pytest_aree.py",
+      "tools/ci_pytest_aree.py"
+    ],
+    "seen": 1797354835
+  },
   "CLI-PARTIAL-EXIT": {
     "branch": "claude/cli-partial-exit",
     "checkout": "0866e6d2887146a8a5e33f8863c55608",
