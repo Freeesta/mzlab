@@ -5,7 +5,7 @@
 #![allow(clippy::indexing_slicing)]
 
 use mzlab_core::mzml::{self, Item};
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{damages_one, FileSet, Limits, Member, Reader};
 use mzlab_core::readers_mzml::{Conversion, Peaks};
 use mzlab_core::Result;
 use mzlab_lettori_wasm::session::Sessions;
@@ -170,5 +170,91 @@ fn mixed_profile_ms1_and_centroid_ms2_behaves_consistently_for_profile_and_mzlab
     assert_eq!(
         convert(&mut *bare, Peaks::File).unwrap(),
         convert(&mut ext, Peaks::File).unwrap()
+    );
+}
+
+fn corrupt_scan_entry(raw: &[u8], scan_idx: usize) -> Vec<u8> {
+    let mut out = raw.to_vec();
+    let idx_addr = opentfraw::RawFileReader::open(std::io::Cursor::new(raw))
+        .unwrap()
+        .run_header
+        .scan_index_addr as usize;
+    let base = idx_addr + scan_idx * 88;
+    let past_eof = (out.len() as u64).saturating_add(0x10_0000);
+    out[base..base + 4].copy_from_slice(&0x7fff_0000u32.to_le_bytes());
+    out[base + 72..base + 80].copy_from_slice(&past_eof.to_le_bytes());
+    out
+}
+
+fn parse_mzml(xml: &[u8]) -> Vec<mzlab_core::mzml::Spectrum> {
+    let mut spectra = Vec::new();
+    mzml::parse(xml, |it| {
+        if let Item::Spectrum(s) = it {
+            spectra.push(s);
+        }
+    })
+    .unwrap();
+    spectra
+}
+
+#[test]
+fn damaged_profile_scan_is_recovered_and_counted_once() {
+    let b = synth_bytes(
+        "dmg_prof",
+        &["--scans", "8", "--peaks", "20", "--seed", "15"],
+    );
+    let damaged = corrupt_scan_entry(&b, 1);
+
+    let mut direct = mzlab_lettori::open(file_set(&damaged), &Limits::desktop()).unwrap();
+    let e = direct.scan_profile(0, 1).unwrap_err();
+    assert!(damages_one(&e), "expected err.file.*: {}", e.key);
+    let _ = direct.scan_data(0, 1).unwrap();
+    let sp_prof = parse_mzml(&convert(&mut *direct, Peaks::Profilo).unwrap());
+    assert_eq!(sp_prof.len(), 8);
+    assert!(sp_prof[1].mz.is_empty());
+    assert!(sp_prof[0].profile && !sp_prof[0].mz.is_empty());
+    assert_eq!(direct.losses(0).unwrap().read, 7);
+
+    let mut bare = mzlab_lettori::open_bare(file_set(&damaged), &Limits::sito()).unwrap();
+    assert_eq!(
+        parse_mzml(&convert(&mut *bare, Peaks::Profilo).unwrap()).len(),
+        8
+    );
+    assert_eq!(bare.losses(0).unwrap().read, 7);
+
+    let mut mzlab_r = mzlab_lettori::open(file_set(&damaged), &Limits::desktop()).unwrap();
+    assert_eq!(
+        parse_mzml(&convert(&mut *mzlab_r, Peaks::Mzlab).unwrap()).len(),
+        8
+    );
+    assert_eq!(mzlab_r.losses(0).unwrap().read, 7);
+}
+
+#[test]
+fn centroid_raw_with_damaged_scan_still_refuses_profile_and_mzlab() {
+    let b = synth_bytes(
+        "dmg_cent",
+        &[
+            "--scans",
+            "8",
+            "--peaks",
+            "15",
+            "--ms2-peaks",
+            "10",
+            "--all-ms2",
+            "--seed",
+            "16",
+        ],
+    );
+    let damaged = corrupt_scan_entry(&b, 0);
+    let mut r1 = mzlab_lettori::open(file_set(&damaged), &Limits::desktop()).unwrap();
+    assert_eq!(
+        convert(&mut *r1, Peaks::Profilo).unwrap_err().key,
+        "err.conv.noProfile"
+    );
+    let mut r2 = mzlab_lettori::open(file_set(&damaged), &Limits::desktop()).unwrap();
+    assert_eq!(
+        convert(&mut *r2, Peaks::Mzlab).unwrap_err().key,
+        "err.conv.mzlabNoProfile"
     );
 }

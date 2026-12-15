@@ -73,8 +73,15 @@ fn mixed_numpress_mzml() -> Vec<u8> {
     w.finish().unwrap()
 }
 
+fn mix_input_dir(root: &Path) -> std::path::PathBuf {
+    let mix_in = root.join("mix_in");
+    std::fs::create_dir_all(&mix_in).unwrap();
+    std::fs::write(mix_in.join("mixed.mzML"), mixed_numpress_mzml()).unwrap();
+    mix_in
+}
+
 #[test]
-fn cli_convert_refuses_centroid_raw_and_handles_mixed_profile_run() {
+fn cli_convert_refuses_centroid_raw() {
     let dir = tempfile::tempdir().unwrap();
     let d = dir.path();
     let raw = d.join("cent.raw");
@@ -107,8 +114,10 @@ fn cli_convert_refuses_centroid_raw_and_handles_mixed_profile_run() {
         assert_eq!(o.status.code(), Some(1), "{peaks}: {stderr}");
         assert!(stderr.contains(expected_cause), "{peaks}: {stderr}");
         let doc = json_out(&o);
-        assert_eq!(doc["schema"], "error/1");
-        assert_eq!(doc["code"], 1);
+        assert_eq!(
+            (&doc["schema"], &doc["code"]),
+            (&"error/1".into(), &1.into())
+        );
         let rep: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&rep_path).unwrap()).unwrap();
         assert_eq!(rep["schema"], "convert/1");
@@ -120,10 +129,13 @@ fn cli_convert_refuses_centroid_raw_and_handles_mixed_profile_run() {
             "{peaks}: {rep}"
         );
     }
+}
 
-    let mix_in = d.join("mix_in");
-    std::fs::create_dir_all(&mix_in).unwrap();
-    std::fs::write(mix_in.join("mixed.mzML"), mixed_numpress_mzml()).unwrap();
+#[test]
+fn cli_convert_mixed_run_refuses_profile() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    let mix_in = mix_input_dir(d);
     let mix_prof_rep = d.join("mix_prof_rep.json");
     let o_prof = cli(
         &[
@@ -155,7 +167,13 @@ fn cli_convert_refuses_centroid_raw_and_handles_mixed_profile_run() {
         rep_prof["items"][0]["error"], "err.conv.noProfile",
         "{rep_prof}"
     );
+}
 
+#[test]
+fn cli_convert_mixed_run_accepts_mzlab() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    let mix_in = mix_input_dir(d);
     let mix_mzlab = d.join("mix_mzlab");
     let o_mzlab = cli(
         &[

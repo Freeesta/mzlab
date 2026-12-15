@@ -2,6 +2,8 @@
 //! member (indexes only, no scan is read); a scan reads only its own packet. The index comes from the scan index and the scan events (`scan_metadata`),
 //! so listing a run touches no peak data. Peaks are what the file holds (the centroid list of a scan, its profile when it has no other), as `raw::read`.
 
+use std::collections::BTreeSet;
+
 use opentfraw::extra::scan_extras_with;
 use opentfraw::mzml::{extract_arrays, scan_metadata, ScanMetadata};
 use opentfraw::{ExtraFields, RawFileReader, ScanParams};
@@ -65,7 +67,9 @@ pub struct RawReader {
     notes: crate::raw::ScanNotes,
     /// Rows whose packet cannot be read: the ones the open found pointing past the end of the file, then any whose decoding fails. Each gives its row with
     /// no points and is counted in `losses` (`warn.raw.damaged`); one damaged scan never refuses the file.
-    damaged: std::collections::BTreeSet<usize>,
+    damaged: BTreeSet<usize>,
+    /// Rows whose packet failed inside `scan_profile` (counted once by `readers_finite::Finished`).
+    profile_err: BTreeSet<usize>,
     /// The metadata and trailer of the scan decoded last (`raw::Kept`): its extra fields, asked next by a scan table, read them instead of decoding again.
     kept: Option<(usize, crate::raw::Kept)>,
 }
@@ -126,6 +130,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         analogiche: None,
         notes,
         damaged,
+        profile_err: BTreeSet::new(),
         kept: None,
     }))
 }
@@ -287,16 +292,16 @@ impl RawReader {
 
     /// Scan `k` of sample `c` decoded, with the profile points when `profilo` and otherwise the centroids the file holds; a scan whose packet cannot be
     /// read gives its row with no points and is counted (`damaged`).
-    fn decodificata(&mut self, c: usize, k: usize, profilo: bool) -> Result<Spectrum> {
+    fn decodificata(&mut self, c: usize, k: usize, profilo: bool) -> Result<(Spectrum, bool)> {
         self.one(c)?;
         let idx = self.row(k)?;
         let (s, bad, kept) = crate::raw::scan_or_row_kept(&self.raw, &mut self.src, idx, profilo)
             .ok_or_else(|| raw_error("scan cannot be decoded"))?;
         self.kept = kept.map(|m| (k, m));
-        if bad {
+        if bad && !self.profile_err.contains(&k) {
             self.damaged.insert(k);
         }
-        Ok(s)
+        Ok((s, bad))
     }
 }
 
@@ -320,11 +325,16 @@ impl Reader for RawReader {
     #[rustfmt::skip]
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.bounded_scan(c, k, limit) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
-        self.decodificata(c, k, false)
+        self.decodificata(c, k, false).map(|(s, _)| s)
     }
 
     fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
-        let s = self.decodificata(c, k, true)?;
+        let (s, bad) = self.decodificata(c, k, true)?;
+        if bad {
+            self.damaged.remove(&k);
+            self.profile_err.insert(k);
+            return Err(raw_error("scan cannot be decoded"));
+        }
         Ok(s.profile.then_some(s))
     }
 
@@ -332,12 +342,14 @@ impl Reader for RawReader {
     fn scan_data(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.one(c)?;
         let idx = self.row(k)?;
-        let arrays = (!self.damaged.contains(&k))
+        let arrays = (!self.damaged.contains(&k) && !self.profile_err.contains(&k))
             .then(|| extract_arrays(&self.raw, &mut self.src, idx))
             .flatten();
         // a packet that cannot be read: the row with no points, counted
         let (mz, intensity, mode) = arrays.unwrap_or_else(|| {
-            self.damaged.insert(k);
+            if !self.profile_err.contains(&k) {
+                self.damaged.insert(k);
+            }
             (Vec::new(), Vec::new(), None)
         });
         let v = self
@@ -404,19 +416,10 @@ impl Reader for RawReader {
         ))
     }
 
-    fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
-        header::complete(self, c)
-    }
-    fn table_header(&mut self, c: usize) -> Result<Option<Header>> {
-        header::leggera(self, c)
-    }
-
-    fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
-        extra::di_scansione(self, c, k, s, false)
-    }
-    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
-        extra::di_scansione(self, c, k, s, true)
-    }
+    #[rustfmt::skip]    fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> { header::complete(self, c) }
+    #[rustfmt::skip]    fn table_header(&mut self, c: usize) -> Result<Option<Header>> { header::leggera(self, c) }
+    #[rustfmt::skip]    fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra { extra::di_scansione(self, c, k, s, false) }
+    #[rustfmt::skip]    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra { extra::di_scansione(self, c, k, s, true) }
 }
 
 /// The header fields of a scan: what the isolation and the activation say, the injection time, and every `opentfraw.*` value of the scan (the trailer).
@@ -426,58 +429,53 @@ fn header_fields(
     m: &ScanMetadata,
 ) -> Vec<Field> {
     let mut out = Vec::new();
+    let add = |out: &mut Vec<Field>, v: Option<f64>, n, u, cv| {
+        if let Some(x) = v {
+            out.push(field(n, x, u, cv));
+        }
+    };
     if let Some(p) = &m.precursor {
-        let ce = p.collision_energy.map(|ce| {
-            if p.ce_is_nce {
-                field("normalized collision energy", ce, None, Some("MS:1000138"))
-            } else {
-                field(
-                    "collision energy",
-                    ce,
-                    Some("electronvolt"),
-                    Some("MS:1000045"),
-                )
-            }
-        });
-        out.extend(ce);
-        out.extend(p.target_mz.map(|v| {
-            field(
+        let ce = if p.ce_is_nce {
+            ("normalized collision energy", None, Some("MS:1000138"))
+        } else {
+            ("collision energy", Some("electronvolt"), Some("MS:1000045"))
+        };
+        for (v, n, u, cv) in [
+            (p.collision_energy, ce.0, ce.1, ce.2),
+            (
+                p.target_mz,
                 "isolation window target m/z",
-                v,
                 Some("m/z"),
                 Some("MS:1000827"),
-            )
-        }));
-        out.extend(
-            p.isolation_width
-                .map(|v| field("isolation window width", v, Some("m/z"), None)),
-        );
-        out.extend(
-            p.charge
-                .map(|v| field("charge state", v, None, Some("MS:1000041"))),
-        );
+            ),
+            (
+                p.isolation_width,
+                "isolation window width",
+                Some("m/z"),
+                None,
+            ),
+        ] {
+            add(&mut out, v, n, u, cv);
+        }
+        if let Some(v) = p.charge {
+            out.push(field("charge state", v, None, Some("MS:1000041")));
+        }
+        out.extend(crate::rawreader_reactions::reaction_fields(p));
     }
-    out.extend(
-        m.precursor
-            .iter()
-            .flat_map(crate::rawreader_reactions::reaction_fields),
+    add(
+        &mut out,
+        m.ion_injection_time_ms,
+        "ion injection time",
+        Some("millisecond"),
+        Some("MS:1000927"),
     );
-    out.extend(m.ion_injection_time_ms.map(|v| {
-        field(
-            "ion injection time",
-            v,
-            Some("millisecond"),
-            Some("MS:1000927"),
-        )
-    }));
-    out.extend(m.faims_cv.map(|v| {
-        field(
-            "FAIMS compensation voltage",
-            v,
-            Some("volt"),
-            Some("MS:1001581"),
-        )
-    }));
+    add(
+        &mut out,
+        m.faims_cv,
+        "FAIMS compensation voltage",
+        Some("volt"),
+        Some("MS:1001581"),
+    );
     out.extend(
         scan_extras_with(raw, params, m, &ExtraFields::All)
             .into_iter()

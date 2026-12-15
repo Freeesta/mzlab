@@ -15,14 +15,15 @@ struct Finto {
     profilo_ok: bool,
     /// Scans before this index have centroids only; scans from it onward keep profile points.
     profile_from: usize,
+    /// When set, only this exact scan index keeps profile points (overrides `profile_from`).
+    profile_at: Option<usize>,
     /// If true, `scan_profile` violates the contract by returning a centroid spectrum when `profilo_ok` is false (verifies `profile_of` defense-in-depth).
     fake_profile: bool,
     /// The scans are the maker's centroids (0.01 Da off the true centres) and the profile is only in `scan_profile`.
     doppio: bool,
 }
 
-fn finto(profilo_ok: bool) -> Finto {
-    let n = 5;
+fn finto_n(n: usize, profilo_ok: bool) -> Finto {
     Finto {
         campioni: vec![Sample {
             id: 0,
@@ -45,9 +46,14 @@ fn finto(profilo_ok: bool) -> Finto {
             .collect(),
         profilo_ok,
         profile_from: 0,
+        profile_at: None,
         fake_profile: false,
         doppio: false,
     }
+}
+
+fn finto(profilo_ok: bool) -> Finto {
+    finto_n(5, profilo_ok)
 }
 
 fn thermo_like() -> Finto {
@@ -90,7 +96,7 @@ fn spettro(k: usize, profile: bool) -> Spectrum {
 
 impl Finto {
     fn has_profile_at(&self, k: usize) -> bool {
-        self.profilo_ok && k >= self.profile_from
+        self.profilo_ok && self.profile_at.map_or(k >= self.profile_from, |at| k == at)
     }
 }
 
@@ -248,4 +254,29 @@ fn non_profile_scan_profile_fallback_is_rejected_everywhere() {
         convert(&mut bad, Peaks::Profilo).unwrap_err().key,
         "err.conv.noProfile"
     );
+}
+
+#[test]
+fn mzlab_finds_profile_at_unprobed_tail_or_odd_index() {
+    let mut tail = Finto {
+        doppio: true,
+        profile_from: 64,
+        ..finto_n(65, true)
+    };
+    let (doc, spettri) = convert(&mut tail, Peaks::Mzlab).unwrap();
+    assert!(doc.contains("MS:1000035") && doc.contains("mzLab centroids"));
+    assert!((spettri[64].mz[0] - CENTRI[0]).abs() / CENTRI[0] * 1e6 < 0.5);
+    assert_eq!(
+        convert(&mut tail, Peaks::Profilo).unwrap_err().key,
+        "err.conv.noProfile"
+    );
+
+    let mut odd = Finto {
+        doppio: true,
+        profile_at: Some(1),
+        ..finto_n(128, true)
+    };
+    let (_, odd_sp) = convert(&mut odd, Peaks::Mzlab).unwrap();
+    assert!((odd_sp[1].mz[0] - CENTRI[0]).abs() / CENTRI[0] * 1e6 < 0.5);
+    assert!((odd_sp[0].mz[0] - (CENTRI[0] + 0.01)).abs() < 1e-9);
 }

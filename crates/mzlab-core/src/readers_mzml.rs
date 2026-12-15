@@ -9,7 +9,7 @@ use crate::mzml::Spectrum;
 use crate::mzmlwrite::{Header, MzmlWriter, Options, ProcStep};
 use crate::readers::{Reader, Skips};
 #[cfg(not(target_family = "wasm"))]
-use crate::readers_centroids::{picchi, stima};
+use crate::readers_centroids::{picchi, stima_profile};
 use crate::spectrum_type::{self, SpectrumType, TypeChoice};
 
 /// The header when the reader gives none: the run is the sample, the program is mzLab.
@@ -62,22 +62,12 @@ pub enum Peaks {
 /// with `w_basis` = `measured` on N isolated peaks or `fallback`: a fallback width is never written as measured).
 #[cfg(not(target_family = "wasm"))]
 fn centroids_of(l: &mut dyn Reader, c: usize, h: &mut Header) -> Result<Option<Params>> {
-    let len = l.index_without_tic(c)?.len();
-    if len == 0 {
+    if l.index_without_tic(c)?.is_empty() {
         return Ok(None);
     }
-    let n = len.min(64);
-    let mut has_profile = false;
-    for i in 0..n {
-        if profile_of(l, c, i * len / n)?.is_some() {
-            has_profile = true;
-            break;
-        }
-    }
-    if !has_profile {
+    let Some(e) = stima_profile(l, c)? else {
         return Err(Error::new("err.conv.mzlabNoProfile"));
-    }
-    let e = stima(l, c)?;
+    };
     let p = e.params;
     let basis = if e.peaks > 0 {
         format!("measured on {} isolated peaks", e.peaks)
