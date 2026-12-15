@@ -103,6 +103,27 @@
     ],
     "seen": 1797350336
   },
+  "LIB-CE-ENVELOPE": {
+    "branch": "claude/lib-ce-env",
+    "created": 1797363680,
+    "expires": 1797374480,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/src/matchres/json/envelope.rs",
+      "crates/mzlab-lib/tests/matchres.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-envelope.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "tests_e2e/e2e_ident_librerie.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797363680
+  },
   "MS2-PRECURSOR-MARK": {
     "branch": "claude/ms2-precursor-window",
     "created": 1797363571,
