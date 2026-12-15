@@ -1,6 +1,7 @@
 {
   "FBMN-BUNDLE": {
     "branch": "claude/fbmn-bundle",
+    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
     "created": 1797360003,
     "expires": 1797374403,
     "lease": 14400,
