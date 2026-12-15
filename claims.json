@@ -36,19 +36,6 @@
     ],
     "seen": 1797343667
   },
-  "INT-BATCH-TRANSPORT": {
-    "branch": "codex/int-batch-transport",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797332050,
-    "expires": 1797346450,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/rust-bridge-info.js",
-      "tests_e2e/e2e_integrazione_multi.py"
-    ],
-    "seen": 1797332050
-  },
   "LIB-QUERY-CHECKS": {
     "branch": "claude/lib-query-checks",
     "checkout": "fa67de64a18e4d1086eb576c11b376bc",
