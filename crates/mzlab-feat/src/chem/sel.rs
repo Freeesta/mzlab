@@ -92,7 +92,8 @@ fn aromatic(g: &graph::Mol, m: &Mol) -> (usize, usize) {
 }
 
 /// `selection/1` of a request `{"molfile": V2000 text, "part": bool}` (`part` = a selection, echoed so the page can say the numbers are for the piece):
-/// `{"schema", "part", "label": the label/1 structure, "average", "heavy", "atoms", "pieces", "rings", "aromaticAtoms", "aromaticRings"}`.
+/// `{"schema", "part", "label": the label/1 structure, "average", "heavy", "atoms", "pieces", "rings", "aromaticAtoms", "aromaticRings"}`,
+/// plus `"positionUnknown": true` when a V3000 `ENDPTS` variable attachment is read (as its first end point; all give the same formula).
 /// `average` is null when an element has no tabulated weight; a molfile the reader refuses keeps its key (`error.grafo.molfile`, `error.grafo.element`, ...).
 pub fn sel_json(request: &str) -> Result<String> {
     let v = json::parse(request.as_bytes()).map_err(|_| Error::new("error.sel.request"))?;
@@ -101,6 +102,7 @@ pub fn sel_json(request: &str) -> Result<String> {
         .and_then(Value::str)
         .ok_or_else(|| Error::new("error.sel.request"))?;
     let part = v.get("part").and_then(Value::bool).unwrap_or(false);
+    let unknown = molfile_read::position_unknown(mf);
     let mf = &*molfile_read::v2000(mf)?;
     let g = graph::Mol::from_molfile(mf)?;
     let rad = rad_codes(mf, g.atoms.len());
@@ -138,8 +140,12 @@ pub fn sel_json(request: &str) -> Result<String> {
     o.raw(",\"aromaticAtoms\":")
         .int(na as i64)
         .raw(",\"aromaticRings\":")
-        .int(ar_rings as i64)
-        .raw("}");
+        .int(ar_rings as i64);
+    // only a variable attachment adds the key: every other answer keeps its bytes
+    if unknown {
+        o.raw(",\"positionUnknown\":true");
+    }
+    o.raw("}");
     Ok(o.0)
 }
 

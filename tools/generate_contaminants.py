@@ -9,13 +9,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mzlab.chem.contaminants import lists  # noqa: E402
+from mzlab.chem.contaminants import links, lists  # noqa: E402
 
 OUT = ROOT / "mzlab" / "web" / "contaminanti.json"
 
 
 def text() -> str:
-    return json.dumps({"lists": lists()})
+    return json.dumps({"lists": lists(), "links": links()})
 
 
 if __name__ == "__main__":

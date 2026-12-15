@@ -327,6 +327,9 @@ function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
 // Hover, right-click menu, ruler and XIC all use it, so the m/z they show is always the same.
 function specPick(p, px, py) {
   const a = p._a; if (!a) return null;
+  // inside the box of a precursor flag (`ion`): that precursor, wherever the pointer is along x (the hover box names it)
+  const fl = (a.lbls || []).find(l => l.ion != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
+  if (fl) return fl.ion;
   const lb = (a.lbls || []).find(l => l.m != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
   if (lb) return lb.m;
   const s = a.snap && a.snap(px); return s ? s.m : null;

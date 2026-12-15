@@ -13,5 +13,10 @@ I18N.add("en", {
   "xiclens.empty": "No points",
   "xiclens.table": "XIC of {ion}",
   "xiclens.col.rt": "RT (min)",
-  "xiclens.col.y": "Intensity"
+  "xiclens.col.y": "Intensity",
+  "xiclens.max": "Max",
+  "xiclens.sn": "S/N {sn} · {scans} scans at half height · CWT",
+  "xiclens.snZero": "Noise 0 · {scans} scans at half height · CWT",
+  "xiclens.noPeak": "No supported peak at this scan",
+  "xiclens.snNa": "S/N not available: too few points or signed values"
 });
