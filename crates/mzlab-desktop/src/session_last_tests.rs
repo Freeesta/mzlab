@@ -99,3 +99,50 @@ fn the_store_listing_gives_the_registration_order_without_the_app_own_files() {
     );
     assert_eq!(got, [p("/d/x.wiff"), p("/d/x.wiff.scan"), p("/d/b.mzML")]);
 }
+
+fn nat_entry(members: &[(&str, &str)], seq: u64) -> crate::store::Entry {
+    let members: Vec<(String, PathBuf)> =
+        members.iter().map(|(n, q)| (n.to_string(), p(q))).collect();
+    crate::store::Entry {
+        path: members[0].1.clone(),
+        nat: Some(crate::store::Nat {
+            ds: "d".into(),
+            c: 0,
+            id: 1,
+            centroid: false,
+            members,
+        }),
+        size: 1,
+        mtime: 1,
+        seq,
+    }
+}
+
+#[test]
+fn a_dataset_folder_is_kept_as_its_folder_once() {
+    let a = nat_entry(
+        &[
+            ("x.D/AcqData/MSScan.bin", "/s/x.D/AcqData/MSScan.bin"),
+            ("x.D/AcqData/MSPeak.bin", "/s/x.D/AcqData/MSPeak.bin"),
+        ],
+        1,
+    );
+    let b = nat_entry(
+        &[("x.D/AcqData/MSScan.bin", "/s/x.D/AcqData/MSScan.bin")],
+        2,
+    );
+    let list = vec![("a".to_string(), a, false), ("b".to_string(), b, false)];
+    assert_eq!(paths_of(list, Path::new("/own")), [p("/s/x.D")]);
+}
+
+#[test]
+fn a_dataset_of_plain_files_keeps_its_members() {
+    let a = nat_entry(
+        &[("r.wiff", "/s/r.wiff"), ("r.wiff.scan", "/s/r.wiff.scan")],
+        1,
+    );
+    assert_eq!(
+        paths_of(vec![("a".to_string(), a, false)], Path::new("/own")),
+        [p("/s/r.wiff"), p("/s/r.wiff.scan")]
+    );
+}
