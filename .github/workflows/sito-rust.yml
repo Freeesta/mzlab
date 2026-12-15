@@ -53,6 +53,7 @@ jobs:
       - id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          CI_BASE_WORKFLOW: sito-rust.yml   # a push to main diffs against the newest commit where this workflow succeeded (tools/ci_base.py)
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
