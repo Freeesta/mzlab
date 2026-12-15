@@ -1971,7 +1971,7 @@
               "value":{
                 "type":"string",
                 "default":"ng/mL",
-                "description":"Written in every row of the output; it converts nothing. 1 to 16 bytes, no comma, quote or line break (checked when the step runs, not by this schema)"
+                "description":"Label written in every row: 1 to 16 characters, no comma, quote or line break."
               }
             },
             "required":["step","name","value"]
