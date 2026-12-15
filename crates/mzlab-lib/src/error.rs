@@ -66,3 +66,13 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// The same key and parameters as the error type of `mzlab-core`, for the routes (`rpc`, CLI) that return it.
+#[cfg(feature = "flow")]
+pub fn to_core(e: Error) -> mzlab_core::error::Error {
+    e.params
+        .into_iter()
+        .fold(mzlab_core::error::Error::new(e.key), |c, (k, v)| {
+            c.with(k, v)
+        })
+}

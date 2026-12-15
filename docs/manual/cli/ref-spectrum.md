@@ -113,6 +113,33 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: [`spectrum compare`](#spectrum-compare), [`spectrum get`](#spectrum-get), `spectra.match`.
 
+## `spectrum match`
+
+MS2 against libraries, by compound.
+
+```
+mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rt` | string | min: A,B or A |
+| `--scan` | string | scan number |
+| `--lib` | path | a .mzlib file or a folder of them |
+| `--set` | set | NAME=VALUE |
+| `--ms-level` | string | MS level, default 1 |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+| `--spectrum` | path | JSON {mz, y} |
+
+Output: Text, schema `libmatch/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
 ## `spectrum export`
 
 Export.

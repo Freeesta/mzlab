@@ -86,6 +86,8 @@ I18N.add("en", {
   "err.spectrum.compare.param": "«{name}» is not a parameter of spectrum compare: use tol (Da between two bin centres) or ce_tol (eV).",
   "err.spectrum.compare.value": "The parameter {name} needs a number of zero or more.",
   "err.spectrum.compare.input": "The {side} spectrum cannot be compared: {what}.",
+  "err.spectrum.match.precursor": "The spectrum has no precursor m/z, so it cannot be searched in the libraries.",
+  "err.spectrum.match.set": "The parameter {name} of the library search needs a number (analogs: true or false).",
   "err.spectrum.compare.empty": "The {side} spectrum has no bin with an intensity above zero.",
   "err.spectrum.compare.precursor": "The precursor {given} was asked, but the scan holds {found}.",
   "err.spectrum.compare.precursors": "The selection holds MS2 scans of several precursors ({precursors}): name the one to compare with --a-precursor or --b-precursor.",
