@@ -112,18 +112,6 @@
     ],
     "seen": 1797344376
   },
-  "METH-FUSION-PARITY": {
-    "branch": "claude/meth-fusion-parity",
-    "checkout": "4601254010fd449f93f5d6e3f935c470",
-    "created": 1797342248,
-    "expires": 1797356648,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw/meth_tests.rs"
-    ],
-    "seen": 1797342248
-  },
   "RAW-TRUNC-EVENT-SLOT": {
     "branch": "ag/raw-truncated-event-slot",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
