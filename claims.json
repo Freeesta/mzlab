@@ -15,6 +15,7 @@
   },
   "DRAW-BRACKET-PICKER": {
     "branch": "claude/draw-brackets",
+    "checkout": "4b3f0df45b814eb983678c04f0690f7a",
     "created": 1797332764,
     "expires": 1797347164,
     "lease": 14400,
