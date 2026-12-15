@@ -96,6 +96,22 @@
     ],
     "seen": 1797375364
   },
+  "LIB-LISTS-UI": {
+    "branch": "codex/lib-lists",
+    "created": 1797375928,
+    "expires": 1797404728,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/contesto/normative.json",
+      "mzlab/web/lang/en/normative.js",
+      "mzlab/web/libreria-contaminanti.js",
+      "mzlab/web/libreria-normative.js",
+      "tests_e2e/e2e_libreria_contaminanti.py",
+      "tests_e2e/e2e_normative_panel.py"
+    ],
+    "seen": 1797375928
+  },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-generic",
     "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
