@@ -9,8 +9,9 @@ import { load } from "./rust-msngrafo.js";
 /** `model`: `{"roles":{ROLE:[WORDS]}, "model"?, "files"|"samples"}`; `pair`: `{"samples": TEXT, "files": [NAMES], "roles"?}` → sample-pair/1
  * @param {string} body @param {string} [cop] */
 export async function roleWords(body, cop = "model") {
-  return cop === "pair" ? (await load("samplepair")).samples_pair(body) : (await load("rolewords")).samples_model(body);
+  if (cop === "pair") return (await load("samplepair")).samples_pair(body);
+  return cop === "role_suggest" ? (await load("rolewords")).samples_suggest(body) : (await load("rolewords")).samples_model(body);
 }
 
-/** Whether a samples request goes to a lazy module: the `model` op with a `roles` key (`rolewords`), or `pair` (`samplepair`). @param {string} cop @param {string} body */
-export const hasRoles = (cop, body) => cop === "pair" || (cop === "model" && /"roles"\s*:/.test(body));
+/** Whether a samples request goes to a lazy module: the `model` op with a `roles` key (`rolewords`), `role_suggest` (`rolewords`), or `pair` (`samplepair`). @param {string} cop @param {string} body */
+export const hasRoles = (cop, body) => cop === "pair" || cop === "role_suggest" || (cop === "model" && /"roles"\s*:/.test(body));
