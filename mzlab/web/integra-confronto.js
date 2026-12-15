@@ -1,0 +1,109 @@
+// @ts-nocheck
+// Compare bar of an edited integration. An end or an anchor moved with a handle stays pending: the prior baseline is drawn dashed, the bar shows the signed
+// area before and after with its unit. Apply or Enter makes it one undoable edit and keeps the automatic record in peakHistory (integra-originale.js);
+// Esc or Cancel puts the window back. «Restore auto» (action int.restore) puts the automatic record back, never deleting the peak first.
+const KEYS = ["a", "b", "base", "bl", "bm", "snap", "my", "zero", "lvl", "st", "splits"];
+const G = window;
+const T = (k, v = {}) => I18N.t(k, v);
+const unit = p => (p.kind === "pda" ? "mAU·s" : "counts x s");
+const src = it => E.files[it.k]?.sha256 || "";
+const live = (p, it) => {
+  const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key); if (!s) return null;
+  const r = typeof INTBASE !== "undefined" && INTBASE.own(s, it) ? INTBASE.area(p, s, it) : it;   // other windows (zero line) carry their own area
+  return !r.wait && Number.isFinite(r.area) ? r.area : null;
+};
+const sci = v => (Number.isFinite(v) ? I18N.sciE(v) : "–");
+const signed = v => (v > 0 ? "+" : "") + sci(v);
+
+/** Start a pending edit of `it` before its first change; a second call for the same record keeps the first prior. */
+export function begin(p, it, snap) {
+  if (p._cmp && p._cmp.id === it.id) return;
+  if (p._cmp) apply(p);                                        // another record: the open edit is applied first
+  const prior = {}; for (const k of KEYS) if (it[k] !== undefined) prior[k] = JSON.parse(JSON.stringify(it[k]));
+  p._cmp = { id: it.id, prior, snap, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
+}
+
+const find = p => p._cmp && p.ints.find(i => i.id === p._cmp.id);
+function close(p) { p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
+
+/** Esc / Cancel: the window and baseline as they were; no undo entry. */
+export function cancel(p) {
+  const it = find(p); if (!it) return close(p);
+  for (const k of KEYS) delete it[k];
+  Object.assign(it, p._cmp.prior); it.st = E.seq++; close(p);
+  uiSave();
+}
+
+/** Apply / Enter: one undoable edit; the record leaves the automatic state and keeps its original. */
+export async function apply(p) {
+  const c = p._cmp, it = find(p); if (!c || !it) return close(p);
+  if (live(p, it) == null) return;                              // the engine's area is not there yet
+  const draft = { ...it, area: live(p, it) };
+  pushIh(p, c.snap);
+  try {
+    await loadScript("m:integra-originale.js");
+    const rec = G.INTORIGINAL.commitEdit(c.hist ? { ...it, peakHistory: c.hist } : { ...it, ...c.prior }, draft, src(it), { gesture: "handle" });
+    it.peakHistory = rec.peakHistory; for (const k of ["auto", "click", "gate", "sn"]) delete it[k];
+  } catch (_) { /* a record without a portable history is still edited, just not tracked */ }
+  close(p); uiSave();
+  G.MANINT?.sync();
+}
+
+/** Dashed prior baseline of the record being compared. */
+function paint(p, g, X, Y, U, s, it) {
+  const c = p._cmp; if (!c || c.id !== it.id || typeof INTBASE === "undefined") return;
+  const q = { ...it }; for (const k of KEYS) delete q[k]; Object.assign(q, c.prior); if (q.snap) snapBase(s, q);
+  const t0 = Math.min(q.a, q.b), t1 = Math.max(q.a, q.b);
+  g.save(); g.strokeStyle = ecss("--ink"); g.globalAlpha = 0.8; g.lineWidth = 1.5; g.setLineDash([2, 4]); g.beginPath();
+  g.moveTo(X(t0), Y(U(s, INTBASE.lineAt(q, t0))));
+  for (let j = 0; j < s.x.length; j++) if (s.x[j] > t0 && s.x[j] < t1) g.lineTo(X(s.x[j]), Y(U(s, INTBASE.lineAt(q, s.x[j]))));
+  g.lineTo(X(t1), Y(U(s, INTBASE.lineAt(q, t1)))); g.stroke(); g.restore();
+}
+
+/** Keep the bar in step with every drawing (called from integra-estremi.js sync). */
+export function sync(p) {
+  const c = p._cmp, it = find(p); let bar = p.el.querySelector(".icmp");
+  if (!c || !it) { bar?.remove(); if (c) p._cmp = null; return; }
+  if (!bar) {
+    bar = document.createElement("div"); bar.className = "icmp"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", T("int.cmp.name"));
+    bar.innerHTML = '<span class="icmp-t" role="status" aria-live="polite"></span><button type="button" class="icmp-ok"></button><button type="button" class="icmp-no"></button>';
+    bar.querySelector(".icmp-ok").addEventListener("click", () => apply(p)); bar.querySelector(".icmp-no").addEventListener("click", () => cancel(p));
+    bar.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cancel(p); }
+      else if (ev.key === "Enter" && ev.target.tagName !== "BUTTON") { ev.preventDefault(); ev.stopPropagation(); apply(p); }
+    });
+    p.el.appendChild(bar);
+  }
+  const now = live(p, it), u = unit(p), ok = bar.querySelector(".icmp-ok");
+  const txt = now == null ? T("int.cmp.wait") : T("int.cmp.text", { before: sci(c.area), after: sci(now), d: c.area == null ? "–" : signed(now - c.area), u });
+  const t = bar.querySelector(".icmp-t"); if (t.textContent !== txt) t.textContent = txt;
+  ok.textContent = T("int.cmp.apply"); ok.disabled = now == null; bar.querySelector(".icmp-no").textContent = T("int.cmp.cancel");
+}
+
+/** «Restore auto»: the engine's automatic record back in place, one undo step. */
+export async function restore(p, it) {
+  await loadScript("m:integra-originale.js");
+  const snap = intSnap(p), r = G.INTORIGINAL.restoreAuto(p, it, src(it), intClash, { gesture: "restore" });
+  if (r.status !== "ok") { nearMsg(T({ stale: "int.restore.stale", clash: "int.restore.clash" }[r.status] || "int.restore.unavailable")); return false; }
+  if (p._cmp?.id === it.id) p._cmp = null;
+  pushIh(p, snap); p.ints[p.ints.indexOf(it)] = r.record; p.isel = r.record.id; draw(p); uiSave(); G.MANINT?.sync();
+  return true;
+}
+const restorable = c => { const l = AREACOPY.target(c.p, c.x, c.px, c.py), it = l && l.int; return it && !it.fol && it.peakHistory?.original && src(it) === it.peakHistory.source ? it : null; };
+AZIONI.register({ id: "int.restore", group: "tools", order: 2, views: ["xic", "mrm"], shortcut: { key: "r", where: "chart", label: "int.restore.menu" },
+  visible: c => { const it = restorable(c); return !!it && JSON.stringify(KEYS.map(k => it[k])) !== JSON.stringify(KEYS.map(k => it.peakHistory.original[k])); },
+  name: () => T("int.restore.menu"), tip: () => T("int.restore.tip"), run: c => { const it = restorable(c); if (it) restore(c.p, it); } });
+{
+  const st = document.createElement("style");
+  st.textContent = ".icmp{position:absolute;z-index:4;left:50%;bottom:4px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:calc(100% - 8px);padding:2px 6px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font-size:12px}" +
+    ".icmp button{min-height:24px;min-width:24px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}.icmp-ok:not(:disabled){border-color:var(--accent)}.icmp button:focus-visible{outline:2px solid var(--accent)}.icmp button:disabled{opacity:.5}" +
+    "@media (forced-colors:active){.icmp{border-color:CanvasText}}";
+  document.head.appendChild(st);
+}
+// the drawing of a window (INTBASE.paint, called by grafici.js) also draws the prior baseline of the record under comparison
+const panelOf = it => E.panels.find(q => q._cmp && q.ints && q.ints.includes(it));
+if (typeof INTBASE !== "undefined" && !INTBASE._cmp) {
+  const orig = INTBASE.paint; INTBASE._cmp = true;
+  INTBASE.paint = (g, X, Y, U, s, it, chosen) => { orig(g, X, Y, U, s, it, chosen); const p = panelOf(it); if (p) paint(p, g, X, Y, U, s, it); };
+}
+G.INTCMP = { begin, cancel, apply, sync, restore };

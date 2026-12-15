@@ -33,5 +33,6 @@
   "int.gate.peak": "One forced peak in int.gate.list; {rt} = apex time (min, or file · channel at time), {why} = the failed int.gate.* checks joined by «, ».",
   "int.gate.half_pts": "A failed shape check; {v} = scans in an unbroken run at or over half the height, {lim} = the dialog's least value.",
   "int.gate.fwhm_s": "A failed shape check; {v} = width at half height (s), {lim} = the dialog's largest value.",
-  "int.gate.asym": "A failed shape check; {v} = asymmetry at 10 % of the height, {lim} = the dialog's largest value."
+  "int.gate.asym": "A failed shape check; {v} = asymmetry at 10 % of the height, {lim} = the dialog's largest value.",
+  "int.cmp.text": "Compare bar text; {before} and {after} = areas in scientific notation, {d} = signed difference, {u} = area unit."
 }

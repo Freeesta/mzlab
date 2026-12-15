@@ -38,35 +38,38 @@ function setMode(/** @type {Bag} */ p, /** @type {Bag} */ n, /** @type {string} 
   if (q === "man") it.my = { ...(it.my || {}), [e]: Math.max(0, y == null ? baseY(s, it, shown(s, it, e)) : y) };   // never below the zero line
   if (it.snap[e] !== q) { it.snap = { ...it.snap, [e]: q }; it.st = E.seq++; }
 }
+// the first change of a gesture opens the pending edit (integra-confronto.js: prior baseline, before/after, Apply or Esc); without that module an edit is applied at once
+const pend = (/** @type {Bag} */ p, /** @type {Bag} */ n) => { const W = /** @type {any} */ (window); if (W.INTCMP) W.INTCMP.begin(p, n._it, n._snap ?? intSnap(p)); };
 // one move of an end: the engine's point, then the record, the chart and the live text; the last answer wins
 async function move(/** @type {Bag} */ p, /** @type {Bag} */ n, /** @type {number | null} */ at, /** @type {number} */ step, dirty = false) {
   const it = n._it, e = n._e, s = n._s, o = e === "a" ? "b" : "a", [l, h] = limits(p, it, e), tok = (n._tok = (n._tok || 0) + 1);
   const txt = window.QUALITA ? await QUALITA.windowEnd(s.x, it[e], it[o], at, step, l, h) : null;
   if (!txt || tok !== n._tok) return;
   const t = JSON.parse(txt).t; if (t === it[e]) { if (dirty) draw(p); return; }
-  it[e] = t; p._iepSay = { it, e }; draw(p);
+  pend(p, n); it[e] = t; p._iepSay = { it, e }; draw(p);
 }
 function button(/** @type {Bag} */ p) {
   const n = /** @type {HTMLButtonElement & Bag} */ (document.createElement("button")); n.type = "button"; n.className = "iep"; n.setAttribute("role", "slider"); p.el.appendChild(n);
   const at = (/** @type {PointerEvent} */ ev) => xOf(p, ev.clientX - p.cv.getBoundingClientRect().left);
-  const done = () => { if (intSnap(p) !== n._snap) pushIh(p, n._snap); uiSave(); };
+  const done = () => { if (!p._cmp && intSnap(p) !== n._snap) pushIh(p, n._snap); uiSave(); };
   // an anchor: a manual one follows the pointer up and down; one on the trace or at zero dragged 16 px off its line becomes manual
   const lift = (/** @type {PointerEvent} */ ev) => {
     const it = n._it; if (!it.snap) return false;
     const py = ev.clientY - p.cv.getBoundingClientRect().top, y = raw(p, n._s, py);
     if (it.snap[n._e] !== "man" && Math.abs(py - (parseFloat(n.style.top) - p.cv.offsetTop)) < 16) return false;
-    setMode(p, n, "man", y); return true;
+    pend(p, n); setMode(p, n, "man", y); return true;
   };
   n.addEventListener("pointerdown", ev => {
     if (ev.button > 0) return; ev.preventDefault(); ev.stopPropagation(); try { n.setPointerCapture(ev.pointerId); } catch (_) { /* events still arrive */ }
-    setActive(p); n._snap = intSnap(p); n.classList.add("on"); if (p.isel !== n._it.id) { p.isel = n._it.id; draw(p); }
+    setActive(p); n._snap = intSnap(p); n.classList.add("on"); n.focus({ preventScroll: true }); if (p.isel !== n._it.id) { p.isel = n._it.id; draw(p); }
   });
   n.addEventListener("pointermove", ev => { if (n.classList.contains("on")) move(p, n, at(ev), 0, lift(ev)); });
   const end = async (/** @type {PointerEvent} */ ev) => { if (!n.classList.contains("on")) return; n.classList.remove("on"); if (ev.type === "pointerup") await move(p, n, at(ev), 0, lift(ev)); done(); };
   n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end);
   n.addEventListener("contextmenu", ev => { if (!n._it.snap) return; ev.preventDefault(); menu(p, n); });
   n.addEventListener("keydown", async ev => {
-    const it = n._it;
+    const it = n._it, W = /** @type {any} */ (window);
+    if (p._cmp && (ev.key === "Enter" || ev.key === "Escape") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); ev.stopPropagation(); if (ev.key === "Enter") W.INTCMP.apply(p); else W.INTCMP.cancel(p); return; }
     if (it.snap && (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey))) { ev.preventDefault(); ev.stopPropagation(); menu(p, n); return; }
     if (it.snap && (ev.key === "s" || ev.key === "S") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
       ev.preventDefault(); ev.stopPropagation(); setActive(p); n._snap = intSnap(p);
@@ -76,7 +79,7 @@ function button(/** @type {Bag} */ p) {
     const d = v ? 0 : ev.key === "ArrowLeft" || ev.key === "ArrowDown" ? -1 : ev.key === "ArrowRight" || ev.key === "ArrowUp" ? 1 : 0;
     if ((!d && !v) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     ev.preventDefault(); ev.stopPropagation(); setActive(p); n._snap = intSnap(p);
-    if (v) { const s = n._s, y = baseY(s, it, shown(s, it, n._e)) + v * (ev.shiftKey ? 0.05 : 0.01) * (p._a.ymax - p._a.ymin) * s.sc; setMode(p, n, "man", y); draw(p); }   // ↑ ↓: the level of a manual anchor, 1 % of the axis (Shift 5 %)
+    if (v) { pend(p, n); const s = n._s, y = baseY(s, it, shown(s, it, n._e)) + v * (ev.shiftKey ? 0.05 : 0.01) * (p._a.ymax - p._a.ymin) * s.sc; setMode(p, n, "man", y); draw(p); }   // ↑ ↓: the level of a manual anchor, 1 % of the axis (Shift 5 %)
     else await move(p, n, null, d * (ev.shiftKey ? 5 : 1));
     done();
   });
@@ -92,7 +95,7 @@ function menu(/** @type {Bag} */ p, /** @type {Bag} */ n) {
   for (const q of SNAPS) {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitemradio"); b.dataset.m = q; b.textContent = I18N.t(`int.snap.${q}`);
     b.setAttribute("aria-checked", String(it.snap[n._e] === q)); b.tabIndex = -1;
-    b.addEventListener("click", () => { n._snap = intSnap(p); setMode(p, n, q, null); draw(p); if (intSnap(p) !== n._snap) pushIh(p, n._snap); uiSave(); close(); });
+    b.addEventListener("click", () => { n._snap = intSnap(p); setMode(p, n, q, null); draw(p); if (!p._cmp && intSnap(p) !== n._snap) pushIh(p, n._snap); uiSave(); close(); });
     m.appendChild(b);
   }
   m.addEventListener("keydown", ev => {
@@ -138,7 +141,7 @@ function sync(/** @type {Bag} */ p) {
       if (a.full) { b.setAttribute("aria-valuemin", a.full[0].toFixed(3)); b.setAttribute("aria-valuemax", a.full[1].toFixed(3)); }
     }
   }
-  old.forEach(n => n.remove()); say(p);
+  old.forEach(n => n.remove()); say(p); /** @type {any} */ (window).INTCMP?.sync(p);
   const W = /** @type {any} */ (window);                          // the drop lines and the proposal of «Split at valleys» (integra-valli.js)
   if (W.INTVALLI) W.INTVALLI.sync(p); else if (p._split || p.ints.some((/** @type {Bag} */ i) => i.splits)) loadScript("m:integra-valli.js").then(() => draw(p));
 }
@@ -163,4 +166,5 @@ AZIONI.register({ id: "int.split", group: "tools", order: 0, views: ["mrm"], sho
 AZIONI.register({ id: "int.split.hand", group: "tools", order: 1, views: ["mrm"], shortcut: { key: "m", where: "chart", label: "int.split.hand.menu" },
   visible: (/** @type {Bag} */ c) => !!splittable(c), name: () => I18N.t("int.split.hand.menu"), tip: () => I18N.t("int.split.hand.tip"),
   run: (/** @type {Bag} */ c) => { const it = splittable(c); if (it) loadScript("m:integra-valli.js").then(() => /** @type {any} */ (window).INTVALLI.startManual(c.p, it)); } });
+loadScript("m:integra-confronto.js");                                // compare bar and «Restore auto»
 window.INTEND = { sync, baseY, shown };
