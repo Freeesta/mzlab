@@ -184,24 +184,6 @@
     ],
     "seen": 1797378457
   },
-  "MS2-ANNOTATION-UI": {
-    "branch": "codex/ms2-annotation-ui",
-    "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
-    "created": 1797377597,
-    "expires": 1797406397,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/ms2-annotations.js",
-      "mzlab/web/panel-menu.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_ms2_annotations.py"
-    ],
-    "seen": 1797377597
-  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
