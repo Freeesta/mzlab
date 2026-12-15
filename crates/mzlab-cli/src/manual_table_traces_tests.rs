@@ -281,3 +281,52 @@ fn damaged_samples_never_become_zero_or_shift_a_later_channel() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn trace_documents_require_finite_pairs_before_conversion() {
+    let dir = std::env::temp_dir().join(format!("mzlab_invalid_point_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (tp, wp) = (dir.join("traces.json"), dir.join("windows.json"));
+    std::fs::write(&wp, r#"[{"file":0,"tr":0,"a":0,"b":2,"baseline":"zero"}]"#).unwrap();
+    let measure = |doc: &str| {
+        std::fs::write(&tp, doc).unwrap();
+        run(&[
+            "--traces",
+            tp.to_str().unwrap(),
+            "--windows",
+            wp.to_str().unwrap(),
+        ])
+    };
+    let single = |point: &str| format!(r#"{{"schema":"trace/1","points":[[0,0],{point},[2,0]]}}"#);
+    let set = |doc: &str| format!(r#"{{"schema":"trace-set/1","traces":[{doc}]}}"#);
+    let good = single("[1,-0.5]");
+    let reference = measure(&good);
+    assert_eq!(reference.code, 0, "{}", reference.stderr);
+    assert_eq!(measure(&set(&good)).stdout, reference.stdout);
+    for point in [
+        "null",
+        "[]",
+        "[1]",
+        "[1,2,3]",
+        "[null,1]",
+        "[1,null]",
+        r#"[1,"2"]"#,
+        "[1,NaN]",
+        "[1e999,1]",
+    ] {
+        let doc = single(point);
+        for bad in [doc.clone(), set(&format!("{good},{doc}"))] {
+            let o = measure(&bad);
+            assert_eq!(o.code, crate::exit::USAGE, "{bad}: {}", o.stderr);
+            assert!(o.stderr.contains("point 1"), "{}", o.stderr);
+        }
+    }
+    for bad in [
+        r#"{"schema":"trace/1"}"#,
+        r#"{"schema":"trace/1","points":null}"#,
+        r#"{"schema":"trace-set/1","traces":null}"#,
+    ] {
+        assert_eq!(measure(bad).code, crate::exit::USAGE, "{bad}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
