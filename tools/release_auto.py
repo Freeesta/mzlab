@@ -23,7 +23,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "Freeesta/mzlab"
+REPO = "mzCommons/mzlab"
 ROME = ZoneInfo("Europe/Rome")
 BRANCH = "release/auto"
 # the workflows of the required checks; on main the head commit's push runs of both must be green (a push run carries only some of the

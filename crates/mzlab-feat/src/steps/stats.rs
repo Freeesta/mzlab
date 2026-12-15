@@ -61,6 +61,10 @@ pub(super) fn stats() -> Step {
         Param::text("states", "Accepted states")
             .advanced()
             .doc("Comma list of the cell states whose area counts, the others being missing; the default is every table state"),
+        Param::choice("reinjections", "Re-injections", &["leave_out", "mean"])
+            .default_str("leave_out")
+            .advanced()
+            .doc("A -R file is a second injection: leave_out drops it and warns, mean averages it with the first"),
     ];
     Step {
         ins: vec![
@@ -117,6 +121,10 @@ pub(super) fn pca() -> Step {
         Param::text("states", "Accepted states")
             .advanced()
             .doc("Comma list of the cell states whose area counts, the others being missing; below_loq is refused"),
+        Param::choice("reinjections", "Re-injections", &["leave_out", "mean"])
+            .default_str("leave_out")
+            .advanced()
+            .doc("A -R file is a second injection: leave_out drops it and warns, mean averages it with the first"),
     ];
     Step {
         ins: vec![

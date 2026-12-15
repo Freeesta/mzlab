@@ -32,7 +32,8 @@ try:
             }}""")
         def switch():
             g = geo(); assert g["n"] >= 1 and g["markN"] >= g["n"], g
-            assert g["on"] is True, "few peaks: markers on by themselves"
+            assert g["on"] is True, "markers are on by themselves"
+            assert pg.evaluate("markOn({_a: {markN: 500}})") is True, "many fragmented precursors: markers still on by themselves"
             pg.evaluate(f"{S1}.mk = false; draw({S1})"); ready(pg)
             assert pg.evaluate(f"markOn({S1})") is False
             g = geo(); x, y, j = g["f"][0]; pg.mouse.move(x - 40, y); pg.mouse.move(x, y); pg.wait_for_timeout(300)

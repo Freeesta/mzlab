@@ -4,7 +4,7 @@
 // +O), plus the multicentre data S-group «MZLAB_ENDPTS» on the ring atoms with an H and the new atom (disegno-parziali.js). parentesi.js draws the bond from
 // the substituent to the ring centre and the real bond stays hidden. Dragging the substituent with the tool on turns it around the ring (it snaps to the
 // middle of a ring bond); ←/→ do the same from the keyboard. Groups and atoms are then attached to the new C with Ketcher's own tools.
-import { ketIndex, multis, KEY_M, ANY } from "./disegno-parziali.js";
+import { ketIndex, multis, KEY_M, ANY, KEEP_VIEW } from "./disegno-parziali.js";
 import { atomAt } from "./disegno-radicale.js";
 
 /** @typedef {{ x: number, y: number }} Pt */
@@ -74,7 +74,7 @@ export const needOf = (/** @type {any} */ st, /** @type {{ bond: number }} */ m)
 
 /**
  * Where the substituent of a ring goes for the direction `want` (from the ring centre): out of the middle of the ring bond closest to that direction, one
- * bond length beyond it. `k` instead picks the k-th ring bond. Returns the point and the index of the ring bond.
+ * bond length beyond it (0.7). `k` instead picks the k-th ring bond. Returns the point and the index of the ring bond.
  */
 export function slot(/** @type {any} */ st, /** @type {number[]} */ ring, /** @type {Pt | null} */ want, /** @type {number} */ k = -1) {
   const ps = ring.map(i => st.atoms.get(i).pp), c = centre(ps), n = ps.length;
@@ -83,7 +83,7 @@ export function slot(/** @type {any} */ st, /** @type {number[]} */ ring, /** @t
   if (k < 0) {
     const ang = (/** @type {Pt} */ q) => Math.atan2(q.y - c.y, q.x - c.x);
     const far = (/** @type {Pt} */ q) => { let d = Infinity; st.atoms.forEach((/** @type {any} */ a) => { d = Math.min(d, Math.hypot(a.pp.x - q.x, a.pp.y - q.y)); }); return d; };
-    const out = (/** @type {number} */ i) => { const m = mids[i], l = Math.hypot(m.x - c.x, m.y - c.y) || 1; return { x: c.x + (m.x - c.x) / l * (l + 1), y: c.y + (m.y - c.y) / l * (l + 1) }; };
+    const out = (/** @type {number} */ i) => { const m = mids[i], l = Math.hypot(m.x - c.x, m.y - c.y) || 1; return { x: c.x + (m.x - c.x) / l * (l + 0.7), y: c.y + (m.y - c.y) / l * (l + 0.7) }; };
     if (want && Math.hypot(want.x - c.x, want.y - c.y) > 0.15) {
       // the side nearest the click, skipping a side whose place is taken (another group already sits there): never two groups on one spot
       const a = ang(want), diff = (/** @type {number} */ x) => Math.abs(Math.atan2(Math.sin(x - a), Math.cos(x - a)));
@@ -94,7 +94,7 @@ export function slot(/** @type {any} */ st, /** @type {number[]} */ ring, /** @t
     }
   }
   const m = mids[best], l = Math.hypot(m.x - c.x, m.y - c.y) || 1;
-  return { at: { x: c.x + (m.x - c.x) / l * (l + 1), y: c.y + (m.y - c.y) / l * (l + 1) }, edge: best, c };
+  return { at: { x: c.x + (m.x - c.x) / l * (l + 0.7), y: c.y + (m.y - c.y) / l * (l + 0.7) }, edge: best, c };
 }
 
 /** the candidate with `need` H nearest to `p` (`keep` counts as having them: it is the anchor now) */
@@ -121,7 +121,7 @@ export async function addVariable(/** @type {any} */ K, /** @type {number[]} */ 
   (mol.bonds = mol.bonds || []).push({ type: 1, atoms: [idx.get(anchor), n] });
   (mol.sgroups = mol.sgroups || []).push({ type: "DAT", atoms: [...free.map(i => /** @type {number} */ (idx.get(i))), n], context: "Fragment", fieldName: KEY_M, fieldData: ANY });
   delete mol.atoms[/** @type {number} */ (idx.get(anchor))].implicitHCount;             // Ketcher counts the H again
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return "ok";
 }
 
@@ -154,7 +154,7 @@ export async function moveVariable(/** @type {any} */ K, /** @type {{ sub: numbe
     if (bd) bd.atoms = bd.atoms[0] === is ? [is, it] : [it, is];
     for (const i of [ia, it]) delete mol.atoms[/** @type {number} */ (i)].implicitHCount;   // Ketcher counts the H again
   }
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 
@@ -168,15 +168,12 @@ export function look(/** @type {any} */ st, /** @type {{ sub: number, ends: numb
   // a position taken by a variable bond is still free when it had the H this one needs (the other group may sit there instead): =O needs two on one atom
   const free = (/** @type {number} */ i) => st.atoms.has(i) && (i === anchor || hOf(st, i) + (held.get(i) || 0) >= need), ends = m.ends.filter(free);
   const c = centre((ring || ends).map(i => st.atoms.get(i).pp)), ps = (ring || []).map(i => st.atoms.get(i).pp);
-  // as ChemDraw draws it: from the group straight across the middle of the nearest ring bond, stopping 0.3 of a bond length inside the ring (never over
-  // a ring atom, never near the centre, so two groups on one ring never meet); 0.15 on an aromatic ring, so the end stays clear of the drawn circle
-  const s = st.atoms.get(m.sub).pp, rs = new Set(ring || []);
-  let arom = false; st.bonds.forEach((/** @type {any} */ b) => { if (b.type === 4 && rs.has(b.begin) && rs.has(b.end)) arom = true; });
-  const k = arom ? 0.15 : 0.3;
+  // as ChemDraw draws it: from the group across the middle of the nearest ring bond, and on toward the ring centre, stopping 0.45 of the way from that bond to
+  // the centre (clear of the ring atoms; two groups on one ring never meet, even on opposite sides)
+  const s = st.atoms.get(m.sub).pp;
   const edge = ps.reduce((b, p, i) => { const q = ps[(i + 1) % ps.length], mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, d = Math.hypot(mid.x - s.x, mid.y - s.y);
-    return d < b.d ? { d, mid, len: Math.hypot(q.x - p.x, q.y - p.y) } : b; }, { d: Infinity, mid: c, len: 1 });
-  const u = edge.d > 1e-6 ? { x: (edge.mid.x - s.x) / edge.d, y: (edge.mid.y - s.y) / edge.d } : { x: 0, y: 0 };
-  return { anchor, ring, ends, c, end: { x: edge.mid.x + u.x * edge.len * k, y: edge.mid.y + u.y * edge.len * k }, full: !!ring && ring.filter(i => held.has(i) || hOf(st, i) > 0).every(i => ends.includes(i)) };
+    return d < b.d ? { d, mid } : b; }, { d: Infinity, mid: c });
+  return { anchor, ring, ends, c, end: { x: edge.mid.x + (c.x - edge.mid.x) * 0.45, y: edge.mid.y + (c.y - edge.mid.y) * 0.45 }, full: !!ring && ring.filter(i => held.has(i) || hOf(st, i) > 0).every(i => ends.includes(i)) };
 }
 
 /**
@@ -203,7 +200,7 @@ export async function fitOrders(/** @type {any} */ K) {
     if (to < 0) bd.type = 1;                                                           // no atom with two H (an aromatic ring): back to a single bond
     else bd.atoms = bd.atoms[0] === is ? [is, it] : [it, is];
     for (const i of [ia, it]) delete mol.atoms[i].implicitHCount;                       // Ketcher counts the H again
-    await K.setMolecule(JSON.stringify(j));
+    await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
     return to < 0 ? "noH" : "ok";
   }
   return null;

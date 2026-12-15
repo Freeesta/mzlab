@@ -190,10 +190,9 @@ COMMANDS.handler("peaks.settings", {
 });
 
 // ------------------------------------------------------------------ spettri
-// Triangles of the scans/precursors on a spectrum (dda.js): shown with the «Marker» switch (p.mk), by default only up to MARK_N of them; otherwise the
-// triangle of the peak under the mouse or the finger (p._mk).
-const MARK_N = 20;
-const markOn = (/** @type {Bag} */ p) => (p.mk != null ? !!p.mk : !p._a || (p._a.markN || 0) <= MARK_N);
+// Triangles of the scans/precursors on a spectrum (dda.js): on by default, off with the «Marker» switch (p.mk); with the switch off, the triangle
+// of the peak under the mouse or the finger (p._mk) still shows.
+const markOn = (/** @type {Bag} */ p) => (p.mk != null ? !!p.mk : true);
 // the spectrum a palette command acts on: the active one if it is a spectrum, else the first of the tab; pred tests its drawing state
 const specHere = (/** @type {(a: Bag) => unknown} */ pred) => { const l = [E.active, ...E.panels].filter(q => q && q.type === "spec" && q._a && pred(q._a)); return l[0] || null; };
 // the chromatogram a palette command acts on: the active one, else the first of the tab, that satisfies pred

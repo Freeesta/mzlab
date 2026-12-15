@@ -51,7 +51,7 @@ try:
         step("2.3/2.5: no icons, tab label names the experiment after TIP_DELAY (850 ms)", tabs)
         def rows():
             drawer(pg); pg.evaluate("E.cur=E.files.find(f=>f.kind==='full').k;renderFileList()")
-            pg.locator("#flst .fl small").nth(2).click(); wait_for_js(pg, "E.cur===tabFiles('full')[2].k")
+            pg.locator("#flst .fl[data-k] .pol").nth(2).click(); wait_for_js(pg, "E.cur===tabFiles('full')[2].k")
             c = pg.evaluate("E.cur"); assert c == pg.evaluate("tabFiles('full')[2].k"), c
             box = pg.locator("#flst .fl").nth(1).bounding_box(); pg.mouse.click(box["x"] + box["width"] - 3, box["y"] + 3); wait_for_js(pg, "E.cur===tabFiles('full')[1].k")
             assert pg.evaluate("E.cur") == pg.evaluate("tabFiles('full')[1].k")

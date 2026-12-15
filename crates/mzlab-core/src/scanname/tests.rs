@@ -59,6 +59,18 @@ fn other_makers_are_named_as_their_software_does() {
 }
 
 #[test]
+fn waters_functions_are_named_as_masslynx_does() {
+    for (f, n) in [
+        ("function 1 MS", "MS"),
+        ("function 2 MSe", "MSe"),
+        ("function 3 MS/MS", "MS/MS"),
+    ] {
+        assert_eq!(from_filter(f).as_deref(), Some(n), "{f}");
+    }
+    assert_eq!(from_filter("function 4 lock mass"), None);
+}
+
+#[test]
 fn a_text_no_maker_writes_names_nothing() {
     for f in [
         "",
