@@ -134,7 +134,7 @@ function control(parent, name, items) {
     label.append(t(name), input);
   } else if (input instanceof HTMLInputElement) {
     input.type = "checkbox";
-    input.checked = ["details", "legend", "annotation"].includes(name);
+    input.checked = ["details", "annotation"].includes(name);
     label.append(input, t(name));
   }
   parent.append(label);

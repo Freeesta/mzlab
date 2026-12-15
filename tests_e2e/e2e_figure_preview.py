@@ -244,7 +244,10 @@ def check_overlay_key(pg):
     img.wait_for()
     dialog.locator("summary").click()
     key = dialog.locator("[name=legend]")
-    assert key.is_checked()
+    assert not key.is_checked()
+    assert "#1" not in img.get_attribute("alt") and "m/z" not in img.get_attribute("alt")
+    key.check()
+    img.wait_for()
     caption = img.get_attribute("alt")
     assert "#1 · m/z 411.1" in caption and "#2 · m/z 422.2" in caption, caption
     assert caption.count("m/z") == 2 and "#5" in caption, caption
