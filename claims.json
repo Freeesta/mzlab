@@ -114,18 +114,6 @@
     ],
     "seen": 1797356769
   },
-  "TSC-PICCHI": {
-    "branch": "claude/tsc-picchi",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797356365,
-    "expires": 1797363565,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/picchi.js"
-    ],
-    "seen": 1797356365
-  },
   "UI-FIGURE-RACE": {
     "branch": "codex/ui-figure-race",
     "checkout": "11c3303fda8b437093119038cf0aafba",
