@@ -68,7 +68,9 @@ function guardInt(/** @type {Bag} */ p) {
 const INT_EPS = 1e-6;
 const iLo = (/** @type {Bag} */ it) => Math.min(it.a, it.b), iHi = (/** @type {Bag} */ it) => Math.max(it.a, it.b);
 /** @param {Bag} p @param {string} key @param {number} a @param {number} b @param {Bag} [skip] */
-const intClash = (p, key, a, b, skip) => p.ints.find((/** @type {Bag} */ i) => i !== skip && i.key === key && iLo(i) < b - INT_EPS && iHi(i) > a + INT_EPS) || null;
+const intClash = (p, key, a, b, skip) => p.ints.find((/** @type {Bag} */ i) => i !== skip && i.key === key && iLo(i) < b - INT_EPS && iHi(i) > a + INT_EPS) || openEditHolds(p, key, a, b, skip);
+/** The window an open compare edit still holds (it is saved and undone as it was): a new window may not take it before Apply. @returns {Bag | null} */
+const openEditHolds = (/** @type {Bag} */ p, /** @type {string} */ key, /** @type {number} */ a, /** @type {number} */ b, /** @type {Bag | undefined} */ skip) => { const c = p._cmp; return c && c.ref !== skip && c.ref.key === key && Math.min(c.prior.a, c.prior.b) < b - INT_EPS && Math.max(c.prior.a, c.prior.b) > a + INT_EPS ? c.ref : null; };
 function nearMsg(/** @type {string} */ t) {                                                     // short notice next to the mouse (role=status; Esc, pointer moving away or 2.5 s dismiss it)
   let d = Q("#qnote"); if (!d) { d = document.createElement("div"); d.id = "qnote"; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite"); d.style.cssText = "position:fixed;z-index:20000;max-width:300px;padding:6px 10px;border-radius:6px;background:#333;color:#fff;font:13px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none"; document.body.appendChild(d); }
   const m = window._mxy || { x: 200, y: 200 }; d.textContent = t; d.hidden = false; d._at = { x: m.x, y: m.y, t: performance.now() }; d.style.left = Math.max(6, Math.min(innerWidth - 310, m.x + 14)) + "px";

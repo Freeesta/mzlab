@@ -96,6 +96,7 @@ try:
             pg.keyboard.press("ArrowRight"); pg.wait_for_selector(".icmp")
             saved = pg.evaluate(f"(()=>{{const i=panelRec({PN}).ints[0];return [Math.min(i.a,i.b),Math.max(i.a,i.b)]}})()")
             assert saved == [min(v['a'], v['b']), max(v['a'], v['b'])], saved                                              # the notebook saves the window as it was, not the open edit
+            assert pg.evaluate(f"!!intClash({PN},{IT}.key,{v['a']!r}+1e-3,{v['a']!r}+2e-3)")                                 # the window the open edit still holds is not free for a new one
             pg.keyboard.press("Escape"); pg.wait_for_selector(".icmp", state="detached")
             wait_for_js(pg, f"Math.min({IT}.a,{IT}.b)==={v['a']!r}")                                                      # Esc puts the window back, no undo entry
         step("keyboard: one point, Shift five, the area and the live text follow, the same bytes as mzlab-cli, undo", keys)
