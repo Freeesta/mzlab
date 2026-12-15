@@ -1,4 +1,4 @@
-"""The Method window offers a generic «Load method» (no extension in the label); a method loaded there is checked against the open sample, and the check table starts with the instrument."""
+"""The Method window offers a generic «Load method» (no extension in the label); a method loaded there is checked against the open sample."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -14,8 +14,8 @@ try:
         steps.append(("SKIP no .dam file", "ok")); raise SystemExit
     with sync_playwright() as p:
         pg = r.page(p)
-        pg.set_input_files("#pick", [mz("B_FullMass-t0")]); pg.wait_for_timeout(1000)
-        pg.click("text=Load data"); ready(pg); pg.wait_for_timeout(800)
+        pg.set_input_files("#pick", [mz("B_FullMass-t0")]); pg.wait_for_selector("text=Load data", timeout=30000)
+        pg.click("text=Load data"); ready(pg)
         pg.click("#np-method"); pg.wait_for_selector("#m-load", timeout=20000)
         def label():
             t = pg.inner_text("#m-load").strip()
@@ -24,8 +24,8 @@ try:
         def load():
             with pg.expect_file_chooser() as fc: pg.click("#m-load")
             fc.value.set_files(str(MRM_DAM))
-            pg.wait_for_function("() => document.querySelector('#bigbody') && /Instrument/.test(document.querySelector('#bigbody').innerText) && /Type of experiment/.test(document.querySelector('#bigbody').innerText)", timeout=30000)
-        step("a loaded method is checked against the sample: the table starts with the instrument", load)
+            pg.wait_for_function("() => document.querySelector('#bigbody') && /Type of experiment/.test(document.querySelector('#bigbody').innerText)", timeout=30000)
+        step("a loaded method is checked against the sample: the check table of the Method window appears", load)
         def notice():
             assert pg.is_visible("#methwarn"), "visible notice"
             assert "does not match" in pg.inner_text("#methwarn")

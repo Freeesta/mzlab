@@ -121,8 +121,6 @@ I18N.add("en", {
   "method.pol.unknown": "not stated",
   "method.load": "Load method",
   "method.load.mismatch": "<b>The method does not match the sample.</b> «{method}» differs from «{file}» in: {what}. The method stays loaded; the Method window lists each difference.",
-  "chk.instrument": "Instrument",
-  "chk.instrument.target": "the instrument the method was made for",
   "method.row.polarity": "Polarity",
   "method.row.massRange": "Mass range",
   "method.row.duration": "Duration",
