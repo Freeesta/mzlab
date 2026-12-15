@@ -47,7 +47,8 @@ export async function apply(p) {
   c.busy = true;
   try { await loadScript("m:integra-originale.js"); } catch (_) { c.busy = false; nearMsg(T("int.cmp.fail")); return; }   // stays pending: Apply can be tried again
   if (p._cmp !== c || find(p) !== it) return;                   // cancelled or replaced while the module loaded
-  const draft = { ...it, area: live(p, it) };
+  const area = live(p, it); if (area == null) { c.busy = false; return; }   // the series was hidden or is being measured again: still pending
+  const draft = { ...it, area };
   pushIh(p, c.snap);
   try {
     const rec = G.INTORIGINAL.commitEdit(c.hist ? { ...it, peakHistory: c.hist } : { ...it, ...c.prior }, draft, src(it), { gesture: "handle" });
@@ -89,6 +90,7 @@ export function sync(p) {
 export async function restore(p, it) {
   if (p._cmp) { nearMsg(T("int.cmp.open")); return false; }     // settle the open edit first
   await loadScript("m:integra-originale.js");
+  if (p._cmp) { nearMsg(T("int.cmp.open")); return false; }     // an edit began while the module loaded
   const snap = intSnap(p), r = G.INTORIGINAL.restoreAuto(p, it, src(it), intClash, { gesture: "restore" });
   if (r.status !== "ok") { nearMsg(T({ stale: "int.restore.stale", clash: "int.restore.clash" }[r.status] || "int.restore.unavailable")); return false; }
   p._cmpEpoch = (p._cmpEpoch || 0) + 1;                          // a move still waiting for the engine is dropped
