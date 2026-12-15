@@ -67,9 +67,15 @@ try:
             a1 = pg.evaluate(f"{CH}._a.x0"); assert a1 < a0 - 0.2, (a0, a1)                    # dragging to the right shows earlier times
             pg.evaluate(f"{CH}.zoom = null; draw({CH})"); wait(300)
         step("two fingers sideways pan the graph", pan)
+        def add_panel(cmd):
+            if pg.is_visible("#np-add-panel"):
+                pg.click("#np-add-panel")
+                pg.click(f"#stmenu [data-cmd={cmd}]")
+            else:
+                pg.click("#np-" + cmd)
         def scroll():
-            for sel in ("#np-spec", "#np-chrom", "#np-spec"):
-                if pg.evaluate("document.documentElement.scrollHeight") < 1700: pg.click(sel); wait(900)
+            for cmd in ("spec", "chrom", "spec"):
+                if pg.evaluate("document.documentElement.scrollHeight") < 1700: add_panel(cmd); wait(900)
             pg.evaluate("window.scrollTo(0, 0)"); wait(200); g = geo(); cx = g["l"] + g["w"] / 2; y = max(g["t"], 150) + 60; z0 = pg.evaluate(f"{CH}.zoom")
             T("touchStart", [(cx - 40, y), (cx + 40, y)]); wait(60)
             for k in range(1, 9): T("touchMove", [(cx - 40, y - 30 * k), (cx + 40, y - 30 * k)]); wait(30)
@@ -171,7 +177,7 @@ try:
             pg.keyboard.press("Escape"); pg.mouse.click(2, 2); wait(200)
         step("long press on a file of the list = right click", filelong)
         def map3d():
-            pg.click("#np-map"); wait(2500)
+            add_panel("map"); wait(2500)
             M3 = "E.panels.find(p => p.type === 'map')"
             pg.evaluate(f"{M3}.el.scrollIntoView({{block:'center'}})"); wait(400)
             # open() ignores the click until the 2D map has drawn once (p._a.f): wait for it instead of a fixed pause

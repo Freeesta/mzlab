@@ -1,0 +1,43 @@
+//! The last session for the start page: how many files it has and which are gone (`session_last`), and one click that registers the files again like a dialog
+//! (`session_reopen`). App only; the rules and the file are `mzlab_desktop::session_last`. The page gets names, never paths.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use mzlab_desktop::recent::Kind;
+use mzlab_desktop::session_last::{Last, View};
+use mzlab_desktop::State;
+use serde::Serialize;
+use tauri::AppHandle;
+
+use crate::pick::{register, PickedFile};
+
+fn load(app: &AppHandle) -> Last {
+    crate::data_dir(app).map_or_else(|_| Last::default(), |d| Last::load(&d.join("sessione")))
+    // the folder the engine keeps its store in (startup.rs)
+}
+
+/// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).
+#[tauri::command]
+pub(crate) fn session_last(app: AppHandle) -> View {
+    load(&app).view(&|p: &Path| p.exists())
+}
+
+#[derive(Serialize)]
+pub(crate) struct Reopened {
+    files: Vec<PickedFile>,
+    missing: Vec<String>,
+}
+
+/// Registers the files of the last session again, in their order, like a file of the dialog; the missing ones come back by name.
+#[tauri::command]
+pub(crate) fn session_reopen(app: AppHandle, state: tauri::State<'_, Arc<State>>) -> Reopened {
+    let last = load(&app);
+    let exists = |p: &Path| p.exists();
+    let paths = last.present(&exists);
+    crate::recent_cmd::note(&app, &paths, Kind::File);
+    Reopened {
+        files: register(&state, paths),
+        missing: last.view(&exists).missing,
+    }
+}

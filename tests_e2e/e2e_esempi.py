@@ -11,8 +11,12 @@ try:
         pg = r.page(p)
         reqs = []; pg.on("request", lambda q: reqs.append(q.url) if "/esempi/" in q.url else None)
         pg.wait_for_timeout(1500); assert not reqs, ("nothing is downloaded before the click", reqs)
-        assert pg.evaluate("(()=>{const b=document.querySelector('#demobtn').getBoundingClientRect(),d=document.querySelector('#drop').getBoundingClientRect(),c=document.querySelector('#start').getBoundingClientRect();return b.top>=d.bottom&&b.bottom<=c.bottom&&b.left>=c.left})()"), "button on the landing, under the drop zone"
-        pg.click("#demobtn"); pg.wait_for_timeout(300); assert pg.is_visible("#demochoice") and pg.locator("#demochoice [data-demo]").count() == 4 and not reqs, "the button only opens the choice"
+        download = "#sb-pane #dlrow a[href$='/releases']"
+        assert pg.is_visible(download), "download in the Files footer before any import"
+        assert pg.is_visible("#sb-panel-file #demochoice"), "examples expanded on first visit"
+        assert pg.locator("#demochoice [data-demo]").count() == 4 and not reqs
+        pg.click("#demobtn"); assert not pg.is_visible("#demochoice")
+        pg.click("#demobtn"); assert pg.is_visible("#demochoice") and not reqs
         # LOAD-UX: the rows of the whole set are in the side list at once, in the order of the set, and keep it until each file is open; one system of progress (no panel under the button, no card bar)
         pg.evaluate("""() => { window.__ord = []; window.__bars = 0; new MutationObserver(() => { const l = [...document.querySelectorAll('#fl-up [data-up]')].map(x => x.dataset.up); if (l.length) window.__ord.push(l.join('|'));
             window.__bars += document.querySelectorAll('.avanza, .loadbar').length; }).observe(document.querySelector('#flst'), { childList: true, subtree: true }); }""")
@@ -44,6 +48,9 @@ try:
         # the examples come from the service worker, out of reach of page.route: the second MRM file is held by a wrapper of fetch until «Cancel» aborts it
         pg.evaluate("""() => { const f0 = window.fetch; let n = 0; window.fetch = (u, o) => String(u).includes("esempi/MRM") && ++n === 2
             ? new Promise((_, no) => o.signal.addEventListener("abort", () => no(new DOMException("aborted", "AbortError")))) : f0(u, o); }""")
+        pg.wait_for_selector(download)
+        assert not pg.is_visible("#demochoice"), "collapse after a successful import"
+        assert pg.is_visible(download), "download stays in the footer on returning visits"
         pg.click("#demobtn"); pg.click("#demochoice [data-demo=mrm]")
         pg.wait_for_function("document.querySelectorAll('#fl-up [data-up]').length===9", timeout=5000)
         assert pg.evaluate("[...document.querySelectorAll('#fl-up [data-up]')].map(x => x.dataset.up)") == [f"MRM-Std-{c}ppm.mzML" for c in ("0.6", "2.4", "7.2", "18")] + [f"MRM-Sample-{t}min.mzML" for t in (0, 5, 10, 15, 30)]

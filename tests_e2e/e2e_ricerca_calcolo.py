@@ -67,6 +67,27 @@ try:
             typ("m/z 12.3456", "no peak in the window")
             pg.keyboard.press("Escape")
         step("«m/z» of the open spectrum: its nearest peak, error and share of the base peak", inspec)
+        def gap():
+            # FullScan-0min has scans at 0.508733 and 0.523433 min, none in this interval.
+            chrom = pg.evaluate("""() => {
+                const c = E.panels.find(q => q.type === 'chrom' && q._a);
+                for (const s of E.panels.filter(q => q.type === 'spec' && q.link === c.id)) closePanelWithUndo(s);
+                c.sel = null;
+                setActive(c);
+                return c.id;
+            }""")
+            linked = f"E.panels.find(q => q.type === 'spec' && q.link === {chrom})"
+            def average():
+                opn(); typ("spectrum 0.510-0.512", "Spectrum averaged over"); pg.keyboard.press("Enter")
+                wait_for_js(pg, f"""(s => s?.r0 === 0.51 && s.r1 === 0.512 && !s._a &&
+                    s._say === I18N.t('spec.noScan'))({linked})""", 5000)
+                return pg.evaluate(f"{linked}.id")
+            panel = average()
+            opn(); typ("spectrum 0.511", "Spectrum at 0.511 min"); pg.keyboard.press("Enter")
+            wait_for_js(pg, f"""(s => s?._a?.data?.[0]?.d.scans === 1 &&
+                s.r0 < 0.508734 && s.r1 > 0.508733)({linked})""", 5000)
+            assert average() == panel
+        step("spectrum command: average stays empty across a gap, a point snaps to the nearest scan", gap)
         def jumps():
             pg.set_input_files("#pick", [str(EX / "FullScan-5min.mzML")]); pg.click("#opbtn"); wait_for_js(pg, "E.files.filter(f => !f.gone).length >= 2")
             opn(); typ("scan 10", "Go to scan 10")
@@ -78,16 +99,24 @@ try:
             k1 = pg.evaluate("E.files.filter(f => !f.gone)[1].k")
             opn(); typ("fullscan 5", "FullScan-5min")
             pg.locator("#pal-l li[role=option]", has_text="FullScan-5min").first.click()
-            wait_for_js(pg, f"E.cur === {k1}")
+            wait_for_js(pg, f"E.cur === {k1}"); ready(pg)
+            wait_for_js(pg, "ricChrom()?._a?.sr?.length")
         step("«scan 10», a scan out of range and a piece of a file name", jumps)
         def cmdargs():
             opn(); typ("spectrum 0.5", "Spectrum at 0.5 min"); pg.keyboard.press("Enter")
             wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && Math.abs(p.cur - 0.5) < 1e-6) && E.panels.some(p => p.type === 'spec')")
             opn(); typ("map 200-400", "m/z 200\u2013400"); pg.keyboard.press("Enter")
-            wait_for_js(pg, "E.panels.some(p => p.type === 'map' && p.zoomY && p.zoomY[0] === 200 && p.zoomY[1] === 400)")
-            opn(); typ("zoom rt 0.1-0.3", "Zoom the active panel to RT 0.1000"); pg.keyboard.press("Enter")
-            wait_for_js(pg, "E.active && E.active.type === 'map' && E.active.zoom && Math.abs(E.active.zoom[0] - 0.1) < 1e-6")
-        step("«spectrum 0.5», «map 200-400», «zoom rt 0.1-0.3»: the parsed row, then the panel call", cmdargs)
+            # Opening a map leaves the chromatogram active. Zoom targets the selected panel.
+            target = "E.panels.find(p => p.type === 'map' && p.zoomY?.[0] === 200 && p.zoomY[1] === 400)"
+            wait_for_js(pg, f"{target}?._a?.full?.length === 2")
+            mid, lo, hi = pg.evaluate(f"() => {{ const m = {target}; setActive(m); return [m.id, ...m._a.full]; }}")
+            start, end = round(lo + (hi - lo) / 4, 4), round(lo + (hi - lo) / 2, 4)
+            assert lo < start < end < hi, (lo, start, end, hi)
+            opn(); typ(f"zoom rt {start:.4f}-{end:.4f}", f"Zoom the active panel to RT {start:.4f}")
+            pg.keyboard.press("Enter")
+            wait_for_js(pg, f"""E.active?.id === {mid} && E.active.type === 'map' && E.active.zoom &&
+                Math.abs(E.active.zoom[0] - {start}) < 1e-6 && Math.abs(E.active.zoom[1] - {end}) < 1e-6""")
+        step("«spectrum 0.5», «map 200-400», «zoom rt» inside the selected map: the parsed row, then the panel call", cmdargs)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()

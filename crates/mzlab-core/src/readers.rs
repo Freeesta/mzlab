@@ -406,6 +406,7 @@ mod listing;
 mod outcome;
 pub mod plausible;
 pub mod ranges;
+pub mod report;
 pub mod selection;
 mod skips;
 

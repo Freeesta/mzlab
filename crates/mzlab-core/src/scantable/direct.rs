@@ -68,6 +68,7 @@ impl Rows {
             native: self.native_id(&native, level),
             mob: None,
             fill: None,
+            rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
         self.rows.push(row);

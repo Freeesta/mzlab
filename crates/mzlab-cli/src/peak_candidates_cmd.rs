@@ -17,7 +17,7 @@ usage: mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
   rule         CWT peaks with the default settings of the engine on the whole trace; noise = 1.4826 MAD of the first differences / sqrt 2
                (their mean deviation x 1.2533 when the MAD is 0, a counting trace of zeros);
                baseline = the line between the means of 3 raw points at each edge; a candidate needs S/N >= min_sn (sn null when the noise
-               is 0), 2 or more contiguous scans at half height (one is a spike), min_points and no gap. A peak with one scan above half
+               is 0), 3 or more contiguous scans at half height (fewer is a spike), min_points and no gap. A peak with 1-2 scans above half
                height cannot be told from a spike: it is refused as spike
   output       {\"schema\":\"trace-candidates/1\",\"method\":\"cwt\",\"state\":ok|short|signed|invalid,\"noise\",\"params\",
                \"candidates\":[{apex, from, to, i:[apex,lo,hi], base:[y0,y1], height, sn, scans, points}],\"refused\":[{apex, reason}]};

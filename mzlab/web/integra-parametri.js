@@ -15,6 +15,9 @@ export function open() {
     <div class="pk-act"><button id="pk-gates-btn" type="button" aria-controls="pk-gates" aria-expanded="${on}">${I18N.t("pk.gates")}</button> <button id="pk-prev" type="button">${I18N.t("pk.preview")}</button> <button id="pk-def" type="button">${I18N.t("pk.default")}</button> <button id="pk-ok" type="button" class="go">${I18N.t("pk.apply")}</button></div>`, () => {
     const gb = Q("#pk-gates-btn");
     gb.onclick = () => { const s = Q("#pk-gates"), open = s.hidden; s.hidden = !open; gb.setAttribute("aria-expanded", String(open)); };
+    let prev = 0;      // the preview in force; a change of any field or a reset drops its answer
+    const stale = () => { prev++; const o = Q("#pk-prevout"); if (o) o.textContent = ""; };
+    document.querySelectorAll("#bigbody [data-pk]").forEach(i => i.addEventListener("input", stale));
     const rdv = () => document.querySelectorAll("#bigbody [data-pk]").forEach(i => { i.value = String(PK[i.dataset.pk]); });
     // what the engine would find on the active trace with the values typed: the same call as «Integrate every peak shown», nothing stored
     Q("#pk-prev").onclick = async () => {
@@ -23,12 +26,13 @@ export function open() {
       if (hrTrace(s)) { out.textContent = I18N.t("pk.preview.hr"); return; }
       const v = { ...PK }; document.querySelectorAll("#bigbody [data-pk]").forEach(i => { const n = numIt(i.value); if (n >= 0) v[i.dataset.pk] = n; });
       v.lrSmooth = v.lrSmooth ? Math.max(3, Math.round(v.lrSmooth) | 1) : 0;
-      const { engineParams } = await import("./integra-tutti.js"), txt = await QUALITA.lrAuto(s.x, s.y, a.x0, a.x1, engineParams(v));
+      const { engineParams } = await import("./integra-tutti.js"), my = ++prev, txt = await QUALITA.lrAuto(s.x, s.y, a.x0, a.x1, engineParams(v));
+      if (my !== prev) return;      // a setting changed meanwhile: this answer is for old values
       if (txt == null || txt[0] === "E") { out.textContent = I18N.t("int.autoOff"); return; }
       const r = JSON.parse(txt);
-      out.textContent = I18N.t("pk.preview.out", { n: r.peaks.length, rts: r.peaks.map(k => I18N.num(k.rt, 2)).join(", ") || "-", noise: I18N.sciE(r.params.noise) });
+      out.textContent = ((E.files[s.k] || {}).file ? (E.files[s.k].file + ": ") : "") + I18N.t("pk.preview.out", { n: r.peaks.length, rts: r.peaks.map(k => I18N.num(k.rt, 2)).join(", ") || "-", noise: I18N.sciE(r.params.noise) });
     };
-    Q("#pk-def").onclick = () => { COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => Object.assign(PK, PK_DEF)); pkSave(); rdv(); };
+    Q("#pk-def").onclick = () => { COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => Object.assign(PK, PK_DEF)); pkSave(); rdv(); stale(); };
     Q("#pk-ok").onclick = () => {
       COMMANDS.run("peaks.settings", COMMANDS.GLOBAL, () => {
         document.querySelectorAll("#bigbody [data-pk]").forEach(i => { const v = numIt(i.value); if (v >= 0) PK[i.dataset.pk] = v; });

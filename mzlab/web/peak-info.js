@@ -86,7 +86,8 @@
     const b = lb || a.snap(px, tol(true)); if (!b || (!lb && b.f !== a.data[0].f)) return false;
     if (!lb) p._spectrumList?.select(b.source, b.j);
     const r = p.cv.getBoundingClientRect(), AC = /** @type {any} */ (window).AREACOPY;
-    if (AC) AC.put(b.m.toFixed(a.dec ?? dec(a)), r.left + px, r.top + py); return true;
+    // the copy can fall back to a hidden field and hand the focus back to the list row that had it, which would mark that row again: mark this one once the copy is done
+    if (AC) Promise.resolve(AC.put(b.m.toFixed(a.dec ?? dec(a)), r.left + px, r.top + py)).finally(() => { if (!lb && p._a?.data?.[0]?.d === b.source) p._spectrumList?.select(b.source, b.j); }); return true;
   }
 
   // ---- keys: the arrows walk the peaks in view, Shift walks them by intensity

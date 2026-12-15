@@ -270,3 +270,40 @@ def test_handoff_offer_accept():
     c.act(ns("accept", owner="Claude"), parser, claims)
     assert claims["a"]["owner"] == "Claude" and "checkout" not in claims["a"] and "handoff" not in claims["a"]
     assert c.describe(claims)[0]["state"] == "reserved" and c.describe(claims)[0]["notes"] == ["next: tests"]
+
+
+def test_shared_files_never_block_another_reservation_or_check():
+    """help_snapshot, the contract tables and the generated CLI pages are touched by almost every CLI PR: a reservation of one does not stop another PR."""
+    shared = ["crates/mzlab-cli/tests/data/help/help_snapshot.txt", "docs/manual/cli/ref-file.md", "docs/agenti/cli-agenti.md", "crates/mzlab-cli/src/contract_tests.rs"]
+    claims = {}
+    c.reserve(claims, "A", "a", "Codex", shared + ["src/a.rs"], 1, {})
+    claims["A"]["checkout"] = "one"
+    c.reserve(claims, "B", "b", "Claude", shared + ["src/b.rs"], 1, {7: {"docs/manual/cli/ref-file.md"}})
+    claims["B"]["checkout"] = "two"
+    c.check(claims, "b", shared + ["src/b.rs"], "two")
+    # the exemption is only for the shared files: a private file, or a directory that holds only private ones, still blocks
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "C", "c", "Claude", ["src/a.rs"], 1, {})
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "D", "d", "Claude", ["src"], 1, {})
+    # a reservation made only of shared files is never blocked, including a new family page
+    c.reserve(claims, "E", "e", "Claude", ["docs/manual/cli/ref-trace.md", "docs/manual/cli/ref-new-family.md"], 1, {})
+
+
+def test_the_wildcard_matches_only_files_of_the_manual_directory():
+    import pr_queue
+    assert pr_queue.shared("docs/manual/cli/ref-file.md") and pr_queue.shared("crates/mzlab-cli/src/contract_tests.rs")
+    assert not pr_queue.shared("docs/manual/cli/ref-x/notes.md") and not pr_queue.shared("docs/manual/ref-file.md") and not pr_queue.shared("docs/manual/cli/glossary.md")
+
+
+def test_the_local_preflight_guard_lets_a_shared_file_through_another_claim(tmp_path):
+    import json, sqlite3, time
+    import agent_checkpoint
+    db = tmp_path / "claims.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE claims (task TEXT, paths TEXT, expires REAL)")
+    con.executemany("INSERT INTO claims VALUES (?, ?, ?)", [("A", json.dumps(["docs/manual/cli/ref-file.md", "src/a.rs"]), time.time() + 99), ("B", json.dumps(["docs/manual/cli/ref-file.md"]), time.time() + 99)])
+    con.commit(); con.close()
+    agent_checkpoint.guard(db, "B", ["docs/manual/cli/ref-file.md"])
+    with pytest.raises(SystemExit):
+        agent_checkpoint.guard(db, "B", ["src/a.rs"])

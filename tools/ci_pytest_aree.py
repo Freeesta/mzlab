@@ -68,7 +68,13 @@ def helpers(path: Path) -> tuple[tuple[Path, str], ...]:
         text = read(p)
         out.append((p, text))
         names = set(re.findall(r"\b[\w-]+_node\.m?js\b", text)) | {f"{m}.py" for m in re.findall(r"^\s*(?:from|import)\s+(\w+)", text, re.M)}
-        todo += [d / n for n in names for d in (ROOT / "tests", ROOT / "tools") if (d / n).is_file()]
+        for d in (ROOT / "tests", ROOT / "tools"):
+            for n in names:
+                pkg = d / n[:-3] if n.endswith(".py") else None
+                if pkg is not None and (pkg / "__init__.py").is_file():      # a package wins over a module of the same name (tools/bench/ over tools/bench.py)
+                    todo += sorted(pkg.rglob("*.py"))
+                elif (d / n).is_file():
+                    todo.append(d / n)
     return tuple(out)
 
 
@@ -124,8 +130,42 @@ CLI_HELPERS = {"cli", "cli_argv", "cli_bin"}
 PLUMBING = {"cargo_util.py", "ci_prebuilt.py"}      # the helpers themselves: their calls pass the arguments of the test's own calls on
 
 
+VALUE_FLAGS = {"--test", "--example", "--bin", "--bench", "--features", "-F", "--target", "--profile", "--out-dir"}      # a flag whose next argument is a value, never a package
+
+
+OTHER_SELECTORS = {"--package", "--workspace", "--all", "--exclude", "--manifest-path"}      # package selectors besides -p: not read, so the packages stay unknown
+ATTACHED = ("-p", "--package", "--exclude", "--manifest-path")      # `-ppa`, `-p=pa`, `--package=pa`: a selector written in one token
+
+
+def attached_selector(tok: str | None) -> bool:
+    return bool(tok) and tok != "-p" and tok.startswith(ATTACHED)
+
+
+def literal_packages(elts: list[ast.expr]) -> set[str] | None:
+    """The `-p` values of one argument list. A variable is allowed only after a flag that takes a value (`--test NAME`) or after `--` (the
+    arguments of the program); anywhere else it could hold `-p` or a package, so the packages stay unknown. None also for a `*args`, no `-p`,
+    a `-p` not followed by a string, or another package selector before `--`."""
+    strs = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in elts]
+    out: set[str] = set()
+    after_dd = False
+    for i, a in enumerate(elts):
+        if isinstance(a, ast.Starred):
+            return None
+        if strs[i] == "--":
+            after_dd = True
+        elif (strs[i] in OTHER_SELECTORS or attached_selector(strs[i])) and not after_dd:
+            return None
+        elif strs[i] is None and not after_dd and not (i and strs[i - 1] in VALUE_FLAGS):
+            return None
+        elif strs[i] == "-p" and not after_dd:
+            if i + 1 >= len(strs) or strs[i + 1] is None:
+                return None
+            out.add(strs[i + 1])
+    return out or None
+
+
 def packages_in(text: str) -> set[str] | None:
-    """The packages the cargo calls of one source name with literal arguments; None when one call is not literal (its packages cannot be read)."""
+    """The packages the cargo calls of one source name with literal packages; None when one call hides its packages (see literal_packages)."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -138,20 +178,21 @@ def packages_in(text: str) -> set[str] | None:
                 out.add("mzlab-cli")
             elif fn in HELPERS_P:
                 at = HELPERS_P[fn]
-                args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.args]
                 if at is not None:
-                    if not args or args[at] is None:
+                    a = n.args[at] if len(n.args) > at else None
+                    if not (isinstance(a, ast.Constant) and isinstance(a.value, str)):
                         return None
-                    out.add(args[at])
-                elif None in args or "-p" not in args or args.index("-p") + 1 >= len(args):
-                    return None
-                else:
+                    out.add(a.value)
+                else:      # a helper call stays strict: every argument literal (a variable could be a package or a feature that adds one)
+                    args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.args]
+                    if None in args or "-p" not in args or args.index("-p") + 1 >= len(args) or any(attached_selector(a) for a in args):
+                        return None
                     out.update(args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args))
         elif isinstance(n, (ast.List, ast.Tuple)) and n.elts and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "cargo":
-            args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.elts]
-            if None in args or "-p" not in args:
+            got = literal_packages(n.elts)
+            if got is None:
                 return None
-            out.update(args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args))
+            out |= got
     return out
 
 

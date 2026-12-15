@@ -83,6 +83,54 @@ fn the_first_of_two_scans_gives_the_time() {
     assert_eq!(table(&[two]).rows[0].rt, 1.0);
 }
 
+/// A `scanList` with a combination term and these scan times (each with its attributes).
+fn combined(term: &str, times: &[(&str, &str)]) -> String {
+    let scans: String = times
+        .iter()
+        .map(|(v, u)| format!(r#"<scan><cvParam accession="MS:1000016" value="{v}" {u}/></scan>"#))
+        .collect();
+    format!(
+        r#"<scanList count="{}"><cvParam accession="{term}"/>{scans}</scanList>"#,
+        times.len()
+    )
+}
+
+#[test]
+fn a_combined_spectrum_keeps_the_end_of_its_time_range() {
+    const SEC: &str = r#"unitAccession="UO:0000010" unitName="second""#;
+    // a sum of three scans: the start of the first and of the last one, whatever the unit of each
+    let sum = combined("MS:1000571", &[("1", MIN), ("1.1", MIN), ("96", SEC)]);
+    let t = table(&[sum, combined("MS:1000571", &[("1", MIN), ("9", MIN)])]);
+    assert_eq!((t.rows[0].rt, t.rows[0].rt_end), (1.0, Some(1.6)));
+    assert_eq!(t.rows[1].rt_end, Some(9.0));
+    // two scans with no combination term, or one scan with it, have no range
+    let plain = combined("MS:1000795", &[("1", MIN), ("9", MIN)]);
+    let one = combined("MS:1000571", &[("1", MIN)]);
+    let t = table(&[plain, one]);
+    assert_eq!((t.rows[0].rt_end, t.rows[1].rt_end), (None, None));
+}
+
+#[test]
+fn the_range_is_column_24_and_reads_back_in_the_index_row() {
+    let sum = combined("MS:1000575", &[("2", MIN), ("2.5", MIN)]);
+    let t = table(&[sum, rt("3", MIN)]);
+    let rows = t.rows_json();
+    let v = crate::json::parse(rows.as_bytes()).unwrap();
+    let (a, b) = (v.at(0).unwrap(), v.at(1).unwrap());
+    // the columns before it stay `null`, and a row with no range has none of the tail
+    assert_eq!(a.at(23).and_then(crate::json::Value::f64), Some(2.5));
+    assert!(
+        a.at(20).is_some_and(crate::json::Value::is_null)
+            && a.at(22).is_some_and(crate::json::Value::is_null)
+    );
+    assert!(b.at(20).is_none());
+    let (sa, sb) = (
+        crate::scanrow::scan_of_row(a, false).unwrap(),
+        crate::scanrow::scan_of_row(b, false).unwrap(),
+    );
+    assert_eq!((sa.rt_end(), sb.rt_end()), (Some(2.5), None));
+}
+
 #[test]
 fn a_product_window_is_not_the_precursor() {
     let body = format!(

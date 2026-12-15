@@ -297,7 +297,10 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
             .iter()
             .any(|f| type_of(c, types, f) == "path" && f["name"] != "--out");
     let mut v = vec![0, 1, 2];
-    if name.starts_with("flow ") || crate::contract::VERDICT.contains(&name) {
+    if name.starts_with("flow ")
+        || crate::contract::VERDICT.contains(&name)
+        || crate::partial_read::PARTIAL.contains(&name)
+    {
         v.push(3);
     }
     if reads {
@@ -383,6 +386,11 @@ fn the_whole_listing_is_compact_and_the_path_listing_is_full() {
         defaults_give_the_full_types(&doc, c, &whole, e.name);
         for (f, g) in flags_of(c).iter().zip(whole["flags"].as_array().unwrap()) {
             let name = f["name"].as_str().unwrap();
+            // Even a flag used once can be rebuilt from the synopsis and the help table.
+            if !crate::catalog::help_of(name).is_empty() {
+                assert!(f.get("help").is_none(), "{}: {name}", e.name);
+                assert_eq!(shared.get(name), g.get("help"), "{}: {name}", e.name);
+            }
             // a flag with no help here takes the shared one, and it is the help of the full listing
             let help = f.get("help").or_else(|| shared.get(name)).unwrap();
             assert_eq!(help, &g["help"], "{}: {name}", e.name);

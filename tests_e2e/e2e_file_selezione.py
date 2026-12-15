@@ -18,7 +18,11 @@ try:
         def marked():
             assert pg.evaluate("document.querySelectorAll('#flst .fl[aria-current=true]').length") == 1
             assert pg.evaluate("document.querySelector('#flst .fl[aria-current=true]').classList.contains('cur')")
-            assert pg.evaluate("getComputedStyle(document.querySelector('#flst .fl.cur')).boxShadow") != "none"
+            assert pg.evaluate("""() => {
+                const mark = getComputedStyle(document.querySelector('#flst .fl.cur'), '::after');
+                return mark.content !== 'none' && mark.borderLeftWidth === '3px' && mark.borderTopLeftRadius === '6px'
+                    && mark.pointerEvents === 'none' && mark.borderLeftColor !== 'rgba(0, 0, 0, 0)';
+            }""")
             k = pg.evaluate("E.files.filter(f=>f&&f.kind==='full')[1].k")
             pg.click(f"#flst .fl[data-k='{k}'] .nm")
             wait_for_js(pg, f"document.querySelector('#flst .fl[aria-current=true]')?.dataset.k==='{k}'&&document.querySelectorAll('#flst .fl[aria-current=true]').length===1")

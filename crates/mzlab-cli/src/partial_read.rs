@@ -1,0 +1,121 @@
+//! A partial read, said the same way by every reading command: the index build records what the reader left out (`Losses`), `finish` turns it into
+//! exit 3 for the commands of `PARTIAL`, and `file info` writes it as the `partial` key of the sample. A cached index keeps it in a small sidecar.
+
+use std::cell::RefCell;
+use std::path::Path;
+
+use mzlab_core::readers::Losses;
+
+/// The commands that read a sample and exit 3 when it was read only in part (the answer stays whole on stdout).
+pub(crate) const PARTIAL: &[&str] = &[
+    "file info",
+    "trace chrom",
+    "trace xic",
+    "spectrum get",
+    "spectrum list",
+];
+
+/// What one read left out, with the stderr line that says it and whether that line was already printed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Partial {
+    pub declared: usize,
+    pub read: usize,
+    pub cause: String,
+    pub message: String,
+    pub printed: bool,
+}
+
+thread_local! {
+    static SEEN: RefCell<Vec<Partial>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Records the read of `name` when it was partial; `printed` tells that `Losses::report` already went to stderr.
+pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
+    if let Some(message) = lost.report(Path::new(name)) {
+        add(Partial {
+            declared: lost.declared,
+            read: lost.read,
+            cause: lost.cause.to_string(),
+            message,
+            printed,
+        });
+    }
+}
+
+fn add(p: Partial) {
+    SEEN.with(|s| s.borrow_mut().push(p));
+}
+
+/// How many partial reads this thread has recorded so far.
+pub(crate) fn count() -> usize {
+    SEEN.with(|s| s.borrow().len())
+}
+
+/// The partial reads recorded after the first `n`.
+pub(crate) fn since(n: usize) -> Vec<Partial> {
+    SEEN.with(|s| s.borrow().iter().skip(n).cloned().collect())
+}
+
+/// The `partial` member of a sample of `file_info/1`: `{declared, read, cause}`.
+pub(crate) fn json(p: &Partial) -> String {
+    format!(
+        "\"partial\":{{\"declared\":{},\"read\":{},\"cause\":{}}}",
+        p.declared,
+        p.read,
+        crate::extract::jstr(&p.cause)
+    )
+}
+
+/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again.
+/// The records of the thread are always cleared.
+pub(crate) fn finish(command: &str, o: &mut crate::Outcome) {
+    let seen = since(0);
+    SEEN.with(|s| s.borrow_mut().clear());
+    if seen.is_empty() || o.code != 0 || !PARTIAL.contains(&command) {
+        return;
+    }
+    for p in seen.iter().filter(|p| !p.printed) {
+        o.stderr += &format!("warning: {}\n", p.message);
+    }
+    o.code = 3;
+}
+
+/// What the record beside a cache entry says: the read was whole (`partial` is `None`) or partial.
+pub(crate) struct Known {
+    pub partial: Option<Partial>,
+}
+
+/// The text of the record beside a cache entry: `complete`, or the counts, cause and line of a partial read.
+pub(crate) fn to_text(p: Option<&Partial>) -> String {
+    match p {
+        None => "complete\n".to_string(),
+        // counts and cause only: the line is made again with the name of the file read now, never with the one that built the entry
+        Some(p) => format!("{}\n{}\n{}\n", p.declared, p.read, p.cause),
+    }
+}
+
+/// The record of a cache entry; `None` when the text is none of the two forms.
+pub(crate) fn from_text(t: &str) -> Option<Known> {
+    if t == "complete\n" {
+        return Some(Known { partial: None });
+    }
+    let mut l = t.lines();
+    Some(Known {
+        partial: Some(Partial {
+            declared: l.next()?.parse().ok()?,
+            read: l.next()?.parse().ok()?,
+            cause: l.next()?.to_string(),
+            message: String::new(),
+            printed: false,
+        }),
+    })
+}
+
+/// Makes `p` the partial read of this command (an index served from the cache).
+pub(crate) fn restore(mut p: Partial, name: &str) {
+    p.message = format!(
+        "{}: {name}: {} of {} spectra read",
+        p.cause, p.read, p.declared
+    );
+    add(p);
+}

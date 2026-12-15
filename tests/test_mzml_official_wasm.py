@@ -64,7 +64,7 @@ def xml_counts(path):
 
 def info(path):
     p = subprocess.run([str(cli_bin()), "file", "info", str(path), "--json"], capture_output=True, encoding="utf-8")
-    return p.returncode, json.loads(p.stdout)
+    return p.returncode, json.loads(p.stdout), p.stderr
 
 
 def items(doc):
@@ -80,12 +80,16 @@ def test_the_manifest_counts_are_the_xml_counts(files, name):
 @pytest.mark.parametrize("name", sorted(FILES))
 def test_the_cli_reads_each_sample_like_the_xml(files, name):
     entry = FILES[name]
-    code, doc = info(files[name])
+    code, doc, err = info(files[name])
+    # the drafts stored arrays big-endian: a sound file reads whole and silent, a file wrong in itself warns
+    assert ("warn.file.damaged" in err) == ("damaged" in entry), err
     if "gap" in entry:
         assert (code, doc.get("error_key")) != (0, None), f"{name} now opens: remove its gap ({entry['gap']['row']}) from the manifest"
         assert doc["error_key"] == entry["gap"]["error"], f"{name}: the error changed"
         return
-    assert code == 0, doc
+    # a sample read in part says so with exit 3 and a `partial` key; any other sample exits 0
+    partial = doc["files"][0]["samples"][0].get("partial")
+    assert code == (3 if partial else 0), doc
     got = items(doc)
     by_level = {"1": sum(i["ms1"] for i in got)}
     ms2 = sum(i["ms2"] for i in got)
