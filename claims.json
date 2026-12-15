@@ -70,6 +70,7 @@
   },
   "SPEC-AMPLIFY-CHROM": {
     "branch": "claude/amplify-chrom",
+    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
     "created": 1797361800,
     "expires": 1797383400,
     "lease": 21600,
