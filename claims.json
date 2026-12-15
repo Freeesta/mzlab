@@ -46,18 +46,6 @@
     ],
     "seen": 1797371720
   },
-  "HEADER-FOLD-LENS": {
-    "branch": "claude/header-fold-lens-buttons",
-    "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
-    "created": 1797372196,
-    "expires": 1797379396,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/pannelli.js"
-    ],
-    "seen": 1797372196
-  },
   "LIB-DEFAULT-PICK": {
     "branch": "claude/lib-default-pick",
     "checkout": "44b69d9eeff84607878f982f78e94df3",
