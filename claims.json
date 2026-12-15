@@ -1,16 +1,4 @@
 {
-  "EXT-USER-KIT-2": {
-    "branch": "claude/ext-user-kit",
-    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
-    "created": 1797352372,
-    "expires": 1797359572,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/ISSUE_TEMPLATE/trial-report.yml"
-    ],
-    "seen": 1797352372
-  },
   "FIGURE-PDF-CORE": {
     "branch": "codex/figure-pdf-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
