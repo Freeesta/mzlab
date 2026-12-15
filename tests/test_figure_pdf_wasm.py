@@ -14,7 +14,15 @@ NODE = """
 const [pkg, input, output] = process.argv.slice(1);
 const fs = require('fs'), mod = require(pkg);
 try {
-    fs.writeFileSync(output, mod.figure_pdf(fs.readFileSync(input, 'utf8')));
+    const chunks = [];
+    let size = 0;
+    const total = mod.figure_pdf(fs.readFileSync(input, 'utf8'), (offset, data) => {
+        if (offset !== size || data.length > 65536) throw Error('bad chunk');
+        chunks.push(data);
+        size += data.length;
+    });
+    if (total !== size) throw Error('bad length');
+    fs.writeFileSync(output, Buffer.concat(chunks));
 } catch (error) {
     process.stdout.write(JSON.stringify(JSON.parse(String(error))));
 }
@@ -70,3 +78,24 @@ def test_same_error_without_output(module, tmp_path, dpi, label, reason):
     other = json.loads(result.stdout)
     assert error["error_key"] == other["error_key"] == "err.export.invalid"
     assert error["params"]["reason"] == other["params"]["reason"] == reason
+
+
+def test_multi_chunk_and_failed_sink(module, tmp_path):
+    doc = request(96, "RT", [[i % 700, i % 350] for i in range(9000)])
+    cli, result, native, wasm = render(module, tmp_path, doc)
+    assert cli.returncode == 0 and not result.stdout
+    assert native.stat().st_size > 65536
+    assert native.read_bytes() == wasm.read_bytes()
+    fail = """
+    const pdf = require(process.argv[1]).figure_pdf;
+    let calls = 0;
+    try {
+        pdf(require('fs').readFileSync(process.argv[2], 'utf8'), () => {
+            if (++calls === 2) throw Error('write failed');
+        });
+    } catch (error) {
+        process.stdout.write(JSON.stringify([calls, JSON.parse(String(error)).error_key]));
+    }
+    """
+    r = run("node", "-e", fail, module, str(tmp_path / "scene.json"))
+    assert json.loads(r.stdout) == [2, "error.io"]

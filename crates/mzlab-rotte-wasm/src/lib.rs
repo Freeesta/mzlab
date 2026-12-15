@@ -153,10 +153,33 @@ pub fn manual_valleys(files: &str, window: &str, depth: f64) -> String {
     }
 }
 
-/// A frozen figure request, with identical PDF bytes and error keys in the CLI.
+struct PdfSink(js_sys::Function);
+
+impl mzlab_core::budget::WriteAt for PdfSink {
+    fn write_at(&mut self, offset: u64, data: &[u8]) -> mzlab_core::error::Result<()> {
+        self.0
+            .call2(
+                &JsValue::NULL,
+                &(offset as f64).into(),
+                &js_sys::Uint8Array::from(data),
+            )
+            .map(|_| ())
+            .map_err(|_| mzlab_core::Error::new("error.io"))
+    }
+}
+
+/// Write validated PDF data to a synchronous write(offset, Uint8Array) sink.
+/// A failed sink invalidates all previous chunks. Publish only after success.
 #[wasm_bindgen]
-pub fn figure_pdf(input: &str) -> Result<Vec<u8>, JsValue> {
-    mzlab_core::figure_scene::input::encode_pdf(input)
-        .map(|export| export.bytes)
-        .map_err(|e| error_json(&e))
+pub fn figure_pdf(input: &str, write: js_sys::Function) -> Result<usize, JsValue> {
+    use mzlab_core::budget::WriteAt;
+    let export = mzlab_core::figure_scene::input::encode_pdf(input).map_err(|e| error_json(&e))?;
+    let mut sink = PdfSink(write);
+    let mut offset = 0;
+    for chunk in export.bytes.chunks(64 * 1024) {
+        sink.write_at(offset as u64, chunk)
+            .map_err(|e| error_json(&e))?;
+        offset += chunk.len();
+    }
+    Ok(offset)
 }
