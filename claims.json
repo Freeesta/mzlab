@@ -217,6 +217,20 @@
     ],
     "seen": 1797332842
   },
+  "SCIFORM-BUDGET": {
+    "branch": "claude/sci-form-budget-4808",
+    "created": 1797333342,
+    "expires": 1797347742,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "THIRD-PARTY-NOTICES.txt",
+      "crates/mzlab-chem/Cargo.toml",
+      "tools/moduli/chem.toml"
+    ],
+    "seen": 1797333342
+  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
