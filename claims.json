@@ -1,18 +1,1 @@
-{
-  "INT-NOISE-HARDEN": {
-    "branch": "claude/int-noise-harden",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797357274,
-    "expires": 1797368074,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/integra-parametri.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/integrazioni-tracce.js",
-      "mzlab/web/noise-info.js",
-      "tests_e2e/e2e_cromato.py"
-    ],
-    "seen": 1797357274
-  }
-}
+{}
