@@ -14,7 +14,7 @@ PROBE = """(() => {
   const vis = e => e && !e.hidden && e.offsetParent !== null && e.getBoundingClientRect().width > 0;
   const t = document.querySelector('#tools'), tb = t.getBoundingClientRect();
   const ctl = [...t.querySelectorAll('button,select')].filter(vis).map(e => { const r = e.getBoundingClientRect(); return {id: e.id, mid: (r.top + r.bottom) / 2, left: r.left, right: r.right}; });
-  const grp = ['g-file', 'g-add', 'g-tools', 'np-method'].map(id => document.getElementById(id)).filter(vis).map(e => { const r = e.getBoundingClientRect(); return {id: e.id, left: r.left, right: r.right, div: getComputedStyle(e).borderLeftWidth !== '0px' && e.id !== 'np-method'}; });
+  const grp = ['g-file', 'g-tools', 'g-add', 'np-method'].map(id => document.getElementById(id)).filter(vis).map(e => { const r = e.getBoundingClientRect(); return {id: e.id, left: r.left, right: r.right, div: getComputedStyle(e).borderLeftWidth !== '0px' && e.id !== 'np-method'}; });
   return {top: tb.top + scrollY, bottom: tb.bottom + scrollY, h: tb.height, left: tb.left, right: tb.right, scrollW: t.scrollWidth, clientW: t.clientWidth, ctl, grp};
 })()"""
 def geo(pg): return pg.evaluate(PROBE)
@@ -23,7 +23,7 @@ def check_row(g, tag):
     if mids: assert max(mids) - min(mids) <= 2, (tag, "controls on more than one row", [(c["id"], round(c["mid"])) for c in g["ctl"]])
     assert g["scrollW"] <= g["clientW"] + 1, (tag, "toolbar overflows its box", g["scrollW"], g["clientW"])
     ids = [x["id"] for x in g["grp"]]
-    assert ids == [i for i in ("g-file", "g-add", "g-tools", "np-method") if i in ids], (tag, "group order", ids)
+    assert ids == [i for i in ("g-file", "g-tools", "g-add", "np-method") if i in ids], (tag, "group order", ids)
     for a, b in zip(g["grp"], g["grp"][1:]): assert a["right"] <= b["left"] + 1, (tag, "groups overlap", a["id"], b["id"])
     if g["grp"]:
         assert g["grp"][-1]["id"] == "np-method" and g["right"] - g["grp"][-1]["right"] < 24, (tag, "Method is not pinned right", g["grp"][-1])
@@ -73,7 +73,7 @@ try:
         step("continuous resize 3000 to 800 px keeps one row", resize_sweep)
         def keyboard():
             pg.set_viewport_size({"width": 900, "height": 900}); frames(pg, 3)
-            pg.evaluate("window._lastAdd = [...document.querySelectorAll('#g-add button')].filter(b => !b.hidden).pop().id"); pg.focus("#" + pg.evaluate("window._lastAdd")); frames(pg, 2)
+            pg.evaluate("window._lastAdd = [...document.querySelectorAll('#g-add button')].filter(b => b.offsetParent).pop().id"); pg.focus("#" + pg.evaluate("window._lastAdd")); frames(pg, 2)
             inview = pg.evaluate("(() => { const b = document.getElementById(window._lastAdd).getBoundingClientRect(), t = document.getElementById('tools').getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; })()")
             assert inview, "a focused button of the scrolling group is not brought into view"
         step("keyboard focus in the narrow row stays inside the toolbar", keyboard)
