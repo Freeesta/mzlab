@@ -257,7 +257,7 @@ def test_handoff_offer_accept():
     c.reserve(claims, "a", "work", "Codex", ["a"], 1, {})
     claims["a"]["checkout"] = "w"
     parser = argparse.ArgumentParser()
-    ns = lambda action, **kw: argparse.Namespace(**{"action": action, "task": "a", "paths": [], "owner": None, "to": None, "hours": 4, **kw})
+    ns = lambda action, **kw: argparse.Namespace(**{"action": action, "task": "a", "paths": [], "owner": None, "to": None, "branch": None, "hours": 4, **kw})
     assert c.act(ns("note", paths=["next:", "tests"], owner="Codex"), parser, claims)
     with pytest.raises(SystemExit):
         c.act(ns("handoff", owner="Claude", to="Claude"), parser, claims)  # only the current owner offers
@@ -265,6 +265,8 @@ def test_handoff_offer_accept():
     assert c.describe(claims)[0]["handoff_to"] == "Claude"
     with pytest.raises(SystemExit):
         c.act(ns("accept", owner="Antigravity"), parser, claims)  # only the named owner accepts
+    with pytest.raises(SystemExit):
+        c.act(ns("accept", owner="Claude", branch="replaced"), parser, claims)  # the claim moved since it was reviewed
     c.act(ns("accept", owner="Claude"), parser, claims)
     assert claims["a"]["owner"] == "Claude" and "checkout" not in claims["a"] and "handoff" not in claims["a"]
     assert c.describe(claims)[0]["state"] == "reserved" and c.describe(claims)[0]["notes"] == ["next: tests"]
