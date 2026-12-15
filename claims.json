@@ -1,32 +1,4 @@
 {
-  "APP-RESUME-SESSION": {
-    "branch": "claude/app-resume-session",
-    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
-    "created": 1797362224,
-    "expires": 1797376624,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/prepare.py",
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/recent_cmd.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/session_cmd.rs",
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_last_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_session.py",
-      "crates/mzlab-desktop/tests/fake_tauri.js",
-      "crates/mzlab-desktop/tests/session_last_run.rs",
-      "docs/agenti/reset.md",
-      "mzlab/web/lang/contesto/recent.json",
-      "mzlab/web/lang/en/recent.js"
-    ],
-    "seen": 1797362224
-  },
   "CI-PAGES-LIB": {
     "branch": "codex/ci-pages-lib",
     "checkout": "11c3303fda8b437093119038cf0aafba",
