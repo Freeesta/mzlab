@@ -237,12 +237,8 @@ function ms2MenuRows(items, lab) {
   const group = (id, label, icon, children) => {
     if (!children.length) return;
     children.forEach(it => used.add(it));
-    out.push({ id, label, scope: id === "menu.more" ? "panel" : "point", icon: AZIONI_ICONE.svg(icon), sub: () => children.map((item, index) => {
-      const measure = lab && item.id === "spec.measure" && index === 0;
-      const name = measure ? I18N.t("ctx.spec.measureFrom", { mz: lab }) : item.label;
-      return { id: item.id, name, aria: measure ? name : item.aria, key: item.key, run: item.fn,
-        dis: item.dim ? item.tip || name : "", ...(item.check == null ? {} : { check: item.check }) };
-    }) });
+    out.push({ id, label, scope: id === "menu.more" ? "panel" : "point", icon: AZIONI_ICONE.svg(icon),
+      sub: () => children.map((item, index) => ms2Subcommand(item, index === 0 ? lab : "")) });
   };
   take("spec.lib");
   out.push("-");
@@ -257,6 +253,15 @@ function ms2MenuRows(items, lab) {
   out.push(...extra.filter(it => it.sub));
   group("menu.more", I18N.t("ctx.spec.more"), "list", extra.filter(it => !it.sub).flatMap(it => it.fila ? it.fila.filter((/** @type {any} */ r) => !r.off) : [it]));
   return out;
+}
+
+// Only the first ruler command sets a reference. Later rows look up existing differences.
+/** @param {any} item @param {string} lab */
+function ms2Subcommand(item, lab) {
+  const measure = lab && item.id === "spec.measure";
+  const name = measure ? I18N.t("ctx.spec.measureFrom", { mz: lab }) : item.label;
+  return { id: item.id, name, aria: measure ? name : item.aria, key: item.key, run: item.fn,
+    dis: item.dim ? item.tip || name : "", ...(item.check == null ? {} : { check: item.check }) };
 }
 
 // ---------------------------------------------------------------- actions of the right-click menu of the spectrum (registry actions/1, azioni.js)
