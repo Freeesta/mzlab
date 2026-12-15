@@ -63,19 +63,6 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
-  "IMPORT-DROP-ANYWHERE": {
-    "branch": "claude/drop-anywhere",
-    "checkout": "0ec0215b45224f4a88ee84ca576ce727",
-    "created": 1797335032,
-    "expires": 1797363832,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app.css",
-      "tests_e2e/e2e_drop_ovunque.py"
-    ],
-    "seen": 1797335032
-  },
   "INT-BATCH-IDENTITY": {
     "branch": "codex/int-batch-identity",
     "checkout": "11c3303fda8b437093119038cf0aafba",
