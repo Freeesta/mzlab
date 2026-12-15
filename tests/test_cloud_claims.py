@@ -188,3 +188,15 @@ def test_stale_push_covers_server_side_ref_races():
     assert c.stale_push(err("! [remote rejected] x (cannot lock ref 'refs/heads/a': incorrect old value provided)"))
     assert c.stale_push(err("! [rejected] x (fetch first)"))
     assert not c.stale_push(err("permission denied"))
+
+
+def test_describe_has_stable_keys_and_states():
+    claims = {}
+    c.reserve(claims, "a", "a", "Codex", ["a"], 1, {})
+    c.reserve(claims, "b", "b", "Claude", ["b"], 1, {})
+    claims["b"]["checkout"] = "w"
+    claims["a"]["expires"] = 0
+    rows = {r["task"]: r for r in c.describe(claims)}
+    assert rows["a"]["state"] == "expired" and rows["a"]["expires_in"] < 0
+    assert rows["b"]["state"] == "active" and rows["b"]["age"] >= 0
+    assert set(rows["a"]) == {"task", "owner", "branch", "state", "paths", "store", "age", "expires_in"}

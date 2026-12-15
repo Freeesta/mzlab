@@ -1,6 +1,7 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch.
 `prune` drops claims whose branch merged after the claim was made (lists only; --apply deletes; expired claims keep their path hold); `release --branch B` frees a branch without its task ID."""
 import argparse
+from collections import Counter
 from datetime import datetime
 import json
 import os
@@ -141,6 +142,17 @@ def prune(claims, merged=()):
     return gone
 
 
+def describe(claims, now=None):
+    """One stable-key row per claim for list and status. `expires_in` is seconds and negative once expired."""
+    now = time.time() if now is None else now
+    rows = []
+    for task, c in sorted(claims.items()):
+        state = "expired" if now >= c["expires"] else "active" if c.get("checkout") else "reserved"
+        rows.append(dict(task=task, owner=c["owner"], branch=c["branch"], state=state, paths=c["paths"], store=c.get("_store"),
+                         age=int(now - c["created"]) if c.get("created") else None, expires_in=int(c["expires"] - now)))
+    return rows
+
+
 def checkout_id():
     path = Path(git("rev-parse", "--absolute-git-dir")) / "mzlab-worker-id"
     if not path.exists():
@@ -168,11 +180,12 @@ def check(claims, branch, files, worker, *, required=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["list", "reserve", "start", "release", "renew", "prune"])
+    parser.add_argument("action", choices=["list", "status", "reserve", "start", "release", "renew", "prune"])
     parser.add_argument("task", nargs="?")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--branch")
     parser.add_argument("--owner")
+    parser.add_argument("--json", action="store_true", help="list, status: machine-readable output with stable keys")
     parser.add_argument("--apply", action="store_true", help="prune: really delete; without it prune only lists what it would remove")
     parser.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     a = parser.parse_args()
@@ -184,7 +197,7 @@ def main():
 def stale_push(e):
     """True when the push lost a race: a stale snapshot, or the server moved the ref while we pushed."""
     err = e.stderr or ""
-    return any(m in err for m in ("non-fast-forward", "fetch first", "cannot lock ref", "incorrect old value", "stale info"))
+    return any(m in err for m in ("non-fast-forward", "fetch first", "incorrect old value", "stale info"))
 
 
 def transact(apply, tries=4):
@@ -204,10 +217,18 @@ def transact(apply, tries=4):
 
 def act(a, parser, claims):
     """Run one action on the claims. Returns True when they changed and must be published."""
-    if a.action == "list":
-        for task, c in claims.items():
-            state = "expired" if time.time() >= c["expires"] else "active" if c.get("checkout") else "reserved"
-            print(task, c["owner"], c["branch"], state, *c["paths"])
+    if a.action in ("list", "status"):
+        rows = describe(claims)
+        if a.action == "status":
+            slots = int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS))
+            used = sum(r["state"] != "expired" for r in rows)
+            out = dict(slots=slots, used=used, free=max(slots - used, 0), expired=len(rows) - used, owners=dict(Counter(r["owner"] for r in rows)))
+            print(json.dumps(out, sort_keys=True) if a.json else " ".join(f"{k}={v}" for k, v in out.items()))
+        elif a.json:
+            print(json.dumps(rows, indent=2, sort_keys=True))
+        else:
+            for r in rows:
+                print(r["task"], r["owner"], r["branch"], r["state"], *r["paths"])
         return False
     if a.action == "prune":
         legacy = [t for t, c in claims.items() if not c.get("created")]
