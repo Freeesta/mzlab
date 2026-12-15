@@ -98,6 +98,21 @@ try:
             MP = "E.panels.find(p=>p.type==='map')"
             axes_of(MP, "p.zoom=[p._a.x0+0.5,p._a.x1-0.5];p.zoomY=[p._a.y0+10,p._a.y1-10]")
         step("A4: map axes (RT = x, m/z = y)", axes_map)
+        def axes_map_touch():                               # the map has its own double tap (mappa.js): a tap pair on an axis must do the same as the mouse
+            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
+            MP = "E.panels.find(p=>p.type==='map')"
+            def taps(ax):
+                pg.evaluate(f"""(()=>{{const p={MP},cv=p.cv,r=cv.getBoundingClientRect(),a=p._a,
+                  x=r.left+({'M.l+(a.W-M.l-M.r)/2' if ax == 'x' else 'M.l/2'}),y=r.top+({'a.H-M.b/2' if ax == 'x' else 'M.t+(a.H-M.t-M.b)/2'});
+                  const ev=t=>{{const q=new Touch({{identifier:1,target:cv,clientX:x,clientY:y}});return new TouchEvent(t,{{touches:t==='touchend'?[]:[q],changedTouches:[q],bubbles:true,cancelable:true}})}};
+                  for(let i=0;i<2;i++){{cv.dispatchEvent(ev('touchstart'));cv.dispatchEvent(ev('touchend'))}}}})()""")
+            pg.evaluate(f"{MP}.cv.scrollIntoView({{block:'center'}})"); pg.evaluate("new Promise(r=>requestAnimationFrame(()=>r()))")
+            pg.evaluate(f"(()=>{{const p={MP};p.zoom=[p._a.x0+0.5,p._a.x1-0.5];p.zoomY=[p._a.y0+10,p._a.y1-10];draw(p)}})()")
+            n = nspec(); taps("x")
+            assert pg.evaluate(f"{MP}.zoom") is None and pg.evaluate(f"!!{MP}.zoomY"), "map double tap on the x axis: only RT is back"
+            taps("y"); assert pg.evaluate(f"{MP}.zoomY") is None, "map double tap on the y axis: m/z is back"
+            taps("x"); taps("y"); assert nspec() == n, "an axis double tap never opens a spectrum"
+        step("A5: map axes by touch (double tap)", axes_map_touch)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

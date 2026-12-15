@@ -1,12 +1,15 @@
 //! The chromatographic candidates of a small XIC (the lens of the spectrum, the XIC under the 2D map): the CWT peaks of `peaks` that a
-//! real elution supports. A candidate has S/N over the noise of the raw trace of at least `min_sn` above a local baseline, at least two
-//! contiguous scans at half height (a lone electronic spike has one), at least `min_points` points and no sampling gap inside it. Every
+//! real elution supports. A candidate has S/N over the noise of the raw trace of at least `min_sn` above a local baseline, at least three
+//! contiguous scans at half height (a lone electronic spike or a two-scan bump of single-ion noise has fewer), at least `min_points` points and no sampling gap inside it. Every
 //! refused CWT peak is listed with its reason, so the page can show why a spike stays unfilled. Used by `page_kernels_text::trace_candidates`
 //! (site `.wasm`, app `rpc` op `peaks`) and `mzlab-cli peak candidates`: one JSON text, `trace-candidates/1`.
 
 use crate::json::Out;
 use crate::peaks;
 use crate::sortc;
+
+/// Fewest contiguous scans at half height: one or two scans are noise, not an elution.
+const MIN_SCANS: usize = 3;
 
 /// The settings of the support check; every one is logged in the output.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -131,7 +134,7 @@ fn judge(
         r += 1;
     }
     let scans = r - l + 1;
-    if scans < 2 {
+    if scans < MIN_SCANS {
         return Err((apex, "spike"));
     }
     let points = hi - lo + 1;

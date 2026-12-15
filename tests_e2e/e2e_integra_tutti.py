@@ -155,6 +155,14 @@ try:
             pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},[{hi},{lo}]).then(()=>1)")
             assert pg.evaluate(f"{M}.ints.length") == 0                                      # a backwards range is nothing
         step("a selected range integrates only the peaks inside it and records that stretch", selection)
+        def one_step():
+            pg.evaluate(f"{M}.ints=[]")
+            pg.evaluate(f"""HISTORY.group(async()=>{{const p={M};pushIh(p);p.ints.push({{id:9001,key:'x',a:1,b:2}});await new Promise(r=>setTimeout(r,50));pushIh(p);p.ints.push({{id:9002,key:'x',a:3,b:4}})}}).then(()=>1)""")
+            assert pg.evaluate(f"{M}.ints.length") == 2
+            pg.evaluate("HISTORY.undo()"); assert pg.evaluate(f"{M}.ints.length") == 0       # the two writes of one async gesture are one undo step
+            pg.evaluate("HISTORY.redo()"); assert pg.evaluate(f"{M}.ints.length") == 2
+            pg.evaluate(f"{M}.ints=[]")
+        step("an async gesture that writes twice is one undo and one redo step", one_step)
         errs = [e for e in r.errs if "allow-same-origin" not in e[1]]          # the sandboxed iframe of the drawing editor, not this tool
         steps.append(("no page errors", "ok" if not errs else "FAIL " + str(errs)[:240]))
 finally:

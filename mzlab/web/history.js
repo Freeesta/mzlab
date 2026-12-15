@@ -78,11 +78,13 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     if (kind === "zoom") { const l = stack.v[HistoryStack.last(stack.v, e => e.p === p && e.kind === "zoom")]; if (l && l.before === before) return; }
     stack.push({ p, kind, w, before, after: null, g: batch ? batch.id : 0 }); sync();
   }
-  /** One gesture = one undo step: every "int" entry recorded while fn runs (one per panel, mirrors included) is undone and redone together. @param {() => void} fn */
+  /** One gesture = one undo step: every "int" entry recorded while fn runs (one per panel, mirrors included) is undone and redone together. An async fn keeps the step open until it settles. @param {() => any} fn */
   function group(fn) {
-    if (batch) { fn(); return; }
+    if (batch) return fn();
     batch = { id: ++HSEQ, ps: new Set() };
-    try { fn(); } finally { batch = null; }
+    let r; try { r = fn(); } catch (e) { batch = null; throw e; }
+    if (r && typeof r.then === "function") return r.finally(() => { batch = null; });
+    batch = null; return r;
   }
   /** Records the step of a registered command (commands.js) whose state BEFORE the change is `before`; steps with the same `merge` on the same panel less than 0.8 s apart are one (a drag). @param {string} id @param {any} p @param {string} before @param {string} [merge] */
   function command(id, p, before, merge) {

@@ -13,7 +13,8 @@ use crate::catalog::usage_of;
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
 /// Commands that are no generic tool. `mcp` itself; `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
-/// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client).
+/// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client); `sample roles` until the names file
+/// has a file-kind rule (#5154: `--names FILE` would return the lines of any readable text file).
 pub(crate) const NOT_TOOLS: &[&str] = &[
     "mcp",
     "flow run",
@@ -31,6 +32,7 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "raw profile",
     "raw ms2",
     "dad spectrum",
+    "sample roles",
 ];
 
 /// What a call answers: the text, whether it is a failure and the exit code of the command (0 when it ran as it should).

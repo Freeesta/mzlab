@@ -5,7 +5,8 @@
     python tools/librerie_pacchetti.py --check-catalog                       # schema of tools/librerie_catalogo.json (exit 1 on any problem)
 
 1. The MassBank-data release below is downloaded and its SHA-256 is checked (a different file stops the build).
-2. Only the ESI-MS2 records whose licence is CC0, CC BY or CC BY-SA are kept (never NC, never the German data licence, never GNPS / MoNA / HMDB / NIST:
+2. Only the ESI-MS2 records whose licence is CC0, CC BY, CC BY-SA or the German "Data licence Germany - attribution - Version 2.0" (BfG records; it asks for the
+   provider, the licence name and link, the record link and a note that the data were changed) are kept (never NC, never GNPS / MoNA / HMDB / NIST:
    those only come from the user). The 61 records of the lab standards (tests/golden/librerie/massbank_unito, CC BY) are a package of their own.
 3. The records of each polarity are built into a `.mzlib` by the Rust builder (crates/mzlab-lib, example `build`), cut into pieces of 4 MiB with a SHA-256
    each (resumable download without Range, checked piece by piece, no change to the CSP) and described in `catalogo.json` (format `libraries/2`: the packages plus `sources`, the hand-written list of tools/librerie_catalogo.json with the mode `site`|`external`|`link` of each source;
@@ -40,7 +41,11 @@ ZENODO_RECORD = "19590880"
 ZIP_URL = f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/MassBank/MassBank-data-{VERSION}.zip/content"
 ZIP_SHA256 = "12c6a922929f9bf2484c46586b6101512a415e44680558883b0630c6e47905fb"
 DOI = f"10.5281/zenodo.{ZENODO_RECORD}"
-KEEP_LICENSES = ("CC0", "CC BY", "CC BY-SA")
+DLDE = "DL-DE-BY-2.0"
+DLDE_NAME = "Data licence Germany \u2013 attribution \u2013 Version 2.0"
+DLDE_URL = "https://www.govdata.de/dl-de/by-2-0"
+RECORD_URL = "https://massbank.eu/MassBank/RecordDisplay?id="
+KEEP_LICENSES = ("CC0", "CC BY", "CC BY-SA", DLDE)
 PIECE = 4 * 1024 * 1024
 CATALOG_FORMAT = "libraries/2"
 CATALOG_SOURCES = ROOT / "tools" / "librerie_catalogo.json"
@@ -52,7 +57,10 @@ TECHS = ("lc_msms", "gc_ei", "msn")
 MERGED_DIR = ROOT / "tests" / "golden" / "librerie" / "massbank_unito"
 
 ATTRIBUTION = ("Spectra from MassBank Europe (https://massbank.eu), release " + VERSION + " (doi:" + DOI + "): each record keeps its authors, accession and licence "
-               "(CC0, CC BY or CC BY-SA). The package as a whole is used under CC BY-SA 4.0.")
+               "(CC0, CC BY, CC BY-SA or " + DLDE + "). The package as a whole is used under CC BY-SA 4.0.")
+DLDE_ATTRIBUTION = ("Records of the contributor BfG (Bundesanstalt f\u00fcr Gew\u00e4sserkunde, Federal Institute of Hydrology, Germany), provided through MassBank Europe, are under "
+                    "\"" + DLDE_NAME + "\" (" + DLDE_URL + "). Each record page is " + RECORD_URL + "<accession>. "
+                    "Changed by mzLab: the records were converted to .mzlib and merged with the other MassBank records.")
 MERGED_ATTRIBUTION = ("Spectra of the lab standards measured by Cristaudo F, Fabbri D, Calza P (MassBank format), licence CC BY 4.0: "
                      "cite the authors and the accession of the record.")
 
@@ -93,9 +101,17 @@ def _ms(text: str, key: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def licence_of(text: str) -> str | None:
+    """The licence of a record as the packages name it (the MassBank spelling of the German licence is `dl-de/by-2-0`), or the text as it is."""
+    lic = _field(text, "LICENSE:")
+    if lic and re.sub(r"[^a-z0-9]", "", lic.lower()) in ("dldeby20", "datalicencegermanyattributionversion20"):
+        return DLDE
+    return lic
+
+
 def keep(text: str):
     """(polarity, licence) of a MassBank record that goes into the packages, else None."""
-    lic = _field(text, "LICENSE:")
+    lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return None
     if _ms(text, "MS_TYPE") != "MS2" or not (_ms(text, "IONIZATION") or "").startswith("ESI"):
@@ -291,8 +307,8 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             mz = work / f"massbank-{pol}.mzlib"
             build_mzlib(builder, work / f"{pol}.txt", mz)
             libs.append(entry(f"massbank-{pol}", f"MassBank Europe · {label} · MS2", sign, version, "MassBank Europe", "https://massbank.eu",
-                              "Per record: CC0, CC BY or CC BY-SA 4.0; the package as a whole: CC BY-SA 4.0", s["licenses"], s["contributors"], mz, out_dir,
-                              ATTRIBUTION + " Converted by mzLab to .mzlib."))
+                              "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", s["licenses"], s["contributors"], mz, out_dir,
+                              ATTRIBUTION + (" " + DLDE_ATTRIBUTION if s["licenses"].get(DLDE) else "") + " Converted by mzLab to .mzlib."))
         n_merged, lic_merged = merged_records(work / "unito.txt")
         if n_merged:
             print(f"Lab standards: {n_merged} records")

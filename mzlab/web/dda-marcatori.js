@@ -89,31 +89,65 @@ export function full(I, p, g, X, Y, W, c) {
       g.restore();
     }
   }
+  autoPick(I, p, s2, d0, kids);
   const near = nearby(I, p, D, d0, f, kids);
   p._a.markN = kids.length + near.size;
   const all = markOn(p), seen = (/** @type {number | string} */ k) => all || p._mk === k;           // the triangles of the peak under the pointer only, unless the switch is on
   g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
   const muted = css("--muted"), rt0 = D.ms1.rt[D.ms1pos.get(d0.sid)];
-  near.forEach((idxs, jj) => {
-    const peakX = X(d0.mz[jj]), [px, py] = clear(p, peakX, Math.max(M.t + MARK + 10, Math.min(Y(Math.min(d0.y[jj], p._a.ymax)), p._a.H - M.b)) - 4);
-    idxs.sort((/** @type {number} */ u, /** @type {number} */ v) => Math.abs(D.rt[u] - rt0) - Math.abs(D.rt[v] - rt0));
-    if (seen("n" + idxs[0])) { g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore(); }
-    const tip = `${T("dda.near.line", { n: idxs.length, min: I.NEAR_MIN })}`;
-    p._a.lbls.push({ peakX, nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
+  // every flag is an ion that was fragmented (isotopes included): none is dropped. Peaks closer than a flag is wide get their flags in rows, the numbered ones keep the
+  // lowest row; a hairline joins a raised flag to its peak
+  const ROW = MARK + 4, occ = /** @type {{ x: number, y: number }[]} */ ([]);
+  const spot = (/** @type {number} */ peakX, /** @type {number} */ y0) => {
+    let best = clear(p, peakX, y0);
+    for (let r = 0; r < 6; r++) {
+      const [x, y] = clear(p, peakX, y0 - r * ROW); if (y < M.t + MARK + 4) break;
+      best = [x, y]; if (!occ.some(o => Math.abs(o.x - x) < 2 * MARK + 1 && Math.abs(o.y - y) < ROW)) break;
+    }
+    occ.push({ x: best[0], y: best[1] }); return best;
+  };
+  const anchor = (/** @type {number} */ y) => Math.max(M.t + MARK + 10, Math.min(Y(Math.min(y, p._a.ymax)), p._a.H - M.b)) - 4;      // above the peak, at the top edge when the peak is cut
+  const stem = (/** @type {number} */ peakX, /** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ y0) => {
+    if (y0 - py < ROW / 2) return;
+    g.save(); g.strokeStyle = muted; g.lineWidth = 0.8; g.beginPath(); g.moveTo(px, py + 1); g.lineTo(peakX, y0 + 3); g.stroke(); g.restore();
+  };
+  const own = kids.map((/** @type {number} */ j) => {                       // numbered flags first: they take the lowest row
+    const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return null;
+    const tm = tol(m); let y0 = 0;
+    for (let i = I.lowerBound(d0.mz, m - tm * 1.001 - 1e-9); i < d0.mz.length && d0.mz[i] <= m + tm * 1.001 + 1e-9; i++) if (Math.abs(d0.mz[i] - m) <= tm && d0.y[i] > y0) y0 = d0.y[i];      // the peaks inside the tolerance (m/z is ascending), the exact test kept
+    const base = anchor(y0); return { px0: X(m), base, at: spot(X(m), base) };
+  });
+  [...near].sort((u, v) => u[0] - v[0]).forEach(([jj, idxs]) => {
+    const peakX = X(d0.mz[jj]), base = anchor(d0.y[jj]), [px, py] = spot(peakX, base);
+    if (seen("n" + idxs[0])) {
+      g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore();
+      stem(peakX, px, py, base);
+    }
+    const tip = T("dda.near.line", { n: idxs.length, min: I.NEAR_MIN });
+    p._a.lbls.push({ peakX, nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
   });
   kids.forEach((/** @type {number} */ j, /** @type {number} */ n) => {
-    const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return;
-    const px0 = X(m), tm = tol(m); let y0 = 0;
-    for (let i = I.lowerBound(d0.mz, m - tm * 1.001 - 1e-9); i < d0.mz.length && d0.mz[i] <= m + tm * 1.001 + 1e-9; i++) if (Math.abs(d0.mz[i] - m) <= tm && d0.y[i] > y0) y0 = d0.y[i];      // the peaks inside the tolerance (m/z is ascending), the exact test kept
-    const [px, py] = clear(p, px0, Math.max(M.t + MARK + 10, Math.min(Y(Math.min(y0, p._a.ymax)), p._a.H - M.b)) - 4);   // above the peak (and its m/z label), at the top edge when the peak is cut
+    const o = own[n]; if (!o) return;
+    const m = D.tgt[j] ?? D.prec[j], { px0, base } = o, [px, py] = o.at;
     const chosen = j === here;
-    if (seen(j) || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); }
+    if (seen(j) || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); stem(px0, px, py, base); }
     if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
     const tip = `<b>${T("dda.kid.title", { i: n + 1, n: kids.length })}</b><span class="sm"> · ${T("dda.kid.prec", { prec: (D.prec[j] ?? m).toFixed(q2.dec) })}${D.act[j] ? " · " + D.act[j] : ""}${D.ce[j] != null ? " · " + (D.nce ? "NCE " + I.fmt1(D.ce[j]) : "CE " + I.fmt1(D.ce[j]) + " eV") : ""}</span>`;
     p._a.flags.push({ j, px, py });
-    p._a.lbls.push({ peakX: px0, fl: j, ion: D.prec[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
+    p._a.lbls.push({ peakX: px0, fl: j, ion: D.prec[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
   });
   g.restore();
+}
+/** The MS2 panel follows the Full Scan like the other linked panels: when the scan shown changes it opens the MS2 of the first precursor of that scan (flag 1),
+ * as long as the user has not picked something else (a flag, an arrow, an average, a followed ion: `s2.auto` is then false). A scan with no MS2 empties
+ * an automatic panel, so it says why instead of keeping the MS2 of another scan. @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids */
+function autoPick(I, p, s2, d0, kids) {
+  if (p._auto === d0.sid) return; p._auto = d0.sid;
+  const empty = s2.sid == null && !(s2.avg && s2.avg.length);
+  if (s2.ion != null || !(empty || s2.auto)) return;
+  const D = I.ready(p.k); if (!D) return;
+  if (kids.length) { I.selectMs2(s2, D.sid[kids[0]], { parent: false, zoom: false, auto: true }); return; }
+  if (s2.auto) { s2.sid = null; s2.auto = false; s2.title = "MS2"; drawSoon(s2); }
 }
 /** The isolation window of the MS2 shown, as a band over the Full Scan of a DIA file (any scan: every cycle has the same windows).
  * @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} D @param {Bag} s2 */
@@ -182,18 +216,23 @@ export function why(I, s2) {
   const s1 = I.byId(s2.dda), t = (s1 && s1._a && s1._a.ddaWhy) || T("dda.click");
   nav(I, s2); s2._why = t; return t;
 }
-/** The MS2: a dashed line on the precursor.
+/** The MS2: a dashed line and a small flag on the peak the instrument chose to fragment (the centre of the isolation window, as the flags of the Full Scan), no text.
+ * The «selected ion» of the trailer is the instrument's guess of the monoisotopic peak: it may lie outside the window (the caption then names it, dda.js).
  * @param {Bag} I @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} W */
 export function ms2(I, p, g, X, Y, W) {
   nav(I, p);
   const j = p._scan; if (!j || j.prec == null || p.avg || dia(E.files[p.k])) return;      // a DIA window has no precursor ion: its centre is no peak
-  const ac = css("--accent"), D = I.ready(p.k), i = D && D.idx.get(p.sid), m = (D && D.prec[i]) ?? j.prec;
-  if (m < p._a.x0 || m > p._a.x1) return;
-  g.save(); g.strokeStyle = ac; g.fillStyle = ac; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(m), p._a.H - M.b); g.lineTo(X(m), M.t + 14); g.stroke(); g.setLineDash([]);
-  // the word sits beside the line (never over it or over the tall stick of the precursor peak), in the ink colour on a panel-colour halo so it reads on any trace
-  const t = T("dda.precursor"), px = X(m); g.font = fpx(11); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = css("--panel"); g.fillStyle = css("--ink");
-  const right = px + 6 + g.measureText(t).width <= W - M.r; g.textAlign = right ? "left" : "right"; const tx = right ? px + 6 : px - 6;
-  g.strokeText(t, tx, M.t + 28); g.fillText(t, tx, M.t + 28); g.restore();
+  const D = I.ready(p.k), i = D && D.idx.get(p.sid), m = target(D, i, j);
+  if (m == null || m < p._a.x0 || m > p._a.x1) return;
+  const px = X(m), top = M.t + 6;
+  g.save(); g.strokeStyle = g.fillStyle = css("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(px, p._a.H - M.b); g.lineTo(px, top + MARK); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(px - MARK * 0.8, top); g.lineTo(px + MARK * 0.8, top); g.lineTo(px, top + MARK); g.closePath(); g.fill(); g.restore();
+}
+/** The m/z the instrument isolated for an MS2: the centre of its isolation window, else the selected ion of the scan. @param {Bag | null} D @param {number | null | undefined} i @param {Bag} j */
+function target(D, i, j) {
+  const t = D && i != null ? D.tgt[i] : null; if (t != null) return t;
+  if (j.lo != null && j.hi != null) return (j.lo + j.hi) / 2;
+  return (D && i != null ? D.prec[i] : null) ?? j.prec;
 }
 /** The MS2 of the peak clicked at m/z `m`: one started by the scan shown (the closest precursor), else the closest in time of that ion within
  * ±NEAR_MIN min (`near`), else on an average the most intense of its group (`keep`: the average stays). @param {Bag} I @param {Bag} p @param {number} m
