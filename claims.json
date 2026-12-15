@@ -34,6 +34,18 @@
     ],
     "seen": 1797350336
   },
+  "LEAF-POINTER-PUSH": {
+    "branch": "claude/leaf-pointer-push",
+    "created": 1797362022,
+    "expires": 1797390822,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/leaf-wind.js",
+      "tests_e2e/e2e_foglia.py"
+    ],
+    "seen": 1797362022
+  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "created": 1797359209,
