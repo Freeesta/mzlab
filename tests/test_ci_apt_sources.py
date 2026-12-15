@@ -82,3 +82,27 @@ def test_a_real_failure_is_not_retried_and_keeps_its_code():
 def test_a_second_timeout_fails():
     codes = iter([124, 124])
     assert m.install_playwright("chromium", lambda cmd: Done(next(codes)), lambda: None) == 124
+
+
+def test_outside_linux_the_browser_is_still_installed(monkeypatch):
+    calls = []
+    monkeypatch.setattr(m.sys, "platform", "darwin")
+    monkeypatch.setattr(m.sys, "argv", ["ci_apt_sources.py", "--playwright", "webkit"])
+    monkeypatch.setattr(m.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or Done(0))
+    assert m.main() == 0
+    assert calls == [[m.sys.executable, "-m", "playwright", "install", "--with-deps", "webkit"]]
+
+
+def test_outside_linux_without_a_browser_does_nothing(monkeypatch):
+    monkeypatch.setattr(m.sys, "platform", "win32")
+    monkeypatch.setattr(m.sys, "argv", ["ci_apt_sources.py"])
+    assert m.main() == 0
+
+
+def test_the_mirror_switch_finishes_dpkg_and_bounds_the_refresh(monkeypatch):
+    calls = []
+    monkeypatch.setattr(m.glob, "glob", lambda pattern: [])
+    monkeypatch.setattr(m, "sh", lambda *cmd: calls.append(cmd))
+    m.switch_mirror()
+    assert calls[0][:5] == ("sudo", "timeout", "-k", "10", "120") and "dpkg" in calls[0]
+    assert calls[1][:5] == ("sudo", "timeout", "-k", "10", "120") and "update" in calls[1]

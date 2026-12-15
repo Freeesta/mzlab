@@ -82,7 +82,9 @@ def switch_mirror():
         new = other_mirror(old)
         if new != old:
             subprocess.run(["sudo", "tee", path], input=new, text=True, stdout=subprocess.DEVNULL, check=True)
-    return sh("sudo", "apt-get", "update")
+    # an install stopped by `timeout` can leave dpkg half done: finish it, and bound both steps (the refresh may be slow too)
+    sh("sudo", "timeout", "-k", "10", "120", "dpkg", "--configure", "-a")
+    return sh("sudo", "timeout", "-k", "10", "120", "apt-get", "update")
 
 
 def install_playwright(browser, run=subprocess.run, mirror=switch_mirror):
@@ -100,6 +102,9 @@ def install_playwright(browser, run=subprocess.run, mirror=switch_mirror):
 
 def main():
     if not sys.platform.startswith("linux") or not os.path.exists("/etc/os-release"):
+        # macOS and Windows have no apt: only the browser (and its own dependencies) is installed there
+        if "--playwright" in sys.argv:
+            return subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", sys.argv[sys.argv.index("--playwright") + 1]]).returncode
         return 0
     sh("sudo", "apt-get", "update")
     if probe():
