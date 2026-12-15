@@ -46,20 +46,6 @@
     ],
     "seen": 1797374655
   },
-  "DRAW-CUT-UI": {
-    "branch": "codex/draw-cut-ui",
-    "checkout": "fbc9a23f88cd44f5a539b31c1cb34a5d",
-    "created": 1797371896,
-    "expires": 1797400696,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-taglio.js",
-      "tests_e2e/e2e_taglio.py"
-    ],
-    "seen": 1797371896
-  },
   "LIB-DEFAULT-FIXES": {
     "branch": "claude/lib-default-fixes",
     "checkout": "44b69d9eeff84607878f982f78e94df3",
