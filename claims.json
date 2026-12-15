@@ -62,6 +62,7 @@
   },
   "EXAMPLES-GC-CREDIT": {
     "branch": "claude/gc-example-credit",
+    "checkout": "0ce2a930b60d4e27adb5471590e1a7b0",
     "created": 1797375385,
     "expires": 1797389785,
     "lease": 14400,
