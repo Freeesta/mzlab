@@ -13,19 +13,21 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 ARC = """e=>{
  const a=getComputedStyle(e,'::after');
+ const face=getComputedStyle(e,'::before');
+ const framed=e.id==='pbar' && face.content!=='none';
  return {shown:a.content!=='none'&&a.content!=='normal'&&a.display!=='none',
-         w:a.borderLeftWidth,radius:getComputedStyle(e).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
+         w:a.borderLeftWidth,radius:(framed?face:getComputedStyle(e)).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
          extent:a.width,curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
 }"""
 PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect();
  return {...(""" + ARC + """)(e),act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
  x:Math.round((h.left-r.left)*10)/10,out:cs.outlineStyle}})""")
 
-def check_arc(q, width="2px"):
+def check_arc(q, width="2px", inset="0px"):
     assert q["shown"] and q["w"] == width and q["radius"] == "6px", q
     r = "6px" if width == "3px" else "5px"
     assert q["extent"] == ("7px" if width == "3px" else "6px"), q
-    assert q["curve"] == [r, r, "0px", "0px", "0px", "0px"], q
+    assert q["curve"] == [r, r, "0px", "0px", inset, inset], q
     assert q["events"] == "none" and q["col"] != "rgba(0, 0, 0, 0)", q
 
 r = Run(port=8981, wd="/tmp/wd_pannello_barra")
@@ -68,12 +70,11 @@ try:
                 for y in (0, 80):
                     pg.evaluate("y=>scrollTo(0,y)", y)
                     wait_for_js(pg, "document.querySelector('header').classList.contains('scrolled') === " + str(y > 0).lower())
-                    assert bar.evaluate("e=>getComputedStyle(e).borderRadius") == "6px"
-                    check_arc(bar.evaluate(ARC))
+                    check_arc(bar.evaluate(ARC), inset="1px" if y else "0px")
                     if y:
                         # An opaque mask taller than the 2px gap clips the next arc.
                         shadow = bar.evaluate("e=>getComputedStyle(e).boxShadow")
-                        assert shadow.endswith("0px -1px 0px 3px"), shadow
+                        assert shadow.endswith("0px 2px 0px 0px"), shadow
             finally:
                 pg.set_viewport_size(size)
                 pg.evaluate("y=>scrollTo(0,y)", old)
