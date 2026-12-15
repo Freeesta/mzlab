@@ -83,9 +83,9 @@ fn links(fm: &str) -> [String; 2] {
     ]
 }
 
-/// With `CALC` off the extended ion grammar stays out of the search `.wasm`: the `calc` module answers those texts.
-fn ion_json<const CALC: bool>(t: &str, ad: Option<&str>) -> Option<Value> {
-    let r = if CALC {
+/// Only the modes with `ION` link the extended ion grammar: it stays out of the light search `.wasm` and of `calc`.
+fn ion_json<const M: u8>(t: &str, ad: Option<&str>) -> Option<Value> {
+    let r = if M & super::ION != 0 {
         crate::elements::formula_mz_ext(t, ad)
     } else {
         crate::elements::formula_mz(t, ad)
@@ -95,8 +95,8 @@ fn ion_json<const CALC: bool>(t: &str, ad: Option<&str>) -> Option<Value> {
 
 /// A formula with an adduct written after it: the ion, its XIC, its pattern and links, then the table at its m/z. `false` when it is no ion.
 #[inline(never)]
-fn as_ion<const CALC: bool>(q: &Req, t: &str, out: &mut Answer) -> bool {
-    let Some(j) = ion_json::<CALC>(t, Some(crate::elements::NO_ADDUCT))
+fn as_ion<const M: u8>(q: &Req, t: &str, out: &mut Answer) -> bool {
+    let Some(j) = ion_json::<M>(t, Some(crate::elements::NO_ADDUCT))
         .filter(|j| !s(j, "adduct").is_empty())
     else {
         return false;
@@ -129,18 +129,18 @@ fn as_ion<const CALC: bool>(q: &Req, t: &str, out: &mut Answer) -> bool {
 
 /// The rows of a formula; an unreadable formula gives none.
 #[inline(never)]
-pub fn for_formula<const CALC: bool>(q: &Req, out: &mut Answer) {
-    for_formula_text::<CALC>(q, &q.text, out);
+pub fn for_formula<const M: u8>(q: &Req, out: &mut Answer) {
+    for_formula_text::<M>(q, &q.text, out);
 }
 
 /// The rows of a formula given as text (the typed one, or the one a SMILES gave).
 #[inline(never)]
-pub fn for_formula_text<const CALC: bool>(q: &Req, text: &str, out: &mut Answer) {
+pub fn for_formula_text<const M: u8>(q: &Req, text: &str, out: &mut Answer) {
     let t: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    if super::read::embedded_adduct(&t) && as_ion::<CALC>(q, &t, out) {
+    if super::read::embedded_adduct(&t) && as_ion::<M>(q, &t, out) {
         return;
     }
-    let Some(j) = ion_json::<CALC>(&t, None) else {
+    let Some(j) = ion_json::<M>(&t, None) else {
         return;
     };
     let hr = out.hr;

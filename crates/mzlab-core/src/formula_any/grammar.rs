@@ -81,7 +81,7 @@ pub(crate) fn isotope_at(c: &[char], i: &mut usize) -> Option<(String, u64)> {
     let num = |j: &mut usize| {
         let (mut v, from) = (0u64, *j);
         while let Some(d) = c.get(*j).and_then(|x| x.to_digit(10)) {
-            v = v.saturating_mul(10).saturating_add(u64::from(d));
+            v = v.checked_mul(10)?.checked_add(u64::from(d))?; // a count beyond u64 is no isotope
             *j += 1;
         }
         (*j > from).then_some(v)
@@ -131,9 +131,11 @@ pub fn parse_adduct(t: &str) -> Option<Adduct> {
     let mut shift = -f64::from(z) * ELECTRON;
     // Skyline labels: «6C13» = six atoms of carbon 13 in M
     while let Some((n, r)) = digits(rest) {
-        let el = r.bytes().take(1).count()
-            + r.bytes().skip(1).take_while(u8::is_ascii_lowercase).count();
-        let (sym, r2) = r.split_at(el.min(r.len()));
+        if !r.starts_with(|c: char| c.is_ascii_uppercase()) {
+            return None; // not an element symbol: no slicing inside a multi-byte character
+        }
+        let el = 1 + r.bytes().skip(1).take_while(u8::is_ascii_lowercase).count();
+        let (sym, r2) = r.split_at(el);
         let (a, r3) = digits(r2)?;
         let heavy = crate::elements::nuclide(sym, Some(u16::try_from(a).ok()?))?.1;
         shift += n as f64 * (heavy - crate::elements::mass_of(sym)?);

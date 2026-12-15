@@ -298,12 +298,19 @@ fn for_number(q: &Req, x: f64, hr: bool, out: &mut Answer) -> Result<()> {
 
 /// The groups of a request, in the order the search box shows them.
 pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
-    answer_with::<true>(q)
+    answer_with::<FULL>(q)
 }
 
-/// `CALC` off: the same answer without the calculations (`calc`, `convert`, `series`), which the `.wasm` of the search box leaves to its `calc` module.
+/// Modes of the answer, a bit set: `LIGHT` (the `.wasm` of the search box) leaves the calculations (`calc`, `convert`, `series`) to the `calc` module
+/// and the SMILES and the free adducts to the `ion` module; `CALC` and `ION` are those modules; `FULL` (CLI, app, tests) answers everything.
+pub const LIGHT: u8 = 0;
+pub const CALC: u8 = 1;
+pub const ION: u8 = 2;
+pub const FULL: u8 = CALC | ION;
+
 #[inline(never)]
-fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
+fn answer_with<const M: u8>(q: &Req) -> Result<(Kind, Answer)> {
+    let (calc_on, ion_on) = (M & CALC != 0, M & ION != 0);
     let kind = read::classify(&q.text);
     let mut out = Answer {
         hr: q.hr_files.unwrap_or(true),
@@ -322,13 +329,13 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         out.groups = table_rows(q, out.hr, &Ask::Id(id), "");
         return Ok((Kind::Word, out));
     }
-    if CALC && scanfile::scan_rows(q, &mut out) {
+    if calc_on && scanfile::scan_rows(q, &mut out) {
         return Ok((Kind::Jump, out));
     }
-    if CALC && cmdargs::answer(q, &mut out) {
+    if calc_on && cmdargs::answer(q, &mut out) {
         return Ok((Kind::Jump, out));
     }
-    if CALC && calc::answer(q, &mut out)? {
+    if calc_on && calc::answer(q, &mut out)? {
         return Ok((Kind::Calc, out));
     }
     match kind {
@@ -350,17 +357,17 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
             out.groups.extend(table_rows(q, out.hr, &ask, ""));
         }
         Kind::Word => {
-            if !(CALC && smiles::rows(q, &mut out)) {
+            if !(ion_on && smiles::rows(q, &mut out)) {
                 names::for_word(q, &mut out)?
             }
         }
-        Kind::Formula => formula::for_formula::<CALC>(q, &mut out),
+        Kind::Formula => formula::for_formula::<M>(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
-    if CALC && matches!(kind, Kind::Word | Kind::Formula) {
+    if calc_on && matches!(kind, Kind::Word | Kind::Formula) {
         scanfile::file_rows(q, &mut out);
     }
-    if let Some(x) = out.mz.filter(|_| CALC) {
+    if let Some(x) = out.mz.filter(|_| calc_on) {
         spectrum::rows(q, x, out.hr, &mut out);
     }
     Ok((kind, out))
@@ -368,30 +375,38 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
 
 /// The `search/1` JSON of a request.
 pub fn route(req: &str) -> Result<String> {
-    route_with::<true>(req)
+    route_with::<FULL>(req)
 }
 
-/// What the light module answers to a text that is a calculation: the page asks the `calc` module (`route`) instead.
+/// What the light module answers to a text that is a calculation: the page asks the `calc` module (`route_calc`) instead.
 pub const DELEGATE_CALC: &str = "{\"schema\":\"search/1\",\"delegate\":\"calc\"}";
+/// What the light module answers to a SMILES or a formula with a free adduct: the page asks the `ion` module (`route`) instead.
+pub const DELEGATE_ION: &str = "{\"schema\":\"search/1\",\"delegate\":\"ion\"}";
 
-/// `route` for the `.wasm` module of the search box, without the calculations: a text with their shape, or a request with the peaks of a spectrum, gets `DELEGATE_CALC`.
+/// `route` for the `.wasm` module of the search box: a text with the shape of a calculation, or a request with the peaks of a spectrum, gets
+/// `DELEGATE_CALC`; a SMILES or a free adduct gets `DELEGATE_ION`.
 pub fn route_light(req: &str) -> Result<String> {
-    route_with::<false>(req)
+    route_with::<LIGHT>(req)
+}
+
+/// `route` for the `.wasm` module `calc`: the calculations, without the SMILES and the free adducts.
+pub fn route_calc(req: &str) -> Result<String> {
+    route_with::<CALC>(req)
 }
 
 #[inline(never)]
-fn route_with<const CALC: bool>(req: &str) -> Result<String> {
+fn route_with<const M: u8>(req: &str) -> Result<String> {
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
-    if !CALC
-        && (calc::looks_like(&q.text)
-            || q.spectrum.is_some()
-            || scanfile::wanted(&q)
-            || smiles::wanted(&q.text))
-    {
-        return Ok(DELEGATE_CALC.to_string());
+    if M == LIGHT {
+        if smiles::wanted(&q.text) {
+            return Ok(DELEGATE_ION.to_string());
+        }
+        if calc::looks_like(&q.text) || q.spectrum.is_some() || scanfile::wanted(&q) {
+            return Ok(DELEGATE_CALC.to_string());
+        }
     }
-    let (kind, a) = answer_with::<CALC>(&q)?;
+    let (kind, a) = answer_with::<M>(&q)?;
     let mut o = Out::default();
     o.raw("{\"schema\":\"search/1\",\"text\":")
         .str(&q.text)

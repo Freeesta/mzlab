@@ -215,7 +215,7 @@ pub(super) fn rows(q: &Req, out: &mut Answer) -> bool {
         return false;
     };
     let before = out.groups.len();
-    super::formula::for_formula_text::<true>(q, &fm, out);
+    super::formula::for_formula_text::<{ super::FULL }>(q, &fm, out);
     if out.groups.len() == before {
         return false;
     }

@@ -152,3 +152,11 @@ fn the_formula_route_answers_the_new_notations() {
         .contains("\"neutral_da\":180.0423"));
     assert!(formula_mz("C9H8O4[2M+Zz]+", Some("none")).is_err());
 }
+
+#[test]
+fn malformed_text_is_an_error_not_a_panic() {
+    // a multi-byte character where a label expects an element symbol, and counts beyond u64
+    assert!(formula_mz("C6H12O6[M1·13+H]+", Some("none")).is_err());
+    assert!(formula_mz("[13C]18446744073709551616H4", Some("none")).is_err());
+    assert!(formula_mz("H2O·18446744073709551616H2O", None).is_err());
+}
