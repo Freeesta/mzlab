@@ -188,6 +188,7 @@
   },
   "SCAN-HEADER-TABLE": {
     "branch": "claude/scan-header-table",
+    "checkout": "ea9a0660d19d41b4ab230e8a1027c21d",
     "created": 1797372855,
     "expires": 1797401655,
     "lease": 28800,
