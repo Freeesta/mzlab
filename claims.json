@@ -130,20 +130,6 @@
     ],
     "seen": 1797349276
   },
-  "RUN-REPORT-FILES-SCHEMA": {
-    "branch": "claude/run-report-files-schema",
-    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
-    "created": 1797349567,
-    "expires": 1797363967,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/schemi/flowrun-1.json",
-      "docs/schemi/run-report-2.json",
-      "tests/test_run_report_schema.py"
-    ],
-    "seen": 1797349567
-  },
   "SEARCH-JUMP-ANSWERS": {
     "branch": "claude/search-cmd-args-2",
     "checkout": "5fa8b8a2da2848128e2388b00dca21a5",
