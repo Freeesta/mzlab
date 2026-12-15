@@ -272,6 +272,8 @@ fn only_an_install_at_close_is_guarded_and_once_per_start() {
         guard_wanted(&dir).is_none(),
         "the call after the window exists finds the mark"
     );
+    disarm_guard(&dir); // the guard did not start: the next request arms it again
+    assert!(guard_wanted(&dir).is_some());
     let tmp = tempfile::tempdir().unwrap();
     assert!(
         guard_wanted(&tmp.path().join("none")).is_none(),

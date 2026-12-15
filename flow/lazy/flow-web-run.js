@@ -53,9 +53,14 @@
   };
   F.tpCtx = tpCtx;
 
-  /** the pool of feat-worker.js with the `feat` .wasm of the site; made once */
-  const getPool = async () => {
-    if (pool) return pool;
+  /** the pool of feat-worker.js with the `feat` .wasm of the site; made once: the first call keeps its promise, so two calls before the first one is ready (the first opening of Flow) share one pool */
+  /** @type {Promise<any> | null} */ let making = null;
+  const getPool = () => {
+    if (pool) return Promise.resolve(pool);
+    if (!making) making = makePool().catch(e => { making = null; throw e; });
+    return making;
+  };
+  const makePool = async () => {
     const c = await tpCtx("feat-worker.js"), u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, c.base).href;
     const man = await (await fetch(u("manifest.json"))).json();
     const url = new URL("mzfinder/feat-worker.js", c.base).href;

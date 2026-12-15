@@ -85,6 +85,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table uv",
     "flow report",
     "flow record",
+    "lib default",
     "msn lib add",
     "msn lib build",
     "msn lib search",
