@@ -12,6 +12,7 @@ mod request;
 mod row;
 mod scanfile;
 mod series;
+mod smiles;
 mod spectrum;
 
 use crate::error::Result;
@@ -344,7 +345,11 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
             };
             out.groups.extend(table_rows(q, out.hr, &ask, ""));
         }
-        Kind::Word => names::for_word(q, &mut out)?,
+        Kind::Word => {
+            if !(CALC && smiles::rows(q, &mut out)) {
+                names::for_word(q, &mut out)?
+            }
+        }
         Kind::Formula => formula::for_formula(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
@@ -374,7 +379,12 @@ pub fn route_light(req: &str) -> Result<String> {
 fn route_with<const CALC: bool>(req: &str) -> Result<String> {
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
-    if !CALC && (calc::looks_like(&q.text) || q.spectrum.is_some() || scanfile::wanted(&q)) {
+    if !CALC
+        && (calc::looks_like(&q.text)
+            || q.spectrum.is_some()
+            || scanfile::wanted(&q)
+            || smiles::wanted(&q.text))
+    {
         return Ok(DELEGATE_CALC.to_string());
     }
     let (kind, a) = answer_with::<CALC>(&q)?;
@@ -435,6 +445,8 @@ mod calc_tests;
 mod names_tests;
 #[cfg(test)]
 mod scanfile_tests;
+#[cfg(test)]
+mod smiles_tests;
 #[cfg(test)]
 mod spectrum_tests;
 #[cfg(test)]

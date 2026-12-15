@@ -141,7 +141,7 @@ fn the_formula_route_answers_the_new_notations() {
     assert!(j.contains("\"mz\":383.0737"), "{j}");
     let j = formula_mz("[C9H9O4]+", Some("none")).unwrap();
     assert!(
-        j.contains("\"adduct\":\"\"") && j.contains("\"mz\":181.0495"),
+        j.contains("\"adduct\":\"[M]+\"") && j.contains("\"mz\":181.0495"),
         "{j}"
     );
     let j = formula_mz("CuSO4·5H2O", None).unwrap();

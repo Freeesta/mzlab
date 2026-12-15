@@ -47,6 +47,8 @@ I18N.add("en", {
   "pal.k.xic": "XIC",
   "pal.k.go": "Go to",
   "pal.res.jump": "Go to",
+  "pal.res.smiles": "SMILES",
+  "pal.smiles.from": "Formula read from this SMILES",
   "pal.res.where": "In the open files",
   "pal.k.where": "Where",
   "pal.k.file": "File",

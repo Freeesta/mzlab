@@ -9,6 +9,8 @@
   "pal.where.none": "Detail of a Search row for a file where the m/z has no signal above the noise (the file is still listed).",
   "pal.where.ms2first": "Detail of a Search row for a file with no MS1 signal for the m/z but MS2 scans of that precursor; {n} = their number, {rt} = retention time in minutes of the first.",
   "pal.where.ms2": "Detail of a Search row; {n} = the MS2 scans whose precursor is the m/z, {rt} = retention time in minutes of the one nearest the apex.",
+  "pal.res.smiles": "Group title in Search for the row that gives the formula of a typed SMILES.",
+  "pal.smiles.from": "Search row: the formula counted from a typed SMILES (it is followed by the rows of that formula).",
   "pal.res.jump": "Group title in Search for the rows that jump to an m/z or a retention time.",
   "pal.res.xic": "Group title in Search for the rows that extract the ion of a name from the lists.",
   "pal.go.xictol": "Search row: extract the ion chromatogram of a typed m/z with a typed half-width window («xic 305.1234 5 ppm»); {mz} = the m/z, {tol} = the window with its unit.",
