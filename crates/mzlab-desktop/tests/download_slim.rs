@@ -100,11 +100,15 @@ fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
     lib.verify().unwrap();
     let (mz, it) = lib.peaks(3).unwrap();
     let q = Query::new(lib.rec(3).unwrap().prec, 1, &mz, &it).unwrap();
-    assert!(
-        !flash_scores(&lib, &q, FlashMode::Open, 0.02, &[0..lib.n_spectra()])
-            .unwrap()
-            .is_empty()
-    );
+    assert!(!flash_scores(
+        &lib,
+        &q,
+        FlashMode::Open,
+        0.02,
+        std::slice::from_ref(&(0..lib.n_spectra()))
+    )
+    .unwrap()
+    .is_empty());
 }
 
 /// A catalog whose `full` is not what the rebuild gives: nothing is installed.

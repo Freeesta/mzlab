@@ -52,7 +52,7 @@ fn a_slim_file_reads_but_does_not_search() {
     assert!(!mz.is_empty() && mz.len() == it.len());
     lib.meta(5).unwrap();
     let q = Query::new(lib.rec(5).unwrap().prec, 1, &mz, &it).unwrap();
-    let all = [0..lib.n_spectra()];
+    let all: Vec<_> = std::iter::once(0..lib.n_spectra()).collect();
     let e = flash_scores(&lib, &q, FlashMode::Open, 0.02, &all).unwrap_err();
     assert_eq!(e.key, "lib.err.noIndex");
 }
@@ -68,7 +68,7 @@ fn the_completed_file_answers_like_the_full_one() {
     assert!(b.is_indexed());
     b.verify().unwrap();
     assert_eq!(a.fingerprint(), b.fingerprint());
-    let all = [0..a.n_spectra()];
+    let all: Vec<_> = std::iter::once(0..a.n_spectra()).collect();
     for i in (0..a.n_spectra()).step_by(37) {
         let (mz, it) = a.peaks(i).unwrap();
         let q = Query::new(a.rec(i).unwrap().prec, 1, &mz, &it).unwrap();
@@ -148,8 +148,8 @@ fn match_files_completes_a_slim_file_in_a_copy() {
         .to_string()
     };
     let (a, b) = (
-        match_files(&[f.clone()], &request("x")).unwrap(),
-        match_files(&[s.clone()], &request("x")).unwrap(),
+        match_files(std::slice::from_ref(&f), &request("x")).unwrap(),
+        match_files(std::slice::from_ref(&s), &request("x")).unwrap(),
     );
     assert_eq!(a, b);
     assert!(
