@@ -99,19 +99,6 @@
     ],
     "seen": 1797356769
   },
-  "UI-AVERAGE-EMPTY": {
-    "branch": "codex/ui-average-empty",
-    "created": 1797356921,
-    "expires": 1797385721,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/picchi.js",
-      "tests_e2e/e2e_panel_mixed_average.py"
-    ],
-    "seen": 1797356921
-  },
   "UI-FIGURE-RACE": {
     "branch": "codex/ui-figure-race",
     "checkout": "11c3303fda8b437093119038cf0aafba",
