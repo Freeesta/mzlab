@@ -203,6 +203,26 @@
     ],
     "seen": 1797343376
   },
+  "UI-E-VERIFY": {
+    "branch": "codex/ui-e-verify",
+    "created": 1797345436,
+    "expires": 1797359836,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/nb-pendiente.js",
+      "mzlab/web/reset.js",
+      "mzlab/web/spectrum-list.js",
+      "mzlab/web/tabella-picchi.js",
+      "tests/settings_kept.json",
+      "tests_e2e/e2e_panel_views.py",
+      "tests_e2e/e2e_reset.py",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tests_e2e/e2e_taccuino_flush.py"
+    ],
+    "seen": 1797345436
+  },
   "UI-FIGURE-LEGEND": {
     "branch": "codex/ui-figure-legend",
     "checkout": "5aad6f3165bb4157961f381bdc5ed628",
