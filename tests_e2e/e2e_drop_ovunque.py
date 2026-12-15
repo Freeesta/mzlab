@@ -27,6 +27,17 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1300, "height": 900})
         pg.wait_for_selector("#drop", timeout=60000)
         wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function'")
+        def layout():
+            # Open folder sits inside the drop surface (no row above), stays a sibling of #drop, and both are reachable by keyboard.
+            for w, h in ((1280, 800), (1024, 768), (768, 1024)):
+                pg.set_viewport_size({"width": w, "height": h})
+                g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
+                    return { inside: b.top >= d.top && b.bottom <= d.bottom && b.left >= d.left && b.right <= d.right, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth, above: b.bottom <= d.top } }""")
+                assert g["inside"] and not g["nested"] and not g["over"] and not g["above"], (w, g)
+            pg.set_viewport_size({"width": 1300, "height": 900})
+            pg.focus("#drop"); pg.keyboard.press("Tab")
+            assert pg.evaluate("document.activeElement.id") == "cartpick"
+        step("Open folder is inside the drop area, not nested, no row above, keyboard order drop then folder", layout)
         def cold():
             # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
             pg.evaluate("setView('draw')")
