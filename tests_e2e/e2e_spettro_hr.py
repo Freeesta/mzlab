@@ -43,7 +43,7 @@ try:
             hrs = pg.evaluate("document.querySelectorAll('#ctx hr').length")
             labs = [i[0] for i in items]; print(labs)
             assert "Copy value" in labs, labs          # the copy of the value works in high resolution too
-            first = [i for i in items if not i[0].startswith(("m/z", "Reset", "Copy value"))]
+            first = [i for i in items if not i[0].startswith(("m/z", "Reset", "Copy value", "Search libraries"))]
             assert first[0][0].startswith("Open MS² scan") and first[0][1], first[:2]
             assert "ormula" in first[1][0], first[:3]
             # the item reads «Options…» (disp.menu); the long wording lives in its aria-label (disp.menu.aria)
