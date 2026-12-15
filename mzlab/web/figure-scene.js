@@ -1,5 +1,5 @@
-// Experimental geometry only. The transparent centroid layer excludes axes,
-// captions and text halos. It cannot replace a complete figure or the PNG path.
+// Capture a single absolute-intensity MS1 spectrum for SVG. Add the numeric
+// frame and requested captions separately from the transparent centroid layer.
 // Externally tagged variants follow mzlab-core/src/figure_scene.rs.
 const MAX_PRIMITIVES = 4096;
 function rgb(/** @type {string} */ hex) {
@@ -68,4 +68,88 @@ export function captureCentroidLayer(p) {
     primitives.push(Object.freeze({Label:Object.freeze(label)}));
   }
   return Object.freeze({width, height, background:null, primitives:Object.freeze(primitives)});
+}
+
+// Replay only the shared numeric frame on a detached context. The captured
+// y ticks and live renderer supply exactly the same numbers and collision rules.
+// The Rust scene has horizontal labels, so move the y title above the plot.
+/** @param {Bag} p */
+export function captureSpectrum(p) {
+  try {
+    const layer = captureCentroidLayer(p);
+    if (!layer) return null;
+    const a = p._a, { W, H, x0, x1, yticks, figurePaint } = a;
+    const s = p.cv.getContext("2d").getTransform().a, z = fz();
+    const g = document.createElement("canvas").getContext("2d");
+    if (!g || !Array.isArray(yticks) || !yticks.length || yticks.length > 1024 ||
+        !(z > 0 && Math.abs(figurePaint.size - 12*z) <= 0.051) ||
+        x1 - x0 < 1e-6 || x0 < -10 || x1 > 1e9) return null;
+    g.fillStyle = ecss("--ink");
+    if (g.fillStyle !== figurePaint.ink) return null;
+    const ink = rgb(figurePaint.ink), extra = Math.ceil(figurePaint.size * s * 2);
+    const height = layer.height + extra;
+    if (!ink || height > 16384 || layer.width * height > 16777216) return null;
+    /** @type {Bag[]} */ const primitives = [];
+    /** @type {number[][]} */ let points = [];
+    g.beginPath = () => { points = []; };
+    g.moveTo = g.lineTo = (x, y) => { points.push([x*s, y*s]); };
+    g.stroke = () => { primitives.push({Polyline: { points, width:g.lineWidth*s, color:rgb(String(g.strokeStyle)) }}); };
+    g.fillText = (text, x, y) => {
+      const w = g.measureText(text).width;
+      const left = x - (g.textAlign === "center" ? w/2 : w);
+      if (left < 0 || left + w > W || y < 0 || y > H) throw new RangeError();
+      primitives.push({Label:{at:[left*s, y*s], text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
+    };
+    const n = Math.max(10, Math.round((W - M.l - M.r) / (48*z)));
+    const ticks = nice(x0, x1, n).map((/** @type {number} */ x) => [a.X(x), +x.toFixed(2)]);
+    frame(g, W, H, ticks, yticks.map((/** @type {number} */ y) => [a.Y(y), fmt(y)]));
+    g.fillStyle = figurePaint.ink; g.textAlign = "center";
+    g.fillText("m/z", (M.l + W - M.r) / 2, H - 6*z);
+    if (primitives.length + layer.primitives.length + 1 > MAX_PRIMITIVES ||
+        primitives.some(item => !(item.Label || item.Polyline).color)) return null;
+    const title = {at:[M.l*s, extra*0.7], text:I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
+    if (title.at[0] + g.measureText(title.text).width*s > layer.width) return null;
+    return { width:layer.width, height, extra, title, primitives:[...primitives, ...layer.primitives] };
+  } catch { return null; } // A declined vector scene must never prevent the PNG preview.
+}
+
+/** Translate the frozen geometry without reading panel state during editing.
+ * @param {NonNullable<ReturnType<typeof captureSpectrum>>} source
+ * @param {{scale:number, top:number, lines:string[], pad:number, step:number, font:number, paper:string, transparent:boolean}} layout */
+export function svgScene(source, { scale, top, lines, pad, step, font, paper, transparent }) {
+  const {title, extra} = source, width = scale*source.width, height = scale*(source.height + top);
+  if (width > 16384 || height > 16384 || width * height > 16777216 ||
+      source.primitives.length + lines.length + 1 > MAX_PRIMITIVES) throw new RangeError();
+  const background = transparent ? null : rgb(paper.trim());
+  if (!transparent && !background) throw new RangeError();
+  const primitives = source.primitives.map((/** @type {Bag} */ item) => {
+    const { Label, Polyline } = item;
+    const move = (/** @type {number[]} */ at) => [at[0]*scale, (at[1] + top + extra)*scale];
+    return Label ? {Label:{...Label, at:move(Label.at), size:Label.size*scale}}
+      : {Polyline:{...Polyline, points:Polyline.points.map(move), width:Polyline.width*scale}};
+  });
+  primitives.push({Label:{...title, at:[title.at[0]*scale, (top+title.at[1])*scale], size:title.size*scale}});
+  lines.forEach((text, i) => {
+    if (text.trim()) primitives.push({Label:{at:[pad*scale, (pad+step*(i+0.5)+font*0.35)*scale], size:font*scale, color:title.color, text}});
+  });
+  return {width, height, background, primitives};
+}
+
+// This module doubles as the dialog's short-lived encoding worker. Never send
+// canvas pixels, live traces or unselected identifiers across the boundary.
+if (typeof document === "undefined" && typeof self !== "undefined") {
+  const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "rotte"));
+  self.onmessage = async ({data}) => {
+    try {
+      const mod = await ready;
+      /** @type {BlobPart[]} */ const chunks = [];
+      let written = 0;
+      const total = mod.figure_svg(data, (/** @type {number} */ offset, /** @type {Uint8Array} */ bytes) => {
+        if (!(bytes.buffer instanceof ArrayBuffer) || offset !== written || written + bytes.length > 8388608) throw new RangeError();
+        chunks.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)); written += bytes.length;
+      });
+      if (!written || written !== total) throw new Error();
+      self.postMessage(new Blob(chunks, {type:"image/svg+xml"}));
+    } catch { self.postMessage(null); }
+  };
 }

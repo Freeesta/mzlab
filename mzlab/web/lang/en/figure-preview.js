@@ -1,5 +1,11 @@
 I18N.add("en", {
   "figure.title": "Export figure",
+  "figure.format": "Format",
+  "figure.saveSvg": "Save SVG",
+  "figure.svgPreview": "SVG preview",
+  "figure.svgLoading": "Preparing SVG…",
+  "figure.svgError": "SVG unavailable. Try again or choose PNG.",
+  "figure.svgSize": "{w} × {h} px · Horizontal intensity title · No label halos",
   "figure.preview": "PNG preview",
   "figure.advanced": "Advanced",
   "figure.scale": "Scale",
