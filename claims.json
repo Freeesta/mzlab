@@ -114,6 +114,20 @@
     ],
     "seen": 1797356957
   },
+  "UI-FIGURE-CHROM": {
+    "branch": "codex/ui-figure-chrom",
+    "created": 1797357075,
+    "expires": 1797385875,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/figure-chrom.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_figure_chrom.py"
+    ],
+    "seen": 1797357075
+  },
   "UI-FIGURE-RACE": {
     "branch": "codex/ui-figure-race",
     "checkout": "11c3303fda8b437093119038cf0aafba",
