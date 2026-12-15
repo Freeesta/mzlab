@@ -14,6 +14,15 @@ pub fn text_cell(s: &str) -> Cow<'_, str> {
     }
 }
 
+/// Like `text_cell` for a cell that was already turned into text: a plain number (`-0.5`, `+3`) or a lone sign (`+`, `-`, a polarity) stays as it is, any other text is guarded.
+pub fn safe_cell(s: &str) -> Cow<'_, str> {
+    if s.starts_with(TRIGGERS) && (matches!(s, "+" | "-") || s.trim().parse::<f64>().is_ok()) {
+        Cow::Borrowed(s)
+    } else {
+        text_cell(s)
+    }
+}
+
 /// Undoes `text_cell`: takes off the `'` only when it stands before a trigger character (a name that really starts with `'` stays).
 pub fn strip_guard(s: &str) -> &str {
     match s.strip_prefix('\'') {

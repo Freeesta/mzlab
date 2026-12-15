@@ -74,10 +74,10 @@ impl Design {
 /// The sample files of a condition.
 fn samples<'a>(cs: &'a [Sample], name: &'a str) -> impl Iterator<Item = &'a Sample> {
     cs.iter()
-        .filter(move |c| c.role() == "sample" && c.series == name)
+        .filter(move |c| c.role() == "sample" && c.series == name && !c.reinjection)
 }
 
-/// The fewest files over the time points of a condition (an unknown time is a point of its own).
+/// The fewest samples over the time points of a condition (a re-injection is not a replicate; an unknown time is a point of its own).
 fn replicates(cs: &[Sample], name: &str) -> u32 {
     let times: Vec<Option<f64>> = samples(cs, name).map(|c| c.time_min).collect();
     times

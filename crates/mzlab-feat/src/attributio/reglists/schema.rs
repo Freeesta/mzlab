@@ -105,6 +105,7 @@ pub fn normalise(rows: &[ListRow]) -> Vec<ListRow> {
 }
 
 fn csv_cell(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

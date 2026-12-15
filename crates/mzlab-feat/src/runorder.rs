@@ -105,6 +105,8 @@ fn sample_of(c: &samples::Sample) -> Sample {
         order: c.order,
         istd: c.istd,
         note: c.note.clone(),
+        reinjection: c.reinjection,
+        sample_id: c.sample_id.clone(),
     }
 }
 

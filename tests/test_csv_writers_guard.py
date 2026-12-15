@@ -1,34 +1,12 @@
 """Every Rust CSV/TSV writer guards its text cells against spreadsheet formulas (crates/mzlab-core/src/csv_safe.rs, issue #4920).
-A source file that doubles quotes (a CSV writer) must use `csv_safe`; PENDING lists the writers not yet routed through it. The list only shrinks:
+A source file that doubles quotes (a CSV writer) must use `csv_safe`; PENDING lists the writers not yet routed through it (empty now), EXEMPT the ones that are not spreadsheet files:
 a new writer fails here, and a pending file that adopts the helper must leave the list."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PENDING = {
-    "crates/mzlab-cli/src/raw_scan_cmd.rs",
-    "crates/mzlab-cli/src/table_compare_cmd.rs",
-    "crates/mzlab-core/src/isofit_table.rs",
-    "crates/mzlab-core/src/manint.rs",
-    "crates/mzlab-core/src/molecules/csv.rs",
-    "crates/mzlab-core/src/samples/carryover.rs",
-    "crates/mzlab-core/src/specdeconv.rs",
-    "crates/mzlab-feat/src/attributio/export/cells.rs",
-    "crates/mzlab-feat/src/attributio/frame.rs",
-    "crates/mzlab-feat/src/attributio/reglists/schema.rs",
-    "crates/mzlab-feat/src/attributio/table.rs",
-    "crates/mzlab-feat/src/chem/moiety.rs",
-    "crates/mzlab-feat/src/flow_export_annot.rs",
-    "crates/mzlab-feat/src/hypo/biot.rs",
-    "crates/mzlab-feat/src/hypo/ecosar_io.rs",
-    "crates/mzlab-feat/src/lists/route.rs",
-    "crates/mzlab-feat/src/polarity_pair/report.rs",
-    "crates/mzlab-feat/src/quant_targets/text.rs",
-    "crates/mzlab-feat/src/transitions/route.rs",
-    "crates/mzlab-feat/src/transitions/table.rs",
-    "crates/mzlab-feat/src/transitions/text.rs",
-    "crates/mzlab-feat/src/uv_text.rs",
-    "crates/mzlab-ops/src/run/table/quant.rs",
-}
+PENDING = set()
+# Not a spreadsheet file: the one-row input that mzLab hands to the BioTransformer tool, where the compound name must stay as typed.
+EXEMPT = {"crates/mzlab-feat/src/hypo/biot.rs"}
 
 
 def quoting_files():
@@ -42,5 +20,5 @@ def quoting_files():
 
 def test_every_csv_writer_uses_the_formula_guard():
     unguarded = {f for f in quoting_files() if "csv_safe" not in (ROOT / f).read_text(encoding="utf-8")}
-    assert unguarded <= PENDING, sorted(unguarded - PENDING)
-    assert not (PENDING - unguarded), f"now guarded, remove from PENDING: {sorted(PENDING - unguarded)}"
+    assert unguarded <= PENDING | EXEMPT, sorted(unguarded - PENDING - EXEMPT)
+    assert not (PENDING - unguarded) and not (EXEMPT - unguarded), f"now guarded, remove from PENDING: {sorted(PENDING - unguarded)}"
