@@ -142,25 +142,35 @@ impl<R: ReadAt> Routes<R> {
         let mut levels: Vec<u8> = self.idx.sections.iter().map(|s| s.level).collect();
         crate::sortc::slice_ord(&mut levels);
         levels.dedup();
-        let mut points: Vec<(f64, f64)> = Vec::new();
+        // `withmz=1` on a base peak trace: the m/z of each point's base peak travels with it
+        let with_mz =
+            path == "/api/chrom" && q.some("withmz").is_some() && q.get("kind") == Some("bpc");
+        let mut points: Vec<(f64, f64, f64)> = Vec::new();
         for l in levels {
-            let (rt, y) = if path == "/api/xic" {
+            let (rt, y, mz) = if path == "/api/xic" {
                 let Some(mz) = q.num("mz")? else {
                     return Ok(None);
                 };
-                self.xic_raw(mz, q.num("tol")?.unwrap_or(0.35), l)?
+                let (rt, y) = self.xic_raw(mz, q.num("tol")?.unwrap_or(0.35), l)?;
+                (rt, y, Vec::new())
             } else {
                 let mut r = q.0.clone();
                 r.push(("level".into(), l.to_string()));
-                match self.chrom_raw(&Query(r))? {
+                match self.chrom_pairs(&Query(r), with_mz)? {
                     Some(t) => t,
                     None => return Ok(None),
                 }
             };
-            points.extend(rt.into_iter().zip(y));
+            let n = rt.len();
+            points.extend((0..n).map(|i| (rt[i], y[i], mz.get(i).copied().unwrap_or(f64::NAN))));
         }
         crate::sortc::slice_by(&mut points, |a, b| a.0.total_cmp(&b.0));
-        let (rt, y): (Vec<f64>, Vec<f64>) = points.into_iter().unzip();
+        let rt: Vec<f64> = points.iter().map(|p| p.0).collect();
+        let y: Vec<f64> = points.iter().map(|p| p.1).collect();
+        if with_mz {
+            let mz: Vec<f64> = points.iter().map(|p| p.2).collect();
+            return Ok(Some(crate::routes::chrom::trace_mz(&rt, &y, &mz)));
+        }
         Ok(Some(trace(&rt, &y)))
     }
 

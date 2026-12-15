@@ -91,6 +91,67 @@ pub(super) fn fingerprint(r: &[u8], f: &Shape) -> u64 {
     h
 }
 
+/// The length a record gives for itself: its head says the width of an intensity and the point count, so a record is followed by the next with no index (`gc` is the place of `kind` in a `.qgd`
+/// record, `None` for `Mass Raw Data`). `None` when the head is short or says a width no record has.
+fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
+    let (head, w, npk, mrm) = match gc {
+        Some(ko) => {
+            let kind = usize::from(u16_at(r, ko)?);
+            let mrm = kind >= 100;
+            (
+                32,
+                if mrm { kind - 100 } else { kind },
+                usize::from(u16_at(r, ko + 2)?),
+                mrm,
+            )
+        }
+        None => (
+            64,
+            usize::from(u16_at(r, 52)?),
+            usize::from(u16_at(r, 54)?),
+            false,
+        ),
+    };
+    let f = Shape {
+        head,
+        w,
+        npk,
+        mrm,
+        ev: 0,
+    };
+    ((1..=W_MAX).contains(&w) && r.len() >= head).then_some(head + npk * f.point())
+}
+
+/// Where the records start when `Spectrum Index` is lost (a copy cut short): walks the raw stream record by record, each as long as its head says, and stops at the first one that is not
+/// whole. Returns the start of every whole record (at most `n`) and the end of the last. For a `.qgd` the place of `kind` (20 or 24) is the one that walks further.
+pub(super) fn rebuild(raw: &[u8], gc: bool, n: usize) -> Vec<u64> {
+    let walk = |ko: Option<usize>| {
+        let (mut at, mut v) = (0usize, Vec::new());
+        while v.len() < n {
+            let Some(len) = raw.get(at..).and_then(|r| own_len(r, ko)) else {
+                break;
+            };
+            if at + len > raw.len() {
+                break;
+            }
+            v.push(at as u64);
+            at += len;
+        }
+        v.push(at as u64);
+        v
+    };
+    if gc {
+        let (a, b) = (walk(Some(20)), walk(Some(24)));
+        if b.len() > a.len() {
+            b
+        } else {
+            a
+        }
+    } else {
+        walk(None)
+    }
+}
+
 /// The offsets of `Spectrum Index`: `n` 32-bit values, or 2 bytes and `n` 64-bit values (newer `.qgd`).
 pub(super) fn offset(idx: &[u8], n: usize) -> Option<Vec<u64>> {
     if idx.len() == 4 * n {
@@ -130,5 +191,18 @@ mod tests {
         assert!(gc_shape(&r[..r.len() - 1], 20).is_none());
         assert_eq!(offset(&[1, 0, 0, 0, 5, 0, 0, 0], 2), Some(vec![1, 5]));
         assert_eq!(offset(&[0; 7], 2), None);
+        // the same two records walked with no index; a tail that is not whole ends the walk
+        let mut raw = r.clone();
+        raw.extend_from_slice(&r);
+        assert_eq!(
+            rebuild(&raw, true, 5),
+            vec![0, r.len() as u64, raw.len() as u64]
+        );
+        assert_eq!(
+            rebuild(&raw[..raw.len() - 1], true, 5),
+            vec![0, r.len() as u64]
+        );
+        assert_eq!(rebuild(&raw, true, 1), vec![0, r.len() as u64]);
+        assert_eq!(rebuild(&[0xFF; 100], true, 5), vec![0]);
     }
 }

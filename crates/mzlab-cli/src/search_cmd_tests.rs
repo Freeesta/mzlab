@@ -99,3 +99,20 @@ fn a_spectrum_file_adds_the_row_of_its_peak() {
     assert_ne!(out(&["305.1", "--spectrum", p]).code, 0);
     std::fs::remove_file(&f).ok();
 }
+
+#[test]
+fn named_files_answer_a_scan_jump_and_a_piece_of_a_name() {
+    let o = out(&[
+        "scan 5 in b02",
+        "--set",
+        "scans=1",
+        "--file",
+        "A01.mzML",
+        "--file",
+        "B02.mzML",
+    ]);
+    let s = String::from_utf8(o.stdout).unwrap();
+    assert!(s.contains("go_scan") && s.contains("\"k\":1"), "{s}");
+    let o = out(&["a01", "--file", "A01.mzML", "--file", "B02.mzML"]);
+    assert!(String::from_utf8(o.stdout).unwrap().contains("file_pick"));
+}
