@@ -64,6 +64,16 @@
                 "channels": {
                   "$ref": "channels/1"
                 },
+                "partial": {
+                  "type": "object",
+                  "description": "Only when the sample was read in part (a cut file): the items the file declares, the ones read and the catalogue key of the cause. The command then exits 3.",
+                  "required": ["declared", "read", "cause"],
+                  "properties": {
+                    "declared": { "type": "integer" },
+                    "read": { "type": "integer" },
+                    "cause": { "type": "string" }
+                  }
+                },
                 "kind": {
                   "type": "object",
                   "required": [

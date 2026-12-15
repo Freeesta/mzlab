@@ -170,7 +170,9 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
         }
     };
     add(
-        e.name.starts_with("flow ") || crate::contract::VERDICT.contains(&e.name),
+        e.name.starts_with("flow ")
+            || crate::contract::VERDICT.contains(&e.name)
+            || crate::partial_read::PARTIAL.contains(&e.name),
         exit::INTEGRITY,
     );
     add(reads, exit::INPUT);
@@ -421,7 +423,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("flag_help", shared)
             .put("flag_type", types_json)
             .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; enums in synopsis; args: required paths unless optional (... rest); stdin: NAME|-; bare flags in synopsis"))
-            .put("exit_codes_note", text("digits; default 012 +3 flow or VERDICT +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
+            .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
             .put("stdout_note", text("default json (text with json_flag); absent: no schema; string: schema if /, else format"));
     }

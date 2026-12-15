@@ -45,7 +45,7 @@ mzlab-cli file info FILE... [--sample LIST] [--out PATH]
 
 Output: JSON, schema `file_info/1`.
 
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
 
 See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file method`](#file-method).
 
