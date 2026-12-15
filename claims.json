@@ -64,6 +64,7 @@
   },
   "SAMPLE-ROLE-FIX": {
     "branch": "claude/sample-role-review-ui",
+    "checkout": "29279d5a11d34361943f802ed4f2dccf",
     "created": 1797370389,
     "expires": 1797381189,
     "lease": 10800,
