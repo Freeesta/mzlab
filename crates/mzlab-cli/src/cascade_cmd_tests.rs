@@ -93,3 +93,59 @@ fn cached_cascade_keeps_the_count_mismatch_and_usable_scans() {
     let doc = mzlab_core::json::parse(&hit.stdout).unwrap();
     assert!(!doc.get("channels").unwrap().arr().is_empty());
 }
+
+#[test]
+fn the_figure_is_an_svg_with_a_one_line_answer_and_png_needs_its_feature() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_cascade_fig_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = run_file(&dir);
+    let svg = dir.join("c.svg");
+    let o = call(&[
+        "trace",
+        "cascade",
+        &f,
+        "--set",
+        "n=3",
+        "--figure",
+        &svg.to_string_lossy(),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let a = mzlab_core::json::parse(&o.stdout).unwrap();
+    let text = std::fs::read_to_string(&svg).unwrap();
+    assert_eq!(a.get("format").unwrap().str(), Some("svg"));
+    assert_eq!(a.get("bytes").unwrap().f64(), Some(text.len() as f64));
+    assert!(text.contains("Retention time (min)"));
+    // two runs, the same bytes; a figure and an --out are two outputs
+    let again = dir.join("d.svg");
+    assert_eq!(
+        call(&[
+            "trace",
+            "cascade",
+            &f,
+            "--set",
+            "n=3",
+            "--figure",
+            &again.to_string_lossy()
+        ])
+        .code,
+        0
+    );
+    assert_eq!(std::fs::read(&again).unwrap(), text.as_bytes());
+    assert_eq!(
+        call(&["trace", "cascade", &f, "--figure", "a.svg", "--out", "b.json"]).code,
+        2
+    );
+    #[cfg(not(feature = "png"))]
+    assert_ne!(
+        call(&[
+            "trace",
+            "cascade",
+            &f,
+            "--figure",
+            &dir.join("c.png").to_string_lossy()
+        ])
+        .code,
+        0
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -105,7 +105,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Trace per strong m/z.
 
 ```
-mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]
+mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -116,6 +116,7 @@ mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
+| `--figure` | path | SVG file |
 | `--out` | path | output file |
 
 Output: JSON.
