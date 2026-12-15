@@ -42,12 +42,12 @@ const labelOf = (/** @type {number} */ loss, /** @type {boolean} */ hr) => { con
 
 /** Where the loss labels go: above the m/z of each matched peak, one row up for as long as the label would touch another label (the m/z of any peak or a loss label
  * already placed). The mirror leaves 36 px of room above the tallest peak when `loss` is set. Coordinates are those of the mirror; the SVG adds its caption offset. */
-function labelsAt(/** @type {any} */ m) {
+function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6) {
   const dec = m.r.prec > 0 && m.q.hr ? 4 : 2, hr = !!m.q.hr;
   const boxes = /** @type {{ x: number, y: number, w: number }[]} */ ([]);
   m.q.mz.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (m.q.it[i] > 0.08) boxes.push({ x: m.X(v), y: m.mid - m.q.it[i] * m.half - 4, w: v.toFixed(dec).length * 6.5 }); });
   return lossesOf(m).map(({ i, loss }) => {
-    const x = m.X(m.q.mz[i]), w = labelOf(loss, hr).length * 6; let y = m.mid - m.q.it[i] * m.half - 17;
+    const x = m.X(m.q.mz[i]), w = width(labelOf(loss, hr)); let y = m.mid - m.q.it[i] * m.half - 17;
     while (y > 12 && boxes.some(b => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - y) < 12)) y -= 12;
     boxes.push({ x, y, w });
     return { x, y, loss };
@@ -59,9 +59,10 @@ function labelsAt(/** @type {any} */ m) {
 export function retryFormulas() { FAILED.clear(); }
 
 export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => void} */ again) {
-  const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"), rows = labelsAt(m); if (!g || !rows.length) return;
-  const hr = !!m.q.hr; cv.dataset.loss = JSON.stringify(rows.map(r => labelOf(r.loss, hr)));
-  g.save(); g.font = typeof fpx === "function" ? fpx(11) : "11px system-ui"; g.fillStyle = getComputedStyle(cv).getPropertyValue("--ink") || "#222"; g.textAlign = "center";
+  const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"); if (!g) return;
+  g.save(); g.font = typeof fpx === "function" ? fpx(11) : "11px system-ui";
+  const rows = labelsAt(m, s => g.measureText(s).width); if (!rows.length) { g.restore(); return; }
+  const hr = !!m.q.hr; cv.dataset.loss = JSON.stringify(rows.map(r => labelOf(r.loss, hr))); g.fillStyle = getComputedStyle(cv).getPropertyValue("--ink") || "#222"; g.textAlign = "center";
   for (const r of rows) g.fillText(labelOf(r.loss, hr), r.x, r.y);
   g.restore();
   if (!hr) return;
