@@ -120,7 +120,7 @@ fn xic_tol(q: &Req, mz: f64, v: f64, unit_word: &str, out: &mut Answer) -> bool 
         _ => (v, format!("{} Da", super::row::short(v))),
     };
     let w = fixed_w(da);
-    if !(w > 0.0 && w.is_finite()) {
+    if !(w > 0.0 && w.is_finite() && mz.is_finite()) {
         return false; // a window that rounds to nothing or overflows must not open the default one
     }
     let args = format!(
