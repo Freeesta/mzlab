@@ -72,3 +72,5 @@ Synthetic DDA `.raw` (`thermo_synthetic --scans 54000 --ms2 8 --dda`, 1.19 GB, 6
 | 4 (2 decoders) | 1.70 / 1.99 s | 3.69 / 3.94 s |
 
 2 and 3 threads (one decoder) were slower than serial: they are serial (`decoders_for`). The rest of the index (`build_after`: the spill read back, the sections) stays on one thread, about 2 s here. On this machine the thread of the rows (`add_row`, about 1 s) is the limit; an 8-core computer gets 6 decoders but the same row thread.
+
+Admission (INDEX-PAR-BUDGET): `examples/index_threads.rs` now goes through `mzidx_par::fit_readers` as the CLI and the desktop do (`--cap MB`, default the auto budget). Same file, `--threads 4`, one launch per cap: cap 700 and 900 MB admit 0 decoders (serial build, 2.52-2.62 s, peak 504-505 MB), 1100 and 1500 MB admit 2 (2.36-2.56 s, peak 494-534 MB); serial `--threads 1` 2.81 s, 505 MB. The `.mzidx` SHA-256 is the same in all six launches. The test `a_cap_too_small_for_the_decoders_falls_back_to_the_serial_build_with_the_same_bytes` (`tests/mzidx_par.rs`) holds the fallback on every PR.

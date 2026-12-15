@@ -49,8 +49,8 @@ def work(tmp_path_factory):
     r = np.random.default_rng(7)
     for t, n in zip(TIMES, NAMES, strict=True):
         d.full_scan(w / n, float(t), r)
-    for p in ("mzlab-rawxic-wasm", "mzlab-rawprofile-wasm", "mzlab-rawiso-wasm"):
-        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", p)))
+    for pkg in ("mzlab-rawxic-wasm", "mzlab-rawprofile-wasm", "mzlab-rawiso-wasm"):
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", pkg)))
     build("-p", "mzlab-cli")
     (w / "samples.json").write_text(cli("sample", "table", *[str(w / n) for n in NAMES]).stdout, encoding="utf-8")
     (w / "run.js").write_text(NODE, encoding="utf-8")

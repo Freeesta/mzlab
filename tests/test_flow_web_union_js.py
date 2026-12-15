@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("node") and not os.environ.get("GITHUB_ACTIONS"), reason="node not available")
 
 
-def page(answer):
-    p = subprocess.run(["node", str(ROOT / "tests" / "flow_web_union_node.js"), str(ROOT), json.dumps(answer)], capture_output=True, encoding="utf-8", cwd=ROOT)
+def page(answer, *extra):
+    p = subprocess.run(["node", str(ROOT / "tests" / "flow_web_union_node.js"), str(ROOT), json.dumps(answer), *extra], capture_output=True, encoding="utf-8", cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return json.loads(p.stdout)
 
@@ -38,6 +38,12 @@ def test_the_page_sends_the_csv_of_each_table_to_the_join_and_keeps_both_outputs
     assert got["files"]["u"]["text"] == "id,mz\nU0001,1\n" and got["files"]["u"]["name"] == "u.csv"
     assert got["files"]["u.union"]["text"] == doc and got["files"]["u.union"]["name"] == "u.union.json"
     assert got["remembered"] == ["sha:spec\nka\nkb", "sha:spec\nka\nkb-union"]
+
+
+def test_the_cache_key_of_a_target_list_names_the_list_as_well_as_its_text():
+    doc = json.dumps({"schema": "union/1", "csv": "id,mz\nU0001,1\n"})
+    first, second = page({"info": doc}, "marked.csv")["remembered"][0], page({"info": doc}, "other.csv")["remembered"][0]
+    assert first == "sha:spec\nka\nsha:marked.csv\nid,mz,rt\nM1,100,1\n" and second != first      # the same text under another name is another input
 
 
 def test_an_error_of_the_engine_reaches_the_page_as_its_key():

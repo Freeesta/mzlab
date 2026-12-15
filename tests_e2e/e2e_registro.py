@@ -18,6 +18,7 @@ FAKE = """(() => {
     {id: 'status:Ion Source/Spray Voltage (kV)', group: 'Ion Source', name: 'Spray Voltage', unit: 'kV', n: 40, min: 3.4, max: 3.6},
     {id: 'status:Ion Source/Sheath Gas (arb)', group: 'Ion Source', name: 'Sheath Gas', unit: 'arb', n: 40, min: 10, max: 12},
     {id: 'status:Vacuum/Fore Pressure (mbar)', group: 'Vacuum', name: 'Fore Pressure', unit: 'mbar', n: 40, min: 1.2, max: 1.4},
+    {id: 'status:Temperatures/Ambient Temperature (°C)', group: 'Temperatures', name: 'Ambient Temperature', unit: '°C', n: 40, min: 20, max: 24},
     {id: 'trailer:Ion Injection Time (ms)', group: '', name: 'Ion Injection Time', unit: 'ms', n: 100, min: 1, max: 50}];
   const json = o => new Response(JSON.stringify(o), {status: 200, headers: {'Content-Type': 'application/json'}});
   window.fetch = async (u, o) => {
@@ -53,11 +54,27 @@ try:
             pg.wait_for_function(f"!!{TIC}.el.querySelector('.can-row[data-kind=reg]')")
             t = pg.evaluate(f"{TIC}.el.querySelector('.can-row[data-kind=reg]').getAttribute('aria-label')"); assert t == "Instrument status log", t
         step("the selector offers «Instrument status log» when a file has series", option)
+        def temperature_rows():
+            # a temperature of the status log is a row of its own under Instrument, chosen by its unit; the detail says where it comes from
+            pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';ctl(p)}})()"); pg.click(".pnl.chrom [data-o=kind]")
+            wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]')")
+            row = pg.evaluate("(r => [r.getAttribute('aria-label'), r.getAttribute('aria-description'), r.closest('[role=group]').getAttribute('aria-label')])(document.querySelector('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]'))")
+            assert row == ["Ambient Temperature", "Status log · Temperatures · °C", "Instrument"], row
+            n = pg.evaluate("document.querySelectorAll('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]').length"); assert n == 1, n
+            pg.click(".can-pop:not([hidden]) .can-row[data-kind^='reg:']"); ready(pg); frames(pg, 6)
+            assert pg.evaluate(f"[{TIC}.kind, {TIC}.reg]") == ["reg", "status:Temperatures/Ambient Temperature (°C)"]
+            assert pg.evaluate(f"{TIC}.el.querySelector('[data-o=kind] .can-bt').textContent") == "Ambient Temperature"
+            pg.click(".pnl.chrom [data-o=kind]"); wait_for_js(pg, "document.querySelector('.can-pop:not([hidden])')")
+            sel = pg.evaluate("[...document.querySelectorAll('.can-pop:not([hidden]) .can-row[aria-selected=true]')].map(r => r.dataset.kind)")
+            assert sel == ["reg:status:Temperatures/Ambient Temperature (°C)"], sel
+            pg.keyboard.press("Escape")
+            pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';p.reg=undefined;ctl(p)}})()")      # the next steps start from the first series, as a file just opened
+        step("a status-log temperature is a row under Instrument and plots when chosen", temperature_rows)
         def pick():
             pick_kind(pg, "reg", TIC)
             pg.wait_for_function(f"!!{TIC}.el.querySelector('select[data-o=reg]')")
             g = pg.evaluate(f"[...{TIC}.el.querySelectorAll('select[data-o=reg] optgroup')].map(o=>[o.label,o.children.length])")
-            assert g == [["Ion Source", 2], ["Vacuum", 1], ["Per scan", 1]], g
+            assert g == [["Ion Source", 2], ["Vacuum", 1], ["Temperatures", 1], ["Per scan", 1]], g
             assert pg.evaluate(f"{TIC}.el.querySelector('select[data-o=reg]').getAttribute('aria-label')") == "Log channel"
         step("channels are grouped by section, «Per scan» for the trailer", pick)
         def search():
@@ -66,7 +83,7 @@ try:
             assert pg.evaluate(f"{TIC}.el.querySelector('select[data-o=reg]').selectedIndex") == -1
             assert pg.evaluate(f"{TIC}.reg") == "status:Ion Source/Spray Voltage (kV)"
             pg.evaluate(f"(() => {{const i={TIC}.el.querySelector('input[data-regq]'); i.value='';i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")
-            assert pg.evaluate(f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length") == 4
+            assert pg.evaluate(f"{TIC}.el.querySelectorAll('select[data-o=reg] option').length") == 5
         step("the search box filters the channels", search)
         def drawn():
             pg.evaluate(f"(() => {{const s={TIC}.el.querySelector('select[data-o=reg]'); s.value='status:Vacuum/Fore Pressure (mbar)'; s.dispatchEvent(new Event('change',{{bubbles:true}}))}})()")

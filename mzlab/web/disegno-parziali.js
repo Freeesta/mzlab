@@ -197,7 +197,14 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
   const at = (/** @type {number} */ i) => { const a = st.atoms.get(i); return { x: a.pp.x * sc, y: a.pp.y * sc }; };
   if (picked && !ps.some(p => keyOf(p.atoms) === picked)) picked = "";
   for (const p of ps) { const ids = p.atoms.filter(i => st.atoms.has(i)), b = drawBrackets(g, ids.map(at), { text: p.delta, pad: sc * 0.45, shape: p.shape, extent: drawnBox(K, svg, ids) }); if (b && keyOf(p.atoms) === picked) { b.setAttribute("stroke-width", "2.8"); b.classList.add("mz-scelta"); } }
-  for (const m of ms) variable(g, st, m, at, sc, undefined, ms);
+  const selected = new Set(K.editor.selection()?.atoms || []);
+  for (const m of ms) {
+    const group = variable(g, st, m, at, sc, undefined, ms);
+    // Highlight the drawn line only, never its candidate markers or the export.
+    if (selected.has(m.sub) && !m.ends.some(i => selected.has(i))) group?.querySelectorAll("line:not(.mz-halo)").forEach(line => {
+      line.setAttribute("stroke", "#0b57d0"); line.setAttribute("stroke-width", "2.8");
+    });
+  }
   if (ghost) { const q = ghost(); if (q) { const l = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line"); const a = { x: q.at.x * sc, y: q.at.y * sc }, c = { x: q.c.x * sc, y: q.c.y * sc };
     Object.entries({ x1: a.x, y1: a.y, x2: c.x, y2: c.y, stroke: "#0b57d0", "stroke-width": "2", "stroke-dasharray": "5 4", class: "mz-var-ghost" }).forEach(([k, v]) => l.setAttribute(k, String(v))); g.appendChild(l); } }
   const dr = drawnVariables(st, ms); hide = texts; sgIds = new Set(); st.sgroups.forEach((/** @type {any} */ sg, /** @type {number} */ id) => { if (sg.type === "DAT" && sg.data && sg.data.fieldName === KEY_M) sgIds.add(id); }); anchors = new Set(dr.map(m => m.bond)); shownAnchors = new Set(ms.filter(m => !dr.includes(m)).map(m => m.bond)); kRef = K; hideDat(svg);
@@ -246,7 +253,7 @@ function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Mu
   const labelled = a && (a.label !== "C" || deg <= 1 || a.charge || a.radical);       // a terminal C shows as «CH3»: the bond starts after its text
   const k = bondStroke(g);
   // every free position = no marks, as ChemDraw; only a subset of the ring gets a small circle on each candidate
-  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, halo: backdrop(g), pad: sc * 0.09, ...k });
+  return drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, halo: backdrop(g), pad: sc * 0.09, ...k });
 }
 
 /** the colour behind the drawing (the editor's canvas on screen, the white rectangle of an exported image): the first opaque background up the tree */
