@@ -53,23 +53,6 @@
     ],
     "seen": 1797374655
   },
-  "FIGURE-SVG": {
-    "branch": "codex/figure-vector-ui",
-    "checkout": "a654774094f148c9b2eb4a89fc90779e",
-    "created": 1797376185,
-    "expires": 1797404985,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_preview.py",
-      "tests_e2e/e2e_figure_scene.py"
-    ],
-    "seen": 1797376185
-  },
   "FILES-AT-500-B": {
     "branch": "claude/files-at-500-b",
     "checkout": "0866e6d2887146a8a5e33f8863c55608",
