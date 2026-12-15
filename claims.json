@@ -115,6 +115,20 @@
     ],
     "seen": 1797375928
   },
+  "LOAD-METHOD-GENERIC": {
+    "branch": "claude/load-method-generic",
+    "created": 1797378277,
+    "expires": 1797389077,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "mzlab/web/explore.js",
+      "tests_e2e/e2e_load_method.py",
+      "tools/skip_ammessi.txt"
+    ],
+    "seen": 1797378277
+  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
