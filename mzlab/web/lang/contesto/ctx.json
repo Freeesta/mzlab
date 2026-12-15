@@ -3,6 +3,7 @@
   "ctx.ask.sug.label": "Accessible label of the list of suggestions below the field; they are names from the contaminants list.",
   "ctx.ask.sug.n": "Announcement for screen readers; {n} = number of names proposed.",
   "ctx.libMs1.aria": "Accessible label of the MS1 peak menu entry that searches the libraries; {mz} = precursor m/z.",
+  "ctx.libMs1.title": "Subtitle of the library result window for an MS1 shortcut; {file} = file label, {rt} = RT in min, {scan} = scan id.",
   "ctx.libMs1.tip": "Tooltip of that entry; {rt} = retention time (min) of the MS2 scan used.",
   "ctx.libMs1.tipN": "Tooltip when several MS2 scans of the ion exist; {n} = how many, {rt} = RT (min) of the chosen one.",
   "ctx.libSearch": "Entry of the right-click menu on the MS2 spectrum.",
