@@ -98,14 +98,14 @@ try:
             assert nameless == 0, nameless
         step("the controls are at least 24 x 24 px and have a name", small)
 
-        def held():       # the unsaved form is in the shared quit registry (dirty-registry.js)
-            return pg.evaluate("import(new URL('dirty-registry.js', window.QTOOLS.ctx.base).href).then(m => m.dirtyIds())")
+        def held(on):     # wait until the unsaved form is (or is no longer) in the shared quit registry (dirty-registry.js)
+            lib.wait_for_js(pg, f"import(new URL('dirty-registry.js', window.QTOOLS.ctx.base).href).then(m => m.dirtyIds().includes('bench2b') === {str(on).lower()})")
 
         def needs_note():
             pg.fill("#bn-by", "rev"); pg.select_option("#bn-lvl", "2b")
             assert pg.is_disabled("#bn-save"), "Save must wait for the note"
             assert "motivation is required" in pg.inner_text("#bn-msg")
-            pg.wait_for_timeout(300); assert "bench2b" in held(), "a changed level holds the quit until Save"
+            held(True)       # a changed level holds the quit until Save
         step("a decision against the proposal's level has no Save without a note", needs_note)
 
         def saves():
@@ -122,7 +122,7 @@ try:
             assert (r["pol"], r["level"], r["decided_by"], r["justification"]) == ("POS", "2b", "rev", "diagnostic ions explained"), r
             assert r["evidence_checklist"] == "diagnostic_fragment|neutral_loss|alternatives_excluded" and r["evidence_type"] == "fragments", r
             assert len(rows) == 6, len(rows)
-            pg.wait_for_timeout(300); assert "bench2b" not in held(), "Save releases the quit guard"
+            held(False)      # Save releases the quit guard
         step("three boxes + a note + Save download feature_decisions.csv with the row and evidence_checklist", saves)
 
         def reruns():
