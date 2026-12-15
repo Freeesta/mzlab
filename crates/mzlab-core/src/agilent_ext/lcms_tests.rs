@@ -118,3 +118,45 @@ fn an_srm_trace_carries_the_polarity_of_its_visits_and_two_polarities_stay_apart
         ]
     );
 }
+
+#[test]
+fn a_qqq_profile_runs_on_the_measured_range_and_keeps_one_zero_beside_a_peak() {
+    // 11 points, the step stored with a cut mantissa; intensities 0 0 3 0 0 0 0 5 6 0 0
+    let mut raw = Vec::new();
+    raw.extend(100.0f32.to_le_bytes());
+    raw.extend(f32::from_bits(0.1f32.to_bits() & !0xff).to_le_bytes());
+    for y in [0i32, 0, 3, 0, 0, 0, 0, 5, 6, 0, 0] {
+        raw.extend(y.to_le_bytes());
+    }
+    let (x, y) = super::linear_points(&raw, 11, Some(101.0));
+    assert_eq!(y, [0.0, 3.0, 0.0, 0.0, 5.0, 6.0, 0.0]);
+    let at = |i: f64| f64::from((100.0 + i * 0.1) as f32);
+    assert_eq!(
+        x,
+        [
+            at(1.0),
+            at(2.0),
+            at(3.0),
+            at(6.0),
+            at(7.0),
+            at(8.0),
+            at(9.0)
+        ]
+    );
+    // no measured range: the stored step
+    let (x, _) = super::linear_points(&raw, 11, None);
+    assert!((x[0] - 100.0999).abs() < 1e-3);
+}
+
+#[test]
+fn a_qqq_centroid_block_is_pairs_of_f32_mz_and_i32_intensity() {
+    let mut raw = Vec::new();
+    for (mz, y) in [(609.25f32, 1630i32), (150.25, 7)] {
+        raw.extend(mz.to_le_bytes());
+        raw.extend(y.to_le_bytes());
+    }
+    assert_eq!(
+        super::pair_points(&raw, 2),
+        (vec![609.25, 150.25], vec![1630.0, 7.0])
+    );
+}

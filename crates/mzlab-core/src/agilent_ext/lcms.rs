@@ -117,6 +117,9 @@ impl AgilentD {
             return super::peak::read_points(peak, r);
         }
         let (x, y) = match r.format {
+            // a QqQ of the 2006 software: a profile as the first m/z, the step (f32) and `points` i32 intensities, or one (f32 m/z, i32 intensity) pair per point
+            2 if r.bytes as u64 == 8 + 4 * r.points as u64 => self.linear_profile(peak, r)?,
+            3 if r.bytes as u64 == r.points as u64 * 8 => self.pairs(peak, r)?,
             2 | 3 => {
                 if r.bytes as u64 != r.points as u64 * 12 {
                     return Err(bad(format!(
@@ -155,6 +158,21 @@ impl AgilentD {
             ord.iter().map(|&i| x[i]).collect(),
             ord.iter().map(|&i| y[i]).collect(),
         ))
+    }
+
+    /// A QqQ profile of `MSProfile.bin` (see `linear_points`).
+    fn linear_profile<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
+        let n = r.points as usize;
+        crate::budget::points_fit(n, PROFILE_POINT, crate::budget::TARGET_BYTES)?;
+        let raw = self.read_block(peak, r)?;
+        let max_x = self.extra_of_record(r, "MeasuredMassRangeMax");
+        Ok(linear_points(&raw, n, max_x))
+    }
+
+    /// A QqQ centroid block of `MSPeak.bin` with `points` pairs: m/z (`f32`) and intensity (`i32`).
+    fn pairs<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
+        let raw = self.read_block(peak, r)?;
+        Ok(pair_points(&raw, r.points as usize))
     }
 
     /// A profile block: `x0`, `dx` and `points` intensities (see the module comment); the flight time of point `i` is `x0 + i·dx`.
@@ -322,3 +340,54 @@ pub(crate) struct Srm {
 #[cfg(test)]
 #[path = "lcms_tests.rs"]
 mod tests;
+
+/// The points of a QqQ profile block of `8 + 4n` bytes: the first m/z and the step (`f32`), then `n` `i32` intensities. The step is stored with a cut mantissa
+/// (0.0999999 for 0.1), so the axis runs from the first m/z to the end of the measured mass range, as msconvert has it (the stored step when the record has none).
+/// Like msconvert, a run of zeros is cut down to the zero on each side of a non-zero point.
+pub(super) fn linear_points(raw: &[u8], n: usize, max_x: Option<f64>) -> (Vec<f64>, Vec<f64>) {
+    let f = |at: usize| f32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]);
+    let y: Vec<i32> = (0..n)
+        .map(|i| {
+            i32::from_le_bytes([
+                raw[8 + 4 * i],
+                raw[9 + 4 * i],
+                raw[10 + 4 * i],
+                raw[11 + 4 * i],
+            ])
+        })
+        .collect();
+    let x0 = f64::from(f(0));
+    let max_x = max_x.filter(|m| m.is_finite() && n > 1);
+    let dx = max_x.map_or(f64::from(f(4)), |m| (m - x0) / (n - 1) as f64);
+    let keep =
+        |i: usize| y[i] != 0 || (i > 0 && y[i - 1] != 0) || y.get(i + 1).is_some_and(|v| *v != 0);
+    let at: Vec<usize> = (0..n).filter(|&i| keep(i)).collect();
+    // the m/z of a point is single precision, as the instrument software states it
+    (
+        at.iter()
+            .map(|&i| f64::from((x0 + i as f64 * dx) as f32))
+            .collect(),
+        at.iter().map(|&i| f64::from(y[i])).collect(),
+    )
+}
+
+/// The points of a QqQ centroid block of `8n` bytes: `n` pairs of an `f32` m/z and an `i32` intensity.
+pub(super) fn pair_points(raw: &[u8], n: usize) -> (Vec<f64>, Vec<f64>) {
+    let x = (0..n).map(|i| {
+        f64::from(f32::from_le_bytes([
+            raw[8 * i],
+            raw[8 * i + 1],
+            raw[8 * i + 2],
+            raw[8 * i + 3],
+        ]))
+    });
+    let y = (0..n).map(|i| {
+        f64::from(i32::from_le_bytes([
+            raw[8 * i + 4],
+            raw[8 * i + 5],
+            raw[8 * i + 6],
+            raw[8 * i + 7],
+        ]))
+    });
+    (x.collect(), y.collect())
+}
