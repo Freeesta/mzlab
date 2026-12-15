@@ -76,6 +76,7 @@
   },
   "LIB-HUB": {
     "branch": "codex/lib-hub",
+    "checkout": "f778f58e3a9d4554a3dce89315382e2b",
     "created": 1797375364,
     "expires": 1797404164,
     "lease": 28800,
