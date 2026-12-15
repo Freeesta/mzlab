@@ -1,19 +1,4 @@
 {
-  "CI-MERGE-MAIN-SOURCE": {
-    "branch": "claude/ci-merge-main-source",
-    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
-    "created": 1797371070,
-    "expires": 1797385470,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/issue-workflow.md",
-      "tests/test_controlla_fondi.py",
-      "tools/controlla_fondi.py",
-      "tools/hook_pre_push.sh"
-    ],
-    "seen": 1797371070
-  },
   "DDA-FLAGS-CLARITY": {
     "branch": "claude/project-thread-fli9r4",
     "checkout": "c771735c74084388b2e1d8391bab3780",
