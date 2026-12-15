@@ -160,6 +160,20 @@
     ],
     "seen": 1797332842
   },
+  "SAMPLE-COLUMN-REMOVE": {
+    "branch": "claude/sample-column-remove",
+    "created": 1797341688,
+    "expires": 1797356088,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/columns-samples.js",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "tests_e2e/e2e_columns_samples.py"
+    ],
+    "seen": 1797341688
+  },
   "SCIFORM-BUDGET": {
     "branch": "claude/sci-form-budget-4808",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
