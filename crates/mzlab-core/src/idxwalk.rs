@@ -144,6 +144,24 @@ impl<R: ReadAt> Index<R> {
         Ok(out)
     }
 
+    /// `max_window` with the m/z of that highest peak (NaN where there is none). A tie keeps the first peak of the section, the lowest m/z.
+    pub fn max_window_mz(&mut self, si: usize, a: u64, b: u64) -> Result<(Vec<f64>, Vec<f64>)> {
+        let n = self.sections[si].n_scans;
+        let (mut out, mut at) = (vec![0.0; n], vec![f64::NAN; n]);
+        self.each_peak(si, a, b, |p, m, y| {
+            if p < n {
+                if y > out[p] {
+                    out[p] = y;
+                    at[p] = m;
+                } else if at[p].is_nan() {
+                    // a peak of zero or negative intensity names its m/z but never changes the intensity of the plain trace
+                    at[p] = m;
+                }
+            }
+        })?;
+        Ok((out, at))
+    }
+
     /// Highest intensity of the peaks `a..b` in every scan (0 where there are none).
     pub fn max_window(&mut self, si: usize, a: u64, b: u64) -> Result<Vec<f64>> {
         let n = self.sections[si].n_scans;
