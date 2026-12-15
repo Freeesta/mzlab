@@ -200,11 +200,16 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
     assert sha(wasm) == sha(cli), (fam, len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_a_zstd_mzml_is_read_by_the_module_zstd_with_the_values_of_the_file_and_the_module_aperti_asks_for_it(tools):
-    """The decoder lives in the module `zstd` only (lettori-worker.js loads it for such a file): the mzML it writes holds the values of the arrays, with no compression term,
+def test_a_zstd_mzml_is_read_by_aperti_with_the_module_zstd_with_the_values_of_the_file_and_alone_it_asks_for_it(tools):
+    """The decoder lives in the module `zstd` only, a few KB (lettori-worker.js loads it for such a file and `aperti` calls it): the mzML written holds the values of the arrays, with no compression term,
     and `aperti` stops on the same file with the mark that sends the page there. (The CLI refuses to convert an mzML, so the values of the file are the reference.)"""
     ds = mzml_zstd(tools["tmp"] / "run.mzML", n=3, pts=40)
-    wasm = da_wasm(tools, "zstd", ds).decode()
+    piano0 = tools["tmp"] / "piano_zstd.json"
+    out0 = tools["tmp"] / "wasm_zstd.mzML"
+    piano0.write_text(json.dumps({"members": [{"name": "run.mzML", "path": str(ds)}], "out": str(out0)}))
+    r0 = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, "aperti")), str(piano0), str(package(tools, "zstd"))])
+    assert r0.returncode == 0, r0.stderr[-800:]
+    wasm = out0.read_bytes().decode()
     assert "MS:1003780" not in wasm and wasm.count("<spectrum ") == 3 and "MS:1000574" in wasm
     raw = [zlib.decompress(base64.b64decode(t)) for t in re.findall(r"<binary>([^<]+)</binary>", wasm)]   # the writer packs the arrays with zlib, the types of the file kept
     arrays = [struct.unpack("<40d", r) for r in raw if len(r) == 320] + [struct.unpack("<40f", r) for r in raw if len(r) == 160]

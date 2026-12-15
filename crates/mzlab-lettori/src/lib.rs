@@ -17,6 +17,8 @@ pub mod pair;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;
 pub mod srm;
+#[cfg(any(feature = "aperti", feature = "zstd", feature = "tutte"))]
+pub mod zstd_hook;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
 

@@ -18,8 +18,8 @@ sciex = ["lettura", "mzlab-lettori/sciex"]
 waters = ["lettura", "mzlab-lettori/waters"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu"]
 bruker = ["lettura", "mzlab-lettori/bruker"]
-# `aperti` plus the zstd decoder: the module `zstd` of the page, loaded in place of `aperti` when an mzML has zstd arrays (lettori-worker.js)
-zstd = ["aperti", "mzlab-lettori/zstd"]
+# the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets an mzML with zstd arrays; `aperti` calls it through `globalThis.mzlabZstd`
+zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it
 lettura = []
 # the mzML validator alone: the module `valida` of the page (`mzlab-cli file validate` in a .wasm)

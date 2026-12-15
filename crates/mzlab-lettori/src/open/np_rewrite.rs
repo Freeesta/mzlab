@@ -182,22 +182,6 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
 
 /// An array compressed with plain zstd (MS:1003780) written again with no compression, its number type kept. The other zstd terms (byte shuffle, dictionary,
 /// Numpress behind zstd) have layouts this build does not read yet: `err.file.mzmlCompression` names the term, the array is never taken for plain bytes.
-#[cfg(not(feature = "zstd"))]
-fn zstd_block<'a>(
-    _b: &'a str,
-    _cv: &[(usize, usize, &str)],
-    acc: &str,
-    _expected: usize,
-    _limits: &Limits,
-) -> Result<Cow<'a, str>> {
-    // the build of the site without the decoder: the detail "zstd module" tells lettori-worker.js to load the module `zstd` and read the file again
-    if acc != "MS:1003780" {
-        return Err(Error::new("err.file.mzmlCompression").with("term", acc));
-    }
-    Err(Error::new("err.file.zstd").with("detail", "zstd module"))
-}
-
-#[cfg(feature = "zstd")]
 fn zstd_block<'a>(
     b: &'a str,
     cv: &[(usize, usize, &str)],
@@ -205,7 +189,6 @@ fn zstd_block<'a>(
     expected: usize,
     limits: &Limits,
 ) -> Result<Cow<'a, str>> {
-    use std::io::Read;
     if acc != "MS:1003780" {
         return Err(Error::new("err.file.mzmlCompression").with("term", acc));
     }
@@ -232,22 +215,12 @@ fn zstd_block<'a>(
         text.split_ascii_whitespace().collect::<String>(),
     )
     .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
-    let mut dec = ruzstd::decoding::StreamingDecoder::new(&packed[..])
-        .map_err(|e| Error::new("err.file.zstd").with("detail", e))?;
-    let mut raw = Vec::new();
-    (&mut dec)
-        .take(cap + 1)
-        .read_to_end(&mut raw)
-        .map_err(|e| Error::new("err.file.zstd").with("detail", e))?;
-    if raw.len() as u64 > cap {
-        return Err(Error::fixed_limit("zstd array", cap));
-    }
+    let raw = crate::zstd_hook::unpack(&packed, cap)?;
     let plain = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw);
     Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, &plain)))
 }
 
 /// `b` with the zstd term replaced by "no compression" and the text of `<binary>` (from `bin_a` to `bin_f`; both 0 for no `<binary>`) by `plain`.
-#[cfg(feature = "zstd")]
 fn swap_compression(
     b: &str,
     cv: &[(usize, usize, &str)],
