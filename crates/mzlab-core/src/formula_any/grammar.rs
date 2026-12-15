@@ -39,9 +39,14 @@ fn digits(s: &str) -> Option<(u64, &str)> {
 }
 
 /// A part of a hydrate: its count (1 when none) and the formula after it.
-fn part(p: &str) -> (u64, &str) {
+fn part(p: &str) -> Option<(u64, &str)> {
     let d = p.len() - p.trim_start_matches(|c: char| c.is_ascii_digit()).len();
-    (p[..d].parse::<u64>().unwrap_or(1), &p[d..])
+    let k = if d == 0 {
+        1
+    } else {
+        p[..d].parse::<u64>().ok()?
+    };
+    Some((k, &p[d..]))
 }
 
 /// Hydrates: «CuSO4·5H2O», «CuSO4.5H2O», «CuSO4*5H2O» as the sum of their parts, each part times its count. `None` when the text has no dot
@@ -51,16 +56,20 @@ pub(crate) fn hydrate(s: &str, known: &dyn Fn(&str) -> bool) -> Option<Result<Fo
     if !s.contains(dot) {
         return None;
     }
-    let parts: Vec<(u64, &str)> = s.split(dot).map(part).collect();
+    let parts: Vec<(u64, &str)> = s.split(dot).map(part).collect::<Option<_>>()?;
     if parts.iter().any(|p| p.1.is_empty()) {
         return None;
     }
     let mut out: Formula = Vec::new();
     for (k, rest) in parts {
         match crate::elements::parse_with(rest, known) {
-            Ok(sub) => sub
-                .into_iter()
-                .for_each(|(el, n)| crate::elements::add(&mut out, &el, n.saturating_mul(k))),
+            Ok(sub) => sub.into_iter().for_each(|(el, n)| {
+                let n = n.saturating_mul(k);
+                match out.iter_mut().find(|(e, _)| *e == el) {
+                    Some(x) => x.1 = x.1.saturating_add(n),
+                    None => out.push((el, n)),
+                }
+            }),
             Err(e) => return Some(Err(e)),
         }
     }
