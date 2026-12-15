@@ -1,5 +1,5 @@
 //! An mzML with plain-zstd arrays (MS:1003780) opens with the exact values of the file; the other zstd terms are refused by name (MZML-ZSTD).
-#![cfg(feature = "aperti")]
+#![cfg(all(feature = "aperti", feature = "zstd"))]
 
 mod common;
 
