@@ -163,7 +163,7 @@ KEY_LITERAL = re.compile(r"""["'`]([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)["'`]"""
 def used_keys(catalog_keys: set[str] = frozenset()) -> tuple[dict[str, set[str]], set[str]]:
     keys: dict[str, set[str]] = {}
     prefixes: set[str] = set()
-    extra = sorted((ROOT / "TP_Mine" / "js").glob("*.js")) + sorted((ROOT / "TP_Mine" / "files").glob("*.js")) + sorted((ROOT / "flow").rglob("*.js"))      # mzFinder shows its worker messages through the catalogs; the Flow files (the Pair view, the quant.targets card) read catalog keys of their own
+    extra = sorted((ROOT / "TP_Mine" / "js").glob("*.js")) + sorted((ROOT / "TP_Mine" / "files").glob("*.js")) + sorted((ROOT / "flow").rglob("*.js")) + sorted((ROOT / "crates" / "mzlab-desktop" / "shim").glob("*.js"))      # mzFinder shows its worker messages through the catalogs; the Flow files (the Pair view, the quant.targets card) read catalog keys of their own
     for p in [(sb := ROOT / "crates" / "mzlab-core" / "src") / "search_box.rs", *sorted((sb / "search_box").glob("*.rs"))]:   # search/1 answers with catalog keys the page draws: its literals count as used
         keys.update({k: keys.get(k, set()) | {p.relative_to(ROOT).as_posix()} for k in KEY_LITERAL.findall(p.read_text(encoding="utf-8")) if k in catalog_keys})
     for p in source_files((".js", ".html", ".py")) + extra:

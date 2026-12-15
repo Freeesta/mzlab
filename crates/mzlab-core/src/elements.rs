@@ -159,6 +159,9 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
     if s.is_empty() {
         return Err(Error::new("err.formula.empty"));
     }
+    if let Some(r) = crate::formula_any::grammar::hydrate(&s, known) {
+        return r;
+    }
     let c: Vec<char> = s.chars().collect();
     let unreadable = || Error::new("err.formula.unreadable").with("formula", &s);
     let mut stack: Vec<Formula> = vec![vec![]];
@@ -179,6 +182,10 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                     .with("element", el)
                     .with("formula", &s));
             }
+            add(stack.last_mut().unwrap(), &el, n);
+        } else if ch == '['
+            && let Some((el, n)) = crate::formula_any::grammar::isotope_at(&c, &mut i)
+        {
             add(stack.last_mut().unwrap(), &el, n);
         } else if ch == '(' {
             stack.push(vec![]);
@@ -275,10 +282,16 @@ pub fn fmt(f: &Formula) -> String {
         .into_iter()
         .filter_map(|e| {
             get(e).filter(|n| *n != 0).map(|n| {
+                // an isotope is written in brackets so that the text reads back («[13C]6», not «13C6»)
+                let e = if e.starts_with(|c: char| c.is_ascii_digit()) {
+                    format!("[{e}]")
+                } else {
+                    e.to_string()
+                };
                 if n != 1 {
                     format!("{e}{n}")
                 } else {
-                    e.to_string()
+                    e
                 }
             })
         })
@@ -321,6 +334,10 @@ pub(crate) fn embedded_adduct(text: &str) -> (String, Option<&'static str>) {
 /// The m/z and the polarity of an ion written as text: a neutral formula with its adduct (`C8H10N4O2+H`, `C9H10Cl2N2O [M+Na]+`) or the formula of the ion with its charge sign (`C8H11N4O2+`, `C7H5O2-`).
 /// A formula with neither is refused (`err.formula.noIon`): the charge decides the mass of an electron.
 pub fn ion_text_mz(text: &str) -> Result<(f64, i8)> {
+    ion_text_mz_old(text).or_else(|e| crate::formula_any::grammar::ion_mz(text).unwrap_or(Err(e)))
+}
+
+fn ion_text_mz_old(text: &str) -> Result<(f64, i8)> {
     let (head, adduct) = embedded_adduct(text);
     if let Some(a) = adduct {
         let mz = ion_mz(mass(&parse_formula(&head)?), a).expect("an adduct of the table");
@@ -400,6 +417,17 @@ fn shifted_mz(text: &str, d: f64) -> Result<String> {
 
 /// `/api/formula`: neutral mass and ion m/z of every adduct, exact, at 1 decimal and nominal. With the adduct `none` the text is an ion: an adduct written in it (`+H`, `[M+H]+`) is the one used, otherwise the mass of the formula is the m/z.
 pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
+    let r = formula_mz_old(formula, adduct);
+    match (&r, adduct) {
+        (Err(_), Some(NO_ADDUCT)) => {
+            let (f, offset) = split_offset(formula)?;
+            crate::formula_any::grammar::formula_mz_json(&f, offset).unwrap_or(r)
+        }
+        _ => r,
+    }
+}
+
+fn formula_mz_old(formula: &str, adduct: Option<&str>) -> Result<String> {
     let (formula, offset) = split_offset(formula)?;
     let formula = formula.as_str();
     let numeric = !formula.is_empty()

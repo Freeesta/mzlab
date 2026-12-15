@@ -2,6 +2,16 @@
 # covers: mzlab/web/mappa.js, mzlab/web/arrange.js, mzlab/web/layout.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+
+
+def add_panel(pg, button, cmd):
+    """The Add buttons fold into the + menu when the full labels do not fit: use whichever is shown."""
+    if pg.is_visible("#np-add-panel"):
+        pg.click("#np-add-panel")
+        pg.click(f"#stmenu [data-cmd={cmd}]")
+    else:
+        pg.click("#" + button)
+
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -91,12 +101,12 @@ try:
             assert pg.evaluate("QADD.some(a=>a.n==='[M]-')")
         step("isotope pattern stays when the zoom changes; [M]- exists", iso)
         def map_views():
-            pg.click("#np-map"); wait_for_js(pg, "document.querySelectorAll('[data-o=view]').length > 0"); ready(pg)
+            add_panel(pg, "np-map", "map"); wait_for_js(pg, "document.querySelectorAll('[data-o=view]').length > 0"); ready(pg)
             v = pg.evaluate("[...document.querySelectorAll('[data-o=view]')].map(b=>b.dataset.v)"); assert v == ["3d"], v
         step("map: only 2D and 3D (no Sight, no Ridge)", map_views)
         def grips():
             pg.evaluate("(()=>{BARRA.setTab('file',{noFocus:true})})()")
-            pg.click("#np-spec"); wait_for_js(pg, "E.panels.filter(q=>q.full).length >= 2"); ready(pg)
+            add_panel(pg, "np-spec", "spec"); wait_for_js(pg, "E.panels.filter(q=>q.full).length >= 2"); ready(pg)
             ps = pg.evaluate("E.panels.filter(q=>q.full).map(q=>q.id)"); assert len(ps) >= 2, ps
             for w in (1100, 1440, 1920):
                 for fold in (False, True):

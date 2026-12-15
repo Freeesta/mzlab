@@ -245,3 +245,41 @@ fn the_count_tells_a_reading_from_none() {
     assert_eq!(super::route_counted(r#"{"text":"305.12"}"#).unwrap().1, 3);
     assert_eq!(super::route_counted(r#"{"text":"5/0"}"#).unwrap().1, 0);
 }
+
+#[test]
+fn hydrates_isotopes_charges_in_brackets_and_free_adducts_are_formula_readings() {
+    let mz = |t: &str| num(&first(t), "mz");
+    let f = |t: &str| {
+        first(t)
+            .get("formula")
+            .and_then(Value::str)
+            .unwrap_or("")
+            .to_string()
+    };
+    assert_eq!(f("CuSO4·5H2O"), "H10CuO9S");
+    assert_eq!(f("CuSO4*5H2O"), "H10CuO9S");
+    assert_eq!(f("[13C]6H12O6"), "H12[13C]6O6");
+    // 6 x 13C + 12 H + 6 O, minus the electron of the charge
+    assert!(
+        (mz("[C8H11N4O2]+") - 195.0877).abs() < 1e-3,
+        "{}",
+        mz("[C8H11N4O2]+")
+    );
+    assert!((mz("C9H8O4 [2M+Na]+") - 383.0737).abs() < 1e-3);
+    assert!(
+        (mz("C9H8O4[M+2H]2+") - 91.0284).abs() < 1e-3,
+        "{}",
+        mz("C9H8O4[M+2H]2+")
+    );
+    assert!((mz("C9H8O4 [M6C13+H]+") - 187.0696).abs() < 1e-3);
+    let r = first("C9H8O4 [M+3H]3+");
+    assert_eq!(r.get("adduct").and_then(Value::str), Some("[M+3H]3+"));
+    assert_eq!(r.get("polarity").and_then(Value::f64), Some(1.0));
+    assert_eq!(
+        first("[C7H5O2]-").get("polarity").and_then(Value::f64),
+        Some(-1.0)
+    );
+    // the old readings keep their kinds and values
+    assert!((mz("C8H11N4O2+") - 195.0877).abs() < 1e-3);
+    assert_eq!(kinds("C9H8O4 [M+H]+"), "formula");
+}

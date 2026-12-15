@@ -67,6 +67,8 @@ pub struct Scan {
     pub mob_unit: u8,
     /// The ion injection (fill) time of the scan in ms (column 23 of the row, `MS:1000927`), `NaN` when the file states none or the index is of version 3.
     pub fill: f32,
+    /// The time range of a combined spectrum: its end time minus `rt`, in minutes (column 24 of the row); 0 for a spectrum of one scan or an index older than version 5.
+    pub rt_span: f32,
 }
 
 /// The scan types as the row of the index names them: the first `SPECIAL` are not a plain full or product-ion scan (a part of their own); the
@@ -91,6 +93,11 @@ impl Scan {
     pub fn fill_ms(&self) -> Option<f64> {
         let f = f64::from(self.fill);
         (f > 0.0 && f.is_finite()).then_some(f)
+    }
+
+    /// The end time (minutes) of a combined spectrum (sum, median or mean of several scans), `None` for a spectrum of one scan.
+    pub fn rt_end(&self) -> Option<f64> {
+        (self.rt_span > 0.0 && self.rt_span.is_finite()).then(|| self.rt + f64::from(self.rt_span))
     }
 
     /// `PREC`, `NL`, `NG`, `EMC`, `TDF` or `ER`, `None` for an ordinary scan.
@@ -205,7 +212,7 @@ pub struct Index<R: ReadAt> {
     pub scans: std::sync::Arc<Vec<Scan>>,
     pub keys: Vec<(String, usize)>,
     pub sections: Vec<Section>,
-    /// The version of the header: 4 has the fill-time column (23) in its rows, 3 does not (`Scan::fill_ms` is then `None` for every scan).
+    /// The version of the header: 5 adds the end-time column (24) to the rows, 4 has the fill-time column (23), 3 does not (`Scan::fill_ms` is then `None` for every scan).
     pub version: u32,
     pub source: Value,
     pub run: Value,

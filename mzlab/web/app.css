@@ -756,11 +756,10 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 }
 #tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
-#tools>#g-add.adaptive button{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;padding-inline:5px;min-width:var(--target);white-space:nowrap}
+#tools>#g-add.adaptive button{display:inline-block;text-align:center;flex:none;padding-inline:5px;min-width:var(--target);white-space:nowrap}
 #tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
+#tools>#g-add .pl{display:inline-block;position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
 #tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
-#tools>#g-add.adaptive .brief span{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none}
-#tools>#g-add.adaptive svg{flex:none}
 @media(pointer:coarse){#tools>#g-add.adaptive{--target:44px}html:not(.phone) header #stbar{min-width:172px}}
 @container tools (width < 800px){
  #tools>#g-add.adaptive{flex-basis:0}
@@ -771,7 +770,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
  #tools:has(>#g-add.adaptive) #navfile{gap:1px}
  #tools:has(>#g-add.adaptive) #fsel{min-width:65px;max-width:76px}
  #tools:has(>#g-add.adaptive) #g-tools{gap:0}
- #tools>#g-add.adaptive~#g-tools button{padding-inline:3px}
+ #tools>#g-tools button{padding-inline:3px}
 }
 @container tools (width < 490px){
  #tools>#g-add.adaptive:not([hidden])~#np-method span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

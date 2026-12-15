@@ -83,3 +83,18 @@ fn failure_shows_error_until_focus() {
     s.step(&look(3000, 0, true), &mut f);
     assert_eq!(f.bars, vec![Bar::Indeterminate, Bar::Error, Bar::None]);
 }
+
+#[test]
+fn idle_failure_and_later_batches_keep_the_error_until_focus() {
+    let (mut s, mut f) = (Signal::default(), Fake::default());
+    let mut e = look(0, 0, false);
+    e.failed = true; // a conversion failed between two looks: no batch was seen
+    s.step(&e, &mut f);
+    s.step(&look(1000, 1, false), &mut f);
+    s.step(&look(2000, 0, false), &mut f); // a quiet batch does not clear it
+    s.step(&look(3000, 0, true), &mut f);
+    assert_eq!(
+        f.bars,
+        vec![Bar::Error, Bar::Indeterminate, Bar::Error, Bar::None]
+    );
+}

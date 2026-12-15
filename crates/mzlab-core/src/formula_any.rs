@@ -2,6 +2,8 @@
 //! formula, and the lenient element counts. A capitalised letter followed by a lowercase one is one element whenever the pair is in the nuclide table (`Fe`, `Co`, `Cu`, `Hg`);
 //! `CO`, `CH3OH`, `HCN` and `NO` (uppercase second letters) and lower-case spellings (`co` = C + O) read as before. The strict `parse_formula` keeps its reading.
 
+pub mod grammar;
+
 use crate::elements::{mass_of, nuclide, parse_with, Formula};
 use crate::error::Result;
 

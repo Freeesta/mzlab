@@ -4,10 +4,10 @@
 use super::{Row, Table};
 use crate::json::Out;
 
-/// Columns 21 (type), 22 (mobility `[value, unit]`) and 23 (fill time in ms) only for the scans that have one, so an index without any stays as it was:
-/// a column before the last one that is set is written as `null`.
+/// Columns 21 (type), 22 (mobility `[value, unit]`), 23 (fill time in ms) and 24 (end time of a combined spectrum, minutes) only for the scans that have one,
+/// so an index without any stays as it was: a column before the last one that is set is written as `null`.
 fn tail_columns(o: &mut Out, r: &Row) {
-    if r.kind.is_none() && r.mob.is_none() && r.fill.is_none() {
+    if r.kind.is_none() && r.mob.is_none() && r.fill.is_none() && r.rt_end.is_none() {
         return;
     }
     o.raw(",");
@@ -15,7 +15,7 @@ fn tail_columns(o: &mut Out, r: &Row) {
         Some(k) => o.str(k),
         None => o.raw("null"),
     };
-    if r.mob.is_none() && r.fill.is_none() {
+    if r.mob.is_none() && r.fill.is_none() && r.rt_end.is_none() {
         return;
     }
     match r.mob {
@@ -28,9 +28,19 @@ fn tail_columns(o: &mut Out, r: &Row) {
             o.raw(",null");
         }
     }
-    if let Some(f) = r.fill {
+    match r.fill {
         // the `f32` as its shortest text (12.5, not 12.5000000149): the reader parses it back to the same `f32`
-        o.raw(&format!(",{f:?}"));
+        Some(f) => {
+            o.raw(&format!(",{f:?}"));
+        }
+        None if r.rt_end.is_some() => {
+            o.raw(",null");
+        }
+        None => {}
+    }
+    if let Some(e) = r.rt_end {
+        o.raw(",");
+        py_float(o, e);
     }
 }
 

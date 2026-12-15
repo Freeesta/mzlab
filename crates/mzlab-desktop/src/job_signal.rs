@@ -61,7 +61,7 @@ pub struct Look<'a> {
 pub struct Signal {
     since: Option<u64>,
     cancelled: bool,
-    failed: bool,
+    error: bool,
     shown: Option<Bar>,
     last_set: Option<u64>,
 }
@@ -82,10 +82,14 @@ impl Signal {
     }
 
     pub fn step<S: Sink>(&mut self, l: &Look, sink: &mut S) {
+        // an error stays until the user looks at the window, across later batches; a failure that arrives while idle counts too
+        self.error |= l.failed;
+        if l.focused {
+            self.error = false;
+        }
         if l.jobs > 0 {
             self.since.get_or_insert(l.now_ms);
             self.cancelled |= l.cancelled;
-            self.failed |= l.failed;
             let bar = if l.known.is_empty() {
                 Bar::Indeterminate
             } else {
@@ -95,26 +99,19 @@ impl Signal {
             self.show(sink, bar, l.now_ms, false);
             return;
         }
+        let rest = if self.error { Bar::Error } else { Bar::None };
         if let Some(since) = self.since.take() {
-            let failed = self.failed || l.failed;
             let cancelled = self.cancelled || l.cancelled;
             let long = l.now_ms.saturating_sub(since) >= LONG_MS;
-            let bar = if failed && !l.focused {
-                Bar::Error
-            } else {
-                Bar::None
-            };
-            self.show(sink, bar, l.now_ms, true);
+            self.show(sink, rest, l.now_ms, true);
             if long && !l.focused && !cancelled {
                 sink.attention();
             }
             self.cancelled = false;
-            self.failed = false;
             return;
         }
-        // idle: an error mark goes away once the user looks at the window
-        if self.shown == Some(Bar::Error) && l.focused {
-            self.show(sink, Bar::None, l.now_ms, true);
+        if self.shown != Some(rest) {
+            self.show(sink, rest, l.now_ms, true);
         }
     }
 }

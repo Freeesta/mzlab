@@ -28,6 +28,12 @@ impl MatchResult {
             text(&mut o, &l.name);
             field(&mut o, "kind");
             text(&mut o, l.kind);
+            field(&mut o, "source");
+            text(&mut o, &l.source);
+            field(&mut o, "version");
+            text(&mut o, &l.version);
+            field(&mut o, "sha256");
+            text(&mut o, &l.sha256);
             o.push('}');
         }
         o.push(']');

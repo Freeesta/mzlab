@@ -2,6 +2,9 @@
 //! answers from the updated web part (if any) before the embedded copy.
 
 use super::{data_dir, open, smoke, NATIVE};
+
+#[path = "export_saved_app.rs"]
+pub mod export_saved_app;
 use mzlab_desktop::libraries;
 use mzlab_desktop::links;
 use mzlab_desktop::update;
@@ -117,6 +120,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             *response.body_mut() = Cow::Owned(body);
         }
     });
+    win = export_saved_app::hook(win);
     let win = win.build()?;
     crate::window_keep::start(&win, plan);
     crate::zoom_app::start(app, &win)?;

@@ -26,18 +26,18 @@ try:
         pg.click("text=Load data"); ready(pg); pg.evaluate("setTab('full')"); ready(pg)
         def again():
             pg.goto(pg.url); wait_for_js(pg, "document.querySelector('#pick')")
-            pg.set_input_files("#pick", [str(F)]); wait_for_js(pg, "(UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => !f.gone)) || /format 5/.test(document.body.innerText)", timeout=60000)
+            pg.set_input_files("#pick", [str(F)]); wait_for_js(pg, "(UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => !f.gone)) || /format 6/.test(document.body.innerText)", timeout=60000)
         def newer():
-            before = pg.evaluate(HASH); pg.evaluate(VERSION, 5); patched = pg.evaluate(HASH); assert patched != before
+            before = pg.evaluate(HASH); pg.evaluate(VERSION, 6); patched = pg.evaluate(HASH); assert patched != before
             again()
-            wait_for_js(pg, "/format 5/.test(document.body.innerText)", timeout=60000)
+            wait_for_js(pg, "/format 6/.test(document.body.innerText)", timeout=60000)
             assert pg.evaluate(HASH) == patched, "the index of the newer program was not touched"
             assert pg.evaluate("window.MZLAB_LR_MISS || []") == [], "no route unavailable"
         step("a newer index: warning, index untouched", newer)
         def known():
             pg.evaluate(VERSION, 3); again()
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => !f.gone)", timeout=60000)
-            assert "format 5" not in pg.evaluate("document.body.innerText"), "no warning for a known version"
+            assert "format 6" not in pg.evaluate("document.body.innerText"), "no warning for a known version"
             assert pg.evaluate(HEADER) == 3
         step("a known version: no warning", known)
         def older():
@@ -47,7 +47,7 @@ try:
                 pg.evaluate(VERSION, old); again()
                 wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => !f.gone)", timeout=60000)
                 assert not pg.evaluate("/format \\d/.test(document.body.innerText)"), f"no warning for version {old}"
-                h = pg.evaluate(HEADER); assert h == 4, f"version {old} was rebuilt as the current one (header {h})"   # the writer makes version 4 (fill-time column), see crates/mzlab-core/src/idx_newer.rs
+                h = pg.evaluate(HEADER); assert h == 5, f"version {old} was rebuilt as the current one (header {h})"   # the writer makes version 5 (scan end-time column), see crates/mzlab-core/src/idx_newer.rs
                 assert pg.evaluate("window.MZLAB_LR_MISS || []") == [], f"no route unavailable after version {old}"
         step("an older index is rebuilt without a warning", older)
     r.close()
