@@ -14,7 +14,7 @@ fn alt(n: usize, amp: f64, off: f64) -> Vec<f64> {
 #[test]
 fn a_flat_blank_has_no_sd_and_says_so() {
     let x = ts(20);
-    let r = region(&x, &vec![7.0; 20], 1.0, 2.0);
+    let r = region(&x, &[7.0; 20], 1.0, 2.0);
     assert_eq!((r.sd, r.flags.as_slice()), (None, &["constant"][..]));
 }
 
@@ -82,6 +82,6 @@ fn a_spike_a_gap_negative_values_and_reversed_ends() {
 #[test]
 fn the_cells_are_empty_without_a_region() {
     assert_eq!(cells(&ts(10), &alt(10, 1.0, 0.0), None), ",,,");
-    let c = cells(&ts(10), &vec![1.0; 10], Some([1.0, 1.4]));
+    let c = cells(&ts(10), &[1.0; 10], Some([1.0, 1.4]));
     assert_eq!(c, ",9,,constant");
 }

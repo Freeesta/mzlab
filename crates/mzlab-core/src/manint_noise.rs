@@ -1,6 +1,8 @@
 //! The `noise` column group of the manual-integration table: what the noise region a window names holds (usable scans, SD about the straight line fitted in it,
 //! flags). The SD is the one behind `sn_zone` (`peakq_lr::noise_sd`); the flags say when that S/N is undefined or the region is a poor one. Nothing here
-//! changes an area, a baseline or `sn_zone`.
+//! changes an area, a baseline or `sn_zone`. The `noise_flag` words: `few_scans` (fewer than 5), `constant` (no S/N: the SD is 0), `nonfinite` (a time or value
+//! in the region is not a number), `spike` (a point farther than 6 robust sigma from the fitted line: a peak may be inside) and `gaps` (a step between scans over 3
+//! times the median step).
 
 use crate::numfmt::sci;
 use crate::peakq_lr::noise_sd;
@@ -9,9 +11,6 @@ use crate::peakq_lr::noise_sd;
 pub const MIN_SCANS: usize = 5;
 /// The header cells of the group.
 pub const NOISE_HEAD: &str = ",noise_scans,noise_sd,noise_flag";
-/// The `noise_flag` words: `few_scans` (fewer than 5), `constant` (no S/N: the SD is 0), `nonfinite` (a time or value in the region is not a number), `spike` (a point
-/// farther than 6 robust sigma from the fitted line: a peak may be inside) and `gaps` (a step between scans over 3 times the median step).
-pub const FLAGS: [&str; 5] = ["few_scans", "constant", "nonfinite", "spike", "gaps"];
 
 /// What a noise region holds.
 #[derive(Debug, Default, PartialEq)]
@@ -74,13 +73,13 @@ pub fn region(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Region {
         .zip(&py)
         .map(|(x, y)| (y - (my + k * (x - mx))).abs())
         .collect();
-    res.sort_by(f64::total_cmp);
+    crate::sortc::slice_by(&mut res, |a, b| a.total_cmp(b));
     let mad = 1.4826 * res[res.len() / 2];
     if mad > 0.0 && res[res.len() - 1] > 6.0 * mad {
         r.flags.push("spike");
     }
     let mut dt: Vec<f64> = px.windows(2).map(|w| w[1] - w[0]).collect();
-    dt.sort_by(f64::total_cmp);
+    crate::sortc::slice_by(&mut dt, |a, b| a.total_cmp(b));
     if dt[dt.len() - 1] > 3.0 * dt[dt.len() / 2] {
         r.flags.push("gaps");
     }
