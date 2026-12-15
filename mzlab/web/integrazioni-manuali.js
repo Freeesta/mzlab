@@ -374,16 +374,24 @@ async function sync() {
 
 /** The facts the engine wrote for each noise region (`noise_scans`, `noise_sd`, `noise_flag`) go to the chart (noise-info.js); a panel is drawn again when they changed. */
 function noiseFacts() {
-  const nf = G.NOISEINFO && G.NOISEINFO.facts; if (!nf) return;
-  const all = rows(st.csv), head = all[0] || [], iN = col(head, "noise_scans"), iS = col(head, "noise_sd"), iF = col(head, "noise_flag");
-  const seen = new Set(), redraw = new Set();
-  if (iN >= 0) for (const row of all.slice(1)) {
-    const rec = recOf(row, head); if (!rec || rec.fol || row[iN] === "") continue;
-    const f = { n: +row[iN], sd: row[iS] === "" ? null : +row[iS], flags: row[iF] ? row[iF].split(";") : [] };
-    seen.add(rec.it.id);
-    if (JSON.stringify(nf.get(rec.it.id)) !== JSON.stringify(f)) { nf.set(rec.it.id, f); redraw.add(rec.p); }
+  const nf = G.NOISEINFO;
+  if (!nf) { if (typeof G.loadScript === "function") G.loadScript("noise-info.js").then(() => noiseFacts()).catch(() => { /* the readout stays without numbers */ }); return; }
+  const redraw = new Set(), seen = new Map();   // panel → ids that have a fact now
+  const tables = [{ csv: st.csv, of: recOf }];
+  if (G.MANTR && G.MANTR.factRows) tables.push({ csv: G.MANTR.csv(), of: null });
+  for (const t of tables) {
+    const all = t.csv ? rows(t.csv) : [], head = all[0] || [], iN = col(head, "noise_scans"), iS = col(head, "noise_sd"), iF = col(head, "noise_flag");
+    if (iN < 0) continue;
+    const list = t.of ? all.slice(1).map(row => ({ row, rec: recOf(row, head) })) : G.MANTR.factRows(all);
+    for (const { row, rec } of list) {
+      if (!rec || rec.fol || row[iN] === "") continue;
+      const f = { n: +row[iN], sd: row[iS] === "" ? null : +row[iS], flags: row[iF] ? row[iF].split(";") : [] };
+      if (!seen.has(rec.p)) seen.set(rec.p, new Set());
+      seen.get(rec.p).add(rec.it.id);
+      if (nf.setFact(rec.p, rec.it, f)) redraw.add(rec.p);
+    }
   }
-  for (const id of [...nf.keys()]) if (!seen.has(id)) nf.delete(id);
+  E.panels.forEach(p => { if (p && nf.keepFacts(p, seen.get(p) || new Set())) redraw.add(p); });
   redraw.forEach(p => G.draw(p));
 }
 
