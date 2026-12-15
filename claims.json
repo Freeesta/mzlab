@@ -287,6 +287,19 @@
     ],
     "seen": 1797372855
   },
+  "SEC-DRAW-FRAME-ORIGIN": {
+    "branch": "claude/draw-frame-csp",
+    "created": 1797373750,
+    "expires": 1797402550,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/study-security.md",
+      "mzlab/web/vendor/ketcher/index.html",
+      "tests/test_ketcher_frame_csp.py"
+    ],
+    "seen": 1797373750
+  },
   "SEMIQUANT-ENGINE": {
     "branch": "claude/semiquant-engine",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
