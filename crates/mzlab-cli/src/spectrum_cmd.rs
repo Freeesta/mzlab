@@ -284,7 +284,7 @@ fn extra_arrays(s: &mut Sample, sid: Option<usize>, plain: bool) -> Result<Strin
             .raw(",\"name\":")
             .str(&a.name)
             .raw(",\"values\":")
-            .rounded(&a.values, 6)
+            .floats(&a.values)
             .raw("}");
     }
     o.raw("]");

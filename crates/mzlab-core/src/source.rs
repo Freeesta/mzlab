@@ -51,8 +51,10 @@ impl<M: ReadAt> Scansioni for M {
     }
 
     fn extra_arrays(&mut self, sc: &Scan) -> Result<Vec<crate::mzml::Extra>> {
-        if sc.k.is_some() && self.reader().is_some() {
-            return Ok(Vec::new());
+        // a reader of a file (numpress mzML) keeps the extra arrays of the scan it read: the same as the header text uses
+        if let (Some(k), Some((l, c))) = (sc.k, self.reader()) {
+            let s = crate::mzidx_reader::spettro(&mut *l, c, k)?;
+            return Ok(l.scan_extra(c, k, &s).arrays);
         }
         let buf = read_line(self, sc)?;
         let mut out = Vec::new();

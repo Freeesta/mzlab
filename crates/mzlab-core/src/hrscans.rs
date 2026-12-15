@@ -172,7 +172,7 @@ impl<R: ReadAt> Routes<R> {
         if !extra.is_empty() {
             o.raw(",\"extra\":[");
             for (k, e) in extra.iter().enumerate() {
-                o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" }).str(&e.cv).raw(",\"name\":").str(&e.name).raw(",\"values\":").rounded(&e.values, 6).raw("}");
+                o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" }).str(&e.cv).raw(",\"name\":").str(&e.name).raw(",\"values\":").floats(&e.values).raw("}");
             }
             o.raw("]");
         }
