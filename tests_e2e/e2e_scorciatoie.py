@@ -105,6 +105,13 @@ try:
                 key_tip(pg, '[data-a="max"]', "G")
             finally:
                 pg.evaluate("AZIONI.get('view.fullscreen').shortcut = window.oldF")
+        def whole_view_tip():
+            # the «whole view» buttons of a zoomed panel show the key of the action they run (Backspace); not zoomed, they are off and show none
+            exp = pg.evaluate("AZIONI.keyText(AZIONI.get('chart.intera').shortcut)")
+            pg.evaluate("(() => { const p = E.panels.find(x => x.type === 'chrom'); E.active = p; p.zoom = [p._a.x0 + 1, p._a.x1 - 1]; draw(p); p.cv.focus(); })()")
+            wait_for_js(pg, "() => { const b = document.querySelector('#pbar [data-a=fit]'); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' }")
+            key_tip(pg, '#pbar [data-a="fit"]', exp)
+        step("the whole-view button shows its key when the chart is zoomed", whole_view_tip)
         step("live hints on global and focused chart controls", tips)
         def nothing_in_a_field():
             pg.evaluate("(()=>{const i=document.createElement('input');i.id='tmpin';document.body.appendChild(i);i.focus()})()")

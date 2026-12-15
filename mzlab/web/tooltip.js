@@ -22,7 +22,7 @@
   // Resolve only when shown. The action registry owns both readiness and platform formatting.
   const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
   // panel-bar buttons (data-a): the actions whose key they stand for, the first one that applies to the panel wins (stable ids, never the translated text)
-  const barKeys = new Map([["max", ["view.fullscreen"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]]]);
+  const barKeys = new Map([["max", ["view.fullscreen"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]], ["fit", ["chart.intera"]], ["zreset", ["chart.intera"]]]);
   // buttons of the main bar (data-cmd) that run an action with a key
   const cmdKeys = new Map([["report", "app.esporta"], ["xic", "data.xic"]]);
   function hint(/** @type {HTMLElement} */ t) {
