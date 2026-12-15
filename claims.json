@@ -15,6 +15,7 @@
   },
   "APP-QUIT-CRASH-GUARD": {
     "branch": "claude/app-quit-crash-guard",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797369702,
     "expires": 1797384102,
     "lease": 14400,
