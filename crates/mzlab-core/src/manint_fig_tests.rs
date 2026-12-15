@@ -123,3 +123,29 @@ fn the_sum_row_keeps_the_columns_aligned() {
     let widths: Vec<usize> = t.lines().map(|l| l.split(',').count()).collect();
     assert!(widths.iter().all(|&n| n == widths[0]), "{widths:?}");
 }
+
+#[test]
+fn changing_the_noise_zone_only_changes_manual_snr() {
+    let files = r#"[{"name":"s1.mzML","transitions":[{
+        "rt":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],
+        "y":[0.1,0.1,0.1,0.1,0.1,0.1,0.1,2,0,1,0,2,0,4,10,4,0]
+    }]}]"#;
+    let row = |zone: &str| {
+        let doc = format!(
+            r#"{{"windows":[{{"file":0,"tr":0,"a":12,"b":16,"noise":{zone}}}],"columns":["sn"]}}"#
+        );
+        let csv = table_text(files, &doc, false).unwrap();
+        let mut lines = csv.lines();
+        assert!(lines.next().unwrap().ends_with(",sn_zone"));
+        let (peak, sn) = lines.next().unwrap().rsplit_once(',').unwrap();
+        (peak.to_owned(), sn.to_owned())
+    };
+    // The five counts [2, 0, 1, 0, 2] have zero slope and sample SD 1.
+    let (peak, sn) = row("[7,11]");
+    assert_eq!(sn, "10.0");
+    for zone in ["[0,6]", "[7,10]"] {
+        let (same_peak, unavailable) = row(zone);
+        assert_eq!(same_peak, peak, "{zone}");
+        assert_eq!(unavailable, "", "{zone}");
+    }
+}
