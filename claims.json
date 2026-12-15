@@ -137,18 +137,6 @@
     ],
     "seen": 1797375794
   },
-  "MAIN-GREEN-E2E-2": {
-    "branch": "claude/main-green-e2e-tabs",
-    "checkout": "6c60dd47db2f4472a2c1454ccddaddb1",
-    "created": 1797377242,
-    "expires": 1797391642,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_tabella_tipo.py"
-    ],
-    "seen": 1797377242
-  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "created": 1797377597,
