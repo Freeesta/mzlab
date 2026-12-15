@@ -356,6 +356,7 @@ const AVVIO = (function () {
 
   // The «+» of the Add buttons sits low in the font: wrap it so the CSS can lift it. Done here, from the first paint, and again each time the language or the SIM/MRM wording rewrites a label
   function alzaPiu() {
+    if (typeof document.querySelectorAll !== "function") return;
     for (const b of document.querySelectorAll("#g-add button")) {
       const wrap = () => {
         const first = b.firstChild;
