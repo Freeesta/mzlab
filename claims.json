@@ -88,6 +88,21 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
+  "MZML-EXTRA-ARRAYS": {
+    "branch": "claude/mzml-extra-writer",
+    "created": 1797306260,
+    "expires": 1797335060,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
+      "crates/mzlab-core/src/transport/extra.rs",
+      "crates/mzlab-core/src/transport/extra_tests.rs",
+      "crates/mzlab-core/tests/mzml_extra_arrays.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs"
+    ]
+  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
