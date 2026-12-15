@@ -148,7 +148,7 @@ pub fn menu_keys() -> Vec<t::Key> {
 /// The app keys of this system with its own modifier, for the shortcuts help of the page (`azioni-tasti.js`).
 #[tauri::command]
 pub fn help_keys() -> Vec<t::Key> {
-    t::keys(this_os())
+    t::help_keys(this_os())
 }
 
 pub fn on_event(app: &AppHandle, id: &str) {

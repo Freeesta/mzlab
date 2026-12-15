@@ -129,7 +129,7 @@ fn the_key_list_is_the_one_the_shim_test_reads() {
 /// The macOS list of the shortcuts help: the e2e gives it to its fake `help_keys`.
 #[test]
 fn the_mac_key_list_is_the_one_the_help_test_reads() {
-    let want = serde_json::to_string_pretty(&keys(Os::Mac)).unwrap() + "\n";
+    let want = serde_json::to_string_pretty(&help_keys(Os::Mac)).unwrap() + "\n";
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/help_keys_mac.json");
     if std::env::var_os("MZLAB_WRITE_GOLDEN").is_some() {
         std::fs::write(path, &want).unwrap();
@@ -150,7 +150,7 @@ fn every_help_key_has_its_modifier_and_its_name() {
     ))
     .unwrap();
     for os in [Os::Mac, Os::Windows, Os::Linux] {
-        for k in keys(os) {
+        for k in help_keys(os) {
             let mac = os == Os::Mac;
             assert_eq!(
                 k.combo.contains("Cmd"),
@@ -180,4 +180,27 @@ fn zoom_steps_stay_in_range() {
     assert_eq!(zoom_step(3.0, 1), 3.0);
     assert_eq!(zoom_step(0.5, -1), 0.5);
     assert_eq!(zoom_step(2.3, 0), 1.0);
+}
+
+/// The help shows the three zoom keys with the modifier of the system, and the key lists the shim binds do not repeat them.
+#[test]
+fn the_help_lists_the_zoom_keys() {
+    for (os, m) in [(Os::Mac, "Cmd"), (Os::Windows, "Ctrl"), (Os::Linux, "Ctrl")] {
+        let h = help_keys(os);
+        for (id, k) in [
+            ("view.zoom.in", "="),
+            ("view.zoom.out", "-"),
+            ("view.zoom.reset", "0"),
+        ] {
+            assert!(
+                h.iter()
+                    .any(|x| x.id == id && x.combo == format!("{m}+{k}")),
+                "{os:?} {id}"
+            );
+            assert!(
+                !keys(os).iter().any(|x| x.id == id),
+                "{os:?} {id} bound twice"
+            );
+        }
+    }
 }

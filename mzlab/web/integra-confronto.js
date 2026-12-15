@@ -31,7 +31,7 @@ export function begin(p, it, snap) {
 const find = p => p._cmp && p.ints.find(i => i === p._cmp.ref);   // Undo or Restore replacing the record ends the comparison
 function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
 
-/** The integrations as they stand without the open edit: its record shows the prior window and baseline. Used by undo snapshots and the notebook save, so a draft never leaves the panel before Apply. */
+/** The integrations as they stand without the open edit: its record shows the prior window and baseline. Used by undo snapshots, so a draft never enters one before Apply. */
 export function committed(p) {
   const c = p._cmp; if (!c) return p.ints;
   return p.ints.map(i => { if (i !== c.ref) return i; const o = { ...i }; for (const k of KEYS) delete o[k]; return Object.assign(o, c.prior); });

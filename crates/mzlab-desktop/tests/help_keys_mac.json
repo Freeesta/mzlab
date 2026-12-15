@@ -34,5 +34,17 @@
   {
     "id": "std.quit",
     "combo": "Cmd+Q"
+  },
+  {
+    "id": "view.zoom.in",
+    "combo": "Cmd+="
+  },
+  {
+    "id": "view.zoom.out",
+    "combo": "Cmd+-"
+  },
+  {
+    "id": "view.zoom.reset",
+    "combo": "Cmd+0"
   }
 ]
