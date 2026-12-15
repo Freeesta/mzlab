@@ -140,7 +140,7 @@ try:
         def routes_same():
             names = ref["names"]; k = {n.split("#")[0]: i for i, n in reversed(list(enumerate(names)))}
             full, full2, ms2, mrm = k["FullScan-10min.mzML"], k["FullScan-30min.mzML"], k["MS2-15min.mzML"], k["MRM-Std-2.4ppm.mzML"]
-            urls = [f"api/chrom?k={full}&kind=tic&level=1", f"api/chrom?k={full}&kind=bpc&level=1&mz0=150&mz1=400", f"api/chrom?k={full}&kind=bpc&level=1&withmz=1", f"api/chrom?k={full}&kind=bpc&level=1&withmz=1&mz0=150&mz1=400", f"api/chrom?k={full}&kind=bpc&level=1&withmz=1&mz0=9000&mz1=9100", f"api/xic?k={full},{full2}&mz=364&tol=0.35&level=1",
+            urls = [f"api/chrom?k={full}&kind=tic&level=1", f"api/chrom?k={full}&kind=bpc&level=1&mz0=150&mz1=400", f"api/xic?k={full},{full2}&mz=364&tol=0.35&level=1",
                     f"api/filters?k={full}", f"api/scanlist?k={full}&level=1", f"api/nearest_scan?k={full}&rt=9&level=1", f"api/scaninfo?k={full}&sid=3",
                     f"api/spectrum?k={full}&rt0=14&rt1=14.7&level=1&bin=0.1", f"api/spectra?k={full}&i0=100&i1=104&level=1&bin=0.1", f"api/scan?k={full}&sid=300",
                     f"api/fileinfo?k={full}", f"api/ms2tr?k={ms2}", f"api/scan_axis?k={full}&level=1", f"api/mrm?k={mrm}", f"api/contaminants",

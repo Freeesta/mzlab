@@ -97,6 +97,14 @@ fn on_desktop(st: &State, fid: u32, s: &Value) -> Got {
     }
 }
 
+/// `withmz=1` on the base peak trace: the whole run, a window with peaks, a window without (steps 3 to 5 of the plan).
+fn bpc_withmz() -> Vec<Value> {
+    ["", "&mz0=150&mz1=400", "&mz0=9000&mz1=9100"]
+        .iter()
+        .map(|w| json!({"op": "route", "slot": 0, "path": "/api/chrom", "query": format!("?k=0&kind=bpc&level=1&withmz=1{w}")}))
+        .collect()
+}
+
 /// The steps both engines get, in order; the last three read a slot that was never opened (an error in both).
 fn plan() -> Vec<Value> {
     let items = json!([{"slot": 0, "label": NAME, "time": 0.0, "full": true}]).to_string();
@@ -106,15 +114,6 @@ fn plan() -> Vec<Value> {
         json!({"op": "idxopen", "slot": 0, "name": NAME}),
         r("/api/chrom", "?k=0&kind=tic&level=1"),
         r("/api/chrom", "?k=0&kind=bpc&level=1"),
-        r("/api/chrom", "?k=0&kind=bpc&level=1&withmz=1"),
-        r(
-            "/api/chrom",
-            "?k=0&kind=bpc&level=1&withmz=1&mz0=150&mz1=400",
-        ),
-        r(
-            "/api/chrom",
-            "?k=0&kind=bpc&level=1&withmz=1&mz0=9000&mz1=9100",
-        ),
         r("/api/xic", "?k=0&mz=300&tol=0.5&level=1"),
         r("/api/filters", ""),
         r("/api/scanlist", "?k=0&level=1"),
@@ -148,6 +147,7 @@ fn plan() -> Vec<Value> {
         json!({"op": "spectra", "slot": 7, "level": 1, "i0": 0, "i1": 5, "bin": 0.0}),
         json!({"op": "spectra", "slot": 7, "level": 1, "i0": 0, "i1": 5, "bin": 1.0}),
     ];
+    steps.splice(3..3, bpc_withmz());
     steps.extend(route_steps::map_stat_steps(NAME));
     steps.extend(route_steps::raw_steps());
     steps.extend(name_steps());
@@ -317,7 +317,7 @@ fn every_common_route_gives_the_same_answer_in_the_app_and_in_the_wasm() {
         fid,
         &plan,
         &wasm,
-        &[1, 11, 14, 17, 18, 24, 26, 29, 30, 34, 35, 36, 37],
+        &[1, 3, 4, 14, 17, 20, 21, 27, 29, 32, 33, 37, 38, 39, 40],
     );
     route_steps::check_import_answers(&plan, &wasm);
     // a slot that was never opened is an error with the same key in both

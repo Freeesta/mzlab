@@ -18,4 +18,4 @@ const CHROM1 = (() => {
 
 /** the base peak chromatogram with the m/z of the base peak of every point (`withmz=1`); the parameters of getChrom (the kind is always bpc), so the two are interchangeable */
 const getBpcMz = (/** @type {string | number} */ k, /** @type {string} */ _kind, /** @type {number} */ lv, /** @type {number | string | undefined} */ mz0, /** @type {number | string | undefined} */ mz1, /** @type {unknown} */ prec, /** @type {string | undefined} */ filt, /** @type {number | null | undefined} */ ptol) =>
-  memo(`c${k}|bpc|${lv}|${mz0 ?? ""}|${mz1 ?? ""}|${prec ?? ""}|${filt ?? ""}|${ptol ?? ""}|m`, () => J(`api/chrom?k=${k}&kind=bpc&level=${lv}` + (mz0 != null ? `&mz0=${mz0}` : "") + (mz1 != null ? `&mz1=${mz1}` : "") + (prec ? `&prec=${prec}` + (ptol ? `&ptol=${ptol}` : "") : "") + FT(filt) + "&withmz=1"));
+  CHROM1.sent(memo(`c${k}|bpc|${lv}|${mz0 ?? ""}|${mz1 ?? ""}|${prec ?? ""}|${filt ?? ""}|${ptol ?? ""}|m`, () => J(`api/chrom?k=${k}&kind=bpc&level=${lv}` + (mz0 != null ? `&mz0=${mz0}` : "") + (mz1 != null ? `&mz1=${mz1}` : "") + (prec ? `&prec=${prec}` + (ptol ? `&ptol=${ptol}` : "") : "") + FT(filt) + "&withmz=1")));
