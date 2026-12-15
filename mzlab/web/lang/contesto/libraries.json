@@ -1,4 +1,5 @@
 {
+  "lib.one": "Direct download button. {name} = library package name.",
   "lib.err.noSpectrum": "{dropped} = number of spectra discarded.",
   "lib.droppedTitle": "Tooltip on the number of spectra discarded from a library, by reason.",
   "lib.folder.native": "Line of the Libraries window in the desktop app; {name} = path of the libraries folder.",
