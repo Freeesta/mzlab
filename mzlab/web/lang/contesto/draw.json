@@ -1,4 +1,6 @@
 {
+  "draw.labels.auto": "Drawing mass precision selector. {digits} is the automatic number of decimal places for the active source.",
+  "draw.labels.autoSource": "Source of automatic precision in Drawing. {source} is the analyzer class and {level} is the MS level.",
   "draw.part.line": "Right-click menu row on a partial structure (in parentheses). {delta} = normalized Δ (e.g. +O -H2), {formula} = formula with the Δ, {mass} = neutral mass, {mz} = m/z of [M+H]+.",
   "draw.part.bad": "Warning when the Δ written for a parenthesis cannot be read; {delta} = the text written.",
   "draw.part.radical": "Warning when a group written for a parenthesis would leave an unpaired electron; {delta} = the text written.",
