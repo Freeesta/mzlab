@@ -33,7 +33,7 @@
     const t0 = performance.now();
     return J().detached(x, spec, inst, async () => {
       let out;
-      try { out = await p.ident("flowtab", "flow_fbmn", { table: await p.fs.read(J().DIR + alKey + ".mzfeat"), mgf: enc(mgf.text), groups: groups ? enc(groups.text) : null }); } catch (e) { throw asError(e); }
+      try { out = await p.ident("flowtab", "flow_fbmn", { table: (await J().wholeRead(x, spec, p, [J().DIR + alKey + ".mzfeat"]))[0], mgf: enc(mgf.text), groups: groups ? enc(groups.text) : null }); } catch (e) { throw asError(e); }
       const b = JSON.parse(out.text || out), warnings = b.warnings || [];
       await J().remember(p, key, { name: inst.id + ".quant.csv", text: b.quant, bundle: b, warnings });
       await keep(x, inst, b); note(x, inst, warnings);

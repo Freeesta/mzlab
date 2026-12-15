@@ -34,12 +34,15 @@ fn fbmn_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let id = &job.instance.id;
     let mut made = Made::new(
         "quant",
-        put(format!("{id}.quant.csv"), m.quant, DataType::Report)?,
+        put(format!("{id}.fbmn.quant.csv"), m.quant, DataType::Report)?,
     );
-    made.extra = Some(("mgf", put(format!("{id}.mgf"), m.mgf, DataType::Spectra)?));
+    made.extra = Some((
+        "mgf",
+        put(format!("{id}.fbmn.mgf"), m.mgf, DataType::Spectra)?,
+    ));
     made.more = vec![(
         "pairs",
-        put(format!("{id}.pairs.csv"), m.pairs, DataType::Report)?,
+        put(format!("{id}.fbmn.pairs.csv"), m.pairs, DataType::Report)?,
     )];
     made.warnings = m.warnings.into_iter().map(String::from).collect();
     Ok(made)

@@ -203,10 +203,10 @@
   let kept = Promise.resolve();
   /** keeps a result (and its warnings, when it has any) and forgets the oldest ones past MSN_KEEP @param {any} p @param {string} key @param {{ name: string, text: string, warnings?: string[] }} r */
   const remember = (p, key, r) => (kept = kept.then(() => keep(p, key, r)));
-  /** @param {any} p @param {string} key @param {{ name: string, text: string, warnings?: string[] }} r */
+  /** @param {any} p @param {string} key @param {{ name: string, text: string, warnings?: string[], bundle?: any }} r */
   const keep = async (p, key, r) => {
     try {
-      await p.fs.write(MSN_DIR + key + ".json", new TextEncoder().encode(JSON.stringify({ name: r.name, text: r.text, ...(r.warnings && r.warnings.length ? { warnings: r.warnings } : {}) })));
+      await p.fs.write(MSN_DIR + key + ".json", new TextEncoder().encode(JSON.stringify({ name: r.name, text: r.text, ...(r.warnings && r.warnings.length ? { warnings: r.warnings } : {}), ...(r.bundle ? { bundle: r.bundle } : {}) })));
       let list = [];
       try { list = JSON.parse(new TextDecoder().decode(await p.fs.read(MSN_DIR + "index.json"))); } catch (_) { /* no index yet */ }
       list = [...list.filter((/** @type {string} */ k) => k !== key), key];

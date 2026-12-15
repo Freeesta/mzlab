@@ -38,9 +38,9 @@ def test_wasm_and_cli_write_the_same_three_files(pkg, tmp_path):
     cli("flow", "run", str(tmp_path / "plan.json"), "--in", str(d), "--out", str(out))
     page = json.loads(run("node", str(ROOT / "tests" / "flowtab_fbmn_node.js"), str(pkg / "pkg"), str(d / "z2.mzfeat"), str(d / "s.mgf"), str(d / "g.json")).stdout)
     read = lambda n: (out / n).read_text(encoding="utf-8")
-    assert page["quant"] == read("fb.quant.csv")
-    assert page["mgf"] == read("fb.mgf")
-    assert page["pairs"] == read("fb.pairs.csv")
+    assert page["quant"] == read("fb.fbmn.quant.csv")
+    assert page["mgf"] == read("fb.fbmn.mgf")
+    assert page["pairs"] == read("fb.fbmn.pairs.csv")
     assert page["quant"].startswith("row ID,row m/z,row retention time,")
     assert "SCANS=1\n" in page["mgf"] and "PEPMASS=150.1 40.0" in page["mgf"] and "99999" not in page["mgf"]
     assert page["pairs"].startswith("ID1,ID2,EdgeType,Score,Annotation\n")

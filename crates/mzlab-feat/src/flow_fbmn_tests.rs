@@ -92,3 +92,22 @@ fn page_json_carries_the_same_texts() {
     assert_eq!(v.get("mgf").and_then(Value::str), Some(m.mgf.as_str()));
     assert_eq!(v.get("pairs").and_then(Value::str), Some(m.pairs.as_str()));
 }
+
+#[test]
+fn an_unfinished_record_is_dropped_counted_and_reported() {
+    let broken = format!(
+        "{}BEGIN IONS\nFEATURE_ID=2\nPEPMASS=1 1\n",
+        rec("1", 10.0, 7)
+    );
+    let m = bundle(&table(), broken.as_bytes(), None).unwrap();
+    assert_eq!((m.with_spectrum, m.spectra_left_out), (1, 1));
+    assert_eq!(m.warnings, vec![WARN_MGF]);
+    let nested = format!("BEGIN IONS\n{}", rec("1", 10.0, 7));
+    let m = bundle(&table(), nested.as_bytes(), None).unwrap();
+    assert_eq!((m.with_spectrum, m.warnings), (1, vec![WARN_MGF]));
+}
+
+#[test]
+fn a_file_name_with_a_comma_is_one_quoted_field() {
+    assert_eq!(cell("a,b.mzML Peak area"), "\"a,b.mzML Peak area\"");
+}

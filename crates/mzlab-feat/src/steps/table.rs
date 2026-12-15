@@ -512,7 +512,7 @@ pub(super) fn export_fbmn_bundle() -> Step {
         ..Step::core(
             "export.fbmn_bundle",
             "Export for GNPS (FBMN)",
-            "Writes the files GNPS feature-based molecular networking takes: the quantification table (row ID, m/z, retention time, one peak area column per file, 0 where a file has no peak), the MS2 spectra as one MGF record per feature (the most intense scan; SCANS and FEATURE_ID are the row ID) and, when features.group ran, the supplementary pairs of ion identity networking. It adds no identity and removes no row.",
+            "Writes the files GNPS feature-based molecular networking takes: the quantification table (row ID, m/z, retention time, one peak area column per file, 0 where a file has no peak), the MS2 spectra as one MGF record per feature (the most intense scan; SCANS and FEATURE_ID are the row ID) and, when features.group ran, the supplementary pairs of ion identity networking. It adds no identity and removes no row. The spectra and the pairs must come from the same table as the table input: the files join on the row ID, and a filtered view renumbers the rows.",
         )
     }
 }

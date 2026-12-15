@@ -462,12 +462,13 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
                 DataType::from_name(&t("type")?)?,
             ))
         }),
+        // all or nothing: an entry with a damaged further output is not restored, so the step makes every output again
         more: v
             .get("more")
             .map(Value::arr)
             .unwrap_or_default()
             .iter()
-            .filter_map(|x| {
+            .map(|x| {
                 let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);
                 Some((
                     t("port")?,
@@ -476,7 +477,7 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
                     DataType::from_name(&t("type")?)?,
                 ))
             })
-            .collect(),
+            .collect::<Option<Vec<_>>>()?,
     };
     Some((text("key")?, e))
 }

@@ -45,14 +45,25 @@ fn plan(groups: bool) -> String {
 }
 
 fn run(d: &Path, groups: bool) -> (String, String, String) {
-    let (run, prov) =
-        crate::flow::run_plan(plan(groups).as_bytes(), d, &d.join("work"), 1, None).unwrap();
+    let (run, prov) = crate::flow::run_plan_cached(
+        plan(groups).as_bytes(),
+        d,
+        &d.join("work"),
+        1,
+        None,
+        Some(false),
+    )
+    .unwrap();
     assert!(
         run.skipped.is_empty() && !prov.contains("\"error\""),
         "{prov}"
     );
     let w = |n: &str| std::fs::read_to_string(d.join("work").join(n)).unwrap();
-    (w("x.quant.csv"), w("x.mgf"), w("x.pairs.csv"))
+    (
+        w("x.fbmn.quant.csv"),
+        w("x.fbmn.mgf"),
+        w("x.fbmn.pairs.csv"),
+    )
 }
 
 #[test]

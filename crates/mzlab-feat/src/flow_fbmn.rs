@@ -15,6 +15,8 @@ use std::fmt::Write;
 pub const WARN_NO_SPECTRA: &str = "warn.flow.fbmn.noSpectra";
 /// The warning when an edge could not be written as it is (a score the pairs file needs, or a row that is not in the table).
 pub const WARN_EDGES: &str = "warn.flow.fbmn.edges";
+/// The warning when a record of the MGF never ended (or began inside another): it is dropped and the others stay.
+pub const WARN_MGF: &str = "warn.flow.fbmn.mgf";
 const PAIRS_HEADER: &str = "ID1,ID2,EdgeType,Score,Annotation\n";
 
 /// The three files and the counts behind them.
@@ -62,7 +64,7 @@ fn quant_text(table: &[u8], ids: &mut Vec<u32>) -> Result<String> {
         let n = names
             .get(k)
             .map_or(format!("file{}", k + 1), |n| stem(n).to_string());
-        let _ = write!(out, ",{} Peak area", cell(&format!("{n}.mzML")));
+        let _ = write!(out, ",{}", cell(&format!("{n}.mzML Peak area")));
     }
     out.push('\n');
     for r in 0..t.len() {
@@ -88,15 +90,17 @@ fn header<'a>(line: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// The spectra: one record per row of the table, the most intense precursor when a row has several (the first on a tie), written in the order of the table.
-/// Returns the MGF text, how many rows have a spectrum and how many records were left out.
-fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize) {
+/// Returns the MGF text, how many rows have a spectrum, how many records were left out and how many of them never ended.
+fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize, usize) {
     let known: HashMap<u32, usize> = ids.iter().enumerate().map(|(k, &i)| (i, k)).collect();
     let mut best: Vec<Option<Kept>> = (0..ids.len()).map(|_| None).collect();
-    let (mut left_out, mut in_record) = (0usize, false);
+    let (mut left_out, mut in_record, mut damaged) = (0usize, false, 0usize);
     let mut lines: Vec<String> = Vec::new();
     for line in String::from_utf8_lossy(mgf).lines() {
         let line = line.trim_end();
         if line == "BEGIN IONS" {
+            // a record that never ended is dropped and counted
+            damaged += usize::from(in_record);
             in_record = true;
             lines.clear();
         } else if line == "END IONS" && in_record {
@@ -145,6 +149,8 @@ fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize) {
             lines.push(line.to_string());
         }
     }
+    damaged += usize::from(in_record);
+    left_out += damaged;
     let mut out = String::new();
     let mut n = 0;
     for rec in best.into_iter().flatten() {
@@ -154,7 +160,7 @@ fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize) {
             out.push('\n');
         }
     }
-    (out, n, left_out)
+    (out, n, left_out, damaged)
 }
 
 /// The pairs file of `ionnet/1` (the edges with the column names GNPS reads). GNPS wants a number in `Score`: an edge that proves nothing by a score (`null`) is written 0.
@@ -199,7 +205,7 @@ fn pairs_text(groups: &[u8], ids: &[u32]) -> Result<(String, usize, bool)> {
 pub fn bundle(table: &[u8], mgf: &[u8], groups: Option<&[u8]>) -> Result<Made> {
     let mut ids = Vec::new();
     let quant = quant_text(table, &mut ids)?;
-    let (mgf, with_spectrum, spectra_left_out) = mgf_text(mgf, &ids);
+    let (mgf, with_spectrum, spectra_left_out, damaged) = mgf_text(mgf, &ids);
     let (pairs, edges, changed) = match groups {
         Some(g) => pairs_text(g, &ids)?,
         None => (PAIRS_HEADER.to_string(), 0, false),
@@ -207,6 +213,9 @@ pub fn bundle(table: &[u8], mgf: &[u8], groups: Option<&[u8]>) -> Result<Made> {
     let mut warnings = Vec::new();
     if with_spectrum == 0 {
         warnings.push(WARN_NO_SPECTRA);
+    }
+    if damaged > 0 {
+        warnings.push(WARN_MGF);
     }
     if changed {
         warnings.push(WARN_EDGES);
