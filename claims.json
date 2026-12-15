@@ -1,17 +1,4 @@
 {
-  "BUTTON-TIP-KEYS": {
-    "branch": "claude/button-tip-keys",
-    "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
-    "created": 1797334294,
-    "expires": 1797363094,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tooltip.js",
-      "tests_e2e/e2e_scorciatoie.py"
-    ],
-    "seen": 1797334294
-  },
   "CONTAMINANT-LISTS": {
     "branch": "claude/contaminant-lists",
     "checkout": "a2e3920eb28c4fbe9ec576d7838a3bba",
