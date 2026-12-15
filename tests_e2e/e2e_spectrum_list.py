@@ -1,11 +1,11 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
-# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js
+# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
 SNAPSHOT = """p => {
     const d = p._a.data[0].d;
-    return [p.k, p.level, p.si, p.zoom, Array.from(d.mz), Array.from(d.y0 || d.y)];
+    return [p.k, p.level, p.si ?? d.i0, p.zoom, Array.from(d.mz), Array.from(d.y0 || d.y)];
 }"""
 
 
@@ -74,6 +74,42 @@ def check_all(pg, table, snapshot):
     assert [row[:2] for row in pasted[1:]] == expected
 
 
+def check_restore(pg):
+    switch(pg, "Both")
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    options = pg.locator(".tp-pop .sl-options")
+    options.get_by_label("Relative bars").uncheck()
+    options.get_by_label("Rel. (%)").uncheck()
+    options.get_by_label("Decimal comma for Excel").check()
+    pg.keyboard.press("Escape")
+    snapshot = pg.evaluate(f"({SNAPSHOT})({SPEC})")
+    pg.evaluate("uiSave(true)")
+    saved = pg.evaluate("NB.ui.panels.find(p => p.type === 'spec')")
+    assert saved["spectrumView"] == dict(mode="both", bars=False, comma=True, relative=False, delta=False, loss=False)
+    pg.evaluate(f"closePanelWithUndo({SPEC})")
+    pg.evaluate("HISTORY.undo()")
+    wait_for_js(pg, f"{SPEC}?._spectrumList?.mode === 'both'")
+    ready(pg)
+    listing = pg.locator(".sl-list.sl-plain:visible")
+    assert listing.locator("thead th:visible").count() == 2
+    assert listing.locator("tbody tr").first.locator("td:visible").count() == 1
+    assert pg.evaluate(f"({SNAPSHOT})({SPEC})") == snapshot
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    assert options.get_by_label("Decimal comma for Excel").is_checked()
+    pg.keyboard.press("Escape")
+    # Old and malformed session records must never leave the plot inaccessible.
+    for prefs in (None, dict(mode="invalid", bars="false", relative=0)):
+        pg.evaluate(f"""sp => {{
+            closePanel({SPEC});
+            const p = reopenPanel(sp);
+            ctl(p); redrawAll();
+        }}""", dict(saved, spectrumView=prefs))
+        wait_for_js(pg, f"{SPEC}?._spectrumList?.mode === 'plot'")
+        assert pg.evaluate(f"!{SPEC}.cv.inert")
+        pg.evaluate(f"{SPEC}._spectrumList.setMode('list')")
+        assert pg.locator(".sl-list:not(.sl-plain):visible thead th:visible").count() == 3
+
+
 run = Run(port=9273, wd="/tmp/wd9273")
 try:
     with sync_playwright() as pw:
@@ -116,6 +152,7 @@ try:
         expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC})")
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
+        check_restore(page)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:
