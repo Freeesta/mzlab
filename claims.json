@@ -1,4 +1,16 @@
 {
+  "CLAIMS-HEARTBEAT": {
+    "branch": "claude/project-thread-1ra6e4",
+    "created": 1797313513,
+    "expires": 1797335113,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_cloud_claims.py",
+      "tools/cloud_claims.py"
+    ],
+    "seen": 1797313513
+  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
