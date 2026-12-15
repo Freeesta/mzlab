@@ -15,6 +15,22 @@
     ],
     "seen": 1797365656
   },
+  "CI-SHARED-FILES": {
+    "branch": "claude/ci-generated-split",
+    "created": 1797365697,
+    "expires": 1797380097,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/pr-queue.md",
+      "tests/test_cloud_claims.py",
+      "tests/test_fondi_main.py",
+      "tools/agent_checkpoint.py",
+      "tools/fondi_main.py",
+      "tools/pr_queue.py"
+    ],
+    "seen": 1797365697
+  },
   "FBMN-BUNDLE": {
     "branch": "claude/fbmn-bundle",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
