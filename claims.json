@@ -87,6 +87,7 @@
   },
   "LIB-LISTS-UI": {
     "branch": "codex/lib-lists",
+    "checkout": "c757f9fba99b48fe85be6f37e09199db",
     "created": 1797375928,
     "expires": 1797404728,
     "lease": 28800,
