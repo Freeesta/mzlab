@@ -23,7 +23,7 @@ try:
         t = pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');c.el.scrollIntoView({block:'center'});const tr=c._a.tri.filter(q=>q.rt>13.5&&q.rt<15)[0];const r=c.cv.getBoundingClientRect();return [r.left+tr.px,r.top+M.t+4]})()")
         pg.mouse.click(t[0], t[1]); ready(pg); pg.wait_for_timeout(1500)
         pg.evaluate(f"{S1}.el.scrollIntoView({{block:'center'}})"); pg.wait_for_timeout(400)
-        def geo(): return pg.evaluate(f"(()=>{{const s={S1},r=s.cv.getBoundingClientRect();return {{n:s._a.flags.length,markN:s._a.markN,on:markOn(s),f:s._a.flags.map(q=>[r.left+q.px,r.top+q.py+14,q.j]),l:r.left,t:r.top}}}})()")
+        def geo(): return pg.evaluate(f"(()=>{{const s={S1},r=s.cv.getBoundingClientRect();return {{n:s._a.flags.length,markN:s._a.markN,on:markOn(s),f:s._a.flags.map(q=>{{const b=(s._a.lbls||[]).find(l=>l.fl===q.j);return [r.left+(b&&b.peakX!=null?b.peakX:q.px),r.top+q.py+14,q.j]}}),l:r.left,t:r.top}}}})()")
         def switch():
             g = geo(); assert g["n"] >= 1 and g["markN"] >= g["n"], g
             assert g["on"] is True, "markers are on by themselves"
