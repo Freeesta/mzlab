@@ -37,19 +37,6 @@
     ],
     "seen": 1797366027
   },
-  "UI-AVERAGE-PALETTE": {
-    "branch": "codex/ui-average-palette",
-    "checkout": "3f3c0fbfe4304593b597c4e497252570",
-    "created": 1797361682,
-    "expires": 1797390482,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_ricerca_calcolo.py"
-    ],
-    "seen": 1797361682
-  },
   "XIC-LENS-QUIET": {
     "branch": "claude/project-thread-wjr1sy",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
