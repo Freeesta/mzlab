@@ -1,4 +1,4 @@
-"""Narrow window (< 900 px) on the landing: the side panel starts closed, the toggle says «Files (N)», the sample table is the file list
+"""Narrow window (< 900 px) on the landing: the side panel starts docked at 820 px, the toggle says «Files (N)», the sample table is the file list
 (its file names open the file), the table scrolls inside its box and the page never scrolls sideways; the phone page keeps its own layout."""
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,12 +25,13 @@ try:
         pg = L.new_page(r, p, 820, 900, "?telefono=0")
         pg.wait_for_selector("#drop", state="attached"); frames(pg, 6)
         s0 = pg.evaluate(STATE)
-        step("landing: the side panel is closed and the drop area is in view", lambda: (_ for _ in ()).throw(AssertionError(s0)) if s0["sb_open"] or not s0["drop"] else None)
+        step("landing: the side panel and drop area share the viewport", lambda: (_ for _ in ()).throw(AssertionError(s0)) if not s0["sb_open"] or s0["sheet"] or not s0["drop"] else None)
         step("landing: the toggle says «Files (0)»", lambda: (_ for _ in ()).throw(AssertionError(s0["toggle"])) if "(0)" not in (s0["toggle"] or "") or s0["toggle_aria"] else None)   # no aria-label: the name is the visible text (area-lavoro.js, WCAG 2.5.3)
         step("landing: no horizontal scroll", lambda: (_ for _ in ()).throw(AssertionError(s0)) if s0["page_sw"] > s0["iw"] else None)
         L.drop_files(pg, lr, "#drop")
         pg.wait_for_function("document.querySelectorAll('#flist tbody tr').length >= %d" % len(lr), timeout=90000); ready(pg)
         s1 = pg.evaluate(STATE)
+        assert not s1["sb_open"], "the dock must not obscure the first plot"
         step("files read: the toggle counts them", lambda: (_ for _ in ()).throw(AssertionError(s1["toggle"])) if "(%d)" % len(lr) not in (s1["toggle"] or "") else None)
         # the sheet: the toggle opens it over the work area; «Sample table» closes it and shows the table
         pg.click("#sb-toggle"); frames(pg, 6)
@@ -52,6 +53,23 @@ try:
         s5 = pg.evaluate(STATE)
         step("after the first click the toggle opens the sheet again", lambda: (_ for _ in ()).throw(AssertionError(s5)) if not (s5["sb_open"] and s5["sheet"]) else None)
         step("no horizontal scroll in the sheet", lambda: (_ for _ in ()).throw(AssertionError(s5)) if s5["page_sw"] > s5["iw"] else None)
+        pg.close()
+        # Explicitly opening either a tool or the drawer owns the sheet across resize.
+        pg = L.new_page(r, p, 850, 900, "?telefono=0")
+        pg.wait_for_function("window.BARRA && !!document.querySelector('#sb-toggle').onclick")
+        ready(pg)
+        for tab in ("addloss", "file"):
+            if tab == "addloss":
+                pg.evaluate("BARRA.show('addloss')")
+            else:
+                pg.evaluate("BARRA.show('file')")
+                pg.click("#sb-toggle")
+                pg.click("#sb-toggle")
+            for width in (840, 768):
+                pg.set_viewport_size({"width": width, "height": 900}); frames(pg, 6)
+            state = pg.evaluate(STATE)
+            assert state["sb_open"] and state["sheet"] and pg.evaluate("BARRA.curTab") == tab, (tab, state)
+            pg.set_viewport_size({"width": 850, "height": 900}); frames(pg, 6)
         pg.close()
         # wide window: the toggle keeps its verb, not the count
         pg = L.new_page(r, p, 1440, 900, "?telefono=0"); pg.wait_for_selector("#drop", state="attached"); frames(pg, 6)

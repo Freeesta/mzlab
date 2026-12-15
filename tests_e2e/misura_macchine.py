@@ -69,7 +69,8 @@ class Bench:
     def open_demo(s, port):
         pg = s.pg; pg.goto(f"http://127.0.0.1:{port}/"); wait_for_js(pg, "window.MZLAB_LR !== undefined", timeout=240000); pg.wait_for_selector("#demobtn", timeout=240000)
         pg.evaluate("__M.wrap()")
-        pg.click("#demobtn"); pg.click("#demochoice [data-demo=full]")
+        if not pg.is_visible("#demochoice"): pg.click("#demobtn")
+        pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=600000)       # the five files downloaded and listed
         pg.evaluate("window.__t0 = performance.now()")
         pg.evaluate("""() => { window.__first = null; const f = () => { if (!window.__first && (typeof E !== 'undefined' && E.panels || []).some(p => p._a)) window.__first = performance.now(); if (!window.__first) requestAnimationFrame(f); }; f(); }""")
