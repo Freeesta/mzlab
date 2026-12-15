@@ -118,7 +118,8 @@ def hr_ms1():
                 bar = "[...document.querySelectorAll('#pbar [data-a]')].filter(b => !b.hidden).map(b => [b.dataset.a, b.getAttribute('aria-disabled'), b.title])"
                 pg.evaluate("setActive(E.panels.find(q => q.type === 'spec'))"); frames(pg, 4)
                 got = {a: [d, t] for a, d, t in pg.evaluate(bar)}
-                assert got.get("ddaw") == ["true", "This file has no MS2 scans"] and got.get("ms2mk") == ["true", "This file has no MS2 scans"], got
+                hd = pg.evaluate("(()=>{const b=E.panels.find(q => q.type === 'spec').el.querySelector('.hd [data-a=ms2mk]');return b&&!b.hidden?[b.getAttribute('aria-disabled'), b.title]:null})()")      # the flags switch lives in the spectrum header
+                assert got.get("ddaw") == ["true", "This file has no MS2 scans"] and hd == ["true", "This file has no MS2 scans"], (got, hd)
                 if SHOTS: pg.locator("#pbar").screenshot(path=f"{SHOTS}/needs-pbar-spec.png")
                 n = pg.evaluate("E.panels.length"); pg.click("#pbar [data-a=ddaw]", force=True); frames(pg, 3)
                 assert not pg.evaluate("!!document.querySelector('.dw-pop')") and pg.evaluate("E.panels.length") == n, "a grey DDA button opens nothing"
