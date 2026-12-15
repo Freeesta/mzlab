@@ -87,7 +87,9 @@ def test_the_cli_reads_each_sample_like_the_xml(files, name):
         assert (code, doc.get("error_key")) != (0, None), f"{name} now opens: remove its gap ({entry['gap']['row']}) from the manifest"
         assert doc["error_key"] == entry["gap"]["error"], f"{name}: the error changed"
         return
-    assert code == 0, doc
+    # a sample read in part says so with exit 3 and a `partial` key; any other sample exits 0
+    partial = doc["files"][0]["samples"][0].get("partial")
+    assert code == (3 if partial else 0), doc
     got = items(doc)
     by_level = {"1": sum(i["ms1"] for i in got)}
     ms2 = sum(i["ms2"] for i in got)

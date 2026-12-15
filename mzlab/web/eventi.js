@@ -163,6 +163,7 @@ function attach(p) {
       if (hit) { p.isel = hit.id; draw(p); return; }
       if (p.isel != null) { p.isel = null; draw(p); }
     }
+    if (p._ampPick && window.AMPLI && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) { p.sel = null; AMPLI.picked(p, Math.min(x0, x1), Math.max(x0, x1)); return; }      // a factor of «Amplify region…» waits: this drag is its stretch, whatever tool is on
     if (p.imode && p.type !== "spec" && p.type !== "map") {          // zoom and integration tools
       if (p.imode === "zoom") {                                        // box: x and y together
         p.sel = null; if (Math.abs(d.x - d.x0) > 4) pushZh(p);
@@ -200,7 +201,7 @@ function attach(p) {
     if (a.map) { const y = a.mzAt(recty(e)); p.zoomY = clampView(y - (y - a.y0) * f, y + (a.y1 - y) * f, a.fullY[0], a.fullY[1]); return void zoomTo(p, x - (x - a.x0) * f, x + (a.x1 - x) * f); }
     const q = p._ds && p.zoom ? p.zoom : [a.x0, a.x1], t = Math.max(a.full[0], Math.min(a.full[1], q[0] + (rect(e) - M.l) / (a.W - M.l - M.r) * (q[1] - q[0]))); p.zoom = clampView(t - (t - q[0]) * f, t + (q[1] - t) * f, a.full[0], a.full[1]); drawSoon(p);      // the steps of one frame = one drawing (120 traces of 50 000 scans: ~50 ms each); a step whose view is not drawn yet starts from it
   }, { passive: false });
-  cv.ondblclick = async e => {
+  cv.ondblclick = async e => { if (ASSE.axisReset(p, e, !!canYZ(p._a))) return;      // the numbers of an axis: that axis alone goes back (asse.js)
     const hit = (p._a?.lbls || []).find(b => b.ann && rect(e) >= b.x && rect(e) <= b.x + b.w && recty(e) >= b.y && recty(e) <= b.y + b.h);
     if (p.type === "map") {                                              // zoomed = whole view; whole map = the spectrum at that RT (the double tap does the same: mappa.js)
       if (hit) return void editAnn(p, hit.ann);

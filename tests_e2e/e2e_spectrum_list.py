@@ -9,11 +9,108 @@ SNAPSHOT = """p => {
 }"""
 
 
-def switch(pg, name):
-    control = pg.locator(".sl-modes:visible").get_by_role("button", name=name, exact=True)
-    control.click()
-    assert control.get_attribute("aria-pressed") == "true", name
+def pressed(pg):
+    """The state of the two switches, as the user sees it: (Plot on, List on)."""
+    views = pg.locator(".sl-modes:visible")
+    return tuple(views.get_by_role("button", name=n, exact=True).get_attribute("aria-pressed") == "true" for n in ("Plot", "List"))
+
+
+def switch(pg, target):
+    """Reaches "plot", "list" or "both" the way a person does: Plot and List are independent switches."""
+    want = dict(plot=(True, False), list=(False, True), both=(True, True))[target]
+    views = pg.locator(".sl-modes:visible")
+    for name, on in zip(("Plot", "List"), want):
+        control = views.get_by_role("button", name=name, exact=True)
+        if on and control.get_attribute("aria-pressed") != "true":
+            control.click()
+    for name, on in zip(("Plot", "List"), want):
+        control = views.get_by_role("button", name=name, exact=True)
+        if not on and control.get_attribute("aria-pressed") == "true":
+            control.click()
+    assert pressed(pg) == want, target
     ready(pg)
+
+
+def check_switches(pg):
+    """No "Both" button; Plot and List switch on their own and one of them always stays on."""
+    views = pg.locator(".sl-modes:visible")
+    assert views.get_by_role("button").all_inner_texts() == ["Plot", "List"]
+    plot, lst = (views.get_by_role("button", name=n, exact=True) for n in ("Plot", "List"))
+    switch(pg, "plot")
+    assert plot.get_attribute("aria-disabled") == "true" and lst.get_attribute("aria-disabled") is None
+    plot.click(force=True)  # the last switch that is on does nothing (aria-disabled, but still a button)
+    assert pressed(pg) == (True, False)
+    lst.click()
+    assert pressed(pg) == (True, True) and pg.evaluate(f"{SPEC}._spectrumList.mode") == "both"
+    assert plot.get_attribute("aria-disabled") is None and lst.get_attribute("aria-disabled") is None
+    plot.click()
+    assert pressed(pg) == (False, True) and pg.evaluate(f"{SPEC}._spectrumList.mode") == "list"
+    lst.click(force=True)
+    assert pressed(pg) == (False, True)
+    plot.click()
+    assert pressed(pg) == (True, True)
+    lst.click()
+    assert pressed(pg) == (True, False) and pg.evaluate(f"{SPEC}._spectrumList.mode") == "plot"
+
+
+def check_link(pg, table):
+    """Pointer on a peak of the plot -> its row is marked and in view; pointer on a row -> its peak is marked in the plot."""
+    switch(pg, "both")
+    defaults = pg.evaluate(f"""() => {{
+        const p = {SPEC}, {{thr, max}} = p._tp;
+        Object.assign(p._tp, {{thr:0, max:5000}});
+        p._spectrumList.sync();
+        return {{thr, max}};
+    }}""")
+    rows = table.locator("tbody tr")
+    # plot -> list: the tallest peaks are far apart in the list, so the row has to scroll into view
+    target = pg.evaluate(f"""() => {{
+        const p = {SPEC}, a = p._a, d = a.data[0].d, y = d.y0 || d.y, box = p.cv.getBoundingClientRect();
+        const ix = Array.from(d.mz, (_, j) => j).filter(j => d.mz[j] >= a.x0 && d.mz[j] <= a.x1 && y[j] > 0);
+        // the peak that is alone within 40 px, so the nearest-peak rule cannot pick another one
+        const X = j => a.X(d.mz[j]);
+        const lone = ix.filter(j => ix.every(k => k === j || Math.abs(X(k) - X(j)) > 40));
+        const pick = lone.sort((u, v) => y[v] - y[u])[0] ?? ix.sort((u, v) => y[v] - y[u])[0];
+        return {{j: pick, x: box.left + X(pick), y: box.top + a.Y(d.y[pick] / 2)}};
+    }}""")
+    pg.mouse.move(target["x"], target["y"])
+    wait_for_js(pg, f"document.querySelector('.sl-list tr[data-j=\"{target['j']}\"] button').getAttribute('aria-pressed') === 'true'")
+    marked = rows.evaluate_all("rs => rs.filter(r => r.querySelector('button').getAttribute('aria-pressed') === 'true').map(r => +r.dataset.j)")
+    assert marked == [target["j"]], (marked, target)
+    assert pg.evaluate("""j => {
+        const row = document.querySelector(`.sl-list tr[data-j="${j}"]`), s = row.closest(".sl-scroll"), r = row.getBoundingClientRect(), c = s.getBoundingClientRect();
+        return r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
+    }""", target["j"]), "the marked row is out of view"
+    # list -> plot: a row marks its peak, with the pointer and with the keyboard
+    other = rows.nth(rows.count() // 2)
+    j = int(other.get_attribute("data-j"))
+    other.scroll_into_view_if_needed()
+    other.locator("th").hover()
+    assert pg.evaluate(f"""j => {{
+        const p = {SPEC}, mark = p._pkhi;
+        return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;
+    }}""", j), "hovering a row did not mark its peak"
+    assert other.get_by_role("button").get_attribute("aria-pressed") == "true"
+    # a click on a peak copies its m/z; when the clipboard refuses, the fallback gives the focus back to the row that had it: that row must not win
+    pg.evaluate("""() => { for (const k of ["writeText", "write"]) navigator.clipboard[k] = () => Promise.reject(new DOMException("refused", "NotAllowedError")); }""")
+    try:
+        rows.first.get_by_role("button").focus()
+        # a finger does not move the focus to the canvas; keep it on the row as a tap does
+        pg.evaluate(f"() => {{ window.__keepFocus = e => e.preventDefault(); {SPEC}.cv.addEventListener('mousedown', window.__keepFocus); }}")
+        pg.mouse.click(target["x"], target["y"])
+        pg.evaluate(f"() => {SPEC}.cv.removeEventListener('mousedown', window.__keepFocus)")
+        wait_for_js(pg, "!!document.querySelector('.areacopied') && !document.querySelector('.areacopied').hidden")  # the copy has ended
+        ready(pg)
+        marked = rows.evaluate_all("rs => rs.filter(r => r.querySelector('button').getAttribute('aria-pressed') === 'true').map(r => +r.dataset.j)")
+        assert marked == [target["j"]], ("click on a peak", marked, target["j"])
+    finally:
+        pg.evaluate("() => { for (const k of ['writeText', 'write']) delete navigator.clipboard[k]; }")
+    pg.mouse.move(1, 1)
+    pg.evaluate(f"""defaults => {{
+        const p = {SPEC};
+        Object.assign(p._tp, defaults);
+        p._spectrumList.sync();
+    }}""", defaults)
 
 
 def clipboard(pg, table, action, count):
@@ -108,7 +205,7 @@ def check_all(pg, table, snapshot):
 
 
 def check_restore(pg):
-    switch(pg, "Both")
+    switch(pg, "both")
     # Emulate an acknowledged save from a second tab while this panel stays open.
     pg.evaluate("""async () => {
         uiSave(true);
@@ -193,7 +290,7 @@ def check_legacy(pg):
     }""")
     slot = pg.evaluate(f"{SPEC}.spectrumSlot")
     pg.evaluate("id => localStorage.setItem(NOMI.KEY('spectrumPrefs.') + id + '.view', '{')", slot)
-    switch(pg, "List")
+    switch(pg, "list")
     pg.evaluate("flushAll(); nbFlight")
     assert pg.evaluate("fetch('api/notebook').then(r => r.json()).then(n => n.ui.panels.find(p => p.type === 'chrom').note)") == "new legacy annotation"
     # Denied persistent storage must not break switching or the live panel.
@@ -256,22 +353,25 @@ try:
         wait_for_js(page, f"{SPEC}?._a?.data?.[0]?.d?.mz?.length")
         page.evaluate(f"setActive({SPEC})")
         before = page.evaluate(f"({SNAPSHOT})({SPEC})")
-        switch(page, "Both")
+        switch(page, "both")
         listing = page.locator(".sl-list:visible")
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
+        check_switches(page)
+        switch(page, "both")
         check_list(page, listing)
         check_stacked(page, listing)
-        switch(page, "List")
+        check_link(page, listing)
+        switch(page, "list")
         assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)
-        switch(page, "Plot")
+        switch(page, "plot")
         assert not listing.count() and page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         assert page.evaluate(f"({SNAPSHOT})({SPEC})") == before
-        switch(page, "List")
+        switch(page, "list")
         first_row = listing.locator("tbody tr").first.element_handle()
         page.evaluate(f"TABPICCHI.sync({SPEC})")
         assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
-        switch(page, "Both")
+        switch(page, "both")
         page.mouse.move(1, 1)  # Avoid hovering a new row when the scan changes.
         listing.locator("tbody tr").first.get_by_role("button").focus()
         listing.get_by_role("button", name="Copy list", exact=True).focus()

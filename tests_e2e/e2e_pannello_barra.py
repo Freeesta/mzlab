@@ -1,5 +1,5 @@
-"""The accent bar on the left edge of the active / paired work-area panels is a thin 2px inset shadow (`--bar`, #4409: it follows the rounded corner) and nothing moves: the content of an active panel
-starts at the same x as the content of an inactive one, in light and dark; the bar keeps the accent colour and the pair highlight keeps its dashed outline."""
+"""Rounded accents on panels, the shared toolbar and the current file leave
+header geometry and pointer interaction intact in both themes."""
 import os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,11 +11,23 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
-# bar (the inset part of box-shadow: width, colour), card border width and x of the header content (relative to the panel's outer left edge) of every panel
-PANELS = """()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect();
- const bar=cs.boxShadow.split(/,(?![^(]*\\))/).map(x=>x.trim()).find(x=>/\\binset\\b/.test(x))||'',px=bar.match(/(-?[\\d.]+)px/);
- return {act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),w:px?px[1]+'px':'0px',st:bar?'inset':'none',bw:cs.borderLeftWidth,col:bar.replace(/\\s*-?[\\d.]+px/g,'').replace('inset','').trim(),x:Math.round((h.left-r.left)*10)/10,
- hi:e.classList.contains('pair-hi'),out:cs.outlineStyle,accent:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()}})"""
+ARC = """e=>{
+ const a=getComputedStyle(e,'::after');
+ return {shown:a.content!=='none'&&a.content!=='normal'&&a.display!=='none',
+         w:a.borderLeftWidth,radius:getComputedStyle(e).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
+         extent:a.width,curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
+}"""
+PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect();
+ return {...(""" + ARC + """)(e),act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
+ x:Math.round((h.left-r.left)*10)/10,out:cs.outlineStyle}})""")
+
+def check_arc(q, width="2px"):
+    assert q["shown"] and q["w"] == width and q["radius"] == "6px", q
+    r = "6px" if width == "3px" else "5px"
+    assert q["extent"] == ("7px" if width == "3px" else "6px"), q
+    assert q["curve"] == [r, r, "0px", "0px", "0px", "0px"], q
+    assert q["events"] == "none" and q["col"] != "rgba(0, 0, 0, 0)", q
+
 r = Run(port=8981, wd="/tmp/wd_pannello_barra")
 tmp = Path(tempfile.mkdtemp(prefix="pbarra_"))
 try:
@@ -26,7 +38,13 @@ try:
         wait_for_js(pg, "window.qqReady === true"); ready(pg)
         stage(pg, [f0, f1]); ready(pg)
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-spec"); ready(pg)
+        # The adaptive toolbar can hide the spectrum button.
+        if pg.is_visible("#np-add-panel"):
+            pg.click("#np-add-panel")
+            pg.click("#stmenu [data-cmd=spec]")
+        else:
+            pg.click("#np-spec")
+        ready(pg)
         shots = get_env("BARRA_SHOTS")
         def check(theme):
             def f():
@@ -34,18 +52,38 @@ try:
                 ps = pg.evaluate(PANELS); assert len(ps) >= 2, ps
                 act = [q for q in ps if q["act"] or q["pair"]]; ina = [q for q in ps if not q["act"] and not q["pair"]]
                 assert act, ps
-                for q in act: assert q["w"] == "2px" and q["st"] == "inset", ("bar of the active panel", q)
-                for q in ina: assert q["st"] == "none" and q["bw"] == "1px", ("inactive panel: no bar, the 1px card border", q)
+                for q in act: check_arc(q)
+                for q in ina: assert not q["shown"] and q["bw"] == "1px", ("inactive panel: no bar, the 1px card border", q)
                 assert len({q["x"] for q in ps}) == 1, ("content moved", ps)
                 if shots: pg.screenshot(path=f"{shots}/barra-{theme}.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
             return f
         step("light: active bar 2px, content does not move", check("light"))
         step("dark: active bar 2px, content does not move", check("dark"))
+        def toolbar():
+            bar = pg.locator("#pbar")
+            size, old = pg.viewport_size, pg.evaluate("scrollY")
+            pg.set_viewport_size({"width": 1440, "height": 420})
+            frames(pg, 3)
+            try:
+                for y in (0, 80):
+                    pg.evaluate("y=>scrollTo(0,y)", y)
+                    wait_for_js(pg, "document.querySelector('header').classList.contains('scrolled') === " + str(y > 0).lower())
+                    assert bar.evaluate("e=>getComputedStyle(e).borderRadius") == "6px"
+                    check_arc(bar.evaluate(ARC))
+                    if y:
+                        # An opaque mask taller than the 2px gap clips the next arc.
+                        shadow = bar.evaluate("e=>getComputedStyle(e).boxShadow")
+                        assert shadow.endswith("0px -1px 0px 3px"), shadow
+            finally:
+                pg.set_viewport_size(size)
+                pg.evaluate("y=>scrollTo(0,y)", old)
+                frames(pg, 3)
+        step("shared toolbar keeps its rounded corners and accent while scrolling", toolbar)
         def pair():
             # paired panels: the same 2px bar in the one accent colour for every pair (no per-pair colour); the hover highlight adds no outline (one indication only: the bar)
             pg.evaluate("document.querySelectorAll('.pnl').forEach((e,i)=>{e.dataset.pair=String(i+1)})"); pg.evaluate("document.querySelector('.pnl').classList.add('pair-hi')"); frames(pg, 2)
             ps = pg.evaluate(PANELS)
-            assert all(q["w"] == "2px" for q in ps), ps
+            for q in ps: check_arc(q)
             assert ps[0]["out"] == "none", ps[0]
             cols = {q["col"] for q in ps if not q["act"]}
             assert len(cols) == 1, ("pair bars differ in colour", ps)
@@ -62,6 +100,7 @@ try:
                 dec = lambda: pg.evaluate("[...document.querySelectorAll('#flst .fl .nm')].map(e=>getComputedStyle(e).textDecorationLine)")
                 assert set(dec()) == {"none"}, dec()
                 cur = pg.evaluate("[...document.querySelectorAll('#flst .fl.cur .nm')].map(e=>getComputedStyle(e).fontWeight)"); assert cur and all(int(w) >= 700 for w in cur), cur
+                check_arc(pg.locator("#flst .fl.cur:not(.pr)").first.evaluate(ARC), "3px")
                 for i in range(rows.count()):
                     rows.nth(i).hover(); assert set(dec()) == {"none"}, ("hover", i, dec())
                     rows.nth(i).focus(); assert set(dec()) == {"none"}, ("focus", i, dec())

@@ -1,0 +1,103 @@
+"""Recover the library bundle of a recent successful main Pages push on a cache miss."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from librerie_extra import PACKAGES
+from librerie_pacchetti import CATALOG_FORMAT
+
+
+def trusted_run(run: dict, repo: str) -> bool:
+    return (type(run.get("id")) is int and run["id"] > 0
+            and run.get("path") == ".github/workflows/pages.yml"
+            and run.get("event") == "push" and run.get("head_branch") == "main"
+            and run.get("conclusion") == "success"
+            and (run.get("head_repository") or {}).get("full_name") == repo)
+
+
+def valid(root: Path) -> bool:
+    """Check all packages, including the optional downloads, before reusing a bundle."""
+    expected = {"massbank-pos", "massbank-neg", "unito-standard", *(p[0] for p in PACKAGES)}
+    files = {"catalogo.json"}
+    try:
+        if root.is_symlink() or any(p.is_symlink() for p in root.rglob("*")):
+            return False
+        catalog = json.loads((root / "catalogo.json").read_text(encoding="utf-8"))
+        if catalog["format"] != CATALOG_FORMAT:
+            return False
+        libs = catalog["libraries"]
+        if len(libs) != len(expected) or {lib["id"] for lib in libs} != expected:
+            return False
+        for lib in libs:
+            name = lib["id"]
+            license_file = f"{name}/LICENSE.txt"
+            if lib["license_file"] != license_file or not (root / license_file).read_bytes().strip():
+                return False
+            files.add(license_file)
+            digest = hashlib.sha256()
+            size = 0
+            for i, piece in enumerate(lib["pieces"]):
+                path = f"{name}/{i:03d}.bin"
+                if piece["file"] != path:
+                    return False
+                data = (root / path).read_bytes()
+                if not data or len(data) != piece["size"] or hashlib.sha256(data).hexdigest() != piece["sha256"]:
+                    return False
+                files.add(path)
+                digest.update(data)
+                size += len(data)
+            if not size or size != lib["size"] or digest.hexdigest() != lib["sha256"]:
+                return False
+        return files == {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
+def previous(repo: str, name: str) -> int | None:
+    def api(path):
+        result = subprocess.run(["gh", "api", f"repos/{repo}/actions/{path}"], check=True,
+                                capture_output=True, timeout=15)
+        return json.loads(result.stdout)
+
+    try:
+        runs = api("workflows/pages.yml/runs?branch=main&event=push&status=success&per_page=3")
+        for run in runs["workflow_runs"]:
+            if trusted_run(run, repo):
+                artifacts = api(f"runs/{run['id']}/artifacts")["artifacts"]
+                for art in artifacts:
+                    if art["name"] == name and not art["expired"] and art.get("digest"):
+                        return run["id"]
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        print("Pages library lookup unavailable, building normally.")
+    return None
+
+
+def output(key, value):
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+        print(f"{key}={value}", file=f)
+
+
+if __name__ == "__main__":
+    root = Path("site/static/librerie")
+    if sys.argv[1] == "cache":
+        if valid(root):
+            output("hit", "true")
+        elif root.is_symlink() or root.is_file():
+            root.unlink()
+        elif root.exists():
+            shutil.rmtree(root)
+    elif sys.argv[1] == "lookup":
+        run_id = previous(os.environ["GITHUB_REPOSITORY"], sys.argv[2])
+        if run_id:
+            output("run", run_id)
+    elif sys.argv[1] == "restore":
+        candidate = Path("previous-libraries/librerie")
+        if sys.argv[2] == "success" and valid(candidate):
+            candidate.rename(root)
+            output("hit", "true")
+    elif sys.argv[1] == "check":
+        output("complete", "true" if valid(root) else "false")

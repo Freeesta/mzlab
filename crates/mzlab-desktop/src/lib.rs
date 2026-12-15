@@ -84,6 +84,9 @@ mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
 pub mod selfupdate_pending;
+pub mod session_last;
+#[cfg(test)]
+mod session_last_tests;
 pub mod store;
 mod temp_mzml;
 pub mod update;

@@ -133,7 +133,16 @@ function ricPickFile(/** @type {number} */ k) {
 function ricOpenTab(/** @type {any} */ a, /** @type {boolean} */ hr) {
   if (a.tab === "lists") { if (window.LISTE) LISTE.open({ mz: a.mz, hr }); return; }
   if (!window.BARRA) return;
-  if (a.unit && window.KMD) KMD.setUnit(a.unit);
+  const kmdPin = a.tab === "stat" && a.mz != null && a.km != null && a.kmd != null
+    ? { unit: String(a.unit || ""), mz: +a.mz, km: +a.km, kmd: +a.kmd } : null;
+  if (a.tab === "stat" && (a.unit || kmdPin)) {
+    if (window.KMD) {
+      if (a.unit) KMD.setUnit(a.unit);
+      if (kmdPin && KMD.setPin) KMD.setPin(kmdPin);
+    } else {
+      /** @type {any} */ (window)._kmdOpen = { unit: a.unit || "", pin: kmdPin };
+    }
+  }
   BARRA.setTab(a.tab, a.q != null ? { q: a.q } : {});
   if (a.f) setTimeout(() => { const i = /** @type {HTMLInputElement | null} */ (document.querySelector("#calcin")); if (i) { i.value = a.f; i.dispatchEvent(new Event("input", { bubbles: true })); } }, 120);
 }
