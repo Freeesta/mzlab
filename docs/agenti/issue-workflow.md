@@ -39,6 +39,6 @@ Use `Refs #NUMBER` for every group, even its last item, and for partial single t
 
 After merge, verify the result and tests for each ID on main. Update only completed checkboxes with the merged PR link. Keep partial groups open and note remaining checks. Close a group manually only after every item is verified. Reassess dependent tasks. Search for existing issues before filing follow-ups from reviews, studies or audits. Include the ID, evidence, scope, dependencies and a testable outcome. Reuse an existing issue where possible.
 
-Use `python3 tools/coda_drift.py --print` to compare issue and PR evidence. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
+Use `python3 tools/coda_drift.py --print` to compare issue and PR evidence. A PR whose body names an existing issue (`Refs`, `Closes`) is not reported for a Queue ID that no issue lists: the issue link carries the tracking. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
 
 The [former task tables](https://github.com/mzCommons/mzlab/tree/d5497f9ebf448ba9091fb66524aa3912ce0c2832/docs/coda) preserve historical context only.

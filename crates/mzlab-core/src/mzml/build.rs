@@ -80,7 +80,7 @@ fn kind_of(t: &spechead::Terms) -> (ArrayKind, &'static str, String) {
 }
 
 /// The array of `a`: its kind (the first m/z, intensity, time or mobility term), number type, zlib flag and the minutes per time unit.
-fn array(a: ArrayHead, item: &str) -> Result<Array> {
+fn array(a: ArrayHead, item: &str, fallback_len: usize) -> Result<Array> {
     let t = &a.terms;
     let (mut kind, mobility, name) = kind_of(t);
     // numpress alone and followed by zlib: read as plain floats, a zlib variant gives garbage or an infinity
@@ -115,7 +115,7 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
     let mut zlib = t.has("MS:1000574");
     let mut text = a.text;
     if a.big_endian && has_data {
-        match crate::mzmlarray::big_to_little(num, zlib, &text, a.length.unwrap_or(0)) {
+        match crate::mzmlarray::big_to_little(num, zlib, &text, a.length.unwrap_or(fallback_len)) {
             Ok(le) => (zlib, text) = (false, le),
             // an extra array that cannot be swapped is left out, as one that cannot be decoded is: the peaks stay
             Err(_) if matches!(kind, ArrayKind::Extra | ArrayKind::Other) => {
@@ -138,8 +138,9 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
 
 fn arrays(h: &mut Head, item: &str) -> Result<Vec<Array>> {
     let mut out = Vec::with_capacity(h.arrays.len());
+    let default_len = h.length.unwrap_or(0);
     for a in std::mem::take(&mut h.arrays) {
-        out.push(array(a, item)?);
+        out.push(array(a, item, default_len)?);
     }
     Ok(out)
 }
@@ -266,7 +267,8 @@ pub(crate) fn decode_head(
             .0
             .iter()
             .any(|x| Num::of_accession(&x.acc).is_some());
-    let arr = array(a, item)?;
+    // `limit` only caps the inflate; it is not a declared length (an optical array has none), so the draft conversion keeps its undeclared bound
+    let arr = array(a, item, 0)?;
     if unsaid {
         return Err(Error::new("err.file.mzmlPrecision").with("scan", item));
     }

@@ -54,6 +54,10 @@ def test_only_open_tasks_are_actionable_and_their_ids_are_exact():
     assert d.findings([pr(7, "", title="ROW-ONE")], queue)
     assert "inactive" in d.findings([pr(8, "Queue IDs: OLD", False)], queue)[0]
     assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID")], queue)[0]
+    assert d.findings([pr(9, "Queue IDs: NEW-ID\nCloses #15")], queue) == []      # the PR names an issue (here a plain one): the ID is a label
+    assert d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #13")], queue) == []        # a closed issue counts too
+    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #999")], queue)[0]      # no such issue
+    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #16")], queue)[0]       # #16 is a pull request
     assert "closure" in d.findings([pr(10, "Closes #11", False)], queue)[0]
 
 
