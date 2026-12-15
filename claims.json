@@ -33,6 +33,7 @@
   },
   "DRAW-PRECISION": {
     "branch": "codex/draw-precision",
+    "checkout": "26effa14e8044ac1853f1b760219cf8d",
     "created": 1797371428,
     "expires": 1797400228,
     "lease": 28800,
