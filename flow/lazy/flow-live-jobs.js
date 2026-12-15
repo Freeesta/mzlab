@@ -145,6 +145,18 @@
     try { return (await has(p, DIR + key + ".mzfeat")) && new TextDecoder().decode(await p.fs.read(DIR + key + ".recipe")) === recipe; } catch (_) { return false; }
   };
 
+  // `setBudget` of the pool returns the budget it replaced: two alignments raised at once would put it back in the wrong order and leave the high budget on for good.
+  // The first raise keeps the real budget, the last release puts it back; every release counts once.
+  /** @type {WeakMap<any, { n: number, base: number }>} */ const raises = new WeakMap();
+  /** @param {any} p the pool @param {number} high @returns {() => void} the release */
+  const raiseBudget = (p, high) => {
+    let r = raises.get(p);
+    if (r) p.setBudget(high); else { r = { n: 0, base: p.setBudget(high) }; raises.set(p, r); }
+    r.n++;
+    const mine = r; let done = false;
+    return () => { if (done) return; done = true; if (--mine.n === 0) { raises.delete(p); p.setBudget(mine.base); } };
+  };
+
   /** the refusal of the budget with the numbers of the phase, as the pipeline reports it @param {any} est @param {number} budget @param {string} [fase] */
   const refusal = (est, budget, fase = "align") => Object.assign(new Error("error.featMemory"), { key: "error.featMemory", params: { fase, stima_mb: est.mb, budget_mb: budget, libero_mb: budget } });
 
@@ -175,7 +187,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const raised = raise ? p.setBudget(high) : undefined;
+      const release = raise ? raiseBudget(p, high) : null;
       try {
         const run = () => p.align(stored, up.map(u => u.path), recipe, jk, est.mb > BIG_MB);
         const table = est.mb > BIG_MB && navigator.locks ? await navigator.locks.request(LOCK, run) : await run();
@@ -185,7 +197,7 @@
         await p.fs.write(LATEST, table.slice());
         await p.fs.write(DIR + alKey + ".recipe", new TextEncoder().encode(recipe));
         await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
-      } finally { if (raised !== undefined) p.setBudget(raised); }
+      } finally { if (release) release(); }
     });
   };
 
@@ -381,5 +393,5 @@
     });
   };
 
-  F.liveJobs = { msnKey, tableOf, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
+  F.liveJobs = { msnKey, tableOf, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
 })();
