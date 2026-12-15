@@ -158,18 +158,6 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
-  "RELEASE-AUTO-EXIT": {
-    "branch": "claude/release-auto-exit",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797318129,
-    "expires": 1797332529,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release-auto.yml"
-    ],
-    "seen": 1797318129
-  },
   "SMOOTH-CHIP-OFF": {
     "branch": "claude/smooth-chip-off",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
