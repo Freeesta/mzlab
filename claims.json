@@ -63,6 +63,18 @@
     ],
     "seen": 1797349263
   },
+  "INT-BATCH-STAGE": {
+    "branch": "codex/int-batch-stage",
+    "created": 1797350077,
+    "expires": 1797364477,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-live.js",
+      "tests_e2e/e2e_integra_batch_live.py"
+    ],
+    "seen": 1797350077
+  },
   "INT-ORIGINAL-RELOAD": {
     "branch": "codex/int-original-reload",
     "checkout": "5aad6f3165bb4157961f381bdc5ed628",
