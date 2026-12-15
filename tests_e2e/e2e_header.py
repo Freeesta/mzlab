@@ -48,7 +48,7 @@ try:
             assert "Zenodo; 2026." in ref.inner_text() and ref.locator("a").get_attribute("href") == url
             assert pg.inner_text("#helppop [data-cite=text]") == "Copy citation"
             assert pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
-            pg.evaluate("window.previousCopy = window.clipboardCopy; window.clipboardCopy = async parts => { window.citation = parts['text/plain']; }")
+            pg.evaluate("() => { window.previousCopy = window.clipboardCopy; window.clipboardCopy = async parts => { window.citation = parts['text/plain']; }; }")
             for kind, start in (("text", "Cristaudo F. mzLab: free LC-MS analysis software"), ("bibtex", "@software{")):
                 pg.click(f"#helppop [data-cite={kind}]")
                 got = pg.evaluate("window.citation")
