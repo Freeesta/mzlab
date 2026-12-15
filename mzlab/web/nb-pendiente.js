@@ -51,7 +51,7 @@ const NBP = (() => {
         const name = prefix + slot(p) + "." + group;
         const fresh = localStorage.getItem(name) === null;
         const value = group === "view" ? p.spectrumView : p.spectrumFilter;
-        localStorage.setItem(name, JSON.stringify({at:Date.now(), value}));
+        localStorage.setItem(name, JSON.stringify({at:Date.now(), epoch, value}));
         if (fresh) trim();
       } catch (_) {
         if (!warned && typeof toast === "function") toast(I18N.t("error.generic", {detail:I18N.t("tabp.title")}));
@@ -61,7 +61,13 @@ const NBP = (() => {
     restoreSpectrum(/** @type {Record<string, any>} */ panel) {
       if (panel?.type !== "spec" || panel.uv || !valid(panel.spectrumSlot)) return panel;
       const base = prefix + panel.spectrumSlot;
-      return {...panel, spectrumView:read(base + ".view")?.value, spectrumFilter:read(base + ".filter")?.value};
+      // A stale tab may finish setItem after another tab has removed the keys.
+      const view = read(base + ".view"), filter = read(base + ".filter");
+      try {
+        const current = localStorage.getItem(epochKey);
+        return {...panel, spectrumView:view?.epoch === current ? view.value : undefined,
+          spectrumFilter:filter?.epoch === current ? filter.value : undefined};
+      } catch (_) { return panel; }
     },
     /** Keeps `body` (the JSON of the notebook just sent) until the engine says it has it. */
     keep(/** @type {string} */ body) { try { localStorage.setItem(KEY, body); } catch (_) { /* private mode: the engine write alone */ } },

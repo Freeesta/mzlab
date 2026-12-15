@@ -228,10 +228,19 @@ def check_shared_storage(pg):
         }""", remote) == slot
         got = pg.evaluate("id => NBP.restoreSpectrum({type:'spec', spectrumSlot:id})", slot)
         assert got["spectrumView"]["mode"] == "list" and got["spectrumFilter"]["thr"] == 17
+        stale = other.evaluate("id => localStorage.getItem(NOMI.KEY('spectrumPrefs.') + id + '.view')", slot)
+        assert stale
         pg.evaluate("QQRESET.ask()")
         pg.click("#resetdlg [data-reset=files]")
         other.evaluate("id => NBP.rememberSpectrum({spectrumSlot:id, spectrumView:{mode:'both'}}, 'view')", slot)
         assert pg.evaluate("Object.keys(localStorage).every(k => !k.startsWith(NOMI.KEY('spectrumPrefs.')))")
+        # Simulate the last write of a tab that passed its epoch check just before reset.
+        assert other.evaluate("""([id, stale]) => {
+            const key = NOMI.KEY("spectrumPrefs.") + id + ".view";
+            localStorage.setItem(key, stale);
+            try { return NBP.restoreSpectrum({type:"spec", spectrumSlot:id}).spectrumView === undefined; }
+            finally { localStorage.removeItem(key); }
+        }""", [slot, stale])
     finally:
         other.close()
 
