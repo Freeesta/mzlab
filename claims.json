@@ -103,27 +103,6 @@
     ],
     "seen": 1797332842
   },
-  "SAMPLE-ROLE-LEXICON": {
-    "branch": "claude/sample-role-lexicon",
-    "checkout": "29279d5a11d34361943f802ed4f2dccf",
-    "created": 1797343772,
-    "expires": 1797372572,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/data/role-lexicon.json",
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/role_lexicon.rs",
-      "crates/mzlab-core/src/samples/role_words.rs",
-      "crates/mzlab-core/tests/samples_role_lexicon.rs",
-      "crates/mzlab-rolewords-wasm/src/lib.rs",
-      "docs/agenti/index/role-lexicon.md",
-      "docs/agenti/role-lexicon.md",
-      "mzlab/web/rust-rolewords.js",
-      "tests/dati/role_lexicon_labels.json"
-    ],
-    "seen": 1797343772
-  },
   "SCIFORM-BUDGET": {
     "branch": "claude/sci-form-budget-4808",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
