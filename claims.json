@@ -13,6 +13,7 @@
   },
   "INT-BATCH-OWNER": {
     "branch": "codex/int-batch-owner",
+    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
     "created": 1797328772,
     "expires": 1797343172,
     "lease": 14400,
