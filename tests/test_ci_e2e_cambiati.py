@@ -219,3 +219,14 @@ def test_reuse_proof_requires_every_selected_result_to_be_ok(tmp_path, monkeypat
         assert ci.main(args) == 0 and not out.exists()
     report.write_text("# Report\n- OK   e2e_b\n- OK   e2e_a (1 s)\n", encoding="utf-8")
     assert ci.main(args) == 0 and out.read_text() == "verified=true\n"
+
+
+def test_an_e2e_that_runs_a_module_the_site_does_not_build_is_marked_wasm():
+    """prepara_sito.py builds the engine and a few lazy modules only (ROUTES); a test that drives the others without building them itself fails in `e2e-cambiati`
+    unless NEEDS has "wasm" for it. Known triggers: the PFAS run (wasm-feat/formula)."""
+    triggers = {"formula": "#pfas-go"}
+    for key, token in triggers.items():
+        for p in sorted((ROOT / "tests_e2e").glob("e2e*.py")):
+            text = p.read_text(encoding="utf-8")
+            if token in text and "build_feat" not in text and "add_wasm" not in text:
+                assert "wasm" in verifica.NEEDS.get(p.stem, set()), f'{p.stem} uses {token} (wasm-feat/{key}): add "{p.stem}": {{"wasm"}} to NEEDS in tools/verifica.py'
