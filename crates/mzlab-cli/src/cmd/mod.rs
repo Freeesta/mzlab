@@ -125,6 +125,7 @@ const JSON_DEFAULT: &[&str] = &[
     "trace xic",
     "spectrum get",
     "spectrum list",
+    "spectrum header",
     "spectrum compare",
     "spectrum residual",
     "file verify",

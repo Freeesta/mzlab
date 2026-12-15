@@ -166,6 +166,33 @@ Output: JSON, schema `scanlist/1`.
 
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `spectrum header`
+
+Header parameters of one scan.
+
+```
+mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--scan` | string | scan number |
+| `--rt` | string | min: A,B or A |
+| `--ms-level` | string | MS level, default 1 |
+| `--id` | string | step or channel id |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `scaninfo/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `raw info`.
+
 ## `spectrum dda-window`
 
 MS2 of a window by precursor.
