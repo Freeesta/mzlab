@@ -197,20 +197,34 @@ fn inside(root: &Path, s: &str) -> Result<String, Error> {
 /// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
 fn names_list(path: &str) -> Result<(), Error> {
     let kind = || Error::new("err.mcp.names.kind").with("path", path);
-    let mut head = vec![0u8; 4096];
-    let n = std::fs::File::open(path)
-        .and_then(|mut f| std::io::Read::read(&mut f, &mut head))
-        .map_err(|_| kind())?;
-    head.truncate(n);
-    let text = String::from_utf8_lossy(&head);
-    let xml = text
-        .trim_start_matches('\u{feff}')
-        .trim_start()
-        .starts_with('<');
-    if xml || head.contains(&0) {
-        return Err(kind());
+    let mut f = std::fs::File::open(path).map_err(|_| kind())?;
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut first = true;
+    let mut lead = true; // only white space seen so far: the first other byte decides the XML test
+    loop {
+        let n = std::io::Read::read(&mut f, &mut buf).map_err(|_| kind())?;
+        if n == 0 {
+            return Ok(());
+        }
+        let chunk = &buf[..n];
+        if chunk.contains(&0) {
+            return Err(kind());
+        }
+        if lead {
+            let body = if first {
+                chunk.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(chunk)
+            } else {
+                chunk
+            };
+            if let Some(c) = body.iter().find(|c| !c.is_ascii_whitespace()) {
+                if *c == b'<' {
+                    return Err(kind());
+                }
+                lead = false;
+            }
+        }
+        first = false;
     }
-    Ok(())
 }
 
 /// A value of a flag the usage line does not declare is a path when it looks like one.
@@ -225,6 +239,10 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
     let positional = args.get("args").map(|a| a.arr()).unwrap_or(&[]);
     for (i, a) in positional.iter().enumerate() {
         let s = text_of(a).ok_or_else(|| bad("args holds strings"))?;
+        // an option written as a positional word would skip the checks of the flags
+        if s.starts_with("--names") {
+            return Err(bad("pass --names as a flag, not in args"));
+        }
         let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
         // the arguments of `commands` and `schema` are command and schema names
         v.push(if k == "value" || matches!(e.name, "commands" | "schema") {
