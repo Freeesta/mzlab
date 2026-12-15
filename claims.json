@@ -42,6 +42,24 @@
     ],
     "seen": 1797367431
   },
+  "DRAW-PRECISION-UI": {
+    "branch": "codex/draw-precision-ui",
+    "created": 1797371720,
+    "expires": 1797400520,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-precisione.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e5.py",
+      "tests_e2e/e2e6.py",
+      "tests_e2e/e2e_decimali.py",
+      "tests_e2e/e2e_disegno_chimica.py"
+    ],
+    "seen": 1797371720
+  },
   "FUKUI-CORE": {
     "branch": "codex/fukui-core",
     "checkout": "70929d05b12d477680d3f7433d78e226",
