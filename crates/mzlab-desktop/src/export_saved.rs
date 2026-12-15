@@ -5,8 +5,45 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// The last file saved, for `export_reveal`.
-static LAST: Mutex<Option<PathBuf>> = Mutex::new(None);
+/// Destinations handed to the webview, by download URL, until the download ends (macOS gives no path when it ends; Linux and Windows none on failure).
+static PENDING: Mutex<Vec<(String, PathBuf)>> = Mutex::new(Vec::new());
+/// The files saved, newest last, each with the number the page got: «Show in folder» names its own file. Only the last 32 are kept.
+static SAVED: Mutex<Vec<(u64, PathBuf)>> = Mutex::new(Vec::new());
+
+/// Notes where the download `url` will be written.
+pub fn begin(url: &str, dest: &Path) {
+    let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+    p.retain(|(u, _)| u != url);
+    p.push((url.to_string(), dest.to_path_buf()));
+}
+
+/// The destination noted for `url` (taken out), else the path the webview reported.
+pub fn take(url: &str, reported: Option<PathBuf>) -> Option<PathBuf> {
+    let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = p.iter().position(|(u, _)| u == url).map(|i| p.remove(i).1);
+    reported.or(kept)
+}
+
+/// A download counts as saved when the webview says so, or (WebKitGTK keeps one failure flag for every later download) when the file is there and not empty.
+pub fn saved_ok(success: bool, path: &Path) -> bool {
+    success || (cfg!(target_os = "linux") && std::fs::metadata(path).is_ok_and(|m| m.len() > 0))
+}
+
+/// Keeps `path` for «Show in folder» and gives its number.
+pub fn remember(path: &Path) -> u64 {
+    let mut v = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+    let id = v.last().map_or(1, |(i, _)| i + 1);
+    v.push((id, path.to_path_buf()));
+    if v.len() > 32 {
+        v.remove(0);
+    }
+    id
+}
+
+pub fn path_of(id: u64) -> Option<PathBuf> {
+    let v = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+    v.iter().find(|(i, _)| *i == id).map(|(_, p)| p.clone())
+}
 
 /// A safe file name from what the webview suggested: no folders, no control characters, never empty.
 pub fn clean_name(raw: &str) -> String {
@@ -41,21 +78,13 @@ pub fn destination(dir: &Path, suggested: &str) -> PathBuf {
 }
 
 /// What the page is told: `{ok, name, folder}`; `folder` is the name of the folder only.
-pub fn payload(path: &Path, ok: bool) -> serde_json::Value {
+pub fn payload(path: &Path, ok: bool, id: u64) -> serde_json::Value {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
     let folder = path
         .parent()
         .and_then(|p| p.file_name())
         .map(|n| n.to_string_lossy().into_owned());
-    serde_json::json!({ "ok": ok, "name": name.unwrap_or_default(), "folder": folder.unwrap_or_default() })
-}
-
-pub fn remember(path: &Path) {
-    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(path.to_path_buf());
-}
-
-pub fn last() -> Option<PathBuf> {
-    LAST.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    serde_json::json!({ "ok": ok, "name": name.unwrap_or_default(), "folder": folder.unwrap_or_default(), "id": id })
 }
 
 /// The program and arguments that show `path` selected in the system's file manager (Linux: the folder, which has no standard "select").

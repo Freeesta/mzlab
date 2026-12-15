@@ -7,7 +7,7 @@ use tauri::{webview::DownloadEvent, App, Emitter, Manager, WebviewWindowBuilder,
 pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder<'a, Wry, App> {
     win.on_download(|webview, event| {
         match event {
-            DownloadEvent::Requested { destination, .. } => {
+            DownloadEvent::Requested { url, destination } => {
                 let suggested = destination
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
@@ -15,13 +15,13 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
                 if let Ok(dir) = webview.app_handle().path().download_dir() {
                     *destination = ex::destination(&dir, &suggested);
                 }
+                ex::begin(url.as_str(), destination);
             }
-            DownloadEvent::Finished { path, success, .. } => {
-                if let Some(p) = path {
-                    if success {
-                        ex::remember(&p);
-                    }
-                    let _ = webview.emit("export-saved", ex::payload(&p, success));
+            DownloadEvent::Finished { url, path, success } => {
+                if let Some(p) = ex::take(url.as_str(), path) {
+                    let ok = ex::saved_ok(success, &p);
+                    let id = if ok { ex::remember(&p) } else { 0 };
+                    let _ = webview.emit("export-saved", ex::payload(&p, ok, id));
                 }
             }
             _ => {}
@@ -30,10 +30,10 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
     })
 }
 
-/// Shows the last saved export in the system's file manager.
+/// Shows the saved export with this number in the system's file manager.
 #[tauri::command]
-pub fn export_reveal() -> Result<(), String> {
-    let p = ex::last().ok_or("nothing saved yet")?;
+pub fn export_reveal(id: u64) -> Result<(), String> {
+    let p = ex::path_of(id).ok_or("unknown export")?;
     let (prog, args) = ex::reveal_command(&p);
     std::process::Command::new(prog)
         .args(args)

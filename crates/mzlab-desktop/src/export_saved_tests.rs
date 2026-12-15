@@ -31,11 +31,34 @@ fn destination_skips_files_on_disk() {
 
 #[test]
 fn the_page_gets_names_not_paths() {
-    let p = payload(Path::new("/home/x/Downloads/fig.png"), true);
+    let p = payload(Path::new("/home/x/Downloads/fig.png"), true, 7);
     assert_eq!(p["name"], "fig.png");
     assert_eq!(p["folder"], "Downloads");
     assert_eq!(p["ok"], true);
+    assert_eq!(p["id"], 7);
     assert!(!p.to_string().contains("/home"));
     let (prog, args) = reveal_command(Path::new("/a/b/c.png"));
     assert!(!prog.is_empty() && args.iter().any(|a| a.contains("c.png") || a == "/a/b"));
+}
+
+#[test]
+fn a_finished_download_without_a_path_uses_the_noted_destination() {
+    begin("blob:a", Path::new("/d/a.png"));
+    begin("blob:b", Path::new("/d/b.png"));
+    assert_eq!(take("blob:a", None), Some(PathBuf::from("/d/a.png")));
+    assert_eq!(
+        take("blob:b", Some(PathBuf::from("/d/b (x).png"))),
+        Some(PathBuf::from("/d/b (x).png"))
+    );
+    assert_eq!(take("blob:a", None), None, "taken once");
+}
+
+#[test]
+fn each_notice_reveals_its_own_file() {
+    let a = remember(Path::new("/d/a.png"));
+    let b = remember(Path::new("/d/b.png"));
+    assert_ne!(a, b);
+    assert_eq!(path_of(a), Some(PathBuf::from("/d/a.png")));
+    assert_eq!(path_of(b), Some(PathBuf::from("/d/b.png")));
+    assert_eq!(path_of(0), None);
 }

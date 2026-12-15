@@ -2,12 +2,12 @@
 // See tests/test_export_saved.py.
 const calls = [], listeners = {};
 globalThis.window = {};
-const tau = { core: { invoke: async c => { calls.push(c); } }, event: { listen: (n, f) => { listeners[n] = f; } } };
+const tau = { core: { invoke: async (c, a) => { calls.push([c, a.id]); } }, event: { listen: (n, f) => { listeners[n] = f; } } };
 const E = await import("../crates/mzlab-desktop/shim/export-saved.js");
 const shown = [];
 E.mount(tau, (p, reveal) => { shown.push(p); reveal(); });
-listeners["export-saved"]({ payload: { ok: true, name: "fig.png", folder: "Downloads" } });
-listeners["export-saved"]({ payload: { ok: false, name: "t.csv", folder: "Downloads" } });
+listeners["export-saved"]({ payload: { ok: true, name: "fig.png", folder: "Downloads", id: 5 } });
+listeners["export-saved"]({ payload: { ok: false, name: "t.csv", folder: "Downloads", id: 5 } });
 await new Promise(r => setTimeout(r, 0));
 E.mount(null);
 console.log(JSON.stringify({ shown, calls }));
