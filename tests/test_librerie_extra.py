@@ -134,3 +134,13 @@ def test_a_single_byte_character_in_a_name_is_kept_not_replaced(tmp_path):
     for o in outs.values():
         o.close()
     assert "NAME=ring[7.6.1.0²]" in (tmp_path / "p.mgf").read_text(encoding="utf-8")
+
+
+def test_a_cr_only_file_is_split_into_lines(tmp_path):
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_bytes(mgf(NAME="Mac", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1").replace("\n", "\r").encode("utf-8"))
+    outs = {"pos": open(tmp_path / "p.mgf", "w", encoding="utf-8"), "neg": open(tmp_path / "n.mgf", "w", encoding="utf-8")}
+    n = ex.filter_file(p, outs, lambda f, rec: True, "CC0-1.0", None, {})
+    for o in outs.values():
+        o.close()
+    assert n == 1

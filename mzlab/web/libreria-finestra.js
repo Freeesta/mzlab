@@ -157,8 +157,8 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
     const what = mate != null ? t("lw.hover.pair", { mz: mate.toFixed(4), d: sgn(dm) + (f ? " = " + f : "") }) + (sh ? " · " + t("lw.hover.shift") : "") : nl ? t("lw.hover.nl") : t("lw.hover.none");
     const head = t(up ? "lw.hover.exp" : "lw.hover.lib", { mz: s.mz[best].toFixed(4), it: Math.round(s.it[best] * 100) });
     tip.textContent = head + " · " + what; tip.dataset.k = key;
-    // a difference outside the table: the simplest formula within 3 mDa (as for the analogs), added when it arrives and only if the pointer is still on that peak
-    if (mate != null && !f && Math.abs(dm) > 0.005) deltaFormula(dm).then(x => { if (x && tip.dataset.k === key && !tip.hidden) tip.textContent = head + " · " + t("lw.hover.pair", { mz: mate.toFixed(4), d: sgn(dm) + " = " + subs(x.split(" ")[0]) }) + (sh ? " · " + t("lw.hover.shift") : ""); });
+    // a difference outside the table: the simplest formula within 3 mDa (as for the analogs), marked «≈» as an inference, added when it arrives and only if the pointer is still on that peak
+    if (mate != null && !f && Math.abs(dm) > 0.005) deltaFormula(dm).then(x => { if (x && tip.dataset.k === key && !tip.hidden) tip.textContent = head + " · " + t("lw.hover.pair", { mz: mate.toFixed(4), d: sgn(dm) + " ≈ " + subs(x.split(" ")[0]) }) + (sh ? " · " + t("lw.hover.shift") : ""); });
     tip.hidden = false;
     tip.style.left = Math.max(0, Math.min(x + 12, b.width - tip.offsetWidth - 4)) + "px"; tip.style.top = Math.max(0, y - 30) + "px";
   };

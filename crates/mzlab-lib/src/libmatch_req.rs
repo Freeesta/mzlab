@@ -80,7 +80,8 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         Some(_) => Some(num(&v, "rt", 0.0)?),
     };
     p.chrom = v.get("chrom").and_then(Value::as_str).unwrap_or("").into();
-    p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1000.0) as usize;
+    // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
+    p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
     p.lib_names = v
         .get("names")

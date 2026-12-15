@@ -21,7 +21,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
-                min_shared (fewest shared peaks of a candidate, default 1: precursor-only matches are left out; 0 keeps them),
+                min_shared (0 or 1, default 1: a candidate with no shared peak, matching only the precursor mass, is left out; 0 keeps it),
                 mask (libraries searched, bit k = the k-th --lib file, default all),
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)

@@ -50,6 +50,10 @@ LICENCE_URLS = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
                 "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/"}
 
 
+# part of the cache pin: a change of how lines are decoded makes the filtered MGF files stale
+DECODING = "utf-8-then-cp1252"
+
+
 def decode_line(raw: bytes) -> str:
     """A line as UTF-8, or else as Windows-1252: old GNPS exports write «²» as one byte, which «replace» would turn into U+FFFD."""
     try:
@@ -136,7 +140,7 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
     """Appends the kept records of `src` to `outs[pol]` (polarity of the file name, else of the record); returns how many were kept."""
     n = 0
     with open(src, "rb") as fh:
-        for rec in records(decode_line(raw) for raw in fh):
+        for rec in records(decode_line(one) for raw in fh for one in raw.splitlines()):   # LF, CRLF and CR-only files
             f = fields(rec)
             p = pol or polarity(f)
             if p not in outs or not keep(f, rec):
@@ -262,7 +266,7 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
 
 
 def pin() -> str:
-    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY]).encode()).hexdigest()[:20]
+    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING]).encode()).hexdigest()[:20]
 
 
 PACKAGES = (

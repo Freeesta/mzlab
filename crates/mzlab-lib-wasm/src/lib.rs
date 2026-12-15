@@ -423,9 +423,10 @@ impl Lib {
         ppm: bool,
         frag: f64,
         top: u32,
+        min_shared: u32,
     ) -> std::result::Result<String, JsValue> {
         let Some(q) = Query::new(prec, pol as i8, mz, it) else {
-            return Ok(json!({"results": [], "query": {"mz": [], "it": []}}).to_string());
+            return Ok(json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string());
         };
         let hits = identity(
             &self.inner,
@@ -438,7 +439,9 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        Ok(json!({"results": hits.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        // a spectrum with fewer shared peaks than `min_shared` only matches the precursor mass: counted, not listed
+        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits.iter().partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
+        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
     /// Best identity and up to seven rivals, without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
