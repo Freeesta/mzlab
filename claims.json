@@ -1,6 +1,7 @@
 {
   "APP-RESUME-FIXES": {
     "branch": "claude/resume-session-fixes",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797366407,
     "expires": 1797380807,
     "lease": 14400,
