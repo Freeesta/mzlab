@@ -258,7 +258,7 @@ function spectrumRequests(/** @type {Bag[]} */ files, /** @type {Bag} */ p) {
   /** @type {Bag[]} */ const reqs = [];
   files.forEach((/** @type {Bag} */ f) => {
     const isHr = !!window.HR && HR.isHr(f);
-    const split = p.level > 1 && !isHr && f.precursors && f.precursors.length > 1 && (p.prec == null || p.prec === "");
+    const split = p.dda == null && p.level > 1 && !isHr && f.precursors && f.precursors.length > 1 && (p.prec == null || p.prec === "");
     if (split) {
       const pset = [...new Set(f.precursors)].sort((a, b) => a - b);
       pset.forEach((pr, i) => reqs.push({ f, prec: pr, multi: true, idx: i }));
@@ -275,7 +275,7 @@ async function drawSpec(p, snapped) {
   const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; window.TABPICCHI?.sync(p); p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
   if (!isDda && !p.all && p.level === 1 && E.files[/** @type {number} */ (p.k)] && !E.files[/** @type {number} */ (p.k)].vis) { const v = shownFor(p).find((/** @type {Bag} */ x) => scanFiles([x]).length); if (v) { p.k = v.k; p.kSet = false; ctl(p); } }      // the file of the spectrum was unticked: the first ticked one
-  const figureSelection = { r0: p.r0, r1: p.r1, si: p.si, level: p.level, prec: p.prec, k: p.k, filt: p.filt, sid: p.sid, avg: p.avg };
+  const figureSelection = { r0: p.r0, r1: p.r1, si: p.si, level: p.level, prec: p.prec, k: p.k, filt: p.filt, sid: p.sid, avg: p.avg, dda: p.dda };
   const targetK = p.link ? /** @type {number} */ (p.k) : (E.browse && (!p.tab || p.tab === E.tab) ? E.cur : /** @type {number} */ (p.k));
   const base = isDda ? [E.files[/** @type {number} */ (p.k)]] : p.all ? shownFor(p) : [E.files[targetK]];
   let files = scanFiles(base.filter(Boolean));
