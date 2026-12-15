@@ -27,7 +27,7 @@ try:
             assert ps.nth(1).inner_text().startswith("Version ") and "{" not in ps.nth(1).inner_text() and "commit" not in ps.nth(1).inner_text()
             assert ps.nth(1).inner_text().count("·") == 1 and ps.nth(1).get_attribute("title").startswith("Build "), ps.nth(1).inner_text()  # version and date on view, commit only in the tooltip
             assert ps.nth(2).inner_text().startswith("Research and teaching software") and ps.nth(2).locator("a").inner_text() == "Licences and legal notes"
-            assert pg.locator("#helppop a").count() == 5 and pg.get_attribute("#helppop a >> nth=0", "href") == "https://github.com/mzCommons/mzlab/blob/main/LEGAL.md" and pg.get_attribute("#helppop a >> nth=1", "href") == "https://github.com/mzCommons/mzlab/discussions" and pg.get_attribute("#helppop a >> nth=2", "href") == "https://mzcommons.github.io/mzlab/docs/" and pg.inner_text("#helppop a >> nth=2") == "Documentation"
+            assert pg.locator("#helppop a").count() == 5 and pg.get_attribute("#helppop a >> nth=0", "href") == "https://github.com/mzCommons/mzlab/blob/main/LEGAL.md" and pg.get_attribute("#helppop a >> nth=1", "href") == "https://github.com/mzCommons/mzlab/discussions" and pg.get_attribute("#helppop a >> nth=2", "href") == "https://freeesta.github.io/mzlab/docs/" and pg.inner_text("#helppop a >> nth=2") == "Documentation"
             assert pg.get_attribute("#helppop a >> nth=3", "href") == "https://github.com/mzCommons/mzlab/releases/latest"
             assert pg.get_attribute("#helppop a >> nth=4", "href") == "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt"
             assert pg.inner_text("#helppop [data-cite=text]") == "How to cite" and pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"

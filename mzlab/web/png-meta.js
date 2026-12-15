@@ -27,5 +27,5 @@ export function softwareFields() {
 const xe = (/** @type {string} */ t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** The same fields as one SVG `<metadata>` block (Dublin Core style names, plain text). */
 export function svgMetadata(/** @type {string[][]} */ fields) {
-  return `<metadata>${fields.map(([k, v]) => `<mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")} xmlns:mzlab="https://github.com/mzCommons/mzlab">${xe(String(v))}</mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>`).join("")}</metadata>`;
+  return `<metadata>${fields.map(([k, v]) => `<mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")} xmlns:mzlab="https://github.com/Freeesta/mzlab">${xe(String(v))}</mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>`).join("")}</metadata>`;
 }
