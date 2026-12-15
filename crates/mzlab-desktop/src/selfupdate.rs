@@ -331,6 +331,12 @@ pub fn arm_guard(dir: &Path) -> bool {
     write_atomic(&dir.join(GUARD), b"1").is_ok()
 }
 
+/// The trial of an install made at close that this start must guard, once per start (`None` for a normal install, a closed trial or a guard already armed).
+/// Called as the first thing of the start and again once the window exists: the second call finds the mark and does nothing.
+pub fn guard_wanted(dir: &Path) -> Option<Trial> {
+    trial(dir).filter(|t| t.quit).filter(|_| arm_guard(dir))
+}
+
 /// The guard of an install made when the app closed: the new version was started by the user, so it is not launched here; `alive` says
 /// whether that process still runs. Confirmed = keep; gone or out of time without confirming = stop it, put the copy back, start the previous version.
 pub fn guard(

@@ -424,14 +424,12 @@ fn kill_pid(pid: u32) {
     };
 }
 
-/// After an install made at close the new version, started by the user, asks the old copy to guard it (once per start).
-fn arm_guard(app: &AppHandle, d: &Path) {
-    let Some(t) = selfupdate::trial(d).filter(|t| t.quit) else {
+/// After an install made at close the new version, started by the user, asks the old copy to guard it (once per start). `start` calls it first
+/// thing in `setup`, so a start that fails while the window is built is guarded too; `probe` calls it again, which is then a no-op.
+pub(crate) fn arm_guard(app: &AppHandle, d: &Path) {
+    let Some(t) = selfupdate::guard_wanted(d) else {
         return;
     };
-    if !selfupdate::arm_guard(d) {
-        return;
-    }
     let spawned = Command::new(selfupdate::program_in(&t.backup, &exe_name()))
         .arg(selfupdate::GUARD_ARG)
         .arg(d)
@@ -457,6 +455,13 @@ pub fn selfupdate_ok(app: AppHandle) {
         && selfupdate::confirm(&d)
     {
         selfupdate::log(&d, "engine started in the new version");
+    }
+}
+
+/// First thing of `setup`: the guard of an install made at close starts before the folders, the web part and the window.
+pub(crate) fn arm_first(app: &AppHandle) {
+    if let Some(d) = dir(app) {
+        arm_guard(app, &d);
     }
 }
 
