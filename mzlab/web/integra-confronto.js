@@ -17,14 +17,19 @@ const signed = v => (v > 0 ? "+" : "") + sci(v);
 
 /** Start a pending edit of `it` before its first change; a second call for the same record keeps the first prior. */
 export function begin(p, it, snap) {
-  if (p._cmp && p._cmp.id === it.id) return;
-  if (p._cmp) apply(p);                                        // another record: the open edit is applied first
+  if (p._cmp) {                                                // one open edit per panel: settle it (Apply or Cancel) before another record is edited
+    if (p._cmp.id === it.id) return !p._cmp.busy;
+    p.el.querySelector(".icmp-ok")?.focus(); return false;
+  }
   const prior = {}; for (const k of KEYS) if (it[k] !== undefined) prior[k] = JSON.parse(JSON.stringify(it[k]));
-  p._cmp = { id: it.id, prior, snap, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
+  const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key), q = { ...it };
+  const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
+  p._cmp = { id: it.id, prior, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
+  return true;
 }
 
 const find = p => p._cmp && p.ints.find(i => i.id === p._cmp.id);
-function close(p) { p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
+function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
 
 /** Esc / Cancel: the window and baseline as they were; no undo entry. */
 export function cancel(p) {
@@ -37,14 +42,15 @@ export function cancel(p) {
 /** Apply / Enter: one undoable edit; the record leaves the automatic state and keeps its original. */
 export async function apply(p) {
   const c = p._cmp, it = find(p); if (!c || !it) return close(p);
-  if (live(p, it) == null) return;                              // the engine's area is not there yet
-  const draft = { ...it, area: live(p, it) };
+  if (c.busy || live(p, it) == null) return;                    // the engine's area is not there yet, or Apply is running
+  c.busy = true; const draft = { ...it, area: live(p, it) };
   pushIh(p, c.snap);
   try {
     await loadScript("m:integra-originale.js");
     const rec = G.INTORIGINAL.commitEdit(c.hist ? { ...it, peakHistory: c.hist } : { ...it, ...c.prior }, draft, src(it), { gesture: "handle" });
     it.peakHistory = rec.peakHistory; for (const k of ["auto", "click", "gate", "sn"]) delete it[k];
   } catch (_) { /* a record without a portable history is still edited, just not tracked */ }
+  if (p._cmp !== c) return;                                     // cancelled while the module loaded
   close(p); uiSave();
   G.MANINT?.sync();
 }
@@ -52,12 +58,9 @@ export async function apply(p) {
 /** Dashed prior baseline of the record being compared. */
 function paint(p, g, X, Y, U, s, it) {
   const c = p._cmp; if (!c || c.id !== it.id || typeof INTBASE === "undefined") return;
-  const q = { ...it }; for (const k of KEYS) delete q[k]; Object.assign(q, c.prior); if (q.snap) snapBase(s, q);
-  const t0 = Math.min(q.a, q.b), t1 = Math.max(q.a, q.b);
+  if (!c.line.length) return;
   g.save(); g.strokeStyle = ecss("--ink"); g.globalAlpha = 0.8; g.lineWidth = 1.5; g.setLineDash([2, 4]); g.beginPath();
-  g.moveTo(X(t0), Y(U(s, INTBASE.lineAt(q, t0))));
-  for (let j = 0; j < s.x.length; j++) if (s.x[j] > t0 && s.x[j] < t1) g.lineTo(X(s.x[j]), Y(U(s, INTBASE.lineAt(q, s.x[j]))));
-  g.lineTo(X(t1), Y(U(s, INTBASE.lineAt(q, t1)))); g.stroke(); g.restore();
+  c.line.forEach(([x, y], j) => (j ? g.lineTo(X(x), Y(U(s, y))) : g.moveTo(X(x), Y(U(s, y))))); g.stroke(); g.restore();
 }
 
 /** Keep the bar in step with every drawing (called from integra-estremi.js sync). */
