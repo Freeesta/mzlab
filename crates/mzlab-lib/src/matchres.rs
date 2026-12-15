@@ -495,5 +495,7 @@ fn group_by_compound<S: Source>(
     compounds
 }
 
+mod ei;
 mod json;
 mod rthint;
+pub use ei::{match_ei, EiParams};

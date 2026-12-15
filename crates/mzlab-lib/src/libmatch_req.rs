@@ -2,13 +2,13 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
 use crate::libset::LibSet;
-use crate::matchres::{match_query, MatchParams};
+use crate::matchres::{match_ei, match_query, EiParams, MatchParams, MatchResult};
 use crate::search::{Query, Tol};
 use mzlab_picchi::sortc::SortC;
 use serde_json::Value;
@@ -43,8 +43,10 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
 /// Runs the request over the libraries of `set` and returns the `libmatch/1` document; a query with no usable peak gives an empty one.
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
-    let prec = num(&v, "prec", f64::NAN)?;
-    if prec.is_nan() || prec <= 0.0 {
+    let ei = v.get("ei").and_then(Value::as_bool).unwrap_or(false);
+    // electron ionisation has no precursor: the entries with none are searched by fragments and retention index
+    let prec = if ei { 0.0 } else { num(&v, "prec", f64::NAN)? };
+    if !ei && (prec.is_nan() || prec <= 0.0) {
         return Err(bad("prec"));
     }
     let (mz, it) = (nums(&v, "mz")?, nums(&v, "it")?);
@@ -62,7 +64,10 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         "da" => Tol::Da(tol),
         _ => return Err(bad("tol_unit")),
     };
-    let frag = FragTol::from_params(num(&v, "frag_da", 0.01)?, num(&v, "frag_ppm", 0.0)?);
+    let frag = FragTol::from_params(
+        num(&v, "frag_da", if ei { 0.3 } else { 0.01 })?,
+        num(&v, "frag_ppm", 0.0)?,
+    );
     let mask = match v.get("mask") {
         None | Some(Value::Null) => set.all(),
         Some(m) => {
@@ -72,6 +77,29 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
                 & set.all()
         }
     };
+    if ei {
+        let Some(q) = Query::new(0.0, pol, &mz, &it) else {
+            return Ok(MatchResult::empty(&MatchParams::new(exact, frag, mask)).to_json());
+        };
+        let names = v.get("names").and_then(Value::as_array).map(|a| {
+            a.iter()
+                .map(|n| n.as_str().unwrap_or("").to_string())
+                .collect()
+        });
+        let p = EiParams {
+            frag,
+            mask,
+            top_compounds: num(&v, "top", 15.0)?.clamp(1.0, 100.0) as usize,
+            ri: match v.get("ri") {
+                None | Some(Value::Null) => None,
+                Some(_) => Some(num(&v, "ri", 0.0)?),
+            },
+            ri_window: num(&v, "ri_window", 0.0)?.max(0.0),
+            pol,
+            lib_names: names.unwrap_or_default(),
+        };
+        return Ok(match_ei(set, &q, &p)?.to_json());
+    }
     let mut p = MatchParams::new(exact, frag, mask);
     p.pol = pol;
     p.top_compounds = num(&v, "top", 15.0)?.clamp(1.0, 100.0) as usize;
