@@ -90,19 +90,6 @@
     ],
     "seen": 1797359194
   },
-  "FIGURE-TIFF-CORE": {
-    "branch": "codex/figure-tiff-core",
-    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
-    "created": 1797350336,
-    "expires": 1797364736,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/figure_tiff.rs",
-      "crates/mzlab-core/src/lib.rs"
-    ],
-    "seen": 1797350336
-  },
   "LIB-CE-ENVELOPE": {
     "branch": "claude/lib-ce-env",
     "checkout": "5ee4506dfc404f59a050519f6b156ae7",
@@ -244,21 +231,5 @@
       "tests_e2e/e2e_xic_lente.py"
     ],
     "seen": 1797363004
-  },
-  "ZSTD-REVIEW-FIXES": {
-    "branch": "claude/zstd-review-fixes",
-    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
-    "created": 1797353817,
-    "expires": 1797368217,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm/src/zstd_call.rs",
-      "docs/agenti/readers-open.md",
-      "mzlab/web/carica-modulo.js",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/lettori-worker.js"
-    ],
-    "seen": 1797353817
   }
 }
