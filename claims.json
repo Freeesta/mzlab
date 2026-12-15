@@ -120,27 +120,6 @@
     ],
     "seen": 1797373884
   },
-  "FILES-AT-500": {
-    "branch": "claude/files-at-500",
-    "checkout": "0866e6d2887146a8a5e33f8863c55608",
-    "created": 1797372721,
-    "expires": 1797394321,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/flow/sched.rs",
-      "crates/mzlab-core/src/flow/sched_exec.rs",
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_trace.rs",
-      "crates/mzlab-core/src/method_raw.rs",
-      "crates/mzlab-core/src/method_raw/warnings.rs",
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/mzmlwrite/cvparam.rs",
-      "crates/mzlab-core/src/spechead.rs",
-      "crates/mzlab-core/src/spechead/terms.rs"
-    ],
-    "seen": 1797372721
-  },
   "LIB-CANDIDATES-COSINE": {
     "branch": "claude/lib-candidates-cosine",
     "checkout": "f0bdf8cb1d664c5882df67c91d378494",
