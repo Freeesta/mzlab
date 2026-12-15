@@ -411,7 +411,7 @@ impl Lib {
         self.inner.verify().map_err(js_err)
     }
 
-    /// Identity: the best `top` spectra of the polarity (`pol`: 1, -1, 0 = any) within the precursor tolerance (ppm or Da).
+    /// Identity: the best `top` spectra of the polarity (`pol`: 1, -1, 0 = any) within the precursor tolerance (ppm or Da); `min_shared` 1 counts the precursor-only ones in `massOnly`.
     #[allow(clippy::too_many_arguments)]
     pub fn identity(
         &self,
@@ -439,7 +439,6 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        // a spectrum with fewer shared peaks than `min_shared` only matches the precursor mass: counted, not listed
         let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits.iter().partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
         Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
