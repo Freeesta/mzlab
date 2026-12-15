@@ -137,3 +137,23 @@ fn thousands_of_srm_traces_take_a_few_reads() {
     assert!(facts_reads < 60, "facts_from: {facts_reads} reads");
     assert!(mrm_reads < 20, "mrm_transitions: {mrm_reads} reads");
 }
+
+#[test]
+fn srm_intensity_units_stay_with_their_trace() {
+    let xml = String::from_utf8(mrm(5, 3, false)).unwrap().replacen(
+        r#"accession="MS:1000515""#,
+        r#"accession="MS:1000515" unitName="counts per second""#,
+        1,
+    );
+    let size = xml.len() as u64;
+    let mut m = Mzml::new(xml.into_bytes(), size);
+    let chroms = m.chromatograms(0).unwrap();
+    let raw = crate::fileroutes::mrm_transitions(&mut m, &chroms).unwrap();
+    let rows = crate::json::parse(raw.as_bytes()).unwrap();
+    assert_eq!(rows.arr().len(), 5);
+    for (i, row) in rows.arr().iter().enumerate() {
+        let unit = row.get("intensity_unit").and_then(|v| v.str());
+        assert_eq!(unit, Some(if i == 0 { "counts per second" } else { "" }));
+        assert!(row.get("unit").is_none(), "area unit must remain separate");
+    }
+}

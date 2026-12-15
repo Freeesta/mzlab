@@ -436,7 +436,8 @@ class Item:
                 continue
             t, y = self.run.chromatogram(c["index"])
             out.append({"id": c["index"], "q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""),
-                        "dwell": c.get("dwell"), "rt": [round(float(v), 4) for v in t], "y": [round(float(v), 1) for v in y]})
+                        "dwell": c.get("dwell"), "intensity_unit": self.run.chromatogram_unit(c["index"]),
+                        "rt": [round(float(v), 4) for v in t], "y": [round(float(v), 1) for v in y]})
         return out
 
     def method(self) -> dict:
