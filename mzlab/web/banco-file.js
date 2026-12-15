@@ -14,7 +14,7 @@ const CSS = `:is(#hri-body,.hri-body) .fi-kv{display:grid;grid-template-columns:
 :is(#hri-body,.hri-body) .hp{margin:0}:is(#hri-body,.hri-body) .hp-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:2px 0;border-bottom:1px solid var(--line)}
 :is(#hri-body,.hri-body) .hp dt{flex:1 1 auto;min-width:0;color:var(--muted);overflow-wrap:anywhere}
 :is(#hri-body,.hri-body) .hp dd{margin:0 0 0 auto;max-width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
-:is(#hri-body,.hri-body) .hp dd.hp-t{white-space:normal;overflow-wrap:anywhere;text-align:left}`;
+:is(#hri-body,.hri-body) .hp dd.hp-t{white-space:normal;overflow-wrap:anywhere}:is(#hri-body,.hri-body) .hp dd.hp-l{text-align:left}`;
 
 /** @param {unknown} s */
 const esc = s => EH(String(s ?? ""));
@@ -57,7 +57,7 @@ export function fileHtml(j) {
 const UNIT = { millisecond: "ms", second: "s", minute: "min", microsecond: "µs", electronvolt: "eV", volt: "V", kilovolt: "kV", hertz: "Hz", dalton: "Da", percent: "%", "part per million": "ppm", "degree celsius": "°C", celsius: "°C" };
 /** Acronyms of the reader's field names. @type {Record<string, string>} */
 const ACRONYM = { agc: "AGC", ms: "MS", rf: "RF", tic: "TIC", rt: "RT", cv: "CV", faims: "FAIMS", hcd: "HCD", cid: "CID", etd: "ETD", dia: "DIA", sps: "SPS", ps: "PS", ovft: "OVFT", uv: "UV", ev: "eV", ppm: "ppm", mz: "m/z" };
-const NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+const NUMBER = /^[-+]?(\d+(?:\.\d*)?|\.\d+)(e[-+]?\d+)?$/i;
 const trimmed = (/** @type {number} */ x, /** @type {number} */ d) => String(+x.toFixed(d));
 
 /** The readable name of a parameter and the unit its last word carries («opentfraw.max_ion_time_ms» → «Max ion time», ms).
@@ -72,18 +72,18 @@ function paramName(raw) {
 }
 
 /** The value as shown: a number with float noise rounded (the full text stays in `full`), the unit abbreviated, and whether the cell holds long text.
- *  @param {{ name: string, value: unknown, unit?: string }} p @param {string} nameUnit @returns {{ text: string, full: string, long: boolean }} */
+ *  @param {{ name: string, value: unknown, unit?: string }} p @param {string} nameUnit @returns {{ text: string, full: string, long: boolean, num: boolean }} */
 function paramValue(p, nameUnit) {
   const raw = String(p.value ?? "").trim(), u0 = String(p.unit || "").trim();
   const full = raw + (u0 ? " " + u0 : "");
-  if (!NUMBER.test(raw)) return { text: full, full, long: raw.length > 28 };
+  if (!NUMBER.test(raw)) return { text: full + (!u0 && nameUnit ? " " + nameUnit : ""), full, long: raw.length > 28, num: false };
   const x = +raw, [mant, exp] = raw.split(/e/i), dec = (mant.split(".")[1] || "").length;
   const unit = UNIT[u0.toLowerCase()] || u0 || nameUnit || (/temperature/i.test(p.name) ? "°C" : /s_lens_rf/i.test(p.name) ? "%" : "");
   let t = raw;
   if (exp !== undefined) { if (dec > 3) t = x.toExponential(3); }
   else if (dec > 4) t = unit === "m/z" || /(^|[^a-z])(mz|m\/z)|mass/i.test(p.name) ? trimmed(x, 4) : Math.abs(x) >= 1 ? trimmed(x, 2) : String(+x.toPrecision(3));
   else if (dec === 0 && Math.abs(x) >= 1000) t = x.toLocaleString("en-US");
-  return { text: t + (unit ? (unit === "%" ? "" : " ") + unit : ""), full, long: false };
+  return { text: t + (unit ? (unit === "%" ? "" : " ") + unit : ""), full, long: false, num: true };
 }
 
 /** The list of the header parameters of a scan: a row per parameter, the value on the same line when it fits and under the name when the panel is narrow;
@@ -91,7 +91,7 @@ function paramValue(p, nameUnit) {
 export function paramsHtml(pairs) {
   return `<dl class="hp">${pairs.map(p => {
     const n = paramName(String(p.name)), v = paramValue(p, n.unit);
-    return `<div class="hp-r"><dt${n.text !== p.name ? ` title="${esc(p.name)}"` : ""}>${esc(n.text)}</dt><dd${v.long ? ' class="hp-t"' : ""}${v.text !== v.full ? ` title="${esc(v.full)}"` : ""}>${esc(v.text)}</dd></div>`;
+    return `<div class="hp-r"><dt${n.text !== p.name ? ` title="${esc(p.name)}"` : ""}>${esc(n.text)}</dt><dd${v.num ? "" : v.long ? ' class="hp-t hp-l"' : ' class="hp-t"'}${v.text !== v.full ? ` title="${esc(v.full)}"` : ""}>${esc(v.text)}</dd></div>`;
   }).join("")}</dl>`;
 }
 
