@@ -65,3 +65,40 @@ export function formatDrawMass(/** @type {{q:number, mass:number, nominal:number
   const n = d.q ? d.mz : d.mass;
   return n == null ? "" : round(n, precision.decimals).toFixed(precision.decimals);
 }
+
+/** Extend the existing native select. Refresh on entering Draw too, because
+ * changing the MS level in Data need not change the active panel. */
+export function mountPrecision(/** @type {HTMLSelectElement} */ select, /** @type {State} */ state, /** @type {()=>void} */ repaint, /** @type {()=>unknown} */ saved) {
+  const auto = new Option("", "auto");
+  select.prepend(auto);
+  select.add(new Option(I18N.t("draw.labels.nominalMass"), "nominal"));
+  const label = select.closest("label"), row = document.createElement("div"), status = document.createElement("span");
+  row.className = "bar";
+  status.className = "sm muted";
+  status.id = "lb-source";
+  select.setAttribute("aria-describedby", status.id);
+  if (label) {
+    label.after(row);
+    label.style.removeProperty("margin-left");
+    row.append(label, status);
+  }
+  let previous = -1;
+  const refresh = () => {
+    const { automatic, source, level } = drawPrecision(state);
+    const name = source === "hr" ? I18N.t("draw.labels.hr") : source === "qqq" ? I18N.t("draw.labels.qqq")
+      : source === "trap" ? I18N.t("draw.labels.trap") : I18N.t("draw.labels.unknown");
+    const info = level ? I18N.t("draw.labels.autoSource", { source: name, level }) : name;
+    if (status.textContent !== info) status.textContent = info;
+    status.hidden = select.value !== "auto";
+    if (previous === automatic) return;
+    previous = automatic;
+    auto.text = I18N.t("draw.labels.auto", { digits: automatic });
+    if (select.value === "auto") repaint();
+  };
+  document.addEventListener("tpview", refresh);
+  document.addEventListener("stato:cambiato", refresh);
+  select.addEventListener("change", refresh);
+  const restore = () => { select.value = readPrecision(saved()); refresh(); };
+  document.addEventListener("nbloaded", restore);
+  restore();
+}

@@ -132,6 +132,8 @@ pub struct MatchParams {
     pub analogs: bool,
     pub analog_max_delta: f64,
     pub min_matched: usize,
+    /// Fewest shared peaks for an identity candidate, 0 or 1: a spectrum that only matches the precursor mass (no shared peak) is not a candidate; 0 keeps them.
+    pub min_shared: usize,
     pub lib_names: Vec<String>,
     /// Retention time (minutes) and chromatography of the query: they only give a retention hint, never a filter.
     pub rt: Option<f64>,
@@ -149,6 +151,7 @@ impl MatchParams {
             analogs: true,
             analog_max_delta: 200.0,
             min_matched: 4,
+            min_shared: 1,
             lib_names: Vec::new(),
             rt: None,
             chrom: String::new(),
@@ -368,6 +371,9 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         Ok(())
     };
     for h in set.identity(q, &io, p.frag, p.mask)? {
+        if h.hit.pairs.len() < p.min_shared {
+            continue;
+        }
         add(set, h.lib, h.index, h.libs, false, &|m| {
             identity_match(q, &h.hit, m)
         })?;
