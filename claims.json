@@ -47,6 +47,17 @@
     ],
     "seen": 1797362022
   },
+  "LIB-RT-FOLLOWUPS": {
+    "branch": "claude/lib-rt-followups",
+    "created": 1797362038,
+    "expires": 1797369238,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-pannello.js"
+    ],
+    "seen": 1797362038
+  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "created": 1797359209,
