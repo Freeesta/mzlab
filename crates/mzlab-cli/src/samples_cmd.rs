@@ -15,7 +15,7 @@ pub const HELP: &str = "mzlab-cli sample: the samples of a set of files from the
 usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]]
        mzlab-cli sample group NAME...
        mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
-       mzlab-cli sample roles [NAME... | --names FILE|-] [--candidates] [--json]
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates] [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)

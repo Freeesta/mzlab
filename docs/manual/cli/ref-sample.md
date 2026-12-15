@@ -66,7 +66,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 Blank, QC or wash suggested by name words.
 
 ```
-mzlab-cli sample roles [NAME... | --names FILE|-] [--candidates]
+mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
 ```
 
 | Argument | Kind | Required |
