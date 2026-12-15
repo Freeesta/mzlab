@@ -215,3 +215,17 @@ def test_resolution_from_the_thermo_raw_conversion():
     assert _resolution('<userParam name="opentfraw.resolution" value="35000"/>', "") == 35000.0
     assert _resolution("", '<cvParam accession="MS:1000800" name="mass resolving power" value="60000"/>') == 60000.0
     assert _resolution("", "") is None
+
+
+def test_a_generic_model_term_takes_the_name_of_the_user_parameter(d):
+    """mzLab's own conversions of GC-MS files write `instrument model` and the real name in a userParam; the engine reads the name, so does the reference."""
+    t = (d / "q.mzML").read_text(encoding="utf-8")
+    ic = re.search(r"<instrumentConfiguration.*?</instrumentConfiguration>", t, re.S).group(0)
+    generic = ('<instrumentConfiguration id="IC1"><cvParam cvRef="MS" accession="MS:1000031" name="instrument model" value=""/>'
+               '<userParam name="instrument model" value="Example GC-MS"/></instrumentConfiguration>')
+    sw = re.search(r"<software .*?</software>", t, re.S).group(0)
+    t = t.replace(sw, '<software id="acq1" version="2.7"><cvParam cvRef="MS" accession="MS:1001557" name="Shimadzu Corporation software" value=""/>'
+                  '<userParam name="software" value="Example solution"/></software>', 1)
+    (d / "gc.mzML").write_text(t.replace(ic, generic), encoding="utf-8")
+    md = Run(d / "gc.mzML").metadata()
+    assert md["instrument"] == "Example GC-MS" and "Example solution 2.7" in md["software"]

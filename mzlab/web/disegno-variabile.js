@@ -214,6 +214,33 @@ export function variablesOf(/** @type {any} */ K, /** @type {Iterable<number> | 
   const set = new Set(ids); return all.filter(m => set.has(m.sub));
 }
 
+/** Preselect the substituent before Ketcher's Select tool runs. Otherwise it expands the atom to every member
+ * of its data S-group, including the ring. A selected real anchor bond would bring its ring atom into a copy. */
+function selectGroup(/** @type {any} */ K, /** @type {{ sub: number, bond: number }} */ m) {
+  const st = K.editor.struct(), atoms = subtree(st, m.sub, anchorOf(st, m));
+  if (!atoms) return;
+  const ids = new Set(atoms), bonds = /** @type {number[]} */ ([]);
+  st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ id) => { if (ids.has(b.begin) && ids.has(b.end)) bonds.push(id); });
+  K.editor.selection(null);                  // clear any bond plates from an earlier selection
+  K.editor.selection({ atoms, bonds });
+}
+
+/** touch.js also sends mousedown for a tap or drag, after excluding long presses and two-finger gestures. */
+function mountGroupSelection(/** @type {Document} */ d, /** @type {() => any} */ getK, /** @type {() => void} */ changed) {
+  d.addEventListener("mousedown", e => {
+    if (e.button || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || d.documentElement.matches(".tp-var,.tp-rad")) return;
+    const target = /** @type {Element | null} */ (e.target);
+    if (!target?.closest?.('[class*="StructEditor-module_canvas"]')) return;
+    const K = getK(), st = K.editor.struct();
+    if (!st.sgroups.size || !K.editor.tool()?.isSelectionRunning) return;
+    const hit = K.editor.findItem(e, ["atoms"]);
+    if (!hit) return;
+    const m = multis(K).find(v => subtree(st, v.sub, anchorOf(st, v))?.includes(hit.id));
+    if (m) selectGroup(K, m);
+  }, true);
+  getK().editor.subscribe("selectionChange", () => { if (d.querySelector("#mz-parziali .mz-multicentro")) changed(); });
+}
+
 /** @type {((e: KeyboardEvent) => void) | null} */ let docEsc = null;
 
 /**
@@ -236,6 +263,7 @@ export function mountVariable(o) {
     for (const m of multis(K)) { const part = subtree(st, m.sub, anchorOf(st, m)); if (part && part.includes(id)) return m; }
     return null;
   };
+  mountGroupSelection(o.d, o.K, o.changed);
   let swallow = false;
   o.d.addEventListener("pointerdown", e => {
     swallow = false;
@@ -261,7 +289,8 @@ export function mountVariable(o) {
   const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const g = drag; drag = null;
-    if (!g.moved || e.type === "pointercancel") { o.changed(); return; }
+    if (e.type === "pointercancel") { o.changed(); return; }
+    if (!g.moved) { selectGroup(o.K(), g.m); return; }
     const k = slot(o.K().editor.struct(), g.ring, obj(e)).edge;
     done(moveVariable(o.K(), g.m, k));                                              // ringOf gives the same ring, so the edge index carries over
   };

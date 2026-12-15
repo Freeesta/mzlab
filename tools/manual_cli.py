@@ -16,6 +16,7 @@ FAMILIES = {
     "trace": "Chromatograms, extracted ion chromatograms and background traces.",
     "dad": "UV (diode array) data: spectra, traces and their link to the MS.",
     "spectrum": "Single spectra, their comparison and export.",
+    "lib": "Spectral libraries: which packages to download for your files.",
     "peak": "Peak detection, limits, areas and signal-to-noise.",
     "raw": "Questions about high-resolution raw data: masses, isotopes, windows.",
     "ion": "Masses, isotope patterns and formulas.",

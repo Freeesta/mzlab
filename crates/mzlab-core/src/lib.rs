@@ -268,6 +268,7 @@ pub mod rawreader;
 mod rawreader_reactions;
 mod pressure_unit;
 pub mod rng;
+pub mod sequence;
 pub mod rois;
 pub mod roi_cluster;
 pub mod roles;
