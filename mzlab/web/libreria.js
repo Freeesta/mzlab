@@ -101,17 +101,21 @@ const LIB = (() => {
   }
   // the body loads once, on the first member that needs it; the worker is created later still, on the first call
   /** @type {Promise<Bag> | null} */ let loading = null;
+  /** @type {number | null} */ let nLibs = null;          // libraries loaded, as the last `list` of the engine said; null = not asked yet
+  /** The grey-with-reason test of «Search libraries» on an MS1 peak: false only once the engine said that no library is loaded (the first right click asks). */
+  const hasLib = () => { fwd("call")("list").then((/** @type {Bag} */ r) => { nLibs = (r.libs || []).length; }, () => {}); return nLibs !== 0; };      // asks every time (cheap): the next menu knows what was loaded or removed since
   const body = () => loading || (loading = loadScript("libreria-corpo.js").then(() => /** @type {Bag} */ (window).LIBCORE({ queryOf, profOf, mirror, whatIs })).catch((/** @type {unknown} */ e) => { loading = null; throw e; }));
   /** @type {Bag} */ let core = /** @type {any} */ (null);
   const fwd = (/** @type {string} */ name) => async (/** @type {unknown[]} */ ...a) => { core = core || await body(); return core[name](...a); };
   const searchFrom = fwd("searchFrom");
   // «What is it?» and «Identify all the MS2»: the master/detail window of libreria-finestra.js, loaded on first use
   const win = async () => { await loadScript("m:libreria-finestra.js"); return /** @type {Bag} */ (window).LIBWIN; };
-  const whatIs = async (/** @type {Pannello} */ p) => (await win()).whatIs(p);
+  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = async (p, q0) => (await win()).whatIs(p, q0);
   const identifyAll = async (/** @type {number} */ k) => (await win()).identifyAll(k);
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
+  if (typeof loadScript === "function") loadScript("libreria-ms1.js").catch((/** @type {unknown} */ e) => console.info("libreria-ms1", e));          // the entry of the Full Scan menu (its own file: size limit)
   // two MS2 spectra of unit-resolution data against each other (`spectrum compare`): the card of spettro-confronto.js, loaded on first use
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.compare", group: "lib", order: 2, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2 && !isHr(c.p),
     name: () => I18N.t("ctx.spec.compare"), run: async (/** @type {Bag} */ c) => { await loadScript("m:spettro-confronto.js"); /** @type {Bag} */ (window).SPCMP.open(c.p); } });
@@ -121,7 +125,7 @@ const LIB = (() => {
   // for the tests: the state of the engine, and a way to kill it
   const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
-  return { open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
+  return { hasLib, open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();
 window.LIB = LIB;
 

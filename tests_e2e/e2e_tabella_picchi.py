@@ -143,7 +143,10 @@ try:
             tabp(pe, S2); wait_for_js(pe, "!!document.querySelector('.tp-pop')")
             head = pe.evaluate("[...document.querySelectorAll('.tp-pop th')].map(t=>t.textContent)"); assert head == ["m/z", "Intensity", "Relative intensity (%)", "Δm/z from precursor", "Neutral loss"], head
             assert "Min. threshold %" in pe.inner_text(".tp-pop") and "Only labelled peaks" in pe.inner_text(".tp-pop"), pe.inner_text(".tp-pop")
-            assert pe.get_attribute("#pbar [data-a=tabp]", "title").startswith("Peak table")
+            # On first hover the tooltip moves the title into data-tip.
+            trigger = pe.locator("#pbar [data-a=tabp]")
+            text = trigger.evaluate("b => b.getAttribute('title') || b.dataset.tip || ''")
+            assert text.startswith("Peak table"), text
         step("English: the table speaks English", english)
         errs = [e for e in r.errs if "iframe" not in str(e)]
         print("--- BROWSER ERRORS", len(errs)); [print(e) for e in errs[:5]]

@@ -1,0 +1,50 @@
+# Keeps green PRs from waiting: every 15 minutes (and after each test run) it turns on squash auto-merge
+# for each open PR that has it off, and lists the PRs it cannot help (conflict, draft) in the job summary.
+# Merge only through GitHub's own auto-merge, so the required checks and main's rules still decide.
+name: auto-merge sweep
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    if: github.repository == 'mzCommons/mzlab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Turn on auto-merge and report stuck PRs
+        run: |
+          set -euo pipefail
+          # 4827 is the agent mailbox: never merged
+          gh pr list --state open --limit 1000 --json number,isDraft,mergeable,mergeStateStatus,autoMergeRequest \
+            --jq '.[] | select(.number != 4827) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null)] | @tsv' |
+          while IFS=$'\t' read -r n draft mergeable state auto; do
+            if [ "$draft" = true ]; then echo "- #$n draft: skipped" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ "$mergeable" = CONFLICTING ]; then echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            # Never put a conflicting PR back in the merge queue: its owner has to push first
+            if [ "$state" = DIRTY ]; then continue; fi
+            # A merge made with GITHUB_TOKEN starts no push workflows (tests, Pages): never merge a clean PR here
+            if [ "$state" = CLEAN ] && [ "$auto" = false ]; then echo "- #$n is clean but has no auto-merge: merge it with a user token" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ "$auto" = false ]; then
+              if gh pr merge "$n" --auto --squash >/dev/null 2>&1; then
+                echo "- #$n auto-merge turned on" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "- #$n auto-merge could not be turned on (already clean or blocked)" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          done

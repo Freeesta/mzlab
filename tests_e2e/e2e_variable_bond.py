@@ -68,11 +68,12 @@ try:
             k = pg.evaluate(f"""(()=>{{const K={KJ},st=K.editor.struct(),c=K.editor.render.ctab,sc=K.editor.render.options.microModeScale||40;let id=-1;
               st.bonds.forEach((b,i)=>{{if(b.begin===2&&b.end===3||b.begin===3&&b.end===2)id=i}});const n=c.bonds.get(id).visel.paths[0];const p=(n.node||n[0].node||n[0]);
               const l=K.editor.render.paper.canvas.ownerDocument.querySelector('#mz-parziali .mz-multicentro line');
-              const r=[1,2,3,4,5,6].map(i=>st.atoms.get(i).pp),x=r.reduce((s,q)=>s+q.x,0)/6,y=r.reduce((s,q)=>s+q.y,0)/6,e={{x:+l.getAttribute('x2')/sc,y:+l.getAttribute('y2')/sc}};
+              const r=[1,2,3,4,5,6].map(i=>st.atoms.get(i).pp),x=r.reduce((s,q)=>s+q.x,0)/6,y=r.reduce((s,q)=>s+q.y,0)/6,e={{x:+l.getAttribute('x2')/sc,y:+l.getAttribute('y2')/sc}},s=st.atoms.get(7).pp;
               let near=9;r.forEach((q,i)=>{{const w=r[(i+1)%6];near=Math.min(near,Math.hypot((q.x+w.x)/2-e.x,(q.y+w.y)/2-e.y)/Math.hypot(w.x-q.x,w.y-q.y))}});
-              const G=l.parentNode;return {{bond:[p.getAttribute('stroke'),p.getAttribute('stroke-width')],line:[G.getAttribute('stroke'),G.getAttribute('stroke-width')],near,inR:Math.hypot(e.x-x,e.y-y),R:Math.hypot(r[0].x-x,r[0].y-y)}}}})()""")
+              const G=l.parentNode;return {{len:Math.hypot(s.x-e.x,s.y-e.y)/Math.hypot(r[0].x-r[1].x,r[0].y-r[1].y),bond:[p.getAttribute('stroke'),p.getAttribute('stroke-width')],line:[G.getAttribute('stroke'),G.getAttribute('stroke-width')],near,inR:Math.hypot(e.x-x,e.y-y),R:Math.hypot(r[0].x-x,r[0].y-y)}}}})()""")
             assert k["line"] == k["bond"], k                                                       # same colour and width as the ring's own bonds
-            assert k["near"] < 0.5 and k["inR"] < k["R"], k                                       # the end crosses a ring bond and stops just inside
+            assert 0.25 < k["near"] < 0.5 and k["inR"] < k["R"] * 0.8, k                           # the end crosses a ring bond and stops well inside, toward the centre (not at the bond)
+            assert k["len"] < 1.3, k                                                               # short: it sticks out little beyond the ring bond it crosses
             pg.evaluate(f"{KJ}.editor.selection({{atoms:[0,1,2,3,4,5,6,7]}})")
             wait_for_js(pg, f"{SHOWN}.length === 0", timeout=5000)                               # no S-group box or label after select-all
             pg.evaluate(f"{KJ}.editor.selection(null)")
@@ -80,6 +81,20 @@ try:
             wait_for_js(pg, f"!!{FD}.querySelector('[class*=InfoPanel-module_infoPanel]')", timeout=5000)   # Ketcher made its hover panel of the S-group
             assert not pg.evaluate(f"[...{FD}.querySelectorAll('[class*=InfoPanel-module_infoPanel]')].some(d=>d.offsetParent&&/MZLAB/.test(d.textContent))"), "MZLAB_ENDPTS panel on hover"
         step("the variable bond looks like a ring bond: same stroke, short end inside the ring, no S-group boxes or hover panel", look)
+        def no_dezoom():                                                  # Ketcher's setMolecule fits the zoom again and centres the drawing: our edits keep the view
+            load("Cc1ccccc1"); pg.set_viewport_size({"width": 700, "height": 450}); wait_for_js(pg, f"{KJ}.editor.render.clientArea.getBoundingClientRect().width < 650", timeout=5000)
+            tool_on()                                                    # (the bar button re-fits the zoom of a freshly resized page: zoom in after it)
+            pg.evaluate(f"{KJ}.editor.zoom(4)"); wait_for_js(pg, f"{KJ}.editor.render.options.zoom === 4", timeout=5000)   # zoomed in until the drawing fills the canvas
+            V = f"(()=>{{const K={KJ},R=K.editor.render,q=R.obj2view?R.obj2view(K.editor.struct().atoms.get(1).pp):{{x:0,y:0}};return [R.options.zoom,q.x,q.y]}})()"
+            SUB = f"(()=>{{const a={KJ}.editor.struct().atoms.get(7);return a?a.pp.x.toFixed(2)+','+a.pp.y.toFixed(2):''}})()"
+            v0 = pg.evaluate(V); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); ax, ay = atom(4)
+            pg.mouse.click(*page_pt(cx + (ax - cx) * 0.5, cy + (ay - cy) * 0.5)); wait_for_js(pg, f"{VARS}.length === 1", timeout=8000)
+            p0 = pg.evaluate(SUB); pg.keyboard.press("ArrowRight"); wait_for_js(pg, f"{SUB} !== '{p0}'", timeout=8000)   # two more edits of the .ket
+            pg.keyboard.press("ArrowLeft"); wait_for_js(pg, f"{SUB} === '{p0}'", timeout=8000)
+            v1 = pg.evaluate(V)
+            pg.keyboard.press("Escape"); pg.set_viewport_size({"width": 1440, "height": 900})
+            assert v0[0] == 4 and v1[0] == 4 and abs(v0[1] - v1[1]) < 1 and abs(v0[2] - v1[2]) < 1, (v0, v1)
+        step("adding and turning a variable bond does not change the zoom or move the drawing", no_dezoom)
         def formula():
             wait_for_js(pg, f"/C8H10/.test({LABELS}) && /106/.test({LABELS})", timeout=8000)      # + CH2 in place of an H
             pg.evaluate(f"""(async()=>{{const K={KJ},j=JSON.parse(await K.getKet());const m=j[Object.keys(j).find(k=>j[k]&&j[k].type==='molecule')];m.atoms[7].label='O';await K.setMolecule(JSON.stringify(j))}})()""")

@@ -176,6 +176,7 @@ pub fn parse(text: &str) -> Result<Vec<Row>, Vec<RowError>> {
 }
 
 fn quote(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

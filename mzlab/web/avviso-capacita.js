@@ -1,7 +1,7 @@
 // @ts-check
 // The common notice of a function this browser cannot run (capacita.js): the command gets aria-disabled and a short note with the link to the app next to it;
 // one summary line per session goes to a polite live region. Colors only from the CSS variables of the page.
-const APP = "https://github.com/Freeesta/mzlab/releases/latest";
+const APP = "https://github.com/mzCommons/mzlab/releases/latest";
 const g = /** @type {any} */ (globalThis);
 /** @type {Set<string>} */ const told = g.__capacitaTold || (g.__capacitaTold = new Set());
 

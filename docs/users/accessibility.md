@@ -16,4 +16,4 @@ Automated checks (axe) on the charts, the high-resolution bench, Drawing and the
 Known gaps: there is no automated check yet inside the Ketcher editor or in the desktop app (the same web page in a native shell).
 
 ## If you find a barrier
-Report it with an [issue](https://github.com/Freeesta/mzlab/issues/new/choose): describe the browser, the device and the assistive tool you use. Best-effort support, no guaranteed response time. If you cannot use part of the program during a lesson, ask your teacher for an alternative.
+Report it with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose): describe the browser, the device and the assistive tool you use. Best-effort support, no guaranteed response time. If you cannot use part of the program during a lesson, ask your teacher for an alternative.

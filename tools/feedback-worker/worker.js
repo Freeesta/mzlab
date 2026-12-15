@@ -1,13 +1,13 @@
 // Cloudflare Worker «mzlab-feedback»: one JSON POST {kind, title, body} of the report panel (mzlab/web/bug-report.js) -> one labelled issue of
-// Freeesta/mzlab, opened by a GitHub App when its secrets are set (github-app.js), else with GITHUB_TOKEN; bindings RATE, RATE_ALL, CAP. Logs nothing.
+// mzCommons/mzlab, opened by a GitHub App when its secrets are set (github-app.js), else with GITHUB_TOKEN; bindings RATE, RATE_ALL, CAP. Logs nothing.
 // Origin is only a browser courtesy (any script forges it). Three limits stop a flood: per IP (an IPv6 /64 counts as one), for everyone per
 // minute, and a hard number of issues per UTC day (CAP, one Durable Object: the only count that many IPs together cannot pass). The text is
 // defanged so an issue cannot notify a person (@name), link another issue (#123) or carry a live link; GitHub's error text is never echoed.
 import { bearer } from "./github-app.js";
 
-const REPO = "Freeesta/mzlab";
+const REPO = "mzCommons/mzlab";
 // the site, a local copy, and the desktop app (its page origins as crates/mzlab-desktop/src/links.rs APP_ORIGINS lists them)
-const ORIGINS = ["https://freeesta.github.io", "http://127.0.0.1", "http://localhost", "tauri://localhost", "http://tauri.localhost",
+const ORIGINS = ["https://mzcommons.github.io", "https://freeesta.github.io", "http://127.0.0.1", "http://localhost", "tauri://localhost", "http://tauri.localhost",
   "https://tauri.localhost", "mzlab://localhost", "http://mzlab.localhost", "https://mzlab.localhost"];
 const LABEL = { bug: "bug", suggestion: "suggestion" };
 export const MAX_REQUEST = 12000;      // bytes; the form sends at most 6000 characters of body (FEEDBACK_MAX) plus a title of 140

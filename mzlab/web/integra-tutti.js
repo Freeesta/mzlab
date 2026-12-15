@@ -4,6 +4,7 @@
 // finds the peaks on a smoothed copy, splits touching ones at the valley and integrates the raw trace above its baseline (ends never raised to zero, never above
 // the trace); high resolution keeps autoAll (peakq_auto.rs). Every choice the engine made goes on each record (`auto`, areas in counts x s) and in the
 // notice; the baseline is always the engine's line, never the dialog's baseline setting. Loaded by picchi.js (intAll); `runFiles` by the menu of the automatic tool.
+import { captureLr } from "./integra-originale.js";
 /** @typedef {Record<string, any>} Bag */
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
@@ -20,9 +21,11 @@ const missed = k => (k.state === "forced" && k.shape_checks ? /** @type {Bag[]} 
 const forcedTail = lines => (lines.length ? ". " + T("int.gate.list", { n: lines.length, list: lines.join("; ") }) : "");
 
 /** One record per peak of the engine's answer `r` ({ params, peaks }) on the trace s; the baseline is the engine's line (on SIM/MRM panels two manual anchors on it).
- * @param {Bag} p @param {Bag} s @param {Bag} r */
-function records(p, s, r) {
-  const mrm = ESP.mrm(p), q = r.params;
+ * @param {Bag} p @param {Bag} s @param {Bag} r @param {number[]} search */
+function records(p, s, r, search) {
+  const mrm = ESP.mrm(p), q = r.params, f = E.files[s.k];
+  const metadata = { engine: "lr_auto_integrate", version: G.MZLAB_VERSION ?? null, commit: G.MZLAB_COMMIT ?? null,
+    file: f?.file, search, method: q, unit: p.kind === "pda" ? "mAU·s" : "counts x s", noise: r.definitions?.sn ?? null };
   return r.peaks.map((/** @type {Bag} */ k) => {
     const it = intRec(p, s, k.t0, k.t1);
     if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); }
@@ -30,6 +33,7 @@ function records(p, s, r) {
     const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
     it.auto = { half: q.half, half_auto: q.half_auto, valley: q.valley, sn_min: q.sn, split: q.split, baseline: q.baseline, noise: q.noise, sn: k.sn, end0: k.end0, end1: k.end1,
       b0: k.b0, b1: k.b1, clamp0: k.clamp0, clamp1: k.clamp1, area: k.area, below: k.below, area_zero: k.area_zero };       // the engine's areas, already counts x s (area_unit default)
+    captureLr(it, k, f?.sha256, metadata);
     return it;
   });
 }
@@ -41,6 +45,7 @@ export async function run(p) {
   if (!G.QUALITA) { nearMsg(T("int.autoOff")); return; }
   const shown = p.intf && p.intf !== "all" ? a.sr.filter((/** @type {Bag} */ s) => s.key === p.intf) : a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s));
   const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = a.x0, x1 = a.x1, ep = engineParams(PK);
+  const files = E.files;
   for (const s of shown) if (hrTrace(s)) await autoAll(p, s);
   if (!lr.length) return;
   /** @type {Bag[]} */ const add = [];
@@ -49,7 +54,8 @@ export async function run(p) {
     const txt = await QUALITA.lrAuto(s.x, s.y, x0, x1, ep);
     if (txt == null || txt[0] === "E") { nearMsg(txt ? engErr(txt) : T("int.autoOff")); return; }
     const r = JSON.parse(txt); last = r.params;
-    records(p, s, r).forEach(it => { if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it); });
+    if (files !== E.files) return; // A file index may now name another source.
+    records(p, s, r, [x0, x1]).forEach((/** @type {Bag} */ it) => { if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it); });
   }
   if (!add.length) { nearMsg(T(skip ? "int.clash" : "int.autoNone")); return; }
   pushIh(p);

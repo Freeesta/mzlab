@@ -6,7 +6,7 @@ pub use mzlab_core::cite::{DOI, URL};
 
 /// The licence of mzLab and the page of `LEGAL.md` (intended use, no warranty, trademarks): the About box of the site and the app shows the same link.
 pub const LICENSE: &str = "MIT";
-pub const LEGAL: &str = "https://github.com/Freeesta/mzlab/blob/main/LEGAL.md";
+pub const LEGAL: &str = "https://github.com/mzCommons/mzlab/blob/main/LEGAL.md";
 
 /// The version of this build.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -67,7 +67,7 @@ pub fn version_json() -> String {
     o.0
 }
 
-/// `mzLab 1.2.3+abc1234, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752` (the display version of this build). The catalogs (`commands`, `flow steps`,
+/// `mzLab 1.2.3+abc1234, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752` (the display version of this build). The catalogs (`commands`, `flow steps`,
 /// `llm tools`) carry the plain `mzlab_core::cite::text()`: they describe the program, so their bytes do not change with the commit.
 pub fn text() -> String {
     mzlab_core::cite::text_for(&build())

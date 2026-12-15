@@ -84,6 +84,7 @@
     const a = p._a; if (!a || !a.snap || !a.data[0].d.mz.length) return false;
     const lb = (a.lbls || []).find((/** @type {any} */ l) => l.m != null && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
     const b = lb || a.snap(px, tol(true)); if (!b || (!lb && b.f !== a.data[0].f)) return false;
+    if (!lb) p._spectrumList?.select(b.source, b.j);
     const r = p.cv.getBoundingClientRect(), AC = /** @type {any} */ (window).AREACOPY;
     if (AC) AC.put(b.m.toFixed(a.dec ?? dec(a)), r.left + px, r.top + py); return true;
   }
@@ -110,7 +111,7 @@
   function focusPeak(p, j) {
     const a = p._a, x = a.data[0], d = x.d, m = d.mz[j];
     const h = a.tipOf({ m, y: d.y[j], y0: (d.y0 || d.y)[j], f: x.f, multi: x.multi, prec: x.prec });
-    p._pk = { m };
+    p._pk = { m }; p._spectrumList?.select(d, j);
     const py = Math.max(M.t + 8, Math.min(a.H - M.b - 8, h.stick.y1));
     putHover(p, h, h.px, py);
     if (p._pklive) p._pklive.textContent = h.html.replace(/<\/div>/g, ", ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/[ ,]+$/, "");

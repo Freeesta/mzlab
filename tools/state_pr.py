@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One line per open PR of Freeesta/mzlab: head SHA, required checks, mergeable state, auto-merge.
+"""One line per open PR of mzCommons/mzlab: head SHA, required checks, mergeable state, auto-merge.
 
 Read-only, standard library only. Used by the COO instead of checking PRs by hand.
 Usage: python3 tools/state_pr.py [--state PATH]  (PATH: stato.json of the private repo;
@@ -15,7 +15,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-API = "https://api.github.com/repos/Freeesta/mzlab"
+API = "https://api.github.com/repos/mzCommons/mzlab"
 
 
 def get(url):
