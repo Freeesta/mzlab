@@ -129,6 +129,19 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
+  "MZML-EXTRA-ARRAYS-3B": {
+    "branch": "claude/mzml-extra-arrays",
+    "created": 1797331927,
+    "expires": 1797360727,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_bins.rs",
+      "crates/mzlab-cli/src/spectrum_cmd.rs",
+      "crates/mzlab-cli/src/spectrum_extra_tests.rs"
+    ],
+    "seen": 1797331927
+  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
