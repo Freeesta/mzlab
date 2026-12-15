@@ -51,23 +51,6 @@
     ],
     "seen": 1797376988
   },
-  "LIB-CANDIDATE-COPY": {
-    "branch": "codex/lib-candidate-copy",
-    "checkout": "fa82d9c8213b42f2a3b151cee17d73b2",
-    "created": 1797377314,
-    "expires": 1797406114,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/library-candidate.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/library-candidate.js",
-      "mzlab/web/libreria-copia.js",
-      "mzlab/web/libreria-finestra.js",
-      "tests_e2e/e2e_ricerca_ms2.py"
-    ],
-    "seen": 1797377314
-  },
   "LIB-DEFAULT-BOUNDED": {
     "branch": "claude/lib-default-bounded",
     "checkout": "44b69d9eeff84607878f982f78e94df3",
