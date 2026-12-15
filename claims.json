@@ -104,21 +104,6 @@
     ],
     "seen": 1797359209
   },
-  "UI-OPENING-TOUCH": {
-    "branch": "codex/ui-opening-touch",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797359924,
-    "expires": 1797388724,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app.css",
-      "tests_e2e/e2e_impaginazione.py",
-      "tests_e2e/e2e_manint_layout.py",
-      "tests_e2e/e2e_tocco.py"
-    ],
-    "seen": 1797359924
-  },
   "UI-SPECTRUM-RESET": {
     "branch": "codex/ui-spectrum-reset",
     "checkout": "26138580c86e4dcb807ab4983931b165",
