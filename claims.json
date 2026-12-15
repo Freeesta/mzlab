@@ -13,6 +13,22 @@
     ],
     "seen": 1797332563
   },
+  "DRAW-BRACKET-PICKER": {
+    "branch": "claude/draw-brackets",
+    "created": 1797332764,
+    "expires": 1797347164,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/parentesi.js",
+      "tests_e2e/e2e_parentesi_barra.py"
+    ],
+    "seen": 1797332764
+  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
