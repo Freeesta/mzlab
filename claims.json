@@ -1,36 +1,4 @@
 {
-  "CONTAMINANT-LISTS": {
-    "branch": "claude/contaminant-lists",
-    "checkout": "a2e3920eb28c4fbe9ec576d7838a3bba",
-    "created": 1797330091,
-    "expires": 1797358891,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/plain.rs",
-      "crates/mzlab-cli/src/ref_list_builtin.rs",
-      "crates/mzlab-cli/src/ref_list_cmd.rs",
-      "crates/mzlab-cli/src/ref_list_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-feat/src/massacc/refs.rs",
-      "crates/mzlab-feat/tests/massacc.rs",
-      "docs/agenti/reference-lists.md",
-      "docs/schemi/reflist-builtin-1.json",
-      "mzlab/api.py",
-      "mzlab/chem/contaminants.py",
-      "mzlab/chem/contaminants_more.json",
-      "mzlab/web/contaminanti.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-contaminanti.js",
-      "mzlab/web/libreria-corpo.js",
-      "tests/test_contaminanti.py",
-      "tests/test_pesticidi.py",
-      "tests_e2e/e2e_libreria_contaminanti.py",
-      "tools/generate_contaminants.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797330091
-  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
