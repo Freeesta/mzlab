@@ -465,8 +465,10 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
         // all or nothing: an entry with a damaged further output is not restored, so the step makes every output again
         more: v
             .get("more")
-            .map(Value::arr)
-            .unwrap_or_default()
+            .map_or(Some(&[][..]), |m| match m {
+                Value::Arr(a) => Some(a.as_slice()),
+                _ => None,
+            })?
             .iter()
             .map(|x| {
                 let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);

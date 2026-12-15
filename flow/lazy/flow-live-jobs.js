@@ -44,10 +44,10 @@
 
   /** the bytes of the OPFS files `paths`, read whole only when they fit the step's memory: the copy the worker reads and the copy the .wasm takes of each file, over the 16 MB of base of the engine's
    * read estimate. Past the budget the job is held (`holdRead`; the error thrown is `held`) or refused with `error.memoryBudget`, phase `readTable`, and its numbers; nothing is read before the check
-   * @param {any} x @param {any} spec @param {any} p @param {string[]} paths @param {boolean} [claimed] */
-  const wholeRead = async (x, spec, p, paths, claimed = true) => {
+   * @param {any} x @param {any} spec @param {any} p @param {string[]} paths @param {boolean} [claimed] @param {number} [extraBytes] other inputs the step holds with the files (the MGF and groups text of FBMN) */
+  const wholeRead = async (x, spec, p, paths, claimed = true, extraBytes = 0) => {
     const budget = readBudget(x, spec);
-    const bytes = (await Promise.all(paths.map(f => p.fs.size(f)))).reduce((a, b) => a + Math.max(0, b), 0), need = Math.ceil(16 + 2 * bytes / 1048576);
+    const bytes = (await Promise.all(paths.map(f => p.fs.size(f)))).reduce((a, b) => a + Math.max(0, b), 0) + extraBytes, need = Math.ceil(16 + 2 * bytes / 1048576);
     if (!budget || need <= budget) return Promise.all(paths.map(f => p.fs.read(f)));
     const params = { fase: "readTable", stima_mb: need, budget_mb: budget, libero_mb: budget, eccesso_mb: need - budget };
     await holdRead(x, spec, Object.assign(new Error("error.memoryBudget"), { key: "error.memoryBudget", params }), claimed);

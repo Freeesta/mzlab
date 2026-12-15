@@ -167,13 +167,19 @@ fn mgf_text(mgf: &[u8], ids: &[u32]) -> (String, usize, usize, usize) {
 /// Returns the text, the edges written and whether one needed a change.
 fn pairs_text(groups: &[u8], ids: &[u32]) -> Result<(String, usize, bool)> {
     let v = json::parse(groups).map_err(|_| Error::new("err.flow.fbmn.groups"))?;
-    if v.get("edges").is_none() {
+    let Some(Value::Arr(edges)) = v.get("edges") else {
         return Err(Error::new("err.flow.fbmn.groups"));
-    }
+    };
     let known: std::collections::HashSet<u32> = ids.iter().copied().collect();
     let (mut out, mut n, mut changed) = (String::from(PAIRS_HEADER), 0usize, false);
-    for e in v.get("edges").map(Value::arr).unwrap_or_default() {
-        let id = |k: &str| e.get(k).and_then(Value::f64).map(|x| x as u32);
+    for e in edges {
+        // a row ID is a whole number: 1.9 is not row 1
+        let id = |k: &str| {
+            e.get(k)
+                .and_then(Value::f64)
+                .filter(|x| x.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(x))
+                .map(|x| x as u32)
+        };
         let (Some(a), Some(b)) = (id("ID1"), id("ID2")) else {
             changed = true;
             continue;

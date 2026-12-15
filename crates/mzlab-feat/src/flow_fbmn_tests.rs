@@ -111,3 +111,12 @@ fn an_unfinished_record_is_dropped_counted_and_reported() {
 fn a_file_name_with_a_comma_is_one_quoted_field() {
     assert_eq!(cell("a,b.mzML Peak area"), "\"a,b.mzML Peak area\"");
 }
+
+#[test]
+fn a_groups_file_without_an_edge_list_is_refused_and_a_fractional_id_is_not_a_row() {
+    assert!(bundle(&table(), b"", Some(br#"{"edges":{}}"#)).is_err());
+    let g = r#"{"edges":[{"ID1":1.9,"ID2":2,"EdgeType":"x","Score":1,"Annotation":""}]}"#;
+    let m = bundle(&table(), mgf().as_bytes(), Some(g.as_bytes())).unwrap();
+    assert_eq!(m.edges, 0);
+    assert!(m.warnings.contains(&WARN_EDGES));
+}
