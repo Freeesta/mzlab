@@ -95,6 +95,7 @@
   },
   "MCP-NAMES-FILE-KIND": {
     "branch": "claude/mcp-names-kind",
+    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
     "created": 1797362256,
     "expires": 1797376656,
     "lease": 14400,
