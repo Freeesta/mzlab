@@ -134,6 +134,11 @@ VALUE_FLAGS = {"--test", "--example", "--bin", "--bench", "--features", "-F", "-
 
 
 OTHER_SELECTORS = {"--package", "--workspace", "--all", "--exclude", "--manifest-path"}      # package selectors besides -p: not read, so the packages stay unknown
+ATTACHED = ("-p", "--package", "--exclude", "--manifest-path")      # `-ppa`, `-p=pa`, `--package=pa`: a selector written in one token
+
+
+def attached_selector(tok: str | None) -> bool:
+    return bool(tok) and tok != "-p" and tok.startswith(ATTACHED)
 
 
 def literal_packages(elts: list[ast.expr]) -> set[str] | None:
@@ -148,7 +153,7 @@ def literal_packages(elts: list[ast.expr]) -> set[str] | None:
             return None
         if strs[i] == "--":
             after_dd = True
-        elif strs[i] in OTHER_SELECTORS and not after_dd:
+        elif (strs[i] in OTHER_SELECTORS or attached_selector(strs[i])) and not after_dd:
             return None
         elif strs[i] is None and not after_dd and not (i and strs[i - 1] in VALUE_FLAGS):
             return None
@@ -180,7 +185,7 @@ def packages_in(text: str) -> set[str] | None:
                     out.add(a.value)
                 else:      # a helper call stays strict: every argument literal (a variable could be a package or a feature that adds one)
                     args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.args]
-                    if None in args or "-p" not in args or args.index("-p") + 1 >= len(args):
+                    if None in args or "-p" not in args or args.index("-p") + 1 >= len(args) or any(attached_selector(a) for a in args):
                         return None
                     out.update(args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args))
         elif isinstance(n, (ast.List, ast.Tuple)) and n.elts and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "cargo":
