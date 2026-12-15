@@ -38,6 +38,7 @@ class Queue:
     active: dict[str, int] = field(default_factory=dict)
     known: set[str] = field(default_factory=set)
     singles: dict[int, str] = field(default_factory=dict)
+    numbers: set[int] = field(default_factory=set)      # every issue, open or closed, of any title
     groups: set[int] = field(default_factory=set)
     waiting: set[str] = field(default_factory=set)
     dependencies: dict[str, set[str]] = field(default_factory=dict)
@@ -50,6 +51,7 @@ def backlog(issues):
         if "pull_request" in issue:
             continue
         n, title = issue["number"], issue["title"]
+        queue.numbers.add(n)
         body = issue.get("body") or ""
         opened = issue["state"].upper() == "OPEN"
         if GROUP.match(title):
