@@ -27,7 +27,7 @@ pub struct ScanHead {
     pub(super) end_pos: u64,
 }
 
-fn is_analog_run_header(rh: &RunHeader) -> bool {
+pub(super) fn is_analog_run_header(rh: &RunHeader) -> bool {
     let info = &rh.sample_info;
     if rh.ntrailer != 0 || info.last_scan_number < info.first_scan_number {
         return false;

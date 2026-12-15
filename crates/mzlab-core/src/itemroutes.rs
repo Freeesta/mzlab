@@ -82,11 +82,29 @@ pub(crate) fn chrom_rt(f: &crate::iteminfo::Facts) -> Option<(f64, f64)> {
     lo.is_finite().then_some((lo, hi))
 }
 
+/// Writes the `"analog":[...]` (and `"analog_skipped"` when nonzero) fields of `/api/info`.
+pub(crate) fn write_analog_json(o: &mut Out, facts: &crate::iteminfo::Facts) {
+    o.raw(",\"analog\":[");
+    for (i, a) in facts.analog.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).raw("{\"i\":").int(a.i).raw(",\"kind\":").str(&a.kind)
+            .raw(",\"id\":").str(&a.id).raw(",\"unit\":").str(&a.unit)
+            .raw(",\"rt_min\":").num(a.t0).raw(",\"rt_max\":").num(a.t1).raw(",\"n\":").int(a.n).raw("}");
+    }
+    o.raw("]");
+    if facts.analog_skipped > 0 { o.raw(",\"analog_skipped\":").int(facts.analog_skipped as i64); }
+}
+
+/// (min, max) time of a trace: ends when ascending (the norm), fold otherwise.
+pub(crate) fn rt_bounds(t: &[f64]) -> Option<(f64, f64)> {
+    if t.is_empty() { return None; }
+    Some(if t.windows(2).all(|w| w[0] <= w[1]) { (t[0], t[t.len() - 1]) } else { (t.iter().copied().fold(f64::INFINITY, f64::min), t.iter().copied().fold(f64::NEG_INFINITY, f64::max)) })
+}
+
 fn empty_chrom_rt<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<(f64, f64)> {
     let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
-    for c in chroms.iter().filter(|c| matches!(c.kind.as_str(), "pda" | "pressure" | "analog" | "srm")) {
-        let (t, _) = m.chromatogram(c)?;
-        if let (Some(a), Some(b)) = (t.first(), t.last()) { lo = lo.min(round(*a, 4)); hi = hi.max(round(*b, 4)); }
+    for c in chroms.iter().filter(|c| matches!(c.kind.as_str(), "pda" | "pressure" | "analog")) {
+        let (t, _) = match m.chromatogram(c) { Ok(p) => p, Err(e) if crate::readers::damages_one(&e) => continue, Err(e) => return Err(e) };
+        if let Some((a, b)) = rt_bounds(&t) { lo = lo.min(round(a, 4)); hi = hi.max(round(b, 4)); }
     }
     Ok(if lo.is_finite() { (lo, hi) } else { (0.0, 0.0) })
 }
@@ -136,7 +154,7 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
     strings(&mut o, &md.source_files);
     o.raw(",\"software\":");
     strings(&mut o, &md.software);
-    let (rt_min, rt_max) = if sc.is_empty() { empty_chrom_rt(m, &chroms)? } else { (sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min), sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max)) };
+    let (rt_min, rt_max) = if !sc.is_empty() { (sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min), sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max)) } else if matches!(kind, "pda" | "analog") { empty_chrom_rt(m, &chroms)? } else { (0.0, 0.0) };
     o.raw(",\"polarity\":").str(&polarity).raw(",\"scans\":").int(sc.len() as i64);
     o.raw(",\"rt_min\":").num(rt_min).raw(",\"rt_max\":").num(rt_max);
     o.raw(",\"pda\":").raw(if chroms.iter().any(|c| c.kind == "pda") { "true" } else { "false" }).raw(",\"cycle_s\":").opt(cycle).raw(",\"scan_window\":");

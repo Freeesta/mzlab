@@ -369,3 +369,105 @@ fn analog_only_zero_ms_raw_opens_and_exposes_pressure_and_temp() {
     assert_eq!(oven["unit"], "C");
     assert_eq!(nums(&oven), [39.8, 40.0, 40.2]);
 }
+
+#[test]
+fn zero_ms_raw_with_unusable_analog_fails_with_no_run() {
+    let raw = build_raw(
+        0,
+        &[AnalogSpec {
+            name: "UV_VIS_1",
+            unit: "mAU",
+            stride_16: true,
+            points: &[(f64::NAN, 10.0), (0.5, 42.0)],
+        }],
+        false,
+    );
+    assert!(matches!(
+        RawFileReader::open(Cursor::new(&raw)),
+        Err(opentfraw::Error::NoRun { .. })
+    ));
+    assert!(mzlab_lettori::open(set("empty_an.raw", raw), &Limits::sito()).is_err());
+}
+
+#[test]
+fn stride8_nan_time_and_missing_inst_id_are_dropped_and_counted() {
+    let uv = AnalogSpec {
+        name: "UV_VIS_1",
+        unit: "mAU",
+        stride_16: true,
+        points: &[(0.1, 10.0), (0.5, 20.0)],
+    };
+    let bad_s8 = build_raw(
+        0,
+        &[
+            AnalogSpec {
+                name: "Pump_A",
+                unit: "bar",
+                stride_16: false,
+                points: &[(f64::NAN, 180.0), (1.0, 200.0)],
+            },
+            uv,
+        ],
+        false,
+    );
+    let r = RawFileReader::open(Cursor::new(&bad_s8)).unwrap();
+    let (traces, warns) = r.analog_traces_counted(&mut Cursor::new(&bad_s8));
+    assert_eq!((traces.len(), warns.len()), (1, 1));
+    assert_eq!(traces[0].name, "UV_VIS_1");
+
+    let uv2 = AnalogSpec {
+        name: "UV_VIS_1",
+        unit: "mAU",
+        stride_16: true,
+        points: &[(0.1, 10.0), (0.5, 20.0)],
+    };
+    let mut no_id = build_raw(
+        0,
+        &[
+            uv2,
+            AnalogSpec {
+                name: "Pump_A",
+                unit: "bar",
+                stride_16: false,
+                points: &[(0.1, 180.0), (1.0, 200.0)],
+            },
+        ],
+        false,
+    );
+    let needle = b"\x06\x00\x00\x00P\x00u\x00m\x00p\x00_\x00A\x00";
+    let pos = no_id
+        .windows(needle.len())
+        .rposition(|w| w == needle)
+        .unwrap();
+    no_id.truncate(pos - 12);
+    let r2 = RawFileReader::open(Cursor::new(&no_id)).unwrap();
+    let (t2, w2) = r2.analog_traces_counted(&mut Cursor::new(&no_id));
+    assert_eq!((t2.len(), w2.len()), (1, 1));
+    assert_eq!(t2[0].name, "UV_VIS_1");
+}
+
+#[test]
+fn v66_uv_only_controllers_match_head_non_ms_classification() {
+    let mut raw = build_raw(
+        0,
+        &[AnalogSpec {
+            name: "UV_VIS_1",
+            unit: "mAU",
+            stride_16: true,
+            points: &[(0.5, 11.0), (2.0, 55.0), (4.5, 13.0)],
+        }],
+        false,
+    );
+    let r0 = RawFileReader::open(Cursor::new(&raw)).unwrap();
+    let rh_addr = r0.controllers(&mut Cursor::new(&raw)).unwrap()[0].run_header_addr;
+    let mut pat = [0u8; 24];
+    pat[16..24].copy_from_slice(&rh_addr.to_le_bytes());
+    let slot = raw.windows(24).position(|w| w == pat).unwrap();
+    let uv_data_addr = rh_addr - 3 * 16;
+    raw[slot..slot + 8].copy_from_slice(&uv_data_addr.to_le_bytes());
+    let r = RawFileReader::open(Cursor::new(&raw)).unwrap();
+    let ctrls = r.controllers(&mut Cursor::new(&raw)).unwrap();
+    assert!(
+        !ctrls[0].is_ms_controller && ctrls[0].controller_type != opentfraw::ControllerType::Ms
+    );
+}

@@ -810,7 +810,7 @@ impl RawFileReader {
             &srm_ce_by_event,
         );
 
-        Ok(Self {
+        let reader = Self {
             header,
             seq_row,
             as_info,
@@ -841,7 +841,18 @@ impl RawFileReader {
             srm_q3_windows,
             srm_ce_by_event,
             srm_filters,
-        })
+        };
+        if reader.num_scans == 0 {
+            let (traces, _) = reader.analog_traces_counted(&mut source);
+            if traces.is_empty() {
+                let file_len = source.seek(SeekFrom::End(0)).unwrap_or(0);
+                return Err(Error::NoRun {
+                    reason: "no usable scan or analog channel",
+                    file_len,
+                });
+            }
+        }
+        Ok(reader)
     }
 
     /// The status log: the per-scan records already read at `inst_log_addr`, else the ones whose schema ends there (v66).
@@ -969,11 +980,12 @@ impl RawFileReader {
             }
             r.seek_to(addr)?;
             let rh = RunHeader::read(&mut r, self.version)?;
-            let is_ms = if self.version >= 64 {
-                rh.ntrailer > 0 || rh.data_addr == self.data_addr
-            } else {
-                rh.nsegs > 0
-            };
+            let is_ms = !head::is_analog_run_header(&rh)
+                && if self.version >= 64 {
+                    rh.ntrailer > 0 || rh.data_addr == self.data_addr
+                } else {
+                    rh.nsegs > 0
+                };
             let ct = if is_ms {
                 ControllerType::Ms
             } else {
@@ -1070,7 +1082,9 @@ impl RawFileReader {
             .map(|t| t.trim().to_string())
             .unwrap_or_default();
         if name.is_empty() {
-            return Ok(None);
+            return Err(Error::UnsupportedOperation(
+                "analog trace without a readable channel name",
+            ));
         }
         let unit = strings
             .get(8)
@@ -1087,16 +1101,21 @@ impl RawFileReader {
                 times.push(r.read_f64()?);
             }
         }
-        if stride == 16 && !times.iter().all(|t| t.is_finite()) {
-            return Err(Error::UnsupportedOperation(
-                "analog trace times that are not numbers",
-            ));
-        }
         let step = if n > 1 {
             (info.end_time - info.start_time) / (n - 1) as f64
         } else {
             0.0
         };
+        let time_min = if stride == 16 {
+            times
+        } else {
+            (0..n).map(|i| info.start_time + i as f64 * step).collect()
+        };
+        if !time_min.iter().all(|t| t.is_finite()) {
+            return Err(Error::UnsupportedOperation(
+                "analog trace times that are not numbers",
+            ));
+        }
         let text = |i: usize| {
             strings
                 .get(i)
@@ -1110,11 +1129,7 @@ impl RawFileReader {
             driver: text(1),
             model: text(2),
             serial: text(3),
-            time_min: if stride == 16 {
-                times
-            } else {
-                (0..n).map(|i| info.start_time + i as f64 * step).collect()
-            },
+            time_min,
             values,
         }))
     }
