@@ -41,7 +41,7 @@ impl Checks {
         let z = match q.some("z") {
             None => None,
             Some(v) => match v.trim().parse::<i32>() {
-                Ok(z) if z != 0 && z.abs() <= 8 => Some(z),
+                Ok(z) if z != 0 && (-8..=8).contains(&z) => Some(z),
                 _ => return Err(bad("z", v)),
             },
         };
@@ -127,7 +127,18 @@ impl<R: ReadAt> Routes<R> {
             Some(si) => self.idx.arrays(si)?.rt.clone(),
             None => vec![],
         };
-        let (picks, n_ms2) = self.ms2_picks(ask, (prec, half), &ms1_rt)?;
+        // polarity of each MS1 scan: a mixed file must pair an MS2 with an MS1 of its own sign
+        let ms1_pol: Vec<i8> = match s1 {
+            Some(si) => {
+                let (ar, scans) = self.idx.arrays_scans(si)?;
+                ar.scan_ids
+                    .iter()
+                    .map(|&k| scans.get(k as usize).map_or(0, |s| s.polarity))
+                    .collect()
+            }
+            None => vec![],
+        };
+        let (picks, n_ms2) = self.ms2_picks(ask, (prec, half), (&ms1_rt, &ms1_pol))?;
         let peaks = match s1 {
             Some(si) => self.ms1_peaks(si, &picks, prec, ms1_rt.len())?,
             None => Vec::new(),
@@ -171,9 +182,10 @@ impl<R: ReadAt> Routes<R> {
         &mut self,
         ask: &Ask,
         (prec, half): (f64, f64),
-        ms1_rt: &[f64],
+        (ms1_rt, ms1_pol): (&[f64], &[i8]),
     ) -> Result<(Vec<Pick>, usize)> {
         let mut picks: Vec<Pick> = Vec::new();
+        let mut unread = 0usize;
         if let Some(s2) = self.idx.section_of(LEVEL, self.pol) {
             let (ar, scans) = self.idx.arrays_scans(s2)?;
             for (j, &t) in ar.rt.iter().enumerate() {
@@ -184,12 +196,25 @@ impl<R: ReadAt> Routes<R> {
                     continue;
                 };
                 let p = s.prec(f64::NAN);
-                if !p.is_finite() || (p - prec).abs() > half || ms1_rt.is_empty() {
+                if !p.is_finite() || (p - prec).abs() > half {
+                    continue;
+                }
+                if ms1_rt.is_empty() {
+                    // counted as an MS2 scan, but nothing to read its purity from
+                    unread += 1;
                     continue;
                 }
                 // the MS1 scan before it, or the first after it when none lies before
                 let after = ms1_rt.partition_point(|&x| x <= t);
-                let ms1 = if after > 0 { after - 1 } else { after };
+                let same = |j: &usize| s.polarity == 0 || ms1_pol.get(*j) == Some(&s.polarity);
+                let Some(ms1) = (0..after)
+                    .rev()
+                    .find(same)
+                    .or_else(|| (after..ms1_rt.len()).find(same))
+                else {
+                    unread += 1;
+                    continue;
+                };
                 let (window, assumed) = match s.iso {
                     Some(w) => (w, false),
                     None => ((p - ASSUMED_HALF, p + ASSUMED_HALF), true),
@@ -202,8 +227,8 @@ impl<R: ReadAt> Routes<R> {
                 });
             }
         }
-        let n = picks.len();
-        if n > MAX_SCANS {
+        let n = picks.len() + unread;
+        if picks.len() > MAX_SCANS {
             let mid = ask.rt.map_or(f64::NAN, |(a, b)| (a + b) / 2.0);
             if mid.is_finite() {
                 crate::sortc::slice_by(&mut picks, |a, b| {
