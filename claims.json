@@ -1,4 +1,19 @@
 {
+  "BPC-HOVER-MZ": {
+    "branch": "claude/bpc-hover-mz",
+    "created": 1797330174,
+    "expires": 1797340974,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels/routes.rs",
+      "crates/mzlab-core/src/channels/tests_routes.rs",
+      "crates/mzlab-core/src/idxwalk.rs",
+      "crates/mzlab-core/src/routes.rs",
+      "crates/mzlab-core/src/routes/chrom.rs"
+    ],
+    "seen": 1797330174
+  },
   "CONTAMINANT-LISTS": {
     "branch": "claude/contaminant-lists",
     "checkout": "a2e3920eb28c4fbe9ec576d7838a3bba",
