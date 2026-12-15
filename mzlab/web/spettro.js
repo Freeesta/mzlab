@@ -207,8 +207,9 @@ function drawWindow(p, g, X, d0, f, H) {
     const right = j.lo > a.x1, t = (right ? "" : "◀ ") + j.lo + "–" + j.hi + (right ? " ▶" : "");
     g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left"; g.fillText(t, right ? X(a.x1) - 4 : X(a.x0) + 4, M.t + 12); g.restore();
   }
-  if (!f.dda && j.prec != null && j.prec >= a.x0 && j.prec <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
-    g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(j.prec), H - M.b); g.lineTo(X(j.prec), M.t); g.stroke(); g.restore();
+  const mid = (j.lo + j.hi) / 2;          // what the instrument isolated is the centre of its window, not the «selected ion» of the trailer (it may differ by an isotope)
+  if (!f.dda && j.prec != null && mid >= a.x0 && mid <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
+    g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(mid), H - M.b); g.lineTo(X(mid), M.t); g.stroke(); g.restore();
   }
 }
 
