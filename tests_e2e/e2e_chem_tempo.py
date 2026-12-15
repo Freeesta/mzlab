@@ -25,7 +25,8 @@ elif not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
 else:
     with open(os.path.join(tempfile.gettempdir(), "mzlab-build-feat.lock"), "w") as lk:   # shares cargo's target/ with lib.build_feat
         lock_exclusive(lk)
-        subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-chem-wasm"], cwd=ROOT, check=True, capture_output=True)
+        subprocess.run(["tools/cargo_wasm.sh", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-chem-wasm"], cwd=ROOT, check=True, capture_output=True,
+                       env=dict(os.environ, MZLAB_WASM_CDYLIB="1"))   # as the site builds it: the cdylib alone, so LTO runs
         subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_chem_wasm.wasm"], cwd=ROOT, check=True)
     subprocess.run(["tools/wasm_opt.sh", str(out / "mzlab_chem_wasm_bg.wasm"), "655360", "chem"], cwd=ROOT, env=dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
 (tmp / "index.html").write_text("<!doctype html><meta charset=utf-8><title>chem</title>")
