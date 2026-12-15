@@ -30,13 +30,22 @@ body:
       description: For example ".wiff with .wiff.scan", or mzML converted by another program.
     validations:
       required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Which data did you use?
+      options:
+        - A file from my own lab
+        - The example files of mzLab
+    validations:
+      required: true
   - type: checkboxes
     id: steps
     attributes:
       label: Steps you finished
       options:
         - label: 1. Opened the site or the app
-        - label: 2. Loaded my file
+        - label: 2. Loaded my file (or an example file)
         - label: 3. Found my MRM transition
         - label: 4. Integrated a peak and saved the table
         - label: 5. Compared the area with my own software
@@ -44,7 +53,7 @@ body:
     id: difference
     attributes:
       label: Difference between the two areas
-      description: In percent, for example "1.8 %". Leave empty if you did not compare. Do not write the areas themselves.
+      description: (mzLab area − your area) ÷ your area × 100, in percent, for example "1.8 %". Leave empty if you did not compare. Do not write the areas themselves.
   - type: textarea
     id: result
     attributes:
@@ -54,7 +63,7 @@ body:
     id: problems
     attributes:
       label: Problems
-      description: Anything that was slow, unclear, wrong or missing. The message from mzLab, if there was one.
+      description: Anything that was slow, unclear, wrong or missing. The message from mzLab, if there was one, with file and sample names replaced by "X".
   - type: input
     id: name
     attributes:
