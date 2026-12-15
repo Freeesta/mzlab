@@ -145,6 +145,21 @@
       "tests/test_integra_originale.py"
     ]
   },
+  "METH-FUSION-SETTINGS": {
+    "branch": "claude/meth-fusion-settings",
+    "created": 1797333498,
+    "expires": 1797347898,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw.rs",
+      "crates/mzlab-core/src/method_raw/settings.rs",
+      "crates/mzlab-core/src/method_raw/summary.rs",
+      "crates/mzlab-core/src/method_raw/summary_tests.rs",
+      "docs/agenti/method.md"
+    ],
+    "seen": 1797333498
+  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
