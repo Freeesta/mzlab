@@ -134,11 +134,22 @@ def test_session_that_may_push_only_claude_branches_uses_the_second_store(tmp_pa
     assert c.read()[1] == {}
 
 
-def test_prune_frees_expired_and_merged_claims():
+def test_prune_frees_only_merged_claims():
     claims = {}
     for t in "abc":
         c.reserve(claims, t, t, "Codex", [t], 1, {})
-    claims["a"]["expires"] = 0
-    assert sorted(c.prune(claims, merged={"b"})) == ["a", "b"]
-    assert list(claims) == ["c"]
-    c.reserve(claims, "a", "a", "Codex", ["a"], 1, {})  # path and slot are free again
+    claims["a"]["expires"] = 0  # expired alone keeps its path hold
+    assert c.prune(claims, merged={"b"}) == ["b"]
+    assert sorted(claims) == ["a", "c"]
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "x", "x", "Codex", ["a"], 1, {})
+    c.reserve(claims, "b", "b", "Codex", ["b"], 1, {})  # merged: path and slot are free
+
+
+def test_merged_needs_a_merge_after_the_claim(monkeypatch):
+    claims = {"a": dict(branch="a", created=1000), "old": dict(branch="old")}
+    rows = {"a": [dict(state="closed", merged_at="2026-01-01T00:00:00Z")]}
+    monkeypatch.setattr(c.pr_queue, "pages", lambda q: rows["a"] if "%3Aa" in q else [])
+    assert c.merged_tasks(claims) == {"a"}  # old claim without created time is never judged
+    claims["a"]["created"] = 2 ** 40  # claim made after that merge: not evidence
+    assert c.merged_tasks(claims) == set()

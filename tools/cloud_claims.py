@@ -1,6 +1,7 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch.
-`prune` drops expired claims and claims of merged branches (--dry-run to preview); `release --branch B` frees a branch without its task ID."""
+`prune` drops claims whose branch merged after the claim was made (--dry-run to preview; expired claims keep their path hold); `release --branch B` frees a branch without its task ID."""
 import argparse
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import time
 import uuid
+from urllib.parse import quote
 
 import pr_queue
 
@@ -114,23 +116,26 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     active = sum(c["expires"] > time.time() for c in claims.values())
     if owner != coordinator() and active >= int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS)):
         raise SystemExit("All task slots occupied. Check pending reviews.")
-    claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), expires=int(time.time()) + hours * 3600)
+    claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), created=int(time.time()), expires=int(time.time()) + hours * 3600)
 
 
-def merged_branches(branches):
-    """The subset of `branches` whose latest pull request is merged and none is open."""
+def merged_tasks(claims):
+    """Tasks whose branch has a PR merged after the claim was made and no open PR. Claims without a `created` time are never judged."""
+    owner = pr_queue.REPO.split("/")[0]
     done = set()
-    for b in branches:
-        rows = pr_queue.pages(f"pulls?state=all&per_page=100&head={pr_queue.REPO.split('/')[0]}:{b}")
-        if rows and not any(r["state"] == "open" for r in rows) and any(r.get("merged_at") for r in rows):
-            done.add(b)
+    for task, c in claims.items():
+        if not c.get("created"):
+            continue
+        rows = pr_queue.pages("pulls?state=all&per_page=100&head=" + quote(f"{owner}:{c['branch']}", safe=""))
+        stamp = lambda r: datetime.fromisoformat(r["merged_at"].replace("Z", "+00:00")).timestamp()
+        if not any(r["state"] == "open" for r in rows) and any(r.get("merged_at") and stamp(r) > c["created"] for r in rows):
+            done.add(task)
     return done
 
 
-def prune(claims, merged=(), now=None):
-    """Delete expired claims and claims of merged branches, so their slots and paths free up. Returns the task IDs removed."""
-    now = time.time() if now is None else now
-    gone = [t for t, c in claims.items() if c["expires"] <= now or c["branch"] in merged]
+def prune(claims, merged=()):
+    """Delete claims whose work is merged, freeing slot and paths. An expired claim alone stays: its paths hold until the coordinator reconciles. Returns the task IDs removed."""
+    gone = [t for t in claims if t in merged]
     for t in gone:
         del claims[t]
     return gone
@@ -178,7 +183,7 @@ def main():
             print(task, c["owner"], c["branch"], state, *c["paths"])
         return
     if a.action == "prune":
-        gone = prune(claims, merged_branches({c["branch"] for c in claims.values() if c["expires"] > time.time()}))
+        gone = prune(claims, merged_tasks(claims))
         print(*gone, sep="\n")
         if gone and not a.dry_run:
             publish(head, claims)
