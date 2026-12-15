@@ -255,3 +255,12 @@ fn hr_click_matches_the_golden_bytes() {
     }
     assert_eq!(super::hr_click(&rt, &y, 0.0, 6.0, &[5.0], &guards[0]), "");
 }
+
+#[test]
+fn clamped_area_overflow_uses_the_unavailable_result() {
+    let rt = [0.0, 1.0, 2.0];
+    let y = [0.0, 1.0, 0.0];
+    let area = |h| super::peak_area(&rt, &y, 0.0, 2.0, 2, &[0.0, h, 2.0, h]);
+    assert_eq!(area(-1e307), "");
+    assert!(area(-2.0).contains("\"clamped\":240}"));
+}
