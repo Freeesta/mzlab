@@ -314,19 +314,6 @@
     ],
     "seen": 1797371964
   },
-  "XIC-HR-INTEGRATE-BAR-ZINDEX": {
-    "branch": "claude/xic-hrms-integrate-sticky-bar",
-    "checkout": "d8a889f427b34d7eb77a5adc1aee2a1f",
-    "created": 1797374416,
-    "expires": 1797388816,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app.css",
-      "tests_e2e/e2e_barra_sopra_pannelli.py"
-    ],
-    "seen": 1797374416
-  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
