@@ -1,4 +1,16 @@
 {
+  "BUTTON-TIP-KEYS": {
+    "branch": "claude/button-tip-keys",
+    "created": 1797334294,
+    "expires": 1797363094,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tooltip.js",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1797334294
+  },
   "CHROM-HOVER-STABLE": {
     "branch": "claude/chrom-hover-stable",
     "checkout": "8939b4e738fc432fb81dd7862e11ce4e",
