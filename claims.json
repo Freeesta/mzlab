@@ -217,24 +217,6 @@
     ],
     "seen": 1797373847
   },
-  "NAME-PREVIEW-ENGINE": {
-    "branch": "claude/name-preview",
-    "checkout": "29279d5a11d34361943f802ed4f2dccf",
-    "created": 1797373723,
-    "expires": 1797388123,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/name_preview.rs",
-      "crates/mzlab-core/src/samples/role_words.rs",
-      "crates/mzlab-core/tests/samples_name_preview.rs",
-      "crates/mzlab-rolewords-wasm/src/lib.rs",
-      "docs/agenti/role-lexicon.md",
-      "mzlab/web/rust-rolewords.js"
-    ],
-    "seen": 1797373723
-  },
   "QUEUE-DRIFT-EXAMPLES": {
     "branch": "claude/queue-drift-strip-examples",
     "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
