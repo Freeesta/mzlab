@@ -11,8 +11,8 @@ Reader: `crates/mzlab-core/src/sequence.rs` (`sequence::read`, `sequence::to_jso
 ## Rules
 - Versions 57 to 66 are read; 63, 64 and 66 are checked on files, the others say so in a `meta.notDecoded` warning and `origin.verified` is false. Any other version is `err.file.sldVersion` (never guessed).
 - Not decoded, kept by count and SHA-1 in `fields`: the column description (always), the numbers of the row heads and the eighteen unnamed texts per row (only when one holds something), bytes after the last row.
-- A file cut inside the rows keeps the rows read and a `meta.truncated` warning (`read.rows_read` against `rows_declared`); cut before the first row it is `err.file.sldCut`; not a sequence `err.file.notSld`.
-- An empty text is absent from the document.
+- A file cut inside the rows keeps the rows read and a `meta.truncated` warning (`read.rows_read` against `rows_declared`); cut before the first row (rows declared, none read) it is `err.file.sldCut`; a table that declares no row is valid and empty; not a sequence `err.file.notSld`.
+- An empty text is absent from the document; so is a number that is not finite (a `meta.notDecoded` warning says so), never `null`.
 
 ## Open points
 - Which of the sixteen table strings is the plate type (slot 0 in the files seen) and what the column description says.

@@ -39,6 +39,19 @@ pub struct Row {
     pub data_folder: String,
 }
 
+impl Row {
+    /// The five numbers of the injection block, in the order of the document.
+    fn numbers(&self) -> [f64; 5] {
+        [
+            self.injection_volume,
+            self.sample_weight,
+            self.sample_volume,
+            self.istd_amount,
+            self.dilution,
+        ]
+    }
+}
+
 /// An audit tag of the header.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Audit {
@@ -129,6 +142,9 @@ pub fn read(bytes: &[u8], name: &str) -> Result<Sequence> {
     preamble(&mut c, &mut s, name)?;
     let (mut heads, mut texts) = (Vec::new(), Vec::new());
     rows(&mut c, &mut s, &mut heads, &mut texts);
+    if s.rows.is_empty() && s.declared > 0 {
+        return Err(Error::new("err.file.sldCut").with("name", name));
+    }
     let rest = bytes.get(c.o..).unwrap_or_default();
     unnamed(&mut s, heads, texts, rest);
     Ok(s)
@@ -198,6 +214,15 @@ fn rows(c: &mut Cur, s: &mut Sequence, heads: &mut Vec<u8>, texts: &mut Vec<u8>)
     }
     if s.rows.len() < declared {
         s.cut = Some((s.rows.len(), s.declared));
+    }
+    if s.rows
+        .iter()
+        .any(|r| !r.numbers().iter().all(|v| v.is_finite()))
+    {
+        s.undecoded.push((
+            "Row numbers that are not finite: left out".into(),
+            Vec::new(),
+        ));
     }
 }
 
@@ -302,14 +327,18 @@ fn row_json(i: usize, r: &Row) -> Value {
         .put("row", int(i64::try_from(i + 1).unwrap_or(0)))
         .put("number", int(i64::from(r.number)));
     o = put_text(o, "vial", &r.vial);
-    for (k, v) in [
-        ("injection_volume", r.injection_volume),
-        ("sample_weight", r.sample_weight),
-        ("sample_volume", r.sample_volume),
-        ("istd_amount", r.istd_amount),
-        ("dilution", r.dilution),
-    ] {
-        o = o.put(k, num(v));
+    let keys = [
+        "injection_volume",
+        "sample_weight",
+        "sample_volume",
+        "istd_amount",
+        "dilution",
+    ];
+    for (k, v) in keys.into_iter().zip(r.numbers()) {
+        // a number that is not finite is unknown: absent, never null
+        if v.is_finite() {
+            o = o.put(k, num(v));
+        }
     }
     for (k, v) in [
         ("sample_id", &r.sample_id),

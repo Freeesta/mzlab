@@ -291,6 +291,19 @@ fn damaged_counts_and_lengths_never_panic() {
     b[at..at + 4].copy_from_slice(&u32::MAX.to_le_bytes());
     let end = b.len() - 4;
     b[end..].copy_from_slice(&u32::MAX.to_le_bytes());
-    let s = read(&b, "a.sld").unwrap();
-    assert_eq!((s.rows.len(), s.cut), (0, Some((0, u32::MAX))));
+    assert_eq!(read(&b, "a.sld").unwrap_err().key, "err.file.sldCut");
+    // a table that declares no row is valid and empty
+    let empty = read(&file(66, &[], ""), "a.sld").unwrap();
+    assert_eq!((empty.rows.len(), empty.cut), (0, None));
+}
+
+#[test]
+fn a_number_that_is_not_finite_is_left_out_and_said() {
+    let mut r = row(0, "1", "a", [0, 0], "");
+    // the injection volume is the first f64 after the three numbers and the 12-byte vial
+    r[24..32].copy_from_slice(&f64::NAN.to_le_bytes());
+    let s = read(&file(66, &[r], ""), "a.sld").unwrap();
+    let text = to_json(&s);
+    assert!(!text.contains("null") && !text.contains("injection_volume"));
+    assert!(text.contains("sample_weight") && text.contains("Row numbers that are not finite"));
 }

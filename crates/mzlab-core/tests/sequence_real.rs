@@ -15,12 +15,16 @@ fn cache() -> Option<PathBuf> {
 
 #[test]
 fn real_sequences_are_read_whole() {
-    let Some(root) = cache() else { return };
+    let Some(root) = cache().filter(|r| IDS.iter().any(|id| r.join(id).is_dir())) else {
+        eprintln!("SKIP real_sequences_are_read_whole: the library items are not fetched");
+        return;
+    };
+    // the library is there: every pinned item must be, and must hold its sequence
     let mut seen = 0;
     for id in IDS {
-        let Ok(dir) = std::fs::read_dir(root.join(id)) else {
-            continue;
-        };
+        let dir = std::fs::read_dir(root.join(id))
+            .unwrap_or_else(|_| panic!("{id}: item missing from the library cache"));
+        let before = seen;
         for f in dir
             .flatten()
             .filter(|f| f.path().extension().is_some_and(|e| e == "sld"))
@@ -46,8 +50,6 @@ fn real_sequences_are_read_whole() {
             );
             seen += 1;
         }
-    }
-    if seen == 0 {
-        eprintln!("SKIP real_sequences_are_read_whole: the library items are not fetched");
+        assert!(seen > before, "{id}: no .sld in the item");
     }
 }
