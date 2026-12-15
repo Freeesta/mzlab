@@ -12,6 +12,7 @@ E2E = ROOT / "tests_e2e"
 # prefix (the core: explore.js, index.html, app.py, ...) means "all of them". Documents and the NO_E2E prefixes: no e2e.
 NO_E2E = ("tools/build_site.py", "tools/controlla_i18n.py", "tools/genera_", "tools/metriche", "tools/prova_hr.py", "tests/", "tools/bench/speed_study.py",
           "tools/speed_synthetic.py")
+PARTS = "mzlab/web/app-"
 COVERS = re.compile(r"(?:^|\s)# covers: *(.+?) *$", re.M)
 
 
@@ -21,7 +22,8 @@ def covers() -> list[tuple[str, str]]:
     for f in sorted(E2E.glob("e2e*.py")):
         head = "\n".join(f.read_text(encoding="utf-8").split("\n", 40)[:40])
         out += [(p.strip(), f.stem) for m in COVERS.finditer(head) for p in m.group(1).split(",") if p.strip()]
-    return out
+    # the app style sheet is split by area (app-<area>.css, tests/test_css_areas.py): a test that covers app.css covers all its parts
+    return out + [(PARTS, n) for pre, n in out if pre == "mzlab/web/app.css"]
 
 DOCS = (".md", ".txt", "LICENSE", ".github/", ".gitignore", ".gitattributes", "pyproject.toml")
 
