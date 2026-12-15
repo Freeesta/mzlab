@@ -62,20 +62,6 @@
     ],
     "seen": 1797370254
   },
-  "SPECTRUM-VIEW-TOGGLES": {
-    "branch": "claude/spectrum-list-keyboard-1797370003",
-    "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
-    "created": 1797370015,
-    "expires": 1797380815,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/spectrum-list.css",
-      "mzlab/web/spectrum-list.js",
-      "tests_e2e/e2e_spectrum_list.py"
-    ],
-    "seen": 1797370015
-  },
   "UI-INFO-FIX": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
