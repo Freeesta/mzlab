@@ -15,20 +15,6 @@
     ],
     "seen": 1797367431
   },
-  "INT-ONE-UNDO": {
-    "branch": "claude/int-one-undo",
-    "checkout": "529fe704cbee4e66befd46b0e0aeb346",
-    "created": 1797367790,
-    "expires": 1797382190,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/history.js",
-      "mzlab/web/integra-tutti.js",
-      "tests_e2e/e2e_integra_tutti.py"
-    ],
-    "seen": 1797367790
-  },
   "MAP-CASCADE-FIGURE": {
     "branch": "claude/map-cascade-figure",
     "checkout": "42601e4103524bccae6d6f1eaa476f3c",
