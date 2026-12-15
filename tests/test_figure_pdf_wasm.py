@@ -3,6 +3,7 @@ The Rust input test checks the shared native adapter against a typed scene.
 """
 import json
 import subprocess
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -11,12 +12,12 @@ from cargo_util import cli_argv, run, wasm_leg, wasm_module
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """
-const [pkg, input, output] = process.argv.slice(1);
+const [pkg, input, output, format] = process.argv.slice(1);
 const fs = require('fs'), mod = require(pkg);
 try {
     const chunks = [];
     let size = 0;
-    const total = mod.figure_pdf(fs.readFileSync(input, 'utf8'), (offset, data) => {
+    const total = mod['figure_' + format](fs.readFileSync(input, 'utf8'), (offset, data) => {
         if (offset !== size || data.length > 65536) throw Error('bad chunk');
         chunks.push(data);
         size += data.length;
@@ -45,12 +46,12 @@ def request(dpi, label, points):
                                   "primitives": [axes, line, text]}}
 
 
-def render(module, tmp_path, doc):
-    src, native, wasm = (tmp_path / name for name in ("scene.json", "native.pdf", "wasm.pdf"))
+def render(module, tmp_path, doc, fmt="pdf"):
+    src, native, wasm = (tmp_path / name for name in ("scene.json", f"native.{fmt}", f"wasm.{fmt}"))
     src.write_text(json.dumps(doc), encoding="utf-8")
-    cmd = cli_argv("file", "figure", str(src), "--format", "pdf", "--out", str(native), "--json")
+    cmd = cli_argv("file", "figure", str(src), "--format", fmt, "--out", str(native), "--json")
     cli = subprocess.run(cmd, capture_output=True, text=True)
-    result = run("node", "-e", NODE, module, str(src), str(wasm))
+    result = run("node", "-e", NODE, module, str(src), str(wasm), fmt)
     return cli, result, native, wasm
 
 
@@ -69,9 +70,33 @@ def test_same_bytes(module, tmp_path, dpi, label, points):
                                       "width": 720, "height": 360, "dpi": dpi, "bytes": len(data)}
 
 
-@pytest.mark.parametrize("dpi,label,reason", [(0, "m/z", "page_size"), (72, "µg", "unsupported_text")])
-def test_same_error_without_output(module, tmp_path, dpi, label, reason):
-    cli, result, native, wasm = render(module, tmp_path, request(dpi, label, [[0, 1], [2, 3]]))
+@pytest.mark.parametrize("dpi", [1, 65535])
+def test_svg_pixels_and_escaped_labels(module, tmp_path, dpi):
+    label = """µg · Δ𝑚  </text><script>"&'</script>"""
+    doc = request(dpi, label, [[40, 290], [380, 70], [470, 315]])
+    cli, result, native, wasm = render(module, tmp_path, doc, "svg")
+    assert cli.returncode == 0 and not result.stdout, (cli.stdout, cli.stderr, result.stdout)
+    data = native.read_bytes()
+    assert data == wasm.read_bytes()
+    assert json.loads(cli.stdout) == {"schema": "figure-export/1", "format": "svg",
+                                      "width": 720, "height": 360, "dpi": dpi, "bytes": len(data)}
+    root = ET.fromstring(data)
+    ns = "{http://www.w3.org/2000/svg}"
+    assert root.tag == ns + "svg"
+    assert root.attrib == {"width": "720", "height": "360", "viewBox": "0 0 720 360"}
+    assert root.findall(ns + "polyline")[1].get("points") == "40.000,290.000 380.000,70.000 470.000,315.000"
+    assert root.findtext(ns + "text") == label
+    assert not list(root.iter(ns + "script"))
+
+
+@pytest.mark.parametrize("fmt,dpi,label,reason", [
+    ("pdf", 0, "m/z", "page_size"), ("pdf", 72, "µg", "unsupported_text"),
+    ("svg", 0, "m/z", "page_size"), ("svg", 65536, "m/z", "page_size"),
+    ("svg", 72, "A\x00B", "invalid_scene"), ("svg", 72, "\ud800A", "invalid_scene"),
+    ("svg", 72, "\ud800\u00b5", "invalid_scene"), ("svg", 72, "\udc00", "invalid_scene"),
+])
+def test_same_error_without_output(module, tmp_path, fmt, dpi, label, reason):
+    cli, result, native, wasm = render(module, tmp_path, request(dpi, label, [[0, 1], [2, 3]]), fmt)
     assert cli.returncode == 1, (cli.stdout, cli.stderr)
     assert not native.exists() and not wasm.exists()
     error = json.loads(cli.stdout)
@@ -80,22 +105,23 @@ def test_same_error_without_output(module, tmp_path, dpi, label, reason):
     assert error["params"]["reason"] == other["params"]["reason"] == reason
 
 
-def test_multi_chunk_and_failed_sink(module, tmp_path):
+@pytest.mark.parametrize("fmt", ["pdf", "svg"])
+def test_multi_chunk_and_failed_sink(module, tmp_path, fmt):
     doc = request(96, "RT", [[i % 700, i % 350] for i in range(9000)])
-    cli, result, native, wasm = render(module, tmp_path, doc)
+    cli, result, native, wasm = render(module, tmp_path, doc, fmt)
     assert cli.returncode == 0 and not result.stdout
     assert native.stat().st_size > 65536
     assert native.read_bytes() == wasm.read_bytes()
     fail = """
-    const pdf = require(process.argv[1]).figure_pdf;
+    const render = require(process.argv[1])['figure_' + process.argv[3]];
     let calls = 0;
     try {
-        pdf(require('fs').readFileSync(process.argv[2], 'utf8'), () => {
+        render(require('fs').readFileSync(process.argv[2], 'utf8'), () => {
             if (++calls === 2) throw Error('write failed');
         });
     } catch (error) {
         process.stdout.write(JSON.stringify([calls, JSON.parse(String(error)).error_key]));
     }
     """
-    r = run("node", "-e", fail, module, str(tmp_path / "scene.json"))
+    r = run("node", "-e", fail, module, str(tmp_path / "scene.json"), fmt)
     assert json.loads(r.stdout) == [2, "error.io"]
