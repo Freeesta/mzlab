@@ -55,7 +55,8 @@ const passiVisibili = lista => lista.filter(st => !st.opt || (el => !!el && el.o
 
 const TOUR = (() => {
   const STORAGE_KEY = NOMI.KEY("tour.lr");
-  const infoButton = () => /** @type {HTMLButtonElement | null} */ (document.querySelector("button.hq[data-help=header]"));
+  /** @returns {HTMLButtonElement | null} */
+  function infoButton() { return document.querySelector("button.hq[data-help=header]"); }
 
   const STEPS_CAP1 = [
     {

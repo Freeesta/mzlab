@@ -57,23 +57,22 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
       <div><strong>${name}</strong><small title="${commit}">${build}</small></div></div>
       <p class="intro">${text("body")}</p>
       <section>
-        ${SITO_PUBBLICO.docs ? link("book","docs","https://mzcommons.github.io/mzlab/docs/") : ""}
         <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>
-        ${window.MZLAB_DESKTOP ? "" : link("download","download",repo+"/releases/latest")}
+        ${SITO_PUBBLICO.docs ? link("book","docs","https://mzcommons.github.io/mzlab/docs/") : ""}
         <details class="hp-contact"><summary class="ir">${ico("chat")}${text("contact")}${ico("down")}</summary>
           <div class="answers">
             ${link("chat","community",repo+"/discussions","public")}
-            <div class="hp-feedback">
-              ${C.bugRow(I18N.t("settings.g.bug"), I18N.t("settings.g.bug.tip"))}
-              ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
-            </div>
-            <div id="uip-bug" hidden></div><div id="uip-sug" hidden></div>
+            ${C.bugRow(I18N.t("settings.g.bug"), I18N.t("settings.g.bug.tip"))}
+            <div id="uip-bug" hidden></div>
+            ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
+            <div id="uip-sug" hidden></div>
             ${link("mail","email","mailto:federico.cristaudo@unito.it?subject=mzLab%20research","research")}
           </div>
         </details>
         <details class="hp-cite"><summary class="ir">${ico("quote")}${text("references")}${ico("down")}</summary>
           <div class="hp-row">${["cite","bibtex"].map(k => `<button type="button" class="sec" data-cite="${k === "cite" ? "text" : k}" title="${C.esc(text(k+".tip"))}">${text(k)}</button>`).join("")}</div>
         </details>
+        ${window.MZLAB_DESKTOP ? "" : link("download","download",repo+"/releases/latest")}
       </section>
       <div class="ifoot">${text("legal")}<div>${text("licence")} <span>·</span> <a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${text("legal.link")}</a></div></div>`;
   }
