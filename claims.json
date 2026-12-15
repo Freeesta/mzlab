@@ -17,6 +17,7 @@
   },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797358854,
     "expires": 1797387654,
     "lease": 28800,
