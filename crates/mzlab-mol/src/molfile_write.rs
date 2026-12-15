@@ -283,7 +283,12 @@ impl Mol {
         s.push_str("  0  0  0     0  0            999 V3000\n");
         let mut v = |line: String| v30(s, &line);
         v("BEGIN CTAB".into());
-        let stars = self.star_positions(xyz);
+        // stars are numbered in the order of the bonds that carry them, so a second write gives the same bytes
+        let order: Vec<usize> = bonds
+            .iter()
+            .filter_map(|b| self.variable_of_bond(b.a, b.b).map(|(k, _)| k))
+            .collect();
+        let stars = self.star_positions(xyz, &order);
         v(format!(
             "COUNTS {} {} 0 0 0",
             self.atoms.len() + stars.len(),
@@ -315,6 +320,7 @@ impl Mol {
         v("END ATOM".into());
         if !bonds.is_empty() {
             v("BEGIN BOND".into());
+            let mut nth = 0;
             for (i, b) in bonds.iter().enumerate() {
                 let cfg = match b.mark {
                     Wedge::Up => " CFG=1",
@@ -322,11 +328,12 @@ impl Mol {
                     Wedge::Either => " CFG=2",
                     Wedge::None => "",
                 };
-                if let Some((k, var)) = self.variable_of_bond(b.a, b.b) {
+                if let Some((_, var)) = self.variable_of_bond(b.a, b.b) {
+                    nth += 1;
                     v(format!(
                         "{} {}",
                         i + 1,
-                        endpts_line(b.o, self.atoms.len() + k + 1, var)
+                        endpts_line(b.o, self.atoms.len() + nth, var)
                     ));
                     continue;
                 }
@@ -334,30 +341,40 @@ impl Mol {
             }
             v("END BOND".into());
         }
-        if !self.groups.is_empty() {
-            v("BEGIN COLLECTION".into());
-            let (mut rac, mut rel) = (0, 0);
-            for g in &self.groups {
-                let name = match g.kind {
-                    crate::model::GroupKind::Abs => "STEABS".to_string(),
-                    crate::model::GroupKind::And => {
-                        rac += 1;
-                        format!("STERAC{rac}")
-                    }
-                    crate::model::GroupKind::Or => {
-                        rel += 1;
-                        format!("STEREL{rel}")
-                    }
-                };
-                let mut l = format!("MDLV30/{name} ATOMS=({}", g.atoms.len());
-                for a in &g.atoms {
-                    l += &format!(" {}", a + 1);
-                }
-                v(l + ")");
-            }
-            v("END COLLECTION".into());
+        for l in self.collection_lines() {
+            v(l);
         }
         v("END CTAB".into());
+    }
+
+    /// The `COLLECTION` block of the enhanced-stereo groups (nothing without groups).
+    fn collection_lines(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.groups.is_empty() {
+            return out;
+        }
+        out.push("BEGIN COLLECTION".to_string());
+        let (mut rac, mut rel) = (0, 0);
+        for g in &self.groups {
+            let name = match g.kind {
+                crate::model::GroupKind::Abs => "STEABS".to_string(),
+                crate::model::GroupKind::And => {
+                    rac += 1;
+                    format!("STERAC{rac}")
+                }
+                crate::model::GroupKind::Or => {
+                    rel += 1;
+                    format!("STEREL{rel}")
+                }
+            };
+            let mut l = format!("MDLV30/{name} ATOMS=({}", g.atoms.len());
+            for a in &g.atoms {
+                l += &format!(" {}", a + 1);
+            }
+            out.push(l + ")");
+        }
+        out.push("END COLLECTION".to_string());
+        out
     }
 }
 

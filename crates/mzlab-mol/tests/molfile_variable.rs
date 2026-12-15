@@ -79,3 +79,40 @@ fn refuses_damaged_attachments() {
         assert!(Mol::from_molfile(&bad).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn refuses_a_star_without_an_attachment_bond() {
+    let text = FILE
+        .replace("COUNTS 8 7", "COUNTS 8 6")
+        .replace("M  V30 7 1 8 7 ENDPTS=(3 1 3 5) ATTACH=ANY\n", "");
+    assert!(Mol::from_molfile(&text).is_err());
+}
+
+#[test]
+fn two_attachments_keep_their_star_order_on_a_second_write() {
+    // the first attachment starts at ring atom 5, the second at ring atom 1: the sorted bonds come in the other order
+    let two = FILE
+        .replace("COUNTS 8 7", "COUNTS 10 8")
+        .replace("ENDPTS=(3 1 3 5)", "ENDPTS=(3 5 1 3)")
+        .replace(
+            "M  V30 8 * 1.4 0 0 0\n",
+            "M  V30 8 * 1.4 0 0 0\nM  V30 9 O 3 3 0 0\nM  V30 10 * 2 2 0 0\n",
+        )
+        .replace(
+            "M  V30 END BOND",
+            "M  V30 8 1 10 9 ENDPTS=(2 1 4) ATTACH=ANY\nM  V30 END BOND",
+        );
+    let m = Mol::from_molfile(&two).unwrap();
+    assert_eq!(m.variable.len(), 2);
+    let first = m.to_molfile("t");
+    let again = Mol::from_molfile(&first).unwrap();
+    assert_eq!(again.to_molfile("t"), first);
+}
+
+#[test]
+fn refuses_a_duplicate_attachment() {
+    let mut m = Mol::from_molfile(FILE).unwrap();
+    let dup = m.variable[0].clone();
+    m.variable.push(dup);
+    assert!(m.validate().is_err(), "the same bond twice");
+}

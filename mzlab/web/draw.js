@@ -721,7 +721,7 @@ async function doExport(/** @type {string} */ kind) {
     await start();
     if (K.editor.struct().isBlank()) { exwarn(I18N.t("draw.export.empty")); return false; }
     if (kind === "ket") { saveBlob(new Blob([await K.getKet()], { type: "application/json" }), exportName("ket")); if (window.toast) toast(I18N.t("draw.export.saved")); await Pulito.markSaved(); return true; }
-    if (kind === "mol" || kind === "sdf") { await (await import("./disegno-esporta.js")).save(K, kind, Q("#ex-ion").value, exportName(kind), saveBlob); await Pulito.markSaved(); return true; }   // written by the Rust engine
+    if (kind === "mol" || kind === "sdf") { await (await import("./disegno-esporta.js")).save(K, kind, Q("#ex-ion").value, exportName(kind), saveBlob); if (variablesOf(K).length) return false; await Pulito.markSaved(); return true; }   // written by the Rust engine; with a variable bond the file lacks the wedges, so the drawing stays unsaved
     const clear = Q("#ex-nobg").checked && (kind === "png" || kind === "svg"), blob = await image(kind);
     if (!blob || !blob.size) throw new Error(I18N.t("draw.export.emptyImage"));
     saveBlob(blob, exportName(kind, clear));

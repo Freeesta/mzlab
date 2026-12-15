@@ -111,6 +111,10 @@ pub(crate) fn read_v3000(lines: &[&str]) -> Result<Draft, MolError> {
         return Err(fail("the V3000 file has no atoms"));
     }
     let (bonds, variable) = read_bonds(&raw_bonds, &ids, &stars)?;
+    // a star that no ENDPTS bond uses is a query atom: refuse it as before
+    if variable.len() != stars.len() {
+        return Err(fail("a `*` atom is not the open end of an ENDPTS bond"));
+    }
     // a file cut short must not read as a smaller molecule
     let held = (atoms.len() + stars.len(), raw_bonds.len());
     if let Some((na, nb)) = counts.filter(|c| *c != held) {

@@ -238,21 +238,31 @@ impl Mol {
                 ));
             }
         }
+        self.check_variable()?;
+        Ok(())
+    }
+}
+
+impl Mol {
+    /// Variable attachments: two or more end points in range, a real bond to the first, one such pair once, all atoms in one piece.
+    fn check_variable(&self) -> Res {
+        let n = self.atoms.len();
+        let (piece, _) = self.piece_labels();
+        let mut seen = std::collections::HashSet::new();
         for (i, v) in self.variable.iter().enumerate() {
-            let bonded = v.ends.first().is_some_and(|&e| {
-                self.bonds
-                    .iter()
-                    .any(|b| (b.a, b.b) == (v.sub.min(e), v.sub.max(e)))
-            });
-            if v.ends.len() < 2
-                || v.ends.contains(&v.sub)
-                || v.sub as usize >= n
-                || v.ends.iter().any(|&a| a as usize >= n)
-                || !bonded
-            {
+            let in_range = v.ends.len() >= 2
+                && (v.sub as usize) < n
+                && v.ends.iter().all(|&a| (a as usize) < n && a != v.sub);
+            let first = v.ends.first().copied().unwrap_or(0);
+            let pair = (v.sub.min(first), v.sub.max(first));
+            if !in_range || !self.bonds.iter().any(|b| (b.a, b.b) == pair) || !seen.insert(pair) {
                 return bad(format!(
-                    "variable[{i}] needs two or more end points in range and a bond to the first"
+                    "variable[{i}] needs two or more end points in range and its own bond to the first"
                 ));
+            }
+            let home = piece[v.sub as usize];
+            if v.ends.iter().any(|&a| piece[a as usize] != home) {
+                return bad(format!("variable[{i}] joins atoms of different pieces"));
             }
         }
         Ok(())

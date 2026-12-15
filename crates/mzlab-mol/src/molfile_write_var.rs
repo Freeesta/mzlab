@@ -4,11 +4,12 @@
 use crate::model::{Mol, Variable};
 
 impl Mol {
-    /// Position of the `*` atom of each variable attachment: the mean of its end points (zeros without coordinates).
-    pub(crate) fn star_positions(&self, xyz: &[[f64; 3]]) -> Vec<[f64; 3]> {
-        self.variable
+    /// Position of the `*` atom of each variable attachment (in `order`): the mean of its end points (zeros without coordinates).
+    pub(crate) fn star_positions(&self, xyz: &[[f64; 3]], order: &[usize]) -> Vec<[f64; 3]> {
+        order
             .iter()
-            .map(|v| {
+            .map(|&k| {
+                let v = &self.variable[k];
                 let mut c = [0.0; 3];
                 for &e in &v.ends {
                     for (s, x) in c.iter_mut().zip(xyz[e as usize]) {
