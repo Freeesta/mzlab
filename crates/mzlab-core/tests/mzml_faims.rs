@@ -67,19 +67,19 @@ fn each_voltage_is_a_channel_named_by_it() {
     assert!(ms.iter().all(|m| m.2 == 20));
     assert!(
         ms.iter()
-            .any(|m| m.0.contains("cv=-45.00") && m.1.ends_with("CV -45.00")),
+            .any(|m| m.0.contains("cv=-45") && m.1.ends_with("CV -45")),
         "{ms:?}"
     );
     assert!(
         ms.iter()
-            .any(|m| m.0.contains("cv=-60.00") && m.1.ends_with("CV -60.00")),
+            .any(|m| m.0.contains("cv=-60") && m.1.ends_with("CV -60")),
         "{ms:?}"
     );
 }
 
 #[test]
 fn a_file_with_one_voltage_keeps_one_channel() {
-    let idx = index(["-45.00", "-45.00"]);
+    let idx = index(["-45", "-45.0"]);
     let c = Channels::da(&idx.scans, &[], &Facts::default(), "faims.mzML");
     assert_eq!(c.v.iter().filter(|x| x.id.starts_with("ms:")).count(), 1);
 }
@@ -106,10 +106,10 @@ fn the_xic_of_a_channel_sees_only_its_voltage() {
             .sum()
     };
     for (cv, mz, seen) in [
-        ("-45.00", "200.2", 20000.0),
-        ("-45.00", "300.2", 0.0),
-        ("-60.00", "300.2", 10000.0),
-        ("-60.00", "200.2", 0.0),
+        ("-45", "200.2", 20000.0),
+        ("-45", "300.2", 0.0),
+        ("-60", "300.2", 10000.0),
+        ("-60", "200.2", 0.0),
     ] {
         let q = format!("mz={mz}&tol=0.1&smooth=3&channel={}", id_of(cv));
         let j = r.handle("/api/xic", &Query::parse(&q)).unwrap().unwrap();

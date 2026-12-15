@@ -1,5 +1,5 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch.
-`note TASK TEXT` leaves a short handoff note on a claim; `handoff TASK --owner A --to B` offers it and `accept TASK --owner B` takes it (the new owner starts it again from its own clone).
+`note TASK TEXT` leaves a short handoff note on a claim; `handoff TASK --owner A --to B` offers it and `accept TASK --owner B [--branch B]` takes it (--branch refuses a replaced claim) (the new owner starts it again from its own clone).
 `prune` drops claims whose branch merged after the claim was made (lists only; --apply deletes; expired claims keep their path hold); `release --branch B` frees a branch without its task ID."""
 import argparse
 from collections import Counter
@@ -234,6 +234,26 @@ def transact(apply, tries=4):
             time.sleep(0.2 * (attempt + 1))
 
 
+def handover(a, parser, c):
+    """note, handoff and accept on one claim."""
+    if a.action == "note":
+        add_note(c, " ".join(a.paths), a.owner or "unknown")
+    elif a.action == "handoff":
+        if not a.to or a.owner != c["owner"]:
+            parser.error("--owner (the current owner) and --to required")
+        c["handoff"] = dict(to=a.to, by=a.owner, at=int(time.time()))
+    else:
+        offer = c.get("handoff")
+        if not offer or not a.owner or offer["to"] != a.owner:
+            parser.error("No handoff offered to this owner")
+        if a.branch and a.branch != c["branch"]:
+            parser.error("The claim is on another branch than the one you reviewed")
+        c["owner"] = a.owner
+        c.pop("handoff")
+        c.pop("checkout", None)  # the new owner starts it again from its own clone
+        c["seen"] = int(time.time())
+
+
 def act(a, parser, claims):
     """Run one action on the claims. Returns True when they changed and must be published."""
     if a.action in ("list", "status"):
@@ -285,20 +305,8 @@ def act(a, parser, claims):
         c = claims[task]
         if a.action == "release":
             del claims[task]
-        elif a.action == "note":
-            add_note(c, " ".join(a.paths), a.owner or "unknown")
-        elif a.action == "handoff":
-            if not a.to or a.owner != c["owner"]:
-                parser.error("--owner (the current owner) and --to required")
-            c["handoff"] = dict(to=a.to, by=a.owner, at=int(time.time()))
-        elif a.action == "accept":
-            offer = c.get("handoff")
-            if not offer or not a.owner or offer["to"] != a.owner:
-                parser.error("No handoff offered to this owner")
-            c["owner"] = a.owner
-            c.pop("handoff")
-            c.pop("checkout", None)  # the new owner starts it again from its own clone
-            c["seen"] = int(time.time())
+        elif a.action in ("note", "handoff", "accept"):
+            handover(a, parser, c)
         elif a.action == "renew":
             if time.time() >= c["expires"]:
                 parser.error("Expired. Reconcile and release before assigning again.")

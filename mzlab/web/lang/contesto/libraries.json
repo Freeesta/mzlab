@@ -60,5 +60,7 @@
   "lib.what.group": "Note under a result entry; {n} = number of other entries with the same first block of the InChIKey (same flat structure, stereoisomers).",
   "lib.what.nl": "Under the mirror plot; {list} = masses of the common neutral losses, already formatted.",
   "lib.what.cosVis": "Additional evidence: {lo} = lower limit of the file's MS2 scan window, {cos} = cosine already formatted.",
-  "lib.what.attr": "Under the mirror plot; authors, accession and license of the library entry (texts from the library files)."
+  "lib.what.attr": "Under the mirror plot; authors, accession and license of the library entry (texts from the library files).",
+  "lib.avail.tip": "Tooltip of a downloadable library row; {n} = spectra, {mb} = size in MB, {v} = version.",
+  "lib.web.get": "Tooltip of a web library link: the exact file to download; {file} = its name."
 }
