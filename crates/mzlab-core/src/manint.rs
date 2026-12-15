@@ -97,7 +97,6 @@ fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Trace> {
     let mut out: Vec<Trace> = Vec::new();
     for (pos, t) in list.arr().iter().enumerate() {
         let (rt, y) = (nums(t.get("rt")), nums(t.get("y")));
-        let n = rt.len().min(y.len());
         let mut tr = Trace {
             pos,
             dup: 0,
@@ -109,8 +108,8 @@ fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Trace> {
             unit: t.get("unit").and_then(Value::str).unwrap_or("").to_string(),
             conc,
             conc_unit: conc_unit.to_string(),
-            t: rt[..n].to_vec(),
-            y: y[..n].to_vec(),
+            t: rt,
+            y,
         };
         tr.dup = out.iter().filter(|o| key_of(o) == key_of(&tr)).count();
         out.push(tr);
@@ -210,23 +209,36 @@ fn minutes_text(m: Option<f64>) -> String {
 /// The samples of `files` (name without `.mzML`, channels) and the channels in the order they first appear, with their label and name.
 fn samples_and_keys(files: &str) -> Result<(Vec<Sample>, Vec<Channel>)> {
     let list = parse(files.as_bytes())?;
-    let samples: Vec<Sample> = list
-        .arr()
-        .iter()
-        .map(|f| {
-            let name = f.get("name").and_then(Value::str).unwrap_or("");
-            (
-                sample_of(name).to_string(),
-                traces(
-                    f.get("transitions").unwrap_or(&Value::Null),
-                    f.get("conc").and_then(Value::f64).filter(|v| v.is_finite()),
-                    f.get("conc_unit").and_then(Value::str).unwrap_or(""),
-                ),
-                time_of(f, name),
-                name.to_string(),
-            )
-        })
-        .collect();
+    let mut samples = Vec::with_capacity(list.arr().len());
+    for (file, f) in list.arr().iter().enumerate() {
+        let name = f.get("name").and_then(Value::str).unwrap_or("");
+        let channels = f.get("transitions").unwrap_or(&Value::Null);
+        // Validate before nums can turn a missing observation into a measured zero.
+        // Reject the request as a unit: skipping a channel would renumber later windows.
+        for (tr, channel) in channels.arr().iter().enumerate() {
+            match (channel.get("rt"), channel.get("y")) {
+                (Some(Value::Arr(rt)), Some(Value::Arr(y)))
+                    if rt.len() == y.len()
+                        && rt
+                            .iter()
+                            .chain(y)
+                            .all(|x| x.f64().is_some_and(f64::is_finite)) => {}
+                _ => {
+                    return Err(Error::new("err.manint.channel")
+                        .with("file", file)
+                        .with("tr", tr))
+                }
+            }
+        }
+        let conc = f.get("conc").and_then(Value::f64).filter(|v| v.is_finite());
+        let unit = f.get("conc_unit").and_then(Value::str).unwrap_or("");
+        samples.push((
+            sample_of(name).to_string(),
+            traces(channels, conc, unit),
+            time_of(f, name),
+            name.to_string(),
+        ));
+    }
     let mut keys: Vec<Channel> = Vec::new();
     for (_, trs, _, _) in &samples {
         for tr in trs {
@@ -310,7 +322,7 @@ fn measure(
 ) -> Result<Vec<(usize, Row)>> {
     let (file, tr, a, b) = (it.file, &samples[it.file].1[it.tr], it.a, it.b);
     let base = baseline_of(w, it.shift)?;
-    let (bl, zone) = fig::inputs(base, w);
+    let (bl, zone) = fig::inputs(base, w, it.file);
     let ch = keys
         .iter()
         .position(|(k, _, _)| *k == key_of(tr))

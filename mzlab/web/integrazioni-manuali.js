@@ -11,19 +11,21 @@ const HEADS = () => /** @type {Record<string, string>} */ ({ channel: t("canali.
   height: t("canali.manint.h.height"), snr: t("canali.manint.h.snr"), baseline: t("canali.manint.h.base"), overlap: t("canali.manint.h.overlap"),
   pv: t("canali.manint.h.pv"), shift_min: t("canali.manint.h.shift"), shape: t("canali.manint.h.shape"), shape_points: t("canali.manint.h.shapePts"), label: t("canali.manint.h.label"), origin: t("canali.manint.h.origin"),
   sn_zone: t("canali.manint.h.snz"), w_half_min: t("canali.manint.h.w50"), plates: t("int.tbl.plates"), tailing: t("int.tbl.tail"),
-  gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
+  gaussian: t("int.tbl.gauss"), asymmetry: t("int.tbl.asym"), noise_score: t("int.tbl.nscore"), noise_scans: t("noise.h.scans"), noise_sd: t("noise.h.sd"), noise_flag: t("noise.h.flag"), auto_area: t("canali.manint.h.autoArea"), auto_start_min: t("canali.manint.h.autoStart"),
   auto_end_min: t("canali.manint.h.autoEnd"), auto_diff_pct: t("canali.manint.h.autoDiff"), auto_state: t("canali.manint.h.autoState") });
 /** The tooltips of the columns of a split window. */
 const TIPS = () => /** @type {Record<string, string>} */ ({ shape: t("canali.manint.h.shape.tip"), shape_points: t("canali.manint.h.shapePts.tip"), overlap: t("canali.manint.h.overlap.tip"), pv: t("canali.manint.h.pv.tip"), label: t("canali.manint.nm.tip"),
   area: t("canali.manint.h.area.tip"), below: t("canali.manint.h.below.tip"), sn_zone: t("int.tbl.sn.title"), gaussian: t("canali.manint.h.gauss.tip"), asymmetry: t("canali.manint.h.asym.tip"), noise_score: t("canali.manint.h.nscore.tip"), auto_area: t("canali.manint.h.autoArea.tip"), auto_diff_pct: t("canali.manint.h.autoDiff.tip") });
 /** The optional column groups the user switched on (INTOPT of picchi.js, one undoable setting), as the engine names them. */
-const optCols = () => typeof INTOPT === "undefined" ? [] : [INTOPT.sn && "sn", INTOPT.par && "fig", INTOPT.q && "quality", INTOPT.au && "auto"].filter(Boolean);
+/** Any window of any panel names a noise region (the engine then says what it holds: `noise` column group). */
+const hasZones = () => typeof E !== "undefined" && E.panels.some((/** @type {any} */ p) => p.ints && p.ints.some((/** @type {any} */ it) => it.nz || (typeof noiseZone === "function" && noiseZone(p, it))));
+const optCols = () => typeof INTOPT === "undefined" ? [] : [INTOPT.sn && "sn", INTOPT.par && "fig", INTOPT.q && "quality", INTOPT.au && "auto", INTOPT.sn && hasZones() && "noise"].filter(Boolean);
 /** The numbers of the peaks window (PK of picchi.js) as `peak table` reads them, for the automatic columns (the keys of `--params`). */
 const autoParams = () => ({ half: PK.lrSmooth ? (PK.lrSmooth - 1) / 2 : 0, valley: PK.lrValley, sn: PK.lrSn, split: PK.lrSplit ? "valley" : "drop" });
 /** The windows document the engine reads: the windows alone, or with the optional columns asked for. @param {string} w */
 const withCols = w => optCols().length ? `{"windows":${w},"columns":${JSON.stringify(optCols())}${INTOPT.au ? `,"auto_params":${JSON.stringify(autoParams())}` : ""}}` : w;
 /** The stretch a window's noise is measured on (the user's pick, picchi.js `noiseZone`), as the engine's `noise` field. @param {any} p @param {any} it */
-const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
+const noiseOf = (p, it) => { const z = it.nz && it.nz.z ? it.nz.z : typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 /** How a row came to be (manint.rs, column `origin`), as shown. */
 const ORIGINS = () => /** @type {Record<string, string>} */ ({ manual: t("canali.manint.org.manual"), applied: t("canali.manint.org.applied"), shifted: t("canali.manint.org.shifted"), no_peak: t("canali.manint.org.nopeak"), too_far: t("canali.manint.org.toofar"), auto: t("canali.manint.org.auto"), unmatched: t("canali.manint.org.unmatched") });
 const BASES = () => /** @type {Record<string, string>} */ ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
@@ -95,7 +97,7 @@ async function records() {
 }
 
 /** The window of a record as `api/manint` reads it: a name only when the user gave one, the drop lines of a split one. @param {any} it @param {number} file @param {number} tr */
-const windowOf = (p, it, file, tr, ks, follow) => ({ file, tr, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...noiseOf(p, it), ...(it.nm ? { label: it.nm } : {}), ...(it.splits && it.splits.length ? { splits: it.splits } : {}),
+const windowOf = (p, it, file, tr, ks, follow) => ({ file, tr, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}), ...(it.nm ? { label: it.nm } : {}), ...(it.splits && it.splits.length ? { splits: it.splits } : {}),
   ...(it.org ? { origin: it.org, grp: it.grp } : {}), ...(follow ? { follow: true } : {}), ...(follow && it.fn ? { names: Object.fromEntries(Object.entries(it.fn).map(([key, n]) => [ks.indexOf(+String(key).split("|")[1]), n]).filter(([i]) => i >= 0)) } : {}) });
 /** The windows JSON of the records (the followers are the engine's: only the windows drawn), files numbered in the order of `ks`. @param {Rec[]} recs @param {number[]} ks */
 const windowsOf = (recs, ks) => JSON.stringify(recs.filter(r => !r.fol).map(r => windowOf(r.p, r.it, ks.indexOf(r.k), r.tr, ks, !!r.src)));
@@ -127,8 +129,20 @@ const COPY = ["apex_rt_min", "area", "height"];
 const KEY = ["apex_rt_min", "area"];
 /** The colour of a sample as the Files list and the chart draw it (`f.color`), by the sample name the engine writes; "" when no file has that name. @param {string} name */
 const colorOfSample = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name); return f && f.color ? String(f.color) : ""; };
+/** A noise zone is set but the engine gives no S/N (fewer than 5 scans, constant, non-finite): «n/a», never 0 or infinity. @param {number} i */
+const zoneMemo = { key: /** @type {string | null} */ (null), flags: /** @type {boolean[]} */ ([]) };
+const hasZone = (/** @type {number} */ i) => {
+  if (zoneMemo.key !== st.sig + st.csv + "|" + (st.byShape ? 1 : 0)) {      // once per table, not once per cell
+    const head = rows(st.csv)[0] || [];
+    zoneMemo.flags = rowsOf().map(r => { const rec = recOf(r, head); return !!rec && !!noiseOf(rec.p, rec.it).noise; });
+    zoneMemo.key = st.sig + st.csv + "|" + (st.byShape ? 1 : 0);
+  }
+  return !!zoneMemo.flags[i];
+};
 /** A cell: its value as shown; apex, area and height are buttons that copy the CSV value (full precision); the name is an input. @param {string} v @param {string} col @param {number} i */
-const cell = (v, col, i) => col === "sn_zone" && v === ""
+const cell = (v, col, i) => col === "sn_zone" && v === "" && hasZone(i)
+  ? h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
+  : col === "sn_zone" && v === ""
   ? h`<button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
   : col === "sample" && colorOfSample(v)
   ? h`<span class="manint-sw" aria-hidden="true" style="background:${colorOfSample(v)}"></span>${v}`
@@ -199,6 +213,7 @@ function wireOpts(el) {
   el.querySelectorAll("button[data-nz]").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
     const rec = recOf(rowsOf()[Number(/** @type {HTMLElement} */ (b).dataset.nz)], rows(st.csv)[0] || []); if (!rec) return;
+    if (rec.fol) { nearMsg(t("noise.follow.none")); return; }      // a follower is a view of another sample's window: its region is chosen on that window
     rec.p._pickNoise = rec.it; G.reveal(rec.p); G.stepMsg(rec.p, t("int.pickNoise.msg"), true);
   }));
 }
@@ -343,6 +358,7 @@ async function sync() {
       return false;
     }
     st.sums = optCols().includes("auto") ? await summaries() : [];
+    noiseFacts();
     if (sig === st.sig) {
       draw();
       // Redrawing split labels schedules another refresh. Never loop on a failed trace request.
@@ -354,6 +370,21 @@ async function sync() {
     if (el && (st.csv || (G.MANTR && G.MANTR.count()))) el.hidden = !(ws && ws.dataset.work === "panels");
   }
   return xch !== null;
+}
+
+/** The facts the engine wrote for each noise region (`noise_scans`, `noise_sd`, `noise_flag`) go to the chart (noise-info.js); a panel is drawn again when they changed. */
+function noiseFacts() {
+  const nf = G.NOISEINFO && G.NOISEINFO.facts; if (!nf) return;
+  const all = rows(st.csv), head = all[0] || [], iN = col(head, "noise_scans"), iS = col(head, "noise_sd"), iF = col(head, "noise_flag");
+  const seen = new Set(), redraw = new Set();
+  if (iN >= 0) for (const row of all.slice(1)) {
+    const rec = recOf(row, head); if (!rec || rec.fol || row[iN] === "") continue;
+    const f = { n: +row[iN], sd: row[iS] === "" ? null : +row[iS], flags: row[iF] ? row[iF].split(";") : [] };
+    seen.add(rec.it.id);
+    if (JSON.stringify(nf.get(rec.it.id)) !== JSON.stringify(f)) { nf.set(rec.it.id, f); redraw.add(rec.p); }
+  }
+  for (const id of [...nf.keys()]) if (!seen.has(id)) nf.delete(id);
+  redraw.forEach(p => G.draw(p));
 }
 
 /** Where a record splits at `depth` (0..1): the times of the engine (`api/manvalley`, manint::valleys_text), null when it refused. @param {any} it @param {number} depth */

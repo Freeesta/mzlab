@@ -31,7 +31,7 @@ APP_NAME = re.search(r'APP_NAME\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "web" / "app
 SITE_URL = "https://mzcommons.github.io/mzlab/"
 TAGLINE = "MS Analysis"        # tagline of the link previews
 TITLE_TAG = "MS Analysis"      # tagline of the static <title>; same as index.html and as the catalog key app.title in English
-DESCRIPTION = "Explore chromatograms, spectra, XIC and MRM of your LC-MS/MS files in the browser. Nothing to install: your data stay on your computer."
+DESCRIPTION = "mzLab is free LC-MS analysis software for triple-quadrupole and high-resolution data. It runs in the browser and as a desktop and command-line app, and your files stay on your computer."      # same text as SUMMARY of tools/build_manual.py (tests/test_ai_findable.py)
 
 
 def preview_tags() -> str:
@@ -292,7 +292,7 @@ def main() -> None:
     static = out / "static"
     shutil.copytree(ROOT / "mzlab" / "web", static)
     bundle_lang(static)
-    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "THIRD-PARTY-NOTICES.txt", "LEGAL.md"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices)
+    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "THIRD-PARTY-NOTICES.txt", "LEGAL.md", "llms.txt"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices); llms.txt is the summary for AI assistants
         if (ROOT / lic).exists():
             shutil.copy2(ROOT / lic, out / lic)
     # the page: same index.html, plus the bridge that answers api/... without a server
