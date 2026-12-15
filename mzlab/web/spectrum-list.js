@@ -239,7 +239,10 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
   body.addEventListener("focusin", e => {
     const row = e.target.closest("tr");
     if (e.target.tagName !== "BUTTON") {      // a value cell: the row stays the one that is marked, the tab stop stays on its button
-      row.scrollIntoView({block:"nearest",inline:"nearest"});
+      const own = row.querySelector("th button");      // a zoom redraw rebuilds the rows and refocuses the anchor: it follows the row
+      if (own && own !== state.anchor) { if (state.anchor) state.anchor.tabIndex = -1; state.anchor = own; own.tabIndex = 0; }
+      scroll.style.scrollPaddingLeft = row.cells[0].offsetWidth + "px";      // the sticky first column must not cover the cell
+      e.target.scrollIntoView({block:"nearest",inline:"nearest"});
       mark(row);
       return;
     }
@@ -251,10 +254,17 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
     row.scrollIntoView({block:"nearest",inline:"nearest"});
     mark(row);
   });
+  bindKeys(body, copyHit);
+  return select;
+}
+
+// Keyboard in the rows: the arrows move between the visible cells and rows, Enter or Space on a value copies it.
+function bindKeys(body, copyHit) {
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tr = e.target.closest("tr");
     if (!tr) return;
+    if (/^(Arrow|Home$|End$)/.test(e.key)) e.stopPropagation();      // the panel walks the scans with the arrows: in the list they move the focus
     const shown = row => Array.from(row.cells).filter(c => !c.hidden);
     const cells = shown(tr), at = cells.indexOf(e.target.closest("th,td"));
     const focusAt = (row, i) => {
@@ -275,7 +285,6 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
       Home:body.firstElementChild,End:body.lastElementChild}[e.key];
     if (next) { e.preventDefault(); focusAt(next, Math.max(at, 0)); }
   };
-  return select;
 }
 
 function renderRows({rows, hidden, candidate}, body, result, x) {
@@ -394,6 +403,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     state.mode = next;
     layout.dataset.spectrum = state.mode;
     plot.inert = state.mode === "list";
+    p.el?.classList.toggle("sl-only", state.mode === "list");      // a class, not :has(): a write in the panel restyled 26 elements
     cols.hidden = list.hidden = state.mode === "plot";
     for (const [name, b] of Object.entries(toggles)) {
       const on = next === "both" || next === name;

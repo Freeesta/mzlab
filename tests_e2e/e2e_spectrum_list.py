@@ -1,6 +1,6 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
-from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js
+from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js, frames
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
 SNAPSHOT = """p => {
@@ -184,12 +184,18 @@ def check_copy_click(pg, table):
     wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {chr(9).join(cells)!r}".replace("\t", "\\t") + ")")
     pg.mouse.move(1, 1)
     # the keyboard: the arrow keys reach the values of a row, Enter copies the one in focus
+    prev = None      # first let the peak table finish its own refreshes: a late rebuild of the rows would move the focus
+    for _ in range(40):
+        frames(pg, 3); cur = table.locator("tbody tr").evaluate_all("rs => rs.map(r => r.dataset.j).join()")
+        if cur == prev: break
+        prev = cur
     row.get_by_role("button").focus()
     pg.keyboard.press("ArrowRight")
     pg.keyboard.press("ArrowRight")
     assert pg.evaluate("document.activeElement.tagName") == "TD"
     pg.keyboard.press("Enter")
     wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {cells[2]!r})")
+    wait_for_js(pg, "!!document.querySelector('.areacopied.show')")      # the copy has finished, including any focus it gives back
     pg.keyboard.press("ArrowLeft")
     pg.keyboard.press("ArrowLeft")
     assert pg.evaluate("document.activeElement.tagName") == "BUTTON"
