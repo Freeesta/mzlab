@@ -11,17 +11,20 @@ steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
-PILL = """e=>{
+ARC = """e=>{
  const a=getComputedStyle(e,'::after');
  return {shown:a.content!=='none'&&a.content!=='normal'&&a.display!=='none',
-         w:a.width,radius:a.borderRadius,events:a.pointerEvents,col:a.backgroundColor}
+         w:a.borderLeftWidth,radius:getComputedStyle(e).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
+         curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
 }"""
 PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect();
- return {...(""" + PILL + """)(e),act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
+ return {...(""" + ARC + """)(e),act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
  x:Math.round((h.left-r.left)*10)/10,out:cs.outlineStyle}})""")
 
-def check_pill(q, width="2px"):
+def check_arc(q, width="2px"):
     assert q["shown"] and q["w"] == width and q["radius"] == "6px", q
+    r = "6px" if width == "3px" else "5px"
+    assert q["curve"] == [r, r, "1px", "1px", "0px", "0px"], q
     assert q["events"] == "none" and q["col"] != "rgba(0, 0, 0, 0)", q
 
 r = Run(port=8981, wd="/tmp/wd_pannello_barra")
@@ -48,7 +51,7 @@ try:
                 ps = pg.evaluate(PANELS); assert len(ps) >= 2, ps
                 act = [q for q in ps if q["act"] or q["pair"]]; ina = [q for q in ps if not q["act"] and not q["pair"]]
                 assert act, ps
-                for q in act: check_pill(q)
+                for q in act: check_arc(q)
                 for q in ina: assert not q["shown"] and q["bw"] == "1px", ("inactive panel: no bar, the 1px card border", q)
                 assert len({q["x"] for q in ps}) == 1, ("content moved", ps)
                 if shots: pg.screenshot(path=f"{shots}/barra-{theme}.png", clip={"x": 0, "y": 0, "width": 1500, "height": 900})
@@ -65,7 +68,7 @@ try:
                     pg.evaluate("y=>scrollTo(0,y)", y)
                     wait_for_js(pg, "document.querySelector('header').classList.contains('scrolled') === " + str(y > 0).lower())
                     assert bar.evaluate("e=>getComputedStyle(e).borderRadius") == "6px"
-                    check_pill(bar.evaluate(PILL))
+                    check_arc(bar.evaluate(ARC))
             finally:
                 pg.set_viewport_size(size)
                 pg.evaluate("y=>scrollTo(0,y)", old)
@@ -75,7 +78,7 @@ try:
             # paired panels: the same 2px bar in the one accent colour for every pair (no per-pair colour); the hover highlight adds no outline (one indication only: the bar)
             pg.evaluate("document.querySelectorAll('.pnl').forEach((e,i)=>{e.dataset.pair=String(i+1)})"); pg.evaluate("document.querySelector('.pnl').classList.add('pair-hi')"); frames(pg, 2)
             ps = pg.evaluate(PANELS)
-            for q in ps: check_pill(q)
+            for q in ps: check_arc(q)
             assert ps[0]["out"] == "none", ps[0]
             cols = {q["col"] for q in ps if not q["act"]}
             assert len(cols) == 1, ("pair bars differ in colour", ps)
@@ -92,7 +95,7 @@ try:
                 dec = lambda: pg.evaluate("[...document.querySelectorAll('#flst .fl .nm')].map(e=>getComputedStyle(e).textDecorationLine)")
                 assert set(dec()) == {"none"}, dec()
                 cur = pg.evaluate("[...document.querySelectorAll('#flst .fl.cur .nm')].map(e=>getComputedStyle(e).fontWeight)"); assert cur and all(int(w) >= 700 for w in cur), cur
-                check_pill(pg.locator("#flst .fl.cur:not(.pr)").first.evaluate(PILL), "3px")
+                check_arc(pg.locator("#flst .fl.cur:not(.pr)").first.evaluate(ARC), "3px")
                 for i in range(rows.count()):
                     rows.nth(i).hover(); assert set(dec()) == {"none"}, ("hover", i, dec())
                     rows.nth(i).focus(); assert set(dec()) == {"none"}, ("focus", i, dec())
