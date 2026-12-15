@@ -19,6 +19,8 @@ pub mod shimadzu;
 pub mod srm;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
+#[cfg(any(feature = "aperti", feature = "zstd", feature = "tutte"))]
+pub mod zstd_hook;
 
 // The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
 #[cfg(any(feature = "aperti", feature = "tutte"))]

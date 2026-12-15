@@ -6,6 +6,431 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+- the search box finds the MS2 scans that contain a fragment (`frag 91.0542`) or lose a neutral mass (`nl CO2`), and opens the spectrum with the peak marked.
+- a BP4NTA reporting sheet of a run (`flow bp4nta`), with the PFAS confidence level of each feature next to its Schymanski level.
+- a "Trend and priority" Flow step that ranks features by how clearly they rise or fall over time, how intense they are and how confident their identity is, with every part of the score shown.
+- the Windows app is ready to be offered in the Microsoft Store; a copy installed from the Store is updated by the Store.
+- Isotope comparison table for a pattern drawn on a spectrum (right-click menu), with a CSV download written by the engine (`ion fit --set format=csv` in the CLI).
+- while a vendor file is still being indexed, type an m/z in the provisional TIC panel to see its extracted ion chromatogram at once; `raw xic` on a vendor file answers without building an index.
+- put free tags on feature-table rows (right-click a row), filter by them, and see them in the exports.
+- a `.zip` with mass-spectrometry files inside can be dropped on the site or the app, or unpacked with `mzlab-cli file unzip`.
+- the About box and `mzlab-cli --version` now state the licence and link to the legal notes.
+- the desktop app asks before quitting while a job is running.
+- the full licence notices of the compiled libraries, in the site, the app and `mzlab-cli licenses`.
+- isotope patterns for platinum, palladium, tungsten, the lanthanides, thorium and uranium and 17 more elements.
+- the run report names a digest, so two runs can be compared by it.
+- hover a wavelength on a UV spectrum to preview its chromatogram (10 nm window); it can be turned off in Settings. Changed: the source note under a UV spectrum is shorter.
+- while a vendor file is still being indexed, a spectrum is shown at once under the first chromatogram, and a click on the chromatogram shows the spectrum at that time.
+- «Amplify region…» on a spectrum draws a chosen m/z stretch 2-20× taller (or any factor) with ×N over it, so small peaks next to a strong one can be read; the data stay as measured.
+- a Flow feature table says how many side-lobe rows it dropped from each Orbitrap file.
+- the file list shows the instrument's own name of each experiment (e.g. Full Scan · EMS, MS2 · EPI).
+- a «Donate this file» link when a file cannot be read fully, and a public page on how to share instrument files with mzLab.
+- Manual integrations can show the automatic integration of the same window beside each manual one, with the difference in % and a summary line; calibration curves can be fitted on those automatic areas.
+- MSnLib and GNPS (CC0) spectral libraries ready to download, with repeated spectra merged and a licence file in every package.
+- carry-over table: how much of each integrated peak is left in the blanks injected after a sample (button in Manual integrations, and `mzlab-cli quant carryover`).
+- a few hidden jokes in the search box, the About box and the chromatogram, on screen only.
+- the site asks before you close or reload the tab while files load, convert or a run works; the app's Shortcuts window lists the app keys with ⌘ on macOS and Ctrl elsewhere.
+- "Spectrum minus background" on a chromatogram range: the spectrum of a peak minus the mean of a stretch before and one after it, with the lines cut below zero counted.
+- a Calibration view in the Data tab: calibration lines from the standards of the sample table, with the amounts of every sample and an Excel export.
+- marked points on the 2D map can become feature-table rows measured in every file («Rows»).
+- the isotope comparison of a spectrum can be saved as an Excel workbook or an SVG figure, compared for many formulas or retention times at once, and run from the command line straight on a data file.
+- right click on a high-resolution spectrum «Deconvolve charges» lists isotope clusters with charge and neutral mass (also `spectrum get --deconvolve` in the CLI).
+- the feature table and the map group the ions of one compound at one retention time (isotopes, adducts, losses), with one shape per group on the map.
+- PQN normalization, carry-over, calibration curves, feature table comparisons, map tools and extended format support.
+- the isotope comparison can leave saturated peaks out of the fit, and draws a charge distribution (ions like [M+5H]5+) over the spectrum.
+- manual integrations applied to other samples show how closely each peak matches the drawn one (Shape), and the table can sort by it.
+- the isotope pattern at unit resolution draws its profile line at the measured peak width; the command palette opens the isotope form with low-resolution files; the periodic table can send a built formula to the spectrum.
+- the search box calculates mass differences, windows, resolving power, unit conversions, dilutions and repeating series.
+- subtract a reference MS2 spectrum from another and search what is left («A − B» on the compare card, `spectrum residual` in the CLI).
+- `raw info --tic --scan` gives agents the first spectrum of a file together with its TIC, without building an index.
+- isotope fit of a formula over a whole feature table (every row, every file), with CSV and Excel downloads, in the page, the app and the command line.
+- while a vendor file is still loading, the XIC field accepts several m/z, formulas or names (split by ;), and a click on a peak of the early spectrum adds its XIC.
+- the map feature table can try several detection settings on a few files and rank them («Variants»), as `estimate --optimize` does.
+- `mzlab-cli raw mdf` and the matching site route give the chromatogram of only the peaks with a mass defect in a window.
+- typing a mass-defect window in the search box gives its rule and the command that draws the filtered chromatogram.
+- UV peak purity of a DAD peak (right-click on a range or an integration of the DAD trace, and `mzlab-cli dad purity`).
+- `mzlab-cli raw ms2 find` searches several files in one call.
+- Drawing has a variable bond: put a substituent on any free position of a ring, move it around, and formula and mass stay right.
+- Switch between spectrum and peak list, or see both together. Copy the list or all peaks into a spreadsheet.
+- type `xic 305.1234 5 ppm` in the search box to extract an ion with your own window.
+- a spectral library dropped anywhere in the main window is imported into the libraries.
+- converted mzML files keep the `contact` and `scanSettingsList` of the source file.
+- converted mzML files keep charge, signal-to-noise and named arrays.
+- Preview a spectrum PNG before saving it and choose whether to include sample and file identifiers. Changed: Chromatograms start without smoothing unless explicitly enabled. The 768 px touch layout sweep exposed two independent issues. Restoring the tablet spacing from f984ff3 removes horizontal page overflow. The Search input and close button still overlap after #5017. Reported to the coordinator on #4827 (codex-4898-10) for a separate fix. The layout check is unchanged.
+- MRM transition data includes the recorded intensity unit when available.
+- the global settings of Orbitrap Fusion and Exploris methods now appear in the method.
+- contaminant lists for plastics, rubber additives and personal-care background, a "Contaminant lists" section in the Libraries window, and `mzlab-cli db ref-list --builtin`.
+
+### Changed
+- Add how-to-cite line and image metadata
+- Normalise with several internal standards: istd_nearest and istd_propose
+- flow run: say when the cache index cannot be read
+- Flow check: refuse an untyped file on an index port, clearer hints
+- Judge presence at time 0 against the noise of the row window
+- Release: start and publish from a merged marker file
+- Chart colors: four choices, by time picks itself
+- Desktop app: native macOS menu bar
+- Search box: find commands by letters in order and by one typo
+- Rewrite the difference map legend
+- spectra.insilico: say the precursor is read as [M+H]+ or [M-H]-
+- Start-up e2e: header tests with Flow off, toolbar tools anchored right
+- Show plain version and date in the About box
+- MS2 spectrum: show the isolation window of the scan as a band
+- App: zoom the interface with Cmd/Ctrl + and -
+- the desktop Settings are shorter: updates on one row that checks and downloads, Previous version in the update box, clearer default-app row, external libraries in the Libraries window, a cream Paper tint and Daylight renamed Slate.
+- Show the report fields at once; queue feedback without an account
+- trace chrom and xic: default point cap, --whole for every point
+- Mirror the side-panel icon so the panel sits on the left
+- Send reports and suggestions from the panel without a GitHub account
+- App: links to the outside open in the system browser
+- the blank-subtracted view takes the blank level off once; the blank fold only decides which rows stay.
+- Read formulas with an open group and show ions with sub/superscripts
+- feature detection on a file with both polarities now asks for a polarity instead of mixing the two.
+- Draw: early Ketcher start from a hidden Draw page, laid out at full size
+- App: Mac installer window with background and arrow
+- Agilent scans with no peaks are now written as empty spectra, like msconvert.
+- Give .zip archives their own notice
+- the MS2 link output says how many MS2 scans of the other polarity were not linked.
+- Remove the dark box around graphs after keys on a clicked canvas
+- Remove the "Don't have mzML files?" section
+- Draw: hide the cards column by itself in a narrow window
+- Make every dialog uniform: wide name field, outside click, X, Esc
+- Quick draw: draw molecules straight (orientation step in the layout)
+- the search box answer is computed by the engine, the same in the browser, the app and the new `mzlab-cli search` command.
+- Map: Feature table button runs detect, align and gap fill (MAP-FEATURE-TABLE)
+- Halogen groups and CH2/CF2 series: table.halogen step
+- Map sight sticks to the nearest MS1 peak (HR), no frame around the map
+- Make the Daylight theme livelier
+- 3D viewer: typed RT and m/z ranges are kept and applied
+- the mzML of a Thermo .raw now carries the resolving power, scan event, observed m/z range and file content as msconvert writes them, and the collision energy under the term msconvert uses.
+- Queue: drop done rows, add MAP-CASCADE-FIGURE
+- Thermo `.raw` files open faster (the scan list of an Orbitrap file is built in less than half the time).
+- while a file is still being indexed its chromatogram panel opens at once with the TIC the file declares, and it becomes the full chromatogram (same zoom) when the index is ready.
+- Thermo filter flags and MSn precursors as msconvert writes them
+- Thermo filter: proton transfer steps as @ptr, filter comparison tool
+- Queue: study of anonymous usage statistics and privacy page rows
+- Site: a dropped file with a name in use takes a free name; Files reset forgets manual types (SITE-NAME-SUSPECTS)
+- RT correction: blanks do not count for anchor presence, anchors per file in the evidence (RT-WARP-ANCHORS)
+- a Thermo .raw shows its TIC sooner while it loads on the site; `raw info --tic` gives that TIC from the command line without indexing or hashing the file.
+- Draw: «Try again» leaves no doubles (DRAW-RETRY-LEAKS)
+- Study: open Thermo sequence (.sld) and method (.meth) files
+- Desktop app: check for updates at every start
+- Study: ideas from other fields, five queue rows
+- converting profile spectra to centroids is about 17 % faster, with identical results.
+- Thermo Q Exactive: collision energy is the NCE the method set (RAW-QE-NCE)
+- File kind: PRM and DIA Thermo runs get the right kind (RAW-PRM-DIA-KIND)
+- Row traces: a high-resolution XIC uses the 15 ppm window of the row summaries (ROW-TRACES-HR-WINDOW)
+- Night e2e: wait on states in the pair highlight and T-key steps (NIGHT-SINGLE-REDS)
+- Settings are kept by themselves: every storage key pinned, reload e2e (APP-SETTINGS-KEPT)
+- Error box: voluntary «Send report» with the text shown first
+- CLI: one argument reader for three command pairs
+- macOS app: 3D viewer read-out clears the traffic lights (M3D-MAC-TITLEBAR)
+- Generate codemeta.json and the bio.tools entry from CITATION.cff
+- Linux .deb also installs the plain static mzlab-cli (DEB-CLI-HEADLESS)
+- spectra.insilico: read the precursor as the ion the spectrum or step names (INSILICO-ADDUCT)
+- App: list of recent files and folders, engine part (APP-RECENT-FILES 1/3)
+- Table filter: PQN normalisation as a fifth method (PQN-NORM)
+- ion formula: the JSON answer names its schema (CLI-SCHEMA-KEYS)
+- automatic peak integration of low-resolution series (quant targets, auto integration) is up to a quarter faster, same results.
+- Narrow the controlla.py size base (26 entries)
+- the short command list of the CLI for AI agents (`commands --json`) is now `commands/2`, a little smaller: exit codes as one string of digits and a lone stdout schema or format as a string.
+- Keep main green: phone headers (two e2e reds) and a features test that failed under load
+- Queue check: drop ten done rows, add 44 follow-up rows that lived only in PR bodies
+- CI: cancelled pull-request hours by cause (CI-CANCELLED-RUNS)
+- CLI: an empty --params file is a usage error (PARAMS-EMPTY-FILE)
+- the desktop app window can be made much smaller (snaps to half a screen) and its header and tools bar keep working at that width.
+- Docs: rust-desktop.md back under the 25,600 B cap (red on main)
+- the desktop app no longer shows browser menus, reload or find keys, or page zoom.
+- the desktop app window opens in its own theme colours, without a white flash.
+- Fix e2e_anello_canvas: load files before clicking a canvas
+- Queue: example files that tell one story
+- Show the Info logo at once and keep the close button off the text
+- Landing: Open folder in the drop zone corner, one hover for the buttons
+- Queue: three rows from the paper study
+- Download table by computer; native Windows ARM64 app and CLI
+- Queue: add COMMUNITY-CONTRIB
+- Queue: WIFF-EPI-TIC (TIC missing for 3200 QTRAP EPI files)
+- Open the community: GitHub Discussions forms, Code of Conduct, links
+- Examples: five MRM samples next to the four standards
+- Landing: Open folder row above the drop zone (fix overlap check)
+- Desktop: Windows and Linux window keys
+- Documentation site: pages, step-by-step guides, how mzLab is built
+- Text size in Settings: Small, Normal, Large, Extra large
+- the XIC lens shows a wider window that always includes the scan line, can show the whole run by a setting, and no longer vanishes before you reach its button.
+- Spectrum bar: button to show/hide MS2 markers, click scrolls to the MS2
+- Link the site and docs in the Zenodo metadata
+- App: each .zip pick gets its own temp folder
+- Make the example-file loading bar continuous
+- Reorder files by dragging them in the sample table
+- Fix the info box e2e: community paragraph and documentation link
+- Fix four reds seen on PRs: killed-run scratch files, panel bar shift, canvas ring, help test on old branches
+- two error keys of the engine are now in English (`err.channel.unknown`, `error.graph.smiles`).
+- the filtered-table view names its origin in English; older saved views still open.
+- Add a search box to the user documentation
+- the fragmentation-rule table uses English key names; older tables still open.
+- Generate the CLI command reference in the manual
+- the library-folder index uses English key names; older folders still open.
+- pages: build the site packages in three parallel jobs
+- Fix the Pages deploy that was skipped on every run
+- Show the preset value as current in estimate/1
+- Check that every command is named in the manual
+- Document the high-resolution series and MS2 views
+- Document the Draw side cards in the manual
+- Keep the manual search index small
+- Hide the Documentation links behind a flag
+- Shorten long labels of the interface
+- Sample colours: automatic palette is By file for every tint
+- Tint picker: thin selection, 3+3 layout, Slate for everyone
+- Queue: apply the Queue drift issue
+- wiff: count scan points without building m/z and intensity in the index pass
+- Queue: external .wiff reader audit, verdicts and eight rows
+- Stronger chromatogram lines and a notch larger base text
+- wiff: IDA product-ion scans carry the precursor the survey picked
+- Fewer borders: tint dots and the active segmented button
+- Fix two reds: app window keys test (and keys in the chemical editor), .zip step of e2e_converti
+- Examples: HRMS is two centroided timolol files, cropped to the compound
+- chem: skip unused stereo_sites in highlight/1 and target only wedge origins in check/1
+- App: Recent list on the start page (APP-RECENT-FILES 2/3)
+- Queue: apply the Queue drift issue, second round
+- Header height is a whole number of pixels
+- Queue: cross-field idea rows free to launch (owner yes)
+- Fix two reds on main: two modules at the same manifest position, library module size check
+- Home empty-state leaf: seven botanical species and pointer wind gusts
+- Main green again: panel header in whole pixels, desktop build, e2e_barra
+- Waters `.raw` folders open faster, and the site downloads smaller reader modules.
+- App: File > Open Recent in the macOS menu (APP-RECENT-FILES 3/3)
+- Panel header 28 px with any font: corrections wrapper as a flex box
+- Raise the hr .wasm cap to 2,000,000 B: main red, site deploy blocked
+- Queue: apply Queue drift of 11 Dec
+- MS2 precursors take the colour of their file (shades of it when a file has several), every file shows its polarity as a small + or −, and long file names are cut in the middle so their end stays readable.
+- the command search finds isotopes, display options, gradient and pressure by English words only.
+- the XIC preview shows NL on the same row as the m/z range, follows the ion under the pointer, and its on/off button sits in the spectrum panel header.
+- even spacing between bars, buttons and panels; cleaner corner on the panel bar; centred header with a larger panels icon; header buttons all one height; text slightly larger; the dashed cursor keeps one thickness when its linked panel is hovered.
+- `dad delay --json` and `peak table --auto` name their JSON schema (`dad-delay/1`, `peak-windows/1`), like every other answer.
+- formula search answers about 2.7 times faster, with the same results.
+- a peak integrated on an XIC stays on the same time range when you switch file from the bar, measured on the new file, and the table keeps one row per file.
+- the libraries tab has one Search button, a Libraries menu, switches, entropy and cosine side by side, one row per compound and the mirror of the chosen candidate. Changed: a good library match from a single MS2 scan now gets level 2a; «Identify all» shows full m/z, entropy and cosine; without a library the search opens «Libraries». Fixed: an error when resizing the identification window after going back to the list. Changed: the same compound found in several libraries is one row (and no longer lowers the level); «Identify all» has an MS1 intensity column and can sit beside the chromatogram.
+- the Method window keeps the reader notes, the value sources and the long precursor table closed behind a one-line summary.
+- Fix e2e reds on main: map mark buttons, phone legends, notebook save race, search, metal formula, arrange
+- the list behind «N traces» stays open while you hide several files, one file per row; Esc or a click outside closes it.
+- Remove the «The tools are here» hint after closing the side panel
+- the MS2 tools of a high-resolution file without MS2, and the gradient and pressure commands without such a trace, are grey with the reason instead of hidden.
+- the mass calibration check shows the offset as one large number, one plot with an m/z / RT switch, settings behind a gear and the ion table folded.
+- Table diff: what changed between two feature tables of the same files (TABLE-DIFF-RUNS)
+- a large Thermo .raw shows its first mass spectrum together with the TIC while it loads, and a click on the TIC shows that scan faster.
+- the open-data form and the table-columns dialog ask before Esc, the X or a click outside throws away what you typed.
+- Fix main reds: quick tests, speed doc cap, wiff test race, tour skip, grafici.js line cap
+- Open cut mzML and cut Waters indexes with what they hold (READ-PARTIAL-ALL)
+- e2e_hr_display: search the palette in English
+- Queue: reorganise into packages, drop done rows, merge small rows
+- a Waters MassLynx folder is read as it is in the browser, with no converted copy stored (about a fifth of the space).
+- Header: 40 px controls with a finger (iPad)
+- the privacy page names the report form's host and what «Send» shares.
+- e2e_integrazione_unica: four column switches since #4667
+- Module rule: Claude decides which .wasm module a function goes in
+- wasm-caps-log: archive the 2-5 Dec entries (log over the 25.6 KB cap)
+- SCIEX files from other QTRAP instruments are read as they are in the browser, with no converted copy stored (about a third of the space).
+- e2e_bug_report: the deliberately aborted send is not a page error
+- «Show gradient» and «Show pressure» in the chart menu are grey with the reason when the chart's files have none, instead of hidden.
+- Queue: rows of the PRs merged on 11 Dec
+- Read Thermo row fields without the whole trailer in the readers module (EXT-ROW-EXTRA)
+- deps: bump the cargo group across 1 directory with 4 updates
+- Fix main reds: explore.js cap, one Esc for help box and notice, text size from the first frame, cursor label
+- Read ChemStation Scan/SIM runs and LC/MSD files of an Agilent .D
+- Maker names: smaller engine .wasm, same results
+- Engine .wasm back inside its tolerance: command search in its own lazy module (cmdfuzzy)
+- Keep CodeRabbit reviews incremental and summarize open threads for agents
+- Show available keyboard shortcuts in common button tooltips
+- Catch early file drops and add 64 lightweight silhouettes with a saved opening preference
+- Highlight one destination row and keep the selected group when dropping files
+- Keep fixed WASM and CLI size targets with a 5% warning margin
+- Use GitHub Issues as the single backlog and retire both roadmap tables
+- Bound parallel Thermo RAW indexing and correct mzML scan decoding
+- Stabilize nightly checks and preserve scan selection across polarity and DIA windows
+- ci: bump the actions group with 2 updates
+- Coordinate cloud agents with exclusive file reservations and resume checks
+- App window: dropped files only, app origin only, no blob: scripts
+- Agents coordinate through GitHub labels and branch prefixes
+- Test a dropped .zip end to end; fix zip opening on the site (CartCarica not on window)
+- repeated peak, scan and isotope checks on the same file answer about ten times faster in the browser.
+- mzlab-cli report: the anonymous error report text for agents (sends nothing)
+- CI levers of PR 4449 measured: installers helped, push rule did not
+- Thermo .raw files build their scan table a little faster, and the app shows their first chromatogram sooner while the file is indexed.
+- Make Claude the default coordinator in cloud_claims
+- Keep GitHub Issues as the only task queue
+- Nightly Windows pytest: tzdata for Europe/Rome, separator-safe path checks
+- Open an mzML with damaged spectra: counted, never refused (MZML-DAMAGED-SPECTRA)
+- Test: no half-written PSI schema in parallel XSD tests
+- in the app, the list row of a Thermo, Sciex or Agilent sample is complete sooner after its index is built.
+- the Kendrick row of the search box opens the Statistics tab on the unit typed.
+- Official PSI samples: remove the three closed damaged-spectra gaps (MZML-DAMAGED-SPECTRA)
+- Search box: a name typed with an adduct reads as an ion
+- Reader tolerance table: M6 now opens, damaged spectra counted
+- Search box: formulas in the MS2 fragment search (frag C7H7+, nl CO2)
+- Review public feedback before posting and choose which diagnostic fields to share.
+- Use one pressed state for icon buttons
+- Drawing: substituents and conjugates at an unknown position in brackets (OH, Cl, GlcA, Cl->H)
+- Bump four crates flagged unsound or yanked by cargo audit
+- Count empty chromatograms in the mzML index (gz and plain agree)
+- Data toolbar icons are centered and easier to distinguish across themes.
+- Add the public mzML corpus sweep (519 files)
+- a click on the early chromatogram of a Thermo .raw shows its spectrum at once while the file is still being indexed.
+- Catalog source file back under 500 lines (main red on controlla)
+- Report form: open issues as a GitHub App instead of a personal token
+- Tolerate up to 5% over size limits (warning only)
+- Desktop app: sign the web-part manifest with the updater key
+- Search box: mdf draws the filtered chromatogram in an XIC panel
+- Search box: each member of a homologue series is looked up in the open files
+- Give the spec.deconv menu action an icon
+- Prepare the move to the mzCommons organization
+- Strip folder names from the voluntary error report
+- Find libraries next to Files and add plots on narrower screens without scrolling the Add strip. Queue IDs: UI-ADAPTIVE-HEADER Closes #4895 Refs #4753 Refs #4836
+- Search box: look for the typed m/z in the open spectrum (SEARCH-MZ-IN-SPECTRUM)
+- Watch the vendored JavaScript for security releases (SEC-VENDOR-JS-WATCH)
+- Agilent data.ms: SIM flag in the engine, count scans lost (AGILENT-DAMAGED-SIM)
+- Banco 2b decision route writes nothing on the disk (SEC-ATTRIBUTIO-FOLDER)
+- AGENTS.md: add the agent:antigravity label
+- Fix stale HR statistics guide (DOCS-STAT-STALE, part 2)
+- Ketcher starts in a frame without allow-same-origin (SEC-DRAW-FRAME-ORIGIN 1/3)
+- Statistics: leave re-injections out of the replicates (STAT-REINJECTION-REPLICATES)
+- Search box: go to a scan or a file by typing it (SEARCH-SCAN-FILE-JUMP)
+- PCA loadings table: real row buttons (PCA-ROW-A11Y)
+- Guard CSV text cells against spreadsheet formulas (part 1)
+- Keep MS2 precursor flags off their m/z labels; show their text above the panel
+- MSn tree: clear message for a DDA file (MSNTREE-DDA-MESSAGE)
+- Open an mzML with one broken XML element (MZML-XML-RESYNC)
+- Search box: find and change a setting by typing it (SEARCH-SETTINGS-FIND)
+- Open a cut .wiff with what can be read (OLE-CUT-PARTIAL part 1)
+- Study: mzML 1.1.1 standard audit (MZML-STANDARD-AUDIT)
+- Search box: how-do-I questions find the help notes (SEARCH-HELP-ANSWERS)
+- Preserve the original automatic peak record through manual revisions
+- Waters: name the function experiment in the file list (WATERS-FUNC-NAME)
+- Draw: variable bond drawn like a ring bond (DRAW-VARIABLE-LOOK)
+- Open an mzML in .bz2, one-entry .zip or double .gz in the app and CLI (MZML-WRAPPED 1/2)
+- Read mzML arrays with plain zstd, name the other zstd terms (MZML-ZSTD 1/2)
+- Open an mzML saved in UTF-16 or Latin-1 (MZML-ENCODINGS)
+- Open a cut Shimadzu file with what can be read (OLE-CUT-PARTIAL part 2)
+- Read Numpress mzML scans in spectrum get (#4972)
+- Statistics: say how many files and detected cells each comparison row rests on (STAT-DENOMINATORS)
+- Run order: warn when a condition is alone in a batch or injected in blocks (RUNORDER-CONFOUND)
+- Point dev tools at mzCommons/mzlab (TOOLS-REPO-MOVE)
+- Find detector signals by type and see ion polarity beside each file. Adding a spectrum now uses a selected file with scans.
+- Integrate every peak keeps the original low-resolution result with a fingerprinted file when editing a peak.
+- Keep the side-panel toggle in place between Data and Drawing
+- Rename menu entry to Spectral libraries
+- CI: run test and rust on merge_group (merge queue prerequisite)
+- Guard CSV text cells against spreadsheet formulas, part 2 (CSV-FORMULA-SAFE)
+- Add an auto-merge sweep so green PRs never wait (AUTO-MERGE-SWEEP)
+- Fill and label only supported peaks in the XIC lens and map (XIC-LENS-NOISE)
+- Use the mzCommons/mzlab name in core texts and the update endpoint (ORG-MOVE-STRINGS)
+- Keep charge, signal-to-noise and named arrays of an mzML (MZML-EXTRA-ARRAYS 1/3)
+- Fix three small CodeQL findings
+- Discard pending low-resolution integrations when files change order
+- Keep polarity visible beside long instrument scan names
+- Fix main: build Layout with left_out in the stat_denominators test
+- Drop the word intensity from peak tooltips
+- Make EHt escape without the EH helper
+- Show MS2 precursor markers by default for any number of precursors
+- CSV guard follow-up: no slow regex, guard tab or CR before a number
+- Claims: second store claude/agent-claims for sessions that push only claude/* branches (CLAIMS-CLAUDE-STORE)
+- Keep panel bar buttons still while stepping through scans
+- the spectral libraries window is simpler. One list, short labels, details in tooltips; regulatory lists download by themselves.
+- Feedback Worker: create issues in mzCommons/mzlab, allow the new site origin (FEEDBACK-WORKER-ORG)
+- Fix e2e_ms2_sfumature: row tooltip may add the file name (main red)
+- Spectrum menu: search libraries from a fragmented MS1 peak (MS1-LIB-SEARCH)
+- Draw: shorter variable bond, nearer the ring centre, no zoom-out, Ketcher-style icon (DRAW-VARIABLE-POLISH)
+- Center the line under the Search field
+- Sweep: never turn auto-merge back on for a conflicting PR (SWEEP-SKIP-DIRTY)
+- Read a standalone Thermo .meth with the .raw method decoders (METH-OPEN-FILE part 1)
+- Point every remaining link at mzCommons/mzlab (ORG-MOVE-REST)
+- Write productList so an SRM transition of a spectrum survives a round trip (MZML-PRODUCT-WRITE)
+- Unavailable result for empty edge input and non-finite area (INT-INVALID)
+- Check that changing the noise reference preserves exported peak measurements
+- Claims: prune expired and merged claims, release by branch (CLAIMS-PRUNE)
+- Carry the product window through the module-to-engine transport (MZML-PRODUCT-WIRE)
+- Library margin: search competitors after the winner (LIB-MARGIN-ANON)
+- Claims: retry writes after a lost push race, report unjudged claims (CLAIMS-RETRY)
+- Search: no overlap between the X and the field on tablets (SEARCH-OVERLAP-TABLET)
+- Keep the loaded library when a bad .mzlib is added (MZLIB-SAFE-ADD)
+- Claims: list --json and status summary (CLAIMS-JSON-STATUS)
+- Claims: handoff notes and offer/accept (CLAIMS-HANDOFF)
+- Release-auto: do not stop on verdict exit 3 (RELEASE-AUTO-EXIT)
+- Show the smoothed chip on every panel with smoothing on (SMOOTH-CHIP-OFF)
+- Split mzML scans by FAIMS compensation voltage into channels
+- Keep the combination term and time range of a combined mzML spectrum
+- Remove dead return in leaf-guests (Firefox warning)
+- Align four nightly e2e with the raw default and new tooltips
+- FAIMS split: voltage on direct rows, one text per voltage
+- Read Agilent QqQ profile and pair blocks (AGILENT-QQQ-READ)
+- Count scans of an unreadable dataSim.ms (REVIEW-4732-READERS)
+- Base peak trace returns the m/z of each point (BPC-HOVER-MZ, engine half)
+- no visible change except fewer glitches in the libraries window.
+- Shimadzu: rebuild the index of a cut file from its records (OLE-CUT-SHIMADZU-INDEX)
+- Keep the extra mzML arrays in the scan route and spectrum get (MZML-EXTRA-ARRAYS 3/3)
+- spectrum get: --deconvolve refuses --mz-offset (REVIEW-4732-CLI)
+- docs: stat.md names the .wasm modules of the statistics steps (DOCS-STAT-STALE)
+- Read a V3000 variable attachment (ENDPTS) in the structure graph (ENDPTS-READ)
+- Point site links and a test at mzCommons (ORG-MOVE-REST)
+- Return None from Thermo RawReader::scan_profile for centroid scans
+- Chromatogram hover: follow the drawn files, one line, stable width (CHROM-HOVER-STABLE)
+- Draw: Brackets button (square, round, curly), brackets enclose labels, variable-bond margin
+- Map table: guard the panel data in the header (NIGHT-TOLTO-ANNULLA)
+- Sample table: hide an optional column with the × in its header (SAMPLE-COLUMN-REMOVE, part 1)
+- e2e_name_by: wait for the Advanced block before opening it (NIGHT-NAME-BY-WAIT)
+- Show the key in the tooltip of more buttons (BUTTON-TIP-KEYS 2)
+- Name the precursor of a flag box in specPick and the XIC lens (XIC-LENS-PRECURSOR-FLAG)
+- Open folder inside the drop area (IMPORT-DROP-ANYWHERE)
+- Start-up weight caps: up to 5% over is a warning (STARTUP-CAP-GRACE)
+- Toolbar: first paint of the Add buttons has the final geometry (NIGHT-FIRST-PAINT-BAR)
+- e2e_pulsanti: sample further in when a button sits on a half pixel (NIGHT-PULSANTI-EDGE)
+- Pass SIM and MRM metadata to the integration worker for read-only validation
+- Fix e2e26 header step at 360 px
+- AGENTS.md: read the mailbox PR and the inbox at every start (AGENTS-MAILBOX)
+
+### Fixed
+- in the desktop app a file being loaded now shows a real percentage, the time left and its TIC preview straight away, instead of staying at «Indexing 0%».
+- weak ions next to a much taller one are no longer dropped as Fourier-transform side lobes on time-of-flight files or when they are resolved isotope fine structure (15N, 33S, 34S, 18O); the alignment log says how many rows each file lost as lobes.
+- every window, pop-up and menu now closes with Esc, a click outside and an X in its corner; the peak table of a spectrum can be closed again.
+- theoretical isotope patterns of polyhalogenated and tin or selenium compounds are no longer cut at M+6.
+- gap-filled cells now carry the height of the filled peak, so blank filters on height no longer treat a filled blank as zero.
+- a file that switches polarity is no longer mixed silently: feature detection with polarity 0 asks you to pick one, the mass accuracy check fits each polarity on its own, and DIA pseudo spectra stay in one polarity.
+- in the browser, Thermo .raw files now show the real fragmentation type (HCD, ETD, ...), isolation window and collision energy of each MS2 scan, and "Download .mzML" writes the same file as the desktop app.
+- on Windows, a stored file name with a colon is refused.
+- a damaged Agilent GC/MS file that declares an enormous block is refused instead of exhausting memory.
+- the run record says each detected file's estimated values were measured on that file, not on the first file of the series.
+- the mass calibration check shows both polarities of a file that switches polarity.
+- the drawing editor no longer reports an error when the window size changes while it starts, and a clicked graph no longer shows the keyboard focus ring after a panel redraw.
+- the page no longer jumps while it opens (text size, Documentation button), «Sample table» no longer moves the whole page up, and the method window no longer jumps when it fills.
+- the LC gradient is drawn over the whole run (initial hold and re-equilibration), %B shows in the chromatogram tooltip, and the pressure overlay shows every pump trace in grey.
+- hiding or showing the side panel in Data no longer makes the toolbars jump; they slide with the charts.
+- Thermo Orbitrap Astral files whose centroid lists hold a few peaks out of order now convert to mzML instead of being refused.
+- a file with a damaged scan or record now opens with the rest and says how many were left out, instead of failing or showing wrong peaks.
+- the remove button of a file row is centred in the row.
+- in the desktop app, peak labels, quality columns, one-click integration, background correction, data export/import and opening a saved fragmentation graph now work (they needed a part only the website had).
+- converted mzML files now pass the PSI semantic validation: source file formats and checksums, vendor software terms, instrument model and dissociation method are always named.
+- The full-screen icon is centered and failed requests show an explanation.
+- Turning off Opening animation now removes both the illustration and its caption from the empty file list.
+- fast clicks on the theme buttons no longer close the settings panel.
+- in a long right-click menu, «More panel actions» is the last row again instead of sitting above the usable entries.
+- the header and the empty file list no longer shift slightly while the page opens.
+- m/z labels of the map's side spectrum no longer touch their bar with larger text.
+- panel titles keep a full 24 px touch target on iPad.
+- «Send» in the report form works in the desktop app, and the error report cannot be sent twice by mistake.
+- Library searches use matching MS² scans when a file contains both polarities.
+- at unit resolution the XIC of a clicked peak no longer drops to zero in every other scan when the instrument reads a few tenths of a dalton high; the XIC preview on the spectrum shows a wider time range.
+- on a DDA Full Scan, the XIC preview over a precursor flag shows that precursor.
+- The chart no longer shows through the panel toolbar when scrolling. Queue IDs: UI-HEADER-SCROLL-FIX Refs #4916
+- A constant noise reference no longer gives a misleadingly high manual signal-to-noise ratio from rounding. Queue IDs: NOISE-FLAT Refs #4954, #4952
+- smoothed chromatograms no longer show steps and teeth.
+- radical, lone pair and cut edits in Draw no longer change the zoom.
+- a library candidate that links two groups no longer splits one compound in two.
+- Peak measurements that exceed the numeric range are reported as unavailable instead of producing invalid JSON.
+- Replacing a sample no longer reuses an integration window calculated for the previous file.
+- Restoring a removed sample can now recover its shifted integration window after a delayed response.
+
 ## [1.0.3] - 2026-12-10
 
 ### Added

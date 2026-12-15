@@ -62,6 +62,8 @@ pub struct SpectrumMatch {
     pub lib: u16,
     pub index: u32,
     pub accession: String,
+    /// The full InChIKey of this library spectrum (the compound's own is its first block): the tab links PubChem and CompTox with it.
+    pub inchikey: String,
     pub score: f64,
     pub score_kind: &'static str,
     pub reverse: f64,
@@ -79,6 +81,13 @@ pub struct SpectrumMatch {
     /// Mask of the libraries (within the search mask) that hold this same spectrum.
     pub libs: u16,
     pub pairs: Vec<PeakPair>,
+    /// Spectral entropy and cosine of the pair (identity); for an analogue the hybrid entropy and the modified cosine. The tab shows both side by side.
+    pub entropy: f64,
+    pub cosine: f64,
+    /// Precursor and peaks of the library spectrum (intensities with maximum 1, as the query's): what the mirror plot draws.
+    pub library_prec: f64,
+    pub library_mz: Vec<f64>,
+    pub library_it: Vec<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -98,6 +107,11 @@ pub struct LibRef {
     pub index: u16,
     pub name: String,
     pub kind: &'static str,
+    /// What the library says about itself (`SEC_LIBINFO`): where it comes from, its version and the SHA-256 of the file it was built from; empty when it does not say.
+    /// Recorded in the result so an annotation can be reproduced.
+    pub source: String,
+    pub version: String,
+    pub sha256: String,
 }
 
 #[derive(Debug, Clone)]
@@ -138,26 +152,62 @@ pub struct MatchResult {
     pub top_compounds: usize,
     pub libraries: Vec<LibRef>,
     pub compounds: Vec<Compound>,
+    /// The query as the engine cleaned it (peaks with maximum 1): the other half of the mirror plot.
+    pub query_mz: Vec<f64>,
+    pub query_it: Vec<f64>,
 }
 
-fn norm_name(s: &str) -> String {
-    s.chars()
+impl MatchResult {
+    /// The document of a query with nothing to compare (no usable peak): no compound, the libraries and the mask as asked.
+    pub fn empty(p: &MatchParams) -> MatchResult {
+        MatchResult {
+            hr: matches!(p.exact, Tol::Ppm(_)),
+            mask: p.mask,
+            top_compounds: p.top_compounds.max(1),
+            libraries: Vec::new(),
+            compounds: Vec::new(),
+            query_mz: Vec::new(),
+            query_it: Vec::new(),
+        }
+    }
+}
+
+/// First block of the InChIKey, upper case; empty when the record has none.
+fn key_block(m: &Meta) -> String {
+    m.inchikey
+        .chars()
+        .take(14)
+        .collect::<String>()
+        .to_uppercase()
+}
+
+/// The name without the adduct some sources append («… [M+H]+»), case and punctuation; empty for a record with no real name («unknown…», «NA», «null»).
+/// Twin of `name_key` of `mzlab-feat` `flow_level` and of `nameKey` in livelli.js: libraries disagree on keys and spelling.
+fn name_key(name: &str) -> String {
+    let mut w: Vec<&str> = name.split_whitespace().collect();
+    let adduct = |t: &str| {
+        let t = t.strip_prefix('[').unwrap_or(t).as_bytes();
+        t.len() >= 2 && matches!(t[0], b'M' | b'm') && matches!(t[1], b'+' | b'-')
+    };
+    if w.len() > 1 && w.last().is_some_and(|t| adduct(t)) {
+        w.pop();
+    }
+    let n: String = w
+        .concat()
+        .to_lowercase()
+        .chars()
         .filter(|c| c.is_alphanumeric())
-        .flat_map(|c| c.to_lowercase())
-        .collect()
+        .collect();
+    if n.starts_with("unknown") || n == "na" || n == "null" {
+        String::new()
+    } else {
+        n
+    }
 }
 
-/// Compound identity: first block of the InChIKey, else the normalised name, else the accession (a spectrum alone).
-fn compound_key(m: &Meta) -> (String, String) {
-    let k = m.inchikey.trim();
-    if k.len() >= 14 && k.is_char_boundary(14) {
-        return (k[..14].to_uppercase(), k[..14].to_uppercase());
-    }
-    let n = norm_name(&m.name);
-    if !n.is_empty() {
-        return (format!("name:{n}"), String::new());
-    }
-    (format!("acc:{}", m.accession), String::new())
+/// One compound: the same first InChIKey block, or the same `name_key`.
+fn same_compound(a: &(String, String), b: &(String, String)) -> bool {
+    (!a.0.is_empty() && a.0 == b.0) || (!a.1.is_empty() && a.1 == b.1)
 }
 
 fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
@@ -165,6 +215,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         lib,
         index,
         accession: meta.accession.clone(),
+        inchikey: meta.inchikey.clone(),
         score: 0.0,
         score_kind: "",
         reverse: 0.0,
@@ -181,11 +232,21 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         licence: meta.license.clone(),
         libs,
         pairs: Vec::new(),
+        entropy: 0.0,
+        cosine: 0.0,
+        library_prec: 0.0,
+        library_mz: Vec::new(),
+        library_it: Vec::new(),
     }
 }
 
 fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
     m.score = h.entropy;
+    m.entropy = h.entropy;
+    m.cosine = h.cosine;
+    m.library_prec = h.prec;
+    m.library_mz = h.spec.mz.clone();
+    m.library_it = h.spec.it.clone();
     m.score_kind = "entropy";
     m.reverse = h.reverse;
     m.explained = h.explained;
@@ -216,6 +277,11 @@ fn analog_match(q: &Query, h: &AnalogHit, mut m: SpectrumMatch) -> SpectrumMatch
         .sum();
     let na_m: f64 = mc.pairs.iter().map(|&(i, _, _)| mc.a_top.it[i]).sum();
     m.score = mc.cosine;
+    m.entropy = h.hybrid;
+    m.cosine = mc.cosine;
+    m.library_prec = h.prec;
+    m.library_mz = h.spec.mz.clone();
+    m.library_it = h.spec.it.clone();
     m.score_kind = "modified_cosine";
     m.reverse = if na_m > 0.0 && nb > 0.0 {
         dot / (na_m * nb).sqrt()
@@ -315,47 +381,53 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
     }
     let mut compounds = group_by_compound(set, found);
     compounds.truncate(p.top_compounds.max(1));
-    let libraries = (0..set.len() as u16)
-        .map(|k| LibRef {
-            index: k,
-            name: p.lib_names.get(k as usize).cloned().unwrap_or_default(),
-            kind: lib_kind(set, k).as_str(),
-        })
-        .collect();
+    let libraries = lib_refs(set, p);
     Ok(MatchResult {
         hr: matches!(p.exact, Tol::Ppm(_)),
         mask: p.mask,
         top_compounds: p.top_compounds.max(1),
         libraries,
         compounds,
+        query_mz: q.spec.mz.clone(),
+        query_it: q.spec.it.clone(),
     })
 }
 
-/// Groups the spectra by compound and orders them: badge, then best score.
+/// The libraries of the set as the result lists them, with what each states about itself.
+fn lib_refs<S: Source>(set: &LibSet<S>, p: &MatchParams) -> Vec<LibRef> {
+    (0..set.len() as u16)
+        .map(|k| {
+            let info = set.lib(k as usize).map(|l| l.info());
+            LibRef {
+                index: k,
+                name: p.lib_names.get(k as usize).cloned().unwrap_or_default(),
+                kind: lib_kind(set, k).as_str(),
+                source: info.map(|i| i.source.clone()).unwrap_or_default(),
+                version: info.map(|i| i.version.clone()).unwrap_or_default(),
+                sha256: info.map(|i| i.sha256.clone()).unwrap_or_default(),
+            }
+        })
+        .collect()
+}
+
+/// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them
+/// (as `groupOf` of livelli.js does); the compound takes the name, key and formula of the first spectrum found.
 fn group_by_compound<S: Source>(
     set: &LibSet<S>,
     found: Vec<(Badge, SpectrumMatch, Meta)>,
 ) -> Vec<Compound> {
-    // insertion order is kept in `compounds`; the map only finds the group of a key
-    let mut compounds: Vec<Compound> = Vec::new();
-    let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    // each compound with the (key block, name key) of all its members
+    let mut groups: Vec<(Compound, Vec<(String, String)>)> = Vec::new();
     for (badge, sm, meta) in found {
-        let (key, ik) = compound_key(&meta);
+        let k = (key_block(&meta), name_key(&meta.name));
         let exp = lib_kind(set, sm.lib) == Kind::Experimental;
-        match at.get(&key) {
-            Some(&g) => {
-                let c = &mut compounds[g];
-                c.badge = if badge.rank() < c.badge.rank() {
-                    badge
-                } else {
-                    c.badge
-                };
-                c.experimental |= exp;
-                c.spectra.push(sm);
-            }
-            None => {
-                at.insert(key, compounds.len());
-                compounds.push(Compound {
+        let hit: Vec<usize> = (0..groups.len())
+            .filter(|&g| groups[g].1.iter().any(|m| same_compound(m, &k)))
+            .collect();
+        let Some(&first) = hit.first() else {
+            let ik = k.0.clone();
+            groups.push((
+                Compound {
                     inchikey14: ik,
                     name: meta.name,
                     formula: meta.formula,
@@ -363,10 +435,32 @@ fn group_by_compound<S: Source>(
                     badge,
                     experimental: exp,
                     spectra: vec![sm],
-                });
-            }
+                },
+                vec![k],
+            ));
+            continue;
+        };
+        for &g in hit.iter().skip(1).rev() {
+            let (c, keys) = groups.remove(g);
+            let into = &mut groups[first];
+            into.0.badge = if c.badge.rank() < into.0.badge.rank() {
+                c.badge
+            } else {
+                into.0.badge
+            };
+            into.0.experimental |= c.experimental;
+            into.0.spectra.extend(c.spectra);
+            into.1.extend(keys);
         }
+        let (c, keys) = &mut groups[first];
+        if badge.rank() < c.badge.rank() {
+            c.badge = badge;
+        }
+        c.experimental |= exp;
+        c.spectra.push(sm);
+        keys.push(k);
     }
+    let mut compounds: Vec<Compound> = groups.into_iter().map(|g| g.0).collect();
     for c in &mut compounds {
         c.spectra.sortc_by(|a, b| {
             b.score

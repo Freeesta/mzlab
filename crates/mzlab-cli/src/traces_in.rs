@@ -20,27 +20,25 @@ fn shape(path: &str) -> Error {
 }
 
 /// One `trace/1` as a transition of the list: its points, its id as the name, the m/z of an XIC as its Q1 (the channel of the table).
-fn transition(o: &mut Out, t: &Value) {
-    o.raw("{\"rt\":[");
-    let pts = t.get("points").map_or(&[][..], Value::arr);
-    for (i, p) in pts.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).raw(
-            &p.arr()
-                .first()
+fn transition(o: &mut Out, t: &Value, path: &str, index: usize) -> Result<()> {
+    let pts = t.get("points").and_then(list).ok_or_else(|| shape(path))?;
+    // A missing coordinate cannot be replaced with a measured zero.
+    for (axis, prefix) in [r#"{"rt":["#, r#"],"y":["#].iter().enumerate() {
+        o.raw(prefix);
+        for (i, p) in pts.iter().enumerate() {
+            let pair = p.arr();
+            let value = pair
+                .get(axis)
                 .and_then(Value::f64)
-                .unwrap_or(0.0)
-                .to_string(),
-        );
-    }
-    o.raw("],\"y\":[");
-    for (i, p) in pts.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).raw(
-            &p.arr()
-                .get(1)
-                .and_then(Value::f64)
-                .unwrap_or(0.0)
-                .to_string(),
-        );
+                .filter(|v| pair.len() == 2 && v.is_finite())
+                .ok_or_else(|| {
+                    Error::new("err.cli.traces.point")
+                        .with("path", path)
+                        .with("trace", index)
+                        .with("point", i)
+                })?;
+            o.raw(if i > 0 { "," } else { "" }).raw(&value.to_string());
+        }
     }
     o.raw("],\"name\":");
     o.str(t.get("id").and_then(Value::str).unwrap_or(""));
@@ -52,14 +50,15 @@ fn transition(o: &mut Out, t: &Value) {
         o.raw(",\"q1\":").raw(&mz.to_string());
     }
     o.raw("}");
+    Ok(())
 }
 
 /// The sample of one `trace-set/1` or `trace/1` document, named by its file (and sample of a multi-sample file).
 fn sample(o: &mut Out, d: &Value, path: &str) -> Result<()> {
     let schema = d.get("schema").and_then(Value::str).unwrap_or("");
-    let traces: Vec<&Value> = match schema {
-        "trace-set/1" => d.get("traces").map_or(&[][..], Value::arr).iter().collect(),
-        "trace/1" => vec![d],
+    let traces = match schema {
+        "trace-set/1" => d.get("traces").and_then(list).ok_or_else(|| shape(path))?,
+        "trace/1" => std::slice::from_ref(d),
         _ => return Err(shape(path)),
     };
     let file = d.get("file").and_then(Value::str).unwrap_or(path);
@@ -85,7 +84,7 @@ fn sample(o: &mut Out, d: &Value, path: &str) -> Result<()> {
     o.raw(",\"transitions\":[");
     for (i, t) in traces.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
-        transition(o, t);
+        transition(o, t, path, i)?;
     }
     o.raw("]}");
     Ok(())

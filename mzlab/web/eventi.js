@@ -5,7 +5,7 @@
 const intAll = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p), () => nearMsg(I18N.t("int.autoOff")));
 // the ▾ next to the automatic tool: every peak shown, or the settings (stopPropagation: else the click reaches the document and closes the menu at once)
 const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.runFiles(p), () => nearMsg(I18N.t("int.autoOff")));
-const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
+const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(p.sel && p.sel[1] > p.sel[0] ? [{ label: I18N.t("int.menu.sel"), icon: IC_AUTO, fn: () => { const r = [...p.sel]; loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p, r), () => nearMsg(I18N.t("int.autoOff"))); } }] : []), ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
 // Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring; a press anywhere else ends it
 // too. Not a blur: focus that goes to another element for a moment and is given back by code (a panel drawn again) is still the focus of the click
@@ -148,7 +148,7 @@ function attach(p) {
     if (p.type === "map" && !d.alt && window.MAPPA && (Math.abs(d.x - d.x0) > 4 || Math.abs(d.y - d.y0) > 4)) { MAPPA.boxZoom(p, d.x0, d.y0, d.x, d.y); return; }   // mappa.js: box = zoom
     if (p.type === "map" && window.MAPPA && MAPPA.click(p, d.x0, d.y0)) return;       // mappa.js: «Segna» adds a point; a click on a point chooses it
     if (p._pickNoise && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) {          // the noise stretch for S/N of an integration
-      const it = p._pickNoise; p._pickNoise = null; p.sel = null; pushIh(p, intSnap(p)); setNoiseZone(p, it, [Math.min(x0, x1), Math.max(x0, x1)]); E.panels.filter(q => q.ints && q.ints.length).forEach(q => draw(q)); uiSave(); /** @type {any} */ (window).MANINT?.sync(); return;
+      const it = p._pickNoise; p._pickNoise = null; p.sel = null; pushIh(p, intSnap(p)); const nzz = [Math.min(x0, x1), Math.max(x0, x1)]; INTOPT.sn = true; it.nz = { z: nzz, scope: "file" }; /** @type {any} */ (window).NOISEINFO?.facts.delete(it.id); loadScript("noise-info.js").then(() => { nearMsg(NOISEINFO.line(p, it)); draw(p); }).catch(() => { /* the pick stays; only its description is missing */ }); E.panels.filter(q => q.ints && q.ints.length).forEach(q => draw(q)); uiSave(); /** @type {any} */ (window).MANINT?.sync(); return;
     }
     if (p._pickIbk && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) {            // "Subtract the background of a stretch": the stretch the student just dragged
       p._pickIbk = false; p.sel = null; ibkSet(p, "mean", [Math.min(x0, x1), Math.max(x0, x1)]); ctl(p); return;
@@ -553,7 +553,7 @@ Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => 
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = closeAllPanels;
-Q("#addf").onclick = async () => { STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
+Q("#addf").onclick = async () => { if (!S.sess) { Q("#drop").click(); return; } STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
 let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 

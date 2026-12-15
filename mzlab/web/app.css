@@ -627,8 +627,8 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #wtable:has(>#flist:empty):not(:has(>#hrmix:not([hidden]),>#hrnote:not([hidden]),>#modenote:not([hidden]),>#gomsg:not(:empty))){display:none}
 /* the file menu keeps the width of one name while it is empty (nothing grows when the first file arrives) */
 #fsel:empty{width:16ch}
-/* first paint: the side panel is open next to the landing, except below 900 px where it would replace it (barra.js takes over at once) */
-@media (max-width:899.98px){#v-data.sb-first{grid-template-columns:minmax(0,1fr)}#v-data.sb-first #dfiles{display:none}}
+/* first paint: the side panel is open next to the landing, except below 820 px where it would replace it (barra.js takes over at once) */
+@media (max-width:819.98px){#v-data.sb-first{grid-template-columns:minmax(0,1fr)}#v-data.sb-first #dfiles{display:none}}
 /* sample table: the name of an open file opens it; side list: one progress row per file being read (upload-rows.js) */
 .ldtab button.lnk{background:none;border:0;padding:0;min-height:24px;font:inherit;color:var(--accent);text-align:left;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
 .ldtab button.lnk:hover,.ldtab button.lnk:focus-visible{text-decoration:underline}
@@ -756,11 +756,10 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 }
 #tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
-#tools>#g-add.adaptive button{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;padding-inline:5px;min-width:var(--target);white-space:nowrap}
+#tools>#g-add.adaptive button{display:inline-block;text-align:center;flex:none;padding-inline:5px;min-width:var(--target);white-space:nowrap}
 #tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
+#tools>#g-add .pl{display:inline-block;position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
 #tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
-#tools>#g-add.adaptive .brief span{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none}
-#tools>#g-add.adaptive svg{flex:none}
 @media(pointer:coarse){#tools>#g-add.adaptive{--target:44px}html:not(.phone) header #stbar{min-width:172px}}
 @container tools (width < 800px){
  #tools>#g-add.adaptive{flex-basis:0}
@@ -771,7 +770,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
  #tools:has(>#g-add.adaptive) #navfile{gap:1px}
  #tools:has(>#g-add.adaptive) #fsel{min-width:65px;max-width:76px}
  #tools:has(>#g-add.adaptive) #g-tools{gap:0}
- #tools>#g-add.adaptive~#g-tools button{padding-inline:3px}
+ #tools>#g-tools button{padding-inline:3px}
 }
 @container tools (width < 490px){
  #tools>#g-add.adaptive:not([hidden])~#np-method span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -888,13 +887,64 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 @media(min-width:900px){html:not(.phone) header #sb-toggle,html:not(.phone) header #sb-toggle[aria-pressed=true]{background:transparent;border-color:transparent;color:var(--muted)}html:not(.phone) header #sb-toggle:hover{background:var(--soft)}html:not(.phone) header #sb-toggle .ti{color:inherit}}   /* like the Claude app: a plain icon by the window controls, the open panel is the state */
 /* the header carries neither logo nor name (the name is in the window title; the logo lives in the Info box) */
 html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) #nav{order:-1;min-width:0}   /* the narrow-screen rules above renumber these; the button and the tabs stay first at every width */
-#drop-all{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:calc(22px*var(--tz,1));font-weight:600;color:var(--accent);border:4px dashed var(--accent);background:color-mix(in srgb,var(--panel) 82%,transparent)}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
+#drop-all{position:fixed;inset:0;z-index:6001;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:calc(22px*var(--tz,1));font-weight:600;color:var(--accent);border:3px solid var(--accent);flex-direction:column;gap:14px;text-align:center;background:radial-gradient(ellipse,var(--panel) 35%,color-mix(in srgb,var(--panel) 84%,transparent))}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
+#drop-all:not(.bad)::before{
+  --drop-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 6v20M15 17l9 9 9-9M6 28v10a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V28'/%3E%3C/svg%3E");
+  content:"";width:48px;height:48px;background:currentColor;
+  -webkit-mask:var(--drop-mask) center/contain no-repeat;mask:var(--drop-mask) center/contain no-repeat;
+}
 html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js removes them later */
 .dl-b{display:inline-flex;align-items:center;gap:8px;padding:var(--ctl-py) 14px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:6px;font-weight:500;background:transparent;min-height:32px;box-sizing:border-box}.dl-b:hover{background:var(--sel)}#dlrow{margin-top:0}
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
 /* «Open folder» sits in a right-aligned row just above the drop zone (over it, a layout check flags the overlap); the three landing buttons share one hover */
-#dropwrap{display:flex;flex-direction:column;border:2px dashed var(--line);border-radius:10px;background:var(--panel)}#start #dropwrap{border-color:var(--accent);background:var(--sel)}#dropwrap #drop,#dropwrap #drop.over,#start #dropwrap #drop.over{border:0;background:transparent;box-shadow:none;border-radius:8px 8px 0 0;flex:1}#dropwrap:has(#drop.over){border-style:solid;border-color:var(--accent);background:var(--sel);box-shadow:inset 0 0 0 3px var(--accent)}#droplink{order:0;justify-content:center;margin:0;padding:0 0 var(--s3)}#droplink .cartpick.linkbtn{min-width:0;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:6px}#droplink .cartpick.linkbtn:hover,#demobtn.sec:hover{background:var(--sel)}
+#sb-panel-file #opening-options{margin:12px 8px;padding:12px 0;border-top:1px solid var(--line)}
+#sb-panel-file #demo{justify-content:flex-start;margin:0}
+#sb-panel-file #demochoice{flex-direction:column;flex-wrap:nowrap;gap:2px;min-width:0}
+#sb-panel-file #demo button,#sb-pane #dlrow a{background:transparent;color:var(--ink);border:0;box-shadow:none;padding:7px 8px;min-height:36px;font-weight:500;line-height:1.35;text-align:start;white-space:normal}
+#sb-panel-file #demo button:hover,#sb-pane #dlrow a:hover{background:var(--sel)}
+#sb-panel-file #demo #demobtn,#sb-pane #dlrow a{color:var(--muted);font-size:calc(14px * var(--tz,1))}
+#sb-panel-file #demochoice button{display:flex;align-items:center;gap:10px;font-size:calc(15px * var(--tz,1));flex-wrap:wrap}
+#demochoice svg{display:none}#sb-panel-file #demochoice svg{display:block;color:var(--accent)}
+#sb-panel-file #demochoice button .muted{margin-inline-start:auto;font-size:calc(12px * var(--tz,1))}
+#sb-pane #dlrow{flex:none;justify-content:flex-start;gap:2px;margin:0 12px 8px;padding-top:6px;border-top:1px solid var(--line)}
+#sb-pane #dlrow svg{flex:none}
+#sb-panel-file #recent:not([hidden]){margin:0 0 12px;padding:6px 6px 12px;border-bottom:1px solid var(--line)}
+@media(min-width:820px){#v-data.sb-first #start :is(#opening-options,#dlrow){display:none}}
+#v-workspace:has(#wtable:not([hidden])) #start:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,45%)),1fr));align-items:start;gap:8px}
+#v-workspace:has(#wtable:not([hidden])) #start>:is(#backwork,#dropwrap,#avvio-drop-info,#cartbody,.method-row){grid-column:1/-1}
+#v-workspace:has(#wtable:not([hidden])) #start :is(#demo,#dlrow,#backwork){margin:0}
+#v-workspace:has(#wtable:not([hidden])) #backwork{justify-self:start}
+#v-workspace:has(#wtable:not([hidden])) #demo{justify-content:flex-start}
+#v-workspace:has(#wtable:not([hidden])) #dlrow{justify-content:flex-end}
+#v-workspace:has(#wtable:not([hidden])) .method-row:has(#mlist:empty),#v-workspace:has(#wtable:not([hidden])) #cartbody:empty{display:none}
+/* Use the available block size until the table needs the space. */
+#v-workspace[data-work=landing]:has(#np-method:disabled) #wdata:not([hidden]):has(#wtable[hidden]){display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100dvh - var(--hh,40px) - 2 * var(--gap));max-width:none;margin:0;padding:0}
+#v-workspace[data-work=landing] #wdata:has(#wtable[hidden]) #start:not([hidden]){display:flex;flex-direction:column;flex:1;margin:0}
+#v-workspace[data-work=landing] #dropwrap{flex:1}
+#start .method-row:has(#mlist:empty){display:none}
+#v-workspace:has(#wtable:not([hidden])) #start #dropwrap #drop{min-height:clamp(150px,21dvh,215px);padding:62px 12px 14px;gap:4px}
+#v-workspace:has(#wtable:not([hidden])) #droplink{margin:10px}
+#v-workspace:has(#wtable:not([hidden])) .drop-ic{height:30px;margin:0}
+#v-workspace:has(#wtable:not([hidden])) #start #drop b{font-size:inherit}
+@media(pointer:coarse){#sb-panel-file #demo button,#sb-pane #dlrow a{min-height:44px}}
+/* The whole surface browses files, including the space around the folder button. */
+#dropwrap{display:grid;grid-template-columns:minmax(0,1fr);border-radius:14px;background:color-mix(in srgb,var(--sel) 48%,var(--panel))}
+#start #dropwrap #drop{grid-area:1/1;padding:80px 14px;border:0;background:transparent;box-shadow:none;border-radius:inherit}
+#dropwrap:has(#drop.over){background:var(--sel);box-shadow:inset 0 0 0 3px var(--accent)}
+#droplink{grid-area:1/1;place-self:start end;z-index:1;margin:16px;padding:0;pointer-events:none}
+#droplink #cartpick{pointer-events:auto}
+#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:5px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:8px;font-size:calc(14px * var(--tz,1))}
+#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec):hover{background:var(--sel);border-color:var(--accent)}
+#start .land-row :is(#cartpick,#demobtn,.dl-b) svg{flex:none;width:18px;height:18px;color:var(--muted)}
+@media(pointer:coarse){#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){min-height:44px}}
+#v-workspace[data-work=landing]:has(#np-method:disabled) #tools{display:none}
+#v-workspace #drop .fmts{display:none}
+@media(prefers-reduced-motion:reduce){#fl-hint .leaf{transform-style:flat}#fl-hint .leaf-sh{display:none}}
+#v-workspace #start #drop .drop-ic{color:var(--accent)}
+#v-workspace[data-work=landing] #drop .drop-tx{display:block;font-size:calc(20px * var(--tz,1));line-height:1.4}
+#v-workspace[data-work=landing] #drop b{font-size:inherit;font-weight:600}
+#v-workspace[data-work=landing] #drop u{color:var(--accent);text-underline-offset:3px}
 .al-pend{visibility:hidden}
 #al-ctl{min-height:calc(34px*var(--z,1))}
 #recent{max-width:520px;margin:10px auto 0}#recent[hidden]{display:none}.recent-head{display:flex;justify-content:space-between;align-items:baseline}#recent ul{list-style:none;margin:4px 0 0;padding:0}#recent li{display:flex;align-items:baseline;gap:8px;padding:2px 0}.recent-open{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-open:disabled{color:var(--muted);text-decoration:none;cursor:default}.recent-note{font-size:.9em}.recent-x{margin-left:auto}
@@ -920,16 +970,16 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media(min-width:900px){html:not(.phone) header #stbar{height:var(--hdr-h);min-height:var(--hdr-h)}html:not(.phone) header :is(.tb,#tb-search,#newrun){box-sizing:border-box;height:var(--hdr-h);min-height:0;padding-top:0;padding-bottom:0;display:inline-flex;align-items:center}html:not(.phone) header #newrun:not(:hover){background:transparent}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]){box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);min-width:0;min-height:0;margin:0;padding:0;border-radius:var(--r-ctl);border-color:transparent;background:transparent;color:var(--muted)}
 html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{background:var(--soft);color:var(--ink)}}
-/* Data shares the header with Drawing. Keep its icon tint independent of the labels. */
-header:has([data-v=data].on) #sb-toggle{justify-content:center}
-header:has([data-v=data].on) :where(.ti,.ic,#np-set:not(:hover),.hq[data-help=header]:not(:hover)) svg,
+/* The header looks the same in Data and in Drawing: the icon tint and stroke do not depend on the page. */
+header #sb-toggle{justify-content:center}
+header :where(.ti,.ic,#np-set:not(:hover),.hq[data-help=header]:not(:hover)) svg,
 #tools :is(#navfile,#g-tools) button svg,#sb-header :is(#addf,#sb-by) svg,
 #v-data .pnl .hd :is(.ci:not(.act),.corrb:not(.on)) svg{color:var(--muted)}
-header:has([data-v=data].on) :is(.on,[aria-pressed=true]) svg{color:var(--accent)}
+header :is(.on,[aria-pressed=true]) svg{color:var(--accent)}
 #v-data .pnl .hd .ci{justify-content:center}
 /* Apply to the shapes, not the SVG viewport. The same glyph can render at 14 or 20 px. */
-header #nav:has([data-v=data].on) ~ :is(#sb-toggle,#fs-btn,#np-set) svg > :is(path,rect,circle),
-header #nav:has([data-v=data].on) ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#np-addloss,#np-liste) svg > :is(path,rect,circle),
+header #nav ~ :is(#sb-toggle,#fs-btn,#np-set) svg > :is(path,rect,circle),
+header #nav ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#np-addloss,#np-liste) svg > :is(path,rect,circle),
 #v-data :is(#navfile,#g-tools,#sb-header) button svg[stroke] > :is(path,rect),
 #v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
  vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round

@@ -64,7 +64,7 @@ try:
             stage(pg2, [D / "campione10.mzML", D / "campione2.mzML"]); show_table(pg2)
             thaw(pg2)
             assert pg2.evaluate(NAMES) == ["campione2", "campione10"], pg2.evaluate(NAMES)
-            assert pg2.is_visible("#tunit"), "the unit menu is in the header from the first row, even when no name gives a time"
+            assert not pg2.is_visible("#tunit"), "no name gives a time: the Time column and its unit menu stay hidden (SAMPLE-TIME-AUTO)"
         step("names without time: natural alphabetical order", nolabel)
 finally:
     r.close(); r2 and r2.close()

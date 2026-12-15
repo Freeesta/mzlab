@@ -154,9 +154,15 @@ impl Inner {
         match r {
             Ok(c) => {
                 let j = &mut self.jobs[k];
+                if !c.causes.is_empty() {
+                    crate::job_signal::note_failure(); // a report with failed samples is a failure for the icon too
+                }
                 (j.phase, j.files, j.causes) = (Phase::Done, c.files, c.causes);
             }
-            Err(e) => self.jobs[k].phase = Phase::Failed(e),
+            Err(e) => {
+                crate::job_signal::note_failure();
+                self.jobs[k].phase = Phase::Failed(e);
+            }
         }
     }
 }
@@ -280,10 +286,16 @@ impl Queue {
 
     /// Stops what has not started (one page file's dataset with `name`, else everything queued); the running conversion ends and keeps its files.
     pub(crate) fn cancel(&self, name: Option<&str>) {
-        for j in lock(&self.inner).jobs.iter_mut().filter(|j| {
+        let mut q = lock(&self.inner);
+        let mut any = false;
+        for j in q.jobs.iter_mut().filter(|j| {
             j.phase == Phase::Queued && name.is_none_or(|n| j.names.iter().any(|(m, _)| m == n))
         }) {
             j.phase = Phase::Cancelled;
+            any = true;
+        }
+        if any {
+            crate::job_signal::note_cancel(); // only when something was really stopped, before the lock is let go
         }
     }
 }

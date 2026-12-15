@@ -57,7 +57,7 @@ LANES = {
     ],
     "wasm-a": [
         # the engine and the small route modules (one mzlab-core), the libraries (mzlab-core without features), the MSn figure
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm",
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm",
               "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-ionfacts-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-zip-wasm", "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-specdeconv-wasm",
               "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
@@ -69,7 +69,7 @@ LANES = {
         _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "thermo"))],
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "thermo"))],
 }
 # GROUP -> its builds, lane after lane
 GROUPS = {g: [line for lane in lanes for line in lane] for g, lanes in LANES.items()}

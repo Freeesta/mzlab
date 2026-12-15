@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici  # noqa: E402
 
 SCHEMA = json.loads((ROOT / "docs/schemi/run-report-2.json").read_text())
+FLOWRUN = json.loads((ROOT / "docs/schemi/flowrun-1.json").read_text())
 PLAN = {
     "format": "mzflow/2",
     "inputs": [{"name": f"{n}.mzML", "type": "mzml"} for n in "ab"],
@@ -82,3 +83,82 @@ def test_old_and_new_engine_both_validate():
     v = Draft202012Validator(SCHEMA)
     assert not list(v.iter_errors(old)) and not list(v.iter_errors(new))
     assert list(v.iter_errors(bad))
+
+
+ROOTS = ["s_t000", "s_t010", "s_t030"]
+TALL = 300.1234
+LOBES_PLAN = {
+    "format": "mzflow/2",
+    "inputs": [{"name": r + ".mzML", "type": "raw"} for r in ROOTS],
+    "steps": [
+        {"id": "idx", "step": "index.mzidx@1", "in": {"source": [f"file:{r}.mzML" for r in ROOTS]}},
+        {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
+        {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
+    ],
+}
+
+
+def lobes_series(path, k):
+    """80 FTMS scans: a tall ion, a weak co-eluter 100 ppm away with the same apex, a second ion alone (invented values)."""
+    from dati_sintetici import _spec, _write
+
+    specs = []
+    for i in range(80):
+        rt = 1.0 + 0.02 * i
+        c = 1.8 + 0.01 * k
+        g = lambda x: np.exp(-0.5 * ((rt - x) / 0.08) ** 2)  # noqa: E731
+        mz = np.array([150.0, TALL, TALL * (1 + 100e-6), 512.2468])
+        it = np.maximum([50.0, 2e8 * g(c), 2e6 * g(c), 5e6 * g(c + 0.3)], 50.0)
+        specs.append(_spec(i, rt, mz, it, filt="FTMS + c ESI Full ms [100.0000-1000.0000]"))
+    _write(path, specs, [])
+
+
+@pytest.fixture(scope="module")
+def lobes_run(tmp_path_factory):
+    cargo("build", "--release", "-p", "mzlab-cli", "--bin", "mzlab-cli")
+    tmp = tmp_path_factory.mktemp("lobes")
+    data = tmp / "data"
+    data.mkdir()
+    for k, r in enumerate(ROOTS):
+        lobes_series(data / (r + ".mzML"), k)
+    (tmp / "plan.json").write_text(json.dumps(LOBES_PLAN))
+    out = tmp / "out"
+    cli = str(cli_bin())
+    done = subprocess.run([cli, "flow", "run", str(tmp / "plan.json"), "--in", str(data), "--out", str(out), "--json"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-2000:]
+    rep = subprocess.run([cli, "flow", "report", str(out)], capture_output=True, text=True)
+    assert rep.returncode == 0, rep.stderr[-2000:]
+    return json.loads(done.stdout), json.loads(rep.stdout)
+
+
+def test_a_run_with_side_lobes_validates_in_both_schemas(lobes_run):
+    run_json, report = lobes_run
+    ali = next(s for s in report["steps"] if s["instance"] == "ali")
+    assert ali["files"][""]["side_lobes_dropped"] == [1, 1, 1]
+    assert not list(Draft202012Validator(SCHEMA).iter_errors(report))
+    assert not list(Draft202012Validator(FLOWRUN).iter_errors(run_json))
+
+
+def test_a_partial_vendor_read_validates_and_a_wrong_shape_does_not(lobes_run):
+    """The note of a cut file is `{declared, read, cause}` (`Losses::note`); here it is put into the record by hand, since a cut vendor file needs a vendor writer."""
+    _, report = lobes_run
+    doc = json.loads(json.dumps(report))
+    idx = next(s for s in doc["steps"] if s["instance"] == "idx")
+    idx["files"] = {"c.wiff@1": {"declared": 900, "read": 600, "cause": "warn.file.truncated"}}
+    v = Draft202012Validator(SCHEMA)
+    assert not list(v.iter_errors(doc))
+    idx["files"]["c.wiff@1"]["traces"] = 2
+    assert not list(v.iter_errors(doc))
+    idx["files"] = {"c.wiff@1": {"spectrum_type": "centroid"}}
+    assert not list(v.iter_errors(doc))
+    note = {"method": "loess", "state": "off", "anchors": 0, "files": 2, "active_files": 2, "per_file": [0, 0]}
+    idx["files"] = {"": {"rt_warp": note}}
+    assert not list(v.iter_errors(doc))
+    idx["files"] = {"": {"side_lobes_dropped": [1, 1], "rt_warp": note}}
+    assert not list(v.iter_errors(doc))
+    idx["files"] = {"": {"rt_warp": {**note, "state": "maybe"}}}
+    assert list(v.iter_errors(doc))
+    idx["files"] = {"c.wiff@1": {"declared": 900, "read": "all"}}
+    assert list(v.iter_errors(doc))
+    idx["files"] = {"": {"side_lobes_dropped": [1, "x"]}}
+    assert list(v.iter_errors(doc))

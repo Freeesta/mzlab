@@ -4,6 +4,7 @@ engine (QUALITA.lrAuto, the .wasm) byte for byte the one of `mzlab-cli peak auto
 import sys, os, json, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load
+from lib_saved import saved
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(ROOT / "tests"))
 from synthetic_data_jagged import jagged_file
 from cargo_util import cli_argv
@@ -40,13 +41,15 @@ try:
                 assert len(cut) == 1 and abs(cut[0] - v) <= 0.0625, (v, cut, w)            # the shared border within 2.5 points of the clean valley
             assert pg.evaluate("!document.querySelector('#qnote').hidden")
         step("one click integrates the three touching peaks of the jagged transition, split at the valleys", every_peak)
+        expected = []
         def same_area():
             wait_for_js(pg, f"{M}.ints.length>0&&{M}.ints.every(i=>Number.isFinite(i.area)&&Number.isFinite(i.below))", 30000)      # a record under load can still be waiting for its area (NaN)
             v = pg.evaluate(f"""(async()=>{{const p={M},a=p._a;const out=[];for(const s of a.sr){{const t=await QUALITA.lrAuto(s.x,s.y,a.x0,a.x1,INTTUTTI.engineParams(PK));
               const r=JSON.parse(t);const its=p.ints.filter(i=>i.key===s.key).sort((u,w)=>u.a-w.a);
-              its.forEach((it,k)=>{{const q=r.peaks[k];out.push([it.area,(q.area-q.below),it.below,q.below,it.bm,it.snap&&it.snap.a,it.my&&it.my.a,q.b0,it.auto,q])}})}}return out}})()""")
+              its.forEach((it,k)=>{{const q=r.peaks[k];out.push([it.area,(q.area-q.below),it.below,q.below,it.bm,it.snap&&it.snap.a,it.my&&it.my.a,q.b0,it.auto,q,r.params])}})}}return out}})()""")
             assert v, v
-            for page, net, pb, eb, bm, snap, my, b0, au, q in v:
+            for page, net, pb, eb, bm, snap, my, b0, au, q, params in v:
+                expected.append((q, params))
                 assert bm == "line" and snap == "man" and my == b0 and au["half_auto"] is True, v      # the engine's baseline as two manual anchors
                 # the page keeps its signed measure of a line (above minus the part under it, shown apart): the engine's area minus its `below`
                 assert abs(page - net) <= 1e-6 * abs(net) and abs(pb - eb) <= 1e-6 * max(abs(eb), 1), (page, net, pb, eb)
@@ -75,13 +78,24 @@ try:
                 assert json.loads(site)["params"]["split"] == ("valley" if sets else "drop") and len(json.loads(site)["peaks"]) == 3
                 pg.evaluate("window.__lr=null")
         step("the page engine and mzlab-cli peak auto-lr give the same bytes", parity)
+        # Compare with the first engine reply, never with a recalculation using the new settings.
+        originals = f"""() => {M}.ints.map(i => {{
+            const o = INTORIGINAL.originalOf(i, E.files[0].sha256);
+            return [o, i.peakHistory?.metadata];
+        }}).sort(([a],[b]) => a.a - b.a)"""
+        first = pg.evaluate(originals)
         def undo_again():
+            assert len(first) == len(expected) == 3
+            for (o, meta), (q, params) in zip(first, expected):
+                assert [o["area"], o["below"], o["auto"]["b0"], o["auto"]["b1"]] == [q["area_signed"], q["below"], q["b0"], q["b1"]]
+                assert meta["indices"] == [q["lo"], q["hi"]] and meta["unit"] == "counts x s" and meta["method"] == params
             n = pg.evaluate(f"{M}.ints.length")
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{M}.ints.length===0")
-            pg.evaluate(f"INTTUTTI.run({M})"); wait_for_js(pg, f"{M}.ints.length==={n}")
+            pg.evaluate("HISTORY.redo()"); wait_for_js(pg, f"{M}.ints.length==={n}")
+            assert pg.evaluate(originals) == first
             pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)")                        # run() is async: evaluate waits until it has drawn
             assert pg.evaluate(f"{M}.ints.length") == n                                     # a second run adds nothing over the peaks already there
-        step("one undo removes all of them; a second run adds no overlapping window", undo_again)
+        step("undo removes all peaks, redo preserves originals and another run adds no overlaps", undo_again)
         def dialog():
             bar(pg, ".pnl.mrm", "iall", keep=True)        # a narrow header moves it into «⋯»
             pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.params')")).first.click()
@@ -90,6 +104,13 @@ try:
             assert box[0] <= box[1], box
             pg.fill("#bigdlg [data-pk=lrSmooth]", "8"); pg.fill("#bigdlg [data-pk=lrValley]", "25"); pg.select_option("#bigdlg [data-pk=lrSplit]", "1"); pg.click("#pk-ok")
             assert pg.evaluate("[PK.lrSmooth,PK.lrValley,PK.lrSplit]") == [9, 25, 1]                    # an even window goes to the next odd one
+            assert pg.evaluate(originals) == first
+            saved(pg)
+            pg.reload()
+            wait_for_js(pg, f"typeof E !== 'undefined' && {M}?._a?.sr?.length && {M}.ints.length === 3", timeout=60000)
+            ready(pg)
+            pg.evaluate("loadScript('m:integra-tutti.js')")  # Load the reader without running another integration.
+            assert pg.evaluate(originals) == first
             pg.evaluate(f"(()=>{{{M}.ints=[];const f=QUALITA.lrAuto;window.__p=null;QUALITA.lrAuto=(...a)=>{{window.__p=a[4];QUALITA.lrAuto=f;return f(...a)}}}})()")
             pg.evaluate(f"INTTUTTI.run({M})"); wait_for_js(pg, "window.__p!==null")
             assert pg.evaluate("window.__p") == {"lrHalf": 4, "lrValley": 25, "lrSn": 5, "lrSplit": 1}, pg.evaluate("window.__p")
@@ -125,6 +146,15 @@ try:
             assert pg.evaluate(f"{M}.ints.length") == 0 and "max_asym" in pg.evaluate("document.querySelector('#qnote').textContent")
             pg.evaluate("Object.assign(PK, PK_DEF);pkSave()")
         step("the shape gates of the dialog: off by default, on a missed gate keeps the peak as forced with its check, the CLI's bytes", gates)
+        def selection():
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)")                       # the peaks of the whole stretch first, to choose a selection around the first
+            lo, hi = pg.evaluate(f"(()=>{{const p={M},xs=p.ints.map(i=>[i.a,i.b].sort((u,v)=>u-v)).sort((u,v)=>u[0]-v[0]);return [xs[0][0]-0.01,xs[0][1]+0.01]}})()")
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},[{lo},{hi}]).then(()=>1)")
+            got = pg.evaluate(f"{M}.ints.map(i=>[Math.min(i.a,i.b),Math.max(i.a,i.b),i.peakHistory?.metadata?.search])")
+            assert 1 <= len(got) <= 3 and all(a >= lo - 1e-6 and b <= hi + 1e-6 and sr == [lo, hi] for a, b, sr in got)   # a selection around a whole peak keeps that peak whole; the stretch is recorded
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},[{hi},{lo}]).then(()=>1)")
+            assert pg.evaluate(f"{M}.ints.length") == 0                                      # a backwards range is nothing
+        step("a selected range integrates only the peaks inside it and records that stretch", selection)
         errs = [e for e in r.errs if "allow-same-origin" not in e[1]]          # the sandboxed iframe of the drawing editor, not this tool
         steps.append(("no page errors", "ok" if not errs else "FAIL " + str(errs)[:240]))
 finally:

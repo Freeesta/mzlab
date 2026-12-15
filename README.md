@@ -1,6 +1,6 @@
 # mzLab
 
-A professional, free LC-MS analysis program, in the browser and as a desktop/CLI app: low-resolution triple-quadrupole data and high-resolution non-targeted screening, reading mzML, Thermo `.raw` and SCIEX `.wiff`/`.wiff.scan` files directly, feature tables and reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. The `qqq` lab site is the only teaching edition.
+mzLab is free LC-MS analysis software. It runs in the web browser and as a desktop and command-line app, and your files stay on your computer. It reads mzML, Thermo `.raw`, SCIEX `.wiff`/`.wiff.scan`, Agilent `.D`, Waters, Shimadzu and Bruker files directly; what was tried for each format is in [`docs/reader-coverage.md`](docs/reader-coverage.md). It integrates triple-quadrupole (MRM) peaks and builds calibration curves, and it screens high-resolution data without a target list (feature tables, transformation products), with reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. Common questions: [`docs/questions.md`](docs/questions.md).
 
 ## Use
 
@@ -11,8 +11,9 @@ Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firef
 - The desktop app built from the newest `main` (Mac, Windows, Linux; unsigned, not a release) is at <https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt>; [`docs/download-app.md`](docs/download-app.md) explains how to open it on a Mac.
 - Your files never leave your computer: the page sends them to no server and collects no visitor data (GitHub, which hosts the site, keeps its own request logs: [`docs/users/privacy.md`](docs/users/privacy.md)). Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
 - Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
-- Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software.
+- Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software. What has an independent check, function by function, is on one page: [`docs/users/validation.md`](docs/users/validation.md).
 - AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)); no app is needed: [use mzLab from Claude in 5 minutes](docs/use-with-claude.md). Reproducible multi-step plans (Flow) run from the command line; the site's interface does not show them for now.
+- Work in a QTRAP lab? A [30-minute trial](docs/users/trial.md) and a report form help us find what does not work yet.
 - Questions and ideas: [GitHub Discussions](https://github.com/mzCommons/mzlab/discussions). A file mzLab cannot read: [offer it](docs/users/send-files.md) so the next version can. Bugs: [issues](https://github.com/mzCommons/mzlab/issues/new/choose).
 - On a smartphone, use a computer or tablet for Data and Draw instead. The interface is English only.
 
@@ -23,6 +24,22 @@ Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firef
 - The «i» at the top opens the information.
 
 With unit resolution an m/z is a candidate, not an identification.
+
+## Similar projects
+
+Facts from each project's own page, paper or package index, read on 11 Dec 2026 (details and sources: [`docs/studies/COMPETITORS_2026_12.md`](docs/studies/COMPETITORS_2026_12.md)). Pages change; check the link.
+
+| Project | What it is | Runs in | Vendor files |
+|---|---|---|---|
+| [GNPS2 LCMS Dashboard](https://dashboard.gnps2.org/) | Viewer for public datasets (UCSD) | A server; the browser shows the results | Converted on the server when a dataset is ingested |
+| [mzView](https://www.mzview.org/) | Viewer with ion mobility and MALDI imaging (Mount Sinai) | The browser, offline after the first visit | Bruker timsTOF `.d`; also mzML and imzML |
+| [OpenMassSpec](https://github.com/Sigilweaver/OpenMassSpec) | Reader libraries in Rust and Python, no viewer | A library | Thermo, Bruker TDF, Waters, Agilent; SCIEX and Shimadzu listed as in development |
+| [MIL-Q](https://github.com/pedronobrez/mil-q) | Quantitation review and batch processing (one developer) | Desktop (PyQt6), macOS first | `.wiff` through SCIEX's Clearcore2 library; other vendors through msconvert |
+| [LCMSpector](https://pmc.ncbi.nlm.nih.gov/articles/PMC12725707/) | Targeted XIC with calibration curves (ETH Zurich, Oxford) | Desktop | mzML only |
+| [rtmsEcho](https://cran.r-project.org/web/packages/rtmsEcho/index.html) | R package for SCIEX Echo MS data | R | SCIEX Echo MS `.wiff` only |
+| [MASSter](https://pypi.org/project/masster-light/) | Feature detection and alignment, no GUI (Zamboni lab) | Python | Through .NET builds |
+| [MSbrowser](https://tkimhofer.github.io/msbrowser/) | xcms parameter tuning, TIC and XIC | Local R, viewed in a browser | mzML, mzXML, netCDF |
+| mzLab | This project | Browser, desktop app and command line | See [`docs/reader-coverage.md`](docs/reader-coverage.md) |
 
 ## Development
 

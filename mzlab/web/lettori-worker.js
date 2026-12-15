@@ -1,9 +1,9 @@
 // @ts-check
 // @ts-strict
 // The worker of the readers modules (crates/mzlab-lettori-wasm, wasm-lettori/<family>/): opens the files of a family that the engine does not read and writes their mzML into OPFS (rust-opfs.js rawSink).
-// The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
+// An mzML with zstd arrays makes `aperti` load the module `zstd` (the decoder alone). The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
 import { rawSink } from "./rust-opfs.js";
-import { loadModulo as load, forgetIfTrapped } from "./carica-modulo.js";
+import { loadModulo as load, forgetIfTrapped, installZstd } from "./carica-modulo.js";
 
 /** `read(member, offset, length)` over some Blobs, as the bridge wants it */
 function reader(/** @type {Blob[]} */ blobs) {
@@ -17,7 +17,7 @@ function errOf(/** @type {any} */ e, /** @type {string} */ fam) {
   return { error_key: "err.file.wiffLoad", params: { family: fam, detail: String(e && e.message || e) } };
 }
 
-/** @param {{ op: string, id: number, fam: string, members: { name: string, blob: Blob }[], c?: number, dest?: string, cap?: number, dad?: boolean, compression?: string, dadDelay?: string }} m */
+/** @param {{ op: string, id: number, fam: string, members: { name: string, blob: Blob }[], c?: number, dest?: string, cap?: number, dad?: boolean, compression?: string, dadDelay?: string, zstdTried?: boolean }} m */
 async function run(m) {
   const post = (/** @type {any} */ x, /** @type {Transferable[]} */ t = []) => /** @type {any} */ (self).postMessage({ id: m.id, ...x }, t);
   let sink = null;
@@ -41,7 +41,13 @@ async function run(m) {
   } catch (e) {
     if (sink) await sink.abort().catch(() => {});
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
-    post({ error: errOf(e, m.fam) });
+    const err = errOf(e, m.fam);
+    // an mzML with zstd arrays: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
+    if (m.fam === "aperti" && err.error_key === "error.zstdModule" && !m.zstdTried) {
+      try { await installZstd(); } catch (e2) { const d = /** @type {any} */ (e2); post({ error: { error_key: "err.file.moduleLoad", params: { family: "zstd", detail: String(d && d.message || d) } } }); return; }
+      return run({ ...m, zstdTried: true });         // once per request; the decoder may be there already (another request installed it)
+    }
+    post({ error: err });
   }
 }
 

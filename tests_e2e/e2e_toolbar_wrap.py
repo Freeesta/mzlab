@@ -1,5 +1,5 @@
-# e2e_toolbar_wrap: the second toolbar of Data (#tools) is ONE row at every width (900-3000 px, side panel open or closed, upload view and loaded file, long file names, UI zoom 1 and 1.5),
-# its height is reserved (the work area below never moves, not after first paint, not when the panel toggles), the groups keep the order file | add | undo-redo-close ... Method, and no divider sits at a row edge
+# e2e_toolbar_wrap: the second toolbar of Data (#tools) takes no space on the empty landing and occupies ONE row with data (900-3000 px, side panel open or closed, long file names, UI zoom 1 and 1.5),
+# with data its height is reserved (the work area below never moves, not after first paint, not when the panel toggles), the groups keep the order file | add | undo-redo-close ... Method, and no divider sits at a row edge
 # covers: mzlab/web/app.css
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -14,7 +14,7 @@ PROBE = """(() => {
   const vis = e => e && !e.hidden && e.offsetParent !== null && e.getBoundingClientRect().width > 0;
   const t = document.querySelector('#tools'), tb = t.getBoundingClientRect();
   const ctl = [...t.querySelectorAll('button,select')].filter(vis).map(e => { const r = e.getBoundingClientRect(); return {id: e.id, mid: (r.top + r.bottom) / 2, left: r.left, right: r.right}; });
-  const grp = ['g-file', 'g-add', 'g-tools', 'np-method'].map(id => document.getElementById(id)).filter(vis).map(e => { const r = e.getBoundingClientRect(); return {id: e.id, left: r.left, right: r.right, div: getComputedStyle(e).borderLeftWidth !== '0px' && e.id !== 'np-method'}; });
+  const grp = ['g-file', 'g-tools', 'g-add', 'np-method'].map(id => document.getElementById(id)).filter(vis).map(e => { const r = e.getBoundingClientRect(); return {id: e.id, left: r.left, right: r.right, div: getComputedStyle(e).borderLeftWidth !== '0px' && e.id !== 'np-method'}; });
   return {top: tb.top + scrollY, bottom: tb.bottom + scrollY, h: tb.height, left: tb.left, right: tb.right, scrollW: t.scrollWidth, clientW: t.clientWidth, ctl, grp};
 })()"""
 def geo(pg): return pg.evaluate(PROBE)
@@ -23,7 +23,7 @@ def check_row(g, tag):
     if mids: assert max(mids) - min(mids) <= 2, (tag, "controls on more than one row", [(c["id"], round(c["mid"])) for c in g["ctl"]])
     assert g["scrollW"] <= g["clientW"] + 1, (tag, "toolbar overflows its box", g["scrollW"], g["clientW"])
     ids = [x["id"] for x in g["grp"]]
-    assert ids == [i for i in ("g-file", "g-add", "g-tools", "np-method") if i in ids], (tag, "group order", ids)
+    assert ids == [i for i in ("g-file", "g-tools", "g-add", "np-method") if i in ids], (tag, "group order", ids)
     for a, b in zip(g["grp"], g["grp"][1:]): assert a["right"] <= b["left"] + 1, (tag, "groups overlap", a["id"], b["id"])
     if g["grp"]:
         assert g["grp"][-1]["id"] == "np-method" and g["right"] - g["grp"][-1]["right"] < 24, (tag, "Method is not pinned right", g["grp"][-1])
@@ -34,13 +34,14 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_viewport_size({"width": 1400, "height": 900}); pg.wait_for_selector("#tools", state="attached")
-        base = {}
-        def upload_view():
+        def empty_landing():
+            pg.wait_for_selector("#v-workspace[data-work=landing] #drop")
             for w in WIDTHS:
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 3)
-                g = geo(pg); check_row(g, ("upload", w)); base[w] = g["h"]
-                assert g["h"] >= 31, (w, "row height not reserved", g["h"])
-        step("upload view: one reserved row at 5 widths", upload_view)
+                assert pg.is_hidden("#wtable") and pg.is_disabled("#np-method"), (w, "expected an empty landing")
+                g = geo(pg)
+                assert g["h"] == 0 and not g["ctl"], (w, "empty toolbar takes space", g)
+        step("empty landing: no toolbar space at 5 widths", empty_landing)
         pg.set_input_files("#pick", [{"name": LONG + "%d.mzML" % i, "mimeType": "application/octet-stream", "buffer": open(mz("B_FullMass-t%d" % t), "rb").read()} for i, t in enumerate((0, 10, 15))])
         frames(pg, 3); pg.click("text=Load data"); ready(pg)
         def loaded():
@@ -73,7 +74,7 @@ try:
         step("continuous resize 3000 to 800 px keeps one row", resize_sweep)
         def keyboard():
             pg.set_viewport_size({"width": 900, "height": 900}); frames(pg, 3)
-            pg.evaluate("window._lastAdd = [...document.querySelectorAll('#g-add button')].filter(b => !b.hidden).pop().id"); pg.focus("#" + pg.evaluate("window._lastAdd")); frames(pg, 2)
+            pg.evaluate("window._lastAdd = [...document.querySelectorAll('#g-add button')].filter(b => b.offsetParent).pop().id"); pg.focus("#" + pg.evaluate("window._lastAdd")); frames(pg, 2)
             inview = pg.evaluate("(() => { const b = document.getElementById(window._lastAdd).getBoundingClientRect(), t = document.getElementById('tools').getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; })()")
             assert inview, "a focused button of the scrolling group is not brought into view"
         step("keyboard focus in the narrow row stays inside the toolbar", keyboard)

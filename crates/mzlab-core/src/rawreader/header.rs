@@ -83,7 +83,7 @@ fn spectrum_kinds(index: &[crate::readers::ScanEntry]) -> (bool, Vec<(String, St
     } else {
         Vec::new()
     };
-    (msn && !ms1, content)
+    (index.is_empty() || (msn && !ms1), content)
 }
 
 /// The header of the mzML: the instrument, the run terms the Thermo converter writes (`opentfraw.*`), the start of the acquisition, the SHA-1 of the

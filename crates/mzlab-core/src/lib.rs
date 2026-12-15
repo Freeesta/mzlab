@@ -36,6 +36,7 @@ pub mod entropy;
 pub mod score_terms;
 pub mod figure_scene;
 pub mod figure_svg;
+pub mod figure_tiff;
 pub mod fileroutes;
 pub mod hrroutes;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
@@ -225,6 +226,7 @@ pub mod rawms2;
 pub mod rawms2_find;
 mod rawms2_spec;
 mod rawms2_where;
+mod rawms2_checks;
 pub mod rawloss;
 pub mod rawiso;
 pub mod massdiff;
