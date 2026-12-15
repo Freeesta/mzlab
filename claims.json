@@ -12,6 +12,22 @@
     ],
     "seen": 1797367111
   },
+  "DDA-FLAGS-CLARITY": {
+    "branch": "claude/project-thread-fli9r4",
+    "created": 1797367431,
+    "expires": 1797381831,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/dda.js",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_dda_flag_merge.py"
+    ],
+    "seen": 1797367431
+  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "checkout": "9b245cb6159840f085a7d8c100393e5c",
