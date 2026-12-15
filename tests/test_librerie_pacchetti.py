@@ -26,7 +26,7 @@ RECORDS = {
     "RIKEN/MSBNK-RIKEN-4.txt": record("4", "CC BY-SA", mode="NEGATIVE"),
     "KEIO/MSBNK-KEIO-5.txt": record("5", "CC BY-NC"),            # NC: never in the site
     "KEIO/MSBNK-KEIO-6.txt": record("6", "CC BY-NC-SA"),
-    "BAFG/MSBNK-BAFG-7.txt": record("7", "dl-de/by-2-0"),        # another licence: not in the list
+    "BAFG/MSBNK-BAFG-7.txt": record("7", "dl-de/by-2-0"),        # the German data licence of the BfG records: kept, with its attribution
     "Eawag/MSBNK-Eawag-8.txt": record("8", "CC BY", ms="MS3"),    # not MS2
     "Eawag/MSBNK-Eawag-9.txt": record("9", "CC BY", ion="EI"),    # not ESI
     "Eawag/MSBNK-Eawag-10.txt": record("10", "CC BY", peaks=False),
@@ -60,12 +60,26 @@ def test_only_esi_ms2_with_open_licences_are_kept(tmp_path, zip_path):
     out = tmp_path / "out"
     cat = lp.run(out, zip_path, stand_in(tmp_path))
     by = {x["id"]: x for x in cat["libraries"]}
-    assert by["massbank-pos"]["spectra"] == 2 and by["massbank-neg"]["spectra"] == 3
-    assert by["massbank-pos"]["licenses"] == {"CC BY": 1, "CC0": 1}
+    assert by["massbank-pos"]["spectra"] == 3 and by["massbank-neg"]["spectra"] == 3
+    assert by["massbank-pos"]["licenses"] == {"CC BY": 1, "CC0": 1, "DL-DE-BY-2.0": 1}
     assert by["massbank-neg"]["licenses"] == {"CC BY": 2, "CC BY-SA": 1}
-    assert by["massbank-pos"]["contributors"] == {"Eawag": 1, "RIKEN": 1}
+    assert by["massbank-pos"]["contributors"] == {"Eawag": 1, "RIKEN": 1, "BAFG": 1}
     for lib in cat["libraries"][:2]:
-        assert "NC" not in json.dumps(lib["licenses"]) and "dl-de" not in json.dumps(lib["licenses"])
+        assert "NC" not in json.dumps(lib["licenses"])
+
+
+def test_the_german_data_licence_is_named_with_provider_licence_link_record_link_and_the_change(tmp_path, zip_path):
+    out = tmp_path / "out"
+    cat = lp.run(out, zip_path, stand_in(tmp_path))
+    by = {x["id"]: x for x in cat["libraries"]}
+    for lic in ("dl-de/by-2-0", "DL-DE-BY-2.0", "Data licence Germany - attribution - Version 2.0"):
+        assert lp.licence_of(record("1", lic)) == lp.DLDE and lp.keep(record("1", lic)) == ("pos", lp.DLDE)
+    text = (out / "massbank-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "BfG" in text and "MassBank Europe" in text and "Data licence Germany" in text
+    assert "https://www.govdata.de/dl-de/by-2-0" in text and "RecordDisplay?id=<accession>" in text and "Changed by mzLab" in text
+    assert "DL-DE-BY-2.0" in by["massbank-pos"]["license"]
+    # a package without BfG records does not carry the German licence text
+    assert "govdata" not in (out / "massbank-neg" / "LICENSE.txt").read_text(encoding="utf-8")
 
 
 def test_the_unito_standards_are_a_package_of_their_own(tmp_path, zip_path):
