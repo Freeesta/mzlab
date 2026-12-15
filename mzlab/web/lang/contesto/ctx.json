@@ -1,4 +1,7 @@
 {
+  "ctx.ms2.ref": "Reference for neutral loss candidates. {mz} is the m/z of the precursor or selected fragment.",
+  "ctx.ms2.hypothesis": "User-specified precursor hypothesis. {formula} is neutral, {adduct} includes charge, {mz} is calculated.",
+  "ctx.ms2.count": "Summary of the MS² engine result. {n} counts peaks with one or more candidates.",
   "ctx.spec.known": "Grey menu entry (HR); {adduct} = adduct or \"m/z only\", {more} = \" and N others\" or empty.",
   "ctx.ask.sug.label": "Accessible label of the list of suggestions below the field; they are names from the contaminants list.",
   "ctx.ask.sug.n": "Announcement for screen readers; {n} = number of names proposed.",

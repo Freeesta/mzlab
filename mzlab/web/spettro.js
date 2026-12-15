@@ -223,6 +223,54 @@ function scanLine(p, data, d0) {
   return parts.join(" · ");
 }
 
+// Only MS² loads the annotation UI. Drawing and the ruler work even if the module is unavailable.
+/** @type {typeof import("./ms2-annotations.js") | undefined} */
+let ms2Annotations;
+/** @param {Pannello} p */
+function ms2Prepare(p) {
+  if (p.level !== 2 || p.uv) return;
+  if (ms2Annotations) return ms2Annotations.prepare(p);
+  const a = p._a, token = p._tok;
+  import("./ms2-annotations.js").then(m => {
+    ms2Annotations = m;
+    if (p._a === a && p._tok === token && p.level === 2 && !p.uv) m.prepare(p);
+  }, () => {});
+}
+
+// The two lines of each label share one hit target. Reserve the wider line first,
+// so a weak neighbour can never cover the formula of a stronger peak.
+/** @param {Pannello} p @param {CanvasRenderingContext2D} g @param {(m:number) => number} AK
+ * @param {boolean} lk @param {((j:number) => boolean) | null} hid0 @param {Map<number,string> | undefined} chem */
+function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
+  const { data, X, Y, W, x0, x1, ymin, ymax, dec: DEC } = p._a, d0 = data[0].d, /** @type {[number, number][]} */ pk = [];
+  const top0 = topAbs(d0.y), thr = (p.thr ?? 5) / 100 * top0, NL = p.nlab ?? 10;       // labels: only the peaks above the threshold, at most NL
+  { const lab = (/** @type {number} */ j) => { const m = d0.mz[j]; if (m >= x0 && m <= x1 && Math.abs(d0.y[j]) >= thr && d0.y[j] <= ymax && d0.y[j] >= ymin && !(hid0 && hid0(j))) pk.push([m, d0.y[j]]); };
+    if (data[0].tall && !p.zoomY && !lk) data[0].tall.forEach(lab); else { const [a0, a1] = spanOf(d0.mz, x0, x1); for (let j = a0; j < a1; j++) lab(j); } }      // too many peaks: the tallest of each column hold every label (a shorter one shares its pixel)
+  const pinned = window.PEAKINFO ? PEAKINFO.pinned(p, pk, d0, x0, x1, ymin, ymax) : []; pk.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  /** @type {{ x: number, w: number }[]} */ const used = [];
+  g.fillStyle = ecss("--ink"); g.textAlign = "center"; g.font = fpx(12);
+  const figurePaint = { l:M.l, r:M.r, t:M.t, b:M.b, ink:g.fillStyle, size:parseFloat(g.font) };
+  /** @type {Bag[]} */ const lbls = []; p._a.lbls = lbls;                      // clickable labels: hover draws a small box, right click opens the menu
+  for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) {
+    const px = X(m), t = m.toFixed(DEC), pin = pinned.some((/** @type {number[]} */ v) => v[0] === m);
+    const fo = subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), up = fo ? 13 * fz() : 0;
+    let w = g.measureText(t).width;
+    if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
+    if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue;
+    if (chem && (px - w / 2 < 0 || px + w / 2 > W)) continue;
+    used.push({ x: px, w });
+    // the label clears the tallest bar under its own width (a taller neighbour must not cross the text)
+    let yb = Y(y > 0 ? Math.min(y * AK(m), ymax) : y); if (y > 0) { const sx = (/** @type {number} */ a0, /** @type {number} */ a1) => { let lo = a0, hi = a1; while (lo < hi) { const mid = (lo + hi) >> 1; if (X(d0.mz[mid]) < px - w / 2 - 3) lo = mid + 1; else hi = mid; } return lo; }; const [s0, s1] = spanOf(d0.mz, x0, x1); for (let j = sx(s0, s1); j < s1 && X(d0.mz[j]) <= px + w / 2 + 3; j++) { const yy = Y(Math.min(d0.y[j] * AK(d0.mz[j]), ymax)); if (d0.y[j] > 0 && yy < yb) yb = yy; } }
+    if (fo) yb = Math.max(yb, 4 + up + 12 * fz());
+    const ly = y < 0 ? Y(y) + 15 : yb - 4 - up;
+    if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, px, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
+    g.fillText(t, px, ly);
+    if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, px, yb - 4); g.fillText(fo, px, yb - 4); g.restore(); }
+    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
+  g.font = fpx(12);
+  return figurePaint;
+}
+
 // Build MS² submenus from the resolved registry rows so each command keeps the
 // picked peak, shortcut and disabled reason. Never infer a loss from a delta.
 /** @param {any[]} items @param {string} lab */
@@ -237,13 +285,16 @@ function ms2MenuRows(items, lab) {
   const group = (id, label, icon, children) => {
     if (!children.length) return;
     children.forEach(it => used.add(it));
+    const ruler = children.findIndex(x => x.id === "spec.measure");
     out.push({ id, label, scope: id === "menu.more" ? "panel" : "point", icon: AZIONI_ICONE.svg(icon),
-      sub: () => children.map((item, index) => ms2Subcommand(item, index === 0 ? lab : "")) });
+      sub: () => children.map((item, index) => ms2Subcommand(item, index === ruler ? lab : "")) });
   };
   take("spec.lib");
+  const note = rows.find(it => it.id === "spec.annotate");
+  if (note) note.aria = note.label = I18N.t("ctx.ms2.note");
   out.push("-");
-  group("menu.ms2Formulas", I18N.t("ctx.spec.formulas"), "formula", rows.filter(it => ["spec.generate", "spec.fmClear", "spec.iso"].includes(it.id)));
-  group("menu.ms2Losses", I18N.t("ctx.spec.losses"), "measure", rows.filter(it => it.id === "spec.measure"));
+  group("menu.ms2Formulas", I18N.t("ctx.ms2.formulas"), "formula", rows.filter(it => ["spec.ms2Formulas", "spec.generate", "spec.fmClear", "spec.iso", "spec.deconv"].includes(it.id)));
+  group("menu.ms2Losses", I18N.t("ctx.spec.losses"), "measure", rows.filter(it => it.id === "spec.ms2Losses" || it.id === "spec.measure"));
   // Active isotope controls stay directly accessible until the overlay is removed.
   ["spec.isoView", "spec.isoOff", "spec.cont"].forEach(take);
   out.push("-");
@@ -271,6 +322,10 @@ function ms2Subcommand(item, lab) {
   const S = ["spec"], T = I18N.t.bind(I18N);
   /** @param {any} o */
   const reg = o => AZIONI.register({ views: S, ...o });
+  for (const [id, iconKey] of [["spec.ms2Formulas", "formula"], ["spec.ms2Losses", "measure"]]) {
+    reg({ id, iconKey, group: "gen", order: -1, visible: (/** @type {CtxSpec} */ c) => c.p.level === 2 && !c.p.uv && !!window.MENUSUB,
+      rows: (/** @type {CtxSpec} */ c) => ms2Annotations?.commands(c, id) || [] });
+  }
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has,
     name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).catch(() => { /* clipboard unavailable */ }); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan
