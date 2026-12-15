@@ -270,3 +270,21 @@ def test_handoff_offer_accept():
     c.act(ns("accept", owner="Claude"), parser, claims)
     assert claims["a"]["owner"] == "Claude" and "checkout" not in claims["a"] and "handoff" not in claims["a"]
     assert c.describe(claims)[0]["state"] == "reserved" and c.describe(claims)[0]["notes"] == ["next: tests"]
+
+
+def test_shared_files_never_block_another_reservation_or_check():
+    """help_snapshot, the contract tables and the generated CLI pages are touched by almost every CLI PR: a reservation of one does not stop another PR."""
+    shared = ["crates/mzlab-cli/tests/data/help/help_snapshot.txt", "docs/manual/cli/ref-file.md", "docs/agenti/cli-agenti.md", "crates/mzlab-cli/src/contract_tests.rs"]
+    claims = {}
+    c.reserve(claims, "A", "a", "Codex", shared + ["src/a.rs"], 1, {})
+    claims["A"]["checkout"] = "one"
+    c.reserve(claims, "B", "b", "Claude", shared + ["src/b.rs"], 1, {7: {"docs/manual/cli/ref-file.md"}})
+    claims["B"]["checkout"] = "two"
+    c.check(claims, "b", shared + ["src/b.rs"], "two")
+    # the exemption is only for the shared files: a private file, or a directory that holds only private ones, still blocks
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "C", "c", "Claude", ["src/a.rs"], 1, {})
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "D", "d", "Claude", ["src"], 1, {})
+    # a reservation made only of shared files is never blocked, including a new family page
+    c.reserve(claims, "E", "e", "Claude", ["docs/manual/cli/ref-trace.md", "docs/manual/cli/ref-new-family.md"], 1, {})

@@ -76,3 +76,12 @@ def test_up_to_date_nothing(tmp_path):
     f.fondi(clone, {}, [].append, force=True)
     head = sh(clone, "rev-parse", "HEAD")
     assert f.fondi(clone, {}, [].append) == 0 and sh(clone, "rev-parse", "HEAD") == head
+
+
+def test_the_cli_reference_pages_and_the_help_snapshot_are_regenerated_not_resolved_by_hand():
+    from pathlib import Path
+    assert "crates/mzlab-cli/tests/data/help/help_snapshot.txt" in f.GENERATI
+    pages = [k for k in f.GENERATI if k.startswith("docs/manual/cli/")]
+    assert "docs/manual/cli/reference.md" in pages and "docs/manual/cli/ref-file.md" in pages
+    assert {tuple(f.GENERATI[k]) for k in pages} == {(f.PY, "tools/manual_cli.py")}
+    assert all((Path(f.ROOT) / k).is_file() for k in pages)
