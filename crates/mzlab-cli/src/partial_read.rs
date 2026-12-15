@@ -80,20 +80,33 @@ pub(crate) fn finish(command: &str, o: &mut crate::Outcome) {
     o.code = 3;
 }
 
-/// The sidecar text of a partial read kept beside a cache entry.
-pub(crate) fn to_text(p: &Partial) -> String {
-    format!("{}\n{}\n{}\n{}\n", p.declared, p.read, p.cause, p.message)
+/// What the record beside a cache entry says: the read was whole (`partial` is `None`) or partial.
+pub(crate) struct Known {
+    pub partial: Option<Partial>,
 }
 
-/// The partial read of a sidecar text; `None` when it is not one.
-pub(crate) fn from_text(t: &str) -> Option<Partial> {
+/// The text of the record beside a cache entry: `complete`, or the counts, cause and line of a partial read.
+pub(crate) fn to_text(p: Option<&Partial>) -> String {
+    match p {
+        None => "complete\n".to_string(),
+        Some(p) => format!("{}\n{}\n{}\n{}\n", p.declared, p.read, p.cause, p.message),
+    }
+}
+
+/// The record of a cache entry; `None` when the text is none of the two forms.
+pub(crate) fn from_text(t: &str) -> Option<Known> {
+    if t == "complete\n" {
+        return Some(Known { partial: None });
+    }
     let mut l = t.lines();
-    Some(Partial {
-        declared: l.next()?.parse().ok()?,
-        read: l.next()?.parse().ok()?,
-        cause: l.next()?.to_string(),
-        message: l.next()?.to_string(),
-        printed: false,
+    Some(Known {
+        partial: Some(Partial {
+            declared: l.next()?.parse().ok()?,
+            read: l.next()?.parse().ok()?,
+            cause: l.next()?.to_string(),
+            message: l.next()?.to_string(),
+            printed: false,
+        }),
     })
 }
 

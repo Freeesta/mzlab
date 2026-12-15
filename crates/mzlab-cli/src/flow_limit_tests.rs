@@ -150,7 +150,17 @@ fn another_command_stops_before_the_next_index_and_the_rerun_resumes_from_the_ca
     real();
     assert_eq!(cut.code, 9, "{}", cut.stderr);
     assert!(cut.stderr.contains("time limit"), "{}", cut.stderr);
-    let kept = std::fs::read_dir(dir.join("c")).unwrap().count();
+    // the indexes kept (each has its checksum and completeness records beside it)
+    let kept = std::fs::read_dir(dir.join("c"))
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .path()
+                .extension()
+                .is_some_and(|x| x == "mzidx")
+        })
+        .count();
     assert!((1..3).contains(&kept), "{kept} entries kept");
     // the rerun without a limit builds the rest and reuses what was kept
     let whole = cache_run(&dir, "c", &["--json"]);

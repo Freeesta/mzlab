@@ -47,37 +47,12 @@ pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
 
 /// The index of (`path`, `label`) at `idx`, through the cache when there is one; a cache that cannot be used is reported and skipped.
 pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Result<()> {
-    let built = RefCell::new(None);
     let build = || {
-        crate::flow_pace::build_index_with(path, label, idx, budget, &mut |_, _| {}, &None).map(
-            |lost| {
-                let n = crate::partial_read::count();
-                crate::partial_read::record(&path.to_string_lossy(), &lost, true);
-                *built.borrow_mut() = crate::partial_read::since(n).pop();
-            },
-        )
+        crate::flow_pace::build_index_with(path, label, idx, budget, &mut |_, _| {}, &None)
+            .map(|_| ())
     };
     match dir() {
-        Some(d) => {
-            let e = make(&d, path, label, idx, false, build)?;
-            // a partial read is kept beside its entry, so a call served from the cache says it too
-            let side = d.join(format!("{}.partial", e.key));
-            match (e.reused, built.take()) {
-                (false, Some(p)) if !e.key.is_empty() => {
-                    let _ = std::fs::write(&side, crate::partial_read::to_text(&p));
-                }
-                (true, _) => {
-                    if let Some(p) = std::fs::read_to_string(&side)
-                        .ok()
-                        .and_then(|t| crate::partial_read::from_text(&t))
-                    {
-                        crate::partial_read::restore(p);
-                    }
-                }
-                _ => {}
-            }
-            Ok(())
-        }
+        Some(d) => make(&d, path, label, idx, false, build).map(|_| ()),
         None => crate::flow_out::limit::guard().and_then(|_| build()),
     }
 }
@@ -310,8 +285,24 @@ pub(crate) fn make(
     };
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
-    if entry.exists() {
+    // an entry with no record of its completeness is rebuilt: it may hold a cut file that a reader would take for a whole one
+    let side = PathBuf::from(format!("{}.partial", entry.display()));
+    let known = if entry.exists() {
+        std::fs::read_to_string(&side)
+            .ok()
+            .and_then(|t| crate::partial_read::from_text(&t))
+    } else {
+        None
+    };
+    if entry.exists() && known.is_none() {
+        note(format!(
+            "warn.cache.stale: {name}: entry {key} has no record of its completeness; index rebuilt"
+        ));
+    } else if entry.exists() {
         if reuse(&entry, idx, &name) {
+            if let Some(p) = known.and_then(|k| k.partial) {
+                crate::partial_read::restore(p);
+            }
             return Ok(Entry {
                 reused: true,
                 key,
@@ -322,6 +313,7 @@ pub(crate) fn make(
             "warn.cache.stale: {name}: entry {key} is damaged or cannot be read; index rebuilt"
         ));
     }
+    let seen = crate::partial_read::count();
     let from_app = label.is_empty() && from_app(dir, path, idx, &entry);
     if from_app {
         note(format!("index reused: {name} (kept by the app)"));
@@ -335,7 +327,12 @@ pub(crate) fn make(
     };
     match kept {
         Ok(()) if from_app => {}
-        Ok(()) => note(format!("index built: {name}")),
+        Ok(()) => {
+            note(format!("index built: {name}"));
+            // the record of completeness goes after the entry: a call between the two finds none and rebuilds
+            let lost = crate::partial_read::since(seen).pop();
+            let _ = std::fs::write(&side, crate::partial_read::to_text(lost.as_ref()));
+        }
         // an entry that cannot be replaced (another process has it open) costs only this call's keeping
         Err(e) if strict && !entry.exists() => return Err(e),
         Err(e) => note(format!(

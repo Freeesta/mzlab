@@ -66,3 +66,19 @@ fn spectrum_and_trace_commands_exit_3_on_a_cut_file_with_and_without_the_cache()
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// An index made by `file index` (which reads no loss itself) still gives exit 3 to the next read, and an uncached read says the counts on stderr.
+#[test]
+fn an_index_made_by_file_index_keeps_its_partial_record_and_an_uncached_read_says_the_counts() {
+    let (dir, cut, _) = files("warm");
+    let cache = p(&dir.join("cache")).to_string();
+    let o = run(&["--cache", &cache, "file", "index", &cut]);
+    assert!(o.code == 0 || o.code == 3, "{}", o.stderr);
+    let o = run(&["--cache", &cache, "file", "info", &cut]);
+    assert_eq!(o.code, 3, "{}", o.stderr);
+    assert!(partial_of(&o.stdout).is_some());
+    let o = run(&["spectrum", "list", &cut]);
+    assert_eq!(o.code, 3, "{}", o.stderr);
+    assert!(o.stderr.contains("warn.file.truncated"), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(dir);
+}
