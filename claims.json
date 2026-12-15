@@ -33,19 +33,6 @@
       "tools/tipi/stretto2.json"
     ]
   },
-  "INT-INVALID-CUT": {
-    "branch": "codex/int-invalid-cut",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797307248,
-    "expires": 1797321648,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/peak_area_cmd_tests.rs",
-      "crates/mzlab-core/src/baseline.rs",
-      "crates/mzlab-core/src/baseline_test.rs",
-      "crates/mzlab-wasm/src/peak_area_tests.rs"
-    ]
-  },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
     "checkout": "310f424ef71d40a09d571f7dc59b0eee",
