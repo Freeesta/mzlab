@@ -28,6 +28,7 @@ try:
             g = pg.locator("#uip-g-bug"); assert g.count() == 1 and g.locator("button svg").count() == 1, "plain button with the bug icon, no fold"
             if pg.locator("#uip-bug").is_hidden(): pg.click("#uip-bugbtn")      # a click on the other mode switches to this one
             pg.wait_for_selector("#bug-what", timeout=10000)
+        def groups(): pg.evaluate("document.querySelectorAll('#bug-diagtxt details.bg-g').forEach(d => { d.open = true; })")      # the checkboxes of a closed group are hidden
         def opensug():
             if not pg.is_visible("#uipset"): pg.click("#np-set")
             pg.wait_for_selector("#uipset")
@@ -56,7 +57,7 @@ try:
             assert pg.locator("#bug-prev").count() == 0 and pg.locator("#bug-exp").count() == 0 and pg.locator("#bug-diag").count() == 0
             assert pg.evaluate("document.querySelector('#uipset').getAttribute('role')") == "dialog"
             assert pg.get_attribute("#bug-what", "id") == "bug-what" and pg.locator("label[for=bug-what]").count() == 1, "the field has a label"
-            pg.click("#uip-bug details > summary"); wait_for_js(pg, "document.querySelector('#bug-diagtxt').textContent !== ''")
+            pg.click("#uip-bug details > summary"); wait_for_js(pg, "document.querySelector('#bug-diagtxt').textContent !== ''"); groups()
             assert pg.is_visible("#bug-what"), "form still open"
             t = pg.inner_text("#bug-diagtxt")
             assert "- mzLab:" in t and "- Mode: web" in t and "- Loaded files: 1 (mzML" in t and "- Service worker:" in t and "Recent errors (last" in t, t[t.find("Loaded files") - 5:][:200]
@@ -112,6 +113,7 @@ try:
         step("Open on GitHub: expected link, new tab, never more than 6000 characters", link)
         def fields():
             opengroup(); pg.click("#uip-bug details > summary") if pg.locator("#bug-diagtxt").is_hidden() else None
+            groups()
             t = pg.inner_text("#bug-diagtxt")
             for need in ("- Language: en", "- Screen and window: screen ", "pixel ratio", "- Cross-origin isolated:", "- OPFS available:", "- Engine:", "- Active tool:", "- Open cards:", "- Changed settings:", "- Stored state:", "- Recent actions (oldest first):", "- Recent errors (last"):
                 assert need in t, (need, t)
@@ -119,6 +121,7 @@ try:
             n = pg.locator("#bug-diagtxt input[type=checkbox]").count(); assert n >= 12 and pg.locator("#bug-diagtxt input:checked").count() == 0, "every field is optional and visible"
         step("the diagnostics list the new fields, all optional, with no name", fields)
         def untick():
+            groups()
             for key in ("version", "errors", "actions"):
                 pg.check(f"#bug-diagtxt input[data-k={key}]")
             pg.fill("#bug-what", "boom"); assert "Recent errors" in report() and "Recent actions" in report()
@@ -126,6 +129,22 @@ try:
             r = report(); assert "Recent errors" not in r and "Recent actions" not in r and "- mzLab:" in r
             pg.check("#bug-diagtxt input[data-k=errors]"); pg.check("#bug-diagtxt input[data-k=actions]")
         step("a field can be unticked: it leaves the text and the JSON", untick)
+        def grouped():
+            gs = pg.locator("#bug-diagtxt details.bg-g")
+            assert 3 <= gs.count() <= 5, "the fields sit in a few groups"
+            assert pg.locator("#bug-diagtxt .bg-f").count() >= 12
+            pg.click("#bug-none"); assert pg.locator("#bug-diagtxt input:checked").count() == 0 and "## Diagnostics" not in report()
+            assert pg.is_disabled("#bug-none") and not pg.is_disabled("#bug-all")
+            pg.click("#bug-all"); n = pg.locator("#bug-diagtxt input[data-k]").count()
+            assert pg.locator("#bug-diagtxt input[data-k]:checked").count() == n and pg.locator("#bug-diagtxt input[data-g]:checked").count() == gs.count()
+            assert "- Language: en" in report() and "- Recent actions" in report() and pg.is_disabled("#bug-all")
+            pg.uncheck("#bug-diagtxt input[data-k=lang]")
+            assert pg.evaluate("[...document.querySelectorAll('#bug-diagtxt input[data-g]')].some(c => c.indeterminate)"), "a partly ticked group is shown as mixed"
+            g = pg.locator("#bug-diagtxt input[data-g]").first; g.check(); assert "- Language: en" in report(), "a click on a mixed box ticks the whole group"; g.uncheck()
+            assert pg.locator("#bug-diagtxt details.bg-g").first.locator("input[data-k]:checked").count() == 0 and "- mzLab:" not in report()
+            g.check(); assert "- mzLab:" in report() and "- Language: en" in report()
+            pg.click("#bug-none")
+        step("diagnostics come in a few groups: a box per group (mixed when partly ticked) and All / None for the whole list", grouped)
         def toggle():
             opengroup()
             vis = lambda i: not pg.locator(i).is_hidden()
@@ -156,6 +175,7 @@ try:
             pg.fill("#sug-what", "Add a dark palette for " + SECRET)
             assert "## Diagnostics" not in report("suggestion")
             pg.click("#uip-sug details > summary")
+            assert pg.locator("#sug-diagtxt details").count() == 0 and pg.locator("#sug-all").count() == 0, "three fields stay a flat list"
             for key in ("version", "view", "lang"):
                 pg.check(f"#sug-diagtxt input[data-k={key}]")
             t = report("suggestion")
@@ -201,6 +221,7 @@ try:
             pg.wait_for_function("() => window.bugEditorReady === true", timeout=60000)
             opengroup()
             pg.click("#uip-bug details > summary")
+            groups()
             pg.check("#bug-diagtxt input[data-k=view]")
             assert "draw" in report()
             closepanel()
