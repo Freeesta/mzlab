@@ -3,6 +3,7 @@
 - [Quick guide for students](students.md)
 - [Guide for teachers](teachers.md)
 - [Installing the desktop app](desktop.md)
+- [What is validated](validation.md)
 - [Privacy](privacy.md)
 - [Sharing a file mzLab cannot read](send-files.md)
 - [Trial for a QTRAP lab](trial.md)

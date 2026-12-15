@@ -1,7 +1,9 @@
 // @ts-strict
 // Draw, «unsaved changes»: the canvas is dirty when it is not empty and its canonical .ket differs from the last one saved, exported or loaded (undo back to it = clean).
 // One question, `confirmDiscard()`, guards every way the canvas is lost on the page («New», a load over it, the desktop window close); the browser's own
-// `beforeunload` prompt is armed only while dirty (a page cannot word that prompt nor start a download from it). Page only: no CLI route, nothing in the engine.
+// `beforeunload` prompt is armed only while dirty (a page cannot word that prompt nor start a download from it). The guard and the quit question
+// are shared with other areas through dirty-registry.js. Page only: no CLI route, nothing in the engine.
+import { register, setDirty, mountQuit } from "./dirty-registry.js";
 
 /** @param {unknown} v @returns {unknown} the same value with every object's keys in sorted order and numbers rounded to 1e-4 */
 function sorted(v) {
@@ -48,15 +50,11 @@ const t = (/** @type {string} */ k) => /** @type {any} */ (window).I18N.t(k);
 let dirty = false, gen = 0;       // `gen` changes when the saved state does: a check that started before it is stale and dropped
 /** @type {Promise<boolean> | null} */ let pending = null;
 
-const warn = (/** @type {Event} */ e) => { e.preventDefault(); /** @type {any} */ (e).returnValue = ""; };       // the browser shows its own generic prompt
-
 /** @param {boolean} on arms the browser prompt only while there is something to lose (never on a clean state) */
 function arm(on) {
   if (on === dirty) return;
   dirty = on;
-  const tau = /** @type {any} */ (window).__TAURI__;
-  if (tau && tau.core) tau.core.invoke("quit_guard", { on }).catch(() => {});     // desktop app: Cmd+Q and the menu are held while there is work to lose
-  if (on) window.addEventListener("beforeunload", warn); else window.removeEventListener("beforeunload", warn);
+  setDirty("draw", on);
 }
 
 /** @returns {Promise<boolean>} recomputes the state from the canvas and arms or disarms the prompt */
@@ -82,13 +80,8 @@ export async function markSaved() {
 export function mount(h) {
   const again = !!hooks; hooks = h;
   if (again) return;                                  // a start tried again: the close question is registered once
-  const tau = /** @type {any} */ (window).__TAURI__, w = tau && tau.window && typeof tau.window.getCurrentWindow === "function" ? tau.window.getCurrentWindow() : null;
-  /** the same question for every way out: the close button, Cmd+Q and the app menu; «go on» lets the exit through (`quit_guard.rs`) */
-  const leave = async () => { if (await confirmDiscard("close")) { await tau.core.invoke("quit_confirmed"); await w.destroy(); } };
-  if (w && typeof w.onCloseRequested === "function") {          // desktop app: the permission to destroy the window is in capabilities/default.json
-    w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (await check()) { ev.preventDefault(); await leave(); } });
-    if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", () => { check().then(d => d ? leave() : tau.core.invoke("quit_confirmed").then(() => w.destroy())); });
-  }
+  register({ id: "draw", label: t("quit.area.draw"), refresh: check, save: () => h.save("ket"), confirm: why => confirmDiscard(why) });
+  mountQuit(/** @type {any} */ (window).__TAURI__);
 }
 
 /**

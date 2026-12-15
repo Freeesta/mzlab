@@ -79,7 +79,7 @@ function nearMsg(/** @type {string} */ t) {                                     
 document.addEventListener("mousemove", e => { window._mxy = { x: e.clientX, y: e.clientY }; const d = Q("#qnote"); if (d && !d.hidden && d._at && Math.hypot(e.clientX - d._at.x, e.clientY - d._at.y) > 24) d.hidden = true; }, true);
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const d = Q("#qnote"); if (d) d.hidden = true; E.panels.forEach((/** @type {Bag} */ q) => { q._intCur = null; }); }, true);
 // undo snapshot of a panel: the integrations and the noise zones (one per trace)
-const intSnap = (/** @type {Bag} */ p) => JSON.stringify({ i: p._cmp && window.INTCMP ? INTCMP.committed(p) : p.ints, n: p.noise || {} });   // an open edit (integra-confronto.js) is not part of a snapshot
+const intSnap = (/** @type {Bag} */ p) => JSON.stringify({ i: p._cmp && /** @type {Bag} */ (window).INTCMP ? /** @type {Bag} */ (window).INTCMP.committed(p) : p.ints, n: p.noise || {} });   // an open edit (integra-confronto.js) is not part of a snapshot
 // noise stretch [t0, t1] (min) of the trace of an integration: one per trace of the panel (the same for every file), else the one stored on the integration itself
 const noiseZone = (/** @type {Bag} */ p, /** @type {Bag} */ it) => (p.noise && p.noise[it.ion]) || it.noise || null;
 // the student marks the noise once: it goes to every file of that trace and to the other transition panels of an MRM tab; S/N is switched on
