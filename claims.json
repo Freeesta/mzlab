@@ -202,5 +202,19 @@
       "tests/dati/text_read.json"
     ],
     "seen": 1797351840
+  },
+  "UI-OPENING": {
+    "branch": "codex/ui-opening",
+    "created": 1797352171,
+    "expires": 1797380971,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "mzlab/web/index.html",
+      "tests_e2e/e2e_carico_pulizia.py",
+      "tests_e2e/e2e_drop_ovunque.py"
+    ],
+    "seen": 1797352171
   }
 }
