@@ -10,17 +10,26 @@ const HALF_RT = 0.1;
 /** @typedef {{ purity: number | null, n_purity: number, n_chimeric: number, n_ms2: number, isotope_status: string, isotope: { formula: string, score: number | null, n_missing: number | null }[] }} Checks */
 /** @type {Map<string, Promise<Checks | null>>} */
 const memo = new Map();
+/** Each file object of the session gets a number: a replaced session reuses the slot `k`, not the object, so its answers are not reused. */
+/** @type {WeakMap<object, number>} */
+const ids = new WeakMap();
+let nextId = 0;
+export const idOf = (/** @type {object} */ f) => { let n = ids.get(f); if (!n) ids.set(f, n = ++nextId); return n; };
 
 /** The engine's row for this spectrum (memoised per question); `null` when the file or the question has no answer. */
 export function ask(/** @type {any} */ q, /** @type {boolean} */ hr, /** @type {string[]} */ formulas = []) {
   if (!q || !q.f || !(q.prec > 0) || q.rt == null) return Promise.resolve(null);
   const rt = `${Math.max(0, q.rt - HALF_RT).toFixed(3)},${(q.rt + HALF_RT).toFixed(3)}`;
   const url = `api/rawchecks?k=${q.f.k}&precursor=${q.prec}&rt=${rt}${hr ? "&ppm=5" : ""}${formulas.length ? "&formula=" + encodeURIComponent(formulas.join(",")) : ""}`;
-  if (!memo.has(url)) {
-    memo.set(url, fetch(url).then(r => r.json()).then(j => (j && !j.error && Array.isArray(j.rows) && j.rows[0] ? /** @type {Checks} */ (j.rows[0]) : null)).catch(() => null));
+  const mk = `${idOf(q.f)}|${url}`;
+  if (!memo.has(mk)) {
+    // a failed request is not kept: the next call asks again
+    const p = fetch(url).then(r => r.json()).then(j => (j && !j.error && Array.isArray(j.rows) && j.rows[0] ? /** @type {Checks} */ (j.rows[0]) : null)).catch(() => null);
+    memo.set(mk, p);
+    p.then(c => { if (!c && memo.get(mk) === p) memo.delete(mk); });
     if (memo.size > 200) memo.delete(String(memo.keys().next().value));
   }
-  return /** @type {Promise<Checks | null>} */ (memo.get(url));
+  return /** @type {Promise<Checks | null>} */ (memo.get(mk));
 }
 
 /** The item of `formula=` of a candidate: its neutral formula with the adduct; `null` without a usable one. */

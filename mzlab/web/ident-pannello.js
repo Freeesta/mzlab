@@ -4,12 +4,12 @@
 // themselves), the candidates with entropy and cosine (sorted by entropy, Li 2021) and the mirror of the chosen one. After a search the list folds into one line.
 // The search itself is the engine's (LIB.call("search", {ids})); JS only chooses the libraries and draws. Loaded by banco.js on first use.
 import { menu as catalogMenu } from "./ident-catalogo.js";
-import { ask as askChecks, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
+import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
 const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, key: string, auto: boolean, msg: string, busy: boolean, ign: Ign | null, open: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, ign: null, open: false });
 /** The engine's checks of the spectrum (purity chip, as HTML) and of the candidates' formulas (the row and the items asked), set after the answers arrive. */
-const CHK = /** @type {{ pur: string, key: string, iso: any, items: string[] }} */ ({ pur: "", key: "", iso: null, items: [] });
+const CHK = /** @type {{ pur: string, key: string, iso: any, items: string[], gen: number }} */ ({ pur: "", key: "", iso: null, items: [], gen: 0 });
 /** What the last load left out: files not read (`miss`: [name, why]) and files read with spectra skipped (`part`: [name, why]); `n` = files loaded. */
 /** @typedef {{ n: number, miss: [string, string][], part: [string, string][] }} Ign */
 const READABLE = /\.(msp|mgf|json|jsonl|ndjson|mzlib)$/i;
@@ -162,15 +162,17 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     if (user) S.auto = true;
     S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     try { S.res = await LIBS.call("search", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use }); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
-      CHK.iso = null; CHK.items = [];
-      if (prof.hr) { CHK.items = /** @type {string[]} */ ([...new Set(groupsOf(S.res.results).slice(0, 15).flatMap((/** @type {number[]} */ g) => g.map(i => itemOf(S.res.results[i]))).filter(Boolean))]).slice(0, 40); if (CHK.items.length) CHK.iso = await askChecks(q, true, CHK.items); } }
+      // items and answer are kept together: a later search must not read the rows of an earlier one
+      const gen = ++CHK.gen; let items = /** @type {string[]} */ ([]), iso = null;
+      if (prof.hr) { items = /** @type {string[]} */ ([...new Set(groupsOf(S.res.results).slice(0, 15).flatMap((/** @type {number[]} */ g) => g.map(i => itemOf(S.res.results[i]))).filter(Boolean))]).slice(0, 40); if (items.length) iso = await askChecks(q, true, items); }
+      if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; } }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
     S.busy = false; S.key = key;
     if (!stale()) draw();
   }
   // the purity of the precursor comes from the engine once per spectrum; the chip fills its slot when the answer arrives
-  const ck = q ? `${q.f && q.f.k}|${q.prec}|${q.rt}` : "";
-  if (CHK.key !== ck) { CHK.key = ck; CHK.pur = ""; CHK.iso = null; CHK.items = []; }
+  const ck = q ? `${q.f ? idOf(q.f) : ""}|${q.f && q.f.k}|${q.prec}|${q.rt}` : "";
+  if (CHK.key !== ck) { CHK.key = ck; CHK.pur = ""; CHK.iso = null; CHK.items = []; CHK.gen++; }
   if (q && !CHK.pur) askChecks(q, prof.hr).then(c => { if (CHK.key !== ck) return; CHK.pur = purityHtml(c); const sl = b.querySelector("#idn-pur-slot"); if (sl && !stale()) sl.innerHTML = CHK.pur; });
   draw();
   // the table follows the cell: a new spectrum is searched again by itself once the user has asked for a search (the old table stays until the new one arrives)

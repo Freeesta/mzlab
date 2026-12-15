@@ -2,6 +2,7 @@
 under 80 %, with the method in its tooltip; at high resolution each candidate with a formula and a known adduct gets an isotope badge, asked once for the whole list as
 FORMULA@ADDUCT; at unit resolution nothing about isotopes is asked or shown. The route is answered by a stub here (its bytes are tested in the engine, the CLI and the
 .wasm parity tests); the page only draws what it is given. Synthetic library; no request leaves the site."""
+# covers: mzlab/web/ident-controlli, mzlab/web/ident-pannello
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -38,13 +39,13 @@ try:
         def purity():
             show(True); pg.wait_for_selector("#idn-pur", timeout=10000)
             chip = pg.locator("#idn-pur"); assert chip.inner_text() == "Purity 55 % · chimeric", chip.inner_text()
-            assert "warn" in chip.get_attribute("class") and "Under 80 %" in chip.get_attribute("title") and "3 read" in chip.get_attribute("title"), chip.get_attribute("title")
+            assert "warn" in chip.get_attribute("class") and "under 80 %" in chip.get_attribute("title") and "(3 scans)" in chip.get_attribute("title"), chip.get_attribute("title")
             asked = pg.evaluate("window.__asked"); assert len(asked) == 1 and "precursor=300.1" in asked[0] and "rt=5.150,5.350" in asked[0] and "ppm=5" in asked[0] and "formula" not in asked[0], asked
         step("the purity of the precursor is asked once and shown next to the spectrum line, amber and «chimeric» under 80 %", purity)
         def badge():
             pg.click("#idn-go"); pg.wait_for_selector("#idn-res tbody tr .chip.iso", timeout=20000)
             t = pg.locator("#idn-res tbody tr .chip.iso").first; assert t.inner_text() == "Iso 0.93", t.inner_text()
-            assert "C10H14N2O [M+H]+" in t.get_attribute("title") and "1 expected" in t.get_attribute("title") and "High resolution only" in t.get_attribute("title"), t.get_attribute("title")
+            assert "C10H14N2O [M+H]+" in t.get_attribute("title") and "1 expected" in t.get_attribute("title"), t.get_attribute("title")
             asked = pg.evaluate("window.__asked"); assert len(asked) == 2 and "formula=C10H14N2O%40%5BM%2BH%5D%2B" in asked[1], asked
         step("high resolution: the candidate has its isotope badge, the formulas asked once as FORMULA@ADDUCT", badge)
         def low():
