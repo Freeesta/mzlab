@@ -10,6 +10,7 @@ use crate::io::Source;
 use crate::libset::LibSet;
 use crate::matchres::{match_query, MatchParams};
 use crate::search::{Query, Tol};
+use mzlab_picchi::sortc::SortC;
 use serde_json::Value;
 
 fn bad(field: &'static str) -> Error {
@@ -100,7 +101,7 @@ pub fn library_files(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::Path
                         .is_some_and(|x| x.eq_ignore_ascii_case("mzlib"))
                 })
                 .collect();
-            inner.sort();
+            inner.sortc_by(|a, b| a.cmp(b));
             out.extend(inner);
         } else {
             out.push(p.clone());
