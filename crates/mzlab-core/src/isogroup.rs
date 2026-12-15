@@ -188,7 +188,9 @@ fn parent_of(
             slot += 1;
             #[allow(clippy::needless_range_loop)]
             for i in a..b.min(j) {
-                if (f.rt[i] - f.rt[j]).abs() as f64 > p.rt_tol
+                // a parent is strictly lighter: a wide window (Da tolerance) can reach a peak of the same m/z, which is no isotopologue of it
+                if f.mz[i] >= f.mz[j]
+                    || (f.rt[i] - f.rt[j]).abs() as f64 > p.rt_tol
                     || (charge[i] != 0 && charge[i] as i32 != z)
                 {
                     continue;

@@ -112,10 +112,11 @@ try:
               try {
                 return [render([tic,tr]), render([tic,ms,ms2,{...ms,id:'ms:ms1#-',group:'ms|1|-',polarity:-1}], {hasScan:true}),
                         render([], {hasPda:true}), render([], {an:[['an:CC_Temp',{id:'CC_Temp',unit:'°C'}]]}),
-                        render([], {an:[['press',{id:'Pump A',unit:'bar'}]]}), render([])];
+                        render([], {an:[['press',{id:'Pump A',unit:'bar'}]]}), render([]),
+                        render([tic,{...ms,n_points:3}], {hasScan:true})];
               } finally { data.channels = saved; }
             }""")
-            mrm, mixed, uv, temp, pressure, empty = cases
+            mrm, mixed, uv, temp, pressure, empty, ms1only = cases
             assert mrm["heads"] == ["Channel", "Points"] and mrm["rows"][0][2] == "", mrm
             assert mrm["rows"][1][1:] == ["123>55", "0", "0 points"], mrm
             assert mixed["heads"] == ["Channel", "Acquisition mode", "Scans"], mixed
@@ -124,6 +125,24 @@ try:
             assert temp["groups"] == ["Instrument"] and temp["rows"][0][3] == "CC_Temp · °C", temp
             assert pressure["groups"] == ["Instrument"] and pressure["rows"][0][3] == "Pump A · bar", pressure
             assert not any(empty.values()), empty
+            # MS¹ only: the aggregate row and the MS¹ row stay apart (nothing proves them equal here), each with its own count; no mode, so no empty «Acquisition mode» column
+            assert ms1only["heads"] == ["Channel", "Scans"] and ms1only["groups"] == ["Mass spectrometry"], ms1only
+            assert [r[1] for r in ms1only["rows"]] == ["TIC · all levels", "TIC · MS¹ (+)"] and ms1only["rows"][1][2] == "3", ms1only
+        def saved_choice():
+            # a saved channel that the files shown do not have: the button never shows its engine id, and the saved list is kept
+            v = pg.evaluate("""() => {
+              const p = E.panels.find(q=>q.type==='chrom'&&q.tab==='full'), data = CANALI.cached(E.files[0].k), keep = p.channels, kind = p.kind;
+              try {
+                p.channels = ['ms|9|zz']; p.kind = 'tic';
+                const view = document.createElement('div'); view.innerHTML = CANALI.html(p, {hasScan:true, hasPda:false, an:[], reg:false});
+                const one = view.querySelector('.can-bt').textContent;
+                p.channels = ['ms|9|zz', 'tic']; view.innerHTML = CANALI.html(p, {hasScan:true, hasPda:false, an:[], reg:false});
+                return [one, view.querySelector('.can-bt').textContent, JSON.stringify(p.channels)];
+              } finally { p.channels = keep; p.kind = kind; }
+            }""")
+            assert v[0] == "Channel not in these files" and v[1] == "Channel not in these files + 1" and v[2] == '["ms|9|zz","tic"]', v
+            assert "ms|9" not in v[0] + v[1], v
+        step("a saved channel the files do not have", saved_choice)
         step("zero and missing counts, precursor chains, polarity, UV and instrument-only files", sparse_channels)
         def fit_picker():
             pg.set_viewport_size({"width": 820, "height": 1180})

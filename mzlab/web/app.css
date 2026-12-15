@@ -691,6 +691,9 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @media (prefers-reduced-motion:no-preference){:root:not([data-a11y-reduce]) .empty-leaf:not(.rest) .leaf{animation:leaf-fall 9s ease-in-out 1 forwards}}
 @media (prefers-reduced-motion:no-preference){:root:not([data-a11y-reduce]) #fl-hint:not(.rest):not([data-leaf-live]) .leaf{opacity:0;animation:none}:root:not([data-a11y-reduce]) #fl-hint[data-leaf-live] .leaf{animation:none}}
 [hidden] .empty-leaf .leaf,.empty-leaf[hidden] .leaf{animation-play-state:paused}
+/* still page: the leaf of index.html rests with its shadow (leaf-wind.js draws the same shadow once it takes over), so the first drawing does not change */
+@media (prefers-reduced-motion:reduce){#fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}}
+:root[data-a11y-reduce] #fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}
 @keyframes leaf-fall{0%{opacity:0;transform:translate(-30px,-72px) rotate(18deg)}12%{opacity:1}28%{transform:translate(30px,-50px) rotate(-20deg)}52%{transform:translate(-26px,-28px) rotate(16deg)}74%{opacity:1;transform:translate(20px,-10px) rotate(-11deg)}100%{opacity:1;transform:translate(0,0) rotate(0deg)}}
 
 /* × of a file row: shown on hover and focus, always on touch; the row keeps its height */
@@ -772,20 +775,18 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 5px,transparent 5.5px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
-/* first paint, before toolbar-groups.js adds .adaptive: same one-row geometry, so the bar does not shrink from several rows to one when the script folds the Add buttons into the + menu */
-#tools:has(>#g-add:not(.adaptive):not([hidden])){flex-wrap:nowrap;column-gap:4px}
-#tools>#g-add:not(.adaptive){flex:1 1 36rem;min-width:46px;flex-wrap:nowrap;overflow:hidden;visibility:hidden;animation:add-show 0s 3s forwards}   /* hidden, not removed: the script then adds the icons and may fold the buttons, and a hidden node cannot shift; the animation shows them if the script never runs */
-@keyframes add-show{to{visibility:visible}}
-@container tools (width < 800px){
- #tools>#g-add:not(.adaptive){flex-basis:0}
- #tools>#g-add:not(.adaptive):not([hidden])~.sp{flex:none;width:0}
-}
 #tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
 #tools>#g-add.adaptive button{display:inline-block;text-align:center;flex:none;padding-inline:5px;min-width:var(--target);white-space:nowrap}
 #tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
-#tools>#g-add .pl{display:inline-block;position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
+#tools>#g-add .pl{position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
 #tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
+/* first paint, before toolbar-groups.js measures the labels: fold them into the + menu where they do not fit (the width the script folds at, English labels) */
+#tools>#g-add.adaptive:not(.set):where(:not(.deck)) #np-add-panel{display:none}
+@container tools (width < 912px){
+ #tools>#g-add.adaptive:not(.set) button:not(#np-add-panel){display:none}
+ #tools>#g-add.adaptive:not(.set) #np-add-panel{display:inline-block}
+}
 @media(pointer:coarse){#tools>#g-add.adaptive{--target:44px}html:not(.phone) header #stbar{min-width:172px}}
 @container tools (width < 800px){
  #tools>#g-add.adaptive{flex-basis:0}
