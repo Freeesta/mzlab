@@ -29,6 +29,24 @@
     ],
     "seen": 1797369917
   },
+  "LOAD-METHOD-GENERIC": {
+    "branch": "claude/load-method-generic",
+    "created": 1797370520,
+    "expires": 1797392120,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methodcheck.rs",
+      "docs/agenti/method.md",
+      "mzlab/web/eventi.js",
+      "mzlab/web/lang/contesto/method.json",
+      "mzlab/web/lang/en/method.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_dam_incoerente.py",
+      "tools/controlla_menu.py"
+    ],
+    "seen": 1797370520
+  },
   "MCP-NAMES-HARDEN": {
     "branch": "claude/project-thread-4egud2",
     "checkout": "7baf9b7b234e4a5c99c8210e87f79c0b",
