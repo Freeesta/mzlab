@@ -33,7 +33,9 @@ pub fn text_for(version: &str) -> String {
 /// The `<metadata>` block every SVG of the engine carries (creator, DOI, source), plain text, the same bytes in the site, the app and the CLI. No date, commit or
 /// version: the DOI is the concept DOI of every release, so a figure and its saved copies stay byte-stable across releases (the page adds its own fields to the images it writes).
 pub fn svg_metadata() -> String {
-    let doi = DOI.map(|d| format!("<mzlab:doi>{d}</mzlab:doi>")).unwrap_or_default();
+    let doi = DOI
+        .map(|d| format!("<mzlab:doi>{d}</mzlab:doi>"))
+        .unwrap_or_default();
     format!(
         "<metadata xmlns:mzlab=\"{URL}\"><mzlab:software>mzLab</mzlab:software>{doi}<mzlab:source-code>{URL}</mzlab:source-code></metadata>"
     )

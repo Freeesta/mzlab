@@ -26,7 +26,10 @@ fn a_known_pattern_is_drawn_with_its_ratios_sigma_and_verdicts() {
     // 100 / 7 / 1 ions per scan over 21 scans: R1 = 0.07, R2 = 0.01; glucose [M+H]+ expects about 0.069 and 0.013
     let svg = figure(mzidx(100, 7, 1, false), &format!("{Q}&formula=C6H12O6"));
     assert!(svg.starts_with("<svg ") && svg.ends_with("</svg>\n"));
-    assert!(svg.contains(&crate::cite::svg_metadata()), "citation metadata");
+    assert!(
+        svg.contains(&crate::cite::svg_metadata()),
+        "citation metadata"
+    );
     assert!(svg.contains("Isotope pattern at m/z 181.07, 2 to 2.4 min"));
     assert!(svg.contains("C6H12O6 [M+H]+, expected ion m/z"));
     assert!(
