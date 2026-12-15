@@ -26,7 +26,11 @@ State of the spectral matching engine (`crates/mzlab-lib`) and where it is used.
   - The chosen one is drawn with `LIB.mirror` plus a precursor diamond, under a line library · instrument · CE · cosine with PubChem/CompTox links by InChIKey.
   - The search goes through `LIB.call("match", {ids})`: the worker opens a `MatchSet` (`mzlab-lib-wasm`, one `LibSet` over the libraries that are on), sends it the request and gets the `libmatch/1` text back. JS only draws.
   - Each compound is a group (the best spectrum first). `libmatch/1` carries `entropy` and `cosine`, the library peaks and the cleaned query for the mirror plot, and the full InChIKey for the PubChem and CompTox links.
-  - The one function is `mzlab_lib::libmatch_req::match_text`. Request JSON: `prec`, `pol`, `mz`, `it`, `tol`, `tol_unit`, `frag_da`, `frag_ppm`, `top`, `analogs`, `mask`, `names`.
+  - The one function is `mzlab_lib::libmatch_req::match_text`. Request JSON: `prec`, `pol`, `mz`, `it`, `tol`, `tol_unit`, `frag_da`, `frag_ppm`, `top`, `analogs`, `mask`, `names`, `rt`, `chrom`.
+  - **Retention hint** (`matchres/rthint.rs`, LIB-RT-HINT): a library may state the chromatography of its retention times (`LibInfo.chrom`, `Builder::set_chrom`, wasm `Importer.setChrom`).
+  - With `rt` (minutes) and `chrom` in the request, a library that states the same chromatography (trimmed, case folded) is `comparable` and its spectra carry `drt` = query minus library retention time.
+  - Otherwise `rt_hint` says why there is none (`different`, `library_unstated`, `query_unstated`) and `drt` is null. It never filters, scores or reorders.
+  - Predicted logP is not used: the libraries hold no structure-derived value for it. CLI: `spectrum match --set chrom=NAME`; the scan time goes in by itself.
   - The site's `.wasm`, the app's `libmatch` rpc op and `mzlab-cli spectrum match FILE --rt MIN --lib PATH...` call it, so the three give the same bytes. Parity: `crates/mzlab-desktop/tests/parity_libmatch.rs`, wasm leg `tests/test_libmatch_wasm.py`.
   - The CLI names a library by its file stem and opens `.mzlib` files only. Grouping is the engine's: the same first InChIKey block, or the same normalised name (case, punctuation and an appended adduct such as «[M+H]+» are ignored; «unknown» names only join by key). It follows `livelli.js` `same`.
   - MS³+ libraries (MSnLib, `msn-lib/1`) go through `spectra.match` `tree`. LR (Principle 1): `confidence` is empty and no badge suggests an identity; HR uses the instrument profile tolerances (precursor ppm, peaks 10 ppm, minimum 0.005 Da).

@@ -88,6 +88,8 @@ pub struct SpectrumMatch {
     pub library_prec: f64,
     pub library_mz: Vec<f64>,
     pub library_it: Vec<f64>,
+    /// Retention time of the query minus that of the library spectrum (minutes); only when the library states the chromatography of the query (`rthint`).
+    pub drt: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -112,6 +114,10 @@ pub struct LibRef {
     pub source: String,
     pub version: String,
     pub sha256: String,
+    /// The chromatography the library states for its retention times, and what that means for this query: `comparable`, `different`, `library_unstated` or
+    /// `query_unstated` (no retention time or no chromatography given with the query).
+    pub chrom: String,
+    pub rt_hint: &'static str,
 }
 
 #[derive(Debug, Clone)]
@@ -127,6 +133,9 @@ pub struct MatchParams {
     pub analog_max_delta: f64,
     pub min_matched: usize,
     pub lib_names: Vec<String>,
+    /// Retention time (minutes) and chromatography of the query: they only give a retention hint, never a filter.
+    pub rt: Option<f64>,
+    pub chrom: String,
 }
 
 impl MatchParams {
@@ -141,6 +150,8 @@ impl MatchParams {
             analog_max_delta: 200.0,
             min_matched: 4,
             lib_names: Vec::new(),
+            rt: None,
+            chrom: String::new(),
         }
     }
 }
@@ -237,6 +248,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         library_prec: 0.0,
         library_mz: Vec::new(),
         library_it: Vec::new(),
+        drt: None,
     }
 }
 
@@ -328,6 +340,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         pol,
         top: per,
     };
+    let hints: Vec<&'static str> = lib_refs(set, p).iter().map(|l| l.rt_hint).collect();
     let mut found: Vec<(Badge, SpectrumMatch, Meta)> = Vec::new();
     let mut add = |set: &LibSet<S>,
                    lib: u16,
@@ -349,7 +362,8 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         } else {
             Badge::Exact
         };
-        let base = spectrum_of(lib, index, libs, &meta);
+        let mut base = spectrum_of(lib, index, libs, &meta);
+        base.drt = rthint::delta(set, p, &hints, lib, index);
         found.push((badge, f(base), meta));
         Ok(())
     };
@@ -405,6 +419,8 @@ fn lib_refs<S: Source>(set: &LibSet<S>, p: &MatchParams) -> Vec<LibRef> {
                 source: info.map(|i| i.source.clone()).unwrap_or_default(),
                 version: info.map(|i| i.version.clone()).unwrap_or_default(),
                 sha256: info.map(|i| i.sha256.clone()).unwrap_or_default(),
+                chrom: info.map(|i| i.chrom.clone()).unwrap_or_default(),
+                rt_hint: rthint::status(p.rt, &p.chrom, info.map_or("", |i| i.chrom.as_str())),
             }
         })
         .collect()
@@ -480,3 +496,4 @@ fn group_by_compound<S: Source>(
 }
 
 mod json;
+mod rthint;

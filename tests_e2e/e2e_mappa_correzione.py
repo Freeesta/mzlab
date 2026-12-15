@@ -23,7 +23,12 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "typeof E !== 'undefined'")
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg); wait_for_js(pg, M + "._a")
+        if pg.is_visible("#np-add-panel"):
+            pg.click("#np-add-panel")
+            pg.click("#stmenu [data-cmd=map]")
+        else:
+            pg.click("#np-map")
+        ready(pg); wait_for_js(pg, M + "._a")
         pg.evaluate(M + ".el.scrollIntoView({block:'start'})"); frames(pg, 3)
         items = lambda t: pg.evaluate("(t)=>{const p=E.panels.find(q=>q.type===t); return [...p.el.querySelectorAll('.corrm .corri')].map(b=>[b.dataset.c, b.getAttribute('aria-label')||b.querySelector('b').textContent, (b.querySelector('.sm')||b).title||b.querySelector('.sm').textContent])}", t)
         def legacy():

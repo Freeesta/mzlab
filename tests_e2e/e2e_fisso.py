@@ -16,7 +16,13 @@ try:
         pg.set_input_files("#pick", [mz("B_FullMass-t0"), mz("B_FullMass-t15"), mz("B_MS2-t15")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 3")
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("setTab('full',true)"); ready(pg)
-        for sel in ["#np-chrom", "#np-spec", "#np-chrom"]: pg.click(sel); ready(pg)
+        for cmd in ("chrom", "spec", "chrom"):
+            if pg.is_visible("#np-add-panel"):
+                pg.click("#np-add-panel")
+                pg.click(f"#stmenu [data-cmd={cmd}]")
+            else:
+                pg.click("#np-" + cmd)
+            ready(pg)
         top = lambda: pg.evaluate("document.querySelector('header').getBoundingClientRect().top")
         def sticky():
             assert pg.evaluate("document.documentElement.scrollHeight") > 1100, pg.evaluate("document.documentElement.scrollHeight")
