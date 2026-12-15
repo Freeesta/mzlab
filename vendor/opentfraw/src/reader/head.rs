@@ -87,6 +87,8 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         let mut unread: Option<(u64, Error)> = None;
         // a run header cut off by the end of the file is kept apart: an earlier controller's other error must not hide it
         let mut cut: Option<(u64, Error)> = None;
+        // whether the first unreadable header of any kind was a cut one: the error of a file with no readable header is the first, as before
+        let mut cut_first = false;
         for &addr in addrs {
             if addr == 0 {
                 continue;
@@ -97,11 +99,9 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             let rh = match read {
                 Ok(rh) => rh,
                 Err(e) => {
-                    let slot = if matches!(e, Error::Truncated { .. }) {
-                        &mut cut
-                    } else {
-                        &mut unread
-                    };
+                    let is_cut = matches!(e, Error::Truncated { .. });
+                    cut_first |= is_cut && cut.is_none() && unread.is_none();
+                    let slot = if is_cut { &mut cut } else { &mut unread };
                     slot.get_or_insert((addr, e));
                     continue;
                 }
@@ -127,7 +127,11 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
                 return Err(e);
             }
         }
-        let unread = unread.or(cut);
+        let unread = if cut_first {
+            cut.or(unread)
+        } else {
+            unread.or(cut)
+        };
         match (chosen, analog_candidate, unread) {
             (Some((rh, pos)), _, Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
