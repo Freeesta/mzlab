@@ -120,3 +120,40 @@ fn only_the_thermo_raw_and_four_threads_or_more_take_the_threads() {
         [0, 0, 0, 2, 6]
     );
 }
+
+#[test]
+fn a_cap_too_small_for_the_decoders_falls_back_to_the_serial_build_with_the_same_bytes() {
+    // the admission of the apps (`fit_readers`) shrinks the decoder count with the memory left; whatever it gives, the index is the serial one
+    let l = Finto::vario(300, 30, 23);
+    let build = |decoders: usize, cap: usize| {
+        let mut main = l.clone();
+        let open = || Ok(Box::new(l.clone()) as Box<dyn Reader>);
+        let mut par = Some(Par {
+            open: &open,
+            decoders,
+        });
+        let _slot = mzidx_par::fit_readers(&mut par, &mut main, 0, 0, cap, None).unwrap();
+        let fitted = par.as_ref().map_or(0, |p| p.decoders);
+        let mut out = std::io::Cursor::new(Vec::new());
+        mzlab_core::upload::index_reader_with(
+            &mut main,
+            0,
+            &mut || Ok(vec![]),
+            "cap.mzML",
+            &mut out,
+            mzlab_core::mzidx::DEFAULT_BUDGET,
+            None,
+            par.as_ref(),
+            &mut |_| {},
+        )
+        .unwrap();
+        (fitted, out.into_inner())
+    };
+    let (_, serial) = build(0, usize::MAX);
+    let (roomy, bytes) = build(6, usize::MAX);
+    assert_eq!(roomy, 6);
+    assert!(bytes == serial);
+    let (none, bytes) = build(6, 1 << 20);
+    assert_eq!(none, 0, "a cap below one reader's cost leaves no decoder");
+    assert!(bytes == serial);
+}
