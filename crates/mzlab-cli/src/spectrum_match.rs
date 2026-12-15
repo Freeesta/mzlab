@@ -2,7 +2,6 @@
 //! only selects the scan and the libraries; the search is `mzlab_lib::libmatch_req`, the function the site `.wasm` and the app's `libmatch` op call.
 #![cfg_attr(target_family = "wasm", allow(dead_code, unused_imports))] // `run` is a stub there: the libraries are read from files
 
-
 use std::path::PathBuf;
 
 use mzlab_core::error::{Error, Result};
