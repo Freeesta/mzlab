@@ -205,6 +205,7 @@
   },
   "REVIEW-4732-CLI": {
     "branch": "claude/review-findings-cli-docs",
+    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
     "created": 1797331255,
     "expires": 1797360055,
     "lease": 28800,
