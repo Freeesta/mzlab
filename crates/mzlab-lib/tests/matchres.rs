@@ -396,3 +396,50 @@ fn the_result_records_source_version_and_sha256_of_each_library() {
         (Some(""), Some(""))
     );
 }
+
+/// The retention hint is the difference of the retention times, and only for a library that states the chromatography of the query; it never changes the list.
+#[test]
+fn the_retention_hint_needs_the_same_chromatography_and_never_filters() {
+    use mzlab_lib::build::Builder;
+    let mk = |chrom: &str, rt: Option<f64>| {
+        let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+        b.set_chrom(chrom);
+        let mut s = sp("Alpha", KA, 200.1, &MZ_A, &IT_A);
+        s.rt = rt;
+        b.add(&s).unwrap();
+        let mut bytes = Vec::new();
+        b.finish(&mut bytes).unwrap();
+        Library::open(bytes, CACHE_BYTES).unwrap()
+    };
+    let set = LibSet::new(vec![
+        mk("C18 water-MeOH 18 min", Some(5.0)),
+        mk("HILIC", Some(5.0)),
+        mk("", Some(5.0)),
+        mk("c18 water-meoh 18 min", None),
+    ])
+    .unwrap();
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let mut p = params(0b1111);
+    let none = match_query(&set, &q, &p).unwrap();
+    assert!(none.libraries.iter().all(|l| l.rt_hint == "query_unstated"));
+    p.rt = Some(5.4);
+    p.chrom = "C18 water-MeOH 18 min".into();
+    let r = match_query(&set, &q, &p).unwrap();
+    let hints: Vec<&str> = r.libraries.iter().map(|l| l.rt_hint).collect();
+    assert_eq!(
+        hints,
+        ["comparable", "different", "library_unstated", "comparable"]
+    );
+    let mut d: Vec<(u16, Option<f64>)> = r
+        .compounds
+        .iter()
+        .flat_map(|c| c.spectra.iter().map(|s| (s.lib, s.drt)))
+        .collect();
+    d.sort_by_key(|x| x.0);
+    assert!((d[0].1.unwrap() - 0.4).abs() < 1e-5, "{d:?}");
+    assert_eq!((d[1].1, d[2].1, d[3].1), (None, None, None), "{d:?}");
+    let n = |r: &mzlab_lib::matchres::MatchResult| {
+        r.compounds.iter().map(|c| c.spectra.len()).sum::<usize>()
+    };
+    assert_eq!(n(&none), n(&r), "the hint removes nothing");
+}

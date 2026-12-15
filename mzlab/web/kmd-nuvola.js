@@ -9,15 +9,18 @@ const KMDCLOUD = (() => {
   const CLOUD = 2000;
   const isCloud = res => res.rows.length > CLOUD;
   const geoms = new WeakMap();
-  function geom(res) {
+  const pinKey = pin => (pin && Number.isFinite(pin.km) && Number.isFinite(pin.kmd) ? `${pin.km},${pin.kmd}` : "");
+  function geom(/** @type {any} */ res, /** @type {any} */ pin = null) {
+    const pk = pinKey(pin);
     let g = geoms.get(res);
-    if (g) return g;
+    if (g && g.pinKey === pk) return g;
     const xs = res.rows.map(r => r.km), ys = res.rows.map(r => r.kmd);
     let x0 = minOf(xs), x1 = maxOf(xs), y0 = minOf(ys), y1 = maxOf(ys);
+    if (pk && pin) { x0 = Math.min(x0, pin.km); x1 = Math.max(x1, pin.km); y0 = Math.min(y0, pin.kmd); y1 = Math.max(y1, pin.kmd); }
     const px = (x1 - x0 || 1) * 0.06, py = (y1 - y0 || 0.01) * 0.12;
     x0 -= px; x1 += px; y0 -= py; y1 += py;
     const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
-    g = { x0, x1, y0, y1, px: Float64Array.from(xs, X), py: Float64Array.from(ys, Y), paths: null };
+    g = { pinKey: pk, x0, x1, y0, y1, px: Float64Array.from(xs, X), py: Float64Array.from(ys, Y), X, Y, paths: null };
     geoms.set(res, g);
     return g;
   }
@@ -30,8 +33,8 @@ const KMDCLOUD = (() => {
     return `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
   }
   // { series (null = no series), d } per series; points on the same tenth of a unit draw the same pixels and are written once
-  function paths(res) {
-    const g = geom(res);
+  function paths(res, /** @type {any} */ pin = null) {
+    const g = geom(res, pin);
     if (g.paths) return g.paths;
     const by = new Map();
     res.rows.forEach((r, k) => {
@@ -44,44 +47,46 @@ const KMDCLOUD = (() => {
     return g.paths;
   }
   // the ion nearest to a point of the plot (viewBox units) within the 12-unit target, or null
-  function nearest(res, vx, vy) {
-    const g = geom(res);
+  function nearest(res, vx, vy, /** @type {any} */ pin = null) {
+    const g = geom(res, pin);
     let best = -1, bd = 144;
     for (let k = 0; k < g.px.length; k++) { const dx = g.px[k] - vx, dy = g.py[k] - vy, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } }
     return best < 0 ? null : { row: res.rows[best], x: g.px[best], y: g.py[best] };
   }
   // the ion under the pointer: client coordinates to viewBox units, then the nearest point
-  function hit(res, e) {
+  function hit(res, e, /** @type {any} */ pin = null) {
     const svg = e.target && e.target.closest && e.target.closest("#kmd-plot[data-cloud]"), m = svg && svg.getScreenCTM();
     if (!m || !res) return null;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    return nearest(res, pt.x, pt.y);
+    return nearest(res, pt.x, pt.y, pin);
   }
-  return { W, H, L, R, T, B, SHAPES, CLOUD, isCloud, geom, paths, nearest, hit, at: (res, k) => [geom(res).px[k], geom(res).py[k]] };
+  return { W, H, L, R, T, B, SHAPES, CLOUD, isCloud, pinKey, geom, paths, nearest, hit, at: (res, k, /** @type {any} */ pin = null) => [geom(res, pin).px[k], geom(res, pin).py[k]] };
 })();
 // the painting of #kmd-res and the pointer of the dense plot, on top of the geometry above
 const KMDCLOUD_PAINT = (() => {
   // the result in #kmd-res: summary, plot, the rest (tables). A new selection on a dense plot of the same result keeps the plot in place, only the dimming
   // and the selected ion change: taking it out of the page, or parsing its paths again, costs more than the whole rest of the panel. The summary, a live
   // region that depends only on the result, is then left alone (not announced again)
-  function paint(el, res, selSer, selRow, sum, rest) {
+  function paint(el, res, selSer, selRow, sum, rest, /** @type {any} */ pin = null) {
+    const pk = KMDCLOUD.pinKey(pin);
     const svg = /** @type {any} */ (el.querySelector("#kmd-plot[data-cloud]")), restEl = el.querySelector(".kmd-rest");
-    if (svg && svg._kmdRes === res && restEl) {
+    if (svg && svg._kmdRes === res && svg._kmdPinKey === pk && restEl) {
       svg.querySelectorAll("path.kmd-cloud").forEach(p => { const n = +(p.getAttribute("data-s") || 0) || null; p.setAttribute("opacity", selSer != null && n !== selSer ? "0.3" : "1"); });
       svg.querySelectorAll("g[data-i]").forEach(g => g.remove());
-      const g = KMDCLOUD.geom(res), k = selRow == null ? -1 : res.rows.findIndex(r => r.i === selRow);
+      const g = KMDCLOUD.geom(res, pin), k = selRow == null ? -1 : res.rows.findIndex(r => r.i === selRow);
       if (k >= 0) svg.insertAdjacentHTML("beforeend", KMDVIEW.pointG(res.rows[k], g.px[k], g.py[k], true, selSer != null && res.rows[k].series !== selSer));
+      const pEl = svg.querySelector("#kmd-pin"); if (pEl) svg.appendChild(pEl);
       restEl.innerHTML = rest;
       return;
     }
-    el.innerHTML = h`${raw(sum)}${raw(KMDVIEW.plotSvg(res, selSer, selRow))}<div class="kmd-rest">${raw(rest)}</div>`;
-    const nsvg = /** @type {any} */ (el.querySelector("#kmd-plot[data-cloud]")); if (nsvg) nsvg._kmdRes = res;
+    el.innerHTML = h`${raw(sum)}${raw(KMDVIEW.plotSvg(res, selSer, selRow, pin))}<div class="kmd-rest">${raw(rest)}</div>`;
+    const nsvg = /** @type {any} */ (el.querySelector("#kmd-plot[data-cloud]")); if (nsvg) { nsvg._kmdRes = res; nsvg._kmdPinKey = pk; }
   }
   // a pointer click takes the nearest ion, also inside the target of the selected one (Enter on that one, detail 0, keeps it); the hover target (#kmd-hov, a transparent circle with its tooltip) follows the nearest ion, at most once a frame
-  function bind(box, getRes, pick) {
+  function bind(box, getRes, pick, /** @type {(() => any) | null} */ getPin = null) {
     if (box._kmdCloud) return;
     box._kmdCloud = true;
-    box.addEventListener("click", e => { const near = e.detail > 0 && KMDCLOUD.hit(getRes(), e); if (near) { e.stopPropagation(); pick(near.row.i); } }, true);
+    box.addEventListener("click", e => { const near = e.detail > 0 && KMDCLOUD.hit(getRes(), e, getPin ? getPin() : null); if (near) { e.stopPropagation(); pick(near.row.i); } }, true);
     let ev = null, queued = false;
     box.onmousemove = e => {
       const res = getRes();
@@ -90,7 +95,7 @@ const KMDCLOUD_PAINT = (() => {
       FRAME.next(() => {
         queued = false;
         const hov = box.querySelector("#kmd-hov"), res = getRes(); if (!hov || !res) return;
-        const near = KMDCLOUD.hit(res, ev);
+        const near = KMDCLOUD.hit(res, ev, getPin ? getPin() : null);
         if (!near) { hov.setAttribute("visibility", "hidden"); return; }
         hov.setAttribute("transform", `translate(${near.x.toFixed(1)} ${near.y.toFixed(1)})`); hov.setAttribute("visibility", "visible");
         const tip = KMDVIEW.tipOf(near.row), tt = hov.querySelector("title"); if (tt && tt.textContent !== tip) tt.textContent = tip;
