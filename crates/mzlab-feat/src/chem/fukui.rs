@@ -121,116 +121,115 @@ pub(super) fn condensed(states: [State<'_>; 3]) -> Result<Vec<[f64; 3]>, Error> 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+const H: Atom = Atom {
+    id: 8,
+    atomic_number: 1,
+    xyz_angstrom: [0.0, 0.0, 0.0],
+};
+#[cfg(test)]
+const F: Atom = Atom {
+    id: 3,
+    atomic_number: 9,
+    xyz_angstrom: [0.0, 0.0, 0.92],
+};
 
-    const H: Atom = Atom {
-        id: 8,
-        atomic_number: 1,
-        xyz_angstrom: [0.0, 0.0, 0.0],
+#[cfg(test)]
+fn example() -> [State<'static>; 3] {
+    let neutral = State {
+        atoms: &[H, F],
+        method: "synthetic",
+        environment: "gas",
+        charge: 0,
+        unpaired: 0,
+        converged: true,
+        hartree: -1.0,
+        charges: &[0.25, -0.25],
     };
-    const F: Atom = Atom {
-        id: 3,
-        atomic_number: 9,
-        xyz_angstrom: [0.0, 0.0, 0.92],
+    let cation = State {
+        charge: 1,
+        unpaired: 1,
+        charges: &[0.5, 0.5],
+        ..neutral
     };
+    let anion = State {
+        charge: -1,
+        charges: &[0.5, -1.5],
+        ..cation
+    };
+    [neutral, cation, anion]
+}
 
-    fn example() -> [State<'static>; 3] {
-        let neutral = State {
-            atoms: &[H, F],
-            method: "synthetic",
-            environment: "gas",
-            charge: 0,
-            unpaired: 0,
-            converged: true,
-            hartree: -1.0,
-            charges: &[0.25, -0.25],
-        };
-        let cation = State {
-            charge: 1,
-            unpaired: 1,
-            charges: &[0.5, 0.5],
-            ..neutral
-        };
-        let anion = State {
-            charge: -1,
-            charges: &[0.5, -1.5],
-            ..cation
-        };
-        [neutral, cation, anion]
+#[test]
+fn keeps_hydrogen_and_negative_values_without_rescaling() {
+    let rows = condensed(example()).unwrap();
+    assert_eq!(rows, [[-0.25, 0.25, 0.0], [1.25, 0.75, 1.0]]);
+    for (h, f) in rows[0].iter().zip(rows[1]) {
+        assert_eq!(h + f, 1.0);
     }
+}
 
-    #[test]
-    fn keeps_hydrogen_and_negative_values_without_rescaling() {
-        let rows = condensed(example()).unwrap();
-        assert_eq!(rows, [[-0.25, 0.25, 0.0], [1.25, 0.75, 1.0]]);
-        for (h, f) in rows[0].iter().zip(rows[1]) {
-            assert_eq!(h + f, 1.0);
-        }
+#[test]
+fn permuting_all_states_permutes_rows() {
+    let mut states = example();
+    let mut expected = condensed(states).unwrap();
+    for state in &mut states {
+        state.atoms = &[F, H];
     }
+    states[0].charges = &[-0.25, 0.25];
+    states[2].charges = &[-1.5, 0.5];
+    expected.reverse();
+    assert_eq!(condensed(states).unwrap(), expected);
+}
 
-    #[test]
-    fn permuting_all_states_permutes_rows() {
-        let mut states = example();
-        let mut expected = condensed(states).unwrap();
-        for state in &mut states {
-            state.atoms = &[F, H];
-        }
-        states[0].charges = &[-0.25, 0.25];
-        states[2].charges = &[-1.5, 0.5];
-        expected.reverse();
-        assert_eq!(condensed(states).unwrap(), expected);
-    }
+#[cfg(test)]
+fn reject(change: impl FnOnce(&mut [State<'static>; 3]), error: Error) {
+    let mut states = example();
+    change(&mut states);
+    assert_eq!(condensed(states), Err(error));
+}
 
-    fn reject(change: impl FnOnce(&mut [State<'static>; 3]), error: Error) {
-        let mut states = example();
-        change(&mut states);
-        assert_eq!(condensed(states), Err(error));
-    }
+#[test]
+fn rejects_wrong_electronic_state_or_protocol() {
+    reject(|s| s.swap(1, 2), Error::ElectronicState(1));
+    reject(|s| s[0].charge = 1, Error::ElectronicState(0));
+    reject(|s| s[0].unpaired = 2, Error::ElectronicState(0));
+    reject(|s| s[2].unpaired = 0, Error::ElectronicState(-1));
+    reject(|s| s[0].atoms = &[H], Error::ElectronicState(0));
+    reject(|s| s[1].method = "other", Error::Protocol(1));
+    reject(|s| s[2].environment = "water", Error::Protocol(-1));
+    reject(|s| s[0].method = " ", Error::Protocol(0));
+    reject(|s| s[0].environment = "", Error::Protocol(0));
+}
 
-    #[test]
-    fn rejects_wrong_electronic_state_or_protocol() {
-        reject(|s| s.swap(1, 2), Error::ElectronicState(1));
-        reject(|s| s[0].charge = 1, Error::ElectronicState(0));
-        reject(|s| s[0].unpaired = 2, Error::ElectronicState(0));
-        reject(|s| s[2].unpaired = 0, Error::ElectronicState(-1));
-        reject(|s| s[0].atoms = &[H], Error::ElectronicState(0));
-        reject(|s| s[1].method = "other", Error::Protocol(1));
-        reject(|s| s[2].environment = "water", Error::Protocol(-1));
-        reject(|s| s[0].method = " ", Error::Protocol(0));
-        reject(|s| s[0].environment = "", Error::Protocol(0));
-    }
+#[test]
+fn rejects_invalid_or_mismatched_geometry() {
+    const MOVED: Atom = Atom {
+        xyz_angstrom: [0.0, 0.0, 0.1],
+        ..H
+    };
+    const INVALID: Atom = Atom {
+        xyz_angstrom: [0.0, f64::NAN, 0.0],
+        ..H
+    };
+    reject(|s| s[0].atoms = &[], Error::Geometry(0));
+    reject(|s| s[0].atoms = &[H, H], Error::Geometry(0));
+    reject(|s| s[0].atoms = &[INVALID, F], Error::Geometry(0));
+    reject(|s| s[1].atoms = &[MOVED, F], Error::Geometry(1));
+    reject(|s| s[2].atoms = &[F, H], Error::Geometry(-1));
+    reject(|s| s[1].charges = &[1.0], Error::Geometry(1));
+}
 
-    #[test]
-    fn rejects_invalid_or_mismatched_geometry() {
-        const MOVED: Atom = Atom {
-            xyz_angstrom: [0.0, 0.0, 0.1],
-            ..H
-        };
-        const INVALID: Atom = Atom {
-            xyz_angstrom: [0.0, f64::NAN, 0.0],
-            ..H
-        };
-        reject(|s| s[0].atoms = &[], Error::Geometry(0));
-        reject(|s| s[0].atoms = &[H, H], Error::Geometry(0));
-        reject(|s| s[0].atoms = &[INVALID, F], Error::Geometry(0));
-        reject(|s| s[1].atoms = &[MOVED, F], Error::Geometry(1));
-        reject(|s| s[2].atoms = &[F, H], Error::Geometry(-1));
-        reject(|s| s[1].charges = &[1.0], Error::Geometry(1));
-    }
+#[test]
+fn rejects_failed_or_unbalanced_calculations() {
+    reject(|s| s[2].converged = false, Error::Unconverged(-1));
+    reject(|s| s[1].hartree = f64::INFINITY, Error::NonFinite(1));
+    reject(|s| s[0].charges = &[f64::NAN, 0.0], Error::NonFinite(0));
+    reject(|s| s[2].charges = &[0.5, -1.49], Error::ChargeSum(-1));
+}
 
-    #[test]
-    fn rejects_failed_or_unbalanced_calculations() {
-        reject(|s| s[2].converged = false, Error::Unconverged(-1));
-        reject(|s| s[1].hartree = f64::INFINITY, Error::NonFinite(1));
-        reject(|s| s[0].charges = &[f64::NAN, 0.0], Error::NonFinite(0));
-        reject(|s| s[2].charges = &[0.5, -1.49], Error::ChargeSum(-1));
-    }
-
-    #[test]
-    fn checks_index_totals_even_if_charge_totals_pass() {
-        let mut states = example();
-        states[0].charges = &[f64::MAX, -f64::MAX];
-        assert_eq!(condensed(states), Err(Error::IndexSum));
-    }
+#[test]
+fn checks_index_totals_even_if_charge_totals_pass() {
+    let mut states = example();
+    states[0].charges = &[f64::MAX, -f64::MAX];
+    assert_eq!(condensed(states), Err(Error::IndexSum));
 }
