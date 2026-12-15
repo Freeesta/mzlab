@@ -53,6 +53,21 @@
     ],
     "seen": 1797375842
   },
+  "LIB-EI-PACK-MASSBANK": {
+    "branch": "claude/lib-ei-pack-massbank",
+    "created": 1797376013,
+    "expires": 1797404813,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_ci_pages_lib.py",
+      "tests/test_librerie_pacchetti.py",
+      "tools/ci_pages_lib.py",
+      "tools/librerie_catalogo.json",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1797376013
+  },
   "LIB-HUB": {
     "branch": "codex/lib-hub",
     "checkout": "f778f58e3a9d4554a3dce89315382e2b",
