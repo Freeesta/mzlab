@@ -142,9 +142,31 @@ fn cache_error(what: &str, dir: &Path, e: impl std::fmt::Display) -> Error {
     Error::new("err.run.output").with("detail", format!("cache {}: {what}: {e}", dir.display()))
 }
 
-/// The SHA-256 of the dataset at `path`, always read from the file: an entry is only ever named by a hash that was taken now.
+thread_local! {
+    /// The hash a caller took a moment ago for `path` and has not let go of: `sha_of` of that call hands it back instead of reading the file again.
+    static TAKEN: std::cell::RefCell<Option<(PathBuf, String)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` with `sha` as the SHA-256 of `path` that `sha_of` hands back: the caller took it at the start of this very call, so an entry is still named by a hash taken now.
+pub(crate) fn with_taken<T>(path: &Path, sha: String, f: impl FnOnce() -> T) -> T {
+    TAKEN.with(|t| *t.borrow_mut() = Some((path.to_path_buf(), sha)));
+    let r = f();
+    TAKEN.with(|t| *t.borrow_mut() = None);
+    r
+}
+
+/// The SHA-256 of the dataset at `path`, always read from the file: an entry is only ever named by a hash that was taken now (the SHA-1 comes with it in the same read).
 pub(crate) fn sha_of(path: &Path) -> Result<String> {
-    crate::flow_set::digest_for(path, false).map(|(_, sha)| sha)
+    let taken = TAKEN.with(|t| {
+        t.borrow()
+            .as_ref()
+            .filter(|(p, _)| p == path)
+            .map(|(_, s)| s.clone())
+    });
+    match taken {
+        Some(sha) => Ok(sha),
+        None => crate::flow_set::digest_for(path, true).map(|(_, sha)| sha),
+    }
 }
 
 static TMP_N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
