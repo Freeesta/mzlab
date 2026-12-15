@@ -82,7 +82,10 @@ pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Pat
             |n| n.members.iter().map(|(_, p)| p.clone()).collect(),
         );
         for p in all {
-            if !p.starts_with(own) && seen.insert(p.clone()) {
+            if !p.starts_with(own)
+                && !crate::zip_pick::is_unpacked(&p, &std::env::temp_dir())
+                && seen.insert(p.clone())
+            {
                 out.push(p);
             }
         }
@@ -118,8 +121,7 @@ impl crate::engine::State {
         let (Ok(dir), Ok(own)) = (st.data_dir(), st.own_dir()) else {
             return;
         };
-        if let Ok(list) = st.list() {
-            let _ = Last::keep(&dir, paths_of(list, &own));
-        }
+        // from the entries as registered: `list` prunes the files already gone, which would drop them from the «missing» notice
+        let _ = Last::keep(&dir, paths_of(st.entries_kept(), &own));
     }
 }
