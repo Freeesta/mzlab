@@ -42,6 +42,7 @@
   },
   "INT-NOISE-HARDEN": {
     "branch": "claude/int-noise-harden",
+    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
     "created": 1797356806,
     "expires": 1797367606,
     "lease": 10800,
