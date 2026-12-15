@@ -1013,8 +1013,17 @@ header #nav ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#np-addloss,#np-liste) s
 #v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
  vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
 }
-/* Limit the lower mask to the 2px gap before the first panel corner. */
-header.scrolled ~ #v-data #pbar{box-shadow:0 -1px 0 3px var(--bg)}
+/* The square backing seals the antialiased pixels of the rounded face. Keep
+   the 1px frame in the padding and leave the next panel's 2px gap clear. */
+header.scrolled ~ #v-data #pbar{
+ border:0;border-radius:0;padding:1px calc(var(--s2) + 1px);background:var(--bg);
+ box-shadow:0 -1px var(--bg),0 2px var(--bg)
+}
+header.scrolled ~ #v-data #pbar::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ border:1px solid var(--line);border-radius:6px;background:var(--panel)
+}
+header.scrolled ~ #v-data #pbar::after{inset:1px auto 1px 1px}
 /* The Files toggle reserves the same width as Show panels. Keep the touch tools
    reachable beside it, allowing another row when text is enlarged. */
 @media (760px < width < 900px){
