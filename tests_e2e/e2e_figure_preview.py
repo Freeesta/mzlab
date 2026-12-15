@@ -220,6 +220,46 @@ def check_scan_details(pg):
         dialog.wait_for(state="detached")
 
 
+def check_overlay_key(pg):
+    pg.evaluate("""async () => {
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const cv = document.createElement('canvas');
+        const data = [411.1, 422.2].map((prec, i) => ({
+            f: {file: 'secret-' + i, label: 'hidden-' + i, color: '#000000'}, d: {}, prec
+        }));
+        const figureColors = ['#0072b2', '#d55e00'];
+        openSpectrumFigure({cv, level: 2, _tok: 7, _a: {figureToken: 7, figureSelection: {}, data, figureColors}},
+            () => {}, 0.01);
+        figureColors.reverse();
+    }""")
+    dialog = pg.locator("dialog.figure-preview")
+    img = dialog.locator("img")
+    img.wait_for()
+    dialog.locator("summary").click()
+    key = dialog.locator("[name=legend]")
+    assert key.is_checked()
+    assert "#1 · m/z 411.1" in img.get_attribute("alt") and "#2 · m/z 422.2" in img.get_attribute("alt")
+    assert img.evaluate("""async img => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const rgb = y => g.getImageData(15, y, 1, 1).data.slice(0, 3).join();
+        const raw = await (await fetch(img.src)).blob();
+        return rgb(43) === '0,114,178' && rgb(64) === '213,94,0' && !/secret-|hidden-/.test(await raw.text());
+    }""")
+    key.uncheck()
+    img.wait_for()
+    assert "#1" not in img.get_attribute("alt")
+    key.check()
+    dialog.locator("[name=sample]").check()
+    img.wait_for()
+    caption = img.get_attribute("alt")
+    assert "#1 · m/z 411.1 · hidden-0" in caption and "secret-" not in caption
+    pg.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+
+
 def exercise(pg, touch):
     dialog = pg.locator("dialog.figure-preview")
     advanced = dialog.locator(".figure-advanced")
@@ -284,6 +324,7 @@ def run_case(pw, width, kind, touch):
         exercise(pg, touch)
         check_privacy(pg)
         check_scan_details(pg)
+        check_overlay_key(pg)
         check_direct_png(pg)
         check_plot_edges(pg, "dark" if touch else "light")
         errors = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
