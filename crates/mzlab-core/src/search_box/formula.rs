@@ -83,15 +83,21 @@ fn links(fm: &str) -> [String; 2] {
     ]
 }
 
-fn ion_json(t: &str, ad: Option<&str>) -> Option<Value> {
-    parse(crate::elements::formula_mz(t, ad).ok()?.as_bytes()).ok()
+/// With `CALC` off the extended ion grammar stays out of the search `.wasm`: the `calc` module answers those texts.
+fn ion_json<const CALC: bool>(t: &str, ad: Option<&str>) -> Option<Value> {
+    let r = if CALC {
+        crate::elements::formula_mz_ext(t, ad)
+    } else {
+        crate::elements::formula_mz(t, ad)
+    };
+    parse(r.ok()?.as_bytes()).ok()
 }
 
 /// A formula with an adduct written after it: the ion, its XIC, its pattern and links, then the table at its m/z. `false` when it is no ion.
 #[inline(never)]
-fn as_ion(q: &Req, t: &str, out: &mut Answer) -> bool {
-    let Some(j) =
-        ion_json(t, Some(crate::elements::NO_ADDUCT)).filter(|j| !s(j, "adduct").is_empty())
+fn as_ion<const CALC: bool>(q: &Req, t: &str, out: &mut Answer) -> bool {
+    let Some(j) = ion_json::<CALC>(t, Some(crate::elements::NO_ADDUCT))
+        .filter(|j| !s(j, "adduct").is_empty())
     else {
         return false;
     };
@@ -123,18 +129,18 @@ fn as_ion(q: &Req, t: &str, out: &mut Answer) -> bool {
 
 /// The rows of a formula; an unreadable formula gives none.
 #[inline(never)]
-pub fn for_formula(q: &Req, out: &mut Answer) {
-    for_formula_text(q, &q.text, out);
+pub fn for_formula<const CALC: bool>(q: &Req, out: &mut Answer) {
+    for_formula_text::<CALC>(q, &q.text, out);
 }
 
 /// The rows of a formula given as text (the typed one, or the one a SMILES gave).
 #[inline(never)]
-pub fn for_formula_text(q: &Req, text: &str, out: &mut Answer) {
+pub fn for_formula_text<const CALC: bool>(q: &Req, text: &str, out: &mut Answer) {
     let t: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    if super::read::embedded_adduct(&t) && as_ion(q, &t, out) {
+    if super::read::embedded_adduct(&t) && as_ion::<CALC>(q, &t, out) {
         return;
     }
-    let Some(j) = ion_json(&t, None) else {
+    let Some(j) = ion_json::<CALC>(&t, None) else {
         return;
     };
     let hr = out.hr;

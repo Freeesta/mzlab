@@ -354,7 +354,7 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
                 names::for_word(q, &mut out)?
             }
         }
-        Kind::Formula => formula::for_formula(q, &mut out),
+        Kind::Formula => formula::for_formula::<CALC>(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
     if CALC && matches!(kind, Kind::Word | Kind::Formula) {

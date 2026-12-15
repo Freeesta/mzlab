@@ -184,8 +184,13 @@ pub(super) fn formula_of(t: &str) -> Option<String> {
     Some(counted(&atoms))
 }
 
-/// Whether the light module must hand this text to `calc`: a word with a bond, a branch or a ring digit that reads as a SMILES.
+/// Whether the light module must hand this text to `calc`: a word with a bond, a branch or a ring digit that reads as a SMILES, or a formula
+/// with a free adduct after it (`C9H8O4 [2M+Na]+`).
 pub(super) fn wanted(t: &str) -> bool {
+    let t = t.trim();
+    if crate::formula_any::grammar::split_adduct(&t.replace(char::is_whitespace, "")).is_some() {
+        return true;
+    }
     shaped(t) && formula_of(t).is_some()
 }
 
@@ -210,7 +215,7 @@ pub(super) fn rows(q: &Req, out: &mut Answer) -> bool {
         return false;
     };
     let before = out.groups.len();
-    super::formula::for_formula_text(q, &fm, out);
+    super::formula::for_formula_text::<true>(q, &fm, out);
     if out.groups.len() == before {
         return false;
     }
