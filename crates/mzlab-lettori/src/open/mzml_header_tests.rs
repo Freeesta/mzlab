@@ -80,11 +80,7 @@ fn settings_of(head: &str) -> mzlab_core::mzmlwrite::opaque::Opaque {
 #[test]
 fn a_block_is_kept_only_as_well_formed_xml_the_writer_can_declare() {
     let kept = |h: &str| settings_of(h).contacts.len();
-    let with = |c: &str| {
-        SETTINGS_HEAD
-            .replace("<contact>", &format!("<contact>{c}"))
-            .replace("</contact><", "</contact><")
-    };
+    let with = |c: &str| SETTINGS_HEAD.replace("<contact>", &format!("<contact>{c}"));
     // an attribute with a bare `&`, an unquoted one, a prefixed name and an unknown vocabulary are refused
     assert_eq!(kept(&with(r#"<userParam name="n" value="A & B"/>"#)), 0);
     assert_eq!(kept(&with(r#"<userParam name=n value="x"/>"#)), 0);
@@ -103,7 +99,7 @@ fn a_block_is_kept_only_as_well_formed_xml_the_writer_can_declare() {
     );
     // a comment, even one that names the closing tag, is no part of the block
     let c = with("<!-- </contact> -->");
-    assert_eq!(settings_of(&c).contacts[0].contains("<!--"), false);
+    assert!(!settings_of(&c).contacts[0].contains("<!--"));
     assert_eq!(kept(&c), 1);
 }
 
