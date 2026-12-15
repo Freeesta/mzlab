@@ -106,3 +106,10 @@ def test_csv_english_is_comma_and_point():
 
 def test_csv_italian_is_semicolon_and_decimal_comma_with_full_precision():
     assert csv(", {sep: ';', dec: ','}") == 'RT;"Nome; con punto e virgola";Q1\n1,5;a,b;123,456789012345\n2;ok;\n'
+
+
+def test_csv_text_that_a_spreadsheet_runs_as_a_formula_gets_a_quote():
+    code = f"""const x=require({str(JS)!r});
+process.stdout.write(x.csvBuild({{rows:[["=1+1","+x","@SUM(A1)","-cmd","(-)-epicatechin","2-chlorophenol","-0.5","+"],[-3,"\\tx","'=a",5,null,"-1e-3","-","x"]]}}))"""
+    out = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout
+    assert out == "'=1+1,'+x,'@SUM(A1),'-cmd,(-)-epicatechin,2-chlorophenol,-0.5,+\n-3,'\tx,'=a,5,,-1e-3,-,x\n"

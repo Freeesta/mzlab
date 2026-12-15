@@ -15,6 +15,7 @@ fn header(kind: Kind) -> &'static str {
 }
 
 fn quote(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

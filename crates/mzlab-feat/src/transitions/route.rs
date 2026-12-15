@@ -16,6 +16,7 @@ fn cell(r: &Value, k: &str) -> String {
 }
 
 fn quote(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

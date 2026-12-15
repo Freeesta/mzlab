@@ -191,3 +191,11 @@ def test_rival_is_compared_to_global_winner_even_if_its_name_matches_local_winne
     best = json.loads(subprocess.check_output(["node", "-e", script], text=True))
     assert best["name"] == "A" and best["alt"]["ik"] == "BBB"
     assert best["alt"]["lib"] == "two" and "rivals" not in best
+
+
+def test_a_candidate_that_links_two_groups_merges_them_in_both_orders():
+    # B has the key of A and the name of C: A, B and C are one compound, whatever the order
+    d = lv("""const A = { name: 'Alpha', ik: 'AAAAAAAAAAAAAA-X' }, B = { name: 'Gamma', ik: 'AAAAAAAAAAAAAA-Y' }, C = { name: 'Gamma', ik: 'CCCCCCCCCCCCCC-X' }, D = { name: 'Other', ik: 'DDDDDDDDDDDDDD-X' };
+      const ix = l => L.groupOf(l).map(g => g.map(m => l.indexOf(m)));
+      return { ab: ix([A, C, B]), ba: ix([C, A, B]), apart: ix([A, C, D]) };""")
+    assert d["ab"] == [[0, 1, 2]] and d["ba"] == [[0, 1, 2]] and d["apart"] == [[0], [1], [2]]

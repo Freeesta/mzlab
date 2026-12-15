@@ -4,7 +4,7 @@
 // Privacy rule: the diagnostics hold only counts, formats and size classes of the loaded files, never a file name, a sample label or a path; every string of a field goes through
 // `anonimizza` (names of the loaded files and file-like words become «<file>»). The user's own description is the only free text. Run by node in tests/test_bug_report.py.
 
-export const REPO = "https://github.com/Freeesta/mzlab";
+export const REPO = "https://github.com/mzCommons/mzlab";
 /** the form endpoint (tools/feedback-worker/worker.js): one POST, only when the user presses «Send». Empty = no Send button. Same host as `connect-src` in index.html (tools/csp_hash.py) */
 export const FEEDBACK_URL = "https://mzlab-feedback.fedecrista.workers.dev";
 /** the Worker takes at most this many characters of body */
@@ -16,7 +16,7 @@ export const TIPI = {
   // the error report the user chooses to send from the error box: version, system and the recent errors with their site stack frames; nothing about the files
   crash: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: ["version", "ua", "mode", "engine", "errors"] },
 };
-const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzxml|raw|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|peg|smp|mzdata|cdf|dam|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
+const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzxml|raw|meth|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|peg|smp|mzdata|cdf|dam|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
 /** an absolute path prefix with the folders up to the last separator of the line (spaces allowed): `/Users/…`, `/home/…`, `/Volumes/…`, `C:\\…`, `~/…`; what `FILE_LIKE` leaves of a path with spaces would keep the folder names */
 const FOLDERS = /(?:\b[A-Za-z]:[\\/]|\/(?:Users|home|Volumes|mnt|media)\/|~\/)(?:[^"'<>|\\/\r\n]+[\\/])*/g;
 

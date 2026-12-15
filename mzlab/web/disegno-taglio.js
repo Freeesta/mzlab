@@ -3,7 +3,7 @@
 // radical mark on each end), heterolytic (+ on one piece, − on the other) or the «+H» shorthand. The Rust engine (`cut` of the grafo .wasm, `cut/1`)
 // says which atoms change and how far each piece moves; the page writes that into the .ket (one undo step) and the labels under each piece follow.
 import { loadWasm } from "./disegno-frammenti.js";
-import { ketIndex } from "./disegno-parziali.js";
+import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";
 import { dots } from "./disegno-etichette.js";
 
 /** @typedef {{ formula: string, text: string, charge: number, mass: number, mz: number | null, unpaired: number, odd: boolean, kind: string }} Label */
@@ -40,7 +40,7 @@ export async function applyCut(/** @type {any} */ K, /** @type {number[]} */ ids
     m.bonds = m.bonds.filter((/** @type {any} */ b) => !((b.atoms[0] === u && b.atoms[1] === v) || (b.atoms[0] === v && b.atoms[1] === u)));
   }
   for (const p of cut.pieces) for (const i of p.atoms) { const l = j[at[i].mol].atoms[at[i].idx].location; l[0] += p.shift[0]; l[1] += p.shift[1]; }   // .ket and molfile share x and y (up)
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 

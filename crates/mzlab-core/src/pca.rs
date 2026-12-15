@@ -181,7 +181,7 @@ pub fn pca_analysis(matrix: &[Vec<f64>], roles: &[String], groups: Option<&[Opti
     if !["log", "none"].contains(&o.transform.as_str()) || !["pareto", "auto", "none"].contains(&o.scaling.as_str()) {
         return user("err.stat.pca.param", "unknown transform or scaling");
     }
-    let sm: Vec<usize> = (0..roles.len()).filter(|&i| roles[i] != "blank" && roles[i] != "dark").collect();
+    let sm: Vec<usize> = (0..roles.len()).filter(|&i| roles[i] != "blank" && roles[i] != "dark" && roles[i] != "reinjection").collect();
     if sm.len() < MIN_SAMPLES {
         return Err(StatErr { key: Some("err.stat.pca.few"), params: vec![("n", sm.len() as f64), ("min", MIN_SAMPLES as f64)], text: format!("PCA needs at least {MIN_SAMPLES} samples, there are {}", sm.len()) });
     }

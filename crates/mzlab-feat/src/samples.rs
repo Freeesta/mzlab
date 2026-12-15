@@ -29,6 +29,10 @@ pub struct Sample {
     /// The file is an internal standard (normalisation by the standard).
     pub istd: bool,
     pub note: String,
+    /// The file is a second injection of the vial of another file (`-R` / `_R` in the ID): not an independent replicate.
+    pub reinjection: bool,
+    /// The sample the file belongs to, as `samples/1` gives it (a re-injection shares it with its first injection).
+    pub sample_id: String,
 }
 
 /// The metadata proposed for `files` (`(name, SHA-256)` in the order of injection, as in the table): the roles and times of
@@ -67,6 +71,8 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
             order: c.order,
             istd: false,
             note: String::new(),
+            reinjection: false,
+            sample_id: String::new(),
             file: c.file,
             sha256: c.sha256,
         });
@@ -85,6 +91,8 @@ fn core_of(s: &Sample) -> samples::Sample {
     c.unit = s.unit.clone();
     c.istd = s.istd;
     c.note = s.note.clone();
+    c.reinjection = s.reinjection;
+    c.sample_id = s.sample_id.clone();
     c
 }
 
@@ -155,6 +163,8 @@ pub fn from_json(bytes: &[u8]) -> Result<Vec<Sample>> {
             order: c.order,
             istd: c.istd,
             note: c.note,
+            reinjection: c.reinjection,
+            sample_id: c.sample_id,
         });
     }
     Ok(out)
@@ -176,6 +186,8 @@ pub fn samples_of(bytes: &[u8]) -> Result<Vec<Sample>> {
             order: c.order,
             istd: c.istd,
             note: c.note,
+            reinjection: c.reinjection,
+            sample_id: c.sample_id,
         })
         .collect())
 }
@@ -194,6 +206,8 @@ pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Vec<Sample> {
         order: 1,
         istd: false,
         note: String::new(),
+        reinjection: false,
+        sample_id: String::new(),
     };
     inputs
         .iter()

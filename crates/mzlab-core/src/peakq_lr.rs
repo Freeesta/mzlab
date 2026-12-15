@@ -388,6 +388,9 @@ pub fn lr_edges_detail(
 ) -> Option<Edges> {
     let n = xs.len().min(ys.len());
     let (xs, ys) = (&xs[..n], &ys[..n]);
+    if n == 0 {
+        return None;
+    }
     let ic = near_idx(xs, x);
     if n < 9 {
         return Some(Edges::at(xs[ic]));

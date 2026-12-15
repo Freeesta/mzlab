@@ -103,7 +103,8 @@ pub fn run(args: Vec<String>) -> Outcome {
             b => peak_area_json(&x, &y, from, to, b),
         } {
             Some(t) => Outcome::ok(format!("{t}\n").into_bytes()),
-            None => Outcome::fail("peak area: empty trace"),
+            None if x.is_empty() || y.is_empty() => Outcome::fail("peak area: empty trace"),
+            None => Outcome::fail("peak area: measurement unavailable for this trace and baseline"),
         },
     }
 }

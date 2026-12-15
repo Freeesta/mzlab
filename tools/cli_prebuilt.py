@@ -26,7 +26,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "https://github.com/Freeesta/mzlab/releases/download/cli-prebuilt"
+BASE = "https://github.com/mzCommons/mzlab/releases/download/cli-prebuilt"
 ARCH = "linux-x86_64"
 
 

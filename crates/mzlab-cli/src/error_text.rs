@@ -200,7 +200,7 @@ const OFFER_KEYS: [&str; 12] = [
     "err.file.notAccepted",
     "err.load.failed",
 ];
-const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml (describe it there, never attach it; terms in docs/users/send-files.md)";
+const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml (describe it there, never attach it; terms in docs/users/send-files.md)";
 
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)

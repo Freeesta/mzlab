@@ -237,11 +237,11 @@ impl NumpressReader {
     fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
         let byte = self.byte(k)?;
         let simple = np_rewrite::rewrite(&byte, &self.limits)?;
-        let mut spettro = None;
-        mzml::parse(&simple[..], |it| {
-            if let Item::Spectrum(s) = it {
-                spettro = Some(s);
-            }
+        let (mut spettro, mut arrays) = (None, Vec::new());
+        mzml::parse(&simple[..], |it| match it {
+            Item::Spectrum(s) => spettro = Some(s),
+            Item::Extra(e) => arrays.push(e),
+            _ => {}
         })?;
         let mut s = spettro
             .ok_or_else(|| Error::new("err.file.xml").with("detail", "no spectrum in its bytes"))?;
@@ -250,7 +250,9 @@ impl NumpressReader {
         if s.id.is_empty() {
             s.id = self.indice[k].id.clone();
         }
-        *self.last.borrow_mut() = Some((k, extra_di(&byte)));
+        let mut extra = extra_di(&byte);
+        extra.arrays = arrays;
+        *self.last.borrow_mut() = Some((k, extra));
         Ok(s)
     }
 

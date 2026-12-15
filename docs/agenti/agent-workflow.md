@@ -15,7 +15,7 @@ The coordinator orders admission to GitHub auto-merge. Independent PRs can finis
 
 For a dependency chain run `python3 tools/agent_merge.py NUMBER:SHA NUMBER:SHA` with full reviewed head SHAs in order. The default is a dry run. Add `--apply` to admit the first unmerged head when eligible. A closed or changed prerequisite stops the queue. The coordinator invokes it again on a merge notification. It never schedules itself, discovers unrelated PRs or bypasses required checks. Keep independent chains separate. A pending optional job does not block GitHub auto-merge.
 
-When GitHub refuses a green head because it needs an update, wait for the preceding merge. Refresh only that PR with `gh api -X PUT repos/Freeesta/mzlab/pulls/NUMBER/update-branch -f expected_head_sha=SHA`. Read the new head and review again. Record the reason. For an admitted PR, first confirm GitHub requires a refresh to progress. Do not refresh every open branch. Coordinate against retargeting as well. GitHub allows a head condition but provides no atomic base name condition on this request.
+When GitHub refuses a green head because it needs an update, wait for the preceding merge. Refresh only that PR with `gh api -X PUT repos/mzCommons/mzlab/pulls/NUMBER/update-branch -f expected_head_sha=SHA`. Read the new head and review again. Record the reason. For an admitted PR, first confirm GitHub requires a refresh to progress. Do not refresh every open branch. Coordinate against retargeting as well. GitHub allows a head condition but provides no atomic base name condition on this request.
 
 ## Daily triage and handoff
 
@@ -48,7 +48,7 @@ PR changes, submitted or dismissed reviews and completion of the test workflow a
 
 ## Recover an assignment
 
-[GitHub Issues](https://github.com/Freeesta/mzlab/issues) is the only live backlog. On resume search open and closed issues by exact ID in title and body. Confirm the ID in the issue title or group checklist. Check the current owner, unchecked items, blockers, linked PRs, main and file claims against the handoff. The issue supplies the specification. Follow `docs/agenti/issue-workflow.md`.
+[GitHub Issues](https://github.com/mzCommons/mzlab/issues) is the only live backlog. On resume search open and closed issues by exact ID in title and body. Confirm the ID in the issue title or group checklist. Check the current owner, unchecked items, blockers, linked PRs, main and file claims against the handoff. The issue supplies the specification. Follow `docs/agenti/issue-workflow.md`.
 
 Group tasks in one PR only when scope, owner and verification fit. One `Queue IDs:` line lists the exact IDs in scope. Use `Refs #NUMBER` for groups or partial work. Only a fully delivered single-task issue may use `Closes #NUMBER`. Verify on main after merge and link the PR to completed items. Keep open items unchecked. Close a group manually after checking every item.
 
