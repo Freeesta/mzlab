@@ -36,7 +36,7 @@
           "base": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "The baseline at from and to." },
           "height": { "type": "number", "exclusiveMinimum": 0 },
           "sn": { "type": ["number", "null"] },
-          "scans": { "type": "integer", "minimum": 3, "description": "Contiguous scans at half height around the apex." },
+          "scans": { "type": "integer", "minimum": 2, "description": "Contiguous scans at half height around the apex." },
           "points": { "type": "integer", "minimum": 1 }
         }
       }

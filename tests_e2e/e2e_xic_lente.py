@@ -202,10 +202,11 @@ try:
               const d=XICDRAW.draw(g,160,96,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:null,label:true,cands:cs});
               const im=g.getImageData(0,0,160,96).data;let top=96,fill=0;
               for(let yy=0;yy<96;yy++)for(let xx=0;xx<160;xx++){const i=(yy*160+xx)*4;if(im[i]>150&&im[i+1]<150&&im[i+2]<150&&im[i+3]>30){if(yy<top)top=yy;fill++}}
-              return {d:{y0:d.y0,y1:d.y1,ay:d.ay,pick:d.pick&&d.pick.apex},n:cs.length,top,fill,ticks:XICDRAW.ticks(rt[0],rt[n-1])}})()""")
+              let run=0;for(let xx=Math.round(d.ax)-1;xx<=Math.round(d.ax)+1;xx++){let k=0;for(let yy=Math.round(d.y1)-1;yy>=0&&im[(yy*160+xx)*4+3]>40;yy--)k++;run=Math.max(run,k)}
+              return {d:{y0:d.y0,y1:d.y1,ay:d.ay,pick:d.pick&&d.pick.apex},n:cs.length,top,fill,run,ticks:XICDRAW.ticks(rt[0],rt[n-1])}})()""")
             assert r["n"] == 1, r
             # the peak is under 1 px wide: its tint is a sliver and the black trace line carries it, so the test reads the apex (tall, labelled) and that a candidate is drawn
-            h = (r["d"]["y1"] - r["d"]["ay"]) / (r["d"]["y1"] - r["d"]["y0"]); assert h >= .9, ("the narrow peak is too low", h, r)
+            h = r["run"] / (r["d"]["y1"] - r["d"]["y0"]); assert h >= .85, ("the narrow peak is not drawn up to its apex", h, r)    # rendered pixels of the trace in the apex column
             assert abs(r["d"]["pick"] - 14.3) < .1 and r["fill"] >= 1, ("the narrow peak is not the picked candidate", r); assert r["ticks"]["vals"] == [0, 5, 10, 15, 20], r["ticks"]
         step("a 0.05 min peak on 20 min at 160 px is a tall labelled candidate; the axis has round equidistant ticks", narrow_peak)
         def spike():
@@ -225,16 +226,17 @@ try:
         def quiet():
             # owner, 15 Dec: single-ion noise (bumps of one or two scans on a zero line) marks nothing; a speck under 4 px next to a big peak gets no tint; a real peak is a faint
             # tint with its baseline, never a thick stroke over the trace (no accent pixel above the trace line)
-            r = pg.evaluate("""(async()=>{const n=600,rt=[],a=[],b=[];for(let i=0;i<n;i++){rt.push(6*i/(n-1));a.push(0);const t=rt[i];b.push(Math.exp(-(((t-4)/0.12)**2)/2)*1000+(Math.abs(t-1)<0.03?4:0)+1)}
+            r = pg.evaluate("""(async()=>{const n=600,rt=[],a=[],b=[];for(let i=0;i<n;i++){rt.push(6*i/(n-1));a.push(0);const t=rt[i];b.push(Math.exp(-(((t-4)/0.12)**2)/2)*1000+30*Math.exp(-(((t-1)/0.05)**2)/2)+1)}
               for(const k of [60,150,260,400,520]){a[k-1]=30;a[k]=100;a[k+1]=k%2?100:20}
               const draw=async y=>{const j=await QUALITA.candidates(rt,y,3,5),c=document.createElement('canvas');c.width=232;c.height=130;const g=c.getContext('2d'),txt=[],ft=g.fillText.bind(g);
                 g.fillText=(s,x,yy,m)=>{txt.push(s);ft(s,x,yy,m)};
-                const d=XICDRAW.draw(g,232,130,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:null,label:true,cands:j.candidates,title:'m/z 1',max:'Max'});
+                const cs=XICCANDS.list(j,{y}),d=XICDRAW.draw(g,232,130,{rt,y},{line:'#888',ink:'#000',muted:'#444',accent:'#d00',scanRt:null,label:true,cands:cs,title:'m/z 1',max:'Max'});
                 const im=g.getImageData(0,0,232,130).data;let red=0,top=130;for(let yy=0;yy<130;yy++)for(let xx=0;xx<232;xx++){const i=(yy*232+xx)*4;if(im[i]>150&&im[i+1]<150&&im[i+2]<150&&im[i+3]>30){red++;if(yy<top)top=yy}}
-                return {n:j.candidates.length,red,top,txt,y0:d.y0,y1:d.y1,shown:d.pick&&d.pick.apex}};
+                return {n:j.candidates.length,shown:cs?cs.length:0,red,top,txt,y0:d.y0,y1:d.y1,pick:d.pick&&d.pick.apex}};
               return {noise:await draw(a),peak:await draw(b)}})()""")
-            assert r["noise"]["n"] == 0 and r["noise"]["red"] == 0 and r["noise"]["shown"] is None, r["noise"]
-            assert r["peak"]["red"] > 0 and abs(r["peak"]["shown"] - 4) < .1, r["peak"]
+            assert r["noise"]["n"] == 0 and r["noise"]["red"] == 0 and r["noise"]["pick"] is None, r["noise"]
+            assert r["peak"]["n"] == 2 and r["peak"]["shown"] == 1, ("the speck is a candidate of the engine but is not shown", r["peak"])
+            assert r["peak"]["red"] > 0 and abs(r["peak"]["pick"] - 4) < .1, r["peak"]
         step("noise of one or two scans marks nothing; a real peak is a faint tint with a baseline", quiet)
         def evidence():
             # pinned (a tap): the lens says the S/N of the peak under the scan line, or that none is there; asked once per trace (cache), never per frame

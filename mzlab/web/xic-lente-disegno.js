@@ -68,19 +68,18 @@ const XICPIECES = (() => {
 // XICCANDS: the peaks a real elution supports (#4766), shared by the lens and the map. of(t, done) asks the engine once per trace object (QUALITA.candidates with the
 // click guard PK of picchi.js) and calls done when the answer comes, so the caller redraws only if it still shows t; never called from a pointer handler.
 const XICCANDS = (() => {
+  const MIN_FRAC = .05;
   /** The candidate whose stretch holds the time `at` (the line of the scan), else null: a cursor on background inherits no peak.
    * @param {Cand[] | null | undefined} cs @param {number | null | undefined} at @returns {Cand | null} */
   const under = (cs, at) => (at == null || !cs ? null : cs.find(c => at >= c.from && at <= c.to) || null);
   /** The candidate worth the apex label: the one under the scan, else the tallest. @param {Cand[] | null | undefined} cs @param {number | null | undefined} at */
   const labelled = (cs, at) => under(cs, at) || (cs && cs.length ? cs.reduce((a, c) => (c.height > a.height ? c : a)) : null);
   /** Each candidate in view as a quiet integration, like the areas of the XIC panel: a faint tint under the trace, down to the line between its two edges (its baseline,
-   * not zero), and that baseline as a thin line. The measured trace is not drawn over: it stays the plain thin line. A candidate under MIN_PX tall on the plot is
-   * too small to show anything and is left out. Times, not indices, so a slice of the trace draws the same. Returns the candidates drawn.
+   * not zero), and that baseline as a thin line. The measured trace is not drawn over: it stays the plain thin line. Times, not indices, so a slice of the trace draws the same. Returns the candidates drawn.
    * @param {CanvasRenderingContext2D} g @param {{ rt: number[], y: number[] }} t @param {Cand[] | null | undefined} cs @param {(v: number) => number} X @param {(v: number) => number} Y @param {string} color */
   function cands(g, t, cs, X, Y, color) {
-    const out = [], MIN_PX = 4;
+    const out = [];
     for (const c of cs || []) {
-      if (Math.abs(Y(0) - Y(c.height)) < MIN_PX) continue;
       const pts = []; for (let i = 0; i < t.rt.length; i++) if (t.rt[i] >= c.from && t.rt[i] <= c.to) pts.push(i);
       if (pts.length < 2) continue;
       const bl = (/** @type {number} */ r) => c.base[0] + (c.base[1] - c.base[0]) * (c.to > c.from ? (r - c.from) / (c.to - c.from) : 0);
@@ -104,8 +103,13 @@ const XICCANDS = (() => {
     Q.candidates(t.rt, t.y, PK.minSn, PK.minPts).then((/** @type {any} */ r) => { ASKED.set(t, r || NONE); done(); }, () => ASKED.set(t, NONE));
     return null;
   }
-  /** the candidates of an answer that judged the trace, else null (a line only) @param {any} c */
-  const list = c => (c && c.state === "ok" ? c.candidates : null);
+  /** The candidates of an answer that judged the trace `t`, else null (a line only). A candidate under MIN_FRAC of the highest point is a speck of a few pixels: left out here,
+   * so the label, the window, the screen-reader text and the drawing all use the same set. @param {any} c @param {{ y: number[] }} t */
+  const list = (c, t) => {
+    if (!c || c.state !== "ok") return null;
+    let ym = 0; for (const v of t.y) if (v > ym) ym = v;
+    return c.candidates.filter((/** @type {Cand} */ k) => k.height >= MIN_FRAC * ym);
+  };
   return { under, labelled, cands, of, list, peek: (/** @type {object} */ t) => { const c = ASKED.get(t); return c === PENDING ? null : c || null; } };
 })();
 const XICDRAW = (() => {
