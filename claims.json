@@ -51,19 +51,6 @@
     ],
     "seen": 1797359379
   },
-  "INT-AUTOSAVE": {
-    "branch": "claude/int-edit-autosave",
-    "checkout": "529fe704cbee4e66befd46b0e0aeb346",
-    "created": 1797358897,
-    "expires": 1797387697,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "tests_e2e/e2e_integra_estremi.py"
-    ],
-    "seen": 1797358897
-  },
   "KMD-TYPED-POINT": {
     "branch": "ag/kmd-mark-typed-point",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
