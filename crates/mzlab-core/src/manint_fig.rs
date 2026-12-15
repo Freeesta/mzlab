@@ -15,6 +15,8 @@ pub(super) struct Cols {
     pub quality: bool,
     pub state: bool,
     pub engine: bool,
+    /// What the noise region holds (`manint_noise`): scans, SD, flags.
+    pub noise: bool,
     /// The automatic integration next to the manual one (`manint_vsauto`), with the numbers it runs with.
     pub auto: bool,
     pub lr: crate::peakq_lrauto::LrAutoParams,
@@ -42,7 +44,7 @@ pub const BAD_SHAPE: &str = "bad_shape";
 /// Which quantity each name of the table is, as `--json` prints it (`definitions`).
 pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced\"}";
 
-/// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state", "engine", "auto"], "auto_params": {...}}` to add the optional columns.
+/// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state", "engine", "noise", "auto"], "auto_params": {...}}` to add the optional columns.
 /// `auto`: the cells of the `auto` group this table can write; asking for the group without them is `err.manint.autoIons` (the ion scale leaves it out).
 pub(super) fn split(doc: &Value, auto: Option<AutoFn>) -> Result<(&Value, Cols)> {
     match doc {
@@ -70,6 +72,7 @@ impl Cols {
                 Some("quality") => c.quality = true,
                 Some("state") => c.state = true,
                 Some("engine") => c.engine = true,
+                Some("noise") => c.noise = true,
                 Some("auto") => c.auto = true,
                 other => {
                     return Err(Error::new("err.manint.columns").with("column", other.unwrap_or("")))
@@ -85,6 +88,7 @@ impl Cols {
             + usize::from(self.sn)
             + 2 * usize::from(self.state)
             + 2 * usize::from(self.engine)
+            + 3 * usize::from(self.noise)
             + 5 * usize::from(self.auto)
     }
     pub(super) fn any(&self) -> bool {
@@ -107,6 +111,9 @@ impl Cols {
         }
         if self.engine {
             s += ENGINE_HEAD;
+        }
+        if self.noise {
+            s += noise::NOISE_HEAD;
         }
         if self.auto {
             s += vsauto::AUTO_HEAD;
@@ -170,6 +177,9 @@ impl Cols {
                 sci(r.area + r.below.unwrap_or(0.0), 5),
                 num(r.eng.0, 2)
             );
+        }
+        if self.noise {
+            s += &noise::cells(&t.t, &t.y, r.zone);
         }
         if let (true, Some(f)) = (self.auto, self.auto_fn) {
             s += &f(t, r, self.lr);
@@ -288,6 +298,8 @@ pub(super) fn chrom_peak(
     })
 }
 
+#[path = "manint_noise.rs"]
+pub mod noise;
 #[path = "manint_vsauto.rs"]
 mod vsauto;
 pub use vsauto::{auto_summary, AUTO_HEAD};
