@@ -91,6 +91,7 @@
   },
   "RELEASE-1-1-0": {
     "branch": "claude/release-1-1-0",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797346586,
     "expires": 1797360986,
     "lease": 14400,
