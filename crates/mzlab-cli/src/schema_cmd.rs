@@ -157,6 +157,7 @@ embed!(
     "reading-1.json",
     "replay-1.json",
     "reflist-1.json",
+    "reflist-builtin-1.json",
     "regole_tp-3.json",
     "rete-1.json",
     "run-report-2.json",

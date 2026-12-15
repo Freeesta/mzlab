@@ -47,12 +47,14 @@ fn bad(line: usize, message: &str) -> Error {
 }
 
 /// The ions of the lab list (`{"lists":[{"items":[{"name","adduct","formula","z","mz","pol"}]}]}`), in the order of the file.
-/// A list marked `"background": false` (target compounds such as pesticides, absent from a clean run) gives no reference ions.
+/// A list marked `"background": false` (target compounds such as pesticides, absent from a clean run) or `"calibration": false` (the other background lists, for matching only) gives no reference ions.
 pub fn background(json: &[u8]) -> Result<Vec<RefIon>> {
     let doc = parse(json)?;
     let mut out = Vec::new();
     for list in doc.get("lists").map_or(&[][..], Value::arr) {
-        if list.get("background").and_then(Value::bool) == Some(false) {
+        if list.get("background").and_then(Value::bool) == Some(false)
+            || list.get("calibration").and_then(Value::bool) == Some(false)
+        {
             continue;
         }
         for it in list.get("items").map_or(&[][..], Value::arr) {

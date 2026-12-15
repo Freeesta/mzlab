@@ -120,7 +120,7 @@ def test_static_file_equals_the_route():
     code, _ctype, body, _h = dispatch(App(), "GET", "/api/contaminants", {})
     assert code == 200
     assert g.OUT.read_text(encoding="utf-8") == body.decode("utf-8") == g.text()
-    assert [l["id"] for l in json.loads(g.OUT.read_text(encoding="utf-8"))["lists"]] == ["keller", "pesticides"]
+    assert [l["id"] for l in json.loads(g.OUT.read_text(encoding="utf-8"))["lists"]] == ["keller", "pesticides", "additives", "environment"]
 
 
 def test_every_entry_has_a_name_and_class():
@@ -132,3 +132,36 @@ def test_every_entry_has_a_name_and_class():
 def test_builtin_carries_one_set_of_names():
     b = builtin()
     assert b["name"] and all(i["name"] and i["cls"] for i in b["items"]) and not [k for i in b["items"] for k in i if k.endswith("_en")]
+
+
+def test_more_lists_are_computed_labelled_and_apart_from_calibration():
+    from mzlab.chem.contaminants import links, more
+    from mzlab.chem.elements import parse_formula
+    got = {l["id"]: l for l in more()}
+    assert list(got) == ["additives", "environment"]
+    for l in got.values():
+        assert l["license"] and l["info"]["version"] and l["info"]["date"] and l["calibration"] is False
+        assert not [i for i in l["items"] if i["mzonly"]], "every ion comes from a formula"
+    def mz(lid, i, ad, n=None):
+        r = [x["mz"] for x in got[lid]["items"] if x["id"] == i and x["adduct"] == ad and (n is None or x["series"]["n"] == n)]
+        assert len(r) == 1, (i, ad)
+        return r[0]
+    assert mz("additives", "dep", "[M+H]+") == pytest.approx(223.0965, abs=5e-5)
+    assert mz("additives", "bpa", "[M-H]-") == pytest.approx(227.1078, abs=5e-5)
+    assert mz("environment", "caffeine", "[M+H]+") == pytest.approx(195.0876, abs=5e-5)
+    assert mz("environment", "sds", "[M-H]-") == pytest.approx(265.1479, abs=5e-5)
+    assert mz("environment", "npeo", "[M+Na]+", 2) - mz("environment", "npeo", "[M+Na]+", 1) == pytest.approx(44.02621, abs=1e-4)
+    for l in got.values():
+        for e in json.loads((CHEM / "contaminants_more.json").read_text(encoding="utf-8"))["lists"]:
+            if e["id"] != l["id"]:
+                continue
+            ids = [x["id"] for x in e["entries"]]
+            assert len(ids) == len(set(ids))
+            for x in e["entries"]:                      # even-electron neutrals: the double-bond count is an integer
+                f = parse_formula(x["formula"])
+                if "series" in x or x["ions"] == ["[M]+"]:
+                    continue
+                h = f.get("H", 0) + sum(f.get(k, 0) for k in ("F", "Cl", "Br", "I")); n = f.get("N", 0) + f.get("P", 0)
+                assert (2 * f.get("C", 0) + 2 + n - h) % 2 == 0, x["id"]
+    ls = links()
+    assert ls and all(x["url"].startswith("https://") and x["license"] and x["note"] for x in ls)

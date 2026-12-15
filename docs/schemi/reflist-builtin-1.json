@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reflist-builtin/1",
+  "title": "reflist-builtin/1: the contaminant lists that ship with mzLab",
+  "description": "The answer of `mzlab-cli db ref-list --builtin`: one entry per built-in list with its source, licence, version and size, and the published tables that are only linked. With `--list ID` the answer has `list` instead: the list as the site serves it (`items` with name, formula, adduct, z, mz, pol). `calibration` is false for a list kept for matching only. A match is a candidate, never an identification. Code: crates/mzlab-cli/src/ref_list_builtin.rs.",
+  "type": "object",
+  "required": ["schema"],
+  "properties": {
+    "schema": {"const": "reflist-builtin/1"},
+    "lists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "source", "license", "ions", "calibration"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "source": {"type": "string"},
+          "license": {"type": "string"},
+          "version": {"type": ["string", "null"]},
+          "date": {"type": ["string", "null"]},
+          "url": {"type": ["string", "null"]},
+          "ions": {"type": "integer"},
+          "compounds": {"type": ["integer", "null"]},
+          "calibration": {"type": "boolean"}
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "url", "license", "note"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "url": {"type": "string"},
+          "license": {"type": "string"},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "list": {"type": "object"}
+  }
+}
