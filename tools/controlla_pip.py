@@ -2,7 +2,7 @@
 """Fails when a workflow that builds or publishes release output installs a Python package without hashes.
 
 Release workflows: release.yml and every workflow it calls (`uses: ./.github/workflows/X.yml`). In them every `pip install`
-must read `--require-hashes -r tools/requirements-ci.txt` (security study C4, docs/agenti/study-security.md). Standard library only.
+must read `--require-hashes -r tools/requirements-ci.txt` (or `tools/requirements-e2e.txt`, the desktop shim e2e step) (security study C4, docs/agenti/study-security.md). Standard library only.
 
     python3 tools/controlla_pip.py      exit 0 clean, 1 with the offending lines printed
 """
@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PINNED = "pip install --require-hashes -r tools/requirements-ci.txt"
+HASHED = ("tools/requirements-ci.txt", "tools/requirements-e2e.txt")      # the second one is the desktop shim e2e job's own set (axe), never installed by the installer jobs
 
 
 def release_workflows(wf: Path) -> list[Path]:
@@ -32,7 +33,7 @@ def unpinned(root: Path = ROOT) -> list[str]:
     for f in release_workflows(root / ".github" / "workflows"):
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
             for cmd in re.findall(r"pip3? install[^&|;\n]*", line):
-                if not cmd.strip().startswith(("pip install --require-hashes -r tools/requirements-ci.txt", "pip3 install --require-hashes -r tools/requirements-ci.txt")):
+                if not any(cmd.strip().startswith(f"{pip} install --require-hashes -r {h}") for pip in ("pip", "pip3") for h in HASHED):
                     bad.append(f"{f.relative_to(root)}:{n}: {cmd.strip()}")
     return bad
 
