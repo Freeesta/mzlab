@@ -57,6 +57,7 @@
   },
   "INT-INVALID": {
     "branch": "claude/int-invalid",
+    "checkout": "26d3107ece2740e1bf6bae87b86ea961",
     "expires": 1797325140,
     "owner": "Claude",
     "paths": [
