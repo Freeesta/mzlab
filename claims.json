@@ -102,6 +102,20 @@
     ],
     "seen": 1797342248
   },
+  "METH-MEM-PARITY": {
+    "branch": "claude/meth-mem-parity",
+    "created": 1797344510,
+    "expires": 1797373310,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methreader.rs",
+      "crates/mzlab-desktop/tests/parity_meth.rs",
+      "tests/test_lettori_parita.py",
+      "tools/meth_sintetico.py"
+    ],
+    "seen": 1797344510
+  },
   "RAW-TRUNC-EVENT-SLOT": {
     "branch": "ag/raw-truncated-event-slot",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
