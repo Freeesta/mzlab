@@ -55,6 +55,21 @@
     ],
     "seen": 1797345342
   },
+  "INT-BATCH-ENTRY": {
+    "branch": "codex/int-batch-entry",
+    "created": 1797347976,
+    "expires": 1797362376,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-entry.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_manint_layout.py"
+    ],
+    "seen": 1797347976
+  },
   "INT-EDIT": {
     "branch": "claude/int-edit",
     "created": 1797347640,
