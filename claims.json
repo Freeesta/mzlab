@@ -151,6 +151,28 @@
     ],
     "seen": 1797351542
   },
+  "SEARCH-ION-ANSWERS": {
+    "branch": "claude/search-ion-grammar",
+    "created": 1797351764,
+    "expires": 1797380564,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/formula_any/grammar.rs",
+      "crates/mzlab-core/src/formula_any/grammar_tests.rs",
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/formula.rs",
+      "crates/mzlab-core/src/search_box/read.rs",
+      "crates/mzlab-core/src/search_box/smiles.rs",
+      "crates/mzlab-core/src/search_box/smiles_tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "docs/agenti/data-bar.md",
+      "docs/agenti/text-read.md",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js"
+    ],
+    "seen": 1797351764
+  },
   "UI-E-VERIFY": {
     "branch": "codex/ui-e-verify",
     "checkout": "26138580c86e4dcb807ab4983931b165",
