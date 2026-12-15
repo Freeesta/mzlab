@@ -110,3 +110,16 @@ def test_an_unreachable_source_only_warns(tmp_path, monkeypatch, capsys):
     prov = ex.prepare(tmp_path / "cache")
     assert prov["packages"] == {} and capsys.readouterr().out.count("::warning::") == 2
     assert not (tmp_path / "cache" / "complete").exists()      # not cached by the CI: the next build tries again
+
+
+def test_the_log_counts_how_many_records_give_a_key_an_inchi_or_a_smiles(tmp_path, capsys):
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_text(
+        mgf(NAME="A", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHI="InChI=1S/H2O/h1H2", SMILES="O")
+        + mgf(NAME="B", PEPMASS="260.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHI="N/A", INCHIKEY="XLYOFNOQVPJJNP-UHFFFAOYSA-N")
+        + mgf(NAME="C", PEPMASS="270.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHI="InChI=N/A", SMILES="N/A"), encoding="utf-8")
+    prov = ex.prepare(tmp_path / "cache", {"msnlib": [], "gnps": [p]})
+    f = prov["fields"]["gnps"]
+    assert (f["kept"], f["with_key"], f["with_inchi"], f["with_smiles"]) == (3, 1, 1, 1)
+    assert f["fields"]["INCHI"] == 3
+    assert "with an InChIKey 1, an InChI 1, a SMILES 1" in capsys.readouterr().out
