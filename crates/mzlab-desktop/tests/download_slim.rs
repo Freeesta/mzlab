@@ -8,12 +8,9 @@ use mzlab_desktop::update::{sha256_hex, Http};
 mod dl_serve;
 use dl_serve::*;
 
-/// A slim package (no Flash index in the download) is completed after the check, compared with the file the catalog names, and recorded as that file.
-#[test]
-fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
+/// 120 synthetic spectra as a slim package of small pieces, the complete file it must become and the pieces' bytes.
+fn slim_package() -> (Package, Vec<Vec<u8>>, Vec<u8>) {
     use mzlab_lib::build::{build_in_memory, BuildOpts};
-    use mzlab_lib::read::{Library, CACHE_BYTES};
-    use mzlab_lib::search::{flash_scores, FlashMode, Query};
     let mut set = Vec::new();
     for i in 0..120usize {
         let prec = 150.0 + i as f64 * 1.7;
@@ -46,7 +43,7 @@ fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
     .0;
     let full = build_in_memory(&set, BuildOpts::default()).unwrap().0;
     let pieces: Vec<Vec<u8>> = slim.chunks(4000).map(|c| c.to_vec()).collect();
-    let mut pkg = Package {
+    let pkg = Package {
         id: "mzlab-pos".into(),
         name: "mzLab ESI+".into(),
         version: "2026.12".into(),
@@ -71,6 +68,15 @@ fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
             })
             .collect(),
     };
+    (pkg, pieces, full)
+}
+
+/// A slim package (no Flash index in the download) is completed after the check, compared with the file the catalog names, and recorded as that file.
+#[test]
+fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
+    use mzlab_lib::read::{Library, CACHE_BYTES};
+    use mzlab_lib::search::{flash_scores, FlashMode, Query};
+    let (pkg, pieces, full) = slim_package();
     let srv = serve(pieces_of(&pkg, pieces.clone()));
     let t = tempfile::tempdir().unwrap();
     let folder = Folder::new(t.path().join("L"));
@@ -99,8 +105,14 @@ fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
             .unwrap()
             .is_empty()
     );
+}
 
-    // a catalog whose `full` is not what the rebuild gives: nothing is installed
+/// A catalog whose `full` is not what the rebuild gives: nothing is installed.
+#[test]
+fn a_catalog_with_a_wrong_full_hash_installs_nothing() {
+    let (mut pkg, pieces, full) = slim_package();
+    let srv = serve(pieces_of(&pkg, pieces));
+    let src = Http::with_base(&format!("http://127.0.0.1:{}/", srv.port));
     pkg.full = Some(Full {
         size: full.len() as u64,
         sha256: "0".repeat(64),
