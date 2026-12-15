@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of the calculations of the search box: the full `search/1` route (`mzlab_core::search_box::route`), which `mzlab-cli search` and the app answer too.
+//! wasm-bindgen bridge of the calculations of the search box: the `search/1` route with the calculations and without the SMILES and free adducts (`mzlab_core::search_box::route_calc`; the `ion` module answers those).
 //! The light `search` module answers `{"delegate":"calc"}` to a text with the shape of a calculation and the page asks this one (`mzlab/web/rust-worker.js`); the
 //! module of the calculations is fetched only then. Errors are JSON `{"error_key", "params"}`.
 #![forbid(unsafe_code)]
@@ -27,5 +27,5 @@ pub fn start() {
 /// The search/1 request (`{"text", "hr"?, "pol"?, "scans"?, "rt_range"?, "table"?, "contam"?, "names"?, "tol_*"?}`) → the search/1 answer.
 #[wasm_bindgen]
 pub fn search_calc(req: &str) -> Result<String, JsValue> {
-    mzlab_core::search_box::route(req).map_err(|e| JsValue::from_str(&e.to_json()))
+    mzlab_core::search_box::route_calc(req).map_err(|e| JsValue::from_str(&e.to_json()))
 }
