@@ -238,7 +238,8 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
 
 const FILE_SHA256: &str = "e2d77e897f6c86a56a78d0f149acaf0026904a250e9d5e23f49b554c5482099f";
 const METHOD_SHA256: &str = "e42fb2d3c182e22a2c4438fca7a4b19bd34f4b704ebed9af17da4bbfb7891470";
-const DECODED_SHA256: &str = "e261d343d99bf77b0137844eb261914460852073efd3f7a4efac23b241666ddb";
+// Centroid MS2 scans return Ok(None) from scan_profile instead of duplicating their centroid peaks.
+const DECODED_SHA256: &str = "832e7c10761fa6ecd4e8013e870d4d3b5a72e899b75170bf08f756bd53c42103";
 
 #[test]
 fn the_metadata_from_the_known_trailer_fields_is_the_metadata_from_the_whole_record() {
