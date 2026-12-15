@@ -214,9 +214,11 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
       PEAKINFO.stick(p, {px:h.px, ...h.stick});
     }
   }
-  body.onpointerover = e => {
+  // mouseover, not pointerover: Chrome sends the pointer events first, so coming from the plot the plot's mouseleave
+  // (which clears its peak marker) would run after the row had marked its peak and wipe it.
+  body.onmouseover = e => {
     const tr = e.target.closest("tr");
-    if (tr && !tr.contains(e.relatedTarget) && e.pointerType !== "touch") mark(tr);
+    if (tr && !tr.contains(e.relatedTarget)) mark(tr);
   };
   body.onclick = e => {
     const tr = e.target.closest("tr");
@@ -297,8 +299,16 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   views.className = "sl-modes";
   views.setAttribute("role", "group");
   views.setAttribute("aria-label", t("mode"));
+  // Two independent switches: Plot and List. Both on is the old "both" view; at least one stays on.
+  // `mode` ("plot" | "list" | "both") is the stored and public name of the pair.
   const modes = ["plot", "list", "both"];
-  const buttons = modes.map(id => button(views, t(id), () => setMode(id)));
+  const toggles = {plot: button(views, t("plot"), () => flip("plot")), list: button(views, t("list"), () => flip("list"))};
+  function flip(name) {
+    const other = name === "plot" ? "list" : "plot";
+    const shown = state.mode === "both" || state.mode === name;
+    if (!shown) setMode("both");
+    else if (state.mode === "both") setMode(other);
+  }
   const ui = buildList(layout, options);
   const {body, scroll, count, reference, cols, list} = ui;
   const state = {
@@ -349,7 +359,11 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     layout.dataset.spectrum = state.mode;
     plot.inert = state.mode === "list";
     cols.hidden = list.hidden = state.mode === "plot";
-    buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(modes[i] === next)));
+    for (const [name, b] of Object.entries(toggles)) {
+      const on = next === "both" || next === name;
+      b.setAttribute("aria-pressed", String(on));
+      if (on && next !== "both") b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    }
     PEAKINFO.stick(p,null);
     sync();
     if (save) remember(p,state,list);
