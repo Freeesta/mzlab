@@ -25,7 +25,7 @@ def check_arc(q, width="2px"):
     assert q["shown"] and q["w"] == width and q["radius"] == "6px", q
     r = "6px" if width == "3px" else "5px"
     assert q["extent"] == ("7px" if width == "3px" else "6px"), q
-    assert q["curve"] == [r, r, "1px", "1px", "0px", "0px"], q
+    assert q["curve"] == [r, r, "0px", "0px", "0px", "0px"], q
     assert q["events"] == "none" and q["col"] != "rgba(0, 0, 0, 0)", q
 
 r = Run(port=8981, wd="/tmp/wd_pannello_barra")
