@@ -15,6 +15,7 @@
   "ctx.map.xic": "Right-click menu on the map; {mz} = m/z.",
   "ctx.map.addTo": "Right-click menu on the map; {mz} = m/z, {panel} = title of the XIC panel.",
   "ctx.spec.cont.aria": "Accessible name of the \"Check contaminant\" entry of the spectrum menu; {mz} = peak m/z.",
+  "ctx.spec.measureFrom": "Ruler command under Losses in the MS² menu. {mz} is the selected reference peak, not a neutral loss.",
   "ctx.spec.copy.aria": "\"Copy value\" entry of the right-click menu on the spectrum; {mz} = peak m/z.",
   "ctx.spec.xic": "Right-click menu on the spectrum; {mz} = peak m/z.",
   "ctx.spec.knownMore": "Tail of the \"Known contaminant\" entry; {n} = how many other contaminants match.",

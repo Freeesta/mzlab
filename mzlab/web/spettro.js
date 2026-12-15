@@ -223,6 +223,42 @@ function scanLine(p, data, d0) {
   return parts.join(" · ");
 }
 
+// Build MS² submenus from the resolved registry rows so each command keeps the
+// picked peak, shortcut and disabled reason. Never infer a loss from a delta.
+/** @param {any[]} items @param {string} lab */
+function ms2MenuRows(items, lab) {
+  if (!window.MENUSUB) return items;
+  const rows = items.filter(it => it !== "-" && !it.off);
+  const out = /** @type {any[]} */ ([]), used = new Set();
+  const take = (/** @type {string} */ id) => {
+    for (const row of rows) if (row.id === id) { out.push(row); used.add(row); }
+  };
+  /** @param {string} id @param {string} label @param {string} icon @param {any[]} children */
+  const group = (id, label, icon, children) => {
+    if (!children.length) return;
+    children.forEach(it => used.add(it));
+    out.push({ id, label, scope: id === "menu.more" ? "panel" : "point", icon: AZIONI_ICONE.svg(icon), sub: () => children.map((item, index) => {
+      const measure = lab && item.id === "spec.measure" && index === 0;
+      const name = measure ? I18N.t("ctx.spec.measureFrom", { mz: lab }) : item.label;
+      return { id: item.id, name, aria: measure ? name : item.aria, key: item.key, run: item.fn,
+        dis: item.dim ? item.tip || name : "", ...(item.check == null ? {} : { check: item.check }) };
+    }) });
+  };
+  take("spec.lib");
+  out.push("-");
+  group("menu.ms2Formulas", I18N.t("ctx.spec.formulas"), "formula", rows.filter(it => ["spec.generate", "spec.fmClear", "spec.iso"].includes(it.id)));
+  group("menu.ms2Losses", I18N.t("ctx.spec.losses"), "measure", rows.filter(it => it.id === "spec.measure"));
+  // Active isotope controls stay directly accessible until the overlay is removed.
+  ["spec.isoView", "spec.isoOff", "spec.cont"].forEach(take);
+  out.push("-");
+  take("panel.dl");
+  take("spec.disp");
+  const extra = rows.filter(it => !used.has(it));
+  out.push(...extra.filter(it => it.sub));
+  group("menu.more", I18N.t("ctx.spec.more"), "list", extra.filter(it => !it.sub).flatMap(it => it.fila ? it.fila.filter((/** @type {any} */ r) => !r.off) : [it]));
+  return out;
+}
+
 // ---------------------------------------------------------------- actions of the right-click menu of the spectrum (registry actions/1, azioni.js)
 // c = { view: "spec", p, a: p._a, m: the picked m/z or null, has, lab: m/z as text, e: the event, px, py, pol }; the modules add theirs (dda.js, liste.js, libreria.js…)
 /** @typedef {{ view: string, p: any, a: any, m: number, has: boolean, lab: string, e: any, px: number, py: number, pol: any }} CtxSpec */
