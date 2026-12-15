@@ -77,5 +77,29 @@
       "tests/test_lang_parti.py"
     ],
     "seen": 1797353387
+  },
+  "UI-OPENING": {
+    "branch": "codex/ui-opening",
+    "created": 1797353669,
+    "expires": 1797382469,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_shim.py",
+      "mzlab/web/app.css",
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/index.html",
+      "mzlab/web/recent-list.js",
+      "tests_e2e/e2e_carico_pulizia.py",
+      "tests_e2e/e2e_drop_ovunque.py",
+      "tests_e2e/e2e_esempi.py",
+      "tests_e2e/e2e_inglese_caricamento.py",
+      "tests_e2e/e2e_isolamento.py",
+      "tests_e2e/e2e_tabella_demo.py",
+      "tests_e2e/misura_macchine.py"
+    ],
+    "seen": 1797353669
   }
 }
