@@ -131,6 +131,7 @@
   },
   "UI-TEXT-FOCUS": {
     "branch": "claude/ui-text-focus",
+    "checkout": "e2650743c7d34c68aacf86f7ed0bc118",
     "created": 1797345788,
     "expires": 1797360188,
     "lease": 14400,
