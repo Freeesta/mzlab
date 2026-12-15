@@ -174,7 +174,7 @@ function renderLeaf() {
     pose?.(1);
     sim.svg.style.transform = sim.x ? `translateX(${sim.x}px)` : "";
     sim.svg.style.opacity = "";
-    if (sim.sh) { sim.sh.style.opacity = "0.12"; sim.sh.style.transform = `translate3d(${(sim.x * 0.92).toFixed(2)}px,0,0) scale(1.1,1)`; }   // the shadow stays under the landed object, at its widest
+    if (sim.sh) { sim.sh.style.opacity = "0.12"; sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(1.1,1)`; }   // the shadow stays under the landed object, at its widest
     return;
   }
   pose?.(sim.y < 0 ? sim.y / 35 : contact);
@@ -192,7 +192,7 @@ function renderLeaf() {
     const sx = 0.8 + 0.3 * near;
     const sy = 0.75 + 0.25 * near;
     sim.sh.style.opacity = op.toFixed(3);
-    sim.sh.style.transform = `translate3d(${(sim.x * 0.92).toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
   }
 }
 
