@@ -105,6 +105,7 @@
   },
   "MZML-PRODUCT-WRITE": {
     "branch": "claude/mzml-product-write",
+    "checkout": "26d3107ece2740e1bf6bae87b86ea961",
     "expires": 1797311550,
     "owner": "Claude",
     "paths": [
