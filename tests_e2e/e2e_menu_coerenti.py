@@ -3,7 +3,7 @@ Map: the ids of the menu (data-azione) are the actions of the registry actions/1
 Spectrum, chromatogram and MRM: Shift+F10 on the focused graph opens the menu of the right click at the same point, with the focus inside; Esc gives it back.
 Every kind (spectrum, chromatogram, XIC, MRM, map): a long press (finger) opens the same menu as the right click; the point actions come first, a separator, then the panel actions (scope "panel") with
 their key; the panel actions of the bar are in it; never more than 12 rows at the top level (the rest in one submenu)."""
-# covers: mzlab/web/arrange.js, mzlab/web/azioni-icone.js, mzlab/web/azioni.js, mzlab/web/azioni-tasti.js, mzlab/web/azioni-esc.js
+# covers: mzlab/web/visualizza.js, mzlab/web/arrange.js, mzlab/web/azioni-icone.js, mzlab/web/azioni.js, mzlab/web/azioni-tasti.js, mzlab/web/azioni-esc.js
 # covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/eventi.js, mzlab/web/azioni-barra.js, mzlab/web/menu-sotto.js, mzlab/web/explore.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -71,6 +71,31 @@ try:
             assert r["n"] >= 5 and not r["free"] and not r["bad"] and not r["noic"], r
             assert "spec.copy" in r["ids"] and "spec.xic" in r["ids"] and "spec.measure" in r["ids"], r["ids"]
         step("spectrum: every entry of the menu is an action of the registry (data-azione)", spec_ids)
+        def spectrum_options():
+            assert not pg.evaluate("BANCO.on()"), "this check exercises the unit-resolution menu"
+            state = f"""() => {{
+                const p={SP}, d=p._a.data[0].d;
+                return [p.k,p.level,p.si,p.zoom,p._tp?.thr,Array.from(d.mz),Array.from(d.y0 || d.y)];
+            }}"""
+            before = pg.evaluate(state)
+            keyboard(SP)
+            entry = pg.locator('#ctx [data-azione="spec.disp"]')
+            if not entry.count() and pg.locator('#ctx [data-azione="menu.more"]').count():
+                pg.locator('#ctx [data-azione="menu.more"]').press("Enter")
+            assert entry.count() == 1, pg.evaluate(IDS)
+            entry.press("Enter")
+            popup = pg.locator(".pnl.spec .sp-pop:visible")
+            threshold = popup.locator('[data-s="thr"]')
+            assert threshold.evaluate("""el => {
+                const b = el.getBoundingClientRect();
+                return el === document.activeElement && b.top >= 0 && b.bottom <= innerHeight;
+            }""")
+            assert popup.locator('[data-s="nlab"], [data-s="dec"]').count() == 2
+            pg.keyboard.press("Escape")
+            popup.wait_for(state="hidden")
+            assert pg.evaluate(f"document.activeElement === {SP}.cv")
+            assert pg.evaluate(state) == before
+        step("unit-resolution display options open once from the spectrum menu and focus the threshold", spectrum_options)
         step("MRM: Shift+F10 = right click at the same point", lambda: same("E.panels.find(q=>q.type==='mrm')", "mrm"))
         def trace_ids():
             for sel, view in (("E.panels.find(q=>q.type==='chrom'&&q.tab==='full')", "chrom"), ("E.panels.find(q=>q.type==='mrm')", "mrm")):
