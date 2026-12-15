@@ -1,19 +1,4 @@
 {
-  "BPC-HOVER-MZ": {
-    "branch": "claude/bpc-hover-mz",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "created": 1797327948,
-    "expires": 1797338748,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels/tests_routes.rs",
-      "crates/mzlab-core/src/idxwalk.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/routes/chrom.rs"
-    ],
-    "seen": 1797327948
-  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
