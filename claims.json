@@ -159,6 +159,7 @@
   },
   "MAP-CASCADE-FIGURE": {
     "branch": "claude/map-cascade-figure",
+    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
     "created": 1797376501,
     "expires": 1797387301,
     "lease": 10800,
