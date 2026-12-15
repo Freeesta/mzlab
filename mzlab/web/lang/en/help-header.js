@@ -13,6 +13,7 @@ I18N.add("en", {
   "help.header.copied": "Copied",
   "help.header.docs": "Documentation",
   "help.header.download": "Download desktop app",
+  "help.header.motto": "Open tools for open science",
   "help.header.body": "A free, open-source LC-MS tool. Files are processed locally on your device.",
   "help.header.contact": "Help & contact",
   "help.header.public": "GitHub Discussions · Public",

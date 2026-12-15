@@ -21,6 +21,7 @@ try:
             b.click(); pg.wait_for_timeout(300)
             assert pg.is_visible("#helppop") and pg.locator("#helppop .hp-t b").inner_text().strip() == "", "no title"
             assert pg.inner_text("#helppop .identity strong") == pg.evaluate("APP_NAME")
+            assert pg.inner_text("#helppop .hp-motto") == "Open tools for open science"
             assert "processed locally" in pg.inner_text("#helppop .intro")
             build = pg.locator("#helppop .identity small")
             assert build.inner_text().startswith("Version ") and build.inner_text().count("·") == 1
@@ -37,7 +38,8 @@ try:
             assert pg.get_attribute(".hp-contact a[href$=discussions]", "href") == repo + "/discussions"
             offer = pg.locator(".hp-contact a[href*='offer-files']")
             assert offer.get_attribute("href") == repo + "/discussions/new?category=offer-files"
-            assert "Offer a file" in offer.inner_text() and "No attachments" in offer.inner_text()
+            assert offer.inner_text().strip() == "Offer a file" and "No attachments" in offer.get_attribute("title")
+            assert pg.locator(".hp-contact small").count() == 0
             pg.click(".hp-cite > summary")
             assert pg.inner_text("#helppop [data-cite=text]") == "How to cite" and pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
             for kind, start in (("text", "Cristaudo, F. mzLab: free LC-MS analysis software"), ("bibtex", "@software{")):   # the copied text is the full reference (not only the DOI) and names the version in use

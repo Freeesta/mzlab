@@ -47,14 +47,14 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     function ico(/** @type {keyof typeof icons} */ k){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
     const repo = "https://github.com/mzCommons/mzlab";
     /** @param {keyof typeof icons} icon @param {string} label @param {string} href */
-    const link = (icon, label, href, note = "") =>
-      `<a class="ir" href="${href}" ${icon === "mail" ? "" : 'target="_blank" rel="noopener"'} ${icon === "book" ? "data-docs" : ""}>${ico(icon)}<span>${label}${note ? `<small>${note}</small>` : ""}</span>${ico("go")}</a>`;
+    const link = (icon, label, href, tip = "") =>
+      `<a class="ir" href="${href}"${tip ? ` title="${C.esc(tip)}"` : ""} ${icon === "mail" ? "" : 'target="_blank" rel="noopener"'} ${icon === "book" ? "data-docs" : ""}>${ico(icon)}<span>${label}</span>${ico("go")}</a>`;
     const build = I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" });
     const commit = I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) });
     const tour = I18N.t(typeof E !== "undefined" && E.files?.length ? "tour.settings.redo" : "tour.settings.example");
     return `<div class="identity">
       <span class="hp-logo"><img class="logo" src="static/logo-64.png" width="43" height="43" alt="${name}" title="${name}" tabindex="0" role="button"></span>
-      <div><strong>${name}</strong><small title="${commit}">${build}</small></div></div>
+      <div><strong>${name}</strong><div class="hp-motto">${I18N.t("help.header.motto")}</div><small title="${commit}">${build}</small></div></div>
       <p class="intro">${I18N.t("help.header.body")}</p>
       <section>
         <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>
