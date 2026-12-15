@@ -7,7 +7,8 @@ window.DROPLIB = (() => {
     if (/\.(msp|mgf|mzlib|jsonl|ndjson)$/i.test(f.name)) return true;
     if (!/\.(json|txt)$/i.test(f.name)) return false;
     const t = (await f.slice(0, 4096).text()).replace(/^\uFEFF/, "");
-    return /^\s*BEGIN IONS/im.test(t) || (/^\s*name\s*:/im.test(t) && /^\s*num ?peaks\s*:/im.test(t)) || (/^\s*[[{]/.test(t) && /"(peaks|peaksjson|spectrum)"/i.test(t));
+    if (/"schema"\s*:\s*"msn-graph\//.test(t)) return false;     // a saved fragmentation graph has «peaks» too: it opens through its own reader
+    return /^\s*BEGIN IONS/im.test(t) || (/^\s*name\s*:/im.test(t) && /^\s*num[ _-]?peaks\s*:/im.test(t)) || (/^\s*[[{]/.test(t) && /"(peaks|peaks_?json|spectrum)"/i.test(t));
   };
   const split = async (/** @type {File[]} */ files) => {
     /** @type {File[]} */ const libs = [], rest = [];

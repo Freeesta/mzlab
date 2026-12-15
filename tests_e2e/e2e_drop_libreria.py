@@ -17,6 +17,12 @@ DROP = """async ([items]) => {
     const ev = t => new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 300, clientY: 300 });
     document.body.dispatchEvent(ev('dragenter')); document.body.dispatchEvent(ev('dragover')); document.body.dispatchEvent(ev('drop'));
 }"""
+TARGET = """async ([text]) => {
+    const dt = new DataTransfer(); dt.items.add(new File([text], "Target.msp"));
+    window.__toasts = [];
+    const ev = t => new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true });
+    const el = document.getElementById("dfiles"); el.dispatchEvent(ev("dragover")); el.dispatchEvent(ev("drop"));
+}"""
 NAMES = "LIB.call('list').then(r => [...(r.voci || []).map(v => v.nome), ...r.libs.map(l => l.file || l.name)])"
 steps = []
 def step(n, f):
@@ -47,6 +53,18 @@ try:
             wait_for_js(pg, "window.__toasts.some(m => /Library loaded/.test(m))", 60000)
             assert any("Second" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
         step("a mixed drop: the data file in the data list, the library in the libraries", mixed)
+        def on_target():
+            # the data list is a drop target of its own: a library released there goes to the libraries too
+            pg.evaluate(TARGET, [MSP])
+            wait_for_js(pg, "window.__toasts.some(m => /Library loaded/.test(m))", 60000)
+            assert any("Target" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
+        step("a library released on the data list goes to the libraries", on_target)
+        def graph_stays():
+            # a saved fragmentation graph has a «peaks» key too but is not a library
+            g = '{"schema":"msn-graph/1","spectra":[{"peaks":[[100.1,5]]}]}'
+            assert pg.evaluate("async t => await DROPLIB.isLibrary(new File([t], 'g.json'))", g) is False
+            assert pg.evaluate("async t => await DROPLIB.isLibrary(new File([t], 'g.json'))", '[{"name":"x","peaks_json":"[[1,2]]"}]') is True
+        step("an msn-graph JSON is not taken for a library, a peaks_json library is", graph_stays)
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]
