@@ -7,7 +7,8 @@ use crate::{
     execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
     raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
     samples_pair::tests::MISSING as PAIR, spectrum_cmd::match_tests::MISSING as MATCH,
-    spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER, Outcome,
+    spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
+    Outcome,
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
