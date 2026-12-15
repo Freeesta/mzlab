@@ -1,7 +1,7 @@
 """Compare followed WASM peaks with an independent native integration.
 Check the noise reference separately so a correct area cannot mask a spurious S/N.
 """
-# covers: mzlab/web/integra-batch.js, mzlab/web/rust-bridge-info.js, crates/mzlab-core/src/manint_follow.rs, crates/mzlab-core/src/manint_fig.rs, crates/mzlab-core/src/peakq_lr.rs
+# covers: mzlab/web/integra-batch.js, mzlab/web/rust-bridge-info.js, crates/mzlab-core/src/manint.rs, crates/mzlab-core/src/manint_follow.rs, crates/mzlab-core/src/manint_fig.rs, crates/mzlab-core/src/peakq_lr.rs
 import csv
 import json
 import math
@@ -125,6 +125,30 @@ def check_noise(page, folder):
         row, = csv.DictReader(wasm.splitlines())
         assert row["sn_zone"] == expected, row
         assert float(row["area"]) == 12000 and float(row["height"]) == 100, row
+
+
+def check_invalid_samples(page, folder):
+    # Missing noise must not create S/N, nor a missing apex a smaller area.
+    counts = [0.1] * 7 + [0, 50, 100, 50, 0]
+    windows = {"columns": ["sn"], "windows": [
+        dict(file=0, tr=0, a=7, b=11, baseline="zero", noise=[0, 6])]}
+    traces, bounds = folder / "traces.json", folder / "windows.json"
+    bounds.write_text(json.dumps(windows))
+    for index, value in [(2, None), (9, None), (9, "100"), (2, math.nan)]:
+        y = counts.copy()
+        y[index] = value
+        files = json.dumps([dict(transitions=[dict(q1=100.1, rt=list(range(len(y))), y=y)])])
+        traces.write_text(files)
+        native = subprocess.run(cli_command() + [
+            "peak", "table", "--traces", str(traces), "--windows", str(bounds), "--json"],
+            capture_output=True, text=True)
+        assert native.returncode and "err.manint.channel" in native.stdout, native
+        status, error = page.evaluate("""async body => {
+            const response = await fetch("api/mantraces", {method:"POST",
+                headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+            return [response.status, await response.json()];
+        }""", {"files": files, "windows": json.dumps(windows), "sums": False})
+        assert status == 400 and error["error_key"] == "err.manint.channel", error
 
 
 def check_preview(page, shifts, reference):
@@ -253,6 +277,7 @@ with TemporaryDirectory() as tmp:
             shifts, reference = check_follow(page, Path(tmp))
             check_identity(page, Path(tmp))
             check_noise(page, Path(tmp))
+            check_invalid_samples(page, Path(tmp))
             check_preview(page, shifts, reference)
             check_preview_guards(page)
     finally:
