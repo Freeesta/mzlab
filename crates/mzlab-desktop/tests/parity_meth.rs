@@ -1,0 +1,79 @@
+//! METH-MEM-PARITY, the app leg: «Download .mzML» (`nat2mzml`) of a synthetic Thermo `.meth` (Fusion summary, `tools/meth_sintetico.py`) writes the bytes of
+//! `mzlab-cli file convert`; the site's `.wasm` leg is `tests/test_lettori_parita.py`.
+use mzlab_desktop::rpc::Answer;
+use mzlab_desktop::State;
+use serde_json::{json, Value};
+use std::path::Path;
+
+#[test]
+fn the_download_of_a_meth_is_the_mzml_of_the_cli() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("ref/fusion.meth");
+    let made = std::process::Command::new("python3")
+        .arg("-I")
+        .arg(root.join("tools/meth_sintetico.py"))
+        .arg(&src)
+        .output()
+        .expect("python3 writes the synthetic .meth");
+    assert!(
+        made.status.success(),
+        "{}",
+        String::from_utf8_lossy(&made.stderr)
+    );
+    let out = dir.path().join("cli");
+    let args: Vec<String> = [
+        "file",
+        "convert",
+        &src.to_string_lossy(),
+        "--out",
+        &out.to_string_lossy(),
+        "--workers",
+        "1",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    let o = mzlab_cli::execute(&args);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let want = std::fs::read(out.join("fusion.mzML")).unwrap();
+
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    st.set_index_folder(dir.path().join("idx")).unwrap();
+    let (fid, _) = st.pick(src.clone()).unwrap();
+    let nat = json!({ "key": "k", "c": 0, "id": 0, "centroid": false,
+        "members": [{ "name": "fusion.meth", "fid": fid }] });
+    st.rpc("lr_put", &json!({ "name": "nat", "nat": nat }), &[])
+        .unwrap();
+    let a: Value = match st
+        .rpc("nat2mzml", &json!({ "name": "nat", "pid": 77 }), &[])
+        .unwrap()
+    {
+        Answer::Text(t) => serde_json::from_str(&t).unwrap(),
+        Answer::Bytes(_) => panic!("bytes"),
+    };
+    let got =
+        std::fs::read(std::env::temp_dir().join(format!("mzlab-{}-n77.mzML", std::process::id())))
+            .unwrap();
+    assert!(a["size"].as_u64().unwrap() > 0);
+    if got != want {
+        let (g, w) = (
+            String::from_utf8_lossy(&got),
+            String::from_utf8_lossy(&want),
+        );
+        let i = g
+            .bytes()
+            .zip(w.bytes())
+            .position(|(a, b)| a != b)
+            .unwrap_or(0);
+        panic!(
+            "differ at {i}: app {:?} cli {:?} ({} vs {})",
+            &g[i.saturating_sub(80)..(i + 120).min(g.len())],
+            &w[i.saturating_sub(80)..(i + 120).min(w.len())],
+            g.len(),
+            w.len()
+        );
+    }
+    assert!(String::from_utf8_lossy(&want).contains("thermo-meth"));
+}
