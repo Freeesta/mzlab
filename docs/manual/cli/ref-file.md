@@ -323,7 +323,7 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 Export a vector figure.
 
 ```
-mzlab-cli file figure SCENE.json --format pdf --out PATH [--json]
+mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]
 ```
 
 | Argument | Kind | Required |
@@ -332,7 +332,7 @@ mzlab-cli file figure SCENE.json --format pdf --out PATH [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | string | see usage line |
+| `--format` | pdf\|svg | see usage line |
 | `--out` | path | output file |
 
 Output: Text, schema `figure-export/1`.
