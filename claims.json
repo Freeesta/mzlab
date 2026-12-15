@@ -162,6 +162,7 @@
   },
   "SAMPLE-COLUMN-REMOVE": {
     "branch": "claude/sample-column-remove",
+    "checkout": "8590c01ff8f74b2482c44bcf0061a0a5",
     "created": 1797341688,
     "expires": 1797356088,
     "lease": 14400,
