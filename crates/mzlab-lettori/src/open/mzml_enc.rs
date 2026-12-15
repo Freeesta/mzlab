@@ -43,15 +43,10 @@ pub(super) fn sniff(head: &[u8]) -> std::result::Result<Option<Enc>, String> {
     if !text.trim_start().starts_with("<?xml") {
         return Ok(None);
     }
-    let Some(p) = text.find("encoding") else {
+    let Some((a, z)) = label_span(&text) else {
         return Ok(None);
     };
-    let rest = text[p + 8..].trim_start().strip_prefix('=').unwrap_or("");
-    let rest = rest.trim_start();
-    let Some(q) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') else {
-        return Ok(None);
-    };
-    let label: String = rest[1..].chars().take_while(|c| *c != q).collect();
+    let label = text[a..z].to_string();
     match label.as_str() {
         "utf-8" | "utf8" | "us-ascii" | "ascii" => Ok(None),
         "iso-8859-1" | "iso_8859-1" | "latin1" | "latin-1" | "windows-1252" | "cp1252" => {
@@ -68,24 +63,15 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
         return Fiducia::No;
     };
     let head = fs.testa(i, 64 << 10);
-    match sniff(&head) {
-        Ok(None) => Fiducia::No,
-        Ok(Some(e)) => {
-            let text = decode_all(&head, e);
-            if text.contains("<mzML") || text.contains("<indexedmzML") {
-                Fiducia::Si
-            } else {
-                Fiducia::No
-            }
-        }
-        Err(_) => {
-            let text = String::from_utf8_lossy(&head);
-            if text.contains("<mzML") || text.contains("<indexedmzML") {
-                Fiducia::Si
-            } else {
-                Fiducia::No
-            }
-        }
+    let text = match sniff(&head) {
+        Ok(None) => return Fiducia::No,
+        Ok(Some(e)) => decode_all(&head, e),
+        Err(_) => String::from_utf8_lossy(&head).into_owned(),
+    };
+    if text.contains("<mzML") || text.contains("<indexedmzML") {
+        Fiducia::Si
+    } else {
+        Fiducia::No
     }
 }
 
@@ -155,13 +141,8 @@ impl<R: Read> Utf8Of<R> {
                     i = 3;
                 }
                 for &b in &raw[i..] {
-                    let c = match b {
-                        0x80..=0x9F if C1[(b - 0x80) as usize] != 0 => {
-                            C1[(b - 0x80) as usize] as u32
-                        }
-                        _ => b as u32,
-                    };
-                    self.push(c);
+                    let m = C1.get(b.wrapping_sub(0x80) as usize).copied();
+                    self.push(m.filter(|m| *m != 0).unwrap_or(b as u16) as u32);
                 }
                 i = raw.len();
             }
@@ -179,21 +160,18 @@ impl<R: Read> Utf8Of<R> {
                         u16::from_be_bytes([raw[i], raw[i + 1]])
                     };
                     i += 2;
-                    match (self.pending_hi.take(), u) {
-                        (Some(h), 0xDC00..=0xDFFF) => {
-                            self.push(0x10000 + (((h as u32) - 0xD800) << 10) + (u as u32 - 0xDC00))
-                        }
-                        (Some(_), _) => {
-                            self.push(0xFFFD);
-                            match u {
-                                0xD800..=0xDBFF => self.pending_hi = Some(u),
-                                0xDC00..=0xDFFF => self.push(0xFFFD),
-                                _ => self.push(u as u32),
-                            }
-                        }
-                        (None, 0xD800..=0xDBFF) => self.pending_hi = Some(u),
-                        (None, 0xDC00..=0xDFFF) => self.push(0xFFFD),
-                        (None, _) => self.push(u as u32),
+                    let hi = self.pending_hi.take();
+                    if let (Some(h), 0xDC00..=0xDFFF) = (hi, u) {
+                        self.push(0x10000 + (((h as u32) - 0xD800) << 10) + (u as u32 - 0xDC00));
+                        continue;
+                    }
+                    if hi.is_some() {
+                        self.push(0xFFFD);
+                    }
+                    match u {
+                        0xD800..=0xDBFF => self.pending_hi = Some(u),
+                        0xDC00..=0xDFFF => self.push(0xFFFD),
+                        _ => self.push(u as u32),
                     }
                 }
             }
@@ -212,22 +190,21 @@ impl<R: Read> Utf8Of<R> {
         let Ok(s) = std::str::from_utf8(&self.out[..head]) else {
             return;
         };
-        let lower = s.to_ascii_lowercase();
-        let Some(p) = lower.find("encoding") else {
-            return;
-        };
-        let Some(open) = lower[p..].find(['"', '\'']).map(|o| p + o) else {
-            return;
-        };
-        let q = lower.as_bytes()[open] as char;
-        let Some(close) = lower[open + 1..].find(q).map(|c| open + 1 + c) else {
-            return;
-        };
-        if lower[p + 8..open].trim() != "=" {
-            return;
+        if let Some((a, z)) = label_span(&s.to_ascii_lowercase()) {
+            self.out.splice(a..z, b"UTF-8".iter().copied());
         }
-        self.out.splice(open + 1..close, b"UTF-8".iter().copied());
     }
+}
+
+/// The byte span of the quoted value of `encoding=` in a lowercased prolog.
+fn label_span(lower: &str) -> Option<(usize, usize)> {
+    let p = lower.find("encoding")? + 8;
+    let open = p + lower[p..].find(['"', '\''])?;
+    if lower[p..open].trim() != "=" {
+        return None;
+    }
+    let close = open + 1 + lower[open + 1..].find(lower.as_bytes()[open] as char)?;
+    Some((open + 1, close))
 }
 
 impl<R: Read> Read for Utf8Of<R> {
