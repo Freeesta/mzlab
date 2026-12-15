@@ -89,7 +89,8 @@ function previewBatch(src, targets, replies, current, liveSource) {
   // must then resolve to the same unique acquisition.
   const listed = live.get(identity(src));
   const occupied = liveSource ? liveSlots.get(address(liveSource)) : undefined;
-  const ambiguous = listed === null || occupied === null || listed !== occupied;
+  const ambiguous = listed === null || occupied === null || listed !== occupied ||
+    (listed && (listed.unit !== src.unit || listed.revision !== src.revision || listed.excluded || listed.conflict));
   const initial = fileConflicts(src, targets);
   const latest = fileConflicts(liveSource ?? src, current);
   return Object.freeze(targets.map(t => {
