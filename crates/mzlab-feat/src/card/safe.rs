@@ -106,8 +106,10 @@ fn attributes_ok(mut a: &str, svg: bool) -> bool {
 
 /// True when `s` is one `<svg>` made only of allowed elements and attributes, balanced, with plain text.
 pub(super) fn svg_ok(s: &str) -> bool {
+    // The citation block that `mol draw` writes is one fixed text (no script, no link to fetch): it is taken out whole, nothing else like it passes.
+    let plain = s.replacen(&mzlab_core::cite::svg_metadata(), "", 1);
     let mut stack: Vec<&str> = Vec::new();
-    let mut rest = s.trim();
+    let mut rest = plain.trim();
     let mut closed_root = false;
     if !rest.starts_with("<svg ") {
         return false;
