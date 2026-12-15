@@ -33,7 +33,7 @@ pub struct Cascade<'a> {
 /// `v` with `dec` decimals by integer arithmetic: the float formatter would grow the engine .wasm (a size limit).
 fn fixed(v: f64, dec: u32) -> String {
     let k = 10u64.pow(dec);
-    let s = (v.abs() * k as f64).round() as u64;
+    let s = libm::round(libm::fabs(v) * k as f64) as u64;
     let sign = if v < 0.0 && s > 0 { "-" } else { "" };
     if dec == 0 {
         return format!("{sign}{s}");
@@ -46,8 +46,8 @@ fn exp2(v: f64) -> String {
     if !(v > 0.0) || !v.is_finite() {
         return "0.00e+0".to_string();
     }
-    let mut e = v.log10().floor() as i32;
-    let mut m = (v / 10f64.powi(e) * 100.0).round() as u32;
+    let mut e = libm::floor(libm::log10(v)) as i32;
+    let mut m = libm::round(v / libm::pow(10.0, f64::from(e)) * 100.0) as u32;
     if m >= 1000 {
         m /= 10;
         e += 1;
