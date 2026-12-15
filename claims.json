@@ -1,4 +1,16 @@
 {
+  "DDA-TOGGLE-FIXES": {
+    "branch": "claude/dda-toggle-fixes",
+    "created": 1797375240,
+    "expires": 1797389640,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "tests_e2e/e2e_dda_flag_toggle.py"
+    ],
+    "seen": 1797375240
+  },
   "DETECTOR-SYNC": {
     "branch": "codex/detector-sync",
     "checkout": "db22f50bada345119dc3b5a7bdc4387c",
