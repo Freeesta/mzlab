@@ -1,16 +1,4 @@
 {
-  "CHROM-HOVER-STABLE": {
-    "branch": "claude/chrom-hover-stable",
-    "checkout": "8939b4e738fc432fb81dd7862e11ce4e",
-    "created": 1797333664,
-    "expires": 1797348064,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/grafici.js"
-    ],
-    "seen": 1797333664
-  },
   "CONTAMINANT-LISTS": {
     "branch": "claude/contaminant-lists",
     "checkout": "a2e3920eb28c4fbe9ec576d7838a3bba",
