@@ -65,4 +65,11 @@ fn too_many_or_too_long_settings_are_cut_and_told() {
     t += &format!("\tLong One = {}\n", "a".repeat(300));
     let (s, cut) = global_settings(&[t.as_str()], &[]);
     assert!(cut && s.len() == 64);
+    // a label with a huge unit is cut too
+    let big = format!(
+        "X Method Summary\nGlobal Settings\n\tA ({}) = 1\n",
+        "u".repeat(600_000)
+    );
+    let (s, cut) = global_settings(&[big.as_str()], &[]);
+    assert!(cut && s.is_empty());
 }

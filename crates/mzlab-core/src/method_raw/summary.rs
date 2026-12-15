@@ -174,7 +174,7 @@ pub fn global_settings(texts: &[&str], known: &[Setting]) -> (Vec<Setting>, bool
                 continue;
             }
             // a bounded section: more than 64 settings or a very long value stays only in `raw`, and the caller says so
-            if out.len() >= 64 || value.len() > 256 {
+            if out.len() >= 64 || value.len() > 256 || s.len() > 400 {
                 cut = true;
                 continue;
             }
