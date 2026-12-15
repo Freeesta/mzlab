@@ -14,6 +14,19 @@
     ],
     "seen": 1797373267
   },
+  "DETECTOR-SYNC": {
+    "branch": "codex/detector-sync",
+    "created": 1797374214,
+    "expires": 1797403014,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "mzlab/web/scroll.js",
+      "tests_e2e/e2e_detector_sync.py"
+    ],
+    "seen": 1797374214
+  },
   "DRAW-CUT-UI": {
     "branch": "codex/draw-cut-ui",
     "checkout": "fbc9a23f88cd44f5a539b31c1cb34a5d",
