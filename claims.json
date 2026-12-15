@@ -147,6 +147,17 @@
     ],
     "seen": 1797333498
   },
+  "NIGHT-NAME-BY-WAIT": {
+    "branch": "claude/night-name-by-wait",
+    "created": 1797333720,
+    "expires": 1797344520,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_name_by.py"
+    ],
+    "seen": 1797333720
+  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
