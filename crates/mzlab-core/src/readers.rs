@@ -404,9 +404,9 @@ pub fn tic_ms1_rows<I: Iterator<Item = (f64, f64, u8)> + Clone>(rows: I) -> (Vec
 pub mod label;
 mod listing;
 mod outcome;
-pub mod report;
 pub mod plausible;
 pub mod ranges;
+pub mod report;
 pub mod selection;
 mod skips;
 
