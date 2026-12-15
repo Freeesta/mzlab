@@ -106,6 +106,27 @@ fn cut_before(m: &mut mzlab_core::readers::Member) -> Option<Error> {
     )
 }
 
+/// A copy cut short (its header and directory whole) opens with the records it holds, the rest is counted (`missing`, `warn.file.truncated`); one that lost a
+/// stream the index of the records needs would open with no scans, unsaid, and is refused as cut short.
+fn index_whole(ole: &Ole, fam: Fam, need: u64, m: &mzlab_core::readers::Member) -> Result<()> {
+    let g = fam.storage();
+    let lost = |n: &str| ole.is_lost(&format!("{g}/{n}"));
+    // the index of the records is rebuilt from the records (`rec::rebuild`) for `.qgd` and `Mass Raw Data`; the times and the TIC cannot be, and `TLM Raw Data` needs its index
+    let rebuilt = fam != Fam::Tlm;
+    let needs: &[&str] = if rebuilt {
+        &["Retention Time", "TIC Data"]
+    } else {
+        &["Spectrum Index", "Retention Time", "TIC Data"]
+    };
+    if needs.iter().any(|n| lost(n)) {
+        return Err(Error::new("err.file.cutShort")
+            .with("name", &m.name)
+            .with("size", m.dim)
+            .with("needed", need));
+    }
+    Ok(())
+}
+
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let refused = fs.not_accepted();
     let (i, c) = find(&mut fs).ok_or(refused)?;
@@ -134,19 +155,16 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     data.resize(m.dim as usize, 0);
     m.data.read_at(0, &mut data)?;
     let ole = Ole::open(data, &m.name, limits)?;
-    // sectors in use past the end: the raw stream would read short and the file would open with fewer scans, or none, unsaid
-    if let Some(need) = ole.cut_short() {
-        return Err(Error::new("err.file.cutShort")
-            .with("name", &m.name)
-            .with("size", m.dim)
-            .with("needed", need));
-    }
+    let cut = ole.cut_short();
     let Some(fam) = load::choose(&ole) else {
         return Err(refusal(match c {
             Content::QTof => "Q-TOF data (QTFL RawData) are not read: their m/z could not be checked against a reference",
             _ => "the file holds no mass spectrometer data",
         }));
     };
+    if let Some(need) = cut {
+        index_whole(&ole, fam, need, &m)?;
+    }
     let d = load::load(&ole, fam, limits)?;
     let mut meta = meta::collect(&ole, fam);
     if d.unreadable > 0 {
@@ -175,6 +193,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         fam,
         d,
         meta,
+        cut: cut.is_some(),
+        streams: (ole.lost_streams(), ole.paths_list().count()),
     }))
 }
 
@@ -186,6 +206,10 @@ pub struct ShimadzuReader {
     samples: Vec<Sample>,
     d: Data,
     meta: Meta,
+    /// The copy is cut short: the records that do not decode are the ones past the end of the file, not damaged ones.
+    cut: bool,
+    /// Streams of the container past the cut and all its streams: a lost one that is not a record (an instrument name, a method) is told as a cut.
+    streams: (usize, usize),
 }
 
 impl ShimadzuReader {

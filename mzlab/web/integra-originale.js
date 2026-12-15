@@ -75,6 +75,19 @@ export function captureAuto(it, route, source, metadata = {}) {
   return attach(it, { version: 1, source, route, original: copy(it), metadata: copy(metadata), revisions: [event("auto", {})] });
 }
 
+/** Attach a completed lr_auto_integrate result to a new window before the
+ * first redraw. The live plot will measure its own area asynchronously.
+ * A missing fingerprint or incomplete reply leaves the ordinary window intact.
+ * @param {Bag} it @param {Bag} peak @param {string} source @param {Bag} metadata */
+export function captureLr(it, peak, source, metadata) {
+  if (!source || !/^[a-f0-9]{64}$/i.test(source) || !Number.isSafeInteger(peak.lo) || !Number.isSafeInteger(peak.hi)) return;
+  // The positive area stays in it.auto.area. Only the engine knows the signed area.
+  const result = { ...it, area: peak.area_signed, below: peak.below, rt: peak.rt, height: peak.height };
+  const info = { ...metadata, indices: [peak.lo, peak.hi], state: peak.state, checks: peak.shape_checks ?? [] };
+  if (!automatic(result, "lr") || !portable(result) || !portable(info)) return;
+  it.peakHistory = captureAuto(result, "lr", source, info).peakHistory;
+}
+
 /** @param {Bag} it @param {string} source @returns {Bag | null} */
 function historyOf(it, source) {
   const h = it.peakHistory, o = h?.original;

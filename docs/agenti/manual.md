@@ -1,6 +1,6 @@
 # User documentation (`docs/manual/`)
 
-The public documentation of mzLab, one page per function, published beside the program at https://freeesta.github.io/mzlab/docs/. English, plain Markdown; the only script is the search box.
+The public documentation of mzLab, one page per function, published beside the program at https://mzcommons.github.io/mzlab/docs/. English, plain Markdown; the only script is the search box.
 
 ## Files
 - `docs/manual/SUMMARY.md`: sections and page order of the sidebar; every page is listed once (the build fails otherwise).

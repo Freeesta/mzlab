@@ -148,6 +148,8 @@ pub(crate) struct Asked {
     pub resolved: String,
     pub pairs: Vec<(&'static str, String)>,
     pub window: (f64, f64),
+    /// The row of the scan the request resolved to (none for a window).
+    pub sid: Option<usize>,
 }
 
 pub(crate) fn asked(
@@ -193,6 +195,7 @@ pub(crate) fn asked(
         resolved,
         pairs,
         window,
+        sid,
     })
 }
 
@@ -211,6 +214,7 @@ fn get_one(
         resolved,
         mut pairs,
         window: (lo, hi),
+        sid,
     } = asked(s, at, level, chan)?;
     // the apex search of `--peak auto` makes its own window and background from the range given
     if let Some(o) = peak {
@@ -252,13 +256,42 @@ fn get_one(
     if csv {
         return Ok((extract::points_csv("mz", "intensity", &pts), notes));
     }
-    let tail = format!("{minus_ev}{extra}");
+    let tail = format!(
+        "{minus_ev}{extra}{}",
+        extra_arrays(s, sid, minus.is_none() && sum.is_none())?
+    );
     // the scan member also carries `level_auto` when the file's only level was chosen
     let scan = format!(
         "{resolved}{}",
         auto.map_or(String::new(), |a| format!(",\"level_auto\":{a}"))
     );
     Ok((doc(s, level, &pts, &scan, &pairs, &text, &tail)?, notes))
+}
+
+/// `,"extra_arrays":[{cv,name,values}]` of the scan a single-scan request resolved to (charge, signal-to-noise, named arrays of an mzML), empty for
+/// a scan without them, a window, a sum or a subtraction.
+fn extra_arrays(s: &mut Sample, sid: Option<usize>, plain: bool) -> Result<String> {
+    use mzlab_core::source::Scansioni;
+    let Some(i) = sid.filter(|_| plain) else {
+        return Ok(String::new());
+    };
+    let e = s.mzml.r.extra_arrays(&s.routes.idx.scans[i])?;
+    if e.is_empty() {
+        return Ok(String::new());
+    }
+    let mut o = Out::default();
+    o.raw(",\"extra_arrays\":[");
+    for (k, a) in e.iter().enumerate() {
+        o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" })
+            .str(&a.cv)
+            .raw(",\"name\":")
+            .str(&a.name)
+            .raw(",\"values\":")
+            .floats(&a.values)
+            .raw("}");
+    }
+    o.raw("]");
+    Ok(o.0)
 }
 
 /// The `spectrum/1` document: the points, and as evidence the rest of the route's answer (mode, scans averaged, first and last scan, merge).
@@ -406,6 +439,9 @@ mod bins_tests;
 #[cfg(test)]
 #[path = "spectrum_compare_tests.rs"]
 mod compare_tests;
+#[cfg(test)]
+#[path = "spectrum_extra_tests.rs"]
+mod extra_tests;
 #[cfg(test)]
 #[path = "spectrum_peak_tests.rs"]
 mod peak_tests;

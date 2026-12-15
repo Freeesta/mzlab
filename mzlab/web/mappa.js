@@ -466,7 +466,7 @@ window.MAPPA = (() => {
   }
   /** @param {Pannello} p @param {Record<string, any> | null} pt @param {Record<string, any>} [xi] @param {boolean} [prev] */
   function drawBottom(p, pt, xi, prev) {                                          // XIC under the map: the same RT axis
-    const s = st(p), a = p._a; if (s.xc.hidden || !a) return;
+    const s = st(p), a = p._a; if (s.xc.hidden || !a) return; s.bot = [pt, xi, prev];
     const { g, W, H } = canvasOf(s.xc), ink = ecss("--muted"), mt = 10, mb = 22; g.clearRect(0, 0, W, H); g.font = fpx(11); g.fillStyle = ink; g.strokeStyle = ink;
     const o = MAPMARGINI.rel(p.cv, s.xc); s.xg = null;
     const ml = o.x + M.l, mr = o.x + p.cv.clientWidth - M.r, pw = mr - ml;
@@ -507,11 +507,12 @@ window.MAPPA = (() => {
       g.lineWidth = 1;
     } else
     tr.forEach((/** @type {Record<string, any>} */ t, /** @type {number} */ n) => {
-      // drawn like the XIC of the lens: filled trace, no apex lost, the number on the apex of the first one
-      const f = E.files[t.k], v = XICDRAW.slice(/** @type {{ rt: number[], y: number[] }} */ (t), a.x0, a.x1), b = XICDRAW.apex(v); if (!v.rt.length) return;
+      // drawn like the XIC of the lens: a line, no apex lost; only the supported peaks of the first one are filled, the number on the one under the cursor (else the tallest)
+      const f = E.files[t.k], col = f ? f.color : ink, v = XICDRAW.slice(/** @type {{ rt: number[], y: number[] }} */ (t), a.x0, a.x1); if (!v.rt.length) return;
       if (!n) s.xg.tr = v;
-      g.globalAlpha = prev ? .5 : 1; XICDRAW.trace(g, v, X, Y, H - mb, pw, f ? f.color : ink, n ? [4, 3] : undefined);
-      if (!n && !prev && XICDRAW.clearPeak(v, b)) { g.font = fpx(11); XICDRAW.apexLabel(g, v, b, X(v.rt[b]), Y(v.y[b]), ml, mr, ecss("--ink")); } g.globalAlpha = 1;
+      g.globalAlpha = prev ? .5 : 1; XICDRAW.trace(g, v, X, Y, H - mb, pw, col, n ? [4, 3] : undefined);
+      const re = () => { const l = s.bot; if (l && l[1] && l[1].tr && l[1].tr[0] === t) drawBottom(p, l[0], l[1], l[2]); }, shown = !n && !prev && !xi.uv ? XICCANDS.cands(g, v, XICCANDS.list(XICCANDS.of(/** @type {any} */ (t), re)), X, Y, col) : [], pick = XICCANDS.labelled(shown, pt.rt);      // asked once per exact XIC, never for a preview; a stale answer is not drawn
+      if (pick) { let b = 0; for (let i = 1; i < v.rt.length; i++) if (Math.abs(v.rt[i] - pick.apex) < Math.abs(v.rt[b] - pick.apex)) b = i; g.font = fpx(11); XICDRAW.apexLabel(g, pick.apex, X(v.rt[b]), Y(v.y[b]), ml, mr, ecss("--ink")); } g.globalAlpha = 1;
     });
     g.fillStyle = ecss("--ink"); g.textAlign = "left";
     const lo = xi.c - xi.tol, hi = xi.c + xi.tol;

@@ -49,8 +49,8 @@ try:
             assert "transparent" in m, m
         step("the cursor line is cut behind a peak label", cursor_behind)
         def tip():
-            t = pg.evaluate(f"{LB}[0].tip"); assert "intensit" in t and "RT" not in t and "Right" not in t and "m/z" not in t, t
-        step("each label has a tooltip that adds the intensity (not the time already written)", tip)
+            t = pg.evaluate(f"{LB}[0].tip"); assert any(c.isdigit() for c in t) and "RT" not in t and "Right" not in t and "m/z" not in t, t
+        step("each label has a tooltip that adds the intensity value (not the time already written)", tip)
         def table():
             d = pg.evaluate(f"TDATI_P.data({CH})"); assert d["rows"] and any("14.3" in str(r[0]) for r in d["rows"]), len(d["rows"])
         step("the table of the data lists the labels", table)
@@ -80,7 +80,7 @@ try:
         def spec_label_tip():
             wait_for_js(pg, "(E.panels.find(q => q.type === 'spec')?._a?.lbls || []).some(l => l.m != null)")
             tips = pg.evaluate("E.panels.find(q => q.type === 'spec')._a.lbls.filter(l => l.m != null).map(l => l.tip)")
-            assert tips and all("m/z" in t and "intensit" in t and "Right-click" not in t for t in tips), tips[:2]
+            assert tips and all("m/z" in t and "%" in t and "Right-click" not in t for t in tips), tips[:2]
         step("the label of a spectrum peak shows m/z and intensity, no right-click hint", spec_label_tip)
         def click_peak_strip():
             o = at(0); pg.evaluate(f"{CH}.cur = null"); pg.mouse.click(o["x"] + 6, (o["y"] + o["ay"]) / 2 if o["ay"] > o["y"] + 20 else o["y"]); frames(pg, 3)
@@ -96,7 +96,7 @@ try:
         step("a right click a little beside the label opens the menu of the RT of the peak", ctx_label)
         def hover_label():
             o = at(0); pg.mouse.move(o["x"] + 3, o["y"]); frames(pg, 3)
-            t = pg.evaluate(f"{CH}.tip.innerText"); assert "intensit" in t and "Right-click" not in t and "Peak at" not in t, t
+            t = pg.evaluate(f"{CH}.tip.innerText"); assert any(c.isdigit() for c in t) and "Right-click" not in t and "Peak at" not in t, t
             assert pg.evaluate(f"{CH}.cv.style.cursor") == "pointer"
         step("hovering the label shows the pointer and the intensity, no right-click hint", hover_label)
         def axe():

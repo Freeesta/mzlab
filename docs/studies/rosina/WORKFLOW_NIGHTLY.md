@@ -1,7 +1,7 @@
 # Rosina: nightly workflow of the private repo (proposal, to place in `Freeesta/mzlab-dati/.github/workflows/rosina.yml`)
 
 Syntax-checked only: pushing to the private repo needs `add_repo`, which the R-00 chat did not obtain. The Coordinator (or the local chat) copies it into the private repo with a PR and merges it.
-It runs at night and by hand: checkout of the private repo (data in `dati/`, truths in `scratchpad/rosina/verita/`) and of `Freeesta/mzlab` `main` (public), then the `truth_*` tests of the bench
+It runs at night and by hand: checkout of the private repo (data in `dati/`, truths in `scratchpad/rosina/verita/`) and of `mzCommons/mzlab` `main` (public), then the `truth_*` tests of the bench
 (`crates/mzlab-lettori/tests/truth_<family>.rs`). Each file produces a line `file<TAB>L|P|NV|DEFECT<TAB>missing levels` in `MZLAB_ROSINA_RAPPORTO`; the format × level summary
 is an artifact, never in the public repo. Files over 90 MB are not in the private repo: the local chat tests them with `MZLAB_DATI_GRANDI`. msconvert and `timsdata` do not run here: the truths
 arrive already made from Windows/Mac (`coordinamento/dati_esterni/rosina/ORACOLI.md`).
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: privato}
       - uses: actions/checkout@v4
-        with: {repository: Freeesta/mzlab, ref: main, path: mzlab}
+        with: {repository: mzCommons/mzlab, ref: main, path: mzlab}
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/cache@v4
         with:

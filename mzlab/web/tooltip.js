@@ -21,16 +21,23 @@
   const hide = () => { clearTimeout(timer); timer = null; tip.hidden = true; cur = null; };
   // Resolve only when shown. The action registry owns both readiness and platform formatting.
   const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
+  // panel-bar buttons (data-a): the actions whose key they stand for, the first one that applies to the panel wins (stable ids, never the translated text)
+  const barKeys = new Map([["max", ["view.fullscreen"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]]]);
+  // buttons of the main bar (data-cmd) that run an action with a key
+  const cmdKeys = new Map([["report", "app.esporta"], ["xic", "data.xic"]]);
   function hint(/** @type {HTMLElement} */ t) {
     if (typeof AZIONI === "undefined" || typeof E === "undefined" || t.matches(":disabled,[aria-disabled=true]") || document.querySelector("dialog[open]")) return;
-    const id = t.matches('[data-a="max"]') ? "view.fullscreen" : t.matches('#nav [data-v="data"]') ? "app.dati" : t.matches('#nav [data-v="draw"]') ? "app.disegno" : buttons.get(t.id);
-    const a = id && AZIONI.get(id);
-    if (!a || !a.shortcut) return;
-    const p = a.shortcut.where === "chart" ? AZIONI.panelOf(document.activeElement) : E.active;
-    if (a.shortcut.where === "chart" && !p?.el.contains(t)) return;
-    if (!a.shortcut.mod && !a.shortcut.alt && AZIONI.inTextField(document.activeElement)) return;
-    const c = { view: a.shortcut.where === "chart" ? p.type : S.view, p };
-    if (AZIONI.shown(a, c) && AZIONI.ready(a, c)) return a.shortcut;
+    const bar = t.dataset.a ? barKeys.get(t.dataset.a) : undefined;
+    const ids = bar ? bar : [(t.dataset.cmd && cmdKeys.get(t.dataset.cmd)) || (t.matches('#nav [data-v="data"]') ? "app.dati" : t.matches('#nav [data-v="draw"]') ? "app.disegno" : buttons.get(t.id))];
+    for (const id of ids) {
+      const a = id && AZIONI.get(id);
+      if (!a || !a.shortcut) continue;
+      const p = a.shortcut.where === "chart" ? AZIONI.panelOf(document.activeElement) : E.active;
+      if (a.shortcut.where === "chart" && !(p?.el.contains(t) || (p && p === E.active && t.closest("#pbar")))) continue;      // the shared bar (#pbar) is outside the panel but belongs to the active one
+      if (!a.shortcut.mod && !a.shortcut.alt && AZIONI.inTextField(document.activeElement)) return;
+      const c = { view: a.shortcut.where === "chart" ? p.type : S.view, p };
+      if (AZIONI.shown(a, c) && AZIONI.ready(a, c)) return a.shortcut;
+    }
   }
   // draws the tooltip of t: below, else above, else beside it (never over the element it describes); a tooltip made of HTML (data-tiph) wins over the plain text
   const show = (/** @type {HTMLElement} */ t) => {

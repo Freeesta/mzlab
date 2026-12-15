@@ -1,0 +1,958 @@
+{
+ "lists": [
+  {
+   "_nota": "Additives, plasticizers, stabilisers, flame retardants and oligomers that leach from labware and tubing. The m/z values are NOT written here: they are computed from the formulas (mzlab/chem/contaminants.py). A match is a candidate, never an identification.",
+   "id": "additives",
+   "name": "Plastics, rubber and polymer additives (common)",
+   "source": "mzLab compilation of common additives and leachables",
+   "license": "chemical data (formulas): no restriction; list compiled for this program, no third-party table copied",
+   "doi": null,
+   "url": null,
+   "version": "mzLab 2026-12",
+   "date": "2026-12-15",
+   "entries": [
+    {
+     "id": "dep",
+     "name": "diethyl phthalate (DEP)",
+     "class": "phthalates",
+     "formula": "C12H14O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "bbp",
+     "name": "butyl benzyl phthalate (BBP)",
+     "class": "phthalates",
+     "formula": "C19H20O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "dinp",
+     "name": "diisononyl phthalate (DINP)",
+     "class": "phthalates",
+     "formula": "C26H42O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "didp",
+     "name": "diisodecyl phthalate (DIDP)",
+     "class": "phthalates",
+     "formula": "C28H46O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "dinch",
+     "name": "DINCH (diisononyl cyclohexane-1,2-dicarboxylate)",
+     "class": "plasticizers",
+     "formula": "C26H48O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "atbc",
+     "name": "acetyl tributyl citrate (ATBC)",
+     "class": "plasticizers",
+     "formula": "C20H34O8",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tbc",
+     "name": "tributyl citrate",
+     "class": "plasticizers",
+     "formula": "C18H32O7",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tec",
+     "name": "triethyl citrate",
+     "class": "plasticizers",
+     "formula": "C12H20O7",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tehtm",
+     "name": "tris(2-ethylhexyl) trimellitate (TOTM)",
+     "class": "plasticizers",
+     "formula": "C33H54O6",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "badge",
+     "name": "bisphenol A diglycidyl ether (BADGE)",
+     "class": "epoxy resins",
+     "formula": "C21H24O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "irgafos168",
+     "name": "Irgafos 168",
+     "class": "polymer antioxidants",
+     "formula": "C42H63O3P",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "irgafos168ox",
+     "name": "Irgafos 168 oxide",
+     "class": "polymer antioxidants",
+     "formula": "C42H63O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "irganox1010",
+     "name": "Irganox 1010",
+     "class": "polymer antioxidants",
+     "formula": "C73H108O12",
+     "ions": [
+      "[M+NH4]+",
+      "[M+Na]+",
+      "[M+K]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "irganox1330",
+     "name": "Irganox 1330",
+     "class": "polymer antioxidants",
+     "formula": "C54H78O3",
+     "ions": [
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tinuvin770",
+     "name": "Tinuvin 770 (bis(2,2,6,6-tetramethylpiperidin-4-yl) sebacate)",
+     "class": "light stabilisers",
+     "formula": "C28H52N2O4",
+     "ions": [
+      "[M+H]+",
+      "[M+2H]2+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tinuvin328",
+     "name": "Tinuvin 328",
+     "class": "light stabilisers",
+     "formula": "C22H29N3O",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tinuvin327",
+     "name": "Tinuvin 327",
+     "class": "light stabilisers",
+     "formula": "C20H24ClN3O",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "uvp",
+     "name": "drometrizole (UV-P)",
+     "class": "light stabilisers",
+     "formula": "C13H11N3O",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "uv531",
+     "name": "octabenzone (UV-531)",
+     "class": "light stabilisers",
+     "formula": "C21H26O3",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "bpa",
+     "name": "bisphenol A",
+     "class": "bisphenols",
+     "formula": "C15H16O2",
+     "ions": [
+      "[M-H]-",
+      "[M+Cl]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "bpf",
+     "name": "bisphenol F",
+     "class": "bisphenols",
+     "formula": "C13H12O2",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "bps",
+     "name": "bisphenol S",
+     "class": "bisphenols",
+     "formula": "C12H10O4S",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "tcep",
+     "name": "tris(2-chloroethyl) phosphate (TCEP)",
+     "class": "organophosphate esters",
+     "formula": "C6H12Cl3O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tcpp",
+     "name": "tris(1-chloro-2-propyl) phosphate (TCPP)",
+     "class": "organophosphate esters",
+     "formula": "C9H18Cl3O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tdcpp",
+     "name": "tris(1,3-dichloro-2-propyl) phosphate (TDCPP)",
+     "class": "organophosphate esters",
+     "formula": "C9H15Cl6O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tbep",
+     "name": "tris(2-butoxyethyl) phosphate (TBEP)",
+     "class": "organophosphate esters",
+     "formula": "C18H39O7P",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tehp",
+     "name": "tris(2-ethylhexyl) phosphate (TEHP)",
+     "class": "organophosphate esters",
+     "formula": "C24H51O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tcrp",
+     "name": "tricresyl phosphate (TCP)",
+     "class": "organophosphate esters",
+     "formula": "C21H21O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "ehdpp",
+     "name": "2-ethylhexyl diphenyl phosphate (EHDPP)",
+     "class": "organophosphate esters",
+     "formula": "C20H27O4P",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "btz",
+     "name": "benzothiazole",
+     "class": "rubber chemicals",
+     "formula": "C7H5NS",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "mbt",
+     "name": "2-mercaptobenzothiazole (MBT)",
+     "class": "rubber chemicals",
+     "formula": "C7H5NS2",
+     "ions": [
+      "[M+H]+",
+      "[M-H]-"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "dpg",
+     "name": "1,3-diphenylguanidine (DPG)",
+     "class": "rubber chemicals",
+     "formula": "C13H13N3",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "dcha",
+     "name": "dicyclohexylamine",
+     "class": "rubber chemicals",
+     "formula": "C12H23N",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "cbs",
+     "name": "N-cyclohexylbenzothiazol-2-amine",
+     "class": "rubber chemicals",
+     "formula": "C13H16N2S",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "6ppd",
+     "name": "6PPD",
+     "class": "rubber chemicals",
+     "formula": "C18H24N2",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "6ppdq",
+     "name": "6PPD-quinone",
+     "class": "rubber chemicals",
+     "formula": "C18H22N2O2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "hmmm",
+     "name": "hexa(methoxymethyl)melamine (HMMM)",
+     "class": "rubber chemicals",
+     "formula": "C15H30N6O6",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "behenamide",
+     "name": "behenamide",
+     "class": "fatty acid amides",
+     "formula": "C22H45NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "ebs",
+     "name": "ethylene bis(stearamide)",
+     "class": "fatty acid amides",
+     "formula": "C38H76N2O2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "caprolactam",
+     "name": "caprolactam",
+     "class": "polyamide oligomers",
+     "formula": "C6H11NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "nylon6_cyc",
+     "name": "cyclic nylon 6 oligomer",
+     "class": "polyamide oligomers",
+     "formula": "C6H11NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab",
+     "series": {
+      "unit": "C6H11NO",
+      "n": [
+       2,
+       6
+      ],
+      "end": ""
+     }
+    },
+    {
+     "id": "pet_cyc",
+     "name": "cyclic PET oligomer",
+     "class": "polyester oligomers",
+     "formula": "C10H8O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab",
+     "series": {
+      "unit": "C10H8O4",
+      "n": [
+       2,
+       5
+      ],
+      "end": ""
+     }
+    }
+   ]
+  },
+  {
+   "_nota": "Surfactants, preservatives, sunscreen filters and other compounds that come from skin, soap, cleaning products and food. The m/z values are NOT written here: they are computed from the formulas (mzlab/chem/contaminants.py). A match is a candidate, never an identification.",
+   "id": "environment",
+   "name": "Personal care, cleaning and lab-environment background (common)",
+   "source": "mzLab compilation of common background compounds",
+   "license": "chemical data (formulas): no restriction; list compiled for this program, no third-party table copied",
+   "doi": null,
+   "url": null,
+   "version": "mzLab 2026-12",
+   "date": "2026-12-15",
+   "entries": [
+    {
+     "id": "caffeine",
+     "name": "caffeine",
+     "class": "food and drink",
+     "formula": "C8H10N4O2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "nicotine",
+     "name": "nicotine",
+     "class": "tobacco",
+     "formula": "C10H14N2",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "cotinine",
+     "name": "cotinine",
+     "class": "tobacco",
+     "formula": "C10H12N2O",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "deet",
+     "name": "DEET",
+     "class": "personal care",
+     "formula": "C12H17NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "oxybenzone",
+     "name": "oxybenzone (benzophenone-3)",
+     "class": "sunscreens",
+     "formula": "C14H12O3",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+",
+      "[M-H]-"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "octocrylene",
+     "name": "octocrylene",
+     "class": "sunscreens",
+     "formula": "C24H27NO2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "avobenzone",
+     "name": "avobenzone",
+     "class": "sunscreens",
+     "formula": "C20H22O3",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "homosalate",
+     "name": "homosalate",
+     "class": "sunscreens",
+     "formula": "C16H22O3",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "ehmc",
+     "name": "octinoxate (EHMC)",
+     "class": "sunscreens",
+     "formula": "C18H26O3",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "mepa",
+     "name": "methylparaben",
+     "class": "parabens",
+     "formula": "C8H8O3",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "etpa",
+     "name": "ethylparaben",
+     "class": "parabens",
+     "formula": "C9H10O3",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "prpa",
+     "name": "propylparaben",
+     "class": "parabens",
+     "formula": "C10H12O3",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "bupa",
+     "name": "butylparaben",
+     "class": "parabens",
+     "formula": "C11H14O3",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "triclosan",
+     "name": "triclosan",
+     "class": "antimicrobials",
+     "formula": "C12H7Cl3O2",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "triclocarban",
+     "name": "triclocarban",
+     "class": "antimicrobials",
+     "formula": "C13H9Cl3N2O",
+     "ions": [
+      "[M-H]-",
+      "[M+H]+"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "bac12",
+     "name": "benzyldimethyldodecylammonium / cetylpyridinium",
+     "class": "quaternary ammoniums",
+     "formula": "C21H38N",
+     "ions": [
+      "[M]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "bac14",
+     "name": "benzyldimethyltetradecylammonium (BAC-C14)",
+     "class": "quaternary ammoniums",
+     "formula": "C23H42N",
+     "ions": [
+      "[M]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "bac16",
+     "name": "benzyldimethylhexadecylammonium (BAC-C16)",
+     "class": "quaternary ammoniums",
+     "formula": "C25H46N",
+     "ions": [
+      "[M]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "ddac",
+     "name": "didecyldimethylammonium (DDAC)",
+     "class": "quaternary ammoniums",
+     "formula": "C22H48N",
+     "ions": [
+      "[M]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "lauramine_oxide",
+     "name": "lauramine oxide",
+     "class": "surfactants",
+     "formula": "C14H31NO",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "capb",
+     "name": "cocamidopropyl betaine (C12)",
+     "class": "surfactants",
+     "formula": "C19H38N2O3",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "sds",
+     "name": "sodium dodecyl sulfate (dodecyl sulfate)",
+     "class": "surfactants",
+     "formula": "C12H26O4S",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab"
+    },
+    {
+     "id": "las",
+     "name": "linear alkylbenzene sulfonate (C10 to C13)",
+     "class": "surfactants",
+     "formula": "CH2",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab",
+     "series": {
+      "unit": "CH2",
+      "n": [
+       0,
+       3
+      ],
+      "end": "C16H26O3S"
+     }
+    },
+    {
+     "id": "sles",
+     "name": "lauryl ether sulfate (SLES)",
+     "class": "surfactants",
+     "formula": "C2H4O",
+     "ions": [
+      "[M-H]-",
+      "[M+Cl]-"
+     ],
+     "polarity": "negative",
+     "source": "mzLab",
+     "series": {
+      "unit": "C2H4O",
+      "n": [
+       1,
+       10
+      ],
+      "end": "C12H26O4S"
+     }
+    },
+    {
+     "id": "npeo",
+     "name": "nonylphenol ethoxylate (NPEO)",
+     "class": "surfactants",
+     "formula": "C2H4O",
+     "ions": [
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab",
+     "series": {
+      "unit": "C2H4O",
+      "n": [
+       1,
+       20
+      ],
+      "end": "C15H24O"
+     }
+    },
+    {
+     "id": "c12eo",
+     "name": "dodecanol ethoxylate (C12 alcohol ethoxylate)",
+     "class": "surfactants",
+     "formula": "C2H4O",
+     "ions": [
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab",
+     "series": {
+      "unit": "C2H4O",
+      "n": [
+       3,
+       20
+      ],
+      "end": "C12H26O"
+     }
+    },
+    {
+     "id": "dea",
+     "name": "diethanolamine",
+     "class": "amines and alkanolamines",
+     "formula": "C4H11NO2",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "tea_alk",
+     "name": "triethanolamine",
+     "class": "amines and alkanolamines",
+     "formula": "C6H15NO3",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "squalene",
+     "name": "squalene",
+     "class": "skin lipids",
+     "formula": "C30H50",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    },
+    {
+     "id": "pna",
+     "name": "N-phenyl-1-naphthylamine",
+     "class": "lubricant additives",
+     "formula": "C16H13N",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "source": "mzLab"
+    }
+   ]
+  }
+ ],
+ "links": [
+  {
+   "id": "uw-esi",
+   "name": "ESI common background ions (University of Washington Proteomics Resource)",
+   "url": "https://proteomicsresource.washington.edu/resources/cores/esi_background_ions/",
+   "license": "not stated",
+   "note": "link only, not reproduced"
+  },
+  {
+   "id": "ucl-esi",
+   "name": "Common contamination and background ions in electrospray ionisation (University College London)",
+   "url": "https://www.ucl.ac.uk/chemistry/sites/chemistry/files/common_contamination_and_background_ions_electrospray_ionisation_.pdf",
+   "license": "not stated",
+   "note": "link only, not reproduced"
+  },
+  {
+   "id": "sigma-lcms",
+   "name": "LC-MS contaminants brochure (Sigma-Aldrich)",
+   "url": "https://perfqws.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/210/830/lc-ms-contaminants-brochure-ms.pdf",
+   "license": "copyright of the publisher",
+   "note": "link only, not reproduced"
+  }
+ ]
+}

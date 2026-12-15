@@ -8,13 +8,17 @@ mod formula;
 pub mod frag;
 mod names;
 pub mod read;
+mod request;
 mod row;
+mod scanfile;
 mod series;
+mod spectrum;
 
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::json::{parse, Out, Value};
 use crate::sortc;
 use read::Kind;
+pub use request::{request, Req, Tol};
 use row::signed;
 pub use row::{fixed, jn, quote, short, unit, Row};
 
@@ -25,32 +29,6 @@ pub const LOSSES: [&str; 23] = [
 ];
 /// Most features of the table listed for one question.
 const MAX_FEAT: usize = 5;
-
-/// The windows, with their defaults: losses and adduct shifts (mDa, high resolution), contaminants and table m/z (ppm, high resolution),
-/// table m/z at unit resolution (Da) and table RT (min).
-pub struct Tol {
-    pub mda: f64,
-    pub ppm: f64,
-    pub da: f64,
-    pub rt: f64,
-}
-
-/// The request, read once.
-pub struct Req<'a> {
-    pub text: String,
-    /// The resolution of the open files; `None` = no file (a number then reads its decimals, the rest is high resolution).
-    pub hr_files: Option<bool>,
-    /// -1 when the open files are all negative, else 1.
-    pub pol: i32,
-    pub scans: bool,
-    pub rt_range: Option<(f64, f64)>,
-    pub table: Option<&'a [Value]>,
-    pub contam: Option<&'a [Value]>,
-    pub names: Option<&'a [Value]>,
-    /// The compound catalogue as CSV text (name, synonyms, formula): only asked for when a conversion names a compound.
-    pub catalogue: Option<&'a str>,
-    pub tol: Tol,
-}
 
 /// One group of rows: `(id, title key, rows)`.
 pub type Group = (&'static str, &'static str, Vec<String>);
@@ -316,56 +294,6 @@ fn for_number(q: &Req, x: f64, hr: bool, out: &mut Answer) -> Result<()> {
     Ok(())
 }
 
-fn tol(r: &Value, k: &str, d: f64) -> Result<f64> {
-    match r.get(k) {
-        None | Some(Value::Null) => Ok(d),
-        Some(v) => v
-            .f64()
-            .filter(|x| x.is_finite() && *x > 0.0)
-            .ok_or_else(|| Error::new("err.search.request").with("field", k)),
-    }
-}
-
-fn arr<'a>(r: &'a Value, k: &str) -> Result<Option<&'a [Value]>> {
-    match r.get(k) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::Arr(a)) => Ok(Some(a)),
-        Some(_) => Err(Error::new("err.search.request").with("field", k)),
-    }
-}
-
-/// `{text, hr?, pol?, scans?, rt_range?, table?, contam?, names?, tol_mda?, tol_ppm?, tol_da?, tol_rt?}`.
-pub fn request(r: &Value) -> Result<Req<'_>> {
-    let text = r
-        .get("text")
-        .and_then(Value::str)
-        .ok_or_else(|| Error::new("err.search.request").with("field", "text"))?;
-    let rt_range = r
-        .get("rt_range")
-        .and_then(|v| Some((f64_at(v, 0)?, f64_at(v, 1)?)));
-    Ok(Req {
-        text: text.to_string(),
-        hr_files: r.get("hr").and_then(Value::bool),
-        pol: if s(r, "pol") == "-" { -1 } else { 1 },
-        scans: r.get("scans").and_then(Value::bool).unwrap_or(false),
-        rt_range,
-        table: arr(r, "table")?,
-        contam: arr(r, "contam")?,
-        names: arr(r, "names")?,
-        catalogue: r.get("catalogue").and_then(Value::str),
-        tol: Tol {
-            mda: tol(r, "tol_mda", 3.0)?,
-            ppm: tol(r, "tol_ppm", 5.0)?,
-            da: tol(r, "tol_da", 0.5)?,
-            rt: tol(r, "tol_rt", 0.1)?,
-        },
-    })
-}
-
-fn f64_at(v: &Value, i: usize) -> Option<f64> {
-    v.at(i).and_then(Value::f64).filter(|x| x.is_finite())
-}
-
 /// The groups of a request, in the order the search box shows them.
 pub fn answer(q: &Req) -> Result<(Kind, Answer)> {
     answer_with::<true>(q)
@@ -392,6 +320,9 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         out.groups = table_rows(q, out.hr, &Ask::Id(id), "");
         return Ok((Kind::Word, out));
     }
+    if CALC && scanfile::scan_rows(q, &mut out) {
+        return Ok((Kind::Jump, out));
+    }
     if CALC && calc::answer(q, &mut out)? {
         return Ok((Kind::Calc, out));
     }
@@ -417,6 +348,12 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         Kind::Formula => formula::for_formula(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
+    if CALC && matches!(kind, Kind::Word | Kind::Formula) {
+        scanfile::file_rows(q, &mut out);
+    }
+    if let Some(x) = out.mz.filter(|_| CALC) {
+        spectrum::rows(q, x, out.hr, &mut out);
+    }
     Ok((kind, out))
 }
 
@@ -428,7 +365,7 @@ pub fn route(req: &str) -> Result<String> {
 /// What the light module answers to a text that is a calculation: the page asks the `calc` module (`route`) instead.
 pub const DELEGATE_CALC: &str = "{\"schema\":\"search/1\",\"delegate\":\"calc\"}";
 
-/// `route` for the `.wasm` module of the search box, without the calculations: a text with their shape gets `DELEGATE_CALC`.
+/// `route` for the `.wasm` module of the search box, without the calculations: a text with their shape, or a request with the peaks of a spectrum, gets `DELEGATE_CALC`.
 pub fn route_light(req: &str) -> Result<String> {
     route_with::<false>(req)
 }
@@ -437,7 +374,7 @@ pub fn route_light(req: &str) -> Result<String> {
 fn route_with<const CALC: bool>(req: &str) -> Result<String> {
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
-    if !CALC && calc::looks_like(&q.text) {
+    if !CALC && (calc::looks_like(&q.text) || q.spectrum.is_some() || scanfile::wanted(&q)) {
         return Ok(DELEGATE_CALC.to_string());
     }
     let (kind, a) = answer_with::<CALC>(&q)?;
@@ -496,5 +433,9 @@ fn route_with<const CALC: bool>(req: &str) -> Result<String> {
 mod calc_tests;
 #[cfg(test)]
 mod names_tests;
+#[cfg(test)]
+mod scanfile_tests;
+#[cfg(test)]
+mod spectrum_tests;
 #[cfg(test)]
 mod tests;

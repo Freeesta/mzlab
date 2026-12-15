@@ -123,6 +123,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["peak", "auto", "/nonexistent/t.csv"],
     &["peak", "auto-lr", "/nonexistent/t.csv"],
     &["peak", "noise", "/nonexistent/t.csv"],
+    &["peak", "candidates", "/nonexistent/t.csv"],
     &[
         "peak",
         "area",

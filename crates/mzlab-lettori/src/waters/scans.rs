@@ -3,10 +3,21 @@
 
 use super::dat::whole;
 use super::idx;
+use super::inf::Mode;
 use super::reader::WatersReader;
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Position, ScanEntry};
 use std::collections::BTreeMap;
+
+/// The experiment as MassLynx names it, after the function number in the filter (`scanname.rs` reads it); an unknown kind adds nothing.
+fn mode_name(m: Mode) -> &'static str {
+    match m {
+        Mode::Ms => " MS",
+        Mode::Parent => " MSe",
+        Mode::Msms | Mode::Figlie => " MS/MS",
+        _ => "",
+    }
+}
 
 impl WatersReader {
     /// The spectra: every scan with points of a scanning function (the lock mass included, marked in its filter), in the order of time.
@@ -47,7 +58,7 @@ impl WatersReader {
                 filtro: if f.f.riferimento() {
                     format!("function {} lock mass", f.f.indice)
                 } else {
-                    format!("function {}", f.f.indice)
+                    format!("function {}{}", f.f.indice, mode_name(f.ext.mode))
                 },
                 precursore: precursor,
                 position: f.dat.map(|m| Position {

@@ -33,6 +33,8 @@ try:
                 n = btns.count(); assert n >= 2, n
                 for i in range(n):
                     bx = btns.nth(i); png = bx.screenshot(); im = Image.open(io.BytesIO(png)).convert("RGB"); w, h = im.size; k = max(3, round(3 * dsf))
+                    bb = bx.bounding_box()      # the bar is centred, so a button can sit on a half pixel: the screenshot is then a pixel wider and its edge pixels are blended; sample one device pixel further in
+                    if any((v * dsf) % 1 for v in (bb['x'], bb['y'], bb['width'], bb['height'])): k += 1
                     for (x, y) in ((k, k), (w - 1 - k, k), (k, h - 1 - k), (w - 1 - k, h - 1 - k), (w - 1 - k, h // 2)):
                         px = im.getpixel((x, y))
                         if (x, y) in ((w - 1 - k, h // 2), (k, h // 2)): pass

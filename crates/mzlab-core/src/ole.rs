@@ -289,6 +289,54 @@ impl Ole {
         (need > self.src.len() + self.ss as u64 - 1).then_some(need)
     }
 
+    /// How many streams of a copy cut short lose bytes: a stream whose chain runs past the end of the file, or whose mini sectors lie past the end of the mini
+    /// stream. The chains are walked in the FAT, no stream is read, so the pass costs one step per sector. 0 for a whole file.
+    pub fn lost_streams(&self) -> usize {
+        self.streams
+            .iter()
+            .filter(|(_, i)| self.lost_at(*i))
+            .count()
+    }
+
+    /// True when the stream at `path` of a copy cut short loses bytes (`lost_streams` for one stream); false for a path that is not a stream.
+    pub fn is_lost(&self, path: &str) -> bool {
+        self.streams
+            .iter()
+            .rev()
+            .find(|(p, _)| p == path)
+            .is_some_and(|(_, i)| self.lost_at(*i))
+    }
+
+    fn lost_at(&self, i: usize) -> bool {
+        let Some(e) = self.dir.get(i).filter(|e| e.size > 0) else {
+            return false;
+        };
+        if e.size < self.cutoff {
+            let mut sid = e.start;
+            for _ in 0..=self.minifat.len() {
+                if sid >= END {
+                    return false;
+                }
+                if (sid as usize + 1).saturating_mul(self.mss) > self.ministream.len() {
+                    return true;
+                }
+                sid = self.minifat.get(sid as usize).copied().unwrap_or(END);
+            }
+            return false;
+        }
+        let file = self.src.len();
+        let bound = self.fat.len().min(self.len() / self.ss) + 1;
+        let (mut sid, mut n) = (e.start, 0);
+        while sid < END && n <= bound {
+            if (u64::from(sid) + 2).saturating_mul(self.ss as u64) > file {
+                return true;
+            }
+            sid = self.fat.get(sid as usize).copied().unwrap_or(END);
+            n += 1;
+        }
+        false
+    }
+
     /// Takes the SHA-1 of the whole file (lower-case hex) from the caller, who already has it, instead of reading the file for it.
     pub fn with_sha1(self, sha1: Option<String>) -> Ole {
         *self.sha1.borrow_mut() = sha1;

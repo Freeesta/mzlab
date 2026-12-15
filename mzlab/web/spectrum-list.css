@@ -1,0 +1,44 @@
+/* One panel with a single scrollable list. The chart keeps its native canvas. */
+[data-spectrum] {display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr); min-width:0;min-height:0}
+[data-spectrum] > [hidden], .sl-list [hidden], .sl-options[hidden] {display:none!important}
+[data-spectrum=both] {grid-template-columns:minmax(0,1fr) clamp(300px,32%,460px)}
+.sl-modes,.sl-options,.sl-options label,.sl-list footer {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sl-modes button,.sl-list button {color:inherit;background:transparent;border:1px solid transparent;cursor:pointer;font:inherit;min-height:30px;min-width:30px;touch-action:manipulation;border-radius:6px;padding:2px 8px}
+.sl-modes button:hover,.sl-list button:hover {background:var(--soft)}
+.sl-modes button[aria-pressed=true] {background:var(--sel);border-color:var(--accent);color:var(--accent)}
+.sl-list {display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border-inline-start:1px solid var(--line);font-size:calc(13px*var(--tz,1));background:var(--panel)}
+.sl-scroll {overflow:auto;scroll-padding-top:48px}
+.sl-list table {width:100%;border-spacing:0;font-variant-numeric:tabular-nums}
+.sl-list :is(th,td) {text-align:right;padding:0 7px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.sl-list th:has(button) {padding:0}
+.sl-list button {width:100%;text-align:right}
+.sl-list thead {position:sticky;top:0;z-index:2;background:var(--soft)}
+.sl-list thead th:first-child {position:sticky;left:0;background:var(--soft)}
+.sl-list tbody th {font-weight:500;position:sticky;left:0;background:var(--panel)}
+.sl-list th[aria-sort="ascending"] button::before {content:"↑ ";content:"↑ " / ""}
+.sl-list th[aria-sort="descending"] button::before {content:"↓ ";content:"↓ " / ""}
+.sl-list:not(.sl-plain) td:nth-child(3) {background:linear-gradient(to right,var(--sel) var(--relative),transparent var(--relative))}
+.sl-list tr:has([aria-pressed=true]) {outline:2px solid var(--accent);outline-offset:-2px}
+.sl-list [aria-pressed=true] {font-weight:bold;background:var(--sel);color:var(--accent)}
+.sl-list footer {justify-content:space-between;font-size:.92em;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line)}
+.sl-options label {min-height:30px}
+:is(.sl-list,.sl-modes,.sl-options) :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+@media (pointer:coarse) {.sl-list button,.sl-modes button,.sl-options label {min-height:44px;min-width:44px}}
+@media (max-width:740px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
+.pnl.spec {container:spectrum / inline-size}
+@container spectrum (width < 720px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
+@media (forced-colors:active) {.sl-list [aria-pressed=true],.sl-modes [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
+.sl-list .sl-commands {display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:100%}
+.sl-list .sl-commands button,.sl-list .sl-manual button {width:auto;color:var(--accent);border-color:var(--line)}
+.sl-list .sl-commands button:disabled {color:var(--muted);cursor:default;border-color:transparent}
+.sl-manual {width:min(35rem,80vw);border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--panel)}
+.sl-manual textarea {display:block;width:100%;height:min(14rem,40vh);box-sizing:border-box;margin:8px 0}
+
+/* Keep the canvas measurable for linked scans, but out of the list's tab order. */
+.pnl.spec > [data-spectrum] {flex:1 1 0;min-height:0}
+.pnl.spec > [data-spectrum] > canvas {width:100%;height:100%;min-width:0;min-height:0}
+[data-spectrum=list] > canvas {visibility:hidden;grid-area:1/1}
+[data-spectrum=list] > .sl-list {grid-area:1/1}
+.pnl.spec:has([data-spectrum=list]) > :is(.leg,.leg2,.pkhi,.tip,.vl,.zbar,.xl) {visibility:hidden}
+.sl-host .sl-modes {flex-wrap:nowrap}
+.sl-host[hidden] {display:none!important}

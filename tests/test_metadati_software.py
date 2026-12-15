@@ -25,4 +25,4 @@ def test_citation_fields_reach_both_files():
     docs = meta.render()
     assert docs["codemeta"]["identifier"].endswith("10.5281/zenodo.24946752")
     assert docs["biotools"]["publication"][0]["doi"] == "10.5281/zenodo.24946752"
-    assert "Freeesta/mzlab" in docs["codemeta"]["codeRepository"]
+    assert "mzCommons/mzlab" in docs["codemeta"]["codeRepository"]

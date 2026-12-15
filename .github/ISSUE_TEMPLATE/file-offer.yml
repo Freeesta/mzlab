@@ -8,7 +8,7 @@ body:
       value: |
         **Do not attach the file here.** This page is public. Describe the file and we will reply with a private way to send it.
 
-        A donated file lets mzLab learn to read that instrument, for everyone. Before you offer one, read [what to send and what we do with it](https://github.com/Freeesta/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/Freeesta/mzlab/blob/main/LEGAL.md#files-you-share).
+        A donated file lets mzLab learn to read that instrument, for everyone. Before you offer one, read [what to send and what we do with it](https://github.com/mzCommons/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/mzCommons/mzlab/blob/main/LEGAL.md#files-you-share).
   - type: input
     id: instrument
     attributes:

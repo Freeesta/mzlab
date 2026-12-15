@@ -124,6 +124,19 @@ pub fn section<R: Read + Seek>(
         source,
         ["Number of Lock Masses", "LM m/z-Correction (ppm)"],
     );
+    assemble(blocks, number, correction)
+}
+
+/// `section` of a standalone method (`.meth`): the mode and the lists only, a method has no scan trailer.
+pub fn section_of_method(blocks: &[String]) -> Option<V> {
+    assemble(blocks, None, None)
+}
+
+fn assemble(
+    blocks: &[String],
+    number: Option<(f64, f64)>,
+    correction: Option<(f64, f64)>,
+) -> Option<V> {
     let m = blocks.iter().find_map(|b| from_method(b));
     let lists: Vec<V> = m
         .iter()

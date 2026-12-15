@@ -35,7 +35,9 @@ fn trace_points_raw(
     }
     if !found
         && with_y
-        && let Some(a) = arrays.iter().find(|a| a.kind == ArrayKind::Other)
+        && let Some(a) = arrays
+            .iter()
+            .find(|a| matches!(a.kind, ArrayKind::Other | ArrayKind::Extra))
     {
         y = decode_array(a.num, a.zlib, &a.text, limit, inf, Want::F64)?.0;
     }

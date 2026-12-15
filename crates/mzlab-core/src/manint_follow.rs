@@ -7,6 +7,7 @@ use super::{
     channel_of, key_of, parse, samples_and_keys, Error, Item, Key, Result, Sample, Trace, Value,
     FOLLOW_SN, SN_POINTS, SN_SMOOTH,
 };
+use crate::json::{each_element, Out};
 use crate::peak1d::find_peak;
 use crate::peakq_lr::near_idx;
 
@@ -185,13 +186,134 @@ pub(super) fn followers(
     out
 }
 
+// Explicit null Q3 is SIM. Missing Q3 gives no evidence of the acquisition mode.
+fn masses(t: &Value) -> Option<(f64, Option<f64>)> {
+    let mz = |v: &Value| v.f64().filter(|x| x.is_finite() && *x > 0.0);
+    let q1 = mz(t.get("q1")?)?;
+    let q3 = match t.get("q3")? {
+        Value::Null => None,
+        v => Some(mz(v)?),
+    };
+    Some((q1, q3))
+}
+
+// Block every copy, including a sibling with incomplete metadata. Method settings,
+// labels and array order cannot resolve duplicate masses or acquisition IDs.
+fn ambiguous(traces: &[Value]) -> Vec<bool> {
+    let mut blocked = vec![false; traces.len()];
+    let mut keys = Vec::new();
+    for (i, t) in traces.iter().enumerate() {
+        if let Some((q1, q3)) = masses(t) {
+            keys.push(((q1.to_bits(), q3.unwrap_or_default().to_bits()), i));
+        }
+        if let Some(id) = t.get("id") {
+            match id.f64() {
+                Some(n) if (0.0..=9_007_199_254_740_991.0).contains(&n) && n.fract() == 0.0 => {
+                    keys.push(((0, n as u64), i));
+                }
+                _ => blocked[i] = true,
+            }
+        }
+    }
+    crate::sortc::slice_ord(&mut keys);
+    for pair in keys.windows(2) {
+        if pair[0].0 == pair[1].0 {
+            blocked[pair[0].1] = true;
+            blocked[pair[1].1] = true;
+        }
+    }
+    blocked
+}
+
+fn sign(v: &Value) -> Option<&'static str> {
+    match v.str()? {
+        "+" | "positive" => Some("+"),
+        "-" | "negative" => Some("-"),
+        _ => None,
+    }
+}
+
+fn descriptor(file: &Value, t: &Value) -> Option<String> {
+    let (q1, q3) = masses(t)?;
+    let polarity = sign(file.get("polarity").or_else(|| t.get("polarity"))?)?;
+    if t.get("polarity").is_some_and(|v| sign(v) != Some(polarity)) {
+        return None;
+    }
+    // The manual trace's unit is an area unit. Never substitute it for intensity.
+    let unit = t.get("intensity_unit")?.str()?.trim();
+    if !matches!(
+        unit,
+        "counts" | "number of detector counts" | "counts per second" | "cps"
+    ) {
+        return None;
+    }
+    let (channel, key) = match q3 {
+        Some(m) => ("MRM", format!("{q1}>{m}")),
+        None => ("SIM", q1.to_string()),
+    };
+    let mut transition = Out::default();
+    transition.raw("[").str(&key);
+    for k in ["ce", "dwell"] {
+        transition.raw(",");
+        match t.get(k) {
+            None | Some(Value::Null) => transition.raw("null"),
+            Some(v) => transition.num(v.f64().filter(|n| n.is_finite())?),
+        };
+    }
+    transition.raw("]");
+    let mut out = Out::default();
+    out.raw("{\"channel\":")
+        .str(channel)
+        .raw(",\"transition\":")
+        .str(&transition.0)
+        .raw(",\"polarity\":")
+        .str(polarity)
+        .raw(",\"unit\":")
+        .str(unit)
+        .raw("}");
+    Some(out.0)
+}
+
+// One sample at a time, without building Trace arrays. Callers may omit rt and y.
+fn identities(files: &str) -> Result<String> {
+    let mut out = Out::default();
+    out.raw("[");
+    let mut file = 0;
+    each_element(files.as_bytes(), |sample| {
+        let traces = sample.get("transitions").map_or(&[][..], Value::arr);
+        let blocked = ambiguous(traces);
+        for (tr, t) in traces.iter().enumerate() {
+            if out.0.len() > 1 {
+                out.raw(",");
+            }
+            let identity = if blocked[tr] {
+                None
+            } else {
+                descriptor(sample, t)
+            };
+            out.raw(&format!("{{\"file\":{file},\"tr\":{tr},\"identity\":"))
+                .raw(identity.as_deref().unwrap_or("null"))
+                .raw("}");
+        }
+        file += 1;
+        Ok(())
+    })?;
+    out.raw("]");
+    Ok(out.0)
+}
+
 /// The other samples' windows for one window of the request (`{"file", "tr", "a", "b"}`) as JSON, `[{"file", "tr", "a", "b", "shift", "origin"}]` in the
 /// order of the samples: the edges and the origin `table_text` gives the rows of a window with `follow`, and `found_shift` (min, `null` without a peak):
 /// the shift the apex search found, also when `max_shift` (a key of the window) refused it (`too_far`, `shift` 0), `shape` (`null` without a peak or under
 /// `SHAPE_MIN` points) and `shape_points` (0 without a peak). A sample with no such channel is left out.
+/// A request with `batch_identity: true` instead reports every {file, tr, identity}, including the source.
+/// Identity is null for missing or ambiguous evidence. No window is applied in this mode.
 pub fn follow_text(files: &str, window: &str) -> Result<String> {
-    let (samples, _) = samples_and_keys(files)?;
     let w = parse(window.as_bytes())?;
+    if w.get("batch_identity").and_then(Value::bool) == Some(true) {
+        return identities(files);
+    }
+    let (samples, _) = samples_and_keys(files)?;
     let (file, tr, a, b) = channel_of(&w, &samples)?;
     let src = Item {
         w: 0,
@@ -287,3 +409,23 @@ pub(super) fn items_of(
 #[cfg(test)]
 #[path = "manint_shape_tests.rs"]
 mod shape_tests;
+
+#[test]
+fn batch_identity_requires_explicit_mode_and_preserves_exact_masses() {
+    let files = r#"[{"polarity":"positive","transitions":[
+        {"q1":121,"intensity_unit":"counts"},
+        {"q1":121,"q3":null,"intensity_unit":"counts"},
+        {"q1":121.001,"q3":null,"intensity_unit":"counts"},
+        {"q1":122,"q3":null,"unit":"counts"},
+        {"q1":123,"q3":null,"ce":"bad","intensity_unit":"counts"}
+    ]}]"#;
+    let answer = follow_text(files, r#"{"batch_identity":true}"#).unwrap();
+    let rows = parse(answer.as_bytes()).unwrap();
+    let identity = |i| rows.at(i).unwrap().get("identity").unwrap();
+    for i in [0, 3, 4] {
+        assert!(identity(i).is_null());
+    }
+    assert_ne!(identity(1).get("transition"), identity(2).get("transition"));
+    assert!(!identity(1).is_null() && !identity(2).is_null());
+    assert!(follow_text(files, r#"{"batch_identity":false}"#).is_err());
+}

@@ -32,5 +32,5 @@ Full Scan (solo la zona m/z del composto, dei suoi isotopi e dei prodotti) + MS2
 
 Il numero prima di «min» nel nome è il tempo di trattamento in minuti, il numero prima di «ppm» la concentrazione: mzLab li legge da soli.
 Si aprono con il pulsante «Prova con i file di esempio» della pagina iniziale (si sceglie fra Full Scan, MS2, MRM e HRMS e si scarica solo il gruppo scelto), oppure scaricandoli e
-trascinandoli nella pagina (https://freeesta.github.io/mzlab/). I primi tre gruppi sono dati reali del laboratorio, pubblicati
+trascinandoli nella pagina (https://mzcommons.github.io/mzlab/). I primi tre gruppi sono dati reali del laboratorio, pubblicati
 come esempio didattico (formato mzML convertito con ProteoWizard MSConvert).

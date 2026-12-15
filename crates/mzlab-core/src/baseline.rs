@@ -174,7 +174,15 @@ pub fn clamped_removed(rt: &[f64], a: f64, b: f64, base: Baseline) -> f64 {
 /// `clamped` = what `clamped_removed` took out, present only when above 0).
 pub fn peak_area_json(rt: &[f64], y: &[f64], a: f64, b: f64, base: Baseline) -> Option<String> {
     let [area, below, height, at] = peak_area(rt, y, a, b, base)?;
+    // NaN or infinity is no JSON number: the measure is unavailable, never a made-up value
+    if ![area, below, height, at].iter().all(|v| v.is_finite()) {
+        return None;
+    }
     let cut = clamped_removed(&rt[..rt.len().min(y.len())], a, b, base);
+    // The removed baseline can overflow even when the measured area is finite.
+    if !cut.is_finite() {
+        return None;
+    }
     let clamped = if cut > 0.0 {
         format!(",\"clamped\":{cut}")
     } else {

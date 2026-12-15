@@ -142,6 +142,7 @@ const JSON_DEFAULT: &[&str] = &[
     "peak auto",
     "peak auto-lr",
     "peak noise",
+    "peak candidates",
     "peak area",
     "peak window",
     "schema",

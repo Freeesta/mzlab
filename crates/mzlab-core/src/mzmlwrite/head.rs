@@ -127,6 +127,11 @@ pub(crate) fn spectrum_head_into(
     if let (true, Some(p)) = (plain, sp.precursor) {
         plain_precursor_into(s, p, extra);
     }
+    if let Some(q3) = extra.product {
+        s.push_str("<productList count=\"1\"><product><isolationWindow>");
+        mz_cv_into(s, "MS:1000827", "isolation window target m/z", q3);
+        s.push_str("</isolationWindow></product></productList>");
+    }
 }
 
 /// The target of an isolation window and its offsets, the half-width each side.
@@ -184,8 +189,16 @@ fn params_into_head(s: &mut String, extra: &SpectrumExtra) {
 /// Appends the `<scanList>`: start time, filter string, the reader's scan parameters and the scan window.
 fn scan_list_into(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
     use std::fmt::Write;
-    s.push_str("<scanList count=\"1\">");
-    cv_into(s, "MS:1000795", "no combination", "");
+    let (acc, name) = match extra
+        .combination
+        .and_then(|n| Some((n, combination_name(n)?)))
+    {
+        Some((n, name)) => (format!("MS:1000{n}"), name),
+        None => ("MS:1000795".into(), "no combination"),
+    };
+    let end = extra.rt_end.filter(|_| extra.combination.is_some());
+    let _ = write!(s, "<scanList count=\"{}\">", 1 + usize::from(end.is_some()));
+    cv_into(s, &acc, name, "");
     let _ = write!(s, "<scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/>", sp.rt);
     // The filter string is a scan-level term: the CV only allows it under <scan>.
     if !sp.filter.is_empty() {
@@ -197,5 +210,9 @@ fn scan_list_into(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
     }
     scan_into(s, extra);
     window_into(s, extra.window);
-    s.push_str("</scan></scanList>");
+    s.push_str("</scan>");
+    if let Some(t) = end {
+        let _ = write!(s, "<scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{t}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/></scan>");
+    }
+    s.push_str("</scanList>");
 }

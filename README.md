@@ -6,14 +6,14 @@ A professional, free LC-MS analysis program, in the browser and as a desktop/CLI
 
 Downloads (desktop app, command line): [`DOWNLOAD.md`](DOWNLOAD.md).
 
-Open https://freeesta.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
+Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
 
-- The desktop app built from the newest `main` (Mac, Windows, Linux; unsigned, not a release) is at <https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt>; [`docs/download-app.md`](docs/download-app.md) explains how to open it on a Mac.
+- The desktop app built from the newest `main` (Mac, Windows, Linux; unsigned, not a release) is at <https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt>; [`docs/download-app.md`](docs/download-app.md) explains how to open it on a Mac.
 - Your files never leave your computer: the page sends them to no server and collects no visitor data (GitHub, which hosts the site, keeps its own request logs: [`docs/users/privacy.md`](docs/users/privacy.md)). Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
 - Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use «Load more files»; check times and types in the file table. With no files: «Try example files».
 - Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software.
 - AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)); no app is needed: [use mzLab from Claude in 5 minutes](docs/use-with-claude.md). Reproducible multi-step plans (Flow) run from the command line; the site's interface does not show them for now.
-- Questions and ideas: [GitHub Discussions](https://github.com/Freeesta/mzlab/discussions). A file mzLab cannot read: [offer it](docs/users/send-files.md) so the next version can. Bugs: [issues](https://github.com/Freeesta/mzlab/issues/new/choose).
+- Questions and ideas: [GitHub Discussions](https://github.com/mzCommons/mzlab/discussions). A file mzLab cannot read: [offer it](docs/users/send-files.md) so the next version can. Bugs: [issues](https://github.com/mzCommons/mzlab/issues/new/choose).
 - On a smartphone, use a computer or tablet for Data and Draw instead. The interface is English only.
 
 ## The tabs
@@ -47,7 +47,7 @@ Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citat
 
 If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
 
-> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://freeesta.github.io/mzlab/ (code: https://github.com/Freeesta/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
+> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://mzcommons.github.io/mzlab/ (code: https://github.com/mzCommons/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
 
 ## Known limits
 

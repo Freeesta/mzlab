@@ -182,6 +182,16 @@ def test_sel_of_a_v3000_file_equals_the_v2000_one_and_the_cli_byte_for_byte(pkg,
     assert json.loads(site)["label"]["formula"] == "C8H8FNO"
 
 
+def test_sel_of_a_variable_attachment_is_the_same_on_site_and_cli_and_marks_the_position_unknown(pkg, tmp_path):
+    atoms = ["M  V30 1 C 0.0000 0.0000 0.0000 0", "M  V30 2 C 1.0000 0.0000 0.0000 0", "M  V30 3 O 2.0000 1.0000 0.0000 0", "M  V30 4 * 0.5000 0.5000 0.0000 0"]
+    bonds = ["M  V30 1 1 1 2", "M  V30 2 1 4 3 ENDPTS=(2 1 2) ATTACH=ANY"]
+    mf = "\n".join(["", "  qqq", "", "  0  0  0  0  0  0  0  0  0  0999 V3000", "M  V30 BEGIN CTAB", "M  V30 COUNTS 4 2 0 0 0", "M  V30 BEGIN ATOM", *atoms, "M  V30 END ATOM", "M  V30 BEGIN BOND", *bonds, "M  V30 END BOND", "M  V30 END CTAB", "M  END", ""])
+    req, site = sel_site(pkg, tmp_path, mf)
+    assert site == cli("mol", "sel", str(req), runner=run)
+    got = json.loads(site)
+    assert got["positionUnknown"] is True and got["label"]["formula"] == "C2H6O"
+
+
 def test_cut_and_mech_of_a_v3000_file_equal_the_v2000_one_and_the_cli_byte_for_byte(pkg, tmp_path):
     # cut: the same molecule in both formats, the site and the app give the same bytes
     mf = tmp_path / "a.mol"

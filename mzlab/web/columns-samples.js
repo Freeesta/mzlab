@@ -31,7 +31,7 @@ window.COLS = (() => {
     if (at < 0) return head;
     // the last header cell holds «+» (the same chooser as «Columns…»), sticky at the right edge while the table scrolls sideways
     const plus = `<th class="colplus"><button type="button" class="sec sm" id="colsplus" aria-haspopup="dialog" aria-label="${EH(t("load.cols.plus"))}" title="${EH(t("load.cols.plus"))}">+</button></th></tr>`;
-    return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}>${EH(label(c))}</th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
+    return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""} style="white-space:normal">${EH(label(c))} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
   const row = (f, h) => cells(f, h);
@@ -129,6 +129,15 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   function wire(el) {
     document.getElementById("colsbtn")?.addEventListener("click", open);
     document.getElementById("colsplus")?.addEventListener("click", open);
+    // the × of a column header takes the column out of the view only: its definition and every value stay, «+» (the Columns dialog) shows it again
+    el.querySelectorAll("[data-colhide]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => {
+      const id = b.dataset.colhide, s = st(), c = def(id);
+      save({ ...s, on: s.on.filter((/** @type {string} */ x) => x !== id) });
+      redraw();
+      if (window.toast) toast(t("load.cols.hidden", { name: c ? c.name : id }));
+      // the focus goes to «+», the next stop of the row (the header it was in is gone)
+      document.getElementById("colsplus")?.focus();
+    }));
     el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
       x.onchange = () => {
         const c = def(x.dataset.xk);

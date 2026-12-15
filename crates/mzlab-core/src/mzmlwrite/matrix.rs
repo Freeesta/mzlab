@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use base64::Engine;
 
 use super::encoding::{Data, Encoding};
+use super::text::esc;
 use super::{spectrum_head_into, SpectrumExtra};
 use crate::error::Result;
 use crate::mzml::Spectrum;
@@ -20,8 +21,25 @@ impl Encoding {
         s: &mut String,
     ) -> Result<()> {
         spectrum_head_into(s, index, sp, extra);
-        *s += "<binaryDataArrayList count=\"2\">\n";
-        let res = self.arrays(s, sp);
+        // an extra array of another length than the peaks does not belong to them
+        let own = || {
+            extra
+                .arrays
+                .iter()
+                .filter(|a| a.values.len() == sp.mz.len())
+        };
+        let _ = writeln!(s, "<binaryDataArrayList count=\"{}\">", 2 + own().count());
+        let res = self.arrays(s, sp).and_then(|()| {
+            own().try_for_each(|a| {
+                // a named non-standard array keeps its name as the value of the term
+                let (label, value) = if a.cv == "MS:1000786" {
+                    ("non-standard data array", a.name.as_str())
+                } else {
+                    (a.name.as_str(), "")
+                };
+                self.array_as(s, Data::F64(&a.values), (&a.cv, label, value), None)
+            })
+        });
         *s += "</binaryDataArrayList></spectrum>\n";
         res
     }
@@ -44,6 +62,21 @@ impl Encoding {
 
     /// Appends `<binaryDataArray>` to `s`: the values as little-endian floats (or a numpress codec), zlib (level `Opzioni::livello`) and base64.
     pub fn array(&mut self, s: &mut String, kind: &str, unit: &str, data: Data) -> Result<()> {
+        {
+            let (cv, label) = kind_term(kind);
+            self.array_as(s, data, (cv, label, ""), Some(unit))
+        }
+    }
+
+    /// `array` for an array named by its own term `(accession, name)`; no `unit`: no unit on the array (an extra array). A `MS:1000786` array
+    /// carries its name as the value of the term.
+    pub(super) fn array_as(
+        &mut self,
+        s: &mut String,
+        data: Data,
+        term: (&str, &str, &str),
+        unit: Option<&str>,
+    ) -> Result<()> {
         self.raw.clear();
         // (accession, name) of the number type or of the numpress codec, and whether zlib follows
         let (acc, name, zlib): (&str, &str, bool) = match &data {
@@ -81,12 +114,7 @@ impl Encoding {
             self.deflate()?;
         }
         let len = self.packed.len().div_ceil(3) * 4;
-        let ((unit_acc, unit_name), (cv, label)) = (unit_term(unit), kind_term(kind));
-        let unit_cv = if matches!(unit, "time" | "nm" | "au" | "pascal") {
-            "UO"
-        } else {
-            "MS"
-        };
+        let (cv, label, value) = (term.0, esc(term.1), esc(term.2));
         let _ = write!(s, "<binaryDataArray encodedLength=\"{len}\">");
         if is_np {
             // the values are 64-bit floats once decoded; the codec (and zlib with it) replaces the compression term
@@ -95,7 +123,17 @@ impl Encoding {
         } else {
             let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"{name}\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000574\" name=\"zlib compression\" value=\"\"/>");
         }
-        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"\" unitCvRef=\"{unit_cv}\" unitAccession=\"{unit_acc}\" unitName=\"{unit_name}\"/><binary>");
+        if let Some(unit) = unit {
+            let (unit_acc, unit_name) = unit_term(unit);
+            let unit_cv = if matches!(unit, "time" | "nm" | "au" | "pascal") {
+                "UO"
+            } else {
+                "MS"
+            };
+            let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\" unitCvRef=\"{unit_cv}\" unitAccession=\"{unit_acc}\" unitName=\"{unit_name}\"/><binary>");
+        } else {
+            let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\"/><binary>");
+        }
         base64::engine::general_purpose::STANDARD.encode_string(&self.packed, s);
         s.push_str("</binary></binaryDataArray>\n");
         Ok(())

@@ -43,10 +43,11 @@
     "additionalProperties": false,
     "required": ["key", "batch", "value", "files"],
     "properties": {
-     "key": {"enum": ["warn.qc.runorder.qc_gap", "warn.qc.runorder.no_qc", "warn.qc.runorder.no_blank_batch", "warn.qc.runorder.std_levels", "warn.qc.runorder.order_missing", "warn.qc.runorder.order_duplicate"]},
+     "key": {"enum": ["warn.qc.runorder.qc_gap", "warn.qc.runorder.no_qc", "warn.qc.runorder.no_blank_batch", "warn.qc.runorder.std_levels", "warn.qc.runorder.order_missing", "warn.qc.runorder.order_duplicate", "warn.qc.runorder.groupIsBatch", "warn.qc.runorder.groupsInBlocks"]},
      "batch": {"type": "string", "description": "empty for a warning about the whole table (order_missing, order_duplicate)"},
      "value": {"type": ["integer", "null"], "description": "qc_gap: the gap; std_levels: the levels found; order_missing: the files without order; order_duplicate: the repeated position"},
-     "files": {"type": "array", "items": {"type": "string"}}
+     "files": {"type": "array", "items": {"type": "string"}},
+     "condition": {"type": "string", "description": "groupIsBatch: the condition that sits alone in the batch (value: its files); groupsInBlocks: the conditions in injection order, joined with commas (value: runs of labels seen, the least possible); absent for the other warnings"}
     }
    }
   }
