@@ -128,6 +128,29 @@
     ],
     "seen": 1797347661
   },
+  "RAW-MULTI-UV-NON-MS": {
+    "branch": "ag/raw-multi-uv-non-ms",
+    "created": 1797349276,
+    "expires": 1797363676,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/tests/raw_multi_uv_non_ms_cli.rs",
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels_uv.rs",
+      "crates/mzlab-core/src/channels_uv/tests.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/itemroutes.rs",
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/header.rs",
+      "crates/mzlab-lettori/tests/common_thermo_multi_uv/mod.rs",
+      "crates/mzlab-lettori/tests/thermo_multi_uv_non_ms.rs",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/head.rs"
+    ],
+    "seen": 1797349276
+  },
   "UI-E-RESTORE-LINKS": {
     "branch": "codex/ui-e-restore-links",
     "checkout": "26138580c86e4dcb807ab4983931b165",
