@@ -202,6 +202,20 @@
     ],
     "seen": 1797374189
   },
+  "RAW-CUT-ORDER": {
+    "branch": "claude/project-thread-9tj7fg",
+    "created": 1797375622,
+    "expires": 1797404422,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/common_thermo_multi_uv/mod.rs",
+      "crates/mzlab-lettori/tests/thermo_cut_ms_header.rs",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader/head.rs"
+    ],
+    "seen": 1797375622
+  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
