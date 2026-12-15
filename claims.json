@@ -74,20 +74,6 @@
       "tools/tipi/pagina.json"
     ]
   },
-  "MZML-SCANSETTINGS": {
-    "branch": "claude/mzml-scansettings",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "expires": 1797316674,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/mzmlwrite/opaque.rs",
-      "crates/mzlab-lettori/src/open/mod.rs",
-      "crates/mzlab-lettori/src/open/mzml_header.rs",
-      "crates/mzlab-lettori/src/open/mzml_header_tests.rs",
-      "crates/mzlab-lettori/src/open/mzml_opaque.rs"
-    ]
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
