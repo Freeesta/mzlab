@@ -22,17 +22,6 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
-  "INT-BATCH-PLAN": {
-    "branch": "codex/int-batch-plan",
-    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
-    "expires": 1797311308,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-batch.js",
-      "tests_e2e/e2e_integra_batch.py",
-      "tools/tipi/stretto2.json"
-    ]
-  },
   "INT-INVALID-CUT": {
     "branch": "codex/int-invalid-cut",
     "checkout": "11c3303fda8b437093119038cf0aafba",
