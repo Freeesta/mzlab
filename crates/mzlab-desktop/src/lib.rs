@@ -71,9 +71,6 @@ pub mod recent;
 #[cfg(test)]
 mod recent_tests;
 pub mod release;
-pub mod session_last;
-#[cfg(test)]
-mod session_last_tests;
 pub mod rpc;
 #[cfg(test)]
 mod rpc_idx_tests;
@@ -87,6 +84,9 @@ mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
 pub mod selfupdate_pending;
+pub mod session_last;
+#[cfg(test)]
+mod session_last_tests;
 pub mod store;
 mod temp_mzml;
 pub mod update;
