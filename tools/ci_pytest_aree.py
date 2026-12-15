@@ -133,10 +133,13 @@ PLUMBING = {"cargo_util.py", "ci_prebuilt.py"}      # the helpers themselves: th
 VALUE_FLAGS = {"--test", "--example", "--bin", "--bench", "--features", "-F", "--target", "--profile", "--out-dir"}      # a flag whose next argument is a value, never a package
 
 
+OTHER_SELECTORS = {"--package", "--workspace", "--all", "--exclude", "--manifest-path"}      # package selectors besides -p: not read, so the packages stay unknown
+
+
 def literal_packages(elts: list[ast.expr]) -> set[str] | None:
     """The `-p` values of one argument list. A variable is allowed only after a flag that takes a value (`--test NAME`) or after `--` (the
     arguments of the program); anywhere else it could hold `-p` or a package, so the packages stay unknown. None also for a `*args`, no `-p`,
-    or a `-p` not followed by a string."""
+    a `-p` not followed by a string, or another package selector before `--`."""
     strs = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in elts]
     out: set[str] = set()
     after_dd = False
@@ -145,6 +148,8 @@ def literal_packages(elts: list[ast.expr]) -> set[str] | None:
             return None
         if strs[i] == "--":
             after_dd = True
+        elif strs[i] in OTHER_SELECTORS and not after_dd:
+            return None
         elif strs[i] is None and not after_dd and not (i and strs[i - 1] in VALUE_FLAGS):
             return None
         elif strs[i] == "-p" and not after_dd:

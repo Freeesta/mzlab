@@ -139,6 +139,7 @@ def crates(repo):
     put("tests/test_build_list.py", "import subprocess\nsubprocess.run(['cargo', 'test', '-p', 'pd'])\n")
     put("tests/test_build_var.py", "import subprocess\nsubprocess.run(['cargo', 'test', '-p', 'pd', '--test', NAME])\n")
     put("tests/test_build_star.py", "import subprocess\nsubprocess.run(['cargo', 'test', '-p', 'pd', *EXTRA])\n")
+    put("tests/test_build_pkgflag.py", "import subprocess\nNAME = 'smoke'\nsubprocess.run(['cargo', 'test', '-p', 'pd', '--test', NAME, '--package', 'pa'])\n")
     put("tests/test_build_flag.py", "import subprocess\nFLAG = '-p'\nsubprocess.run(['cargo', 'test', '-p', 'pd', FLAG, 'pa'])\n")
     put("tests/test_build_pkg.py", "from pkgmod import x\n")
     put("tools/pkgmod.py", "import subprocess\nsubprocess.run(['cargo', 'test', '-p', 'pa'])\n")
@@ -169,6 +170,7 @@ def test_a_variable_that_names_no_package_does_not_hide_the_packages(crates):
     assert aree.test_packages(crates / "tests/test_build_star.py") is None
     assert aree.test_packages(crates / "tests/test_build_pvar.py") is None
     assert aree.test_packages(crates / "tests/test_build_flag.py") is None           # a variable could hold `-p`
+    assert aree.test_packages(crates / "tests/test_build_pkgflag.py") is None        # `--package` is another selector
     assert "pkgmod.py" not in [p.name for p, _ in aree.helpers(crates / "tests/test_build_pkg.py")]      # the package wins over a module of the same name
     out = names(["crates/a/src/lib.rs"])
     assert "tests/test_build_var.py" in out and {"tests/test_build_star.py", "tests/test_build_pvar.py", "tests/test_build_flag.py"}.isdisjoint(out)      # names() = the tests left out
@@ -195,7 +197,7 @@ def test_in_the_real_repository_every_non_literal_build_keeps_every_rust_input()
 def test_a_prebuilt_group_is_skipped_when_no_selected_test_needs_it(crates, monkeypatch, capsys):
     import ci_prebuilt
     monkeypatch.setattr(ci_prebuilt, "GROUPS", {"g1": ["build -p pa"], "g2": ["build -p pd"]})
-    for t in ("test_build_dyn.py", "test_build_cli.py", "test_rust.py", "test_rust_web.py", "test_rust_docs.py", "test_viahelper.py", "test_viahelper_node.py", "test_viamodule.py", "test_build_var.py", "test_build_star.py", "test_build_pvar.py", "test_build_flag.py", "test_build_pkg.py"):
+    for t in ("test_build_dyn.py", "test_build_cli.py", "test_rust.py", "test_rust_web.py", "test_rust_docs.py", "test_viahelper.py", "test_viahelper_node.py", "test_viamodule.py", "test_build_var.py", "test_build_star.py", "test_build_pvar.py", "test_build_flag.py", "test_build_pkgflag.py", "test_build_pkg.py"):
         (crates / "tests" / t).unlink()                  # only the tests with known builds are left
     def run(group, files):
         monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
