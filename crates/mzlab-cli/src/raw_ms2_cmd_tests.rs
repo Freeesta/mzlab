@@ -83,20 +83,6 @@ fn list_spectrum_and_xic_print_the_bytes_of_the_route() {
             ],
             "op=xic&precursor=250.3&product=232.3,302.1&rt=2.8,3.2",
         ),
-        (
-            vec![
-                "checks",
-                "--precursor",
-                "250.3",
-                "--rt",
-                "2.8,3.2",
-                "--ppm",
-                "5",
-                "--formula",
-                "C10H15N2O",
-            ],
-            "op=checks&precursor=250.3&rt=2.8,3.2&ppm=5&formula=C10H15N2O",
-        ),
     ] {
         let mut a = vec!["raw", "ms2", args[0], &f];
         a.extend(&args[1..]);
@@ -313,4 +299,37 @@ fn find_over_several_files_is_the_single_calls_one_after_the_other() {
     // the other operations take one file
     assert_eq!(run(&["raw", "ms2", "list", &a, &b]).code, 2);
     let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn checks_prints_the_bytes_of_the_checks_route() {
+    let (d, f) = two_precursors("ms2checks");
+    let o = run(&[
+        "raw",
+        "ms2",
+        "checks",
+        &f,
+        "--precursor",
+        "250.3",
+        "--rt",
+        "2.8,3.2",
+        "--ppm",
+        "5",
+        "--formula",
+        "C10H15N2O",
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let out = String::from_utf8(o.stdout).unwrap();
+    let route = page_routes(&f)
+        .raw_checks_route(&Query::parse(
+            "precursor=250.3&rt=2.8,3.2&ppm=5&formula=C10H15N2O",
+        ))
+        .unwrap()
+        .unwrap();
+    let members = &route[1..route.find(",\"summary\":{").unwrap()];
+    assert!(out.contains(members), "{route}\n{out}");
+    let row = &route[route.find("\"rows\":[").unwrap() + 9..route.len() - 2];
+    assert!(out.contains(row), "{row}\n{out}");
+    assert!(out.contains("\"op\":\"checks\""));
+    let _ = d;
 }

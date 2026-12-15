@@ -113,3 +113,16 @@ pub fn raw_isotopes(
 pub fn raw_profile_figure(doc: &str) -> Result<String, JsValue> {
     mzlab_core::rawprofile_fig::figure_text(doc).map_err(|e| error_json(&e))
 }
+
+/// `api/rawchecks?precursor=P[&...]` (`Routes::raw_checks_route`): purity of a precursor and the isotope fit of ion formulas, the bytes of `mzlab-cli raw ms2 checks`.
+/// It lives here, with the isotope code, so that `rawms2` does not carry it; same arguments as `raw_isotopes`.
+#[wasm_bindgen]
+pub fn raw_checks(
+    size: f64,
+    read: Function,
+    pol: i32,
+    query: &str,
+    key: Option<String>,
+) -> Result<String, JsValue> {
+    answer(size, read, pol, query, key, Routes::raw_checks_route)
+}

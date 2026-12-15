@@ -1,4 +1,4 @@
-//! `raw ms2 op=checks` (`docs/agenti/raw-ms2.md`): two checks on the precursor of a spectrum, from the MS1 scan that came before its MS2 scans.
+//! `raw ms2 checks` = `/api/rawchecks` (`docs/agenti/raw-ms2.md`): two checks on the precursor of a spectrum, from the MS1 scan that came before its MS2 scans.
 //! Purity: the share of the ion current in the isolation window that lies on the precursor (a chimeric scan has less than `PURITY_MIN`).
 //! Isotope fit: how well the pattern of a given ion formula fits the MS1 peaks above the precursor (`isoscore::isotope_score`); high resolution only,
 //! a unit-resolution file answers `low_resolution`. Nothing is rescored: both numbers are those of `tp.link` and of the isotope score of the ion fit.
@@ -38,11 +38,6 @@ impl Checks {
             .some("formula")
             .map(|v| v.split(',').map(|t| t.trim().to_string()).collect())
             .unwrap_or_default();
-        for f in &formulas {
-            if f.is_empty() || parse_formula(f).is_err() {
-                return Err(bad("formula", f));
-            }
-        }
         let z = match q.some("z") {
             None => None,
             Some(v) => match v.trim().parse::<i32>() {
@@ -88,13 +83,36 @@ struct Pick {
 }
 
 impl<R: ReadAt> Routes<R> {
+    /// `/api/rawchecks?precursor=P[&rt=A,B][&formula=F1,F2][&z=N][&tol=DA|&ppm=P]`: the members, summary and rows of `raw-ms2/1` with `op=checks`.
+    /// Not part of `raw_ms2_route`: the isotope code stays out of the `rawms2` module and goes with `rawiso`, which loads at the first request.
+    pub fn raw_checks_route(&mut self, q: &Query) -> Result<Option<String>> {
+        let mut x = Query(q.0.clone());
+        x.0.retain(|(k, _)| k != "op");
+        x.0.push(("op".into(), "checks".into()));
+        let o = self.ms2_checks(&Ask::of(&x)?)?;
+        Ok(Some(format!(
+            "{{{},\"summary\":{},\"rows\":[{}]}}",
+            o.members,
+            o.summary,
+            o.rows.join(",")
+        )))
+    }
+
     /// The answer of `op=checks` for this sample.
-    pub(crate) fn ms2_checks(&mut self, ask: &Ask) -> Result<ScanOut> {
+    pub fn ms2_checks(&mut self, ask: &Ask) -> Result<ScanOut> {
         let prec = ask.precursor.unwrap_or(f64::NAN);
         let want = ask.checks.clone().unwrap_or(Checks {
             formulas: vec![],
             z: None,
         });
+        // read here and not in `Checks::of`, so that `rawms2`, which parses the question, does not link the formula reader
+        if let Some(f) = want
+            .formulas
+            .iter()
+            .find(|f| f.is_empty() || parse_formula(f).is_err())
+        {
+            return Err(bad("formula", f));
+        }
         let z = want.z.unwrap_or(i32::from(self.pol.unwrap_or(1)));
         let s1 = self.idx.section_of(1, self.pol);
         let analyzer = match s1 {
@@ -119,23 +137,7 @@ impl<R: ReadAt> Routes<R> {
             None => Vec::new(),
         };
         let of = |pos: usize| peaks.iter().find(|p| p.0 == pos).map(|p| &p.1);
-        // purity of each scan: the intensity within the tolerance of the precursor over all of the window
-        let mut pur: Vec<f64> = Vec::new();
-        for p in &picks {
-            let Some(v) = of(p.ms1) else { continue };
-            let (own, total) = v
-                .iter()
-                .filter(|(m, _)| *m >= p.window.0 && *m <= p.window.1)
-                .fold((0.0, 0.0), |a, (m, i)| {
-                    (
-                        a.0 + if (m - prec).abs() <= half { *i } else { 0.0 },
-                        a.1 + i,
-                    )
-                });
-            if total > 0.0 {
-                pur.push(own / total);
-            }
-        }
+        let pur = purities(&picks, &peaks, prec, half);
         // the isotope fit on the MS1 scan of the first scan of the list
         let iso_pos = picks.first().map(|p| p.ms1);
         let obs: Vec<(f64, f64)> = iso_pos
@@ -248,6 +250,29 @@ impl<R: ReadAt> Routes<R> {
         })?;
         Ok(peaks)
     }
+}
+
+/// Purity of each scan: the intensity within `half` of the precursor over all of its isolation window, in the MS1 scan read for it.
+fn purities(picks: &[Pick], peaks: &[Ms1Peaks], prec: f64, half: f64) -> Vec<f64> {
+    let mut pur = Vec::new();
+    for p in picks {
+        let Some(v) = peaks.iter().find(|x| x.0 == p.ms1).map(|x| &x.1) else {
+            continue;
+        };
+        let (own, total) = v
+            .iter()
+            .filter(|(m, _)| *m >= p.window.0 && *m <= p.window.1)
+            .fold((0.0, 0.0), |a, (m, i)| {
+                (
+                    a.0 + if (m - prec).abs() <= half { *i } else { 0.0 },
+                    a.1 + i,
+                )
+            });
+        if total > 0.0 {
+            pur.push(own / total);
+        }
+    }
+    pur
 }
 
 /// The isotope score and missing peaks of each formula against the MS1 peaks (`None` without peaks or when the formula cannot be scored).

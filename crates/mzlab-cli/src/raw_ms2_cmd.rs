@@ -262,7 +262,12 @@ fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
     extract::with_tmp("raw", |tmp| {
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
-        let out = s.routes.raw_ms2(&a.ask)?;
+        // `checks` is the route `/api/rawchecks` (the lazy `rawiso` module on the site), not `raw_ms2`
+        let out = if a.ask.op == mzlab_core::rawms2::Op::Checks {
+            s.routes.ms2_checks(&a.ask)?
+        } else {
+            s.routes.raw_ms2(&a.ask)?
+        };
         let sha = s
             .routes
             .idx
@@ -383,6 +388,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         "--product",
         "--da",
         "--loss",
+        "--formula",
         "--set",
         "--polarity",
         "--sample",

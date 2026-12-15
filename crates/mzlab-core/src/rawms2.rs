@@ -247,7 +247,8 @@ impl<R: ReadAt> Routes<R> {
             Op::Xic => self.ms2_xic(ask),
             Op::Find => self.ms2_find(ask),
             Op::Where => self.ms2_where(ask),
-            Op::Checks => self.ms2_checks(ask),
+            // `op=checks` is answered by `raw_checks_route` (`/api/rawchecks`, the lazy `rawiso` module): this route does not carry it
+            Op::Checks => Err(bad("op", "checks")),
         }
     }
 

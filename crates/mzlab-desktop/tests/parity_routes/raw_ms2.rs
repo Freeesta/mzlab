@@ -66,6 +66,8 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         .unwrap();
     st.rpc("lr_index", &json!({"name": MS2}), &[]).unwrap();
     let route = |q: &str| json!({"op": "route", "slot": 0, "path": "/api/rawms2", "query": q});
+    let route_checks =
+        |q: &str| json!({"op": "route", "slot": 0, "path": "/api/rawchecks", "query": q});
     let plan: Vec<Value> = vec![
         json!({"op": "idxopen", "slot": 0, "name": MS2, "pol": 0}),
         route("?op=list"),
@@ -81,8 +83,8 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=find&frag=232.3&loss=18&min_rel=1&limit=0"),
         route("?op=find&q=frag%20232.3%20loss%2018&limit=3"),
         route("?op=find&frag=91.0542"),
-        route("?op=checks&precursor=250.3&rt=2.8,3.2"),
-        route("?op=checks&precursor=250.3&ppm=5&formula=C10H15N2O,C10H15Cl2N2O"),
+        route_checks("?precursor=250.3&rt=2.8,3.2"),
+        route_checks("?precursor=250.3&ppm=5&formula=C10H15N2O,C10H15Cl2N2O"),
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);

@@ -73,8 +73,8 @@ fn route(chimeric: bool, extra: &str) -> Value {
     let (prec, idx) = file(chimeric);
     let n = idx.len() as u64;
     let mut r = Routes::new(Index::open(idx, n).unwrap());
-    let q = format!("op=checks&precursor={prec}&{extra}");
-    let t = crate::rawinfo::handle(&mut r, "/api/rawms2", &Query::parse(&q))
+    let q = format!("precursor={prec}&{extra}");
+    let t = crate::rawinfo::handle(&mut r, "/api/rawchecks", &Query::parse(&q))
         .unwrap()
         .unwrap();
     parse(t.as_bytes()).unwrap()

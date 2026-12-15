@@ -31,7 +31,6 @@ ASKS = [
     (["xic", "--precursor", "229.1", "--product", "171.2", "--rt", "6.5,7.6", "--da", "0.3", "--set", "min_sn=2,alpha=0.01"], "op=xic&precursor=229.1&product=171.2&rt=6.5,7.6&da=0.3&min_sn=2&alpha=0.01"),
     # find: the CLI asks the route for every match (`limit=0`) and cuts the rows itself
     (["find", "--product", "171.2", "--rt", "6.5,7.6", "--limit", "100000"], "op=find&frag=171.2&rt=6.5,7.6&limit=0"),
-    (["checks", "--precursor", "229.1", "--rt", "6.5,7.5", "--ppm", "5", "--formula", "C10H15N2O"], "op=checks&precursor=229.1&rt=6.5,7.5&ppm=5&formula=C10H15N2O"),
     (["find", "--product", "171.2", "--loss", "58", "--set", "min_rel=1", "--limit", "100000"], "op=find&frag=171.2&loss=58&min_rel=1&limit=0"),
     (["find", "--loss", "43.99", "--ppm", "20", "--limit", "100000"], "op=find&loss=43.99&ppm=20&limit=0"),
 ]
