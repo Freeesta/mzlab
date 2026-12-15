@@ -16,6 +16,12 @@ fn full() -> SpectrumExtra {
             ("a \"q\"\né".into(), String::new()),
             ("b".into(), "1".into()),
         ],
+        arrays: vec![crate::mzml::Extra {
+            index: 0,
+            cv: "MS:1000516".into(),
+            name: "charge array".into(),
+            values: vec![1.0, 2.5, -3.0],
+        }],
         ..SpectrumExtra::default()
     };
     #[cfg(feature = "precursori")]

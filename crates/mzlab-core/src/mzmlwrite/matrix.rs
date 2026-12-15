@@ -28,7 +28,7 @@ impl Encoding {
                 .iter()
                 .filter(|a| a.values.len() == sp.mz.len())
         };
-        let _ = write!(s, "<binaryDataArrayList count=\"{}\">\n", 2 + own().count());
+        let _ = writeln!(s, "<binaryDataArrayList count=\"{}\">", 2 + own().count());
         let res = self.arrays(s, sp).and_then(|()| {
             own().try_for_each(|a| {
                 // a named non-standard array keeps its name as the value of the term
