@@ -12,18 +12,5 @@
       "crates/mzlab-desktop/src/selfupdate_tests.rs"
     ],
     "seen": 1797372670
-  },
-  "SAMPLE-TIME-AUTO": {
-    "branch": "claude/sample-time-auto",
-    "checkout": "29279d5a11d34361943f802ed4f2dccf",
-    "created": 1797372703,
-    "expires": 1797383503,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/time_token.rs",
-      "crates/mzlab-core/tests/samples_time.rs"
-    ],
-    "seen": 1797372703
   }
 }
