@@ -2,6 +2,8 @@
 //! pixels from the top left. Capture supplies approved labels and clips geometry
 //! before handoff. There are no implicit identifiers, fonts, links or image assets.
 
+#[path = "figure_input.rs"]
+pub mod input;
 #[path = "figure_pdf.rs"]
 pub mod pdf;
 
