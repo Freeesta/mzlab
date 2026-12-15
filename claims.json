@@ -13,6 +13,7 @@
   },
   "BPC-HOVER-MZ-UI": {
     "branch": "claude/bpc-hover-mz-ui",
+    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
     "created": 1797343331,
     "expires": 1797372131,
     "lease": 28800,
