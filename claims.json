@@ -1,6 +1,7 @@
 {
   "INT-NOISE": {
     "branch": "claude/int-noise",
+    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
     "created": 1797350248,
     "expires": 1797357448,
     "lease": 7200,
