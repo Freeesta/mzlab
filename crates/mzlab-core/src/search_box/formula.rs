@@ -124,7 +124,13 @@ fn as_ion(q: &Req, t: &str, out: &mut Answer) -> bool {
 /// The rows of a formula; an unreadable formula gives none.
 #[inline(never)]
 pub fn for_formula(q: &Req, out: &mut Answer) {
-    let t: String = q.text.chars().filter(|c| !c.is_whitespace()).collect();
+    for_formula_text(q, &q.text, out);
+}
+
+/// The rows of a formula given as text (the typed one, or the one a SMILES gave).
+#[inline(never)]
+pub fn for_formula_text(q: &Req, text: &str, out: &mut Answer) {
+    let t: String = text.chars().filter(|c| !c.is_whitespace()).collect();
     if super::read::embedded_adduct(&t) && as_ion(q, &t, out) {
         return;
     }

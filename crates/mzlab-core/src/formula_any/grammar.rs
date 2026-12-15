@@ -205,7 +205,13 @@ pub fn formula_mz_json(text: &str, offset: Option<f64>) -> Option<Result<String>
         .replace('−', "-");
     let (head, label, z_of): (String, String, Box<dyn Fn(f64) -> f64>) =
         if let Some((f, z)) = bracketed(&t) {
-            (f, String::new(), Box::new(move |m| ion_of(m, z)))
+            let n = if z.abs() > 1 {
+                z.abs().to_string()
+            } else {
+                String::new()
+            };
+            let label = format!("[M]{n}{}", if z > 0 { '+' } else { '-' });
+            (f, label, Box::new(move |m| ion_of(m, z)))
         } else {
             let (f, a) = split_adduct(&t)?;
             (f, a.label.clone(), Box::new(move |m| a.mz(m)))
