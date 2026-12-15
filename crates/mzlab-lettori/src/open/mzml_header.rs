@@ -130,7 +130,6 @@ const WRITTEN: [&str; 20] = [
 
 pub(super) fn param_list(spectrum: &[u8]) -> Vec<Parameter> {
     let t = String::from_utf8_lossy(spectrum);
-    let t = without_products(&t);
     let fine = t.find("<binaryDataArrayList").unwrap_or(t.len());
     tag_di(&t[..fine])
         .into_iter()
@@ -143,16 +142,6 @@ pub(super) fn param_list(spectrum: &[u8]) -> Vec<Parameter> {
             units: Some(g.get("unitName").to_string()).filter(|u| !u.is_empty()),
         })
         .collect()
-}
-
-/// The text of a spectrum without its `<productList>`: the product window is kept as its own field, not as a userParam.
-fn without_products(t: &str) -> std::borrow::Cow<'_, str> {
-    match (t.find("<productList"), t.find("</productList>")) {
-        (Some(a), Some(b)) if a < b => {
-            std::borrow::Cow::Owned(format!("{}{}", &t[..a], &t[b + "</productList>".len()..]))
-        }
-        _ => std::borrow::Cow::Borrowed(t),
-    }
 }
 
 /// The target m/z of the first product isolation window of a spectrum, if it has one.

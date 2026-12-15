@@ -35,9 +35,11 @@ fn only_the_first_instrument_configuration_makes_the_header() {
 
 #[test]
 fn the_product_window_is_its_own_field_not_a_user_param() {
-    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="2"/><precursorList count="1"><precursor><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="301.25"/></isolationWindow></precursor></precursorList><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="123.5"/></isolationWindow></product></productList><binaryDataArrayList count="0"/></spectrum>"#;
+    let spectrum = br#"<spectrum id="scan=1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="2"/><precursorList count="1"><precursor><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="301.25"/></isolationWindow></precursor></precursorList><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="123.5"/><cvParam cvRef="MS" accession="MS:1000828" name="isolation window lower offset" value="0.4"/></isolationWindow></product></productList><binaryDataArrayList count="0"/></spectrum>"#;
     let e = super::extra_di(spectrum);
     assert_eq!(e.product, Some(123.5));
     assert!(e.params.iter().all(|(_, v)| v != "123.5"));
+    // the other terms of the product window are kept as userParams
+    assert!(e.params.iter().any(|(_, v)| v == "0.4"));
     assert_eq!(super::extra_di(b"<spectrum/>").product, None);
 }
