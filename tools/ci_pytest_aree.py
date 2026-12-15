@@ -124,8 +124,23 @@ CLI_HELPERS = {"cli", "cli_argv", "cli_bin"}
 PLUMBING = {"cargo_util.py", "ci_prebuilt.py"}      # the helpers themselves: their calls pass the arguments of the test's own calls on
 
 
+def literal_packages(elts: list[ast.expr]) -> set[str] | None:
+    """The `-p` values of one argument list. Only the package names must be literal: a variable elsewhere (`--test`, a path) names no package.
+    None when a `*args` could hide a `-p`, when no `-p` is there, or when one `-p` is not followed by a string."""
+    if any(isinstance(a, ast.Starred) for a in elts):
+        return None
+    strs = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in elts]
+    out: set[str] = set()
+    for i, a in enumerate(strs):
+        if a == "-p":
+            if i + 1 >= len(strs) or strs[i + 1] is None:
+                return None
+            out.add(strs[i + 1])
+    return out or None
+
+
 def packages_in(text: str) -> set[str] | None:
-    """The packages the cargo calls of one source name with literal arguments; None when one call is not literal (its packages cannot be read)."""
+    """The packages the cargo calls of one source name with literal packages; None when one call hides its packages (see literal_packages)."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -138,20 +153,21 @@ def packages_in(text: str) -> set[str] | None:
                 out.add("mzlab-cli")
             elif fn in HELPERS_P:
                 at = HELPERS_P[fn]
-                args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.args]
                 if at is not None:
-                    if not args or args[at] is None:
+                    a = n.args[at] if len(n.args) > at else None
+                    if not (isinstance(a, ast.Constant) and isinstance(a.value, str)):
                         return None
-                    out.add(args[at])
-                elif None in args or "-p" not in args or args.index("-p") + 1 >= len(args):
-                    return None
-                else:
+                    out.add(a.value)
+                else:      # a helper call stays strict: every argument literal (a variable could be a package or a feature that adds one)
+                    args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.args]
+                    if None in args or "-p" not in args or args.index("-p") + 1 >= len(args):
+                        return None
                     out.update(args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args))
         elif isinstance(n, (ast.List, ast.Tuple)) and n.elts and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "cargo":
-            args = [a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else None for a in n.elts]
-            if None in args or "-p" not in args:
+            got = literal_packages(n.elts)
+            if got is None:
                 return None
-            out.update(args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args))
+            out |= got
     return out
 
 
