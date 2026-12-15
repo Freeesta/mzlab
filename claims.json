@@ -24,6 +24,19 @@
     ],
     "seen": 1797351820
   },
+  "FIGURE-PDF-CORE": {
+    "branch": "codex/figure-pdf-core",
+    "created": 1797351884,
+    "expires": 1797380684,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/figure_pdf.rs",
+      "crates/mzlab-core/src/figure_pdf_tests.rs",
+      "crates/mzlab-core/src/figure_scene.rs"
+    ],
+    "seen": 1797351884
+  },
   "FIGURE-TIFF-CORE": {
     "branch": "codex/figure-tiff-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
