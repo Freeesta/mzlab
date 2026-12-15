@@ -74,6 +74,7 @@ I18N.add("en", {
   "settings.size.lg": "Large",
   "settings.size.xl": "Extra large",
   "settings.hc.label": "High contrast",
+  "settings.hc.system": "Follows your system setting until you change it.",
   "settings.opening.label": "Opening animation",
   "settings.opening.tip": "Show the illustration and hint in the empty file list",
   "settings.pal.label": "Chart colors",

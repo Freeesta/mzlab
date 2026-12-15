@@ -163,6 +163,7 @@ function attach(p) {
       if (hit) { p.isel = hit.id; draw(p); return; }
       if (p.isel != null) { p.isel = null; draw(p); }
     }
+    if (p._ampPick && window.AMPLI && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) { p.sel = null; AMPLI.picked(p, Math.min(x0, x1), Math.max(x0, x1)); return; }      // a factor of «Amplify region…» waits: this drag is its stretch, whatever tool is on
     if (p.imode && p.type !== "spec" && p.type !== "map") {          // zoom and integration tools
       if (p.imode === "zoom") {                                        // box: x and y together
         p.sel = null; if (Math.abs(d.x - d.x0) > 4) pushZh(p);

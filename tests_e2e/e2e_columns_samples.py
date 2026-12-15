@@ -1,5 +1,6 @@
 """Extra columns of the loading table: a preset column and a custom one are added from the «Columns» dialog, values are typed in the cells, a reload keeps the definitions and the values,
 and the TSV of the sample table (the export of the Statistics panel) carries the columns. Synthetic files."""
+# covers: mzlab/web/app.css
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 lib.AUTO_TIMES = False
@@ -70,6 +71,33 @@ try:
             assert pg.query_selector("th:has-text('Pump')"), "+ shows it again"
             assert pg.evaluate("Object.keys(NB.sampleEx['X_t000min.mzML']).length") == 2, "its values come back"
         step("× hides a column from the view and + brings it back with its values", hide)
+        def touch_roles():
+            # Open the table in landscape, then turn the tablet to portrait.
+            q = r.b.new_page(viewport={"width": 1024, "height": 768}, has_touch=True, is_mobile=True, reduced_motion="reduce")
+            q.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
+            q.add_init_script("sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}))")
+            q.goto(f"http://127.0.0.1:{r.port}/")
+            q.wait_for_function("typeof QA11Y !== 'undefined' && !!document.querySelector('#drop').onclick")
+            q.evaluate("UIP.theme='dark';uipApply();QA11Y.write({bg:'hc'})")
+            stage(q, paths); open_first(q); ready(q)
+            q.click("#addf"); q.wait_for_selector("#wtable")
+            q.set_viewport_size({"width": 768, "height": 1024})
+            table = q.locator("#flist .ldwrap")
+            table.scroll_into_view_if_needed()
+            # Check only the resting positions. Other columns can scroll out of view.
+            for end, selector in ((False, "select[data-k=type]"), (True, "button[data-mv]")):
+                table.evaluate("(el, end) => el.scrollLeft = end ? el.scrollWidth : 0", end)
+                frames(q, 3)
+                target = table.locator(selector).first
+                hit = target.evaluate("""el => {
+                    const b = el.getBoundingClientRect();
+                    const x = el.tagName === 'SELECT' ? b.right - 12 : b.left + b.width / 2;
+                    const top = document.elementFromPoint(x, b.top + b.height / 2);
+                    return [el.contains(top), top?.getAttribute('aria-label')];
+                }""")
+                assert hit[0], (selector, "touch intercepted", hit[1])
+            q.close()
+        step("tablet: Role arrow and Move to group accept touch at opposite ends of the table", touch_roles)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]
