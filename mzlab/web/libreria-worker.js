@@ -209,6 +209,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
       const bad = () => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what: "header" } });
       if (!(await CARTELLA.readHead(file))) throw bad();
+      // the whole package: the engine opens it (directory and sections) before it replaces anything
+      try { w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)).free(); } catch (e) { throw bad(); }
       const id = CARTELLA.idOf(key), open = WLIBS.get(id);
       if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
       await FOLD.dir.write(key, file);

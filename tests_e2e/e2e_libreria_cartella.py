@@ -102,11 +102,18 @@ try:
             step(f"[{label}] a .mzlib in the folder is ready when it opens, damaged when it does not", package)
             def safe_add():
                 before = pg.evaluate("T.size", ["c.mzlib", sub])
+                twice = pg.evaluate("T.search", QPEAKS)   # opens the reader of c.mzlib: a replacement must evict it
+                assert twice.count("Fratello") == 2, twice
                 r = pg.evaluate("""async () => { try { await LIB.call("add", { file: new File(["this is not a library at all"], "c.mzlib") }); return "added"; } catch (e) { return String(e.message); } }""")
                 assert r != "added" and "damaged" in r.lower(), r
                 s = {x[0]: x for x in S()}; assert s["c.mzlib"][2] == "pronta" and pg.evaluate("T.size", ["c.mzlib", sub]) == before, s
+                # a package that starts like a library but is cut short: the engine refuses it, the loaded one stays
+                r = pg.evaluate("""async () => { const d = await T.dir(%s); const m = await d.getDirectoryHandle(".mzlab"); const f = await (await m.getFileHandle("a.msp.mzlib")).getFile(); try { await LIB.call("add", { file: new File([await f.slice(0, Math.floor(f.size * 0.6)).arrayBuffer()], "c.mzlib") }); return "added"; } catch (e) { return String(e.message); } }""" % json.dumps(sub))
+                assert r != "added" and "damaged" in r.lower(), r
+                assert pg.evaluate("T.size", ["c.mzlib", sub]) == before
                 r = pg.evaluate("""async () => { const d = await T.dir(%s); const m = await d.getDirectoryHandle(".mzlab"); const f = await (await m.getFileHandle("a.msp.mzlib")).getFile(); return (await LIB.call("add", { file: new File([await f.arrayBuffer()], "c.mzlib") })).info.id; }""" % json.dumps(sub))
                 assert r == "f:c.mzlib", r
+                once = pg.evaluate("T.search", QPEAKS); assert once.count("Fratello") == 1 and "Match" in once, once
                 s = {x[0]: x for x in S()}; assert s["c.mzlib"][2] == "pronta" and pg.evaluate("T.size", ["c.mzlib", sub]) == pg.evaluate("T.size", [".mzlab/a.msp.mzlib", sub]), s
             step(f"[{label}] a damaged package imported over a loaded library fails and leaves it; a good one replaces it", safe_add)
             def imported():
