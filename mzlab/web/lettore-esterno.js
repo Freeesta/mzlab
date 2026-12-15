@@ -79,7 +79,7 @@ export function createEsterno(native_external) {
       if (!registered) { native_external(open); registered = true; }
       // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
       // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
-      if (fam === "aperti") await installZstd().catch(() => {});
+      if (fam === "aperti") await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
       if (loaded.has(fam)) return;
       try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },
