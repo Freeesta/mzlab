@@ -30,9 +30,9 @@ def scan_rt_min(sp):
     return v / 60 if m.group(2) == "second" else v
 
 ARRAY = re.compile(r'<binaryDataArray encodedLength="\d+">(.*?)</binaryDataArray>', re.S)
-MSLEVEL = re.compile(r'name="ms level" value="(\d)"')
-FILTER = re.compile(r'name="filter string" value="([^"]*)"')
-SELECTED = re.compile(r'name="selected ion m/z" value="([-\d.eE+]+)"')
+MSLEVEL = re.compile(r'<cvParam\b(?=[^>]*\bname="ms level")[^>]*\bvalue="(\d)"')
+FILTER = re.compile(r'<cvParam\b(?=[^>]*\bname="filter string")[^>]*\bvalue="([^"]*)"')
+SELECTED = re.compile(r'<cvParam\b(?=[^>]*\bname="selected ion m/z")[^>]*\bvalue="([-\d.eE+]+)"')
 
 
 def _decode(block):
@@ -115,7 +115,7 @@ def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.
     head = re.sub(r' startTimeStamp="[^"]*"| defaultSourceFileRef="[^"]*"', "", head)
     # the sample name and mzLab's own provenance records carry file names, hashes and method names: out
     head = re.sub(r'(<sample\b[^>]*?) name="[^"]*"', rf'\1 name="{run_id}"', head)
-    head = re.sub(r'[ \t]*<userParam name="mzLab (?:method|conversion)/1" value="[^"]*"/>\s*\n?', "", head)
+    head = re.sub(r'[ \t]*<userParam\b(?:"[^"]*"|[^>"])*?\bname="mzLab (?:method|conversion)/1"(?:"[^"]*"|[^>"])*/>\s*\n?', "", head)
     tail_attr = re.search(r'<spectrumList count="\d+"([^>]*)>', text).group(1)
 
     keep = []
@@ -130,7 +130,7 @@ def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.
     out, seen = [], set()
     for sp in keep:
         p = PARENT.search(sp)
-        if p and p.group(1) in by_id and p.group(1) not in seen and p.group(1) not in ids:
+        if p and p.group(1) in by_id and p.group(1) not in seen and p.group(1) not in ids and wanted_filter(by_id[p.group(1)], filter_string):
             out.append(by_id[p.group(1)])
             seen.add(p.group(1))
         sid = NATIVE.search(sp).group(1)
