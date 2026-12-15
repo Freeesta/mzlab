@@ -26,6 +26,49 @@ try:
         def list_signs():
             drawer(pg); assert pg.evaluate("[...document.querySelectorAll('#flst .fl .pol')].map(x=>x.textContent).sort().join('')") == "+−"
         step("file list: signs", list_signs)
+        def descriptions():
+            row = pg.locator("#flst .fl[data-k]").first
+            sign = row.locator(".pol")
+            label = {"+": "Positive ions", "−": "Negative ions"}[sign.text_content()]
+            assert sign.get_attribute("aria-label") == label
+            pg.mouse.move(1, 1)  # Test keyboard focus independently of hover on a row that can redraw.
+            row.locator(".fl-x").focus()
+            frames(pg, 2)  # Let focus scrolling finish before testing the keyboard tooltip.
+            pg.keyboard.press("Shift+Tab")
+            assert row.locator("input[data-k]").evaluate("e => e === document.activeElement")
+            pg.wait_for_function("s => !document.querySelector('#qtip').hidden && document.querySelector('#qtip').textContent.includes(s)", arg=label, timeout=4000)
+            pg.keyboard.press("Escape")
+            sign.hover()
+            pg.wait_for_function("s => !document.querySelector('#qtip').hidden && document.querySelector('#qtip').textContent === s", arg=label, timeout=4000)
+            pg.keyboard.press("Escape")
+        step("sidebar explains ion signs on hover and checkbox focus without assuming ESI", descriptions)
+        def metadata():
+            # Exercise the renderer alone with the two loaded file records, keeping the engine state intact.
+            rows = pg.evaluate("""() => {
+                const files = E.files, label = 'ESI-neg-' + 'long_label_'.repeat(8);
+                const read = () => {
+                    renderFileList.now();
+                    return E.files.map(f => {
+                        const r = document.querySelector('#flst .fl[data-k="' + f.k + '"]'), p = r.querySelector('.pol'), c = r.querySelector('input[data-k]');
+                        return [p?.textContent || '', c.getAttribute('aria-description'), r.querySelector('.ftag')?.textContent,
+                            r.querySelector('.nm').textContent === label && r.dataset.tip.includes(fileBase(f.file)),
+                            c.getAttribute('aria-label'), !p || Math.abs(p.getBoundingClientRect().right - r.querySelector('.fi').getBoundingClientRect().right) < 1];
+                    });
+                };
+                try {
+                    E.files = files.map(f => ({...f, label, role: 'qc', type: 'sample'}));
+                    const signs = read();
+                    E.files[0].polarity = 'mixed';
+                    Object.assign(E.files[1], {polarity: 'unknown', role: 'blank', type: 'blank'});
+                    return [signs, read()];
+                } finally { E.files = files; renderFileList.now(); }
+            }""")
+            signs, modes = rows
+            assert sorted(r[:3] for r in signs) == [["+", "Positive ions", "QC"], ["−", "Negative ions", "QC"]], signs
+            assert signs[0][4] != signs[1][4] and all(r[3] and r[5] for r in signs + modes), rows
+            assert modes[0][:3] == ["±", "Polarity switching between positive and negative ions", "QC"], modes
+            assert modes[1][:3] == ["", None, "blk"], modes
+        step("right-aligned polarity follows metadata for duplicate names, switching, unknown polarity and sample roles", metadata)
         def legend():
             pg.evaluate("E.files.forEach(f=>f.vis=true); syncBrowse()"); pg.evaluate("redrawAll()"); pg.wait_for_timeout(1500)      # several ticked files: syncBrowse() leaves the single-file view
             leg = pg.evaluate("[...document.querySelectorAll('.pnl.chrom .leg .pol')].map(x=>x.textContent+'|'+x.title).sort().join(' ')"); assert "+|ESI positive" in leg and "−|ESI negative" in leg, leg                            # both polarities overlaid: the sign is in the legend

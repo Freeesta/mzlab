@@ -365,7 +365,7 @@ ${SVGCSS.replace(/\.gv-svg/g, ".gv .gv-svg")}`;
       else if (d.dl) V.doDownload(d.dl);
       else if (d.ex) download(V.fileName(d.ex), V.csv(d.ex), d.ex === "json" ? "application/json" : "text/csv;charset=utf-8");
     });
-    const CSS_ESC = (/** @type {string} */ s) => (window.CSS && window.CSS.escape ? window.CSS.escape(s) : s.replace(/"/g, '\\"'));
+    const CSS_ESC = (/** @type {string} */ s) => (window.CSS && window.CSS.escape ? window.CSS.escape(s) : s.replace(/[\\"]/g, "\\$&"));
     el.addEventListener("change", ev => {
       const t = /** @type {HTMLSelectElement} */ (ev.target);
       if (t.id === "gv-flt") { st.filter = t.value; redraw(); el.querySelector("#gv-flt")?.focus?.(); }

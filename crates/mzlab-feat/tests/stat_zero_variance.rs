@@ -14,6 +14,7 @@ fn layout(sizes: &[usize]) -> Layout {
         blank: vec![false; group_of.len()],
         group_of,
         reference: Some(0),
+        left_out: Vec::new(),
     }
 }
 

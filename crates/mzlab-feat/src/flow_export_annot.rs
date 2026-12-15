@@ -139,6 +139,7 @@ fn level_rank(level: &str) -> Option<usize> {
 }
 
 fn quote(s: &str, sep: char) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([sep, '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
