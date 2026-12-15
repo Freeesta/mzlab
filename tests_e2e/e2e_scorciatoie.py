@@ -5,11 +5,25 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
+DIAGS = []
+def diag(name):
+    """On a failed step keep a screenshot and the state of the tooltip in .verifica/diag/ (the CI uploads that folder), to see why a hint did not show."""
+    try:
+        d = ROOT / ".verifica" / "diag"; d.mkdir(parents=True, exist_ok=True)
+        tag = "".join(c if c.isalnum() else "_" for c in name)[:40]
+        pg.screenshot(path=str(d / f"scorciatoie_{tag}.png"))
+        info = pg.evaluate("""() => { const q = document.getElementById('qtip'), a = document.activeElement; return JSON.stringify({ qtip: q && { hidden: q.hidden, text: q.innerText, html: q.innerHTML.slice(0, 400), rect: q.getBoundingClientRect().toJSON() },
+          active: a && { id: a.id, tag: a.tagName, a: a.dataset.a, cmd: a.dataset.cmd, focusVisible: a.matches(':focus-visible') }, view: typeof S !== 'undefined' ? S.view : null, activePanel: typeof E !== 'undefined' && E.active ? E.active.type : null }); }""")
+        (d / f"scorciatoie_{tag}.json").write_text(info)
+        DIAGS.append(f"DIAG {name}: {info[:1500]}")   # printed last: the job log shows only the tail of this test log
+    except Exception as e2:
+        print("diag failed:", str(e2)[:200])
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_scorciatoie.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+        diag(name)
 AXE = axe_path()
 RUN = """(sel) => axe.run(document.querySelector(sel) || document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
   .then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length]))"""
@@ -212,3 +226,4 @@ try:
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
+[print(d) for d in DIAGS]

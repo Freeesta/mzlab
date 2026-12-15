@@ -27,6 +27,7 @@ mod output_variables;
 mod positions;
 mod regex;
 mod relink;
+mod role_lexicon;
 mod role_words;
 mod roles_pair;
 mod sample_id;
@@ -55,6 +56,7 @@ pub use names::{
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};
 pub use relink::{relink, relink_json, RelinkMatch};
+pub use role_lexicon::{route as role_suggest_route, suggest as suggest_role, RoleSuggestion};
 pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
 pub use roles_pair::{
     notes_json, order_for_roles, order_for_roles_with_words, pair_document, pair_route,

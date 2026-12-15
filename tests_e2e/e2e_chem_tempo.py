@@ -2,6 +2,7 @@
 ALPB water, f(−) on the lowest conformers) for carbamazepine (30 atoms) ≤ 5 s and valsartan (61 atoms) ≤ 15 s, the method GFN2-xTB with the three SCC converged,
 `version()` = mzlab-chem/1 and a bad SMILES rejected with its key. Uses site/static/wasm-feat/chem when built there, else builds the module (cargo, wasm-bindgen,
 tools/wasm_opt.sh); SKIP without cargo or wasm-bindgen. Run from the repo root: python3 tests_e2e/e2e_chem_tempo.py"""
+# covers: crates/mzlab-chem, crates/mzlab-chem-wasm
 import json, os, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -25,7 +26,8 @@ elif not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
 else:
     with open(os.path.join(tempfile.gettempdir(), "mzlab-build-feat.lock"), "w") as lk:   # shares cargo's target/ with lib.build_feat
         lock_exclusive(lk)
-        subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-chem-wasm"], cwd=ROOT, check=True, capture_output=True)
+        subprocess.run(["tools/cargo_wasm.sh", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-chem-wasm"], cwd=ROOT, check=True, capture_output=True,
+                       env=dict(os.environ, MZLAB_WASM_CDYLIB="1"))   # as the site builds it: the cdylib alone, so LTO runs
         subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_chem_wasm.wasm"], cwd=ROOT, check=True)
     subprocess.run(["tools/wasm_opt.sh", str(out / "mzlab_chem_wasm_bg.wasm"), "655360", "chem"], cwd=ROOT, env=dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
 (tmp / "index.html").write_text("<!doctype html><meta charset=utf-8><title>chem</title>")
@@ -56,6 +58,11 @@ try:
                 assert r["version"] == "mzlab-chem/1" and r["atoms"] == n and r["method"] == "GFN2-xTB" and r["conv"] == [True, True, True], r
                 assert r["s"] <= limit, f"{r['s']:.2f} s > {limit} s"
             step(f"{name} ({n} atoms) in ≤ {limit:.0f} s", timed)
+        def golden():
+            want = (ROOT / "crates/mzlab-chem/tests/data/reactivity_cco.json").read_text(encoding="utf-8")
+            got = pg.evaluate("""async () => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default(); return m.reactivity('CCO', ''); }""")
+            assert got == want, "the .wasm reactivity('CCO') differs from the native golden (crates/mzlab-chem/tests/data/reactivity_cco.json)"
+        step("the .wasm answer for ethanol is the native golden, byte for byte", golden)
         def bad():
             k = pg.evaluate("""async () => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default();
               try { m.reactivity('C1CC', ''); return ''; } catch (e) { return JSON.parse(e).error_key; } }""")

@@ -5,7 +5,7 @@
 use super::{Guess, Scf, System};
 use mzlab_core::sortc::SortC;
 use nalgebra::DMatrix;
-use sci_form::xtb::broyden::BroydenMixer;
+use sci_form_qm::xtb::broyden::BroydenMixer;
 
 pub const MAX_ITER: usize = 250;
 const KT: f64 = 300.0 * 3.166_808_578_545_117e-6;

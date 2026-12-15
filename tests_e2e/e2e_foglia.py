@@ -11,7 +11,7 @@ def step(name, fn):
 r = Run(port=8982, wd="/tmp/wd_foglia")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, touch=True, viewport={"width": 1280, "height": 900})
         pg.evaluate("document.getElementById('fl-hint').hidden = false")
         S = "#fl-hint svg.leaf"
         def shape():
@@ -64,6 +64,51 @@ try:
             assert all(a != b for a,b in zip(draws, draws[1:]))
             assert all(len(set(draws[i:i+64])) == 64 for i in range(offset, offset+128, 64))
         step("all 64 drawings per shuffle, no consecutive repeats", cycles)
+        def interactions():
+            pg.evaluate("LEAFWIND.replay('ball')")
+            svg = pg.locator(S)
+            svg.click()
+            assert not pg.evaluate("LEAFWIND.state().active"), "reduced motion"
+            pg.emulate_media(reduced_motion="no-preference")
+            pg.evaluate("QA11Y.apply(QA11Y.read())")
+            svg.click(position={"x": 2, "y": 2})
+            assert not pg.evaluate("LEAFWIND.state().active"), "empty corner"
+            pg.locator("#fl-hint span[data-i18n]").dispatch_event("click")
+            assert not pg.evaluate("LEAFWIND.state().active"), "only the drawing reacts"
+            svg.click(position={"x": 22, "y": 24})
+            wait_for_js(pg, "LEAFWIND.state().y < -12 && LEAFWIND.state().x > 0", 2000)
+            wait_for_js(pg, "!LEAFWIND.state().active", 5000)
+            pg.set_viewport_size({"width": 1024, "height": 768})
+            svg.tap()
+            wait_for_js(pg, "LEAFWIND.state().y < -12", 2000)
+            pg.emulate_media(reduced_motion="reduce")
+            wait_for_js(pg, "!LEAFWIND.state().active", 2000)
+            assert pg.evaluate("LEAFWIND.state().y === 0")
+        step("direct click and tablet tap lift the ball, respecting reduced motion", interactions)
+        def pass_over():
+            pg.evaluate("LEAFWIND.replay('pear')")
+            pg.emulate_media(reduced_motion="no-preference")
+            result = pg.evaluate("""() => {
+              const svg = document.querySelector('#fl-hint svg.leaf'), box = svg.getBoundingClientRect();
+              const hint = svg.parentElement;
+              let ms = 0;
+              function move(x, y = 0, buttons = 0) {
+                const event = new PointerEvent('pointermove', {pointerType:'mouse', isPrimary:true, buttons,
+                  clientX:box.left + 36 + x, clientY:box.top + 24 + y});
+                Object.defineProperty(event, 'timeStamp', {value:ms += 16});
+                hint.dispatchEvent(event);
+              }
+              move(-20, -90); move(20, -90);
+              hint.dispatchEvent(new PointerEvent('pointerleave'));
+              move(0); move(0); move(.5); move(20, 0, 1);
+              const quiet = !LEAFWIND.state().active;
+              move(-20); move(0); move(20);
+              return [quiet, LEAFWIND.state().active];
+            }""")
+            assert result == [True, True], result
+            wait_for_js(pg, "!LEAFWIND.state().active", 5000)
+            assert pg.evaluate("0 < LEAFWIND.state().x && LEAFWIND.state().x < 30"), pg.evaluate("LEAFWIND.state()")
+        step("a close stroke nudges the pear, distant motion, jitter and drags do not", pass_over)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

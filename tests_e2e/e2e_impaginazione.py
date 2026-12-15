@@ -100,7 +100,7 @@ NEW = """() => { document.querySelectorAll('[data-sweep]').forEach(e => e.remove
   const top = n.filter(e => !n.some(o => o !== e && o.contains(e))).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0];
   if (!top) return ''; top.setAttribute('data-sweep', ''); return (top.id ? '#' + top.id : '.' + String(top.className).split(' ')[0]); }"""
 # what opens a menu, a pop-up or a dialog: the buttons that say so, plus the settings, the method, the help and the tools of the toolbar
-OPENERS = "[aria-haspopup]:not(:disabled),#np-set,#np-method,.hq,#tb-search,#np-addloss,#np-liste,#np-pt,#samptab"
+OPENERS = "[aria-haspopup]:not(:disabled),#np-set,#np-method,.hq,#tb-search,#np-addloss,#np-pt,#samptab"
 LO = (1000, 900), (1280, 800), (1600, 1000), (2000, 1100)
 IPAD = (768, 1024), (1024, 768)
 # every size in light; dark and high contrast where they change the most (narrow widths, borders)

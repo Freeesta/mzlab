@@ -74,6 +74,9 @@ def crates():
         d = Path(p["manifest_path"]).parent
         files = sorted(f for f in d.iterdir() if f.is_file() and LICENSE_FILE.match(f.name))
         texts = [f.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").strip() for f in files]
+        if not texts and p["name"].startswith("sci-form"):
+            # the sci-form layer crates ship no licence file on crates.io: the MIT text kept beside the crate that uses them
+            texts = [(ROOT / "crates/mzlab-chem/LICENSE-sci-form").read_text(encoding="utf-8").replace("\r\n", "\n").strip()]
         out.append({"name": p["name"], "version": p["version"], "license": p["license"] or "see crate", "texts": texts})
     for c in out:
         for t in c["texts"]:

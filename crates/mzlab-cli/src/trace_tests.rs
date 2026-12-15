@@ -374,3 +374,6 @@ fn the_tic_of_a_file_of_transitions_is_their_sum() {
 
 #[path = "trace_thin_tests.rs"]
 mod thin;
+
+#[path = "trace_withmz_tests.rs"]
+mod trace_withmz_tests;

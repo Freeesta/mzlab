@@ -344,7 +344,6 @@ I18N.add("en", {
   "draw.var.double": "A double bond (=O) needs a ring atom with two H: made single",
   "draw.var.why": "The position of the variable bond is unknown",
   "draw.var.props": "Not available: the position of the variable bond is unknown",
-  "draw.var.export": "MOL and SDF need one position: save as .ket to keep the variable bond",
   "draw.copy.button": "Copy",
   "draw.copy.done": "Copied",
   "draw.copy.fail": "Copy failed: select the text",

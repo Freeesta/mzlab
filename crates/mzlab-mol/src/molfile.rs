@@ -6,7 +6,7 @@
 
 use crate::codec::MolError;
 use crate::kekule::{assign, Facts};
-use crate::model::{Atom, Bond, Coords, GroupKind, Mol};
+use crate::model::{Atom, Bond, Coords, GroupKind, Mol, Variable};
 use crate::molfile_stereo::{double_bonds, groups, tetra};
 use crate::molfile_v2000::read_v2000;
 use crate::molfile_v3000::read_v3000;
@@ -86,6 +86,7 @@ pub fn drawn_hydrogens(
             .collect(),
         collections: Vec::new(),
         stated_h: stated.into_iter().filter(|s| s.0 < n).collect(),
+        variable: Vec::new(),
     };
     draft.kekulise(false)?;
     Ok(draft.final_atoms().into_iter().map(|a| a.h).collect())
@@ -141,6 +142,14 @@ impl Draft {
         let groups = groups(&self, &stereo)?;
         let mut m = Mol::new(atoms, bonds, stereo, groups);
         m.coords = self.coords();
+        m.variable = self
+            .variable
+            .iter()
+            .map(|(s, e)| Variable {
+                sub: *s as u32,
+                ends: e.iter().map(|&x| x as u32).collect(),
+            })
+            .collect();
         Ok((m, kekule))
     }
 
@@ -260,6 +269,8 @@ pub(crate) struct Draft {
     pub collections: Vec<(GroupKind, Vec<usize>)>,
     /// Hydrogens an `MRV_IMPLICIT_H` data group states for an atom (how Ketcher, Marvin and RDKit say which aromatic atom carries the H).
     pub stated_h: Vec<(usize, u32)>,
+    /// Variable attachment points as (substituent atom, end points), 0-based; the first end is also joined by a real bond.
+    pub variable: Vec<(usize, Vec<usize>)>,
 }
 
 /// More hydrogens than any atom carries: a larger count in an `MRV_IMPLICIT_H` group is a damaged file.

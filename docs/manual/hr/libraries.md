@@ -1,6 +1,6 @@
 # Spectral libraries
 
-«Libraries» (in Search: «Identification with the libraries») searches every MS² of the active file in the spectral libraries you loaded, and lists the candidates with their scores.
+«Libraries» (in Search: «MS² search with the libraries») searches every MS² of the active file in the spectral libraries you loaded, and lists the candidates with their scores.
 
 ## Loading a library
 

@@ -1,5 +1,5 @@
 //! Fallback when GFN2-xTB does not converge: extended Hückel theory (Hoffmann 1963, doi:10.1063/1.1734456) of sci-form 2.0.0
-//! (`sci_form::eht`, `sci_form::reactivity::compute_fukui_descriptors`; MIT, see LICENSE-sci-form): f(−) = Mulliken population of
+//! (`sci_form_qm::eht`, `sci_form_qm::reactivity::compute_fukui_descriptors`; MIT, see LICENSE-sci-form): f(−) = Mulliken population of
 //! the HOMO per atom, f(+) = population of the LUMO; no charges and no f(0).
 
 use crate::fukui::Fukui;
@@ -10,9 +10,9 @@ pub const NOTE: &str = "EHT fallback (GFN2-xTB did not converge): f(−) is the 
 
 /// Fukui values and (HOMO, LUMO) in eV.
 pub fn fukui(el: &[u8], xyz: &[[f64; 3]]) -> Result<(Fukui, f64, f64)> {
-    let r = sci_form::eht::solve_eht(el, xyz, None)
+    let r = sci_form_qm::eht::solve_eht(el, xyz, None)
         .map_err(|e| Error::new("error.chem.scc").with("reason", &e))?;
-    let d = sci_form::reactivity::compute_fukui_descriptors(el, xyz, &r);
+    let d = sci_form_qm::reactivity::compute_fukui_descriptors(el, xyz, &r);
     let n = el.len();
     Ok((
         Fukui {

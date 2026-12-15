@@ -53,10 +53,56 @@ def check_live(page):
     print("OK live SIM/MRM identity, stale responses, protection and cancellation")
 
 
+def check_worker(page):
+    page.route("**/static/integra-batch*.js", lambda r: r.fulfill(
+        path=str(ROOT / "mzlab/web" / r.request.url.split("/")[-1]), content_type="text/javascript"))
+    page.evaluate("""async () => {
+        const {previewLiveBatch} = await import('./static/integra-batch-live.js');
+        const ion = {id:0, q1:121, q3:null, intensity_unit:'counts',
+            get rt(){throw Error('Read times')}, get y(){throw Error('Read signal')}};
+        const row = hash => ({sample:{sha256:hash.repeat(64),polarity:'positive'},
+            transitions:[ion], tr:0, revision:0, manual:false, excluded:false, conflict:false});
+        const a = row('a'), b = row('b'), c = row('c');
+        const reply = [{file:1,tr:0,a:3,b:4,origin:'applied',area:99}];
+        const check = async (expected, src=a, dst=b, now=[src,dst]) => {
+            let live = [src,dst];
+            const result = await previewLiveBatch(() => live, async () => {live=now; return reply});
+            if (result.length !== 1 || result[0].status !== expected || 'area' in result[0])
+                throw Error(expected + ': ' + JSON.stringify(result));
+        };
+        await check('ready',a,b,[b,a]);
+        const mrm = {id:0, q1:121, q3:80, intensity_unit:'counts'};
+        const s = {...a,transitions:[mrm]}, d = {...b,transitions:[mrm]};
+        await check('ready',s,d);
+        await check('incompatible',a,d);
+        await check('invalid',a,{...b,transitions:[ion,ion]});
+        await check('invalid',a,{...b,transitions:[{q1:121,q3:NaN,intensity_unit:'counts'}]});
+        await check('missing',a,b,[a,c]);
+        await check('missing',a,b,[a,{...b,sample:{...b.sample}}]);
+        await check('missing',a,b,[a,{...b,transitions:[ion,ion]}]);
+        const replacement = row('d');
+        const changed = await previewLiveBatch(() => [a,replacement], async () => {
+            replacement.sample.sha256 = 'f'.repeat(64);
+            return reply;
+        });
+        if (changed[0].status !== 'missing') throw Error('Rebound changed file');
+        await check('manual',a,b,[a,{...b,manual:true}]);
+        await check('stale',a,b,[{...a,revision:1},b]);
+        const abort = new AbortController();
+        try {
+            await previewLiveBatch(() => [a,b], async () => {abort.abort(); return reply}, abort.signal);
+            throw Error('Accepted a cancelled lookup');
+        } catch (err) { if (err.name !== 'AbortError') throw err; }
+    }""")
+    print("OK SIM and MRM worker preview, duplicate siblings, protected targets and cancellation")
+
+
 with TemporaryDirectory() as tmp:
     server = Run(port=free_port(), wd=str(Path(tmp) / "wd"))
     try:
         with sync_playwright() as pw:
-            check_live(server.page(pw))
+            page = server.page(pw, service_workers="block")
+            check_worker(page)
+            check_live(page)
     finally:
         server.close()
