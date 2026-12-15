@@ -118,7 +118,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     // the side toolbars need ~655 px of height at normal size, the top one ~910 px of width (its help / about buttons are hidden: the program has its own help)
     st.textContent = '[data-testid="help-button"],[data-testid="about-button"]{display:none!important}' +
       '[class*="App-module_top"]{zoom:var(--ktz,1.1);flex-wrap:nowrap!important;padding-right:var(--tpill,0px)!important}' +
-      '[class*="App-module_top"] kbd{display:none!important}' +
+      '[class*="App-module_top"] kbd{display:none!important}' + '[class*="App-module_top"]{height:40px!important;gap:0!important}[class*="App-module_top"] button{width:32px;height:32px;padding:4px}' +   // Ketcher grows its top bar (64 px, 40 px buttons) from a 1920 px frame: it keeps the 1024-1919 px size, whatever the side cards do
       '[data-testid="fullscreen-mode-button"],[data-testid="center-struct-button"],[data-testid="zoom-in-tp"],[data-testid="zoom-out-tp"],[data-testid="zoom-reset-tp"]{display:inline-flex!important;align-items:center;justify-content:center}' +
       '[data-testid="fullscreen-mode-button"] svg,[data-testid="center-struct-button"] svg,[data-testid="zoom-in-tp"] svg,[data-testid="zoom-out-tp"] svg,[data-testid="zoom-reset-tp"] svg{margin:0!important;display:block}' +
       '[class*="LeftToolbar-module_root"],[class*="RightToolbar-module_root"],[class*="BottomToolbar-module_root"]{zoom:var(--ksz,1.3)}' +
