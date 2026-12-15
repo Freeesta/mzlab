@@ -1,4 +1,19 @@
 {
+  "CLAIMS-MCP": {
+    "branch": "claude/project-thread-1ra6e4",
+    "created": 1797321407,
+    "expires": 1797343007,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/pr-queue.md",
+      "tests/test_claims_mcp.py",
+      "tests/test_cloud_claims.py",
+      "tools/claims_mcp.py",
+      "tools/cloud_claims.py"
+    ],
+    "seen": 1797321407
+  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
