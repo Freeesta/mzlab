@@ -43,11 +43,13 @@ pub fn start(app: &AppHandle) {
             ) else {
                 continue;
             };
+            // the job count first, then the events: a job that ends in between still has its failure or cancel in the events we take
+            let jobs = st.busy_jobs().total();
             let (cancelled, failed) = job_signal::take_events();
             let known: Vec<f64> = st.known_fractions();
             let look = Look {
                 now_ms: t0.elapsed().as_millis() as u64,
-                jobs: st.busy_jobs().total(),
+                jobs,
                 known: &known,
                 focused: win.is_focused().unwrap_or(true),
                 cancelled,
