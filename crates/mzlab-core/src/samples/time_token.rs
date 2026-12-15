@@ -54,12 +54,16 @@ fn word_before(s: &[char], p: usize) -> String {
 }
 /// True when the duration at `p..end` is the length of a method, gradient or run and not the time of the sample.
 fn is_method_duration(s: &[char], p: usize, end: usize, explicit: bool) -> bool {
+    // an explicit `t` mark (`t0`, `t=30`) is the sampling time whatever word is next to it
+    if explicit {
+        return false;
+    }
     let mut n = end;
     while n < s.len() && (is_sep(s[n]) || s[n] == '(' || s[n] == ')') {
         n += 1;
     }
     NOT_SAMPLING.contains(&word_at(s, n).as_str())
-        || (!explicit && NOT_SAMPLING.contains(&word_before(s, p).as_str()))
+        || NOT_SAMPLING.contains(&word_before(s, p).as_str())
 }
 /// True when the name says it holds a plate position (`Plate02_D1`).
 fn has_well_context(s: &[char]) -> bool {
