@@ -31,6 +31,19 @@
     ],
     "seen": 1797367431
   },
+  "DRAW-PRECISION": {
+    "branch": "codex/draw-precision",
+    "created": 1797371428,
+    "expires": 1797400228,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-precisione.js",
+      "tests/test_draw_precision.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797371428
+  },
   "EXAMPLES-GC-DATA": {
     "branch": "claude/example-files-lc-gc",
     "checkout": "0ce2a930b60d4e27adb5471590e1a7b0",
