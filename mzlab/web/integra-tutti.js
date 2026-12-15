@@ -39,7 +39,8 @@ function records(p, s, r, search) {
 }
 
 /** Integrates every peak of the visible traces of p (or of the one chosen in the panel). @param {Bag} p @param {number[]} [range] the selection [from, to]: the peaks whose apex lies in it, each integrated over its own full width (the engine's ends are never cut at the selection); else the stretch shown */
-export async function run(p, range) {
+export const run = (/** @type {Bag} */ p, /** @type {number[] | undefined} */ range = undefined) => (typeof HISTORY !== "undefined" && HISTORY ? HISTORY.group(() => runAll(p, range)) : runAll(p, range));   // the high-resolution traces and the low-resolution batch are one undo step
+async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ range) {
   if (!guardInt(p)) return;
   const a = p._a; if (!a || !a.sr) return;
   if (!G.QUALITA) { nearMsg(T("int.autoOff")); return; }

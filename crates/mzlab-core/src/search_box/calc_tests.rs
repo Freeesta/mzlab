@@ -324,12 +324,24 @@ fn series_of_a_repeating_unit_and_the_kendrick_numbers() {
         (s(&kmd, "km"), s(&kmd, "nkm"), s(&kmd, "kmd")),
         ("412.9928", "413", "0.0072")
     );
-    // the plot row opens the Statistics tab on the unit typed
-    let raw = route(r#"{"text":"kmd CF2 412.9664","contam":[]}"#).unwrap();
-    assert!(
-        raw.contains(r#"{\"tab\":\"stat\",\"unit\":\"CF2\"}"#) || raw.contains(r#""unit":"CF2"}"#),
-        "{raw}"
+    // the plot row opens the Statistics tab on the unit typed and passes the typed point
+    let act = all_rows(&v)[2].get("action").unwrap();
+    assert_eq!(act.get("verb").and_then(Value::str), Some("open_tab"));
+    let args = act.get("args").unwrap();
+    assert_eq!(
+        (
+            args.get("tab").and_then(Value::str),
+            args.get("unit").and_then(Value::str)
+        ),
+        (Some("stat"), Some("CF2"))
     );
+    assert!((args.get("mz").and_then(Value::f64).unwrap() - 412.9664).abs() < 1e-6);
+    assert!((args.get("km").and_then(Value::f64).unwrap() - 412.9928).abs() < 1e-4);
+    assert!((args.get("kmd").and_then(Value::f64).unwrap() - 0.0072).abs() < 1e-4);
+    let v2 = ask("kmd CH2 300.2500", r#","contam":[]"#);
+    let args2 = all_rows(&v2)[2].get("action").unwrap().get("args").unwrap();
+    assert_eq!(args2.get("unit").and_then(Value::str), Some("CH2"));
+    assert!((args2.get("mz").and_then(Value::f64).unwrap() - 300.25).abs() < 1e-6);
     // the engine of the Statistics panel gives the same numbers
     let u = crate::kendrick::unit_by_id("CF2");
     let (km, _, d) = crate::kendrick::kendrick(412.9664, &u);

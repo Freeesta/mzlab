@@ -75,6 +75,7 @@ function buildList(layout, options) {
   const count = add(footer, "span");
   count.setAttribute("role", "status");
   const reference = add(footer, "span");
+  reference.className = "sr-only";      // what 100 % means (whole spectrum or the visible range): for screen readers, not a line of the footer
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
@@ -158,7 +159,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
       const th = add(headers, "th");
       th.scope = "col";
       if (candidate && i === names.length-1) th.dataset.candidate = "";
-      if (i < 2) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));
+      if (i < 3) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));      // m/z, Intensity and Rel. (%) (the same order as Intensity, but people try it)
       else th.textContent = name;
       if (i < 2) return;
       th.hidden = hidden.has(i);
@@ -214,13 +215,26 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
       PEAKINFO.stick(p, {px:h.px, ...h.stick});
     }
   }
-  body.onpointerover = e => {
+  // mouseover, not pointerover: Chrome sends the pointer events first, so coming from the plot the plot's mouseleave
+  // (which clears its peak marker) would run after the row had marked its peak and wipe it.
+  body.onmouseover = e => {
     const tr = e.target.closest("tr");
-    if (tr && !tr.contains(e.relatedTarget) && e.pointerType !== "touch") mark(tr);
+    if (tr && !tr.contains(e.relatedTarget)) mark(tr);
   };
+  // A click also copies what it hit, as a click on a peak of the chart does: a number cell its value, the m/z cell the whole row (tab-separated, for Excel).
+  function copyHit(e, tr) {
+    const cell = e.target.closest("th,td");
+    if (!cell || !window.AREACOPY) return;
+    const wanted = Array.from(headers.cells).filter(h => !h.hidden);
+    const text = n => sheetCell(tr.cells[n].textContent, state.comma, headers.cells[n].hasAttribute("data-candidate"));
+    const r = cell.getBoundingClientRect();
+    AREACOPY.put(cell.tagName === "TH" ? wanted.map(h => text(h.cellIndex)).join("\t") : text(cell.cellIndex), r.left + r.width / 2, r.bottom);
+  }
   body.onclick = e => {
     const tr = e.target.closest("tr");
-    if (tr) mark(tr);
+    if (!tr) return;
+    mark(tr);
+    copyHit(e, tr);
   };
   body.addEventListener("focusin", e => {
     if (state.anchor) state.anchor.tabIndex = -1;
@@ -255,6 +269,7 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
     const b = button(th,line[0],null);
     b.tabIndex = -1;
     b.setAttribute("aria-pressed","false");
+    b.title = t("rowTip");
     if (candidate) line.push(candidate(x,j) ?? "");
     for (let c=1; c<line.length; c++) {
       const td = add(tr,"td",line[c]);
@@ -297,8 +312,16 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   views.className = "sl-modes";
   views.setAttribute("role", "group");
   views.setAttribute("aria-label", t("mode"));
+  // Two independent switches: Plot and List. Both on is the old "both" view; at least one stays on.
+  // `mode` ("plot" | "list" | "both") is the stored and public name of the pair.
   const modes = ["plot", "list", "both"];
-  const buttons = modes.map(id => button(views, t(id), () => setMode(id)));
+  const toggles = {plot: button(views, t("plot"), () => flip("plot")), list: button(views, t("list"), () => flip("list"))};
+  function flip(name) {
+    const other = name === "plot" ? "list" : "plot";
+    const shown = state.mode === "both" || state.mode === name;
+    if (!shown) setMode("both");
+    else if (state.mode === "both") setMode(other);
+  }
   const ui = buildList(layout, options);
   const {body, scroll, count, reference, cols, list} = ui;
   const state = {
@@ -349,7 +372,11 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     layout.dataset.spectrum = state.mode;
     plot.inert = state.mode === "list";
     cols.hidden = list.hidden = state.mode === "plot";
-    buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(modes[i] === next)));
+    for (const [name, b] of Object.entries(toggles)) {
+      const on = next === "both" || next === name;
+      b.setAttribute("aria-pressed", String(on));
+      if (on && next !== "both") b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    }
     PEAKINFO.stick(p,null);
     sync();
     if (save) remember(p,state,list);

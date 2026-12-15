@@ -68,6 +68,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -94,6 +95,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]   header parameters of one scan
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
+       mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]   trace per strong m/z
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
@@ -237,6 +239,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -263,6 +266,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]   header parameters of one scan
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
+       mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]   trace per strong m/z
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
@@ -406,6 +410,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -432,6 +437,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]   header parameters of one scan
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
+       mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]   trace per strong m/z
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
@@ -970,6 +976,7 @@ exit 0
 usage: mzlab-cli sample vars NAME...   file names split into variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample

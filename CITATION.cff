@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use mzLab in a publication or a report, please cite it as below."
-title: "mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data"
+title: "mzLab: an open-source platform for mass spectrometry data analysis"
 type: software
 authors:
   - family-names: Cristaudo

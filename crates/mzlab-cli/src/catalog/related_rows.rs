@@ -11,6 +11,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli mcp --config code --root FOLDER"),
     r("--version", "version commit build release dev cite citation provenance which build is this how to cite a dev build", &["commands"])
         .ex("mzlab-cli --version --json"),
+    r("file figure", "export plot chart vector scene PDF pixels DPI print", &["spectrum export", "trace chrom"])
+        .ex("mzlab-cli file figure scene.json --format pdf --out figure.pdf --json"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
     r("file info", "inventory what kind experiment sim mrm full scan", &["file channels", "file list", "file method"]),

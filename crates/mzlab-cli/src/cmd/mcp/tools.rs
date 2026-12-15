@@ -13,7 +13,8 @@ use crate::catalog::usage_of;
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
 /// Commands that are no generic tool. `mcp` itself; `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
-/// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client).
+/// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client); `sample roles` until the names file
+/// has a file-kind rule (#5154: `--names FILE` would return the lines of any readable text file).
 pub(crate) const NOT_TOOLS: &[&str] = &[
     "mcp",
     "flow run",
@@ -31,6 +32,7 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "raw profile",
     "raw ms2",
     "dad spectrum",
+    "sample roles",
 ];
 
 /// What a call answers: the text, whether it is a failure and the exit code of the command (0 when it ran as it should).
@@ -194,6 +196,39 @@ fn inside(root: &Path, s: &str) -> Result<String, Error> {
     Ok(p.to_string_lossy().into_owned())
 }
 
+/// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
+fn names_list(path: &str) -> Result<(), Error> {
+    let kind = || Error::new("err.mcp.names.kind").with("path", path);
+    let mut f = std::fs::File::open(path).map_err(|_| kind())?;
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut first = true;
+    let mut lead = true; // only white space seen so far: the first other byte decides the XML test
+    loop {
+        let n = std::io::Read::read(&mut f, &mut buf).map_err(|_| kind())?;
+        if n == 0 {
+            return Ok(());
+        }
+        let chunk = &buf[..n];
+        if chunk.contains(&0) {
+            return Err(kind());
+        }
+        if lead {
+            let body = if first {
+                chunk.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(chunk)
+            } else {
+                chunk
+            };
+            if let Some(c) = body.iter().find(|c| !c.is_ascii_whitespace()) {
+                if *c == b'<' {
+                    return Err(kind());
+                }
+                lead = false;
+            }
+        }
+        first = false;
+    }
+}
+
 /// A value of a flag the usage line does not declare is a path when it looks like one.
 fn looks_like_path(s: &str) -> bool {
     s.contains(['/', '\\']) || s.starts_with(['~', '.'])
@@ -206,6 +241,10 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
     let positional = args.get("args").map(|a| a.arr()).unwrap_or(&[]);
     for (i, a) in positional.iter().enumerate() {
         let s = text_of(a).ok_or_else(|| bad("args holds strings"))?;
+        // an option written as a positional word would skip the checks of the flags
+        if s.starts_with("--names") {
+            return Err(bad("pass --names as a flag, not in args"));
+        }
         let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
         // the arguments of `commands` and `schema` are command and schema names
         v.push(if k == "value" || matches!(e.name, "commands" | "schema") {
@@ -236,10 +275,16 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
                     let s = text_of(other).ok_or_else(|| bad("a flag value is a string"))?;
                     let path = match declared {
                         Some(k) => k == "path",
-                        None => flag == "--cache" || looks_like_path(&s),
+                        None => {
+                            matches!(flag.as_str(), "--cache" | "--names") || looks_like_path(&s)
+                        }
                     };
                     v.push(flag.clone());
-                    v.push(if path { inside(root, &s)? } else { plain(&s)? });
+                    let value = if path { inside(root, &s)? } else { plain(&s)? };
+                    if path && flag == "--names" {
+                        names_list(&value)?;
+                    }
+                    v.push(value);
                 }
             }
         }

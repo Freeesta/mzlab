@@ -12,6 +12,14 @@ fn rts(fmt: Format, text: &str) -> Vec<Option<f64>> {
 }
 
 #[test]
+fn milliseconds_are_converted_and_unknown_units_are_not_guessed() {
+    let msp = "Name: A\nPrecursorMZ: 300.1\nRT: 330000 ms\nNum Peaks: 1\n100 10\n\n\
+Name: B\nPrecursorMZ: 301.1\nRT: 5 fortnights\nNum Peaks: 1\n100 10\n";
+    let r = rts(Format::Msp, msp);
+    assert_eq!(r, vec![Some(5.5), None]);
+}
+
+#[test]
 fn msp_keys_and_units() {
     let msp = "Name: A\nPrecursorMZ: 300.1\nRT: 5.25\nNum Peaks: 1\n100 10\n\n\
 Name: B\nPrecursorMZ: 301.1\nRetentionTime: 312 s\nNum Peaks: 1\n100 10\n\n\

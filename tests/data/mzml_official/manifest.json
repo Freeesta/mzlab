@@ -1,6 +1,6 @@
 {
  "schema": "mzml_official/1",
- "note": "Official mzML samples fetched at test time from pinned commits (never stored in git). Counts by level and chromatograms come from an independent stdlib XML count, not from mzLab. A gap names the error mzLab gives today and the queue row that removes it: when that row lands, the gap goes and the counts must match.",
+ "note": "Official mzML samples fetched at test time from pinned commits (never stored in git). Counts by level and chromatograms come from an independent stdlib XML count, not from mzLab. A gap names the error mzLab gives today and the queue row that removes it: when that row lands, the gap goes and the counts must match. A file with a damaged field is wrong in itself (not a reader gap): mzLab reads what it can and warns warn.file.damaged.",
  "missing": {
   "host": "www.psidev.info",
   "files": [
@@ -144,7 +144,8 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "damaged": "array data are 64-bit but the file says 32-bit float"
   },
   {
    "name": "tiny1.mzML0.99.1.mzML",
@@ -155,7 +156,8 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "damaged": "array data are 64-bit but the file says 32-bit float"
   },
   {
    "name": "tiny2_SRM.mzML0.93.xml",
@@ -179,7 +181,8 @@
    "spectra": {
     "2": 2
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "damaged": "invalid by design: wrong encodedLength and arrayLength, junk base64, no compression term"
   },
   {
    "name": "tiny2_SRM.mzML0.99.1.mzML",
@@ -189,7 +192,8 @@
    "spectra": {
     "2": 2
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "damaged": "invalid by design: wrong encodedLength and arrayLength, junk base64, no compression term"
   },
   {
    "name": "tiny4_LTQ-FT.mzML0.93.xml",
@@ -215,7 +219,8 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "damaged": "array data are 64-bit but the file says 32-bit float"
   },
   {
    "name": "tiny4_LTQ-FT.mzML0.99.1.mzML",
@@ -226,7 +231,8 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "damaged": "array data are 64-bit but the file says 32-bit float"
   }
  ]
 }

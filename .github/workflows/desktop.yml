@@ -88,10 +88,14 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_recent.py
       - name: Manners of an app in the page of the desktop (no page menu, browser keys, pinch zoom or drag ghosts)
         run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
+      - name: Reopen last session on the start page (the button, the click, a missing file)
+        run: python crates/mzlab-desktop/tests/e2e_shim_session.py
       - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
         run: python crates/mzlab-desktop/tests/e2e_shim_keys.py
       - name: Peak measures, export ZIP and saved graphs without site modules (native routes)
         run: python crates/mzlab-desktop/tests/e2e_shim_peaks.py
+      - name: The app follows the system's contrast and motion; the window buttons are named, reachable by Tab and axe-clean
+        run: python crates/mzlab-desktop/tests/e2e_shim_a11y.py
 
   plan:
     name: plan

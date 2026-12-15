@@ -73,7 +73,7 @@ pub(crate) fn finish(args: &[String], command: &str, mut o: Outcome) -> Outcome 
     // refusal of a growing pair carries its own `error` and stays an `error/1`
     let growing_listing =
         o.code == crate::exit::GROWING && command == "sample list" && o.error.is_none();
-    let verdict = is_verdict(args)
+    let verdict = (is_verdict(args) || crate::partial_read::PARTIAL.contains(&command))
         && (matches!(o.code, crate::exit::DATA | crate::exit::INTEGRITY) || growing_listing)
         && !o.stdout.is_empty();
     if o.code != 0

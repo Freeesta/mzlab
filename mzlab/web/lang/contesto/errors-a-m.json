@@ -272,6 +272,7 @@
   "err.cli.timeout": "CLI error: `--max-runtime` (or `MZLAB_MAX_RUNTIME`) stopped the run; {limit_s} is the limit and {elapsed_s} the time passed, both in seconds. Exit code 9, a rerun resumes from the cache.",
   "err.cli.input.missing": "CLI error of flow run: an input of the plan was not found; {input} = its name.",
   "err.mcp.path.outside": "MCP server error: a path given to a tool is not inside the --root folder; {path} = the path as given.",
+  "err.mcp.names.kind": "MCP server error: the file given as --names is an XML or binary data file, not a text list of names; {path} = the file.",
   "err.mcp.read.kind": "MCP server error: read_output was asked for a file that is not a derived result file (a raw or vendor file); {path} = the file.",
   "err.mcp.review.stale": "MCP server error: plan_execute found the plan or an input changed since the review, so nothing ran; {review_id} = the review id.",
   "err.mcp.review.unknown": "MCP server error: plan_execute got a review id that no plan_review returned; {review_id} = the id.",

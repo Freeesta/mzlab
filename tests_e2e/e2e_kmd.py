@@ -78,6 +78,26 @@ try:
     with sync_playwright() as p:
         pg = r2.page(p)
         load(pg, [HRD / f"{n}.mzML" for n in NAMES], len(NAMES))
+        def lazy_search_pin():
+            pg.set_viewport_size({"width": 1280, "height": 800})
+            pg.evaluate("t => TABELLA.fromText(t)", CSV)
+            pg.wait_for_function("TABELLA.table && TABELLA.table.features.length === 9 && !window.KMD", timeout=15000)
+            pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
+            pg.fill("#pal-in", "kmd CF2 412.9664")
+            pg.wait_for_selector("#pal-l li[role=option]:has-text('Open the KMD panel')", timeout=15000)
+            pg.locator("#pal-l li[role=option]:has-text('Open the KMD panel')").first.click()
+            pg.wait_for_selector("#kmd-plot #kmd-pin[data-mz='412.9664']", timeout=30000)
+            chk = pg.evaluate("""() => {
+                const pin = document.querySelector('#kmd-plot #kmd-pin'), c = pin && pin.querySelector('circle[r="12"]');
+                return { tab: document.querySelector('#sb-pane')?.dataset.tab, detOpen: !!document.querySelector('#sb-panel-stat details.stat-sec[data-s=kmd]')?.open,
+                    unit: document.querySelector('#kmd-unit')?.value, aria: pin?.getAttribute('aria-label') || '', note: document.querySelector('#kmd-pin-note')?.textContent || '',
+                    cx: +(c?.getAttribute('cx') || -1), cy: +(c?.getAttribute('cy') || -1), overflow: document.documentElement.scrollWidth > window.innerWidth };
+            }""")
+            assert chk["tab"] == "stat" and chk["detOpen"] and chk["unit"] == "CF2", chk
+            assert "412.9664" in chk["aria"] and "CF2" in chk["aria"] and "412.9664" in chk["note"], chk
+            assert 52 <= chk["cx"] <= 310 and 10 <= chk["cy"] <= 216 and not chk["overflow"], chk
+            pg.click("#kmd-pin-clear"); pg.wait_for_function("!document.querySelector('#kmd-pin') && !document.querySelector('#kmd-pin-note')", timeout=10000)
+        step("searching «kmd CF2 412.9664» before loading KMD opens Statistics on CF2 and marks the typed point", lazy_search_pin)
         def series():
             assert pg.evaluate("BANCO.on()") and "kmd" in sections(pg) and "pfas" in sections(pg), sections(pg)
             pg.evaluate("t => TABELLA.fromText(t)", CSV); pg.wait_for_selector("#kmd-series tbody tr", timeout=30000)
@@ -126,6 +146,33 @@ try:
             assert pg.evaluate("KMD.result.series.length") == 0 or pg.evaluate("KMD.result.series[0].members.length") < 7, "another unit does not regroup the CF2 series"
             pg.reload(); pg.wait_for_timeout(1500); assert pg.evaluate("KMD.params.unit") == "CH2", "the parameters come back"
         step("another unit regroups, the parameters are saved", unit)
+        def out_of_range_and_responsive_pin():
+            ready(pg)
+            pg.evaluate("t => { if (!TABELLA.table) TABELLA.fromText(t); }", CSV)
+            pg.evaluate("() => { const d = document.querySelector('#sb-panel-stat details.stat-sec[data-s=kmd]'); if (d) d.open = false; }")
+            pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
+            pg.fill("#pal-in", "kmd CF2 712.9472")
+            pg.wait_for_selector("#pal-l li[role=option]:has-text('Open the KMD panel')", timeout=15000)
+            pg.locator("#pal-l li[role=option]:has-text('Open the KMD panel')").first.click()
+            pg.wait_for_selector("#kmd-plot #kmd-pin[data-mz='712.9472']", timeout=30000)
+            pg.locator("#kmd-pin").focus()
+            chk = pg.evaluate("""() => {
+                const pin = document.querySelector('#kmd-plot #kmd-pin'), c = pin && pin.querySelector('circle[r="12"]');
+                return { unit: KMD.result && KMD.result.unit.id, detOpen: !!document.querySelector('#sb-panel-stat details.stat-sec[data-s=kmd]')?.open,
+                    focused: document.activeElement && document.activeElement.id === 'kmd-pin', cx: +(c?.getAttribute('cx') || -1), cy: +(c?.getAttribute('cy') || -1) };
+            }""")
+            assert chk["unit"] == "CF2" and chk["detOpen"] and chk["focused"] and 52 <= chk["cx"] <= 310 and 10 <= chk["cy"] <= 216, chk
+            # Playwright Chromium viewport emulation (not physical devices): desktop 1440/1280 and tablet landscape/portrait
+            for w, h_vp in [(1440, 900), (1280, 800), (1024, 768), (768, 1024)]:
+                pg.set_viewport_size({"width": w, "height": h_vp})
+                wait_for_js(pg, f"window.innerWidth === {w}")
+                if w < 1100:
+                    pg.evaluate("if (!document.querySelector('#v-data.sb-open')) document.querySelector('#sb-toggle')?.click()")
+                wait_for_js(pg, "document.querySelector('#v-data.sb-open') && document.querySelector('#kmd-pin') && document.querySelector('#kmd-pin').getBoundingClientRect().width > 0")
+                ov = pg.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
+                assert ov["sw"] <= ov["iw"], (w, h_vp, ov)
+            pg.set_viewport_size({"width": 1280, "height": 800})
+        step("unit switch recomputes, out-of-range point stays inside expanded axes, focusable, zero overflow across desktop and emulated tablet", out_of_range_and_responsive_pin)
 finally:
     r.close(); r2.close()
 r.report(); r2.report()

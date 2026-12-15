@@ -129,7 +129,7 @@ function measMenu(p, m) {                          // entries of the right-click
 }
 
 // ---------------------------------------------------------------- parameters of the spectrum
-function specParams(p, btn) {
+function specParams(p, btn, fromMenu = false) {
   const old = p.el.querySelector(".sp-pop"); if (old) { old.remove(); return; }
   const pop = document.createElement("div"); pop.className = "sp-pop";
   const cur = { rel: specRel(p), thr: p.thr ?? SPEC_DEF.thr, nlab: p.nlab ?? SPEC_DEF.nlab, dec: p.dec ?? (p._a ? p._a.dec : SPEC_DEF.dec) };
@@ -144,7 +144,7 @@ function specParams(p, btn) {
   const apply = () => { draw(p); uiSave(); };
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
-    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn); apply(); };
+    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
     else x.onchange = () => {
       COMMANDS.run("spec.display", p, () => {
         if (k === "sticks") p.sticks = x.value === "1";
@@ -156,6 +156,17 @@ function specParams(p, btn) {
   });
   closeOutside(pop, e => btn.contains(e.target), undefined, true);
   window.CLOSABLE?.add(pop, () => pop.remove(), btn);
+  // Reset builds a fresh popup. Carry the keyboard policy only for the graph menu.
+  const focusFromMenu = () => {
+    fromMenu = true;
+    const threshold = pop.querySelector('[data-s="thr"]');
+    if (threshold instanceof HTMLInputElement) threshold.focus({ preventScroll: true });
+    pop.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) p.cv.focus({ preventScroll: true });
+    });
+  };
+  if (fromMenu) focusFromMenu();
+  return { focusFromMenu };
 }
 
 // ---------------------------------------------------------------- linked time axes: the panels with the chain on share the interval of time
@@ -196,8 +207,9 @@ function drawWindow(p, g, X, d0, f, H) {
     const right = j.lo > a.x1, t = (right ? "" : "◀ ") + j.lo + "–" + j.hi + (right ? " ▶" : "");
     g.save(); g.font = fpx(10); g.fillStyle = ecss("--accent"); g.textAlign = right ? "right" : "left"; g.fillText(t, right ? X(a.x1) - 4 : X(a.x0) + 4, M.t + 12); g.restore();
   }
-  if (!f.dda && j.prec != null && j.prec >= a.x0 && j.prec <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
-    g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(j.prec), H - M.b); g.lineTo(X(j.prec), M.t); g.stroke(); g.restore();
+  const mid = (j.lo + j.hi) / 2;          // what the instrument isolated is the centre of its window, not the «selected ion» of the trailer (it may differ by an isotope)
+  if (!f.dda && j.prec != null && mid >= a.x0 && mid <= a.x1) {          // a DDA panel draws its precursor line itself (dda-marcatori.js)
+    g.save(); g.strokeStyle = ecss("--accent"); g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(mid), H - M.b); g.lineTo(X(mid), M.t); g.stroke(); g.restore();
   }
 }
 
