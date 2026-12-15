@@ -140,3 +140,115 @@ fn a_file_without_uv_answers_no_pda() {
         "err.pda.none"
     );
 }
+
+#[test]
+fn multi_uv_multi_pressure_and_analog_only_routes_are_exposed() {
+    let chrom = |i: usize, id: &str, acc: &str, unit: &str, vals: &[f64]| {
+        format!(
+            "<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"2\"><cvParam accession=\"{acc}\" name=\"x\"/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></chromatogram>",
+            arr("MS:1000595", "", &[0.1, 1.2]),
+            arr("MS:1000515", unit, vals),
+        )
+    };
+    let multi = format!(
+        "<mzML><run><chromatogramList count=\"4\">{}{}{}{}</chromatogramList></run></mzML>",
+        chrom(0, "UV_VIS_1", "MS:1000813", "", &[10.0, 20.0]),
+        chrom(1, "UV_VIS_2", "MS:1000813", "", &[30.0, 40.0]),
+        chrom(
+            2,
+            "Pump_A",
+            "MS:1003019",
+            " unitName=\"bar\"",
+            &[100.0, 120.0]
+        ),
+        chrom(
+            3,
+            "Pump_B",
+            "MS:1003019",
+            " unitName=\"bar\"",
+            &[200.0, 210.0]
+        ),
+    )
+    .into_bytes();
+    let mut m = Mzml::new(multi.clone(), multi.len() as u64);
+    let (c, chroms) = channels(&mut m);
+    assert!(c.find("uv:twc").is_some());
+    let uv2 = &c.v[c.find("an:1").expect("UV_VIS_2 channel")];
+    assert_eq!(
+        (uv2.famiglia, uv2.sigla, uv2.label.as_str()),
+        (Famiglia::Uv, Some("UV"), "UV_VIS_2")
+    );
+    assert_eq!(c.v[c.find("an:2").unwrap()].label, "Pump_A (bar)");
+    assert_eq!(c.v[c.find("an:3").unwrap()].label, "Pump_B (bar)");
+    assert_eq!(c.experiment.proposed, "uv-only");
+    assert!(trace(&mut m, &chroms, "an:1", 50)
+        .unwrap()
+        .contains("[30,40]"));
+    assert!(trace(&mut m, &chroms, "an:3", 50)
+        .unwrap()
+        .contains("[200,210]"));
+
+    let analog_only = format!(
+        "<mzML><run><chromatogramList count=\"2\">{}{}</chromatogramList></run></mzML>",
+        chrom(
+            0,
+            "Pump_A",
+            "MS:1003019",
+            " unitName=\"bar\"",
+            &[100.0, 120.0]
+        ),
+        chrom(
+            1,
+            "Pump_B",
+            "MS:1003019",
+            " unitName=\"bar\"",
+            &[200.0, 210.0]
+        ),
+    )
+    .into_bytes();
+    let mut m_an = Mzml::new(analog_only.clone(), analog_only.len() as u64);
+    let (ca, _) = channels(&mut m_an);
+    assert!(ca.find("an:0").is_some() && ca.find("an:1").is_some());
+    assert_eq!(
+        (ca.experiment.proposed, ca.experiment.reason),
+        ("mixed", "analog_only")
+    );
+}
+
+#[test]
+fn damaged_additional_pda_dropped_and_unsorted_rt_bounds_used() {
+    let chrom = |i: usize, id: &str, acc: &str, u: &str, t: &[f64], y: &[f64]| {
+        format!("<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"{}\"><cvParam accession=\"{acc}\" name=\"x\"/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></chromatogram>", t.len(), arr("MS:1000595", "", t), arr("MS:1000515", u, y))
+    };
+    let s = format!(
+        "<?xml version=\"1.0\"?><mzML><run id=\"r\"><chromatogramList count=\"3\">{}{}{}</chromatogramList></run></mzML>",
+        chrom(0, "UV_VIS_1", "MS:1000813", "", &[0.1, 1.2], &[10.0, 20.0]),
+        chrom(1, "UV_VIS_2", "MS:1000813", "", &[0.2, 0.8], &[30.0]),
+        chrom(2, "Pump_A", "MS:1003019", " unitName=\"bar\"", &[1.0, 4.0, 2.0], &[100.0, 120.0, 110.0]),
+    ).into_bytes();
+    let mut m = Mzml::new(s.clone(), s.len() as u64);
+    let chroms = m.chromatograms(0).unwrap();
+    let facts = facts_from(&mut m, 0, chroms.len() as i64, false).unwrap();
+    assert_eq!(facts.pda_rt, Some((0.1, 1.2, 2)));
+    assert_eq!(facts.analog_skipped, 1);
+    assert_eq!(facts.analog.len(), 1);
+    assert_eq!((facts.analog[0].t0, facts.analog[0].t1), (1.0, 4.0));
+    let prep = crate::upload::prepare(&mut s.clone(), s.len() as u64, "a.mzML").unwrap();
+    let (ib, _) = crate::mzidx::build_mzml_to_vec(&prep.table, &s, 1_000_000).unwrap();
+    let mut idx = crate::idxread::Index::open(ib.clone(), ib.len() as u64).unwrap();
+    let info =
+        crate::iteminfo::item_info(&mut idx, &facts, &crate::iteminfo::Meta::default(), None)
+            .unwrap();
+    assert!(info.contains("\"analog_skipped\":1"), "{info}");
+    let meth = crate::itemroutes::item_method(&idx, &mut m, "a.mzML").unwrap();
+    assert!(meth.contains("\"rt_min\":0.1,\"rt_max\":4"), "{meth}");
+    let intact = crate::iteminfo::Facts::default();
+    assert!(!crate::iteminfo::item_info(
+        &mut idx,
+        &intact,
+        &crate::iteminfo::Meta::default(),
+        None
+    )
+    .unwrap()
+    .contains("analog_skipped"));
+}
