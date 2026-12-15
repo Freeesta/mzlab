@@ -1,4 +1,20 @@
 {
+  "APP-BUSY-AWAKE": {
+    "branch": "claude/app-busy-awake",
+    "created": 1797345026,
+    "expires": 1797373826,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/awake.rs",
+      "crates/mzlab-desktop/src/awake_app.rs",
+      "crates/mzlab-desktop/src/awake_tests.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/startup.rs"
+    ],
+    "seen": 1797345026
+  },
   "FIGURE-FORMATS": {
     "branch": "codex/figure-formats",
     "checkout": "11c3303fda8b437093119038cf0aafba",
