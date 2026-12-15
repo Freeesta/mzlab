@@ -208,6 +208,7 @@
   },
   "SAMPLE-ROLE-LEXICON": {
     "branch": "claude/sample-role-lexicon",
+    "checkout": "29279d5a11d34361943f802ed4f2dccf",
     "created": 1797337037,
     "expires": 1797365837,
     "lease": 28800,
