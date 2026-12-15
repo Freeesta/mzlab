@@ -145,7 +145,7 @@
   /** the text of the button: what the panel plots, «TIC + 1» for several channels @param {any} p @param {Nodo[]} tree @param {Ctx} cx */
   function summary(p, tree, cx) {
     if (isOther(p)) { const r = others(cx).flat().find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
-    const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
+    const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length && filesOf(p).every((/** @type {any} */ f) => cached(f.k)) ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
   }
   /** the hover text of a row: what the channel is (time range and points have their own columns) @param {Nodo} n */
