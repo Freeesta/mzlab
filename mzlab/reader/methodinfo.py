@@ -212,6 +212,18 @@ def read_methods(path) -> list[dict]:
         ole.close()
 
 
+_SCIEX = ("sciex", "applied biosystems", "qtrap", "tripletof", "triple quad", "triplequad", "zenotof", "x500", "api 2000", "api 3000", "api 3200", "api 4000", "api 5000", "3200", "4000 q", "4500", "5500", "6500")
+_OTHER = ("thermo", "orbitrap", "exactive", "ltq", "tsq", "altis", "quantiva", "endura", "vantage", "finnigan", "agilent", "waters", "xevo", "synapt", "acquity", "bruker", "timstof", "maxis", "shimadzu", "lcms-8", "lcms-20", "jeol", "leco")
+
+
+def instrument_is_sciex(model: str):
+    """True: a SCIEX name (the maker of every method read today); False: another maker; None: the name says nothing."""
+    n = model.lower()
+    if any(k in n for k in _SCIEX):
+        return True
+    return False if any(k in n for k in _OTHER) else None
+
+
 def check_against(data: dict, lab: dict) -> list[dict]:
     """Compare a method (.dam, from read_methods) with what an mzML says about its own acquisition (Item.method()).
 
@@ -226,6 +238,10 @@ def check_against(data: dict, lab: dict) -> list[dict]:
 
     def add(what, method, got, status):
         rows.append({"what": what, "method": method, "data": got, "status": status})
+    model = (data.get("instrument") or "").strip()
+    if model:
+        sciex = instrument_is_sciex(model)
+        add(message("chk.instrument"), message("chk.instrument.target"), model, "na" if sciex is None else "ok" if sciex else "diff")
     kind = data.get("kind")
     m_mrm = all(e["kind"] == "mrm" for e in exps)
     m_name = "MRM" if m_mrm else message("chk.type.scan")

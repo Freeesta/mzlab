@@ -111,11 +111,33 @@ fn mrm_rows(rows: &mut Vec<Row>, m_tr: &[&crate::methodinfo::Transition], data: 
     }
 }
 
+/// The maker a model name points to: `Some(true)` SCIEX (the maker of every method mzLab loads today, the `.dam`), `Some(false)` another maker,
+/// `None` when the name says nothing (a generic or empty instrument name is never a difference).
+pub fn instrument_is_sciex(model: &str) -> Option<bool> {
+    let n = model.to_lowercase();
+    let has = |ks: &[&str]| ks.iter().any(|k| n.contains(k));
+    if has(&["sciex", "applied biosystems", "qtrap", "tripletof", "triple quad", "triplequad", "zenotof", "x500", "api 2000", "api 3000", "api 3200", "api 4000", "api 5000", "3200", "4000 q", "4500", "5500", "6500"]) {
+        return Some(true);
+    }
+    let other = ["thermo", "orbitrap", "exactive", "ltq", "tsq", "altis", "quantiva", "endura", "vantage", "finnigan", "agilent", "waters", "xevo", "synapt", "acquity", "bruker", "timstof", "maxis", "shimadzu", "lcms-8", "lcms-20", "jeol", "leco"];
+    has(&other).then_some(false)
+}
+
 /// Rows `{what, method, data, status}` (`ok`, `diff`, `na`) comparing the method `lab` with `data`, the `Item.method()` of the file.
+/// The first row is the instrument when the file names one: a method of another maker is shown as a difference, never refused.
 pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
     let mut rows = Vec::new();
     if lab.experiments.is_empty() {
         return rows;
+    }
+    let model = data.get("instrument").and_then(Value::str).unwrap_or("").trim();
+    if !model.is_empty() {
+        let status = match instrument_is_sciex(model) {
+            Some(true) => "ok",
+            Some(false) => "diff",
+            None => "na",
+        };
+        rows.push(Row { what: msg("chk.instrument"), method: msg("chk.instrument.target"), data: s(model), status });
     }
     let kind = data.get("kind").and_then(Value::str).unwrap_or("");
     let m_mrm = lab.experiments.iter().all(|e| matches!(e.kind, Kind::Mrm(_)));
@@ -223,5 +245,22 @@ mod tests {
         };
         assert_eq!(status(20.0), "ok");
         assert_eq!(status(30.0), "diff");
+    }
+
+    /// The instrument row comes first and only when the file names an instrument: SCIEX agrees, another maker differs, an unknown name says nothing, no name no row.
+    #[test]
+    fn the_instrument_row_flags_another_maker_but_never_a_vague_name() {
+        let t = Transition { q1: 364.1, q3: 194.1, dwell: 25.0, ..Default::default() };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None };
+        let first = |inst: &str| {
+            let data = crate::json::parse(format!(r#"{{"kind":"mrm","instrument":"{inst}","transitions":[]}}"#).as_bytes()).unwrap();
+            check_against(&data, &lab)[0].status
+        };
+        assert_eq!(first("3200 QTRAP"), "ok");
+        assert_eq!(first("Q Exactive Plus Orbitrap"), "diff");
+        assert_eq!(first("Agilent 6495C"), "diff");
+        assert_eq!(first("mass spectrometer"), "na");
+        let data = crate::json::parse(br#"{"kind":"mrm","transitions":[]}"#).unwrap();
+        assert!(matches!(check_against(&data, &lab)[0].what, Cell::M("chk.type", _)));
     }
 }
