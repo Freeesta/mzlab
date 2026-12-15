@@ -53,6 +53,26 @@
     ],
     "seen": 1797350336
   },
+  "MZML-DRAFT-CHROM-BE": {
+    "branch": "claude/psi-chrom-be",
+    "created": 1797363234,
+    "expires": 1797384834,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/mzml_draft_tests.rs",
+      "crates/mzlab-core/src/mzmlarray.rs",
+      "crates/mzlab-core/src/mzmlhead/reading.rs",
+      "crates/mzlab-core/src/spechead.rs",
+      "crates/mzlab-core/src/spechead/groups.rs",
+      "crates/mzlab-core/src/spechead/legacy.rs",
+      "tests/data/mzml_official/manifest.json",
+      "tests/test_mzml_official_wasm.py"
+    ],
+    "seen": 1797363234
+  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "created": 1797359209,
