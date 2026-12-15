@@ -1,4 +1,15 @@
 {
+  "AI-FINDABLE-PAGES": {
+    "branch": "claude/ai-findable-pages",
+    "created": 1797351449,
+    "expires": 1797358649,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/community/ai-visibility.md"
+    ],
+    "seen": 1797351449
+  },
   "FIGURE-SVG-CAPTURE": {
     "branch": "codex/figure-svg-capture",
     "checkout": "11c3303fda8b437093119038cf0aafba",
