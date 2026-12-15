@@ -141,3 +141,14 @@ fn a_catalogue_that_is_not_one_is_an_error_not_a_guess() {
         "lib.dl.err.catalog"
     );
 }
+
+#[test]
+fn a_package_with_an_unknown_polarity_is_not_offered() {
+    let cat = r#"{"format":"libraries/2","libraries":[{"id":"x","name":"x","polarity":2,"size":10},{"id":"y","name":"y","polarity":1,"size":5}]}"#;
+    let ids: Vec<_> = packages_of(cat)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(ids, ["y"]);
+}

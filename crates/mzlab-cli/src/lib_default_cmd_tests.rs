@@ -73,7 +73,7 @@ fn the_ms2_scans_of_a_file_decide_and_the_answer_is_the_one_of_the_rule() {
 fn a_chemstation_gc_file_alone_gets_no_lc_package() {
     let (d, cat) = catalog("libdef_gc");
     let gc = d.join("DATA.MS");
-    std::fs::write(&gc, b"x").unwrap();
+    std::fs::write(&gc, [0x01, 0x32, 0, 0]).unwrap();
     let v = doc(run(&[
         "lib",
         "default",
