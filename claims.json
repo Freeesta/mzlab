@@ -33,17 +33,6 @@
       "tests_e2e/e2e_integra_batch.py"
     ]
   },
-  "INT-INVALID": {
-    "branch": "claude/int-invalid",
-    "checkout": "26d3107ece2740e1bf6bae87b86ea961",
-    "expires": 1797325140,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/baseline.rs",
-      "crates/mzlab-core/src/baseline_test.rs",
-      "crates/mzlab-core/src/peakq_lr.rs"
-    ]
-  },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
     "checkout": "6ac968d9824c4f58b9118555dc2df4fe",
