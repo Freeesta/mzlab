@@ -1,1 +1,18 @@
-{}
+{
+  "FBMN-BUNDLE": {
+    "branch": "claude/fbmn-bundle",
+    "created": 1797360003,
+    "expires": 1797374403,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_cache.rs",
+      "crates/mzlab-feat/src/flow_fbmn.rs",
+      "crates/mzlab-feat/src/steps/table.rs",
+      "docs/schemi/steps-cli-1.json",
+      "flow/lazy/flow-live-jobs.js"
+    ],
+    "seen": 1797360003
+  }
+}
