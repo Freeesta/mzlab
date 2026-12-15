@@ -1,6 +1,7 @@
 {
   "APP-QUIT-RESULTS": {
     "branch": "claude/quit-bench-entry",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797360050,
     "expires": 1797374450,
     "lease": 14400,
