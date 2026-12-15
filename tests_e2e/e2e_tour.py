@@ -320,28 +320,31 @@ try:
         pg.keyboard.press("Escape")
         steps.append(("HR mode: no invitation, tour button in the gear", "ok"))
 
-        # 7. Without data: "Take tour" loads single file and starts at step 1
-        pg.evaluate("fetch('api/new', {method:'POST', body:JSON.stringify({fresh:true})})")
-        pg.reload()
-        pg.wait_for_selector("#drop", timeout=60000)
-        pg.evaluate("localStorage.removeItem('mzlab.tour.lr')")
+        # The sample table always starts the example tour. The first file adds a step only when its row is visible.
+        for files_open, count in ((False, 8), (True, 9)):
+            pg.evaluate("fetch('api/new', {method:'POST', body:JSON.stringify({fresh:true})})")
+            pg.evaluate("open => localStorage.setItem('mzlab.bar.lr', JSON.stringify({tab:'file', open}))", files_open)
+            pg.evaluate("localStorage.removeItem('mzlab.tour.lr')")
+            pg.reload()
+            pg.wait_for_selector("#drop", timeout=60000)
+            assert pg.evaluate("typeof E === 'undefined' || !E.files || !E.files.length"), "no files loaded"
+            pg.wait_for_function("window.BARRA && !!document.querySelector('#sb-toggle').onclick")
+            assert pg.get_attribute("#sb-toggle", "aria-pressed") == str(files_open).lower()
+            pg.click("#np-set")
+            pg.wait_for_selector("#uipset", timeout=3000)
+            assert pg.is_visible("#uip-tour") and pg.inner_text("#uip-tour").strip() == "Take tour"
+            pg.click("#uip-tour")
 
-        # In start screen without data
-        assert pg.evaluate("typeof E === 'undefined' || !E.files || !E.files.length"), "no files loaded"
-        pg.click("#np-set")
-        pg.wait_for_selector("#uipset", timeout=3000)
-        assert pg.is_visible("#uip-tour") and pg.inner_text("#uip-tour").strip() == "Take tour"
-        pg.click("#uip-tour")
-
-        # Wait for the file and the tour at step 1: the tour example does not open by itself (the tour opens the file at its step), so the tour starts on the sample table and the first file (PASSI_INIZIALI, 7 + 2 steps)
-        pg.wait_for_selector("#tour-dialog", timeout=35000)
-        hd = pg.inner_text("#tour-dialog .tour-hd")
-        ttl = pg.inner_text("#tour-dialog h3")
-        assert "Step 1 of 9 · Your data" in hd, hd
-        assert ttl == "Pick the samples here", ttl
-        assert pg.evaluate("E.files.length") == 1, f"expected 1 file, got {pg.evaluate('E.files.length')}"
-        pg.click("#tour-btn-skip")
-        steps.append(("without data: loads single example file and starts tour at step 1", "ok"))
+            pg.wait_for_selector("#tour-dialog", timeout=35000)
+            hd = pg.inner_text("#tour-dialog .tour-hd")
+            ttl = pg.inner_text("#tour-dialog h3")
+            assert f"Step 1 of {count} · Your data" in hd, hd
+            assert ttl == "Pick the samples here", ttl
+            assert pg.evaluate("E.files.length") == 1, f"expected 1 file, got {pg.evaluate('E.files.length')}"
+            assert pg.is_visible("#flst .fl[data-k]") == files_open
+            pg.click("#tour-btn-skip")
+            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.bar.lr')).open") == files_open
+            steps.append((f"example tour starts on the sample table and keeps the saved Files choice ({count} steps)", "ok"))
 
         late = [e for e in r.errs if "i18n: key asked before the rest" in str(e)]      # every page of the tour: no text asked before the whole catalog
         assert not late and pg.evaluate("I18N.late.size") == 0, late

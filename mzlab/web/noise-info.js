@@ -6,8 +6,16 @@
 // Classic script, loaded by grafici.js (drawing a zone) and eventi.js (a pick) on first use.
 const nzT = (k, p) => I18N.t(k, p);
 const nzFmt = (v) => (Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 0.01) ? v.toExponential(2) : String(+v.toPrecision(3)));
-/** The facts of the engine by record id (filled when the table of the card is computed). */
-const NZFACTS = new Map();
+/** The facts of the engine by panel, then record id (filled when a table is computed); each carries the region it describes, so a fact never outlives its region. */
+const NZFACTS = new WeakMap();
+const nzSame = (a, b) => !!a && !!b && Math.abs(Math.min(a[0], a[1]) - Math.min(b[0], b[1])) < 1e-6 && Math.abs(Math.max(a[0], a[1]) - Math.max(b[0], b[1])) < 1e-6;
+/** The fact for this record, only while it describes the region the record has now. */
+const nzFact = (p, it) => { const f = NZFACTS.get(p)?.get(it.id); return f && nzSame(f.z, nzZone(p, it)) ? f : null; };
+const nzDrop = (p, id) => NZFACTS.get(p)?.delete(id);
+/** Stores a fact; true when it differs from the one held. */
+const nzSet = (p, it, f) => { const m = NZFACTS.get(p) || NZFACTS.set(p, new Map()).get(p), g = { ...f, z: nzZone(p, it) }, old = m.get(it.id); m.set(it.id, g); return JSON.stringify(old) !== JSON.stringify(g); };
+/** Forgets the facts of the panel's records that are not in `ids`; true when something went. */
+const nzKeep = (p, ids) => { const m = NZFACTS.get(p); let gone = false; if (m) for (const id of [...m.keys()]) if (!ids.has(id)) { m.delete(id); gone = true; } return gone; };
 const nzUnit = (p) => (p.kind === "pda" ? "mAU" : p.type !== "chrom" ? "cps" : "");   // the axis unit of the trace; none named for an analog trace
 const nzScope = (it) => (it.nz ? it.nz.scope : "trace");   // a record without its own pick has the legacy trace region
 const nzZone = (p, it) => (it.nz && it.nz.z) || (p.noise && p.noise[it.ion]) || it.noise || null;
@@ -17,7 +25,7 @@ const nzFlagText = (w) => ({ few_scans: nzT("noise.w.few", { min: 5 }), constant
 /** One line: interval, scans, scope, SD with units and the warnings; without the engine's answer yet only interval and scope. */
 function nzLine(p, it) {
   const z = nzZone(p, it); if (!z) return "";
-  const lo = Math.min(z[0], z[1]), hi = Math.max(z[0], z[1]), f = NZFACTS.get(it.id), sc = nzScope(it) === "trace" ? nzT("noise.scope.trace") : nzT("noise.scope.file");
+  const lo = Math.min(z[0], z[1]), hi = Math.max(z[0], z[1]), f = nzFact(p, it), sc = nzScope(it) === "trace" ? nzT("noise.scope.trace") : nzT("noise.scope.file");
   if (!f) return nzT("noise.pending", { a: nzFmt(lo), b: nzFmt(hi), scope: sc });
   const val = f.sd == null ? nzT("noise.undef") : nzT("noise.sd", { v: nzFmt(f.sd), u: nzUnit(p) }).trim();
   return [nzT("noise.line", { a: nzFmt(lo), b: nzFmt(hi), n: f.n, scope: sc }), val, ...f.flags.map(nzFlagText)].join(" · ");
@@ -25,14 +33,14 @@ function nzLine(p, it) {
 
 /** The text on the shaded band (bottom, small); a warning shows as a mark so it is never colour alone. */
 function nzPaint(g, p, s, it, xa, xb, yb) {
-  const f = NZFACTS.get(it.id), txt = (f && f.flags.length ? "⚠ " : "") + nzLine(p, it);
+  const f = nzFact(p, it), txt = (f && f.flags.length ? "⚠ " : "") + nzLine(p, it);
   g.save(); g.font = "11px system-ui"; g.fillStyle = ecss("--ink"); g.textBaseline = "bottom";
   g.beginPath(); g.rect(xa, yb - 16, Math.max(0, xb - xa), 16); g.clip(); g.fillText(txt, xa + 3, yb - 3); g.restore();
 }
 
 /** A pick: the region belongs to this record only. */
 function nzPick(p, it, z) {
-  it.nz = { z, scope: "file" }; NZFACTS.delete(it.id);
+  it.nz = { z, scope: "file" }; nzDrop(p, it.id);
   nearMsg(nzLine(p, it));
 }
 
@@ -45,7 +53,7 @@ function nzToTrace(p, it) {
   draw(p); uiSave(); window.MANINT?.sync();
 }
 
-window.NOISEINFO = { line: nzLine, paint: nzPaint, pick: nzPick, toTrace: nzToTrace, zoneOf: nzZone, facts: NZFACTS };
+window.NOISEINFO = { line: nzLine, paint: nzPaint, pick: nzPick, toTrace: nzToTrace, zoneOf: nzZone, fact: nzFact, setFact: nzSet, keepFacts: nzKeep, dropFact: nzDrop, facts: { delete: () => false } };   // `facts.delete(id)` is what eventi.js calls on a pick: a fact of an old region is ignored by region (nzFact), so nothing to drop there
 
 // the entry of the context menu of a chromatogram: shown on a window that has a region of its own
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.noise", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],

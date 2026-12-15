@@ -4,9 +4,12 @@
 // themselves), the candidates with entropy and cosine (sorted by entropy, Li 2021) and the mirror of the chosen one. After a search the list folds into one line.
 // The search itself is the engine's (LIB.call("match", {ids}): one libmatch/1 document, compounds with their spectra); JS only chooses the libraries and draws. Loaded by banco.js on first use.
 import { menu as catalogMenu } from "./ident-catalogo.js";
+import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
 const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, key: string, auto: boolean, msg: string, busy: boolean, ign: Ign | null, open: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, ign: null, open: false });
+/** The engine's checks of the spectrum (purity chip, as HTML) and of the candidates' formulas (the row and the items asked), set after the answers arrive. */
+const CHK = /** @type {{ pur: string, key: string, iso: any, items: string[], gen: number }} */ ({ pur: "", key: "", iso: null, items: [], gen: 0 });
 /** What the last load left out: files not read (`miss`: [name, why]) and files read with spectra skipped (`part`: [name, why]); `n` = files loaded. */
 /** @typedef {{ n: number, miss: [string, string][], part: [string, string][] }} Ign */
 const READABLE = /\.(msp|mgf|json|jsonl|ndjson|mzlib)$/i;
@@ -20,7 +23,7 @@ const css = `.idn{display:flex;flex-direction:column;gap:6px;font-size:calc(12px
 .idn-pop{position:absolute;top:100%;left:0;z-index:5;display:flex;flex-direction:column;min-width:160px;margin-top:2px;padding:4px;background:var(--panel);border-radius:6px;box-shadow:0 4px 14px rgba(20,30,50,.18)}#idn-menu{display:flex;flex-direction:column}.idn-pop>button,.idn-pop #cat-b{display:flex;gap:6px;align-items:center;border:0;background:none;text-align:left;padding:4px 8px}.idn-pop>button:hover,.idn-pop>button:focus-visible,.idn-pop #cat-b:hover,.idn-pop #cat-b:focus-visible{background:var(--sel)}
 .idn #idn-res tbody tr{cursor:pointer}.idn #idn-res tbody tr.sel>*{background:var(--sel)}.idn thead th{white-space:nowrap}.idn #idn-res tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.idn #idn-mir{width:100%;height:210px;display:block}
 .idn .ign{max-height:200px;overflow:auto;background:var(--soft);border-radius:6px;padding:2px 8px}.idn .ign ul{margin:2px 0;padding-left:18px}.idn .lnk{background:none;border:0;border-bottom:1px dotted currentColor;border-radius:0;padding:0;cursor:pointer}.idn [aria-busy=true]{opacity:.6}
-@media (prefers-reduced-motion:reduce){.idn input[role=switch]::before{transition:none}}@media (pointer:coarse){.idn button{min-height:40px;min-width:40px}.idn input[role=switch]{width:40px;height:24px}.idn input[role=switch]::before{width:20px;height:20px}.idn input[role=switch]:checked::before{left:18px}}`;
+.idn .chip.warn{color:var(--warn);font-weight:600}.idn .chip.iso{margin-left:4px}@media (prefers-reduced-motion:reduce){.idn input[role=switch]::before{transition:none}}@media (pointer:coarse){.idn button{min-height:40px;min-width:40px}.idn input[role=switch]{width:40px;height:24px}.idn input[role=switch]::before{width:20px;height:20px}.idn input[role=switch]:checked::before{left:18px}}`;
 
 /** The line above the buttons: level, RT, precursor and polarity of the spectrum. */
 function specLine(/** @type {any} */ q) {
@@ -82,7 +85,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
   const groups = res.groups.slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
-    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), `Δ ${dp(r.dprec)} ${unit}`].filter(Boolean).join(" · ")}</span></th><td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
+    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), `Δ ${dp(r.dprec)} ${unit}`].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}</th><td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
   return h`<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th><th scope="col" class="num" title="${I18N.t("bn.idn.entTip")}">${I18N.t("lib.col.entropy")}&nbsp;▾</th><th scope="col" class="num" title="${I18N.t("bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>`;
 }
@@ -107,6 +110,13 @@ function drawMirror(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @typ
 }
 
 /** Draws the tab in `b` for the spectrum panel `sp` (null when the cell has none). `stale()` tells if a newer draw has replaced this one. */
+/** The isotope checks of the candidates of a search: the items and the engine's answer are kept together, and a later search wins over an earlier one. */
+async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @type {any} */ res) {
+  const gen = ++CHK.gen; let items = /** @type {string[]} */ ([]), iso = null;
+  if (hr) { items = /** @type {string[]} */ ([...new Set(res.groups.slice(0, 15).flatMap((/** @type {number[]} */ g) => g.map(i => itemOf(res.results[i]))).filter(Boolean))]).slice(0, 40); if (items.length) iso = await askChecks(q, true, items); }
+  if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; }
+}
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
   const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null;
@@ -119,7 +129,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   const draw = () => {
     const on = libs.filter((/** @type {any} */ l) => isOn(l, q)), why = !q ? "bn.idn.goNoSpec" : !on.length ? "bn.idn.goNoLib" : "bn.idn.goTip";
     const libTable = libsHtml(libs, q, on);
-    b.innerHTML = h`<div class="idn"><div class="idn-row muted" role="status"><span>${q ? specLine(q) : I18N.t("bn.idn.needMs2")}</span>${raw(q ? h`<span class="tol" title="${I18N.t("bn.idn.tolTip", { f: prof.hr ? "0.01" : "0.5" })}">± ${prof.v} ${prof.unit}</span>` : "")}</div>
+    b.innerHTML = h`<div class="idn"><div class="idn-row muted" role="status"><span>${q ? specLine(q) : I18N.t("bn.idn.needMs2")}</span><span id="idn-pur-slot">${raw(CHK.pur)}</span>${raw(q ? h`<span class="tol" title="${I18N.t("bn.idn.tolTip", { f: prof.hr ? "0.01" : "0.5" })}">± ${prof.v} ${prof.unit}</span>` : "")}</div>
       <div class="idn-row"><button type="button" id="idn-go" aria-disabled="${String(why !== "bn.idn.goTip")}" title="${I18N.t(why)}">${I18N.t("bn.idn.search")}</button><button type="button" id="idn-add" aria-expanded="${String(S.pop)}" aria-controls="idn-pop" aria-haspopup="menu" title="${I18N.t("bn.idn.addTip")}">${I18N.t("bn.idn.add")} ▾</button>
         <div class="idn-pop" id="idn-pop" role="menu" ${raw(S.pop ? "" : "hidden")}><span id="idn-menu"></span><button type="button" role="menuitem" id="idn-file">${I18N.t("bn.idn.loadFile")}</button><button type="button" role="menuitem" id="idn-dir">${I18N.t("bn.idn.loadDir")}</button></div>
         <input type="file" id="idn-fin" accept=".msp,.mgf,.json,.jsonl,.ndjson,.mzlib" multiple hidden><input type="file" id="idn-din" webkitdirectory multiple hidden></div>
@@ -176,11 +186,16 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
     S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
-    try { S.res = adapt(await LIBS.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15 }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0; }
+    try { S.res = adapt(await LIBS.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15 }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
+      const res = S.res; if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
     S.busy = false; S.key = key;
     if (!stale()) draw();
   }
+  // the purity of the precursor comes from the engine once per spectrum; the chip fills its slot when the answer arrives
+  const ck = q ? `${q.f ? idOf(q.f) : ""}|${q.f && q.f.k}|${q.prec}|${q.rt}` : "";
+  if (CHK.key !== ck) { CHK.key = ck; CHK.pur = ""; CHK.iso = null; CHK.items = []; CHK.gen++; }
+  if (q && !CHK.pur) askChecks(q, prof.hr).then(c => { if (CHK.key !== ck) return; CHK.pur = purityHtml(c); const sl = b.querySelector("#idn-pur-slot"); if (sl && !stale()) sl.innerHTML = CHK.pur; });
   draw();
   // the table follows the cell: a new spectrum is searched again by itself once the user has asked for a search (the old table stays until the new one arrives)
   if (q && S.auto && key !== S.key && !S.busy) run(false);

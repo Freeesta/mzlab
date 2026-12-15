@@ -13,6 +13,7 @@ I18N.add("en", {
   "err.flow.read.big": "The output {name} is too large to show here (over 4 MB): open it from the run folder.",
   "err.flow.unknownStep": "The step “{step}” is not known to this version of mzLab.",
   "warn.flow.link.noT0": "The treated files have no t0 to compare with: the formation of each product was judged against blanks and dark controls only.",
+  "warn.feat.rtwarp.noAnchors": "The RT correction is off: too few anchors were found (peaks that most of the files share). Widen the coarse RT gap or check that the files hold the same compounds.",
   "warn.flow.profile": "The file was kept in profile mode (not centroided), as asked: it is larger and slower to open.",
   "err.flow.companions.list": "“{item}” in a list of mass differences is not a positive number of Da.",
   "err.flow.curve.duplicate": "The peak of {analyte} in sample {sample} appears more than once.",
