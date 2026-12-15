@@ -304,7 +304,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress coding |
 | `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
-| `--spectrum` | string | the spectrum-type term of the mzML, the points do not change: auto (default: what the reader says, but sparse data, isolated ion counts with no continuous trace, are written as centroid MS:1000127), centroid or profile (every spectrum as asked). The decision is told on stderr (`spectrum type: INPUT: ...`) and kept as `spectrum_type` in the provenance and in the --report; when you asked or auto changed the reader's flag it is also in the run of the mzML (userParam `mzLab spectrum type`) |
+| `--spectrum` | string | JSON {mz, y} |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
 | `--workers` | string | files at once |
 | `--report` | path | features-report/1 |
