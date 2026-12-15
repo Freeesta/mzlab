@@ -62,12 +62,18 @@ try:
         pg.click("#np-mrm"); wait_for_js(pg, "E.panels.some(p => p.type === 'mrm' && p._a)", timeout=60000)
         all_ions(pg)
         def identities():
+            records = "JSON.stringify(E.panels.map(p => p.ints))"
+            before = pg.evaluate(records)
             files, answer = pg.evaluate("""async () => {
                 const samples = E.files.filter(f => f && !f.gone);
                 const files = await Promise.all(samples.map(async f => ({
                     polarity:f.polarity, transitions:(await getMrm(f.k)).map(
                         ({id,q1,q3,ce,dwell,intensity_unit}) => ({id,q1,q3,ce,dwell,intensity_unit}))
                 })));
+                // Known controls even when the loaded file supplies no usable unit.
+                const ion = {q1:184.1,q3:null,intensity_unit:"counts"};
+                files.push({polarity:"positive",transitions:[ion, {...ion,q3:78.1}]},
+                           {polarity:"positive",transitions:[ion,ion]});
                 const response = await fetch("api/mantraces", {method:"POST",
                     headers:{"content-type":"application/json"},
                     body:JSON.stringify({files:JSON.stringify(files),batch_identity:true})});
@@ -75,6 +81,7 @@ try:
                     throw Error("Missing identity response");
                 return [files, await response.text()];
             }""")
+            need(pg.evaluate(records) == before, "identity lookup changed integration records")
             traces, windows = D / "metadata.json", D / "identity.json"
             traces.write_text(json.dumps(files))
             windows.write_text('[{"batch_identity":true}]')
@@ -82,6 +89,10 @@ try:
                  "metadata differs from native output")
             rows = json.loads(answer)
             need(len(rows) == sum(len(f["transitions"]) for f in files) > 0, rows)
+            need(len(files) == len(SAMPLES) + 2 and all(f["transitions"] for f in files), files)
+            sim, mrm, duplicate, repeated = [row["identity"] for row in rows[-4:]]
+            need(sim["channel"] == "SIM" and mrm["channel"] == "MRM", rows[-4:])
+            need(duplicate is None and repeated is None, rows[-2:])
             for row in rows:
                 f = files[row["file"]]
                 if not f.get("polarity") or not f["transitions"][row["tr"]].get("intensity_unit"):
