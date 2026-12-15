@@ -267,7 +267,8 @@ pub(crate) fn decode_head(
             .0
             .iter()
             .any(|x| Num::of_accession(&x.acc).is_some());
-    let arr = array(a, item, limit)?;
+    // `limit` only caps the inflate; it is not a declared length (an optical array has none), so the draft conversion keeps its undeclared bound
+    let arr = array(a, item, 0)?;
     if unsaid {
         return Err(Error::new("err.file.mzmlPrecision").with("scan", item));
     }
