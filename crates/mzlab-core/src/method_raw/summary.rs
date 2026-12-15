@@ -149,11 +149,12 @@ fn id_of(label: &str) -> String {
 
 /// The `Label = value` lines of `Global Settings` (up to the first `Experiment`), as settings: numbers when the value is a list of numbers, text otherwise.
 /// A line without `=` ends nothing; a table row (`|`) is not a setting. Settings of the text already read (`known`) are not repeated.
-pub fn global_settings(texts: &[&str], known: &[Setting]) -> Vec<Setting> {
+pub fn global_settings(texts: &[&str], known: &[Setting]) -> (Vec<Setting>, bool) {
     let Some(t) = texts.iter().find(|t| t.contains("Method Summary")) else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     let mut out: Vec<Setting> = Vec::new();
+    let mut cut = false;
     let mut inside = false;
     for line in t.lines().take(20_000) {
         let s = line.trim();
@@ -168,15 +169,22 @@ pub fn global_settings(texts: &[&str], known: &[Setting]) -> Vec<Setting> {
             let id = id_of(&label);
             if id.is_empty()
                 || value.is_empty()
-                || out.len() >= 64
                 || known.iter().chain(out.iter()).any(|k| k.id == id)
             {
+                continue;
+            }
+            // a bounded section: more than 64 settings or a very long value stays only in `raw`, and the caller says so
+            if out.len() >= 64 || value.len() > 256 {
+                cut = true;
                 continue;
             }
             let numbers = number_list(&value);
             out.push(Setting {
                 id,
-                label,
+                // the label as written, unit included
+                label: s
+                    .split_once('=')
+                    .map_or(label.clone(), |(l, _)| l.trim().to_string()),
                 text: if numbers.is_empty() {
                     value
                 } else {
@@ -187,7 +195,7 @@ pub fn global_settings(texts: &[&str], known: &[Setting]) -> Vec<Setting> {
             });
         }
     }
-    out
+    (out, cut)
 }
 
 #[cfg(test)]
