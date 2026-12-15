@@ -164,7 +164,7 @@ export function openSpectrumFigure(p, saveBlob, step) {
   if (!Number.isInteger(p._tok) || p._a?.figureToken !== p._tok) throw new Error(I18N.t("panel.dl.nodata"));
   const traces = p._a.data, parts = [];
   if (Number.isInteger(p.level)) parts.push("MS" + p.level);
-  if (Number.isFinite(p.r0) && Number.isFinite(p.r1)) {
+  if (p.r0 != null && p.r1 != null && Number.isFinite(p.r0) && Number.isFinite(p.r1)) {
     const rt = p.r1 - p.r0 > 1.6 * step ? p.r0.toFixed(2) + "–" + p.r1.toFixed(2) : ((p.r0 + p.r1) / 2).toFixed(2);
     parts.push(I18N.t("hov.rt", { v: rt }));
   }
