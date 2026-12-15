@@ -153,6 +153,7 @@
   },
   "SCIFORM-BUDGET": {
     "branch": "claude/sci-form-budget-4808",
+    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
     "created": 1797341948,
     "expires": 1797356348,
     "lease": 14400,
