@@ -12,20 +12,6 @@
     ],
     "seen": 1797371662
   },
-  "CI-CARGO-NAME-PACKAGES": {
-    "branch": "claude/ci-cargo-literal-names",
-    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
-    "created": 1797372231,
-    "expires": 1797379431,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/ci-selection.md",
-      "tests/test_ci_pytest_aree.py",
-      "tools/ci_pytest_aree.py"
-    ],
-    "seen": 1797372231
-  },
   "DRAW-CUT-UI": {
     "branch": "codex/draw-cut-ui",
     "checkout": "fbc9a23f88cd44f5a539b31c1cb34a5d",
