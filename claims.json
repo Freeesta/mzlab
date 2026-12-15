@@ -105,6 +105,7 @@
   },
   "MZLIB-DROP": {
     "branch": "claude/mzlib-drop",
+    "checkout": "6c494c4fea484ef7a74c429dc2233539",
     "created": 1797310092,
     "expires": 1797324492,
     "owner": "Claude",
