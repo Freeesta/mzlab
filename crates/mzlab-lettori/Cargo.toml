@@ -7,8 +7,9 @@ license.workspace = true
 
 [features]
 # one feature per family (docs/agenti/readers-module.md); `tutte` is for the desktop app and for cargo test
-# the zstd arrays of an mzML (MS:1003780) are unpacked by ruzstd inside this module, never by the engine
-aperti = ["mzlab-core/precursori", "dep:ruzstd"]
+aperti = ["mzlab-core/precursori"]
+# the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
+zstd = ["dep:ruzstd"]
 andi = []
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
 agilent = []
@@ -16,10 +17,10 @@ sciex = ["mzlab-core/sciex"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["dep:ruzstd", "mzlab-core/precursori"]
+bruker = ["zstd", "mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "andi", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "wrapped"]
+tutte = ["aperti", "zstd", "andi", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "wrapped"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 
