@@ -2,12 +2,21 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "libmatch/1",
  "title": "libmatch/1: library match of one query spectrum, by compound",
- "description": "Format «libmatch/1» (crates/mzlab-lib/src/matchres.rs, docs/agenti/libraries.md): the compounds found in a set of spectral libraries, exact before analog before in_silico, each with all its matching spectra (best score first) and the peak pairs a mirror plot draws. delta_mz = query precursor minus library precursor. confidence is always null here: the cascade of the Flow fills it from experimental, hr, scores and peaks.",
+ "description": "Format «libmatch/1» (crates/mzlab-lib/src/matchres.rs, docs/agenti/libraries.md): the compounds found in a set of spectral libraries, exact before analog before in_silico, each with all its matching spectra (best score first) and the peak pairs a mirror plot draws. delta_mz = query precursor minus library precursor. entropy and cosine are the two scores of the pair (identity: spectral entropy and cosine; analogue: hybrid entropy and modified cosine); library_mz and library_it, and the top-level query, are the cleaned peaks (maximum 1) the mirror plot draws. confidence is always null here: the cascade of the Flow fills it from experimental, hr, scores and peaks.",
  "type": "object",
  "additionalProperties": false,
- "required": ["schema", "hr", "mask", "top_compounds", "libraries", "compounds"],
+ "required": ["schema", "hr", "mask", "top_compounds", "libraries", "compounds", "query"],
  "properties": {
   "schema": {"const": "libmatch/1"},
+  "query": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["mz", "it"],
+   "properties": {
+    "mz": {"type": "array", "items": {"type": "number"}},
+    "it": {"type": "array", "items": {"type": "number", "minimum": 0}}
+   }
+  },
   "hr": {"type": "boolean"},
   "mask": {"type": "integer", "minimum": 0, "maximum": 65535},
   "top_compounds": {"type": "integer", "minimum": 1},
@@ -44,11 +53,12 @@
       "items": {
        "type": "object",
        "additionalProperties": false,
-       "required": ["library", "index", "accession", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "adduct", "ce", "instrument", "licence", "libraries", "pairs"],
+       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "pairs"],
        "properties": {
         "library": {"type": "integer", "minimum": 0},
         "index": {"type": "integer", "minimum": 0},
         "accession": {"type": "string"},
+        "inchikey": {"type": "string"},
         "score": {"type": "number", "minimum": 0},
         "score_kind": {"enum": ["entropy", "modified_cosine"]},
         "reverse": {"type": "number", "minimum": 0},
@@ -64,6 +74,11 @@
         "instrument": {"type": "string"},
         "licence": {"type": "string"},
         "libraries": {"type": "integer", "minimum": 0, "maximum": 65535},
+        "entropy": {"type": "number", "minimum": 0},
+        "cosine": {"type": "number", "minimum": 0},
+        "library_prec": {"type": "number"},
+        "library_mz": {"type": "array", "items": {"type": "number"}},
+        "library_it": {"type": "array", "items": {"type": "number", "minimum": 0}},
         "pairs": {
          "type": "array",
          "items": {
