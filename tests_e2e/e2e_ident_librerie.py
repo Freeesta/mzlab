@@ -83,6 +83,7 @@ try:
             pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tbody") and pg.locator("#idn-res tr.alt").count() == 2
             pg.evaluate("[...document.querySelectorAll('#idn-res tbody tr')].find(tr => tr.innerText.includes('CE 40')).querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
             assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links
+            note = pg.inner_text("#idn-env"); assert "20 · 40" in note and "lowest to highest" in note, note       # the band of the energies of the group (LIB-CE-ENVELOPE)
             assert pg.evaluate("document.querySelector('#idn-mir').dataset.prec") == "300.1"
         step("one row per compound (first InChIKey block, or the name without adduct and case, from any library) with ×N, its spectra by energy, PubChem/CompTox links, precursor mark", grouped)
         def provenance():
@@ -113,6 +114,19 @@ try:
             pg.wait_for_function("[...document.querySelectorAll('#idn-res tbody tr')].some(t => t.innerText.includes('Entry R') && t.innerText.includes('ΔRT unavailable'))", timeout=20000)
             assert "ΔRT +" not in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody"); assert pg.locator("#idn-res tbody tr").count() >= 1
         step("retention hint: ΔRT only when the library states the chromatography given for the file; another one says «unavailable» and removes nothing", retention)
+        def mute():
+            cos = lambda: float(pg.locator("#idn-res tbody tr td.num").all_inner_texts()[1])
+            before = cos(); assert before > 0.99, before
+            pg.select_option("#idn-mute select", index=0); pg.click("#idn-mute button:not(.lnk)")
+            pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 1", timeout=20000)
+            pg.wait_for_function("parseFloat(document.querySelectorAll('#idn-res tbody tr td.num')[1].innerText) < 0.99", timeout=20000)
+            assert cos() < before, "a muted shared peak lowers the score"
+            pg.click("#idn-mute button.lnk"); pg.wait_for_function("parseFloat(document.querySelectorAll('#idn-res tbody tr td.num')[1].innerText) > 0.99", timeout=20000)
+            assert pg.locator("#idn-mute button.lnk").count() == 0
+            xy = pg.evaluate("(() => { const c = document.querySelector('#idn-mir'), g = c._mg, r = c.getBoundingClientRect(), m = g.q.mz[0]; return [r.left + g.X(m) * r.width / c.width, r.top + (g.mid - 20) * r.height / c.height]; })()")
+            pg.mouse.click(xy[0], xy[1]); pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 1", timeout=20000)
+            pg.click("#idn-mute button.lnk"); pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 0", timeout=20000)
+        step("muting a peak (list or click on the mirror) searches again without it and lowers the score; its chip restores it", mute)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")

@@ -6,5 +6,9 @@
   "recent.open": "Accessible name of an entry button: opens that file again. {name} = the entry name.",
   "recent.remove": "Accessible name of the small button that takes an entry out of the list. {name} = the entry name.",
   "recent.clear": "Link that empties the whole list of recent files.",
-  "recent.failed": "Short message when an entry of the list could not be opened. {name} = the entry name."
+  "recent.failed": "Short message when an entry of the list could not be opened. {name} = the entry name.",
+  "session.reopen": "Button on the start page of the desktop app: reopens the files of the last run. {n} = number of files (2 or more).",
+  "session.reopen.one": "The same button when the last session had a single file.",
+  "session.missing": "Notice after reopening the last session when some files were moved or deleted. {names} = their file names, comma separated.",
+  "session.failed": "Notice when reopening the last session failed."
 }

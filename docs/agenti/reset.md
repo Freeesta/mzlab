@@ -14,3 +14,8 @@ Entry points: "Full reset" (`QQRESET.run("all")`), "Files" (`QQRESET.run("files"
 - Variants (50 files): a = idle engine, filler files only; a2 = two example files open; b = the same tab indexes a large synthetic mzML (~33 MB, `tests_e2e/mzml_grande.py`); c = a second tab open and idle; d = a second tab indexing; e = user lists read once (`LISTE.ready()`).
 - "Total" = click to `qqReady` of the new page. A new page in a second-tab variant (c, d) is not `crossOriginIsolated`, so its total has no isolation reload.
 - WebKit and Firefox are not available in the container (Chromium only).
+
+## Last session (desktop app)
+At a cold start the page sends `lr_clear` with `keep: true`. Before the store is cleared the engine writes the files of the run that ends to `last-session.json` of the data folder
+(`session_last.rs`: registration order, a native sample by all its member files, the app's own files left out; an empty run leaves the earlier session). The start page shows
+«Reopen last session (N files)» above the Recent list (`shim/session-last.js`, commands `session_last` and `session_reopen`). The app still starts empty. Not kept: which files were shown, the active view, results.

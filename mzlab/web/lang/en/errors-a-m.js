@@ -228,6 +228,7 @@ I18N.add("en", {
   "err.mcp.path.outside": "The path “{path}” is not inside the folder this MCP server was started with (--root), or it is not a path the server accepts: use a path below that folder, without “..”.",
   "err.mcp.review.stale": "The plan or one of its inputs changed after the review {review_id}: nothing was run. Review the plan again with plan_review.",
   "err.mcp.review.unknown": "No review has the id {review_id}: run plan_review and use the review_id it returns.",
+  "err.mcp.names.kind": "{path} is not a list of names: a data file (mzML or other XML, or a binary file) is not read as a names list.",
   "err.mcp.read.kind": "{path} is not a result file this server returns: only csv, tsv, json, jsonl, txt, md and mztab files are read; raw and vendor files never are.",
   "err.cli.input.twice": "The input {input} was given more than once.",
   "err.cli.command.unknown": "No command is named “{path}”: mzlab-cli commands lists them.",

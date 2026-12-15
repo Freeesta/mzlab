@@ -4,6 +4,8 @@
 // themselves), the candidates with entropy and cosine (sorted by entropy, Li 2021) and the mirror of the chosen one. After a search the list folds into one line.
 // The search itself is the engine's (LIB.call("match", {ids}): one libmatch/1 document, compounds with their spectra); JS only chooses the libraries and draws. Loaded by banco.js on first use.
 import { menu as catalogMenu } from "./ident-catalogo.js";
+import { paintEnvelope, envelopeNote } from "./ident-envelope.js";
+import { livePeaks, clearMuted, wireMute } from "./ident-mute.js";
 import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
@@ -21,7 +23,7 @@ const css = `.idn{display:flex;flex-direction:column;gap:6px;font-size:calc(12px
 .idn input[role=switch]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.idn .chip{display:inline-block;padding:0 6px;border-radius:9px;background:var(--soft);color:var(--muted);white-space:nowrap}
 .idn .sec{color:var(--muted);font-weight:600}.idn .fold{display:flex;justify-content:space-between;gap:6px;width:100%;text-align:left;background:var(--soft);border:0;padding:4px 8px}.idn .fold span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .idn-pop{position:absolute;top:100%;left:0;z-index:5;display:flex;flex-direction:column;min-width:160px;margin-top:2px;padding:4px;background:var(--panel);border-radius:6px;box-shadow:0 4px 14px rgba(20,30,50,.18)}#idn-menu{display:flex;flex-direction:column}.idn-pop>button,.idn-pop #cat-b{display:flex;gap:6px;align-items:center;border:0;background:none;text-align:left;padding:4px 8px}.idn-pop>button:hover,.idn-pop>button:focus-visible,.idn-pop #cat-b:hover,.idn-pop #cat-b:focus-visible{background:var(--sel)}
-.idn #idn-res tbody tr{cursor:pointer}.idn #idn-res tbody tr.sel>*{background:var(--sel)}.idn thead th{white-space:nowrap}.idn #idn-res tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.idn #idn-mir{width:100%;height:210px;display:block}
+.idn #idn-res tbody tr{cursor:pointer}.idn #idn-res tbody tr.sel>*{background:var(--sel)}.idn thead th{white-space:nowrap}.idn #idn-res tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.idn #idn-mir{width:100%;height:210px;display:block;cursor:crosshair}.idn .idn-mute{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .idn .ign{max-height:200px;overflow:auto;background:var(--soft);border-radius:6px;padding:2px 8px}.idn .ign ul{margin:2px 0;padding-left:18px}.idn .lnk{background:none;border:0;border-bottom:1px dotted currentColor;border-radius:0;padding:0;cursor:pointer}.idn [aria-busy=true]{opacity:.6}
 .idn .chip.warn{color:var(--warn);font-weight:600}.idn .chip.iso{margin-left:4px}@media (prefers-reduced-motion:reduce){.idn input[role=switch]::before{transition:none}}@media (pointer:coarse){.idn button{min-height:40px;min-width:40px}.idn input[role=switch]{width:40px;height:24px}.idn input[role=switch]::before{width:20px;height:20px}.idn input[role=switch]:checked::before{left:18px}}`;
 
@@ -56,7 +58,7 @@ function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} 
     for (const s of c.spectra) {
       const d = -s.delta_mz, pairs = /** @type {number[][]} */ (s.pairs.map((/** @type {any} */ p) => [at(qm, p.query_mz), at(s.library_mz, p.library_mz), p.kind === "shifted" ? 1 : 0]).filter((/** @type {number[]} */ p) => p[0] >= 0 && p[1] >= 0));
       g.push(none.results.push({ name: c.name, ik: s.inchikey || c.inchikey14, formula: c.formula, smiles: c.smiles, type: s.adduct, lib: doc.libraries[s.library]?.name || "", inst: s.instrument, ce: s.ce, accession: s.accession,
-        ent: s.entropy, cos: s.cosine, shared: s.matched, dprec: unit === "ppm" ? d / q.prec * 1e6 : d, prec: s.library_prec, pairs, mz: s.library_mz, it: s.library_it, drt: s.drt, hint: doc.libraries[s.library]?.rt_hint }) - 1);
+        ent: s.entropy, cos: s.cosine, shared: s.matched, dprec: unit === "ppm" ? d / q.prec * 1e6 : d, prec: s.library_prec, pairs, mz: s.library_mz, it: s.library_it, env: c.envelope, drt: s.drt, hint: doc.libraries[s.library]?.rt_hint }) - 1);
     }
     none.groups.push(g);
   }
@@ -69,7 +71,7 @@ const provOf = (/** @type {any} */ l) => { const r = S.res && S.res.libraries &&
 /** What the last search says of the retention times of a library: comparable with this file or why not (empty before a search). */
 const RT_WHY = /** @type {Record<string, string>} */ ({ comparable: "bn.idn.rt.comparable", different: "bn.idn.rt.different", library_unstated: "bn.idn.rt.libUnstated", query_unstated: "bn.idn.rt.queryUnstated" });
 /** The chromatography of the file, typed by the user: the retention hint needs it to match the one a library states. */
-const chromRow = () => h`<div class="idn-row sm"><label for="idn-chrom" class="muted" title="${I18N.t("bn.idn.chromTip")}">${I18N.t("bn.idn.chrom")}</label><input type="text" id="idn-chrom" maxlength="80" value="${S.chrom}" placeholder="${I18N.t("bn.idn.chromPh")}" title="${I18N.t("bn.idn.chromTip")}" autocomplete="off"></div>`;
+const chromRow = () => h`<div class="idn-row sm"><label for="idn-chrom" class="muted" title="${I18N.t("bn.idn.chromTip")}">${I18N.t("bn.idn.chrom")}</label><input type="text" id="idn-chrom" maxlength="200" value="${S.chrom}" placeholder="${I18N.t("bn.idn.chromPh")}" title="${I18N.t("bn.idn.chromTip")}" autocomplete="off"></div>`;
 const rtTip = (/** @type {any} */ l) => { const r = S.res && S.res.libraries && S.res.libraries.find((/** @type {any} */ x) => x.name === l.name); return r && r.rt_hint && S.chrom ? ` · ${I18N.t(RT_WHY[r.rt_hint] || RT_WHY.query_unstated)}` : ""; };
 // the retention hint: the signed difference when the library states the chromatography given above; «unavailable» only once one was given
 const rtOf = (/** @type {any} */ r) => (r.drt != null ? I18N.t("bn.idn.drt", { d: (r.drt >= 0 ? "+" : "") + r.drt.toFixed(2) }) : S.chrom ? I18N.t("bn.idn.drtNA") : "");
@@ -94,7 +96,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
     return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}</th><td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
-  return h`<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th><th scope="col" class="num" title="${I18N.t("bn.idn.entTip")}">${I18N.t("lib.col.entropy")}&nbsp;▾</th><th scope="col" class="num" title="${I18N.t("bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>`;
+  return h`<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th><th scope="col" class="num" title="${I18N.t("bn.idn.entTip")}">${I18N.t("lib.col.entropy")}&nbsp;▾</th><th scope="col" class="num" title="${I18N.t("bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas><div class="sm muted" id="idn-env"></div><div class="sm idn-mute" id="idn-mute"></div>`;
 }
 
 /** The library switches; after a search they fold into one line that names the libraries on. */
@@ -111,6 +113,7 @@ function drawMirror(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @typ
   const cv = /** @type {HTMLCanvasElement | null} */ (b.querySelector("#idn-mir")), r = S.res && S.res.results[S.pick];
   if (!cv || !r || !q || !S.res.query || !S.res.query.mz.length) return;
   LIBS.mirror(cv, { ...S.res.query, prec: q.prec, frag: prof.hr ? 0.01 : 0.5, hr: prof.hr }, r);
+  paintEnvelope(cv, r.env); const note = b.querySelector("#idn-env"); if (note) note.textContent = envelopeNote(r.env);
   const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"); if (!m || !g || !(q.prec > 0)) return;
   const x = m.X(q.prec), y = m.mid; g.fillStyle = getComputedStyle(cv).getPropertyValue("--accent"); g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.closePath(); g.fill();
   cv.dataset.prec = String(q.prec);
@@ -124,9 +127,13 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
   if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; }
 }
 
+/** The chromatography typed belongs to the file it was typed for: another file starts empty, another scan of the same file keeps it. */
+const CF = { id: /** @type {string | number} */ ("") };
+function fileChrom(/** @type {any} */ q) { const id = q && q.f ? idOf(q.f) : ""; if (q && CF.id !== id) { if (CF.id) S.chrom = ""; CF.id = id; } }
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
-  const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null;
+  const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null; fileChrom(q);
   const prof = q ? LIBS.profOf(q.f) : { hr: false, v: 0.5, unit: "Da" };
   let libs = [];
   try { libs = (await LIBS.call("list")).libs || []; } catch (e) { libs = []; }
@@ -156,7 +163,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")));
     b.querySelectorAll("#idn-res tbody tr").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
-    drawMirror(b, q, prof, LIBS);
+    drawMirror(b, q, prof, LIBS); wireMute(b, q, () => run(false));
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
   /** «Loaded: n · ignored: m»; the count of ignored files opens the list when there is something to list. */
@@ -193,7 +200,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
     const cu = S.chrom; S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
-    try { S.res = adapt(await LIBS.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
+    try { S.res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
       const res = S.res; if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
     S.busy = false; S.key = key; if (S.chrom !== cu && !stale()) return run(false);
@@ -201,7 +208,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   }
   // the purity of the precursor comes from the engine once per spectrum; the chip fills its slot when the answer arrives
   const ck = q ? `${q.f ? idOf(q.f) : ""}|${q.f && q.f.k}|${q.prec}|${q.rt}` : "";
-  if (CHK.key !== ck) { CHK.key = ck; CHK.pur = ""; CHK.iso = null; CHK.items = []; CHK.gen++; }
+  if (CHK.key !== ck) { CHK.key = ck; clearMuted(); CHK.pur = ""; CHK.iso = null; CHK.items = []; CHK.gen++; }
   if (q && !CHK.pur) askChecks(q, prof.hr).then(c => { if (CHK.key !== ck) return; CHK.pur = purityHtml(c); const sl = b.querySelector("#idn-pur-slot"); if (sl && !stale()) sl.innerHTML = CHK.pur; });
   draw();
   // the table follows the cell: a new spectrum is searched again by itself once the user has asked for a search (the old table stays until the new one arrives)

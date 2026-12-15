@@ -60,7 +60,7 @@
   "calc.delta.none": "Below the field of the difference between two peaks; {tol} = tolerance in ppm.",
   "calc.neutral": "Line above the adducts table; {formula} with subscripts (HTML), {mass} exact mass with 4 decimals, {nominal} nominal mass.",
   "dda.mixed": "Continuation of dda.none; {n} = number of MS2 spectra that also isolate this ion.",
-  "dda.near.line": "Line in the triangle box; {min} = window in minutes, {prec} = precursor m/z.",
+  "dda.near.line": "Box on a triangle; {n} = number of MS2 spectra, {min} = window in minutes.",
   "dda.kid.title": "Title of the box on a triangle; {i} = sequence number, {n} = total.",
   "dda.avg": "Menu entry; {n} = how many nearby MS2 spectra.",
   "dda.list.zoom": "Line above the precursors table.",
