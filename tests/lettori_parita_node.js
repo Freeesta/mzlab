@@ -3,6 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const w = require(path.join(process.argv[2], "mzlab_lettori_wasm.js"));
+// optional 3rd argument: the package of the module `zstd`, the decoder that `aperti` calls through globalThis.mzlabZstd
+if (process.argv[4]) { const z = require(path.join(process.argv[4], "mzlab_lettori_wasm.js")); globalThis.mzlabZstd = (b, cap) => z.zstd_decode(b, cap); }
 const plan = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
 const fds = plan.members.map(m => fs.openSync(m.path, "r"));
 const sizes = Float64Array.from(plan.members.map(m => fs.fstatSync(fds[plan.members.indexOf(m)]).size));
