@@ -177,3 +177,40 @@ fn the_noise_group_adds_three_cells_and_never_changes_an_area() {
     ));
     assert_eq!(&r3[r3.len() - 3..], ["", "", ""], "no region: empty cells");
 }
+
+#[test]
+fn a_file_only_noise_region_is_not_measured_on_the_samples_that_follow_the_window() {
+    let one = crate::manint::tests::trace(Some(237.1), None, "A", &[(3.0, 8e4)]);
+    let f = |n: &str| format!("{{\"name\":\"{n}\",\"transitions\":[{one}]}}");
+    let files = format!("[{},{}]", f("s1.mzML"), f("s2.mzML"));
+    let doc = |scope: &str| {
+        format!("{{\"windows\":[{{\"file\":0,\"tr\":0,\"a\":2.5,\"b\":3.5,\"baseline\":\"edges\",\"follow\":true,\"noise\":[0.5,1.5]{scope}}}],\"columns\":[\"sn\",\"noise\"]}}")
+    };
+    let rows = |d: &str| -> Vec<Vec<String>> {
+        let t = table_text(&files, d, false).unwrap();
+        t.lines()
+            .skip(1)
+            .map(|l| l.split(',').map(str::to_string).collect())
+            .collect()
+    };
+    let head: Vec<String> = table_text(&files, &doc(""), false)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap()
+        .split(',')
+        .map(str::to_string)
+        .collect();
+    let i = head.iter().position(|c| c == "noise_scans").unwrap();
+    let shared = rows(&doc(""));
+    assert!(
+        shared.iter().all(|r| !r[i].is_empty()),
+        "legacy: every sample measures the region"
+    );
+    let own = rows(&doc(",\"noise_scope\":\"file\""));
+    assert_eq!(own.len(), 2);
+    assert!(
+        !own[0][i].is_empty() && own[1][i].is_empty(),
+        "only the window's own sample: {own:?}"
+    );
+}

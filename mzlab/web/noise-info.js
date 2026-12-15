@@ -8,7 +8,7 @@ const nzT = (k, p) => I18N.t(k, p);
 const nzFmt = (v) => (Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 0.01) ? v.toExponential(2) : String(+v.toPrecision(3)));
 /** The facts of the engine by record id (filled when the table of the card is computed). */
 const NZFACTS = new Map();
-const nzUnit = (p) => (p.kind === "pda" ? "mAU" : "counts");
+const nzUnit = (p) => (p.kind === "pda" ? "mAU" : p.type !== "chrom" ? "cps" : "");   // the axis unit of the trace; none named for an analog trace
 const nzScope = (p, it) => (it.nz ? it.nz.scope : p.noise && p.noise[it.ion] ? "trace" : "file");
 const nzZone = (p, it) => (it.nz && it.nz.z) || (p.noise && p.noise[it.ion]) || it.noise || null;
 /** The words the engine's `noise_flag` uses, as texts. */
@@ -19,7 +19,7 @@ function nzLine(p, it) {
   const z = nzZone(p, it); if (!z) return "";
   const lo = Math.min(z[0], z[1]), hi = Math.max(z[0], z[1]), f = NZFACTS.get(it.id), sc = nzScope(p, it) === "trace" ? nzT("noise.scope.trace") : nzT("noise.scope.file");
   if (!f) return nzT("noise.pending", { a: nzFmt(lo), b: nzFmt(hi), scope: sc });
-  const val = f.sd == null ? nzT("noise.undef") : nzT("noise.sd", { v: nzFmt(f.sd), u: nzUnit(p) });
+  const val = f.sd == null ? nzT("noise.undef") : nzT("noise.sd", { v: nzFmt(f.sd), u: nzUnit(p) }).trim();
   return [nzT("noise.line", { a: nzFmt(lo), b: nzFmt(hi), n: f.n, scope: sc }), val, ...f.flags.map(nzFlagText)].join(" · ");
 }
 
@@ -49,5 +49,5 @@ window.NOISEINFO = { line: nzLine, paint: nzPaint, pick: nzPick, toTrace: nzToTr
 
 // the entry of the context menu of a chromatogram: shown on a window that has a region of its own
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.noise", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],
-  rows: (c) => { const it = c.p.ints && c.p.ints.find(i => c.x >= Math.min(i.a, i.b) && c.x <= Math.max(i.a, i.b));
+  rows: (c) => { const at = c.p.ints ? c.p.ints.filter(i => c.x >= Math.min(i.a, i.b) && c.x <= Math.max(i.a, i.b)) : [], it = at.find(i => i.id === c.p.isel && i.nz) || at.find(i => i.nz);   // the selected window first, else the first with its own region
     return it && it.nz ? [{ name: nzT("int.menu.noiseTrace"), icon: null, run: () => nzToTrace(c.p, it) }] : []; } });

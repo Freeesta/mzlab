@@ -198,7 +198,11 @@ pub(super) fn engine_of(w: &Value) -> (Option<f64>, bool) {
 }
 
 /// What the figure columns need of a window: its baseline as `[t0, y0, t1, y1]` (`None`: `edges`) and the noise stretch it names.
-pub(super) fn inputs(base: Baseline, w: &Value) -> (Option<[f64; 4]>, Option<[f64; 2]>) {
+pub(super) fn inputs(
+    base: Baseline,
+    w: &Value,
+    file: usize,
+) -> (Option<[f64; 4]>, Option<[f64; 2]>) {
     let bl = match base {
         Baseline::Zero => Some([0.0, 0.0, 1.0, 0.0]),
         Baseline::Line { t0, y0, t1, y1 } => Some([t0, y0, t1, y1]),
@@ -208,6 +212,10 @@ pub(super) fn inputs(base: Baseline, w: &Value) -> (Option<[f64; 4]>, Option<[f6
         [a, b] if a.is_finite() && b.is_finite() => Some([a, b]),
         _ => None,
     };
+    // `"noise_scope": "file"`: the region belongs to the window's own sample, a sample that follows the window never measures it
+    let own = w.get("file").and_then(Value::f64).map(|f| f as usize);
+    let zone = zone
+        .filter(|_| w.get("noise_scope").and_then(Value::str) != Some("file") || own == Some(file));
     (bl, zone)
 }
 
