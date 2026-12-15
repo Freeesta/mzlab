@@ -12,7 +12,9 @@ use crate::isoscore::SI;
 use crate::isoscore::{combined, fragment_constraint, isotope_score, Frag, IsoOpts, IsoScore};
 use crate::json::{round, Out};
 
+#[cfg(feature = "ms2annot")]
 pub mod annot;
+#[cfg(feature = "ms2annot")]
 pub mod annot_route;
 mod grid;
 
