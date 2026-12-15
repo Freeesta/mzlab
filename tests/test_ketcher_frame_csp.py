@@ -36,6 +36,7 @@ def test_frame_policy_blocks_inline_script_and_outside_hosts():
     csp = {}
     for d in meta_csp().split(";"):
         name, *tokens = d.split()
+        assert name not in csp, f"{name} is given twice"
         csp[name] = set(tokens)
     assert set(csp) == set(ALLOWED), "a directive was added or dropped"
     for name, tokens in csp.items():
