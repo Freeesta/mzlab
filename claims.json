@@ -219,6 +219,21 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
+  "OLE-CUT-SHIMADZU-INDEX": {
+    "branch": "claude/ole-cut-shimadzu-index",
+    "created": 1797331364,
+    "expires": 1797360164,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/tests/common/shimadzu.rs",
+      "crates/mzlab-lettori/tests/cuts_warned.rs"
+    ],
+    "seen": 1797331364
+  },
   "REVIEW-4732-CLI": {
     "branch": "claude/review-findings-cli-docs",
     "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
