@@ -100,6 +100,16 @@ impl crate::State {
     pub fn busy_jobs(&self) -> Jobs {
         jobs(self.queue.pending())
     }
+
+    /// Fractions (0..=1) of the running jobs that know how far they are: the alignment of mzFinder; the others are indeterminate.
+    pub fn known_fractions(&self) -> Vec<f64> {
+        let (done, total) = *self.feat_at.lock().unwrap_or_else(|e| e.into_inner());
+        if FEATURES.load(Ordering::SeqCst) > 0 && total > 0 {
+            vec![done as f64 / total as f64]
+        } else {
+            Vec::new()
+        }
+    }
 }
 
 #[cfg(test)]

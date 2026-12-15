@@ -29,7 +29,7 @@ I18N.add("en", {
   "cmd.form.lab": "Formulas",
   "cmd.form.name": "Formulas",
   "cmd.idn.lab": "MS² search",
-  "cmd.idn.name": "Identification with the libraries",
+  "cmd.idn.name": "MS² search with the libraries",
   "cmd.hdr.lab": "Header",
   "cmd.hdr.name": "Header of the scan",
   "cmd.lst.lab": "List",

@@ -4,6 +4,8 @@
 // with formula, exact mass, the m/z of the chosen ion and the mol1: identifier. This file builds the request and saves the returned text.
 import { molfileOf } from "./disegno-molfile.js";
 import { loadWasm, message } from "./disegno-verifica.js";
+import { multiMolfile } from "./disegno-parziali.js";
+import { variablesOf } from "./disegno-variabile.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
 
@@ -24,7 +26,8 @@ async function ask(/** @type {string} */ request) {
  * @param {any} K Ketcher @param {"mol" | "sdf"} format @param {string} ion "none" or an adduct of the engine table (the options of #ex-ion) @param {string} name the title line of the records
  */
 export async function exportText(K, format, ion, name) {
-  const st = K.editor.struct(), mf = molfileOf(st, [...st.atoms.keys()], undefined, () => true);
+  const st = K.editor.struct(), all = [...st.atoms.keys()], ms = variablesOf(K);
+  const mf = ms.length ? multiMolfile(K, all, ms) : molfileOf(st, all, undefined, () => true);   // a variable bond travels as V3000 ENDPTS
   try { return await ask(JSON.stringify({ molfile: mf, format, ion, name })); }
   catch (e) { throw new Error(message(e)); }
 }

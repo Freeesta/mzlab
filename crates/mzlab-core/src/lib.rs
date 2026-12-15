@@ -34,6 +34,9 @@ pub mod nominal;
 pub mod periodic;
 pub mod entropy;
 pub mod score_terms;
+pub mod figure_scene;
+pub mod figure_svg;
+pub mod figure_tiff;
 pub mod fileroutes;
 pub mod hrroutes;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]

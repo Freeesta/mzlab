@@ -15,7 +15,7 @@ KEY = {"lists": "empty.lists", "losses": "empty.losses", "adducts": "empty.adduc
 
 def show(pg, which):
     if which == "lists":
-        pg.click('#stbar [data-cmd="lists"]'); frames(pg, 6)
+        click_lists(pg); frames(pg, 6)
         pg.fill("#lst-q", "zzzzqqqq"); frames(pg, 20)
     else:
         pg.click('#stbar [data-cmd="addloss"]'); frames(pg, 6)
@@ -46,7 +46,7 @@ if __name__ == "__main__":
                     pg.add_script_tag(path=ax)
                     n = pg.evaluate("s => axe.run(document.querySelector(s)).then(r => r.violations.map(v => v.id))", S)
                     check(f"{which}: axe", not n, n)
-                pg.click('#stbar [data-cmd="%s"]' % ("lists" if which == "lists" else "addloss")); frames(pg, 6)
+                click_lists(pg) if which == "lists" else pg.click('#stbar [data-cmd="addloss"]'); frames(pg, 6)
             # motion allowed: the home leaf falls lazily after qqReady, settles to 0% CPU, reacts to cursor wind gusts, and stays inside the 280px panel
             ctx = pg.context.browser.new_context(viewport={"width": 1100, "height": 800}, reduced_motion="no-preference")
             pm = ctx.new_page()

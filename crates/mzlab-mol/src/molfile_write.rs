@@ -6,6 +6,7 @@
 use crate::model::{Mol, Parity, Status, Stereo};
 use crate::molfile::{Draft, DraftAtom, DraftBond, Wedge};
 use crate::molfile_stereo::{adjacency, parity};
+use crate::molfile_write_var::endpts_line;
 use crate::valence::shortfall;
 
 /// Elements whose hydrogens the reader computes (the others get none, whatever the file says).
@@ -43,7 +44,11 @@ impl Mol {
             "2D"
         };
         let mut s = format!("{title}\n  mzLab             {dim}\n\n");
-        if self.atoms.len() > V2000_MAX || bonds.len() > V2000_MAX || !self.groups.is_empty() {
+        if self.atoms.len() > V2000_MAX
+            || bonds.len() > V2000_MAX
+            || !self.groups.is_empty()
+            || !self.variable.is_empty()
+        {
             self.v3000(&mut s, &xyz, &bonds, &valence);
         } else {
             self.v2000(&mut s, &xyz, &bonds, &valence);
@@ -111,6 +116,11 @@ impl Mol {
                 mark: Wedge::None,
             });
         }
+        // the bond a variable attachment is written on carries no stereo mark
+        let varb: Vec<bool> = out
+            .iter()
+            .map(|b| self.variable_of_bond(b.a, b.b).is_some())
+            .collect();
         let draft = self.draft(xyz, &out);
         let adj = adjacency(&draft);
         let mut centres = Vec::new();
@@ -128,7 +138,8 @@ impl Mol {
                     ..
                 } => {
                     let c = *c as usize;
-                    if let Some((n, bi, w)) = wedge_for(&draft, &adj, &out, &centres, c, *p) {
+                    if let Some((n, bi, w)) = wedge_for(&draft, &adj, &out, &centres, &varb, c, *p)
+                    {
                         out[bi] = OutBond {
                             a: c,
                             b: n,
@@ -143,10 +154,9 @@ impl Mol {
                     ..
                 } => {
                     let c = *c as usize;
-                    if let Some(&(n, bi)) = adj[c]
-                        .iter()
-                        .find(|&&(_, bi)| out[bi].o == 1 && out[bi].mark == Wedge::None)
-                    {
+                    if let Some(&(n, bi)) = adj[c].iter().find(|&&(_, bi)| {
+                        out[bi].o == 1 && out[bi].mark == Wedge::None && !varb[bi]
+                    }) {
                         out[bi] = OutBond {
                             a: c,
                             b: n,
@@ -181,6 +191,7 @@ impl Mol {
             bonds: Vec::new(),
             collections: Vec::new(),
             stated_h: Vec::new(),
+            variable: Vec::new(),
         };
         for (i, a) in self.atoms.iter().enumerate() {
             d.atoms.push(DraftAtom {
@@ -277,7 +288,17 @@ impl Mol {
         s.push_str("  0  0  0     0  0            999 V3000\n");
         let mut v = |line: String| v30(s, &line);
         v("BEGIN CTAB".into());
-        v(format!("COUNTS {} {} 0 0 0", self.atoms.len(), bonds.len()));
+        // stars are numbered in the order of the bonds that carry them, so a second write gives the same bytes
+        let order: Vec<usize> = bonds
+            .iter()
+            .filter_map(|b| self.variable_of_bond(b.a, b.b).map(|(k, _)| k))
+            .collect();
+        let stars = self.star_positions(xyz, &order);
+        v(format!(
+            "COUNTS {} {} 0 0 0",
+            self.atoms.len() + stars.len(),
+            bonds.len()
+        ));
         v("BEGIN ATOM".into());
         for (i, a) in self.atoms.iter().enumerate() {
             let (p, val) = (xyz[i], &valence[i]);
@@ -297,9 +318,14 @@ impl Mol {
             }
             v(l);
         }
+        for (k, p) in stars.iter().enumerate() {
+            let (x, y, z) = (fixed(p[0], 6), fixed(p[1], 6), fixed(p[2], 6));
+            v(format!("{} * {x} {y} {z} 0", self.atoms.len() + k + 1));
+        }
         v("END ATOM".into());
         if !bonds.is_empty() {
             v("BEGIN BOND".into());
+            let mut nth = 0;
             for (i, b) in bonds.iter().enumerate() {
                 let cfg = match b.mark {
                     Wedge::Up => " CFG=1",
@@ -307,34 +333,53 @@ impl Mol {
                     Wedge::Either => " CFG=2",
                     Wedge::None => "",
                 };
+                if let Some((_, var)) = self.variable_of_bond(b.a, b.b) {
+                    nth += 1;
+                    v(format!(
+                        "{} {}",
+                        i + 1,
+                        endpts_line(b.o, self.atoms.len() + nth, var)
+                    ));
+                    continue;
+                }
                 v(format!("{} {} {} {}{cfg}", i + 1, b.o, b.a + 1, b.b + 1));
             }
             v("END BOND".into());
         }
-        if !self.groups.is_empty() {
-            v("BEGIN COLLECTION".into());
-            let (mut rac, mut rel) = (0, 0);
-            for g in &self.groups {
-                let name = match g.kind {
-                    crate::model::GroupKind::Abs => "STEABS".to_string(),
-                    crate::model::GroupKind::And => {
-                        rac += 1;
-                        format!("STERAC{rac}")
-                    }
-                    crate::model::GroupKind::Or => {
-                        rel += 1;
-                        format!("STEREL{rel}")
-                    }
-                };
-                let mut l = format!("MDLV30/{name} ATOMS=({}", g.atoms.len());
-                for a in &g.atoms {
-                    l += &format!(" {}", a + 1);
-                }
-                v(l + ")");
-            }
-            v("END COLLECTION".into());
+        for l in self.collection_lines() {
+            v(l);
         }
         v("END CTAB".into());
+    }
+
+    /// The `COLLECTION` block of the enhanced-stereo groups (nothing without groups).
+    fn collection_lines(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.groups.is_empty() {
+            return out;
+        }
+        out.push("BEGIN COLLECTION".to_string());
+        let (mut rac, mut rel) = (0, 0);
+        for g in &self.groups {
+            let name = match g.kind {
+                crate::model::GroupKind::Abs => "STEABS".to_string(),
+                crate::model::GroupKind::And => {
+                    rac += 1;
+                    format!("STERAC{rac}")
+                }
+                crate::model::GroupKind::Or => {
+                    rel += 1;
+                    format!("STEREL{rel}")
+                }
+            };
+            let mut l = format!("MDLV30/{name} ATOMS=({}", g.atoms.len());
+            for a in &g.atoms {
+                l += &format!(" {}", a + 1);
+            }
+            out.push(l + ")");
+        }
+        out.push("END COLLECTION".to_string());
+        out
     }
 }
 
@@ -345,12 +390,13 @@ fn wedge_for(
     adj: &[Vec<(usize, usize)>],
     out: &[OutBond],
     centres: &[usize],
+    keep: &[bool],
     c: usize,
     par: Parity,
 ) -> Option<(usize, usize, Wedge)> {
     let mut cands = Vec::new();
     for &(n, bi) in &adj[c] {
-        if out[bi].o == 1 && out[bi].mark == Wedge::None {
+        if out[bi].o == 1 && out[bi].mark == Wedge::None && !keep[bi] {
             cands.push((n, bi));
         }
     }

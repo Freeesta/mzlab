@@ -386,8 +386,12 @@ pub struct RawFileReader {
     pub warnings: Vec<Warning>,
     /// Positions in `scan_index` of the scans whose own entry points past the end of the file among sound ones (`robust::kept_prefix`): in the index, never read.
     pub damaged: Vec<u32>,
-    /// Number of scans.
+    /// Number of scans read into `scan_index` (after truncation).
     pub num_scans: u32,
+    /// Number of scans declared in the RunHeader before truncation.
+    pub declared_scans: u32,
+    /// Number of scan events declared before a partial or skipped ScanEvents table.
+    pub declared_events: u32,
     /// Data stream base address (for computing absolute scan offsets).
     pub data_addr: u64,
     /// True if scan data uses flat-peak format (TSQ/SRM) instead of PacketHeader.
@@ -515,10 +519,12 @@ impl RawFileReader {
             scan_index,
             damaged,
             num_scans,
+            declared_scans,
             data_addr,
             flat_peaks,
             scan_format,
             scan_events,
+            declared_events,
             end_pos: _,
         } = head;
         let version = header.version;
@@ -820,6 +826,8 @@ impl RawFileReader {
             warnings,
             damaged,
             num_scans,
+            declared_scans,
+            declared_events,
             data_addr,
             flat_peaks,
             scan_format,
@@ -1240,14 +1248,18 @@ impl RawFileReader {
                 }
             )
         });
-        by_class_in_cut_table(self.scan_events.len(), self.scan_index.len(), cut)
+        by_class_in_cut_table(
+            self.declared_events as usize,
+            self.declared_scans as usize,
+            cut,
+        )
     }
 
     /// The event of scan `idx`: its own entry when the file holds one event per scan, otherwise the entry of the shared event table that the scan's index row names (ion-trap runs list each distinct event once).
     pub fn scan_event(&self, idx: usize) -> Option<ScanEvent> {
         let slot = event_slot(
-            self.scan_events.len(),
-            self.scan_index.len(),
+            self.declared_events as usize,
+            self.declared_scans as usize,
             idx,
             self.scan_index.get(idx)?.scan_event,
         );
@@ -2259,6 +2271,21 @@ mod tests {
         assert!(by_class_in_cut_table(7, 99, true));
         assert!(!by_class_in_cut_table(7, 99, false));
         assert!(!by_class_in_cut_table(99, 99, true));
+    }
+
+    #[test]
+    fn truncated_one_event_per_scan_keeps_slot_idx_and_is_not_by_class() {
+        // Declared 12 scans with 12 scan events (1:1 layout), even when truncated to 5 index entries:
+        // using declared_scans (12) keeps 1:1 indexing (slot == idx) and rejects class-table lookup.
+        assert_eq!(event_slot(12, 12, 4, 2), 4);
+        assert!(!by_class_in_cut_table(12, 12, true));
+        // Contrasting negative case: truncated scan_index length (5) would misclassify this as by-class (slot = 2).
+        assert_eq!(event_slot(12, 5, 4, 2), 2);
+        // If both index and parsed event table shorten to 4/4 (declared 6/6) with row_event = 1, keeping declared_events/declared_scans selects slot 0 instead of 1.
+        assert_eq!(event_slot(6, 6, 0, 1), 0);
+        assert!(!by_class_in_cut_table(6, 6, true));
+        // True compact class table (3 classes across 12 declared scans): still maps by row event number.
+        assert_eq!(event_slot(3, 12, 4, 1), 1);
     }
     use std::io::Cursor;
 

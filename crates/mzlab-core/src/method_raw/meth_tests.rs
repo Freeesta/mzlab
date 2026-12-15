@@ -116,6 +116,10 @@ fn real_meth_files_open_with_their_lc_program() {
         let n = doc.matches("\"type\":\"").count();
         eprintln!("meth: {n} experiments");
         assert!(n > 0, "{p}: no experiment");
+        // counts only: the settings of the Global Settings block come with the experiments
+        let sets = doc.matches("\"label\":\"").count();
+        eprintln!("meth: {sets} labelled settings");
+        assert!(sets > 0, "{p}: no settings");
         for key in ["\"lc\"", "\"gradient\""] {
             assert!(doc.contains(key), "{p}: no {key}");
         }
@@ -146,4 +150,23 @@ fn the_container_of_a_raw_opened_as_a_meth_gives_the_raw_sections() {
     }
     let periods = |v: &crate::json::Value| v.get("ms").and_then(|m| m.get("periods")).cloned();
     assert_eq!(periods(&a), periods(&b));
+}
+
+const SUMMARY: &str = "Orbitrap Fusion Method Summary\r\n\r\nGlobal Settings\r\n\tMethod Duration (min) = 30\r\n\tUse Lock Masses = Off\r\n\r\nExperiment 1\r\n\tExperiment Name = MS\r\n\r\n\t\tScan MasterScan\r\n\t\t\tMSn Level = 1\r\n\t\t\tOrbitrap Resolution = 60K\r\n\t\t\tScan Range (m/z) = 150-800\r\n";
+
+/// A `.meth` with a Fusion/Exploris summary gives the same experiments and settings as the same text in a `.raw` (one core path for site, app and CLI).
+#[test]
+fn a_fusion_summary_gives_experiments_and_settings_like_in_a_raw() {
+    let doc = from_meth(meth(SUMMARY), "x.meth", None).unwrap();
+    let blocks = vec![SUMMARY.to_string()];
+    let (mut warn, items) = (Vec::new(), Vec::new());
+    let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
+    let ms = ms_of(None, exps, None, settings::section(&settings))
+        .unwrap()
+        .json();
+    assert!(doc.contains(&ms[1..ms.len() - 1]), "{doc}\n{ms}");
+    assert!(doc.contains("\"id\":\"method_duration\""), "{doc}");
+    assert!(doc.contains("\"label\":\"Method Duration (min)\""), "{doc}");
+    assert!(doc.contains("\"resolution\":60000"), "{doc}");
+    assert!(!doc.contains("meta.notDecoded"), "{doc}");
 }

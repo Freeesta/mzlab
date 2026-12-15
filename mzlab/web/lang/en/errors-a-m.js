@@ -28,7 +28,7 @@ I18N.add("en", {
   "err.manint.channel": "An integration window names no trace of the open files.",
   "err.manint.maxShift": "The farthest a followed window may move (max_shift) is a number of minutes, 0 or more.",
   "err.manint.ions": "Unknown scan type of the ion scale of the integrations table: {scan_type} (ems, epi, q1, sim, other).",
-  "err.manint.columns": "Unknown column group of the integrations table: {column} (sn, fig, quality).",
+  "err.manint.columns": "Unknown column group of the integrations table: {column} (sn, fig, quality, state, engine, noise, auto).",
   "err.manint.baseline": "Unknown baseline of an integration: {baseline} (zero, edges, or line with its two points).",
   "err.http": "error {status}",
   "err.hr.mix": "Low- and high-resolution files cannot be in the same session. Open the high-resolution files in another session, or remove them from this one.",

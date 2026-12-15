@@ -217,6 +217,8 @@ pub fn model_route(input: &str) -> Result<String> {
 pub fn route_app(op: &str, input: &str) -> Result<String> {
     if op == "model" {
         model_route(input)
+    } else if op == "role_suggest" {
+        super::role_suggest_route(input)
     } else if op == "pair" {
         super::pair_route(input)
     } else {
