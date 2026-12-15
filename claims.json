@@ -132,6 +132,18 @@
     ],
     "seen": 1797359209
   },
+  "UI-ADD-TESTS": {
+    "branch": "codex/ui-add-tests",
+    "created": 1797360548,
+    "expires": 1797389348,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_fisso.py",
+      "tests_e2e/e2e_mappa_correzione.py"
+    ],
+    "seen": 1797360548
+  },
   "UI-TABLE-TOUCH": {
     "branch": "codex/ui-table-touch",
     "created": 1797360510,
