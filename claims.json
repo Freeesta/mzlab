@@ -257,5 +257,18 @@
       "mzlab/web/lista-file.js",
       "tests_e2e/e2e_polarita.py"
     ]
+  },
+  "XIC-LENS-PRECURSOR-FLAG": {
+    "branch": "claude/xic-lens-flag",
+    "created": 1797334702,
+    "expires": 1797363502,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "mzlab/web/xic-lente.js",
+      "tests/test_xic_lente_flag.py"
+    ],
+    "seen": 1797334702
   }
 }
