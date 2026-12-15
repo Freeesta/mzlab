@@ -214,24 +214,6 @@
     ],
     "seen": 1797332842
   },
-  "SAMPLE-TIME-AUTO": {
-    "branch": "claude/sample-time-auto",
-    "checkout": "8590c01ff8f74b2482c44bcf0061a0a5",
-    "created": 1797334577,
-    "expires": 1797363377,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/conversione.js",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_columns_samples.py",
-      "tests_e2e/e2e_time_column_auto.py"
-    ],
-    "seen": 1797334577
-  },
   "SCIFORM-BUDGET": {
     "branch": "claude/sci-form-budget-4808",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
