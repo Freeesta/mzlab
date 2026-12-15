@@ -161,7 +161,9 @@ function figureDialog(snap) {
  * @param {number} step */
 export function openSpectrumFigure(p, saveBlob, step) {
   // The previous canvas survives a slow or failed scan change. Its caption must not follow the new request.
-  if (!Number.isInteger(p._tok) || p._a?.figureToken !== p._tok) throw new Error(I18N.t("panel.dl.nodata"));
+  const drawn = p._a?.figureSelection;
+  if (!Number.isInteger(p._tok) || p._a?.figureToken !== p._tok || !drawn ||
+      Object.keys(drawn).some(key => p[key] !== drawn[key])) throw new Error(I18N.t("panel.dl.nodata"));
   const traces = p._a.data, parts = [];
   if (Number.isInteger(p.level)) parts.push("MS" + p.level);
   if (p.r0 != null && p.r1 != null && Number.isFinite(p.r0) && Number.isFinite(p.r1)) {
@@ -174,7 +176,8 @@ export function openSpectrumFigure(p, saveBlob, step) {
       parts.push(I18N.t("spec.scanLine.one", { i: i + 1, of: Number.isInteger(d.n) ? "/" + d.n : "" }));
     } else if (Number.isInteger(d.scans)) parts.push(I18N.t("spec.scanLine.avg", { n: d.scans }));
     if (p.level > 1) {
-      const prec = traces[0].prec, win = p._win;
+      const value = traces[0].prec, win = p._win;
+      const prec = typeof value === "string" ? Number(value) : value;
       if (Number.isFinite(prec) && prec > 0) parts.push(I18N.t("dda.kid.prec", { prec }));
       if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
         parts.push(I18N.t("spec.scanLine.win", { lo: win.lo, hi: win.hi }));

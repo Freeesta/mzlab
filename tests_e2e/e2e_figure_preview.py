@@ -135,15 +135,28 @@ def check_scan_details(pg):
             return false;
         } catch (error) { return error.message === I18N.t('panel.dl.nodata'); }
     }"""), "New scan caption accepted on a stale spectrum"
+    # A linked cursor changes the selection before the next draw increments the token.
+    assert pg.evaluate("""async () => {
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const p = E.panels.find(q => q.type === 'spec' && q._a?.data?.[0]?.d?.mz?.length);
+        for (const key of ['r0', 'r1', 'si', 'level', 'prec']) {
+            try {
+                const dialog = openSpectrumFigure({...p, [key]: (p[key] ?? 0) + 1}, () => {}, 0.01);
+                dialog.close();
+                return false;
+            } catch (error) { if (error.message !== I18N.t('panel.dl.nodata')) throw error; }
+        }
+        return true;
+    }"""), "Selection changed before the scheduled redraw"
     # One MS2 scan has one isolation window. An overlay must not inherit the first trace's window.
-    for count in (1, 2):
-        pg.evaluate("""async count => {
+    for count, precursor in ((1, 391.2843), (1, "391.2843"), (2, 391.2843)):
+        pg.evaluate("""async ([count, precursor]) => {
             const {openSpectrumFigure} = await import('/static/figure-preview.js');
             const cv = document.createElement('canvas');
-            const trace = {f: {}, d: {scans: 1, i0: 0}, prec: 391.2843};
-            openSpectrumFigure({cv, level: 2, _tok: 1, _a: {figureToken: 1, data: Array(count).fill(trace)},
+            const trace = {f: {}, d: {scans: 1, i0: 0}, prec: precursor};
+            openSpectrumFigure({cv, level: 2, _tok: 1, _a: {figureToken: 1, figureSelection: {level: 2}, data: Array(count).fill(trace)},
                 _win: {lo: 390.8, hi: 391.8}, _nCont: 2}, () => {}, 0.01);
-        }""", count)
+        }""", [count, precursor])
         dialog = pg.locator("dialog.figure-preview")
         image = dialog.locator("img")
         image.wait_for()
@@ -171,6 +184,8 @@ def exercise(pg, touch):
         dialog.locator("img").wait_for()
         assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
         assert not advanced.evaluate("d => d.open")
+        if touch:
+            assert summary.evaluate("e => e.getBoundingClientRect().height >= 44")
         for field in ("file", "sample"):
             assert not advanced.locator(f"[name={field}]").is_checked()
         if action != "anonymous":
