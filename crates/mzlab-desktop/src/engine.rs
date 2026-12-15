@@ -52,7 +52,11 @@ pub(crate) struct CountWrite<W: Write> {
 }
 impl<W: Write> Write for CountWrite<W> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        if self.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed)) {
+        if self
+            .stop
+            .as_ref()
+            .is_some_and(|s| s.load(Ordering::Relaxed))
+        {
             return Err(std::io::Error::other("cancelled"));
         }
         let n = self.inner.write(buf)?;
@@ -91,6 +95,8 @@ pub struct State {
     pub(crate) feat: Mutex<crate::feat::FeatState>,
     /// `(done, total)` of the running `feat/align` (`feat_progress.rs`)
     pub(crate) feat_at: Mutex<(usize, usize)>,
+    /// whether an alignment owns `feat_at` now (a later detection must not show its last fraction)
+    pub(crate) feat_align: std::sync::atomic::AtomicBool,
     /// the background conversion of the maker's files to mzML (`conv_queue.rs`)
     pub(crate) queue: crate::conv_queue::Queue,
     /// the indexes built ahead for the files of the pointed folder, waiting for their file to be opened (`rpc_warm.rs`)
@@ -115,7 +121,11 @@ impl State {
 
     /// The root of the Flow folders: the one set by `set_flow_folder`, else `mzlab-flow` in the system temp dir.
     pub(crate) fn flow_root(&self) -> PathBuf {
-        let set = self.flow_dir.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let set = self
+            .flow_dir
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         set.unwrap_or_else(|| std::env::temp_dir().join("mzlab-flow"))
     }
 
@@ -135,7 +145,10 @@ impl State {
 
     /// The folder of the app for what survives a run: the list of the files, the notebook, the files made by the app.
     pub fn set_data_folder(&self, dir: PathBuf) {
-        self.store.lock().unwrap_or_else(|e| e.into_inner()).set_dir(dir);
+        self.store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_dir(dir);
     }
 
     pub fn indexer(&self) -> Result<Arc<crate::idxbuild::IdxBuilder>> {
@@ -242,7 +255,11 @@ impl State {
     pub fn open(&self, slot: u32, id: u32) -> Result<String> {
         let p = self.picked(id)?;
         let map = Mapped::open(&p.path).map_err(|e| io_error(&e))?;
-        let run = if is_raw(&p.name) { raw::read(Cursor::new(map.bytes())) } else { mzml::read(Cursor::new(map.bytes())) };
+        let run = if is_raw(&p.name) {
+            raw::read(Cursor::new(map.bytes()))
+        } else {
+            mzml::read(Cursor::new(map.bytes()))
+        };
         map.check()?; // a file that shrank while it was parsed: that error first, not the parser's
         let run = run?;
         let mut levels: BTreeMap<u8, (usize, usize)> = BTreeMap::new();
@@ -307,7 +324,11 @@ impl State {
     /// The state of the running app: `new`, after removing the temporary mzML files that a crashed or killed earlier run left in the temp folder
     /// (untouched for a day), because the exit cleanup of that run never ran.
     pub fn for_app() -> State {
-        crate::temp_mzml::sweep_stale(&std::env::temp_dir(), std::process::id(), std::time::Duration::from_secs(86_400));
+        crate::temp_mzml::sweep_stale(
+            &std::env::temp_dir(),
+            std::process::id(),
+            std::time::Duration::from_secs(86_400),
+        );
         State::new()
     }
 
