@@ -125,7 +125,8 @@
     };
     const tr = (/** @type {string} */ k, /** @type {string} */ fb) => { try { const v = window.I18N.t(k); return v && v !== k ? v : fb; } catch (_) { return fb; } };      // names come from lang/ keys; the English literal only if the catalog is not there yet
     const btn = (id, name, d) => `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
-    addEventListener("DOMContentLoaded", () => {
+    addEventListener("DOMContentLoaded", async () => {
+      for (let i = 0; i < 200 && window.I18N && window.I18N.rest; i++) await new Promise(r => setTimeout(r, 50));      // the names are in the rest of the catalog: no key is asked for too early
       const h = document.querySelector("header");
       if (!h) return;
       h.addEventListener("mousedown", e => { if (e.button === 0 && e.detail === 1 && bare(e)) W.startDragging().catch(() => {}); });
