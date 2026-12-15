@@ -1,0 +1,21 @@
+I18N.add("en", {
+  "figure.title": "Export figure",
+  "figure.preview": "PNG preview",
+  "figure.advanced": "Advanced",
+  "figure.scale": "Scale",
+  "figure.background": "Background",
+  "figure.solid": "Panel",
+  "figure.transparent": "Transparent",
+  "figure.details": "Spectrum details",
+  "figure.legend": "Legend",
+  "figure.annotation": "Annotation",
+  "figure.file": "File name",
+  "figure.sample": "Sample ID",
+  "figure.actual": "Actual size",
+  "figure.size": "{w} × {h} px",
+  "figure.cancel": "Cancel",
+  "figure.save": "Save PNG",
+  "figure.limit": "Figure too large. Reduce the scale or remove details.",
+  "figure.annotated": "Preview unavailable. The plot contains annotations that may identify the sample.",
+  "figure.error": "PNG unavailable. Change a setting to retry."
+});

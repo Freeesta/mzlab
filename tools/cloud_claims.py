@@ -1,8 +1,10 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch.
 `prune` drops claims whose branch merged after the claim was made (lists only; --apply deletes; expired claims keep their path hold); `release --branch B` frees a branch without its task ID."""
 import argparse
+from collections import Counter
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -116,7 +118,7 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     active = sum(c["expires"] > time.time() for c in claims.values())
     if owner != coordinator() and active >= int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS)):
         raise SystemExit("All task slots occupied. Check pending reviews.")
-    claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), created=int(time.time()), expires=int(time.time()) + hours * 3600)
+    claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), created=int(time.time()), seen=int(time.time()), lease=hours * 3600, expires=int(time.time()) + hours * 3600)
 
 
 def merged_tasks(claims):
@@ -139,6 +141,21 @@ def prune(claims, merged=()):
     for t in gone:
         del claims[t]
     return gone
+
+
+def describe(claims, now=None):
+    """One stable-key row per claim for list and status. `expires_in` and `seen_ago` are seconds; `expires_in` is negative once expired."""
+    now = time.time() if now is None else now
+    rows = []
+    for task, c in sorted(claims.items()):
+        state = "expired" if now >= c["expires"] else "active" if c.get("checkout") else "reserved"
+        seen_ago = int(now - c["seen"]) if c.get("seen") else None
+        # Stale: a live lease whose owner has not renewed it for half the lease (work probably ended without release).
+        stale = bool(state != "expired" and seen_ago is not None and c.get("lease") and seen_ago > c["lease"] / 2)
+        rows.append(dict(task=task, owner=c["owner"], branch=c["branch"], state=state, paths=c["paths"], store=c.get("_store"),
+                         age=int(now - c["created"]) if c.get("created") else None, seen_ago=seen_ago, stale=stale,
+                         expires_in=math.floor(c["expires"] - now)))
+    return rows
 
 
 def checkout_id():
@@ -168,11 +185,12 @@ def check(claims, branch, files, worker, *, required=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["list", "reserve", "start", "release", "renew", "prune"])
+    parser.add_argument("action", choices=["list", "status", "reserve", "start", "release", "renew", "prune"])
     parser.add_argument("task", nargs="?")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--branch")
     parser.add_argument("--owner")
+    parser.add_argument("--json", action="store_true", help="list, status: machine-readable output with stable keys")
     parser.add_argument("--apply", action="store_true", help="prune: really delete; without it prune only lists what it would remove")
     parser.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     a = parser.parse_args()
@@ -184,7 +202,7 @@ def main():
 def stale_push(e):
     """True when the push lost a race: a stale snapshot, or the server moved the ref while we pushed."""
     err = e.stderr or ""
-    return any(m in err for m in ("non-fast-forward", "fetch first", "cannot lock ref", "incorrect old value", "stale info"))
+    return any(m in err for m in ("non-fast-forward", "fetch first", "incorrect old value", "stale info"))
 
 
 def transact(apply, tries=4):
@@ -204,10 +222,18 @@ def transact(apply, tries=4):
 
 def act(a, parser, claims):
     """Run one action on the claims. Returns True when they changed and must be published."""
-    if a.action == "list":
-        for task, c in claims.items():
-            state = "expired" if time.time() >= c["expires"] else "active" if c.get("checkout") else "reserved"
-            print(task, c["owner"], c["branch"], state, *c["paths"])
+    if a.action in ("list", "status"):
+        rows = describe(claims)
+        if a.action == "status":
+            slots = int(os.environ.get("MZLAB_CLAIM_SLOTS", DEFAULT_SLOTS))
+            used = sum(r["state"] != "expired" for r in rows)
+            out = dict(slots=slots, used=used, free=max(slots - used, 0), expired=len(rows) - used, owners=dict(Counter(r["owner"] for r in rows)))
+            print(json.dumps(out, sort_keys=True) if a.json else " ".join(f"{k}={v}" for k, v in out.items()))
+        elif a.json:
+            print(json.dumps(rows, indent=2, sort_keys=True))
+        else:
+            for r in rows:
+                print(r["task"], r["owner"], r["branch"], r["state"], *r["paths"])
         return False
     if a.action == "prune":
         legacy = [t for t, c in claims.items() if not c.get("created")]
@@ -223,23 +249,35 @@ def act(a, parser, claims):
         for t in found:
             del claims[t]
         return True
-    if not a.task:
+    task, heartbeat = a.task, False
+    if a.action == "renew" and not task:
+        # Heartbeat: a worker renews the one claim of its own branch without knowing the task ID.
+        # The task is resolved again on every attempt, so a retry never renews a replacement claim.
+        branch = a.branch or git("branch", "--show-current")
+        found = [t for t, c in claims.items() if c["branch"] == branch]
+        if len(found) != 1:
+            parser.error("Expected exactly one claim for this branch; renew by task ID")
+        task, heartbeat = found[0], True
+    if not task:
         parser.error("task required")
     if a.action == "reserve":
         if not a.owner or not a.branch:
             parser.error("--owner and --branch required")
         git("check-ref-format", "--branch", a.branch)
-        reserve(claims, a.task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files(a.branch))
+        reserve(claims, task, a.branch, a.owner, a.paths, a.hours, pr_queue.open_files(a.branch))
     else:
-        if a.task not in claims:
+        if task not in claims:
             parser.error("Unknown task")
-        c = claims[a.task]
+        c = claims[task]
         if a.action == "release":
-            del claims[a.task]
+            del claims[task]
         elif a.action == "renew":
             if time.time() >= c["expires"]:
                 parser.error("Expired. Reconcile and release before assigning again.")
+            if heartbeat and c.get("checkout") and c["checkout"] != checkout_id():
+                parser.error("Foreign checkout: a heartbeat comes from the clone that started the task (the coordinator renews by task ID)")
             c["expires"] = max(c["expires"], int(time.time()) + a.hours * 3600)
+            c["seen"] = int(time.time())
         else:
             branch = git("branch", "--show-current")
             if branch != c["branch"] or a.owner != c["owner"]:
@@ -251,8 +289,6 @@ def act(a, parser, claims):
             if already:
                 return False
     return True
-
-
 
 
 if __name__ == "__main__":

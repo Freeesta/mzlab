@@ -257,6 +257,8 @@ pub mod raw;
 #[cfg(feature = "thermo")]
 pub mod rawfilter;
 #[cfg(feature = "thermo")]
+pub mod methreader;
+#[cfg(feature = "thermo")]
 pub mod rawreader;
 #[cfg(feature = "thermo")]
 mod rawreader_reactions;
