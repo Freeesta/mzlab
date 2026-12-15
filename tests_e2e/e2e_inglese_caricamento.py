@@ -29,7 +29,7 @@ try:
         pg.goto(url); pg.wait_for_selector("#start:not([hidden])", timeout=60000)
         def header():
             h = pg.inner_text("header")
-            for w in ("Adducts & losses", "Contaminants", "Periodic table", "Search"): assert w in h, (w, h)
+            for w in ("Adducts & losses", "Periodic table", "Search"): assert w in h, (w, h)
             assert pg.locator("#np-ad").count() == 0 and pg.get_attribute("#np-pt", "aria-label") == "Periodic table"
             assert "PubChem" not in open_search(pg), "PubChem is not in Search"
             pg.keyboard.press("Escape")

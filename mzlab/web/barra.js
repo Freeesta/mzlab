@@ -438,6 +438,7 @@ const BARRA = (() => {
     const own = c.item ? byId(c.item) : c;
     const el = root.querySelector(`[data-cmd="${own.id}"]`);
     if (el && el.offsetParent !== null) return el.classList.contains("tb-split") ? el.querySelector(".tb-main") : el;
+    if (LIBRARIES.includes(own.id)) return root.querySelector('[data-cmd="libraries"]');      // no button of its own: closing returns to the Libraries menu button
     return root.querySelector(`[data-cmd="${_dropped.get(own.id)}"]`);
   }
 
