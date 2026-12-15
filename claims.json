@@ -58,20 +58,6 @@
     ],
     "seen": 1797350336
   },
-  "INT-EDIT-2": {
-    "branch": "claude/int-edit-2",
-    "created": 1797354257,
-    "expires": 1797383057,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/integra-confronto.js",
-      "mzlab/web/integra-estremi.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js"
-    ],
-    "seen": 1797354257
-  },
   "KMD-TYPED-POINT": {
     "branch": "ag/kmd-mark-typed-point",
     "created": 1797355764,
