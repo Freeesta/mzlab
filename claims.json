@@ -106,6 +106,19 @@
     ],
     "seen": 1797371720
   },
+  "DRAW-VARIABLE-SELECT": {
+    "branch": "codex/draw-variable-select",
+    "created": 1797373884,
+    "expires": 1797402684,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-parziali.js",
+      "mzlab/web/disegno-variabile.js",
+      "tests_e2e/e2e_variable_bond.py"
+    ],
+    "seen": 1797373884
+  },
   "FILES-AT-500": {
     "branch": "claude/files-at-500",
     "checkout": "0866e6d2887146a8a5e33f8863c55608",
