@@ -13,6 +13,8 @@ use std::path::Path;
 
 #[path = "flow_lobe_tests.rs"]
 mod flow_lobe_tests;
+#[path = "flow_warp_tests.rs"]
+mod flow_warp_tests;
 
 /// The stored files of a series held in memory.
 pub(crate) struct Held(Vec<Vec<u8>>);
