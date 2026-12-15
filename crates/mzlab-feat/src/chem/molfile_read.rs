@@ -2,7 +2,8 @@
 //! both formats give the same graph for the same molecule. A small reader of its own (no `mzlab-mol` reader, no hash map: the `.wasm` `grafo`
 //! stays small): atoms with `CHG`, `RAD`, `MASS`, `VAL`, bonds, the `MRV_IMPLICIT_H` data groups, the counts line checked against the blocks.
 //! The graph takes at most `MAX_ATOMS` atoms, far under the 999 a V2000 file holds, so nothing is lost; a bigger file is refused for its
-//! size, one that cannot be read is an error with its reason, never an empty molecule. Wedges are not carried (the graph holds no stereo).
+//! size, one that cannot be read is an error with its reason, never an empty molecule. Wedges are not carried (the graph holds no stereo). A variable attachment (a `*` atom joined to the substituent by a bond with `ENDPTS=(n ...) ATTACH=ANY`)
+//! is read as the substituent on the first end point: every end point gives the same formula and masses; `position_unknown` tells the caller.
 
 use std::borrow::Cow;
 
@@ -188,6 +189,66 @@ fn bond_line(t: &[&str], l: &str, ids: &[usize]) -> Result<String> {
     ))
 }
 
+/// True when a V3000 file holds a variable attachment (`ENDPTS`): the substituent sits on one of several atoms, which one is not known.
+pub(super) fn position_unknown(mf: &str) -> bool {
+    mf.lines().nth(3).is_some_and(|c| c.contains("V3000"))
+        && mf
+            .split("\n$$$$")
+            .next()
+            .unwrap_or("")
+            .lines()
+            .any(|l| l.starts_with("M  V30") && l.contains(" ENDPTS="))
+}
+
+/// The bond line `t` of a variable attachment as a plain bond from its substituent to the first end point, and the star atom it replaces.
+/// The star atom must be one of `stars`, the end points real atoms of `ids`, the count right and `ATTACH=ANY` stated.
+fn endpts_bond<'a>(
+    t: &[&'a str],
+    l: &str,
+    ids: &[usize],
+    stars: &[usize],
+) -> Result<(Vec<String>, usize)> {
+    let list: Vec<&str> = value(t, "ENDPTS")
+        .unwrap_or("")
+        .trim_matches(['(', ')'])
+        .split_whitespace()
+        .collect();
+    let ends: Vec<usize> = list.iter().skip(1).map(|e| num(e)).collect::<Result<_>>()?;
+    if t.len() != 6
+        || value(t, "ATTACH") != Some("ANY")
+        || list.first().map(|n| num::<usize>(n)).transpose()? != Some(ends.len())
+        || ends.is_empty()
+        || ends.iter().any(|e| !ids.contains(e))
+    {
+        return Err(bad(&[
+            "the variable attachment \"",
+            l,
+            "\" is not ENDPTS=(n atoms...) ATTACH=ANY on real atoms",
+        ]));
+    }
+    let (a, b): (usize, usize) = (num(t[2])?, num(t[3])?);
+    let (star, sub) = match (stars.contains(&a), stars.contains(&b)) {
+        (true, false) => (a, b),
+        (false, true) => (b, a),
+        _ => {
+            return Err(bad(&[
+                "the variable attachment \"",
+                l,
+                "\" needs one star atom and one substituent",
+            ]))
+        }
+    };
+    Ok((
+        vec![
+            t[0].into(),
+            t[1].into(),
+            sub.to_string(),
+            ends[0].to_string(),
+        ],
+        star,
+    ))
+}
+
 /// The `M  CHG`, `M  ISO` and `M  RAD` lines of `props`, eight atoms to a line.
 fn prop_lines(props: &Props) -> String {
     let mut out = String::new();
@@ -230,6 +291,34 @@ fn data_groups(groups: &[Vec<&str>], ids: &[usize]) -> String {
     out
 }
 
+/// The star atoms must all be used by a variable bond (none vanishes without a word) and the counts line must match the blocks
+/// (a file cut short must not read as a smaller molecule); `blocks` is the atoms, star atoms and bonds read.
+fn check_counts(
+    counts: Option<(usize, usize)>,
+    blocks: (usize, usize, usize),
+    stars: &[usize],
+    used: &[usize],
+) -> Result<()> {
+    if let Some(s) = stars.iter().find(|s| !used.contains(s)) {
+        return Err(unsupported(&["the star atom ", &s.to_string()]));
+    }
+    let (atoms, nb) = (blocks.0 + blocks.1, blocks.2);
+    if let Some(c) = counts.filter(|c| *c != (atoms, nb)) {
+        let n = |x: usize| x.to_string();
+        return Err(bad(&[
+            "the V3000 counts line says ",
+            &n(c.0),
+            " atoms and ",
+            &n(c.1),
+            " bonds, the blocks hold ",
+            &n(atoms),
+            " and ",
+            &n(nb),
+        ]));
+    }
+    Ok(())
+}
+
 /// `mf` itself when it is not V3000, else its V2000 text.
 pub(super) fn v2000(mf: &str) -> Result<Cow<'_, str>> {
     if !mf.lines().nth(3).is_some_and(|c| c.contains("V3000")) {
@@ -243,6 +332,8 @@ pub(super) fn v2000(mf: &str) -> Result<Cow<'_, str>> {
         Vec::<String>::new(),
     );
     let mut groups: Vec<Vec<&str>> = Vec::new();
+    // `*` atoms of variable attachments: not atoms of the graph, each replaced by its first end point
+    let (mut stars, mut used) = (Vec::<usize>::new(), Vec::<usize>::new());
     let mut props = Props::new();
     let lines = logical_lines(record)?;
     for l in &lines {
@@ -263,10 +354,17 @@ pub(super) fn v2000(mf: &str) -> Result<Cow<'_, str>> {
                 return Err(unsupported(&["the ", b.unwrap_or(""), " block"]));
             }
             (Some("END"), _) => block = "",
+            _ if block == "ATOM" && t.get(1) == Some(&"*") => stars.push(num(t[0])?),
             _ if block == "ATOM" => {
                 let (id, line) = atom_line(&t, l, atoms.len(), &mut props)?;
                 ids.push(id);
                 atoms.push(line);
+            }
+            _ if block == "BOND" && value(&t, "ENDPTS").is_some() => {
+                let (own, star) = endpts_bond(&t, l, &ids, &stars)?;
+                used.push(star);
+                let own: Vec<&str> = own.iter().map(String::as_str).collect();
+                bonds.push(bond_line(&own, l, &ids)?);
             }
             _ if block == "BOND" => bonds.push(bond_line(&t, l, &ids)?),
             _ if block == "SGROUP" => {
@@ -282,20 +380,12 @@ pub(super) fn v2000(mf: &str) -> Result<Cow<'_, str>> {
     if atoms.is_empty() {
         return Err(bad(&["the V3000 file has no atoms"]));
     }
-    // a file cut short must not read as a smaller molecule
-    if let Some(c) = counts.filter(|c| *c != (atoms.len(), bonds.len())) {
-        let n = |x: usize| x.to_string();
-        return Err(bad(&[
-            "the V3000 counts line says ",
-            &n(c.0),
-            " atoms and ",
-            &n(c.1),
-            " bonds, the blocks hold ",
-            &n(atoms.len()),
-            " and ",
-            &n(bonds.len()),
-        ]));
-    }
+    check_counts(
+        counts,
+        (atoms.len(), stars.len(), bonds.len()),
+        &stars,
+        &used,
+    )?;
     let mut out = format!(
         "{}\n  mzLab\n\n{:>3}{:>3}  0  0  0  0  0  0  0  0999 V2000\n",
         mf.lines().next().unwrap_or(""),
