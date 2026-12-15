@@ -140,22 +140,6 @@
     ],
     "seen": 1797361682
   },
-  "WASM-SEARCH-CALC-CDYLIB": {
-    "branch": "claude/search-wasm-split",
-    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
-    "created": 1797358245,
-    "expires": 1797372645,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-caps-log.md",
-      "tools/build_feat_wasm.sh",
-      "tools/build_misura_ci.sh",
-      "tools/moduli/calc.toml",
-      "tools/moduli/search.toml"
-    ],
-    "seen": 1797358245
-  },
   "XIC-LENS-QUIET": {
     "branch": "claude/project-thread-wjr1sy",
     "created": 1797363004,
