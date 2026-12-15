@@ -291,6 +291,7 @@
   },
   "XIC-HR-INTEGRATE-BAR-ZINDEX": {
     "branch": "claude/xic-hrms-integrate-sticky-bar",
+    "checkout": "d8a889f427b34d7eb77a5adc1aee2a1f",
     "created": 1797374416,
     "expires": 1797388816,
     "lease": 14400,
