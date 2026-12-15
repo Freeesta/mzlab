@@ -1,4 +1,4 @@
-"""The example files published with the site: one button (inside box 1, under the drop zone) offers a CHOICE (Full Scan / MS2 / MRM / HRMS); only the chosen set is downloaded, on the click, with neutral names (the unknown pollutant is never named) and each set opens."""
+"""The example files published with the site: one button (inside box 1, under the drop zone) offers a CHOICE (Full Scan / MS2 / MRM / HRMS / GC); only the chosen set is downloaded, on the click, with neutral names (the unknown pollutant is never named) and each set opens."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8883, wd="/tmp/wd83")
@@ -14,7 +14,7 @@ try:
         download = "#sb-pane #dlrow a[href$='/releases']"
         assert pg.is_visible(download), "download in the Files footer before any import"
         assert pg.is_visible("#sb-panel-file #demochoice"), "examples expanded on first visit"
-        assert pg.locator("#demochoice [data-demo]").count() == 4 and not reqs
+        assert pg.locator("#demochoice [data-demo]").count() == 5 and not reqs
         pg.click("#demobtn"); assert not pg.is_visible("#demochoice")
         pg.click("#demobtn"); assert pg.is_visible("#demochoice") and not reqs
         # LOAD-UX: the rows of the whole set are in the side list at once, in the order of the set, and keep it until each file is open; one system of progress (no panel under the button, no card bar)
@@ -95,6 +95,15 @@ try:
         assert any(f[1] == 1 and f[2] and f[3] >= 4 for f in fl) and any(f[1] == 2 and f[4] for f in fl), fl
         assert pg.evaluate("tabFiles('full').length") >= 2 and pg.evaluate("tabFiles('ms2').length") >= 2, fl
         steps.append(("choice HRMS: 2 Orbitrap DDA files, only that set downloaded, opens in high resolution with Full Scan and MS2", "ok"))
+        # GC: one EI full-scan run (a hydrocarbon series), unit resolution, opens like a low-resolution Full Scan
+        pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_timeout(1500); reqs.clear()
+        pg.click("#demobtn"); pg.click("#demochoice [data-demo=gc]"); pg.wait_for_function("document.querySelectorAll('#fl-up [data-up], #flist tr, #flist [data-k]').length>=1", timeout=60000); pg.wait_for_timeout(500)
+        assert len(reqs) == 1 and reqs[0].endswith("GC-EI.mzML"), reqs
+        pg.click("text=Load data"); ready(pg)
+        fl = pg.evaluate("E.files.map(f=>[f.file,f.lv,!!(f.prof1&&f.prof1.hr)])")
+        assert len(fl) == 1 and fl[0][1] == 1 and not fl[0][2], fl
+        assert pg.evaluate("tabFiles('full').length") == 1, fl
+        steps.append(("choice GC: one EI run, only that file downloaded, opens as a unit-resolution Full Scan", "ok"))
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()
