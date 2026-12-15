@@ -84,7 +84,7 @@ struct Pick {
 
 impl<R: ReadAt> Routes<R> {
     /// `/api/rawchecks?precursor=P[&rt=A,B][&formula=F1,F2][&z=N][&tol=DA|&ppm=P]`: the members, summary and rows of `raw-ms2/1` with `op=checks`.
-    /// Not part of `raw_ms2_route`: the isotope code stays out of the `rawms2` module and goes with `rawiso`, which loads at the first request.
+    /// Not part of `raw_ms2_route`: the isotope code stays out of the `rawms2` module and goes in the module `rawchecks`, which loads at the first request.
     pub fn raw_checks_route(&mut self, q: &Query) -> Result<Option<String>> {
         let mut x = Query(q.0.clone());
         x.0.retain(|(k, _)| k != "op");

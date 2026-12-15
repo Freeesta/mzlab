@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const wasm = require(dir + '/mzlab_rawiso_wasm.js'), raw_isotopes = wasm[process.env.MZLAB_FN || 'raw_isotopes'], fs = require('fs');
+const wasm = require(dir + '/mzlab_' + (process.env.MZLAB_MOD || 'rawiso') + '_wasm.js'), raw_isotopes = wasm[process.env.MZLAB_FN || 'raw_isotopes'], fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: raw_isotopes(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
@@ -64,7 +64,8 @@ def work(tmp_path_factory):
     run(sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(w / "wiff"))
     shutil.copy(w / "wiff" / "two.wiff", w / "two.wiff")
     shutil.copy(w / "wiff" / "two.wiff.scan", w / "two.wiff.scan")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawiso-wasm")))
+    for crate in ("mzlab-rawiso-wasm", "mzlab-rawchecks-wasm"):
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", crate)))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
@@ -75,7 +76,7 @@ def answers(work, name, queries, pol=0, sample=None, fn="raw_isotopes"):
     f, cache = work / name, work / "cache"
     extra = ["--sample", sample] if sample else []
     key = json.loads(cli("raw", "cache", str(f), "--cache", str(cache), *extra).stdout)["files"][0]["key"]
-    return json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), str(pol), *queries], capture_output=True, encoding="utf-8", check=True, env={**os.environ, "MZLAB_FN": fn}).stdout)
+    return json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), str(pol), *queries], capture_output=True, encoding="utf-8", check=True, env={**os.environ, "MZLAB_FN": fn, "MZLAB_MOD": "rawchecks" if fn == "raw_checks" else "rawiso"}).stdout)
 
 
 def same_bytes(name, flags, query, got, doc):
@@ -169,7 +170,7 @@ def test_the_spillover_entry_is_in_the_wasm_answer_with_its_band_and_floor(work)
     assert (w["spill_min"], w["spill_max"], w["min_corr"]) == (0.01, 0.3, 0.2)
 
 
-# `raw ms2 checks` is the route `/api/rawchecks`, answered by this module (`raw_checks`) so that `rawms2` does not carry the isotope code
+# `raw ms2 checks` is the route `/api/rawchecks`, answered by the lazy module `rawchecks` (`raw_checks`)
 CHECKS = [
     (["--precursor", "229.1", "--rt", "6.5,7.5"], "precursor=229.1&rt=6.5,7.5"),
     (["--precursor", "229.1", "--rt", "6.5,7.5", "--ppm", "5", "--formula", "C10H15N2O"], "precursor=229.1&rt=6.5,7.5&ppm=5&formula=C10H15N2O"),

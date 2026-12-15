@@ -19,7 +19,7 @@ import ci_toolchain
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
-ROUTES = ("rotte", "flowcal", "ticfondo", "isofit", "pack", "raw", "rawxic", "rawscan", "rawms2", "rawiso", "rawcomp", "specpeak", "filemethod", "methodview", "rolewords", "samplepair", "textread", "zip", "search", "cmdfuzzy", "calc", "specdeconv")
+ROUTES = ("rotte", "flowcal", "ticfondo", "isofit", "pack", "raw", "rawxic", "rawscan", "rawms2", "rawiso", "rawchecks", "rawcomp", "specpeak", "filemethod", "methodview", "rolewords", "samplepair", "textread", "zip", "search", "cmdfuzzy", "calc", "specdeconv")
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -88,7 +88,7 @@ def main() -> int:
         print("cargo not found: the e2e tests need the Rust toolchain (rustup show)")
         return 1
     run([sys.executable, "tools/build_site.py"])
-    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-isofit-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-rawxic-wasm", "-p", "mzlab-rawscan-wasm", "-p", "mzlab-rawms2-wasm", "-p", "mzlab-rawiso-wasm", "-p", "mzlab-rawcomp-wasm", "-p", "mzlab-specpeak-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-methodview-wasm", "-p", "mzlab-rolewords-wasm", "-p", "mzlab-samplepair-wasm", "-p", "mzlab-textread-wasm", "-p", "mzlab-zip-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-cmdfuzzy-wasm", "-p", "mzlab-calc-wasm", "-p", "mzlab-specdeconv-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-isofit-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-rawxic-wasm", "-p", "mzlab-rawscan-wasm", "-p", "mzlab-rawms2-wasm", "-p", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm", "-p", "mzlab-rawcomp-wasm", "-p", "mzlab-specpeak-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-methodview-wasm", "-p", "mzlab-rolewords-wasm", "-p", "mzlab-samplepair-wasm", "-p", "mzlab-textread-wasm", "-p", "mzlab-zip-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-cmdfuzzy-wasm", "-p", "mzlab-calc-wasm", "-p", "mzlab-specdeconv-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # flowcal enables mzlab-core/statcmp, which the engine and rotte leave off for size.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-flowcal-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed
