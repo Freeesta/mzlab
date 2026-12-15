@@ -150,3 +150,12 @@ fn an_extra_term_before_the_mz_term_does_not_change_the_primary_role() {
     .unwrap();
     assert_eq!(peaks, 3);
 }
+
+#[test]
+fn an_extra_array_without_a_number_type_is_left_out() {
+    let a = array("MS:1000516", "charge array", &[1.0, 2.0, 3.0]).replace(
+        "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\"/>",
+        "",
+    );
+    assert!(extras(&a).is_empty());
+}

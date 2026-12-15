@@ -92,6 +92,10 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         return Err(Error::new("err.file.zstd"));
     }
     let num = t.0.iter().find_map(|x| Num::of_accession(&x.acc));
+    // an extra array that does not state its number type is left out rather than read as 64-bit
+    if kind == ArrayKind::Extra && num.is_none() {
+        kind = ArrayKind::Other;
+    }
     let has_data = !a.text.trim().is_empty();
     let num = match num {
         Some(n) => n,

@@ -66,7 +66,10 @@ pub(crate) fn decode_peaks<'a>(
                 match decode_array(a.num, a.zlib, a.text, len, inf, Want::F64) {
                     Ok((v, _)) => p.extra.push((a.name.to_string(), v)),
                     // a damaged or oversized extra is left out; a resource error (memory, cancel) still stops the read
-                    Err(e) if crate::readers::damages_one(&e) || e.key == "error.fixedLimit" => {}
+                    Err(e)
+                        if crate::readers::damages_one(&e)
+                            || e.key == "error.fixedLimit"
+                            || e.key == "error.memoryBudget" => {}
                     Err(e) => return Err(e),
                 }
             }
