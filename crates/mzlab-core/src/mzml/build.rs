@@ -112,14 +112,18 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         None => Num::F64,
     };
     // a pre-1.0 draft stores big-endian values: one byte swap here, and the decoders read little-endian as for any file
-    let (zlib, text) = if a.big_endian && has_data {
-        (
-            false,
-            crate::mzmlarray::big_to_little(num, t.has("MS:1000574"), &a.text)?,
-        )
-    } else {
-        (t.has("MS:1000574"), a.text)
-    };
+    let mut zlib = t.has("MS:1000574");
+    let mut text = a.text;
+    if a.big_endian && has_data {
+        match crate::mzmlarray::big_to_little(num, zlib, &text, a.length.unwrap_or(0)) {
+            Ok(le) => (zlib, text) = (false, le),
+            // an extra array that cannot be swapped is left out, as one that cannot be decoded is: the peaks stay
+            Err(_) if matches!(kind, ArrayKind::Extra | ArrayKind::Other) => {
+                (kind, text) = (ArrayKind::Other, String::new())
+            }
+            Err(e) => return Err(e),
+        }
+    }
     let minutes = t.get("MS:1000595").map_or(1.0, |x| RtUnit::of(x).minutes());
     Ok(Array {
         kind,
