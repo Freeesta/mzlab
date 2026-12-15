@@ -12,20 +12,6 @@
     ],
     "seen": 1797367111
   },
-  "RAW-INFO-HEADER-ONLY": {
-    "branch": "claude/project-thread-9tj7fg",
-    "checkout": "88223812413c4fb09281c173ab072ba9",
-    "created": 1797366640,
-    "expires": 1797395440,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/extract.rs",
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/idx_cache_tests.rs"
-    ],
-    "seen": 1797366640
-  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "checkout": "9b245cb6159840f085a7d8c100393e5c",
