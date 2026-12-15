@@ -35,6 +35,24 @@ try:
                 got = pg.evaluate("() => [E.active.tab, E.active.k, E.active.level, E.active.id]")
                 assert got[:3] == ["full", index, 1] and got[3] not in before, got
                 assert pg.evaluate("E.panels.some(p => p.tab === 'mrm' && p.type === 'mrm')")
+                # A new empty panel cannot invent a spectrum from an MRM transition.
+                # Undo and redo must also preserve the existing measured spectrum.
+                measured = "E.panels.find(p => p.type === 'spec' && p._a?.data?.[0]?.d?.mz?.length)"
+                wait_for_js(pg, f"{measured}?._spectrumList")
+                assert not pg.evaluate("E.active._a?.data?.length")
+                pg.evaluate(f"{measured}._spectrumList.setMode('list')")
+                snapshot = "p => [p.level, p.k, p.link, Array.from(p._a.data[0].d.mz), Array.from(p._a.data[0].d.y)]"
+                spectrum = pg.evaluate(f"({snapshot})({measured})")
+                pg.evaluate("HISTORY.undo()")
+                assert pg.evaluate("E.panels.map(p => p.id)") == before
+                pg.evaluate("HISTORY.redo()")
+                ready(pg)
+                restored = pg.evaluate("ids => E.panels.filter(p => !ids.includes(p.id)).map(p => [p.type, p.k, p.level])", before)
+                assert restored == [["spec", index, 1]]
+                assert pg.evaluate(f"{measured}._spectrumList.mode") == "list"
+                assert pg.evaluate(f"({snapshot})({measured})") == spectrum
+                assert pg.evaluate("E.panels.some(p => p.tab === 'mrm' && p.type === 'mrm')")
+                assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
                 print("PASS mixed spectrum, full scan at", index)
             finally:
                 r.b.close()

@@ -127,6 +127,7 @@ I18N.add("en", {
   "bn.idn.add": "Libraries",
   "bn.idn.addTip": "Download, open a file or a folder of libraries",
   "bn.idn.onN": "{on} of {n} on",
+  "bn.idn.max": "Turn off some libraries: a search covers at most {n} at once.",
   "bn.idn.foldTip": "Show or hide the libraries",
   "bn.idn.col.on": "On",
   "bn.idn.col.peaks": "Peaks",

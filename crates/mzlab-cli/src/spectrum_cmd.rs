@@ -28,6 +28,8 @@ mod header_cmd;
 mod level;
 #[path = "spectrum_list.rs"]
 mod list_cmd;
+#[path = "spectrum_match.rs"]
+mod match_cmd;
 #[path = "spectrum_minus.rs"]
 mod minus;
 #[path = "spectrum_peak.rs"]
@@ -40,6 +42,7 @@ pub use compare_cmd::compare;
 pub use export_cmd::export;
 pub use header_cmd::header;
 pub use list_cmd::list;
+pub use match_cmd::run as match_run;
 pub use residual_cmd::residual;
 fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
     match r {
@@ -442,6 +445,9 @@ mod compare_tests;
 #[cfg(test)]
 #[path = "spectrum_extra_tests.rs"]
 mod extra_tests;
+#[cfg(test)]
+#[path = "spectrum_match_tests.rs"]
+pub(crate) mod match_tests;
 #[cfg(test)]
 #[path = "spectrum_peak_tests.rs"]
 mod peak_tests;
