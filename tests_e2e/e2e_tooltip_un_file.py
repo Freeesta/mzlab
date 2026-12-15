@@ -44,6 +44,7 @@ try:
         step("one file loaded: no file name in the hover box of the TIC or the XIC, the ion label stays", one_file)
         def two_files():
             pg.set_input_files("#pick", [str(D / "un_b.mzML")]); wait_for_js(pg, "E.files.filter(f => !f.gone).length === 2", 60000); ready(pg)
+            pg.evaluate("E.files.forEach(f => { if (!f.gone) f.vis = true; })"); pg.evaluate("E.panels.forEach(p => draw(p))"); frames(pg, 3)      # both ticked: the box compares them, so it names them
             for kind in ("chrom", "xic"):
                 h = hover(pg, kind); assert not h["hidden"], (kind, "no hover box")
                 assert lab in h["text"], (kind, "the file name is missing with two files loaded", h["text"])
