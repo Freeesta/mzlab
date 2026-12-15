@@ -211,6 +211,7 @@
   },
   "REVIEW-4732-ISOGROUP": {
     "branch": "claude/review-4732-isogroup",
+    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
     "created": 1797372998,
     "expires": 1797380198,
     "lease": 7200,
