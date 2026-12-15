@@ -16,19 +16,6 @@
     ],
     "seen": 1797332764
   },
-  "INT-BATCH-IDENTITY": {
-    "branch": "codex/int-batch-identity",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797331049,
-    "expires": 1797345449,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/manint_follow.rs",
-      "tests_e2e/e2e_integra_batch.py"
-    ],
-    "seen": 1797331049
-  },
   "INT-BATCH-TRANSPORT": {
     "branch": "codex/int-batch-transport",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
