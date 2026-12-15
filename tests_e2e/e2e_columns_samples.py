@@ -56,6 +56,7 @@ try:
         step("a reload keeps the definitions and the values", reload)
         def hide():
             lib.show_table(pg); pg.wait_for_selector("[data-colhide]", timeout=15000)
+            pg.add_style_tag(content=".ldtab th{font-size:26px!important;letter-spacing:2px}")      # wide headers (other fonts): the × must stay in its own cell, not under the next one
             btn = pg.locator("#flist thead th:has-text('Pump') [data-colhide]")      # a locator: the table repaints, a handle would go stale
             assert "Pump" in (btn.get_attribute("aria-label") or ""), "the × of the Pump header has a named label"
             btn.click()
