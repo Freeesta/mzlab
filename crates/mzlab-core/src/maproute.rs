@@ -244,7 +244,7 @@ fn cascade_ask(q: &Query) -> Option<(Ask, usize)> {
     if !(1..=100).contains(&n) {
         return None;
     }
-    if q.get("fig").is_some_and(|f| f != "svg") {
+    if q.get("fig").is_some_and(|f| cfg!(not(feature = "cascade-figure")) || f != "svg") {      // the engine .wasm has no figure (size limit)
         return None;
     }
     let bounds = ["rt0", "rt1", "mz0", "mz1"];
@@ -300,19 +300,21 @@ fn cascade<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> R
             Obj::new().n("mz", centre(p.col)).n("height", p.height as f64).n("rt_apex", g.rt0 + (p.row as f64 + 0.5) * dt).i("col", p.col as i64).put("data", f32s(&trace)).done()
         })
         .collect();
-    let rt = r.idx.section_of(a.level, r.pol).map_or(Ok(&[][..]), |si| r.idx.arrays(si).map(|x| x.rt.as_slice()))?;
-    let sampled = sampled_rows(rt, &g, a.region.is_some());
+    #[cfg(feature = "cascade-figure")]
     if q.get("fig") == Some("svg") {
-        #[cfg(feature = "cascade-figure")]
+        let rt = r.idx.section_of(a.level, r.pol).map_or(Ok(&[][..]), |si| r.idx.arrays(si).map(|x| x.rt.as_slice()))?;
+        let sampled = sampled_rows(rt, &g, a.region.is_some());
         return crate::mapcascade::figure::from_grid(&m, (g.nrt, g.nmz), &picks, &centre, (g.rt0, g.rt1), hr, &sampled)
             .map(Some)
             .map_err(|_| crate::error::Error::new("err.request.badValue").with("name", "fig"));
-        #[cfg(not(feature = "cascade-figure"))]
-        return Err(crate::error::Error::new("err.request.badValue").with("name", "fig"));
     }
     let mut o = map_head(&a, &g, mz1, hr).i("n", n as i64).i("sep", sep as i64).put("channels", Value::Arr(chans));
     if q.get("sampled") == Some("1") {
-        o = o.put("sampled", b64(&sampled));
+        let rt = match r.idx.section_of(a.level, r.pol) {
+            Some(si) => r.idx.arrays(si)?.rt.as_slice(),
+            None => &[],
+        };
+        o = o.put("sampled", b64(&sampled_rows(rt, &g, a.region.is_some())));
     }
     Ok(Some(crate::jsonb::write(&o.done())))
 }
