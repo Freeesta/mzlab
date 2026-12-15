@@ -204,6 +204,7 @@
   },
   "SLD-READ-CORE": {
     "branch": "claude/sld-read-core",
+    "checkout": "fe4f322ead434b789579ab88e87c6309",
     "created": 1797372879,
     "expires": 1797394479,
     "lease": 21600,
