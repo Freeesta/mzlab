@@ -23,6 +23,8 @@ let searchMod; const search = () => searchMod || (searchMod = require(path.join(
 // api/cmd_fuzzy (cmd-fuzzy/1) lives in the lazy module `cmdfuzzy` (crates/mzlab-cmdfuzzy-wasm)
 // the calculations of the search box live in the lazy module `calc` (crates/mzlab-calc-wasm); the light `search` module delegates to it
 let calcMod; const calc = () => calcMod || (calcMod = require(path.join(process.argv[2], "mzlab_calc_wasm.js")));
+// the SMILES and the free adducts live in the lazy module `ion` (crates/mzlab-ion-wasm)
+let ionMod; const ion = () => ionMod || (ionMod = require(path.join(process.argv[2], "mzlab_ion_wasm.js")));
 let fuzzyMod; const cmdfuzzy = () => fuzzyMod || (fuzzyMod = require(path.join(process.argv[2], "mzlab_cmdfuzzy_wasm.js")));
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `rawxic`; "" = a channel with no scans
@@ -63,7 +65,7 @@ const run = s => {
     case "union_tables": return { s: rotte().union_tables(s.body) };
     case "lr_ricerca": return { s: wasm.search_number(s.body) };
     case "lr_cmd_fuzzy": return { s: cmdfuzzy().search_commands(s.body) };
-    case "lr_search": { const r = search().search_box(s.body); return { s: r.startsWith('{"schema":"search/1","delegate":"calc"') ? calc().search_calc(s.body) : r }; }
+    case "lr_search": { const r = search().search_box(s.body); return { s: r.startsWith('{"schema":"search/1","delegate":"calc"') ? calc().search_calc(s.body) : r.startsWith('{"schema":"search/1","delegate":"ion"') ? ion().search_ion(s.body) : r }; }
     case "lr_reflist": return { s: wasm.reflist_parse(s.body) };
     case "lr_reflist_match": return { s: wasm.reflist_match(s.body) };
     case "lr_elements": return { s: wasm.elements() };

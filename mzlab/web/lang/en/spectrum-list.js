@@ -2,7 +2,6 @@ I18N.add("en", {
   "slist.mode": "Spectrum view",
   "slist.plot": "Plot",
   "slist.list": "List",
-  "slist.both": "Both",
   "slist.bars": "Relative bars",
   "slist.copy": "Copy list",
   "slist.copyAll": "Copy all peaks",

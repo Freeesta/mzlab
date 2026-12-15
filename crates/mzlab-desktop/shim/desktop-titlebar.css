@@ -21,3 +21,6 @@ html.desk-mac :is(img,svg,a),html.desk-custom :is(img,svg,a){-webkit-user-drag:n
 /* full screen on Windows and Linux (F11): the window buttons go away and the header gives their room back */
 html.desk-custom.desk-fs #win-ctl{display:none}
 html.desk-custom.desk-fs header{padding-right:12px}
+/* Keyboard and system accessibility: a visible focus ring on the window buttons, and the system colours when the system forces them */
+#win-ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media (forced-colors:active){#win-ctl button{border:1px solid ButtonText;forced-color-adjust:auto}#win-ctl button:hover,#win-ctl button:focus-visible{background:Highlight;color:HighlightText;outline-color:HighlightText}#win-ctl #win-cls:hover{background:Highlight;color:HighlightText}}

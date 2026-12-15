@@ -31,9 +31,10 @@ def guard(db_path, task, files):
         db.close()
     if task and task not in active:
         raise SystemExit("Unknown or expired task. Confirm ownership before continuing.")
+    import pr_queue
     for path in files:
         for name, paths in active.items():
-            if name != task and any(path == p or path.startswith(p + "/") or p.startswith(path + "/") for p in paths):
+            if name != task and not pr_queue.shared(path) and any(path == p or path.startswith(p + "/") or p.startswith(path + "/") for p in paths):
                 raise SystemExit(f"{path} reserved by {name}. Coordinate before pushing.")
         if task and not any(path == p or path.startswith(p + "/") for p in active[task]):
             raise SystemExit(f"{path} outside reservation for {task}")

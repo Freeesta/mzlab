@@ -52,6 +52,18 @@
      "badge": {"enum": ["exact", "analog", "in_silico"]},
      "experimental": {"type": "boolean"},
      "confidence": {"type": "null"},
+     "envelope": {
+      "description": "Only when the spectra that share the adduct of the best one were measured at two or more energies: per fragment the lowest and highest relative intensity (maximum 1; a spectrum without the fragment counts as 0) and the energies used.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mz", "min", "max", "ces"],
+      "properties": {
+       "mz": {"type": "array", "items": {"type": "number"}},
+       "min": {"type": "array", "items": {"type": "number"}},
+       "max": {"type": "array", "items": {"type": "number"}},
+       "ces": {"type": "array", "items": {"type": "string"}}
+      }
+     },
      "spectra": {
       "type": "array",
       "minItems": 1,

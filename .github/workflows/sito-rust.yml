@@ -321,8 +321,7 @@ jobs:
         run: |
           # axe-playwright-python bundles axe-core (0.1.9 = axe-core 4.14.0): pinned because 0.1.9 (2026-11-23) switched on label-content-name-mismatch and broke every PR at once; bump it on purpose, with the e2e a11y tests green
           python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9
-          python tools/ci_apt_sources.py  # the Ubuntu archive must be visible to apt (runner image 20261207)
-          python -m playwright install --with-deps chromium
+          python tools/ci_apt_sources.py --playwright chromium  # apt must see the Ubuntu archive (image 20261207) and a slow mirror is replaced after a time limit
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main' && steps.pwcache.outputs.cache-hit != 'true'
         with:
@@ -437,6 +436,22 @@ jobs:
           path: |
             ~/.cargo/bin/wasm-bindgen
           key: ${{ steps.cache3.outputs.cache-primary-key }}
+  # Short summary of the three .wasm builds and their size gate (5% tolerance): it needs no e2e, so it ends minutes before `sito` and is stable enough to be a
+  # REQUIRED check of main (ruleset step in docs/agenti/ci-selection.md). Without it, auto-merge waits only for the checks of test.yml and rust.yml and a PR with a module over its cap is merged (#5156).
+  sito-wasm:
+    if: always()
+    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The three .wasm builds passed their caps (or were skipped because no path of the filter changed)
+        run: |
+          echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}"
+          test "${{ needs.sito-changes.result }}" = success
+          # the filter must have said so: an empty output (the tool failed) is no reason to accept three skipped builds
+          case "${{ needs.sito-changes.outputs.run }}" in true) want=success ;; false) want=skipped ;; *) echo "sito-changes gave no run decision"; exit 1 ;; esac
+          for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}"; do test "$r" = "$want"; done
+
   sito:
     if: always()
     needs: [sito-changes, sito-e2e]
