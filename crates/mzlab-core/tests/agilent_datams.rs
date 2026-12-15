@@ -220,3 +220,25 @@ fn a_damaged_data_ms_next_to_a_good_sim_file_counts_the_scans_it_lost() {
     .unwrap();
     assert_eq!((d.records.len(), d.missing, d.damaged), (1, 0, 2));
 }
+
+#[cfg(feature = "estesi")]
+#[test]
+fn a_damaged_sim_file_next_to_a_good_data_ms_counts_the_scans_it_lost() {
+    let main = encode_data_ms(&[(60000, vec![(2000, 10)])]);
+    let mut sim = as_sim(
+        encode_data_ms(&[(60300, vec![(2620, 5)]), (60600, vec![(2640, 6)])]),
+        2,
+    );
+    // the first record no longer frames: the SIM file reads no scan, the two it declares are lost
+    sim[0x140..0x142].copy_from_slice(&999u16.to_be_bytes());
+    let d = AgilentD::open(
+        "scansim.D",
+        &Files {
+            data_ms: Some(&main),
+            data_sim: Some(&sim),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!((d.records.len(), d.missing, d.damaged), (1, 0, 2));
+}

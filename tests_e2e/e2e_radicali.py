@@ -18,7 +18,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-        wait_for_js(pg, "!!document.querySelector('#kframe').contentDocument.querySelector('#tp-bar [data-tp-own]')", 60000)
+        wait_for_js(pg, "!!document.querySelector('#kframe').contentDocument.querySelector('#tp-bar [data-tp=charge] ~ [role=menu] [data-tp-own]')", 60000)
         pg.select_option("#lb-dec", "4")
         fr = pg.frame_locator("#kframe")
         def atom_pt(i):                                                   # page point of the i-th atom of the drawing
@@ -26,11 +26,11 @@ try:
               const f=document.querySelector('#kframe').getBoundingClientRect(),a=[...K.editor.struct().atoms.values()][{i}].pp;
               return [f.left+(a.x-o1.x)*100/(o2.x-o1.x),f.top+(a.y-o1.y)*100/(o2.y-o1.y)]}})()""")
         pressed = lambda: IN(pg, "d => d.querySelector('#tp-bar [data-tp=charge]').getAttribute('aria-pressed')")
-        tool_on = lambda: IN(pg, "d => d.documentElement.classList.contains('tp-rad') && d.querySelector('#tp-bar [data-tp-own]').classList.contains('tp-sel')")
+        tool_on = lambda: IN(pg, "d => d.documentElement.classList.contains('tp-rad') && d.querySelector('#tp-bar [data-tp=charge] ~ [role=menu] [data-tp-own]').classList.contains('tp-sel')")
         def click_mark():
             pg.evaluate(f"{KJ}.setMolecule('CC')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 2")
             fr.locator("#tp-bar [data-tp=charge]").click()
-            item = fr.locator("#tp-bar [data-tp-own]")
+            item = fr.locator("#tp-bar [data-tp=charge] ~ [role=menu] [data-tp-own]")
             box = item.bounding_box(); assert box["width"] >= 24 and box["height"] >= 24, box
             assert "Radical" in item.get_attribute("aria-label"), item.get_attribute("aria-label")
             item.click(); assert pressed() == "true" and tool_on()
@@ -51,7 +51,7 @@ try:
         step("Esc ends the tool", esc)
         def other_tool():
             pg.evaluate(f"{KJ}.editor.selection(null)")                     # the click of the step above selected the atom
-            fr.locator("#tp-bar [data-tp=charge]").click(); fr.locator("#tp-bar [data-tp-own]").click(); assert tool_on()
+            fr.locator("#tp-bar [data-tp=charge]").click(); fr.locator("#tp-bar [data-tp=charge] ~ [role=menu] [data-tp-own]").click(); assert tool_on()
             fr.locator("#tp-bar [data-tp=charge]").click(); fr.locator("#tp-bar [role=menuitem]").nth(10).click()          # charge −
             wait_for_js(pg, "!document.querySelector('#kframe').contentDocument.documentElement.classList.contains('tp-rad')")
             x, y = atom_pt(1); pg.mouse.click(x, y); pg.keyboard.press("Escape")
@@ -64,7 +64,7 @@ try:
             fr.locator("#tp-bar [data-tp=charge]").press("ArrowDown")
             fr.locator("#tp-bar [data-tp=charge] ~ [role=menu] [role=menuitem]").first.press("End")
             wait_for_js(pg, "document.querySelector('#kframe').contentDocument.activeElement.hasAttribute('data-tp-own')")
-            fr.locator("#tp-bar [data-tp-own]").press("Enter")
+            fr.locator("#tp-bar [data-tp=charge] ~ [role=menu] [data-tp-own]").press("Enter")
             wait_for_js(pg, f"{RADS} === 'C2'")
             assert not tool_on(), "with a selection the item marks the atoms and leaves the tool off"
         step("from the keyboard the item marks the selected atoms", keyboard)

@@ -113,12 +113,13 @@ fn the_profile_scan_is_the_same_scan_with_the_points_of_the_file() {
     let n = l.index(0).unwrap().len();
     for k in (0..n).step_by((n / 20).max(1)) {
         let a = l.scan(0, k).unwrap();
-        let b = l.scan_profile(0, k).unwrap().expect("a .raw has a profile");
-        assert_eq!(
-            (&a.id, a.level, a.rt, a.precursor),
-            (&b.id, b.level, b.rt, b.precursor)
-        );
-        assert!(b.mz.len() >= a.mz.len() || !b.profile, "scan {k}");
+        if let Some(b) = l.scan_profile(0, k).unwrap() {
+            assert_eq!(
+                (&a.id, a.level, a.rt, a.precursor),
+                (&b.id, b.level, b.rt, b.precursor)
+            );
+            assert!(b.profile && b.mz.len() >= a.mz.len(), "scan {k}");
+        }
     }
 }
 
