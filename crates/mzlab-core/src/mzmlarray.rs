@@ -161,6 +161,23 @@ fn unbase64(text: &str) -> Result<Option<Vec<u8>>> {
     }
 }
 
+/// The base64 text of an array of a pre-1.0 draft (big-endian values, maybe zlib) as the base64 text of the same values little-endian and not
+/// compressed, which `decode_array` reads. The text of an empty array stays empty.
+pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str) -> Result<String> {
+    let Some(mut raw) = unbase64(text)? else {
+        return Ok(String::new());
+    };
+    if zlib {
+        let mut inf = Inflate::new();
+        inf.run(&raw, crate::budget::undeclared_inflate(raw.len()))?;
+        raw = inf.out().to_vec();
+    }
+    for c in raw.chunks_exact_mut(num.width()) {
+        c.reverse();
+    }
+    Ok(base64::engine::general_purpose::STANDARD.encode(raw))
+}
+
 pub(crate) fn decode_array(
     num: Num,
     zlib: bool,

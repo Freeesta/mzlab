@@ -462,3 +462,7 @@ pub(crate) fn rt_minutes(unit_name: Option<&str>, unit_acc: Option<&str>) -> f64
 #[cfg(test)]
 #[path = "mzml_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "mzml_draft_tests.rs"]
+mod draft_tests;
