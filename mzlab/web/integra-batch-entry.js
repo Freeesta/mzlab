@@ -56,7 +56,12 @@ async function preview(ctx, signal) {
     const i = j + 1, target = lists[i][indices[i]];
     const status = !target ? "missing" : !sourceUnit || !target.intensity_unit ? "unknown" :
       row.status === "ready" && "origin" in row && row.origin === "shifted" ? "shift" : row.status;
-    const bounds = row.status === "ready" && "a" in row && "b" in row ? [row.a.toFixed(3),row.b.toFixed(3)] : ["–","–"];
+    let bounds = ["–","–"];
+    if (row.status === "ready") {
+      if (!("a" in row) || !("b" in row) || typeof row.a !== "number" || typeof row.b !== "number" ||
+          !Number.isFinite(row.a) || !Number.isFinite(row.b) || row.a >= row.b) throw new Error("Invalid preview window");
+      bounds = [row.a.toFixed(3), row.b.toFixed(3)];
+    }
     return [files[i].label || files[i].file, row.channel ? row.channel + " " + row.polarity : "–", row.unit || "–",
       ...bounds, labels[status] || t("canali.batch.invalid")];
   });
