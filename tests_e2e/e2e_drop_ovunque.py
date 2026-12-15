@@ -39,8 +39,8 @@ try:
                     const full = [w.left + 12, w.right - 12].every(x => [w.top + 12, w.bottom - 12].every(y =>
                         document.elementFromPoint(x, y)?.closest('#drop')));
                     const folder = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#cartpick');
-                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, corner: b.top - w.top <= 20 && w.right - b.right <= 20, full: full && !!folder && d.top >= b.bottom, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
-                assert g["inside"] and g["corner"] and g["full"] and not g["nested"] and not g["over"], (w, g)
+                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, centered: Math.abs(b.left + b.width / 2 - w.left - w.width / 2) < 1, full: full && !!folder && d.bottom <= b.top, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
+                assert g["inside"] and g["centered"] and g["full"] and not g["nested"] and not g["over"], (w, g)
             pg.set_viewport_size({"width": 820, "height": 1180})
             pg.wait_for_selector("#sb-panel-file #demo")
             assert pg.is_visible("#drop") and not pg.is_visible("#np-method")
@@ -65,7 +65,7 @@ try:
             finally:
                 pg.evaluate("picker => { if (picker) window.showDirectoryPicker = picker; }", native_picker)
                 native_picker.dispose()
-        step("Open folder is inside the drop frame at top right, full drop target, keyboard order drop then folder", layout)
+        step("Open folder is inside the drop frame below the formats, full drop target, keyboard order drop then folder", layout)
         def cold():
             # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
             pg.evaluate("setView('draw')")
