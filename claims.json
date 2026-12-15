@@ -13,19 +13,6 @@
     ],
     "seen": 1797364758
   },
-  "CI-APT-FALLBACK": {
-    "branch": "claude/ci-apt-fallback",
-    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
-    "created": 1797364973,
-    "expires": 1797375773,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_ci_apt_sources.py",
-      "tools/ci_apt_sources.py"
-    ],
-    "seen": 1797364973
-  },
   "FBMN-BUNDLE": {
     "branch": "claude/fbmn-bundle",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
