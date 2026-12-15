@@ -133,6 +133,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--smooth", "3 or 5 points"),
     ("--n", "points per extreme"),
     ("--whole", "every point, no cap"),
+    ("--with-mz", "bpc: base-peak m/z per point"),
     ("--scan", "scan number"),
     ("--card", "parent/1 card"),
     ("--a-rt", "A: min or A,B"),

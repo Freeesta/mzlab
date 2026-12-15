@@ -1,2 +1,2 @@
 """mzlab: look for transformation products (TP) in full-scan data, prepare MRM transitions."""
-__version__ = "1.0.3"
+__version__ = "1.1.0"

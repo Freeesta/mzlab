@@ -121,9 +121,14 @@ try:
         step("«Copy SMILES» of the menu is grey with the reason", menu)
         def export():
             pg.click("#ex-open"); pg.wait_for_selector("#ex-dlg[open]")
-            assert pg.evaluate("[...document.querySelectorAll('#ex-fmt option')].filter(o=>o.disabled).map(o=>o.value).sort().join()") == "mol,sdf"
+            assert pg.evaluate("[...document.querySelectorAll('#ex-fmt option')].filter(o=>o.disabled).length") == 0, "MOL and SDF stay available"
             pg.click("#ex-cancel")
-        step("MOL and SDF are grey in the export dialog", export)
+            from lib_export import export_click
+            for fmt in ("mol", "sdf"):
+                with pg.expect_download(timeout=60000) as d: export_click(pg, fmt)
+                t = open(d.value.path(), encoding="utf-8").read()
+                assert re.search(r"ENDPTS=\(\d+( \d+)+\) ATTACH=ANY", t), (fmt, t[:400])   # the open position travels in the file
+        step("MOL and SDF keep the variable bond as ENDPTS", export)
         def export_halo():                                                # the image keeps the margin (white on the white image); a transparent image drops it
             from lib_export import export_click
             for nobg, want in ((False, True), (True, False)):

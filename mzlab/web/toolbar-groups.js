@@ -24,7 +24,6 @@ function collapse(bar, dropped) {
     dropped.set(id, group);
     shown.add(group);
   };
-  if (!fits()) move("lists", "libraries");
   const chemistry = ["calc", "addloss", "ptable"];
   if (!fits()) chemistry.forEach(id => move(id, "chemistry"));
   for (const id of ["qaqc", "form", "scan", "chemistry", "idn"]) {

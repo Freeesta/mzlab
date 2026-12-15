@@ -16,9 +16,13 @@ use crate::extract::{self, Parsed, Sample};
 use crate::Outcome;
 use cap::Cap;
 
+#[path = "trace_render.rs"]
+mod render;
+pub(crate) use render::{render_named, render_thin, Thinning};
+
 pub const HELP_CHROM: &str = "mzlab-cli trace chrom: the trace of a channel of a file as JSON (trace/1) or CSV (rt_min,intensity).
 
-usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N | --whole] [--background SPEC] [--format json|csv] [--out PATH]
+usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N | --whole] [--background SPEC] [--with-mz] [--format json|csv] [--out PATH]
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
   --id ID     a channel `file channels` lists: tic, bpc, ms:<key>, dd:<level>, srm:<q1>><q3>[@ce], uv:twc, uv:<nm>±<bw>, an:<i>; uv:auto answers the XWC band
@@ -30,6 +34,7 @@ usage: mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N | --wh
   --whole     every point, no cap (the answer can be large: an SRM channel of 20000 points is about 250 KB); not with --n
   --format F  json (default) or csv with the header rt_min,intensity, the input of every `peak` command
   --background SPEC  background of the Data view taken off the whole trace before --rt: auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D; not for uv:auto
+  --with-mz   bpc only: add the m/z of the base peak of every point (`mz` array beside `y`, `null` where a scan has no peak; CSV: a third column `mz`), cut and thinned with the points
   --out PATH  write there instead of the standard output
 
 Many traces or files: `peak table FILE... --auto` (every channel of every file, one call), `peak table --traces A.json --traces B.json --auto`
@@ -48,89 +53,6 @@ pub(crate) struct Answer {
 pub(crate) fn tail(file: &str, s: &Sample) -> String {
     let sample = s.sample.map_or("null".to_string(), |i| i.to_string());
     format!("\"file\":{},\"sample\":{sample}", extract::jstr(file))
-}
-
-/// What `--n` did to the points of the window: (max points per extreme, points before, points kept).
-pub(crate) type Thinning = (usize, usize, usize);
-
-/// The document or CSV of `a` inside `win`, with the ion-scale tokens of the trace (`trace xic --ions`, the `ions` of `/api/xicions`, one per point of the answer): they are cut by the
-/// same window as the points and written as the `ions` member after `points`, or as a third CSV column. With `thin` it keeps the points `reduce_minmax` keeps
-/// (the route's tokens, unchanged) and logs it in the evidence.
-pub(crate) fn render_thin(
-    a: Answer,
-    s: &Sample,
-    win: Option<(f64, f64)>,
-    csv: bool,
-    id: &str,
-    ions: Option<&[&str]>,
-    cap: Cap,
-) -> Result<(String, Option<Thinning>, usize)> {
-    if a.schema == "uvband/1" {
-        if csv {
-            // the band is a document of its own (uvband/1): no rt,intensity table to print
-            return Err(Error::new("err.cli.format.csvNotUvAuto"));
-        }
-        let doc = format!(
-            "{{\"schema\":\"uvband/1\",\"id\":{},{},{},{}}}",
-            extract::jstr(id),
-            tail(&s.name, s),
-            format_args!("\"evidence\":{{{}}}", a.evidence),
-            &a.text[1..a.text.len() - 1]
-        );
-        return Ok((doc, None, 0));
-    }
-    let bad = || Error::new("error.badIndex");
-    let x = extract::tokens(&a.text, "rt")
-        .or_else(|| extract::tokens(&a.text, "t"))
-        .ok_or_else(bad)?;
-    let y = extract::tokens(&a.text, "y").ok_or_else(bad)?;
-    let mut pts = extract::pairs(&x, &y, win);
-    let mut cut: Vec<&str> = match ions {
-        // a trace and its ions are one question: a length that differs is a broken answer, not a trace to print
-        Some(i) if i.len() != x.len() => return Err(bad()),
-        Some(i) => extract::pairs(&x, i, win).iter().map(|p| p.1).collect(),
-        None => Vec::new(),
-    };
-    let before = pts.len();
-    let mut thinning = cap.n().map(|n| thin_points(&mut pts, &mut cut, n));
-    // the default cap says nothing about a trace it left whole
-    if cap.quiet_if_whole() && thinning.is_some_and(|(_, b, k)| b == k) {
-        thinning = None;
-    }
-    if csv {
-        let doc = csv_text(&pts, ions.map(|_| cut.as_slice()));
-        return Ok((doc, thinning, before));
-    }
-    let head = format!(
-        "\"id\":{},{},\"x_unit\":\"min\",\"y_unit\":{}",
-        extract::jstr(id),
-        tail(&s.name, s),
-        extract::jstr(&a.y_unit)
-    );
-    let window = win.map_or("null".to_string(), |(l, h)| {
-        format!("[{},{}]", extract::jnum(l), extract::jnum(h))
-    });
-    // the thinning member exists when --n was given or the default cap dropped points, so a whole trace keeps its bytes
-    let thinned = thinning.map_or(String::new(), |(n, b, k)| {
-        let by = if cap == Cap::Default { ",\"cap\":\"default\"" } else { "" };
-        format!(",\"thinning\":{{\"max_points_per_extreme\":{n},\"points_before\":{b},\"points_kept\":{k},\"points_dropped\":{}{by}}}", b - k)
-    });
-    let ev = format!(
-        "\"evidence\":{{{},\"points_in_source\":{},\"rt_window_min\":{window}{thinned}}}",
-        a.evidence,
-        x.len()
-    );
-    // the ions array follows the points; it goes in the tail, so a trace without the opt-in keeps its bytes
-    let tail = if ions.is_some() {
-        format!("\"ions\":[{}],{ev}", cut.join(","))
-    } else {
-        ev
-    };
-    Ok((
-        extract::points_doc(a.schema, &head, &pts, &tail),
-        thinning,
-        before,
-    ))
 }
 
 fn rounded_trace(t: &[f64], y: &[f64]) -> String {
@@ -214,7 +136,24 @@ fn srm_sum(s: &mut Sample) -> Result<(Vec<f64>, Vec<f64>)> {
 }
 
 /// The trace of channel `id`: the route of the page for scan channels, the chromatogram of the mzML for transitions, UV and analog channels.
-fn chrom_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Result<Answer> {
+/// The tokens of the `mz` array of a `--with-mz` answer; a channel without one (a stored chromatogram, a UV trace) is a usage error, never an empty column.
+fn base_peak_mz(a: &Answer) -> Result<Vec<String>> {
+    match extract::tokens(&a.text, "mz") {
+        Some(t) => Ok(t.into_iter().map(str::to_string).collect()),
+        None => Err(Error::new("err.cli.usage").with(
+            "message",
+            "--with-mz needs the bpc channel of a file with scans".to_string(),
+        )),
+    }
+}
+
+fn chrom_answer(
+    s: &mut Sample,
+    id: &str,
+    n: i64,
+    win: Option<(f64, f64)>,
+    with_mz: bool,
+) -> Result<Answer> {
     if mzlab_core::channels_uv::read_id(id).is_some() {
         return uv_answer(s, id, n, win);
     }
@@ -260,15 +199,23 @@ fn chrom_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Re
             } else {
                 "tic"
             };
-            let q = Query(vec![
-                ("channel".into(), id.into()),
-                ("kind".into(), kind.into()),
-            ]);
+            let mut q = vec![("channel".into(), id.into()), ("kind".into(), kind.into())];
+            if with_mz && kind == "bpc" {
+                q.push(("withmz".into(), "1".into()));
+            }
+            let q = Query(q);
             let text = s.routes.handle("/api/chrom", &q)?.ok_or_else(unknown)?;
             let ev = format!(
                 "{},\"route\":\"/api/chrom\",\"query\":{}",
                 family_ev("route", id, &meta),
-                extract::jstr(&format!("channel={id}&kind={kind}"))
+                extract::jstr(&format!(
+                    "channel={id}&kind={kind}{}",
+                    if with_mz && kind == "bpc" {
+                        "&withmz=1"
+                    } else {
+                        ""
+                    }
+                ))
             );
             Ok(Answer {
                 text,
@@ -278,33 +225,6 @@ fn chrom_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Re
             })
         }
     }
-}
-
-/// Keeps the points (and their ions, when there are any) that `reduce_minmax` keeps out of `pts`: the route's tokens, unchanged.
-fn thin_points(pts: &mut Vec<(&str, &str)>, cut: &mut Vec<&str>, n: usize) -> Thinning {
-    let before = pts.len();
-    let yv: Vec<f64> = pts
-        .iter()
-        .map(|p| p.1.parse().unwrap_or(f64::NAN))
-        .collect();
-    let keep = mzlab_core::analog::reduce_minmax_indices(before, &yv, n);
-    if !cut.is_empty() {
-        *cut = keep.iter().map(|&k| cut[k]).collect();
-    }
-    *pts = keep.iter().map(|&k| pts[k]).collect();
-    (n, before, pts.len())
-}
-
-/// The CSV of a trace: `rt_min,intensity`, plus `ions` with the ion-scale tokens.
-fn csv_text(pts: &[(&str, &str)], ions: Option<&[&str]>) -> String {
-    let Some(cut) = ions else {
-        return extract::points_csv("rt_min", "intensity", pts);
-    };
-    let mut t = String::from("rt_min,intensity,ions\n");
-    for (p, i) in pts.iter().zip(cut) {
-        t += &format!("{},{},{i}\n", p.0, p.1);
-    }
-    t
 }
 
 /// The stderr line of a cap that dropped points (`--n`, or the default cap); `what` names the command. A whole trace says nothing.
@@ -356,7 +276,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
                 "--out",
                 "--background",
             ],
-            &["--whole"],
+            &["--whole", "--with-mz"],
         )?
         else {
             return Ok(Err(HELP_CHROM));
@@ -369,8 +289,10 @@ pub fn chrom(args: Vec<String>) -> Outcome {
             .get("--background")
             .map(mzlab_core::trace_fondo_spec::parse_spec)
             .transpose()?;
+        let with_mz = p.flag("--with-mz");
         Ok(Ok((
             bg,
+            with_mz,
             p.sample(&file)?,
             p.window()?,
             p.csv()?,
@@ -380,7 +302,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
             thin,
         )))
     };
-    let (bg, sample, win, csv, out, file, id, thin) = match go() {
+    let (bg, with_mz, sample, win, csv, out, file, id, thin) = match go() {
         Ok(Ok(a)) => a,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -388,9 +310,24 @@ pub fn chrom(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
-            let a = chrom_answer(&mut s, &id, thin.analog(), win)?;
+            let a = chrom_answer(&mut s, &id, thin.analog(), win, with_mz)?;
+            // the m/z array of the route, read before the background rewrites the trace (same length as `y`)
+            let mz = if with_mz {
+                base_peak_mz(&a)?
+            } else {
+                Vec::new()
+            };
             let a = crate::plain::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
-            let (doc, done, _) = render_thin(a, &s, win, csv, &id, None, thin)?;
+            let named = with_mz.then(|| ("mz", mz.iter().map(String::as_str).collect::<Vec<_>>()));
+            let (doc, done, _) = render_named(
+                a,
+                &s,
+                win,
+                csv,
+                &id,
+                named.as_ref().map(|n| (n.0, n.1.as_slice())),
+                thin,
+            )?;
             Ok((
                 doc,
                 s.note.clone() + &thinning_note("trace chrom", thin, done),
