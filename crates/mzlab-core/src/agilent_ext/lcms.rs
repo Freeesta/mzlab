@@ -55,7 +55,12 @@ impl AgilentD {
 
     /// The scan is a profile (`MSProfile.bin` block of the Q-TOF).
     pub(crate) fn is_profile(&self, r: &ScanRec) -> bool {
-        r.format == 1 && !Self::is_gc_block(r)
+        (r.format == 1 && !Self::is_gc_block(r)) || Self::is_linear_profile(r)
+    }
+
+    /// A QqQ profile block (`8 + 4n` bytes). A single point is 12 bytes, which is also the `12n` layout of a Q-TOF centroid, so one point keeps that reading.
+    fn is_linear_profile(r: &ScanRec) -> bool {
+        r.format == 2 && r.points >= 2 && r.bytes as u64 == 8 + 4 * r.points as u64
     }
 
     /// The value of the field `name` of the layout that `ScanRec` keeps in `extra`.
@@ -118,7 +123,7 @@ impl AgilentD {
         }
         let (x, y) = match r.format {
             // a QqQ of the 2006 software: a profile as the first m/z, the step (f32) and `points` i32 intensities, or one (f32 m/z, i32 intensity) pair per point
-            2 if r.bytes as u64 == 8 + 4 * r.points as u64 => self.linear_profile(peak, r)?,
+            2 if Self::is_linear_profile(r) => self.linear_profile(peak, r)?,
             3 if r.bytes as u64 == r.points as u64 * 8 => self.pairs(peak, r)?,
             2 | 3 => {
                 if r.bytes as u64 != r.points as u64 * 12 {
@@ -171,6 +176,12 @@ impl AgilentD {
 
     /// A QqQ centroid block of `MSPeak.bin` with `points` pairs: m/z (`f32`) and intensity (`i32`).
     fn pairs<R: ReadAt>(&self, peak: &mut R, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
+        // the decode and a reorder of an unsorted block must fit the memory of the target before the block is read
+        crate::budget::points_fit(
+            r.points as usize,
+            PROFILE_POINT + 8,
+            crate::budget::TARGET_BYTES,
+        )?;
         let raw = self.read_block(peak, r)?;
         Ok(pair_points(&raw, r.points as usize))
     }
@@ -359,6 +370,10 @@ pub(super) fn linear_points(raw: &[u8], n: usize, max_x: Option<f64>) -> (Vec<f6
     let x0 = f64::from(f(0));
     let max_x = max_x.filter(|m| m.is_finite() && n > 1);
     let dx = max_x.map_or(f64::from(f(4)), |m| (m - x0) / (n - 1) as f64);
+    if !(x0.is_finite() && dx.is_finite()) {
+        // a damaged axis is not a spectrum: the caller refuses the scan (a value is not a number)
+        return (vec![f64::NAN], vec![0.0]);
+    }
     let keep =
         |i: usize| y[i] != 0 || (i > 0 && y[i - 1] != 0) || y.get(i + 1).is_some_and(|v| *v != 0);
     let at: Vec<usize> = (0..n).filter(|&i| keep(i)).collect();
