@@ -87,7 +87,9 @@ pub fn region(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Region {
         .collect();
     crate::sortc::slice_by(&mut res, |a, b| a.total_cmp(b));
     let mad = 1.4826 * res[res.len() / 2];
-    if res[res.len() - 1] > 6.0 * mad {
+    let scale = py.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+    if res[res.len() - 1] > 6.0 * mad && res[res.len() - 1] > 1e-9 * scale {
+        // not rounding error of the line fit
         r.flags.push("spike");
     }
     if gaps {

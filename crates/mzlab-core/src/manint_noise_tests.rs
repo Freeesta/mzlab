@@ -97,3 +97,10 @@ fn gaps_and_spikes_are_reported_even_when_the_sd_is_zero_or_the_scale_is_zero() 
     y[11] = 1100.0;
     assert_eq!(region(&xs, &y, 0.0, 20.0).flags, ["spike"]);
 }
+
+#[test]
+fn rounding_error_of_a_straight_baseline_is_not_a_spike() {
+    let xs: Vec<f64> = (0..40).map(f64::from).collect();
+    let ys: Vec<f64> = xs.iter().map(|x| 100.0 + 0.1 * x).collect();
+    assert!(!region(&xs, &ys, 0.0, 39.0).flags.contains(&"spike"));
+}
