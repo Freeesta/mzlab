@@ -351,6 +351,18 @@
     ],
     "seen": 1797373702
   },
+  "SITE-CANCEL-REST": {
+    "branch": "claude/site-cancel-rest",
+    "created": 1797373944,
+    "expires": 1797388344,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-live.js",
+      "tests/site_cancel_rest_node.mjs"
+    ],
+    "seen": 1797373944
+  },
   "THERMO-MZML-REST": {
     "branch": "claude/project-thread-9tj7fg",
     "checkout": "88223812413c4fb09281c173ab072ba9",
