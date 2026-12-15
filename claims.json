@@ -62,6 +62,19 @@
     ],
     "seen": 1797370254
   },
+  "SAMPLE-ROLE-FIX": {
+    "branch": "claude/sample-role-review-ui",
+    "created": 1797370389,
+    "expires": 1797381189,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/role-lexicon.md",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/samples-words.js"
+    ],
+    "seen": 1797370389
+  },
   "UI-INFO-FIX": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
