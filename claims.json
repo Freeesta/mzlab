@@ -48,6 +48,7 @@
   },
   "FUKUI-CORE": {
     "branch": "codex/fukui-core",
+    "checkout": "70929d05b12d477680d3f7433d78e226",
     "created": 1797369917,
     "expires": 1797398717,
     "lease": 28800,
