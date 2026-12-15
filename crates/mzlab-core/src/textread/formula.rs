@@ -4,7 +4,8 @@
 
 use super::{Ctx, Fail, Reading};
 use crate::adduct_table::{ion_terms, names};
-use crate::elements::{fmt, mass, split_offset, ELECTRON};
+use crate::elements::{fmt, mass, split_offset};
+use crate::formula_any::grammar::{self, ion_of as ion_of_charge, Adduct};
 use crate::formula_any::{mono_any, parse_formula_any};
 use crate::json::round;
 use crate::jsonb::{int, opt, text, Obj};
@@ -92,6 +93,9 @@ fn pol_of(z: i8) -> i64 {
 /// What the typed text says around the formula.
 struct Parts {
     adduct: Option<&'static str>,
+    /// An adduct written freely (`[2M+K]+`, `[M+3H]3+`, `[M6C13+H]+`), outside the catalogue.
+    free: Option<Adduct>,
+    /// The signed charge of a formula that is already an ion (`C8H11N4O2+`, `[C8H12N4O2]2+`).
     charge: i8,
     offset: Option<f64>,
     guessed: bool,
@@ -113,23 +117,20 @@ fn reading(
 ) -> Result<Reading, f64> {
     let m = mass(f);
     // the ion the text itself defines: an adduct of the catalogue or a charge sign; a bare shift moves the neutral mass
-    let (mz, pol) = match (p.adduct.and_then(|a| ion_of(m, a)), p.charge) {
-        (Some((z, pol)), _) => (Some(z), pol),
-        (None, 1) => (Some(m - ELECTRON), 1),
-        (None, -1) => (Some(m + ELECTRON), -1),
-        _ => (p.offset.map(|_| m), 0),
+    let (mz, pol) = match (p.adduct.and_then(|a| ion_of(m, a)), &p.free, p.charge) {
+        (Some((z, pol)), ..) => (Some(z), pol),
+        (None, Some(a), _) => (Some(a.mz(m)), pol_of(a.z)),
+        (None, None, 0) => (p.offset.map(|_| m), 0),
+        (None, None, c) => (Some(ion_of_charge(m, c)), pol_of(c)),
     };
     let mz = mz.map(|z| z + p.offset.unwrap_or(0.0));
     if let Some(z) = mz.filter(|z| *z < super::numeric::MZ_MIN) {
         return Err(z);
     }
-    let dflt = (p.adduct.is_none() && p.charge == 0 && ctx.pol != 0).then_some(if ctx.pol > 0 {
-        "[M+H]+"
-    } else {
-        "[M-H]-"
-    });
+    let dflt = (p.adduct.is_none() && p.free.is_none() && p.charge == 0 && ctx.pol != 0)
+        .then_some(if ctx.pol > 0 { "[M+H]+" } else { "[M-H]-" });
     let dmz = dflt.and_then(|a| ion_of(m, a)).map(|x| x.0);
-    let bonus = if p.adduct.is_some() {
+    let bonus = if p.adduct.is_some() || p.free.is_some() {
         20
     } else if p.charge != 0 {
         15
@@ -141,7 +142,13 @@ fn reading(
     let body = Obj::new()
         .put("formula", text(name))
         .n("neutral_da", round(m, 4))
-        .put("adduct", p.adduct.map_or(null.clone(), text))
+        .put(
+            "adduct",
+            p.adduct
+                .map(str::to_string)
+                .or(p.free.as_ref().map(|a| a.label.clone()))
+                .map_or(null.clone(), |a| text(&a)),
+        )
         .put("polarity", int(pol))
         .put("mz", opt(mz.map(|z| round(z, 4))))
         .put("offset_da", opt(p.offset))
@@ -155,13 +162,28 @@ fn reading(
     })
 }
 
+/// The formula of a text and what it says around it: a catalogue adduct, else a free adduct or a charge in brackets (FORMULA-GRAMMAR).
+fn split_ion(core: &str) -> (String, Option<&'static str>, Option<Adduct>, Option<i8>) {
+    let (mut head, adduct) = adduct_in(core);
+    let (mut free, mut bracket_charge) = (None, None);
+    if adduct.is_none() {
+        let flat: String = core.split_whitespace().collect();
+        if let Some((h, a)) = grammar::split_adduct(&flat) {
+            (head, free) = (h, Some(a));
+        } else if let Some((f, z)) = grammar::bracketed(&flat) {
+            (head, bracket_charge) = (f, Some(z));
+        }
+    }
+    (head, adduct, free, bracket_charge)
+}
+
 /// Pushes the readings of `typed` as a formula; a text that is formula-shaped but unreadable pushes its failure.
 pub(super) fn read(typed: &str, ctx: &Ctx, out: &mut Vec<Reading>, fails: &mut Vec<Fail>) {
     let t = typed.trim().replace('−', "-");
     let ok_chars = t
         .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c.is_whitespace() || "()[]+-.,·".contains(c));
-    if !t.starts_with(|c: char| c.is_ascii_alphabetic() || c == '(')
+        .all(|c| c.is_ascii_alphanumeric() || c.is_whitespace() || "()[]+-.,·*".contains(c));
+    if !t.starts_with(|c: char| c.is_ascii_alphabetic() || c == '(' || c == '[')
         || !ok_chars
         || t.to_ascii_lowercase().starts_with("inchi")
     {
@@ -173,8 +195,10 @@ pub(super) fn read(typed: &str, ctx: &Ctx, out: &mut Vec<Reading>, fails: &mut V
         Err(_) if adduct_in(&squeezed).1.is_some() => (squeezed.clone(), None),
         Err(e) => return fails.push(Fail::from_error(&e, typed)),
     };
-    let (head, adduct) = adduct_in(&core);
+    let (head, adduct, free, bracket_charge) = split_ion(&core);
     let (body, charge) = match (adduct, head.strip_suffix('+'), head.strip_suffix('-')) {
+        _ if bracket_charge.is_some() => (head.clone(), bracket_charge.unwrap_or(0)),
+        _ if free.is_some() => (head.clone(), 0),
         (None, Some(b), _) => (b.to_string(), 1i8),
         (None, _, Some(b)) => (b.to_string(), -1i8),
         _ => (head.clone(), 0),
@@ -187,6 +211,7 @@ pub(super) fn read(typed: &str, ctx: &Ctx, out: &mut Vec<Reading>, fails: &mut V
     };
     let parts = Parts {
         adduct,
+        free,
         charge,
         offset,
         guessed,

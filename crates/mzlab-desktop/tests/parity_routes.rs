@@ -98,6 +98,17 @@ fn on_desktop(st: &State, fid: u32, s: &Value) -> Got {
 }
 
 /// The steps both engines get, in order; the last three read a slot that was never opened (an error in both).
+/// FORMULA-GRAMMAR: hydrates, isotopes, a charge in brackets and free adducts (text, adduct).
+const GRAMMAR_FORMULAS: [(&str, &str); 7] = [
+    ("CuSO4·5H2O", ""),
+    ("[13C]6H12O6", "[M+H]+"),
+    ("[C8H11N4O2]+", "none"),
+    ("C9H8O4[2M+Na]+", "none"),
+    ("C9H8O4 [M+2H]2+", "none"),
+    ("C9H8O4[M6C13+H]+", "none"),
+    ("C9H8O4[2M+Zz]+", "none"),
+];
+
 fn plan() -> Vec<Value> {
     let items = json!([{"slot": 0, "label": NAME, "time": 0.0, "full": true}]).to_string();
     let r =
@@ -144,7 +155,7 @@ fn plan() -> Vec<Value> {
     steps.extend(name_steps());
     // the signed shift of an ion text (`288.2+16`, `C9H8O4-18`) of the dialog «Extract ions»; a malformed shift is `err.formula.offset`;
     // two numbers with the larger second are a range (`250.8-251.5`), a shift that leaves m/z < 1 is `err.formula.mzLow`
-    for (f, adduct) in [
+    for (f, adduct) in GRAMMAR_FORMULAS.into_iter().chain([
         ("288.2+16", ""),
         ("288,2-18", ""),
         ("C9H8O4+16", "[M+H]+"),
@@ -156,7 +167,7 @@ fn plan() -> Vec<Value> {
         ("250.8-251.5", ""),
         ("251.5-250.8", ""),
         ("C2H6-100", "[M+H]+"),
-    ] {
+    ]) {
         steps.push(json!({"op": "lr_formula", "f": f, "adduct": adduct}));
     }
     steps.push(json!({"op": "lr_elements"}));
