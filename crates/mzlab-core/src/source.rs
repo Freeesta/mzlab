@@ -19,6 +19,10 @@ pub trait Scansioni {
     fn mobilita(&mut self, _sc: &Scan) -> Result<Option<crate::mzml::Mobility>> {
         Ok(None)
     }
+    /// The extra per-peak arrays of the scan (charge, signal-to-noise, named ones of an mzML), empty for a scan that has none and for a reader of a vendor file.
+    fn extra_arrays(&mut self, _sc: &Scan) -> Result<Vec<crate::mzml::Extra>> {
+        Ok(Vec::new())
+    }
     /// `spettro` and `mobilita` of the same scan; a source that reads bytes overrides it to read and decode them once.
     fn spettro_mobilita(&mut self, sc: &Scan) -> Result<(Peaks, Option<crate::mzml::Mobility>)> {
         Ok((self.spettro(sc)?, self.mobilita(sc)?))
@@ -44,6 +48,20 @@ impl<M: ReadAt> Scansioni for M {
             }
         })?;
         Ok(found)
+    }
+
+    fn extra_arrays(&mut self, sc: &Scan) -> Result<Vec<crate::mzml::Extra>> {
+        if sc.k.is_some() && self.reader().is_some() {
+            return Ok(Vec::new());
+        }
+        let buf = read_line(self, sc)?;
+        let mut out = Vec::new();
+        crate::mzml::parse(&buf[..], |it| {
+            if let crate::mzml::Item::Extra(e) = it {
+                out.push(e);
+            }
+        })?;
+        Ok(out)
     }
 
     fn spettro_mobilita(&mut self, sc: &Scan) -> Result<(Peaks, Option<crate::mzml::Mobility>)> {
