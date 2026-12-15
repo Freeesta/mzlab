@@ -112,6 +112,36 @@
     ],
     "seen": 1797348502
   },
+  "MZML-SCAN-SUM": {
+    "branch": "claude/mzml-scan-sum",
+    "created": 1797348561,
+    "expires": 1797377361,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/hrscans.rs",
+      "crates/mzlab-core/src/idx_newer.rs",
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-core/src/idxrows.rs",
+      "crates/mzlab-core/src/mzidx.rs",
+      "crates/mzlab-core/src/scanrow.rs",
+      "crates/mzlab-core/src/scanrow/tests.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/direct.rs",
+      "crates/mzlab-core/src/scantable/json.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/scantable/tests_variants.rs",
+      "crates/mzlab-core/src/specsum_tests.rs",
+      "crates/mzlab-core/tests/newer_format.rs",
+      "crates/mzlab-core/tests/readers_mzidx.rs",
+      "docs/agenti/mzidx.md",
+      "mzlab/reader/mzidx.py",
+      "mzlab/web/manifesto.js",
+      "tests/test_manifesto.py",
+      "tests_e2e/e2e_mzidx.py"
+    ],
+    "seen": 1797348561
+  },
   "OPENING-PHYSICS": {
     "branch": "codex/opening-physics",
     "checkout": "11c3303fda8b437093119038cf0aafba",
