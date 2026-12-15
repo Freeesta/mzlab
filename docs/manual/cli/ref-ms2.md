@@ -22,6 +22,6 @@ mzlab-cli ms2 annotate FORMULA --spectrum FILE [--json]
 | `--adduct` | string | adduct, signed shift |
 | `--out` | path | output file |
 
-Output: Text, schema `ms2-annot/1`.
+Output: JSON, schema `ms2-annot/1`.
 
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
