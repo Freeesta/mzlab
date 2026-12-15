@@ -1,32 +1,4 @@
 {
-  "FIGURE-PDF-CORE": {
-    "branch": "codex/figure-pdf-core",
-    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
-    "created": 1797355428,
-    "expires": 1797384228,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
-      "crates/mzlab-cli/src/cmd/figure.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/figure_input.rs",
-      "crates/mzlab-core/src/figure_pdf.rs",
-      "crates/mzlab-core/src/figure_pdf_tests.rs",
-      "crates/mzlab-core/src/figure_scene.rs",
-      "crates/mzlab-rotte-wasm/src/lib.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-figure.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/figure-export-1.json",
-      "tests/test_figure_pdf_wasm.py"
-    ],
-    "seen": 1797355428
-  },
   "FIGURE-SVG-PAINT": {
     "branch": "codex/figure-svg-paint",
     "checkout": "11c3303fda8b437093119038cf0aafba",
