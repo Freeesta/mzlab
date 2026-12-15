@@ -136,7 +136,9 @@ impl<T: Scratch> Builder<T> {
         // quantise; peaks that land on the same m/z unit are merged
         let mut q = std::mem::take(&mut self.q_buf);
         quantise_into(&mz, &it, &mut q);
-        if q.is_empty() || !(s.prec > 0.0 && s.prec < MAX_MZ) {
+        if q.is_empty()
+            || !((s.prec > 0.0 || (s.prec == 0.0 && (s.ei || s.ri.is_some()))) && s.prec < MAX_MZ)
+        {
             self.emptied += 1;
             self.q_buf = q;
             return Ok(false);

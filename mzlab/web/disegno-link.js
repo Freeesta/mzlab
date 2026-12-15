@@ -9,7 +9,7 @@ import { copyText } from "./disegno-menu.js";
 
 /** @typedef {{ id: string, url: string, copy: string | null }} Link */
 /** @typedef {{ format: string, part: boolean, preferred: string, links: Link[] }} Links */
-/** @typedef {{ text: string, title: string, id: string, run: () => void }} Row */
+/** @typedef {{ text: string, title: string, id: string, heading?: string, run: () => void }} Row */
 
 /** `link/1` of a structure, or null when the engine cannot answer */
 export async function linkOf(/** @type {string} */ smiles, /** @type {string} */ inchi, /** @type {boolean} */ part) {
@@ -19,20 +19,20 @@ export async function linkOf(/** @type {string} */ smiles, /** @type {string} */
 /** opens `url` in a new tab cut off from this page (no opener, no referrer) */
 export function openOut(/** @type {string} */ url) { window.open(url, "_blank", "noopener,noreferrer"); }
 
-/**
- * The menu rows: a «PubChem» submenu that starts with the exact structure (then substructure and similar, in the engine's order) and an «Other sites» submenu
- * (ChEBI when Indigo gives the InChI, BioTransformer). The copy starts inside the click, before the new tab takes the focus.
- */
+/** Show each site once, then the remaining PubChem searches in the engine's order.
+ * The copy starts inside the click, before the new tab takes the focus. */
 export async function linkRows(/** @type {string} */ smiles, /** @type {boolean} */ part, /** @type {() => Promise<string>} */ inchi) {
   let i = "";
   try { i = await inchi(); } catch (_) { /* no InChI: no ChEBI row */ }
   const r = await linkOf(smiles, i, part);
   if (!r) return [];
   const rows = r.links.map(l => /** @type {Row} */ ({
-    id: "link-" + l.id, text: I18N.t(`draw.link.${l.id}`), title: I18N.t("draw.link.title", { host: new URL(l.url).host }),
+    id: "link-" + l.id, text: I18N.t(`draw.link.${l.id}`), title: I18N.t(l.copy ? "draw.link.copyTitle" : "draw.link.title", { host: new URL(l.url).host }),
     run: () => { if (l.copy) copyText(l.copy, `draw.link.copied.${l.id}`); openOut(l.url); }
   }));
-  const pub = rows.filter(x => x.id.startsWith("link-pubchem-")).sort((a, b) => +(b.id === "link-pubchem-exact") - +(a.id === "link-pubchem-exact"));
-  return [{ id: "link-pubchem", text: I18N.t("draw.link.pubchem"), title: I18N.t("draw.link.pubchem.title"), sub: pub },
-    { id: "link-other", text: I18N.t("draw.link.other"), title: I18N.t("draw.link.other.title"), sub: rows.filter(x => !x.id.startsWith("link-pubchem-")) }];
+  const extra = rows.filter(x => x.id.startsWith("link-pubchem-") && x.id !== "link-pubchem-exact");
+  const sites = rows.filter(x => !extra.includes(x));
+  if (sites.length) sites[0].heading = I18N.t("draw.link.external");
+  if (extra.length) extra[0].heading = I18N.t("draw.link.more");
+  return [{ id: "link-search", text: I18N.t("draw.link.search"), title: I18N.t("draw.link.search.title"), sub: [...sites, ...extra] }];
 }
