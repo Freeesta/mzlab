@@ -138,21 +138,6 @@
     ],
     "seen": 1797374050
   },
-  "MS2-ANNOTATION-UI": {
-    "branch": "codex/ms2-annotation-ui",
-    "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
-    "created": 1797373847,
-    "expires": 1797402647,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_ms2_annotations.py"
-    ],
-    "seen": 1797373847
-  },
   "QUEUE-DRIFT-EXAMPLES": {
     "branch": "claude/queue-drift-strip-examples",
     "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
