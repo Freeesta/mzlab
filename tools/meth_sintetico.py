@@ -1,5 +1,5 @@
 """A synthetic Thermo `.meth` (OLE2 container, one device `Dev` with one big stream `Text`) for parity tests; invented numbers, no laboratory data.
-Same layout as `meth()` in crates/mzlab-core/src/method_raw/meth_tests.rs, so the Rust tests and the site/app/CLI parity test read the same kind of file.
+Same layout as the `meth()` builder of the mzlab-core meth tests, so the Rust tests and the parity test of the three surfaces read the same kind of file.
   python3 tools/meth_sintetico.py OUT.meth"""
 import struct
 import sys
