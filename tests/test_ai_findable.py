@@ -8,9 +8,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_manual  # noqa: E402
 
 
-def test_the_site_page_carries_the_summary():
-    html = (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
-    assert f'<meta name="description" content="{build_manual.SUMMARY}">' in html
+def test_the_site_description_is_the_summary_and_the_page_has_no_second_tag():
+    """The published page gets its description tag from build_site.preview_tags(); a second one in index.html would give two tags."""
+    import build_site
+    assert build_site.DESCRIPTION == build_manual.SUMMARY and build_manual.SUMMARY in build_site.preview_tags()
+    assert 'name="description"' not in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
 
 
 def test_the_summary_is_one_short_plain_sentence_pair():

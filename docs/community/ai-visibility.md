@@ -14,10 +14,12 @@ Ask them word for word, in a fresh chat, with web search on if the assistant has
 
 ## How to run it
 
-Once a month, ask each question to three assistants. A person or the coordinator runs it: the cloud container cannot use the assistants' apps. Add one row per assistant and question. Record what the assistant said, not what we would like it to say. When the answer is wrong about mzLab, open an issue to fix the page it quoted.
+Once a month, ask each question to three assistants. A person, or a session that has a browser on the owner's computer, runs it: the cloud container cannot use the assistants' apps. Add one row per assistant and question. Record what the assistant said, not what we would like it to say. When the answer is wrong about mzLab, open an issue to fix the page it quoted.
 
 ## Log
 
 | Date | Assistant | Question | Named mzLab | Projects named |
 |---|---|---|---|---|
-| (first run pending) | | | | |
+| (first run not done yet) | | | | |
+
+Status (15 Dec 2026): the first run is still to do. A later session with a browser on the owner's computer will ask the five questions and fill the table.
