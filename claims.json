@@ -61,6 +61,18 @@
     ],
     "seen": 1797370520
   },
+  "REVIEW-4732-LIBRARY": {
+    "branch": "claude/review-4732-library",
+    "created": 1797371044,
+    "expires": 1797378244,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-tutti.js"
+    ],
+    "seen": 1797371044
+  },
   "SAMPLE-TIME-AUTO": {
     "branch": "claude/sample-time-auto",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
