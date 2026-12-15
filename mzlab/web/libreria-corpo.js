@@ -269,16 +269,20 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
     await refresh();
   }
+  /** Imports library files. The window shows the progress when it is open; without it (a drop on the page) the result goes to the notices. Returns the imported and failed names. */
   async function addFiles(/** @type {File[]} */ files) {
-    const d = /** @type {any} */ (document.getElementById("libdlg")), st = d.querySelector("#lib-st");
+    const d = /** @type {any} */ (document.getElementById("libdlg")), st = d && d.querySelector("#lib-st");
+    /** @type {string[]} */ const ok = [], bad = [];
     for (const f of files) {
-      st.innerHTML = `<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`;
+      if (st) st.innerHTML = `<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`;
       try {
-        const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { st.innerHTML = `<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`; });
-        st.innerHTML = doneLine(f.name, r.info);
-      } catch (e_) { const e = /** @type {Lanciato} */ (e_); st.innerHTML = `<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`; }
+        const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { if (st) st.innerHTML = `<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`; });
+        if (st) st.innerHTML = doneLine(f.name, r.info);
+        ok.push(f.name);
+      } catch (e_) { const e = /** @type {Lanciato} */ (e_); bad.push(f.name); if (st) st.innerHTML = `<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`; else window.toast(`${f.name}: ${e.message}`); }
       await refresh();
     }
+    return { ok, bad };
   }
 
   // ------------------------------------------------------------ the query: the MS2 spectrum shown in a panel
