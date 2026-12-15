@@ -16,19 +16,6 @@
     ],
     "seen": 1797350388
   },
-  "BUTTON-TIP-KEYS-3": {
-    "branch": "claude/button-tip-keys-3",
-    "checkout": "e2650743c7d34c68aacf86f7ed0bc118",
-    "created": 1797350229,
-    "expires": 1797364629,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tooltip.js",
-      "tests_e2e/e2e_scorciatoie.py"
-    ],
-    "seen": 1797350229
-  },
   "FIGURE-TIFF-CORE": {
     "branch": "codex/figure-tiff-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
