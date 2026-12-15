@@ -90,22 +90,6 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
-  "ENDPTS-READ": {
-    "branch": "claude/endpts-read",
-    "checkout": "cda9caef71cc4bdc8dd327f9bcc5f988",
-    "created": 1797333934,
-    "expires": 1797348334,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/chem/molfile_read.rs",
-      "crates/mzlab-feat/src/chem/sel.rs",
-      "crates/mzlab-feat/src/chem/sel_v3000_tests.rs",
-      "docs/schemi/selection-1.json",
-      "tests/test_feat_grafo_wasm.py"
-    ],
-    "seen": 1797333934
-  },
   "INT-BATCH-IDENTITY": {
     "branch": "codex/int-batch-identity",
     "checkout": "11c3303fda8b437093119038cf0aafba",
