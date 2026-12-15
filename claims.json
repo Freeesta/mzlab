@@ -17,19 +17,6 @@
     ],
     "seen": 1797359494
   },
-  "FIGURE-COMPACT": {
-    "branch": "codex/figure-compact",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797359578,
-    "expires": 1797388378,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "crates/mzlab-cli/src/catalog_tests.rs"
-    ],
-    "seen": 1797359578
-  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
