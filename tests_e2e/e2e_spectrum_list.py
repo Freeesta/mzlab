@@ -183,6 +183,19 @@ def check_copy_click(pg, table):
     row.locator("th").click()
     wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {chr(9).join(cells)!r}".replace("\t", "\\t") + ")")
     pg.mouse.move(1, 1)
+    # the keyboard: the arrow keys reach the values of a row, Enter copies the one in focus
+    row.get_by_role("button").focus()
+    pg.keyboard.press("ArrowRight")
+    pg.keyboard.press("ArrowRight")
+    assert pg.evaluate("document.activeElement.tagName") == "TD"
+    pg.keyboard.press("Enter")
+    wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {cells[2]!r})")
+    pg.keyboard.press("ArrowLeft")
+    pg.keyboard.press("ArrowLeft")
+    assert pg.evaluate("document.activeElement.tagName") == "BUTTON"
+    pg.keyboard.press("ArrowDown")
+    got = pg.evaluate("document.activeElement.tagName + document.activeElement.closest('tr')?.dataset.j"); want = table.locator("tbody tr").nth(3).get_attribute("data-j"); assert got == "BUTTON" + want, (got, want)
+    pg.mouse.move(1, 1)
 
 
 def check_stacked(pg, table):

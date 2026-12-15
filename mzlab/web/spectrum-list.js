@@ -237,10 +237,15 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
     copyHit(e, tr);
   };
   body.addEventListener("focusin", e => {
+    const row = e.target.closest("tr");
+    if (e.target.tagName !== "BUTTON") {      // a value cell: the row stays the one that is marked, the tab stop stays on its button
+      row.scrollIntoView({block:"nearest",inline:"nearest"});
+      mark(row);
+      return;
+    }
     if (state.anchor) state.anchor.tabIndex = -1;
     state.anchor = e.target;
     state.anchor.tabIndex = 0;
-    const row = state.anchor.closest("tr");
     // In a stacked view the available space can be just one row below the sticky header.
     scroll.style.scrollPaddingTop = headers.offsetHeight + "px";
     row.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -249,9 +254,26 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tr = e.target.closest("tr");
+    if (!tr) return;
+    const shown = row => Array.from(row.cells).filter(c => !c.hidden);
+    const cells = shown(tr), at = cells.indexOf(e.target.closest("th,td"));
+    const focusAt = (row, i) => {
+      const cs = shown(row), c = cs[Math.min(i, cs.length - 1)];
+      (c.querySelector("button") || c).focus({preventScroll:true});
+    };
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const to = at + (e.key === "ArrowRight" ? 1 : -1);
+      if (cells[to]) { e.preventDefault(); focusAt(tr, to); }
+      return;
+    }
+    if ((e.key === "Enter" || e.key === " ") && e.target.tagName === "TD") {      // Enter on a value copies it, as a click does
+      e.preventDefault();
+      copyHit(e, tr);
+      return;
+    }
     const next = {ArrowDown:tr.nextElementSibling,ArrowUp:tr.previousElementSibling,
       Home:body.firstElementChild,End:body.lastElementChild}[e.key];
-    if (next) { e.preventDefault(); next.querySelector("button").focus({preventScroll:true}); }
+    if (next) { e.preventDefault(); focusAt(next, Math.max(at, 0)); }
   };
   return select;
 }
@@ -274,6 +296,7 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
     for (let c=1; c<line.length; c++) {
       const td = add(tr,"td",line[c]);
       td.hidden = hidden.has(c);
+      td.tabIndex = -1;      // reached with the arrow keys; Enter copies the value
       if (c === 2) td.style.setProperty("--relative", line[c]+"%");
     }
   });
