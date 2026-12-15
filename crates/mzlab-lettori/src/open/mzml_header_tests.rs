@@ -49,3 +49,9 @@ fn a_padded_product_target_is_still_read() {
     let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value=" 147.25 "/></isolationWindow></product></productList></spectrum>"#;
     assert_eq!(super::extra_di(spectrum).product, Some(147.25));
 }
+
+#[test]
+fn a_product_target_that_is_not_finite_is_not_kept() {
+    let spectrum = br#"<spectrum><productList count="1"><product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="1e999"/></isolationWindow></product></productList></spectrum>"#;
+    assert_eq!(super::extra_di(spectrum).product, None);
+}
