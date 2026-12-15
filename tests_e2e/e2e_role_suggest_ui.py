@@ -6,12 +6,14 @@ import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abs
 from lib import *
 import synth
 steps = []
+base = {}
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_role_suggest_ui.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
-NAMES = ["Bianco_solvente_1", "pooled_QC_2", "QC_blank_3", "Sample_4", "Blank_5"]
+# words the automatic rules of the table do not read (they are the ones the lexicon adds): German, Italian and French names
+NAMES = ["Leerprobe_1", "controllo_qualita_2", "QC_blank_3", "Sample_4", "blanc_de_solvant_5"]
 tmp = Path(tempfile.mkdtemp(prefix="rs_"))
 paths = []
 for k, n in enumerate(NAMES):
@@ -30,34 +32,35 @@ try:
             pg.wait_for_selector("#cmp-s-run", state="visible")
         def ask():
             editor()
-            assert pg.evaluate(KINDS)["Bianco_solvente_1.mzML"] == "sample"
+            k0 = pg.evaluate(KINDS); base.update(k0)
+            assert all(k0[n + ".mzML"] == "sample" for n in ("Leerprobe_1", "controllo_qualita_2", "blanc_de_solvant_5")), k0
             pg.click("#cmp-s-run")
             wait_for_js(pg, "document.querySelectorAll('#cmp-s-list li').length === 4")
             marks = pg.evaluate("[...document.querySelectorAll('#cmp-s-list mark')].map(m=>m.textContent)")
-            assert len(marks) == 4 and [m.lower().split("_")[0] for m in marks] == ["bianco", "pooled", "qc", "blank"], marks
-            assert pg.evaluate(KINDS) == {n + ".mzML": "sample" for n in NAMES}, "asking changes nothing"
+            assert len(marks) == 4 and [m.lower().split("_")[0] for m in marks] == ["leerprobe", "controllo", "qc", "blanc"], marks
+            assert pg.evaluate(KINDS) == base, "asking changes nothing"
             # the mixed name is a review line with no button
-            assert pg.locator("#cmp-s-list li", has_text="QC_blank_3").locator("button").count() == 0
+            assert pg.locator("#cmp-s-list li", has_text="QC_blank_3").locator("button").count() == 0, pg.inner_text("#cmp-s-list")
         step("the suggestions mark the word and change nothing", ask)
         def one():
-            pg.locator("#cmp-s-list li", has_text="Blank_5").locator("button[data-sg]").click()
-            wait_for_js(pg, "SAMPLES.kindOf(E.files.find(f=>f.file==='Blank_5.mzML')) === 'blank'")
-            assert pg.evaluate(KINDS)["pooled_QC_2.mzML"] == "sample"
+            pg.locator("#cmp-s-list li", has_text="blanc_de_solvant_5").locator("button[data-sg]").click()
+            wait_for_js(pg, "SAMPLES.kindOf(E.files.find(f=>f.file==='blanc_de_solvant_5.mzML')) === 'blank'")
+            assert pg.evaluate(KINDS)["controllo_qualita_2.mzML"] == "sample"
         step("a row accepted takes the role", one)
         def all_but_manual():
             # a role set by hand stays
-            pg.evaluate("samplesEdit([{file:'Bianco_solvente_1.mzML', role:'std'}])")
+            pg.evaluate("samplesEdit([{file:'Leerprobe_1.mzML', role:'std'}])")
             editor(); pg.click("#cmp-s-run")
             wait_for_js(pg, "document.querySelector('#cmp-s-all')")
             pg.click("#cmp-s-all")
-            wait_for_js(pg, "SAMPLES.kindOf(E.files.find(f=>f.file==='pooled_QC_2.mzML')) === 'qc'")
+            wait_for_js(pg, "SAMPLES.kindOf(E.files.find(f=>f.file==='controllo_qualita_2.mzML')) === 'qc'")
             k = pg.evaluate(KINDS)
-            assert k["Bianco_solvente_1.mzML"] == "std", k
-            assert k["Sample_4.mzML"] == "sample" and k["QC_blank_3.mzML"] == "sample", k
+            assert k["Leerprobe_1.mzML"] == "std", k
+            assert k["Sample_4.mzML"] == "sample" and k["QC_blank_3.mzML"] == base["QC_blank_3.mzML"], k
         step("Accept all never replaces a role set by hand", all_but_manual)
         def undo():
             pg.keyboard.press("Control+z")
-            wait_for_js(pg, "SAMPLES.kindOf(E.files.find(f=>f.file==='pooled_QC_2.mzML')) === 'sample'")
+            wait_for_js(pg, "SAMPLES.kindOf(E.files.find(f=>f.file==='controllo_qualita_2.mzML')) === 'sample'")
         step("one undo restores the accepted roles", undo)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
