@@ -936,7 +936,7 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media(pointer:coarse){#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){min-height:44px}}
 #v-workspace[data-work=landing]:has(#np-method:disabled) #tools{display:none}
 #v-workspace #drop .fmts{display:none}
-@media(prefers-reduced-motion:reduce){#fl-hint .leaf{transform-style:flat}}
+@media(prefers-reduced-motion:reduce){#fl-hint .leaf{transform-style:flat}#fl-hint .leaf-sh{display:none}}
 #v-workspace #start #drop .drop-ic{color:var(--accent)}
 #v-workspace[data-work=landing] #drop .drop-tx{display:block;font-size:calc(20px * var(--tz,1));line-height:1.4}
 #v-workspace[data-work=landing] #drop b{font-size:inherit;font-weight:600}
