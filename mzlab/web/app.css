@@ -928,3 +928,10 @@ header #nav:has([data-v=data].on) ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#n
 }
 /* Close the rounded corners while charts pass underneath the sticky toolbar. */
 header.scrolled ~ #v-data #pbar{border-radius:0;box-shadow:inset 2px 0 var(--pc,var(--accent)),0 -1px var(--bg),0 4px var(--bg)}
+/* The Files toggle reserves the same width as Show panels. Keep the touch tools
+   reachable beside it, allowing another row when text is enlarged. */
+@media (760px < width < 900px){
+  html:not(.phone) header{flex-wrap:wrap}
+  html:not(.phone) header #nav{margin-inline-start:0}
+  html:not(.phone) header #nav button{padding-inline:7px}
+}
