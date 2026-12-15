@@ -28,18 +28,6 @@
     ],
     "seen": 1797364206
   },
-  "CI-MAIN-BASE": {
-    "branch": "claude/ci-main-base",
-    "created": 1797364473,
-    "expires": 1797375273,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/test.yml",
-      "docs/agenti/ci-selection.md"
-    ],
-    "seen": 1797364473
-  },
   "FBMN-BUNDLE": {
     "branch": "claude/fbmn-bundle",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
