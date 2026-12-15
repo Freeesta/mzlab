@@ -22,6 +22,7 @@ pub struct ScanHead {
     pub(super) flat_peaks: bool,
     pub(super) scan_format: crate::scan_format::ScanDataFormat,
     pub(super) scan_events: ScanEventTable,
+    pub(super) declared_events: u32,
     /// Where the reading stopped: [`RawFileReader::from_head`] goes on from there, as `open` does.
     pub(super) end_pos: u64,
 }
@@ -251,6 +252,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             0
         }
     };
+    let declared_events = n_events;
     // For v66, compute per-event body sizes from the stream's address range.
     // The scan event stream spans [scan_trailer_addr+4 .. scan_params_addr).
     // Each event = preamble (136 bytes) + body.
@@ -324,6 +326,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         flat_peaks,
         scan_format,
         scan_events,
+        declared_events,
         end_pos: r.position(),
     })
 }
@@ -365,7 +368,7 @@ impl ScanHead {
     pub fn level(&self, idx: usize, srm_q1_named: bool) -> Option<u32> {
         let row = self.scan_index.get(idx)?;
         let slot = event_slot(
-            self.scan_events.len(),
+            self.declared_events as usize,
             self.declared_scans as usize,
             idx,
             row.scan_event,

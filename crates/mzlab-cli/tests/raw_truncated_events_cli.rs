@@ -151,103 +151,46 @@ fn run_header(n: u32, end_time: f64, addrs: [u64; 7]) -> Vec<u8> {
     b
 }
 
-/// Pure-Rust v66 Orbitrap `.raw`: 6 declared 1:1 scan events (cycle MS1, MS2, MS2) with entries `keep..6` marked past EOF.
-fn build_v66_raw(keep: usize) -> Vec<u8> {
-    let precs = [
-        None,
-        Some(310.25),
-        Some(420.50),
-        None,
-        Some(530.75),
-        Some(640.00),
-    ];
+fn file_header() -> Vec<u8> {
     let mut head = 0xa101u16.to_le_bytes().to_vec();
     head.extend(utf16("Finnigan", 18));
     head.extend([0u8; 16]);
     put_u32(&mut head, VERSION);
     head.extend(vec![0u8; 112 * 2 + 4 + 60]);
     head.extend(utf16("synthetic", 1028));
+    head
+}
 
-    let mid_len = middle(0, 0).len() as u64;
-    let data_addr = head.len() as u64 + mid_len;
-    let mut data = Vec::new();
-    let mut rows = Vec::new();
-    for (k, &prec) in precs.iter().enumerate() {
-        let cents = if let Some(p) = prec {
-            vec![(120.0, 400.0), ((p as f32) * 0.6, 800.0)]
-        } else {
-            vec![(310.25, 1000.0), (420.50, 1200.0)]
-        };
-        let (pkt, tic, bi, bm) = centroid_packet(&cents, prec.is_some());
-        let off = data.len() as u64;
-        let len = pkt.len() as u32;
-        data.extend(pkt);
-        rows.push(Row {
-            offset: off,
-            len,
-            rt: 0.05 * (k + 1) as f64,
-            tic,
-            base_int: bi,
-            base_mz: bm,
-            precursor: prec,
-            event_no: (k % 3) as u16 + 1,
-        });
-    }
-
-    let inst_log = data_addr + data.len() as u64;
-    let error_log = inst_log + 4;
-    let gdh = 0u32.to_le_bytes(); // empty schema (0 fields)
-    let index_addr = error_log + gdh.len() as u64;
-    let rh_addr = index_addr + (ENTRY as u64) * (rows.len() as u64);
-    let trailer_addr = rh_addr + run_header(6, 0.3, [0; 7]).len() as u64;
-    let params_addr = trailer_addr + 4 + (EVENT as u64) * (rows.len() as u64);
-    let rh = run_header(
-        6,
-        0.3,
-        [
-            index_addr,
-            data_addr,
-            inst_log,
-            error_log,
-            trailer_addr,
-            params_addr,
-            rh_addr,
-        ],
-    );
-
-    let mut out = Vec::new();
-    out.extend(&head);
-    out.extend(middle(data_addr, rh_addr));
-    out.extend(&data);
-    put_u32(&mut out, 0);
-    out.extend(&gdh);
+fn write_scan_index(out: &mut Vec<u8>, rows: &[Row], keep: usize) {
     for (i, r) in rows.iter().enumerate() {
         let off = if i >= keep { 0x7fff_0000u64 } else { r.offset };
-        put_u32(&mut out, off as u32);
-        put_u32(&mut out, i as u32);
-        put_u16(&mut out, r.event_no);
-        put_u16(&mut out, 0);
-        put_u32(&mut out, i as u32 + 1);
-        put_u32(&mut out, 0);
-        put_u32(&mut out, r.len);
+        put_u32(out, off as u32);
+        put_u32(out, i as u32);
+        put_u16(out, r.event_no);
+        put_u16(out, 0);
+        put_u32(out, i as u32 + 1);
+        put_u32(out, 0);
+        put_u32(out, r.len);
         let hi = r.precursor.map_or(HIGH, |p| p + 10.0);
         for x in [r.rt, r.tic, r.base_int, r.base_mz, LOW, hi] {
-            put_f64(&mut out, x);
+            put_f64(out, x);
         }
-        put_u64(&mut out, off);
+        put_u64(out, off);
         out.extend([0u8; 8]);
     }
-    out.extend(&rh);
-    put_u32(&mut out, 0);
-    for r in &rows {
+}
+
+fn write_scan_events(out: &mut Vec<u8>, rows: &[Row]) {
+    put_u32(out, 0);
+    for r in rows {
         let mut ev = vec![0u8; EVENT];
-        ev[4] = 1; // positive
-        ev[5] = 0; // centroid
+        ev[4] = 1;
+        ev[5] = 0;
         ev[6] = if r.precursor.is_some() { 2 } else { 1 };
         ev[10] = u8::from(r.precursor.is_some());
-        ev[11] = 3; // ESI
+        ev[11] = 3;
         ev[24] = if r.precursor.is_some() { 4 } else { 0 };
-        ev[40] = 4; // FTMS
+        ev[40] = 4;
         let body = &mut ev[PREAMBLE..];
         if let Some(p) = r.precursor {
             body[4..8].copy_from_slice(&1u32.to_le_bytes());
@@ -262,6 +205,64 @@ fn build_v66_raw(keep: usize) -> Vec<u8> {
         body[84 + 24..92 + 24].copy_from_slice(&B_COEF.to_le_bytes());
         out.extend(ev);
     }
+}
+
+/// Pure-Rust v66 Orbitrap `.raw`: 6 declared 1:1 scan events (cycle MS1, MS2, MS2) with entries `keep..6` marked past EOF.
+fn build_v66_raw(keep: usize) -> Vec<u8> {
+    let precs = [
+        None,
+        Some(310.25),
+        Some(420.50),
+        None,
+        Some(530.75),
+        Some(640.00),
+    ];
+    let head = file_header();
+    let mid_len = middle(0, 0).len() as u64;
+    let data_addr = head.len() as u64 + mid_len;
+    let (mut data, mut rows) = (Vec::new(), Vec::new());
+    for (k, &prec) in precs.iter().enumerate() {
+        let cents = if let Some(p) = prec {
+            vec![(120.0, 400.0), ((p as f32) * 0.6, 800.0)]
+        } else {
+            vec![(310.25, 1000.0), (420.50, 1200.0)]
+        };
+        let (pkt, tic, bi, bm) = centroid_packet(&cents, prec.is_some());
+        let (off, len) = (data.len() as u64, pkt.len() as u32);
+        data.extend(pkt);
+        rows.push(Row {
+            offset: off,
+            len,
+            rt: 0.05 * (k + 1) as f64,
+            tic,
+            base_int: bi,
+            base_mz: bm,
+            precursor: prec,
+            event_no: (k % 3) as u16 + 1,
+        });
+    }
+    let inst_log = data_addr + data.len() as u64;
+    let error_log = inst_log + 4;
+    let index_addr = error_log + 4;
+    let rh_addr = index_addr + (ENTRY as u64) * (rows.len() as u64);
+    let trailer_addr = rh_addr + run_header(6, 0.3, [0; 7]).len() as u64;
+    let params_addr = trailer_addr + 4 + (EVENT as u64) * (rows.len() as u64);
+    let addrs = [
+        index_addr,
+        data_addr,
+        inst_log,
+        error_log,
+        trailer_addr,
+        params_addr,
+        rh_addr,
+    ];
+    let mut out = head;
+    out.extend(middle(data_addr, rh_addr));
+    out.extend(&data);
+    out.extend([0u8; 8]);
+    write_scan_index(&mut out, &rows, keep);
+    out.extend(run_header(6, 0.3, addrs));
+    write_scan_events(&mut out, &rows);
     out
 }
 
