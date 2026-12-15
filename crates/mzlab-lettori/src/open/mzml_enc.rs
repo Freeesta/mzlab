@@ -65,6 +65,8 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     let head = fs.testa(i, 64 << 10);
     let text = match sniff(&head) {
         Ok(None) => return Fiducia::No,
+        // A Latin label over bytes that are all ASCII changes nothing: the plain reader keeps the file's own offsets (the official PSI samples say ISO-8859-1).
+        Ok(Some(Enc::Latin)) if head.is_ascii() => return Fiducia::No,
         Ok(Some(e)) => decode_all(&head, e),
         Err(_) => String::from_utf8_lossy(&head).into_owned(),
     };

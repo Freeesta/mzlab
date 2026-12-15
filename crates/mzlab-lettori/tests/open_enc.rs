@@ -37,6 +37,8 @@ fn utf16_and_latin1_files_read_like_the_utf8_twin() {
     } else {
         latin
     };
+    // one byte above ASCII, or the plain reader would take the file as it is
+    let latin = latin.replacen("?>", "?><!-- caf\u{e9} -->", 1);
     let cases: Vec<(&str, Vec<u8>)> = vec![
         ("le.mzML", utf16(&text, true, true)),
         ("be.mzML", utf16(&text, false, true)),
