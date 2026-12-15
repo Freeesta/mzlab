@@ -29,6 +29,7 @@
   },
   "CI-MAIN-BASE": {
     "branch": "claude/ci-main-base",
+    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
     "created": 1797362710,
     "expires": 1797377110,
     "lease": 14400,
