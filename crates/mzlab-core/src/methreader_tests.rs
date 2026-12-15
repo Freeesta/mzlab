@@ -18,7 +18,10 @@ fn a_meth_opens_as_one_sample_without_scans_and_gives_its_method() {
     let mut fs = set("run.meth", bytes.clone());
     assert_eq!(riconosci(&mut fs), Fiducia::Si);
     assert_eq!(riconosci(&mut set("run.raw", bytes.clone())), Fiducia::No);
-    assert_eq!(riconosci(&mut set("run.meth", b"not ole".to_vec())), Fiducia::No);
+    assert_eq!(
+        riconosci(&mut set("run.meth", b"not ole".to_vec())),
+        Fiducia::No
+    );
     let mut r = open(fs, &Limits::held()).unwrap();
     assert_eq!(r.samples().len(), 1);
     assert!(r.index(0).unwrap().is_empty());

@@ -99,7 +99,11 @@ impl Reader for MethReader {
     /// The mzML of a method keeps it: no spectra, the `method/1` document in the run, so the download of a `.meth` loses nothing.
     fn mzml_header(&mut self, _: usize) -> Result<Option<Header>> {
         Ok(Some(Header {
-            run: self.campioni.first().map(|c| c.name.clone()).unwrap_or_default(),
+            run: self
+                .campioni
+                .first()
+                .map(|c| c.name.clone())
+                .unwrap_or_default(),
             sources: vec![self.name.clone()],
             run_params: vec![(method::USERPARAM.to_string(), self.doc.clone())],
             no_ms1: true,
