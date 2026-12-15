@@ -65,25 +65,5 @@
       "tests_e2e/e2e_spectrum_list.py"
     ],
     "seen": 1797367049
-  },
-  "UI-INFO-CONTACT": {
-    "branch": "codex/ui-info-contact",
-    "created": 1797367084,
-    "expires": 1797395884,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/header.md",
-      "mzlab/web/app.css",
-      "mzlab/web/eggs.js",
-      "mzlab/web/help.js",
-      "mzlab/web/lang/contesto/help-header.json",
-      "mzlab/web/lang/en/help-header.js",
-      "mzlab/web/logo-piccone.js",
-      "tests_e2e/e2e_eggs.py",
-      "tests_e2e/e2e_header.py",
-      "tests_e2e/e2e_logo_piccone.py"
-    ],
-    "seen": 1797367084
   }
 }
