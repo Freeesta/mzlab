@@ -1,6 +1,7 @@
 {
   "EXT-USER-KIT-2": {
     "branch": "claude/ext-user-kit",
+    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
     "created": 1797352372,
     "expires": 1797359572,
     "lease": 7200,
