@@ -3,7 +3,7 @@
 // The description stays local until confirmation. Share only explicitly selected diagnostics.
 // GitHub links contain fixed template metadata. Copy uses the full report.
 // Keyboard and focus are those of the settings panel.
-import { campiDiagnostica, raggruppa, righe, rapporto, titolo, urlIssue, TIPI, FEEDBACK_URL, FEEDBACK_MAX } from "./bug-report-testo.js";
+import { campiDiagnostica, groupFields, righe, rapporto, titolo, urlIssue, TIPI, FEEDBACK_URL, FEEDBACK_MAX } from "./bug-report-testo.js";
 import { istantanea, nomi } from "./bug-report-dati.js";
 
 /** @type {any} */
@@ -62,7 +62,7 @@ async function raccogli(kind) {
   f.off = new Set(f.fields.map(fl => fl.key));
   const box = q(f, "#" + f.p + "-diagtxt");
   box.textContent = "";
-  const groups = raggruppa(f.fields), boxes = /** @type {Map<string, HTMLInputElement>} */ (new Map()), rows = /** @type {Array<{k: string, cb: HTMLInputElement, row: HTMLElement}>} */ ([]);
+  const groups = groupFields(f.fields), boxes = /** @type {Map<string, HTMLInputElement>} */ (new Map()), rows = /** @type {Array<{k: string, cb: HTMLInputElement, row: HTMLElement}>} */ ([]);
   /** ticks or unticks the given keys, then redraws the group boxes and the text */
   const set = (/** @type {string[]} */ keys, /** @type {boolean} */ on) => {
     for (const r of rows) if (keys.includes(r.k)) { r.cb.checked = on; r.row.classList.toggle("off", !on); if (on) f.off.delete(r.k); else f.off.add(r.k); }

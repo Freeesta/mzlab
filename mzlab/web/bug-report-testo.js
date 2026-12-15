@@ -128,7 +128,7 @@ export function campiDiagnostica(d, nomi = [], pulisci = s => s, only = null) {
 }
 
 /** The groups of the diagnostics list: one box each, details on demand. A key outside every group goes to «other»; a group with no field is not shown. */
-export const GRUPPI = [
+export const DIAG_GROUPS = [
   { id: "app", keys: ["version", "date", "mode", "lang"] },
   { id: "system", keys: ["ua", "screen", "device"] },
   { id: "engine", keys: ["isolated", "opfs", "engine", "sw", "storage"] },
@@ -136,10 +136,10 @@ export const GRUPPI = [
 ];
 /** Lists of 3 fields or fewer (the suggestion) stay flat.
  * @param {ReturnType<typeof campiDiagnostica>} fields */
-export function raggruppa(fields) {
+export function groupFields(fields) {
   if (fields.length <= 3) return [{ id: "", fields }];
-  const out = GRUPPI.map(g => ({ id: g.id, fields: fields.filter(f => g.keys.includes(f.key)) }));
-  const rest = fields.filter(f => !GRUPPI.some(g => g.keys.includes(f.key)));
+  const out = DIAG_GROUPS.map(g => ({ id: g.id, fields: fields.filter(f => g.keys.includes(f.key)) }));
+  const rest = fields.filter(f => !DIAG_GROUPS.some(g => g.keys.includes(f.key)));
   if (rest.length) out.push({ id: "other", fields: rest });
   return out.filter(g => g.fields.length);
 }
