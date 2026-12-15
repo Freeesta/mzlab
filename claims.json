@@ -24,6 +24,7 @@
   },
   "INT-BATCH-PLAN": {
     "branch": "codex/int-batch-plan",
+    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
     "created": 1797312187,
     "expires": 1797326587,
     "owner": "Codex",
