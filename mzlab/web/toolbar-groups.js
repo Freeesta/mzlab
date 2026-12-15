@@ -69,7 +69,7 @@ function installAddStrip() {
     new MutationObserver(() => decorate(button)).observe(button, { childList: true });
   }
   // A restored session already drew the + button in the first paint: keep that node
-  const add = document.getElementById("np-add-panel") || document.createElement("button");
+  const add = /** @type {HTMLButtonElement} */ (document.getElementById("np-add-panel") || document.createElement("button"));
   add.id = "np-add-panel";
   add.type = "button";
   add.textContent = "+";
