@@ -241,7 +241,18 @@
   function setLens(on) {
     UIP.xicLens = on; uipSave();
     if (!on && window.XICLENS) XICLENS.closeAll();
-    const sw = /** @type {HTMLInputElement | null} */ (document.getElementById("uip-xiclens")); if (sw) sw.checked = on;
+    E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); });
+  }
+  /** the chromatogram lens of the UV spectra, from the button of any spectrum panel @param {boolean} on */
+  function setUvLens(on) {
+    UIP.uvLens = on; uipSave();
+    if (!on && window.XICLENS) XICLENS.closeAll();
+    E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); });
+  }
+  /** the scope of the XIC lens, whole run or window on the peak, from the button of any spectrum panel @param {boolean} on */
+  function setFull(on) {
+    UIP.xicFull = on; uipSave();
+    if (window.XICLENS) XICLENS.resetFull();
     E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); });
   }
   /** the m/z of the peak a pixel means: the nearest peak label within 34 px, otherwise the peak the mouse box highlights (null: none) @param {any} p @param {number} px @returns {number | null} */
@@ -305,6 +316,6 @@
     } catch (e) { /* draw() asks again */ }
   }
 
-  /** @type {any} */ (window).XICBTN = { ui, wire, press, openPop, prefetch, setLens, lens, click, target, lensArgs, commit, mark, sync, chosen: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.sel ? s.sel.m : null; }, pending: (/** @type {any} */ p) => { const s = ST.get(p); return !!(s && s.pend); } };
+  /** @type {any} */ (window).XICBTN = { ui, wire, press, openPop, prefetch, setLens, setUvLens, setFull, lens, click, target, lensArgs, commit, mark, sync, chosen: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.sel ? s.sel.m : null; }, pending: (/** @type {any} */ p) => { const s = ST.get(p); return !!(s && s.pend); } };
   E.panels.forEach((/** @type {any} */ p) => { if (p.type === "spec" && p.el) wire(p); });
 })();
