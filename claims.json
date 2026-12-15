@@ -45,6 +45,7 @@
   },
   "DRAW-MENU-INPUT": {
     "branch": "codex/draw-menu-input",
+    "checkout": "b7b3784e2eaa4cf6bd3533fbf7a782ce",
     "created": 1797371979,
     "expires": 1797400779,
     "lease": 28800,
