@@ -125,6 +125,18 @@
     ],
     "seen": 1797346586
   },
+  "UI-E-RESTORE-LINKS": {
+    "branch": "codex/ui-e-restore-links",
+    "created": 1797348369,
+    "expires": 1797362769,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lista-file.js",
+      "tests_e2e/e2e_panel_restore_links.py"
+    ],
+    "seen": 1797348369
+  },
   "UI-E-VERIFY": {
     "branch": "codex/ui-e-verify",
     "checkout": "26138580c86e4dcb807ab4983931b165",
