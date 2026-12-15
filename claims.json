@@ -58,6 +58,7 @@
   },
   "OPENING-PHYSICS": {
     "branch": "codex/opening-physics",
+    "checkout": "11c3303fda8b437093119038cf0aafba",
     "created": 1797347661,
     "expires": 1797362061,
     "lease": 14400,
