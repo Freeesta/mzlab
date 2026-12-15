@@ -27,12 +27,16 @@ fn transition(o: &mut Out, t: &Value, path: &str, index: usize) -> Result<()> {
         o.raw(prefix);
         for (i, p) in pts.iter().enumerate() {
             let pair = p.arr();
-            let value = pair.get(axis).and_then(Value::f64)
+            let value = pair
+                .get(axis)
+                .and_then(Value::f64)
                 .filter(|v| pair.len() == 2 && v.is_finite())
-                .ok_or_else(|| Error::new("err.cli.usage").with(
-                    "message",
-                    format!("--traces {path}: trace {index}, point {i} needs a finite [RT, intensity] pair"),
-                ))?;
+                .ok_or_else(|| {
+                    Error::new("err.cli.traces.point")
+                        .with("path", path)
+                        .with("trace", index)
+                        .with("point", i)
+                })?;
             o.raw(if i > 0 { "," } else { "" }).raw(&value.to_string());
         }
     }

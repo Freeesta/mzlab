@@ -312,6 +312,18 @@ fn only_an_allowlisted_drawing_goes_into_the_page() {
     use super::safe::svg_ok;
     let ok = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" font-family=\"Arial, Helvetica, sans-serif\" stroke-linecap=\"round\">\n<title>a &amp; b</title>\n<rect x=\"0\" y=\"0\" width=\"20\" height=\"20\" fill=\"#ffffff\"/>\n<line x1=\"1\" y1=\"1\" x2=\"5\" y2=\"5\" stroke=\"#000000\" stroke-width=\"1.5\"/>\n<polygon points=\"1,1 2,2 3,1\" fill=\"#000\" stroke=\"none\"/>\n<g transform=\"translate(1 2)\"><text x=\"3\" y=\"4\" font-size=\"9\" fill=\"#222\">O<tspan dy=\"2\">H</tspan></text></g>\n</svg>\n";
     assert!(svg_ok(ok));
+    // the citation block of `mol draw` passes as written; any other metadata does not
+    let cite = mzlab_core::cite::svg_metadata();
+    assert!(svg_ok(
+        &ok.replace("</title>\n", &format!("</title>\n{cite}"))
+    ));
+    assert!(!svg_ok(
+        &ok.replace("</title>\n", "</title>\n<metadata><x/></metadata>")
+    ));
+    assert!(!svg_ok(&ok.replace(
+        "</title>\n",
+        &format!("</title>\n{}", cite.replace("mzLab", "x"))
+    )));
     for evil in [
         ok.replace("<rect", "<script"),
         ok.replace("<rect x=\"0\"", "<foreignObject x=\"0\""),

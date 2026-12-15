@@ -44,10 +44,10 @@ const isOn = (/** @type {any} */ l, /** @type {any} */ q) => rowState(l, q).on;
 /** The engine's answer (libmatch/1, mzlab_lib::libmatch_req) as the rows the tab draws: one row per spectrum, the compounds of the document as the groups (best spectrum first, the engine's order).
  * `dprec` is the library precursor minus the query's, in the unit of the tolerance; the pairs are the indexes of the query and library peaks the mirror plot joins. */
 function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} */ unit) {
-  const none = { libs: got.libs || 0, results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
+  const none = { libs: got.libs || 0, libraries: /** @type {any[]} */ ([]), results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
   if (!got.libs || !got.text) return none;
   const doc = JSON.parse(got.text), qm = /** @type {number[]} */ (doc.query.mz), at = (/** @type {number[]} */ a, /** @type {number} */ m) => a.indexOf(m);
-  none.query = doc.query;
+  none.query = doc.query; none.libraries = doc.libraries;
   for (const c of doc.compounds) {
     const g = /** @type {number[]} */ ([]);
     for (const s of c.spectra) {
@@ -61,6 +61,8 @@ function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} 
 }
 /** The key of a group (its first entry): the first block of the InChIKey, else the name. */
 const keyOf = (/** @type {any} */ r) => String(r.ik || "").slice(0, 14).toUpperCase() || "n:" + String(r.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** Version and SHA-256 a library states about itself (the last search's document, else the list): what an annotation needs to be reproduced; empty when it says nothing. */
+const provOf = (/** @type {any} */ l) => { const r = S.res && S.res.libraries && S.res.libraries.find((/** @type {any} */ x) => x.name === l.name), v = (r && r.version) || l.version || "", d = (r && r.sha256) || l.sha256 || ""; return [v && `v${v}`, d && `SHA-256 ${String(d).slice(0, 12)}…`].filter(Boolean).join(" · "); };
 /** A library name without the adduct some sources append («… [M+H]+»). */
 const bare = (/** @type {string} */ n) => { const w = String(n || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); return w.join(" "); };
 /** Links to PubChem and CompTox by InChIKey (opened in a new tab; nothing is fetched from the page). */
@@ -87,7 +89,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
 
 /** The library switches; after a search they fold into one line that names the libraries on. */
 function libsHtml(/** @type {any[]} */ libs, /** @type {any} */ q, /** @type {any[]} */ on) {
-    const rows = libs.map((/** @type {any} */ l) => { const st = rowState(l, q), tip = I18N.t(ROW[st.why], { name: l.name, n: Number(l.n).toLocaleString() }) + ` · ${fmtOf(l)}`;
+    const rows = libs.map((/** @type {any} */ l) => { const st = rowState(l, q), tip = I18N.t(ROW[st.why], { name: l.name, n: Number(l.n).toLocaleString() }) + ` · ${fmtOf(l)}` + (provOf(l) ? ` · ${provOf(l)}` : "");
     return h`<tr class="${st.on ? "" : "off"}" title="${tip}"><td><input type="checkbox" role="switch" data-id="${l.id}" ${raw(st.on ? "checked" : "")} aria-label="${l.name}" title="${tip}"></td><td>${l.name}</td><td class="num">${Number(l.n).toLocaleString()}</td><td><span class="chip">${levelOf(l) === 3 ? "MSⁿ" : polOf(l) > 0 ? "+" : polOf(l) < 0 ? "−" : "±"}</span></td></tr>`; }).join("");
   return !libs.length ? h`<p class="muted">${I18N.t("bn.idn.none")}</p>`
     : S.fold && S.res ? h`<button type="button" class="fold" id="idn-fold" aria-expanded="false" title="${I18N.t("bn.idn.foldTip")}"><span>${I18N.t("bn.idn.onN", { on: on.length, n: libs.length })} · ${on.map((/** @type {any} */ l) => l.name).join(", ")}</span><span aria-hidden="true">▸</span></button>`

@@ -21,6 +21,8 @@ pub struct Facts {
     pub srm_rt: Option<(f64, f64)>,
     /// The non-MS traces that are not the PDA (pressure, flow...): chromatogram index, kind, id, unit, first and last time, points.
     pub analog: Vec<Analog>,
+    /// Number of non-MS / additional PDA channels dropped because decoding failed.
+    pub analog_skipped: usize,
     /// The `.raw` method the file carries (`method/1` in the `<run>` of a converted `.raw`) has an LC part (`None`: no `.raw` method).
     pub lc: Option<bool>,
     /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum, when it has any (`Mzml::mobility_kind`).
@@ -544,6 +546,8 @@ pub fn item_info<R: ReadAt>(
         None if all.len() - n1 > 0 => "ms2",
         None if n1 > 0 => "full",
         None if facts.srm > 0 => "mrm",
+        None if facts.pda => "pda",
+        None if !facts.analog.is_empty() => "analog",
         None => "empty",
     };
     let phys1: Vec<&Scan> = all.iter().copied().filter(|s| s.level == 1).collect();
@@ -592,7 +596,7 @@ pub fn item_info<R: ReadAt>(
         .raw(",\"ms2\":")
         .int(ms2.len() as i64);
     if sc.is_empty() {
-        if let Some((a, b)) = facts.srm_rt {
+        if let Some((a, b)) = facts.srm_rt.or_else(|| crate::itemroutes::chrom_rt(facts)) {
             rt_min = a;
             rt_max = b;
         }
@@ -624,7 +628,7 @@ pub fn item_info<R: ReadAt>(
         .str(kind)
         .raw(",\"scan_names\":[");
     // the maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM
-    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
     let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
     for (i, n) in named.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
@@ -635,26 +639,7 @@ pub fn item_info<R: ReadAt>(
         .int(facts.srm as i64)
         .raw(",\"pda\":")
         .raw(if facts.pda { "true" } else { "false" });
-    o.raw(",\"analog\":[");
-    for (i, a) in facts.analog.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"i\":")
-            .int(a.i)
-            .raw(",\"kind\":")
-            .str(&a.kind)
-            .raw(",\"id\":")
-            .str(&a.id)
-            .raw(",\"unit\":")
-            .str(&a.unit);
-        o.raw(",\"rt_min\":")
-            .num(a.t0)
-            .raw(",\"rt_max\":")
-            .num(a.t1)
-            .raw(",\"n\":")
-            .int(a.n)
-            .raw("}");
-    }
-    o.raw("]");
+    crate::itemroutes::write_analog_json(&mut o, facts);
     let prof = |o: &mut Out, p: &Profile| {
         o.raw("{\"hr\":")
             .raw(if p.hr { "true" } else { "false" })
@@ -773,23 +758,31 @@ pub(crate) fn facts_with<M: ReadAt>(
     };
     if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
         let (t, _) = m.chromatogram(c)?;
-        if let (Some(a), Some(b)) = (t.first(), t.last()) {
-            f.pda_rt = Some((round(*a, 4), round(*b, 4), t.len() as i64));
+        if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
+            f.pda_rt = Some((round(a, 4), round(b, 4), t.len() as i64));
         }
     }
+    let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
     for c in chroms
         .iter()
-        .filter(|c| c.kind == "pressure" || c.kind == "analog")
+        .filter(|c| matches!(c.kind.as_str(), "pressure" | "analog") || (c.kind == "pda" && Some(c.index) != first_pda))
     {
-        let (t, _) = m.chromatogram(c)?;
-        if let (Some(a), Some(b)) = (t.first(), t.last()) {
+        let (t, _) = match m.chromatogram(c) {
+            Ok(p) => p,
+            Err(e) if crate::readers::damages_one(&e) => {
+                f.analog_skipped += 1;
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
             f.analog.push(Analog {
                 i: c.index as i64,
                 kind: c.kind.clone(),
                 id: c.id.clone(),
                 unit: m.chromatogram_unit(c)?,
-                t0: round(*a, 4),
-                t1: round(*b, 4),
+                t0: round(a, 4),
+                t1: round(b, 4),
                 n: t.len() as i64,
             });
         }

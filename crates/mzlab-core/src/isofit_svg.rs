@@ -107,6 +107,7 @@ fn head(o: &mut String, r: &Request, f: &Fit) {
         "\" font-family=\"Helvetica, Arial, sans-serif\">\n",
     ]
     .concat();
+    o.push_str(&crate::cite::svg_metadata());
     block(o, [0.0, 0.0, W, H], "#ffffff", &[]);
     let ion = [r.formula.as_str(), " ", r.adduct.as_str()].concat();
     *o += &text(

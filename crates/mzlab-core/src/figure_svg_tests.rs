@@ -93,9 +93,13 @@ fn only_inert_character_data() {
     let attack =
         r#"</text><script>alert('&')</script><image href="https://example.invalid"/>]]> µg·L⁻¹"#;
     let svg = encode(&scene(&[label(attack)])).unwrap();
+    assert!(svg.contains(&crate::cite::svg_metadata()));
     assert!(svg.contains("&lt;/text&gt;&lt;script&gt;alert(&apos;&amp;&apos;)"));
     assert!(svg.contains("&quot;/&gt;]]&gt; µg·L⁻¹"));
-    assert_eq!(svg.matches('<').count(), 4);
+    assert_eq!(
+        svg.matches('<').count(),
+        4 + crate::cite::svg_metadata().matches('<').count()
+    );
     for bad in ["", "  ", "a\0b", "x\n", "x\u{ffff}"] {
         assert_eq!(encode(&scene(&[label(bad)])), Err(SceneError::Label));
     }
