@@ -144,6 +144,14 @@ pub struct Region {
     pub support: Option<f64>,
 }
 
+/// A substituent drawn with a variable attachment point (V3000 `ENDPTS ... ATTACH=ANY`): `sub` binds to one of `ends`. The graph holds
+/// the real bond `sub`-`ends[0]`, so formula and mass stay right; this layer only says the position is open.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Variable {
+    pub sub: u32,
+    pub ends: Vec<u32>,
+}
+
 /// The record. `atoms`, `bonds`, `stereo` and `groups` are the core (hashed); the other layers are not.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mol {
@@ -162,6 +170,8 @@ pub struct Mol {
     pub props: Vec<Prop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub regions: Vec<Region>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variable: Vec<Variable>,
 }
 
 impl Mol {
@@ -182,6 +192,7 @@ impl Mol {
             id: None,
             props: Vec::new(),
             regions: Vec::new(),
+            variable: Vec::new(),
         }
     }
 }

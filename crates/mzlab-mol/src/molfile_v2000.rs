@@ -158,6 +158,7 @@ pub(crate) fn read_v2000(lines: &[&str]) -> Result<Draft, MolError> {
         bonds,
         collections: Vec::new(),
         stated_h: stated_hydrogens(&lines[4 + na + nb..], na)?,
+        variable: Vec::new(),
     })
 }
 
