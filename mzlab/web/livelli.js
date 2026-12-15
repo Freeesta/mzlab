@@ -56,7 +56,7 @@ const LIVELLI = (() => {
   // one compound: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
   const nameKey = c => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
   const same = (a, b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
-  const groupOf = list => { const gs = []; list.forEach(c => { const g = gs.find(x => x.some(m => same(m, c))); if (g) g.push(c); else gs.push([c]); }); return gs; };   // groups of one compound, in list order
+  const groupOf = list => list.reduce((gs, c) => { const hit = gs.filter(x => x.some(m => same(m, c))), rest = gs.filter(x => !hit.includes(x)); return [...rest, [...hit.flat(), c].sort((a, b) => list.indexOf(a) - list.indexOf(b))]; }, []).sort((a, b) => list.indexOf(a[0]) - list.indexOf(b[0]));   // groups of one compound, in list order; a candidate that links groups merges them
   function ranked(cands, field) { return [...(cands || [])].filter(c => c && c[field] != null).sort((a, b) => b[field] - a[field]); }
   // lead of the first candidate over the first one with another structure (∞ when there is none)
   function marginOf(list, field) {
