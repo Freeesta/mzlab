@@ -257,22 +257,5 @@
       "tests/dati/role_lexicon_labels.json"
     ],
     "seen": 1797335878
-  },
-  "SCIFORM-BUDGET": {
-    "branch": "claude/sci-form-budget-4808",
-    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
-    "created": 1797336194,
-    "expires": 1797350594,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "THIRD-PARTY-NOTICES.txt",
-      "crates/mzlab-chem/tests/data/reactivity_cco.json",
-      "crates/mzlab-chem/tests/golden_reactivity.rs",
-      "docs/agenti/wasm-caps-log.md",
-      "tests_e2e/e2e_chem_tempo.py",
-      "tools/third_party_notices.py"
-    ],
-    "seen": 1797336194
   }
 }
