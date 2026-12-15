@@ -1,4 +1,4 @@
-# e2e_doppio_clic: double click on a graph: zoomed = whole view (undoable), not zoomed = the main action (cases D of the shortcuts matrix)
+# e2e_doppio_clic: double click on a graph: zoomed = whole view (undoable), not zoomed = the main action (cases D of the shortcuts matrix); on an axis: that axis alone goes back
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -64,6 +64,40 @@ try:
             assert pg.evaluate(f"{MP}.zoom") is None and nspec() == n + 1, "D11: zoomed map = whole view, no new spectrum"
             pg.evaluate(f"undoZoom({MP})"); assert pg.evaluate(f"!!{MP}.zoom"), "D11: undoable"
         step("D10/D11: map whole = spectrum, zoomed = whole view and undo", mapa)
+        # double click / double tap on the numbers of an axis: that axis goes back to the whole range (one undo step), no spectrum opens
+        def axdbl(P, ax):                                   # ax "x": the strip under the plot; ax "y": the strip left of it
+            pg.evaluate(f"{P}.cv.scrollIntoView({{block:'center'}})"); pg.evaluate("new Promise(r=>requestAnimationFrame(()=>r()))")
+            b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect(),a={P}._a;return [r.left,r.top,a.W,a.H,M.l,M.r,M.t,M.b]}})()")
+            x, y = (b[0] + b[4] + (b[2] - b[4] - b[5]) / 2, b[1] + b[3] - b[7] / 2) if ax == "x" else (b[0] + b[4] / 2, b[1] + b[6] + (b[3] - b[6] - b[7]) / 2)
+            pg.mouse.dblclick(x, y)
+        def axes_of(P, zoom_js):
+            pg.evaluate(f"(()=>{{const p={P};{zoom_js};draw(p)}})()")
+            n = nspec()
+            axdbl(P, "x"); assert pg.evaluate(f"{P}.zoom") is None and pg.evaluate(f"!!{P}.zoomY"), "x axis: only x is back"
+            pg.evaluate(f"undoZoom({P})"); assert pg.evaluate(f"!!{P}.zoom"), "x axis: undoable"
+            axdbl(P, "y"); assert pg.evaluate(f"!!{P}.zoom") and pg.evaluate(f"{P}.zoomY") is None, "y axis: only y is back"
+            axdbl(P, "x"); assert pg.evaluate(f"{P}.zoom") is None and pg.evaluate(f"{P}.zoomY") is None
+            axdbl(P, "x"); axdbl(P, "y")                    # already whole: nothing opens (no spectrum at that RT)
+            assert nspec() == n, "an axis never opens a spectrum"
+        def axes_chrom():
+            open_kind(pg, "full"); ready(pg)
+            axes_of(CH, "p.zoom=[p._a.x0+0.5,p._a.x1-0.5];p.zoomY=[p._a.yfull[0],p._a.yfull[1]/2]")
+        step("A1: TIC axes: double click on one axis puts back that axis only; whole = nothing opens", axes_chrom)
+        def axes_mrm():
+            open_kind(pg, "mrm"); ready(pg); M_ = "E.panels.find(p=>p.type==='mrm')"
+            axes_of(M_, "p.zoom=[p._a.x0+0.5,p._a.x1-0.5];p.zoomY=[p._a.yfull[0],p._a.yfull[1]/2]")
+        step("A2: MRM axes", axes_mrm)
+        def axes_spec():
+            open_kind(pg, "full"); ready(pg)
+            S = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
+            if not pg.evaluate("!!" + S): dbl(".pnl.chrom"); wait_for_js(pg, "!!" + S)
+            axes_of(S, "p.zoom=[p._a.x0+10,p._a.x1-10];p.zoomY=[p._a.yfull[0],p._a.yfull[1]/2]")
+        step("A3: spectrum axes", axes_spec)
+        def axes_map():
+            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
+            MP = "E.panels.find(p=>p.type==='map')"
+            axes_of(MP, "p.zoom=[p._a.x0+0.5,p._a.x1-0.5];p.zoomY=[p._a.y0+10,p._a.y1-10]")
+        step("A4: map axes (RT = x, m/z = y)", axes_map)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

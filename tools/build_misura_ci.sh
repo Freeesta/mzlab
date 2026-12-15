@@ -8,9 +8,8 @@ eval "$(python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito
 for n in "$@"; do
   IFS='|' read -r uscita pacchetto flags tetto opt <<<"$(python3 tools/moduli.py --row "$n")"
   # shellcheck disable=SC2086
-  # a readers module (and chem) is measured as its build script builds it: the cdylib alone
-  cdylib=0; case "$uscita" in wasm-lettori/*|wasm-feat/chem) cdylib=1 ;; esac
-  MZLAB_WASM_CDYLIB=$cdylib tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags
+  # every module is measured as its build script builds it: the cdylib alone
+  MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags
   wasm-bindgen --target web --no-typescript --out-dir "site/static/$uscita" "target/wasm32-unknown-unknown/release/${pacchetto//-/_}.wasm"
   tools/wasm_opt.sh "site/static/$uscita/${pacchetto//-/_}_bg.wasm" "$tetto" "$n" "$opt"
 done

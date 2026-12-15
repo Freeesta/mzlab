@@ -138,7 +138,7 @@
     const cv = /** @type {HTMLCanvasElement} */ (s.cv), g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")), dpr = cv.width / s.w;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // the candidates are asked once per trace; a stale answer (the lens moved to another ion) is kept for its trace and not drawn
-    const c = s.uv ? null : XICCANDS.of(t, () => { if (s.tr === t && cur === p) paint(p, s); }), cs = XICCANDS.list(c), sr = scanRt(p);
+    const c = s.uv ? null : XICCANDS.of(t, () => { if (s.tr === t && cur === p) paint(p, s); }), cs = XICCANDS.list(c, t), sr = scanRt(p);
     const at = XICCANDS.under(cs, sr), lab = XICCANDS.labelled(cs, sr), b = lab ? lab.i[0] : apex(t);
     s.cv.title = "";
     if (!t.rt.length) { g.clearRect(0, 0, s.w, s.h); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, s.h / 2); return; }

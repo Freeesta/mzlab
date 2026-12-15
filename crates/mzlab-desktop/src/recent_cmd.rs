@@ -11,6 +11,9 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::pick::{register, PickedFile};
 
+#[path = "session_cmd.rs"]
+pub(crate) mod session_cmd;
+
 fn dir(app: &AppHandle) -> Option<PathBuf> {
     crate::data_dir(app).ok()
 }

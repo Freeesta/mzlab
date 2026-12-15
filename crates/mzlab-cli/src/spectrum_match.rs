@@ -21,14 +21,16 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
-                mask (libraries searched, bit k = the k-th --lib file, default all)
+                mask (libraries searched, bit k = the k-th --lib file, default all),
+                chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
+                scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
   --out PATH    write there instead of the standard output
 
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 7] = [
-    "tol", "tol_unit", "frag_da", "frag_ppm", "top", "analogs", "mask",
+const NAMES: [&str; 8] = [
+    "tol", "tol_unit", "frag_da", "frag_ppm", "top", "analogs", "mask", "chrom",
 ];
 
 /// `--set NAME=VALUE` as the members of the request; the engine refuses a value it cannot read.
@@ -83,10 +85,13 @@ fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
         .floats(&nums("mz")?)
         .raw(",\"it\":")
         .floats(&nums("it")?);
+    if let Some(rt) = v.get("rt").and_then(Value::f64) {
+        o.raw(",\"rt\":").num(rt);
+    }
     for (k, x) in set {
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
-            ("tol_unit", _) => o.str(x),
+            ("tol_unit" | "chrom", _) => o.str(x),
             ("analogs", "true" | "false") => o.raw(x),
             ("analogs", _) => {
                 return Err(Error::new("err.spectrum.match.set").with("name", "analogs"))

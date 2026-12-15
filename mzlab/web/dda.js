@@ -219,6 +219,7 @@ const DDA = (() => {
     if (j.act) parts.push(j.act);
     if (j.ce != null) parts.push(j.nce ? `NCE ${fmt1(j.ce)}` : `CE ${fmt1(j.ce)} eV`);
     if (j.lo != null && j.hi != null) parts.push(I18N.t("dda.isolation", { w: fmt1((j.hi - j.lo) / 2) }));
+    if (j.lo != null && j.hi != null && j.prec != null && (j.prec < j.lo || j.prec > j.hi)) parts.push(I18N.t("dda.ionOutside", { mz: (+j.prec).toFixed(4) }));          // the trailer's ion lies outside the window: say so, the window is what was fragmented
     p.leg.innerHTML = `<span style="font-variant-numeric:tabular-nums">${EH(parts.join(" · "))}</span>`;
     const t = p.el.querySelector(".ttl"); if (t && j.filter) t.title = "T: " + j.filter;
   }

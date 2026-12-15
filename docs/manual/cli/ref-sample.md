@@ -53,13 +53,34 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 | `--role` | set | role name words |
 | `--text` | bool | plain table, not JSON |
 | `--out` | path | output file |
-| `--names` | path | one file name per line (default: the NAMEs given, else the standard input) |
+| `--names` | path | file of names, one per line |
 
 Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sample design propose`](#sample-design-propose), `tp.dig_lr`.
+
+## `sample roles`
+
+Blank, QC or wash suggested by name words.
+
+```
+mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `NAME...` | value | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--names` | path | file of names, one per line |
+| `--candidates` | bool | add unvalidated phrases |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
 
 ## `sample import`
 

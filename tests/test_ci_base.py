@@ -54,3 +54,44 @@ def test_not_a_merge_keeps_the_fallback(tmp_path, monkeypatch):
     commit(tmp_path, "b")
     monkeypatch.chdir(tmp_path)
     assert cb.base("pull_request", "abc") == "abc"
+
+
+def fake_api(runs, compare_status="ahead"):
+    """Records the paths asked and answers like the GitHub API."""
+    asked = []
+
+    def get(path):
+        asked.append(path)
+        if path.startswith("compare/"):
+            return {"status": compare_status}
+        return {"workflow_runs": runs}
+
+    get.asked = asked
+    return get
+
+
+def test_push_uses_the_last_green_run_not_the_event_before():
+    get = fake_api([{"head_sha": "rrr"}, {"head_sha": "ooo"}])
+    assert cb.base("push", "before", "rust.yml", "sss", get) == "rrr"
+    assert "status=success" in get.asked[0] and "event=push" in get.asked[0] and "branch=main" in get.asked[0]
+    assert get.asked[1] == "compare/rrr...sss"
+
+
+def test_push_skips_the_run_of_the_same_commit():
+    assert cb.base("push", "before", "rust.yml", "sss", fake_api([{"head_sha": "sss"}, {"head_sha": "ooo"}])) == "ooo"
+
+
+def test_push_doubt_runs_everything_never_the_event_before():
+    assert cb.base("push", "before", "rust.yml", "sss", fake_api([])) == ""
+    assert cb.base("push", "before", "rust.yml", "sss", fake_api([{"head_sha": "rrr"}], "diverged")) == ""
+    assert cb.base("push", "before", "rust.yml", "sss", fake_api([{"head_sha": "rrr"}], "behind")) == ""
+
+    def boom(path):
+        raise OSError("api down")
+
+    assert cb.base("push", "before", "rust.yml", "sss", boom) == ""
+
+
+def test_without_a_workflow_a_push_keeps_the_fallback():
+    assert cb.base("push", "before") == "before"
+    assert cb.base("merge_group", "mg", "rust.yml", "sss", fake_api([{"head_sha": "rrr"}])) == "mg"

@@ -1,0 +1,175 @@
+"""Pages library reuse needs a trusted push and a complete, intact package tree.
+Use two synthetic pieces per package to check the digest of the joined bytes too.
+"""
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import ci_pages_lib as ci  # noqa: E402
+
+IDS = ("massbank-pos", "massbank-neg", "unito-standard", "msnlib-pos", "msnlib-neg", "gnps-pos", "gnps-neg")
+REPO = "mzCommons/mzlab"
+RUN = {"path": ".github/workflows/pages.yml", "head_repository": {"full_name": REPO},
+       "head_branch": "main", "event": "push", "conclusion": "success", "id": 17}
+
+
+def metadata(data):
+    return {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def save(root, libraries):
+    catalog = {"format": "libraries/2", "libraries": libraries}
+    (root / "catalogo.json").write_text(json.dumps(catalog), encoding="utf-8")
+
+
+@pytest.fixture
+def libraries(tmp_path):
+    libs = []
+    for key in IDS:
+        (tmp_path / key).mkdir()
+        license_file = f"{key}/LICENSE.txt"
+        (tmp_path / license_file).write_text("Synthetic license", encoding="utf-8")
+        pieces = []
+        chunks = [key.encode(), b"end"]
+        for i, data in enumerate(chunks):
+            name = f"{key}/{i:03}.bin"
+            (tmp_path / name).write_bytes(data)
+            pieces.append({"file": name, **metadata(data)})
+        libs.append({"id": key, "license_file": license_file, "pieces": pieces, **metadata(b"".join(chunks))})
+    save(tmp_path, libs)
+    return libs
+
+
+def test_complete_tree(tmp_path, libraries):
+    assert ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("name", ["catalogo.json", "gnps-neg/001.bin", "unito-standard/LICENSE.txt"])
+def test_missing_file(tmp_path, libraries, name):
+    (tmp_path / name).unlink()
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("name,data", [
+    ("catalogo.json", b"{"), ("catalogo.json", b"[]"), ("massbank-pos/001.bin", b"bad"),
+    ("msnlib-neg/LICENSE.txt", b""), ("extra.txt", b"x"), ("gnps-pos/002.bin", b"x"),
+])
+def test_corrupt_or_unexpected_file(tmp_path, libraries, name, data):
+    (tmp_path / name).write_bytes(data)
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("level", ["library", "piece"])
+@pytest.mark.parametrize("field", ["size", "sha256"])
+def test_wrong_metadata(tmp_path, libraries, level, field):
+    entry = libraries[0] if level == "library" else libraries[0]["pieces"][0]
+    entry[field] = 123 if field == "size" else "0" * 64
+    save(tmp_path, libraries)
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("case", ["missing", "duplicate", "empty", "no_license", "no_pieces"])
+def test_incomplete_catalog(tmp_path, libraries, case):
+    if case == "missing":
+        libraries.pop()
+    elif case == "duplicate":
+        libraries.append(libraries[0])
+    elif case == "empty":
+        libraries.clear()
+    elif case == "no_license":
+        del libraries[0]["license_file"]
+    else:
+        libraries[0]["pieces"] = []
+    save(tmp_path, libraries)
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("field", ["file", "license_file"])
+def test_traversal_even_when_bytes_match(tmp_path, libraries, field):
+    entry = libraries[0]["pieces"][0] if field == "file" else libraries[0]
+    entry[field] = "gnps-pos/../" + entry[field]
+    save(tmp_path, libraries)
+    assert not ci.valid(tmp_path)
+
+
+def test_successful_main_push():
+    assert ci.trusted_run(RUN, REPO)
+
+
+@pytest.mark.parametrize("field", list(RUN))
+def test_missing_run_field(field):
+    assert not ci.trusted_run({k: v for k, v in RUN.items() if k != field}, REPO)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("id", 0), ("id", -1), ("id", True), ("id", "17"), ("id", 1.5),
+    ("path", ".github/workflows/test.yml"), ("head_repository", {"full_name": "fork/mzlab"}),
+    ("head_repository", None), ("head_repository", {}), ("head_branch", "other"),
+    ("event", "pull_request"), ("event", "workflow_dispatch"), ("conclusion", "failure"),
+    ("conclusion", "cancelled"), ("conclusion", None),
+])
+def test_untrusted_run(field, value):
+    assert not ci.trusted_run({**RUN, field: value}, REPO)
+
+
+@pytest.mark.parametrize("name,expired,digest,expected", [
+    ("pages-packages-lib-hash", False, "sha256:abc", 17),
+    ("pages-packages-lib-old", False, "sha256:abc", None),
+    ("pages-packages-lib-hash", True, "sha256:abc", None),
+    ("pages-packages-lib-hash", False, None, None),
+])
+def test_lookup(monkeypatch, name, expired, digest, expected):
+    def api(cmd, **kwargs):
+        assert cmd[:2] == ["gh", "api"]
+        if "workflows/pages.yml/runs?" in cmd[-1]:
+            result = {"workflow_runs": [RUN]}
+        else:
+            assert cmd[-1] == f"repos/{REPO}/actions/runs/17/artifacts"
+            result = {"artifacts": [{"name": name, "expired": expired, "digest": digest}]}
+        return ci.subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(result))
+
+    monkeypatch.setattr(ci.subprocess, "run", api)
+    assert ci.previous(REPO, "pages-packages-lib-hash") == expected
+
+
+def test_api_failure_rebuilds(monkeypatch):
+    def timeout(*args, **kwargs):
+        raise ci.subprocess.TimeoutExpired("gh", 15)
+    monkeypatch.setattr(ci.subprocess, "run", timeout)
+    assert ci.previous(REPO, "pages-packages-lib-hash") is None
+
+
+@pytest.mark.parametrize("outcome", ["success", "failure"])
+def test_staging(tmp_path, libraries, outcome):
+    import os
+    work = tmp_path / "workspace"
+    (work / "site/static").mkdir(parents=True)
+    (work / "previous-libraries").mkdir()
+    staged = work / "previous-libraries/librerie"
+    staged.mkdir()
+    for path in tmp_path.iterdir():
+        if path != work:
+            path.rename(staged / path.name)
+    output = work / "result"
+    output.touch()
+    ci.subprocess.run([sys.executable, ci.__file__, "restore", outcome], cwd=work, check=True,
+                      env={**os.environ, "GITHUB_OUTPUT": str(output)})
+    assert (work / "site/static/librerie").exists() == (outcome == "success")
+    assert output.read_text() == ("hit=true\n" if outcome == "success" else "")
+
+
+def test_skip_partial_in_favour_of_older_complete_run(monkeypatch):
+    def api(cmd, **kwargs):
+        if "workflows/pages.yml/runs?" in cmd[-1]:
+            result = {"workflow_runs": [dict(RUN, id=18), RUN]}
+        else:
+            name = "partial" if "/18/" in cmd[-1] else "match"
+            result = {"artifacts": [{"name": name, "expired": False, "digest": "sha256:abc"}]}
+        return ci.subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(result))
+
+    monkeypatch.setattr(ci.subprocess, "run", api)
+    assert ci.previous(REPO, "match") == 17

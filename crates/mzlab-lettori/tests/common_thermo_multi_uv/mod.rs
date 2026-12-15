@@ -324,3 +324,22 @@ pub fn build_raw(ms_scans: u32, analogs: &[AnalogSpec<'_>], corrupt_first_ctrl: 
     out.extend(body);
     out
 }
+
+/// An MS run whose controller comes after the analog ones, as in the instrument files where the MS run header sits near the end:
+/// the file bytes and the address of the MS run header (a cut there leaves every analog header readable).
+pub fn build_raw_ms_last(ms_scans: u32, analogs: &[AnalogSpec<'_>]) -> (Vec<u8>, u64) {
+    let head = file_header_bytes();
+    let total_ctrls = 1 + analogs.len();
+    let mid_len = middle_bytes(0, &vec![0; total_ctrls]).len() as u64;
+    let mut cursor = head.len() as u64 + mid_len;
+    let mut ctrl_addrs = Vec::new();
+    let mut body = Vec::new();
+    cursor = write_analog_controllers(analogs, cursor, &mut body, &mut ctrl_addrs);
+    let data_addr = cursor;
+    write_ms_controller(ms_scans, data_addr, &mut body, &mut ctrl_addrs);
+    let ms_rh = ctrl_addrs.last().copied().unwrap_or(0);
+    let mut out = head;
+    out.extend(middle_bytes(data_addr, &ctrl_addrs));
+    out.extend(body);
+    (out, ms_rh)
+}

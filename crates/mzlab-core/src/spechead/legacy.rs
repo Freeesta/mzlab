@@ -27,3 +27,13 @@ pub(super) fn level(h: &mut Head, v: Option<&str>) {
         });
     }
 }
+
+/// The drafts 0.93 and 0.99.0 to 0.99.8 stored binary arrays in network order (big-endian); 0.99.9 and later, and 1.x, are little-endian.
+pub(super) fn big_endian(version: Option<&str>) -> bool {
+    let Some(v) = version.map(str::trim) else {
+        return false;
+    };
+    v == "0.93"
+        || v.strip_prefix("0.99.")
+            .is_some_and(|n| n.parse::<u32>().is_ok_and(|n| n <= 8))
+}

@@ -1,0 +1,117 @@
+//! The last session (`last-session.json` of the data folder): the paths the app held when a new run started, in the order they were registered. The start page shows
+//! «Reopen last session (N files)» from it. Pure rules and a small file, no window system. Never results or edits (the quit question covers unsaved work), never a path for the page.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+const FILE: &str = "last-session.json";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Last {
+    pub paths: Vec<PathBuf>,
+}
+
+/// What the page sees: how many files are on the disk and the names of those that are gone.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct View {
+    pub n: usize,
+    pub missing: Vec<String>,
+}
+
+impl Last {
+    pub fn load(dir: &Path) -> Last {
+        let Ok(b) = std::fs::read(dir.join(FILE)) else {
+            return Last::default();
+        };
+        let mut l: Last = serde_json::from_slice(&b).unwrap_or_default();
+        let mut seen = std::collections::HashSet::new();
+        l.paths.retain(|p| seen.insert(p.clone()));
+        l
+    }
+
+    /// Written whole or not at all (a temp file renamed over the old one).
+    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        let tmp = dir.join(format!("{FILE}.tmp"));
+        std::fs::write(
+            &tmp,
+            serde_json::to_vec(self).map_err(std::io::Error::other)?,
+        )?;
+        std::fs::rename(&tmp, dir.join(FILE))
+    }
+
+    /// A run that held files becomes the last session; a run that held none leaves the earlier one (an empty run must not erase it).
+    pub fn keep(dir: &Path, paths: Vec<PathBuf>) -> std::io::Result<()> {
+        if paths.is_empty() {
+            return Ok(());
+        }
+        Last { paths }.save(dir)
+    }
+
+    /// The count of files still on the disk and the names of the missing ones, for the button.
+    pub fn view(&self, exists: &dyn Fn(&Path) -> bool) -> View {
+        let (here, gone): (Vec<_>, Vec<_>) = self.paths.iter().partition(|p| exists(p));
+        View {
+            n: here.len(),
+            missing: gone.iter().map(|p| name(p)).collect(),
+        }
+    }
+
+    /// The files to register again, in their order.
+    pub fn present(&self, exists: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
+        self.paths.iter().filter(|p| exists(p)).cloned().collect()
+    }
+}
+
+fn name(p: &Path) -> String {
+    p.file_name().map_or_else(
+        || p.to_string_lossy().into_owned(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
+/// The files a run held, in the order they were registered, from the store's listing: a native sample counts by all its member files, a file the app made itself
+/// (`own`, conversions and unpacked archives) is left out (it goes with the session), and the same path is kept once.
+pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Path) -> Vec<PathBuf> {
+    entries.sort_by_key(|(_, e, _)| e.seq);
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for (_, e, _) in entries {
+        let all: Vec<PathBuf> = e.nat.as_ref().map_or_else(
+            || vec![e.path.clone()],
+            |n| n.members.iter().map(|(_, p)| p.clone()).collect(),
+        );
+        for p in all {
+            if !p.starts_with(own) && seen.insert(p.clone()) {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
+impl crate::engine::State {
+    /// `lr_clear` on the store: a cold start (`keep: true`) first keeps the run's files as the last session, then the store is cleared as asked.
+    pub(crate) fn clear_store(&self, p: &serde_json::Value) -> mzlab_core::Result<()> {
+        let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        if p["keep"].as_bool() == Some(true) {
+            self.keep_last_session(&mut st);
+        } else if p["scope"].as_str() != Some("files") {
+            // a full reset forgets the last session too (it holds full local paths)
+            if let Ok(dir) = st.data_dir() {
+                let _ = std::fs::remove_file(dir.join(FILE));
+            }
+        }
+        st.clear_scope(p)
+    }
+
+    /// At a cold start (before the store is cleared): the files of the run that ends become the last session. Failures are not worth an error.
+    pub(crate) fn keep_last_session(&self, st: &mut crate::store::Store) {
+        let (Ok(dir), Ok(own)) = (st.data_dir(), st.own_dir()) else {
+            return;
+        };
+        if let Ok(list) = st.list() {
+            let _ = Last::keep(&dir, paths_of(list, &own));
+        }
+    }
+}
