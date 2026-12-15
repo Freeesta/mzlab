@@ -100,6 +100,15 @@ try:
                 pg.evaluate("T.copy", [".mzlab/b.msp.mzlib", "c.mzlib", sub]); pg.evaluate("T.put", ["d.mzlib", "this is not a library at all, only text", sub])
                 s = {x[0]: x for x in S()}; assert s["c.mzlib"] == ["c.mzlib", "pacchetto", "pronta"] and s["d.mzlib"][2] == "danneggiata", s
             step(f"[{label}] a .mzlib in the folder is ready when it opens, damaged when it does not", package)
+            def safe_add():
+                before = pg.evaluate("T.size", ["c.mzlib", sub])
+                r = pg.evaluate("""async () => { try { await LIB.call("add", { file: new File(["this is not a library at all"], "c.mzlib") }); return "added"; } catch (e) { return String(e.message); } }""")
+                assert r != "added" and "damaged" in r.lower(), r
+                s = {x[0]: x for x in S()}; assert s["c.mzlib"][2] == "pronta" and pg.evaluate("T.size", ["c.mzlib", sub]) == before, s
+                r = pg.evaluate("""async () => { const d = await T.dir(%s); const m = await d.getDirectoryHandle(".mzlab"); const f = await (await m.getFileHandle("a.msp.mzlib")).getFile(); return (await LIB.call("add", { file: new File([await f.arrayBuffer()], "c.mzlib") })).info.id; }""" % json.dumps(sub))
+                assert r == "f:c.mzlib", r
+                s = {x[0]: x for x in S()}; assert s["c.mzlib"][2] == "pronta" and pg.evaluate("T.size", ["c.mzlib", sub]) == pg.evaluate("T.size", [".mzlab/a.msp.mzlib", sub]), s
+            step(f"[{label}] a damaged package imported over a loaded library fails and leaves it; a good one replaces it", safe_add)
             def imported():
                 pg.evaluate("""async () => { await LIB.call("add", { file: new File([%s], "esterna.msp", { type: "text/plain" }) }); }""" % json.dumps(rec("Esterno", 300.1, PEAKS)))
                 s = {x[0]: x for x in S()}; assert s["esterna.msp"] == ["esterna.msp", "importata", "pronta"], s
