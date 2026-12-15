@@ -4,7 +4,9 @@
 window.DROPLIB = (() => {
   /** a library file is known by its content, not only by its name: MSP «Name:» with «Num Peaks:», MGF «BEGIN IONS», a JSON with a «peaks» list (the formats of the library reader) */
   const isLibrary = async (/** @type {File} */ f) => {
-    if (/\.(msp|mgf|mzlib|jsonl|ndjson)$/i.test(f.name)) return true;
+    // .mzlib stays with the explicit Libraries import until its writer validates before it replaces a stored library (issue MZLIB-SAFE-ADD)
+    if (/\.mzlib$/i.test(f.name)) return false;
+    if (/\.(msp|mgf|jsonl|ndjson)$/i.test(f.name)) return true;
     if (!/\.(json|txt)$/i.test(f.name)) return false;
     const t = (await f.slice(0, 4096).text()).replace(/^\uFEFF/, "");
     if (/"schema"\s*:\s*"msn-graph\//.test(t)) return false;     // a saved fragmentation graph has «peaks» too: it opens through its own reader

@@ -64,6 +64,10 @@ try:
             g = '{"schema":"msn-graph/1","spectra":[{"peaks":[[100.1,5]]}]}'
             assert pg.evaluate("async t => await DROPLIB.isLibrary(new File([t], 'g.json'))", g) is False
             assert pg.evaluate("async t => await DROPLIB.isLibrary(new File([t], 'g.json'))", '[{"name":"x","peaks_json":"[[1,2]]"}]') is True
+        def mzlib_stays():
+            # a .mzlib is not taken by a page drop: the writer would replace a stored library before it validates the new one
+            assert pg.evaluate("async () => await DROPLIB.isLibrary(new File(['x'], 'a.mzlib'))") is False
+        step("a .mzlib dropped on the page is left to the Libraries window", mzlib_stays)
         step("an msn-graph JSON is not taken for a library, a peaks_json library is", graph_stays)
 finally:
     r.close()
