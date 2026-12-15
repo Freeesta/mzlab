@@ -298,7 +298,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             print(f"Lab standards: {n_merged} records")
             mz = work / "unito.mzlib"
             build_mzlib(builder, work / "unito.txt", mz)
-            libs.append(entry("unito-standard", "Lab standards (HR example)", 0, "1", "Lab standards", "https://github.com/Freeesta/mzlab",
+            libs.append(entry("unito-standard", "Lab standards (HR example)", 0, "1", "Lab standards", "https://github.com/mzCommons/mzlab",
                               "CC BY 4.0", lic_merged, {"Lab standards": n_merged}, mz, out_dir, MERGED_ATTRIBUTION, "CC-BY-4.0"))
         if extra_cache is not None:
             libs += extra_packages(extra_cache, extra_sources, builder, work, out_dir)
