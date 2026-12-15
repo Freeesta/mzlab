@@ -322,7 +322,7 @@ fn measure(
 ) -> Result<Vec<(usize, Row)>> {
     let (file, tr, a, b) = (it.file, &samples[it.file].1[it.tr], it.a, it.b);
     let base = baseline_of(w, it.shift)?;
-    let (bl, zone) = fig::inputs(base, w);
+    let (bl, zone) = fig::inputs(base, w, it.file);
     let ch = keys
         .iter()
         .position(|(k, _, _)| *k == key_of(tr))

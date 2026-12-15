@@ -205,6 +205,7 @@ I18N.add("en", {
   "err.reflist.polarity": "“{value}” is not a polarity: use +, -, positive, negative or leave it empty.",
   "err.reflist.noMass": "The row has neither an m/z nor a formula.",
   "err.search.request": "The search request is incomplete: “{field}” is missing.",
+  "error.zstdModule": "This mzML has zstd-compressed arrays: the module that unpacks them could not be loaded. Check the connection and load the file again.",
   "error.workStopped": "A part of the work stopped on an unexpected error ({detail}). Load the file again; if it happens again, report it.",
   "error.sdf.request": "The export request is not valid JSON with a molfile and a format (mol or sdf).",
   "error.sdf.ion": "Unknown ion {ion}: choose one of the list.",
