@@ -311,6 +311,20 @@
     ],
     "seen": 1797376216
   },
+  "UI-INFO-CONTACT": {
+    "branch": "codex/ui-info-contact",
+    "created": 1797376653,
+    "expires": 1797405453,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/en/help-header.js",
+      "mzlab/web/ricerca-aiuto.js",
+      "tests_e2e/e2e_header.py",
+      "tests_e2e/e2e_ricerca_aiuto.py"
+    ],
+    "seen": 1797376653
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
