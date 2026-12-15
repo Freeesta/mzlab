@@ -104,28 +104,6 @@
     ],
     "seen": 1797375794
   },
-  "MAP-CASCADE-FIGURE": {
-    "branch": "claude/map-cascade-figure",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797376352,
-    "expires": 1797387152,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cascade_cmd.rs",
-      "crates/mzlab-cli/src/cascade_cmd_tests.rs",
-      "crates/mzlab-cli/src/cmd/mapview.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/Cargo.toml",
-      "crates/mzlab-core/src/mapcascade.rs",
-      "crates/mzlab-core/src/mapcascade/figure.rs",
-      "crates/mzlab-core/src/mapcascade/figure_tests.rs",
-      "crates/mzlab-core/src/maproute.rs",
-      "crates/mzlab-desktop/tests/parity_mapcascade.rs",
-      "docs/manual/cli/ref-trace.md"
-    ],
-    "seen": 1797376352
-  },
   "MS2-ANNOT-ENGINE": {
     "branch": "claude/ms2-annot-engine",
     "checkout": "a9cdd66dc5cb4fcf95139ac2693c87c7",
