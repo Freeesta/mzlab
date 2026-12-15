@@ -76,11 +76,11 @@ impl<R: ReadAt> Routes<R> {
                 ar.sumint.clone()
             } else {
                 if want_mz {
+                    // a scan without a peak stores no m/z (0); a peak of zero intensity keeps its own
                     mz = ar
                         .bp_mz
                         .iter()
-                        .zip(&ar.bp_inten)
-                        .map(|(&m, &y)| if m > 0.0 { m } else { f64::NAN })
+                        .map(|&m| if m > 0.0 { m } else { f64::NAN })
                         .collect();
                 }
                 ar.bp_inten.clone()
