@@ -154,6 +154,7 @@
   },
   "UI-E-VERIFY": {
     "branch": "codex/ui-e-verify",
+    "checkout": "26138580c86e4dcb807ab4983931b165",
     "created": 1797345436,
     "expires": 1797359836,
     "lease": 14400,
