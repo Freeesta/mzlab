@@ -57,6 +57,31 @@
     ],
     "seen": 1797332842
   },
+  "RELEASE-1-1-0": {
+    "branch": "claude/release-1-1-0",
+    "created": 1797346586,
+    "expires": 1797360986,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-zip-wasm/README.md",
+      "docs/biotools.json",
+      "docs/release/CHECKLIST-v1.1.0.md",
+      "docs/release/RELEASE",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml",
+      "tests/test_bump_rehearsal.py"
+    ],
+    "seen": 1797346586
+  },
   "TSC-LENS-JSDOC": {
     "branch": "claude/tsc-fix",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
