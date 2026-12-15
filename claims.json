@@ -1,6 +1,7 @@
 {
   "E2E-ORDINE-TIME": {
     "branch": "claude/e2e-ordine-time",
+    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
     "created": 1797356137,
     "expires": 1797363337,
     "lease": 7200,
