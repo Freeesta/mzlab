@@ -215,10 +215,15 @@ function hoverMark(/** @type {Pannello} */ p, /** @type {number} */ px) {
 // The window of a spectrum holds no scan of the kind shown (DDA, MS1/MS2 filters): the window moves to the nearest scan of that kind (on a tie the earlier one)
 // and the cursor of the chromatogram it follows snaps to it. False only when the file has no such scan at all, or when a newer drawing (`tok`) moved the window meanwhile.
 async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** @type {number} */ tok) {
+  // Only a point pick may snap across a gap. A selected average must stay
+  // inside its original interval, even if a previous cursor request finishes late.
+  const { r0, r1 } = p;
+  const selected = () => p.averageWindow?.[0] === r0 && p.averageWindow?.[1] === r1;
+  if (selected()) return false;
   try {
     const pr = p.prec != null && p.prec !== "" ? `&precursor=${p.prec}` : "", ft = p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "";
     const n = await J(`api/nearest_scan?k=${f.k}&rt=${(p.r0 + p.r1) / 2}&level=${p.level || 1}${pr}${ft}`);
-    if (!n || n.rt == null || tok !== p._tok) return false;
+    if (!n || n.rt == null || tok !== p._tok || p.r0 !== r0 || p.r1 !== r1 || selected()) return false;
     p.r0 = n.rt - NEAR; p.r1 = n.rt + NEAR;
     const c = E.panels.find((/** @type {Bag} */ q) => q.id === p.link); if (c) { c.cur = n.rt; cursorLine(c); }
     return true;
