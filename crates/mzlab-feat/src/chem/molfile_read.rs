@@ -292,6 +292,33 @@ fn data_groups(groups: &[Vec<&str>], ids: &[usize]) -> String {
     out
 }
 
+/// The id of the star atom line `t` (six fields, no keyword: a dropped property would be a silent loss).
+fn star_atom(t: &[&str], l: &str) -> Result<usize> {
+    if t.len() < 6 {
+        return Err(bad(&["the star atom line \"", l, "\" is too short"]));
+    }
+    keywords(&t[6..], &[], "star atom")?;
+    num(t[0])
+}
+
+/// The plain bond line of a variable attachment; its star atom goes to `used`. Two attachments are refused: they could compete for one
+/// end point, and the formula would then depend on the order of the lists.
+fn variable_bond(
+    t: &[&str],
+    l: &str,
+    ids: &[usize],
+    stars: &[usize],
+    used: &mut Vec<usize>,
+) -> Result<String> {
+    if !used.is_empty() {
+        return Err(unsupported(&["more than one variable attachment"]));
+    }
+    let (own, star) = endpts_bond(t, l, ids, stars)?;
+    used.push(star);
+    let own: Vec<&str> = own.iter().map(String::as_str).collect();
+    bond_line(&own, l, ids)
+}
+
 /// The star atoms must all be used by a variable bond (none vanishes without a word) and the counts line must match the blocks
 /// (a file cut short must not read as a smaller molecule); `blocks` is the atoms, star atoms and bonds read.
 fn check_counts(
@@ -355,28 +382,14 @@ pub(super) fn v2000(mf: &str) -> Result<Cow<'_, str>> {
                 return Err(unsupported(&["the ", b.unwrap_or(""), " block"]));
             }
             (Some("END"), _) => block = "",
-            _ if block == "ATOM" && t.get(1) == Some(&"*") => {
-                // a star atom is checked as an atom is: six fields, no keyword (a dropped property would be a silent loss)
-                if t.len() < 6 {
-                    return Err(bad(&["the star atom line \"", l, "\" is too short"]));
-                }
-                keywords(&t[6..], &[], "star atom")?;
-                stars.push(num(t[0])?);
-            }
+            _ if block == "ATOM" && t.get(1) == Some(&"*") => stars.push(star_atom(&t, l)?),
             _ if block == "ATOM" => {
                 let (id, line) = atom_line(&t, l, atoms.len(), &mut props)?;
                 ids.push(id);
                 atoms.push(line);
             }
             _ if block == "BOND" && value(&t, "ENDPTS").is_some() => {
-                // two attachments can compete for one end point (and a formula then depends on the order): one is read
-                if !used.is_empty() {
-                    return Err(unsupported(&["more than one variable attachment"]));
-                }
-                let (own, star) = endpts_bond(&t, l, &ids, &stars)?;
-                used.push(star);
-                let own: Vec<&str> = own.iter().map(String::as_str).collect();
-                bonds.push(bond_line(&own, l, &ids)?);
+                bonds.push(variable_bond(&t, l, &ids, &stars, &mut used)?)
             }
             _ if block == "BOND" => bonds.push(bond_line(&t, l, &ids)?),
             _ if block == "SGROUP" => {
