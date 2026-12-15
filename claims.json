@@ -64,19 +64,6 @@
     ],
     "seen": 1797323054
   },
-  "INT-BATCH-UNIT": {
-    "branch": "codex/int-batch-unit",
-    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
-    "created": 1797326746,
-    "expires": 1797341146,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/fileroutes.rs",
-      "crates/mzlab-core/tests/readers_routes/mod.rs"
-    ],
-    "seen": 1797326746
-  },
   "INT-INVALID-CUT": {
     "branch": "codex/int-invalid-cut",
     "checkout": "11c3303fda8b437093119038cf0aafba",
