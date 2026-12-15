@@ -101,12 +101,21 @@ pub fn svg(c: &Cascade<'_>) -> Result<String, SceneError> {
         texts.push(((SIDE - 6.0 - text_width(&left), base - 2.0), left, INK));
         texts.push(((w - SIDE + 6.0, base - 2.0), exp2(r.height), INK));
     }
+    encode(&lines, &dots, &texts)
+}
+
+/// The scene of the collected lines, dots and labels, as SVG text.
+fn encode(
+    lines: &[(Vec<Point>, f64, Rgb)],
+    dots: &[Point],
+    texts: &[(Point, String, Rgb)],
+) -> Result<String, SceneError> {
     let dot_lines: Vec<[Point; 2]> = dots
         .iter()
         .map(|&(px, py)| [(px - 1.5, py), (px + 1.5, py)])
         .collect();
     let mut prims: Vec<Primitive<'_>> = Vec::new();
-    for (p, width, color) in &lines {
+    for (p, width, color) in lines {
         prims.push(Primitive::Polyline {
             points: p,
             width: *width,
@@ -120,7 +129,7 @@ pub fn svg(c: &Cascade<'_>) -> Result<String, SceneError> {
             color: ACCENT,
         });
     }
-    for (at, t, color) in &texts {
+    for (at, t, color) in texts {
         prims.push(Primitive::Label {
             at: *at,
             text: t,

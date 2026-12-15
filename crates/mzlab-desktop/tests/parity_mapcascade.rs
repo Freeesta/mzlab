@@ -21,6 +21,27 @@ const CASES: [(&str, &[&str]); 5] = [
     ("&n=5&fig=svg", &["n=5"]),
 ];
 
+/// The answers of the same plan from the wasm engine under node (only when `MZLAB_WASM_PKG` names the package).
+fn wasm_answers(dir: &Path, file: &Path, plan: &[Value]) -> Option<Vec<Value>> {
+    let pkg = std::env::var_os("MZLAB_WASM_PKG")?;
+    let plan_file = dir.join("plan.json");
+    std::fs::write(&plan_file, serde_json::to_string(plan).unwrap()).unwrap();
+    let idx = dir.join("idx").join("cascata.mzML.mzidx");
+    let out = Command::new("node")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/rotte_wasm_node.js"))
+        .args([Path::new(&pkg), &idx, file, &plan_file])
+        .output()
+        .expect("node runs");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(wasm.len(), plan.len());
+    Some(wasm)
+}
+
 #[test]
 fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
     let dir = tempfile::tempdir().unwrap();
@@ -39,24 +60,7 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
     for (q, _) in CASES {
         plan.push(json!({"op": "map", "path": "/api/mapcascade", "items": items, "query": format!("k=0&level=1{q}")}));
     }
-    let wasm = std::env::var_os("MZLAB_WASM_PKG").map(|pkg| {
-        let plan_file = dir.path().join("plan.json");
-        std::fs::write(&plan_file, serde_json::to_string(&plan).unwrap()).unwrap();
-        let idx = dir.path().join("idx").join("cascata.mzML.mzidx");
-        let out = Command::new("node")
-            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/rotte_wasm_node.js"))
-            .args([Path::new(&pkg), &idx, &file, &plan_file])
-            .output()
-            .expect("node runs");
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
-        assert_eq!(wasm.len(), plan.len());
-        wasm
-    });
+    let wasm = wasm_answers(dir.path(), &file, &plan);
     for (k, step) in plan.iter().enumerate() {
         let mut p = step.clone();
         p["fid"] = json!(fid);
