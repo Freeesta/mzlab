@@ -215,6 +215,9 @@ def probe(root: Path, text: str):
     ("P = 'pa'\nmatch d:\n    case {'pkg': P}:\n        build('-p', P)\n", None),                      # a match pattern binds a name too
     ("for tool in ('cargo',):\n    run(tool, 'build', '-p', 'pd')\n", {"pd"}),                          # a command name bound to cargo
     ("for tool in ('cargo', 'node'):\n    shutil.which(tool)\n", None),
+    ("from cargo_util import cli_argv\nTOOL = 'cargo'\ncli_argv(TOOL, '-p', 'mzlab-core')\n", {"mzlab-cli"}),   # a helper keeps its meaning before the command rule
+    ("ARGS = ['-p', 'pa']\nbuild(*ARGS)\n", None),                                                   # another module can import a module-level list and extend it
+    ("def f():\n    args = ['-p', 'pa']\n    build(*args)\n", {"pa"}),
 ])
 def test_names_bound_only_to_literals_are_read_and_the_others_stay_unknown(crates, body, packages):
     assert probe(crates, HEAD + body) == (frozenset(packages) if packages else None)
@@ -227,6 +230,10 @@ def test_only_the_helpers_of_cargo_util_count_as_helpers(crates):
     assert probe(crates, "import cargo_util as cu\nfrom ci_prebuilt import canon\ncu.build('-p', 'pa')\ncanon(['x'])\n") == {"pa"}
     assert probe(crates, "from ci_prebuilt import *\nfrom cargo_util import cli\ncli('x')\nbuild('native', out)\n") is None
     assert probe(crates, "import tools.ci_prebuilt\nfrom cargo_util import cli\ncli('x')\ntools.ci_prebuilt.build('native', out)\n") is None
+    (crates / "tests/helpers.py").write_text("from cargo_util import build\n", encoding="utf-8")
+    assert probe(crates, "from cargo_util import cli\nfrom helpers import build\ncli('x')\nbuild('-p', 'pa')\n") is None      # a re-export of a helper hides its packages
+    assert probe(crates, "from cargo_util import cli\nfrom other import build\ncli('x')\nbuild('-p', 'pa')\n") == {"mzlab-cli"}      # a module that never imports cargo_util is no re-export
+    assert probe(crates, "from cargo_util import cli\nimport helpers\ncli('x')\nhelpers.build('-p', 'pa')\n") is None
 
 
 # the tests of the real repository whose packages stay unknown (so every Rust input selects them), by reason; make a new test's cargo call literal instead of adding it here
@@ -238,7 +245,6 @@ STAY_UNKNOWN = {
     "it only names cargo (a skip condition, a fixture, a table of commands) and may read crate files": [
         "test_ci_cargo_famiglie", "test_ci_inputs", "test_ci_pytest_aree", "test_ci_pytest_doppi", "test_ci_quick_tests", "test_controlla_rust_fmt", "test_feedback_worker",
         "test_fondi_main", "test_metriche", "test_metriche_copilot", "test_metriche_trend", "test_tipi_noany", "test_verita_identificazione", "test_wasm_leg_guard"],
-    "the benchmark and validation helpers of tools/ build a dynamic set": ["test_bench", "test_bench_dati", "test_bench_larghi", "test_bench_mzmine_larghi", "test_bench_patroon", "test_cancello", "test_concordanza_ioni", "test_valida_hr", "test_valida_lr", "test_valida_tp"],
 }
 
 

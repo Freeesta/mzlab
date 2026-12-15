@@ -438,6 +438,9 @@ pub(crate) fn arm_guard(app: &AppHandle, d: &Path) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+    if spawned.is_err() {
+        selfupdate::disarm_guard(d); // the mark means "a guard runs": without one, `probe` tries again
+    }
     selfupdate::log(
         d,
         &match spawned {

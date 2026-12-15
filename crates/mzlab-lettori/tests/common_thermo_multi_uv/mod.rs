@@ -334,6 +334,15 @@ pub fn build_raw_ms_last(ms_scans: u32, analogs: &[AnalogSpec<'_>]) -> (Vec<u8>,
 
 /// `build_raw_ms_last` with the address of every controller's run header, in file order (the MS one last).
 pub fn build_raw_ms_last_addrs(ms_scans: u32, analogs: &[AnalogSpec<'_>]) -> (Vec<u8>, Vec<u64>) {
+    build_raw_ms_last_listed(ms_scans, analogs, false)
+}
+
+/// `build_raw_ms_last_addrs`, with the preamble listing the MS run header first when `ms_listed_first` (the file bytes keep it last).
+pub fn build_raw_ms_last_listed(
+    ms_scans: u32,
+    analogs: &[AnalogSpec<'_>],
+    ms_listed_first: bool,
+) -> (Vec<u8>, Vec<u64>) {
     let head = file_header_bytes();
     let total_ctrls = 1 + analogs.len();
     let mid_len = middle_bytes(0, &vec![0; total_ctrls]).len() as u64;
@@ -343,8 +352,12 @@ pub fn build_raw_ms_last_addrs(ms_scans: u32, analogs: &[AnalogSpec<'_>]) -> (Ve
     cursor = write_analog_controllers(analogs, cursor, &mut body, &mut ctrl_addrs);
     let data_addr = cursor;
     write_ms_controller(ms_scans, data_addr, &mut body, &mut ctrl_addrs);
+    let mut listed = ctrl_addrs.clone();
+    if ms_listed_first {
+        listed.rotate_right(1);
+    }
     let mut out = head;
-    out.extend(middle_bytes(data_addr, &ctrl_addrs));
+    out.extend(middle_bytes(data_addr, &listed));
     out.extend(body);
     (out, ctrl_addrs)
 }
