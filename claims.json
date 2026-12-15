@@ -69,19 +69,6 @@
     ],
     "seen": 1797328772
   },
-  "INT-BATCH-UNDO": {
-    "branch": "codex/int-batch-undo",
-    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
-    "created": 1797323054,
-    "expires": 1797337454,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integrazioni-manuali.js",
-      "tests_e2e/e2e_integrazione_multi.py"
-    ],
-    "seen": 1797323054
-  },
   "INT-BATCH-UNIT": {
     "branch": "codex/int-batch-unit",
     "created": 1797331035,
@@ -99,20 +86,6 @@
       "tests/test_mrm_intensity_unit.py"
     ],
     "seen": 1797331035
-  },
-  "INT-INVALID-CUT": {
-    "branch": "codex/int-invalid-cut",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797308609,
-    "expires": 1797323009,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/peak_area_cmd.rs",
-      "crates/mzlab-cli/src/peak_area_cmd_tests.rs",
-      "crates/mzlab-core/src/baseline.rs",
-      "crates/mzlab-core/src/baseline_test.rs",
-      "crates/mzlab-wasm/src/peak_area_tests.rs"
-    ]
   },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
@@ -154,20 +127,6 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
-  "MZLIB-SAFE-ADD": {
-    "branch": "claude/mzlib-safe-add",
-    "checkout": "6c494c4fea484ef7a74c429dc2233539",
-    "created": 1797312141,
-    "expires": 1797326541,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/drop-biblioteca.js",
-      "mzlab/web/drop-unico.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_drop_libreria.py",
-      "tests_e2e/e2e_libreria_cartella.py"
-    ]
-  },
   "MZML-EXTRA-ARRAYS-3": {
     "branch": "claude/mzml-extra-arrays",
     "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
@@ -182,33 +141,6 @@
       "docs/agenti/mzidx.md"
     ],
     "seen": 1797331347
-  },
-  "NIGHT-FIREFOX": {
-    "branch": "claude/night-red-firefox",
-    "checkout": "1ed0c9c3f3d44c16afc004962a65c91b",
-    "created": 1797320937,
-    "expires": 1797335337,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/leaf-guests.js"
-    ],
-    "seen": 1797320937
-  },
-  "NIGHT-TESTS-DRIFT": {
-    "branch": "claude/night-red-tests-drift",
-    "checkout": "1ed0c9c3f3d44c16afc004962a65c91b",
-    "created": 1797322394,
-    "expires": 1797336794,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e21.py",
-      "tests_e2e/e2e_etichette_picchi.py",
-      "tests_e2e/e2e_picco_info.py",
-      "tests_e2e/e2e_traccia_grezza.py"
-    ],
-    "seen": 1797322394
   },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
