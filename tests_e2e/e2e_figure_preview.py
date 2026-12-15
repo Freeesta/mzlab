@@ -6,6 +6,7 @@ import struct
 
 from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load
+from synth import make_subtraction
 
 
 STATE = """() => {
@@ -362,6 +363,67 @@ def run_case(pw, width, kind, touch):
         r.close()
 
 
+def signed_case(pw, width, touch):
+    # Actual sample-minus-reference rendering, with the decaying parent below zero.
+    r = Run(port=free_port(), wd="/tmp/wd_figure_signed")
+    try:
+        pg = r.page(pw, flow_hidden=True, touch=touch, viewport={"width": width, "height": 920})
+        load(pg, make_subtraction("/tmp/wd_figure_signed_files", blank=False), wait=0, n=3)
+        ready(pg)
+        pg.evaluate("E.browse=false; E.files.forEach(f => f.vis=true); renderNav(); renderFileList(); redrawAll()")
+        ready(pg)
+        pg.evaluate("SUBREF.set('full', true)")
+        ready(pg)
+        pg.evaluate("""sparse => {
+            const p = E.panels.find(q => q.type === 'spec');
+            E.browse = true;
+            E.cur = p.k = E.files.find(f => f.file === 'SUB_t10.mzML').k;
+            p.r0 = 5.1; p.r1 = 5.4; p.si = null;
+            if (sparse) p.zoom = [252.8, 253.8];
+            renderNav(); renderFileList(); ctl(p); draw(p);
+        }""", touch)
+        ready(pg)
+        wait_for_js(pg, "E.panels.find(p => p.type === 'spec')._a?.data?.[0]?.d?.diff === true")
+        ids = pg.evaluate("E.files.flatMap(f => [f.file, f.label])")
+        before = pg.evaluate(STATE)
+        live = "E.panels.find(q => q.type === 'spec').cv.toDataURL()"
+        pixels = pg.evaluate(live)
+        open_from_menu(pg, touch)
+        dialog = pg.locator("dialog.figure-preview")
+        image = dialog.locator("img")
+        image.wait_for()
+        assert all(token not in image.get_attribute("alt") for token in ids)
+        count = image.evaluate("""img => {
+            const p = E.panels.find(q => q.type === 'spec'), a = p._a, d = a.data[0].d;
+            const y = Math.min(...d.y), mz = d.mz[d.y.indexOf(y)];
+            if (!(y < 0 && Math.max(...d.y) > 0 && a.ymin < 0 && Math.abs(mz - 253.3) < 0.1))
+                throw new Error('Expected the lost parent below zero in the measured difference');
+            // Native-size PNG adds the caption above the plot. Check the stem near
+            // its lower end, not just the zero axis or an unrelated blue label.
+            const c = document.createElement('canvas'), g = c.getContext('2d');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            g.drawImage(img, 0, 0);
+            const x = Math.round(a.X(mz) * p.cv.width / a.W);
+            const bottom = c.height - p.cv.height + Math.round(a.Y(y) * p.cv.height / a.H);
+            const rgba = g.getImageData(x - 2, bottom - 5, 5, 4).data;
+            if (!rgba.some((b,i) => i % 4 === 2 && b > rgba[i-2] + 60))
+                throw new Error('Negative peak missing or clipped in PNG');
+            return d.mz.filter(m => m >= a.x0 && m <= a.x1).length;
+        }""")
+        assert (0 < count <= 5 if touch else count >= 100), count
+        save_png(pg, dialog, False, ids, "private-note")
+        dialog.wait_for(state="detached")
+        frames(pg, 2)
+        assert pg.evaluate(STATE) == before, "Export changed the signed spectrum"
+        assert not [e for e in r.errs if e[0] in ("pageerror", "console.error")], r.errs
+        assert pg.evaluate(live) == pixels, "Export redrew the signed spectrum"
+        print("OK signed figure", width, count, "visible peaks")
+    finally:
+        r.close()
+
+
 with sync_playwright() as pw:
+    signed_case(pw, 1440, False)
+    signed_case(pw, 1024, True)
     run_case(pw, 1440, "FullScan", False)
     run_case(pw, 1024, "HRMS", True)
