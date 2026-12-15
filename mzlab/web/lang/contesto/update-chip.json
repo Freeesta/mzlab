@@ -1,6 +1,10 @@
 {
   "selfupdate.chip": "Label of the small pill at the bottom right of the desktop app while a newer version waits to be installed; clicking it reopens the update box.",
   "selfupdate.chip.aria": "Accessible name of that pill.",
+  "export.saved": "Notice in the desktop app after an export. {name} = file name, {folder} = name of the folder it was saved in (Downloads).",
+  "export.saved.show": "Button in that notice: opens the system file manager with the saved file selected.",
+  "err.export.failed": "Notice in the desktop app when an export could not be written. {name} = file name, {reason} = why.",
+  "err.export.failed.why": "Reason inserted in the export-failed notice: the Downloads folder could not be written.",
   "quit.jobs.title": "Title of the question when the user quits the app while a job is running.",
   "quit.jobs.text": "Text of that question. {what} = the running jobs, such as '2 conversions, 1 index build'.",
   "quit.jobs.keep": "Button (the safe default): do not quit, let the jobs go on.",
