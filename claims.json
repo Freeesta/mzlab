@@ -214,19 +214,5 @@
       "tests_e2e/e2e_figure_preview.py"
     ],
     "seen": 1797343948
-  },
-  "UI-TEXT-FOCUS": {
-    "branch": "claude/ui-text-focus",
-    "checkout": "e2650743c7d34c68aacf86f7ed0bc118",
-    "created": 1797345507,
-    "expires": 1797374307,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app.css",
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_testo_foco.py"
-    ],
-    "seen": 1797345507
   }
 }
