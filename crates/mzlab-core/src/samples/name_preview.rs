@@ -2,6 +2,7 @@
 //! that decided each, the rule and a status. No second parser: it re-reads `propose_explained` and the role lexicon. A proposal only; nothing is written.
 
 use super::names::propose_explained;
+use super::positions::Proposal;
 use super::role_lexicon::suggest;
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
@@ -24,8 +25,8 @@ fn num(v: f64) -> String {
     }
 }
 
-fn fields(name: &str) -> Vec<Field> {
-    let p = propose_explained(&[(name.to_string(), String::new(), String::new())]).remove(0);
+/// The fields of one proposal; `name` is its file name. The proposals come from ONE call for the whole list, so the series of a batch are known.
+fn fields(name: &str, p: &Proposal) -> Vec<Field> {
     let span = |f: &str| {
         p.positions
             .iter()
@@ -87,10 +88,11 @@ fn fields(name: &str) -> Vec<Field> {
     // a word the lexicon knows but the table does not read: only a note, the role stays the one of the table
     if !out.iter().any(|f| f.field == "role") {
         let r = suggest(name, false);
-        if let (Some(role), Some(_)) = (r.role.as_ref(), r.phrase.as_ref()) {
+        // a conflict (`rinse_LQC`: wash and QC) has no single role: it is kept as a `review` with its span
+        if r.phrase.is_some() && r.decision != "none" {
             out.push(Field {
                 field: "role",
-                value: role.clone(),
+                value: r.role.clone().unwrap_or_default(),
                 unit: None,
                 span: Some((r.start, r.end)),
                 rule: "role_lexicon",
@@ -115,12 +117,17 @@ pub fn route(input: &str) -> Result<String> {
         .iter()
         .filter_map(Value::str)
         .collect();
+    let files: Vec<(String, String, String)> = names
+        .iter()
+        .map(|n| (n.to_string(), String::new(), String::new()))
+        .collect();
+    let proposals = propose_explained(&files);
     let mut o = Out::default();
     o.raw("{\"previews\":[");
     for (i, n) in names.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
         o.raw("{\"fields\":[");
-        for (j, f) in fields(n).iter().enumerate() {
+        for (j, f) in fields(n, &proposals[i]).iter().enumerate() {
             o.raw(if j > 0 { "," } else { "" });
             o.raw("{\"field\":").str(f.field);
             o.raw(",\"rule\":").str(f.rule);

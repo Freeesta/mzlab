@@ -41,3 +41,14 @@ def test_the_wasm_answers_the_fixture_and_its_samples_are_the_cli_table(pkg, tmp
 def test_a_bad_role_is_a_keyed_error(pkg):
     r = subprocess.run(["node", "tests/rolewords_wasm_node.js", str(pkg), '{"roles":{"darkish":["dc"]},"files":[]}'], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "error.badRole", r.stderr
+
+
+def test_the_name_preview_of_the_wasm_is_the_cli_preview_byte_for_byte(pkg, tmp_path):
+    names = ["BT02_S07_t0_rep2", "QC01_POS", "S_30min_gradient", "rinse_LQC", "AB_t5min", "CD_t10min"]
+    site = run("node", "tests/rolewords_wasm_node.js", str(pkg), json.dumps({"names": names}), "samples_preview").stdout
+    f = tmp_path / "names.txt"
+    f.write_bytes("\n".join(names).encode("utf-8"))
+    assert cli("sample", "preview", "--names", str(f), runner=lambda *a: run(*a).stdout) == site + "\n"
+    # a request without names is a keyed error
+    r = subprocess.run(["node", "tests/rolewords_wasm_node.js", str(pkg), "{}", "samples_preview"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "error.badSamples", r.stderr

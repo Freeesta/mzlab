@@ -32,6 +32,7 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "raw profile",
     "raw ms2",
     "dad spectrum",
+    "sample preview",
     "sample roles",
 ];
 

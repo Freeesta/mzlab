@@ -42,3 +42,11 @@ fn the_bytes_are_stable_and_alphabetical() {
     assert!(a.starts_with("{\"previews\":[{\"fields\":[{\"field\":\"time\",\"rule\":\"time_token/time_of\",\"span\":"), "{a}");
     assert!(a.ends_with("\"file\":\"S 30min\"}]}"), "{a}");
 }
+
+#[test]
+fn a_batch_keeps_its_series_and_a_conflict_stays_a_review() {
+    let out = route_app("name_preview", r#"{"names":["AB_t5min","CD_t10min"]}"#).unwrap();
+    assert!(out.contains("\"field\":\"series\""), "{out}");
+    let c = route_app("name_preview", r#"{"names":["rinse_LQC"]}"#).unwrap();
+    assert!(c.contains("\"status\":\"review\""), "{c}");
+}
