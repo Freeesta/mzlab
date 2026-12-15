@@ -12,6 +12,7 @@ fn calc_cases() -> Vec<(&'static str, Value, bool)> {
     vec![
         ("mdf 0.90-0.99 m/z 200-800", Value::Null, false),
         ("mdf 0.9-0.99", Value::Null, false),
+        ("xic 305.1234 5 ppm", Value::Null, false),
         ("400.1 400.1023", Value::Null, false),
         ("ppm 400.1023 400.1", Value::Null, false),
         ("305.1234 - 261.1336", Value::Null, false),
@@ -64,6 +65,18 @@ fn ion_cases() -> Vec<(&'static str, Value, bool)> {
 }
 
 /// Over fifty requests: numbers, jumps, formulas, ions, names and feature IDs, with and without a table, at both resolutions, and broken ones.
+/// Bodies with the peaks of an open spectrum and the open files.
+fn spectrum_and_file_bodies(v: &mut Vec<String>) {
+    let sp = json!({"mz": [100.0, 305.1229, 400.0], "y": [5.0, 100.0, 2.0]});
+    v.push(json!({"text": "m/z 305.1234", "hr": true, "spectrum": sp}).to_string());
+    v.push(json!({"text": "250.5", "hr": false, "spectrum": sp}).to_string());
+    v.push(json!({"text": "18", "spectrum": 3}).to_string());
+    let fl = json!([{"k": 0, "name": "A_01_blank.mzML"}, {"k": 1, "name": "B-02 sample.mzML"}]);
+    v.push(json!({"text": "scan 12 in b02", "scans": true, "files": fl}).to_string());
+    v.push(json!({"text": "blank", "files": fl}).to_string());
+    v.push(json!({"text": "#s7", "scans": true}).to_string());
+}
+
 fn bodies() -> Vec<String> {
     let contam = json!([{"name": "Solvent cluster A", "adduct": "[M+H]+", "mz": 120.5012, "pol": 1},
         {"name": "Plasticizer B", "adduct": "[M+Na]+", "mz": 301.1404, "pol": 1}, {"name": "Acid C", "adduct": "[M-H]-", "mz": 255.2330, "pol": -1},
@@ -140,6 +153,7 @@ fn bodies() -> Vec<String> {
     v.push(json!({"text": "C6H12O6", "pol": "-", "hr": true, "scans": false}).to_string());
     v.push(json!({"text": "18", "tol_ppm": 0, "contam": []}).to_string());
     v.push(json!({"text": "18", "table": 3}).to_string());
+    spectrum_and_file_bodies(&mut v);
     v.push("{}".into());
     v.push("not json".into());
     v

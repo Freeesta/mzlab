@@ -77,7 +77,7 @@
   // «Cerca Δm» lists single, pair and repeated candidates.
   // state kept while the window is open (the ruler of the spectrum can fill q)
   const NL = { q: "", open: new Set() };
-  const fl = (/** @type {string} */ f) => sub(f.replace(/^(CH3|NO2|Cl)$/, "•$1")).replace(/^•/, "•");   // radicals are written with the dot
+  const fl = (/** @type {string} */ f) => sub(f.replace(/^(CH3|NO2|Cl)$/, "•$1"));   // radicals are written with the dot
   const NL_TOL = (/** @type {number} */ q) => (typeof CALCQUI !== "undefined" ? CALCQUI.diffDa(CALCQUI.opts({ kind: "num", text: String(q) }), q) : resHr() ? 0.003 : 0.5);
   const lossDet = (/** @type {Bag} */ l) => {
     const m = massOf(l.f);

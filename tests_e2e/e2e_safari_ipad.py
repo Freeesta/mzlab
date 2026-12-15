@@ -240,7 +240,8 @@ try:
                 band = (top, innerh - 400)
                 out = [p for p, (a, z) in zip(["dialog", "field", "button"], v[0]) if (a < band[0] - 1 or z > band[1] + 1) and not (p == "button" and v[1])]
                 assert not out, f"{name}, keyboard up (visible band {band}): {out} outside it {v[0]} (a button may be under the scroll of a dialog that scrolls)"
-            assert got[("library", 0)][1], "the library dialog is cut by the keyboard and does not scroll"
+            (a, z), scrolls = got[("library", 0)][0][0], got[("library", 0)][1]      # a short dialog fits above the keyboard; a tall one must scroll
+            assert scrolls or (a >= -1 and z <= innerh - 400 + 1), f"the library dialog is cut by the keyboard and does not scroll {got[('library', 0)]}"
         step("iPad: with the soft keyboard up a dialog stays in the part of the window left above it, its field and its button in sight", keyboard)
         def fallbacks():
             pg = ipad(b, extra=TAKE_AWAY)

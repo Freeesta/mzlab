@@ -44,6 +44,9 @@ async function importFile(/** @type {string} */ reader, /** @type {File} */ file
 }
 
 /** The package next to this module (`static/normative/`), whatever page loads it. */
+// the lists come by themselves on the real site and in the app; a development server has no package, so it would only log a 404 (tests set MZLAB_AUTO_CATALOGS)
+const autoOk = () => !desktop() && (G.MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname));      // not in the app: a folder switch while it runs could redirect the install
+let autoTried = false;
 const OPT = { base: new URL("normative/", import.meta.url).href };
 const count = (/** @type {any} */ l, /** @type {string} */ k) => Number((l.coverage && l.coverage[k]) || 0);
 
@@ -113,14 +116,16 @@ export async function mount(box, note = "") {
     say.textContent = t("normative.lib.import.working");
     try { const r = await importFile(kind.value, f); await mount(box, t("normative.lib.import.done", { id: r.id, entries: r.entries, screenable: r.screenable, unresolved: r.unresolved })); } catch (e) { fail(e); }
   });
-  box.replaceChildren(el("legend", { class: "sm", text: t("normative.lib.title") }), el("div", { class: "sm muted", text: t("normative.lib.intro") }),
-    el("div", { class: "sm", style: "margin-top:6px" }, get, " ", upd), el("div", { class: "sm", style: "margin-top:6px" }, kind, " ", imb, pick), body, say, el("p", { class: "sm muted", id: "lib-reg-disclaimer", text: t("normative.lib.disclaimer") }));
+  // short on the page: the intro and the disclaimer are tooltips (the report carries the full disclaimer)
+  box.replaceChildren(el("legend", { class: "sm", text: t("normative.lib.title"), title: t("normative.lib.intro") }),
+    el("div", { class: "sm", style: "margin-top:6px" }, get, " ", upd, " ", kind, " ", imb, pick, " ", el("span", { id: "lib-reg-disclaimer", class: "sm muted", tabindex: "0", title: t("normative.lib.disclaimer"), "aria-label": t("normative.lib.disclaimer"), text: "ⓘ" })), body, say);
   const fail = (/** @type {any} */ e) => { say.textContent = e && e.key ? t(e.key, e.params || {}) : String(e && e.message || e); };
-  get.addEventListener("click", async () => { get.disabled = true; say.textContent = t("normative.lib.downloading"); try { await install(); await mount(box); } catch (e) { fail(e); get.disabled = false; } });
+  get.addEventListener("click", async () => { get.disabled = true; say.textContent = t("normative.lib.downloading"); try { await install(); await mount(box); } catch (e) { fail(e); get.disabled = false; get.hidden = false; } });
   upd.addEventListener("click", async () => { try { const s = await check(); say.textContent = t(`normative.dl.check.${s}`); get.hidden = s !== "update" && s !== "none"; } catch (e) { fail(e); } });
   /** @type {any} */ let cat = null;
   try { cat = await installed(); } catch (e) { fail(e); }
   get.hidden = !!cat;
+  if (!cat && !autoTried && autoOk()) { autoTried = true; get.click(); }     // the lists come by themselves, once per page; «Download lists» stays only as the retry after an error
   /** @type {any[]} */ let mine = [];
   try { mine = await importedLists(); } catch (_) { /* none */ }
   if (!cat && !mine.length) { body.append(el("p", { class: "sm muted", text: t("normative.dl.check.none") })); return; }

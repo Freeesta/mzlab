@@ -1,4 +1,5 @@
 {
+  "ctl.selectScans": "Hint when the selected files only contain transition chromatograms and the user tries to add a spectrum.",
   "campo.gt": "Note below a rejected numeric field; {a} = lower limit, excluded.",
   "campo.max": "Note below a rejected numeric field; {b} = maximum value allowed.",
   "campo.min": "Note below a rejected numeric field; {a} = minimum value allowed.",

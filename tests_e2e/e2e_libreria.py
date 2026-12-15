@@ -12,7 +12,7 @@ def step(name, fn):
 DLG_LIST = "document.querySelector('#libdlg') && document.querySelector('#libdlg').open && document.querySelector('#lib-list').innerText.trim() !== ''"
 DLG_OPEN = "document.querySelector('#libdlg') && document.querySelector('#libdlg').open"
 DLG_CLOSED = "!document.querySelector('#libdlg').open"
-LIST_EMPTY = "document.querySelector('#lib-list').innerText.includes('No library loaded')"
+LIST_EMPTY = "document.querySelector('#lib-list').innerText.includes('None yet')"
 r = Run(port=8847, wd="/tmp/wd_lib")
 try:
     with sync_playwright() as p:
@@ -35,7 +35,7 @@ try:
             pg.keyboard.press("Escape"); pg.evaluate("LIB.open()")          # the same window, as a low-resolution MS2 can still be searched
             pg.wait_for_function("document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
             wait_for_js(pg, "document.querySelector('#lib-list') && document.querySelector('#lib-list').innerText.trim() !== ''")
-            assert "No library loaded" in pg.inner_text("#lib-list"), pg.inner_text("#lib-list")
+            assert "None yet" in pg.inner_text("#lib-list"), pg.inner_text("#lib-list")
             pg.set_input_files("#lib-file", {"name": "prova.msp", "mimeType": "text/plain", "buffer": msp.encode()}); wait_for_js(pg, "document.querySelectorAll('#lib-list tr').length === 2")
             t = pg.inner_text("#lib-list"); assert "prova" in t and "5" in t, t
             assert pg.locator("#lib-list tr").count() == 2 and pg.inner_text("#lib-list td.num:nth-child(5)").strip() == "1", pg.inner_text("#lib-list")     # one discarded (no precursor)
@@ -70,7 +70,7 @@ try:
         step("copy the table / Excel", export)
         def none():
             pg.click("#lr-x"); pg.evaluate("LIB.open()"); pg.wait_for_selector("#lib-list [data-rm]")
-            pg.click("#lib-list [data-rm]"); wait_for_js(pg, LIST_EMPTY); assert "No library loaded" in pg.inner_text("#lib-list"); pg.click("#lib-x")
+            pg.click("#lib-list [data-rm]"); wait_for_js(pg, LIST_EMPTY); assert "None yet" in pg.inner_text("#lib-list"); pg.click("#lib-x")
             c = pg.evaluate(f"(() => {{ const q = {SPEC}.cv.getBoundingClientRect(); return {{x: q.left + q.width * 0.5, y: q.top + q.height * 0.3}}; }})()")
             pg.mouse.click(c["x"], c["y"], button="right"); pg.wait_for_selector("#ctx >> text=Search libraries"); pg.click("#ctx >> text=Search libraries")
             wait_for_js(pg, DLG_OPEN); assert not pg.evaluate("!!(document.querySelector('#libres') && document.querySelector('#libres').open)"), "no empty results window"
@@ -93,9 +93,9 @@ try:
             assert "grande" in pg.inner_text("#lib-list"), pg.inner_text("#lib-list")                  # still there after the reload: no new import
             res = pg.evaluate("LIB.call('search', {peaks: %s, prec: 777.1234, pol: 1, tol: {v: 10, unit: 'ppm'}, frag: 0.02})" % json.dumps([[m, i] for m, i in pk]))
             assert res["results"] and res["results"][0]["name"] == "Target", res
-            pg.click("#lib-list [data-rm]"); wait_for_js(pg, LIST_EMPTY); assert "No library loaded" in pg.inner_text("#lib-list")
+            pg.click("#lib-list [data-rm]"); wait_for_js(pg, LIST_EMPTY); assert "None yet" in pg.inner_text("#lib-list")
             pg.reload(); wait_for_js(pg, "typeof LIB !== 'undefined' && typeof LIB.open === 'function'"); pg.evaluate("LIB.open()"); wait_for_js(pg, DLG_LIST)
-            assert "No library loaded" in pg.inner_text("#lib-list")                                    # removed for good
+            assert "None yet" in pg.inner_text("#lib-list")                                    # removed for good
         step("a library of some MB survives a reload, is searched without re-importing and «Remove» removes it", persists)
     r.close()
 except Exception as e:

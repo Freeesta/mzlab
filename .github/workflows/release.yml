@@ -366,7 +366,7 @@ jobs:
           file "$b" | grep -E 'statically linked|static-pie'
           out=$("$b" --version); echo "$out"
           grep -q 'please cite it: mzLab ' <<<"$out"
-          if [ "$TAG" != dev ]; then grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab" <<<"$out"; fi
+          if [ "$TAG" != dev ]; then grep -qF "mzLab ${TAG#v}, https://github.com/mzCommons/mzlab" <<<"$out"; fi
           "$b" flow steps --json | python3 -c 'import json, sys; d = json.load(sys.stdin); assert d and all("citation" in x for x in d), "flow steps --json"'
           python3 tools/cli_smoke.py "$b"
       - name: Name the binary and write its SHA-256 file
@@ -416,7 +416,7 @@ jobs:
           grep -qE "^ *(minos|version) ${MACOSX_DEPLOYMENT_TARGET}\$" <<<"$m"
           if otool -L "$b" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/)'; then echo "::error::linked to a non-system library"; exit 1; fi
           python3 tools/cli_smoke.py "$b"
-          if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
+          if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/mzCommons/mzlab"; fi
       # OPTIONAL, off until the owner decides: Developer ID signing + notarization. The credentials would be repository secrets of the `release` environment
       # (never written here): MACOS_CERT_P12 (base64), MACOS_CERT_PASSWORD, APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD. Then, before "Name the binary":
       #   codesign --force --options runtime --timestamp --sign "Developer ID Application" "$b"
@@ -469,7 +469,7 @@ jobs:
           grep -qiE 'PE32\+ executable.*console.*(${{ matrix.pe }})' <<<"$t"
           if grep -aioE '(vcruntime|msvcp)[0-9]+[a-z_0-9]*\.dll|api-ms-win-crt-[a-z0-9-]+\.dll' "$b" | sort -u | grep .; then echo "::error::the .exe needs the Visual C++ runtime"; exit 1; fi
           python tools/cli_smoke.py "$b"
-          if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/Freeesta/mzlab"; fi
+          if [ "$TAG" != dev ]; then "$b" --version | grep -qF "mzLab ${TAG#v}, https://github.com/mzCommons/mzlab"; fi
       - name: Name the binary and write its SHA-256 file
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)

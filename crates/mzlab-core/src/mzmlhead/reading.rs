@@ -95,6 +95,20 @@ impl<R: ReadAt> Mzml<R> {
         })
     }
 
+    /// Like `chromatograms_each`, with the intensity unit from the same decoded header.
+    pub(crate) fn chromatograms_with_unit(
+        &mut self,
+        cs: &[&Chrom],
+        mut each: impl FnMut(&Chrom, (Vec<f64>, Vec<f64>), &str),
+    ) -> Result<()> {
+        self.in_spans(cs, &mut |c, chunk, groups| {
+            let mut unit = String::new();
+            let pair = trace_of(chunk, c, groups, true, Some(&mut unit))?;
+            each(c, pair, &unit);
+            Ok(())
+        })
+    }
+
     /// Calls `f` with each chromatogram of `cs` and its bytes. Neighbouring chromatograms are read together in spans of at most `SPAN` bytes:
     /// a file of thousands of SRM traces costs a few reads, not one per trace (each read is a Blob slice in the site). A chromatogram longer
     /// than `SPAN`, or out of file order, is a span of its own, so it reads (and refuses) exactly as `read(c.start, c.end)`.
@@ -134,13 +148,13 @@ impl<R: ReadAt> Mzml<R> {
 
 /// The time axis (minutes) of one chromatogram from its bytes, `None` when the declared length is not the decoded one.
 fn times_of(chunk: &[u8], c: &Chrom, groups: &Groups) -> Result<Option<Vec<f64>>> {
-    let (t, _) = trace_of(chunk, c, groups, false)?;
+    let (t, _) = trace_of(chunk, c, groups, false, None)?;
     Ok((c.n == i64::try_from(t.len()).ok()).then_some(t))
 }
 
 /// (time in minutes, intensity) of a chromatogram from its bytes (`chunk` = start..end of the element).
 pub(super) fn pair_of(chunk: &[u8], c: &Chrom, groups: &Groups) -> Result<(Vec<f64>, Vec<f64>)> {
-    trace_of(chunk, c, groups, true)
+    trace_of(chunk, c, groups, true, None)
 }
 
 /// The routine of the parse (`mzml::trace`) on the chromatogram's own header and arrays, so its terms, number types and time unit are the spectrum
@@ -150,8 +164,12 @@ fn trace_of(
     c: &Chrom,
     groups: &Groups,
     with_y: bool,
+    unit: Option<&mut String>,
 ) -> Result<(Vec<f64>, Vec<f64>)> {
     let head = spechead::parse_binary(&text(chunk), groups).unwrap_or_default();
+    if let Some(out) = unit {
+        *out = crate::mzml::unit_of(&head);
+    }
     let limit =
         c.n.and_then(|n| usize::try_from(n).ok())
             .unwrap_or(0)

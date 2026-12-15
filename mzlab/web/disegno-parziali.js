@@ -6,7 +6,7 @@
 // graph (`partial`, parz/1). A multicentre attachment (a substituent on «any of these ring atoms») is a second data S-group, «MZLAB_ENDPTS», on the candidate
 // atoms and the substituent atom; it is exported as a V3000 molfile with ENDPTS written here (Ketcher has no bond with a variable position).
 // The export for mzFinder is {smiles, delta, level: 3} (level 3 of Schymanski: a generic class with many plausible isomers, never one structure), plus positionUnknown and the V3000.
-import { drawBrackets, drawMulticenter, bracketBox } from "./parentesi.js";
+import { drawBrackets, drawMulticenter, bracketBox, SHAPES } from "./parentesi.js";
 import { loadWasm } from "./disegno-frammenti.js";
 import { look } from "./disegno-variabile.js";
 
@@ -15,13 +15,21 @@ export const KEY = "MZLAB", KEY_M = "MZLAB_ENDPTS", ANY = "ANY";
 /** Ketcher's SMILES without the CXSMILES extension «|SgD:…|», that the SMILES reader of the engine refuses */
 export const plainSmiles = (/** @type {unknown} */ s) => String(s || "").replace(/\s+\|[^|]*\|\s*$/, "").trim();
 
-/** @typedef {{ atoms: number[], delta: string }} Partial */
+/** @typedef {import("./parentesi.js").Shape} Shape */
+/** @typedef {{ atoms: number[], delta: string, shape: Shape }} Partial */
+// The kind of bracket is a tag in front of the delta in the S-group's text («[round] +O»); square brackets, the first kind, carry no tag, so older drawings stay as they are.
+const TAG = /^\[(round|curly)\]\s*/;
+/** the text of the S-group for `delta` drawn with `shape` */
+export const tagged = (/** @type {string} */ delta, /** @type {Shape} */ shape) => shape === "square" ? delta : `[${shape}] ${delta}`;
 
 /** the partial structures of the drawing: Ketcher atom ids and delta of every data S-group «MZLAB» */
 export function partials(/** @type {any} */ K) {
   /** @type {Partial[]} */ const out = [];
   K.editor.struct().sgroups.forEach((/** @type {any} */ sg) => {
-    if (sg.type === "DAT" && sg.data && sg.data.fieldName === KEY) out.push({ atoms: [...sg.atoms], delta: String(sg.data.fieldValue || "").trim() });
+    if (sg.type === "DAT" && sg.data && sg.data.fieldName === KEY) {
+      const raw = String(sg.data.fieldValue || "").trim(), m = TAG.exec(raw);
+      out.push({ atoms: [...sg.atoms], delta: raw.replace(TAG, ""), shape: /** @type {Shape} */ (m ? m[1] : "square") });
+    }
   });
   return out;
 }
@@ -87,18 +95,21 @@ export function ketIndex(/** @type {any} */ j, /** @type {any} */ st, /** @type 
   return out;
 }
 
+/** Ketcher's setMolecule otherwise rescales, fits the zoom and centres the drawing again: every edit of ours would zoom the canvas out */
+export const KEEP_VIEW = { preserveCanvasPosition: true };
+
 /** changes the .ket of the drawing with `fn` (true = changed) and loads it back: the S-groups have no other door in Ketcher's API */
 async function editKet(/** @type {any} */ K, /** @type {number[]} */ ids, /** @type {(mol: any, idx: number[]) => boolean} */ fn) {
   const j = JSON.parse(await K.getKet()), at = ketIndex(j, K.editor.struct(), ids);
   if (!at || new Set(at.map(a => a.mol)).size !== 1) return false;
   if (!fn(j[at[0].mol], at.map(a => a.idx))) return false;
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 
 /** brackets on the atoms `ids` (one molecule) with the delta; with `key` KEY_M, the multicentre attachment on them */
-export const addPartial = (/** @type {any} */ K, /** @type {number[]} */ ids, /** @type {string} */ delta, key = KEY) => editKet(K, ids, (mol, idx) => {
-  (mol.sgroups = mol.sgroups || []).push({ type: "DAT", atoms: idx, context: "Fragment", fieldName: key, fieldData: delta });
+export const addPartial = (/** @type {any} */ K, /** @type {number[]} */ ids, /** @type {string} */ delta, key = KEY, /** @type {Shape} */ shape = "square") => editKet(K, ids, (mol, idx) => {
+  (mol.sgroups = mol.sgroups || []).push({ type: "DAT", atoms: idx, context: "Fragment", fieldName: key, fieldData: key === KEY ? tagged(delta, shape) : delta });
   return true;
 });
 
@@ -178,16 +189,31 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
   svg.appendChild(g);
   g.textContent = "";
   const st = K.editor.struct(), ps = partials(K), ms = multis(K), anyDat = [...st.sgroups.values()].some((/** @type {any} */ sg) => sg.type === "DAT" && sg.data && sg.data.fieldName === KEY_M);
-  const texts = new Set([...ps.map(p => p.delta), ...(anyDat ? [ANY] : [])]);   // «ANY» also of a variable bond whose substituent was deleted
+  const texts = new Set([...ps.flatMap(p => [p.delta, tagged(p.delta, p.shape)]), ...(anyDat ? [ANY] : [])]);   // «ANY» also of a variable bond whose substituent was deleted
   const at = (/** @type {number} */ i) => { const a = st.atoms.get(i); return { x: a.pp.x * sc, y: a.pp.y * sc }; };
   if (picked && !ps.some(p => keyOf(p.atoms) === picked)) picked = "";
-  for (const p of ps) { const b = drawBrackets(g, p.atoms.filter(i => st.atoms.has(i)).map(at), { text: p.delta, pad: sc * 0.45 }); if (b && keyOf(p.atoms) === picked) { b.setAttribute("stroke-width", "2.8"); b.classList.add("mz-scelta"); } }
+  for (const p of ps) { const ids = p.atoms.filter(i => st.atoms.has(i)), b = drawBrackets(g, ids.map(at), { text: p.delta, pad: sc * 0.45, shape: p.shape, extent: drawnBox(K, svg, ids) }); if (b && keyOf(p.atoms) === picked) { b.setAttribute("stroke-width", "2.8"); b.classList.add("mz-scelta"); } }
   for (const m of ms) variable(g, st, m, at, sc, undefined, ms);
   if (ghost) { const q = ghost(); if (q) { const l = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line"); const a = { x: q.at.x * sc, y: q.at.y * sc }, c = { x: q.c.x * sc, y: q.c.y * sc };
     Object.entries({ x1: a.x, y1: a.y, x2: c.x, y2: c.y, stroke: "#0b57d0", "stroke-width": "2", "stroke-dasharray": "5 4", class: "mz-var-ghost" }).forEach(([k, v]) => l.setAttribute(k, String(v))); g.appendChild(l); } }
   const dr = drawnVariables(st, ms); hide = texts; sgIds = new Set(); st.sgroups.forEach((/** @type {any} */ sg, /** @type {number} */ id) => { if (sg.type === "DAT" && sg.data && sg.data.fieldName === KEY_M) sgIds.add(id); }); anchors = new Set(dr.map(m => m.bond)); shownAnchors = new Set(ms.filter(m => !dr.includes(m)).map(m => m.bond)); kRef = K; hideDat(svg);
   // Ketcher draws the DAT text again on a selection change or a zoom, with no change event: hidden again whenever it adds nodes, or «+O» shows twice
   if (!watched.has(svg)) { watched.add(svg); new (/** @type {any} */ (svg.ownerDocument.defaultView).MutationObserver)(() => { if (hide.size || anchors.size || shownAnchors.size || sgIds.size) hideDat(svg); }).observe(svg, { childList: true, subtree: true }); }
+}
+/** the box that Ketcher drew for the atoms `ids` (their labels: «H3C», «CH3» reach further than the atom point); null when none could be measured */
+function drawnBox(/** @type {any} */ K, /** @type {SVGSVGElement} */ svg, /** @type {number[]} */ ids) {
+  const rc = K.editor.render && K.editor.render.ctab && K.editor.render.ctab.atoms, ctm = svg.getScreenCTM();
+  if (!rc || !ctm) return null;
+  const inv = ctm.inverse();                                           // page pixels → the units of the svg, also after a pan or a zoom moved the viewBox
+  let e = null;
+  for (const i of ids) for (const p of (rc.get(i) && rc.get(i).visel && rc.get(i).visel.paths) || []) {
+    const n = p && (p.node || p[0]); if (!n || !n.getBoundingClientRect) continue;
+    const r = n.getBoundingClientRect(); if (!r.width && !r.height) continue;
+    const a = new DOMPoint(r.left, r.top).matrixTransform(inv), c = new DOMPoint(r.right, r.bottom).matrixTransform(inv);
+    const q = { x0: Math.min(a.x, c.x), y0: Math.min(a.y, c.y), x1: Math.max(a.x, c.x), y1: Math.max(a.y, c.y) };
+    e = e ? { x0: Math.min(e.x0, q.x0), y0: Math.min(e.y0, q.y0), x1: Math.max(e.x1, q.x1), y1: Math.max(e.y1, q.y1) } : q;
+  }
+  return e;
 }
 /** @type {Set<string>} */ let hide = new Set();
 /** @type {Set<number>} the real bonds of the variable bonds: Ketcher draws them, they stay hidden (the bond into the ring stands for them) */ let anchors = new Set();
@@ -216,7 +242,19 @@ function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Mu
   const labelled = a && (a.label !== "C" || deg <= 1 || a.charge || a.radical);       // a terminal C shows as «CH3»: the bond starts after its text
   const k = bondStroke(g);
   // every free position = no marks, as ChemDraw; only a subset of the ring gets a small circle on each candidate
-  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...k });
+  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, halo: backdrop(g), pad: sc * 0.09, ...k });
+}
+
+/** the colour behind the drawing (the editor's canvas on screen, the white rectangle of an exported image): the first opaque background up the tree */
+function backdrop(/** @type {Element} */ g) {
+  const svg = g.closest("svg"), r = svg && [...svg.querySelectorAll("rect")].find(q => !q.closest("defs, #mz-parziali") && q.getAttribute("fill") && q.getAttribute("fill") !== "none");
+  if (r && !g.isConnected) return r.getAttribute("fill") || "#fff";
+  const w = g.ownerDocument.defaultView;
+  for (let e = /** @type {Element | null} */ (g); e && w; e = e.parentElement) {
+    const c = w.getComputedStyle(e).backgroundColor;
+    if (c && !/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/.test(c)) return c;
+  }
+  return "#ffffff";
 }
 
 /** colour and width of the editor's own bonds: the most common stroke among its paths (a selection or hover path is never the most common) */
@@ -273,7 +311,7 @@ export function addExportPartials(/** @type {any} */ K, /** @type {string} */ sv
   let [x0, y0, x1, y1] = [vb[0], vb[1], vb[0] + vb[2], vb[1] + vb[3]];
   for (const p of ps) {
     const pts = p.atoms.filter(i => st.atoms.has(i)).map(at); if (!pts.length) continue;
-    drawBrackets(g, pts, { text: p.delta, pad: sc * 0.45 });
+    drawBrackets(g, pts, { text: p.delta, pad: sc * 0.45, shape: p.shape });
     const b = bracketBox(pts, sc * 0.45), w = 13 * 0.6 * p.delta.length + 6;
     x0 = Math.min(x0, b.x0 - 4); y0 = Math.min(y0, b.y0 - 4); x1 = Math.max(x1, b.x1 + w); y1 = Math.max(y1, b.y1 + 4);
   }
@@ -348,15 +386,29 @@ export async function partialItems(/** @type {any} */ K, /** @type {MouseEvent} 
   if (!m && ids.length >= 3 && multiShape(st, ids) && !multis(K).some(q => q.atoms.some(a => ids.includes(a)))) items.push({ text: h.t("draw.multi.add"), title: h.t("draw.multi.add.title"), run: async () => {
     if (!(await addPartial(K, ids, ANY, KEY_M))) h.note(h.t("draw.part.onePiece"));
   } });
-  if (ids.length && !ids.some(i => ps.some(q => q.atoms.includes(i)))) items.push({ text: h.t("draw.part.add"), title: h.t("draw.part.add.title"), run: async () => {
-    const piece = h.pieces().find(q => q.ids.includes(ids[0]));
-    if (!piece || !ids.every(i => piece.ids.includes(i))) { h.note(h.t("draw.part.onePiece")); return; }
-    await loadScript("ask-suggerisci.js").catch(() => {});
-    const d = await h.ask(h.t("draw.part.ask"), "OH", { suggest: groupSuggest(h.t) }); if (!d) return;
-    const mf = h.pieceMolfile(piece.ids), r = mf ? await checkDelta(mf, d) : null;
-    if (r && r.error) { h.note(h.t(/** @type {Record<string, string>} */ ({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }
-    if (!r) { h.note(h.t("draw.part.bad", { delta: d })); return; }       // never store text the engine has not read (mzFinder would skip it)
-    if (!(await addPartial(K, ids, r.delta))) h.note(h.t("draw.part.onePiece"));
-  } });
+  if (ids.length && !ids.some(i => ps.some(q => q.atoms.includes(i)))) items.push({ text: h.t("draw.part.add"), title: h.t("draw.part.add.title"), run: () => addBrackets(K, ids, h) });
   return items;
+}
+
+/**
+ * The «Brackets with Δ…» action, for the context menu and the toolbar button: asks for the Δ, checks it with the engine on the molecule and puts the
+ * brackets on the chosen atoms. Says why when nothing is chosen, the atoms are in several molecules or the Δ is not readable.
+ */
+export async function addBrackets(/** @type {any} */ K, /** @type {number[]} */ ids, /** @type {Helpers} */ h, /** @type {Shape} */ shape = "square") {
+  const ps = partials(K);
+  if (!ids.length) { h.note(h.t("draw.part.select")); return; }
+  if (ids.some(i => ps.some(q => q.atoms.includes(i)))) { h.note(h.t("draw.part.already")); return; }
+  const piece = h.pieces().find(q => q.ids.includes(ids[0]));
+  if (!piece || !ids.every(i => piece.ids.includes(i))) { h.note(h.t("draw.part.onePiece")); return; }
+  await loadScript("ask-suggerisci.js").catch(() => {});
+  const d = await h.ask(h.t("draw.part.ask"), "OH", { suggest: groupSuggest(h.t) }); if (!d) return;
+  const mf = h.pieceMolfile(piece.ids), r = mf ? await checkDelta(mf, d) : null;
+  if (r && r.error) { h.note(h.t(/** @type {Record<string, string>} */ ({ "error.grafo.delta.neg": "draw.part.neg", "error.grafo.delta.radical": "draw.part.radical" })[r.error] || "draw.part.bad", { delta: d })); return; }
+  if (!r) { h.note(h.t("draw.part.bad", { delta: d })); return; }       // never store text the engine has not read (mzFinder would skip it)
+  if (!(await addPartial(K, ids, r.delta, KEY, shape))) h.note(h.t("draw.part.onePiece"));
+}
+
+/** the toolbar handlers of the three kinds (disegno-barra.js `own`): brackets of that kind on the atoms selected now; `others` turns off the other tools of the bar */
+export function bracketTools(/** @type {() => any} */ K, /** @type {Helpers} */ h, /** @type {() => void} */ others, /** @type {() => void} */ changed) {
+  return Object.fromEntries(SHAPES.map(sh => ["brackets-" + sh, { run: () => { others(); addBrackets(K(), [...((K().editor.selection() || {}).atoms || [])], h, sh).then(changed); }, on: () => false }]));
 }

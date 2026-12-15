@@ -315,3 +315,41 @@ fn a_line_dragged_under_zero_never_counts_area_under_it() {
         peak_area(&rt, &y, lo, hi, Baseline::Zero)
     );
 }
+
+#[test]
+fn a_missing_intensity_gives_no_json_never_a_nan() {
+    let rt = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+    let y = [0.0, 0.0, f64::NAN, 0.0, 0.0, 0.0, 0.0];
+    assert!(super::peak_area_json(&rt, &y, 0.0, 6.0, Baseline::Zero).is_none());
+    let ok = [0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0];
+    let json = super::peak_area_json(&rt, &ok, 0.0, 6.0, Baseline::Zero).unwrap();
+    assert!(!json.contains("NaN") && !json.contains("inf"), "{json}");
+}
+
+#[test]
+fn empty_edges_input_is_unavailable_not_a_panic() {
+    let pk = crate::peakq_lr::LrParams::default();
+    assert!(crate::peakq_lr::lr_edges_detail(&[], &[], 1.0, 0.0, false, &pk).is_none());
+    assert!(crate::peakq_lr::lr_edges_detail(&[1.0], &[], 1.0, 0.0, false, &pk).is_none());
+}
+
+#[test]
+fn clamped_area_overflow_is_unavailable_even_when_the_peak_is_finite() {
+    let rt = [0.0, 1.0, 2.0];
+    let y = [0.0, 1.0, 0.0];
+    let level = |h| Baseline::Line {
+        t0: 0.0,
+        y0: h,
+        t1: 2.0,
+        y1: h,
+    };
+    // Only the removed area overflows when converted from minutes to seconds.
+    let base = level(-1e307);
+    assert_eq!(
+        peak_area(&rt, &y, 0.0, 2.0, base),
+        Some([60.0, 0.0, 1.0, 1.0])
+    );
+    assert!(super::peak_area_json(&rt, &y, 0.0, 2.0, base).is_none());
+    let finite = super::peak_area_json(&rt, &y, 0.0, 2.0, level(-2.0)).unwrap();
+    assert!(finite.contains("\"clamped\":240}"), "{finite}");
+}

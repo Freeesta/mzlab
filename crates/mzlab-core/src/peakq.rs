@@ -9,6 +9,8 @@
 /// The peak measures of the page (`qualita.js`): one body for the site `.wasm` and the app `rpc` op `peaks`.
 pub mod page_kernels;
 pub mod page_kernels_text;
+/// The chromatographic candidates of a small XIC (lens and map): CWT peaks a real elution supports.
+pub mod candidates;
 
 use crate::peaks::{noise_level, parabola_height, savgol, Peak};
 

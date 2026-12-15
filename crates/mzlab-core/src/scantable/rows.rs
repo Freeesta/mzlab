@@ -290,7 +290,8 @@ impl Rows {
         let level = sh.level();
         self.window
             .note_span(t.float("MS:1000501").zip(t.float("MS:1000500")), level);
-        let filt = sh.filter();
+        let with_cv = faims_filter(sh.filter(), t.get("MS:1001581").map(|c| c.value.as_str()));
+        let filt = with_cv.as_str();
         let mut m = if level > 1 {
             self.msn(sh, level, filt)
         } else {
@@ -448,3 +449,23 @@ impl Rows {
 
 #[path = "direct.rs"]
 mod direct;
+
+/// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
+/// scan range, so the scan key (and so the channel) tells the voltages apart. Only the table sees it; the mzML a scan is written to keeps its own header.
+pub(super) fn faims_filter(filter: &str, cv: Option<&str>) -> String {
+    // one text per voltage: `-45` and `-45.0` are the same channel
+    let v = cv
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .map(|v| v.to_string());
+    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
+        return filter.to_string();
+    };
+    let t = filter.trim_end();
+    match t.rfind('[').filter(|_| t.ends_with(']')) {
+        Some(p) => format!("{} cv={v} {}", t[..p].trim_end(), &t[p..])
+            .trim_start()
+            .to_string(),
+        None => format!("{t} cv={v}").trim_start().to_string(),
+    }
+}
