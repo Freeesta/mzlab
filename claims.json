@@ -25,6 +25,7 @@
   },
   "CI-APT-FALLBACK": {
     "branch": "claude/ci-apt-fallback",
+    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
     "created": 1797363790,
     "expires": 1797378190,
     "lease": 14400,
