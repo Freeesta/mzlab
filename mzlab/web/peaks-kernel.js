@@ -7,7 +7,7 @@
 const FIELDS = 10;                                      // PEAK_FIELDS of mzlab-core page_kernels
 // The kernels that fill an `out` buffer (their last argument); the others answer a number or a JSON text.
 const OUT = new Set(["detect_peaks", "auto_integrate", "lr_edges", "peak_quality", "label_peaks", "main_peak", "flat_window", "trace_fondo"]);
-const TEXT = new Set(["peak_area", "window_end", "lr_auto_integrate", "noise_floor", "lr_click", "hr_click"]);
+const TEXT = new Set(["peak_area", "window_end", "lr_auto_integrate", "noise_floor", "trace_candidates", "lr_click", "hr_click"]);
 
 /** A number as JSON can carry it: NaN, the infinities and -0 travel as text, so the native kernel gets the same bits as the .wasm one. */
 const wire = v => (typeof v !== "number" ? v : Number.isNaN(v) ? "NaN" : v === Infinity ? "Infinity" : v === -Infinity ? "-Infinity" : Object.is(v, -0) ? "-0" : v);
@@ -58,6 +58,8 @@ export async function runPeaks(K, m) {
     return K.lr_auto_integrate(m.rt, m.y, m.x0, m.x1, m.params);
   } else if (m.op === "noise") {
     return K.noise_floor(m.rt, m.y, m.ask, m.params);
+  } else if (m.op === "candidates") {
+    return K.trace_candidates(m.rt, m.y, m.params);
   } else if (m.op === "area") {
     return (await K.peak_area(m.rt, m.y, m.a, m.b, m.mode, m.line)) || null;
   } else if (m.op === "wend") {

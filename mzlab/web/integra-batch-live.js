@@ -1,42 +1,25 @@
 // @ts-strict
 import { prepareBatch } from "./integra-batch.js";
 
-/** @typedef {{id?: number, ce?: number|null, dwell?: number|null, q1?: number|null, q3?: number|null, polarity?: string, unit?: string}} Ion */
-/** @typedef {{sample: {sha256?: string, gone?: boolean, polarity?: string}, transitions: readonly Ion[], tr: number,
+/** The caller supplies engine-validated descriptors, never raw chromatograms.
+ * Missing identity stays invalid. No matching by label, m/z or displayed position.
+ * @typedef {Pick<Parameters<typeof prepareBatch>[0], "channel"|"transition"|"unit"|"polarity">} Identity
+ * @typedef {{sample: {sha256?: string, gone?: boolean}, identity: Identity|null, tr: number,
  * revision: number, manual: boolean, excluded: boolean, conflict: boolean}} Selection */
-
-/** Use acquisition metadata only. A trace index, label or retention time cannot
- * disambiguate two channels. Missing Q3 is distinct from an explicit SIM null.
- * @param {Ion} ion */
-function channel(ion) {
-  const { q1, q3 } = ion;
-  if (q1 == null || !Number.isFinite(q1) || q1 <= 0) return "";
-  if (q3 === null) return String(q1);
-  return q3 != null && Number.isFinite(q3) && q3 > 0 ? q1 + ">" + q3 : "";
-}
 
 /** @param {Selection} row @param {number} file */
 function describe(row, file) {
-  const { sample, transitions, tr, revision, manual, excluded, conflict } = row;
-  const ion = transitions[tr];
-  const key = ion && channel(ion);
-  const sign = sample.polarity === "positive" ? "+" : sample.polarity === "negative" ? "-" : "";
-  const polarity = ion?.polarity ?? sign;
-  const settings = [ion?.ce, ion?.dwell];
-  const known = settings.every(v => v == null || Number.isFinite(v));
+  const { sample, identity, tr, revision, manual, excluded, conflict } = row;
   const hash = sample.sha256;
   const identified = !sample.gone && typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash);
   const protectedState = [manual, excluded, conflict].every(v => typeof v === "boolean");
-  // Even a second trace with incomplete polarity is unsafe for index-based replies.
-  const duplicate = key && transitions.some((other, i) => i !== tr &&
-    (channel(other) === key || (ion.id != null && ion.id === other.id)));
   return {
     file, tr, revision, manual, excluded, conflict: !protectedState || conflict,
     fileId: identified ? hash.toLowerCase() : "",
-    channel: ion?.q3 === null ? "SIM" : "MRM",
-    transition: key && !duplicate && known ? JSON.stringify([key, ...settings]) : "",
-    polarity: (!sign || polarity === sign) && (polarity === "+" || polarity === "-") ? polarity : "",
-    unit: typeof ion?.unit === "string" ? ion.unit.trim() : "",
+    channel: identity?.channel ?? "",
+    transition: identity?.transition ?? "",
+    polarity: identity?.polarity ?? "",
+    unit: identity?.unit ?? "",
   };
 }
 

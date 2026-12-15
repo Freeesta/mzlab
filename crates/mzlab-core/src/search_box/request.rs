@@ -26,6 +26,8 @@ pub struct Req<'a> {
     pub table: Option<&'a [Value]>,
     pub contam: Option<&'a [Value]>,
     pub names: Option<&'a [Value]>,
+    /// The open files, `{k, name}` each: a piece of a name or `scan N in NAME` finds one.
+    pub files: Option<&'a [Value]>,
     /// The compound catalogue as CSV text (name, synonyms, formula): only asked for when a conversion names a compound.
     pub catalogue: Option<&'a str>,
     /// The peaks of the spectrum on screen, `(m/z, intensity)` in the order of the panel: only asked for with an m/z in the answer.
@@ -69,6 +71,7 @@ pub fn request(r: &Value) -> Result<Req<'_>> {
         table: arr(r, "table")?,
         contam: arr(r, "contam")?,
         names: arr(r, "names")?,
+        files: arr(r, "files")?,
         catalogue: r.get("catalogue").and_then(Value::str),
         spectrum: spectrum(r)?,
         tol: Tol {

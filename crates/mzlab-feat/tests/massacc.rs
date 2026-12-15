@@ -272,6 +272,10 @@ fn a_list_marked_not_background_gives_no_reference_ions() {
         ions.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
         ["A [M+H]+"]
     );
+    // a background list kept for matching only (`calibration: false`) gives none either
+    let doc = br#"{"lists":[{"id":"bg","items":[{"name":"A","adduct":"[M+H]+","formula":"C2H6O","z":1,"mz":47.04914,"pol":1}]},
+        {"id":"more","calibration":false,"items":[{"name":"B","adduct":"[M+H]+","formula":"C8H14ClN5","z":1,"mz":216.10105,"pol":1}]}]}"#;
+    assert_eq!(massacc::refs::background(doc).unwrap().len(), 1);
     // the shipped file: only the always-present background list feeds the check, never the pesticide list
     let shipped =
         massacc::refs::background(include_bytes!("../../../mzlab/web/contaminanti.json")).unwrap();
@@ -280,6 +284,7 @@ fn a_list_marked_not_background_gives_no_reference_ions() {
     let bg: usize = lists
         .iter()
         .filter(|l| l.get("background").and_then(|b| b.bool()) != Some(false))
+        .filter(|l| l.get("calibration").and_then(|b| b.bool()) != Some(false))
         .map(|l| l.get("items").unwrap().arr().len())
         .sum();
     assert!(shipped.len() <= bg && !shipped.is_empty());

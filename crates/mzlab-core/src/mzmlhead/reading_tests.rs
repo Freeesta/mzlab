@@ -137,3 +137,80 @@ fn thousands_of_srm_traces_take_a_few_reads() {
     assert!(facts_reads < 60, "facts_from: {facts_reads} reads");
     assert!(mrm_reads < 20, "mrm_transitions: {mrm_reads} reads");
 }
+
+#[test]
+fn srm_intensity_units_stay_with_their_trace() {
+    let xml = String::from_utf8(mrm(5, 3, false)).unwrap().replacen(
+        r#"accession="MS:1000515""#,
+        r#"accession="MS:1000515" unitName="counts per second""#,
+        1,
+    );
+    let size = xml.len() as u64;
+    let mut m = Mzml::new(xml.into_bytes(), size);
+    let chroms = m.chromatograms(0).unwrap();
+    let raw = crate::fileroutes::mrm_transitions(&mut m, &chroms).unwrap();
+    let rows = crate::json::parse(raw.as_bytes()).unwrap();
+    assert_eq!(rows.arr().len(), 5);
+    for (i, row) in rows.arr().iter().enumerate() {
+        let unit = row.get("intensity_unit").and_then(|v| v.str());
+        assert_eq!(unit, (i == 0).then_some("counts per second"));
+        assert!(row.get("unit").is_none(), "area unit must remain separate");
+    }
+}
+
+#[test]
+fn srm_unit_comes_from_the_array_that_supplies_the_values() {
+    let last = format!(
+        r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000515" unitName="ions &amp; counts"/><binary>{}</binary></binaryDataArray>"#,
+        b64(&[4.0, 5.0])
+    );
+    let xml = String::from_utf8(mrm(1, 2, false))
+        .unwrap()
+        .replace(r#"List count="2""#, r#"List count="3""#)
+        .replace(
+            r#"accession="MS:1000515""#,
+            r#"accession="MS:1000515" unitName="counts""#,
+        )
+        .replace(
+            "</binaryDataArrayList>",
+            &format!("{last}</binaryDataArrayList>"),
+        );
+    let size = xml.len() as u64;
+    let mut m = Mzml::new(xml.into_bytes(), size);
+    let chroms = m.chromatograms(0).unwrap();
+    let raw = crate::fileroutes::mrm_transitions(&mut m, &chroms).unwrap();
+    let rows = crate::json::parse(raw.as_bytes()).unwrap();
+    let row = &rows.arr()[0];
+    assert_eq!(row.get("y").unwrap().arr()[0].f64(), Some(4.0));
+    assert_eq!(
+        row.get("intensity_unit").unwrap().str(),
+        Some("ions & counts")
+    );
+}
+
+#[test]
+fn first_fallback_array_supplies_both_values_and_unit() {
+    let last = format!(
+        r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000786" value="other" unitName="kelvin"/><binary>{}</binary></binaryDataArray>"#,
+        b64(&[290.0, 291.0])
+    );
+    for unit in ["degree Celsius", ""] {
+        let xml = String::from_utf8(mrm(1, 2, false))
+            .unwrap()
+            .replace("SRM SIC Q1=100.0 Q3=50.0", "Temperature")
+            .replace(r#"List count="2""#, r#"List count="3""#)
+            .replace(
+                r#"accession="MS:1000515""#,
+                &format!(r#"accession="MS:1000786" value="temperature" unitName="{unit}""#),
+            )
+            .replace(
+                "</binaryDataArrayList>",
+                &format!("{last}</binaryDataArrayList>"),
+            );
+        let size = xml.len() as u64;
+        let mut m = Mzml::new(xml.into_bytes(), size);
+        let chroms = m.chromatograms(0).unwrap();
+        assert_eq!(m.chromatogram(&chroms[0]).unwrap().1, vec![0.0, 7.0]);
+        assert_eq!(m.chromatogram_unit(&chroms[0]).unwrap(), unit);
+    }
+}

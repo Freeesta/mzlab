@@ -14,13 +14,10 @@ def check_live(page):
     page.goto("http://localhost/")
     page.evaluate("""async () => {
         const {prepareLiveBatch} = await import('/integra-batch-live.js');
-        const ion = {id:7,q1:121,q3:80,ce:10,dwell:3,unit:'counts'};
-        const row = hash => ({sample:{sha256:hash.repeat(64),polarity:'positive'},
-            transitions:[ion], tr:0, revision:0, manual:false, excluded:false, conflict:false});
-        const src = row('a'), dst = row('b');
-        const other = {...ion,id:4,q3:99};
-        dst.transitions = [other,{...ion,id:8}];
-        dst.tr = 1;
+        const identity = {channel:'MRM',transition:'engine-key',unit:'counts',polarity:'+'};
+        const row = hash => ({sample:{sha256:hash.repeat(64)}, identity, tr:0,
+            revision:0, manual:false, excluded:false, conflict:false});
+        const src = row('a'), dst = {...row('b'),tr:1};
         const reply = [{file:1,tr:1,a:3,b:4,origin:'shifted',area:42}];
         const finish = prepareLiveBatch([src,dst]);
         const check = (status, result) => {
@@ -28,7 +25,7 @@ def check_live(page):
                 (status === 'ready' ? result[0].a !== 3 : 'a' in result[0]))
                 throw Error(status + ': ' + JSON.stringify(result));
         };
-        check('ready', finish(reply, [{...dst,tr:0,transitions:[ion,other]},src]));
+        check('ready', finish(reply, [{...dst,tr:0},src]));
         check('missing', finish([{...reply[0],tr:0}], [src,dst]));
         check('conflict', finish(reply, [src,{...dst,sample:{...dst.sample}}]));
         check('conflict', finish(reply, [{...src,sample:{...src.sample}},dst]));
@@ -39,15 +36,14 @@ def check_live(page):
             check(flag, finish(reply, [src,{...dst,[flag]:true}]));
         check('stale', finish(reply, [src,{...dst,revision:1}]));
         const run = (s,t) => prepareLiveBatch([s,t])(reply,[s,t]);
-        for (const patch of [{q1:121.001},{q3:null},{dwell:4},{ce:11},{unit:'mAU'}])
-            check('incompatible', run(src,{...dst,transitions:[other,{...ion,...patch}]}));
-        for (const patch of [{unit:''},{unit:undefined},{q1:null},{q3:undefined},{ce:NaN},{polarity:'-'}])
-            check('invalid', run(src,{...dst,transitions:[other,{...ion,...patch}]}));
-        check('invalid', run(src,{...dst,transitions:[ion,{...ion,id:9}]}));
-        check('invalid', run(src,{...dst,sample:{...dst.sample,polarity:'mixed'}}));
-        check('invalid', run(src,{...dst,sample:{...dst.sample,sha256:''}}));
-        const sim = {...ion,q3:null};
-        check('ready', run({...src,transitions:[sim]}, {...dst,transitions:[other,sim]}));
+        check('invalid', run(src,{...dst,identity:null}));
+        check('invalid', run({...src,identity:null},dst));
+        check('invalid', run(src,{...dst,sample:{sha256:''}}));
+        check('conflict', run(src,{...dst,manual:undefined}));
+        check('missing', finish(reply,[src,{...dst,identity:{...identity,transition:'changed'}}]));
+        check('incompatible', finish(reply,[src,{...dst,identity:{...identity,unit:'changed'}}]));
+        const sim = {...identity,channel:'SIM'};
+        check('ready', run({...src,identity:sim}, {...dst,identity:sim}));
         const abort = new AbortController();
         const late = prepareLiveBatch([src,dst],abort.signal);
         abort.abort();

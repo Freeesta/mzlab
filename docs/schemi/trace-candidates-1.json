@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "trace-candidates/1",
+  "title": "trace-candidates/1: the peaks of a trace that a real elution supports",
+  "description": "CWT peaks (default settings of the engine, on the whole trace) judged one by one: S/N = height over the line between the means of 3 raw points at each edge / noise (1.4826 MAD of the first differences / sqrt 2; their mean absolute deviation x 1.2533 when the MAD is 0); a candidate has S/N >= min_sn (sn null when the noise is 0), 2 or more contiguous scans at half height, min_points points and no step longer than max_gap median steps. Used by the lens of the spectrum and the XIC of the 2D map to fill and label only supported peaks. The same bytes from mzlab-cli peak candidates and mzlab-wasm trace_candidates. Code: crates/mzlab-core/src/peakq/candidates.rs, crates/mzlab-cli/src/peak_candidates_cmd.rs.",
+  "type": "object",
+  "required": ["schema", "method", "state", "noise", "params", "candidates", "refused"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "trace-candidates/1" },
+    "method": { "const": "cwt" },
+    "state": { "enum": ["ok", "short", "signed", "invalid"], "description": "ok, or why nothing was judged: too few points, a value below zero (a difference trace), a value that is not a number." },
+    "noise": { "type": ["number", "null"], "minimum": 0, "description": "Noise sigma of the raw trace, in its units; 0 when not judged." },
+    "params": {
+      "type": "object",
+      "required": ["min_sn", "min_points", "max_gap"],
+      "additionalProperties": false,
+      "properties": {
+        "min_sn": { "type": "number", "minimum": 0 },
+        "min_points": { "type": "integer", "minimum": 1 },
+        "max_gap": { "type": "number", "exclusiveMinimum": 1 }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "description": "By RT.",
+      "items": {
+        "type": "object",
+        "required": ["apex", "from", "to", "i", "base", "height", "sn", "scans", "points"],
+        "additionalProperties": false,
+        "properties": {
+          "apex": { "type": "number", "description": "RT of the highest raw point, min." },
+          "from": { "type": "number" },
+          "to": { "type": "number" },
+          "i": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 3, "maxItems": 3, "description": "Indices [apex, lo, hi] into the trace." },
+          "base": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "The baseline at from and to." },
+          "height": { "type": "number", "exclusiveMinimum": 0 },
+          "sn": { "type": ["number", "null"] },
+          "scans": { "type": "integer", "minimum": 2, "description": "Contiguous scans at half height around the apex." },
+          "points": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "refused": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["apex", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "apex": { "type": "number" },
+          "reason": { "enum": ["baseline", "sn", "spike", "points", "gap"] }
+        }
+      }
+    }
+  }
+}

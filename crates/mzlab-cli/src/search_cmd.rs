@@ -1,4 +1,4 @@
-//! `mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--set NAME=VALUE...] [--out PATH]`: the answer of the
+//! `mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--file NAME...] [--set NAME=VALUE...] [--out PATH]`: the answer of the
 //! search box of the pages (`search/1`, `mzlab_core::search_box::route`), byte for byte what the page and the app give for the same request.
 //! The contaminant lists are the built-in ones of the pages (`contaminanti.json`, compiled in).
 
@@ -11,7 +11,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli search: what a typed text is compatible with, as the search box of the pages answers it (JSON).
 
-usage: mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--file NAME...] [--set NAME=VALUE...] [--out PATH]
 
   TEXT            a number (18, 63.0441), a formula (C6H12O6, C9H8O4-H, C9H8O4 [M-H]-), a jump (m/z 305.1, rt 4.2, 4.2 min), a feature ID
                   (feature 12, #12), a name of the built-in contaminant lists (3 letters at least, with scans=1 or --table) or a calculation:
@@ -19,6 +19,7 @@ usage: mzlab-cli search TEXT [--table FILE] [--spectrum FILE] [--set NAME=VALUE.
                   10 ng/mL in 1 mL, CF2 series 412.9664, kmd CF2 412.9664
   --table FILE    a feature table, a JSON array of {id, mz, rt} (or {\"features\": [...]}): its features that fit are listed
   --spectrum FILE a spectrum, JSON {mz: [...], y: [...]}: a number is also looked for among its peaks
+  --file NAME     an open file by name (repeat it; the first is file 0): a piece of a name, or scan 12 in NAME, finds it
   --set res=hr|lr   the resolution of the files; unset: a number with three decimals or more is high resolution, the rest is
   --set scans=1     files with scans are open: the XIC rows are offered (default 0)
   --set pol=+|-     the polarity of the files: the common ions of a formula (default +)
@@ -104,7 +105,7 @@ fn spectrum(path: &str) -> Result<Value, String> {
 
 /// The request of the arguments, the built-in lists included; `Ok(None)` = help.
 pub(crate) fn request(args: Vec<String>) -> Result<Option<(String, Option<PathBuf>)>, String> {
-    let (mut pos, mut out, mut o) = (Vec::new(), None, Obj::new());
+    let (mut pos, mut out, mut o, mut files) = (Vec::new(), None, Obj::new(), Vec::new());
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         let mut next = |what: &str| it.next().ok_or(format!("{a} needs {what}"));
@@ -113,6 +114,7 @@ pub(crate) fn request(args: Vec<String>) -> Result<Option<(String, Option<PathBu
             "--json" => {}
             "--table" => o.set("table", table(&next("a path")?)?),
             "--spectrum" => o.set("spectrum", spectrum(&next("a path")?)?),
+            "--file" => files.push(next("a name")?),
             "--out" => out = Some(PathBuf::from(next("a path")?)),
             "--set" => {
                 let kv = next("NAME=VALUE")?;
@@ -142,6 +144,15 @@ pub(crate) fn request(args: Vec<String>) -> Result<Option<(String, Option<PathBu
     let t = pos.join(" ");
     if t.trim().is_empty() {
         return Err("search needs a TEXT".into());
+    }
+    if !files.is_empty() {
+        let fs = files.iter().enumerate().map(|(k, n)| {
+            Obj::new()
+                .put("k", num(k as f64))
+                .put("name", text(n))
+                .done()
+        });
+        o.set("files", Value::Arr(fs.collect()));
     }
     let (contam, names) = lists();
     let req = Obj::new()

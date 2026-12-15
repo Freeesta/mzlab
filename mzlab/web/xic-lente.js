@@ -4,7 +4,9 @@
 // button «XIC» (xic-spettro.js) and the line of the scan the spectrum shows. Transient: no state, no area, no integration. It sits in a fixed place, a top corner
 // of the plot (the other one when the peak or the pointer is in it; the whole width, narrow plots), never at the pointer. A click or Enter on the lens
 // makes it the XIC panel of the button (XICBTN.commit). Values come from api/xicbin as the engine gives them; the drawing keeps min and max of every pixel column.
-// Classic helpers used by name: xicBin, J, UIP, E, M, ecss, fmt, ESC, TDATI, XICBTN, specPick (eventi.js).
+// The trace is a thin neutral line; only the peaks a real elution supports (QUALITA.candidates, asked once per trace, never in the pointer handler) are filled
+// and labelled, so a lone spike of a tiny autoscaled XIC stays a line (#4766). Pinned or focused, the lens shows the S/N of the peak under the scan line.
+// Classic helpers used by name: xicBin, J, UIP, E, M, ecss, fmt, ESC, TDATI, XICBTN, PK (picchi.js), specPick (eventi.js).
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
@@ -42,6 +44,8 @@
     el.addEventListener("click", () => commitOf(p));
     el.addEventListener("keydown", e => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); zoomOf(p); return; } if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); commitOf(p); } });
     el.addEventListener("mouseenter", () => { keepOpen(); s.hot = true; });
+    el.addEventListener("focus", () => { if (s.tr && cur === p) paint(p, s); });
+    el.addEventListener("blur", () => { if (s.tr && cur === p) paint(p, s); });
     el.addEventListener("mouseleave", e => { s.hot = false; if (!s.sticky && !(e.relatedTarget instanceof Node && p.cv.contains(e.relatedTarget)) && e.relatedTarget !== p.cv) close(p); });
     TDATI.attach(el, () => tableOf(s));
     return s;
@@ -120,20 +124,30 @@
   // ---------------------------------------------------------------- drawing
   /** the apex of a trace (first maximum) @param {Trace} t */
   const apex = XICDRAW.apex;
-  const clearPeak = XICDRAW.clearPeak;
+  /** the evidence of the peak under the scan line, for a pinned or focused lens: S/N and scans, "none here", or why no method judged the trace
+   * @param {any} c trace-candidates/1 @param {any} at the candidate under the scan line */
+  function evidence(c, at) {
+    if (!c || c.state === "none") return "";
+    if (c.state !== "ok") return T("xiclens.snNa");
+    if (!at) return T("xiclens.noPeak");
+    return at.sn == null ? T("xiclens.snZero", { scans: at.scans }) : T("xiclens.sn", { sn: at.sn >= 100 ? Math.round(at.sn) : at.sn.toFixed(1), scans: at.scans });
+  }
   /** @param {any} p @param {any} s */
   function paint(p, s) {
     const t = /** @type {Trace | null} */ (s.tr); if (!t || cur !== p) return;
     const cv = /** @type {HTMLCanvasElement} */ (s.cv), g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")), dpr = cv.width / s.w;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const b = apex(t);
+    // the candidates are asked once per trace; a stale answer (the lens moved to another ion) is kept for its trace and not drawn
+    const c = s.uv ? null : XICCANDS.of(t, () => { if (s.tr === t && cur === p) paint(p, s); }), cs = XICCANDS.list(c), sr = scanRt(p);
+    const at = XICCANDS.under(cs, sr), lab = XICCANDS.labelled(cs, sr), b = lab ? lab.i[0] : apex(t);
     s.cv.title = "";
     if (!t.rt.length) { g.clearRect(0, 0, s.w, s.h); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, s.h / 2); return; }
-    const label = clearPeak(t, b), sr = scanRt(p), win = isFull() ? null : XICDRAW.peakWindow(t, b, sr), zb = s.el.querySelector(".xl-z");
+    const win = isFull() ? null : XICDRAW.peakWindow(t, b, sr), zb = s.el.querySelector(".xl-z");
     if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b, sr); zb.title = T(isFull() ? "xiclens.zoom" : "xiclens.full"); }
-    XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, nl: !s.uv, line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label });
-    if (label) s.cv.title = T("xiclens.rt");
-    const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) });
+    const note = s.uv ? "" : evidence(c, at), pinned = s.sticky || s.el === document.activeElement;
+    const r = XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, max: s.uv ? "" : T("xiclens.max"), line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label: true, cands: cs, note: pinned ? note : "" });
+    if (r && r.pick) s.cv.title = T("xiclens.rt");
+    const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) }) + (note ? ". " + note : "");
     s.el.setAttribute("aria-label", msg + " " + T("xiclens.keys"));
     if (msg !== s.said) { s.said = msg; announce(msg, s.sticky); }
   }
@@ -176,7 +190,7 @@
     if (over) return;
     if (s) s.ptr = [px, py];
     if (p.uv) { moveUv(p, px, inBox); return; }
-    const m = inBox ? flagIon(p, px, py) ?? specPick(p, px, py) : null;      // the same ion as the hover box: a precursor flag, the label under the pointer, else the highlighted peak (owner, 11 Dec)
+    const m = inBox ? specPick(p, px, py) : null;      // the same ion as the hover box: a precursor flag, the label under the pointer, else the highlighted peak (owner, 11 Dec)
     if (m == null) { if (s && s.dis != null) s.dis = null; if (cur === p && !(s && s.sticky)) later(p); return; }
     if (s && s.dis === m) return;
     if (cur === p && s && s.m === m && !s.el.hidden) return;
@@ -184,7 +198,6 @@
     open(p, m, false);
   }
   /** anywhere inside the box of a precursor flag ▼ or ▽ (dda-marcatori.js, `ion`) the pointer means that precursor, wherever it is along x (owner, 14 Dec) @param {any} p @param {number} px @param {number} py @returns {number | null} */
-  const flagIon = (p, px, py) => { const l = (p._a.lbls || []).find((/** @type {any} */ b) => b.ion != null && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h); return l ? l.ion : null; };
   /** UV spectrum: the chromatogram of the wavelength under the pointer (rounded to 1 nm) with a 10 nm window (± UV_HW), sliced from the matrix the spectrum holds @param {any} p @param {number} px @param {boolean} inBox */
   function moveUv(p, px, inBox) {
     const a = p._a, s = ST.get(p), keepIt = !!(s && s.sticky);
@@ -212,7 +225,7 @@
   function showChosen(p, m) {
     if (!UIP.xicLens || p._exp) return;
     const s = ST.get(p);
-    if (s && cur === p && (s.m === m || (want && want.m === m))) return;            // the lens of the hover already shows it: a click keeps it as it is
+    if (s && cur === p && (s.m === m || (want && want.m === m))) { if (!s.sticky) { s.sticky = true; if (s.tr) paint(p, s); } return; }      // the lens of the hover already shows it: a click pins it as it is (no new request)
     const s2 = st(p); s2.ptr = null;
     open(p, m, true);
   }
@@ -232,5 +245,5 @@
   const closeAll = () => { if (cur) close(cur); };
 
   ESC.registra({ id: "xic-lente", prio: 28, aperto: () => !!cur && !!ST.get(cur) && !ST.get(cur).el.hidden, chiudi: () => { if (cur) close(cur, true); } });
-  /** @type {any} */ (window).XICLENS = { resetFull: () => { fullNow = null; const s = cur && ST.get(cur); if (s && s.tr) paint(cur, s); }, move, leave, show: showChosen, sync, close, closeAll, columns: XICDRAW.columns, apex, clearPeak, cacheSize: () => LRU.size, clear: () => LRU.clear(), trace: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.tr : null; }, shown: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.m : null; } };
+  /** @type {any} */ (window).XICLENS = { resetFull: () => { fullNow = null; const s = cur && ST.get(cur); if (s && s.tr) paint(cur, s); }, move, leave, show: showChosen, sync, close, closeAll, columns: XICDRAW.columns, apex, cands: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.tr ? XICCANDS.peek(s.tr) : null; }, cacheSize: () => LRU.size, clear: () => LRU.clear(), trace: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.tr : null; }, shown: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.m : null; } };
 })();
