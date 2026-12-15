@@ -96,7 +96,7 @@
     Promise.all(fl.map((/** @type {any} */ f) => canali(f.k).catch(() => null))).then(() => { p._canLoading = false; if (p.el && p.el.isConnected) { ctl(p); } });
   }
 
-  /** @typedef {{ hasScan: boolean, hasPda: boolean, an: [string, any][], reg: boolean, ms2?: boolean }} Ctx what the files of the tab have besides mass spectra */
+  /** @typedef {{ hasScan: boolean, hasPda: boolean, an: [string, any][], reg: boolean, regTemps?: { id: string, name: string, group?: string, unit?: string }[], ms2?: boolean }} Ctx what the files of the tab have besides mass spectra */
   /** the kinds that are not channels of scans: [value, label, title] by group @param {Ctx} cx @returns {[string, string, string, string?][][]} */
   const others = cx => {
     /** @type {[string, string, string, string?][]} */ const uv = [];
@@ -109,6 +109,8 @@
       const source = a.id && a.id !== name ? a.id : "";
       det.push([v, name, a.id || "", [source, a.unit].filter(Boolean).join(" · ")]);
     });
+    // the temperatures the status log holds, as rows of their own under Instrument (value "reg:<series id>"); where they come from stays in the detail
+    (cx.regTemps || []).forEach(v => det.push(["reg:" + v.id, v.name, [v.group, v.name].filter(Boolean).join(" · "), T("canali.det.log", { group: v.group || T("reg.group.none"), unit: v.unit || "" })]));
     if (cx.reg) log.push(["reg", T("ctl.kind.reg"), T("ctl.kind.reg.title")]);
     return [uv, det, log];
   };
@@ -144,7 +146,7 @@
   const srmLabel = et => { const m = /^MRM\s+([\d.]+)→([\d.]+)(?:\s+@[\d.]+)?(?:\s+«(.*)»)?\s*$/.exec(et); return m ? `${m[1]}>${m[2]}${m[3] ? " " + m[3] : ""}` : et; };
   /** the text of the button: what the panel plots, «TIC + 1» for several channels @param {any} p @param {Nodo[]} tree @param {Ctx} cx */
   function summary(p, tree, cx) {
-    if (isOther(p)) { const r = others(cx).flat().find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
+    if (isOther(p)) { const all = others(cx).flat(), r = (p.kind === "reg" && all.find(x => x[0] === "reg:" + p.reg)) || all.find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
     const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length && filesOf(p).every((/** @type {any} */ f) => cached(f.k)) ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
   }
@@ -198,8 +200,8 @@
   const sgShort = (/** @type {string} */ g) => SG()[g] ? SG()[g][0] : g;
   const sgTitle = (/** @type {string} */ g) => SG()[g] ? ` title="${EH(SG()[g][1])}"` : "";
   /** the rows of the other kinds (one at a time, a round mark) @param {any} p @param {[string, string, string, string?][]} list */
-  const kindRows = (p, list, cur = p.kind) => list.map(([v, et, t, detail]) =>
-    `<div class="can-row" role="treeitem" aria-level="1" aria-selected="${cur === v}" tabindex="-1" data-kind="${EH(v)}" aria-label="${EH(et)}"${detail ? ` aria-description="${EH(detail)}"` : ""}${t ? ` title="${EH(t)}"` : ""}><span class="can-in"><span class="can-car" aria-hidden="true"></span><span class="can-ck can-rd" aria-hidden="true"></span><span class="can-et">${EH(et)}</span>${detail ? `<span class="can-detail">${EH(detail)}</span>` : ""}</span></div>`).join("");
+  const kindRows = (p, list, cur = p.kind, temps = /** @type {string[]} */ ([])) => list.map(([v, et, t, detail]) =>
+    `<div class="can-row" role="treeitem" aria-level="1" aria-selected="${v.startsWith("reg:") ? cur === "reg" && v === "reg:" + p.reg : v === "reg" ? cur === "reg" && !temps.includes(p.reg) : cur === v}" tabindex="-1" data-kind="${EH(v)}" aria-label="${EH(et)}"${detail ? ` aria-description="${EH(detail)}"` : ""}${t ? ` title="${EH(t)}"` : ""}><span class="can-in"><span class="can-car" aria-hidden="true"></span><span class="can-ck can-rd" aria-hidden="true"></span><span class="can-et">${EH(et)}</span>${detail ? `<span class="can-detail">${EH(detail)}</span>` : ""}</span></div>`).join("");
   /** transition key of a merged srm row @param {Nodo} n */
   const nodeKey = n => srmKey(/** @type {any} */ ({ id: n.ids[0] }));
   /** the byGroup that the panel shows as ticked @param {any} p @param {Nodo[]} tree */
@@ -222,13 +224,13 @@
     const grp = (/** @type {string} */ name, /** @type {string} */ body) => body ? `<div role="group" aria-label="${EH(name)}"><div class="can-gh" aria-hidden="true">${EH(name)}</div>${body}</div>` : "";
     // a transition / SIM picker names its groups for screen readers only: no header row on screen
     const quiet = (/** @type {string} */ name, /** @type {string} */ body) => body ? `<div role="group" aria-label="${EH(name)}">${body}</div>` : "";
-    const [uv, det, log] = cx ? others(cx) : [[], [], []], c0 = ms2 ? "ms2" : p.kind, sec = only ? quiet : grp, kinds = sec(T("canali.grp.uv"), kindRows(p, uv, c0)) + sec(T("canali.grp.det"), kindRows(p, det, c0));
+    const [uv, det, log] = cx ? others(cx) : [[], [], []], c0 = ms2 ? "ms2" : p.kind, sec = only ? quiet : grp, temps = (cx?.regTemps || []).map(v => v.id), kinds = sec(T("canali.grp.uv"), kindRows(p, uv, c0)) + sec(T("canali.grp.det"), kindRows(p, det, c0, temps));
     const { header, columns, body: ms } = ms2 ? { header: "", columns: "", body: kindRows(p, [["ms2", T("ctl.ms2scans"), T("ctl.noMs2")]], c0) } : rows(p, tree, sel, only, files.length, sim);
     if (!ms && !kinds && !log.length) return "";
     // PDA / DAD and the detectors first (one tree, one choice), then the ions under a slim divider that carries All / None (a second tree, many choices)
     const tree1 = (/** @type {string} */ b, /** @type {string} */ more = " aria-multiselectable=\"true\"") => `<div role="tree" aria-label="${EH(T("canali.btn"))}"${more} class="can-tree">${b}</div>`;
     const ions = tree1(kinds ? quiet(T("canali.grp.ms"), ms) : ms, ` aria-multiselectable="true" aria-describedby="${hint}" title="${EH(T("canali.pick.hint"))}"`);
-    const pop = only ? (kinds ? tree1(kinds, "") + tools(T("canali.grp.ms")) + ions : tools("") + ions) : tree1(grp(T("canali.grp.ms"), ms) + kinds + grp(T("canali.grp.log"), kindRows(p, log)));
+    const pop = only ? (kinds ? tree1(kinds, "") + tools(T("canali.grp.ms")) + ions : tools("") + ions) : tree1(grp(T("canali.grp.ms"), ms) + kinds + grp(T("canali.grp.log"), kindRows(p, log, c0, temps)));
     const txt = ms2 ? T("ctl.ms2scans") : only ? onlyText(tree, sel, sim) : !ms && !isOther(p) ? T("canali.btn") : summary(p, tree, /** @type {Ctx} */ (cx)), aria = only ? T("canali.btn.aria", { n: sel.size, v: txt }) : T("canali.kind.aria", { v: txt });
     return `<span class="can"><button class="bt canb" type="button" data-o="${only ? "canali" : "kind"}" aria-haspopup="tree" aria-expanded="${open}" title="${EH(T(only ? "canali.btn.title" : "ctl.kind.title"))}" aria-label="${EH(aria)}"><span class="can-bt">${EH(txt)}</span><span class="can-dn" aria-hidden="true">▾</span></button>` +
       `<div class="sp-pop can-pop${sim ? " can-sim" : ""}" ${open ? "" : "hidden"}${columns ? ` style="--can-cols:${columns}"` : ""}>${header}${pop}</div></span>`;
@@ -279,7 +281,8 @@
   /** a click on a row of another kind (PDA, a detector, the log): the panel plots that and nothing else @param {any} p @param {string} v */
   function pickKind(p, v) {
     if (ESP.mrm(p) || ms2Chrom(p)) { p._canOpen = false; ctl(p); return void loadScript("canali-uv.js").then(() => CANALIUV(p, v)); }
-    COMMANDS.run("panel.source", p, () => { p.kind = v; p.channels = undefined; });
+    // a temperature of the status log is the kind «reg» with that series
+    COMMANDS.run("panel.source", p, () => { if (v.startsWith("reg:")) { p.kind = "reg"; p.reg = v.slice(4); } else p.kind = v; p.channels = undefined; });
     p._canOpen = false; ctl(p); draw(p); uiSave();
     const b = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-o="kind"]')); if (b) b.focus();
   }
