@@ -1,0 +1,610 @@
+[
+{
+"lang": "en",
+"name": "Blank_01.mzML",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "en",
+"name": "solvent blank 2",
+"decision": "suggest",
+"role": "blank",
+"subtype": "solvent"
+},
+{
+"lang": "en",
+"name": "Method_Blank_03",
+"decision": "suggest",
+"role": "blank",
+"subtype": "method"
+},
+{
+"lang": "en",
+"name": "process-blank_1",
+"decision": "suggest",
+"role": "blank",
+"subtype": "procedure"
+},
+{
+"lang": "en",
+"name": "Extraction blank 1",
+"decision": "suggest",
+"role": "blank",
+"subtype": "extraction"
+},
+{
+"lang": "en",
+"name": "MATRIX_BLANK_2",
+"decision": "suggest",
+"role": "blank",
+"subtype": "matrix"
+},
+{
+"lang": "en",
+"name": "field blank A",
+"decision": "suggest",
+"role": "blank",
+"subtype": "field"
+},
+{
+"lang": "en",
+"name": "double blank 1",
+"decision": "suggest",
+"role": "blank",
+"subtype": "double"
+},
+{
+"lang": "en",
+"name": "BLK3_pos",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "en",
+"name": "run/sub/Blank01.mzML",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "en",
+"name": "Blanket_1",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "Blankenship_5",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "H2O2_t30",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "Smp_STDY_2",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "reblank_x",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "blank2024",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "BL_01",
+"decision": "ambiguous",
+"role": "blank"
+},
+{
+"lang": "en",
+"name": "B_2",
+"decision": "ambiguous",
+"role": "blank"
+},
+{
+"lang": "en",
+"name": "BL_pos_01",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "en",
+"name": "Sample_B_3",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "Smp_BL_t30_2",
+"decision": "none"
+},
+{
+"lang": "it",
+"name": "Bianco_01",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "it",
+"name": "bianco solvente 1",
+"decision": "suggest",
+"role": "blank",
+"subtype": "solvent"
+},
+{
+"lang": "it",
+"name": "Bianco di procedura 2",
+"decision": "suggest",
+"role": "blank",
+"subtype": "procedure"
+},
+{
+"lang": "it",
+"name": "Bianco_Matrice_3",
+"decision": "suggest",
+"role": "blank",
+"subtype": "matrix"
+},
+{
+"lang": "it",
+"name": "BIANCO1",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "it",
+"name": "Biancofiore_3",
+"decision": "none"
+},
+{
+"lang": "it",
+"name": "Bianchi_campione",
+"decision": "none"
+},
+{
+"lang": "it",
+"name": "bianca_1",
+"decision": "none"
+},
+{
+"lang": "fr",
+"name": "Blanc_1",
+"decision": "ambiguous",
+"role": "blank"
+},
+{
+"lang": "fr",
+"name": "blanc de solvant 2",
+"decision": "suggest",
+"role": "blank",
+"subtype": "solvent"
+},
+{
+"lang": "fr",
+"name": "blanc_echantillon_1",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "fr",
+"name": "Blancs_2",
+"decision": "none"
+},
+{
+"lang": "fr",
+"name": "Leblanc_Smp",
+"decision": "none"
+},
+{
+"lang": "es",
+"name": "Blanco_1",
+"decision": "ambiguous",
+"role": "blank"
+},
+{
+"lang": "es",
+"name": "blanco de método 2",
+"decision": "suggest",
+"role": "blank",
+"subtype": "method"
+},
+{
+"lang": "es",
+"name": "Blanco_muestra_1",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "es",
+"name": "Blancos_2",
+"decision": "none"
+},
+{
+"lang": "es",
+"name": "Maria_Blanco_x",
+"decision": "none"
+},
+{
+"lang": "pt",
+"name": "Branco_1",
+"decision": "ambiguous",
+"role": "blank"
+},
+{
+"lang": "pt",
+"name": "branco de solvente 3",
+"decision": "suggest",
+"role": "blank",
+"subtype": "solvent"
+},
+{
+"lang": "pt",
+"name": "Branco_amostra_2",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "pt",
+"name": "Castelo_Branco_3",
+"decision": "none"
+},
+{
+"lang": "nl",
+"name": "Blanco_2",
+"decision": "ambiguous",
+"role": "blank"
+},
+{
+"lang": "de",
+"name": "Blindprobe_1",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "de",
+"name": "Leerprobe 2",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "de",
+"name": "BLINDWERT_3",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "de",
+"name": "Blindprobe01.raw",
+"decision": "suggest",
+"role": "blank"
+},
+{
+"lang": "de",
+"name": "Blindprobenahme_1",
+"decision": "none"
+},
+{
+"lang": "de",
+"name": "Leerlauf_2",
+"decision": "none"
+},
+{
+"lang": "de",
+"name": "Leerprobenzeit",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "QC01",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "en",
+"name": "QC_3",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "en",
+"name": "pooled QC 1",
+"decision": "suggest",
+"role": "qc",
+"pooled": true
+},
+{
+"lang": "en",
+"name": "pool_QC_2",
+"decision": "suggest",
+"role": "qc",
+"pooled": true
+},
+{
+"lang": "en",
+"name": "LQC_1",
+"decision": "suggest",
+"role": "qc",
+"level": "low"
+},
+{
+"lang": "en",
+"name": "MQC_2",
+"decision": "suggest",
+"role": "qc",
+"level": "mid"
+},
+{
+"lang": "en",
+"name": "HQC_3",
+"decision": "suggest",
+"role": "qc",
+"level": "high"
+},
+{
+"lang": "en",
+"name": "Quality Control 4",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "it",
+"name": "Controllo qualità 1",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "it",
+"name": "controllo_qualita_2",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "fr",
+"name": "Contrôle qualité 1",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "fr",
+"name": "CONTROLE_QUALITE_2",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "es",
+"name": "Control de calidad 1",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "de",
+"name": "Qualitätskontrolle 1",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "de",
+"name": "Qualitaetskontrolle_2",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "en",
+"name": "ＱＣ_05",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "en",
+"name": "qc.mzML",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "en",
+"name": "qc",
+"decision": "suggest",
+"role": "qc"
+},
+{
+"lang": "en",
+"name": "QCloud_1",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "Pool_1",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "control_1",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "reference_2",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "spike_3",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "IS_4",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "SST_5",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "system suitability 1",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "calibrator_zero_IS",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "QC2024x",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "aqc_1",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "Smp_qcx",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "QC_blank_1",
+"decision": "review"
+},
+{
+"lang": "en",
+"name": "QCblank",
+"decision": "none"
+},
+{
+"lang": "en",
+"name": "blank_QC_2",
+"decision": "review"
+},
+{
+"lang": "en",
+"name": "wash_1",
+"decision": "suggest",
+"role": "wash",
+"subtype": "wash"
+},
+{
+"lang": "en",
+"name": "Rinse 2",
+"decision": "suggest",
+"role": "wash",
+"subtype": "wash"
+},
+{
+"lang": "en",
+"name": "conditioning_3",
+"decision": "suggest",
+"role": "wash",
+"subtype": "conditioning"
+},
+{
+"lang": "it",
+"name": "Lavaggio_1",
+"decision": "suggest",
+"role": "wash",
+"subtype": "wash"
+},
+{
+"lang": "it",
+"name": "condizionamento_2",
+"decision": "suggest",
+"role": "wash",
+"subtype": "conditioning"
+},
+{
+"lang": "en",
+"name": "Washington_1",
+"decision": "none"
+},
+{
+"lang": "pl",
+"name": "Próba ślepa 1",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "pl",
+"name": "PROBA_SLEPA_2",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "ru",
+"name": "Холостая проба 1",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "ru",
+"name": "холостая_проба_02",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "zh",
+"name": "空白样_01",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "zh",
+"name": "空白样02",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "ja",
+"name": "ブランク_01",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "ko",
+"name": "블랭크_1",
+"decision": "suggest",
+"role": "blank",
+"candidate": true
+},
+{
+"lang": "zh",
+"name": "空白样品_1",
+"decision": "none",
+"candidate": true
+},
+{
+"lang": "ja",
+"name": "ブランクス_1",
+"decision": "none",
+"candidate": true
+},
+{
+"lang": "ru",
+"name": "холостой_1",
+"decision": "none",
+"candidate": true
+},
+{
+"lang": "pl",
+"name": "Probka_1",
+"decision": "none",
+"candidate": true
+}
+]
