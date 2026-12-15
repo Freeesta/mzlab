@@ -381,7 +381,21 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
     }
     let mut compounds = group_by_compound(set, found);
     compounds.truncate(p.top_compounds.max(1));
-    let libraries = (0..set.len() as u16)
+    let libraries = lib_refs(set, p);
+    Ok(MatchResult {
+        hr: matches!(p.exact, Tol::Ppm(_)),
+        mask: p.mask,
+        top_compounds: p.top_compounds.max(1),
+        libraries,
+        compounds,
+        query_mz: q.spec.mz.clone(),
+        query_it: q.spec.it.clone(),
+    })
+}
+
+/// The libraries of the set as the result lists them, with what each states about itself.
+fn lib_refs<S: Source>(set: &LibSet<S>, p: &MatchParams) -> Vec<LibRef> {
+    (0..set.len() as u16)
         .map(|k| {
             let info = set.lib(k as usize).map(|l| l.info());
             LibRef {
@@ -393,16 +407,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
                 sha256: info.map(|i| i.sha256.clone()).unwrap_or_default(),
             }
         })
-        .collect();
-    Ok(MatchResult {
-        hr: matches!(p.exact, Tol::Ppm(_)),
-        mask: p.mask,
-        top_compounds: p.top_compounds.max(1),
-        libraries,
-        compounds,
-        query_mz: q.spec.mz.clone(),
-        query_it: q.spec.it.clone(),
-    })
+        .collect()
 }
 
 /// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them
