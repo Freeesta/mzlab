@@ -33,7 +33,7 @@ try:
         def narrow():
             for w in (600, 420):
                 pg.set_viewport_size({"width": w, "height": 1400})
-                wait_for_js(pg, f"(()=>{{const b={BTN};return !!b&&(!!b.closest('.hmore')||b.getBoundingClientRect().width>0)}})()")
+                wait_for_js(pg, f"(()=>{{const b={BTN},hd={S1}.el.querySelector('.hd');return !!b&&hd.scrollWidth<=hd.clientWidth+1&&(!!b.closest('.hmore')||b.getBoundingClientRect().width>0)}})()")   # the header refits after a resize: wait until it has settled
                 v = pg.evaluate(f"(()=>{{const b={BTN},s={S1},hd=s.el.querySelector('.hd');return {{more:!!b.closest('.hmore'),over:hd.scrollWidth>hd.clientWidth+1,w:b.getBoundingClientRect().width,right:b.getBoundingClientRect().right,panel:s.el.getBoundingClientRect().right}}}})()")
                 assert not v["over"], (w, v)
                 if v["more"]:          # in the «⋯» menu: it is there, and visible once the menu is open
