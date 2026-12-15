@@ -100,22 +100,6 @@
     ],
     "seen": 1797347255
   },
-  "RAW-TRUNC-EVENT-SLOT": {
-    "branch": "ag/raw-truncated-event-slot",
-    "checkout": "7d238308b386478f9ccc4050c1a6084b",
-    "created": 1797332842,
-    "expires": 1797347242,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/tests/raw_truncated_events_cli.rs",
-      "crates/mzlab-lettori/tests/thermo_truncated_events.rs",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/head.rs"
-    ],
-    "seen": 1797332842
-  },
   "RELEASE-1-1-0": {
     "branch": "claude/release-1-1-0",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
