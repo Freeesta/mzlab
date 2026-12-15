@@ -168,6 +168,8 @@ pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str, declared: usize) -
         return Ok(String::new());
     };
     if zlib {
+        // the inflated bytes, their copy and the text need room before anything is inflated: the declared points must fit the budget
+        crate::budget::points_fit(declared, num.width() * 4, crate::budget::TARGET_BYTES)?;
         let mut inf = Inflate::new();
         // as `decode_array`: an array inflates to what the spectrum declares, else to what the bytes of the file explain
         let limit = match declared.saturating_mul(num.width()) {
