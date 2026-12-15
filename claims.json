@@ -77,6 +77,7 @@
   },
   "LIB-PEAK-MUTE": {
     "branch": "claude/lib-peak-mute",
+    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
     "created": 1797362240,
     "expires": 1797373040,
     "lease": 10800,
