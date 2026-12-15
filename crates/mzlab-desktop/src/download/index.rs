@@ -82,7 +82,9 @@ fn complete_file(folder: &Folder, path: &Path, id: &str) -> Result<(), DlError> 
     };
     let main = open(path, false)?;
     let scratch_rel = format!("{META}/{id}.scratch");
-    let scratch_path = folder.resolve(&scratch_rel).map_err(|e| DlError::io(e.key))?;
+    let scratch_path = folder
+        .resolve(&scratch_rel)
+        .map_err(|e| DlError::io(e.key))?;
     let scratch = open(&scratch_path, true)?;
     let res = Library::open(main.clone(), CACHE_BYTES / 4)
         .and_then(|lib| mzlab_lib::build::complete_index(&lib, &mut main.clone(), scratch))
