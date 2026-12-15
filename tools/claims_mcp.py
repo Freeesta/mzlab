@@ -15,12 +15,13 @@ def _schema(**props):
 
 
 REQUIRED_ARGS = {"task", "text", "owner", "to"}
+OPTIONAL_TASK = {"claims_renew"}  # no task = worker heartbeat on the current branch
 # name -> (description, CLI action, argument names in CLI order, input schema)
 TOOLS = {
     "claims_list": ("List every claim with owner, branch, state, paths, age, stale flag, notes and handoff target.", "list", [], _schema()),
     "claims_status": ("Slots in use and free, expired claims and claims per owner.", "status", [], _schema()),
-    "claims_renew": ("Renew the lease of a claim (coordinator by task ID, or a worker for its own started branch).", "renew", ["task"],
-                     _schema(task="Task ID")),
+    "claims_renew": ("Renew a lease. Without task: heartbeat of the claim on the current branch, from the clone that started it. With task: coordinator renewal.",
+                     "renew", ["task"], _schema(task="Task ID (coordinator only)")),
     "claims_note": ("Leave a short single-line note (max 280 characters, no secrets or real data) for whoever continues the task.", "note", ["task", "text"],
                     _schema(task="Task ID", text="The note", owner="Who writes it")),
     "claims_handoff": ("Offer a claim to another owner. Only the current owner can offer.", "handoff", ["task"],
@@ -36,6 +37,8 @@ def call(name, args):
         return f"Unknown tool: {name}", True
     _, action, positional, schema = TOOLS[name]
     for key in schema["required"]:
+        if key == "task" and name in OPTIONAL_TASK:
+            continue
         if not isinstance(args.get(key), str) or not args[key].strip():
             return f"Missing argument: {key}", True
     flags = []
@@ -45,9 +48,13 @@ def call(name, args):
     if action in ("list", "status"):
         flags.append("--json")
     # After "--" every value is a plain argument, so a note that starts with "-" is not read as an option.
-    values = [args["task"], args["text"]] if action == "note" else [str(args[k]) for k in positional if k in args]
+    values = [args["task"], args["text"]] if action == "note" else [str(args[k]) for k in positional if args.get(k)]
     cmd = [sys.executable, str(CLAIMS), *flags, "--", action, *values]
-    run = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    try:
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except (subprocess.TimeoutExpired, OSError) as e:
+        # A write may have landed before the reply was lost: say so, and let the caller read `claims_list` before retrying.
+        return f"Outcome unknown ({type(e).__name__}); check claims_list before retrying", True
     if run.returncode:
         return (run.stderr.strip() or run.stdout.strip() or f"exit {run.returncode}"), True
     return run.stdout.strip() or "ok", False
@@ -67,7 +74,10 @@ def handle(msg):
         return ok({"tools": [{"name": n, "description": d, "inputSchema": s} for n, (d, _, _, s) in TOOLS.items()]})
     if method == "tools/call":
         params = msg.get("params") or {}
-        text, bad = call(params.get("name"), params.get("arguments") or {})
+        args = params.get("arguments") or {} if isinstance(params, dict) else None
+        if not isinstance(params, dict) or not isinstance(params.get("name"), str) or not isinstance(args, dict):
+            return {"jsonrpc": "2.0", "id": ident, "error": {"code": -32602, "message": "Invalid params: name must be a string, arguments an object"}}
+        text, bad = call(params["name"], args)
         return ok({"content": [{"type": "text", "text": text}], "isError": bad})
     return {"jsonrpc": "2.0", "id": ident, "error": {"code": -32601, "message": f"Method not found: {method}"}}
 

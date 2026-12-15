@@ -43,7 +43,7 @@ A session that may push only to `claude/*` branches writes the second store, `cl
    needs a fresh assignment. Release any local mirror separately.
 
 Visibility and handoff:
-- `list --json` and `status --json` give every agent the same rows: owner, state, `stale`, `notes`, `handoff_to`.
+- `list --json` gives one row per claim: owner, state, `stale`, `notes`, `handoff_to`. `status --json` gives the totals: slots, used, free, expired, owners.
 - `prune` lists claims whose branch merged; `prune --apply` frees them. `release --branch B` frees a branch without its task ID.
 - A worker keeps its lease with `renew` (no task ID), from the clone that started the task.
 - `note TASK TEXT` leaves a short hint, never a secret.

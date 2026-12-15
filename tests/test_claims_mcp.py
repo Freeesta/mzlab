@@ -57,3 +57,20 @@ def test_server_speaks_only_json_rpc_on_stdout():
                          capture_output=True, text=True, timeout=30)
     out = [json.loads(x) for x in run.stdout.splitlines()]
     assert [o["id"] for o in out] == [1, 2]
+
+
+def test_heartbeat_needs_no_task_and_bad_requests_do_not_kill_the_server(monkeypatch):
+    seen = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **k: seen.append(cmd) or subprocess.CompletedProcess([], 0, "ok", ""))
+    assert m.call("claims_renew", {}) == ("ok", False) and seen[0][-2:] == ["--", "renew"]
+    for params in ({"name": "claims_note", "arguments": ["x"]}, {"name": {"a": 1}}, ["x"]):
+        reply = m.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params})
+        assert reply["error"]["code"] == -32602
+
+
+def test_timeout_is_a_tool_error_that_names_the_unknown_outcome(monkeypatch):
+    def boom(*a, **k):
+        raise subprocess.TimeoutExpired("git", 120)
+    monkeypatch.setattr(subprocess, "run", boom)
+    text, bad = m.call("claims_accept", {"task": "T", "owner": "Claude"})
+    assert bad and "Outcome unknown" in text and "claims_list" in text
