@@ -13,37 +13,5 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1797353264
-  },
-  "RUST-IMAGE-META-2": {
-    "branch": "claude/rust-image-meta",
-    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
-    "created": 1797354931,
-    "expires": 1797362131,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/msn_figure_tests.rs",
-      "crates/mzlab-core/src/cite.rs",
-      "crates/mzlab-core/src/figure_svg.rs",
-      "crates/mzlab-core/src/figure_svg_tests.rs",
-      "crates/mzlab-core/src/isofit_out_tests.rs",
-      "crates/mzlab-core/src/isofit_svg.rs",
-      "crates/mzlab-core/src/rawiso_fig.rs",
-      "crates/mzlab-core/src/rawiso_fig_tests.rs",
-      "crates/mzlab-core/src/rawprofile_fig.rs",
-      "crates/mzlab-core/src/rawprofile_fig_tests.rs",
-      "crates/mzlab-feat/src/attributio/review/evidence_svg.rs",
-      "crates/mzlab-feat/src/chem/draw_svg.rs",
-      "crates/mzlab-feat/src/chem/draw_svg_tests.rs",
-      "crates/mzlab-feat/src/msnfigure/mod.rs",
-      "crates/mzlab-feat/tests/attributio_export.rs",
-      "tests/dati/draw_d1.json",
-      "tests/dati/draw_d3.json",
-      "tests/msn_figura/g2-radial.svg",
-      "tests/msn_figura/g2-tree.svg",
-      "tests/msn_figura/radial.svg",
-      "tests/msn_figura/tree.svg"
-    ],
-    "seen": 1797354931
   }
 }
