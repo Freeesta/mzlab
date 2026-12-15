@@ -93,6 +93,13 @@ function drawMirror(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @typ
 }
 
 /** Draws the tab in `b` for the spectrum panel `sp` (null when the cell has none). `stale()` tells if a newer draw has replaced this one. */
+/** The isotope checks of the candidates of a search: the items and the engine's answer are kept together, and a later search wins over an earlier one. */
+async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @type {any[]} */ results) {
+  const gen = ++CHK.gen; let items = /** @type {string[]} */ ([]), iso = null;
+  if (hr) { items = /** @type {string[]} */ ([...new Set(groupsOf(results).slice(0, 15).flatMap((/** @type {number[]} */ g) => g.map(i => itemOf(results[i]))).filter(Boolean))]).slice(0, 40); if (items.length) iso = await askChecks(q, true, items); }
+  if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; }
+}
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
   const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null;
@@ -162,10 +169,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     if (user) S.auto = true;
     S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     try { S.res = await LIBS.call("search", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use }); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
-      // items and answer are kept together: a later search must not read the rows of an earlier one
-      const gen = ++CHK.gen; let items = /** @type {string[]} */ ([]), iso = null;
-      if (prof.hr) { items = /** @type {string[]} */ ([...new Set(groupsOf(S.res.results).slice(0, 15).flatMap((/** @type {number[]} */ g) => g.map(i => itemOf(S.res.results[i]))).filter(Boolean))]).slice(0, 40); if (items.length) iso = await askChecks(q, true, items); }
-      if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; } }
+      await checksOf(q, prof.hr, S.res.results); }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
     S.busy = false; S.key = key;
     if (!stale()) draw();
