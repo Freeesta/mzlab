@@ -148,20 +148,6 @@
     ],
     "seen": 1797359209
   },
-  "UI-SPECTRUM-RESET": {
-    "branch": "codex/ui-spectrum-reset",
-    "checkout": "26138580c86e4dcb807ab4983931b165",
-    "created": 1797359274,
-    "expires": 1797388074,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/spettro.js",
-      "mzlab/web/visualizza.js",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1797359274
-  },
   "WASM-SEARCH-CALC-CDYLIB": {
     "branch": "claude/search-wasm-split",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
