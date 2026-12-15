@@ -22,6 +22,18 @@
     ],
     "seen": 1797346146
   },
+  "DIAG5120": {
+    "branch": "claude/e2e-diag-artifacts",
+    "created": 1797346262,
+    "expires": 1797353462,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/test.yml",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1797346262
+  },
   "FIGURE-FORMATS": {
     "branch": "codex/figure-formats",
     "checkout": "11c3303fda8b437093119038cf0aafba",
