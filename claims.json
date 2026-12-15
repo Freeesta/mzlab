@@ -44,6 +44,19 @@
       "tests_e2e/e2e_draw_keep_view.py"
     ]
   },
+  "ENDPTS-READ": {
+    "branch": "claude/endpts-read",
+    "created": 1797331488,
+    "expires": 1797360288,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/molfile_read.rs",
+      "crates/mzlab-feat/src/chem/sel.rs",
+      "crates/mzlab-feat/src/chem/sel_v3000_tests.rs"
+    ],
+    "seen": 1797331488
+  },
   "INT-BATCH-IDENTITY": {
     "branch": "codex/int-batch-identity",
     "created": 1797331049,
