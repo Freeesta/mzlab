@@ -103,19 +103,6 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
-  "MZLIB-DROP": {
-    "branch": "claude/mzlib-drop",
-    "checkout": "6c494c4fea484ef7a74c429dc2233539",
-    "created": 1797310119,
-    "expires": 1797324519,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/drop-biblioteca.js",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_drop_libreria.py",
-      "tests_e2e/e2e_libreria_cartella.py"
-    ]
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
