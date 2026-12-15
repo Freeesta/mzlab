@@ -170,6 +170,33 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     o
 }
 
+/// The body of `roles`: the names (words, `--names FILE` or stdin) and `candidates` with the flag.
+pub(crate) fn roles_args(args: Vec<String>) -> Result<String, String> {
+    let (mut src, mut cand, mut given) = ("-".to_string(), false, Vec::new());
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--names" => src = it.next().ok_or("--names needs a file")?,
+            "--candidates" => cand = true,
+            "--json" => {}
+            o if !o.starts_with('-') => given.push(o.to_string()),
+            o => return Err(format!("unknown option {o}")),
+        }
+    }
+    if !given.is_empty() && src != "-" {
+        return Err("--names and NAME words do not go together".into());
+    }
+    let names = if given.is_empty() {
+        crate::argv::names(&src)?
+    } else {
+        given
+    };
+    Ok(format!(
+        "{{\"names\":{},\"candidates\":{cand}}}",
+        crate::samples_cmd::list(&names)
+    ))
+}
+
 #[cfg(test)]
 #[path = "samples_role_tests.rs"]
 mod role_tests;

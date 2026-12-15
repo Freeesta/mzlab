@@ -73,3 +73,19 @@ fn the_help_of_sample_table_is_its_own() {
         "{t}"
     );
 }
+
+#[test]
+fn roles_gives_the_bytes_of_the_engine_route_and_candidates_are_opt_in() {
+    let (code, out, _) = run(&["sample", "roles", "Bianco solvente_1.mzML", "pooled QC 2"]);
+    let body = r#"{"names":["Bianco solvente_1.mzML","pooled QC 2"],"candidates":false}"#;
+    let core = mzlab_core::samples::route_app("role_suggest", body).unwrap();
+    assert_eq!((code, String::from_utf8(out).unwrap()), (0, core + "\n"));
+    let (_, off, _) = run(&["sample", "roles", "空白样_01"]);
+    let (_, on, _) = run(&["sample", "roles", "空白样_01", "--candidates"]);
+    assert!(String::from_utf8(off)
+        .unwrap()
+        .contains("\"decision\":\"none\""));
+    assert!(String::from_utf8(on)
+        .unwrap()
+        .contains("\"decision\":\"suggest\""));
+}
