@@ -1,27 +1,4 @@
 {
-  "BPC-HOVER-MZ-UI": {
-    "branch": "claude/bpc-hover-mz-ui",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "created": 1797343725,
-    "expires": 1797372525,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/trace_cmd.rs",
-      "crates/mzlab-cli/src/trace_render.rs",
-      "crates/mzlab-cli/src/trace_tests.rs",
-      "crates/mzlab-cli/src/trace_withmz_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "crates/mzlab-desktop/tests/parity_routes.rs",
-      "mzlab/web/chrom-primo.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "tests_e2e/e2e_tooltip_cromato.py"
-    ],
-    "seen": 1797343725
-  },
   "FIGURE-FORMATS": {
     "branch": "codex/figure-formats",
     "checkout": "11c3303fda8b437093119038cf0aafba",
