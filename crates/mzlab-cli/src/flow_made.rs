@@ -14,6 +14,8 @@ pub(crate) struct Made {
     pub mem: Option<Mem>, // the memory of an alignment, when its step already worked it out
     /// A second output of a step that has two (port, file), made and kept like the first.
     pub extra: Option<(&'static str, Artifact)>,
+    /// Further outputs of a step that has more than two (port, file), made and kept like the first.
+    pub more: Vec<(&'static str, Artifact)>,
     /// The preset the plan named, else the one the files decided (`lr` for a detection on unit-resolution files); the record names it.
     pub preset: Option<&'static str>,
 }
@@ -45,6 +47,7 @@ impl Made {
             file: None,
             mem: None,
             extra: None,
+            more: Vec::new(),
             preset: None,
         }
     }

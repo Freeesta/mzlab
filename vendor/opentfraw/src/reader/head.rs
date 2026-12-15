@@ -85,6 +85,8 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         let mut analog_candidate: Option<(RunHeader, u64)> = None;
         // a run header that cannot be read is another controller's (UV, pump) only once the MS one is found; else its error refuses the file
         let mut unread: Option<(u64, Error)> = None;
+        // a run header cut off by the end of the file is kept apart: an earlier controller's other error must not hide it
+        let mut cut: Option<(u64, Error)> = None;
         for &addr in addrs {
             if addr == 0 {
                 continue;
@@ -95,7 +97,12 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             let rh = match read {
                 Ok(rh) => rh,
                 Err(e) => {
-                    unread.get_or_insert((addr, e));
+                    let slot = if matches!(e, Error::Truncated { .. }) {
+                        &mut cut
+                    } else {
+                        &mut unread
+                    };
+                    slot.get_or_insert((addr, e));
                     continue;
                 }
             };
@@ -114,16 +121,19 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
                 break;
             }
         }
+        // no MS run header was found but the data entry is set: a cut file, not a 0-MS one
+        if chosen.is_none() && analog_candidate.is_some() && data_addr != 0 {
+            if let Some((_, e)) = cut.take() {
+                return Err(e);
+            }
+        }
+        let unread = unread.or(cut);
         match (chosen, analog_candidate, unread) {
             (Some((rh, pos)), _, Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
                 (rh, pos, true)
             }
             (Some((rh, pos)), _, None) => (rh, pos, true),
-            // a file cut before a controller's run header may have lost the MS one (its data entry is set): that is a cut file, not a 0-MS one
-            (None, Some(_), Some((_, e @ Error::Truncated { .. }))) if data_addr != 0 => {
-                return Err(e);
-            }
             (None, Some((rh, pos)), Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
                 (rh, pos, false)

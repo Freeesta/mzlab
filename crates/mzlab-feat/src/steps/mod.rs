@@ -52,6 +52,11 @@ pub fn export_annotations() -> Step {
     table::export_annotations()
 }
 
+/// `export.fbmn_bundle`, exported with the steps of `mzlab-cli` like `export.annotations`.
+pub fn export_fbmn_bundle() -> Step {
+    table::export_fbmn_bundle()
+}
+
 /// The steps of the Tabui chain that `mzlab-feat` owns (package `tabui`); `mzlab_chem::step::tabui()` adds `structure.reactivity`.
 pub fn tabui() -> Vec<Step> {
     tabui::registry()

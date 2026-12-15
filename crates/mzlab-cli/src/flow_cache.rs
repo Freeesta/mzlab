@@ -27,6 +27,8 @@ struct Entry {
     lineage: Option<Lineage>,
     /// The second output, when the step has one: (port, file, SHA-256, type).
     extra: Option<(String, String, String, DataType)>,
+    /// The outputs after the second, in the order of the step: (port, file, SHA-256, type).
+    more: Vec<(String, String, String, DataType)>,
 }
 
 /// The second output of a cached job, kept again and checked against its SHA-256: `Some(None)` when the entry has none, `None` when a missing or changed file fails the whole entry.
@@ -49,9 +51,30 @@ fn take_extra(
     )))
 }
 
+/// The outputs after the second of a cached job, kept again and checked like `take_extra`; `None` when one is missing or changed.
+fn take_more(
+    r: &FileRunner,
+    job: &Job,
+    work: &Path,
+    more: &[(String, String, String, DataType)],
+) -> Option<Vec<(&'static str, Artifact)>> {
+    more.iter()
+        .map(|(port, file, sha, ty)| {
+            let a = r
+                .keep(work.join(file), *ty)
+                .ok()
+                .filter(|a| a.sha256 == *sha)?;
+            Some((job.step.outs.iter().find(|p| p.name == *port)?.name, a))
+        })
+        .collect()
+}
+
 /// Deletes the files of a cache entry that is no longer used, the weak candidates of a detection with them.
 fn forget(work: &Path, e: &Entry) {
-    for file in std::iter::once(&e.file).chain(e.extra.iter().map(|x| &x.1)) {
+    for file in std::iter::once(&e.file)
+        .chain(e.extra.iter().map(|x| &x.1))
+        .chain(e.more.iter().map(|x| &x.1))
+    {
         let _ = std::fs::remove_file(work.join(file));
     }
     let _ = std::fs::remove_file(work.join(weak_name(&e.file)));
@@ -179,6 +202,7 @@ impl Cache {
             file: e.said.clone(),
             mem: None,
             extra: take_extra(r, job, &self.work, &e.extra)?,
+            more: take_more(r, job, &self.work, &e.more)?,
         })
     }
 }
@@ -210,6 +234,18 @@ impl Cache {
                     a.ty,
                 )
             }),
+            more: made
+                .more
+                .iter()
+                .map(|(p, a)| {
+                    (
+                        p.to_string(),
+                        a.label.clone().unwrap_or_default(),
+                        a.sha256.clone(),
+                        a.ty,
+                    )
+                })
+                .collect(),
         };
         self.now
             .lock()
@@ -363,6 +399,22 @@ fn write_entry(work: &Path, key: &str, e: &Entry) -> Value {
             }),
         ),
         (
+            "more".into(),
+            Value::Arr(
+                e.more
+                    .iter()
+                    .map(|(p, f, h, t)| {
+                        Value::Obj(vec![
+                            ("port".into(), s(p)),
+                            ("file".into(), s(f)),
+                            ("sha256".into(), s(h)),
+                            ("type".into(), s(t.name())),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+        (
             "lineage".into(),
             e.lineage
                 .as_ref()
@@ -410,6 +462,24 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
                 DataType::from_name(&t("type")?)?,
             ))
         }),
+        // all or nothing: an entry with a damaged further output is not restored, so the step makes every output again
+        more: v
+            .get("more")
+            .map_or(Some(&[][..]), |m| match m {
+                Value::Arr(a) => Some(a.as_slice()),
+                _ => None,
+            })?
+            .iter()
+            .map(|x| {
+                let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);
+                Some((
+                    t("port")?,
+                    t("file")?,
+                    t("sha256")?,
+                    DataType::from_name(&t("type")?)?,
+                ))
+            })
+            .collect::<Option<Vec<_>>>()?,
     };
     Some((text("key")?, e))
 }
