@@ -29,6 +29,7 @@
   "err.spectrum.compare.param": "Usage error of spectrum compare --set: {name} = the parameter name given, which is neither tol nor ce_tol.",
   "err.spectrum.compare.value": "Usage error of spectrum compare --set: {name} = the parameter whose value is not a number of zero or more.",
   "err.spectrum.compare.input": "Error of spectrum compare, from the shared function: {side} = a or b, {what} = the member that is missing or not binned.",
+  "err.spectrum.match.set": "Usage error of spectrum match --set: {name} = the parameter whose value is not a number (analogs takes true or false).",
   "err.spectrum.compare.empty": "Error of spectrum compare: {side} = a or b, the selection gave only empty bins.",
   "err.spectrum.compare.precursor": "Selector error of spectrum compare: --a-precursor or --b-precursor ({given}) does not match the precursor of the scan given by number ({found}).",
   "err.spectrum.compare.precursors": "Selector error of spectrum compare: {precursors} = the distinct precursors (m/z) of the scans in the window, separated by commas.",

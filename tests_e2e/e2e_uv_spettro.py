@@ -56,6 +56,13 @@ try:
             assert abs(t["rt"][t["y"].index(max(t["y"]))] - 1.0) < 0.06, "the peak of the 260 nm band is at 1.0 min"
             pg.mouse.move(b["x"], b["y"] - 400); pg.wait_for_function("!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
         step("UV spectrum: passing over 260 nm shows the lens with the chromatogram of the band, which peaks at 1.0 min; it goes away after", uv_lens)
+        def uv_lens_button():
+            assert pg.evaluate(f"!!{UV}.el.querySelector('.hd [data-a=xicp]')"), "the lens button is in the header of a UV spectrum"
+            assert pg.evaluate(f"!{UV}.el.querySelector('.hd [data-a=xicf]')"), "no whole-run button on a UV spectrum"
+            pg.evaluate(f"{UV}.el.querySelector('.hd [data-a=xicp]').click()"); wait_for_js(pg, "UIP.uvLens === false")
+            assert pg.evaluate(f"{UV}.el.querySelector('.hd [data-a=xicp]').getAttribute('aria-pressed')") == "false"
+            pg.evaluate(f"{UV}.el.querySelector('.hd [data-a=xicp]').click()"); wait_for_js(pg, "UIP.uvLens === true")
+        step("UV spectrum: the lens button of the header switches the chromatogram lens (no whole-run button)", uv_lens_button)
         LBU = f"({UV}._a.lbls || []).filter(l => l.etpk)"
         def uv_labels():
             wait_for_js(pg, f"{LBU}.length >= 1")

@@ -14,7 +14,6 @@ import { guests, drawGuest, launch, stepGuest, windGain, drawIndex, squash } fro
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
-const MAX_UP = 86;
 const SETTLE_S = 0.38;
 const SAMARA_N = 100;
 
@@ -316,7 +315,7 @@ function stepWind(dt) {
   } else if (sim.model.mode === "samara") stepSamaraWind(dt);
   else stepFlutterWind(dt);
   const mx = maxAmpX();
-  if (sim.y < -MAX_UP && sim.vy < 0) { sim.y = -MAX_UP; if (sim.vy < 0) sim.vy *= -0.15; }
+  if (sim.y < -DROP_H && sim.vy < 0) { sim.y = -DROP_H; sim.vy *= -0.15; }
   if (sim.y > 0) { sim.y = 0; if (sim.vy > 0) sim.vy = 0; }
   const edge = sim.model.mode === "guest" ? mx : mx - 14;
   if (Math.abs(sim.x) > edge) sim.vx -= Math.sign(sim.x) * (Math.abs(sim.x) - edge) * 18 * dt;
@@ -362,39 +361,32 @@ function startLoop() {
 
 /** @param {PointerEvent} ev */
 function onPointerMove(ev) {
-  if (FRAME.calm() || !isVisible() || !sim.hint || !sim.svg) return;
-  const r = sim.hint.getBoundingClientRect();
-  const px = ev.clientX - r.left, py = ev.clientY - r.top, now = performance.now();
-  if (!sim.ptrPrev) { sim.ptrPrev = { x: px, y: py, t: now }; return; }
-  const dt = (now - sim.ptrPrev.t) / 1000;
-  if (dt < 0.004) return;
-  const dx = px - sim.ptrPrev.x, dy = py - sim.ptrPrev.y;
-  sim.ptrPrev = { x: px, y: py, t: now };
-  if (dt > 0.25) return;
-  const vxp = clamp(dx / dt, -1400, 1400), vyp = clamp(dy / dt, -1400, 1400), sp = Math.hypot(vxp, vyp);
-  if (sp < 18) return;
-  const sr = sim.svg.getBoundingClientRect();
-  const lcx = sr.left - r.left + sr.width / 2, lcy = sr.top - r.top + sr.height / 2;
-  const rx = px - lcx, ry = py - lcy, falloff = Math.exp(-(rx * rx + ry * ry) / (2 * 72 * 72));
-  if (falloff < 0.04) return;
-  if (sim.regime !== "wind") {
-    sim.regime = "wind"; sim.samaraTarget = null;
-    if (sim.model.mode === "samara") sim.vspin = Math.max(sim.vspin, 140);
-  }
-  if (sim.model.id === "ion") sim.vx -= Math.sign(rx) * falloff * dt * 1500;
-  if (sim.model.id === "plane" && ry > 0) sim.vy -= 1400 * dt * falloff;
-  const couple = clamp(12 * falloff * sim.model.wind.gustGain * dt, 0, 0.55);
-  const excess = Math.max(0, sp - 110), liftUp = 0.19 * sp + 0.00024 * excess * excess;
-  sim.vx += (vxp * 0.34 - sim.vx) * couple;
-  sim.vy += (vyp * 0.22 - liftUp - sim.vy) * couple;
+  if (!ev.isPrimary || ev.buttons || ev.pointerType === "touch") { sim.ptrPrev = null; return; }
+  if (FRAME.calm() || !isVisible() || !sim.svg) return;
+  const x = ev.clientX, y = ev.clientY, t = ev.timeStamp, prev = sim.ptrPrev;
+  if (prev && t - prev.t < 4) return;
+  sim.ptrPrev = { x, y, t };
+  if (!prev || t - prev.t > 100) return;
+  const dx = x - prev.x, dy = y - prev.y, distance = Math.hypot(dx, dy);
+  const speed = distance * 1000 / (t - prev.t);
+  if (speed < 65) return;
+  const r = sim.svg.getBoundingClientRect();
+  const rx = x - dx / 2 - r.left - r.width / 2, ry = y - dy / 2 - r.top - r.height / 2;
+  // Integrate the stroke length, with a soft, finite wake and no boost for event bursts.
+  const near = 1 - smoothstep(10, 60, Math.hypot(rx, ry));
+  const push = near * smoothstep(65, 850, speed) * Math.min(distance, 36) * sim.model.wind.gustGain;
+  if (push < .1) return;
+  sim.regime = "wind";
+  const ux = dx / distance, uy = dy / distance;
+  const sideways = sim.model.id === "ion" ? ux - rx / 40 : ux;
+  const lift = sim.model.id === "plane" && ry > 0 ? 2 : 1.4;
+  sim.vx = clamp(sim.vx + sideways * push, -150, 150);
+  sim.vy = Math.max(Math.min(-230, sim.vy), sim.vy + (uy - lift * Math.abs(ux)) * push);
   if (sim.model.mode === "samara") {
-    sim.vspin = clamp(sim.vspin + sp * 2.1 * couple, 0, 620);
-    sim.vrx += clamp(sp * 0.65 * couple, -120, 120);
+    sim.vspin = Math.min(620, sim.vspin + push * 5);
     sim.samaraTarget = null;
   } else {
-    sim.omega += clamp(((rx * vyp - ry * vxp) * 0.00045 + vxp * 0.0042) * couple, -2.4, 2.4);
-    sim.vrx += clamp((vyp * 0.6 - sp * 0.42) * couple, -140, 140);
-    sim.vry += clamp(vxp * 0.7 * couple, -140, 140);
+    sim.omega = clamp(sim.omega + (ux + (rx * uy - ry * ux) / 32) * push * .018, -3, 3);
   }
   startLoop();
 }
@@ -402,6 +394,7 @@ function onPointerMove(ev) {
 /** @param {string} [kind] */
 function replay(kind) {
   if (!mount()) return;
+  sim.ptrPrev = null;
   applyModel(pickModel(kind));
   if (FRAME.calm() || !isVisible()) { settleNow(); return; }
   sim.regime = "fall";
@@ -423,17 +416,21 @@ function replay(kind) {
   startLoop();
 }
 
-function gust() {
-  if (!mount() || FRAME.calm() || !isVisible()) return;
-  sim.regime = "wind"; sim.samaraTarget = null;
-  const dir = Math.random() > 0.5 ? 1 : -1;
-  sim.vx += dir * 105 * sim.model.wind.gustGain;
-  sim.vy -= 155 * sim.model.wind.gustGain;
+/** @param {MouseEvent} [ev] */
+function gust(ev) {
+  if (!mount() || FRAME.calm() || !isVisible() || !sim.svg) return;
+  const r = sim.svg.getBoundingClientRect();
+  const dx = ev ? r.left + r.width / 2 - ev.clientX : 0;
+  // Keep the hollow centers tappable without counting the empty corners of the SVG.
+  if (ev && ev.target === sim.svg && Math.hypot(dx / r.width, (r.top + r.height / 2 - ev.clientY) / r.height) > .5) return;
+  sim.regime = "wind"; sim.samaraTarget = null; sim.ptrPrev = null;
+  const dir = ev ? clamp(dx / 24, -1, 1) : Math.random() > .5 ? 1 : -1;
+  const gain = sim.model.wind.gustGain;
+  sim.vx = sim.vx * .35 + dir * 75 * gain;
+  sim.vy = -245 * gain;
   if (sim.model.mode === "samara") {
-    sim.vspin = clamp(sim.vspin + 460, 320, 620); sim.vrx += 120;
-  } else {
-    sim.omega += -dir * 2.1; sim.vrx -= 130; sim.vry += dir * 150;
-  }
+    sim.vspin = 520; sim.vrx = 100;
+  } else sim.omega = -dir * 3.5;
   startLoop();
 }
 
@@ -450,6 +447,7 @@ function mount() {
   hint.insertBefore(sh, svg);
   sim.sh = sh;
   hint.dataset.leafLive = "1";
+  svg.addEventListener("click", gust, { passive: true });
   hint.addEventListener("pointerleave", () => { sim.ptrPrev = null; });
   hint.addEventListener("pointermove", onPointerMove, { passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) settleNow(); });

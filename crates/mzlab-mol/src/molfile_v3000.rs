@@ -5,7 +5,7 @@ use crate::codec::MolError;
 use crate::model::GroupKind;
 use crate::molfile::{fail, implicit_h, Draft, DraftAtom, DraftBond, Wedge};
 use crate::molfile_v2000::{charge, symbol};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Whitespace-separated tokens, keeping `( ... )` groups whole.
 fn tokens(s: &str) -> Vec<String> {
@@ -66,6 +66,7 @@ pub(crate) fn read_v3000(lines: &[&str]) -> Result<Draft, MolError> {
     let mut raw_bonds: Vec<Vec<String>> = Vec::new();
     let mut collections = Vec::new();
     let mut raw_groups: Vec<Vec<String>> = Vec::new();
+    let mut stars: HashSet<usize> = HashSet::new();
     let mut block = "";
     let mut counts = None;
     for l in logical_lines(lines) {
@@ -91,6 +92,11 @@ pub(crate) fn read_v3000(lines: &[&str]) -> Result<Draft, MolError> {
                 "ATOM" => {
                     // `atom` first: it refuses a line too short to have an index
                     let a = atom(&t)?;
+                    if a.el == "*" {
+                        // the open end of a variable attachment: not an atom of the molecule
+                        stars.insert(number(&t[0])?);
+                        continue;
+                    }
                     ids.insert(number(&t[0])?, atoms.len());
                     atoms.push(a);
                 }
@@ -104,20 +110,56 @@ pub(crate) fn read_v3000(lines: &[&str]) -> Result<Draft, MolError> {
     if atoms.is_empty() {
         return Err(fail("the V3000 file has no atoms"));
     }
-    let bonds = raw_bonds
-        .iter()
-        .map(|t| bond(t, &ids))
-        .collect::<Result<_, _>>()?;
+    let (bonds, variable) = read_bonds(&raw_bonds, &ids, &stars)?;
+    // a star that no ENDPTS bond uses is a query atom: refuse it as before
+    if variable.len() != stars.len() {
+        return Err(fail("a `*` atom is not the open end of an ENDPTS bond"));
+    }
     // a file cut short must not read as a smaller molecule
-    if let Some((na, nb)) = counts.filter(|c| *c != (atoms.len(), raw_bonds.len())) {
+    let held = (atoms.len() + stars.len(), raw_bonds.len());
+    if let Some((na, nb)) = counts.filter(|c| *c != held) {
         return Err(fail(format!(
             "the V3000 counts line says {na} atoms and {nb} bonds, the blocks hold {} and {}",
-            atoms.len(),
-            raw_bonds.len()
+            held.0, held.1
         )));
     }
+    let stated_h = stated_hydrogens(&raw_groups, &ids)?;
+    Ok(Draft {
+        atoms,
+        bonds,
+        collections,
+        stated_h,
+        variable,
+    })
+}
+
+/// The bonds, and the variable attachments among them (see `endpts`).
+#[allow(clippy::type_complexity)]
+fn read_bonds(
+    raw: &[Vec<String>],
+    ids: &HashMap<usize, usize>,
+    stars: &HashSet<usize>,
+) -> Result<(Vec<DraftBond>, Vec<(usize, Vec<usize>)>), MolError> {
+    let (mut bonds, mut variable) = (Vec::new(), Vec::new());
+    for t in raw {
+        match endpts(t, ids, stars)? {
+            Some((joined, sub, ends)) => {
+                bonds.push(bond(&joined, ids)?);
+                variable.push((sub, ends));
+            }
+            None => bonds.push(bond(t, ids)?),
+        }
+    }
+    Ok((bonds, variable))
+}
+
+/// The hydrogens the `MRV_IMPLICIT_H` data groups state, as (0-based atom, count).
+fn stated_hydrogens(
+    groups: &[Vec<String>],
+    ids: &HashMap<usize, usize>,
+) -> Result<Vec<(usize, u32)>, MolError> {
     let mut stated_h = Vec::new();
-    for t in &raw_groups {
+    for t in groups {
         let p = props(t);
         let field = p.get("FIELDNAME").copied().unwrap_or("");
         let Some(h) = implicit_h(field, p.get("FIELDDATA").copied().unwrap_or(""))? else {
@@ -131,12 +173,58 @@ pub(crate) fn read_v3000(lines: &[&str]) -> Result<Draft, MolError> {
             }
         }
     }
-    Ok(Draft {
-        atoms,
-        bonds,
-        collections,
-        stated_h,
-    })
+    Ok(stated_h)
+}
+
+/// A bond line with `ENDPTS=(k a1 .. ak) ATTACH=ANY`: the same line with the star atom replaced by the first end point (the real bond the
+/// graph keeps), the substituent and all the end points as 0-based atoms. None for a line without ENDPTS.
+#[allow(clippy::type_complexity)]
+fn endpts(
+    t: &[String],
+    ids: &HashMap<usize, usize>,
+    stars: &HashSet<usize>,
+) -> Result<Option<(Vec<String>, usize, Vec<usize>)>, MolError> {
+    if t.len() < 4 {
+        return Ok(None);
+    }
+    let p = props(&t[4..]);
+    let Some(list) = p.get("ENDPTS") else {
+        return Ok(None);
+    };
+    if p.get("ATTACH").copied() != Some("ANY") {
+        return Err(fail("ENDPTS needs ATTACH=ANY"));
+    }
+    let nums: Vec<usize> = list
+        .trim_matches(|c| c == '(' || c == ')')
+        .split_whitespace()
+        .map(number)
+        .collect::<Result<_, _>>()?;
+    let (&k, raw_ends) = nums
+        .split_first()
+        .ok_or_else(|| fail("empty ENDPTS list"))?;
+    if k != raw_ends.len() || k < 2 {
+        return Err(fail("ENDPTS count does not match its list or is below 2"));
+    }
+    let (a, b): (usize, usize) = (number(&t[2])?, number(&t[3])?);
+    let sub = match (stars.contains(&a), stars.contains(&b)) {
+        (true, false) => b,
+        (false, true) => a,
+        _ => return Err(fail("an ENDPTS bond joins one star atom to one atom")),
+    };
+    let at = |id: &usize| {
+        ids.get(id)
+            .copied()
+            .ok_or_else(|| fail(format!("ENDPTS names unknown atom {id}")))
+    };
+    let ends = raw_ends.iter().map(at).collect::<Result<Vec<_>, _>>()?;
+    let sub_i = at(&sub)?;
+    if ends.contains(&sub_i) {
+        return Err(fail("an ENDPTS end point is the substituent itself"));
+    }
+    let mut joined = t.to_vec();
+    joined[2] = sub.to_string();
+    joined[3] = raw_ends[0].to_string();
+    Ok(Some((joined, sub_i, ends)))
 }
 
 fn atom(t: &[String]) -> Result<DraftAtom, MolError> {

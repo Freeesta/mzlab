@@ -384,8 +384,10 @@ async function drawSpec(p, snapped) {
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge
   // «Amplify region…» (amplifica.js): only the drawn height changes; a panel restored with amplified stretches is drawn again once the module is in
   if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p)); const AK = (/** @type {number} */ m) => (window.AMPLI ? AMPLI.k(p, m) : 1);
+  const figureColors = /** @type {string[]} */ ([]);
   data.forEach(x0d => {
     const x = window.AMPLI ? AMPLI.view(p, x0d) : x0d, color = specColor(x);
+    if (!isDiff && data.length > 1) figureColors.push(color);
     g.strokeStyle = color; g.lineWidth = 1.4;
     if (x.multi) g.globalAlpha = 0.55; else g.globalAlpha = 1.0;
     g.beginPath();
@@ -466,7 +468,7 @@ async function drawSpec(p, snapped) {
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
   if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
-  Object.assign(p._a, { figureToken: tok, figureSelection });  // Only a completed draw may be exported.
+  Object.assign(p._a, { figureToken: tok, figureSelection, figureColors });  // Only a completed draw may be exported.
 }
 
 // Known contaminants on a high-resolution spectrum: a small diamond over the peaks whose m/z is COMPATIBLE with an entry of the lists (a sign, not a verdict).

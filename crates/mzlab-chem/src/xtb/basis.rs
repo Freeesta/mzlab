@@ -3,8 +3,8 @@
 //! MIT, see LICENSE-sci-form. Parameters and STO-nG multipole integrals are used from the `sci_form` crate as they are.
 
 use nalgebra::DMatrix;
-use sci_form::xtb::gfn2_params::{self, Gfn2ElementParams, EV_TO_HARTREE, GAM3_SHELL};
-use sci_form::xtb::sto_overlap::sto_multipole_with_ng;
+use sci_form_qm::xtb::gfn2_params::{self, Gfn2ElementParams, EV_TO_HARTREE, GAM3_SHELL};
+use sci_form_qm::xtb::sto_overlap::sto_multipole_with_ng;
 
 pub const ANGSTROM_TO_BOHR: f64 = 1.889_725_988_6;
 pub const EV_PER_HARTREE: f64 = 27.211_385_05;

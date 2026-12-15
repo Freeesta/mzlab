@@ -175,6 +175,14 @@ try:
             B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "true" and pg.evaluate("UIP.xicLens")
             pg.keyboard.press("Escape")
         step("the button in the spectrum header switches the lens on and off (aria-pressed), on by default", toggle)
+        def scope():
+            B = lambda: head_of(pg, SPEC, "xicf"); assert B().get_attribute("aria-pressed") == "false" and not pg.evaluate("UIP.xicFull")
+            assert B().get_attribute("title") == pg.evaluate("I18N.t('xiclens.fullrun')")
+            pg.evaluate("UIP.xicLens = false"); B().click(); frames(pg, 2)           # reachable while the lens itself is off
+            assert B().get_attribute("aria-pressed") == "true" and pg.evaluate("UIP.xicFull"), "whole run"
+            B().click(); frames(pg, 2); assert B().get_attribute("aria-pressed") == "false" and not pg.evaluate("UIP.xicFull"), "peak window"
+            pg.evaluate("UIP.xicLens = true")
+        step("the scope button (peak window / whole run) works while the lens is off", scope)
         def touch():
             ps = pk(); t = ps[0]; pg.mouse.move(2, 2); frames(pg, 2)
             pg.mouse.click(t["x"], t["y"]); pg.wait_for_selector(LENS, timeout=10000)

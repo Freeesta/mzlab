@@ -5,6 +5,8 @@ I18N.add("en", {
   "uv.leg.unlinked": "← panel {n} · fixed",
   "xiclens.uv": "{nm} nm ± {hw} nm",
   "xiclens.toggle": "XIC preview on/off",
+  "xiclens.uvtoggle": "Chromatogram preview on/off",
+  "xiclens.fullrun": "XIC preview shows the whole run",
   "xiclens.full": "Show the whole run",
   "xiclens.zoom": "Zoom on the peak",
   "xiclens.rt": "Retention time",

@@ -22,10 +22,14 @@ mod compare_cmd;
 mod deconv_cmd;
 #[path = "spectrum_export.rs"]
 mod export_cmd;
+#[path = "spectrum_header.rs"]
+mod header_cmd;
 #[path = "spectrum_level.rs"]
 mod level;
 #[path = "spectrum_list.rs"]
 mod list_cmd;
+#[path = "spectrum_match.rs"]
+mod match_cmd;
 #[path = "spectrum_minus.rs"]
 mod minus;
 #[path = "spectrum_peak.rs"]
@@ -36,7 +40,9 @@ mod residual_cmd;
 mod sum;
 pub use compare_cmd::compare;
 pub use export_cmd::export;
+pub use header_cmd::header;
 pub use list_cmd::list;
+pub use match_cmd::run as match_run;
 pub use residual_cmd::residual;
 fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
     match r {
@@ -440,11 +446,16 @@ mod compare_tests;
 #[path = "spectrum_extra_tests.rs"]
 mod extra_tests;
 #[cfg(test)]
+#[path = "spectrum_match_tests.rs"]
+pub(crate) mod match_tests;
+#[cfg(test)]
 #[path = "spectrum_peak_tests.rs"]
 mod peak_tests;
 #[cfg(test)]
 #[path = "spectrum_residual_tests.rs"]
 pub(crate) mod residual_tests;
+#[cfg(test)]
+pub(crate) use header_cmd::MISSING as HEADER_MISSING;
 #[cfg(test)]
 #[path = "spectrum_sum_tests.rs"]
 mod sum_tests;

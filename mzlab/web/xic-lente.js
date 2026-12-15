@@ -51,7 +51,7 @@
     return s;
   }
   /** window around the peak <-> whole run @param {any} p */
-  function zoomOf(p) { fullNow = !isFull(); const s = ST.get(p); if (s && s.tr) paint(p, s); }
+  function zoomOf(p) { fullNow = !isFull(); if (window.XICBTN && XICBTN.syncFull) XICBTN.syncFull(); const s = ST.get(p); if (s && s.tr) paint(p, s); }
   /** the width of the lens and of its canvas (the whole plot width on a narrow plot) @param {any} s @param {number} w */
   function fit(s, w) {
     if (s.w === w && s.cv.width) return;
@@ -245,5 +245,5 @@
   const closeAll = () => { if (cur) close(cur); };
 
   ESC.registra({ id: "xic-lente", prio: 28, aperto: () => !!cur && !!ST.get(cur) && !ST.get(cur).el.hidden, chiudi: () => { if (cur) close(cur, true); } });
-  /** @type {any} */ (window).XICLENS = { resetFull: () => { fullNow = null; const s = cur && ST.get(cur); if (s && s.tr) paint(cur, s); }, move, leave, show: showChosen, sync, close, closeAll, columns: XICDRAW.columns, apex, cands: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.tr ? XICCANDS.peek(s.tr) : null; }, cacheSize: () => LRU.size, clear: () => LRU.clear(), trace: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.tr : null; }, shown: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.m : null; } };
+  /** @type {any} */ (window).XICLENS = { isFull, resetFull: () => { fullNow = null; const s = cur && ST.get(cur); if (s && s.tr) paint(cur, s); }, move, leave, show: showChosen, sync, close, closeAll, columns: XICDRAW.columns, apex, cands: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.tr ? XICCANDS.peek(s.tr) : null; }, cacheSize: () => LRU.size, clear: () => LRU.clear(), trace: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.tr : null; }, shown: (/** @type {any} */ p) => { const s = ST.get(p); return s && !s.el.hidden ? s.m : null; } };
 })();

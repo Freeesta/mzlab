@@ -98,6 +98,7 @@ embed!(
     "raw-profile-1.json",
     "raw-scan-1.json",
     "raw-tic-1.json",
+    "scaninfo-1.json",
     "raw-where-1.json",
     "raw-xic-1.json",
     "pack-run-1.json",
