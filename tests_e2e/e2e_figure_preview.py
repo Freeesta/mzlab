@@ -226,10 +226,15 @@ def check_overlay_key(pg):
     pg.evaluate("""async () => {
         const {openSpectrumFigure} = await import('/static/figure-preview.js');
         const cv = document.createElement('canvas');
-        const data = [411.1, 422.2].map((prec, i) => ({
+        const data = ["411.1", 999, 998, 997, 996].map((prec, i) => ({
             f: {file: 'secret-' + i, label: 'hidden-' + i, color: '#000000'}, d: {}, prec
         }));
-        const figureColors = ['#0072b2', '#d55e00'];
+        data[1].d = {scans: 1, scan: {prec: '422.2'}};
+        data[2].d = {scans: 1, scan: {prec: 995}};
+        data[2].f.acq = 'DIA';
+        data[3].d = {scans: 3, scan: {prec: 994}};
+        data[4].f.acq = 'DIA';
+        const figureColors = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00'];
         openSpectrumFigure({cv, level: 2, _tok: 7, _a: {figureToken: 7, figureSelection: {}, data, figureColors}},
             () => {}, 0.01);
         figureColors.reverse();
@@ -240,7 +245,9 @@ def check_overlay_key(pg):
     dialog.locator("summary").click()
     key = dialog.locator("[name=legend]")
     assert key.is_checked()
-    assert "#1 · m/z 411.1" in img.get_attribute("alt") and "#2 · m/z 422.2" in img.get_attribute("alt")
+    caption = img.get_attribute("alt")
+    assert "#1 · m/z 411.1" in caption and "#2 · m/z 422.2" in caption, caption
+    assert caption.count("m/z") == 2 and "#5" in caption, caption
     assert img.evaluate("""async img => {
         const c = document.createElement('canvas');
         c.width = img.naturalWidth; c.height = img.naturalHeight;

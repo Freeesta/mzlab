@@ -188,6 +188,15 @@ function figureDialog(snap) {
   return { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note };
 }
 
+// A DIA window or an averaged DDA result cannot identify one selected precursor.
+/** @param {{f:{acq?:string|string[]}, d:{scans?:number, scan?:{prec?:unknown}}, prec?:unknown}} trace */
+function tracePrecursor({ f, d, prec }) {
+  if (f.acq?.includes("DIA")) return null;
+  const value = d.scan ? (d.scans === 1 ? d.scan.prec : null) : prec;
+  const mz = typeof value === "string" ? Number(value) : value;
+  return typeof mz === "number" && Number.isFinite(mz) && mz > 0 ? mz : null;
+}
+
 // Only numeric acquisition fields are automatic. The panel title and legends can contain names.
 /** @param {PannelloSpec} p
  * @param {(blob:Blob, name:string)=>void} saveBlob
@@ -213,10 +222,9 @@ export function openSpectrumFigure(p, saveBlob, step) {
       parts.push(I18N.t("spec.scanLine.one", { i: i + 1, of: Number.isInteger(d.n) ? "/" + d.n : "" }));
     } else if (Number.isInteger(d.scans) && d.scans > 1) parts.push(I18N.t("spec.scanLine.avg", { n: d.scans }));
     if (p.level > 1) {
-      const value = d.scan ? (traces[0].f.acq?.includes("DIA") ? null : scan?.prec) : traces[0].prec;
+      const prec = tracePrecursor(traces[0]);
       const win = d.scan ? scan : p._win;
-      const prec = typeof value === "string" ? Number(value) : value;
-      if (Number.isFinite(prec) && prec > 0) parts.push(I18N.t("dda.kid.prec", { prec }));
+      if (prec !== null) parts.push(I18N.t("dda.kid.prec", { prec }));
       if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
         parts.push(I18N.t("spec.scanLine.win", { lo: win.lo, hi: win.hi }));
       }
@@ -231,13 +239,15 @@ export function openSpectrumFigure(p, saveBlob, step) {
   const showKey = traces.length > 1 && colors?.length === traces.length;
   /** @type {TraceKey[]} */
   const keys = [];
-  for (const { f, prec } of traces) {
+  for (const trace of traces) {
+    const { f } = trace;
     const basename = f.file?.split("#")[0].split(/[\\/]/).pop();
     if (basename) names.add(basename);
     if (f.label) samples.add(f.label);
     if (showKey) {
       const i = keys.length;
-      const label = "#" + (i + 1) + (p.level > 1 && Number.isFinite(prec) && prec > 0 ? " · m/z " + prec : "");
+      const prec = p.level > 1 ? tracePrecursor(trace) : null;
+      const label = "#" + (i + 1) + (prec !== null ? " · m/z " + prec : "");
       keys.push({color: colors[i], label, file: basename, sample: f.label});
     }
   }
