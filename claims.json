@@ -68,6 +68,16 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
+  "SEARCH-OVERLAP-TABLET": {
+    "branch": "claude/search-overlap-tablet",
+    "created": 1797305459,
+    "expires": 1797319859,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/paletta.js",
+      "tests_e2e/e2e_ricerca_centrata.py"
+    ]
+  },
   "UI-FIGURE-PREVIEW": {
     "branch": "codex/ui-figure-preview",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
