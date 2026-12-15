@@ -1,5 +1,7 @@
 //! `spectrum match`: one MS2 spectrum against spectral libraries, as `libmatch/1` (compounds with their spectra, scores and the peak pairs a mirror plot draws). The CLI
 //! only selects the scan and the libraries; the search is `mzlab_lib::libmatch_req`, the function the site `.wasm` and the app's `libmatch` op call.
+#![cfg_attr(target_family = "wasm", allow(dead_code, unused_imports))] // `run` is a stub there: the libraries are read from files
+
 
 use std::path::PathBuf;
 
@@ -51,11 +53,15 @@ fn set_members(p: &Parsed) -> std::result::Result<Vec<(String, String)>, String>
 /// The request text of the engine from the spectrum document and the `--set` members.
 fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
     let v = parse(spectrum.as_bytes())?;
-    let nums = |k: &str| -> Vec<f64> {
+    // every entry must be a number: dropping one alone would pair the peaks wrongly
+    let nums = |k: &str| -> Result<Vec<f64>> {
         v.get(k)
             .map_or(&[][..], Value::arr)
             .iter()
-            .filter_map(Value::f64)
+            .map(|x| {
+                x.f64()
+                    .ok_or_else(|| Error::new("err.spectrum.match.set").with("name", k))
+            })
             .collect()
     };
     let prec = v
@@ -67,11 +73,17 @@ fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
     o.raw("{\"prec\":")
         .num(prec)
         .raw(",\"pol\":")
-        .num(pol.signum());
+        .num(if pol > 0.0 {
+            1.0
+        } else if pol < 0.0 {
+            -1.0
+        } else {
+            0.0
+        });
     o.raw(",\"mz\":")
-        .floats(&nums("mz"))
+        .floats(&nums("mz")?)
         .raw(",\"it\":")
-        .floats(&nums("it"));
+        .floats(&nums("it")?);
     for (k, x) in set {
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
@@ -99,6 +111,12 @@ fn note(doc: &str) -> String {
     format!("note: {n} compounds in {libs} libraries\n")
 }
 
+#[cfg(target_family = "wasm")]
+pub fn run(_: Vec<String>) -> Outcome {
+    Outcome::fail("spectrum match is not available in the wasm build")
+}
+
+#[cfg(not(target_family = "wasm"))]
 pub fn run(args: Vec<String>) -> Outcome {
     let valued = [
         "--rt",

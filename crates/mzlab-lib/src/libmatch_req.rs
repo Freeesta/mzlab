@@ -51,7 +51,11 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     if mz.len() != it.len() {
         return Err(bad("it"));
     }
-    let pol = num(&v, "pol", 0.0)?.signum() as i8;
+    let pol = match num(&v, "pol", 0.0)? {
+        p if p > 0.0 => 1,
+        p if p < 0.0 => -1,
+        _ => 0,
+    };
     let tol = num(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
         "ppm" => Tol::Ppm(tol),
@@ -93,14 +97,15 @@ pub fn library_files(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::Path
     let mut out = Vec::new();
     for p in paths {
         if p.is_dir() {
-            let mut inner: Vec<_> = std::fs::read_dir(p)
-                .map_err(|_| Error::new("lib.err.io").with("path", p.display()))?
-                .filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|f| {
-                    f.extension()
-                        .is_some_and(|x| x.eq_ignore_ascii_case("mzlib"))
-                })
-                .collect();
+            let io = || Error::new("lib.err.io").with("path", p.display());
+            let mut inner = Vec::new();
+            for e in std::fs::read_dir(p).map_err(|_| io())? {
+                inner.push(e.map_err(|_| io())?.path());
+            }
+            inner.retain(|f| {
+                f.extension()
+                    .is_some_and(|x| x.eq_ignore_ascii_case("mzlib"))
+            });
             inner.sortc_by(|a, b| a.cmp(b));
             out.extend(inner);
         } else {
