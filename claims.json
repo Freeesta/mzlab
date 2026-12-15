@@ -53,6 +53,19 @@
     ],
     "seen": 1797350336
   },
+  "MS2-PRECURSOR-MARK": {
+    "branch": "claude/ms2-precursor-window",
+    "created": 1797363571,
+    "expires": 1797377971,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda.js",
+      "mzlab/web/spettro.js",
+      "tests_e2e/e2e_dda_ms2_marca.py"
+    ],
+    "seen": 1797363571
+  },
   "MZML-DRAFT-CHROM-BE": {
     "branch": "claude/psi-chrom-be",
     "checkout": "0866e6d2887146a8a5e33f8863c55608",
