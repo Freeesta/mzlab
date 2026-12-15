@@ -40,20 +40,5 @@
       "mzlab/web/app.css"
     ],
     "seen": 1797368724
-  },
-  "XIC-LENS-QUIET": {
-    "branch": "claude/xic-lens-quiet-follow-179736876519247",
-    "checkout": "43e46518a8794eb5b2b90cca3380d230",
-    "created": 1797368775,
-    "expires": 1797379575,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/asse.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/xic-lente-disegno.js",
-      "tests_e2e/e2e_doppio_clic.py"
-    ],
-    "seen": 1797368775
   }
 }
