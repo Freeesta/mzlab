@@ -1,5 +1,7 @@
 //! The builder output is byte-for-byte stable: a deterministic synthetic library hashes to the value recorded from the implementation that
 //! allocated its buffers on every call (the buffer reuse must not change a single byte of the `.mzlib`).
+//! The value changed once on purpose (LIB-PACK-SLIM): the two Flash index sections now come after the library info and the InChIKey hashes, so a slim file is
+//! a prefix of the full one (`tests/slim_index.rs`); the sections themselves are the same bytes.
 
 use mzlab_lib::build::{BuildOpts, Builder};
 use mzlab_lib::sha256::sha256;
@@ -57,6 +59,6 @@ fn library_sha() -> String {
 fn built_library_bytes_are_stable() {
     assert_eq!(
         library_sha(),
-        "5ccd306e9194f7e4a50e3e7b2584542c665def97af895eb127a5749ac69cab15"
+        "54ed34e01fa07240b3e52b0eaca55839553de6c237a157e0a83f98d03cb1b707"
     );
 }

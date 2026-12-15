@@ -16,6 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
+mod completa;
 mod fdr;
 mod identity_key;
 mod matchset;

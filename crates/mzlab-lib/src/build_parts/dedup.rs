@@ -3,10 +3,17 @@
 //! normalised name standing in for a missing InChIKey; a spectrum with neither is always kept.
 //! Only the native builder of the packages (CI, `--example build --dedup`) merges: in the `.wasm` the option keeps nothing apart, so the
 //! libraries module stays under its cap (user imports never ask for it).
+//! `BuildOpts::near_dup` replaces that rule by a looser one: a spectrum is left out when a spectrum of the same compound, polarity and precursor (0.001)
+//! already kept has an entropy similarity (0.01 Da window) of at least `NEAR_SIMILARITY` with it (an exact repeat scores about 1); the first one stays.
+//! Two spectra of one compound that differ (another collision energy) both stay, even if their six highest peaks are the same ions.
 
 use crate::spec::Spectrum;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use native::Dedup;
+
+/// Entropy similarity from which two spectra of the same compound and precursor count as the same measurement.
+#[cfg(not(target_arch = "wasm32"))]
+pub const NEAR_SIMILARITY: f64 = 0.9;
 
 /// The `.wasm` stand-in: never a repeat.
 #[cfg(target_arch = "wasm32")]
@@ -15,6 +22,9 @@ pub(crate) struct Dedup;
 
 #[cfg(target_arch = "wasm32")]
 impl Dedup {
+    pub(crate) fn new(_near: bool) -> Self {
+        Dedup
+    }
     pub(crate) fn repeats(&mut self, _s: &Spectrum, _rec: &[u8]) -> bool {
         false
     }
@@ -23,19 +33,31 @@ impl Dedup {
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use super::Spectrum;
+    use crate::clean::dequant_mz;
+    use crate::format::INT_MAX;
     use crate::libinfo::inchikey14;
     use crate::libset::top_peaks_hash;
+    use crate::scores::{pair_scores, Spec};
     use crate::util::{le_u16, le_u32};
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
 
     #[derive(Default)]
     pub(crate) struct Dedup {
         seen: HashSet<(u64, i8, i64, u64)>,
+        /// With `near_dup`: the spectra kept so far for each compound, polarity and precursor.
+        near: Option<HashMap<(u64, i8, i64), Vec<Spec>>>,
         mz: Vec<u32>,
         it: Vec<u16>,
     }
 
     impl Dedup {
+        pub(crate) fn new(near: bool) -> Self {
+            Dedup {
+                near: near.then(HashMap::new),
+                ..Dedup::default()
+            }
+        }
+
         /// `true` when `s` (with `rec`, its record as `record_into` wrote it) repeats a spectrum already seen.
         pub(crate) fn repeats(&mut self, s: &Spectrum, rec: &[u8]) -> bool {
             let who = match inchikey14(&s.meta.inchikey) {
@@ -52,13 +74,25 @@ mod native {
                 self.mz.push(le_u32(rec, 34 + j * 6));
                 self.it.push(le_u16(rec, 34 + j * 6 + 4));
             }
-            let key = (
-                who,
-                s.pol,
-                (s.prec * 1000.0).round() as i64,
-                top_peaks_hash(&self.mz, &self.it),
-            );
-            !self.seen.insert(key)
+            let at = (who, s.pol, (s.prec * 1000.0).round() as i64);
+            let Some(groups) = self.near.as_mut() else {
+                let key = (at.0, at.1, at.2, top_peaks_hash(&self.mz, &self.it));
+                return !self.seen.insert(key);
+            };
+            let spec = Spec {
+                mz: self.mz.iter().map(|m| dequant_mz(*m)).collect(),
+                it: self.it.iter().map(|v| *v as f64 / INT_MAX).collect(),
+                prec: s.prec,
+            };
+            let kept = groups.entry(at).or_default();
+            if kept
+                .iter()
+                .any(|k| pair_scores(&spec, k, 0.01).entropy >= super::NEAR_SIMILARITY)
+            {
+                return true;
+            }
+            kept.push(spec);
+            false
         }
     }
 

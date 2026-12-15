@@ -5,8 +5,10 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import librerie_extra as ex  # noqa: E402
 import librerie_pacchetti as lp  # noqa: E402
+from librerie_stand_in import stand_in  # noqa: E402
 
 PEAKS = "91.0541 100\n119.0491 40\n"
 
@@ -39,21 +41,6 @@ def gnps_file(tmp_path):
     return p
 
 
-def stand_in(tmp_path):
-    """A «builder» that writes a .mzlib-like header with the number of records it was given (and notes the arguments)."""
-    s = tmp_path / "fake_builder.py"
-    s.write_text(
-        "import sys, struct\n"
-        "a = [x for x in sys.argv[1:] if not x.startswith('--')]\n"
-        "src, out = a[0], a[1]\n"
-        f"open({str(tmp_path / 'calls.txt')!r}, 'a').write(src.replace(chr(92), '/').rsplit('/', 1)[-1] + ' ' + ' '.join(x for x in sys.argv[1:] if x.startswith('--')) + '\\n')\n"
-        "t = open(src, encoding='utf-8').read()\n"
-        "n = t.count('END IONS') or t.count('\\n//')\n"
-        "h = b'MZLB' + struct.pack('<HHIIQII', 2, 1, n, 5, 2 * n, 0, 0) + struct.pack('<I', 0)\n"
-        "open(out, 'wb').write(h + b'x' * n)\n")
-    return [sys.executable, str(s)]
-
-
 def test_only_merged_ms2_of_msnlib_and_measured_cc0_of_gnps_are_kept(tmp_path):
     src = {"msnlib": [msnlib_file(tmp_path, "pos"), msnlib_file(tmp_path, "neg")], "gnps": [gnps_file(tmp_path)]}
     prov = ex.prepare(tmp_path / "cache", src)["packages"]
@@ -67,28 +54,32 @@ def test_only_merged_ms2_of_msnlib_and_measured_cc0_of_gnps_are_kept(tmp_path):
     assert all(len(f["sha256"]) == 64 for f in prov["gnps-pos"]["sources"])
 
 
-def test_the_packages_carry_their_licence_and_are_built_with_repeats_merged(tmp_path):
+def test_msnlib_and_gnps_go_into_the_merged_packages_after_massbank_with_gnps_cut_to_30_peaks(tmp_path):
     zp = tmp_path / "mb.zip"
     with zipfile.ZipFile(zp, "w") as z:
         z.writestr("x/readme.txt", "no records")
     src = {"msnlib": [msnlib_file(tmp_path, "pos")], "gnps": [gnps_file(tmp_path)]}
     out = tmp_path / "out"
-    cat = lp.run(out, zp, stand_in(tmp_path), extra_cache=tmp_path / "cache", extra_sources=src)
+    builder, completer = stand_in(tmp_path)
+    cat = lp.run(out, zp, builder, extra_cache=tmp_path / "cache", extra_sources=src, completer=completer)
     by = {x["id"]: x for x in cat["libraries"]}
-    assert {"msnlib-pos", "gnps-pos", "gnps-neg"} <= set(by) and "msnlib-neg" not in by
-    assert by["msnlib-pos"]["licenses"] == {"CC-BY-4.0": 2} and by["msnlib-pos"]["license"] == "CC BY 4.0"
-    assert by["gnps-pos"]["version"].startswith("snapshot ")
+    # no MassBank record here: the lab standards, then MSnLib, then GNPS (only the first of a repeat stays, so the order is the order of trust)
+    assert set(by) == {"mzlab-pos", "mzlab-neg"}
+    assert list(by["mzlab-pos"]["contributors"]) == ["Lab standards", "MSnLib", "GNPS"] and list(by["mzlab-neg"]["contributors"]) == ["Lab standards", "GNPS"]
+    assert by["mzlab-pos"]["contributors"]["MSnLib"] == 2 and by["mzlab-pos"]["contributors"]["GNPS"] == 2 and by["mzlab-neg"]["contributors"]["GNPS"] == 1
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert calls[0] == "unito-pos.txt msnlib-pos.mgf gnps-pos.mgf@30 | --dedup --near --slim"
+    assert calls[1] == "unito-neg.txt gnps-neg.mgf@30 | --dedup --near --slim"
     for lib in cat["libraries"]:
         lic = (out / lib["license_file"]).read_text(encoding="utf-8")
-        assert "converted and merged by mzLab" in lic and lib["name"] in lic
-    assert "creativecommons.org/licenses/by/4.0" in (out / "msnlib-pos" / "LICENSE.txt").read_text(encoding="utf-8")
-    assert "publicdomain/zero" in (out / "gnps-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+        assert "converted and merged by mzLab" in lic and lib["name"] in lic and "30 highest peaks" in lic
+    pos = (out / "mzlab-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "MSnLib" in pos and "CC BY 4.0" in pos and "CC0 1.0" in pos and "GNPS" in pos
+    # the version changes when any source does
+    assert by["mzlab-pos"]["version"].startswith(lp.VERSION + "+")
     site = {f["id"]: f for f in cat["sources"] if f["mode"] == "site"}
-    assert site["gnps-pos"]["size"] == by["gnps-pos"]["size"] and "msnlib-neg" not in site
-    # the extra packages go through the builder with --dedup, MassBank and the lab standards without
-    calls = dict(line.split(" ", 1) for line in (tmp_path / "calls.txt").read_text().splitlines())
-    assert calls["gnps-pos.mgf"].strip() == "--dedup" and calls["msnlib-pos.mgf"].strip() == "--dedup" and calls["unito.txt"].strip() == ""
-    assert json.loads((out / "catalogo.json").read_text(encoding="utf-8"))["libraries"][-1]["id"] == "gnps-neg"
+    assert site["mzlab-pos"]["size"] == by["mzlab-pos"]["size"]
+    assert json.loads((out / "catalogo.json").read_text(encoding="utf-8"))["libraries"][-1]["id"] == "mzlab-neg"
 
 
 def test_the_cache_is_reused_and_a_new_pin_rebuilds_it(tmp_path, monkeypatch):
