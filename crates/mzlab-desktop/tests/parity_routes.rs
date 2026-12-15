@@ -106,6 +106,15 @@ fn plan() -> Vec<Value> {
         json!({"op": "idxopen", "slot": 0, "name": NAME}),
         r("/api/chrom", "?k=0&kind=tic&level=1"),
         r("/api/chrom", "?k=0&kind=bpc&level=1"),
+        r("/api/chrom", "?k=0&kind=bpc&level=1&withmz=1"),
+        r(
+            "/api/chrom",
+            "?k=0&kind=bpc&level=1&withmz=1&mz0=150&mz1=400",
+        ),
+        r(
+            "/api/chrom",
+            "?k=0&kind=bpc&level=1&withmz=1&mz0=9000&mz1=9100",
+        ),
         r("/api/xic", "?k=0&mz=300&tol=0.5&level=1"),
         r("/api/filters", ""),
         r("/api/scanlist", "?k=0&level=1"),
