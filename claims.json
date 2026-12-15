@@ -1,4 +1,30 @@
 {
+  "ENDPTS-ENGINE": {
+    "branch": "claude/endpts-engine",
+    "created": 1797347028,
+    "expires": 1797375828,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/tests/sdf.rs",
+      "crates/mzlab-mol/src/lib.rs",
+      "crates/mzlab-mol/src/model.rs",
+      "crates/mzlab-mol/src/molfile.rs",
+      "crates/mzlab-mol/src/molfile_v2000.rs",
+      "crates/mzlab-mol/src/molfile_v3000.rs",
+      "crates/mzlab-mol/src/molfile_write.rs",
+      "crates/mzlab-mol/src/molfile_write_var.rs",
+      "crates/mzlab-mol/src/pieces.rs",
+      "crates/mzlab-mol/src/renumber.rs",
+      "crates/mzlab-mol/src/validate.rs",
+      "crates/mzlab-mol/tests/molfile_variable.rs",
+      "mzlab/web/disegno-esporta.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e_variable_bond.py"
+    ],
+    "seen": 1797347028
+  },
   "FIGURE-FORMATS": {
     "branch": "codex/figure-formats",
     "checkout": "11c3303fda8b437093119038cf0aafba",
