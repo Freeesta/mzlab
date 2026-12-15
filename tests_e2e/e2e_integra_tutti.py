@@ -146,6 +146,14 @@ try:
             assert pg.evaluate(f"{M}.ints.length") == 0 and "max_asym" in pg.evaluate("document.querySelector('#qnote').textContent")
             pg.evaluate("Object.assign(PK, PK_DEF);pkSave()")
         step("the shape gates of the dialog: off by default, on a missed gate keeps the peak as forced with its check, the CLI's bytes", gates)
+        def selection():
+            lo, hi = pg.evaluate(f"(()=>{{const p={M},xs=p.ints.map(i=>[i.a,i.b].sort((u,v)=>u-v)).sort((u,v)=>u[0]-v[0]);return [xs[0][0]-0.01,xs[0][1]+0.01]}})()")
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},[{lo},{hi}]).then(()=>1)")
+            got = pg.evaluate(f"{M}.ints.map(i=>[Math.min(i.a,i.b),Math.max(i.a,i.b),i.peakHistory?.metadata?.search])")
+            assert 1 <= len(got) <= 3 and all(a >= lo - 1e-6 and b <= hi + 1e-6 and sr == [lo, hi] for a, b, sr in got)   # only inside the selection, and the stretch is recorded
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},[{hi},{lo}]).then(()=>1)")
+            assert pg.evaluate(f"{M}.ints.length") == 0                                      # a backwards range is nothing
+        step("a selected range integrates only the peaks inside it and records that stretch", selection)
         errs = [e for e in r.errs if "allow-same-origin" not in e[1]]          # the sandboxed iframe of the drawing editor, not this tool
         steps.append(("no page errors", "ok" if not errs else "FAIL " + str(errs)[:240]))
 finally:

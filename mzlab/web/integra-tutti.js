@@ -38,13 +38,14 @@ function records(p, s, r, search) {
   });
 }
 
-/** Integrates every peak of the visible traces of p (or of the one chosen in the panel). @param {Bag} p */
-export async function run(p) {
+/** Integrates every peak of the visible traces of p (or of the one chosen in the panel). @param {Bag} p @param {number[]} [range] only the stretch [from, to] (the selection), else the stretch shown */
+export async function run(p, range) {
   if (!guardInt(p)) return;
   const a = p._a; if (!a || !a.sr) return;
   if (!G.QUALITA) { nearMsg(T("int.autoOff")); return; }
   const shown = p.intf && p.intf !== "all" ? a.sr.filter((/** @type {Bag} */ s) => s.key === p.intf) : a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s));
-  const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = a.x0, x1 = a.x1, ep = engineParams(PK);
+  const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = range ? Math.max(a.x0, range[0]) : a.x0, x1 = range ? Math.min(a.x1, range[1]) : a.x1, ep = engineParams(PK);
+  if (!(x1 > x0)) { nearMsg(T("int.autoNone")); return; }
   const files = E.files, order = files.slice();
   for (const s of shown) if (hrTrace(s)) await autoAll(p, s);
   if (!lr.length) return;

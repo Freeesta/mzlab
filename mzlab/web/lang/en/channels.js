@@ -219,5 +219,6 @@ I18N.add("en", {
   "carry.why.not_in_table": "This window has no row for one of the two files",
   "carry.why.previous_absent": "No peak in the file before the blank",
   "carry.why.previous_zero": "The file before the blank has area 0",
-  "carry.why.blank_absent": "No peak in the blank"
+  "carry.why.blank_absent": "No peak in the blank",
+  "int.menu.sel": "Integrate selected range"
 });
