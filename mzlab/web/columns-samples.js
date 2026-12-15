@@ -11,8 +11,8 @@ window.COLS = (() => {
   const pname = (/** @type {string} */ id) => ({ dil: t("load.cols.p.dil"), vol: t("load.cols.p.vol"), rep: t("load.cols.p.rep"), batch: t("load.cols.p.batch"), vial: t("load.cols.p.vial"), matrix: t("load.cols.p.matrix"), operator: t("load.cols.p.operator"), acq: t("load.cols.p.acq"), instr: t("load.cols.p.instr"), pol: t("load.cols.p.pol"), note: t("load.cols.p.note") })[id] || id;
   const tname = (/** @type {string} */ ty) => ty === "number" ? t("load.cols.type.number") : t("load.cols.type.text");
   /** @typedef {{ id: string, name: string, type: string, unit: string }} Col */
-  const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [] }; };
-  const save = (/** @type {{ on: string[], custom: Col[] }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
+  const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null }; };
+  const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
   /** @returns {Col | null} */
   const def = (/** @type {string} */ id) => {
@@ -25,13 +25,16 @@ window.COLS = (() => {
   const widest = 120;
 
   const n = () => active().length;
+  // the Time column is there when a file carries a time (read from its name or typed) or the user asked for it in the Columns dialog; a choice made there wins either way
+  const evidence = () => typeof ST !== "undefined" && ST.files.some((/** @type {{ time?: number | null }} */ f) => f.time != null);
+  const timeShown = (/** @type {boolean} */ ev) => { const c = st().time; return c === null ? ev : c; };
   /** the header cells, put before the last (empty) one @param {string} head */
   const head = head => {
     const cols = active(), at = head.lastIndexOf("<th></th></tr>");
     if (at < 0) return head;
     // the last header cell holds «+» (the same chooser as «Columns…»), sticky at the right edge while the table scrolls sideways
     const plus = `<th class="colplus"><button type="button" class="sec sm" id="colsplus" aria-haspopup="dialog" aria-label="${EH(t("load.cols.plus"))}" title="${EH(t("load.cols.plus"))}">+</button></th></tr>`;
-    return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}>${EH(label(c))}</th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
+    return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""} style="white-space:normal">${EH(label(c))} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
   const row = (f, h) => cells(f, h);
@@ -68,6 +71,7 @@ window.COLS = (() => {
 <button type="button" class="sec sm" data-cdel="${EH(c.id)}" aria-label="${EH(t("load.cols.remove", { name: c.name }))}">&times;</button></li>`;
     }).join("");
     const html = `<fieldset class="colsset"><legend>${EH(t("load.cols.preset"))}</legend>
+<label class="colsrow"><input type="checkbox" data-ctime${timeShown(evidence()) ? " checked" : ""}> <span>${EH(t("load.cols.p.time"))}</span></label>
 ${PRESETS.map(p => check(p[0], pname(p[0]), on.has(p[0]))).join("")}</fieldset>
 ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"))}</legend><ul class="colslist">${custom}</ul></fieldset>` : ""}
 <fieldset class="colsset"><legend>${EH(t("load.cols.add.h"))}</legend><div class="colsadd">
@@ -112,6 +116,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     });
     dlg.addEventListener("change", ev => {
       const el = /** @type {HTMLInputElement} */ (ev.target), s = st();
+      if (el.dataset.ctime !== undefined) { save({ ...s, time: el.checked }); redraw(); return; }
       if (el.dataset.cc) {
         const id = el.dataset.cc;
         save({ ...s, on: el.checked ? [...s.on.filter((/** @type {string} */ x) => x !== id), id] : s.on.filter((/** @type {string} */ x) => x !== id) });
@@ -129,6 +134,15 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   function wire(el) {
     document.getElementById("colsbtn")?.addEventListener("click", open);
     document.getElementById("colsplus")?.addEventListener("click", open);
+    // the × of a column header takes the column out of the view only: its definition and every value stay, «+» (the Columns dialog) shows it again
+    el.querySelectorAll("[data-colhide]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => {
+      const id = b.dataset.colhide, s = st(), c = def(id);
+      save({ ...s, on: s.on.filter((/** @type {string} */ x) => x !== id) });
+      redraw();
+      if (window.toast) toast(t("load.cols.hidden", { name: c ? c.name : id }));
+      // the focus goes to «+», the next stop of the row (the header it was in is gone)
+      document.getElementById("colsplus")?.focus();
+    }));
     el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
       x.onchange = () => {
         const c = def(x.dataset.xk);
@@ -158,5 +172,5 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
-  return { n, head, row, wire, button, tsv, widest, open };
+  return { n, timeShown, evidence, head, row, wire, button, tsv, widest, open };
 })();
