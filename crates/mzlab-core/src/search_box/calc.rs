@@ -177,6 +177,9 @@ fn resolution(a: f64, b: f64) -> Option<String> {
 pub(super) fn looks_like(q: &str) -> bool {
     use Tok::{Num, Word};
     let t = tokens(q);
+    if super::cmdargs::looks_like(&t) {
+        return true;
+    }
     let n = |i: usize| matches!(t.get(i), Some(Num(..)));
     let w = |i: usize| match t.get(i) {
         Some(Word(s)) => s.as_str(),

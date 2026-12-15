@@ -17,6 +17,7 @@ pub mod format;
 pub mod frag_tol;
 pub mod io;
 pub mod libinfo;
+pub mod libmatch_req;
 pub mod libset;
 pub mod matchres;
 #[warn(

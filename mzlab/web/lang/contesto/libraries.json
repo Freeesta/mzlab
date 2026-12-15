@@ -67,5 +67,6 @@
   "lib.cont.tip.source": "Tooltip line of a contaminant list; {source} = where it comes from.",
   "lib.cont.tip.version": "Tooltip line of a contaminant list; {version} = its version and date.",
   "lib.avail.tip": "Tooltip of a downloadable library row; {n} = spectra, {mb} = size in MB, {v} = version.",
-  "lib.web.get": "Tooltip of a web library link: the exact file to download; {file} = its name."
+  "lib.web.get": "Tooltip of a web library link: the exact file to download; {file} = its name.",
+  "err.lib.match.request": "Error of the library search request (the engine function the Libraries tab, the app and spectrum match share): {field} = the request member that is missing or not valid (prec, mz, it, tol_unit, mask, request, lib, sizes)."
 }

@@ -182,6 +182,7 @@ try:
             wait_for_js(pg, "(async () => { try { return (JSON.parse(await (await fetch('api/notebook')).text()).session || []).length > 0; } catch (e) { return false; } })()", 15000)   # the notebook names the open files
             # a change not saved yet when the button is pressed: the closing page must neither lose it nor write its old notebook (file list) back over the reset
             pg.evaluate("NB.keepProbe = 'unsaved'")
+            pg.evaluate("localStorage.setItem(NOMI.KEY('spectrumPrefs.') + 'seed.view', '[]')")
             # the dying page flushes once more right after the wipe (pagehide), as a real unload may: it must not bring the old notebook back
             pg.evaluate("(() => { const r = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (k === NOMI.KEY('sessione')) { NB.late = 1; dispatchEvent(new Event('pagehide')); } return r.call(this, k); }; })()")
             pg.evaluate("QQRESET.run('files')")      # the dialog's «Files» is now «Remove all files» in the page; the wipe and reload route stays (?reset=files)
@@ -194,6 +195,7 @@ try:
             wait_for_js(pg, NBKET, 30000)
             assert pg.evaluate("(async () => (JSON.parse(await (await fetch('api/notebook')).text()).session || []).length)()") == 0, "the open-files list is gone"
             assert pg.evaluate("(async () => JSON.parse(await (await fetch('api/notebook')).text()).keepProbe)()") == "unsaved", "the last change was saved before the reset"
+            assert pg.evaluate("localStorage.getItem(NOMI.KEY('spectrumPrefs.') + 'seed.view')") is None
             assert pg.evaluate("localStorage.getItem('mzlab.nbpending')") is None or "session" not in pg.evaluate("JSON.parse(localStorage.getItem('mzlab.nbpending') || '{}')"), "no pending copy names the files"
             pg.click("#nav [data-v=draw]"); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
             wait_for_js(pg, f"!!({KJ} && {KJ}.editor) && {KJ}.editor.struct().atoms.size === 11", 30000)

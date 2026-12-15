@@ -655,6 +655,15 @@ jobs:
           [ -f .verifica/ultimo.md ] || { echo "No .verifica/ultimo.md: verifica.py stopped before writing its report (see the log of the failed step above)"; exit 0; }
           cat .verifica/ultimo.md | cut -c1-600
           for n in $(grep -o '^- FAIL [A-Za-z0-9_]*' .verifica/ultimo.md | awk '{print $3}'); do echo "===== $n"; tail -n 60 ".verifica/log/$n.log"; done
+      - name: Screenshots and state of the failed steps
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-diag-${{ matrix.parte }}
+          path: .verifica/diag/
+          include-hidden-files: true   # .verifica is a hidden folder
+          if-no-files-found: ignore
+          retention-days: 7
 
   javascript:
     runs-on: ubuntu-latest

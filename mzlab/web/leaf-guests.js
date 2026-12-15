@@ -450,7 +450,9 @@ export function stepGuest(b, kind, dt) {
   if (airborne) {
     // Shared gravity. Integrate linear drag analytically even on a slow frame.
     const g = 1050;
-    b.vy = terminal ? terminal + (b.vy - terminal) * Math.exp(-g * dt / terminal) : b.vy + g * dt;
+    // Turn over at the top before the canopy catches the air on the way down.
+    const drag = terminal && b.vy < 0 ? 140 : terminal;
+    b.vy = drag ? drag + (b.vy - drag) * Math.exp(-g * dt / drag) : b.vy + g * dt;
     if (terminal) {
       const aim = kind === "plane" ? 86 : 75 * Math.cos(age * (kind === "feather" ? 4 : 6));
       b.vx += (aim - b.vx) * 4 * dt;

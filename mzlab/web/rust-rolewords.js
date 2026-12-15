@@ -9,8 +9,14 @@ import { load } from "./rust-msngrafo.js";
 /** `model`: `{"roles":{ROLE:[WORDS]}, "model"?, "files"|"samples"}`; `pair`: `{"samples": TEXT, "files": [NAMES], "roles"?}` → sample-pair/1
  * @param {string} body @param {string} [cop] */
 export async function roleWords(body, cop = "model") {
-  return cop === "pair" ? (await load("samplepair")).samples_pair(body) : (await load("rolewords")).samples_model(body);
+  if (cop === "pair") return (await load("samplepair")).samples_pair(body);
+  if (cop !== "role_suggest") return (await load("rolewords")).samples_model(body);
+  // suggestions are optional: a module that cannot be fetched, started or lacks the export gives a request-scoped error, never a worker fault
+  const m = await load("rolewords").catch(() => null);
+  if (!m) throw JSON.stringify({ error_key: "error.unavailable", params: [] });
+  if (typeof m.samples_suggest !== "function") throw JSON.stringify({ error_key: "error.unavailable", params: [] });
+  return m.samples_suggest(body);
 }
 
-/** Whether a samples request goes to a lazy module: the `model` op with a `roles` key (`rolewords`), or `pair` (`samplepair`). @param {string} cop @param {string} body */
-export const hasRoles = (cop, body) => cop === "pair" || (cop === "model" && /"roles"\s*:/.test(body));
+/** Whether a samples request goes to a lazy module: the `model` op with a `roles` key (`rolewords`), `role_suggest` (`rolewords`), or `pair` (`samplepair`). @param {string} cop @param {string} body */
+export const hasRoles = (cop, body) => cop === "pair" || cop === "role_suggest" || (cop === "model" && /"roles"\s*:/.test(body));

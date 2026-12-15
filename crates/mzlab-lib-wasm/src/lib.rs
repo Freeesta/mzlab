@@ -18,6 +18,7 @@ use wasm_bindgen::prelude::*;
 
 mod fdr;
 mod identity_key;
+mod matchset;
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
