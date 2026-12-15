@@ -1051,8 +1051,7 @@ const BARRA = (() => {
     updateButtons();
   }
 
-  // first paint: the toolbar of the landing (no session), the header icons and the open side panel are drawn here, before the engine is up, so
-  // nothing appears or moves when it is ready; init() later rebuilds the same bar
+  // Draw the landing before engine startup. init() later rebuilds the same bar.
   function primo() {
     const choices = Q1("#demochoice"), demo = Q1("#demobtn");
     if (demo && choices && !NOMI.get("opening.imported")) {
@@ -1072,27 +1071,15 @@ const BARRA = (() => {
   }
 
   return {
-    init,
-    primo,
-    commands: CMD,
-    openMenu,
-    closeMenu,
+    init, primo, commands: CMD,
+    openMenu, closeMenu,
     setGrouping(/** @type {NonNullable<typeof collapse>} */ fn) { collapse = fn; if (_mounted) fit(); },
     // Search also lists commands displaced into menus.
     notInBar: () => CMD.filter(c => c.run && visible(c) && _dropped.has(c.item || c.id)),
     late: lateCmds,
-    setTab: show,
-    show,
-    toggle,
-    close,
-    toggleDrawer,
-    setSide,
-    toggleSide,
-    setWidth,
-    dockCalc,
-    syncMode,
-    syncHR: syncMode,
-    fit,
+    setTab: show, show, toggle, close, toggleDrawer,
+    setSide, toggleSide, setWidth, dockCalc,
+    syncMode, syncHR: syncMode, fit,
     get labelLevel() { return _lvl; },
     get fitStats() { return _fitStats; },
     focusToolbar,
@@ -1109,10 +1096,7 @@ const BARRA = (() => {
     get open() { return _open && inData(); },
     get sheet() { return _open && inData() && sheet(); },
     get dockedWidth() { return _open && inData() && !sheet() ? effW() : 0; },
-    byId,
-    name,
-    lab,
-    visible, why,
+    byId, name, lab, visible, why,
     kw: (/** @type {Bag} */ c) => t(`cmd.${c.id}.kw`),
   };
 })();
@@ -1149,11 +1133,9 @@ function placeOpeningOptions() {
   const dock = workQ("#v-workspace").dataset.work === "landing" && !start.hidden
     && workQ("#samptab").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
   if (dock === (options.parentElement === side)) return;
-  if (dock) {
-    side.append(options);
-    if (links) workQ("#sb-pane").append(links);
-  } else {
-    workQ("#avvio-drop-info").after(options);
-    if (links) options.after(links);
-  }
+  if (dock) side.append(options);
+  else workQ("#avvio-drop-info").after(options);
+  if (!links) return;
+  if (dock) workQ("#sb-pane").append(links);
+  else options.after(links);
 }
