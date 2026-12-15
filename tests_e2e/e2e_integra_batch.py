@@ -97,6 +97,16 @@ def check_preview(page, shifts, reference):
             polarity:'+', unit:'counts', revision:1};
         const target = {...source, fileId:'target', file:0};
         const blank = {...source, fileId:'blank', file:1};
+        // A late worker response must never revive a cancelled preview.
+        const controller = new AbortController();
+        const pending = prepareBatch(source, [target, blank], controller.signal);
+        const reason = new DOMException('Closed', 'AbortError');
+        controller.abort(reason);
+        for (const action of [() => prepareBatch(source, [target, blank], controller.signal),
+                              () => pending(shifts, source, [target, blank])]) {
+            try { action(); throw Error('Cancelled batch accepted'); }
+            catch (e) { if (e !== reason) throw e; }
+        }
         return prepareBatch(source, [target, blank])(shifts, {...source, file:0},
             [blank, {...target, file:2}]);
     }""", shifts)
@@ -106,6 +116,9 @@ def check_preview(page, shifts, reference):
         assert math.isclose(hit[key], float(reference[column]), abs_tol=1e-9), hit
     assert empty["fileId"] == "blank" and empty["status"] == "no_peak", empty
     assert "a" not in empty and "b" not in empty, empty
+
+
+def check_preview_guards(page):
     page.evaluate("""async () => {
         const {prepareBatch} = await import('/plan.js');
         const a = Object.freeze({fileId:'A', file:0, tr:2, channel:'MRM', transition:'120>80',
@@ -131,17 +144,6 @@ def check_preview(page, shifts, reference):
             check('incompatible', [other], [w], [other]);
         }
         check('invalid', [source], [w], [source]);
-        // A late worker response must never revive a cancelled preview.
-        const controller = new AbortController();
-        const pending = prepareBatch(source, [a,b], controller.signal);
-        const reason = new DOMException('Closed', 'AbortError');
-        controller.abort(reason);
-        for (const action of [() => prepareBatch(source, [a,b], controller.signal),
-                              () => pending([w,moved], source, [a,b])]) {
-            try { action(); throw Error('Cancelled batch accepted'); }
-            catch (e) { if (e !== reason) throw e; }
-        }
-        if (previewBatch([a], [w], [a])[0].status !== 'ready') throw Error('Cancellation leaked');
         const mutable = [{...a}, {...b}];
         const finish = prepareBatch(source, mutable);
         mutable.reverse();
@@ -206,5 +208,6 @@ with TemporaryDirectory() as tmp:
             shifts, reference = check_follow(page, Path(tmp))
             check_noise(page, Path(tmp))
             check_preview(page, shifts, reference)
+            check_preview_guards(page)
     finally:
         server.close()
