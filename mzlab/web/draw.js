@@ -524,7 +524,6 @@ function arrowDeltas() {
     return { x: a.x, y: a.y, parts };
   });
 }
-// Copy and export share the same precision as the label under the structure.
 const precision = () => drawPrecision(E, Q("#lb-dec").value);
 const massOf = (/** @type {DrawStruct} */ d, p = precision()) => formatDrawMass(d, p, rh);
 // text of a label as LINES of pieces: [[text, "sub" | "sup" | "it" | ""], ...] (formula on the first line, "m/z 241" in italics on the next)
@@ -577,14 +576,12 @@ function ketWithLabels(/** @type {string} */ ket) {
   for (const a of arrowDeltas()) { const t = plain(a.parts); add([a.parts], a.x - t.length * 0.09, -(a.y - 0.75), 14); }
   return JSON.stringify(j);
 }
-const restorePrecision = mountPrecision(Q("#lb-dec"), E, drawLabels);
-restorePrecision(NB.labDec);
+mountPrecision(Q("#lb-dec"), E, drawLabels, () => NB.labDec);
 ["#lb-f", "#lb-m", "#lb-dec", "#lb-a"].forEach(id => Q(id).addEventListener("change", () => {
   drawLabels(); NB.labA = Q("#lb-a").checked; NB.labF = Q("#lb-f").checked; NB.labM = Q("#lb-m").checked; NB.labDec = savePrecision(Q("#lb-dec").value); nbSave();
 }));
 document.addEventListener("nbloaded", () => {      // older notebooks only have NB.labels (both on)
   Q("#lb-f").checked = NB.labF !== undefined ? NB.labF : NB.labels !== false; Q("#lb-m").checked = NB.labM !== undefined ? NB.labM : NB.labels !== false;
-  restorePrecision(NB.labDec);
   Q("#lb-a").checked = NB.labA === true;
   Q("#ex-name").value = NB.drawName || stamp();
   Q("#ex-ion").value = NB.drawIon || "none"; if (!Q("#ex-ion").value) Q("#ex-ion").value = "none";   // an unknown saved ion falls back to none

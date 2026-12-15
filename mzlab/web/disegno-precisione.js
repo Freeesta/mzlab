@@ -68,7 +68,7 @@ export function formatDrawMass(/** @type {{q:number, mass:number, nominal:number
 
 /** Extend the existing native select. Refresh on entering Draw too, because
  * changing the MS level in Data need not change the active panel. */
-export function mountPrecision(/** @type {HTMLSelectElement} */ select, /** @type {State} */ state, /** @type {()=>void} */ repaint) {
+export function mountPrecision(/** @type {HTMLSelectElement} */ select, /** @type {State} */ state, /** @type {()=>void} */ repaint, /** @type {()=>unknown} */ saved) {
   const auto = new Option("", "auto");
   select.prepend(auto);
   select.add(new Option(I18N.t("draw.labels.nominalMass"), "nominal"));
@@ -98,5 +98,7 @@ export function mountPrecision(/** @type {HTMLSelectElement} */ select, /** @typ
   document.addEventListener("tpview", refresh);
   document.addEventListener("stato:cambiato", refresh);
   select.addEventListener("change", refresh);
-  return (/** @type {unknown} */ saved) => { select.value = readPrecision(saved); refresh(); };
+  const restore = () => { select.value = readPrecision(saved()); refresh(); };
+  document.addEventListener("nbloaded", restore);
+  restore();
 }
