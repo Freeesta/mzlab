@@ -139,6 +139,7 @@
   },
   "MZML-SCAN-SUM": {
     "branch": "claude/mzml-scan-sum",
+    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
     "created": 1797321842,
     "expires": 1797332642,
     "lease": 10800,
