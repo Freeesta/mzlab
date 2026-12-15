@@ -66,12 +66,12 @@ try:
         step("D10/D11: map whole = spectrum, zoomed = whole view and undo", mapa)
         # double click / double tap on the numbers of an axis: that axis goes back to the whole range (one undo step), no spectrum opens
         def axdbl(P, ax):                                   # ax "x": the strip under the plot; ax "y": the strip left of it
-            pg.evaluate(f"{P}.cv.scrollIntoView({{block:'center'}})"); pg.wait_for_timeout(200)
+            pg.evaluate(f"{P}.cv.scrollIntoView({{block:'center'}})"); pg.evaluate("new Promise(r=>requestAnimationFrame(()=>r()))")
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect(),a={P}._a;return [r.left,r.top,a.W,a.H,M.l,M.r,M.t,M.b]}})()")
             x, y = (b[0] + b[4] + (b[2] - b[4] - b[5]) / 2, b[1] + b[3] - b[7] / 2) if ax == "x" else (b[0] + b[4] / 2, b[1] + b[6] + (b[3] - b[6] - b[7]) / 2)
-            pg.mouse.dblclick(x, y); pg.wait_for_timeout(700)
+            pg.mouse.dblclick(x, y)
         def axes_of(P, zoom_js):
-            pg.evaluate(f"(()=>{{const p={P};{zoom_js};draw(p)}})()"); pg.wait_for_timeout(500)
+            pg.evaluate(f"(()=>{{const p={P};{zoom_js};draw(p)}})()")
             n = nspec()
             axdbl(P, "x"); assert pg.evaluate(f"{P}.zoom") is None and pg.evaluate(f"!!{P}.zoomY"), "x axis: only x is back"
             pg.evaluate(f"undoZoom({P})"); assert pg.evaluate(f"!!{P}.zoom"), "x axis: undoable"
@@ -90,7 +90,7 @@ try:
         def axes_spec():
             open_kind(pg, "full"); ready(pg)
             S = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
-            if not pg.evaluate("!!" + S): dbl(".pnl.chrom"); pg.wait_for_timeout(500)
+            if not pg.evaluate("!!" + S): dbl(".pnl.chrom"); wait_for_js(pg, "!!" + S)
             axes_of(S, "p.zoom=[p._a.x0+10,p._a.x1-10];p.zoomY=[p._a.yfull[0],p._a.yfull[1]/2]")
         step("A3: spectrum axes", axes_spec)
         def axes_map():
