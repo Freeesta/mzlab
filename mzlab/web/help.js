@@ -31,6 +31,8 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
 (() => {
   const pop = document.createElement("div"); pop.id = "helppop"; pop.hidden = true; pop.setAttribute("role", "dialog");   // a named non-modal dialog: screen readers announce it and it is not loose content outside the landmarks
   document.body.appendChild(pop);
+  const doi = "10.5281/zenodo.24946752"; // concept DOI in CITATION.cff
+  const doiUrl = "https://doi.org/" + doi;
   function about() {
     const C = window.IMPCOMP;
     const name = C.esc(window.APP_NAME || "mzLab");
@@ -71,6 +73,9 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
           </div>
         </details>
         <details class="hp-cite"><summary class="ir">${ico("quote")}${I18N.t("help.header.references")}${ico("down")}</summary>
+          <p class="hp-reference">${C.esc(I18N.t("help.header.cite.text"))}
+            <a href="${doiUrl}" target="_blank" rel="noopener">doi:${doi}</a>
+          </p>
           <div class="hp-row">
             <button type="button" class="sec" data-cite="text" title="${C.esc(I18N.t("help.header.cite.tip"))}">${I18N.t("help.header.cite")}</button>
             <button type="button" class="sec" data-cite="bibtex" title="${C.esc(I18N.t("help.header.bibtex.tip"))}">${I18N.t("help.header.bibtex")}</button>
@@ -87,9 +92,22 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     if (restore) cur?.focus({ preventScroll: true });
     cur = null;
   };
-  // How to cite: the full reference (or BibTeX) with the version in use, copied in one click; the wording lives in the lang keys
-  pop.addEventListener("click", async e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-cite]")); if (!b) return;
-    try { await clipboardCopy({ "text/plain": I18N.t(b.dataset.cite === "bibtex" ? "help.header.bibtex.text" : "help.header.cite.text", { version: window.MZLAB_VERSION || "?", lb: "{", rb: "}" }) }); const t = b.textContent; b.textContent = I18N.t("help.header.copied"); setTimeout(() => { b.textContent = t; }, 1500); } catch (_) { /* no clipboard: nothing to say */ } });
+  pop.addEventListener("click", async e => {
+    const button = /** @type {Element} */ (e.target).closest("button[data-cite]");
+    if (!(button instanceof HTMLButtonElement)) return;
+    const version = window.MZLAB_VERSION || "?";
+    const bibtex = button.dataset.cite === "bibtex";
+    const text = bibtex
+      ? I18N.t("help.header.bibtex.text", { version, lb: "{", rb: "}" })
+      : `${I18N.t("help.header.cite.text")} ${doiUrl}\nmzLab ${version}`;
+    try {
+      await clipboardCopy({ "text/plain": text });
+      button.textContent = I18N.t("help.header.copied");
+      setTimeout(() => {
+        button.textContent = bibtex ? I18N.t("help.header.bibtex") : I18N.t("help.header.cite");
+      }, 1500);
+    } catch (_) { /* The reference remains selectable if clipboard access is blocked. */ }
+  });
   document.addEventListener("click", e => {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-help]"));
     if (!b) {

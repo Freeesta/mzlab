@@ -41,10 +41,19 @@ try:
             assert offer.inner_text().strip() == "Offer a file" and "No attachments" in offer.get_attribute("title")
             assert pg.locator(".hp-contact small").count() == 0
             pg.click(".hp-cite > summary")
-            assert pg.inner_text("#helppop [data-cite=text]") == "How to cite" and pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
-            for kind, start in (("text", "Cristaudo, F. mzLab: free LC-MS analysis software"), ("bibtex", "@software{")):   # the copied text is the full reference (not only the DOI) and names the version in use
-                got = pg.evaluate("kind => I18N.t('help.header.' + (kind === 'bibtex' ? 'bibtex' : 'cite') + '.text', { version: window.MZLAB_VERSION, lb: '{', rb: '}' })", kind)
-                assert got.startswith(start) and "10.5281/zenodo.24946752" in got and pg.evaluate("MZLAB_VERSION") in got and "{version}" not in got and "{lb}" not in got and "{rb}" not in got, got
+            ref = pg.locator(".hp-reference")
+            doi = "10.5281/zenodo.24946752"
+            url = "https://doi.org/" + doi
+            assert ref.is_visible() and ref.inner_text().startswith("Cristaudo F. mzLab: free LC-MS")
+            assert "Zenodo; 2026." in ref.inner_text() and ref.locator("a").get_attribute("href") == url
+            assert pg.inner_text("#helppop [data-cite=text]") == "Copy citation"
+            assert pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
+            pg.evaluate("window.previousCopy = window.clipboardCopy; window.clipboardCopy = async parts => { window.citation = parts['text/plain']; }")
+            for kind, start in (("text", "Cristaudo F. mzLab: free LC-MS analysis software"), ("bibtex", "@software{")):
+                pg.click(f"#helppop [data-cite={kind}]")
+                got = pg.evaluate("window.citation")
+                assert got.startswith(start) and url in got and pg.evaluate("MZLAB_VERSION") in got and "{version}" not in got and "{lb}" not in got and "{rb}" not in got, got
+            pg.evaluate("window.clipboardCopy = window.previousCopy; delete window.previousCopy; delete window.citation")
             q = r.b.new_page(); q.add_init_script("window.MZLAB_DESKTOP = true"); q.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(q, "window.qqReady")   # the box is built at load: the flag must be there first
             q.click("button.hq[data-help=header]"); wait_for_js(q, "!document.querySelector('#helppop').hidden")
             assert q.locator("#helppop a[href*='/releases/']").count() == 0 and q.is_visible("#uip-tour")
