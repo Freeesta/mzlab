@@ -140,21 +140,6 @@
     ],
     "seen": 1797355921
   },
-  "VALIDATION-STATUS": {
-    "branch": "claude/validation-status",
-    "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
-    "created": 1797356109,
-    "expires": 1797366909,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "README.md",
-      "docs/users/README.md",
-      "docs/users/validation.md",
-      "tests/test_validation_page.py"
-    ],
-    "seen": 1797356109
-  },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
