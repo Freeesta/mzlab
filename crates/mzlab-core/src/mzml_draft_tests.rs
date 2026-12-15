@@ -119,3 +119,12 @@ fn draft_chromatogram_chunk_reads_big_endian() {
     let cs = m.chromatograms(0).unwrap();
     assert_eq!(m.chromatogram(&cs[0]).unwrap(), (t.to_vec(), y.to_vec()));
 }
+
+/// A declared length past the memory budget is refused before anything is inflated.
+#[test]
+fn draft_declared_length_over_budget_is_refused() {
+    let z = b64(&[0x78, 0x9c, 3, 0]);
+    let e =
+        crate::mzmlarray::big_to_little(crate::numarray::Num::F64, true, &z, 1 << 40).unwrap_err();
+    assert_eq!(e.key, crate::error::Error::memory_budget().key);
+}
