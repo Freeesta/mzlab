@@ -10,7 +10,7 @@ use crate::method::{obj, text, V};
 /// A setting: id, label as written, numbers (when the value is a list of numbers), text (otherwise), unit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Setting {
-    pub id: &'static str,
+    pub id: String,
     pub label: String,
     pub numbers: Vec<f64>,
     pub text: String,
@@ -48,7 +48,7 @@ fn parse_line(line: &str) -> Option<Setting> {
     let (label, value) = line.split_once(':')?;
     let (label, value) = (label.trim(), value.trim());
     let k = key(label);
-    let id = KNOWN.iter().find(|(n, _)| k.contains(n))?.1;
+    let id = KNOWN.iter().find(|(n, _)| k.contains(n))?.1.to_string();
     if value.is_empty() || label.chars().count() > 60 {
         return None;
     }
@@ -93,7 +93,7 @@ pub fn section(settings: &[Setting]) -> Option<V> {
         .iter()
         .filter_map(|s| {
             obj(vec![
-                ("id", text(s.id)),
+                ("id", text(&s.id)),
                 ("label", text(&s.label)),
                 (
                     "values",

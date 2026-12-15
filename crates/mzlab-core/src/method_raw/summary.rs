@@ -2,6 +2,8 @@
 //! `Label = value` lines (level, resolution, range, isolation, collision energies). Each block is an experiment of `ms.periods[0]`; the lines of its `Filter ...` and
 //! `Data Dependent Properties` sections are not read here (the text stays whole in `raw`). A text without a `Scan` block gives no experiment.
 
+use super::inclusion::number_list;
+use super::settings::Setting;
 use crate::method::{num, obj, text, V};
 
 /// The `Label = value` of a line (`Label= value` too), the label with its unit apart: `("Maximum Injection Time", Some("ms"), "118")`.
@@ -130,6 +132,70 @@ pub fn experiments(texts: &[&str]) -> Vec<V> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// `Method Duration (min)` → `method_duration`.
+fn id_of(label: &str) -> String {
+    let mut out = String::new();
+    for c in label.chars() {
+        match c {
+            c if c.is_ascii_alphanumeric() => out.push(c.to_ascii_lowercase()),
+            _ if !out.is_empty() && !out.ends_with('_') => out.push('_'),
+            _ => {}
+        }
+    }
+    out.trim_end_matches('_').to_string()
+}
+
+/// The `Label = value` lines of `Global Settings` (up to the first `Experiment`), as settings: numbers when the value is a list of numbers, text otherwise.
+/// A line without `=` ends nothing; a table row (`|`) is not a setting. Settings of the text already read (`known`) are not repeated.
+pub fn global_settings(texts: &[&str], known: &[Setting]) -> (Vec<Setting>, bool) {
+    let Some(t) = texts.iter().find(|t| t.contains("Method Summary")) else {
+        return (Vec::new(), false);
+    };
+    let mut out: Vec<Setting> = Vec::new();
+    let mut cut = false;
+    let mut inside = false;
+    for line in t.lines().take(20_000) {
+        let s = line.trim();
+        if s == "Global Settings" {
+            inside = true;
+        } else if inside && s.starts_with("Experiment") && !s.contains('=') {
+            break;
+        } else if inside
+            && !s.contains('|')
+            && let Some((label, unit, value)) = pair(s)
+        {
+            let id = id_of(&label);
+            if id.is_empty()
+                || value.is_empty()
+                || known.iter().chain(out.iter()).any(|k| k.id == id)
+            {
+                continue;
+            }
+            // a bounded section: more than 64 settings or a very long value stays only in `raw`, and the caller says so
+            if out.len() >= 64 || value.len() > 256 || s.len() > 400 {
+                cut = true;
+                continue;
+            }
+            let numbers = number_list(&value);
+            out.push(Setting {
+                id,
+                // the label as written, unit included
+                label: s
+                    .split_once('=')
+                    .map_or(label.clone(), |(l, _)| l.trim().to_string()),
+                text: if numbers.is_empty() {
+                    value
+                } else {
+                    String::new()
+                },
+                numbers,
+                unit: unit.unwrap_or_default(),
+            });
+        }
+    }
+    (out, cut)
 }
 
 #[cfg(test)]
