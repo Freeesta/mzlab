@@ -24,6 +24,20 @@
     ],
     "seen": 1797351820
   },
+  "EXT-USER-KIT": {
+    "branch": "claude/ext-user-kit",
+    "created": 1797351921,
+    "expires": 1797359121,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/ISSUE_TEMPLATE/trial-report.yml",
+      "README.md",
+      "docs/users/README.md",
+      "docs/users/trial.md"
+    ],
+    "seen": 1797351921
+  },
   "FIGURE-PDF-CORE": {
     "branch": "codex/figure-pdf-core",
     "created": 1797351884,
