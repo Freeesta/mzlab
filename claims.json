@@ -109,24 +109,6 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
-  "MZML-EXTRA-ARRAYS-3B": {
-    "branch": "claude/mzml-extra-arrays",
-    "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
-    "created": 1797331948,
-    "expires": 1797360748,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_bins.rs",
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_extra_tests.rs",
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/source.rs",
-      "crates/mzlab-core/tests/mzml_extra_scan.rs",
-      "docs/agenti/mzidx.md"
-    ],
-    "seen": 1797331948
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
