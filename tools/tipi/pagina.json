@@ -203,6 +203,7 @@
     "../../mzlab/web/area-lavoro.js",
     "../../mzlab/web/drop-unico.js",
     "../../mzlab/web/drop-ovunque.js",
+    "../../mzlab/web/drop-biblioteca.js",
     "../../mzlab/web/upload-helpers.js",
     "../../mzlab/web/shell.js",
     "../../mzlab/web/an-esi.js",
