@@ -38,7 +38,7 @@ try:
             pg.evaluate("(async()=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k);const k=D.byParent.get(t.s1._a.data[0].d.sid);await DDA.selectMs2(t.s2,D.sid[k[k.length-1]])})()"); ready(pg)
             keep = pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2.sid})()")
             assert pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2.auto})()") is False
-            goto(parents[2]); pg.wait_for_timeout(500)
+            goto(parents[2]); wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1._auto===" + str(parents[2]["sid"]) + "})()"); ready(pg)
             assert pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2.sid})()") == keep, "a picked MS2 stays when the scan changes"
         step("an MS2 picked by the user stays when the scan changes", fixed)
         def chip():
