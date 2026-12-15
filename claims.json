@@ -45,20 +45,6 @@
     ],
     "seen": 1797347885
   },
-  "FIGURE-FORMATS": {
-    "branch": "codex/figure-formats",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797343667,
-    "expires": 1797358067,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-formats.md",
-      "docs/agenti/index/figure-formats.md",
-      "tools/figure_formats_probe.py"
-    ],
-    "seen": 1797343667
-  },
   "FIGURE-SVG-CORE": {
     "branch": "codex/figure-svg-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
@@ -73,19 +59,6 @@
       "crates/mzlab-core/src/lib.rs"
     ],
     "seen": 1797345305
-  },
-  "INT-BATCH-BIND": {
-    "branch": "codex/int-batch-bind",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797345342,
-    "expires": 1797359742,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-batch-live.js",
-      "tests_e2e/e2e_integra_batch_live.py"
-    ],
-    "seen": 1797345342
   },
   "LETTORI-ZSTD-MODULE": {
     "branch": "claude/lettori-zstd-module",
@@ -159,20 +132,5 @@
       "tests_e2e/e2e_taccuino_flush.py"
     ],
     "seen": 1797345436
-  },
-  "UI-FIGURE-LEGEND": {
-    "branch": "codex/ui-figure-legend",
-    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
-    "created": 1797343948,
-    "expires": 1797358348,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-preview.css",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/picchi.js",
-      "tests_e2e/e2e_figure_preview.py"
-    ],
-    "seen": 1797343948
   }
 }
