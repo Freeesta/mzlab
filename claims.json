@@ -55,6 +55,16 @@
       "tools/feedback-worker/wrangler.toml"
     ]
   },
+  "INT-INVALID": {
+    "branch": "claude/int-invalid",
+    "expires": 1797325140,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/baseline.rs",
+      "crates/mzlab-core/src/baseline_test.rs",
+      "crates/mzlab-core/src/peakq_lr.rs"
+    ]
+  },
   "INT-LR-ORDER": {
     "branch": "codex/int-lr-order",
     "checkout": "6ac968d9824c4f58b9118555dc2df4fe",
