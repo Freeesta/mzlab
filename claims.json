@@ -216,6 +216,23 @@
     ],
     "seen": 1797373492
   },
+  "MS-CHANNEL-TREE-LOG": {
+    "branch": "claude/4757-log",
+    "created": 1797373579,
+    "expires": 1797384379,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-channels.md",
+      "mzlab/web/canali.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/registro-serie.js",
+      "tests_e2e/e2e_registro.py"
+    ],
+    "seen": 1797373579
+  },
   "MS2-ANNOT-ENGINE": {
     "branch": "claude/ms2-annot-engine",
     "checkout": "a9cdd66dc5cb4fcf95139ac2693c87c7",
