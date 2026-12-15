@@ -61,6 +61,7 @@
   },
   "INT-BATCH-IDENTITY": {
     "branch": "codex/int-batch-identity",
+    "checkout": "11c3303fda8b437093119038cf0aafba",
     "created": 1797331049,
     "expires": 1797345449,
     "lease": 14400,
