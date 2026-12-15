@@ -171,6 +171,7 @@ fn descriptor_export_is_up_to_date() {
         mzlab_feat::steps::run_order(),
         mzlab_feat::steps::methods(),
         mzlab_feat::steps::export_annotations(),
+        mzlab_feat::steps::export_fbmn_bundle(),
         crate::flow_lookup::lookup_step(),
         mzlab_feat::steps::table_match(),
         mzlab_feat::steps::transitions(),

@@ -24,6 +24,95 @@ const KNOWN: &[(&str, &str)] = &[
         "formula.ms1.features <- features.group.groups",
         "err.flow.formula.table",
     ),
+    // `export.fbmn_bundle.groups` is ionnet/1 JSON on a Report port, like `features.group.groups` above: any other Report passes the check and the run says `err.flow.fbmn.groups`.
+    (
+        "export.fbmn_bundle.groups <- export.annotations.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- export.fbmn_bundle.pairs",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- export.fbmn_bundle.quant",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- export.inclusion.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- export.mztab.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- export.table_csv.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- features.ms2_link.links",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- features.pair.pair",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- features.pair.pairs",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- features.table.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- features.union.targets",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- features.union.union",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.compare.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.halogen.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.kinetic_class.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.kmd.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.plausible.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.stats.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.trend.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- tp.link.pairing",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- tp.pillars.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
     // `table.kinetic_class.features` is made only with `columns` on (opt-in: the default run writes the report alone and no existing bytes change), so a plan that
     // wires it and leaves `columns` off passes the check and finds no port at run; the step documents it (`high-resolution-statistics.md`).
     (

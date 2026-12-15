@@ -59,6 +59,7 @@
     "qc.mass_accuracy": ["Check mass accuracy", "process", "Measures the mass error of each file on known ions and, if you choose a model, corrects the m/z of the feature table."],
     "spectra.ms2": ["Read MS2 spectra", "input", "Reads the MS2 scans of data-dependent runs as spectra."],
     "qc.run_order": ["Check run order", "process", "Counts the QC, blank and standard files of each batch along the injection order and warns about gaps."],
+    "export.fbmn_bundle": ["Export for GNPS (FBMN)", "output", "Writes the quantification table, one MS2 spectrum per feature and the ion identity pairs that GNPS feature-based molecular networking takes."],
     "export.annotations": ["Export annotations", "output", "Writes one CSV with the candidates of every identification method for each feature, with the level and the evidence."],
     "report.methods": ["Methods text", "output", "Writes the methods of a run, with every parameter, from its run record."],
     "table.drift": ["Correct drift", "process", "Brings each batch to the level of the QC files along the injection order."],

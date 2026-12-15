@@ -1,5 +1,5 @@
 //! The Flow table steps that do not fit the `table` module, in the browser (`.wasm` `flowtab`): `table.drift` (`mzlab_feat::flow_drift::drift_text`), `qc.run_order` (`mzlab_feat::runorder::runorder_text`),
-//! `report.methods` (`mzlab_feat::methods::methods_text`), `export.annotations` (`mzlab_feat::flow_export_annot`), `chrom.transitions` (`mzlab_feat::transitions`), `features.group` (`mzlab_feat::ionnet`), `features.companions` (`mzlab_feat::companions`), `features.union` (`mzlab_feat::union::series_csv`, the join is in `rotte`) and `table.plausible` (`mzlab_feat::plausible::plausible_text`), the functions `flow run` calls.
+//! `report.methods` (`mzlab_feat::methods::methods_text`), `export.annotations` (`mzlab_feat::flow_export_annot`), `export.fbmn_bundle` (`mzlab_feat::flow_fbmn`), `chrom.transitions` (`mzlab_feat::transitions`), `features.group` (`mzlab_feat::ionnet`), `features.companions` (`mzlab_feat::companions`), `features.union` (`mzlab_feat::union::series_csv`, the join is in `rotte`) and `table.plausible` (`mzlab_feat::plausible::plausible_text`), the functions `flow run` calls.
 //! Loaded by the page only when one of these steps runs.
 
 use mzlab_feat::flow_ms2::{json_params, manifest_of, Data, Source};
@@ -83,6 +83,13 @@ pub fn flow_export_annot(
 ) -> std::result::Result<String, JsValue> {
     mzlab_feat::flow_export_annot::export_text_packed(params_json, table, manifest, blob)
         .map_err(crate::js_err)
+}
+
+/// The files of `export.fbmn_bundle` as JSON `{"quant","mgf","pairs","warnings"}` for `table` (the bytes of a `.mzfeat`), the MGF of `spectra.ms2` and the `ionnet/1` text of `features.group` (empty when the plan has none).
+/// Errors are JSON `{"error_key","params"}` texts.
+#[wasm_bindgen]
+pub fn flow_fbmn(table: &[u8], mgf: &[u8], groups: &[u8]) -> std::result::Result<String, JsValue> {
+    mzlab_feat::flow_fbmn::bundle_json(table, mgf, groups).map_err(crate::js_err)
 }
 
 /// The CSV of `chrom.transitions` for the transition table `table` (a CSV) over the mzML files of `manifest` (JSON `[{"name","len"}]`, in the order of the plan)
