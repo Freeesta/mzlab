@@ -443,3 +443,45 @@ fn the_retention_hint_needs_the_same_chromatography_and_never_filters() {
     };
     assert_eq!(n(&none), n(&r), "the hint removes nothing");
 }
+
+/// A compound with spectra at three energies carries the envelope (lowest and highest intensity per fragment); one energy carries none.
+#[test]
+fn a_compound_at_three_energies_has_an_envelope_and_one_energy_has_none() {
+    let at = |ce: &str, k: f64, drop_last: bool| {
+        let n = if drop_last { 5 } else { 6 };
+        let it: Vec<f64> = IT_A[..n].iter().map(|v| v * k).collect();
+        let mut s = sp("Alpha", KA, 200.1, &MZ_A[..n], &it);
+        s.meta.ce = ce.into();
+        s.meta.accession = format!("ACC-{ce}");
+        s
+    };
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let doc = |spectra: Vec<Spectrum>| {
+        let set = LibSet::new(vec![open(&spectra, Some(Kind::Experimental))]).unwrap();
+        let r = match_query(&set, &q, &params(1)).unwrap();
+        serde_json::from_str::<Value>(&r.to_json()).unwrap()
+    };
+    let three = doc(vec![
+        at("10", 1.0, false),
+        at("20", 0.5, false),
+        at("40", 1.0, true),
+    ]);
+    let e = &three["compounds"][0]["envelope"];
+    assert_eq!(e["ces"], serde_json::json!(["10", "20", "40"]));
+    let (mz, lo, hi) = (
+        e["mz"].as_array().unwrap(),
+        e["min"].as_array().unwrap(),
+        e["max"].as_array().unwrap(),
+    );
+    assert_eq!(mz.len(), 6, "{e}");
+    assert!(
+        lo.iter().zip(hi).all(|(a, b)| a.as_f64() <= b.as_f64()),
+        "{e}"
+    );
+    assert!(
+        lo[5].as_f64().unwrap() == 0.0,
+        "the energy without the last fragment sets the lowest to 0: {e}"
+    );
+    let one = doc(vec![at("10", 1.0, false)]);
+    assert!(one["compounds"][0].get("envelope").is_none());
+}

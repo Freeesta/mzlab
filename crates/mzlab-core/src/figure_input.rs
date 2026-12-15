@@ -26,6 +26,32 @@ fn syntax() -> Error {
     invalid("invalid_scene")
 }
 
+// The index reader replaces unpaired surrogates. Refuse them instead of
+// silently changing a scientific label in the SVG.
+fn unicode_escape(p: &mut P<'_>) -> Result<()> {
+    let unit = |i: usize| {
+        let hex = p.b.get(i..i + 4).ok_or_else(syntax)?;
+        if !hex.iter().all(u8::is_ascii_hexdigit) {
+            return Err(syntax());
+        }
+        let digits = std::str::from_utf8(hex).map_err(|_| syntax())?;
+        u16::from_str_radix(digits, 16).map_err(|_| syntax())
+    };
+    match unit(p.i + 1)? {
+        0xd800..=0xdbff => {
+            if p.b.get(p.i + 5..p.i + 7) != Some(br"\u")
+                || !(0xdc00..=0xdfff).contains(&unit(p.i + 7)?)
+            {
+                return Err(syntax());
+            }
+            p.i += 10;
+        }
+        0xdc00..=0xdfff => return Err(syntax()),
+        _ => p.i += 4,
+    }
+    Ok(())
+}
+
 // The index reader accepts extra escape sequences. Only consume a bounded,
 // strictly escaped JSON string here, including when reading an object key.
 fn string(p: &mut P<'_>, max: usize) -> Result<String> {
@@ -50,13 +76,7 @@ fn string(p: &mut P<'_>, max: usize) -> Result<String> {
             b'\\' => {
                 match p.b.get(p.i) {
                     Some(b'"' | b'\\' | b'/' | b'n' | b'r' | b't' | b'b' | b'f') => {}
-                    Some(b'u')
-                        if p.b
-                            .get(p.i + 1..p.i + 5)
-                            .is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit)) =>
-                    {
-                        p.i += 4
-                    }
+                    Some(b'u') => unicode_escape(p)?,
                     _ => return Err(syntax()),
                 }
                 p.i += 1;
@@ -293,7 +313,7 @@ fn read(input: &str) -> Result<Request> {
 
 /// Validate the transport limits first. The encoder validates scientific
 /// geometry and physical size before reserving any output.
-pub fn encode_pdf(input: &str) -> Result<Export> {
+fn encode(input: &str, render: fn(&Scene<'_>, u32) -> Result<Vec<u8>>) -> Result<Export> {
     if input.len() > MAX_INPUT_BYTES {
         return Err(invalid("input_limit"));
     }
@@ -317,16 +337,37 @@ pub fn encode_pdf(input: &str) -> Result<Export> {
         background,
         primitives: &primitives,
     };
-    let bytes = pdf::encode(&scene, dpi).map_err(|e| match e {
-        pdf::PdfError::UnsupportedText => invalid("unsupported_text"),
-        pdf::PdfError::PageSize => invalid("page_size"),
-        pdf::PdfError::Scene(_) => syntax(),
-        pdf::PdfError::Limit => Error::memory_budget(),
-    })?;
+    let bytes = render(&scene, dpi)?;
     Ok(Export {
         width,
         height,
         dpi,
         bytes,
+    })
+}
+
+pub fn encode_pdf(input: &str) -> Result<Export> {
+    encode(input, |scene, dpi| {
+        pdf::encode(scene, dpi).map_err(|e| match e {
+            pdf::PdfError::UnsupportedText => invalid("unsupported_text"),
+            pdf::PdfError::PageSize => invalid("page_size"),
+            pdf::PdfError::Scene(_) => syntax(),
+            pdf::PdfError::Limit => Error::memory_budget(),
+        })
+    })
+}
+
+/// Keep canvas pixels in the SVG. DPI is validated summary metadata only.
+pub fn encode_svg(input: &str) -> Result<Export> {
+    encode(input, |scene, dpi| {
+        if !(1..=u32::from(u16::MAX)).contains(&dpi) {
+            return Err(invalid("page_size"));
+        }
+        crate::figure_svg::encode(scene)
+            .map(String::into_bytes)
+            .map_err(|e| match e {
+                super::SceneError::Limit => Error::memory_budget(),
+                _ => syntax(),
+            })
     })
 }

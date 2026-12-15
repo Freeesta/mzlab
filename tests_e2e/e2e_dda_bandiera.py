@@ -29,8 +29,8 @@ try:
         def tip_top_layer():
             g = pg.evaluate(f"(()=>{{const s={S1};const r=s.cv.getBoundingClientRect(),l=s._a.lbls.find(b=>b.fl!=null);return {{x:r.left+l.x+l.w/2,y:r.top+l.y+10}}}})()")
             pg.mouse.move(g["x"] - 20, g["y"]); pg.mouse.move(g["x"], g["y"]); wait_for_js(pg, "!!document.getElementById('ddatip')&&!document.getElementById('ddatip').hidden")
-            v = pg.evaluate("(()=>{const t=document.getElementById('ddatip');if(!t)return null;const r=t.getBoundingClientRect();return {hidden:t.hidden,parent:t.parentElement.tagName,pos:getComputedStyle(t).position,w:r.width,txt:t.textContent,inpnl:!!t.closest('.pnl'),vw:document.documentElement.clientWidth,right:r.right}})()")
-            assert v and not v["hidden"] and v["parent"] == "BODY" and v["pos"] == "fixed" and not v["inpnl"] and "no. 1" in v["txt"] and v["right"] <= v["vw"], v
+            v = pg.evaluate("(()=>{const t=document.getElementById('ddatip');if(!t)return null;const r=t.getBoundingClientRect();return {hidden:t.hidden,parent:t.parentElement.tagName,pos:getComputedStyle(t).position,w:r.width,txt:t.textContent,inpnl:!!t.closest('.pnl'),vw:document.documentElement.clientWidth,right:r.right,h:r.height}})()")
+            assert v and not v["hidden"] and v["parent"] == "BODY" and v["pos"] == "fixed" and not v["inpnl"] and "MS² 1 of" in v["txt"] and "lick" not in v["txt"] and v["h"] < 30 and v["right"] <= v["vw"], v
             assert pg.evaluate(f"{S1}.tip.hidden"), "the panel's own tip stays hidden"
             pg.mouse.move(2, 2); wait_for_js(pg, "document.getElementById('ddatip').hidden")
             assert pg.evaluate("document.getElementById('ddatip').hidden"), "leaving the flag hides the text"
