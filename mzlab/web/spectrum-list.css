@@ -7,8 +7,6 @@
 .sl-modes button:hover,.sl-list button:hover {background:var(--soft)}
 .sl-modes button[aria-pressed=true] {background:var(--sel);border-color:var(--accent);color:var(--accent)}
 .sl-modes button[aria-disabled=true] {cursor:default}
-/* the peak marker a list row sets in the plot: 2 px and solid, so a short peak still shows it */
-.pnl .pkhi {width:2px;margin-left:-1px;opacity:.85}
 .sl-list {display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border-inline-start:1px solid var(--line);font-size:calc(13px*var(--tz,1));background:var(--panel)}
 .sl-scroll {overflow:auto;scroll-padding-top:48px}
 .sl-list table {width:100%;border-spacing:0;font-variant-numeric:tabular-nums}
@@ -22,16 +20,21 @@
 .sl-list th[aria-sort="descending"] button::before {content:"↓ ";content:"↓ " / ""}
 .sl-list:not(.sl-plain) td:nth-child(3) {background:linear-gradient(to right,var(--sel) var(--relative),transparent var(--relative))}
 .sl-list tr:has([aria-pressed=true]) {outline:2px solid var(--accent);outline-offset:-2px}
-.sl-list [aria-pressed=true] {font-weight:bold;background:var(--sel);color:var(--accent)}
-.sl-list footer {justify-content:space-between;font-size:.92em;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line)}
+/* the first cell is sticky and paints over the row's outline: it draws its own top, bottom and left edges, so the box has no gap */
+.sl-list tr:has([aria-pressed=true]) > th {box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent),inset 2px 0 0 var(--accent)}
+.sl-list tbody th button:hover {background:transparent}
+/* the Copy buttons in the middle, the row count at the right: one line, no explanatory text */
+.sl-list footer {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;font-size:.92em;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line)}
+.sl-list footer > .sl-commands {grid-column:2;grid-row:1;justify-content:center}
+.sl-list footer > [role=status]:first-child {grid-column:3;grid-row:1;justify-self:end;white-space:nowrap}
 .sl-options label {min-height:30px}
 :is(.sl-list,.sl-modes,.sl-options) :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 @media (pointer:coarse) {.sl-list button,.sl-modes button,.sl-options label {min-height:44px;min-width:44px}}
 @media (max-width:740px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
 .pnl.spec {container:spectrum / inline-size}
 @container spectrum (width < 720px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
-@media (forced-colors:active) {.sl-list [aria-pressed=true],.sl-modes [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
-.sl-list .sl-commands {display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:100%}
+@media (forced-colors:active) {.sl-list tr:has([aria-pressed=true]),.sl-list tr:has([aria-pressed=true]) > th,.sl-modes [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
+.sl-list .sl-commands {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .sl-list .sl-commands button,.sl-list .sl-manual button {width:auto;color:var(--accent);border-color:var(--line)}
 .sl-list .sl-commands button:disabled {color:var(--muted);cursor:default;border-color:transparent}
 .sl-manual {width:min(35rem,80vw);border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--panel)}
@@ -42,6 +45,6 @@
 .pnl.spec > [data-spectrum] > canvas {width:100%;height:100%;min-width:0;min-height:0}
 [data-spectrum=list] > canvas {visibility:hidden;grid-area:1/1}
 [data-spectrum=list] > .sl-list {grid-area:1/1}
-.pnl.spec:has([data-spectrum=list]) > :is(.leg,.leg2,.pkhi,.tip,.vl,.zbar,.xl) {visibility:hidden}
+.pnl.spec.sl-only > :is(.leg,.leg2,.pkhi,.tip,.vl,.zbar,.xl) {visibility:hidden}
 .sl-host .sl-modes {flex-wrap:nowrap}
 .sl-host[hidden] {display:none!important}

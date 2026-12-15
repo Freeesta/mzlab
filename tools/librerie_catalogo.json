@@ -3,10 +3,10 @@
  "note": "Hand-written list of the public spectral-library sources. Every entry was checked with a real fetch on `verified` (page, file size, licence on the record page). `mode`: site = pieces served by the site (free licences only), external = desktop app only, link = a link to the source. Generated sizes/hashes of `site` entries come from tools/librerie_pacchetti.py.",
  "sources": [
   {"id": "massbank-pos", "group": "base", "name": "MassBank Europe · ESI+ · MS2", "url": "https://massbank.eu", "download": null, "license": "CC-BY-SA-4.0",
-   "license_note": "per record CC0, CC BY or CC BY-SA", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "lc_msms", "pol": 1,
+   "license_note": "per record CC0, CC BY, CC BY-SA or DL-DE-BY-2.0", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "lc_msms", "pol": 1,
    "doi": "10.5281/zenodo.19590880", "verified": "2026-10-27", "mode": "site"},
   {"id": "massbank-neg", "group": "base", "name": "MassBank Europe · ESI− · MS2", "url": "https://massbank.eu", "download": null, "license": "CC-BY-SA-4.0",
-   "license_note": "per record CC0, CC BY or CC BY-SA", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "lc_msms", "pol": -1,
+   "license_note": "per record CC0, CC BY, CC BY-SA or DL-DE-BY-2.0", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "lc_msms", "pol": -1,
    "doi": "10.5281/zenodo.19590880", "verified": "2026-10-27", "mode": "site"},
   {"id": "unito-standard", "group": "base", "name": "Lab standards", "url": "https://github.com/mzCommons/mzlab", "download": null, "license": "CC-BY-4.0",
    "license_note": null, "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "lc_msms", "pol": 0,

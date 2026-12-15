@@ -77,6 +77,8 @@ pub fn table_step() -> Step {
 // The two steps of `docs/agenti/flow-web.md` (qc.run_order, report.methods) live in files of their own, declared here so that lib.rs stays within its limit.
 #[path = "flow_export_annot.rs"]
 mod flow_export_annot;
+#[path = "flow_fbmn.rs"]
+mod flow_fbmn;
 #[path = "flow_methods.rs"]
 mod flow_methods;
 #[path = "flow_moiety.rs"]
@@ -108,6 +110,7 @@ pub fn steps() -> Vec<Step> {
     ]);
     all.extend([mzlab_feat::steps::run_order(), mzlab_feat::steps::methods()]);
     all.push(mzlab_feat::steps::export_annotations());
+    all.push(mzlab_feat::steps::export_fbmn_bundle());
     all.push(mzlab_feat::steps::transitions());
     all.push(mzlab_feat::steps::moiety());
     all
@@ -410,6 +413,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(flow_moiety::EXECUTORS)
         .chain(flow_methods::EXECUTORS)
         .chain(flow_export_annot::EXECUTORS)
+        .chain(flow_fbmn::EXECUTORS)
         .chain(crate::flow_transitions::EXECUTORS)
         .chain(crate::flow_drift::EXECUTORS)
         .chain(crate::flow_group::EXECUTORS)
@@ -481,6 +485,7 @@ impl Runner for FileRunner {
         let mut made = made?;
         let mut outputs = vec![(made.port.to_string(), made.artifact)];
         outputs.extend(made.extra.take().map(|(p, a)| (p.to_string(), a)));
+        outputs.extend(made.more.drain(..).map(|(p, a)| (p.to_string(), a)));
         Ok(Outcome {
             outputs,
             estimates: made.estimates,

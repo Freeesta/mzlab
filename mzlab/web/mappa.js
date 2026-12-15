@@ -511,7 +511,7 @@ window.MAPPA = (() => {
       const f = E.files[t.k], col = f ? f.color : ink, v = XICDRAW.slice(/** @type {{ rt: number[], y: number[] }} */ (t), a.x0, a.x1); if (!v.rt.length) return;
       if (!n) s.xg.tr = v;
       g.globalAlpha = prev ? .5 : 1; XICDRAW.trace(g, v, X, Y, H - mb, pw, col, n ? [4, 3] : undefined);
-      const re = () => { const l = s.bot; if (l && l[1] && l[1].tr && l[1].tr[0] === t) drawBottom(p, l[0], l[1], l[2]); }, shown = !n && !prev && !xi.uv ? XICCANDS.cands(g, v, XICCANDS.list(XICCANDS.of(/** @type {any} */ (t), re), /** @type {any} */ (t)), X, Y, col) : [], pick = XICCANDS.labelled(shown, pt.rt);      // asked once per exact XIC, never for a preview; a stale answer is not drawn
+      const re = () => { const l = s.bot; if (l && l[1] && l[1].tr && l[1].tr[0] === t) drawBottom(p, l[0], l[1], l[2]); }, shown = !n && !prev && !xi.uv ? XICCANDS.cands(g, v, XICCANDS.list(XICCANDS.of(/** @type {any} */ (t), re), v), X, Y, col) : [], pick = XICCANDS.labelled(shown, pt.rt);      // asked once per exact XIC, never for a preview; a stale answer is not drawn
       if (pick) { let b = 0; for (let i = 1; i < v.rt.length; i++) if (Math.abs(v.rt[i] - pick.apex) < Math.abs(v.rt[b] - pick.apex)) b = i; g.font = fpx(11); XICDRAW.apexLabel(g, pick.apex, X(v.rt[b]), Y(v.y[b]), ml, mr, ecss("--ink")); } g.globalAlpha = 1;
     });
     g.fillStyle = ecss("--ink"); g.textAlign = "left";
@@ -960,7 +960,7 @@ window.MAPPA = (() => {
       // no mouse events after a gesture (they would be a box zoom)
       if (moved) { st(p).gestAt = Date.now(); if (e.cancelable) e.preventDefault(); uiSave(); return; }
       const now = Date.now(), c = e.changedTouches[0], r = cv.getBoundingClientRect(), q = at(c, r);
-      if (lastTap && now - lastTap.t < 350 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 30) { lastTap = null; if (e.cancelable) e.preventDefault(); st(p).dtap = now; dbl(p, q.x); return; }
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 30) { lastTap = null; if (e.cancelable) e.preventDefault(); st(p).dtap = now; if (!ASSE.axisReset(p, c, false)) dbl(p, q.x); return; }
       lastTap = { t: now, x: q.x, y: q.y };
     };
     cv.addEventListener("touchend", end); cv.addEventListener("touchcancel", () => { clearTimeout(lp); g = null; });

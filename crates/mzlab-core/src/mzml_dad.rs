@@ -265,6 +265,11 @@ fn from_array(arr: ArrayHead, item: &str) -> Result<Option<DadData>> {
         return Ok(None);
     };
     let limit = nt.saturating_mul(nl).max(MIN_VALUES);
+    // the matrix holds nt * nl values: the declared count of a draft array without arrayLength
+    let arr = ArrayHead {
+        length: arr.length.or(Some(nt.saturating_mul(nl))),
+        ..arr
+    };
     let Some((vals, _)) = kept(decode_head(
         arr,
         item,

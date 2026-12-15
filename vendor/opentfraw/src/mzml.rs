@@ -1414,7 +1414,8 @@ mod tests {
     #[test]
     fn every_registry_model_has_its_own_term_or_is_a_listed_family_name() {
         // Models the vocabulary has no term for: they keep the generic Thermo term.
-        const NO_TERM: [&str; 6] = [
+        const NO_TERM: [&str; 7] = [
+            "Stellar",
             "Orbitrap Exploris MX",
             "Orbitrap Exploris",
             "LCQ Deca XP",

@@ -22,7 +22,7 @@ keys! {
     Name = "name", Title = "title", CompoundName = "compoundname", ChName = "chname", RecordTitle = "recordtitle",
     CollisionEnergy = "collisionenergy", Ce = "ce", InstrumentType = "instrumenttype", Instrument = "instrument",
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
-    InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
+    InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
     Accession = "accession", SpectrumId = "spectrumid", LibId = "libid", Usi = "usi", Db = "db#", Id = "id",
     Authors = "authors", Author = "author", License = "license", Licence = "licence",
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
@@ -194,17 +194,55 @@ pub(super) fn is_ei(c: &Rec) -> bool {
     })
 }
 
+/// The InChIKey of a record; when it gives only an InChI, the first block derived from it (14 letters, never a made-up second block).
+fn inchikey_of(c: &Rec) -> String {
+    let key = limit(c.get(&[K::InchiKey, K::InchiKeySmiles]).unwrap_or(""));
+    if !key.is_empty() {
+        return key;
+    }
+    c.get(&[K::Inchi])
+        .and_then(crate::inchikey::skeleton_from_inchi)
+        .unwrap_or_default()
+}
+
+/// The adduct that ends a name («… M+H», «… [M-H]-», «… [M+Na]+»), or nothing: a real adduct starts with M, a sign and has an element letter («M-3» is not one).
+pub(super) fn adduct_in_name(name: &str) -> &str {
+    let t = name.split_whitespace().next_back().unwrap_or("");
+    let core = t.trim_start_matches('[');
+    let b = core.as_bytes();
+    let ok = b.len() >= 3
+        && b.first() == Some(&b'M')
+        && matches!(b.get(1), Some(b'+' | b'-'))
+        && b.iter().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'[' | b']' | b'(' | b')' | b'*')
+        })
+        && b.iter().skip(2).any(u8::is_ascii_uppercase)
+        && t.len() != name.trim().len();
+    if ok {
+        t
+    } else {
+        ""
+    }
+}
+
 /// Turns a record into a spectrum or counts why not.
 pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
     let prec = parse_float(
         c.get(&[K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass])
             .unwrap_or(""),
     );
-    if prec.is_nan() || prec <= 0.0 {
+    let (ri, ei) = (ri_of(c), is_ei(c));
+    // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
+    let none_ok = ei || ri.is_some();
+    let prec = if prec.is_finite() && prec > 0.0 {
+        prec
+    } else if none_ok {
+        0.0
+    } else {
         stats.dropped += 1;
         stats.no_prec += 1;
         return None;
-    }
+    };
     if c.mz.is_empty() {
         stats.dropped += 1;
         stats.no_peaks += 1;
@@ -220,26 +258,32 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         c.get(&[K::Charge]).unwrap_or(""),
     );
     let g = |keys: &[K]| limit(c.get(keys).unwrap_or(""));
+    let name = g(&[
+        K::Name,
+        K::Title,
+        K::CompoundName,
+        K::ChName,
+        K::RecordTitle,
+    ]);
+    // GNPS writes the adduct only at the end of the name («Caffeine M+H»)
+    let adduct = if adduct.is_empty() {
+        adduct_in_name(&name).to_string()
+    } else {
+        adduct.to_string()
+    };
     let meta = Meta {
-        name: g(&[
-            K::Name,
-            K::Title,
-            K::CompoundName,
-            K::ChName,
-            K::RecordTitle,
-        ]),
-        adduct: limit(adduct),
+        name,
+        adduct: limit(&adduct),
         ce: g(&[K::CollisionEnergy, K::Ce]),
-        instrument: g(&[K::InstrumentType, K::Instrument]),
+        instrument: g(&[K::InstrumentType, K::Instrument, K::SourceInstrument]),
         formula: g(&[K::Formula, K::MolFormula, K::MolecularFormula]),
-        inchikey: g(&[K::InchiKey, K::InchiKeySmiles]),
+        inchikey: inchikey_of(c),
         smiles: g(&[K::Smiles, K::IsomericSmiles]),
         accession: g(&[K::Accession, K::SpectrumId, K::LibId, K::Usi, K::Db, K::Id]),
         authors: g(&[K::Authors, K::Author]),
         license: g(&[K::License, K::Licence]),
     };
     let rt = rt_minutes(c);
-    let (ri, ei) = (ri_of(c), is_ei(c));
     stats.read += 1;
     stats.cut += c.extra_peaks as u64;
     Some(Spectrum {
@@ -250,6 +294,6 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         meta,
         rt,
         ri,
-        ei,
+        ei: ei || (prec == 0.0 && ri.is_some()),
     })
 }

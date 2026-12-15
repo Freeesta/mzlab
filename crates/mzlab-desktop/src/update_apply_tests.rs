@@ -385,3 +385,73 @@ fn recover_keeps_old_when_restore_fails() {
     assert!(!data.join("web").is_dir());
     assert!(validate_web(&data.join("web.old")));
 }
+
+#[test]
+fn site_modules_are_not_downloaded_and_an_earlier_copy_is_dropped() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = tmp.path();
+    let wasm = "static/wasm/mzlab_wasm_bg.wasm";
+    let feat = "static/wasm-feat/hr/m_bg.wasm";
+    let lib = "static/wasm-lib/lib_bg.wasm";
+    // an app already updated by an older binary holds the modules on disk
+    let v1 = manifest(
+        "a",
+        "0.1.0",
+        &[
+            ("index.html", INDEX.as_bytes()),
+            (wasm, b"W1"),
+            (feat, b"F1"),
+            (lib, b"L1"),
+            ("static/a.js", b"a1"),
+        ],
+    );
+    let web = data.join("web");
+    for (rel, b) in [
+        ("index.html", INDEX.as_bytes()),
+        (wasm, b"W1"),
+        (feat, b"F1"),
+        (lib, b"L1"),
+        ("static/a.js", b"a1"),
+    ] {
+        write_file(&web, rel, b).unwrap();
+    }
+    write_file(&web, MANIFEST, &serde_json::to_vec(&v1).unwrap()).unwrap();
+    write_check(&web).unwrap();
+    let v2 = manifest(
+        "b",
+        "0.1.0",
+        &[
+            ("index.html", INDEX.as_bytes()),
+            (wasm, b"W2"),
+            (feat, b"F2"),
+            ("static/wasm-lettori/r.wasm", b"R"),
+            (lib, b"L2"),
+            ("static/a.js", b"a2"),
+        ],
+    );
+    assert_eq!(
+        diff(&v1, &v2),
+        vec!["static/a.js".to_string(), lib.to_string()],
+        "only what the app reads"
+    );
+    assert!(matches!(
+        check(&v1, &v2, "0.1.0"),
+        Check::Available { files: 2, .. }
+    ));
+    let src = mem(&[(lib, b"L2"), ("static/a.js", b"a2")]); // a request for a module would be a 404 and fail the update
+    assert_eq!(apply(data, &v1, &v2, "0.1.0", &src, |_| {}).unwrap(), 2);
+    assert!(validate_web(&web), "check.json lists what is there");
+    for gone in [wasm, feat, "static/wasm-lettori/r.wasm"] {
+        assert!(!web.join(gone).exists(), "{gone} is dropped");
+    }
+    assert_eq!(fs::read(web.join(lib)).unwrap(), b"L2");
+    assert!(
+        !web.join("static/wasm").exists() && !web.join("static/wasm-feat").exists(),
+        "no empty folders left"
+    );
+    // the folder of the previous version keeps working as it was
+    assert!(validate_web(&data.join("web.prev")) && data.join("web.prev").join(wasm).exists());
+    // the manifest of the folder is the remote one: the next check finds nothing
+    let now = local_manifest(data, b"").unwrap();
+    assert!(diff(&now, &v2).is_empty());
+}

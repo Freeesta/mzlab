@@ -75,6 +75,7 @@ function buildList(layout, options) {
   const count = add(footer, "span");
   count.setAttribute("role", "status");
   const reference = add(footer, "span");
+  reference.className = "sr-only";      // what 100 % means (whole spectrum or the visible range): for screen readers, not a line of the footer
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
@@ -158,7 +159,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
       const th = add(headers, "th");
       th.scope = "col";
       if (candidate && i === names.length-1) th.dataset.candidate = "";
-      if (i < 2) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));
+      if (i < 3) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));      // m/z, Intensity and Rel. (%) (the same order as Intensity, but people try it)
       else th.textContent = name;
       if (i < 2) return;
       th.hidden = hidden.has(i);
@@ -220,28 +221,70 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
     const tr = e.target.closest("tr");
     if (tr && !tr.contains(e.relatedTarget)) mark(tr);
   };
+  // A click also copies what it hit, as a click on a peak of the chart does: a number cell its value, the m/z cell the whole row (tab-separated, for Excel).
+  function copyHit(e, tr) {
+    const cell = e.target.closest("th,td");
+    if (!cell || !window.AREACOPY) return;
+    const wanted = Array.from(headers.cells).filter(h => !h.hidden);
+    const text = n => sheetCell(tr.cells[n].textContent, state.comma, headers.cells[n].hasAttribute("data-candidate"));
+    const r = cell.getBoundingClientRect();
+    AREACOPY.put(cell.tagName === "TH" ? wanted.map(h => text(h.cellIndex)).join("\t") : text(cell.cellIndex), r.left + r.width / 2, r.bottom);
+  }
   body.onclick = e => {
     const tr = e.target.closest("tr");
-    if (tr) mark(tr);
+    if (!tr) return;
+    mark(tr);
+    copyHit(e, tr);
   };
   body.addEventListener("focusin", e => {
+    const row = e.target.closest("tr");
+    if (e.target.tagName !== "BUTTON") {      // a value cell: the row stays the one that is marked, the tab stop stays on its button
+      const own = row.querySelector("th button");      // a zoom redraw rebuilds the rows and refocuses the anchor: it follows the row
+      if (own && own !== state.anchor) { if (state.anchor) state.anchor.tabIndex = -1; state.anchor = own; own.tabIndex = 0; }
+      scroll.style.scrollPaddingLeft = row.cells[0].offsetWidth + "px";      // the sticky first column must not cover the cell
+      e.target.scrollIntoView({block:"nearest",inline:"nearest"});
+      mark(row);
+      return;
+    }
     if (state.anchor) state.anchor.tabIndex = -1;
     state.anchor = e.target;
     state.anchor.tabIndex = 0;
-    const row = state.anchor.closest("tr");
     // In a stacked view the available space can be just one row below the sticky header.
     scroll.style.scrollPaddingTop = headers.offsetHeight + "px";
     row.scrollIntoView({block:"nearest",inline:"nearest"});
     mark(row);
   });
+  bindKeys(body, copyHit);
+  return select;
+}
+
+// Keyboard in the rows: the arrows move between the visible cells and rows, Enter or Space on a value copies it.
+function bindKeys(body, copyHit) {
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tr = e.target.closest("tr");
+    if (!tr) return;
+    if (/^(Arrow|Home$|End$)/.test(e.key)) e.stopPropagation();      // the panel walks the scans with the arrows: in the list they move the focus
+    const shown = row => Array.from(row.cells).filter(c => !c.hidden);
+    const cells = shown(tr), at = cells.indexOf(e.target.closest("th,td"));
+    const focusAt = (row, i) => {
+      const cs = shown(row), c = cs[Math.min(i, cs.length - 1)];
+      (c.querySelector("button") || c).focus({preventScroll:true});
+    };
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const to = at + (e.key === "ArrowRight" ? 1 : -1);
+      if (cells[to]) { e.preventDefault(); focusAt(tr, to); }
+      return;
+    }
+    if ((e.key === "Enter" || e.key === " ") && e.target.tagName === "TD") {      // Enter on a value copies it, as a click does
+      e.preventDefault();
+      copyHit(e, tr);
+      return;
+    }
     const next = {ArrowDown:tr.nextElementSibling,ArrowUp:tr.previousElementSibling,
       Home:body.firstElementChild,End:body.lastElementChild}[e.key];
-    if (next) { e.preventDefault(); next.querySelector("button").focus({preventScroll:true}); }
+    if (next) { e.preventDefault(); focusAt(next, Math.max(at, 0)); }
   };
-  return select;
 }
 
 function renderRows({rows, hidden, candidate}, body, result, x) {
@@ -257,10 +300,12 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
     const b = button(th,line[0],null);
     b.tabIndex = -1;
     b.setAttribute("aria-pressed","false");
+    b.title = t("rowTip");
     if (candidate) line.push(candidate(x,j) ?? "");
     for (let c=1; c<line.length; c++) {
       const td = add(tr,"td",line[c]);
       td.hidden = hidden.has(c);
+      td.tabIndex = -1;      // reached with the arrow keys; Enter copies the value
       if (c === 2) td.style.setProperty("--relative", line[c]+"%");
     }
   });
@@ -358,6 +403,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     state.mode = next;
     layout.dataset.spectrum = state.mode;
     plot.inert = state.mode === "list";
+    p.el?.classList.toggle("sl-only", state.mode === "list");      // a class, not :has(): a write in the panel restyled 26 elements
     cols.hidden = list.hidden = state.mode === "plot";
     for (const [name, b] of Object.entries(toggles)) {
       const on = next === "both" || next === name;

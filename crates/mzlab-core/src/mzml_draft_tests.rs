@@ -107,3 +107,44 @@ fn draft_declared_length_over_budget_is_refused() {
         crate::mzmlarray::big_to_little(crate::numarray::Num::F64, true, &z, 1 << 40).unwrap_err();
     assert_eq!(e.key, crate::error::Error::memory_budget().key);
 }
+
+/// A chromatogram read by chunk (`Mzml::chromatogram`) sees the draft version through the header, as the full parse does.
+#[test]
+fn draft_chromatogram_chunk_reads_big_endian() {
+    let (t, y) = ([1.5f64, 2.5, 3.5], [10.0f64, 20.0, 30.0]);
+    let arr = |acc: &str, v: &[f64]| {
+        format!(
+            r#"<binaryDataArray arrayLength="3"><cvParam accession="MS:1000523"/><cvParam accession="{acc}"/><binary>{}</binary></binaryDataArray>"#,
+            b64(&bytes(v, true))
+        )
+    };
+    let xml = format!(
+        r#"<mzML version="0.99.1"><run><spectrumList count="0"></spectrumList><chromatogramList count="1"><chromatogram index="0" id="TIC" defaultArrayLength="3"><cvParam accession="MS:1000235"/><binaryDataArrayList>{}{}</binaryDataArrayList></chromatogram></chromatogramList></run></mzML>"#,
+        arr("MS:1000595", &t),
+        arr("MS:1000515", &y)
+    );
+    let size = xml.len() as u64;
+    let mut m = crate::mzmlhead::Mzml::new(xml.into_bytes(), size);
+    let cs = m.chromatograms(0).unwrap();
+    assert_eq!(m.chromatogram(&cs[0]).unwrap(), (t.to_vec(), y.to_vec()));
+}
+
+/// A draft array with no `arrayLength` of its own reads under the spectrum's `defaultArrayLength`.
+#[test]
+fn draft_zlib_array_uses_the_default_length() {
+    let n = 300_000usize;
+    let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    e.write_all(&bytes(&vec![0.0f64; n], true)).unwrap();
+    let z = b64(&e.finish().unwrap());
+    let arr = |acc: &str| {
+        format!(
+            r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000574"/><cvParam accession="{acc}"/><binary>{z}</binary></binaryDataArray>"#
+        )
+    };
+    let xml = format!(
+        r#"<mzML version="0.99.1"><run><spectrumList count="1"><spectrum index="0" id="scan=1" defaultArrayLength="{n}"><binaryDataArrayList>{}{}</binaryDataArrayList></spectrum></spectrumList></run></mzML>"#,
+        arr("MS:1000514"),
+        arr("MS:1000515")
+    );
+    assert_eq!(read(xml.as_bytes()).unwrap().spectra[0].mz.len(), n);
+}
