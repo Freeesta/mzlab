@@ -72,11 +72,13 @@ pub struct LibInfo {
     pub version: String,
     /// SHA-256 (hex) of the source file the library was built from, as the caller states it.
     pub sha256: String,
+    /// The chromatography the retention times of the library were measured with, as its author names it (column, mobile phase, gradient); empty when unstated.
+    pub chrom: String,
 }
 
 impl LibInfo {
     pub fn to_json(&self) -> Vec<u8> {
-        let v = json!({
+        let mut v = json!({
             "kind": self.kind.map(Kind::as_str),
             "tech": self.tech.map(Tech::as_str),
             "pol": { "pos": self.pos, "neg": self.neg, "unknown": self.unknown_pol },
@@ -85,6 +87,10 @@ impl LibInfo {
             "version": self.version,
             "sha256": self.sha256,
         });
+        // Written only when stated, so a library without it keeps the bytes it always had.
+        if !self.chrom.is_empty() {
+            v["chrom"] = json!(self.chrom);
+        }
         v.to_string().into_bytes()
     }
 
@@ -111,6 +117,7 @@ impl LibInfo {
             source: text("source"),
             version: text("version"),
             sha256: text("sha256"),
+            chrom: text("chrom"),
         })
     }
 }

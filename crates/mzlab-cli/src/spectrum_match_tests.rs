@@ -154,3 +154,70 @@ fn usage_errors_are_refused() {
         .stdout
         .starts_with(b"mzlab-cli spectrum match"));
 }
+
+#[test]
+fn a_library_with_the_same_chromatography_gives_the_retention_difference() {
+    let d = std::env::temp_dir().join(format!("mzlab-match-rt-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let mut b = mzlab_lib::build::Builder::new(Vec::<u8>::new(), BuildOpts::default());
+    b.set_chrom("C18 water-MeOH 18 min");
+    b.add(&Spectrum {
+        prec: 200.0,
+        pol: 1,
+        mz: MZ.to_vec(),
+        it: IT.to_vec(),
+        meta: Meta {
+            name: "Alpha".into(),
+            ..Meta::default()
+        },
+        rt: Some(5.0),
+        ri: None,
+        ei: false,
+    })
+    .unwrap();
+    let mut bytes = Vec::new();
+    b.finish(&mut bytes).unwrap();
+    let lib = d.join("alpha.mzlib");
+    std::fs::write(&lib, bytes).unwrap();
+    let doc = d.join("spec.json");
+    std::fs::write(
+        &doc,
+        format!("{{\"mz\":{MZ:?},\"it\":{IT:?},\"prec\":200,\"polarity\":1,\"rt\":5.5}}"),
+    )
+    .unwrap();
+    let go = |set: &str| {
+        let o = run(&[
+            "spectrum",
+            "match",
+            "--spectrum",
+            &doc.to_string_lossy(),
+            "--lib",
+            &lib.to_string_lossy(),
+            "--set",
+            set,
+        ]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let v = parse(&o.stdout).unwrap();
+        let hint = v.get("libraries").unwrap().arr()[0]
+            .get("rt_hint")
+            .and_then(Value::str)
+            .unwrap()
+            .to_string();
+        let drt = v.get("compounds").unwrap().arr()[0]
+            .get("spectra")
+            .unwrap()
+            .arr()[0]
+            .get("drt")
+            .and_then(Value::f64);
+        (hint, drt)
+    };
+    let (hint, drt) = go(&format!("{SET},chrom=c18 water-meoh 18 min"));
+    assert_eq!(hint, "comparable");
+    assert!((drt.unwrap() - 0.5).abs() < 1e-6, "{drt:?}");
+    assert_eq!(
+        go(&format!("{SET},chrom=HILIC")),
+        ("different".into(), None)
+    );
+    assert_eq!(go(SET), ("query_unstated".into(), None));
+    std::fs::remove_dir_all(&d).ok();
+}
