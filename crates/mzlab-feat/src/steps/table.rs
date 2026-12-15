@@ -485,3 +485,34 @@ pub(super) fn export_mztab() -> Step {
         )
     }
 }
+
+/// `export.fbmn_bundle`: the three files GNPS feature-based molecular networking takes (`flow_fbmn`), exported with the steps of `mzlab-cli` like `export.annotations`.
+pub(super) fn export_fbmn_bundle() -> Step {
+    let optional = |p: Port| Port {
+        optional: true,
+        ..p
+    };
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Aligned feature table (.mzfeat)"),
+            Port::new("spectra", DataType::Spectra, "MS2 spectra of the features (MGF of spectra.ms2 made with the table)"),
+            optional(Port::new("groups", DataType::Report, "Ion identity edges (ionnet/1 of features.group)")),
+        ],
+        outs: vec![
+            Port::new("quant", DataType::Report, "Quantification table for GNPS (CSV)").format("csv:fbmn_quant"),
+            Port::new("mgf", DataType::Spectra, "One MS2 spectrum per feature, SCANS = row ID (MGF)"),
+            Port::new("pairs", DataType::Report, "Supplementary pairs of ion identity networking (CSV)").format("csv:fbmn_pairs"),
+        ],
+        runs_in: RunsIn {
+            wasm: Some("flowtab"),
+            wasm_ceiling_bytes: Some(FEAT_CEILING),
+            native: true,
+        },
+        errors: vec!["err.flow.fbmn.groups"],
+        ..Step::core(
+            "export.fbmn_bundle",
+            "Export for GNPS (FBMN)",
+            "Writes the files GNPS feature-based molecular networking takes: the quantification table (row ID, m/z, retention time, one peak area column per file, 0 where a file has no peak), the MS2 spectra as one MGF record per feature (the most intense scan; SCANS and FEATURE_ID are the row ID) and, when features.group ran, the supplementary pairs of ion identity networking. It adds no identity and removes no row.",
+        )
+    }
+}
