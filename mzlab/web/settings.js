@@ -11,6 +11,13 @@ const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { retur
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
 loadScript("pbar.js");   // the shared panel bar: always on
 function a11yRead() { return lsObj(NOMI.KEY("a11y")); }
+/** @param {any} o the saved a11y choices @returns {boolean} high contrast: the app's own switch when it was touched, else the system's «more contrast» / forced colours */
+function a11yHighContrast(o) {
+  if (o.bg === "hc") return true;
+  if (o.bg !== undefined) return false;                 // switched off on purpose: the override wins
+  const m = /** @type {any} */ (window).matchMedia;
+  return !!m && (matchMedia("(prefers-contrast: more)").matches || matchMedia("(forced-colors: active)").matches);
+}
 function a11yApply(o) {
   const r = document.documentElement;
   if (o.font) r.setAttribute("data-a11y-font", o.font); else r.removeAttribute("data-a11y-font");
@@ -18,7 +25,7 @@ function a11yApply(o) {
   if (sz) r.setAttribute("data-a11y-size", sz); else r.removeAttribute("data-a11y-size");
   const z = ({ sm: 0.9, lg: 1.15, xl: 1.3 }[sz] || 1) * (window.MZLAB_DESKTOP ? 1.15 : 1.12);      // «Normal» is two notches larger than 13 px (owner, Dec 2026: 1.08 still read small) (screens that are not very sharp); the desktop app starts a little larger still
   window.QTZ = z; r.style.setProperty("--tz", String(z));
-  if (o.bg === "hc") r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
+  if (a11yHighContrast(o)) r.setAttribute("data-a11y-bg", "hc"); else r.removeAttribute("data-a11y-bg");
   const rm = /** @type {any} */ (window).matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
 }
@@ -26,6 +33,7 @@ function a11yWrite(o) {
   try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { /* storage blocked: the setting applies now and is not remembered */ }
   a11yApply(o);
 }
+if (window.matchMedia) for (const q of ["(prefers-contrast: more)", "(forced-colors: active)", "(prefers-reduced-motion: reduce)"]) matchMedia(q).addEventListener("change", () => a11yApply(a11yRead()));      // the system setting changes while the page is open
 window.QA11Y = window.QA11Y || { read: a11yRead, apply: a11yApply, write: a11yWrite };
 // calibration standards (MRM): one orange hue by concentration (used by paintFiles in explore.js)
 const STD_SEQ_LIGHT = ["#fdae6b", "#e6550d", "#a63603", "#5a1d02"];     // one orange hue, light (low concentration) to dark (high) on white
@@ -161,7 +169,7 @@ function uipOpen(btn) {
   const font = C.section(T("settings.font.label"), C.opts("f3", C.radios("uip-font", [["", T("settings.font.default"), T("settings.font.default.tip")], ["atkinson", T("settings.font.atkinson"), T("settings.font.atkinson.tip")], ["dyslexic", T("settings.font.dyslexic"), T("settings.font.dyslexic.tip")]], a11y.font || "", "font"), "", "uip-font-l"), "uip-font-l");
   const size = C.section(T("settings.size.label"), C.opts("f4", C.radios("uip-size", [["sm", T("settings.size.sm")], ["", T("settings.size.default")], ["lg", T("settings.size.lg")], ["xl", T("settings.size.xl")]], a11y.size || "", "font"), T("settings.size.tip"), "uip-size-l"), "uip-size-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`
-    + C.sw(T("settings.hc.label"), T("settings.hc.tip"), 'id="uip-hc"', a11y.bg === "hc", "hc")
+    + C.sw(T("settings.hc.label"), T("settings.hc.tip") + (a11y.bg === undefined ? " " + T("settings.hc.system") : ""), 'id="uip-hc"', document.documentElement.hasAttribute("data-a11y-bg"), "hc")
     + C.sw(T("settings.opening.label"), T("settings.opening.tip"), 'id="uip-opening-animation"', uipOpeningAnimation, "play");
   const list = `<div class="imp-list" id="uip-list">${theme}${tone}${font}${size}<div class="imp-rows">${rows}</div></div>`;
   const cen = window.MZLAB_BROWSER && typeof centroidTargets === "function" && centroidTargets().length
