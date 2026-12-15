@@ -353,6 +353,7 @@
   },
   "SITE-CANCEL-REST": {
     "branch": "claude/site-cancel-rest",
+    "checkout": "fe4f322ead434b789579ab88e87c6309",
     "created": 1797373944,
     "expires": 1797388344,
     "lease": 14400,
