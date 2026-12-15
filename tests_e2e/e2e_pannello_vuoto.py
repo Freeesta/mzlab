@@ -26,10 +26,13 @@ def stable(pg, act, visible, ms=500):
     rest = smp[lead:]
     assert rest and all(v == visible for v in rest), (visible, smp)      # then it never changes again: hide-then-show (a flicker) fails here
 def click(pg, cmd, visible):
-    stable(pg, lambda: pg.click(f'#stbar [data-cmd="{cmd}"]'), visible)
+    if cmd == "lists":      # Lists has no button: it is a row of the Libraries menu; the sampler starts on the row click
+        pg.click("#stbar [data-cmd=libraries]"); pg.wait_for_selector("#stmenu [data-cmd=lists]")
+        stable(pg, lambda: pg.click("#stmenu [data-cmd=lists]"), visible)
+    else: stable(pg, lambda: pg.click(f'#stbar [data-cmd="{cmd}"]'), visible)
 def consistent(pg, s, tab=None):
     """The pressed buttons say what is on screen: the open panel's button, or none when it is hidden."""
-    assert s["pressed"] == ([tab] if s["open"] else []) and s["tg"] == ("true" if s["open"] else "false"), s
+    assert s["pressed"] == ([tab] if s["open"] and tab != "lists" else []) and s["tg"] == ("true" if s["open"] else "false"), s      # Lists has no toolbar button to press
 def cold(p, with_file, vw=1440):
     port = free_port(); r = Run(port=port, wd=f"/tmp/wd_pannello_vuoto_{port}"); r.b = p.chromium.launch()
     ctx = r.b.new_context(viewport={"width": vw, "height": 900}, locale="it-IT", reduced_motion="reduce")

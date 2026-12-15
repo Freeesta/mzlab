@@ -39,7 +39,7 @@ try:
             pg.evaluate("document.querySelector('#bigdlg').close()")
         step("lab contaminants: the m/z of a row refuses garbage; «150,25» is taken", lab)
         def lists():
-            pg.evaluate("BARRA.close(false)"); pg.click("#np-liste"); pg.wait_for_selector("#sb-panel-lists #lst-tol", timeout=5000)
+            pg.evaluate("BARRA.close(false)"); click_lists(pg); pg.wait_for_selector("#sb-panel-lists #lst-tol", timeout=5000)
             sweep(pg, "#sb-panel-lists .liste-bar")
             typed(pg, "#lst-tol", "2,5"); assert pg.get_attribute("#lst-tol", "aria-invalid") is None and pg.input_value("#lst-tol") == "2,5"
         step("reference lists: the ± tolerance refuses garbage; «2,5» is taken", lists)
