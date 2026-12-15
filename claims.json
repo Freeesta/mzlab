@@ -94,18 +94,5 @@
       "tests_e2e/e2e_tour_scelta.py"
     ],
     "seen": 1797367151
-  },
-  "XIC-LENS-QUIET": {
-    "branch": "claude/project-thread-wjr1sy",
-    "checkout": "43e46518a8794eb5b2b90cca3380d230",
-    "created": 1797367821,
-    "expires": 1797378621,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/mappa.js",
-      "mzlab/web/xic-lente-disegno.js"
-    ],
-    "seen": 1797367821
   }
 }
