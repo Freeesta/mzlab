@@ -130,10 +130,18 @@ const KEY = ["apex_rt_min", "area"];
 /** The colour of a sample as the Files list and the chart draw it (`f.color`), by the sample name the engine writes; "" when no file has that name. @param {string} name */
 const colorOfSample = name => { const f = (typeof E !== "undefined" ? E.files : []).find((/** @type {any} */ x) => x && !x.gone && sampleOf(x.file || "") === name); return f && f.color ? String(f.color) : ""; };
 /** A noise zone is set but the engine gives no S/N (fewer than 5 scans, constant, non-finite): «n/a», never 0 or infinity. @param {number} i */
-const hasZone = i => { const rec = recOf(rowsOf()[i], rows(st.csv)[0] || []); return !!rec && !!noiseOf(rec.p, rec.it).noise; };
+const zoneMemo = { key: /** @type {string | null} */ (null), flags: /** @type {boolean[]} */ ([]) };
+const hasZone = (/** @type {number} */ i) => {
+  if (zoneMemo.key !== st.sig + st.csv) {      // once per table, not once per cell
+    const head = rows(st.csv)[0] || [];
+    zoneMemo.flags = rowsOf().map(r => { const rec = recOf(r, head); return !!rec && !!noiseOf(rec.p, rec.it).noise; });
+    zoneMemo.key = st.sig + st.csv;
+  }
+  return !!zoneMemo.flags[i];
+};
 /** A cell: its value as shown; apex, area and height are buttons that copy the CSV value (full precision); the name is an input. @param {string} v @param {string} col @param {number} i */
 const cell = (v, col, i) => col === "sn_zone" && v === "" && hasZone(i)
-  ? h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span>`
+  ? h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
   : col === "sn_zone" && v === ""
   ? h`<button type="button" class="manint-nz" data-nz="${i}" title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`
   : col === "sample" && colorOfSample(v)
