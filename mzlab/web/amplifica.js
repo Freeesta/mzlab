@@ -24,15 +24,15 @@ const AMPLI = (() => {
     if (d.pmz && d.py) d.py = scaled(p, d.pmz, d.py);
     return { ...x, d };
   };
-  /** @type {WeakMap<object, { key: string, x: ArrayLike<number>, x0: number, x1: number, y: ArrayLike<number> }>} */ const DRAWN = new WeakMap();
+  /** @type {WeakMap<object, { key: string, n: number, x0: number, xm: number, x1: number, y: ArrayLike<number> }>} */ const DRAWN = new WeakMap();
   /** the heights of one trace as drawn: a copy of its measured array (kept for the block cache of decima.js while the stretches stay the same) @param {any} p @param {any} s @param {ArrayLike<number>} y */
   const trace = (p, s, y) => {
     if (!list(p).length || !y || !s.x) return y;
-    // the same heights drawn against other times (DAD and mass aligned differently) must not reuse the copy: the time array and its ends are part of the key
-    const key = JSON.stringify(p.amp) + "|" + s.x.length, x0 = s.x[0], x1 = s.x[s.x.length - 1], c = DRAWN.get(y);
-    if (c && c.key === key && c.x === s.x && c.x0 === x0 && c.x1 === x1) return c.y;
+    // the same heights drawn against other times (DAD and mass aligned differently) must not reuse the copy: the first, middle and last time are part of the key (an aligned trace gets a new array at every redraw, so identity would never match)
+    const n = s.x.length, key = JSON.stringify(p.amp) + "|" + n, x0 = s.x[0], xm = s.x[n >> 1], x1 = s.x[n - 1], c = DRAWN.get(y);
+    if (c && c.key === key && c.x0 === x0 && c.xm === xm && c.x1 === x1) return c.y;
     const out = new Float64Array(y.length); for (let i = 0; i < out.length; i++) out[i] = y[i] * k(p, s.x[i]);
-    DRAWN.set(y, { key, x: s.x, x0, x1, y: out }); return out;
+    DRAWN.set(y, { key, n, x0, xm, x1, y: out }); return out;
   };
   /** the text of the stretches, for the image description and the read-out @param {any} p */
   const text = p => list(p).map(s => T(tk(p, "amp.desc", "amp.desc.rt"), { a: +s.a.toFixed(2), b: +s.b.toFixed(2), k: s.k })).join("; ");
@@ -62,7 +62,7 @@ const AMPLI = (() => {
     add(p, Math.min(+m[1], +m[2]), Math.max(+m[1], +m[2]), f);
   };
   /** after the factor: a drag on the spectrum chooses the stretch (the keyboard types it) @param {any} c @param {number} f */
-  const arm = (c, f) => { c.p._pickNoise = null; c.p._pickIbk = false; if (c.e && c.e.kbd) { typed(c.p, f); return; } c.p._ampPick = f; draw(c.p); };
+  const arm = (c, f) => { const pend = !!c.p._pickNoise || !!c.p._pickIbk; c.p._pickNoise = null; c.p._pickIbk = false; if (pend) ctl(c.p); if (c.e && c.e.kbd) { typed(c.p, f); return; } c.p._ampPick = f; draw(c.p); };
   /** @param {any} c */
   const custom = async c => { const v = await ask(T("amp.custom.ask"), "50"); const f = v ? +v.replace(",", ".") : NaN; if (f > 0 && f <= 1e6) arm(c, f); else if (v) info(T("amp.custom.bad", { v: v.slice(0, 20) })); };
   /** @param {any} c */

@@ -1,36 +1,53 @@
-File di esempio di mzLab (già QqQ lab)
-==========================
-Tre gruppi di file (ESI positivo, risoluzione unitaria, SCIEX 3200 QTRAP) di una soluzione degradata per fotocatalisi con TiO2,
-più un file ad alta risoluzione.
+mzLab example files
+===================
 
-FULL SCAN: cinque file, campionati a 0, 5, 10, 15 e 30 minuti di trattamento.
+Three low-resolution groups and one high-resolution group come from LC-MS runs (ESI positive); one group is GC-MS (electron ionization).
+Each group is offered under "Try example files" on the start page, sorted by technique and resolution: LC (low resolution, high
+resolution) and GC. Only the group you pick is downloaded.
 
-  FullScan-0min.mzML    tempo 0 min  (prima dell'irraggiamento)
-  FullScan-5min.mzML    tempo 5 min
-  FullScan-10min.mzML   tempo 10 min
-  FullScan-15min.mzML   tempo 15 min
-  FullScan-30min.mzML   tempo 30 min
+LC, LOW RESOLUTION (SCIEX 3200 QTRAP, unit resolution): one solution degraded by photocatalysis with TiO2. The three groups tell one story.
 
-MS2 (ioni prodotto): due file, a 15 e 60 minuti di trattamento.
+FULL SCAN: five files, sampled at 0, 5, 10, 15 and 30 minutes of treatment.
 
-  MS2-15min.mzML        tempo 15 min
-  MS2-60min.mzML        tempo 60 min
+  FullScan-0min.mzML    time 0 min  (before irradiation)
+  FullScan-5min.mzML    time 5 min
+  FullScan-10min.mzML   time 10 min
+  FullScan-15min.mzML   time 15 min
+  FullScan-30min.mzML   time 30 min
 
-MRM: quattro standard a concentrazione crescente (curva di taratura).
+MS2 (product ions): two files, at 15 and 60 minutes of treatment.
 
-  MRM-Std-0.6ppm.mzML   0,6 ppm
-  MRM-Std-2.4ppm.mzML   2,4 ppm
-  MRM-Std-7.2ppm.mzML   7,2 ppm
+  MS2-15min.mzML        time 15 min
+  MS2-60min.mzML        time 60 min
+
+MRM: four standards of rising concentration (calibration curve) and five samples taken during the treatment.
+
+  MRM-Std-0.6ppm.mzML   0.6 ppm
+  MRM-Std-2.4ppm.mzML   2.4 ppm
+  MRM-Std-7.2ppm.mzML   7.2 ppm
   MRM-Std-18ppm.mzML    18 ppm
+  MRM-Sample-0min.mzML ... MRM-Sample-30min.mzML   samples at 0, 5, 10, 15 and 30 min
 
-HRMS (alta risoluzione): due file Orbitrap (ESI positivo, DDA) di timololo degradato su TiO2, a 0 e 10 minuti di trattamento.
-Full Scan (solo la zona m/z del composto, dei suoi isotopi e dei prodotti) + MS2 dei soli precursori del composto e dei suoi prodotti (centroidi), ritagliati sulla finestra di RT 4,9-6,1 min
-(tools/crop_mzml.py). Dati di ricerca, pubblicati come esempio con il permesso dell'autore. Si aprono nella modalità ad alta risoluzione.
+LC, HIGH RESOLUTION: two Orbitrap files (ESI positive, DDA) of one compound degraded on TiO2, at 0 and 10 minutes of treatment.
+Full Scan (only the m/z zone of the compound, its isotopes and its products) plus the MS2 of the precursors of the compound and its
+products (centroids), cut to the RT window 4.9-6.1 min (tools/crop_mzml.py). Research data, published as an example with the
+author's permission. They open in the high-resolution mode.
 
-  HRMS-0min.mzML        tempo 0 min   (prima dell'irraggiamento)
-  HRMS-10min.mzML       tempo 10 min
+  HRMS-0min.mzML        time 0 min   (before irradiation)
+  HRMS-10min.mzML       time 10 min
 
-Il numero prima di «min» nel nome è il tempo di trattamento in minuti, il numero prima di «ppm» la concentrazione: mzLab li legge da soli.
-Si aprono con il pulsante «Prova con i file di esempio» della pagina iniziale (si sceglie fra Full Scan, MS2, MRM e HRMS e si scarica solo il gruppo scelto), oppure scaricandoli e
-trascinandoli nella pagina (https://mzcommons.github.io/mzlab/). I primi tre gruppi sono dati reali del laboratorio, pubblicati
-come esempio didattico (formato mzML convertito con ProteoWizard MSConvert).
+GC: one GC-MS run, electron ionization (EI), full scan, unit resolution (Shimadzu GCMS-QP2010): a mixture of linear hydrocarbons. The
+peaks are a homologous series, one every CH2 group, so the retention time grows evenly and each EI spectrum shows the usual alkane
+fragments (m/z 43, 57, 71, 85 ...) and a weak molecular ion. Good for the retention-index idea and for reading EI spectra.
+
+  GC-EI.mzML            RT window 14-28 min of the run, "EI scan" spectra only (the SIM spectra of the original run are left out)
+
+  Source: Zenodo record 10.5281/zenodo.8312045 (file Hydrocarbons.qgd), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Changes: converted to mzML with mzLab, cut to the window above, sample name and method names removed (tools/crop_mzml.py, --filter-string "EI scan").
+  Credit the authors of the Zenodo record when you reuse this file.
+
+The number before "min" in a file name is the treatment time in minutes and the number before "ppm" is the concentration: mzLab reads
+them by itself.
+The groups open with the "Try example files" button of the start page, or you can download the files and drag them into the page
+(https://mzcommons.github.io/mzlab/). The LC low-resolution groups are real laboratory data, published as a teaching example
+(mzML converted with ProteoWizard MSConvert).

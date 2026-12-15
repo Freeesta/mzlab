@@ -45,7 +45,7 @@ BARRA.setGrouping(collapse);
 function installAddStrip() {
   const group = document.getElementById("g-add");
   if (!group || !window.BARRA) return;
-  const buttons = Array.from(group.querySelectorAll("button"));
+  const buttons = Array.from(group.querySelectorAll("button")).filter(b => b.id !== "np-add-panel");
   // Text only: the label says it all. The name for the menu and the tooltip comes from the text.
   // SIM and MRM share one command: SIMUI changes its text when files change.
   function decorate(/** @type {HTMLElement} */ button) {
@@ -68,7 +68,8 @@ function installAddStrip() {
     // The language and the SIM/MRM wording rewrite the text: wrap the «+» again.
     new MutationObserver(() => decorate(button)).observe(button, { childList: true });
   }
-  const add = document.createElement("button");
+  // A restored session already drew the + button in the first paint: keep that node
+  const add = /** @type {HTMLButtonElement} */ (document.getElementById("np-add-panel") || document.createElement("button"));
   add.id = "np-add-panel";
   add.type = "button";
   add.textContent = "+";
@@ -76,8 +77,8 @@ function installAddStrip() {
   add.setAttribute("aria-label", I18N.t("cmd.add.lab"));
   add.setAttribute("aria-haspopup", "menu");
   add.setAttribute("aria-expanded", "false");
-  add.hidden = true;
-  group.prepend(add);
+  add.hidden = true;   // the first fitAdd shows it when the buttons fold
+  if (!add.parentNode) group.prepend(add);
   group.classList.add("adaptive");
   add.onclick = () => {
     if (add.getAttribute("aria-expanded") === "true") return BARRA.closeMenu(true);
@@ -97,7 +98,11 @@ function installAddStrip() {
     const room = group.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     // Folded buttons are display:none and cannot be measured: keep the last width seen while they were shown.
     const folded = group.classList.contains("deck");
-    if (!folded) full = buttons.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + gap * (buttons.length - 1);
+    if (!folded || !full) {
+      if (folded) group.classList.remove("deck");   // restored folded: show the labels for a moment to measure them
+      full = buttons.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + gap * (buttons.length - 1);
+      if (folded) group.classList.add("deck");
+    }
     const deck = folded ? full + 40 > room : full > room;   // 40 px of spare room before it unfolds, so it does not flicker
     const focus = document.activeElement;
     if (add.hidden === deck) {
@@ -109,6 +114,7 @@ function installAddStrip() {
       if (!deck && (focus === add || restore)) buttons.find(b => !b.disabled)?.focus();
     }
   }
+  group.classList.add("set");   // from here the script decides the fold (it must measure the labels, which the CSS fold hides): until then the container query in app.css does
   FRAME.ro(group, fitAdd);
   for (const button of buttons) FRAME.ro(button, fitAdd);
   fitAdd();

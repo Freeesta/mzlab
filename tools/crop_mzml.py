@@ -6,7 +6,7 @@ the chromatograms and the index, and removes sample names, paths, checksums and
 spectrum titles. Usage:
     python3 tools/crop_mzml.py IN.mzML OUT.mzML --rt0 5.0 --rt1 6.4 [--id HRMS-0min]
 Optional, to show one compound and not the background: `--mz0/--mz1` keep only that m/z range in the MS1 spectra (arrays, counts, TIC, base peak
-and limits are rewritten) and `--precursors M1,M2,.. [--prec-tol 0.02]` keep only the MS2 scans whose precursor is one of those m/z.
+and limits are rewritten) and `--precursors M1,M2,.. [--prec-tol 0.02]` keep only the MS2 scans whose precursor is one of those m/z; `--filter-string "EI scan"` keeps only the scans with that filter string (a GC-MS run that mixes scan and SIM).
 """
 import argparse
 import base64
@@ -30,8 +30,9 @@ def scan_rt_min(sp):
     return v / 60 if m.group(2) == "second" else v
 
 ARRAY = re.compile(r'<binaryDataArray encodedLength="\d+">(.*?)</binaryDataArray>', re.S)
-MSLEVEL = re.compile(r'name="ms level" value="(\d)"')
-SELECTED = re.compile(r'name="selected ion m/z" value="([-\d.eE+]+)"')
+MSLEVEL = re.compile(r'<cvParam\b(?=[^>]*\bname="ms level")[^>]*\bvalue="(\d)"')
+FILTER = re.compile(r'<cvParam\b(?=[^>]*\bname="filter string")[^>]*\bvalue="([^"]*)"')
+SELECTED = re.compile(r'<cvParam\b(?=[^>]*\bname="selected ion m/z")[^>]*\bvalue="([-\d.eE+]+)"')
 
 
 def _decode(block):
@@ -94,7 +95,15 @@ def wanted_ms2(sp, precursors, tol):
     return bool(m) and any(abs(float(m.group(1)) - p) <= tol for p in precursors)
 
 
-def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.02):
+def wanted_filter(sp, filter_string):
+    """True when no filter string is asked or the scan's `filter string` is exactly it (GC-MS files mix «EI scan» and «EI SIM» scans)."""
+    if not filter_string:
+        return True
+    m = FILTER.search(sp)
+    return bool(m) and m.group(1) == filter_string
+
+
+def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.02, filter_string=None):
     spectra = [m.group(0) for m in SPECTRUM.finditer(text)]
     if not spectra:
         raise ValueError("no spectra found")
@@ -104,13 +113,16 @@ def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.
     head = re.sub(r'(<mzML\b[^>]*?) id="[^"]*"', rf'\1 id="{run_id}"', head, count=1)
     head = re.sub(r'(<run\b[^>]*?) id="[^"]*"', rf'\1 id="{run_id}"', head, count=1)
     head = re.sub(r' startTimeStamp="[^"]*"| defaultSourceFileRef="[^"]*"', "", head)
+    # the sample name and mzLab's own provenance records carry file names, hashes and method names: out
+    head = re.sub(r'(<sample\b[^>]*?) name="[^"]*"', rf'\1 name="{run_id}"', head)
+    head = re.sub(r'[ \t]*<userParam\b(?:"[^"]*"|[^>"])*?\bname="mzLab (?:method|conversion)/1"(?:"[^"]*"|[^>"])*/>\s*\n?', "", head)
     tail_attr = re.search(r'<spectrumList count="\d+"([^>]*)>', text).group(1)
 
     keep = []
     ids = {}
     for sp in spectra:
         rt = scan_rt_min(sp)
-        if rt is not None and rt0 <= rt <= rt1 and wanted_ms2(sp, precursors, prec_tol):
+        if rt is not None and rt0 <= rt <= rt1 and wanted_ms2(sp, precursors, prec_tol) and wanted_filter(sp, filter_string):
             keep.append(sp)
             ids[NATIVE.search(sp).group(1)] = True
     # an MS2 inside the window keeps its (possibly earlier) MS1 parent
@@ -118,7 +130,7 @@ def crop(text, rt0, rt1, run_id="run", mz_range=None, precursors=(), prec_tol=0.
     out, seen = [], set()
     for sp in keep:
         p = PARENT.search(sp)
-        if p and p.group(1) in by_id and p.group(1) not in seen and p.group(1) not in ids:
+        if p and p.group(1) in by_id and p.group(1) not in seen and p.group(1) not in ids and wanted_filter(by_id[p.group(1)], filter_string):
             out.append(by_id[p.group(1)])
             seen.add(p.group(1))
         sid = NATIVE.search(sp).group(1)
@@ -152,6 +164,7 @@ def main(argv=None):
     ap.add_argument("--mz1", type=float, default=None, help="highest m/z kept in the MS1 spectra")
     ap.add_argument("--precursors", default="", help="comma list of m/z: keep only the MS2 scans of these precursors")
     ap.add_argument("--prec-tol", type=float, default=0.02, help="tolerance of --precursors (m/z)")
+    ap.add_argument("--filter-string", default=None, help="keep only the scans whose `filter string` is exactly this (e.g. \"EI scan\")")
     ap.add_argument("--id", default=None, help="run id written in the output (default: output name)")
     a = ap.parse_args(argv)
     text = Path(a.src).read_text(encoding="utf-8")
@@ -159,7 +172,7 @@ def main(argv=None):
         ap.error("--mz0 and --mz1 go together")
     mz_range = (a.mz0, a.mz1) if a.mz0 is not None else None
     precs = [float(x) for x in a.precursors.split(",") if x.strip()]
-    res = crop(text, a.rt0, a.rt1, a.id or Path(a.dst).stem, mz_range, precs, a.prec_tol)
+    res = crop(text, a.rt0, a.rt1, a.id or Path(a.dst).stem, mz_range, precs, a.prec_tol, a.filter_string)
     Path(a.dst).write_text(res, encoding="utf-8")
     print(f"{a.dst}: {len(res) / 1e6:.1f} MB", file=sys.stderr)
 
