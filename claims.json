@@ -1,6 +1,7 @@
 {
   "CHROM-HOVER-STABLE": {
     "branch": "claude/chrom-hover-stable",
+    "checkout": "8939b4e738fc432fb81dd7862e11ce4e",
     "created": 1797332563,
     "expires": 1797361363,
     "lease": 28800,
