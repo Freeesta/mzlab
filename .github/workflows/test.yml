@@ -661,6 +661,7 @@ jobs:
         with:
           name: e2e-diag-${{ matrix.parte }}
           path: .verifica/diag/
+          include-hidden-files: true   # .verifica is a hidden folder
           if-no-files-found: ignore
           retention-days: 7
 

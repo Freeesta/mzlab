@@ -5,6 +5,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
+DIAGS = []
 def diag(name):
     """On a failed step keep a screenshot and the state of the tooltip in .verifica/diag/ (the CI uploads that folder), to see why a hint did not show."""
     try:
@@ -14,7 +15,7 @@ def diag(name):
         info = pg.evaluate("""() => { const q = document.getElementById('qtip'), a = document.activeElement; return JSON.stringify({ qtip: q && { hidden: q.hidden, text: q.innerText, html: q.innerHTML.slice(0, 400), rect: q.getBoundingClientRect().toJSON() },
           active: a && { id: a.id, tag: a.tagName, a: a.dataset.a, cmd: a.dataset.cmd, focusVisible: a.matches(':focus-visible') }, view: typeof S !== 'undefined' ? S.view : null, activePanel: typeof E !== 'undefined' && E.active ? E.active.type : null }); }""")
         (d / f"scorciatoie_{tag}.json").write_text(info)
-        print("DIAG", name, info[:1500])    # the job log shows the tail of this test log, so the state is readable without the artifact
+        DIAGS.append(f"DIAG {name}: {info[:1500]}")   # printed last: the job log shows only the tail of this test log
     except Exception as e2:
         print("diag failed:", str(e2)[:200])
 def step(name, fn):
@@ -225,3 +226,4 @@ try:
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
+[print(d) for d in DIAGS]
