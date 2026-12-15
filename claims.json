@@ -265,6 +265,29 @@
     ],
     "seen": 1797377295
   },
+  "UI-LANDING-GREEN": {
+    "branch": "codex/landing-green",
+    "created": 1797377849,
+    "expires": 1797406649,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/lang/en/settings.js",
+      "tests_e2e/e2e_apertura_fluida.py",
+      "tests_e2e/e2e_apri_subito.py",
+      "tests_e2e/e2e_carica_cartella.py",
+      "tests_e2e/e2e_compressione.py",
+      "tests_e2e/e2e_corsivo_avvio.py",
+      "tests_e2e/e2e_primo_disegno.py",
+      "tests_e2e/e2e_riga_ripristino.py",
+      "tests_e2e/e2e_scan_provvisorio.py",
+      "tests_e2e/e2e_testata_stabile.py",
+      "tests_e2e/e2e_tip_impostazioni.py"
+    ],
+    "seen": 1797377849
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
