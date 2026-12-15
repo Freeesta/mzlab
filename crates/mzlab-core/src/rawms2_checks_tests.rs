@@ -132,3 +132,17 @@ fn unit_resolution_gives_purity_but_no_isotope_fit() {
         .f64()
         .is_none());
 }
+
+#[test]
+fn a_neutral_formula_with_its_adduct_is_the_same_ion() {
+    let a = route(false, "ppm=5&formula=C10H14N2O@[M%2BH]%2B");
+    let b = route(false, &format!("ppm=5&formula={ION}"));
+    let score = |v: &Value| {
+        row(v).get("isotope").unwrap().arr()[0]
+            .get("score")
+            .unwrap()
+            .f64()
+    };
+    assert!(score(&a).is_some());
+    assert_eq!(score(&a), score(&b));
+}

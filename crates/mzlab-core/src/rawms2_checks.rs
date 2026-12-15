@@ -3,7 +3,7 @@
 //! Isotope fit: how well the pattern of a given ion formula fits the MS1 peaks above the precursor (`isoscore::isotope_score`); high resolution only,
 //! a unit-resolution file answers `low_resolution`. Nothing is rescored: both numbers are those of `tp.link` and of the isotope score of the ion fit.
 
-use crate::composition::Counts;
+use crate::composition::{adduct_atoms, Counts};
 use crate::elements::parse_formula;
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -106,11 +106,7 @@ impl<R: ReadAt> Routes<R> {
             z: None,
         });
         // read here and not in `Checks::of`, so that `rawms2`, which parses the question, does not link the formula reader
-        if let Some(f) = want
-            .formulas
-            .iter()
-            .find(|f| f.is_empty() || parse_formula(f).is_err())
-        {
+        if let Some(f) = want.formulas.iter().find(|f| ion_of(f, 1).is_none()) {
             return Err(bad("formula", f));
         }
         let z = want.z.unwrap_or(i32::from(self.pol.unwrap_or(1)));
@@ -288,11 +284,7 @@ fn fits_of(formulas: &[String], z: i32, obs: &[(f64, f64)]) -> Vec<Option<(f64, 
     formulas
         .iter()
         .map(|f| {
-            let counts: Counts = parse_formula(f)
-                .unwrap_or_default()
-                .into_iter()
-                .map(|(e, n)| (e, n as i64))
-                .collect();
+            let (counts, z) = ion_of(f, z)?;
             if obs.is_empty() {
                 return None;
             }
@@ -301,6 +293,32 @@ fn fits_of(formulas: &[String], z: i32, obs: &[(f64, f64)]) -> Vec<Option<(f64, 
                 .map(|s| (round(s.score, 4), s.n_missing))
         })
         .collect()
+}
+
+/// An item of `formula=`: an ion formula (`C10H15N2O`, charge `z`) or a neutral formula with its adduct (`C10H14N2O@[M+H]+`: the atoms of the adduct are
+/// added or taken away and the charge is the adduct's). `None` when the formula, the adduct or the atom count is not readable.
+fn ion_of(item: &str, z: i32) -> Option<(Counts, i32)> {
+    let (f, adduct) = match item.split_once('@') {
+        Some((f, a)) => (f, Some(a)),
+        None => (item, None),
+    };
+    let mut counts: Counts = parse_formula(f)
+        .ok()?
+        .into_iter()
+        .map(|(e, n)| (e, n as i64))
+        .collect();
+    let Some(a) = adduct else {
+        return Some((counts, z));
+    };
+    let (atoms, az) = adduct_atoms(a)?;
+    for (e, n) in atoms {
+        match counts.iter_mut().find(|c| c.0 == *e) {
+            Some(c) => c.1 += n,
+            None => counts.push((e.to_string(), *n)),
+        }
+    }
+    counts.retain(|c| c.1 != 0);
+    (counts.iter().all(|c| c.1 > 0) && !counts.is_empty()).then_some((counts, az))
 }
 
 /// What the scans said.
