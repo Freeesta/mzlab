@@ -153,6 +153,20 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
+  "ORG-MOVE-REST": {
+    "branch": "claude/org-move-rest",
+    "created": 1797331890,
+    "expires": 1797346290,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/help.js",
+      "mzlab/web/index.html",
+      "tests/test_manual.py",
+      "tools/library.py"
+    ],
+    "seen": 1797331890
+  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
