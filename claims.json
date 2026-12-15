@@ -241,6 +241,37 @@
     ],
     "seen": 1797378603
   },
+  "RAW-VERSION-NEAREST": {
+    "branch": "claude/project-thread-9tj7fg",
+    "created": 1797378770,
+    "expires": 1797407570,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/fields.rs",
+      "crates/mzlab-core/src/method_raw/warnings.rs",
+      "crates/mzlab-core/src/raw.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo_openings.rs",
+      "docs/agenti/readers-module.md",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/device.rs",
+      "vendor/opentfraw/src/error.rs",
+      "vendor/opentfraw/src/header.rs",
+      "vendor/opentfraw/src/lib.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/guess.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/robust.rs",
+      "vendor/opentfraw/src/scan_event.rs",
+      "vendor/opentfraw/src/scan_filter.rs",
+      "vendor/opentfraw/src/scan_format.rs",
+      "vendor/opentfraw/src/scan_legacy.rs"
+    ],
+    "seen": 1797378770
+  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
