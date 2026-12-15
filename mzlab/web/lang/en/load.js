@@ -160,6 +160,7 @@ I18N.add("en", {
   "load.cols.up": "Move {name} left",
   "load.cols.down": "Move {name} right",
   "load.cols.remove": "Remove column {name}",
+  "load.cols.p.time": "Sampling time",
   "load.cols.hide": "Hide column {name}",
   "load.cols.hidden": "Column {name} hidden. Its values are kept: show it again with +.",
   "load.cols.bad": "Enter a number",

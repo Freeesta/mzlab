@@ -268,6 +268,25 @@ pub fn keys(os: Os) -> Vec<Key> {
     out
 }
 
+/// The list of the shortcuts help: `keys` plus the three zoom keys of the interface. They are not in `keys` because the shim (Windows, Linux) and
+/// the native menu (macOS) already bind them; the help only has to show them with the modifier of the system.
+pub fn help_keys(os: Os) -> Vec<Key> {
+    let cmd = if os == Os::Mac { "Cmd" } else { "Ctrl" };
+    let mut out = keys(os);
+    out.extend(
+        items()
+            .into_iter()
+            .filter(|i| i.id.starts_with("view.zoom."))
+            .filter_map(|i| {
+                i.accel.map(|a| Key {
+                    id: i.id,
+                    combo: a.replace("CmdOrCtrl", cmd),
+                })
+            }),
+    );
+    out
+}
+
 /// The zoom the next «Zoom In/Out» gives (a step of 10 %, between 50 % and 300 %); 1.0 is the actual size.
 pub fn zoom_step(now: f64, dir: i32) -> f64 {
     if dir == 0 {

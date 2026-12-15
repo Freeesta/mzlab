@@ -80,6 +80,14 @@ try:
             pg.locator("#pal-l li[role=option]", has_text="FullScan-5min").first.click()
             wait_for_js(pg, f"E.cur === {k1}")
         step("«scan 10», a scan out of range and a piece of a file name", jumps)
+        def cmdargs():
+            opn(); typ("spectrum 0.5", "Spectrum at 0.5 min"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && Math.abs(p.cur - 0.5) < 1e-6) && E.panels.some(p => p.type === 'spec')")
+            opn(); typ("map 200-400", "m/z 200\u2013400"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "E.panels.some(p => p.type === 'map' && p.zoomY && p.zoomY[0] === 200 && p.zoomY[1] === 400)")
+            opn(); typ("zoom rt 0.1-0.3", "Zoom the active panel to RT 0.1000"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "E.active && E.active.type === 'map' && E.active.zoom && Math.abs(E.active.zoom[0] - 0.1) < 1e-6")
+        step("«spectrum 0.5», «map 200-400», «zoom rt 0.1-0.3»: the parsed row, then the panel call", cmdargs)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:
     r.close()

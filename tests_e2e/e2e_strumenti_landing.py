@@ -15,14 +15,14 @@ if __name__ == "__main__":
             pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "window.qqReady && document.querySelector('#fl-hint')"); frames(pg, 5)
             assert not pg.evaluate(VIS, "#np-calc2"), "no calculator button on the start page: it lives in Adducts & losses"
             for cmd, panel in (("addloss", "#sb-panel-adducts"), ("lists", "#sb-panel-lists")):
-                pg.click(f'#stbar [data-cmd="{cmd}"]'); frames(pg, 6)
+                click_lists(pg) if cmd == "lists" else pg.click(f'#stbar [data-cmd="{cmd}"]'); frames(pg, 6)
                 if cmd == "addloss" and not pg.evaluate(VIS, "#calcin"):
                     print("FAIL addloss: the calculator is not on top of the page"); bad.append("calc")
                 ok = pg.evaluate(VIS, panel) and not pg.evaluate(VIS, "#sb-panel-file") and pg.evaluate(VIS, "#dfiles")
                 floating = pg.evaluate("[...document.querySelectorAll('body > *')].some(e => e.id !== 'dfiles' && getComputedStyle(e).position === 'fixed' && /calc|adduct|nl|liste|ref/i.test(e.id) && e.offsetParent !== null)")
                 print(("OK  " if ok and not floating else "FAIL"), cmd, "docked" if ok else "NOT docked", "floating" if floating else "")
                 if not ok or floating: bad.append(cmd)
-                pg.click(f'#stbar [data-cmd="{cmd}"]'); frames(pg, 6)
+                click_lists(pg) if cmd == "lists" else pg.click(f'#stbar [data-cmd="{cmd}"]'); frames(pg, 6)
                 back = pg.evaluate(VIS, "#sb-panel-file") and not pg.evaluate(VIS, panel)
                 print(("OK  " if back else "FAIL"), cmd, "closed: file list back")
                 if not back: bad.append(cmd + " close")

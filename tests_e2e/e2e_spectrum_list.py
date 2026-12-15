@@ -1,11 +1,11 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
-# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js
+# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
 SNAPSHOT = """p => {
     const d = p._a.data[0].d;
-    return [p.k, p.level, p.si, p.zoom, Array.from(d.mz), Array.from(d.y0 || d.y)];
+    return [p.k, p.level, p.si ?? d.i0, p.zoom, Array.from(d.mz), Array.from(d.y0 || d.y)];
 }"""
 
 
@@ -61,6 +61,39 @@ def check_list(pg, table):
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
+def check_stacked(pg, table):
+    pg.emulate_media(forced_colors="active")
+    pg.mouse.move(1, 1)
+    defaults = pg.evaluate(f"""() => {{
+        const p = {SPEC}, {{thr, max}} = p._tp;
+        p.el.style.maxWidth = "500px";
+        Object.assign(p._tp, {{thr:0, max:5000}});
+        p._spectrumList.sync();
+        return {{thr, max}};
+    }}""")
+    wait_for_js(pg, f"{SPEC}.cv.clientWidth > 0 && {SPEC}.cv.clientWidth <= 500")
+    assert table.evaluate("l => l.getBoundingClientRect().top >= l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1")
+    rows = table.locator("tbody tr")
+    assert rows.count() > 50
+    rows.first.get_by_role("button").focus()
+    for key, row in (("End", rows.last), ("Home", rows.first), ("ArrowDown", rows.nth(1))):
+        pg.keyboard.press(key)
+        assert row.get_by_role("button").evaluate("""b => {
+            const rect = b.getBoundingClientRect(), scroll = b.closest(".sl-scroll");
+            return b.matches(":focus-visible") && b.getAttribute("aria-pressed") === "true"
+                && getComputedStyle(b).outlineStyle !== "none"
+                && rect.top >= scroll.querySelector("thead").getBoundingClientRect().bottom - 1
+                && rect.bottom <= scroll.getBoundingClientRect().bottom + 1;
+        }"""), key
+    pg.emulate_media(forced_colors="none")
+    pg.evaluate(f"""defaults => {{
+        const p = {SPEC};
+        p.el.style.removeProperty("max-width");
+        Object.assign(p._tp, defaults);
+        p._spectrumList.sync();
+    }}""", defaults)
+
+
 def check_all(pg, table, snapshot):
     mz, intensity = snapshot[-2:]
     peaks = sorted(((m, y) for m, y in zip(mz, intensity) if y > 0), key=lambda pair: (pair[0], -pair[1]))
@@ -72,6 +105,144 @@ def check_all(pg, table, snapshot):
     assert max(float(row[2]) for row in pasted[1:]) == 100
     expected = pg.evaluate("peaks => peaks.map(([m, y]) => [I18N.num(m, 2), I18N.sciE(y, 5)])", peaks)
     assert [row[:2] for row in pasted[1:]] == expected
+
+
+def check_restore(pg):
+    switch(pg, "Both")
+    # Emulate an acknowledged save from a second tab while this panel stays open.
+    pg.evaluate("""async () => {
+        uiSave(true);
+        await nbFlight;
+        const remote = await (await fetch("api/notebook")).json();
+        remote.ui.panels.find(p => p.type === "chrom").note = "newer annotation";
+        await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+    }""")
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    controls = pg.locator(".tp-pop .tp-ctl")
+    controls.locator('[data-f="thr"]').fill("3.5")
+    controls.locator('[data-f="max"]').fill("7")
+    controls.locator('[data-f="sort"]').select_option("int")
+    controls.locator('[data-f="lab"]').check()
+    options = pg.locator(".tp-pop .sl-options")
+    options.get_by_label("Relative bars").uncheck()
+    options.get_by_label("Rel. (%)").uncheck()
+    options.get_by_label("Decimal comma for Excel").check()
+    pg.keyboard.press("Escape")
+    snapshot = pg.evaluate(f"({SNAPSHOT})({SPEC})")
+    expected = pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
+    pg.evaluate("flushAll(); nbFlight")
+    stored = pg.evaluate("fetch('api/notebook').then(r => r.json()).then(n => n.ui.panels)")
+    assert next(p for p in stored if p["type"] == "chrom")["note"] == "newer annotation"
+    record = next(p for p in stored if p["type"] == "spec")
+    assert "spectrumView" not in record and "spectrumFilter" not in record
+    saved = pg.evaluate("sp => NBP.restoreSpectrum(sp)", record)
+    assert saved["spectrumFilter"] == dict(thr=3.5, max=7, sort="int", lab=True)
+    assert saved["spectrumView"] == dict(mode="both", bars=False, comma=True, relative=False, delta=False, loss=False)
+    pg.reload()
+    wait_for_js(pg, f"typeof E !== 'undefined' && {SPEC}?._spectrumList?.mode === 'both'", 60000)
+    ready(pg)
+    assert pg.evaluate(f"{SPEC}.spectrumSlot") == record["spectrumSlot"]
+    pg.evaluate(f"closePanelWithUndo({SPEC})")
+    pg.evaluate("HISTORY.undo()")
+    wait_for_js(pg, f"{SPEC}?._spectrumList?.mode === 'both'")
+    ready(pg)
+    listing = pg.locator(".sl-list.sl-plain:visible")
+    assert listing.locator("thead th:visible").count() == 2
+    assert listing.locator("tbody tr").evaluate_all("rs => rs.map(r => +r.dataset.j)") == expected
+    assert listing.locator("thead th[aria-sort=descending]").count() == 1
+    assert listing.locator("tbody tr").first.locator("td:visible").count() == 1
+    assert pg.evaluate(f"({SNAPSHOT})({SPEC})") == snapshot
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    assert controls.locator('[data-f="thr"]').input_value() == "3.5"
+    assert controls.locator('[data-f="max"]').input_value() == "7"
+    assert controls.locator('[data-f="sort"]').input_value() == "int"
+    assert controls.locator('[data-f="lab"]').is_checked()
+    assert options.get_by_label("Decimal comma for Excel").is_checked()
+    pg.keyboard.press("Escape")
+    # Old and malformed session records must never leave the plot inaccessible.
+    malformed = dict(thr="0", max=1.5, sort="other", lab="false", pop={}, tm=1)
+    for prefs, filters in ((None, None), (dict(mode="invalid", bars="false", relative=0), malformed)):
+        pg.evaluate(f"""sp => {{
+            closePanel({SPEC});
+            const p = reopenPanel(sp);
+            ctl(p); redrawAll();
+        }}""", dict(saved, spectrumView=prefs, spectrumFilter=filters))
+        wait_for_js(pg, f"{SPEC}?._spectrumList?.mode === 'plot'")
+        assert pg.evaluate(f"!{SPEC}.cv.inert")
+        pg.evaluate(f"{SPEC}._spectrumList.setMode('list')")
+        assert pg.locator(".sl-list:not(.sl-plain):visible thead th:visible").count() == 3
+        assert pg.evaluate(f"{SPEC}._tp") == dict(thr=2, max=50, sort="mz", lab=False, pop=None, tm=0)
+
+
+def check_legacy(pg):
+    pg.evaluate("""async () => {
+        uiSave(true);
+        await nbFlight;
+        const remote = await (await fetch("api/notebook")).json();
+        for (const p of remote.ui.panels) delete p.spectrumSlot;
+        await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+    }""")
+    pg.reload()
+    wait_for_js(pg, f"typeof E !== 'undefined' && {SPEC}?._spectrumList", 60000)
+    ready(pg)
+    pg.evaluate("""async () => {
+        const remote = await (await fetch("api/notebook")).json();
+        if (remote.ui.panels.some(p => p.spectrumSlot)) throw Error("Unexpected migration");
+        remote.ui.panels.find(p => p.type === "chrom").note = "new legacy annotation";
+        await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+    }""")
+    slot = pg.evaluate(f"{SPEC}.spectrumSlot")
+    pg.evaluate("id => localStorage.setItem(NOMI.KEY('spectrumPrefs.') + id + '.view', '{')", slot)
+    switch(pg, "List")
+    pg.evaluate("flushAll(); nbFlight")
+    assert pg.evaluate("fetch('api/notebook').then(r => r.json()).then(n => n.ui.panels.find(p => p.type === 'chrom').note)") == "new legacy annotation"
+    # Denied persistent storage must not break switching or the live panel.
+    assert pg.evaluate(f"""() => {{
+        const write = Storage.prototype.setItem, p = {SPEC};
+        try {{
+            Storage.prototype.setItem = () => {{ throw new DOMException("Denied", "SecurityError"); }};
+            p._spectrumList.setMode("both");
+            return p._spectrumList.mode === "both" && panelRec(p).spectrumView.mode === "both"
+                && !document.querySelector("dialog[open]");
+        }} finally {{ Storage.prototype.setItem = write; }}
+    }}""")
+
+
+def check_shared_storage(pg):
+    # A lightweight second tab runs the same persistence code against the same origin.
+    with pg.expect_popup() as popup:
+        pg.evaluate("() => { window.open(new URL('static/nomi.js', location.href)); }")
+    other = popup.value
+    try:
+        other.wait_for_load_state()
+        for script in ("nomi.js", "nb-pendiente.js"):
+            other.add_script_tag(url=pg.evaluate("s => new URL('static/' + s, location.href).href", script))
+        remote = pg.evaluate("fetch('api/notebook').then(r => r.json())")
+        slot = pg.evaluate(f"{SPEC}.spectrumSlot")
+        assert other.evaluate("""async n => {
+            await NBP.legacySlots(n);
+            const p = n.ui.panels.find(p => p.type === "spec");
+            p.spectrumFilter = {thr:17, max:5, sort:"int", lab:false};
+            NBP.rememberSpectrum(p, "filter");
+            return p.spectrumSlot;
+        }""", remote) == slot
+        got = pg.evaluate("id => NBP.restoreSpectrum({type:'spec', spectrumSlot:id})", slot)
+        assert got["spectrumView"]["mode"] == "list" and got["spectrumFilter"]["thr"] == 17
+        stale = other.evaluate("id => localStorage.getItem(NOMI.KEY('spectrumPrefs.') + id + '.view')", slot)
+        assert stale
+        pg.evaluate("QQRESET.ask()")
+        pg.click("#resetdlg [data-reset=files]")
+        other.evaluate("id => NBP.rememberSpectrum({spectrumSlot:id, spectrumView:{mode:'both'}}, 'view')", slot)
+        assert pg.evaluate("Object.keys(localStorage).every(k => !k.startsWith(NOMI.KEY('spectrumPrefs.')))")
+        # Simulate the last write of a tab that passed its epoch check just before reset.
+        assert other.evaluate("""([id, stale]) => {
+            const key = NOMI.KEY("spectrumPrefs.") + id + ".view";
+            localStorage.setItem(key, stale);
+            try { return NBP.restoreSpectrum({type:"spec", spectrumSlot:id}).spectrumView === undefined; }
+            finally { localStorage.removeItem(key); }
+        }""", [slot, stale])
+    finally:
+        other.close()
 
 
 run = Run(port=9273, wd="/tmp/wd9273")
@@ -89,10 +260,7 @@ try:
         listing = page.locator(".sl-list:visible")
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_list(page, listing)
-        page.evaluate(f"{SPEC}.el.style.maxWidth = '480px'")
-        wait_for_js(page, f"{SPEC}.cv.clientWidth > 0 && {SPEC}.cv.clientWidth <= 480")
-        assert listing.evaluate("l => l.getBoundingClientRect().top >= l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1")
-        page.evaluate(f"{SPEC}.el.style.removeProperty('max-width')")
+        check_stacked(page, listing)
         switch(page, "List")
         assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)
@@ -116,6 +284,9 @@ try:
         expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC})")
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
+        check_restore(page)
+        check_legacy(page)
+        check_shared_storage(page)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:

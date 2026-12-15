@@ -14,6 +14,7 @@
   "panel.rul.title": "The quoted name is the menu entry spec.measure.",
   "hov.rt": "Header of the chart hover; {v} = retention time in minutes.",
   "hov.guide": "Label on the dashed hover guide of a chromatogram, also its accessible name; it says the line only follows the pointer; {v} = time in minutes.",
+  "hov.bpmz": "Base-peak m/z of the point under the pointer on a base peak chromatogram, after the intensity; {v} = m/z with 4 decimals.",
   "hov.time": "Header of the chromatogram hover; {v} = time in minutes.",
   "hov.nm": "Header of the hover; {v} = wavelength in nm.",
   "hov.mau": "Absorbance value in the hover; {v} = number, unit mAU.",
@@ -126,5 +127,7 @@
   "map.sub.w.nmStep": "Warning of a DAD difference; steps in nm.",
   "map.sub.w.shift": "Warning of a DAD difference.",
   "map.sub.w.scaled": "Warning of a DAD difference.",
-  "map.sub.fail": "Shown on a DAD map when the difference fails; the plain map is drawn; {file} escaped, {why} escaped reason."
+  "map.sub.fail": "Shown on a DAD map when the difference fails; the plain map is drawn; {file} escaped, {why} escaped reason.",
+  "pk.preview.hr": "Shown in the integration settings when the active trace is high resolution; its detector has its own settings, so no preview is given.",
+  "pk.preview.out": "Result line of the preview in the integration settings; {n} = peaks the engine finds on the active trace with the values typed, {rts} = their retention times (min), {noise} = the engine's noise figure."
 }

@@ -189,6 +189,8 @@ impl Mol {
             }
         }
         m.regions = regions;
+        m.variable
+            .retain(|v| v.sub < size && v.ends.iter().all(|&a| a < size));
         m.id = None;
         Some(m)
     }

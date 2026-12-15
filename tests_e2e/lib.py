@@ -219,6 +219,12 @@ def stage(pg, files, timeout=90000):
     pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length>={len(files)}", timeout=timeout)
 
 
+def click_lists(pg):
+    """Known contaminants has no button of its own: it lives in the Libraries menu of the toolbar (the same row toggles the panel)."""
+    pg.click("#stbar [data-cmd=libraries]"); pg.wait_for_selector("#stmenu [data-cmd=lists]")
+    pg.click("#stmenu [data-cmd=lists]")
+
+
 def wait_for_js(pg, expr, timeout=30000):
     """Wait until the JavaScript expression is truthy: the state-based way to wait (never a fixed pause, never a raised timeout)."""
     pg.wait_for_function(expr, timeout=timeout)

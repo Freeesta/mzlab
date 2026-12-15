@@ -2,7 +2,7 @@
 //! Restructured from sci-form 0.15.2 `src/xtb/gfn2.rs` (AES part of `solve_gfn2`); MIT, see LICENSE-sci-form.
 
 use super::basis::par;
-use sci_form::xtb::gfn2_params::{MP_DMP3, MP_DMP5, MP_KEXP_MULTI, MP_RMAX, MP_SHIFT};
+use sci_form_qm::xtb::gfn2_params::{MP_DMP3, MP_DMP5, MP_KEXP_MULTI, MP_RMAX, MP_SHIFT};
 
 const QP_SCALE: [f64; 6] = [1.0, 2.0, 1.0, 2.0, 2.0, 1.0];
 

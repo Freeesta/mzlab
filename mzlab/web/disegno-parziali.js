@@ -129,15 +129,19 @@ export function multiMolfile(/** @type {any} */ K, /** @type {number[]} */ ids, 
   if (atoms.some((/** @type {any} */ a) => !/^[A-Z][a-z]?$/.test(a.label))) return null;
   const f = (/** @type {number} */ v) => v.toFixed(4), A = /** @type {string[]} */ ([]), B = /** @type {string[]} */ ([]), drop = new Set(ms.map(m => m.bond));
   atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => A.push(`M  V30 ${k + 1} ${a.label} ${f(a.pp.x)} ${f(-a.pp.y)} 0 0${a.charge ? " CHG=" + a.charge : ""}${a.radical ? " RAD=" + a.radical : ""}${a.isotope ? " MASS=" + a.isotope : ""}`));
-  st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) B.push(`${b.type >= 1 && b.type <= 4 ? b.type : 1} ${idx.get(b.begin)} ${idx.get(b.end)}`); });
+  st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) { const t = b.type >= 1 && b.type <= 4 ? b.type : 1, cfg = t === 1 ? { 1: 1, 4: 2, 6: 3 }[/** @type {number} */ (b.stereo)] : t === 2 && b.stereo === 3 ? 2 : 0; B.push(`${t} ${idx.get(b.begin)} ${idx.get(b.end)}${cfg ? " CFG=" + cfg : ""}`); } });   // wedge, either and hash marks travel as CFG
   for (const m0 of ms.filter(q => set.has(q.sub))) {
     const m = { ...m0, ends: look(st, m0, ms).ends.filter(i => set.has(i)) }, pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;   // only the atoms that can still take it
     if (!pts.length) return null;
     A.push(`M  V30 ${n} * ${f(pts.reduce((s, p) => s + p.x, 0) / pts.length)} ${f(-pts.reduce((s, p) => s + p.y, 0) / pts.length)} 0 0`);
     B.push(`${st.bonds.get(m.bond).type || 1} ${n} ${idx.get(m.sub)} ENDPTS=(${m.ends.length} ${m.ends.map(i => idx.get(i)).join(" ")}) ATTACH=ANY`);
   }
-  return ["", "  mzLab", "", "  0  0  0     0  0            999 V3000", "M  V30 BEGIN CTAB", `M  V30 COUNTS ${A.length} ${B.length} 0 0 0`, "M  V30 BEGIN ATOM", ...A,
-    "M  V30 END ATOM", "M  V30 BEGIN BOND", ...B.map((b, k) => `M  V30 ${k + 1} ${b}`), "M  V30 END BOND", "M  V30 END CTAB", "M  END"].join("\n");
+  // the H that Ketcher holds for an atom of a ring drawn aromatic ([nH]): the data group the Rust reader takes (same as molfileOf)
+  const ring = new Set(), G = /** @type {string[]} */ ([]);
+  st.bonds.forEach((/** @type {any} */ b) => { if (b.type === 4 && set.has(b.begin) && set.has(b.end)) { ring.add(idx.get(b.begin)); ring.add(idx.get(b.end)); } });
+  atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => { if (ring.has(k + 1) && Number.isInteger(a.implicitHCount)) G.push(`${G.length + 1} DAT 0 ATOMS=(1 ${k + 1}) FIELDNAME=MRV_IMPLICIT_H FIELDDATA=IMPL_H${a.implicitHCount}`); });
+  return ["", "  mzLab", "", "  0  0  0     0  0            999 V3000", "M  V30 BEGIN CTAB", `M  V30 COUNTS ${A.length} ${B.length} ${G.length} 0 0`, "M  V30 BEGIN ATOM", ...A,
+    "M  V30 END ATOM", "M  V30 BEGIN BOND", ...B.map((b, k) => `M  V30 ${k + 1} ${b}`), "M  V30 END BOND", ...(G.length ? ["M  V30 BEGIN SGROUP", ...G.map(g => "M  V30 " + g), "M  V30 END SGROUP"] : []), "M  V30 END CTAB", "M  END"].join("\n");
 }
 
 /** @type {string} the bracket picked with a click (its atoms, sorted, as text): drawn thicker, removed by Delete or Backspace */

@@ -153,6 +153,27 @@ function ricOpenXicWindow(/** @type {any} */ a) {
   const p = openWithUndo(addPanel("xic", { traces: [{ id: E.seq++, mz: a.mz, w: a.w, label: `m/z ${f(lo)}\u2013${f(hi)}` }], tab: suTab(tabNuovo(true)) }));
   reveal(p);
 }
+/** `spectrum 4.2` / `spectrum 4.1-4.3`: the cursor at that time and the linked spectrum at it (one point, or averaged over the range). */
+function ricSpectrumAt(/** @type {any} */ a) {
+  const p = ricChrom(), k = p && p._sk != null ? p._sk : E.cur;
+  if (!p || !p._a) return;
+  const mid = (a.rt0 + a.rt1) / 2, d = a.rt1 > a.rt0 ? 0 : 0.0005, r0 = a.rt0 - d, r1 = a.rt1 + d;
+  ricGoRt(mid, p);
+  if (E.panels.some((/** @type {any} */ q) => q.type === "spec" && q.link === p.id)) pushLinked(p, r0, r1, k, true, {});
+  else if (typeof newSpec === "function") reveal(newSpec(p, r0, r1, k));
+}
+/** `map 250-400`: a new RT x m/z map of the first visible scan file, zoomed on that m/z range. */
+function ricOpenMap(/** @type {any} */ a) {
+  const f = scanFiles(tabFiles("full").filter((/** @type {any} */ x) => x.vis))[0] || scanFiles(tabFiles("full"))[0];
+  reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full", zoomY: [a.mz0, a.mz1] })));
+}
+/** `zoom rt 3-5`, `zoom mz 300-310` on the active panel: RT on a chromatogram or map, m/z on a spectrum. */
+function ricZoom(/** @type {any} */ a) {
+  const p = E.active; if (!p || !p._a) { if (typeof window.toast === "function") window.toast(ricT("pal.zoom.none")); return; }
+  const t = p.type, ok = a.axis === "rt" ? ["chrom", "xic", "mrm", "map"].includes(t) : t === "spec";
+  if (!ok) { if (typeof window.toast === "function") window.toast(ricT("pal.zoom.none")); return; }
+  zoomTo(p, a.a, a.b);
+}
 function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
   const a = act.args || {};
   return () => {
@@ -163,6 +184,9 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
     else if (act.verb === "peak") { const p = ricSpec(); if (p && a.mz != null && typeof measSet === "function") { setActive(p); measSet(p, a.mz); } }
     else if (act.verb === "go_rt") ricGoRt(a.rt);
     else if (act.verb === "go_scan") ricGoScan(a);
+    else if (act.verb === "cmd_spec") ricSpectrumAt(a);
+    else if (act.verb === "cmd_map") ricOpenMap(a);
+    else if (act.verb === "cmd_zoom") ricZoom(a);
     else if (act.verb === "file_pick") ricPickFile(a.k);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);

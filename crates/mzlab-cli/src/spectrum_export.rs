@@ -79,7 +79,7 @@ fn params(p: &Parsed) -> std::result::Result<String, String> {
 }
 
 /// The spectrum document of the scan asked for: the route's peaks and what the scan record says about the precursor, time, energy and activation.
-fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result<String> {
+pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result<String> {
     let a = asked(s, at, Some(level), None)?;
     let i = scan_index(s, at, a.level, None)?.ok_or_else(|| Error::new("err.scan.none"))?;
     // a high-resolution file is read by `/api/scan` (its own centroids and precursor); the index alone answers the low-resolution routes
@@ -140,7 +140,7 @@ fn notes(doc: &Value) -> String {
 }
 
 /// Where the scan is: `--rt MIN` (nearest) or `--scan NO`; a usage error is the outcome to return.
-fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
+pub(super) fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
     match (p.get("--rt"), p.get("--scan")) {
         (Some(_), Some(_)) => Err(Outcome::fail("give --rt or --scan, not both")),
         (None, None) => Err(Outcome::fail("give --rt or --scan")),
