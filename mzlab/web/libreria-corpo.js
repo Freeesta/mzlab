@@ -148,7 +148,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     }
     if (!d.open) d.showModal();
     import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = String(e && e.message || e); });      // on every open: the switches may have changed in the Known contaminants panel
-    refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog();      // the list of ready libraries comes by itself (the site's own catalogue)
+    refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog(); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
   /** @type {string[]} */ let toIndex = [];
   async function refresh() {
@@ -211,8 +211,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list");
     box.innerHTML = `<p class="sm muted">${I18N.t("lib.reading")}</p>`;
     try {
-      avail = T() ? await call("catalog", { cat: (await nativeJson("lib_catalog")).catalog }) : await call("catalog");
-      avail.cfg = T() ? await T().invoke("lib_get_config") : null;
+      const cat = T() ? await call("catalog", { cat: (await nativeJson("lib_catalog")).catalog }) : await call("catalog");
+      avail = { ...cat, cfg: T() ? await T().invoke("lib_get_config") : null };      // set in one step: a refresh in between must not copy a missing cfg
       renderAvail();
     } catch (e_) {
       const e = /** @type {Lanciato} */ (e_); d.querySelector("#lib-avail-go").hidden = true;
@@ -222,9 +222,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   }
   const linkRow = (/** @type {Bag} */ l) => `<tr title="${EHt(l.tip)}"><td></td><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer">${EHt(l.name)} ${l.out}</a></td><td></td><td></td></tr>`;
   async function loadLinks(/** @type {string[]} */ ids) { try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
+  // no automatic catalogue (development server): the web links still show, they need no catalogue
+  async function showLinksOnly() {
+    const box = /** @type {any} */ (document.getElementById("libdlg")).querySelector("#lib-avail-list");
+    await loadLinks([]); const rows = webLinks.map(linkRow); box.innerHTML = rows.length ? `<table>${rows.join("")}</table>` : "";
+  }
   async function renderAvail() {
     await loadLinks(avail.cat.libraries.map((/** @type {Bag} */ p) => p.id));
-    const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list"), A = avail, st = new Map(A.avail.map((/** @type {Bag} */ a) => [a.id, a.stato]));
+    const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list"), A = avail, ticked = new Set([...d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked")].map((/** @type {HTMLInputElement} */ c) => c.dataset.dl || c.dataset.dlx)), st = new Map(A.avail.map((/** @type {Bag} */ a) => [a.id, a.stato]));
     const tip = (/** @type {Bag} */ p) => [I18N.t("lib.avail.tip", { n: fmtN(p.spectra), mb: mb(p.size), v: p.version }), p.license, p.attribution, p.source_url].filter(Boolean).join("\n");
     // each library once: what is already loaded is in the list above, so only what can still be downloaded is here; the badge says why a row is not plain «new»
     const rows = A.cat.libraries.filter((/** @type {Bag} */ p) => (st.get(p.id) || "new") !== "installed").map((/** @type {Bag} */ p) => { const s = st.get(p.id) || "new";
@@ -237,7 +242,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         box.innerHTML = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
       + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
     d.querySelector("#lib-avail-go").hidden = !(rows.length || xrows.length);
-    d.querySelector("#lib-avail-go").disabled = true; d.querySelector("#lib-avail-go").title = I18N.t("lib.avail.tick");
+    d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => { c.checked = ticked.has(c.dataset.dl || c.dataset.dlx); });      // a refresh keeps what the user ticked
+    { const n = d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked").length; d.querySelector("#lib-avail-go").disabled = !n; d.querySelector("#lib-avail-go").title = n ? "" : I18N.t("lib.avail.tick"); }
     d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => c.onchange = () => { const n = d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked").length; d.querySelector("#lib-avail-go").disabled = !n; d.querySelector("#lib-avail-go").title = n ? "" : I18N.t("lib.avail.tick"); });
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {

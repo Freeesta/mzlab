@@ -107,6 +107,41 @@ fn window(v: f64, unit_word: &str, mz: f64) -> Option<String> {
     })
 }
 
+/// «xic 305.1234 5 ppm»: the XIC of that m/z with its own window, half-width 5 ppm (or Da, mDa), shown as read before Enter runs it. Needs scan files,
+/// like the XIC of a bare m/z.
+fn xic_tol(q: &Req, mz: f64, v: f64, unit_word: &str, out: &mut Answer) -> bool {
+    if !q.scans {
+        return false;
+    }
+    let u = unit_word.to_ascii_lowercase();
+    let (da, shown) = match u.as_str() {
+        "ppm" => (mz * v / 1e6, format!("{} ppm", super::row::short(v))),
+        "mda" => (v / 1000.0, format!("{} mDa", super::row::short(v))),
+        _ => (v, format!("{} Da", super::row::short(v))),
+    };
+    let w = fixed_w(da);
+    if !(w > 0.0 && w.is_finite() && mz.is_finite()) {
+        return false; // a window that rounds to nothing or overflows must not open the default one
+    }
+    let args = format!(
+        "{{\"mz\":{},\"w\":{}}}",
+        super::row::jn(mz),
+        super::row::jn(w)
+    );
+    let r = Row::new("xic", "pal.go.xictol")
+        .v("mz", &super::row::short(mz))
+        .v("tol", &shown)
+        .act("", "xic", &args);
+    // no `mz` in the answer: the per-file rows would open the default window and lose the one typed
+    out.groups.push(("jump", "pal.res.jump", vec![r]));
+    true
+}
+
+/// The half-width rounded to 6 decimals, so the same text gives the same bytes everywhere.
+fn fixed_w(da: f64) -> f64 {
+    (da * 1e6).round() / 1e6
+}
+
 fn is_unit(t: &str) -> bool {
     ["ppm", "da", "mda"].contains(&t.to_ascii_lowercase().as_str())
 }
@@ -162,7 +197,8 @@ pub(super) fn looks_like(q: &str) -> bool {
                 || (via(1) && !n(0) && !n(2))
         }
         _ => {
-            is(0, "dilute")
+            (len == 4 && is(0, "xic") && n(1) && n(2) && is_unit(w(3)))
+                || is(0, "dilute")
                 || is(0, "mdf")
                 || via(len - 2)
                 || (len == 4 && n(0) && n(2) && is(3, "mm"))
@@ -204,6 +240,12 @@ pub(super) fn answer(q: &Req, out: &mut Answer) -> Result<bool> {
             out.hr = hr_of(*da, *db);
             loss(q, *a, *b, *da.max(db), out)?;
             return Ok(true);
+        }
+        [Word(c), Num(m, md), Num(v, _), Word(u)]
+            if c.eq_ignore_ascii_case("xic") && is_unit(u) && *m > 0.0 && *v > 0.0 =>
+        {
+            out.hr = hr_of(*md, *md);
+            return Ok(xic_tol(q, *m, *v, u, out));
         }
         [Num(v, _), Word(u), Num(m, _)] if is_unit(u) => {
             return Ok(one(window(*v, u, *m), out));
