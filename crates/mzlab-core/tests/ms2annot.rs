@@ -1,9 +1,9 @@
 //! `ms2-annot/1`: formulas of MS2 peaks as sub-formulas of the precursor, losses against the precursor or a picked peak, and the cuts that keep noise
 //! out. Spectra are invented: each peak is the exact m/z of a formula of an amino-acid-like precursor C9H11NO2 [M+H]+ plus a small error.
 
+use mzlab_core::composition::annot_route::route;
 use mzlab_core::elements::{mass, parse_formula, ELECTRON};
 use mzlab_core::json::{parse, Value};
-use mzlab_core::composition::annot_route::route;
 
 /// The m/z of a singly charged cation formula.
 fn mz(f: &str) -> f64 {

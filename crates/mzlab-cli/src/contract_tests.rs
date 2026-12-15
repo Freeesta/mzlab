@@ -12,7 +12,13 @@ use crate::{
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
-    &["ms2", "annotate", "C9H11NO2", "--spectrum", "/nonexistent/s.txt"],
+    &[
+        "ms2",
+        "annotate",
+        "C9H11NO2",
+        "--spectrum",
+        "/nonexistent/s.txt",
+    ],
     &["estimate", "/nonexistent/x.mzML"],
     &[
         "lib",

@@ -12,9 +12,9 @@ use crate::isoscore::SI;
 use crate::isoscore::{combined, fragment_constraint, isotope_score, Frag, IsoOpts, IsoScore};
 use crate::json::{round, Out};
 
-mod grid;
 pub mod annot;
 pub mod annot_route;
+mod grid;
 
 pub type Counts = Vec<(String, i64)>;
 

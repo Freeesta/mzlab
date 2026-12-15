@@ -12,8 +12,6 @@ pub(crate) mod dda_window_cmd;
 pub(crate) mod elements_cmd;
 #[path = "ion_composition_cmd.rs"]
 pub(crate) mod ion_composition_cmd;
-#[path = "ms2_annotate_cmd.rs"]
-pub(crate) mod ms2_annotate_cmd;
 #[path = "ion_mz_cmd.rs"]
 pub(crate) mod ion_mz_cmd;
 #[path = "match_mz_cmd.rs"]
@@ -48,6 +46,8 @@ pub(crate) mod mol_parent_cmd;
 pub(crate) mod mol_parent_ms2_cmd;
 #[path = "mol_sel_cmd.rs"]
 pub(crate) mod mol_sel_cmd;
+#[path = "ms2_annotate_cmd.rs"]
+pub(crate) mod ms2_annotate_cmd;
 #[path = "ms2_link_cmd.rs"]
 pub(crate) mod ms2_link_cmd;
 #[path = "peak_area_cmd.rs"]

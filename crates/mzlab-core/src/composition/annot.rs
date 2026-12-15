@@ -117,14 +117,12 @@ pub fn read_ion(formula: &str, adduct: &str) -> Result<Ion> {
     if counts.is_empty() || z == 0 {
         return Err(bad());
     }
-    counts.sort_by(|a, b| {
-        (
-            a.0 == "H",
+    crate::sortc::slice_by(&mut counts, |a, b| {
+        (a.0 == "H").cmp(&(b.0 == "H")).then_with(|| {
             mono_any(&b.0)
                 .unwrap_or(0.0)
-                .total_cmp(&mono_any(&a.0).unwrap_or(0.0)),
-        )
-            .cmp(&(b.0 == "H", std::cmp::Ordering::Equal))
+                .total_cmp(&mono_any(&a.0).unwrap_or(0.0))
+        })
     });
     Ok(Ion {
         counts,
@@ -313,7 +311,7 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
             ee,
         });
     }
-    out.sort_by(|a, b| {
+    crate::sortc::slice_by(&mut out, |a, b| {
         a.err_mda
             .abs()
             .total_cmp(&b.err_mda.abs())

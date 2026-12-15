@@ -84,8 +84,10 @@ impl Request {
     /// Reads the request object (`mzlab/web/rust-ms2annot.js` sends it as JSON).
     pub fn from_json(src: &str) -> Result<Request> {
         let v = parse(src.as_bytes()).map_err(|_| bad())?;
-        let mut r = Request::default();
-        r.formula = text(v.get("formula"))?.ok_or_else(bad)?;
+        let mut r = Request {
+            formula: text(v.get("formula"))?.ok_or_else(bad)?,
+            ..Request::default()
+        };
         if let Some(a) = text(v.get("adduct"))? {
             r.adduct = a;
         }
@@ -329,7 +331,7 @@ fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
         .raw(",\"truncated\":")
         .raw(tf(p.truncated));
     let below = ctx.ref_i != Some(i) && ctx.ref_mz - p.mz > tol_da(ctx.tol, ctx.ppm, ctx.ref_mz);
-    let delta = below.then(|| (ctx.ref_mz - p.mz) * ctx.zz);
+    let delta = below.then_some((ctx.ref_mz - p.mz) * ctx.zz);
     j.raw(",\"delta\":")
         .opt(delta.map(|d| round(d, 5)))
         .raw(",\"hint\":");

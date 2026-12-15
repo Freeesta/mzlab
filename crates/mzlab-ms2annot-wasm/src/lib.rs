@@ -27,5 +27,6 @@ pub fn start() {
 /// The `ms2-annot/1` document of `request` (the JSON object the contract of `docs/agenti/ms2-annotate.md` names).
 #[wasm_bindgen]
 pub fn ms2_annotate(request: &str) -> Result<String, JsValue> {
-    mzlab_core::composition::annot_route::route(request).map_err(|e| JsValue::from_str(&e.to_json()))
+    mzlab_core::composition::annot_route::route(request)
+        .map_err(|e| JsValue::from_str(&e.to_json()))
 }
