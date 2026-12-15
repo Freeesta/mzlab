@@ -78,6 +78,18 @@
     ],
     "seen": 1797355764
   },
+  "UI-FIGURE-RACE": {
+    "branch": "codex/ui-figure-race",
+    "created": 1797355841,
+    "expires": 1797384641,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/figure-preview.js",
+      "tests_e2e/e2e_figure_preview_race.py"
+    ],
+    "seen": 1797355841
+  },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
