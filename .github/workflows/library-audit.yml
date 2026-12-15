@@ -1,6 +1,6 @@
-# Licence audit of the free spectral-library sources (issue #5283, tools/librerie_audit.py): downloads each source on a GitHub runner and writes the licence
+# Licence audit of the free spectral-library sources (issue #5283, tools/library_audit.py): downloads each source on a GitHub runner and writes the licence
 # counts per file to the job summary. By hand only; it keeps no data and changes nothing.
-name: librerie-audit
+name: library-audit
 
 on:
   workflow_dispatch:
@@ -28,7 +28,8 @@ jobs:
           SOURCES: ${{ inputs.sources }}
         run: |
           args=()
+          [ -n "${SOURCES//[ ,]/}" ] || { echo "::error::no source selected"; exit 1; }
           for s in ${SOURCES//,/ }; do
             case "$s" in massbank|msdial|mona) args+=("--$s") ;; *) echo "::error::unknown source $s"; exit 1 ;; esac
           done
-          python3 tools/librerie_audit.py "${args[@]}"
+          python3 tools/library_audit.py "${args[@]}"
