@@ -143,6 +143,7 @@
   },
   "SMOOTH-CHIP-OFF": {
     "branch": "claude/smooth-chip-off",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797310605,
     "expires": 1797325005,
     "owner": "Claude",
