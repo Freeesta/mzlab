@@ -211,6 +211,10 @@ def probe(root: Path, text: str):
     ("subprocess.run(['cargo', 'test', '-p', 'pa'])\nshutil.which('cargo')\n", {"pa"}),
     ("run('cargo', 'test', '-p', 'pd', '--test', 't')\n", {"pd"}),                                      # any call whose first argument is cargo
     ("run('cargo', 'test', '--workspace')\n", None),
+    ("EXTRA = ['-p', 'pa']\nEXTRA.extend(['-p', 'pd'])\nbuild(*EXTRA)\n", None),                      # a list can change before the call
+    ("P = 'pa'\nmatch d:\n    case {'pkg': P}:\n        build('-p', P)\n", None),                      # a match pattern binds a name too
+    ("for tool in ('cargo',):\n    run(tool, 'build', '-p', 'pd')\n", {"pd"}),                          # a command name bound to cargo
+    ("for tool in ('cargo', 'node'):\n    shutil.which(tool)\n", None),
 ])
 def test_names_bound_only_to_literals_are_read_and_the_others_stay_unknown(crates, body, packages):
     assert probe(crates, HEAD + body) == (frozenset(packages) if packages else None)
@@ -221,6 +225,8 @@ def test_only_the_helpers_of_cargo_util_count_as_helpers(crates):
     assert probe(crates, "from cargo_util import build as build_cargo\nbuild_cargo('-p', 'pa')\nmzidx.build(run, dest)\nwork(build_ids, 8)\n") == {"pa"}
     assert probe(crates, "import cargo_util as cu\nimport ci_prebuilt as cp\ncu.build('-p', 'pa')\ncp.build('g', [])\n") is None
     assert probe(crates, "import cargo_util as cu\nfrom ci_prebuilt import canon\ncu.build('-p', 'pa')\ncanon(['x'])\n") == {"pa"}
+    assert probe(crates, "from ci_prebuilt import *\nfrom cargo_util import cli\ncli('x')\nbuild('native', out)\n") is None
+    assert probe(crates, "import tools.ci_prebuilt\nfrom cargo_util import cli\ncli('x')\ntools.ci_prebuilt.build('native', out)\n") is None
 
 
 # the tests of the real repository whose packages stay unknown (so every Rust input selects them), by reason; make a new test's cargo call literal instead of adding it here

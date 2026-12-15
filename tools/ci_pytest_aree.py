@@ -161,6 +161,11 @@ class Constants:
                 self.unknown.update((a.asname or a.name).split(".")[0] for a in parent.names)
             elif isinstance(parent, ast.ExceptHandler) and parent.name:
                 self.unknown.add(parent.name)
+            elif isinstance(parent, (ast.MatchAs, ast.MatchStar)) and parent.name:
+                self.unknown.add(parent.name)
+            elif isinstance(parent, ast.MatchMapping) and parent.rest:
+                self.unknown.add(parent.rest)
+        self.lists_stay_whole(tree)
 
     @staticmethod
     def literal(node: ast.expr):
@@ -183,6 +188,14 @@ class Constants:
             self.values.setdefault(name.id, set()).update(got)
         else:
             self.unknown.add(name.id)
+
+    def lists_stay_whole(self, tree: ast.AST) -> None:
+        """A name bound to a list is read only when its single use is `*name` in a call: any other use (`.extend`, `+=`, an alias, a call) could change it."""
+        lists = {n for n, vals in self.values.items() if any(isinstance(v, tuple) for v in vals)}
+        star = {id(c.value) for c in ast.walk(tree) if isinstance(c, ast.Starred)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in lists and id(n) not in star:
+                self.unknown.add(n.id)
 
     def get(self, name: str) -> set | None:
         return None if name in self.unknown else self.values.get(name)
@@ -263,12 +276,12 @@ def helper_names(tree: ast.AST) -> tuple[dict[str, str], set[str], set[str], set
                 if last == "cargo_util":
                     names.update({k: k for k in (*HELPERS_P, *CLI_HELPERS)} if a.name == "*" else {a.asname or a.name: a.name})
                 elif last == "ci_prebuilt" and (a.name in PREBUILD or a.name == "*"):
-                    prebuild.add(a.asname or a.name)
+                    prebuild.update(PREBUILD if a.name == "*" else {a.asname or a.name})
                 (util if a.name == "cargo_util" else prebuilt if a.name == "ci_prebuilt" else set()).add(a.asname or a.name)
         elif isinstance(n, ast.Import):
             for a in n.names:
                 last = a.name.split(".")[-1]
-                (util if last == "cargo_util" else prebuilt if last == "ci_prebuilt" else set()).add(a.asname or a.name.split(".")[0])
+                (util if last == "cargo_util" else prebuilt if last == "ci_prebuilt" else set()).add(a.asname or a.name)      # `import tools.ci_prebuilt` is called as `tools.ci_prebuilt.build`
     return names, util, prebuilt, prebuild
 
 
@@ -284,15 +297,17 @@ def packages_in(text: str) -> set[str] | None:
     for n in ast.walk(tree):
         if isinstance(n, ast.Call):
             f = n.func
-            if (isinstance(f, ast.Name) and f.id in prebuild) or (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in prebuilt and f.attr in PREBUILD):
+            if (isinstance(f, ast.Name) and f.id in prebuild) or (isinstance(f, ast.Attribute) and ast.unparse(f.value) in prebuilt and f.attr in PREBUILD):
                 return None                                   # builds the groups of tools/ci_prebuilt.py, not the packages named here
             if isinstance(f, ast.Name):
                 fn = aliases.get(f.id, "")
-            elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in mods:
+            elif isinstance(f, ast.Attribute) and ast.unparse(f.value) in mods:
                 fn = f.attr
             else:
                 fn = ""
-            if len(n.args) > 1 and isinstance(n.args[0], ast.Constant) and n.args[0].value == "cargo":      # `run("cargo", "test", "-p", ...)`, not `which("cargo")`
+            first = n.args[0] if n.args else None
+            named = isinstance(first, ast.Constant) and first.value == "cargo" or isinstance(first, ast.Name) and "cargo" in (consts.get(first.id) or ())
+            if len(n.args) > 1 and named:      # `run("cargo", "test", "-p", ...)` or `run(tool, ...)` with `tool` bound to "cargo", not `which("cargo")`
                 got = literal_packages(n.args, consts)
                 if got is None:
                     return None
