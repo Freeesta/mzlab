@@ -52,18 +52,6 @@
     ],
     "seen": 1797351884
   },
-  "FIGURE-SVG-PAINT": {
-    "branch": "codex/figure-svg-paint",
-    "created": 1797354223,
-    "expires": 1797383023,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-scene.js",
-      "tests_e2e/e2e_figure_scene.py"
-    ],
-    "seen": 1797354223
-  },
   "FIGURE-TIFF-CORE": {
     "branch": "codex/figure-tiff-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
