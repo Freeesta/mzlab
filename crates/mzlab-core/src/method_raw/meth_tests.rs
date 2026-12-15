@@ -95,3 +95,51 @@ fn a_file_that_is_not_a_method_is_refused_with_its_own_key() {
     }
     assert!(!is_container(b"MZ"));
 }
+
+/// The real methods of the reference library (`MZLAB_METH_FILES`, a comma list of paths; skipped when unset): a document with experiments and no error.
+#[test]
+fn real_meth_files_open_with_their_lc_program() {
+    let Ok(list) = std::env::var("MZLAB_METH_FILES") else {
+        return;
+    };
+    for p in list.split(',').filter(|p| !p.is_empty()) {
+        let bytes = std::fs::read(p).unwrap();
+        let doc = from_meth(bytes, "m.meth", None).unwrap();
+        let at = doc.find("\"warnings\"").unwrap_or(doc.len());
+        eprintln!(
+            "meth: {} B, head {} warnings {}",
+            doc.len(),
+            &doc[..doc.len().min(900)],
+            &doc[at.min(doc.len())..]
+        );
+        for key in ["\"lc\"", "\"gradient\""] {
+            assert!(doc.contains(key), "{p}: no {key}");
+        }
+    }
+}
+
+/// The container embedded in a library `.raw` (`MZLAB_METH_RAW`, skipped when unset) opened as a `.meth` gives the sections of the `.raw` method.
+#[test]
+fn the_container_of_a_raw_opened_as_a_meth_gives_the_raw_sections() {
+    let Ok(p) = std::env::var("MZLAB_METH_RAW") else {
+        return;
+    };
+    let bytes = std::fs::read(&p).unwrap();
+    let at = bytes[..ole_raw::SEARCH]
+        .windows(8)
+        .position(|w| w == ole_raw::SIGNATURE)
+        .unwrap();
+    let raw_doc = crate::raw::method(std::io::Cursor::new(&bytes), "r.raw").unwrap();
+    let end = bytes.len().min(at + ole_raw::MAX as usize);
+    let meth_doc = from_meth(bytes[at..end].to_vec(), "m.meth", None).unwrap();
+    let (a, b) = (
+        crate::json::parse(raw_doc.as_bytes()).unwrap(),
+        crate::json::parse(meth_doc.as_bytes()).unwrap(),
+    );
+    // the sections of the texts are the same bytes; `ms` of the `.raw` adds only the ionisation source its scans give
+    for k in ["lc", "detectors", "autosampler"] {
+        assert_eq!(a.get(k), b.get(k), "{k}");
+    }
+    let periods = |v: &crate::json::Value| v.get("ms").and_then(|m| m.get("periods")).cloned();
+    assert_eq!(periods(&a), periods(&b));
+}

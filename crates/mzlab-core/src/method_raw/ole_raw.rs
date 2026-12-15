@@ -9,9 +9,9 @@ use std::io::{Read, Seek, SeekFrom};
 
 pub(super) const SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
 /// The container starts within the first bytes of the file (5-7 KB in the files read); the search for its signature does not go further.
-const SEARCH: usize = 64 * 1024;
+pub(super) const SEARCH: usize = 64 * 1024;
 /// The container is never read beyond this many bytes (the scan data come after it).
-const MAX: u64 = 8 * 1024 * 1024;
+pub(super) const MAX: u64 = 8 * 1024 * 1024;
 const NAMES: [&str; 3] = ["Text", "Data", "Comments"];
 
 /// A text stream of the container: its path (`Device/Text`) and its text.
