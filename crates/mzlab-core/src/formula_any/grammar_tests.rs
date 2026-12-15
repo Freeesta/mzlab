@@ -1,6 +1,6 @@
 //! The grammar of typed formulas: invented compounds, reference masses worked out by hand from the element table.
 use super::*;
-use crate::elements::{fmt, formula_mz, ion_text_mz, mass, parse_formula};
+use crate::elements::{fmt, formula_mz_ext as formula_mz, ion_text_mz, mass, parse_formula};
 
 fn near(a: f64, b: f64) {
     assert!((a - b).abs() < 5e-5, "{a} vs {b}");
