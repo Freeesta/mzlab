@@ -45,6 +45,22 @@
     ],
     "seen": 1797369948
   },
+  "MS-CHANNEL-TREE": {
+    "branch": "claude/4757",
+    "created": 1797370254,
+    "expires": 1797384654,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-channels.md",
+      "mzlab/web/canali.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_canali.py",
+      "tests_e2e/e2e_canali_selettore.py"
+    ],
+    "seen": 1797370254
+  },
   "SPECTRUM-VIEW-TOGGLES": {
     "branch": "claude/spectrum-list-keyboard-1797370003",
     "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
