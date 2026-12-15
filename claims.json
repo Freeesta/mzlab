@@ -134,6 +134,7 @@
   },
   "LIB-CANDIDATES-COSINE": {
     "branch": "claude/lib-candidates-cosine",
+    "checkout": "f0bdf8cb1d664c5882df67c91d378494",
     "created": 1797372910,
     "expires": 1797387310,
     "lease": 14400,
