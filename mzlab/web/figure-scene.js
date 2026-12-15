@@ -35,8 +35,11 @@ export function captureCentroidLayer(p) {
   const t = cv.getContext("2d")?.getTransform();
   if (!t || t.a !== t.d || t.b || t.c || t.e || t.f ||
       Math.round(t.a * a.W) !== width || Math.round(t.a * a.H) !== height) return null;
+  const paint = a.figurePaint;
+  // A different panel may have run setup() since this frame was painted.
+  if (!paint || paint.l !== M.l || paint.r !== M.r || paint.t !== M.t || paint.b !== M.b) return null;
   const scale = t.a, stroke = 1.4 * scale, base = scale * a.Y(0);
-  const color = rgb(trace.f?.color), ink = rgb(css("--ink"));
+  const color = rgb(a.figureColors?.[0]), ink = rgb(paint.ink);
   if (!color || !ink || !(stroke >= 0.001 && stroke <= 256 && base > 0 && base <= height)) return null;
 
   // Each stick costs two points. Even 4096 sticks stay under the 250000-point
@@ -58,7 +61,7 @@ export function captureCentroidLayer(p) {
     // picchi.js pads each horizontal hit box by 3 CSS px and places the
     // alphabetic baseline 3 px above its bottom. Only measured m/z is approved.
     if (!b || b.ann || b.nb || b.fl != null || b.text != null || !masses.has(b.m)) return null;
-    const x = (b.x + 3) * scale, y = (b.y + b.h - 3) * scale, size = (b.h - 3) * scale;
+    const x = (b.x + 3) * scale, y = (b.y + b.h - 3) * scale, size = paint.size * scale;
     if (!(size >= 1 && size <= 1024 && x >= 0 && y >= size && y <= height && b.w > 6 &&
           x + (b.w - 6) * scale <= width && Math.abs(b.x + b.w / 2 - a.X(b.m)) < 0.001)) return null;
     const label = {at:Object.freeze([x, y]), text:b.m.toFixed(a.dec), size, color:ink};

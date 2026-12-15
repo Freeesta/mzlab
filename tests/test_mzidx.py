@@ -227,7 +227,7 @@ def test_rounded_is_round_for_every_value():
             assert [repr(x) for x in ref] == [repr(x) for x in rounded(a, nd)]
 
 
-def test_the_reference_writes_version_4_with_the_chromatogram_list(synth, tmp_path):
+def test_the_reference_writes_version_5_with_the_chromatogram_list(synth, tmp_path):
     f = synth[0]
     p = tmp_path / "v4.mzidx"
     run = Run(f, index_path=p)
@@ -235,15 +235,15 @@ def test_the_reference_writes_version_4_with_the_chromatogram_list(synth, tmp_pa
     run.close()
     blob = p.read_bytes()
     magic, ver, flags, meta_off, meta_len, *_ = mzidx.HEADER.unpack_from(blob)
-    assert (ver, flags) == (4, 0)
+    assert (ver, flags) == (5, 0)
     meta = json.loads(blob[meta_off:meta_off + meta_len])
-    assert meta["version"] == 4
+    assert meta["version"] == 5
     rows = meta["run"]["chromatograms"]
     assert len(rows) == meta["run"]["n_chromatograms"]
     assert all(len(r) == 10 for r in rows), rows[:2]
 
 
-@pytest.mark.parametrize("version", [1, 2, 5])
+@pytest.mark.parametrize("version", [1, 2, 6])
 def test_the_reference_refuses_other_versions(synth, tmp_path, version):
     p = tmp_path / "other.mzidx"
     run = Run(synth[0], index_path=p)

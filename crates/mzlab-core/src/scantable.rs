@@ -105,6 +105,8 @@ pub struct Row {
     pub mob: Option<(f64, &'static str)>,
     /// The ion injection (fill) time of the scan in ms (`MS:1000927`), when the file states one: column 23 of the row.
     pub fill: Option<f32>,
+    /// The start time (minutes) of the last scan of a combined spectrum (sum, median or mean of scans): where its time range ends, column 24 of the row.
+    pub rt_end: Option<f64>,
     detail: Option<Box<Detail>>,
 }
 

@@ -107,6 +107,11 @@ pub struct LibRef {
     pub index: u16,
     pub name: String,
     pub kind: &'static str,
+    /// What the library says about itself (`SEC_LIBINFO`): where it comes from, its version and the SHA-256 of the file it was built from; empty when it does not say.
+    /// Recorded in the result so an annotation can be reproduced.
+    pub source: String,
+    pub version: String,
+    pub sha256: String,
 }
 
 #[derive(Debug, Clone)]
@@ -376,13 +381,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
     }
     let mut compounds = group_by_compound(set, found);
     compounds.truncate(p.top_compounds.max(1));
-    let libraries = (0..set.len() as u16)
-        .map(|k| LibRef {
-            index: k,
-            name: p.lib_names.get(k as usize).cloned().unwrap_or_default(),
-            kind: lib_kind(set, k).as_str(),
-        })
-        .collect();
+    let libraries = lib_refs(set, p);
     Ok(MatchResult {
         hr: matches!(p.exact, Tol::Ppm(_)),
         mask: p.mask,
@@ -392,6 +391,23 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
     })
+}
+
+/// The libraries of the set as the result lists them, with what each states about itself.
+fn lib_refs<S: Source>(set: &LibSet<S>, p: &MatchParams) -> Vec<LibRef> {
+    (0..set.len() as u16)
+        .map(|k| {
+            let info = set.lib(k as usize).map(|l| l.info());
+            LibRef {
+                index: k,
+                name: p.lib_names.get(k as usize).cloned().unwrap_or_default(),
+                kind: lib_kind(set, k).as_str(),
+                source: info.map(|i| i.source.clone()).unwrap_or_default(),
+                version: info.map(|i| i.version.clone()).unwrap_or_default(),
+                sha256: info.map(|i| i.sha256.clone()).unwrap_or_default(),
+            }
+        })
+        .collect()
 }
 
 /// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them

@@ -46,6 +46,7 @@
     addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("img, a, svg, canvas, button")) e.preventDefault(); });
   }
 
+  import("./export-saved.js").then(m => m.mount(T)).catch(() => { /* exports still save: only the line is lost */ });          // every export says where the file went
   import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
 
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never

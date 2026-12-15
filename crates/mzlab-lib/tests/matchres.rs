@@ -369,3 +369,30 @@ fn a_record_without_key_joins_the_compound_with_the_same_name() {
                 .any(|c| c.name == "Entry G" && c.spectra.len() == 2)
     );
 }
+
+/// The version and the SHA-256 a library states about itself are in the result, so an annotation can be reproduced; a library that states nothing has empty fields.
+#[test]
+fn the_result_records_source_version_and_sha256_of_each_library() {
+    use mzlab_lib::build::Builder;
+    let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+    b.set_source("massbank", "2026.11", &"ab".repeat(32));
+    b.add(&sp("Alpha", KA, 200.1, &MZ_A, &IT_A)).unwrap();
+    let mut bytes = Vec::new();
+    b.finish(&mut bytes).unwrap();
+    let stated = Library::open(bytes, CACHE_BYTES).unwrap();
+    let silent = open(&[sp("Alpha", KA, 200.1, &MZ_A, &IT_A)], None);
+    let set = LibSet::new(vec![stated, silent]).unwrap();
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let v: Value =
+        serde_json::from_str(&match_query(&set, &q, &params(0b11)).unwrap().to_json()).unwrap();
+    let l = &v["libraries"];
+    assert_eq!(
+        (l[0]["source"].as_str(), l[0]["version"].as_str()),
+        (Some("massbank"), Some("2026.11"))
+    );
+    assert_eq!(l[0]["sha256"].as_str().map(str::len), Some(64));
+    assert_eq!(
+        (l[1]["version"].as_str(), l[1]["sha256"].as_str()),
+        (Some(""), Some(""))
+    );
+}

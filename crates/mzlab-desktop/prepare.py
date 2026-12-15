@@ -37,6 +37,7 @@ def prepare(site: Path = SITE, dist: Path = DIST) -> None:
     shutil.copy(HERE / "shim" / "desktop-worker.js", static / "rust-worker.js")
     shutil.copy(HERE / "shim" / "desktop-shim.js", static / "desktop-shim.js")
     shutil.copy(HERE / "shim" / "desktop-menu.js", static / "desktop-menu.js")
+    shutil.copy(HERE / "shim" / "export-saved.js", static / "export-saved.js")
     shutil.copy(HERE / "shim" / "desktop-titlebar.css", static / "desktop-titlebar.css")
     for pack in static.glob("startup-pack-*.json"):   # the app's loader never reads them (no `__TAURI__` pack path) and its update manifest leaves them out
         pack.unlink()

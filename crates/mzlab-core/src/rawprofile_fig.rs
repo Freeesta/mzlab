@@ -359,6 +359,7 @@ pub fn svg(doc: &Value) -> String {
         "\" font-family=\"sans-serif\">\n",
     ]
     .concat();
+    o += &crate::cite::svg_metadata();
     el(
         &mut o,
         "rect",

@@ -2,6 +2,9 @@
 //! pixels from the top left. Capture supplies approved labels and clips geometry
 //! before handoff. There are no implicit identifiers, fonts, links or image assets.
 
+#[path = "figure_pdf.rs"]
+pub mod pdf;
+
 /// Same area budget as the panel preview, with an independent edge limit.
 pub const MAX_AREA: u32 = 16_777_216;
 pub const MAX_EDGE: u32 = 16_384;

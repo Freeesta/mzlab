@@ -25,11 +25,14 @@
    "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["index", "name", "kind"],
+    "required": ["index", "name", "kind", "source", "version", "sha256"],
     "properties": {
      "index": {"type": "integer", "minimum": 0},
      "name": {"type": "string"},
-     "kind": {"enum": ["experimental", "in_silico"]}
+     "kind": {"enum": ["experimental", "in_silico"]},
+     "source": {"type": "string"},
+     "version": {"type": "string"},
+     "sha256": {"type": "string"}
     }
    }
   },

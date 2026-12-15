@@ -3,8 +3,10 @@
 - [Quick guide for students](students.md)
 - [Guide for teachers](teachers.md)
 - [Installing the desktop app](desktop.md)
+- [What is validated](validation.md)
 - [Privacy](privacy.md)
 - [Sharing a file mzLab cannot read](send-files.md)
+- [Trial for a QTRAP lab](trial.md)
 - [Accessibility](accessibility.md)
 
 For whoever runs the site: [hosting plan B](../agenti/release.md#plan-b-host-the-site-elsewhere). To contribute: [CONTRIBUTING.md](../../CONTRIBUTING.md). Vulnerabilities: [SECURITY.md](../../SECURITY.md).
