@@ -1,6 +1,7 @@
 {
   "HR-WASM-UNDER-CAP": {
     "branch": "claude/hr-wasm-measure",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797370521,
     "expires": 1797384921,
     "lease": 14400,
