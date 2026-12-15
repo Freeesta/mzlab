@@ -17,29 +17,6 @@
     ],
     "seen": 1797351521
   },
-  "APP-SAVE-FEEDBACK": {
-    "branch": "claude/app-save-feedback",
-    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
-    "created": 1797351625,
-    "expires": 1797366025,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/src/export_saved.rs",
-      "crates/mzlab-desktop/src/export_saved_app.rs",
-      "crates/mzlab-desktop/src/export_saved_tests.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "mzlab/web/export-saved.js",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/update-chip.js",
-      "tests/export_saved_node.mjs",
-      "tests/test_export_saved.py"
-    ],
-    "seen": 1797351625
-  },
   "DIAG5120B": {
     "branch": "claude/e2e-diag-timeline",
     "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
