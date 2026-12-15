@@ -13,9 +13,10 @@ def diag(name):
         tag = "".join(c if c.isalnum() else "_" for c in name)[:40]
         pg.screenshot(path=str(d / f"scorciatoie_{tag}.png"))
         info = pg.evaluate("""() => { const q = document.getElementById('qtip'), a = document.activeElement; return JSON.stringify({ qtip: q && { hidden: q.hidden, text: q.innerText, html: q.innerHTML.slice(0, 400), rect: q.getBoundingClientRect().toJSON() },
-          active: a && { id: a.id, tag: a.tagName, a: a.dataset.a, cmd: a.dataset.cmd, focusVisible: a.matches(':focus-visible') }, view: typeof S !== 'undefined' ? S.view : null, activePanel: typeof E !== 'undefined' && E.active ? E.active.type : null }); }""")
+          active: a && { id: a.id, tag: a.tagName, a: a.dataset.a, cmd: a.dataset.cmd, focusVisible: a.matches(':focus-visible') }, view: typeof S !== 'undefined' ? S.view : null, timeline: window.__tl || null, dialogs: document.querySelectorAll('dialog[open]').length, hasFocus: document.hasFocus(),
+          pannelli: (() => { try { const x = AZIONI.get('app.pannelli'), c = { view: S.view, p: E.active }; return [!!x.shortcut, AZIONI.shown(x, c), AZIONI.ready(x, c)]; } catch (e) { return String(e); } })(), activePanel: typeof E !== 'undefined' && E.active ? E.active.type : null }); }""")
         (d / f"scorciatoie_{tag}.json").write_text(info)
-        DIAGS.append(f"DIAG {name}: {info[:1500]}")   # printed last: the job log shows only the tail of this test log
+        DIAGS.append(f"DIAG {name}: {info[:4000]}")   # printed last: the job log shows only the tail of this test log
     except Exception as e2:
         print("diag failed:", str(e2)[:200])
 def step(name, fn):
@@ -101,6 +102,11 @@ try:
             pg.mouse.move(2, 2)
             frames(pg, 3)
             mac = pg.evaluate("/Mac|iPhone|iPad/.test(navigator.platform)")
+            # timeline for diag(): what hides or shows the tooltip in this step (only read when the step fails)
+            pg.evaluate("""() => { const t0 = performance.now(), L = window.__tl = [], q = document.getElementById('qtip');
+              const add = (k, e) => L.push(Math.round(performance.now() - t0) + 'ms ' + k + ' ' + ((e && e.target && (e.target.id || e.target.tagName)) || '') + (e && e.key ? ' key=' + e.key : ''));
+              ['scroll', 'keydown', 'mousedown', 'wheel', 'focusin', 'focusout', 'mouseout'].forEach(k => document.addEventListener(k, e => add(k, e), true));
+              new MutationObserver(() => add('qtip.hidden=' + q.hidden + ' text=' + q.textContent.slice(0, 30))).observe(q, { attributes: true, childList: true, characterData: true, subtree: true }); }""")
             pg.focus("#fnext")
             pg.keyboard.press("Shift")
             pg.focus("#sb-toggle")
@@ -119,6 +125,20 @@ try:
                 key_tip(pg, '[data-a="max"]', "G")
             finally:
                 pg.evaluate("AZIONI.get('view.fullscreen').shortcut = window.oldF")
+        def whole_view_tip():
+            # the «whole view» buttons of a zoomed panel show the key of the action they run (Backspace); not zoomed, they are off and show none
+            exp = pg.evaluate("AZIONI.keyText(AZIONI.get('chart.intera').shortcut)")
+            pg.evaluate("(() => { const p = E.panels.find(x => x.type === 'chrom'); E.active = p; p.zoom = [p._a.x0 + 1, p._a.x1 - 1]; draw(p); p.cv.focus(); })()")
+            wait_for_js(pg, "() => { const b = document.querySelector('#pbar [data-a=fit]'); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' }")
+            key_tip(pg, '#pbar [data-a="fit"]', exp)
+            # a selected integration takes Backspace: no key on the button then
+            pg.evaluate("(() => { const p = E.active; p.ints = [{ id: 7 }]; p.isel = 7; })()")
+            pg.mouse.move(2, 2); pg.hover('#pbar [data-a="fit"]')
+            wait_for_js(pg, "() => document.querySelector('#pbar [data-a=fit]').matches(':hover') && !document.getElementById('qtip').hidden", 4000)
+            assert pg.locator("#qtip kbd").count() == 0, pg.inner_text("#qtip")
+            pg.keyboard.press("Escape")
+            pg.evaluate("(() => { const p = E.active; p.ints = []; p.isel = null; })()")
+        step("the whole-view button shows its key when the chart is zoomed", whole_view_tip)
         step("live hints on global and focused chart controls", tips)
         def nothing_in_a_field():
             pg.evaluate("(()=>{const i=document.createElement('input');i.id='tmpin';document.body.appendChild(i);i.focus()})()")

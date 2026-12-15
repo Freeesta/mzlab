@@ -294,3 +294,152 @@ fn json_follows_the_schema_and_keeps_its_field_order() {
         assert!(!v["compounds"].as_array().unwrap().is_empty());
     }
 }
+
+/// The request text of the site, the app and the CLI: the same document as the direct call, the same schema, and a refusal of a malformed request.
+#[test]
+fn request_text_gives_the_document_of_the_direct_call() {
+    use mzlab_lib::libmatch_req::match_text;
+    let set = libs();
+    let schema: Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/schemi/libmatch-1.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let req = serde_json::json!({"prec": 200.1, "pol": 1, "mz": MZ_A, "it": IT_A, "tol": 10, "tol_unit": "ppm", "frag_da": 0.01,
+        "top": 10, "mask": 3, "names": ["one", "two", "silico"]})
+    .to_string();
+    let text = match_text(&set, &req).unwrap();
+    check(&serde_json::from_str(&text).unwrap(), &schema, "$");
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let mut p = params(0b011);
+    p.analogs = false;
+    assert_eq!(text, match_query(&set, &q, &p).unwrap().to_json());
+    let v: Value = serde_json::from_str(&text).unwrap();
+    let s = &v["compounds"][0]["spectra"][0];
+    assert!(s["entropy"].as_f64().unwrap() > 0.99 && s["cosine"].as_f64().unwrap() > 0.99);
+    assert_eq!(s["library_mz"].as_array().unwrap().len(), 6);
+    assert_eq!(v["query"]["mz"].as_array().unwrap().len(), 6);
+    // no usable peak: an empty document that still follows the schema
+    let none = match_text(&set, r#"{"prec":200.1,"mz":[],"it":[]}"#).unwrap();
+    check(&serde_json::from_str(&none).unwrap(), &schema, "$");
+    for bad in [
+        r#"{"prec":0,"mz":[],"it":[]}"#,
+        r#"{"prec":200,"mz":[1],"it":[]}"#,
+        r#"{"prec":200,"mz":[1],"it":[1],"tol_unit":"x"}"#,
+        "nope",
+    ] {
+        assert!(
+            match_text(&set, bad)
+                .unwrap_err()
+                .to_json()
+                .contains("err.lib.match.request"),
+            "{bad}"
+        );
+    }
+}
+
+/// Libraries disagree on keys and spelling: a spectrum with no InChIKey and the name «entry g [M+H]+» joins the compound «Entry G» that has one (livelli.js `same`),
+/// «unknown» names never join.
+#[test]
+fn a_record_without_key_joins_the_compound_with_the_same_name() {
+    let mk = |name: &str, key: &str| {
+        open(
+            &[sp(name, key, 200.1, &MZ_A, &IT_A)],
+            Some(Kind::Experimental),
+        )
+    };
+    let set = LibSet::new(vec![
+        mk("Entry G", KA),
+        mk("entry g [M+H]+", ""),
+        mk("unknown", ""),
+        mk("Unknown compound", ""),
+    ])
+    .unwrap();
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let r = match_query(&set, &q, &params(0b1111)).unwrap();
+    let sizes: Vec<usize> = r.compounds.iter().map(|c| c.spectra.len()).collect();
+    assert_eq!(r.compounds.len(), 3, "{sizes:?}");
+    assert!(
+        sizes.contains(&2)
+            && r.compounds
+                .iter()
+                .any(|c| c.name == "Entry G" && c.spectra.len() == 2)
+    );
+}
+
+/// The version and the SHA-256 a library states about itself are in the result, so an annotation can be reproduced; a library that states nothing has empty fields.
+#[test]
+fn the_result_records_source_version_and_sha256_of_each_library() {
+    use mzlab_lib::build::Builder;
+    let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+    b.set_source("massbank", "2026.11", &"ab".repeat(32));
+    b.add(&sp("Alpha", KA, 200.1, &MZ_A, &IT_A)).unwrap();
+    let mut bytes = Vec::new();
+    b.finish(&mut bytes).unwrap();
+    let stated = Library::open(bytes, CACHE_BYTES).unwrap();
+    let silent = open(&[sp("Alpha", KA, 200.1, &MZ_A, &IT_A)], None);
+    let set = LibSet::new(vec![stated, silent]).unwrap();
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let v: Value =
+        serde_json::from_str(&match_query(&set, &q, &params(0b11)).unwrap().to_json()).unwrap();
+    let l = &v["libraries"];
+    assert_eq!(
+        (l[0]["source"].as_str(), l[0]["version"].as_str()),
+        (Some("massbank"), Some("2026.11"))
+    );
+    assert_eq!(l[0]["sha256"].as_str().map(str::len), Some(64));
+    assert_eq!(
+        (l[1]["version"].as_str(), l[1]["sha256"].as_str()),
+        (Some(""), Some(""))
+    );
+}
+
+/// The retention hint is the difference of the retention times, and only for a library that states the chromatography of the query; it never changes the list.
+#[test]
+fn the_retention_hint_needs_the_same_chromatography_and_never_filters() {
+    use mzlab_lib::build::Builder;
+    let mk = |chrom: &str, rt: Option<f64>| {
+        let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+        b.set_chrom(chrom);
+        let mut s = sp("Alpha", KA, 200.1, &MZ_A, &IT_A);
+        s.rt = rt;
+        b.add(&s).unwrap();
+        let mut bytes = Vec::new();
+        b.finish(&mut bytes).unwrap();
+        Library::open(bytes, CACHE_BYTES).unwrap()
+    };
+    let set = LibSet::new(vec![
+        mk("C18 water-MeOH 18 min", Some(5.0)),
+        mk("HILIC", Some(5.0)),
+        mk("", Some(5.0)),
+        mk("c18 water-meoh 18 min", None),
+    ])
+    .unwrap();
+    let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
+    let mut p = params(0b1111);
+    let none = match_query(&set, &q, &p).unwrap();
+    assert!(none.libraries.iter().all(|l| l.rt_hint == "query_unstated"));
+    p.rt = Some(5.4);
+    p.chrom = "C18 water-MeOH 18 min".into();
+    let r = match_query(&set, &q, &p).unwrap();
+    let hints: Vec<&str> = r.libraries.iter().map(|l| l.rt_hint).collect();
+    assert_eq!(
+        hints,
+        ["comparable", "different", "library_unstated", "comparable"]
+    );
+    let mut d: Vec<(u16, Option<f64>)> = r
+        .compounds
+        .iter()
+        .flat_map(|c| c.spectra.iter().map(|s| (s.lib, s.drt)))
+        .collect();
+    d.sort_by_key(|x| x.0);
+    assert!((d[0].1.unwrap() - 0.4).abs() < 1e-5, "{d:?}");
+    assert_eq!((d[1].1, d[2].1, d[3].1), (None, None, None), "{d:?}");
+    let n = |r: &mzlab_lib::matchres::MatchResult| {
+        r.compounds.iter().map(|c| c.spectra.len()).sum::<usize>()
+    };
+    assert_eq!(n(&none), n(&r), "the hint removes nothing");
+}

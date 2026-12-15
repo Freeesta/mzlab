@@ -529,7 +529,7 @@ pub fn elements() -> String {
 /// `/api/formula`: neutral mass and ion m/z of a formula (`mzlab-core::elements`); an error is JSON with a key.
 #[wasm_bindgen]
 pub fn formula_mz(formula: &str, adduct: &str) -> Result<String, JsValue> {
-    mzlab_core::elements::formula_mz(formula, if adduct.is_empty() { None } else { Some(adduct) }).map_err(|e| error_json(&e))
+    mzlab_core::elements::formula_mz_ext(formula, if adduct.is_empty() { None } else { Some(adduct) }).map_err(|e| error_json(&e))
 }
 
 /// `api/isotope_fine` from its query string (`?n=C:13,H:25&z=1&min=0.1`): the fine isotope structure of one ion as JSON; an error is JSON with a key.

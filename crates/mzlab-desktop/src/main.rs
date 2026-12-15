@@ -481,7 +481,7 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, zoom_app::ui_zoom
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, zoom_app::ui_zoom, startup::export_saved_app::export_reveal
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {

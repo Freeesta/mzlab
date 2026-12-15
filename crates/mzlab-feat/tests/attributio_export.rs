@@ -364,6 +364,7 @@ fn the_evidence_of_a_decision_is_a_mirror_plot_its_data_and_a_table_row() {
     let svg = get(".svg");
     assert!(svg.starts_with("<svg ") && svg.trim_end().ends_with("</svg>"));
     assert_eq!(svg.matches("<svg").count(), 1);
+    assert!(svg.contains(&mzlab_core::cite::svg_metadata()));
     let csv = out
         .iter()
         .find(|(n, _)| n.contains("POS15") && n.ends_with(".csv"))

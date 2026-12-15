@@ -6,6 +6,17 @@ use serde_json::{json, Value};
 use std::path::Path;
 
 /// Typed texts of every kind (invented values), contexts with `want`, `pol` and `ans`, failures and a broken request.
+/// FORMULA-GRAMMAR: hydrates, isotopes, a charge in brackets and free adducts.
+const GRAMMAR_TEXTS: [&str; 7] = [
+    "CuSO4·5H2O",
+    "[13C]6H12O6",
+    "[C8H11N4O2]+",
+    "[C8H12N4O2]2+",
+    "C9H8O4 [2M+Na]+",
+    "C9H8O4[M+2H]2+",
+    "C9H8O4 [M6C13+H]+",
+];
+
 fn bodies() -> Vec<(&'static str, String)> {
     let texts = [
         "305.12",
@@ -66,6 +77,7 @@ fn bodies() -> Vec<(&'static str, String)> {
     ];
     let mut v: Vec<(&str, String)> = texts
         .iter()
+        .chain(GRAMMAR_TEXTS.iter())
         .map(|t| ("lr_read", json!({"text": t, "hr": true}).to_string()))
         .collect();
     for (t, extra) in [

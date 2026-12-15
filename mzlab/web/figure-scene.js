@@ -1,0 +1,71 @@
+// Experimental geometry only. The transparent centroid layer excludes axes,
+// captions and text halos. It cannot replace a complete figure or the PNG path.
+// Externally tagged variants follow mzlab-core/src/figure_scene.rs.
+const MAX_PRIMITIVES = 4096;
+function rgb(/** @type {string} */ hex) {
+  if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  return Object.freeze([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+}
+
+/** Capture one completed, unmodified MS1 stick plot or decline the whole layer.
+ * No legend HTML, tooltip text, filenames or references to live arrays escape.
+ * @param {Bag} p
+ */
+export function captureCentroidLayer(p) {
+  const a = p?._a, cv = p?.cv, selection = a?.figureSelection;
+  if (p?.type !== "spec" || p.level !== 1 || p.uv || p.iso || p.dots || p.meas || p.rul ||
+      p.amp?.length || p.fm?.length || p.anns?.length || p.noCont || p.zoomY || p._exp ||
+      p._spectrumList?.mode === "list" || !cv?.isConnected || !selection ||
+      a.figureToken == null || a.figureToken !== p._tok ||
+      Object.keys(selection).some(k => selection[k] !== p[k])) return null;
+  if (a.data?.length !== 1 || a.hrp || a.flags?.length || a.cmarks?.length ||
+      !Array.isArray(a.lbls) || a.lbls.length >= MAX_PRIMITIVES ||
+      !Number.isInteger(a.dec) || a.dec < 0 || a.dec > 12 ||
+      !Number.isFinite(a.x0) || !Number.isFinite(a.x1) || a.x0 >= a.x1 ||
+      !Number.isFinite(a.ymax) || a.ymax <= 0 || a.ymin !== 0 ||
+      typeof a.X !== "function" || typeof a.Y !== "function") return null;
+  const range = p.zoom ?? a.full;
+  if (range?.[0] !== a.x0 || range[1] !== a.x1 || p._win || p.dda != null || p.duo != null) return null;
+  const trace = a.data[0], d = trace?.d;
+  if (!d || trace.prec != null || trace.multi || trace.tall || d.diff || d.pmz || d.y0 ||
+      !Number.isInteger(d.mz?.length) || d.mz.length > 250000 || d.mz.length !== d.y?.length) return null;
+  const {width, height} = cv;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || !(width > 0 && width <= 16384 && height > 0 && height <= 16384 &&
+        width * height <= 16777216 && a.W === cv.clientWidth && a.H === cv.clientHeight)) return null;
+  const t = cv.getContext("2d")?.getTransform();
+  if (!t || t.a !== t.d || t.b || t.c || t.e || t.f ||
+      Math.round(t.a * a.W) !== width || Math.round(t.a * a.H) !== height) return null;
+  const paint = a.figurePaint;
+  // A different panel may have run setup() since this frame was painted.
+  if (!paint || paint.l !== M.l || paint.r !== M.r || paint.t !== M.t || paint.b !== M.b) return null;
+  const scale = t.a, stroke = 1.4 * scale, base = scale * a.Y(0);
+  const color = rgb(a.figureColors?.[0]), ink = rgb(paint.ink);
+  if (!color || !ink || !(stroke >= 0.001 && stroke <= 256 && base > 0 && base <= height)) return null;
+
+  // Each stick costs two points. Even 4096 sticks stay under the 250000-point
+  // limit. Each approved label is at most 22 ASCII bytes, well under both text caps.
+  const primitives = [], masses = new Set();
+  for (let j = 0; j < d.mz.length; j++) {
+    const m = d.mz[j], intensity = d.y[j];
+    if (!Number.isFinite(m) || !Number.isFinite(intensity) || m < 0 || m >= 1e9 || intensity < 0) return null;
+    if (m < a.x0 || m > a.x1 || intensity === 0) continue;
+    if (intensity > a.ymax || primitives.length + a.lbls.length >= MAX_PRIMITIVES) return null;
+    const x = scale * a.X(m), y = scale * a.Y(intensity);
+    if (!(x >= 0 && x <= width && y >= 0 && y <= base)) return null;
+    const points = Object.freeze([Object.freeze([x, base]), Object.freeze([x, y])]);
+    primitives.push(Object.freeze({Polyline:Object.freeze({points, width:stroke, color})}));
+    masses.add(m);
+  }
+  if (!primitives.length) return null;
+  for (const b of a.lbls) {
+    // picchi.js pads each horizontal hit box by 3 CSS px and places the
+    // alphabetic baseline 3 px above its bottom. Only measured m/z is approved.
+    if (!b || b.ann || b.nb || b.fl != null || b.text != null || !masses.has(b.m)) return null;
+    const x = (b.x + 3) * scale, y = (b.y + b.h - 3) * scale, size = paint.size * scale;
+    if (!(size >= 1 && size <= 1024 && x >= 0 && y >= size && y <= height && b.w > 6 &&
+          x + (b.w - 6) * scale <= width && Math.abs(b.x + b.w / 2 - a.X(b.m)) < 0.001)) return null;
+    const label = {at:Object.freeze([x, y]), text:b.m.toFixed(a.dec), size, color:ink};
+    primitives.push(Object.freeze({Label:Object.freeze(label)}));
+  }
+  return Object.freeze({width, height, background:null, primitives:Object.freeze(primitives)});
+}

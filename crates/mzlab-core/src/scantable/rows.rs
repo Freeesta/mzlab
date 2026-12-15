@@ -341,6 +341,7 @@ impl Rows {
                 }),
             mob: super::mobility_of_terms(t),
             fill: super::fill_of_terms(t),
+            rt_end: sh.rt_end_minutes().filter(|_| sh.combination().is_some()),
             filter: self.intern(filt),
             profile: sh.profile(),
             parent: None,

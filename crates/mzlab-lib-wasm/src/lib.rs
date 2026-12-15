@@ -18,6 +18,7 @@ use wasm_bindgen::prelude::*;
 
 mod fdr;
 mod identity_key;
+mod matchset;
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -244,6 +245,22 @@ impl Importer {
             ei: false,
         });
         self.drain().map_err(js_err)
+    }
+
+    /// Where the library comes from (the file name, a version when the source states one, the SHA-256 of the file); written to the library info at `finish`.
+    #[wasm_bindgen(js_name = setSource)]
+    pub fn set_source(&mut self, source: &str, version: &str, sha256: &str) {
+        if let Some(b) = self.builder.borrow_mut().as_mut() {
+            b.set_source(source, version, sha256);
+        }
+    }
+
+    /// The chromatography of the retention times, as the author names it; written to the library info at `finish`.
+    #[wasm_bindgen(js_name = setChrom)]
+    pub fn set_chrom(&mut self, chrom: &str) {
+        if let Some(b) = self.builder.borrow_mut().as_mut() {
+            b.set_chrom(chrom);
+        }
     }
 
     /// Feeds the next bytes of the file.

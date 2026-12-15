@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "figure-export/1",
+  "title": "figure-export/1: a completed vector figure export",
+  "description": "mzlab-cli file figure SCENE.json --format pdf --out PATH --json. Width and height are canvas pixels. At the requested dots per inch the page measures width / dpi by height / dpi inches. The byte count describes the saved PDF.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "format", "width", "height", "dpi", "bytes"],
+  "properties": {
+    "schema": {"const": "figure-export/1"},
+    "format": {"const": "pdf"},
+    "width": {"type": "integer", "minimum": 1, "maximum": 16384},
+    "height": {"type": "integer", "minimum": 1, "maximum": 16384},
+    "dpi": {"type": "integer", "minimum": 1},
+    "bytes": {"type": "integer", "minimum": 1, "maximum": 8388608}
+  }
+}

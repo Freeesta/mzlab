@@ -92,6 +92,9 @@
   "kmd.row.aria": "Accessible label of a row or of a point. {mz} = m/z, {rt} = RT.",
   "kmd.series.aria": "Accessible label of a row of the series table. {n} = series number, {m} = members.",
   "kmd.sum": "Summary above the KMD chart. {n} = ions, {s} = candidate series, {k} = ions in a series, {unit} = repeating unit.",
+  "kmd.pin.tip": "Tooltip of the marker placed on the KMD chart for a m/z typed in the search box. {mz} = m/z, {km} = Kendrick mass, {kmd} = KMD, {unit} = repeating unit.",
+  "kmd.pin.aria": "Accessible label of the marker placed on the KMD chart for a typed m/z. {mz} = m/z, {km} = Kendrick mass, {kmd} = KMD, {unit} = repeating unit.",
+  "kmd.pin.note": "Line near the KMD chart naming the marked typed point. {mz} = m/z, {km} = Kendrick mass, {kmd} = KMD, {unit} = repeating unit.",
   "fondo.opt": "Summary of the folded options of the background chip.",
   "ibk.clip.title": "Tooltip of the checkbox that shows negative values as zero in the drawing only.",
   "ibk.off.title": "Tooltip of the Remove button of the background chip (automatic baseline or stretch).",
@@ -117,5 +120,9 @@
   "int.why.area": "Reason of a refused click; {area} = the window's area in counts x s, not above the noise of the same width.",
   "int.why.sn": "Reason of a refused click; {sn} = measured signal/noise, {minSn} = smallest allowed.",
   "int.atrt.note": "Notice after \"Integrate all channels at RT\"; {n} integrated of {m} channels, {names} = the channels with no peak there.",
-  "int.sameall.note": "Notice after \"Same window on all channels\"; {n} windows made of {m} other channels, {names} = the channels where the window would overlap one already there."
+  "int.sameall.note": "Notice after \"Same window on all channels\"; {n} windows made of {m} other channels, {names} = the channels where the window would overlap one already there.",
+  "noise.line": "Line on the chart and after a noise pick: {a}, {b} = start and end of the noise region (min), {n} = usable scans in it, {scope} = text of noise.scope.file or noise.scope.trace.",
+  "noise.sd": "Second part of the noise line: {v} = standard deviation about the fitted line, {u} = unit (counts or mAU).",
+  "noise.w.few": "Warning on the noise line; {min} = fewest scans the engine accepts (5).",
+  "noise.pending": "Noise line on the chart before the engine has answered; {a}, {b} = region ends (min), {scope} = text of noise.scope.file or noise.scope.trace."
 }

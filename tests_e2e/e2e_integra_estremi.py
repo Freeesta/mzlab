@@ -90,7 +90,15 @@ try:
             except Exception: raise AssertionError((live, pg.evaluate(f"(()=>{{const p={PN},i={IT};return [document.querySelector('.iep-live').textContent,i.area,INTBASE.area(p,p._a.sr[0],i),p._iepSay?1:0,document.querySelectorAll('.iep-live').length]}})()")))
             assert pg.evaluate("document.querySelector('.iep-live').getAttribute('aria-live')") == "polite"
             assert f"{w['a']:.3f}" in loc.get_attribute("aria-label") and pg.evaluate("document.activeElement.classList.contains('iep')")
-            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"Math.min({IT}.a,{IT}.b)==={v['x'][v['ia'] - 1]!r}")   # one undo per key press
+            pg.wait_for_selector(".icmp"); assert pg.evaluate("document.querySelector('.icmp-t').textContent").count("e") >= 2   # the compare bar: area before and after
+            pg.keyboard.press("Enter"); pg.wait_for_selector(".icmp", state="detached")                                   # Enter applies the edit as one undo step
+            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"Math.min({IT}.a,{IT}.b)==={v['a']!r}")
+            pg.keyboard.press("ArrowRight"); pg.wait_for_selector(".icmp")
+            saved = pg.evaluate(f"(()=>{{const i=panelRec({PN}).ints[0];return [Math.min(i.a,i.b),Math.max(i.a,i.b)]}})()")
+            assert saved == [min(v['a'], v['b']), max(v['a'], v['b'])], saved                                              # the notebook saves the window as it was, not the open edit
+            assert pg.evaluate(f"!!intClash({PN},{IT}.key,{v['a']!r}+1e-3,{v['a']!r}+2e-3)")                                 # the window the open edit still holds is not free for a new one
+            pg.keyboard.press("Escape"); pg.wait_for_selector(".icmp", state="detached")
+            wait_for_js(pg, f"Math.min({IT}.a,{IT}.b)==={v['a']!r}")                                                      # Esc puts the window back, no undo entry
         step("keyboard: one point, Shift five, the area and the live text follow, the same bytes as mzlab-cli, undo", keys)
         def mouse():
             v = rec(pg); x, y, _ = handle(pg, "1")

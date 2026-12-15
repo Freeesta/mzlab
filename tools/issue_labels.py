@@ -13,6 +13,7 @@ LABELS = {
     "question": ("d876e3", "A question on how to use mzLab"),
     "suggestion": ("a2eeef", "An idea to improve mzLab"),
     "file-offer": ("0e8a16", "Someone offers an instrument file (never attached to the issue)"),
+    "trial": ("0e8a16", "A report from the one-page trial for QTRAP labs"),
     "new-instrument": ("1d76db", "A file from an instrument or format mzLab has not read before"),
     "reader-wrong": ("b60205", "mzLab opens the file but a value differs from the instrument software"),
     "from-form": ("c5def5", "Sent from the no-account report form of the site or app"),

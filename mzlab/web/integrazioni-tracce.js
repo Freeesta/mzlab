@@ -11,7 +11,7 @@ const isXr = p => p && p.ints && p.ints.length && !ESP.mrm(p) && p._a && p._a.sr
 const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl } : it.bm === "edges" && it.base ? { baseline: "line", line: it.base }
   : it.bm === "zero" || it.bm === "edges" ? { baseline: it.bm } : it.zero ? { baseline: "zero" } : it.base ? { baseline: "line", line: it.base } : { baseline: "edges" };
 /** The stretch the S/N takes its noise from (the user's pick for the trace, picchi.js `noiseZone`). */
-const noiseOf = (p, it) => { const z = typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
+const noiseOf = (p, it) => { const z = it.nz && it.nz.z ? it.nz.z : typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 const sampleOf = n => n.replace(/\.mzml$/i, "");
 
 /** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it. */
@@ -36,7 +36,7 @@ function build() {
       const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: p.kind === "pda" ? UV : "", s }); }
-      wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it) });
+      wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}) });
       recs.push({ p, it, panel, label, sample: sampleOf(e.name) });
     }
   }
@@ -106,6 +106,7 @@ const sci = v => /^-?\d(\.\d+)?E[+-]\d+$/.test(v) ? G.I18N.sciE(Number(v)) : v;
 const BASES = () => ({ zero: t("int.base.zero"), edges: t("int.base.edges"), line: t("int.base.line") });
 /** One cell as shown; apex, area and height copy their full-precision CSV value. */
 function cell(r, c, col, uv) {
+  if (col === "sn_zone" && r[c(col)] === "") { const rec = recOf(r, c); if (rec && (rec.it.nz || noiseOf(rec.p, rec.it).noise)) return h`<span class="manint-na" title="${t("noise.undef.title")}">${t("noise.na")}</span> <button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`; }
   if (col === "sn_zone" && r[c(col)] === "") return h`<button type="button" class="manint-nz" data-xnz title="${t("int.tbl.pickNoise.title")}">${t("int.tbl.pickNoise")}</button>`;
   const v = col === "channel" ? r[0] : col === "conc" ? (r[c("conc")] !== "" ? `${r[c("conc")]} ${r[c("conc_unit")]}`.trim() : "") : col === "correction" ? (r[c("correction")] || t("ibk.no")) : r[c(col)];
   const shown = col === "time_min" ? G.timeTag(v === "" ? null : +v) : col === "baseline" ? BASES()[v] || v : col === "area" || col === "height" || col === "below" || col === "auto_area" ? sci(v) : v;
@@ -140,10 +141,13 @@ function bind(el) {
   });
   el.querySelectorAll("tr[data-xgo] [data-xnz]").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation(); const rec = recAt(b.closest("tr")); if (!rec) return;
+    if (rec.fol) { nearMsg(t("noise.follow.none")); return; }
     rec.p._pickNoise = rec.it; G.reveal(rec.p); G.stepMsg(rec.p, t("int.pickNoise.msg"), true);
   }));
   el.querySelectorAll("[data-xdel]").forEach(b => b.addEventListener("click", () => { const rec = recAt(b); if (rec) G.delInts(rec.p, [rec.it]); }));
 }
 /** The labels of the columns, for the sheet of the Excel file. */
 const labels = () => Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, t(v)]));
-G.MANTR = { sync, html, bind, count, labels, csv: () => st.csv, state: () => ({ csv: st.csv }) };
+/** The rows of a table of this card with their records, for the noise readout (integrazioni-manuali.js `noiseFacts`). */
+const factRows = all => all.slice(1).map(row => ({ row, rec: recOf(row, n => all[0].indexOf(n)) }));
+G.MANTR = { sync, html, bind, count, labels, factRows, csv: () => st.csv, state: () => ({ csv: st.csv }) };

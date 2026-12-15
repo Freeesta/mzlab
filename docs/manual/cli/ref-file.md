@@ -318,6 +318,29 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 See also: `sample list`, `sample select`, [`file validate`](#file-validate), `convert.mzml`, `dad delay`.
 
+## `file figure`
+
+Export a vector figure.
+
+```
+mzlab-cli file figure SCENE.json --format pdf --out PATH [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `SCENE.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--format` | string | see usage line |
+| `--out` | path | output file |
+
+Output: Text, schema `figure-export/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `spectrum export`, `trace chrom`.
+
 ## `file unzip`
 
 MS files of a .zip.

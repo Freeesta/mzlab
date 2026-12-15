@@ -5,7 +5,7 @@
 const intAll = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p), () => nearMsg(I18N.t("int.autoOff")));
 // the ▾ next to the automatic tool: every peak shown, or the settings (stopPropagation: else the click reaches the document and closes the menu at once)
 const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.runFiles(p), () => nearMsg(I18N.t("int.autoOff")));
-const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
+const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(p.sel && p.sel[1] > p.sel[0] ? [{ label: I18N.t("int.menu.sel"), icon: IC_AUTO, fn: () => { const r = [...p.sel]; loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p, r), () => nearMsg(I18N.t("int.autoOff"))); } }] : []), ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
 // Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring; a press anywhere else ends it
 // too. Not a blur: focus that goes to another element for a moment and is given back by code (a panel drawn again) is still the focus of the click
@@ -148,7 +148,7 @@ function attach(p) {
     if (p.type === "map" && !d.alt && window.MAPPA && (Math.abs(d.x - d.x0) > 4 || Math.abs(d.y - d.y0) > 4)) { MAPPA.boxZoom(p, d.x0, d.y0, d.x, d.y); return; }   // mappa.js: box = zoom
     if (p.type === "map" && window.MAPPA && MAPPA.click(p, d.x0, d.y0)) return;       // mappa.js: «Segna» adds a point; a click on a point chooses it
     if (p._pickNoise && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) {          // the noise stretch for S/N of an integration
-      const it = p._pickNoise; p._pickNoise = null; p.sel = null; pushIh(p, intSnap(p)); setNoiseZone(p, it, [Math.min(x0, x1), Math.max(x0, x1)]); E.panels.filter(q => q.ints && q.ints.length).forEach(q => draw(q)); uiSave(); /** @type {any} */ (window).MANINT?.sync(); return;
+      const it = p._pickNoise; p._pickNoise = null; p.sel = null; pushIh(p, intSnap(p)); const nzz = [Math.min(x0, x1), Math.max(x0, x1)]; INTOPT.sn = true; it.nz = { z: nzz, scope: "file" }; /** @type {any} */ (window).NOISEINFO?.facts.delete(it.id); loadScript("noise-info.js").then(() => { nearMsg(NOISEINFO.line(p, it)); draw(p); }).catch(() => { /* the pick stays; only its description is missing */ }); E.panels.filter(q => q.ints && q.ints.length).forEach(q => draw(q)); uiSave(); /** @type {any} */ (window).MANINT?.sync(); return;
     }
     if (p._pickIbk && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) {            // "Subtract the background of a stretch": the stretch the student just dragged
       p._pickIbk = false; p.sel = null; ibkSet(p, "mean", [Math.min(x0, x1), Math.max(x0, x1)]); ctl(p); return;
@@ -163,6 +163,7 @@ function attach(p) {
       if (hit) { p.isel = hit.id; draw(p); return; }
       if (p.isel != null) { p.isel = null; draw(p); }
     }
+    if (p._ampPick && window.AMPLI && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) { p.sel = null; AMPLI.picked(p, Math.min(x0, x1), Math.max(x0, x1)); return; }      // a factor of «Amplify region…» waits: this drag is its stretch, whatever tool is on
     if (p.imode && p.type !== "spec" && p.type !== "map") {          // zoom and integration tools
       if (p.imode === "zoom") {                                        // box: x and y together
         p.sel = null; if (Math.abs(d.x - d.x0) > 4) pushZh(p);
@@ -175,7 +176,7 @@ function attach(p) {
     if (Math.abs(d.x - d.x0) > 4) {
       if (p.type === "spec" && p._ampPick && window.AMPLI) AMPLI.picked(p, Math.min(x0, x1), Math.max(x0, x1));      // a factor of «Amplify region…» waits: the drag is its stretch
       else if (p.type === "spec") { pushZh(p); if (Math.abs(d.y - d.y0) > 4) zoomYTo(p, a.yinv(Math.max(d.y, d.y0)), a.yinv(Math.min(d.y, d.y0)), true); p.zoom = [Math.min(x0, x1), Math.max(x0, x1)]; draw(p); }
-      else { p.sel = [Math.min(x0, x1), Math.max(x0, x1)]; draw(p); pushLinked(p, p.sel[0], p.sel[1], nearestFile(p, (x0 + x1) / 2)); }
+      else { p.sel = [Math.min(x0, x1), Math.max(x0, x1)]; draw(p); pushLinked(p, p.sel[0], p.sel[1], nearestFile(p, (x0 + x1) / 2), false, { average: true }); }
     } else if (p.type === "spec") { if (window.DDA && DDA.click(p, d.x0, d.y0)) return; specClick(p, d.x0, d.y0); }
     else if (p.type !== "spec") {
       const tt = p.ms2tri && p._a.tri && d.y0 < M.t + 14 ? p._a.tri.reduce((b, q) => (Math.abs(q.px - d.x0) < 12 && (!b || Math.abs(q.px - d.x0) < Math.abs(b.px - d.x0)) ? q : b), null) : null;
@@ -251,6 +252,7 @@ function pushLinked(p, r0, r1, k, keepZoom, o = {}) {
   if (!o.step) { p._msg = null; p._sk = null; }              // a click or a drag starts a new walk: the axes of the spectrum are free again
   E.panels.filter(s => s.type === "spec" && s.link === p.id).forEach(s => {
     const sh = s.uv && window.DISP ? DISP.pdaShift(p) : 0; s.r0 = r0 - sh; s.r1 = r1 - sh; if (!(s.kSet && E.files[s.k]?.vis && !E.files[s.k].gone) && (!s.uv || E.files[k]?.pda)) { s.k = k; s.kSet = false; } s.si = o.i ?? null; if (o.dir) s._dir = o.dir;
+    s.averageWindow = o.average && !s.uv ? [r0, r1] : undefined;
     if (!keepZoom) s.zoom = null;
     if (!o.step) { s.lock = null; ctl(s); }                  // no rebuilding of the controls while scrolling
     if (o.step) scAhead(s);
@@ -309,7 +311,9 @@ const spLinkFreeze = s => COMMANDS.run("panel.link", s, () => freezeSpec(s));
 const spLinkFollow = (s, from) => COMMANDS.run("panel.link", s, () => liveSpec(s, from));
 function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
   if (link) E.panels.filter(q => q.type === "spec" && q.link === from.id).forEach(freezeSpec);
-  const s = addPanel("spec", { link, src: from.id, k, r0, r1, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
+  // Selected ranges include chromatograms, maps and background-subtracted spectra.
+  const averageWindow = r0 < r1 && from.sel?.[0] === r0 && from.sel[1] === r1 ? [r0, r1] : undefined;
+  const s = addPanel("spec", { link, src: from.id, k, r0, r1, averageWindow, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
   
   // Disable transition temporarily so it doesn't fly from the bottom
   s.el.classList.add("drag");
@@ -553,7 +557,7 @@ Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => 
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = closeAllPanels;
-Q("#addf").onclick = async () => { STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
+Q("#addf").onclick = async () => { if (!S.sess) { Q("#drop").click(); return; } STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
 let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 

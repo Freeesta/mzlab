@@ -46,6 +46,7 @@
     addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("img, a, svg, canvas, button")) e.preventDefault(); });
   }
 
+  import("./export-saved.js").then(m => m.mount(T)).catch(() => { /* exports still save: only the line is lost */ });          // every export says where the file went
   import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
 
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
@@ -119,6 +120,7 @@
       min: '<path d="M2.5 8h11"/>', max: '<rect x="3" y="3" width="10" height="10" rx="1"/>',
       res: '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V3h7.5v7.5h-2.5"/>', cls: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
     };
+    const tr = (/** @type {string} */ k, /** @type {string} */ fb) => { try { const v = window.I18N.t(k); return v && v !== k ? v : fb; } catch (_) { return fb; } };      // names come from lang/ keys; the English literal only if the catalog is not there yet
     const btn = (id, name, d) => `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
     addEventListener("DOMContentLoaded", () => {
       const h = document.querySelector("header");
@@ -127,11 +129,11 @@
       h.addEventListener("dblclick", e => { if (bare(e)) W.toggleMaximize().catch(() => {}); });
       if (mac) return;
       const c = document.createElement("div");
-      c.id = "win-ctl"; c.setAttribute("role", "group"); c.setAttribute("aria-label", "Window");
-      c.innerHTML = btn("min", "Minimise", ico.min) + btn("max", "Maximise", ico.max) + btn("cls", "Close", ico.cls);
+      c.id = "win-ctl"; c.setAttribute("role", "group"); c.setAttribute("aria-label", tr("win.group", "Window"));
+      c.innerHTML = btn("min", tr("win.min", "Minimise"), ico.min) + btn("max", tr("win.max", "Maximise"), ico.max) + btn("cls", tr("win.close", "Close"), ico.cls);
       h.appendChild(c);
       const mx = c.querySelector("#win-max");
-      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? "Restore" : "Maximise"; mx.title = t; mx.setAttribute("aria-label", t); };
+      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? tr("win.restore", "Restore") : tr("win.max", "Maximise"); mx.title = t; mx.setAttribute("aria-label", t); };
       c.addEventListener("click", e => {
         const b = e.target.closest && e.target.closest("button"); if (!b) return;
         if (b.id === "win-min") W.minimize().catch(() => {});

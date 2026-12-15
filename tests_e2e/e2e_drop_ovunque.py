@@ -12,10 +12,11 @@ JS = FAKE + """async ([name, b64, kind, view]) => {
     const el = document.querySelector(view) || document.body;
     el.dispatchEvent(ev('dragenter')); for (let i = 0; i < 3; i++) { el.dispatchEvent(ev('dragover')); await new Promise(r => setTimeout(r, 120)); }
     const on = !document.getElementById('drop-all').hidden, txt = document.getElementById('drop-all').textContent;
+    const icon = getComputedStyle(document.getElementById('drop-all'), '::before').maskImage !== 'none';
     if (kind === 'leave') { window.dispatchEvent(new DragEvent('dragleave', { dataTransfer: dt, relatedTarget: null })); }
     else if (kind === 'cancel') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     else el.dispatchEvent(ev('drop'));
-    return { on, txt, after: !document.getElementById('drop-all').hidden };
+    return { on, txt, icon, after: !document.getElementById('drop-all').hidden };
 }"""
 steps = []
 def step(n, f):
@@ -28,17 +29,43 @@ try:
         pg.wait_for_selector("#drop", timeout=60000)
         wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function'")
         def layout():
-            # Open folder sits inside the drop surface (no row above), stays a sibling of #drop, and both are reachable by keyboard.
+            # Separate controls inside one surface. The file picker also covers the space around Open folder.
+            assert pg.locator("#dropwrap").evaluate("el => getComputedStyle(el).borderTopStyle") == "none"
             for w, h in ((1280, 800), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h})
+                frames(pg, 3)
                 g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
                     const w = document.querySelector('#dropwrap').getBoundingClientRect();
-                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, apart: b.top >= d.bottom - 1, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
-                assert g["inside"] and g["apart"] and not g["nested"] and not g["over"], (w, g)
+                    const full = [w.left + 12, w.right - 12].every(x => [w.top + 12, w.bottom - 12].every(y =>
+                        document.elementFromPoint(x, y)?.closest('#drop')));
+                    const folder = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#cartpick');
+                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, corner: b.top - w.top <= 20 && w.right - b.right <= 20, full: full && !!folder && d.top >= b.bottom, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
+                assert g["inside"] and g["corner"] and g["full"] and not g["nested"] and not g["over"], (w, g)
+            pg.set_viewport_size({"width": 820, "height": 1180})
+            pg.wait_for_selector("#sb-panel-file #demo")
+            assert pg.is_visible("#drop") and not pg.is_visible("#np-method")
+            with pg.expect_file_chooser() as add:
+                pg.click("#addf")
+            add.value.set_files([])
             pg.set_viewport_size({"width": 1300, "height": 900})
+            with pg.expect_file_chooser() as picker:
+                box = pg.locator("#dropwrap").bounding_box()
+                pg.mouse.click(box["x"] + 12, box["y"] + 12)
+            assert picker.value.is_multiple()
+            picker.value.set_files([])
             pg.focus("#drop"); pg.keyboard.press("Tab")
             assert pg.evaluate("document.activeElement.id") == "cartpick"
-        step("Open folder is inside the drop frame under the drop button, no overlap, no row above, keyboard order drop then folder", layout)
+            # Exercise the real folder button with the directory-input fallback.
+            native_picker = pg.evaluate_handle("() => window.showDirectoryPicker")
+            pg.evaluate("delete window.showDirectoryPicker")
+            try:
+                with pg.expect_file_chooser() as folder:
+                    pg.click("#cartpick")
+                assert folder.value.element.get_attribute("id") == "pickdir"
+            finally:
+                pg.evaluate("picker => { if (picker) window.showDirectoryPicker = picker; }", native_picker)
+                native_picker.dispose()
+        step("Open folder is inside the drop frame at top right, full drop target, keyboard order drop then folder", layout)
         def cold():
             # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
             pg.evaluate("setView('draw')")
@@ -111,7 +138,7 @@ try:
             pg.evaluate("setView('draw')")
             assert pg.evaluate("S.view") == "draw"
             a = pg.evaluate(JS, ["Drop_all_1.mzML", B64, "leave", "body"])
-            assert a["on"] and "Release" in a["txt"], a
+            assert a["on"] and a["icon"] and "Release" in a["txt"], a
             assert not a["after"], "the overlay goes when the drag leaves"
             a = pg.evaluate(JS, ["Cancel.mzML", B64, "cancel", "body"])
             assert a["on"] and not a["after"], a
@@ -119,6 +146,7 @@ try:
         def bad():
             a = pg.evaluate(JS, ["notes.txt", None, "drop", "body"])
             assert a["on"] and pg.evaluate("S.view") == "draw", a
+            assert pg.locator("#drop-all").evaluate("el => getComputedStyle(el, '::before').content") == "none"
             assert "Not data files" in pg.inner_text("#drop-all") and pg.evaluate("ST.files.length") == 4
         step("a .txt dropped there is refused with a message, nothing opens", bad)
         pg.wait_for_function("() => document.getElementById('drop-all').hidden", timeout=8000)

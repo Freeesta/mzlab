@@ -18,11 +18,12 @@
     if (!named && t.matches("button, a[href], input, select, textarea, iframe, [role]:not([role=none]):not([role=presentation]):not([role=generic])")) t.setAttribute("aria-label", v); else if (!t.hasAttribute("aria-description")) t.setAttribute("aria-description", v);
   };
   let byKey = false;   // the last input was the keyboard
+  let focusAt = -1e9;   // when a keyboard focus last asked for a tooltip
   const hide = () => { clearTimeout(timer); timer = null; tip.hidden = true; cur = null; };
   // Resolve only when shown. The action registry owns both readiness and platform formatting.
   const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
   // panel-bar buttons (data-a): the actions whose key they stand for, the first one that applies to the panel wins (stable ids, never the translated text)
-  const barKeys = new Map([["max", ["view.fullscreen"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]]]);
+  const barKeys = new Map([["max", ["view.fullscreen"]], ["rul", ["spec.measureKey"]], ["xicb", ["spec.xic"]], ["xic", ["chrom.wl", "chrom.xic", "xic.addIon"]], ["fit", ["chart.intera"]], ["zreset", ["chart.intera"]]]);
   // buttons of the main bar (data-cmd) that run an action with a key
   const cmdKeys = new Map([["report", "app.esporta"], ["xic", "data.xic"]]);
   function hint(/** @type {HTMLElement} */ t) {
@@ -34,6 +35,8 @@
       if (!a || !a.shortcut) continue;
       const p = a.shortcut.where === "chart" ? AZIONI.panelOf(document.activeElement) : E.active;
       if (a.shortcut.where === "chart" && !(p?.el.contains(t) || (p && p === E.active && t.closest("#pbar")))) continue;      // the shared bar (#pbar) is outside the panel but belongs to the active one
+      // «whole view» is the key of the active panel, and while one of its integrations is selected Backspace deletes that instead
+      if (id === "chart.intera" && E.active && (!(E.active.el.contains(t) || t.closest("#pbar")) || E.active.ints?.some((/** @type {any} */ i) => i.id === E.active.isel))) continue;
       if (!a.shortcut.mod && !a.shortcut.alt && AZIONI.inTextField(document.activeElement)) return;
       const c = { view: a.shortcut.where === "chart" ? p.type : S.view, p };
       if (AZIONI.shown(a, c) && AZIONI.ready(a, c)) return a.shortcut;
@@ -82,7 +85,7 @@
     hide();
     // the title stays: it is the accessible name of icon-only buttons, and the browser's own tooltip shows only on hover
     if (!t.dataset.tip && !t.dataset.tiph && !t.getAttribute("title")) return;
-    cur = t; timer = setTimeout(() => show(t), TIP_DELAY);
+    cur = t; focusAt = performance.now(); timer = setTimeout(() => show(t), TIP_DELAY);
   });
   document.addEventListener("focusout", e => { if (cur && cur.contains(/** @type {Node} */ (e.target)) && !(e.relatedTarget && cur.contains(/** @type {Node} */ (e.relatedTarget)))) hide(); });
   // touch has no hover: a 0.6 s long press shows the tooltip; the click after release is swallowed. Graphs and file rows keep long press = right click (touch.js)
@@ -102,5 +105,6 @@
   document.addEventListener("pointermove", e => { if (lpT && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) lpStop(); }, true);
   ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { lpStop(); if (lpUp) { lpDone = Date.now(); lpUp = false; } }, true));
   document.addEventListener("click", e => { if (Date.now() - lpDone < 700) { e.stopPropagation(); e.preventDefault(); lpDone = 0; } }, true);
-  addEventListener("scroll", hide, true);
+  // the scroll that focusing a control brings into view must not cancel the tooltip that focus just asked for
+  addEventListener("scroll", () => { if (!(byKey && performance.now() - focusAt < 200)) hide(); }, true);
 })();

@@ -217,6 +217,7 @@
   "err.cli.rawwhere.polarity": "CLI usage error of raw where --polarity; {value} = the word given after --polarity.",
   "err.cli.rawprofile.needsSamples": "CLI usage error of raw profile: --samples was not given.",
   "err.cli.peaktable.needsIons": "CLI usage error of peak table: a method value of the ion scale or --scan-type was given without --ions.",
+  "err.cli.traces.point": "CLI peak table input error. {path} is the --traces file. {trace} and {point} are zero-based indices of the trace and its malformed point.",
   "err.cli.tracexic.needsIons": "CLI usage error of trace xic: a method value of the ion scale or --scan-type was given without --ions.",
   "err.cli.estimate.needsFile": "CLI usage error of estimate: no file was given.",
   "err.conv.dadDelay": "Conversion parameter dad_delay (file convert --dad-delay) not valid; {value} = the text given.",

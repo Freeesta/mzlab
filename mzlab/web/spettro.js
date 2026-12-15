@@ -129,7 +129,7 @@ function measMenu(p, m) {                          // entries of the right-click
 }
 
 // ---------------------------------------------------------------- parameters of the spectrum
-function specParams(p, btn) {
+function specParams(p, btn, fromMenu = false) {
   const old = p.el.querySelector(".sp-pop"); if (old) { old.remove(); return; }
   const pop = document.createElement("div"); pop.className = "sp-pop";
   const cur = { rel: specRel(p), thr: p.thr ?? SPEC_DEF.thr, nlab: p.nlab ?? SPEC_DEF.nlab, dec: p.dec ?? (p._a ? p._a.dec : SPEC_DEF.dec) };
@@ -144,7 +144,7 @@ function specParams(p, btn) {
   const apply = () => { draw(p); uiSave(); };
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
-    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn); apply(); };
+    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
     else x.onchange = () => {
       COMMANDS.run("spec.display", p, () => {
         if (k === "sticks") p.sticks = x.value === "1";
@@ -156,6 +156,17 @@ function specParams(p, btn) {
   });
   closeOutside(pop, e => btn.contains(e.target), undefined, true);
   window.CLOSABLE?.add(pop, () => pop.remove(), btn);
+  // Reset builds a fresh popup. Carry the keyboard policy only for the graph menu.
+  const focusFromMenu = () => {
+    fromMenu = true;
+    const threshold = pop.querySelector('[data-s="thr"]');
+    if (threshold instanceof HTMLInputElement) threshold.focus({ preventScroll: true });
+    pop.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) p.cv.focus({ preventScroll: true });
+    });
+  };
+  if (fromMenu) focusFromMenu();
+  return { focusFromMenu };
 }
 
 // ---------------------------------------------------------------- linked time axes: the panels with the chain on share the interval of time
