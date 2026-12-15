@@ -54,9 +54,11 @@ fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
     let v = parse(spectrum.as_bytes())?;
     // every entry must be a number: dropping one alone would pair the peaks wrongly
     let nums = |k: &str| -> Result<Vec<f64>> {
-        v.get(k)
-            .map_or(&[][..], Value::arr)
-            .iter()
+        let list = match v.get(k) {
+            Some(Value::Arr(a)) => a,
+            _ => return Err(Error::new("err.spectrum.match.set").with("name", k)),
+        };
+        list.iter()
             .map(|x| {
                 x.f64()
                     .ok_or_else(|| Error::new("err.spectrum.match.set").with("name", k))

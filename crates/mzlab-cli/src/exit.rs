@@ -26,6 +26,7 @@ const INPUT_KEYS: &[&str] = &[
     "err.iso.fit.input",
     "err.deconv.input",
     "err.cli.input.missing",
+    "lib.err.io",
     "err.cli.rawcomp.list",
     "err.export.read",
     "err.cli.input.twice",

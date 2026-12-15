@@ -30,6 +30,11 @@ fn nums(v: &Value, field: &'static str) -> Result<Vec<f64>> {
         .collect()
 }
 
+/// A tolerance or window: a finite number that is not negative (zero is valid).
+fn width(v: &Value, field: &'static str, default: f64) -> Result<f64> {
+    num(v, field, default).and_then(|n| if n < 0.0 { Err(bad(field)) } else { Ok(n) })
+}
+
 fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
     match v.get(field) {
         None | Some(Value::Null) => Ok(default),
@@ -56,13 +61,13 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         p if p < 0.0 => -1,
         _ => 0,
     };
-    let tol = num(&v, "tol", 10.0)?;
+    let tol = width(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
         "ppm" => Tol::Ppm(tol),
         "da" => Tol::Da(tol),
         _ => return Err(bad("tol_unit")),
     };
-    let frag = FragTol::from_params(num(&v, "frag_da", 0.01)?, num(&v, "frag_ppm", 0.0)?);
+    let frag = FragTol::from_params(width(&v, "frag_da", 0.01)?, width(&v, "frag_ppm", 0.0)?);
     let mask = match v.get("mask") {
         None | Some(Value::Null) => set.all(),
         Some(m) => {

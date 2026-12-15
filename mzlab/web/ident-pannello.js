@@ -171,7 +171,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   async function run(/** @type {boolean} */ user) {
     if (!q) return;
     const use = ids(); if (!use.length) { say(I18N.t("bn.idn.noSel")); return; }
-    if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
+    if (use.length > 16) { S.res = null; draw(); say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
     S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     try { S.res = adapt(await LIBS.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15 }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0; }
