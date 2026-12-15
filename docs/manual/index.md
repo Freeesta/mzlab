@@ -10,7 +10,7 @@ Your files never leave your computer. The site sends them to no server: the brow
 
 | | Where | Good for |
 |---|---|---|
-| Site | [freeesta.github.io/mzlab](https://freeesta.github.io/mzlab/) in Chrome, Edge, Firefox or Safari | Looking at data on any computer, with nothing to install |
+| Site | [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in Chrome, Edge, Firefox or Safari | Looking at data on any computer, with nothing to install |
 | Desktop app | Mac, Windows, Linux | Large files, a native engine, working offline |
 | `mzlab-cli` | Terminal, scripts, AI agents | Batches, reproducible runs, JSON output |
 

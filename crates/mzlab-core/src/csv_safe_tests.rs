@@ -38,3 +38,9 @@ fn already_text_numbers_keep_their_sign() {
         assert_eq!(safe_cell(s), format!("'{s}"));
     }
 }
+
+#[test]
+fn a_number_with_a_leading_tab_or_cr_is_still_guarded() {
+    assert_eq!(safe_cell("\t3"), "'\t3");
+    assert_eq!(safe_cell("\r-0.5"), "'\r-0.5");
+}

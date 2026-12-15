@@ -44,7 +44,7 @@ try:
         pg.fill("#errrep-note", "opening a table")
         wait_for_js(pg, "document.querySelector('#errrep-txt').value.includes('opening a table')")
         href = pg.get_attribute("#errrep .er-open", "href")
-        assert href.startswith("https://github.com/Freeesta/mzlab/issues/new?template=bug.yml") and "labels=bug" in href, href
+        assert href.startswith("https://github.com/mzCommons/mzlab/issues/new?template=bug.yml") and "labels=bug" in href, href
         # «Send» is the one POST, only after the press, with exactly the text shown (no account, same Worker as the settings panel)
         posts = []
         cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS"}
