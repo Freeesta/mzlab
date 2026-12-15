@@ -315,10 +315,21 @@ fn trace_documents_require_finite_pairs_before_conversion() {
         "[1e999,1]",
     ] {
         let doc = single(point);
-        for bad in [doc.clone(), set(&format!("{good},{doc}"))] {
-            let o = measure(&bad);
+        for (trace, bad) in [doc.clone(), set(&format!("{good},{doc}"))]
+            .iter()
+            .enumerate()
+        {
+            let o = measure(bad);
             assert_eq!(o.code, crate::exit::USAGE, "{bad}: {}", o.stderr);
-            assert!(o.stderr.contains("point 1"), "{}", o.stderr);
+            assert_eq!(o.error.as_ref().unwrap().key, "err.cli.traces.point");
+            assert!(
+                o.stderr.contains(&format!(
+                    "--traces {}: trace {trace}, point 1",
+                    tp.display()
+                )),
+                "{}",
+                o.stderr
+            );
         }
     }
     for bad in [

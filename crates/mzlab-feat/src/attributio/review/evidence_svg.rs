@@ -214,8 +214,9 @@ pub fn svg(p: &Plot) -> String {
     let (me, mr) = matched_state(p);
     let any = p.reference.as_ref().is_some_and(|r| !r.pairs.is_empty());
     let mut s = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {W} {H}\" width=\"{W}\" height=\"{H}\" font-family=\"sans-serif\">\n<title>{}</title>\n<rect width=\"{W}\" height=\"{H}\" fill=\"#fff\"/>\n<text x=\"{LEFT}\" y=\"22\" font-size=\"14\">{}</text>\n",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {W} {H}\" width=\"{W}\" height=\"{H}\" font-family=\"sans-serif\">\n<title>{}</title>\n{}<rect width=\"{W}\" height=\"{H}\" fill=\"#fff\"/>\n<text x=\"{LEFT}\" y=\"22\" font-size=\"14\">{}</text>\n",
         esc(&p.title),
+        mzlab_core::cite::svg_metadata(),
         esc(&p.title)
     );
     axes(&fr, p.reference.is_some(), &mut s);

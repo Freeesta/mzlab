@@ -213,11 +213,14 @@ fn analogiche(l: &mut RawReader) -> &[(String, ChromKind, opentfraw::AnalogTrace
 
 /// The TIC, then the analog channels.
 fn chromatogram_list(l: &mut RawReader) -> Vec<ChromatogramEntry> {
-    let mut v = vec![ChromatogramEntry {
-        id: "TIC".into(),
-        tipo: ChromKind::Tic,
-        unita: "number of detector counts".into(),
-    }];
+    let mut v = Vec::new();
+    if !l.indice.is_empty() {
+        v.push(ChromatogramEntry {
+            id: "TIC".into(),
+            tipo: ChromKind::Tic,
+            unita: "number of detector counts".into(),
+        });
+    }
     v.extend(analogiche(l).iter().map(|(id, tipo, t)| ChromatogramEntry {
         id: id.clone(),
         tipo: *tipo,

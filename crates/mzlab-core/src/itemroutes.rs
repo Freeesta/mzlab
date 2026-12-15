@@ -73,6 +73,42 @@ fn polarity_of(sc: &[&Scan]) -> &'static str {
     }
 }
 
+/// Retention-time span across PDA and analog/pressure facts when MS scans are empty.
+pub(crate) fn chrom_rt(f: &crate::iteminfo::Facts) -> Option<(f64, f64)> {
+    let mut lo = f64::INFINITY;
+    let mut hi = f64::NEG_INFINITY;
+    if let Some((a, b, _)) = f.pda_rt { lo = lo.min(a); hi = hi.max(b); }
+    for a in &f.analog { lo = lo.min(a.t0); hi = hi.max(a.t1); }
+    lo.is_finite().then_some((lo, hi))
+}
+
+/// Writes the `"analog":[...]` (and `"analog_skipped"` when nonzero) fields of `/api/info`.
+pub(crate) fn write_analog_json(o: &mut Out, facts: &crate::iteminfo::Facts) {
+    o.raw(",\"analog\":[");
+    for (i, a) in facts.analog.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).raw("{\"i\":").int(a.i).raw(",\"kind\":").str(&a.kind)
+            .raw(",\"id\":").str(&a.id).raw(",\"unit\":").str(&a.unit)
+            .raw(",\"rt_min\":").num(a.t0).raw(",\"rt_max\":").num(a.t1).raw(",\"n\":").int(a.n).raw("}");
+    }
+    o.raw("]");
+    if facts.analog_skipped > 0 { o.raw(",\"analog_skipped\":").int(facts.analog_skipped as i64); }
+}
+
+/// (min, max) time of a trace: ends when ascending (the norm), fold otherwise.
+pub(crate) fn rt_bounds(t: &[f64]) -> Option<(f64, f64)> {
+    if t.is_empty() { return None; }
+    Some(if t.windows(2).all(|w| w[0] <= w[1]) { (t[0], t[t.len() - 1]) } else { (t.iter().copied().fold(f64::INFINITY, f64::min), t.iter().copied().fold(f64::NEG_INFINITY, f64::max)) })
+}
+
+fn empty_chrom_rt<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<(f64, f64)> {
+    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    for c in chroms.iter().filter(|c| matches!(c.kind.as_str(), "pda" | "pressure" | "analog")) {
+        let (t, _) = match m.chromatogram(c) { Ok(p) => p, Err(e) if crate::readers::damages_one(&e) => continue, Err(e) => return Err(e) };
+        if let Some((a, b)) = rt_bounds(&t) { lo = lo.min(round(a, 4)); hi = hi.max(round(b, 4)); }
+    }
+    Ok(if lo.is_finite() { (lo, hi) } else { (0.0, 0.0) })
+}
+
 /// `Item.method()` of a low-resolution item: how the data were acquired, as far as the mzML tells. `file` is the name of the item (with `#tag` for a part).
 pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: &str) -> Result<String> {
     let chroms = m.chromatograms(idx.scans.last().map_or(0, |s| s.end))?;
@@ -87,6 +123,8 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
         None if idx.scans.len() > n1 => "ms2",
         None if n1 > 0 => "full",
         None if chroms.iter().any(|c| c.kind == "srm") => "mrm",
+        None if chroms.iter().any(|c| c.kind == "pda") => "pda",
+        None if chroms.iter().any(|c| c.kind == "pressure" || c.kind == "analog") => "analog",
         None => "empty",
     };
     let md = m.metadata()?;
@@ -116,9 +154,9 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
     strings(&mut o, &md.source_files);
     o.raw(",\"software\":");
     strings(&mut o, &md.software);
-    let fold = |f: fn(f64, f64) -> f64, init: f64| if sc.is_empty() { 0.0 } else { sc.iter().map(|s| s.rt).fold(init, f) };
+    let (rt_min, rt_max) = if !sc.is_empty() { (sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min), sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max)) } else if matches!(kind, "pda" | "analog") { empty_chrom_rt(m, &chroms)? } else { (0.0, 0.0) };
     o.raw(",\"polarity\":").str(&polarity).raw(",\"scans\":").int(sc.len() as i64);
-    o.raw(",\"rt_min\":").num(fold(f64::min, f64::INFINITY)).raw(",\"rt_max\":").num(fold(f64::max, f64::NEG_INFINITY));
+    o.raw(",\"rt_min\":").num(rt_min).raw(",\"rt_max\":").num(rt_max);
     o.raw(",\"pda\":").raw(if chroms.iter().any(|c| c.kind == "pda") { "true" } else { "false" }).raw(",\"cycle_s\":").opt(cycle).raw(",\"scan_window\":");
     match win {
         Some((a, b)) => o.raw("[").num(a).raw(",").num(b).raw("]"),
@@ -136,10 +174,10 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
     Ok(o.0)
 }
 
-/// `/api/analog`: one pressure or analog trace, `n` points at most per extreme (10 to 20000).
+/// `/api/analog`: one pressure, analog or UV trace, `n` points at most per extreme (10 to 20000).
 pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> Result<String> {
     let none = || Error::new("err.analog.none").with("i", i);
-    let c = chroms.iter().find(|c| c.index as i64 == i && (c.kind == "pressure" || c.kind == "analog")).ok_or_else(none)?;
+    let c = chroms.iter().find(|c| c.index as i64 == i && matches!(c.kind.as_str(), "pressure" | "analog" | "pda")).ok_or_else(none)?;
     let (t, y) = m.chromatogram(c)?;
     if t.is_empty() {
         return Err(none());
