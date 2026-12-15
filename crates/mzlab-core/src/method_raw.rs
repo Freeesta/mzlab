@@ -7,6 +7,7 @@ mod detectors;
 pub(crate) mod fields;
 mod inclusion;
 mod lock;
+pub mod meth;
 mod ole_raw;
 mod registry;
 mod script;
@@ -99,11 +100,18 @@ fn ms<R: Read + Seek>(
     lock: Option<V>,
     settings: Option<V>,
 ) -> Option<V> {
+    ms_of(source_type(raw, source), exps, lock, settings)
+}
+
+/// The `ms` section from its parts (a `.raw` knows the source from its scans, a standalone method has none).
+fn ms_of(
+    source: Option<&'static str>,
+    exps: Vec<V>,
+    lock: Option<V>,
+    settings: Option<V>,
+) -> Option<V> {
     obj(vec![
-        (
-            "source",
-            obj(vec![("type", source_type(raw, source).map(V::s))]),
-        ),
+        ("source", obj(vec![("type", source.map(V::s))])),
         ("calibration", obj(vec![("lock_mass", lock)])),
         ("settings", settings),
         (

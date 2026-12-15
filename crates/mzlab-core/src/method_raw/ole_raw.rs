@@ -7,7 +7,7 @@ use crate::ole::Ole;
 use opentfraw::RawFileReader;
 use std::io::{Read, Seek, SeekFrom};
 
-const SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+pub(super) const SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
 /// The container starts within the first bytes of the file (5-7 KB in the files read); the search for its signature does not go further.
 const SEARCH: usize = 64 * 1024;
 /// The container is never read beyond this many bytes (the scan data come after it).
@@ -62,8 +62,13 @@ pub fn streams<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> Option<Ve
         .windows(SIGNATURE.len())
         .position(|w| w == SIGNATURE)?;
     let ole = Ole::open(buf.split_off(at), "raw", &crate::readers::Limits::held()).ok()?;
-    let out: Vec<Stream> = ole
-        .paths_list()
+    let out = streams_of(&ole);
+    (!out.is_empty()).then_some(out)
+}
+
+/// The text streams of an open container, in its order (the container of a standalone `.meth` is the whole file).
+pub fn streams_of(ole: &Ole) -> Vec<Stream> {
+    ole.paths_list()
         .filter(|p| NAMES.contains(&p.rsplit('/').next().unwrap_or("")))
         .filter_map(|p| {
             Some(Stream {
@@ -71,8 +76,7 @@ pub fn streams<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> Option<Ve
                 text: decode(&ole.read(p)?)?,
             })
         })
-        .collect();
-    (!out.is_empty()).then_some(out)
+        .collect()
 }
 
 /// The blocks of text of the method: those of the container, then those the scan finds that the container does not hold (the same text twice is no loss, a text
