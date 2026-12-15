@@ -181,3 +181,10 @@ def test_transact_does_not_retry_other_push_errors(monkeypatch):
     monkeypatch.setattr(c, "publish", denied)
     with pytest.raises(subprocess.CalledProcessError):
         c.transact(lambda claims: True)
+
+
+def test_stale_push_covers_server_side_ref_races():
+    err = lambda text: subprocess.CalledProcessError(1, "git push", "", text)
+    assert c.stale_push(err("! [remote rejected] x (cannot lock ref 'refs/heads/a': incorrect old value provided)"))
+    assert c.stale_push(err("! [rejected] x (fetch first)"))
+    assert not c.stale_push(err("permission denied"))

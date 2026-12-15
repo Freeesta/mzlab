@@ -91,7 +91,7 @@ def publish(heads, claims):
         try:
             _push(heads.get(ref), groups[ref], ref)
         except subprocess.CalledProcessError as e:
-            stale = "non-fast-forward" in (e.stderr or "") or "fetch first" in (e.stderr or "")
+            stale = stale_push(e)
             moved = {t: groups[ref].pop(t) for t in new if t in groups[ref]}
             if stale or not moved or i + 1 >= len(order):
                 raise
@@ -182,7 +182,9 @@ def main():
 
 
 def stale_push(e):
-    return "non-fast-forward" in (e.stderr or "") or "fetch first" in (e.stderr or "")
+    """True when the push lost a race: a stale snapshot, or the server moved the ref while we pushed."""
+    err = e.stderr or ""
+    return any(m in err for m in ("non-fast-forward", "fetch first", "cannot lock ref", "incorrect old value", "stale info"))
 
 
 def transact(apply, tries=4):
