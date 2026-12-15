@@ -92,6 +92,7 @@
   },
   "MS2-PRECURSOR-MARK": {
     "branch": "claude/ms2-precursor-window",
+    "checkout": "da03a65168cb488486a31ef2d71488cc",
     "created": 1797363571,
     "expires": 1797377971,
     "lease": 14400,
