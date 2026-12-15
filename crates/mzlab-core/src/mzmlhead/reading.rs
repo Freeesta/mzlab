@@ -56,9 +56,10 @@ impl<R: ReadAt> Mzml<R> {
         times_of(&chunk, c, &groups)
     }
 
-    /// The param groups of the file when `chunk` refers to one (read once from the header and kept), else none: a file without them costs no read.
+    /// The param groups of the file and its draft flag when `chunk` refers to a group or holds arrays (read once from the header and kept), else
+    /// none: a chunk with neither costs no read.
     pub(crate) fn groups_of(&mut self, chunk: &[u8]) -> Result<Groups> {
-        if find(chunk, GROUP_REF, 0).is_none() {
+        if find(chunk, GROUP_REF, 0).is_none() && find(chunk, b"<binary>", 0).is_none() {
             return Ok(Groups::new());
         }
         if self.groups.is_none() {

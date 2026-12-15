@@ -69,3 +69,24 @@ fn later_versions_stay_little_endian() {
         assert_eq!(run.spectra[0].mz, mz, "{v}");
     }
 }
+
+/// A chromatogram read by chunk (`Mzml::chromatogram`) sees the draft version through the header, as the full parse does.
+#[test]
+fn draft_chromatogram_chunk_reads_big_endian() {
+    let (t, y) = ([1.5f64, 2.5, 3.5], [10.0f64, 20.0, 30.0]);
+    let arr = |acc: &str, v: &[f64]| {
+        format!(
+            r#"<binaryDataArray arrayLength="3"><cvParam accession="MS:1000523"/><cvParam accession="{acc}"/><binary>{}</binary></binaryDataArray>"#,
+            b64(&bytes(v, true))
+        )
+    };
+    let xml = format!(
+        r#"<mzML version="0.99.1"><run><spectrumList count="0"></spectrumList><chromatogramList count="1"><chromatogram index="0" id="TIC" defaultArrayLength="3"><cvParam accession="MS:1000235"/><binaryDataArrayList>{}{}</binaryDataArrayList></chromatogram></chromatogramList></run></mzML>"#,
+        arr("MS:1000595", &t),
+        arr("MS:1000515", &y)
+    );
+    let size = xml.len() as u64;
+    let mut m = crate::mzmlhead::Mzml::new(xml.into_bytes(), size);
+    let cs = m.chromatograms(0).unwrap();
+    assert_eq!(m.chromatogram(&cs[0]).unwrap(), (t.to_vec(), y.to_vec()));
+}
