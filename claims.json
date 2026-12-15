@@ -1,17 +1,4 @@
 {
-  "AMPLIFY-REVIEW-NOTES-2": {
-    "branch": "claude/amplify-follow-up",
-    "checkout": "d7dac9c9eb0440f1b523d522316067ac",
-    "created": 1797371611,
-    "expires": 1797382411,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/amplifica.js",
-      "tests_e2e/e2e_amplifica.py"
-    ],
-    "seen": 1797371611
-  },
   "APP-UPDATE-SKIP-WASM": {
     "branch": "claude/app-update-skip-wasm",
     "checkout": "22d2ad0751cb45c1867f1e387a38827f",
