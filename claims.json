@@ -105,6 +105,7 @@
   },
   "MZLIB-SAFE-ADD": {
     "branch": "claude/mzlib-safe-add",
+    "checkout": "6c494c4fea484ef7a74c429dc2233539",
     "created": 1797310956,
     "expires": 1797325356,
     "owner": "Claude",
