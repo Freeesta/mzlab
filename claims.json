@@ -12,6 +12,17 @@
     ],
     "seen": 1797373130
   },
+  "CI-DESKTOP-PR-COST": {
+    "branch": "claude/ci-desktop-pr-cost",
+    "created": 1797373196,
+    "expires": 1797380396,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-selection.md"
+    ],
+    "seen": 1797373196
+  },
   "CSS-SPLIT-AREAS": {
     "branch": "claude/project-thread-1g60rq",
     "created": 1797372685,
