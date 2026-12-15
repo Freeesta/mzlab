@@ -95,3 +95,16 @@ fn roles_gives_the_bytes_of_the_engine_route_and_candidates_are_opt_in() {
         .unwrap()
         .contains("\"decision\":\"suggest\""));
 }
+
+#[test]
+fn preview_gives_the_bytes_of_the_engine_route_and_needs_a_source() {
+    let (code, out, _) = run(&["sample", "preview", "BT02_S07_t0_rep2", "S_30min_gradient"]);
+    let core = mzlab_core::samples::route_app(
+        "name_preview",
+        r#"{"names":["BT02_S07_t0_rep2","S_30min_gradient"],"candidates":false}"#,
+    )
+    .unwrap();
+    assert_eq!((code, String::from_utf8(out).unwrap()), (0, core + "\n"));
+    assert_eq!(run(&["sample", "preview"]).0, 2);
+    assert_eq!(run(&["sample", "preview", "a", "--candidates"]).0, 2);
+}
