@@ -53,13 +53,13 @@ fn word_before(s: &[char], p: usize) -> String {
     s[b..e].iter().collect::<String>().to_lowercase()
 }
 /// True when the duration at `p..end` is the length of a method, gradient or run and not the time of the sample.
-fn is_method_duration(s: &[char], p: usize, end: usize) -> bool {
+fn is_method_duration(s: &[char], p: usize, end: usize, explicit: bool) -> bool {
     let mut n = end;
     while n < s.len() && (is_sep(s[n]) || s[n] == '(') {
         n += 1;
     }
     NOT_SAMPLING.contains(&word_at(s, n).as_str())
-        || NOT_SAMPLING.contains(&word_before(s, p).as_str())
+        || (!explicit && NOT_SAMPLING.contains(&word_before(s, p).as_str()))
 }
 /// True when the name says it holds a plate position (`Plate02_D1`).
 fn has_well_context(s: &[char]) -> bool {
@@ -191,9 +191,10 @@ pub(super) struct Time {
 /// (`d1`) counts only when nothing else in the name is a time (`caffeine_D3` stays a doubt for the table, never a guess over a real time).
 pub(super) fn time_of(s: &[char]) -> Option<Time> {
     let mut last = None;
+    let mut skip = 0;
     for p in after_prefix(s) {
         // inside the time just read (`1h 30min`: its `30min` is not another one)
-        if last.as_ref().is_some_and(|l: &Time| p < l.end) {
+        if p < skip || last.as_ref().is_some_and(|l: &Time| p < l.end) {
             continue;
         }
         let after_t = p < s.len() && s[p] == 't';
@@ -223,7 +224,9 @@ pub(super) fn time_of(s: &[char]) -> Option<Time> {
                     (v, tail.unit)
                 };
                 // a gradient or run length is not when the sample was taken: leave the token out
-                if is_method_duration(s, p, tail.end) {
+                // (an explicit `t` mark after the word, as in `gradient_t0`, stays a time); the rejected span is skipped whole
+                if is_method_duration(s, p, tail.end, after_t) {
+                    skip = tail.end;
                     break;
                 }
                 last = Some(Time {
