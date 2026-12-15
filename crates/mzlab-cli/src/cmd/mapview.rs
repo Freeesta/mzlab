@@ -4,6 +4,6 @@ use super::Entry;
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "trace cascade",
-    "mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--out PATH]   trace per strong m/z",
+    "mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z",
     crate::plain::cascade_cmd::run,
 )];

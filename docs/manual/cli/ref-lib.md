@@ -9,12 +9,12 @@ Generated from `mzlab-cli commands --json lib`. Every command also has `--json` 
 Library packages to download for these files.
 
 ```
-mzlab-cli lib default FILE... --catalog PATH|URL
+mzlab-cli lib default [FILE...] --catalog PATH|URL
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `FILE...` | path | yes |
+| `FILE...` | path | no |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -23,4 +23,4 @@ mzlab-cli lib default FILE... --catalog PATH|URL
 
 Output: JSON, schema `lib-default/1`.
 
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).

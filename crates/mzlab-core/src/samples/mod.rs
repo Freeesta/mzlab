@@ -19,6 +19,7 @@ mod injections;
 mod json;
 mod json3;
 mod model;
+mod name_preview;
 mod names;
 mod order;
 #[cfg(test)]
@@ -49,6 +50,7 @@ pub use import::import;
 pub use json::{digest, from_json, from_value, to_json};
 pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
 pub use model::{apply_model, Applied};
+pub use name_preview::route as name_preview_route;
 pub use names::{
     propose, propose_explained, propose_explained_with_words, propose_with_words, role_and_minutes,
     table_kind_of_name,
