@@ -69,3 +69,32 @@ fn later_versions_stay_little_endian() {
         assert_eq!(run.spectra[0].mz, mz, "{v}");
     }
 }
+
+/// A draft array that inflates far past the undeclared cap reads under its declared length, and a broken extra array leaves the peaks.
+#[test]
+fn draft_zlib_ratio_and_broken_extra() {
+    let n = 300_000usize;
+    let zeros = bytes(&vec![0.0f64; n], true);
+    let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    e.write_all(&zeros).unwrap();
+    let z = b64(&e.finish().unwrap());
+    let arr = |acc: &str, zl: bool, data: &str| {
+        let c = if zl {
+            r#"<cvParam accession="MS:1000574"/>"#
+        } else {
+            ""
+        };
+        format!(
+            r#"<binaryDataArray arrayLength="{n}"><cvParam accession="MS:1000523"/>{c}<cvParam accession="{acc}"/><binary>{data}</binary></binaryDataArray>"#
+        )
+    };
+    let xml = format!(
+        r#"<mzML version="0.99.8"><run><spectrumList count="1"><spectrum index="0" id="scan=1" defaultArrayLength="{n}"><binaryDataArrayList>{}{}{}</binaryDataArrayList></spectrum></spectrumList></run></mzML>"#,
+        arr("MS:1000514", true, &z),
+        arr("MS:1000515", true, &z),
+        r#"<binaryDataArray arrayLength="3"><cvParam accession="MS:1000523"/><cvParam accession="MS:1000786" name="x" value="x"/><binary>!!!</binary></binaryDataArray>"#
+    );
+    let run = read(xml.as_bytes()).unwrap();
+    assert_eq!(run.spectra[0].mz.len(), n);
+    assert!(!run.losses.partial());
+}
