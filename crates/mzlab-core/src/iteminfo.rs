@@ -544,6 +544,8 @@ pub fn item_info<R: ReadAt>(
         None if all.len() - n1 > 0 => "ms2",
         None if n1 > 0 => "full",
         None if facts.srm > 0 => "mrm",
+        None if facts.pda => "pda",
+        None if !facts.analog.is_empty() => "analog",
         None => "empty",
     };
     let phys1: Vec<&Scan> = all.iter().copied().filter(|s| s.level == 1).collect();
@@ -592,7 +594,7 @@ pub fn item_info<R: ReadAt>(
         .raw(",\"ms2\":")
         .int(ms2.len() as i64);
     if sc.is_empty() {
-        if let Some((a, b)) = facts.srm_rt {
+        if let Some((a, b)) = facts.srm_rt.or_else(|| crate::itemroutes::chrom_rt(facts)) {
             rt_min = a;
             rt_max = b;
         }
@@ -624,7 +626,7 @@ pub fn item_info<R: ReadAt>(
         .str(kind)
         .raw(",\"scan_names\":[");
     // the maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM
-    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let (lo, hi) = match kind { "full" => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
     let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
     for (i, n) in named.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
@@ -777,9 +779,10 @@ pub(crate) fn facts_with<M: ReadAt>(
             f.pda_rt = Some((round(*a, 4), round(*b, 4), t.len() as i64));
         }
     }
+    let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
     for c in chroms
         .iter()
-        .filter(|c| c.kind == "pressure" || c.kind == "analog")
+        .filter(|c| matches!(c.kind.as_str(), "pressure" | "analog") || (c.kind == "pda" && Some(c.index) != first_pda))
     {
         let (t, _) = m.chromatogram(c)?;
         if let (Some(a), Some(b)) = (t.first(), t.last()) {

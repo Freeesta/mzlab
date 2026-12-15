@@ -25,6 +25,16 @@ pub struct ScanHead {
     pub(super) end_pos: u64,
 }
 
+fn is_analog_run_header(rh: &RunHeader) -> bool {
+    let info = &rh.sample_info;
+    if rh.ntrailer != 0 || info.last_scan_number < info.first_scan_number {
+        return false;
+    }
+    let n = u64::from(info.last_scan_number) - u64::from(info.first_scan_number) + 1;
+    rh.data_addr.checked_add(8 * n) == Some(rh.own_addr)
+        || rh.data_addr.checked_add(16 * n) == Some(rh.own_addr)
+}
+
 /// Steps 1 to 8 of `open`: same reads, same errors and warnings.
 pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     let file_len = r.length()?;
@@ -65,13 +75,12 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         });
     }
 
-    // 6. Select the MS controller RunHeader.
+    // 6. Select the MS controller RunHeader, or fall back to an analog/UV controller on 0-MS files.
     // Multi-controller files (e.g. UV + MS) have one RunHeader per controller.
-    // The MS controller has ntrailer > 0 (v64+) or first_scan <= last_scan with
-    // nsegs > 0 (v63 and earlier). We iterate all addresses and pick the best.
-    let (run_header, run_header_end) = {
+    let (run_header, run_header_end, is_ms_run) = {
         let addrs = &raw_file_info.preamble.run_header_addrs;
         let mut chosen = None;
+        let mut analog_candidate: Option<(RunHeader, u64)> = None;
         // a run header that cannot be read is another controller's (UV, pump) only once the MS one is found; else its error refuses the file
         let mut unread: Option<(u64, Error)> = None;
         for &addr in addrs {
@@ -88,39 +97,62 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
                     continue;
                 }
             };
-            // Heuristic for identifying the MS controller:
-            // 1. For v64+: ntrailer > 0 (scan events present) - catches most instruments.
-            // 2. For all versions: RunHeader.data_addr == preamble.data_addr - the MS
-            //    controller's scan data begins at the same address the preamble declares.
-            //    This catches TSQ/triple-quad instruments where ntrailer=0 (no scan events).
-            // 3. Pre-v64 fallback: valid scan range with nsegs > 0.
+            let pos = r.position();
+            if is_analog_run_header(&rh) {
+                analog_candidate.get_or_insert((rh, pos));
+                continue;
+            }
             let is_ms = if version >= 64 {
                 rh.ntrailer > 0 || rh.data_addr == data_addr
             } else {
                 rh.sample_info.last_scan_number >= rh.sample_info.first_scan_number && rh.nsegs > 0
             };
             if is_ms {
-                chosen = Some((rh, r.position()));
+                chosen = Some((rh, pos));
                 break;
             }
         }
-        // Fall back to first address if no MS controller found
-        match (chosen, unread) {
-            (Some(found), Some((addr, e))) => {
+        match (chosen, analog_candidate, unread) {
+            (Some((rh, pos)), _, Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
-                found
+                (rh, pos, true)
             }
-            (Some(found), None) => found,
-            (None, Some((_, e))) => return Err(e),
-            (None, None) => {
+            (Some((rh, pos)), _, None) => (rh, pos, true),
+            (None, Some((rh, pos)), Some((addr, e))) => {
+                skipped(&mut warnings, "RunHeader", addr, &e);
+                (rh, pos, false)
+            }
+            (None, Some((rh, pos)), None) => (rh, pos, false),
+            (None, None, Some((_, e))) => return Err(e),
+            (None, None, None) => {
                 let addr = addrs.first().copied().unwrap_or(0);
                 cut_check("RunHeader", addr, file_len, SampleInfo::SIZE as u64, 0)?;
                 r.seek_to(addr)?;
                 let rh = RunHeader::read(r, version).map_err(|e| stage("RunHeader", e))?;
-                (rh, r.position())
+                (rh, r.position(), true)
             }
         }
     };
+
+    if !is_ms_run {
+        return Ok(ScanHead {
+            warnings,
+            header,
+            seq_row,
+            as_info,
+            raw_file_info,
+            run_header,
+            run_header_end,
+            scan_index: Vec::new(),
+            damaged: Vec::new(),
+            num_scans: 0,
+            data_addr,
+            flat_peaks: false,
+            scan_format: crate::scan_format::ScanDataFormat::PacketHeader,
+            scan_events: ScanEventTable::with_capacity(0),
+            end_pos: run_header_end,
+        });
+    }
 
     let first_scan = run_header.sample_info.first_scan_number;
     let last_scan = run_header.sample_info.last_scan_number;

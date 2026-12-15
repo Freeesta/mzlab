@@ -523,141 +523,144 @@ impl RawFileReader {
         } = head;
         let version = header.version;
 
-        // 9. Error log
-        let n_errors = run_header.sample_info.error_log_length;
-        let mut error_log = Vec::new();
-        let _ = r.seek_to(run_header.error_log_addr);
-        if n_errors > 0 {
-            let read = (|| -> Result<Vec<ErrorEntry>> {
-                if version >= 64 {
-                    let _preamble = r.read_u32()?;
-                }
-                // Minimum on-disk size of one entry: f32 time (4) + u32 pascal
-                // string char count (4), i.e. an empty message.
-                r.check_count(n_errors as u64, 8)?;
-                let mut log = Vec::with_capacity(n_errors as usize);
-                for _ in 0..n_errors {
-                    log.push(ErrorEntry::read(&mut r)?);
-                }
-                Ok(log)
-            })();
-            match read {
-                Ok(log) => error_log = log,
-                Err(e) => {
-                    skipped(&mut warnings, "ErrorLog", run_header.error_log_addr, &e);
-                    let _ = r.seek_to(run_header.error_log_addr);
+        // 9-11. Error log, Scan parameters (trailer extra), Instrument/Status log (MS runs only).
+        let (
+            error_log,
+            (scan_parameters_header, scan_parameters),
+            (inst_log_header, inst_log),
+            status_log,
+        ) = if num_scans == 0 {
+            (
+                Vec::new(),
+                (
+                    GenericDataHeader { fields: Vec::new() },
+                    GenericRecordStream::empty(),
+                ),
+                (
+                    GenericDataHeader { fields: Vec::new() },
+                    std::sync::Arc::<[GenericRecord]>::from(Vec::new()),
+                ),
+                None,
+            )
+        } else {
+            let n_errors = run_header.sample_info.error_log_length;
+            let mut error_log = Vec::new();
+            let _ = r.seek_to(run_header.error_log_addr);
+            if n_errors > 0 {
+                let read = (|| -> Result<Vec<ErrorEntry>> {
+                    if version >= 64 {
+                        let _preamble = r.read_u32()?;
+                    }
+                    r.check_count(n_errors as u64, 8)?;
+                    let mut log = Vec::with_capacity(n_errors as usize);
+                    for _ in 0..n_errors {
+                        log.push(ErrorEntry::read(&mut r)?);
+                    }
+                    Ok(log)
+                })();
+                match read {
+                    Ok(log) => error_log = log,
+                    Err(e) => {
+                        skipped(&mut warnings, "ErrorLog", run_header.error_log_addr, &e);
+                        let _ = r.seek_to(run_header.error_log_addr);
+                    }
                 }
             }
-        }
-        // The GDH for scan parameters immediately follows the error-log entries.
-        // Do NOT seek back to error_log_addr - doing so would cause find_forward
-        // to scan over the scan_index (which may sit between error_log and
-        // scan_trailer in some file layouts), creating a CPU-spinning O(n) search
-        // through megabytes of binary scan data.
-        let after_error_log = r.position();
-
-        // 10. Scan parameters (trailer extra) - GenericData format in v64+.
-        //     The schema (GDH) is written just after the error-log entries;
-        //     the records are written at `scan_params_addr` (tail of file)
-        //     with NO stream preamble - records begin directly at
-        //     scan_params_addr. Any bytes after the last record are trailing
-        //     padding and can be ignored.
-        let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
-            Ok(if version >= 64 {
-                // Search from after the error log entries up to scan_trailer.
-                // This skips any scan_index data that may sit in between.
-                let scan_distance = run_header.scan_trailer_addr.saturating_sub(after_error_log);
-                // Estimate per-record size from the tail of the file using integer
-                // division. Any remainder bytes are trailing data, not a preamble.
-                let file_size = r.length()?;
-                let tail = file_size.saturating_sub(run_header.scan_params_addr);
-                let expected_record_size = if num_scans > 0 && tail > 0 {
-                    let per_scan = tail / num_scans as u64;
-                    if per_scan >= 4 {
-                        Some(per_scan as usize)
+            let after_error_log = r.position();
+            let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
+                Ok(if version >= 64 {
+                    let scan_distance =
+                        run_header.scan_trailer_addr.saturating_sub(after_error_log);
+                    let file_size = r.length()?;
+                    let tail = file_size.saturating_sub(run_header.scan_params_addr);
+                    let expected_record_size = if num_scans > 0 && tail > 0 {
+                        let per_scan = tail / num_scans as u64;
+                        (per_scan >= 4).then_some(per_scan as usize)
                     } else {
                         None
-                    }
-                } else {
-                    None
-                };
-                match GenericDataHeader::find_forward(&mut r, scan_distance, expected_record_size)?
-                {
-                    // A schema whose records do not fit between scan_params_addr and the end of the
-                    // file is not the trailer schema (e.g. a TSQ GC file keeps a few bytes per scan
-                    // there and the search lands on the tune-file schema): the trailer is absent.
-                    Some(hdr) if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) => {
-                        (
+                    };
+                    match GenericDataHeader::find_forward(
+                        &mut r,
+                        scan_distance,
+                        expected_record_size,
+                    )? {
+                        Some(hdr)
+                            if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) =>
+                        {
+                            (
+                                GenericDataHeader { fields: Vec::new() },
+                                GenericRecordStream::empty(),
+                            )
+                        }
+                        Some(hdr) => {
+                            let params = GenericRecordStream::new(
+                                &mut r,
+                                &hdr,
+                                run_header.scan_params_addr,
+                                num_scans as usize,
+                            )?;
+                            (hdr, params)
+                        }
+                        None => (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
-                        )
+                        ),
                     }
-                    Some(hdr) => {
-                        // Records start directly at scan_params_addr - no stream preamble. They stay in the
-                        // file (`scan_parameters` reads one when asked): a DDA file has 600 bytes of them per scan.
-                        let params = GenericRecordStream::new(
-                            &mut r,
-                            &hdr,
-                            run_header.scan_params_addr,
-                            num_scans as usize,
-                        )?;
-                        (hdr, params)
-                    }
-                    None => (
+                } else {
+                    (
                         GenericDataHeader { fields: Vec::new() },
                         GenericRecordStream::empty(),
-                    ),
-                }
-            } else {
+                    )
+                })
+            })();
+            let trailer_pair = trailer.unwrap_or_else(|e| {
+                skipped(
+                    &mut warnings,
+                    "ScanTrailer",
+                    run_header.scan_params_addr,
+                    &e,
+                );
                 (
                     GenericDataHeader { fields: Vec::new() },
                     GenericRecordStream::empty(),
                 )
-            })
-        })();
-        let (scan_parameters_header, scan_parameters) = trailer.unwrap_or_else(|e| {
-            skipped(
-                &mut warnings,
-                "ScanTrailer",
-                run_header.scan_params_addr,
-                &e,
-            );
-            (
-                GenericDataHeader { fields: Vec::new() },
-                GenericRecordStream::empty(),
-            )
-        });
-
-        // 11. Instrument log - GenericData format in v64+
-        let inst = (|| -> Result<(GenericDataHeader, Vec<GenericRecord>)> {
-            if version < 64 {
-                return Ok((GenericDataHeader { fields: Vec::new() }, Vec::new()));
-            }
-            r.seek_to(run_header.inst_log_addr)?;
-            Ok(match GenericDataHeader::try_read(&mut r)? {
-                Some(hdr) => {
-                    let n_inst = run_header.sample_info.inst_log_length;
-                    r.check_count(n_inst as u64, hdr.fixed_record_size().max(1) as u64)?;
-                    let mut log = Vec::with_capacity(n_inst as usize);
-                    for _ in 0..n_inst {
-                        log.push(GenericRecord::read(&mut r, &hdr)?);
-                    }
-                    (hdr, log)
-                }
-                None => (GenericDataHeader { fields: Vec::new() }, Vec::new()),
-            })
-        })();
-        let (inst_log_header, inst_log) = inst.unwrap_or_else(|e| {
-            skipped(&mut warnings, "InstrumentLog", run_header.inst_log_addr, &e);
-            (GenericDataHeader { fields: Vec::new() }, Vec::new())
-        });
-        let inst_log: std::sync::Arc<[GenericRecord]> = inst_log.into();
-
-        let status_log = Self::read_status_log(&mut r, &run_header, &inst_log_header, &inst_log)
-            .unwrap_or_else(|e| {
-                skipped(&mut warnings, "StatusLog", run_header.inst_log_addr, &e);
-                None
             });
+            let inst = (|| -> Result<(GenericDataHeader, Vec<GenericRecord>)> {
+                if version < 64 {
+                    return Ok((GenericDataHeader { fields: Vec::new() }, Vec::new()));
+                }
+                r.seek_to(run_header.inst_log_addr)?;
+                Ok(match GenericDataHeader::try_read(&mut r)? {
+                    Some(hdr) => {
+                        let n_inst = run_header.sample_info.inst_log_length;
+                        r.check_count(n_inst as u64, hdr.fixed_record_size().max(1) as u64)?;
+                        let mut log = Vec::with_capacity(n_inst as usize);
+                        for _ in 0..n_inst {
+                            log.push(GenericRecord::read(&mut r, &hdr)?);
+                        }
+                        (hdr, log)
+                    }
+                    None => (GenericDataHeader { fields: Vec::new() }, Vec::new()),
+                })
+            })();
+            let (inst_log_header, inst_log) = inst.unwrap_or_else(|e| {
+                skipped(&mut warnings, "InstrumentLog", run_header.inst_log_addr, &e);
+                (GenericDataHeader { fields: Vec::new() }, Vec::new())
+            });
+            let inst_log: std::sync::Arc<[GenericRecord]> = inst_log.into();
+            let status_log =
+                Self::read_status_log(&mut r, &run_header, &inst_log_header, &inst_log)
+                    .unwrap_or_else(|e| {
+                        skipped(&mut warnings, "StatusLog", run_header.inst_log_addr, &e);
+                        None
+                    });
+            (
+                error_log,
+                trailer_pair,
+                (inst_log_header, inst_log),
+                status_log,
+            )
+        };
 
         // Classify the device family.
         let first_analyzer = scan_events.first().and_then(|e| e.preamble.analyzer());
@@ -1040,7 +1043,7 @@ impl RawFileReader {
         let info = &rh.sample_info;
         let n =
             u64::from(info.last_scan_number).saturating_sub(u64::from(info.first_scan_number)) + 1;
-        let is_ms = rh.ntrailer > 0 || rh.data_addr == self.data_addr;
+        let is_ms = self.num_scans > 0 && (rh.ntrailer > 0 || rh.data_addr == self.data_addr);
         if is_ms || info.last_scan_number < info.first_scan_number || n > MAX_SAMPLES {
             return Ok(None);
         }
