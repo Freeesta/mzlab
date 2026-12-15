@@ -115,22 +115,6 @@
     ],
     "seen": 1797366027
   },
-  "SPECTRUM-VIEW-TOGGLES": {
-    "branch": "claude/project-thread-3k36gb",
-    "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
-    "created": 1797365711,
-    "expires": 1797380111,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/spectrum-list.js",
-      "mzlab/web/peak-info.js",
-      "mzlab/web/spectrum-list.css",
-      "mzlab/web/spectrum-list.js",
-      "tests_e2e/e2e_spectrum_list.py"
-    ],
-    "seen": 1797365711
-  },
   "UI-AVERAGE-PALETTE": {
     "branch": "codex/ui-average-palette",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
