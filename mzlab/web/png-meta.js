@@ -21,11 +21,11 @@ export function softwareFields() {
   const w = /** @type {Record<string, string>} */ (/** @type {unknown} */ (window));
   /** @type {string[][]} */ const f = [["Software", w.APP_NAME], ["Version", w.MZLAB_VERSION || "?"], ["Commit", (w.MZLAB_COMMIT || "dev").slice(0, 12)]];
   if (w.MZLAB_DOI) f.push(["DOI", w.MZLAB_DOI]);
-  f.push(["Source code", "https://github.com/Freeesta/mzlab"], ["Creation Time", new Date().toISOString()]);
+  f.push(["Source code", "https://github.com/mzCommons/mzlab"], ["Creation Time", new Date().toISOString()]);
   return f;
 }
 const xe = (/** @type {string} */ t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** The same fields as one SVG `<metadata>` block (Dublin Core style names, plain text). */
 export function svgMetadata(/** @type {string[][]} */ fields) {
-  return `<metadata>${fields.map(([k, v]) => `<mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")} xmlns:mzlab="https://github.com/Freeesta/mzlab">${xe(String(v))}</mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>`).join("")}</metadata>`;
+  return `<metadata>${fields.map(([k, v]) => `<mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")} xmlns:mzlab="https://github.com/mzCommons/mzlab">${xe(String(v))}</mzlab:${k.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>`).join("")}</metadata>`;
 }

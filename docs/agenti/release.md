@@ -32,7 +32,7 @@
     A minor `X.Y.0` waits for the owner: it goes only once its `CHECKLIST-vX.Y.0.md` (in `docs/release/`) with every box ticked is on `main`; a patch needs no checklist. Switch: first line of `docs/release/AUTO` or the repository variable `MZLAB_RELEASE_AUTO`, each `on`, `off` or `pause-until YYYY-MM-DD` (Rome date, included). Owner, once: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests". Manual start: dry run unless `run` is ticked.
   4) wait for all jobs to be green (about 30 minutes), then **Releases**: you find the **draft** "mzLab v1.0.0" with the files, `SHA256SUMS` and the changelog notes; check them and press **Publish release**: at that moment the tag `v1.0.0` is born on the `main` commit that was at the head at start, and Zenodo (if activated as in `docs/zenodo.md`) archives by itself and creates the DOI
   5) fill in `doi` and `date-released` in `CITATION.cff` as in `docs/zenodo.md`.
-- Software Heritage: the `swh` job of `release.yml` (and `swh.yml` on a release published by hand) asks "Save code now" through `tools/swh_save.py`; a refusal is only a warning. The SWHID: <https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/Freeesta/mzlab> → "Permalinks".
+- Software Heritage: the `swh` job of `release.yml` (and `swh.yml` on a release published by hand) asks "Save code now" through `tools/swh_save.py`; a refusal is only a warning. The SWHID: <https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/mzCommons/mzlab> → "Permalinks".
 - Windows installers are not code-signed (no signing step in `desktop.yml` or `release.yml`; a certificate is the owner's decision).
 - Out of scope of the release workflow: macOS signing, an own domain, `update.rs` pointing to another origin.
 
@@ -40,7 +40,7 @@
 The site is a static folder; there is no active mirror. **Build** `site/`: run `pages.yml` (`workflow_dispatch` or push to a test branch) and download its artifact, or repeat its `run:` steps by hand in the same order (`build_site.py`, `wasm_opt.sh`, `build_feat_wasm.sh`, `librerie_pacchetti.py`, `genera_sospetti.py`; Python ≥ 3.11, the toolchain of `rust-toolchain.toml`, network).
 **Check**: no file above 25 MiB (`find site -size +25M`, Cloudflare Pages limit), no console errors from `python3 -m http.server -d site` with the service worker registered, `.wasm` served as `application/wasm`.
 **Publish**: Cloudflare Pages "Direct Upload" (`npx wrangler pages deploy site --project-name mzlab`) or another static host over HTTPS that serves the files as they are.
-**Moving to another address**: update `README.md`, `CITATION.cff`, `.zenodo.json`; the desktop app checks for updates only from `https://freeesta.github.io/mzlab/` (`crates/mzlab-desktop/src/update.rs`), so a version that accepts both addresses is needed first; the data saved in the browser stay tied to the address they were written under. Announce with a pinned issue and on the course page.
+**Moving to another address**: update `README.md`, `CITATION.cff`, `.zenodo.json`; the desktop app checks for updates only from `https://mzcommons.github.io/mzlab/` (`crates/mzlab-desktop/src/update.rs`), so a version that accepts both addresses is needed first; the data saved in the browser stay tied to the address they were written under. Announce with a pinned issue and on the course page.
 
 ## Publishing the libraries
 No crate or npm package is published; every outward action (crates.io, npm, reserved names, DOI) needs the Coordinator's "go".

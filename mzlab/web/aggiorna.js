@@ -4,8 +4,8 @@
 // (crates/mzlab-desktop/src/update.rs: manifest, only the changed files, SHA-256, atomic swap); this file only asks and shows.
 // In a browser nothing here runs. The silent check at every start (in the background, 1.5 s after load) shows a small notice only when there is something to install: up to date, offline or failed = nothing.
 window.DESKUPD = (() => {
-  const DAY = 864e5, REL_LATEST = "https://github.com/Freeesta/mzlab/releases/latest", REL = "https://github.com/Freeesta/mzlab/actions/workflows/desktop.yml",
-    BUILD_PAGE = "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt";
+  const DAY = 864e5, REL_LATEST = "https://github.com/mzCommons/mzlab/releases/latest", REL = "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml",
+    BUILD_PAGE = "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt";
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
   const mb = b => I18N.fix(b / 1e6, 1);

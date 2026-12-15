@@ -1,6 +1,6 @@
 # Modern web platform study of `mzlab/web/` (JS to replace or simplify)
 
-Study only: no product code changed. Goal: a lighter site with less custom JS, without breaking the rules (logic in Rust, no bundler, English only, parity and guards unchanged, wasm modules and caps untouched). Read with `docs/agenti/compat-safari.md` (the floor) and [GitHub Issues](https://github.com/Freeesta/mzlab/issues) (search by exact task ID).
+Study only: no product code changed. Goal: a lighter site with less custom JS, without breaking the rules (logic in Rust, no bundler, English only, parity and guards unchanged, wasm modules and caps untouched). Read with `docs/agenti/compat-safari.md` (the floor) and [GitHub Issues](https://github.com/mzCommons/mzlab/issues) (search by exact task ID).
 
 ## Current practice
 Follow [the mandatory Modern Web Guidance workflow](../../AGENTS.md#modern-web-guidance-10-required) for web changes. The measurements below describe the original study. Check current recommendations against the supported browser versions before adopting a feature.
