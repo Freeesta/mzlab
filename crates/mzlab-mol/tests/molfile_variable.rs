@@ -116,3 +116,30 @@ fn refuses_a_duplicate_attachment() {
     m.variable.push(dup);
     assert!(m.validate().is_err(), "the same bond twice");
 }
+
+#[test]
+fn a_stereo_centre_keeps_its_mark_when_one_of_its_bonds_is_variable() {
+    const CHIRAL: &str = "
+  t
+
+  4  3  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    0.0000    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    1.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0000   -0.5000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  1
+  1  3  1  0
+  1  4  1  0
+M  END
+";
+    let mut m = Mol::from_molfile(CHIRAL).unwrap();
+    assert_eq!(m.stereo.len(), 1);
+    m.variable.push(mzlab_mol::Variable {
+        sub: 1,
+        ends: vec![0, 2],
+    });
+    // the F-C bond is now an attachment bond: the mark moves to another bond of the centre
+    let back = Mol::from_molfile(&m.to_molfile("t")).unwrap();
+    assert_eq!(back.stereo.len(), 1, "{}", m.to_molfile("t"));
+    assert_eq!(back.stereo[0], m.stereo[0]);
+}

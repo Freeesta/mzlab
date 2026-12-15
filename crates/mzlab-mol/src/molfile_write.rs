@@ -116,6 +116,11 @@ impl Mol {
                 mark: Wedge::None,
             });
         }
+        // the bond a variable attachment is written on carries no stereo mark
+        let varb: Vec<bool> = out
+            .iter()
+            .map(|b| self.variable_of_bond(b.a, b.b).is_some())
+            .collect();
         let draft = self.draft(xyz, &out);
         let adj = adjacency(&draft);
         let mut centres = Vec::new();
@@ -133,7 +138,8 @@ impl Mol {
                     ..
                 } => {
                     let c = *c as usize;
-                    if let Some((n, bi, w)) = wedge_for(&draft, &adj, &out, &centres, c, *p) {
+                    if let Some((n, bi, w)) = wedge_for(&draft, &adj, &out, &centres, &varb, c, *p)
+                    {
                         out[bi] = OutBond {
                             a: c,
                             b: n,
@@ -148,10 +154,9 @@ impl Mol {
                     ..
                 } => {
                     let c = *c as usize;
-                    if let Some(&(n, bi)) = adj[c]
-                        .iter()
-                        .find(|&&(_, bi)| out[bi].o == 1 && out[bi].mark == Wedge::None)
-                    {
+                    if let Some(&(n, bi)) = adj[c].iter().find(|&&(_, bi)| {
+                        out[bi].o == 1 && out[bi].mark == Wedge::None && !varb[bi]
+                    }) {
                         out[bi] = OutBond {
                             a: c,
                             b: n,
@@ -385,12 +390,13 @@ fn wedge_for(
     adj: &[Vec<(usize, usize)>],
     out: &[OutBond],
     centres: &[usize],
+    keep: &[bool],
     c: usize,
     par: Parity,
 ) -> Option<(usize, usize, Wedge)> {
     let mut cands = Vec::new();
     for &(n, bi) in &adj[c] {
-        if out[bi].o == 1 && out[bi].mark == Wedge::None {
+        if out[bi].o == 1 && out[bi].mark == Wedge::None && !keep[bi] {
             cands.push((n, bi));
         }
     }
