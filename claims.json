@@ -93,6 +93,7 @@
   },
   "EXAMPLES-GC-DATA": {
     "branch": "claude/example-files-lc-gc",
+    "checkout": "0ce2a930b60d4e27adb5471590e1a7b0",
     "created": 1797372834,
     "expires": 1797401634,
     "lease": 28800,
