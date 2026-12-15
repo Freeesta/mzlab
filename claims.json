@@ -103,6 +103,19 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
+  "MZLIB-SAFE-ADD": {
+    "branch": "claude/mzlib-safe-add",
+    "created": 1797312141,
+    "expires": 1797326541,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/drop-biblioteca.js",
+      "mzlab/web/drop-unico.js",
+      "mzlab/web/libreria-worker.js",
+      "tests_e2e/e2e_drop_libreria.py",
+      "tests_e2e/e2e_libreria_cartella.py"
+    ]
+  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
