@@ -15,6 +15,7 @@
   },
   "CONTAMINANT-LISTS": {
     "branch": "claude/contaminant-lists",
+    "checkout": "a2e3920eb28c4fbe9ec576d7838a3bba",
     "created": 1797332930,
     "expires": 1797361730,
     "lease": 28800,
