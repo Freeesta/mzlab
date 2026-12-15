@@ -32,6 +32,15 @@
       "tools/tipi/stretto2.json"
     ]
   },
+  "INT-LR-ORDER": {
+    "branch": "codex/int-lr-order",
+    "expires": 1797315957,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-tutti.js",
+      "tests/test_integra_originale.py"
+    ]
+  },
   "LIB-MARGIN-ANON": {
     "branch": "claude/lib-margin-anon",
     "checkout": "26d3107ece2740e1bf6bae87b86ea961",
