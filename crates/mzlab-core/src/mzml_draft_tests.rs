@@ -64,7 +64,7 @@ fn draft_arrays_read_big_endian() {
 #[test]
 fn later_versions_stay_little_endian() {
     let (mz, it) = ([100.25, 200.5, 300.75], [10.0, 20.0, 30.0]);
-    for v in ["0.99.9", "0.99.10", "1.0.0", "1.1.0"] {
+    for v in ["0.99.9", "0.99.10", "1.0.0", "1.0.1"] {
         let run = read(file(v, false, &bytes(&mz, false), &bytes(&it, false)).as_bytes()).unwrap();
         assert_eq!(run.spectra[0].mz, mz, "{v}");
     }
