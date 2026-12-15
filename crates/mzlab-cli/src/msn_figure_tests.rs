@@ -129,14 +129,15 @@ fn the_html_is_one_file_with_nothing_outside() {
     assert!(h
         .match_indices("url(")
         .all(|(i, _)| h[i + 4..].starts_with('#')));
-    // the only addresses are the XML namespaces of the SVG
+    // the only addresses are the XML namespaces of the SVG and the citation metadata (text, never fetched)
     let urls: Vec<&str> = h
         .match_indices("http")
         .map(|(i, _)| &h[i..(i + 30).min(h.len())])
         .collect();
     assert!(
         urls.iter()
-            .all(|u| u.starts_with("http://www.w3.org/2000/svg")),
+            .all(|u| u.starts_with("http://www.w3.org/2000/svg")
+                || u.starts_with("https://github.com/mzCommons/")),
         "{urls:?}"
     );
     assert!(

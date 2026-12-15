@@ -304,6 +304,7 @@ pub(crate) fn svg(ask: &Ask, f: &Found, rt: &[f64], y: &[Vec<f64>], centres: [f6
         "\" font-family=\"sans-serif\">\n",
     ]
     .concat();
+    o += &crate::cite::svg_metadata();
     el(
         &mut o,
         "rect",
