@@ -51,18 +51,6 @@
     ],
     "seen": 1797332764
   },
-  "DRAW-KEEP-VIEW": {
-    "branch": "claude/keep-view-draw",
-    "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
-    "expires": 1797307446,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-meccanismo.js",
-      "mzlab/web/disegno-radicale.js",
-      "mzlab/web/disegno-taglio.js",
-      "tests_e2e/e2e_draw_keep_view.py"
-    ]
-  },
   "INT-BATCH-IDENTITY": {
     "branch": "codex/int-batch-identity",
     "checkout": "11c3303fda8b437093119038cf0aafba",
