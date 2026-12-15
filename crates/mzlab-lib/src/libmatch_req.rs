@@ -2,7 +2,7 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "mask": 3, "names": ["a", "b"]}`. Only `prec`, `mz` and `it` are required; the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; the defaults are listed in the schema notes of `libraries.md`.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
@@ -75,6 +75,11 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let mut p = MatchParams::new(exact, frag, mask);
     p.pol = pol;
     p.top_compounds = num(&v, "top", 15.0)?.clamp(1.0, 100.0) as usize;
+    p.rt = match v.get("rt") {
+        None | Some(Value::Null) => None,
+        Some(_) => Some(num(&v, "rt", 0.0)?),
+    };
+    p.chrom = v.get("chrom").and_then(Value::as_str).unwrap_or("").into();
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
     p.lib_names = v
         .get("names")

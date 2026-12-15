@@ -1,6 +1,5 @@
 // @ts-strict
 // Chart drawing: chromatograms (TIC, XIC, corrections), hover line, zoom, RT x m/z map. Split from explore.js: classic script, loaded after pannelli.js.
-// ------------------------------------------------------------------ chart drawing
 // width (CSS px) of every trace line, a little stronger when thin or dense (decima.js hairline), and a quarter thicker on screens under 2 device pixels per CSS pixel (not in saved images)
 const TRACE_LW = 1.6, TRACE_LW_DENSE = 1.3, lwk = () => !EXPORTING && (window.devicePixelRatio || 1) < 2 ? 1.25 : 1;
 // ---- corrections (fondo.js): the difference with a reference, then ONE background on it; nothing is clipped. Internal blank: a stretch chosen by the student (say 0-2 min)
@@ -11,7 +10,6 @@ const fondoText = p => (ibOf(p) ? ibkText(ibOf(p)) : p.fondo && p.fondo.mode ===
 const corrText = p => { const r = window.SUBREF ? SUBREF.text(p) : "", f = p.fondo && p.fondo.mode !== "none"; return r ? (f ? fondoText(p) + " · " : "") + r : fondoText(p); };
 const ibkStat = ib => I18N.t(`ibk.${ib.mode}`);
 const ibkText = ib => !ib ? I18N.t("ibk.no") : I18N.t("ibk.yes", { ranges: ibkRanges(ib), stat: ibkStat(ib), clip: "" });
-// ---- reference of the session (sottrazione.js): the difference sample minus reference is computed by the API (mzlab/differenza.py), trace by trace
 // the mass-defect-filtered chromatogram of one file (`/api/mdf`, search box «mdf 0.90-0.99»): the same {rt, y} as getXic
 const getMdf = (/** @type {string | number} */ k, /** @type {number[]} */ md, /** @type {number[]} */ mz, /** @type {number} */ lv) =>
   memo(`d${k}|${md}|${mz}|${lv}`, () => J(`api/mdf?k=${k}&md=${md[0]}-${md[1]}&mz0=${mz[0]}&mz1=${mz[1]}&ms_level=${lv}`).then((/** @type {any} */ j) => ({ rt: j.rt, y: j.y })));
@@ -183,7 +181,6 @@ function syncView(p) {
   if (marg && (M.l !== L || M.r !== R)) drawSoon(p);                       // this panel was drawn with the old margins
 }
 const XT_RT = I18N.t("axis.rt"), YT_I = I18N.t("axis.intensity");
-// title of the y axis: what the corrected trace is (blank file, background or both)
 const yTitleI = sr => { const b = sr.some(s => s.cb), f = sr.some(s => s.cf); return b || f ? I18N.t(b && f ? "axis.sampBlankFondo" : b ? "axis.sampBlank" : "axis.intFondo") : YT_I; };
 const analogTitle = (p, sr) => p.kind === "reg" ? REGISTRO.title(p, sr) : (p.kind === "press" ? I18N.t("axis.pressure") : `${(analogOf(E.files[sr[0].k] || {}, p.kind) || {}).id || p.kind.slice(3)}`) + (sr[0] && sr[0].unit ? ` (${sr[0].unit})` : "");
 async function draw(p) {
@@ -197,7 +194,6 @@ async function draw(p) {
 }
 const MSG = { xic: I18N.t("msg.xic"), chrom: I18N.t("msg.chrom"), mrm: I18N.t("msg.mrm") }, msgOf = (/** @type {Pannello} */ p) => tabFiles(p.tab || E.tab).some(f => f.vis) ? MSG[p.type] : I18N.t("msg.noFiles");
 const isHid = (p, s) => !!(p.hid && (p.hid[s.key] || (s.mz != null && p.hid["t" + s.mz])));
-
 // the one "Correzione" menu of a chromatogram / XIC / MRM panel: none | a blank file | the background of a stretch (mean) | automatic baseline. One at a time.
 function setCorr(p, v) {
   pushFields(p, "history.blank");
@@ -289,7 +285,6 @@ function legend(p, all, note = "") {
   ibkChip(p);
   if (window.SUBREF) SUBREF.chip(p);
 }
-
 // the highest and the lowest value of a trace in view, leaving out the initial zone (solvent front); if nothing else is in view the scale takes it
 function traceMax(DC, s, x0, x1) {
   let m = 1e-9, neg = 0;
@@ -310,11 +305,16 @@ function zeroMarks(g, sr, X, Y, W, H, band) {
   const s0 = band && sr.find(s => s.cf), xb = s0 ? Math.min(X(s0.ze), W - M.r) : 0;
   if (xb > M.l) { g.fillStyle = "rgba(120,120,120,.22)"; g.fillRect(M.l, M.t, xb - M.l, H - M.t - M.b); }
 }
+// Offer only a plain TIC/BPC. A change of mode cannot redact names already drawn on a stack.
+const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type === "chrom" && p.title === PT.chrom && (p.kind === "tic" || p.kind === "bpc") &&
+  !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.stk && !a.cas && p.mode === "ovl" &&
+  a.sr.length === 1 && !a.sr[0].tid_label && !a.lbls?.some((/** @type {Bag} */ l) => !l.etpk || l.ann || !Number.isFinite(l.rt));
 async function drawLines(p) {
+  const ticket = p.type === "chrom" ? (p._chromDraw = {}) : null;  // invalidate the previous preview before the first await
   const DC = (/** @type {any} */ (window).DECIMA ||= await import("./decima.js"));       // loaded once; later drawings do not wait for the module system
   const all = await seriesOf(p); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s)));       // the first drawing of a panel waits a moment for the peak labels (drawn once)
-  const { g, W, H } = setup(p.cv);
-  const sr = all.filter(s => !isHid(p, s));
+  if (p._a?.chromFigure) p._a.chromFigure = null;  // a superseded request can still reach the canvas
+  const { g, W, H } = setup(p.cv), sr = all.filter(s => !isHid(p, s));
   if (!sr.length) {
     g.clearRect(0, 0, W, H); ((/** @type {any} */ (window)).EMPTYHINT ||= await import("./empty-hint.js")).empty(p, g, all.length, msgOf(p), M.l);      // all hidden: a line on the canvas; else a prompt and an arrow to what to choose
     p._a = null; if (all.length) legend(p, all); else { p.leg.innerHTML = ""; if (p.corrbar) p.corrbar.innerHTML = ""; } return;
@@ -343,8 +343,7 @@ async function drawLines(p) {
   const yzf = !!p.zoomY && !stk && !logy;                       // y zoom (box, or drag on the numbers at the left of the axis): tall peaks are cut at the top
   const nrm = !stk && !!p.norm100 && !p.log;
   let ymax = stk ? nrow : (nrm ? 100 : G) * (p.ints.length ? 1.2 : window.ETPK && ETPK.on(p, sr.length) ? 1.2 : 1.08) / (1 - (p._legPad || 0));   // room above the peaks for the area labels and the peak labels
-  const ymaxAuto = ymax;
-  let ymin = 0;                                          // PDA and baseline-corrected traces can be negative: extend the axis instead of drawing outside it
+  const ymaxAuto = ymax; let ymin = 0;                                          // PDA and baseline-corrected traces can be negative: extend the axis instead of drawing outside it
   if (!stk && !logy) for (const s of sr) ymin = DC.extent(s.x, s.ys, Math.max(x0, s.ze ?? -Infinity), x1, -Infinity, ymin)[1];
   if (ymin < 0) ymin *= 1.08;
   const yfull = [ymin, ymaxAuto];
@@ -361,6 +360,7 @@ async function drawLines(p) {
   const { X, Y } = axes(g, W, H, x0, x1v, ymax, fmt, { log: logy, lo: lo10, stack: stk, xt: XT_RT, yt, ymin });
   const ph = H - M.t - M.b;
   p._a = { x0, x1: x1v, cas, X, Y, W, H, sr, ymax, ymin, yfull, U, stk, logy, nl: rowMax, nrow, full: [flo, fhi], yinv: py => ymin + (H - M.b - py) / ph * (ymax - ymin) };
+  const frame = p._a, trace = sr[0], source = E.files[trace.k], eligible = plainChrom(p, frame);
   const withFondo = sr.some(s => s.cf);
   if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp);
   if (ibOf(p) && !p._exp) {                                    // grey band(s) of the internal blank, always visible
@@ -425,6 +425,7 @@ async function drawLines(p) {
   // a handle sits on the sample the area ends at; the dashed baseline is the one subtracted (integ, picchi.js); «Manual integrations» follows the transition panels' windows (integrazioni-manuali.js)
   if (typeof INTZERO === "undefined" && p.ints.some(i => i.zero)) await loadScript("integra-zero.js"); if (typeof INTBASE === "undefined" && p.ints.length) await loadScript("integra-base.js"); if (typeof AREALBL === "undefined" && p.ints.length) await loadScript("area-etichette.js"); if (typeof SEGUE === "undefined" && ESP.mrm(p) && p.ints.length) await loadScript("integra-segue.js"); const mi = /** @type {any} */ (window).MANINT; if (mi) mi.sync(); else if (p.ints.length) loadScript("m:integrazioni-manuali.js");
   if (p._carry && typeof INTBASE !== "undefined" && INTBASE.carry(p, sr)) { uiSave(); if (mi) mi.sync(); }      // the windows of the previous file, on the file chosen in the bar
+  if (p._a && p._a !== frame) p._a.chromFigure = null;  // a late integration can paint over a newer frame
   for (const it of cas ? [] : window.SEGUE ? SEGUE.all(p, sr) : p.ints) {          // integrations: filled area + draggable bars, or two anchors on SIM/MRM (not in the waterfall view); a SIM/MRM window also follows the sample shown (integra-segue.js)
     const s = sr.find(q => q.key === it.key); if (!s) continue;
     const nz = (it.nz && it.nz.z) || noiseZone(p, it); if (nz && !p._exp) { g.fillStyle = "rgba(120,120,120,.18)"; const xa = Math.max(X(nz[0]), M.l), xb = Math.min(X(nz[1]), W - M.r); if (xb > xa) { g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); if (window.NOISEINFO) NOISEINFO.paint(g, p, s, it, xa, xb, H - M.b); else loadScript("noise-info.js").then(() => drawSoon(p)); } }       // noise stretch (for S/N)
@@ -440,13 +441,13 @@ async function drawLines(p) {
     drawAnn(p, g, a, X(a.x), Math.max(M.t + 1, Math.min(H - M.b, Y(top))), W, 26);
   }
   if (window.GRADIENTE) { GRADIENTE.ensure(p); if (p.overlay) GRADIENTE.draw(p, g, p._a); } if (window.ETPK && !cas) ETPK.draw(p, g, sr, { X, Y, U, x0, x1, W });      if (amp) AMPLI.marks(p, g, X, x0, x1);      // the gradient over the traces (PNG included); then RT + m/z or nm of the main peaks (etichette-picchi.js)
-  // what to show when the mouse is over the chart: RT and intensity of each visible trace at that point
+  if (eligible && p._a === frame && plainChrom(p, frame)) frame.chromFigure = () => p._chromDraw === ticket && plainChrom(p, frame) &&
+    trace.key === `c|${trace.k}|${p.kind}` && source && !source.gone && trace.name === source.label && E.files[trace.k] === source && source;
   p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), rows = sr.map(s => { const i = nearIdx(s.x, x); return { s, i, v: s.ym[i], raw: s.yraw ? s.yraw[i] : null }; }).sort((a, b) => b.v - a.v), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line
     return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? fmt(rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: sr.length === 1 && one1 && !oneFile() && !p.overlay && rows[0].raw == null ? `<span class="tip1"><b>${I18N.t("hov.time", { v: x.toFixed(2) })}</b> <span>${fmt(rows[0].v)}</span>${bpm(rows[0].s, rows[0].i) ? ` <span class="sm">${bpm(rows[0].s, rows[0].i)}</span>` : ""}</span>` : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${fmt(r.v)}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: fmt(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
   legend(p, all, (p.type === "chrom" && !isAnalog(p.kind) && p.kind !== "pda" && (p.mz0 != null || p.mz1 != null) ? I18N.t("leg.note.mz", { lo: p.mz0 ?? "min", hi: p.mz1 ?? "max" }) : "") + (p.type === "chrom" && p.kind !== "pda" && p.prec && shown().some(f => f.kind === "ms2") ? I18N.t("leg.note.prec", { prec: p.prec }) : "") + fondoCorrNote(all) + (stk ? (p.norm ? I18N.t("leg.note.rowNorm") : I18N.t("leg.note.rowScale", { h: fmt(G / 0.92) })) : ""));
 }
-
 // ---- mouse over the chart: vertical line + box with the values; the line also shows in the other panels with an RT axis
 const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }, hovName = (/** @type {Bag} */ s, /** @type {number} */ n, /** @type {boolean} */ one1 = oneFile()) => one1 ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
@@ -610,4 +611,3 @@ async function drawMap1(p) {
   if (window.SUBREF && B) SUBREF.chip(p); if (sub || subErr) window.MAPDAD.show(p, sub, subErr, f, rf);       // what the subtraction did, or why it could not be done
   if (window.MAPPA) MAPPA.after(p);
 }
-

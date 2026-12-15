@@ -71,7 +71,7 @@ pub fn adducts() -> [(&'static str, f64); 7] {
 /// A parsed formula: element and count, in the order they were first written (the sums run in that order, as Python's dict does).
 pub type Formula = Vec<(String, u64)>;
 
-fn add(f: &mut Formula, el: &str, n: u64) {
+pub(crate) fn add(f: &mut Formula, el: &str, n: u64) {
     match f.iter_mut().find(|(e, _)| e == el) {
         Some(x) => x.1 += n,
         None => f.push((el.to_string(), n)),
@@ -416,8 +416,10 @@ fn shifted_mz(text: &str, d: f64) -> Result<String> {
 }
 
 /// `/api/formula`: neutral mass and ion m/z of every adduct, exact, at 1 decimal and nominal. With the adduct `none` the text is an ion: an adduct written in it (`+H`, `[M+H]+`) is the one used, otherwise the mass of the formula is the m/z.
-pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
-    let r = formula_mz_old(formula, adduct);
+/// `formula_mz`, then the new notations (`[2M+Na]+`, `[C8H11N4O2]+`) when it could not read the text. A function of its own so that the small `.wasm`
+/// modules that call `formula_mz` (the search box) do not carry the grammar of the ions.
+pub fn formula_mz_ext(formula: &str, adduct: Option<&str>) -> Result<String> {
+    let r = formula_mz(formula, adduct);
     match (&r, adduct) {
         (Err(_), Some(NO_ADDUCT)) => {
             let (f, offset) = split_offset(formula)?;
@@ -427,7 +429,7 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
     }
 }
 
-fn formula_mz_old(formula: &str, adduct: Option<&str>) -> Result<String> {
+pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
     let (formula, offset) = split_offset(formula)?;
     let formula = formula.as_str();
     let numeric = !formula.is_empty()

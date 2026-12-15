@@ -265,13 +265,21 @@ export function openFigure(panel, labels, saveBlob) {
   const { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note } = figureDialog(snap);
   let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
-  async function update() {
+  function invalidate() {
     clearTimeout(timer);
-    const request = ++version;
+    version++;
+    current = undefined;
     save.disabled = true;
     img.hidden = true;
+    img.alt = "";
+    img.removeAttribute("src");
     output.textContent = "";
     if (url) URL.revokeObjectURL(url);
+    url = "";
+  }
+  async function update() {
+    invalidate();
+    const request = version;
     try {
       const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
       // Keep the text in this export only. Never copy a panel annotation into this field.
@@ -298,9 +306,7 @@ export function openFigure(panel, labels, saveBlob) {
   }
   // Invalidate any in-flight PNG immediately, but avoid re-encoding on every keystroke.
   note.oninput = () => {
-    version++;
-    save.disabled = true;
-    clearTimeout(timer);
+    invalidate();
     timer = window.setTimeout(update, 220);
   };
   d.onchange = event => {
@@ -309,14 +315,12 @@ export function openFigure(panel, labels, saveBlob) {
     else update();
   };
   save.onclick = () => {
-    if (!current || save.disabled) return;
+    if (!d.open || !current || save.disabled) return;
     saveBlob(current, "figure.png");
     d.close();
   };
   d.onclose = () => {
-    clearTimeout(timer);
-    version++;
-    if (url) URL.revokeObjectURL(url);
+    invalidate();
     snap.release();
     d.remove();
   };
