@@ -63,6 +63,7 @@ fn time_points_in_sample_names() {
     // the spaced spellings of the issue, and a real time next to a gradient length
     assert_eq!(one("S 2 days", "").time_min, Some(2880.0));
     assert_eq!(one("S 30 min 10min gradient", "").time_min, Some(30.0));
+    assert_eq!(one("S_(30min)", "").time_min, Some(30.0));
     // an explicit sampling mark after a gradient word stays a time
     assert_eq!(one("S_30min_gradient_t0", "").time_min, Some(0.0));
     // blanks carry no time, whatever they say

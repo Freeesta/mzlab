@@ -43,7 +43,7 @@ fn word_at(s: &[char], i: usize) -> String {
 /// The word that ends just before the separator run that ends at `p`.
 fn word_before(s: &[char], p: usize) -> String {
     let mut e = p;
-    while e > 0 && (is_sep(s[e - 1]) || s[e - 1] == '(') {
+    while e > 0 && (is_sep(s[e - 1]) || s[e - 1] == '(' || s[e - 1] == ')') {
         e -= 1;
     }
     let mut b = e;
@@ -55,7 +55,7 @@ fn word_before(s: &[char], p: usize) -> String {
 /// True when the duration at `p..end` is the length of a method, gradient or run and not the time of the sample.
 fn is_method_duration(s: &[char], p: usize, end: usize, explicit: bool) -> bool {
     let mut n = end;
-    while n < s.len() && (is_sep(s[n]) || s[n] == '(') {
+    while n < s.len() && (is_sep(s[n]) || s[n] == '(' || s[n] == ')') {
         n += 1;
     }
     NOT_SAMPLING.contains(&word_at(s, n).as_str())
