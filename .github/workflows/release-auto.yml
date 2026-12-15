@@ -79,6 +79,7 @@ jobs:
           echo "PR #$n opened" >> "$GITHUB_STEP_SUMMARY"
           gh workflow run test.yml --repo "$GITHUB_REPOSITORY" --ref release/auto
           gh workflow run rust.yml --repo "$GITHUB_REPOSITORY" --ref release/auto
+          gh workflow run sito-rust.yml --repo "$GITHUB_REPOSITORY" --ref release/auto   # for the required `sito-wasm`
       - name: Wait for the required checks, merge, start release.yml
         if: steps.pr.outputs.number != ''
         env:
@@ -87,7 +88,7 @@ jobs:
           SHA: ${{ steps.pr.outputs.sha }}
         run: |
           set -euo pipefail
-          req='["browser (ubuntu-latest, chromium)","javascript","pytest (ubuntu-latest, 3.11)","pytest (ubuntu-latest, 3.14)","rust-ok","tipi (tsc)"]'
+          req='["browser (ubuntu-latest, chromium)","javascript","pytest (ubuntu-latest, 3.11)","pytest (ubuntu-latest, 3.14)","rust-ok","sito-wasm","tipi (tsc)"]'
           for i in $(seq 1 170); do
             sleep 60
             st=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" --jq "[.check_runs[] | select(.name as \$n | $req | index(\$n))] | group_by(.name) | map(max_by(.started_at)) | map(.name + \"=\" + (.conclusion // .status)) | join(\" \")")
@@ -96,9 +97,9 @@ jobs:
             if echo "$st" | grep -qE '=(failure|cancelled|timed_out|action_required|startup_failure)'; then
               echo "::error::a required check is red on PR #$N: the PR stays open, no release tonight"; echo "red check on PR #$N, no release" >> "$GITHUB_STEP_SUMMARY"; exit 1
             fi
-            [ "$n" = 6 ] && break
+            [ "$n" = 7 ] && break
           done
-          [ "$n" = 6 ] || { echo "::error::the checks of PR #$N did not finish in time"; exit 1; }
+          [ "$n" = 7 ] || { echo "::error::the checks of PR #$N did not finish in time"; exit 1; }
           gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$N/merge" -f merge_method=squash -f sha="$SHA" -f commit_title="Release $V (#$N)" >/dev/null \
             || { echo "::error::merge of PR #$N refused (main moved or a rule): the PR stays open; merging it by hand starts the release through release-start.yml"; exit 1; }
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release/auto" >/dev/null 2>&1 || true
