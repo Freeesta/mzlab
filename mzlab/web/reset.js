@@ -45,6 +45,7 @@ const RESET = (function () {
   async function idb(mode, rep) {
     // "files" keeps what the user made in the main database (drawing and notebook, saved lists, molecules): only files, manifest, open-files list and sample roles go (qqq-db.js)
     let keepMain = false;
+    if (mode === "files") try { localStorage.removeItem(NOMI.KEY("spectrumPrefs")); } catch (_) { /* storage unavailable */ }
     // the unconfirmed notebook flush (nb-pendiente.js) is a copy of the whole notebook: the next load would merge its file list back
     if (mode === "files") try { const raw = localStorage.getItem("mzlab.nbpending"), q = raw ? JSON.parse(raw) : null; if (q && typeof q === "object") { ["session", "ui", "sampleCols", "sampleEx"].forEach(k => { delete q[k]; }); localStorage.setItem("mzlab.nbpending", JSON.stringify(q)); } } catch (_) { /* none */ }
     if (mode === "files") keepMain = !!(await wait(import("./qqq-db.js").then(m => m.clearFilesKeepWork()).catch(() => false), 5000));

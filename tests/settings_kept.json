@@ -44,6 +44,7 @@
   "masscal": "setting",
   "migrated": "run",
   "nbpending": "run",
+  "spectrumPrefs": "run",
   "pca": "setting",
   "peaks": "setting",
   "pfas": "setting",

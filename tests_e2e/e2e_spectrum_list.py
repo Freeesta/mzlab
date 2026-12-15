@@ -109,6 +109,14 @@ def check_all(pg, table, snapshot):
 
 def check_restore(pg):
     switch(pg, "Both")
+    # Emulate an acknowledged save from a second tab while this panel stays open.
+    pg.evaluate("""async () => {
+        uiSave(true);
+        await nbFlight;
+        const remote = await (await fetch("api/notebook")).json();
+        remote.ui.panels.find(p => p.type === "chrom").note = "newer annotation";
+        await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+    }""")
     pg.evaluate(f"TABPICCHI.open({SPEC})")
     controls = pg.locator(".tp-pop .tp-ctl")
     controls.locator('[data-f="thr"]').fill("3.5")
@@ -122,10 +130,18 @@ def check_restore(pg):
     pg.keyboard.press("Escape")
     snapshot = pg.evaluate(f"({SNAPSHOT})({SPEC})")
     expected = pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
-    pg.evaluate("uiSave(true)")
-    saved = pg.evaluate("NB.ui.panels.find(p => p.type === 'spec')")
+    pg.evaluate("flushAll(); nbFlight")
+    stored = pg.evaluate("fetch('api/notebook').then(r => r.json()).then(n => n.ui.panels)")
+    assert next(p for p in stored if p["type"] == "chrom")["note"] == "newer annotation"
+    record = next(p for p in stored if p["type"] == "spec")
+    assert "spectrumView" not in record and "spectrumFilter" not in record
+    saved = pg.evaluate("sp => NBP.restoreSpectrum(sp)", record)
     assert saved["spectrumFilter"] == dict(thr=3.5, max=7, sort="int", lab=True)
     assert saved["spectrumView"] == dict(mode="both", bars=False, comma=True, relative=False, delta=False, loss=False)
+    pg.reload()
+    wait_for_js(pg, f"typeof E !== 'undefined' && {SPEC}?._spectrumList?.mode === 'both'", 60000)
+    ready(pg)
+    assert pg.evaluate(f"{SPEC}.spectrumSlot") == record["spectrumSlot"]
     pg.evaluate(f"closePanelWithUndo({SPEC})")
     pg.evaluate("HISTORY.undo()")
     wait_for_js(pg, f"{SPEC}?._spectrumList?.mode === 'both'")
@@ -156,6 +172,37 @@ def check_restore(pg):
         pg.evaluate(f"{SPEC}._spectrumList.setMode('list')")
         assert pg.locator(".sl-list:not(.sl-plain):visible thead th:visible").count() == 3
         assert pg.evaluate(f"{SPEC}._tp") == dict(thr=2, max=50, sort="mz", lab=False, pop=None, tm=0)
+
+
+def check_legacy(pg):
+    pg.evaluate("""async () => {
+        uiSave(true);
+        await nbFlight;
+        const remote = await (await fetch("api/notebook")).json();
+        for (const p of remote.ui.panels) delete p.spectrumSlot;
+        await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+    }""")
+    pg.reload()
+    wait_for_js(pg, f"typeof E !== 'undefined' && {SPEC}?._spectrumList", 60000)
+    ready(pg)
+    pg.evaluate("""async () => {
+        const remote = await (await fetch("api/notebook")).json();
+        if (remote.ui.panels.some(p => p.spectrumSlot)) throw Error("Unexpected migration");
+        remote.ui.panels.find(p => p.type === "chrom").note = "new legacy annotation";
+        await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+    }""")
+    switch(pg, "List")
+    pg.evaluate("flushAll(); nbFlight")
+    assert pg.evaluate("fetch('api/notebook').then(r => r.json()).then(n => n.ui.panels.find(p => p.type === 'chrom').note)") == "new legacy annotation"
+    # Denied persistent storage must not break switching or the live panel.
+    assert pg.evaluate(f"""() => {{
+        const write = Storage.prototype.setItem, p = {SPEC};
+        try {{
+            Storage.prototype.setItem = () => {{ throw new DOMException("Denied", "SecurityError"); }};
+            p._spectrumList.setMode("both");
+            return p._spectrumList.mode === "both" && panelRec(p).spectrumView.mode === "both";
+        }} finally {{ Storage.prototype.setItem = write; }}
+    }}""")
 
 
 run = Run(port=9273, wd="/tmp/wd9273")
@@ -198,6 +245,7 @@ try:
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
         check_restore(page)
+        check_legacy(page)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:

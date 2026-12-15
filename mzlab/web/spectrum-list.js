@@ -289,7 +289,7 @@ function remember(p, {mode, hidden, comma}, list) {
     mode, bars:!list.classList.contains("sl-plain"), comma,
     relative:!hidden.has(2), delta:!hidden.has(3), loss:!hidden.has(4)
   };
-  uiSave();
+  NBP.rememberSpectrum(p, "view");
 }
 
 export function spectrumList(p, {toolbar, layout, plot, options, candidate = null, onMode}) {

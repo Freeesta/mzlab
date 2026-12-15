@@ -122,7 +122,7 @@
       else if (f === "lab") s.lab = t.checked;
       if (s[f] === before) return;
       p.spectrumFilter = filters(s);
-      uiSave();
+      NBP.rememberSpectrum(p, "filter");
       render(p);
       p._spectrumList?.sync();
     });
