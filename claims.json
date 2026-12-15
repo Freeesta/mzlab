@@ -78,6 +78,7 @@
   },
   "RT-WARP-REPORT": {
     "branch": "claude/rt-warp-report",
+    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
     "created": 1797356769,
     "expires": 1797371169,
     "lease": 14400,
