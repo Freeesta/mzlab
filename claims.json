@@ -12,5 +12,19 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1797350767
+  },
+  "INT-TRACE-MESSAGE": {
+    "branch": "codex/int-trace-message",
+    "created": 1797353264,
+    "expires": 1797382064,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_traces_tests.rs",
+      "crates/mzlab-cli/src/traces_in.rs",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js"
+    ],
+    "seen": 1797353264
   }
 }
