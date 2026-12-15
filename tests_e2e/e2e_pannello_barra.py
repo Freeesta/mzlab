@@ -15,7 +15,7 @@ ARC = """e=>{
  const a=getComputedStyle(e,'::after');
  return {shown:a.content!=='none'&&a.content!=='normal'&&a.display!=='none',
          w:a.borderLeftWidth,radius:getComputedStyle(e).borderTopLeftRadius,events:a.pointerEvents,col:a.borderLeftColor,
-         curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
+         extent:a.width,curve:[a.borderTopLeftRadius,a.borderBottomLeftRadius,a.borderTopWidth,a.borderBottomWidth,a.top,a.bottom]}
 }"""
 PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.querySelector('.hd').getBoundingClientRect(),r=e.getBoundingClientRect();
  return {...(""" + ARC + """)(e),act:e.classList.contains('act'),pair:e.hasAttribute('data-pair'),bw:cs.borderLeftWidth,
@@ -24,6 +24,7 @@ PANELS = ("""()=>E.panels.map(p=>{const e=p.el,cs=getComputedStyle(e),h=e.queryS
 def check_arc(q, width="2px"):
     assert q["shown"] and q["w"] == width and q["radius"] == "6px", q
     r = "6px" if width == "3px" else "5px"
+    assert q["extent"] == ("7px" if width == "3px" else "6px"), q
     assert q["curve"] == [r, r, "1px", "1px", "0px", "0px"], q
     assert q["events"] == "none" and q["col"] != "rgba(0, 0, 0, 0)", q
 
@@ -69,6 +70,10 @@ try:
                     wait_for_js(pg, "document.querySelector('header').classList.contains('scrolled') === " + str(y > 0).lower())
                     assert bar.evaluate("e=>getComputedStyle(e).borderRadius") == "6px"
                     check_arc(bar.evaluate(ARC))
+                    if y:
+                        # An opaque mask taller than the 2px gap clips the next arc.
+                        shadow = bar.evaluate("e=>getComputedStyle(e).boxShadow")
+                        assert shadow.endswith("0px -1px 0px 3px"), shadow
             finally:
                 pg.set_viewport_size(size)
                 pg.evaluate("y=>scrollTo(0,y)", old)

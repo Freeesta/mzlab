@@ -277,8 +277,8 @@ body.sb-resizing{-webkit-user-select:none!important;user-select:none!important;c
  border:1px solid var(--pc,var(--accent));border-width:1px 0 1px 2px;border-radius:5px 1px 1px 5px
 }
 .pnl[data-pair]:not(.act)::after{border-color:color-mix(in srgb,var(--pc,var(--accent)) 40%,var(--line))}
-.hrw .pnl.act:not([data-pair])::after,.fl.cur:not(.pr)::after{border-left-width:3px}
-.fl.cur:not(.pr)::after{width:7px;border-color:var(--accent);border-radius:6px 1px 1px 6px}
+
+.fl.cur:not(.pr)::after{border-left-width:3px;width:7px;border-color:var(--accent);border-radius:6px 1px 1px 6px}
 #inf-tree tbody tr[aria-selected=true] td:first-child::after,.msnl-r.cur::after{
  content:"";position:absolute;pointer-events:none;inset:4px auto 4px 0;width:2px;border-radius:6px;background:var(--accent)
 }
@@ -1003,8 +1003,8 @@ header #nav ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#np-addloss,#np-liste) s
 #v-data .bt:is([data-a=dl],[data-a=max],[data-a=cpar],[data-a=xicp],[data-a=izoom],[data-a=fit],[data-a=lock]) svg > :is(path,rect,circle){
  vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
 }
-/* Paint the gutter behind the rounded corners as charts scroll underneath. */
-header.scrolled ~ #v-data #pbar{box-shadow:0 0 0 3px var(--bg),0 4px var(--bg)}
+/* Limit the lower mask to the 2px gap before the first panel corner. */
+header.scrolled ~ #v-data #pbar{box-shadow:0 -1px 0 3px var(--bg)}
 /* The Files toggle reserves the same width as Show panels. Keep the touch tools
    reachable beside it, allowing another row when text is enlarged. */
 @media (760px < width < 900px){
