@@ -13,10 +13,11 @@ const ms1Pick = c => {
     const f = E.files[c.p.k]; if (!f) return null;
     const D = DDA.ready(f.k); if (!D) { DDA.preload(f.k); return null; }
     const mid = c.p.r0 != null ? (c.p.r0 + c.p.r1) / 2 : null;
-    const hit = DDA.ms2For(c.p, c.m, c.p.duo == null ? { rt: c.p.r0 != null ? [c.p.r0, c.p.r1] : [Infinity, -Infinity] } : undefined).filter((/** @type {Bag} */ h) => !D.lev || D.lev[h.j] === 2);
+    const hit = DDA.ms2For(c.p, c.m, c.p.duo == null || c.p._a.data[0].d.sid == null ? { rt: c.p.r0 != null ? [c.p.r0, c.p.r1] : [Infinity, -Infinity] } : undefined).filter((/** @type {Bag} */ h) => !D.lev || D.lev[h.j] === 2);
     if (!hit.length) return null;
     const rt = (/** @type {Bag} */ h) => (mid != null ? Math.abs(D.rt[h.j] - mid) : 0);
     hit.sort((/** @type {Bag} */ x, /** @type {Bag} */ y) => rt(x) - rt(y) || Math.abs(x.prec - c.m) - Math.abs(y.prec - c.m));
+    if (!LIB.isHr(c.p) && !(c.p.duo != null && E.panels.find((/** @type {Bag} */ x) => x.id === c.p.duo && x.el))) return null;      // unit resolution searches through the linked MS2 panel
     return { D, j: hit[0].j, n: hit.length };
   } catch (e) { return null; }
 };
@@ -26,10 +27,15 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey:
   run: async (/** @type {Bag} */ c) => {
     const q = ms1Pick(c), f = E.files[c.p.k], f2 = f && window.DDA && DDA.ms2Item(f); if (!q || !f2) return;
     const s2 = c.p.duo != null ? E.panels.find((/** @type {Bag} */ x) => x.id === c.p.duo && x.el) : null;
-    if (!LIB.isHr(c.p) && s2) { await DDA.selectMs2(s2, q.D.sid[q.j]); return LIB.searchFrom(s2); }      // unit resolution: its own search (Da tolerances)
+    if (!LIB.isHr(c.p) && s2) {
+      const sid = q.D.sid[q.j];
+      if (!(await DDA.selectMs2(s2, sid))) return;
+      for (let t = 0; t < 60 && !(s2._a && s2._a.data && s2._a.data[0] && s2._a.data[0].d && s2._a.data[0].d.sid === sid); t++) await new Promise(r => setTimeout(r, 50));      // wait for that scan's peaks, not the previous ones
+      return LIB.searchFrom(s2);
+    }      // unit resolution: its own search (Da tolerances)
     if (!LIB.isHr(c.p)) return;
     const j = await J(`api/scan?k=${f2.k}&sid=${q.D.sid[q.j]}` + (window.HR ? HR.q() : "")), prec = q.D.tgt[q.j] ?? q.D.prec[q.j], rt = q.D.rt[q.j];
     const peaks = j.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, j.y[i]]).filter((/** @type {number[]} */ v) => v[1] > 0);
-    LIB.whatIs({ k: f2.k }, { peaks, prec, pol: f2.polarity === "positive" ? 1 : f2.polarity === "negative" ? -1 : 0, f: f2, rt, title: `${f2.label || ""} · RT ${rt.toFixed(2)} min` });
+    LIB.whatIs({ k: f2.k }, { peaks, prec, pol: f2.polarity === "positive" ? 1 : f2.polarity === "negative" ? -1 : 0, f: f2, rt, title: `${f2.label || ""} · RT ${rt.toFixed(2)} min · scan ${q.D.sid[q.j]}` });
   } });
 })();
