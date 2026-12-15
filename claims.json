@@ -50,19 +50,6 @@
     ],
     "seen": 1797332764
   },
-  "FIGURE-FORMATS": {
-    "branch": "codex/figure-formats",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797343015,
-    "expires": 1797357415,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-formats.md",
-      "tools/figure_formats_probe.py"
-    ],
-    "seen": 1797343015
-  },
   "INT-BATCH-TRANSPORT": {
     "branch": "codex/int-batch-transport",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
