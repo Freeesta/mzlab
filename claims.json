@@ -70,6 +70,18 @@
     ],
     "seen": 1797328772
   },
+  "INT-BATCH-TRANSPORT": {
+    "branch": "codex/int-batch-transport",
+    "created": 1797332050,
+    "expires": 1797346450,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/rust-bridge-info.js",
+      "tests_e2e/e2e_integrazione_multi.py"
+    ],
+    "seen": 1797332050
+  },
   "INT-BATCH-UNIT": {
     "branch": "codex/int-batch-unit",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
