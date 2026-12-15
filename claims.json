@@ -42,20 +42,6 @@
     ],
     "seen": 1797371896
   },
-  "DRAW-MENU-INPUT": {
-    "branch": "codex/draw-menu-input",
-    "checkout": "b7b3784e2eaa4cf6bd3533fbf7a782ce",
-    "created": 1797371979,
-    "expires": 1797400779,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/disegno-menu.js",
-      "tests_e2e/e2e_menu_selezione.py",
-      "tests_e2e/e2e_menu_viewport.py"
-    ],
-    "seen": 1797371979
-  },
   "DRAW-VARIABLE-SELECT": {
     "branch": "codex/draw-variable-select",
     "checkout": "8cd1a9802ef449829ffce2a9016b1c67",
