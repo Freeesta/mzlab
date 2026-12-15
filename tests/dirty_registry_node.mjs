@@ -14,7 +14,8 @@ const area = (id) => ({ id, label: id.toUpperCase(), refresh: async () => state[
 R.register(area("a")); R.register(area("b"));
 const plain = { id: "c", label: "C", refresh: async () => state.c, save: async () => true };        // no own question: the shared one lists it
 R.register(plain);
-R.mountQuit(globalThis.window.__TAURI__, async list => { calls.push("many:" + list.map(x => x.id).join("+")); return true; });
+let slow = false;
+R.mountQuit(globalThis.window.__TAURI__, async list => { calls.push("many:" + list.map(x => x.id).join("+")); if (slow) await new Promise(r => setTimeout(r, 10)); return true; });
 const out = [];
 const flush = () => new Promise(r => setTimeout(r, 20));
 const step = async (f) => { calls.length = 0; await f(); await flush(); out.push(calls.slice()); };
@@ -25,5 +26,8 @@ await step(async () => { state.b = false; R.setDirty("b", false); await listener
 await step(async () => { state.a = false; state.b = false; state.c = true; R.setDirty("a", false); R.setDirty("c", true); await listeners["quit-requested"](); });    // an area without its own question: the shared one
 await step(async () => { state.a = false; state.c = false; R.setDirty("c", false); });                                // all clean: released
 await step(async () => { await listeners["quit-requested"](); });                                    // clean quit: no question
+// a second quit request while the shared question is open is refused, not stacked
+slow = true; state.a = true; state.b = true; R.setDirty("a", true); R.setDirty("b", true);
+await step(async () => { await Promise.all([listeners["quit-requested"](), listeners["quit-requested"]()]); });
 console.log(JSON.stringify(out));
 process.exit(0);

@@ -17,3 +17,4 @@ def test_guard_and_quit_question_follow_the_dirty_areas():
     assert out[4][-3:] == ["many:c", "quit_confirmed", "destroy"], "one dirty area without its own question: the shared question lists it"
     assert out[5] == ["quit_guard:false", "remove:beforeunload"], "all clean: released"
     assert out[6] == ["quit_confirmed", "destroy"], "a clean quit asks nothing"
+    assert out[7].count("many:a+b") == 1 and out[7].count("destroy") == 1, "two quit requests at once: one question"

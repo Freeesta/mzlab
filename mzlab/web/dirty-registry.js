@@ -43,10 +43,18 @@ async function askMany(list) {
 
 /** @param {(list: Area[]) => Promise<boolean>} [many] the question for several areas (a test gives its own) @returns {Promise<boolean>} true = nothing is lost, or the user agreed */
 export async function leave(many = askMany) {
-  for (const a of areas.values()) a.dirty = await a.refresh().catch(() => a.dirty);
+  for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty));       // the guard follows what the refresh found
   const list = [...areas.values()].filter(a => a.dirty);
   if (!list.length) return true;
   return list.length === 1 && list[0].confirm ? list[0].confirm("close") : many(list);
+}
+
+let asking = false;
+/** @param {(list: Area[]) => Promise<boolean>} many @returns {Promise<boolean>} one quit question at a time: a second request while one is open is refused (false) until the first is answered */
+async function decide(many) {
+  if (asking) return false;
+  asking = true;
+  try { return await leave(many); } finally { asking = false; }
 }
 
 /** @param {any} tau window.__TAURI__ @param {(list: Area[]) => Promise<boolean>} [many] once per page: the close button, Cmd+Q and the menu all end in `leave`, «go on» lets the exit through (`quit_guard.rs`) */
@@ -56,6 +64,6 @@ export function mountQuit(tau, many = askMany) {
   if (!w || typeof w.onCloseRequested !== "function") return;
   mounted = true;
   const out = async () => { await tau.core.invoke("quit_confirmed"); await w.destroy(); };       // the permission to destroy the window is in capabilities/default.json
-  w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { for (const a of areas.values()) a.dirty = await a.refresh().catch(() => a.dirty); if (dirtyIds().length) { ev.preventDefault(); if (await leave(many)) await out(); } });
-  if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", async () => { if (await leave(many)) await out(); });
+  w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (asking) { ev.preventDefault(); return; } for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty)); if (dirtyIds().length) { ev.preventDefault(); if (await decide(many)) await out(); } });
+  if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", async () => { if (await decide(many)) await out(); });
 }
