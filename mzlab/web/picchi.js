@@ -15,6 +15,11 @@ const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
 const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
 const BMODES = ["zero", "edges", "line"];
+// the line of the tooltip for the peak that holds the dot of the ion chosen for the XIC (xic-spettro.js); nothing for any other peak
+function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
+  const c = /** @type {any} */ (window).XICBTN?.chosen?.(p);
+  return typeof c === "number" && Math.abs(c - m) < 0.3 ? `<div class="sm">${I18N.t("tip.xicion")}</div>` : "";
+}
 function pkSave() { try { localStorage.setItem(NOMI.KEY("peaks"), JSON.stringify(PK)); } catch (e) { /* no storage */ } }
 // Automatic peak edges. Savitzky-Golay smoothing (quadratic polynomial fitted in a sliding window: keeps height and width of the peak, unlike a
 // moving average) and its first derivative (slope of the same polynomial). The window follows the peak: about 60% of its width at half height
@@ -365,7 +370,7 @@ async function drawSpec(p, snapped) {
   const hidOf = (/** @type {Bag} */ x) => { const f = cst(x), t1 = 0.01 * maxOf(x.d.y, 1e-9); return (/** @type {number} */ j) => !p.showHid && x.d.y[j] >= t1 && !!(f(j) && f(j).hid); };
   p._a.tipOf = (/** @type {Bag} */ b) => {                                       // the box of a peak: the mouse (hov) and the arrow keys (peak-info.js) show the same
     const rf = p.meas && p.meas.ref != null ? `<div>Δ<i>m/z</i> <b>${Math.abs(b.m - p.meas.ref).toFixed(hrp ? DECP : 1)}</b> <span class="sm">from ${p.meas.ref.toFixed(hrp ? DECP : 1)}</span>${hrp ? ` <span class="sm">(${((b.m - p.meas.ref) * 1000).toFixed(1)} mDa)</span>` : ""}</div>` : "";
-    return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y * AK(b.m), ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}` };
+    return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y * AK(b.m), ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}${xicIon(p, b.m)}` };
   };
   p._a.hov = (/** @type {number} */ px) => spectrumPeakTip(p, px, true);
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge

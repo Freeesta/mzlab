@@ -109,7 +109,7 @@ I18N.add("en", {
   "ctx.chrom.etpk": "Peak labels",
   "ctx.chrom.etpk.aria": "Show or hide retention time on main peaks",
   "etpk.nm": "{v} nm",
-  "etpk.tip.int": "intensity <b>{y}</b>",
+  "etpk.tip.int": "<b>{y}</b>",
   "ctx.spec.generate": "Generate formula (m/z {mz})…",
   "ctx.more": "More panel actions",
   "ctx.panel.izoom": "Zoom mode",
