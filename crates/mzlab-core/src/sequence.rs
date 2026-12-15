@@ -125,6 +125,17 @@ fn not_sld(name: &str) -> Error {
 /// error with its own key; a cut inside the rows keeps the rows read (`cut`).
 pub fn read(bytes: &[u8], name: &str) -> Result<Sequence> {
     let mut c = Cur { b: bytes, o: 0 };
+    let mut s = head(&mut c, name)?;
+    preamble(&mut c, &mut s, name)?;
+    let (mut heads, mut texts) = (Vec::new(), Vec::new());
+    rows(&mut c, &mut s, &mut heads, &mut texts);
+    let rest = bytes.get(c.o..).unwrap_or_default();
+    unnamed(&mut s, heads, texts, rest);
+    Ok(s)
+}
+
+/// The 1356-byte header: magic, signature, version, the two audit tags and the tag.
+fn head(c: &mut Cur, name: &str) -> Result<Sequence> {
     let magic = c.take(2).map(|m| u16::from_le_bytes([m[0], m[1]]));
     let signature = c.fixed(18);
     if magic != Some(MAGIC) || signature.as_deref() != Some("Finnigan") {
@@ -138,24 +149,25 @@ pub fn read(bytes: &[u8], name: &str) -> Result<Sequence> {
             .with("version", version));
     }
     let cut = || Error::new("err.file.sldCut").with("name", name);
-    let (audit_start, audit_end) = (
-        audit(&mut c).ok_or_else(cut)?,
-        audit(&mut c).ok_or_else(cut)?,
-    );
+    let (audit_start, audit_end) = (audit(c).ok_or_else(cut)?, audit(c).ok_or_else(cut)?);
     c.take(4 + 60).ok_or_else(cut)?;
     let tag = c.fixed(1028).ok_or_else(cut)?;
     if c.o != HEADER {
         return Err(cut());
     }
-    let mut s = Sequence {
+    Ok(Sequence {
         version,
         audit_start,
         audit_end,
         tag,
         ..Sequence::default()
-    };
+    })
+}
+
+/// The table before the rows: the count, the column description (not decoded), the five names, the sixteen strings and the count again.
+fn preamble(c: &mut Cur, s: &mut Sequence, name: &str) -> Result<()> {
+    let cut = || Error::new("err.file.sldCut").with("name", name);
     s.declared = c.u32().ok_or_else(cut)?;
-    // the column description: not decoded, kept by its size and SHA-1
     let described = c.take(96).ok_or_else(cut)?;
     s.undecoded.push((
         "Table preamble: column description".into(),
@@ -171,20 +183,26 @@ pub fn read(bytes: &[u8], name: &str) -> Result<Sequence> {
     if c.u32().ok_or_else(cut)? != s.declared {
         return Err(not_sld(name));
     }
-    let room = bytes.len().saturating_sub(c.o) / MIN_ROW;
-    let (mut heads, mut texts) = (Vec::new(), Vec::new());
-    for _ in 0..usize::try_from(s.declared)
-        .unwrap_or(usize::MAX)
-        .min(room.max(1))
-    {
-        match row(&mut c, &mut heads, &mut texts) {
+    Ok(())
+}
+
+/// The rows the file holds (never more than its size allows), and the cut when fewer than declared.
+fn rows(c: &mut Cur, s: &mut Sequence, heads: &mut Vec<u8>, texts: &mut Vec<u8>) {
+    let declared = usize::try_from(s.declared).unwrap_or(usize::MAX);
+    let room = c.b.len().saturating_sub(c.o) / MIN_ROW;
+    for _ in 0..declared.min(room.max(1)) {
+        match row(c, heads, texts) {
             Some(r) => s.rows.push(r),
             None => break,
         }
     }
-    if s.rows.len() < usize::try_from(s.declared).unwrap_or(usize::MAX) {
+    if s.rows.len() < declared {
         s.cut = Some((s.rows.len(), s.declared));
     }
+}
+
+/// What the file holds that no field names: the numbers and texts of the rows when they hold something, the bytes after the last row, a version read by the rule of 66.
+fn unnamed(s: &mut Sequence, heads: Vec<u8>, texts: Vec<u8>, rest: &[u8]) {
     if heads.iter().any(|&b| b != 0) {
         s.undecoded.push((
             "Row head: numbers before the vial and after the methods".into(),
@@ -197,21 +215,17 @@ pub fn read(bytes: &[u8], name: &str) -> Result<Sequence> {
             texts,
         ));
     }
-    let rest = bytes.get(c.o..).unwrap_or_default();
     if s.cut.is_none() && !rest.is_empty() {
         s.undecoded
             .push(("Bytes after the last row".into(), rest.to_vec()));
     }
-    if s.version != 0 && !VERIFIED.contains(&s.version) {
-        s.undecoded.push((
-            format!(
-                "Row layout of version {} assumed from version 66",
-                s.version
-            ),
-            Vec::new(),
-        ));
+    if !VERIFIED.contains(&s.version) {
+        let place = format!(
+            "Row layout of version {} assumed from version 66",
+            s.version
+        );
+        s.undecoded.push((place, Vec::new()));
     }
-    Ok(s)
 }
 
 /// One row: the injection block, fourteen texts, then (version 57 and later) two texts and a number, and (version 60 and later) fifteen texts. `heads` and `texts` collect
@@ -316,19 +330,8 @@ fn row_json(i: usize, r: &Row) -> Value {
     o.done()
 }
 
-/// The document `sequence/1`.
-pub fn to_json(s: &Sequence) -> String {
-    let origin = Obj::new()
-        .put("format", text("thermo-sld"))
-        .put("version", int(i64::from(s.version)))
-        .put("verified", Value::Bool(VERIFIED.contains(&s.version)));
-    let header = put_text(
-        Obj::new()
-            .put("audit_start", audit_json(&s.audit_start))
-            .put("audit_end", audit_json(&s.audit_end)),
-        "tag",
-        &s.tag,
-    );
+/// The sixteen strings of the table header, the non-empty ones with their slot.
+fn table_json(s: &Sequence) -> Value {
     let strings = s
         .table_strings
         .iter()
@@ -340,17 +343,18 @@ pub fn to_json(s: &Sequence) -> String {
                 .put("text", text(t))
                 .done()
         });
-    let table = Obj::new()
+    Obj::new()
         .put(
             "field_names",
             Value::Arr(s.field_names.iter().map(|n| text(n)).collect()),
         )
-        .put("strings", Value::Arr(strings.collect()));
-    let read = Obj::new()
-        .put("rows_declared", int(i64::from(s.declared)))
-        .put("rows_read", int(i64::try_from(s.rows.len()).unwrap_or(0)));
-    let mut warnings = Vec::new();
-    let mut fields = Vec::new();
+        .put("strings", Value::Arr(strings.collect()))
+        .done()
+}
+
+/// The warnings and the `fields` of what is not decoded or was cut.
+fn notes_json(s: &Sequence) -> (Value, Value) {
+    let (mut warnings, mut fields) = (Vec::new(), Vec::new());
     for (place, bytes) in &s.undecoded {
         warnings.push(
             Obj::new()
@@ -371,34 +375,44 @@ pub fn to_json(s: &Sequence) -> String {
         }
     }
     if let Some((got, declared)) = s.cut {
+        let place = format!("Table rows: {got} of {declared} read");
         warnings.push(
             Obj::new()
                 .put("key", text("meta.truncated"))
-                .put(
-                    "place",
-                    text(&format!("Table rows: {got} of {declared} read")),
-                )
+                .put("place", text(&place))
                 .done(),
         );
     }
+    (Value::Arr(warnings), Value::Arr(fields))
+}
+
+/// The document `sequence/1`.
+pub fn to_json(s: &Sequence) -> String {
+    let origin = Obj::new()
+        .put("format", text("thermo-sld"))
+        .put("version", int(i64::from(s.version)))
+        .put("verified", Value::Bool(VERIFIED.contains(&s.version)));
+    let header = put_text(
+        Obj::new()
+            .put("audit_start", audit_json(&s.audit_start))
+            .put("audit_end", audit_json(&s.audit_end)),
+        "tag",
+        &s.tag,
+    );
+    let read = Obj::new()
+        .put("rows_declared", int(i64::from(s.declared)))
+        .put("rows_read", int(i64::try_from(s.rows.len()).unwrap_or(0)));
+    let rows = s.rows.iter().enumerate().map(|(i, r)| row_json(i, r));
+    let (warnings, fields) = notes_json(s);
     let doc = Obj::new()
         .put("schema", text("sequence/1"))
         .put("origin", origin.done())
         .put("header", header.done())
-        .put("table", table.done())
+        .put("table", table_json(s))
         .put("read", read.done())
-        .put(
-            "rows",
-            Value::Arr(
-                s.rows
-                    .iter()
-                    .enumerate()
-                    .map(|(i, r)| row_json(i, r))
-                    .collect(),
-            ),
-        )
-        .put("warnings", Value::Arr(warnings))
-        .put("fields", Value::Arr(fields))
+        .put("rows", Value::Arr(rows.collect()))
+        .put("warnings", warnings)
+        .put("fields", fields)
         .done();
     write(&doc)
 }
