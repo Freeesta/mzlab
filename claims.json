@@ -149,6 +149,20 @@
     ],
     "seen": 1797320937
   },
+  "NIGHT-TESTS-DRIFT": {
+    "branch": "claude/night-red-tests-drift",
+    "created": 1797322394,
+    "expires": 1797336794,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e21.py",
+      "tests_e2e/e2e_etichette_picchi.py",
+      "tests_e2e/e2e_picco_info.py",
+      "tests_e2e/e2e_traccia_grezza.py"
+    ],
+    "seen": 1797322394
+  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
