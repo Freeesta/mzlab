@@ -94,5 +94,24 @@
       "tests_e2e/e2e_tour_scelta.py"
     ],
     "seen": 1797367151
+  },
+  "XIC-LENS-QUIET": {
+    "branch": "claude/project-thread-wjr1sy",
+    "created": 1797367846,
+    "expires": 1797378646,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/peak_candidates_cmd.rs",
+      "crates/mzlab-core/src/peakq/candidates.rs",
+      "crates/mzlab-core/src/peakq/candidates_tests.rs",
+      "docs/agenti/fast-viewer.md",
+      "docs/schemi/trace-candidates-1.json",
+      "mzlab/web/mappa.js",
+      "mzlab/web/xic-lente-disegno.js",
+      "mzlab/web/xic-lente.js",
+      "tests_e2e/e2e_xic_lente.py"
+    ],
+    "seen": 1797367846
   }
 }
