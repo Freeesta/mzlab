@@ -49,16 +49,10 @@ const XICPIECES = (() => {
     }
     return tx;
   }
-  /** The measured trace over `pw` pixel columns, a 1 px line under the current globalAlpha (fill: also filled at 30 % down to `base`); returns the points drawn.
-   * @param {CanvasRenderingContext2D} g @param {{ rt: number[], y: number[] }} t @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} base @param {number} pw @param {string} color @param {number[]} [dash] @param {boolean} [fill] */
-  function trace(g, t, X, Y, base, pw, color, dash, fill) {
+  /** The measured trace over `pw` pixel columns, a 1 px line under the current globalAlpha; returns the points drawn.
+   * @param {CanvasRenderingContext2D} g @param {{ rt: number[], y: number[] }} t @param {(v: number) => number} X @param {(v: number) => number} Y @param {number} base @param {number} pw @param {string} color @param {number[]} [dash] */
+  function trace(g, t, X, Y, _base, pw, color, dash) {
     const idx = columns(t, Math.max(2, Math.round(pw)));
-    if (fill) {
-      g.beginPath(); g.moveTo(X(t.rt[idx[0]]), base);
-      for (const i of idx) g.lineTo(X(t.rt[i]), Y(t.y[i]));
-      g.lineTo(X(t.rt[idx[idx.length - 1]]), base); g.closePath();
-      const al = g.globalAlpha; g.globalAlpha = al * .3; g.fillStyle = color; g.fill(); g.globalAlpha = al;
-    }
     g.strokeStyle = color; g.lineWidth = 1; g.lineJoin = "round"; if (dash) g.setLineDash(dash); g.beginPath();
     idx.forEach((i, k) => { if (k) g.lineTo(X(t.rt[i]), Y(t.y[i])); else g.moveTo(X(t.rt[i]), Y(t.y[i])); });
     g.stroke(); if (dash) g.setLineDash([]);

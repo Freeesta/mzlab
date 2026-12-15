@@ -18,14 +18,12 @@ for (const [a, b] of [[0, 20], [0.5, 10.3], [3, 47], [0, 120], [13.7, 14.1], [0,
 const n = 4000, rt = Array.from({ length: n }, (_, i) => 20 * i / (n - 1)), y = rt.map(r => Math.exp(-(((r - 14.3) / 0.015) ** 2) / 2) * 1000 + 1);
 const idx = D.columns({ rt, y }, 160), top = Math.max(...idx.map(i => y[i]));
 assert(top > 990, top); assert(idx.length <= 4 * 160, idx.length);
-// the shared pieces used by the map XIC: axis numbers stay inside [lo, hi]; trace is a line unless asked to fill, and keeps the tall column
+// the shared pieces used by the map XIC: axis numbers stay inside [lo, hi]; trace is a line (the candidates fill, below), and keeps the tall column
 const calls = [], g = { globalAlpha: 1, measureText: s => ({ width: 6 * s.length }), beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, closePath() {}, setLineDash() {}, fill() { calls.push(["fill", this.fillStyle, this.globalAlpha]); }, fillText(s, x) { calls.push(["text", s, x]); } };
 const X = v => 6 + v / 20 * 150, tx = D.axis(g, X, 0, 20, { base: 80, labelY: 94, lo: 1, hi: 159, color: "#123", font: "9px sans-serif" });
 assert.strictEqual(tx.length, 5); assert(calls.filter(c => c[0] === "text").every(c => c[2] >= 1 && c[2] <= 159));
 calls.length = 0; D.trace(g, { rt, y }, X, v => 80 - v / 1000 * 60, 80, 150, "#e69f00");
 assert(!calls.some(c => c[0] === "fill"), calls);
-D.trace(g, { rt, y }, X, v => 80 - v / 1000 * 60, 80, 150, "#e69f00", undefined, true);
-assert.deepStrictEqual(calls.pop(), ["fill", "#e69f00", 0.3]);
 // candidates (#4766): only a supported peak is filled, down to its own baseline; a spike outside every candidate gets no fill and no label
 { const f = [], pts = [], gg = { globalAlpha: 1, lineWidth: 1, beginPath() {}, closePath() {}, stroke() {}, moveTo(x, yy) { pts.push(yy); }, lineTo(x, yy) { pts.push(yy); }, fill() { f.push(this.fillStyle); } };
   const tr = { rt: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], y: [10, 10, 900, 10, 10, 40, 80, 40, 10, 10] };
