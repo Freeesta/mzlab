@@ -15,11 +15,11 @@ fn call(packed: &[u8], cap: u64) -> Result<Vec<u8>> {
         &(cap as f64).into(),
     ) {
         Ok(v) => Ok(Uint8Array::new(&v).to_vec()),
+        // a text from the decoder is its answer for these bytes; anything else (a wasm trap) is the module's fault, never a damaged spectrum
         Err(e) => match e.as_string().as_deref() {
             Some("limit") => Err(Error::fixed_limit("zstd array", cap)),
-            other => {
-                Err(Error::new("err.file.zstd").with("detail", other.unwrap_or("zstd module")))
-            }
+            Some(text) => Err(Error::new("err.file.zstd").with("detail", text)),
+            None => Err(Error::new("error.zstdModule")),
         },
     }
 }
