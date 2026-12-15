@@ -111,3 +111,14 @@ def test_crash_report_keys_and_link():
     assert out["keys"] == ["version", "ua", "mode", "engine", "errors"]
     assert "Secret" not in out["body"] and ".mzML" not in out["body"] and "Files" not in out["body"] and "Recent actions" not in out["body"]
     assert "template=bug.yml" in out["url"] and "labels=bug" in out["url"]
+
+
+def test_diagnostics_are_grouped_and_short_lists_stay_flat():
+    gr = node(f"B.groupFields(B.campiDiagnostica({SNAP})).map(g=>[g.id,g.fields.map(f=>f.key)])")
+    assert [g[0] for g in gr] == ["app", "system", "engine", "state"]
+    flat = [k for g in gr for k in g[1]]
+    assert sorted(flat) == sorted(node(f"B.campiDiagnostica({SNAP}).map(f=>f.key)")) and len(flat) == len(set(flat)), "every field is in exactly one group"
+    assert gr[0][1] == ["version", "date", "mode", "lang"] and "errors" in gr[3][1] and "actions" in gr[3][1]
+    assert node(f"B.groupFields(B.campiDiagnostica({SNAP},[],s=>s,B.TIPI.suggestion.keys)).map(g=>g.id)") == [""]
+    # a key no group knows goes to «other»; an empty group is dropped
+    assert node("B.groupFields([{key:'x',label:'x',value:1,lines:[]},{key:'version',label:'v',value:1,lines:[]},{key:'y',label:'y',value:1,lines:[]},{key:'z',label:'z',value:1,lines:[]}]).map(g=>g.id)") == ["app", "other"]
