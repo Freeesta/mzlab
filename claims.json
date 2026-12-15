@@ -102,6 +102,23 @@
     ],
     "seen": 1797333498
   },
+  "MZML-EXTRA-ARRAYS-3C": {
+    "branch": "claude/mzml-extra-arrays",
+    "created": 1797337754,
+    "expires": 1797352154,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_bins.rs",
+      "crates/mzlab-cli/src/spectrum_cmd.rs",
+      "crates/mzlab-cli/src/spectrum_extra_tests.rs",
+      "crates/mzlab-core/src/hrscans.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-core/tests/mzml_extra_scan.rs",
+      "docs/agenti/mzidx.md"
+    ],
+    "seen": 1797337754
+  },
   "NIGHT-MENU-GOTO": {
     "branch": "claude/menu-test-load",
     "checkout": "939ed2192b194040911a6ec6cf8c98ed",
