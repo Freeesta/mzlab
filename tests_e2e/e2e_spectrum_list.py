@@ -191,6 +191,8 @@ def check_legacy(pg):
         remote.ui.panels.find(p => p.type === "chrom").note = "new legacy annotation";
         await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
     }""")
+    slot = pg.evaluate(f"{SPEC}.spectrumSlot")
+    pg.evaluate("id => localStorage.setItem(NOMI.KEY('spectrumPrefs.') + id + '.view', '{')", slot)
     switch(pg, "List")
     pg.evaluate("flushAll(); nbFlight")
     assert pg.evaluate("fetch('api/notebook').then(r => r.json()).then(n => n.ui.panels.find(p => p.type === 'chrom').note)") == "new legacy annotation"
@@ -200,9 +202,38 @@ def check_legacy(pg):
         try {{
             Storage.prototype.setItem = () => {{ throw new DOMException("Denied", "SecurityError"); }};
             p._spectrumList.setMode("both");
-            return p._spectrumList.mode === "both" && panelRec(p).spectrumView.mode === "both";
+            return p._spectrumList.mode === "both" && panelRec(p).spectrumView.mode === "both"
+                && !document.querySelector("dialog[open]");
         }} finally {{ Storage.prototype.setItem = write; }}
     }}""")
+
+
+def check_shared_storage(pg):
+    # A lightweight second tab runs the same persistence code against the same origin.
+    with pg.expect_popup() as popup:
+        pg.evaluate("() => { window.open(new URL('static/nomi.js', location.href)); }")
+    other = popup.value
+    try:
+        other.wait_for_load_state()
+        for script in ("nomi.js", "nb-pendiente.js"):
+            other.add_script_tag(url=pg.evaluate("s => new URL('static/' + s, location.href).href", script))
+        remote = pg.evaluate("fetch('api/notebook').then(r => r.json())")
+        slot = pg.evaluate(f"{SPEC}.spectrumSlot")
+        assert other.evaluate("""async n => {
+            await NBP.legacySlots(n);
+            const p = n.ui.panels.find(p => p.type === "spec");
+            p.spectrumFilter = {thr:17, max:5, sort:"int", lab:false};
+            NBP.rememberSpectrum(p, "filter");
+            return p.spectrumSlot;
+        }""", remote) == slot
+        got = pg.evaluate("id => NBP.restoreSpectrum({type:'spec', spectrumSlot:id})", slot)
+        assert got["spectrumView"]["mode"] == "list" and got["spectrumFilter"]["thr"] == 17
+        pg.evaluate("QQRESET.ask()")
+        pg.click("#resetdlg [data-reset=files]")
+        other.evaluate("id => NBP.rememberSpectrum({spectrumSlot:id, spectrumView:{mode:'both'}}, 'view')", slot)
+        assert pg.evaluate("Object.keys(localStorage).every(k => !k.startsWith(NOMI.KEY('spectrumPrefs.')))")
+    finally:
+        other.close()
 
 
 run = Run(port=9273, wd="/tmp/wd9273")
@@ -246,6 +277,7 @@ try:
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
         check_restore(page)
         check_legacy(page)
+        check_shared_storage(page)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:

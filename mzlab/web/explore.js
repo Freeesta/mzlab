@@ -255,7 +255,7 @@ async function nbLoad() {
   const again = NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
   // Give legacy panels their slot before taking the local baseline. Do not write a migration:
   // their slot becomes durable on the next real layout change.
-  for (const p of NB.ui?.panels || []) if (p?.type === "spec" && !p.uv) NBP.slot(p);
+  await NBP.legacySlots(NB);
   const snap = JSON.stringify(NB); nbBase = JSON.parse(snap); nbRemote = j; nbLast = snap;
   nbEverLoaded = true; nbNamed = new Set([...(NB.session || []), ...((NB.ui && NB.ui.files) || [])].map((/** @type {Bag} */ f) => String(f.file).split("#")[0]));
   if (again) { nbLast = ""; nbSave(true); }

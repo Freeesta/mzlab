@@ -5,40 +5,63 @@ const NBP = (() => {
   const KEY = "mzlab.nbpending";
   // View-only choices must not post a possibly stale notebook from another tab.
   // The notebook carries only the opaque slot, never a file name in localStorage.
-  const key = NOMI.KEY("spectrumPrefs");
+  const prefix = NOMI.KEY("spectrumPrefs."), epochKey = NOMI.KEY("spectrumEpoch");
   const valid = (/** @type {unknown} */ id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
+  const hex = (/** @type {Uint8Array} */ bytes) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  let epoch, warned = false;
+  try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ }
+  // An all-storage reset in a different tab also invalidates a tab opened before the first Files reset.
+  if (typeof window !== "undefined") window.addEventListener("storage", e => { if (e.key === null && e.storageArea === localStorage) epoch = undefined; });
   function slot(/** @type {Record<string, any>} */ panel) {
-    if (!valid(panel.spectrumSlot)) panel.spectrumSlot = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    if (!valid(panel.spectrumSlot)) panel.spectrumSlot = hex(crypto.getRandomValues(new Uint8Array(16)));
     return panel.spectrumSlot;
   }
-  /** @returns {Record<string, any>[]} */
-  function choices() {
-    const rows = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(rows) ? rows.slice(-128).filter(r => valid(r?.id)) : [];
+  function read(/** @type {string} */ name) {
+    try { return JSON.parse(localStorage.getItem(name) || "null"); } catch (_) { return null; }
+  }
+  // Only scan when a new key appears. Retain both groups for the last 128 panels.
+  function trim() {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(prefix));
+    if (keys.length <= 128) return;
+    const latest = new Map();
+    for (const k of keys) {
+      const id = k.slice(prefix.length, prefix.length + 32);
+      latest.set(id, Math.max(latest.get(id) || 0, Number(read(k)?.at) || 0));
+    }
+    const drop = new Set([...latest].sort((a,b) => b[1] - a[1]).slice(128).map(([id]) => id));
+    for (const k of keys) if (drop.has(k.slice(prefix.length, prefix.length + 32))) localStorage.removeItem(k);
   }
   return {
     slot,
-    /** Store only the changed preference group. Undo snapshots still hold their own choices. */
+    adoptEpoch() { try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ } },
+    // Two tabs opening the same legacy revision must independently choose the same slot.
+    async legacySlots(/** @type {Record<string, any>} */ nb) {
+      await Promise.all((nb.ui?.panels || []).map(async (/** @type {Record<string, any>} */ p, /** @type {number} */ i) => {
+        if (p?.type !== "spec" || p.uv || valid(p.spectrumSlot)) return;
+        try {
+          const key = new TextEncoder().encode(JSON.stringify([nb._v, nb._t, i]));
+          p.spectrumSlot = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", key), 0, 16));
+        } catch (_) { slot(p); }
+      }));
+    },
+    /** No shared read/modify/write: independent tabs can edit different panels or groups. */
     rememberSpectrum(/** @type {Record<string, any>} */ p, /** @type {"view"|"filter"} */ group) {
       try {
-        const id = slot(p), rows = choices(), prior = rows.find(r => r.id === id);
-        const view = group === "view" ? p.spectrumView : prior?.view;
-        const filter = group === "filter" ? p.spectrumFilter : prior?.filter;
-        const next = rows.filter(r => r.id !== id).slice(-127);
-        next.push({id, view, filter});
-        localStorage.setItem(key, JSON.stringify(next));
+        if (epoch !== localStorage.getItem(epochKey)) return;
+        const name = prefix + slot(p) + "." + group;
+        const fresh = localStorage.getItem(name) === null;
+        const value = group === "view" ? p.spectrumView : p.spectrumFilter;
+        localStorage.setItem(name, JSON.stringify({at:Date.now(), value}));
+        if (fresh) trim();
       } catch (_) {
-        // Keep the live panel usable even if this browser disallows storage.
-        info(I18N.t("error.generic", {detail:I18N.t("tabp.title")}));
+        if (!warned && typeof toast === "function") toast(I18N.t("error.generic", {detail:I18N.t("tabp.title")}));
+        warned = true;
       }
     },
     restoreSpectrum(/** @type {Record<string, any>} */ panel) {
       if (panel?.type !== "spec" || panel.uv || !valid(panel.spectrumSlot)) return panel;
-      try {
-        const row = choices().find(r => r.id === panel.spectrumSlot);
-        if (row) return {...panel, spectrumView:row.view, spectrumFilter:row.filter};
-      } catch (_) { /* storage unavailable: keep defaults */ }
-      return panel;
+      const base = prefix + panel.spectrumSlot;
+      return {...panel, spectrumView:read(base + ".view")?.value, spectrumFilter:read(base + ".filter")?.value};
     },
     /** Keeps `body` (the JSON of the notebook just sent) until the engine says it has it. */
     keep(/** @type {string} */ body) { try { localStorage.setItem(KEY, body); } catch (_) { /* private mode: the engine write alone */ } },
