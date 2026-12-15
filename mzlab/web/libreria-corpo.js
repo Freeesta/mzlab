@@ -156,7 +156,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     }
     buttons.forEach((b, i) => {
       b.addEventListener("click", () => select(i));
-      b.addEventListener("keydown", event => {
+      b.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => {
         if (!(event instanceof KeyboardEvent)) return;
         const n = buttons.length;
         const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 };
