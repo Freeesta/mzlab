@@ -29,6 +29,7 @@
   },
   "INT-BATCH-LIVE": {
     "branch": "codex/int-batch-live",
+    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
     "created": 1797325896,
     "expires": 1797340296,
     "lease": 14400,
