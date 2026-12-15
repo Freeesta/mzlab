@@ -90,20 +90,6 @@
     ],
     "seen": 1797364399
   },
-  "MS2-PRECURSOR-MARK": {
-    "branch": "claude/ms2-precursor-window",
-    "checkout": "da03a65168cb488486a31ef2d71488cc",
-    "created": 1797363571,
-    "expires": 1797377971,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/dda.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_dda_ms2_marca.py"
-    ],
-    "seen": 1797363571
-  },
   "SAMPLE-ROLE-CLI": {
     "branch": "claude/sample-role-lexicon-2",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
