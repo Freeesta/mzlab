@@ -159,11 +159,21 @@ fn the_noise_group_adds_three_cells_and_never_changes_an_area() {
     ));
     assert_eq!(h1.len(), h0.len() + 3);
     assert_eq!(&h1[h0.len()..], ["noise_scans", "noise_sd", "noise_flag"]);
-    assert_eq!(&r1[..h0.len()], &r0[..], "the columns before it keep their bytes");
+    assert_eq!(
+        &r1[..h0.len()],
+        &r0[..],
+        "the columns before it keep their bytes"
+    );
     let w2 = win(",\"noise\":[2.0,2.9]");
     let (_, r2) = cells(&format!("{{\"windows\":[{w2}],\"columns\":[\"noise\"]}}"));
     let ia = h0.iter().position(|c| c == "area").unwrap();
-    assert_eq!(r2[ia], r0[ia], "another noise region leaves the area as it is");
-    let (_, r3) = cells(&format!("{{\"windows\":[{}],\"columns\":[\"noise\"]}}", win("")));
+    assert_eq!(
+        r2[ia], r0[ia],
+        "another noise region leaves the area as it is"
+    );
+    let (_, r3) = cells(&format!(
+        "{{\"windows\":[{}],\"columns\":[\"noise\"]}}",
+        win("")
+    ));
     assert_eq!(&r3[r3.len() - 3..], ["", "", ""], "no region: empty cells");
 }
