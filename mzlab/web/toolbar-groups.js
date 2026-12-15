@@ -47,24 +47,28 @@ function installAddStrip() {
   const group = document.getElementById("g-add");
   if (!group || !window.BARRA) return;
   const buttons = Array.from(group.querySelectorAll("button"));
-  const labels = buttons.map(button => {
-    const command = BARRA.byId(button.id.slice(3));
-    const label = document.createElement("span");
-    function decorate() {
-      if (button.contains(label)) return;
-      label.textContent = button.textContent;
-      const name = label.textContent?.replace(/^\+\s*/, "") || BARRA.name(command);
-      button.setAttribute("aria-label", name);
-      if (!button.title || button.title === button.dataset.addName) button.title = name;
-      button.dataset.addName = name;
-      button.innerHTML = command.ic();
-      button.append(label);
+  // Text only: the label says it all. The name for the menu and the tooltip comes from the text.
+  // SIM and MRM share one command: SIMUI changes its text when files change.
+  function decorate(/** @type {HTMLElement} */ button) {
+    // The «+» sits on the baseline in the font: wrap it so the CSS can centre it on the text (the text content stays the same).
+    const first = button.firstChild;
+    if (first?.nodeType === Node.TEXT_NODE && /^\s*\+/.test(first.textContent || "")) {
+      const rest = (first.textContent || "").replace(/^\s*\+/, "");
+      const plus = document.createElement("span");
+      plus.className = "pl";
+      plus.textContent = "+";
+      first.textContent = rest;
+      button.insertBefore(plus, first);
     }
-    decorate();
-    // SIM and MRM share one command. SIMUI changes its text when files change.
-    if (button.id === "np-mrm") new MutationObserver(decorate).observe(button, { childList: true });
-    return label;
-  });
+    const name = button.textContent?.replace(/^\s*\+\s*/, "").trim() || BARRA.name(BARRA.byId(button.id.slice(3)));
+    if (!button.title || button.title === button.dataset.addName) button.title = name;
+    button.dataset.addName = name;
+  }
+  for (const button of buttons) {
+    decorate(button);
+    // The language and the SIM/MRM wording rewrite the text: wrap the «+» again.
+    new MutationObserver(() => decorate(button)).observe(button, { childList: true });
+  }
   const add = document.createElement("button");
   add.id = "np-add-panel";
   add.type = "button";
@@ -85,14 +89,17 @@ function installAddStrip() {
     });
     BARRA.openMenu(add, rows);
   };
+  let full = 0;
   function fitAdd() {
     if (!group?.offsetWidth) return;
+    // Fold into the + menu when the full labels do not fit (measured with the + hidden).
     const style = getComputedStyle(group);
-    const target = parseFloat(style.getPropertyValue("--target"));
     const gap = parseFloat(style.columnGap) || 0;
     const room = group.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const spare = room - target * buttons.length - gap * (buttons.length - 1);
-    const deck = spare < 0;
+    // Folded buttons are display:none and cannot be measured: keep the last width seen while they were shown.
+    const folded = group.classList.contains("deck");
+    if (!folded) full = buttons.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + gap * (buttons.length - 1);
+    const deck = folded ? full > room + 40 : full > room;
     const focus = document.activeElement;
     if (add.hidden === deck) {
       const restore = !deck && add.getAttribute("aria-expanded") === "true";
@@ -102,18 +109,9 @@ function installAddStrip() {
       if (deck && buttons.some(b => b === focus)) add.focus();
       if (!deck && (focus === add || restore)) buttons.find(b => !b.disabled)?.focus();
     }
-    if (deck) return;
-    // Hidden labels stay measurable. Measure all of them before changing any class.
-    const extra = labels.map(label => Math.max(0, Math.ceil(label.getBoundingClientRect().width) + 32 - target));
-    let left = spare;
-    buttons.forEach((button, i) => {
-      const full = left >= extra[i];
-      if (full) left -= extra[i];
-      button.classList.toggle("brief", !full);
-    });
   }
   FRAME.ro(group, fitAdd);
-  for (const label of labels) FRAME.ro(label, fitAdd);
+  for (const button of buttons) FRAME.ro(button, fitAdd);
   fitAdd();
 }
 installAddStrip();
