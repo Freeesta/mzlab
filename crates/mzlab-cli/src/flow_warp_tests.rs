@@ -84,7 +84,13 @@ fn run(tag: &str, shared: usize, own: usize) -> (String, Value, std::path::PathB
     }
     std::fs::write(dir.join("plan.json"), plan()).unwrap();
     let out = dir.join("out");
-    let o = flow_run(&[p(&dir.join("plan.json")), "--in", p(&dir.join("data")), "--out", p(&out)]);
+    let o = flow_run(&[
+        p(&dir.join("plan.json")),
+        "--in",
+        p(&dir.join("data")),
+        "--out",
+        p(&out),
+    ]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     let prov = mzlab_core::json::parse(&std::fs::read(out.join("prov.json")).unwrap()).unwrap();
     (o.stderr, prov, out)
@@ -99,9 +105,17 @@ fn file_of(prov: &Value) -> Option<Value> {
 /// The `rt_warp` note and the warnings the record gives the alignment.
 fn said(prov: &Value) -> (Value, Vec<String>) {
     let ali = prov.get("activity").and_then(|a| a.get("ali")).unwrap();
-    let note = ali.get("files").and_then(|f| f.get("")).and_then(|n| n.get("rt_warp")).cloned();
+    let note = ali
+        .get("files")
+        .and_then(|f| f.get(""))
+        .and_then(|n| n.get("rt_warp"))
+        .cloned();
     let warnings = ali.get("warnings").map_or(vec![], |w| {
-        w.arr().iter().filter_map(Value::str).map(str::to_string).collect()
+        w.arr()
+            .iter()
+            .filter_map(Value::str)
+            .map(str::to_string)
+            .collect()
     });
     (note.expect("the rt_warp note of the alignment"), warnings)
 }
@@ -113,11 +127,20 @@ fn page_note(out: &std::path::Path) -> (Option<Value>, Vec<String>) {
         .collect();
     let plan = std::fs::read_to_string(out.join("plan.json")).unwrap();
     let mut held = Held(peaks);
-    let text = meta_for(out, &plan, ("ali", "idx-f00.mzidx", "idx-f00.mzidx"), Some(&mut held));
+    let text = meta_for(
+        out,
+        &plan,
+        ("ali", "idx-f00.mzidx", "idx-f00.mzidx"),
+        Some(&mut held),
+    );
     let meta = mzlab_core::json::parse(text.as_bytes()).unwrap();
     let note = meta.get("file").and_then(|f| f.get("rt_warp")).cloned();
     let warnings = meta.get("warnings").map_or(vec![], |w| {
-        w.arr().iter().filter_map(Value::str).map(str::to_string).collect()
+        w.arr()
+            .iter()
+            .filter_map(Value::str)
+            .map(str::to_string)
+            .collect()
     });
     (note, warnings)
 }
@@ -131,12 +154,21 @@ fn the_anchors_are_found_over_the_real_files_and_the_record_names_them() {
     assert_eq!(n("files"), 12.0);
     assert_eq!(n("active_files"), 8.0, "the four blanks do not count");
     assert!(n("anchors") >= 3.0);
-    let per: Vec<f64> = note.get("per_file").unwrap().arr().iter().filter_map(Value::f64).collect();
+    let per: Vec<f64> = note
+        .get("per_file")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::f64)
+        .collect();
     assert!(per.len() == 12 && per[2] < per[0], "{per:?}");
     assert!(warnings.is_empty(), "{warnings:?}");
     // the line the step prints as it ends (`progress_line`): printed as the job ends, so it is read here from the same note
     let line = crate::flow_run::rt_warp_line(file_of(&prov).as_ref());
-    assert!(line.starts_with("\n  RT correction (loess): 12 anchors; per file: 12, 12, 2,"), "{line}");
+    assert!(
+        line.starts_with("\n  RT correction (loess): 12 anchors; per file: 12, 12, 2,"),
+        "{line}"
+    );
     let (page, page_warnings) = page_note(&out);
     assert_eq!(page.as_ref(), Some(&note));
     assert_eq!(page_warnings, warnings);
@@ -149,7 +181,12 @@ fn two_shared_ions_are_too_few_and_the_correction_says_it_is_off() {
     assert_eq!(note.get("state").and_then(Value::str), Some("off"));
     assert_eq!(warnings, ["warn.feat.rtwarp.noAnchors"]);
     let line = crate::flow_run::rt_warp_line(file_of(&prov).as_ref());
-    assert!(line.contains("RT correction (loess) is off: 0 anchors found (3 needed) over 12 of 12 files"), "{line}");
+    assert!(
+        line.contains(
+            "RT correction (loess) is off: 0 anchors found (3 needed) over 12 of 12 files"
+        ),
+        "{line}"
+    );
     let (page, page_warnings) = page_note(&out);
     assert_eq!(page.as_ref(), Some(&note));
     assert_eq!(page_warnings, warnings);

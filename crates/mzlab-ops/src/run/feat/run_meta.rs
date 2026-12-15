@@ -4,13 +4,13 @@
 //! `mzlab-cli` (`flow_base.rs`) and the feature `.wasm` (`flow_job_meta`).
 
 use super::{recipe_for_estimated, recipe_of_layers};
+use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{lineage_from_text, value_text, Job, Layer};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{Out, Value};
 use mzlab_feat::lrscreen;
 use mzlab_feat::recipe::Recipe;
-use mzlab_core::budget::MemBudget;
 use mzlab_feat::slabs::{dropped_lobes, rows_of, stima, warp_map_stored, Stored};
 use mzlab_feat::steps::recipe_map;
 
@@ -216,12 +216,21 @@ pub fn rt_warp_note(
     let note = Value::Obj(vec![(
         "rt_warp".to_string(),
         Value::Obj(vec![
-            ("method".into(), Value::Str(recipe.align.warp.method.name().into())),
-            ("state".into(), Value::Str(if on { "applied" } else { "off" }.into())),
+            (
+                "method".into(),
+                Value::Str(recipe.align.warp.method.name().into()),
+            ),
+            (
+                "state".into(),
+                Value::Str(if on { "applied" } else { "off" }.into()),
+            ),
             ("anchors".into(), num(map.n_anchors)),
             ("files".into(), num(map.n_files)),
             ("active_files".into(), num(map.n_active)),
-            ("per_file".into(), Value::Arr(map.per_file.iter().map(|&n| num(n)).collect())),
+            (
+                "per_file".into(),
+                Value::Arr(map.per_file.iter().map(|&n| num(n)).collect()),
+            ),
         ]),
     )]);
     Some((note, (!on).then_some("warn.feat.rtwarp.noAnchors")))

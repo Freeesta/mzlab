@@ -255,11 +255,9 @@ pub(crate) fn progress_line(
     made: std::result::Result<&crate::flow::Made, &mzlab_core::Error>,
 ) -> String {
     let err = made.err();
-    let note = made
-        .ok()
-        .map_or(String::new(), |m| {
-            lobes_line(m.file.as_ref()) + &rt_warp_line(m.file.as_ref())
-        });
+    let note = made.ok().map_or(String::new(), |m| {
+        lobes_line(m.file.as_ref()) + &rt_warp_line(m.file.as_ref())
+    });
     if order.last().is_some_and(|x| x == JSONL_MARK) {
         return crate::flow_json::progress_jsonl(order, job, ms, cached, err);
     }
@@ -314,16 +312,27 @@ pub(crate) fn rt_warp_line(file: Option<&mzlab_core::json::Value>) -> String {
     let Some(w) = file.and_then(|f| f.get("rt_warp")) else {
         return String::new();
     };
-    let n = |k: &str| w.get(k).and_then(mzlab_core::json::Value::f64).unwrap_or(0.0);
+    let n = |k: &str| {
+        w.get(k)
+            .and_then(mzlab_core::json::Value::f64)
+            .unwrap_or(0.0)
+    };
     let per: Vec<String> = w
         .get("per_file")
         .map_or(&[][..], mzlab_core::json::Value::arr)
         .iter()
         .map(mzlab_core::flow::value_text)
         .collect();
-    let method = w.get("method").and_then(mzlab_core::json::Value::str).unwrap_or("");
+    let method = w
+        .get("method")
+        .and_then(mzlab_core::json::Value::str)
+        .unwrap_or("");
     if w.get("state").and_then(mzlab_core::json::Value::str) == Some("applied") {
-        return format!("\n  RT correction ({method}): {} anchors; per file: {}", n("anchors"), per.join(", "));
+        return format!(
+            "\n  RT correction ({method}): {} anchors; per file: {}",
+            n("anchors"),
+            per.join(", ")
+        );
     }
     format!(
         "\n  RT correction ({method}) is off: {} anchors found (3 needed) over {} of {} files; per file: {} (warn.feat.rtwarp.noAnchors; \

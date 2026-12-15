@@ -413,7 +413,11 @@ fn first_map(
 /// The map of RT the alignment of `r` fits on the stored series `src`: the coarse alignment that finds the anchors for `rtwarp`, run slab by slab as
 /// `ion_slabs` and `family_slabs` run it, so the anchors are the ones the run used. `None` when `r` asks for no correction, joins as mzmine does,
 /// or the files are not listed by m/z (the slabs need that order). What the record says of the correction (`run_meta::rt_warp_note`).
-pub fn warp_map_stored(src: &mut dyn Stored, budget: &MemBudget, r: &Recipe) -> Result<Option<RtMap>> {
+pub fn warp_map_stored(
+    src: &mut dyn Stored,
+    budget: &MemBudget,
+    r: &Recipe,
+) -> Result<Option<RtMap>> {
     if !r.align.warp.on() || r.join.is_some() {
         return Ok(None);
     }
