@@ -172,11 +172,16 @@ export function openSpectrumFigure(p, saveBlob, step) {
   }
   if (traces.length === 1) {
     const d = traces[0].d, i = p.si ?? d.i0;
-    if (d.scans === 1 && Number.isInteger(i)) {
+    const scan = d.scans === 1 ? d.scan : null;
+    const no = scan?.no ?? (Number.isInteger(scan?.sid) ? scan.sid + 1 : null);
+    if (Number.isInteger(no)) {
+      parts.push(I18N.t("dda.scanNo", { n: no }));
+    } else if (d.scans === 1 && Number.isInteger(i)) {
       parts.push(I18N.t("spec.scanLine.one", { i: i + 1, of: Number.isInteger(d.n) ? "/" + d.n : "" }));
-    } else if (Number.isInteger(d.scans)) parts.push(I18N.t("spec.scanLine.avg", { n: d.scans }));
+    } else if (Number.isInteger(d.scans) && d.scans > 1) parts.push(I18N.t("spec.scanLine.avg", { n: d.scans }));
     if (p.level > 1) {
-      const value = traces[0].prec, win = p._win;
+      const value = d.scan ? (traces[0].f.acq?.includes("DIA") ? null : scan?.prec) : traces[0].prec;
+      const win = d.scan ? scan : p._win;
       const prec = typeof value === "string" ? Number(value) : value;
       if (Number.isFinite(prec) && prec > 0) parts.push(I18N.t("dda.kid.prec", { prec }));
       if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {

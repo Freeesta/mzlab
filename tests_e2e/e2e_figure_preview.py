@@ -139,7 +139,7 @@ def check_scan_details(pg):
     assert pg.evaluate("""async () => {
         const {openSpectrumFigure} = await import('/static/figure-preview.js');
         const p = E.panels.find(q => q.type === 'spec' && q._a?.data?.[0]?.d?.mz?.length);
-        for (const key of ['r0', 'r1', 'si', 'level', 'prec']) {
+        for (const key of ['r0', 'r1', 'si', 'level', 'prec', 'sid', 'filt']) {
             try {
                 const dialog = openSpectrumFigure({...p, [key]: (p[key] ?? 0) + 1}, () => {}, 0.01);
                 dialog.close();
@@ -148,6 +148,21 @@ def check_scan_details(pg):
         }
         return true;
     }"""), "Selection changed before the scheduled redraw"
+    # Native DDA numbers need no offset. Do not reuse the previous panel precursor.
+    for scans in (1, 3):
+        pg.evaluate("""async scans => {
+            const {openSpectrumFigure} = await import('/static/figure-preview.js');
+            const cv = document.createElement('canvas');
+            const d = {scans, i0: null, scan: {no: 45, sid: 12, prec: 421.25}};
+            openSpectrumFigure({cv, level: 2, _tok: 1, _a: {figureToken: 1,
+                figureSelection: {level: 2}, data: [{f: {}, d, prec: 100}]}}, () => {}, 0.01);
+        }""", scans)
+        image = pg.locator("dialog.figure-preview img")
+        image.wait_for()
+        caption = image.get_attribute("alt")
+        assert ("scan 45" in caption and "precursor 421.25" in caption) if scans == 1 else "average of 3 scans" in caption, caption
+        assert "average of 1" not in caption and "precursor 100" not in caption, caption
+        pg.keyboard.press("Escape")
     # One MS2 scan has one isolation window. An overlay must not inherit the first trace's window.
     for count, precursor in ((1, 391.2843), (1, "391.2843"), (2, 391.2843)):
         pg.evaluate("""async ([count, precursor]) => {
