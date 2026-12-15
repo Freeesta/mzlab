@@ -47,12 +47,37 @@ pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
 
 /// The index of (`path`, `label`) at `idx`, through the cache when there is one; a cache that cannot be used is reported and skipped.
 pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Result<()> {
+    let built = RefCell::new(None);
     let build = || {
-        crate::flow_pace::build_index_with(path, label, idx, budget, &mut |_, _| {}, &None)
-            .map(|_| ())
+        crate::flow_pace::build_index_with(path, label, idx, budget, &mut |_, _| {}, &None).map(
+            |lost| {
+                let n = crate::partial_read::count();
+                crate::partial_read::record(&path.to_string_lossy(), &lost, true);
+                *built.borrow_mut() = crate::partial_read::since(n).pop();
+            },
+        )
     };
     match dir() {
-        Some(d) => make(&d, path, label, idx, false, build).map(|_| ()),
+        Some(d) => {
+            let e = make(&d, path, label, idx, false, build)?;
+            // a partial read is kept beside its entry, so a call served from the cache says it too
+            let side = d.join(format!("{}.partial", e.key));
+            match (e.reused, built.take()) {
+                (false, Some(p)) if !e.key.is_empty() => {
+                    let _ = std::fs::write(&side, crate::partial_read::to_text(&p));
+                }
+                (true, _) => {
+                    if let Some(p) = std::fs::read_to_string(&side)
+                        .ok()
+                        .and_then(|t| crate::partial_read::from_text(&t))
+                    {
+                        crate::partial_read::restore(p);
+                    }
+                }
+                _ => {}
+            }
+            Ok(())
+        }
         None => crate::flow_out::limit::guard().and_then(|_| build()),
     }
 }

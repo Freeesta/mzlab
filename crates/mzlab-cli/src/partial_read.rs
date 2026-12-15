@@ -1,0 +1,103 @@
+//! A partial read, said the same way by every reading command: the index build records what the reader left out (`Losses`), `finish` turns it into
+//! exit 3 for the commands of `PARTIAL`, and `file info` writes it as the `partial` key of the sample. A cached index keeps it in a small sidecar.
+
+use std::cell::RefCell;
+use std::path::Path;
+
+use mzlab_core::readers::Losses;
+
+/// The commands that read a sample and exit 3 when it was read only in part (the answer stays whole on stdout).
+pub(crate) const PARTIAL: &[&str] = &[
+    "file info",
+    "trace chrom",
+    "trace xic",
+    "spectrum get",
+    "spectrum list",
+];
+
+/// What one read left out, with the stderr line that says it and whether that line was already printed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Partial {
+    pub declared: usize,
+    pub read: usize,
+    pub cause: String,
+    pub message: String,
+    pub printed: bool,
+}
+
+thread_local! {
+    static SEEN: RefCell<Vec<Partial>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Records the read of `name` when it was partial; `printed` tells that `Losses::report` already went to stderr.
+pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
+    if let Some(message) = lost.report(Path::new(name)) {
+        add(Partial {
+            declared: lost.declared,
+            read: lost.read,
+            cause: lost.cause.to_string(),
+            message,
+            printed,
+        });
+    }
+}
+
+fn add(p: Partial) {
+    SEEN.with(|s| s.borrow_mut().push(p));
+}
+
+/// How many partial reads this thread has recorded so far.
+pub(crate) fn count() -> usize {
+    SEEN.with(|s| s.borrow().len())
+}
+
+/// The partial reads recorded after the first `n`.
+pub(crate) fn since(n: usize) -> Vec<Partial> {
+    SEEN.with(|s| s.borrow().iter().skip(n).cloned().collect())
+}
+
+/// The `partial` member of a sample of `file_info/1`: `{declared, read, cause}`.
+pub(crate) fn json(p: &Partial) -> String {
+    format!(
+        "\"partial\":{{\"declared\":{},\"read\":{},\"cause\":{}}}",
+        p.declared,
+        p.read,
+        crate::extract::jstr(&p.cause)
+    )
+}
+
+/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again.
+/// The records of the thread are always cleared.
+pub(crate) fn finish(command: &str, o: &mut crate::Outcome) {
+    let seen = since(0);
+    SEEN.with(|s| s.borrow_mut().clear());
+    if seen.is_empty() || o.code != 0 || !PARTIAL.contains(&command) {
+        return;
+    }
+    for p in seen.iter().filter(|p| !p.printed) {
+        o.stderr += &format!("warning: {}\n", p.message);
+    }
+    o.code = 3;
+}
+
+/// The sidecar text of a partial read kept beside a cache entry.
+pub(crate) fn to_text(p: &Partial) -> String {
+    format!("{}\n{}\n{}\n{}\n", p.declared, p.read, p.cause, p.message)
+}
+
+/// The partial read of a sidecar text; `None` when it is not one.
+pub(crate) fn from_text(t: &str) -> Option<Partial> {
+    let mut l = t.lines();
+    Some(Partial {
+        declared: l.next()?.parse().ok()?,
+        read: l.next()?.parse().ok()?,
+        cause: l.next()?.to_string(),
+        message: l.next()?.to_string(),
+        printed: false,
+    })
+}
+
+/// Makes `p` the partial read of this command (an index served from the cache).
+pub(crate) fn restore(p: Partial) {
+    add(p);
+}

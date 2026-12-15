@@ -1,0 +1,68 @@
+//! The reading commands on a cut file: exit 3, the answer whole on stdout, and `file info` names the counts in the `partial` key of the sample.
+use mzlab_core::json::parse;
+
+use crate::convert_fixtures::{folder, mzxml};
+use crate::extract::tests::run;
+use crate::flow_run_tests::p;
+
+/// A cut mzXML and the same file whole, in a new folder: (folder, cut, whole).
+fn files(tag: &str) -> (std::path::PathBuf, String, String) {
+    let dir = folder(tag);
+    let o = mzxml::Opz {
+        zlib: false,
+        ..mzxml::FLAT
+    };
+    let whole = mzxml::mzxml(&mzxml::run(), o);
+    let (cut, full) = (dir.join("cut.mzXML"), dir.join("whole.mzXML"));
+    std::fs::write(&cut, &whole[..whole.len() / 2]).unwrap();
+    std::fs::write(&full, &whole).unwrap();
+    (dir.clone(), p(&cut).to_string(), p(&full).to_string())
+}
+
+/// The `partial` member of the first sample of a `file info` answer.
+fn partial_of(stdout: &[u8]) -> Option<(f64, f64, String)> {
+    let doc = parse(stdout).unwrap();
+    let s = doc.get("files")?.arr()[0].get("samples")?.arr()[0].clone();
+    let p = s.get("partial")?;
+    let n = |k: &str| p.get(k).and_then(|v| v.f64()).unwrap();
+    Some((n("declared"), n("read"), p.get("cause")?.str()?.to_string()))
+}
+
+/// `file info` on a cut file exits 3 and says the counts as `partial`; the whole file exits 0 and has no such key.
+#[test]
+fn file_info_on_a_cut_file_exits_3_with_its_counts() {
+    let (dir, cut, full) = files("info");
+    let o = run(&["file", "info", &cut]);
+    assert_eq!(o.code, 3, "{}", o.stderr);
+    let (declared, read, cause) = partial_of(&o.stdout)
+        .unwrap_or_else(|| panic!("partial: {}", String::from_utf8_lossy(&o.stdout)));
+    assert!(read < declared && cause == "warn.file.truncated");
+    let o = run(&["file", "info", &full]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(partial_of(&o.stdout).is_none());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The other reading commands exit 3 too, and an index served from the cache says the same as the one built.
+#[test]
+fn spectrum_and_trace_commands_exit_3_on_a_cut_file_with_and_without_the_cache() {
+    let (dir, cut, _) = files("others");
+    let cache = p(&dir.join("cache")).to_string();
+    for args in [
+        vec!["spectrum", "list", &cut],
+        vec!["spectrum", "get", &cut, "--scan", "1"],
+        vec!["trace", "xic", &cut, "--mz", "100", "--da", "1"],
+        vec!["--cache", &cache, "file", "info", &cut],
+        vec!["--cache", &cache, "file", "info", &cut],
+    ] {
+        let o = run(&args);
+        assert_eq!(o.code, 3, "{args:?}: {}", o.stderr);
+        assert!(!o.stdout.is_empty(), "{args:?}");
+        if args[0] == "--cache" {
+            let (declared, read, _) = partial_of(&o.stdout)
+                .unwrap_or_else(|| panic!("{args:?}: {}", String::from_utf8_lossy(&o.stdout)));
+            assert!(read < declared, "{args:?}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

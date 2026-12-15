@@ -38,6 +38,7 @@ fn file_doc(file: &Path, want: &Option<Vec<u32>>) -> Result<(String, String)> {
     };
     let (mut read, mut notes, mut head) = (Vec::new(), String::new(), None);
     for id in ids {
+        let seen = crate::partial_read::count();
         let doc = extract::with_tmp("info", |tmp| {
             let mut s = extract::open_sample(file, id, tmp)?;
             let items = mzlab_core::lr::open_items(
@@ -47,8 +48,13 @@ fn file_doc(file: &Path, want: &Option<Vec<u32>>) -> Result<(String, String)> {
                 &LrSample::default(),
             )?;
             let kind = s.routes.canali().experiment.clone();
+            let lost = crate::partial_read::since(seen)
+                .first()
+                .map_or(String::new(), |p| {
+                    format!(",{}", crate::partial_read::json(p))
+                });
             let doc = format!(
-                "\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}}",
+                "\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}}{lost}",
                 crate::items_cmd::document(&items, false)?,
                 s.routes.canali().json(),
                 extract::jstr(kind.proposed),
