@@ -468,9 +468,9 @@ function putHover(p, h, px, py) {
   // one file, one trace: the time and the intensity go to the fixed panel bar and the pointer stays free; with several files or traces the box stays (it is there to compare), and the bar still shows the time
   const inBar = !!(h.bar && window.PBAR && PBAR.read(p, h.bar)), quiet = inBar && h.solo;
   p.tip.hidden = quiet; if (!quiet) p.tip.innerHTML = h.html;
-  if (!quiet) p.tip.style.minWidth = (p._tw || 0) + "px";      // width only grows while the pointer moves, so the box does not breathe
+  if (p._twW !== a.W) { p._tw = 0; p._twW = a.W; } if (!quiet) p.tip.style.minWidth = (p._tw || 0) + "px";      // width only grows while the pointer moves, so the box does not breathe
   window.GUIDA ? GUIDA.put(h.rt, p) : loadScript("guida.js");      // before the box is measured: both measures share one layout
-  if (!quiet) { p._tw = Math.max(p._tw || 0, p.tip.offsetWidth - 18); const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px"; }
+  if (!quiet) { p._tw = Math.max(p._tw || 0, p.tip.offsetWidth); const [tl, tt] = tipSpot(p, px, py, p.tip.offsetWidth, p.tip.offsetHeight); p.tip.style.left = tl + "px"; p.tip.style.top = tt + "px"; }
 }
 // ---- zoom: Ctrl/Cmd + wheel (or trackpad pinch) around the cursor; Shift + drag pans
 function clampView(z0, z1, f0, f1) {
