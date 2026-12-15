@@ -1,27 +1,4 @@
 {
-  "APP-A11Y-OS-FOLLOW": {
-    "branch": "claude/app-a11y-os",
-    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
-    "created": 1797361244,
-    "expires": 1797375644,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/shim/desktop-titlebar.css",
-      "crates/mzlab-desktop/tests/e2e_shim_a11y.py",
-      "docs/agenti/app-os-accessibility.md",
-      "docs/agenti/index/app-os-accessibility.md",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/settings.js",
-      "mzlab/web/lang/en/update-chip.js",
-      "mzlab/web/settings.js",
-      "tools/requirements-ci.in",
-      "tools/requirements-ci.txt"
-    ],
-    "seen": 1797361244
-  },
   "E2E-KMD-WASM": {
     "branch": "claude/e2e-needs-wasm",
     "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
