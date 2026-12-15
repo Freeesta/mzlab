@@ -2,6 +2,7 @@
 // Compare bar of an edited integration. An end or an anchor moved with a handle stays pending: the prior baseline is drawn dashed, the bar shows the signed
 // area before and after with its unit. Apply or Enter makes it one undoable edit and keeps the automatic record in peakHistory (integra-originale.js);
 // Esc or Cancel puts the window back. «Restore auto» (action int.restore) puts the automatic record back, never deleting the peak first.
+const MEAS = ["area", "height", "rt"];                       // the numbers drawn from the window: kept apart from KEYS, which Restore compares with the automatic result
 const KEYS = ["a", "b", "base", "bl", "bm", "snap", "my", "zero", "lvl", "st", "splits"];
 const G = window;
 const T = (k, v = {}) => I18N.t(k, v);
@@ -24,7 +25,8 @@ export function begin(p, it, snap) {
   const prior = {}; for (const k of KEYS) if (it[k] !== undefined) prior[k] = JSON.parse(JSON.stringify(it[k]));
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key), q = { ...it };
   const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
-  p._cmp = { id: it.id, ref: it, prior, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
+  const meas = {}; for (const k of MEAS) if (it[k] !== undefined) meas[k] = it[k];
+  p._cmp = { id: it.id, ref: it, prior, meas, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
   return true;
 }
 
@@ -34,7 +36,7 @@ function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; p.el.qu
 /** The integrations as they stand without the open edit: its record shows the prior window and baseline. Used by undo snapshots, so a draft never enters one before Apply. */
 export function committed(p) {
   const c = p._cmp; if (!c) return p.ints;
-  return p.ints.map(i => { if (i !== c.ref) return i; const o = { ...i }; for (const k of KEYS) delete o[k]; return Object.assign(o, c.prior); });
+  return p.ints.map(i => { if (i !== c.ref) return i; const o = { ...i }; for (const k of KEYS) delete o[k]; return Object.assign(o, c.prior, c.meas); });
 }
 
 /** Esc / Cancel: the window and baseline as they were; no undo entry. */
@@ -42,7 +44,7 @@ export function cancel(p) {
   const it = find(p); if (!it) return close(p);
   if (intClash(p, it.key, p._cmp.prior.a, p._cmp.prior.b, it)) { nearMsg(T("int.clash")); return; }   // a neighbour took the freed interval
   for (const k of KEYS) delete it[k];
-  Object.assign(it, p._cmp.prior); close(p);                    // the prior `st` stays: a cancelled edit leaves the peak as it was
+  Object.assign(it, p._cmp.prior, p._cmp.meas); close(p);                    // the prior `st` stays: a cancelled edit leaves the peak as it was
   uiSave();
 }
 

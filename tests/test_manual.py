@@ -3,6 +3,7 @@ the pages carry no inline script and no word the public documentation never uses
 import json
 import re
 import sys
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -10,6 +11,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_manual  # noqa: E402
 import manual_md  # noqa: E402
 import manual_search  # noqa: E402
+
+INDEX_MAX = 150_000       # bytes of search-data.js
+INDEX_TOLERANCE = 1.05    # up to 5% over the limit is only a warning (owner rule, 14 Dec 2026)
 
 
 def test_sources_are_clean():
@@ -40,7 +44,10 @@ def test_search_index(tmp_path):
     out = tmp_path / "docs"
     assert build_manual.build(out) == []
     data = (out / "search-data.js").read_text(encoding="utf-8")
-    assert data.startswith("window.MZ_DOCS=[") and len(data.encode()) < 150_000
+    size = len(data.encode())
+    assert data.startswith("window.MZ_DOCS=[") and size <= INDEX_MAX * INDEX_TOLERANCE, f"search index is {size} bytes (limit {INDEX_MAX})"
+    if size >= INDEX_MAX:
+        warnings.warn(f"search index is {size} bytes, over {INDEX_MAX}: trim it in the next change")
     entries = json.loads(data[len("window.MZ_DOCS="):].rstrip(";\n"))
     order = [p[:-3] + ".html" for _, pages in build_manual.summary() for _, p in pages]
     assert {e[0] for e in entries} == set(order)

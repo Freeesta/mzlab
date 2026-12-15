@@ -3,7 +3,7 @@ Map: the ids of the menu (data-azione) are the actions of the registry actions/1
 Spectrum, chromatogram and MRM: Shift+F10 on the focused graph opens the menu of the right click at the same point, with the focus inside; Esc gives it back.
 Every kind (spectrum, chromatogram, XIC, MRM, map): a long press (finger) opens the same menu as the right click; the point actions come first, a separator, then the panel actions (scope "panel") with
 their key; the panel actions of the bar are in it; never more than 12 rows at the top level (the rest in one submenu)."""
-# covers: mzlab/web/visualizza.js, mzlab/web/arrange.js, mzlab/web/azioni-icone.js, mzlab/web/azioni.js, mzlab/web/azioni-tasti.js, mzlab/web/azioni-esc.js
+# covers: mzlab/web/spettro.js, mzlab/web/visualizza.js, mzlab/web/arrange.js, mzlab/web/azioni-icone.js, mzlab/web/azioni.js, mzlab/web/azioni-tasti.js, mzlab/web/azioni-esc.js
 # covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/eventi.js, mzlab/web/azioni-barra.js, mzlab/web/menu-sotto.js, mzlab/web/explore.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -33,8 +33,14 @@ try:
             wait_for_js(pg, "Date.now()-window.__lt>1600")
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
             pg.mouse.click(b[0] + x, b[1] + y, button="right"); wait_for_js(pg, OPEN)
+        def add_map():
+            if pg.is_visible("#np-add-panel"):
+                pg.click("#np-add-panel")
+                pg.click("#stmenu [data-cmd=map]")
+            else:
+                pg.click("#np-map")
         def map2d():
-            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a")
+            open_kind(pg, "full"); ready(pg); add_map(); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a")
             want = pg.evaluate(f"AZIONI.forContext(MAPPA.ad2({MAP},null)).filter(i=>i!=='-').map(i=>i.id)")
             assert "mapxic" in want and "maphelp" in want and "map3top" not in want, want
             keyboard(MAP); kb = pg.evaluate(IDS)
@@ -71,7 +77,7 @@ try:
             assert r["n"] >= 5 and not r["free"] and not r["bad"] and not r["noic"], r
             assert "spec.copy" in r["ids"] and "spec.xic" in r["ids"] and "spec.measure" in r["ids"], r["ids"]
         step("spectrum: every entry of the menu is an action of the registry (data-azione)", spec_ids)
-        def spectrum_options():
+        def spectrum_options(resets):
             assert not pg.evaluate("BANCO.on()"), "this check exercises the unit-resolution menu"
             state = f"""() => {{
                 const p={SP}, d=p._a.data[0].d;
@@ -86,16 +92,23 @@ try:
             entry.press("Enter")
             popup = pg.locator(".pnl.spec .sp-pop:visible")
             threshold = popup.locator('[data-s="thr"]')
-            assert threshold.evaluate("""el => {
-                const b = el.getBoundingClientRect();
-                return el === document.activeElement && b.top >= 0 && b.bottom <= innerHeight;
-            }""")
-            assert popup.locator('[data-s="nlab"], [data-s="dec"]').count() == 2
+            for i in range(resets + 1):
+                if i:
+                    popup.locator('[data-s="reset"]').press("Enter")
+                assert popup.count() == 1
+                assert threshold.evaluate("""el => {
+                    const b = el.getBoundingClientRect();
+                    return el === document.activeElement && b.top >= 0 && b.bottom <= innerHeight;
+                }"""), ("threshold focus after resets", i)
+                assert popup.locator('[data-s="nlab"], [data-s="dec"]').count() == 2
+            if resets:
+                popup.locator('[data-s="nlab"]').focus()
             pg.keyboard.press("Escape")
             popup.wait_for(state="hidden")
             assert pg.evaluate(f"document.activeElement === {SP}.cv")
             assert pg.evaluate(state) == before
-        step("unit-resolution display options open once from the spectrum menu and focus the threshold", spectrum_options)
+        step("unit-resolution display options open once from the spectrum menu and focus the threshold", lambda: spectrum_options(0))
+        step("two resets keep threshold focus and Escape returns to the spectrum from another field", lambda: spectrum_options(2))
         step("MRM: Shift+F10 = right click at the same point", lambda: same("E.panels.find(q=>q.type==='mrm')", "mrm"))
         def trace_ids():
             for sel, view in (("E.panels.find(q=>q.type==='chrom'&&q.tab==='full')", "chrom"), ("E.panels.find(q=>q.type==='mrm')", "mrm")):
@@ -169,7 +182,7 @@ try:
         for kind, P in (("spectrum", SP), ("chromatogram", "E.panels.find(q=>q.type==='chrom'&&q.tab==='full')"), ("XIC", "E.panels.find(q=>q.type==='xic')"), ("MRM", "E.panels.find(q=>q.type==='mrm')")):
             step(f"{kind}: point actions, separator, panel actions with their key, the bar's commands, at most 12 rows; a long press = right click", lambda P=P, kind=kind: kind_step(P, kind))
         def map_scope():
-            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a"); pg.evaluate(f"{MAP}.cv.scrollIntoView({{block:'center'}})")
+            open_kind(pg, "full"); ready(pg); add_map(); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a"); pg.evaluate(f"{MAP}.cv.scrollIntoView({{block:'center'}})")
             r_ = shape(MAP); assert r_["top"] <= 12 and not r_["bad"] and r_["panel"] and r_["sep"] and not r_["keyless"] and not r_["badKey"], r_
             w = pg.evaluate(f"(()=>{{const r={MAP}.cv.getBoundingClientRect();return [r.width,r.height]}})()")
             right_at(MAP, w[0] * 0.5, w[1] * 0.5); rc = pg.evaluate(LABELS); close()

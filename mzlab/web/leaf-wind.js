@@ -16,6 +16,9 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
 const SETTLE_S = 0.38;
 const SAMARA_N = 100;
+const PUSH_RATE = 14;   // 1/s: how fast the object follows the pointer while it is near
+const PUSH_SHARE = .45; // share of the pointer speed the object is dragged toward
+const PUSH_MAX = 300;   // px/s cap on the speed a stroke can give
 
 /** @type {LeafModel[]} */
 const MODELS = [
@@ -368,25 +371,27 @@ function onPointerMove(ev) {
   sim.ptrPrev = { x, y, t };
   if (!prev || t - prev.t > 100) return;
   const dx = x - prev.x, dy = y - prev.y, distance = Math.hypot(dx, dy);
-  const speed = distance * 1000 / (t - prev.t);
-  if (speed < 65) return;
+  const dts = (t - prev.t) / 1000, speed = distance / dts;
+  if (speed < 40) return;
   const r = sim.svg.getBoundingClientRect();
   const rx = x - dx / 2 - r.left - r.width / 2, ry = y - dy / 2 - r.top - r.height / 2;
-  // Integrate the stroke length, with a soft, finite wake and no boost for event bursts.
-  const near = 1 - smoothstep(10, 60, Math.hypot(rx, ry));
-  const push = near * smoothstep(65, 850, speed) * Math.min(distance, 36) * sim.model.wind.gustGain;
-  if (push < .1) return;
+  // The object is dragged toward a share of the pointer velocity: the push grows with the pointer speed
+  // and not with the event rate (couple scales with dt). The cap keeps a fast flick inside the panel.
+  const near = 1 - smoothstep(14, 70, Math.hypot(rx, ry));
+  const couple = clamp(near * smoothstep(40, 160, speed) * dts * PUSH_RATE * sim.model.wind.gustGain, 0, .6);
+  if (couple < .01) return;
   sim.regime = "wind";
-  const ux = dx / distance, uy = dy / distance;
+  const ux = dx / distance, uy = dy / distance, v = Math.min(speed, 1400) * PUSH_SHARE;
   const sideways = sim.model.id === "ion" ? ux - rx / 40 : ux;
   const lift = sim.model.id === "plane" && ry > 0 ? 2 : 1.4;
-  sim.vx = clamp(sim.vx + sideways * push, -150, 150);
-  sim.vy = Math.max(Math.min(-230, sim.vy), sim.vy + (uy - lift * Math.abs(ux)) * push);
+  sim.vx += (clamp(sideways * v, -PUSH_MAX, PUSH_MAX) - sim.vx) * couple;
+  const up = clamp((uy - lift * Math.abs(ux)) * v * .6, -PUSH_MAX, PUSH_MAX);
+  sim.vy += (Math.max(up, -260) - sim.vy) * couple;
   if (sim.model.mode === "samara") {
-    sim.vspin = Math.min(620, sim.vspin + push * 5);
+    sim.vspin = Math.min(620, sim.vspin + v * couple * 3);
     sim.samaraTarget = null;
   } else {
-    sim.omega = clamp(sim.omega + (ux + (rx * uy - ry * ux) / 32) * push * .018, -3, 3);
+    sim.omega = clamp(sim.omega + (ux + (rx * uy - ry * ux) / 32) * v * couple * .02, -4, 4);
   }
   startLoop();
 }

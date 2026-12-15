@@ -7,6 +7,7 @@ mod db;
 mod docs;
 mod features;
 pub(crate) use features::card_docs_of;
+mod figure;
 mod file;
 mod file_zip;
 mod flow;
@@ -50,6 +51,7 @@ const JSON_FLAG: &[&str] = &[
     "commands",
     "file validate",
     "file convert",
+    "file figure",
     "file pair",
     "file pack",
     "file unzip",
@@ -213,6 +215,7 @@ static FAMILIES: &[&[Entry]] = &[
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,
+    figure::TABLE,
     mapview::TABLE,
     file_zip::TABLE,
     peak::TABLE,

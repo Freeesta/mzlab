@@ -17,8 +17,23 @@
 
   /** @typedef {{ pool: any, files: {path: string, file: File}[], root: string, list: {pol: string, id: number}[], index: number, host: HTMLElement,
    *   dir?: any, onSaved: (text: string, path: string) => Promise<void> | void, say?: (m: string, err?: boolean) => void }} Ctx */
-  /** @type {{ ctx: Ctx | null, rev: any, zoom: {lo: number, hi: number} | null, span: [number, number], busy: boolean }} */
-  const st = { ctx: null, rev: null, zoom: null, span: [0, 1], busy: false };
+  /** @type {{ ctx: Ctx | null, rev: any, zoom: {lo: number, hi: number} | null, span: [number, number], busy: boolean, dirty: boolean }} */
+  const st = { ctx: null, rev: null, zoom: null, span: [0, 1], busy: false, dirty: false };
+
+  // Unsaved ticks and typing: the shared quit registry (dirty-registry.js) holds the app's quit and the browser's reload while the form has work in it.
+  let registered = false;
+  /** @param {boolean} on the form of the open feature holds (or no longer holds) work that «Save» has not written */
+  async function track(on) {
+    try {
+      const R = await import(new URL("dirty-registry.js", W.QTOOLS.ctx.base).href);
+      if (!registered) {
+        registered = true;
+        R.register({ id: "bench2b", label: "Bench 2b", refresh: async () => st.dirty,
+          save: async () => { const sec = st.ctx && st.ctx.host.querySelector("#at-banco"), b = sec && sec.querySelector("#bn-save"); if (!sec || !b || /** @type {HTMLButtonElement} */ (b).disabled) return false; await save(/** @type {HTMLElement} */ (sec)); return !st.dirty; } });
+      }
+      R.setDirty("bench2b", on);
+    } catch (_) { /* the page without the registry: no guard, as before */ }
+  }
 
   function css() {
     if (document.getElementById("bn-css")) return;
@@ -176,6 +191,8 @@
     };
     try { q("#bn-by").value = localStorage.getItem(REVIEWER_KEY) || ""; } catch (_) { /* no storage: the reviewer is typed every time */ }
     for (const id of ["#bn-lvl", "#bn-name", "#bn-id", "#bn-amb", "#bn-note", "#bn-by", "#bn-ev"]) { q(id).addEventListener("input", refresh); q(id).addEventListener("change", refresh); }
+    for (const id of ["#bn-lvl", "#bn-name", "#bn-id", "#bn-amb", "#bn-note", "#bn-ev"]) { q(id).addEventListener("input", () => { st.dirty = true; track(true); }); q(id).addEventListener("change", () => { st.dirty = true; track(true); }); }
+    for (const c of sec.querySelectorAll("[data-chk]")) c.addEventListener("change", () => { st.dirty = true; track(true); });
     q("#bn-save").onclick = () => save(sec);
     for (const b of sec.querySelectorAll("[data-zoom]")) b.addEventListener("click", () => zoom(sec, /** @type {HTMLElement} */ (b).dataset.zoom || ""));
     refresh();
@@ -239,6 +256,7 @@
       const op = { decision: { pol: d.pol, id: d.id, level: d.level, checklist: d.checklist, by: d.decided_by, on: d.decided_on }, feature_decisions: r.text };
       if (W.WORKFLOW && W.WORKFLOW.logOp) W.WORKFLOW.logOp("attributio", { attributio: op });
       await ctx.onSaved(r.text, path);
+      st.dirty = false; track(false);
       say(wrote ? `Saved in ${path}.` : `Downloaded ${name}; put it in ${path.split("/").slice(0, -1).join("/")}.`);
     } catch (e) {
       const x = /** @type {any} */ (e);
@@ -251,6 +269,7 @@
     const ctx = /** @type {Ctx} */ (st.ctx), n = ctx.list.length;
     if (!n) return;
     ctx.index = (i + n) % n;
+    st.dirty = false; track(false);                       // another feature: its form starts clean
     const f = ctx.list[ctx.index];
     let sec = /** @type {HTMLElement | null} */ (ctx.host.querySelector("#at-banco"));
     if (!sec) {
@@ -283,7 +302,7 @@
   function close() {
     const ctx = st.ctx; if (!ctx) return;
     ctx.host.textContent = "";
-    st.rev = null;
+    st.rev = null; st.dirty = false; track(false);
   }
 
   /** @param {Ctx} ctx */
