@@ -75,12 +75,11 @@ function trio(/** @type {string | undefined} */ pf) {
   const c = (s1 && byId(s1.link)) || E.panels.find((/** @type {any} */ q) => q.type === "chrom" && q.el && q._a);
   return { s1, s2, c };
 }
-/** Docked row choice: the MS2 panel shows the scan `sid` and the chromatogram cursor goes to its parent; false without a DDA trio. */
-function pick(/** @type {string | number} */ sid, /** @type {string | undefined} */ pf) {
+/** Docked row choice: the MS2 panel shows the scan `sid` and the chromatogram cursor goes to its parent; false without a DDA trio, or when the scan could not be selected. */
+async function pick(/** @type {string | number} */ sid, /** @type {string | undefined} */ pf) {
   const { s2 } = trio(pf);
   if (!s2 || !W_.DDA) return false;
-  W_.DDA.selectMs2(s2, sid);
-  return true;
+  return (await W_.DDA.selectMs2(s2, sid)) === true;
 }
 
 /** @type {HTMLElement | null} */ let line = null;
