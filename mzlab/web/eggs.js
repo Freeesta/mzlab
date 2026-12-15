@@ -43,7 +43,7 @@
     },
     /** The «Don't panic» button of the About box (help.js): a click shows 42 for two seconds. @param {HTMLElement} pop */
     about(pop) {
-      const row = pop.querySelector(".hp-row");
+      const row = pop.querySelector(".ifoot");
       if (!row || row.querySelector("[data-egg]")) return;
       const b = document.createElement("button");
       b.type = "button"; b.className = "sec"; b.dataset.egg = "panic"; b.textContent = T("pal.egg.panic"); b.title = T("pal.egg.panic.tip");

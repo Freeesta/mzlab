@@ -16,7 +16,11 @@ CTRLS = """root => { const R = document.querySelector(root), own = e => e.matche
       return { id: e.id || e.name || e.tagName, text: own(e).textContent.trim(), tip: t ? (t.getAttribute('title') || t.dataset.tip || t.dataset.tiph || '').trim() : '' }; }); }"""
 def check_tips(pg, root, where):
     rows = pg.evaluate(CTRLS, root); bad = []
+    system = pg.evaluate("I18N.t('settings.hc.system')")
     for c in rows:
+        if c["id"] == "uip-hc" and c["tip"].endswith(" " + system):
+            assert len(system) <= 60
+            c["tip"] = c["tip"].removesuffix(" " + system)
         if not c["tip"]: bad.append(f"{c['id']}: no tooltip")
         elif len(c["tip"]) > 60: bad.append(f"{c['id']}: {len(c['tip'])} characters")
         elif c["tip"] == c["text"]: bad.append(f"{c['id']}: the tooltip repeats the label")
@@ -25,6 +29,9 @@ def open_set(pg):
     if not pg.is_visible("#uipset"): pg.click("#np-set")
     pg.wait_for_selector("#uipset")
 def bug_form(pg):
+    pg.keyboard.press("Escape")
+    pg.click("button.hq[data-help=header]")
+    pg.click(".hp-contact > summary")
     pg.click("#uip-bugbtn"); pg.wait_for_selector("#bug-copy[title]")
 D = synth("tipimp")
 r, r2 = Run(port=free_port(), wd="/tmp/wd_tipimp"), Run(port=free_port(), wd="/tmp/wd_tipimp2")
@@ -34,7 +41,7 @@ try:
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         def hr():
             open_set(pg); assert pg.locator("#uip-ppm").count() == 1 and pg.locator("#uip-xiclens").count() == 0, "high-resolution rows are there, the XIC lens switch is not"
-            check_tips(pg, "#uipset", "HR file"); bug_form(pg); check_tips(pg, "#uipset", "HR file, bug form"); pg.keyboard.press("Escape")
+            check_tips(pg, "#uipset", "HR file"); bug_form(pg); check_tips(pg, "#uip-bug", "HR file, bug form"); pg.keyboard.press("Escape")
         step("HR file: every control of the settings and of the bug form has its own short tooltip", hr)
         def mouse():
             open_set(pg); pg.hover("#uip-reset")
@@ -50,21 +57,21 @@ try:
                 if not o: break
                 seen.add(o["id"])
                 if not o["ring"]: bare.append(o["id"])
-            assert {"uip-th", "uip-font", "uip-hc", "uip-ppm", "uip-bugbtn", "uip-reset"} <= seen and not bare, f"reached {sorted(seen)}; no ring: {bare}"
+            assert {"uip-th", "uip-font", "uip-hc", "uip-ppm", "uip-reset"} <= seen and not bare, f"reached {sorted(seen)}; no ring: {bare}"
             pg.keyboard.press("Escape")
         step("keyboard: Tab reaches the controls, each with a visible focus ring", keyboard)
         def touch():
             open_set(pg); b = pg.locator("#uip-hc").locator("xpath=ancestor::label").bounding_box(); cdp = pg.context.new_cdp_session(pg)
             pt = [{"x": b["x"] + 30, "y": b["y"] + b["height"] / 2}]
             cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": pt})
-            wait_for_js(pg, "(() => { const q = document.getElementById('qtip'); return !q.hidden && q.textContent === I18N.t('settings.hc.tip'); })()", 8000)
+            wait_for_js(pg, "(() => { const q = document.getElementById('qtip'); return !q.hidden && q.textContent === I18N.t('settings.hc.tip') + ' ' + I18N.t('settings.hc.system'); })()", 8000)
             cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             assert pg.evaluate("document.getElementById('uip-hc').checked") is False, "the lift after a long press is not a click"
         step("touch: a long press shows the tooltip and does not toggle the switch", touch)
         pg = r2.page(p)
         def lr_file():
             stage(pg, [D / "B_FullMass-t0.mzML"]); pg.click("text=Load data"); ready(pg)
-            open_set(pg); assert pg.is_visible("#uip-tour"); check_tips(pg, "#uipset", "LR file, EN"); bug_form(pg); check_tips(pg, "#uipset", "LR file, EN, bug form")
+            open_set(pg); assert not pg.is_visible("#uip-tour"); check_tips(pg, "#uipset", "LR file, EN"); bug_form(pg); check_tips(pg, "#uip-bug", "LR file, EN, bug form")
         step("LR file: every control has its own short tooltip", lr_file)
         def admin():
             pg.evaluate("localStorage.setItem(NOMI.KEY('admin'), '1')"); pg.reload(); ready(pg); open_set(pg)

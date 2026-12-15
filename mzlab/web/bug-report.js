@@ -1,8 +1,8 @@
 // @ts-strict
-// «Report a bug» and «Suggest an improvement» groups of the settings panel (settings.js loads this module when a group is opened; `mount(host, kind)`, kind «bug» or «suggestion»).
+// «Report a bug» and «Suggest an improvement» groups of the About panel (help.js loads this module when a group is opened; `mount(host, kind)`, kind «bug» or «suggestion»).
 // The description stays local until confirmation. Share only explicitly selected diagnostics.
 // GitHub links contain fixed template metadata. Copy uses the full report.
-// Keyboard and focus are those of the settings panel.
+// Keyboard and focus are those of the About panel.
 import { campiDiagnostica, righe, rapporto, titolo, urlIssue, TIPI, FEEDBACK_URL, FEEDBACK_MAX } from "./bug-report-testo.js";
 import { istantanea, nomi } from "./bug-report-dati.js";
 
@@ -13,20 +13,20 @@ const DG = () => glob(() => DIAG);
 const t = (/** @type {string} */ k) => (W.I18N ? W.I18N.t(k) : k);
 const STYLE_ID = "bug-style";
 const CSS = `#feedback-preview{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem}
-#uipset .bg-box{display:flex;flex-direction:column;gap:8px}
-#uipset .bg-box textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:88px;width:100%;box-sizing:border-box}
-#uipset .bg-box pre{margin:4px 0 0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:var(--ink)}
-#uipset .bg-box summary{cursor:pointer;min-height:24px;font-size:.8125rem;color:var(--muted)}
-#uipset .bg-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#uipset .bg-act>*{min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
-#uipset .bg-act .bg-go{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-#uipset .bg-box :is(button,a,textarea,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#uipset .bg-st{min-height:1.2em;font-size:.8125rem}
-#uipset .bg-f{display:flex;gap:6px;align-items:center;font-size:.8125rem;min-height:24px}
-#uipset .bg-f input{margin:0}
-#uipset .bg-f.off+pre{opacity:.45;text-decoration:line-through}
-#uipset .bg-box label.bg-l{font-size:.8125rem;color:var(--muted)}
-@media (pointer:coarse){#uipset .bg-act>*{min-height:40px}}`;
+#helppop .bg-box{display:flex;flex-direction:column;gap:8px}
+#helppop .bg-box textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:88px;width:100%;box-sizing:border-box}
+#helppop .bg-box pre{margin:4px 0 0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:var(--ink)}
+#helppop .bg-box summary{cursor:pointer;min-height:24px;font-size:.8125rem;color:var(--muted)}
+#helppop .bg-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#helppop .bg-act>*{min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+#helppop .bg-act .bg-go{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+#helppop .bg-box :is(button,a,textarea,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#helppop .bg-st{min-height:1.2em;font-size:.8125rem}
+#helppop .bg-f{display:flex;gap:6px;align-items:center;font-size:.8125rem;min-height:24px}
+#helppop .bg-f input{margin:0}
+#helppop .bg-f.off+pre{opacity:.45;text-decoration:line-through}
+#helppop .bg-box label.bg-l{font-size:.8125rem;color:var(--muted)}
+@media (pointer:coarse){#helppop .bg-act>*{min-height:40px}}`;
 
 
 /** one form per kind: its host, the fields, the keys unticked by the user and the text as it is now (for «Copy»)
@@ -58,7 +58,7 @@ async function raccogli(kind) {
   }
 }
 
-/** Fills `host` (the body of the settings group) with the fields, the diagnostics list and the actions.
+/** Fills `host` (the body of the contact section) with the fields, the diagnostics list and the actions.
  * @param {HTMLElement} host @param {string} [kind] "bug" (default) or "suggestion" */
 export async function mount(host, kind = "bug") {
   if (!document.getElementById(STYLE_ID)) { const st = document.createElement("style"); st.id = STYLE_ID; st.textContent = CSS; document.head.appendChild(st); }
@@ -97,7 +97,7 @@ async function invia(kind) {
   const answer = W.yesno('<strong id="feedback-warning"></strong><pre id="feedback-preview" tabindex="0"></pre>');
   W.document.getElementById("feedback-warning").textContent = t("bug.confirm");
   W.document.getElementById("feedback-preview").textContent = payload.title + "\n\n" + payload.body;
-  // Let Escape cancel this dialog without also dismissing Settings and losing the draft.
+  // Let Escape cancel this dialog without also dismissing About and losing the draft.
   const dialog = W.document.getElementById("askdlg");
   const stop = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") e.stopPropagation(); };
   dialog.addEventListener("keydown", stop);

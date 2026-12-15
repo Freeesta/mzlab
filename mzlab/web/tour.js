@@ -55,6 +55,7 @@ const passiVisibili = lista => lista.filter(st => !st.opt || (el => !!el && el.o
 
 const TOUR = (() => {
   const STORAGE_KEY = NOMI.KEY("tour.lr");
+  const infoButton = () => /** @type {HTMLButtonElement | null} */ (document.querySelector("button.hq[data-help=header]"));
 
   const STEPS_CAP1 = [
     {
@@ -143,8 +144,8 @@ const TOUR = (() => {
       target: () => document.getElementById("np-method")
     },
     {
-      id: "gear",
-      target: () => document.getElementById("np-set")
+      id: "info",
+      target: infoButton
     }
   ];
 
@@ -616,7 +617,7 @@ const TOUR = (() => {
       TOUR.chiudiInvito();
       ensureStyles();
       const act = document.activeElement;
-      prevFocus = (act && act !== document.body && !act.closest("#uipset")) ? act : document.getElementById("np-set");
+      prevFocus = (act && act !== document.body && !act.closest("#helppop")) ? act : infoButton();
       active = true;
       curCap = cap;
       curStep = step;
@@ -729,7 +730,7 @@ const TOUR = (() => {
       if (dlg) dlg.remove();
       document.getElementById("tour-live")?.remove();      // the screen-reader announcer of the steps: nothing of the tour stays in the page
 
-      const targetFocus = (prevFocus && document.body.contains(prevFocus) && prevFocus !== document.body) ? prevFocus : document.getElementById("np-set");
+      const targetFocus = (prevFocus && document.body.contains(prevFocus) && prevFocus !== document.body) ? prevFocus : infoButton();
       if (targetFocus) {
         try { targetFocus.focus(); } catch (_) { /* focus is only a help: the target may be hidden or removed */ }
       }

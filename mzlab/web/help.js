@@ -23,8 +23,7 @@ const HELP = {
   "origine": [I18N.t("help.origine.title"), I18N.t("help.origine.body")],
   "liste": [I18N.t("help.liste.title"), I18N.t("help.liste.body")],
   "losses": [I18N.t("help.losses.title"), I18N.t("help.losses.body")],
-  // the build line: version, short commit and commit date (a build of main says which main it is), then the minimum computer (docs/agenti/requirements.md)
-  "header": ["", `<img class="logo" src="static/logo-64.png" width="32" height="32" alt="${window.APP_NAME || ""}" title="${window.APP_NAME || ""}" tabindex="0" role="button" style="float:left;margin:0 10px 4px 0">` + I18N.t("help.header.body") + `<p style="margin:8px 0 0" class="muted" title="${I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) })}">${I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" })}</p><p style="margin:8px 0 0" class="muted">${I18N.t("help.header.legal")} <a href="https://github.com/mzCommons/mzlab/blob/main/LEGAL.md" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></p><p style="margin:8px 0 0" class="muted"><a href="https://github.com/mzCommons/mzlab/discussions" target="_blank" rel="noopener">${I18N.t("help.header.community")}</a></p><div class="hp-row">${SITO_PUBBLICO.docs ? `<a href="https://mzcommons.github.io/mzlab/docs/" target="_blank" rel="noopener" data-docs>${I18N.t("help.header.docs")}</a>` : ""}${window.MZLAB_DESKTOP ? "" : I18N.t("help.header.download")}${SITO_PUBBLICO.scaricaApp && !window.MZLAB_DESKTOP ? `<a href="https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt" target="_blank" rel="noopener">${I18N.t("help.header.app")}</a>` : ""}<button type="button" class="sec" data-cite="text" title="${I18N.t("help.header.cite.tip")}">${I18N.t("help.header.cite")}</button><button type="button" class="sec" data-cite="bibtex" title="${I18N.t("help.header.bibtex.tip")}">${I18N.t("help.header.bibtex")}</button></div>`],
+
 };
 
 // The logo of the Info box is fetched and decoded now, not at the first open (it showed up ~2 s after the text).
@@ -32,31 +31,111 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
 (() => {
   const pop = document.createElement("div"); pop.id = "helppop"; pop.hidden = true; pop.setAttribute("role", "dialog");   // a named non-modal dialog: screen readers announce it and it is not loose content outside the landmarks
   document.body.appendChild(pop);
+  function about() {
+    const C = window.IMPCOMP;
+    const name = C.esc(window.APP_NAME || "mzLab");
+    const text = (/** @type {string} */ k) => I18N.t("help.header." + k);
+    const icons = {
+      book: "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20",
+      download: "M12 3V15M7 10L12 15L17 10M3 15V18Q3 21 6 21H18Q21 21 21 18V15",
+      chat: "M7 18L3 21V8Q3 4 7 4H17Q21 4 21 8V14Q21 18 17 18Z M8 10H16M8 13H13",
+      quote: "M9 5C5 6 3 10 3 15Q3 18 6 18H9V12H5M20 5C16 6 14 10 14 15Q14 18 17 18H20V12H16",
+      go: "M6 18L18 6M7 6H18V17",
+      down: "M6 9L12 15L18 9",
+      mail: "M5 5H19Q22 5 22 8V16Q22 19 19 19H5Q2 19 2 16V8Q2 5 5 5ZM3 7L12 13L21 7",
+    };
+    function ico(/** @type {keyof typeof icons} */ k){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
+    const repo = "https://github.com/mzCommons/mzlab";
+    /** @param {keyof typeof icons} icon @param {string} label @param {string} href */
+    const link = (icon, label, href, note = "") =>
+      `<a class="ir" href="${href}" ${icon === "mail" ? "" : 'target="_blank" rel="noopener"'} ${icon === "book" ? "data-docs" : ""}>${ico(icon)}<span>${text(label)}${note ? `<small>${text(note)}</small>` : ""}</span>${ico("go")}</a>`;
+    const build = I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" });
+    const commit = I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) });
+    const tour = I18N.t(typeof E !== "undefined" && E.files?.length ? "tour.settings.redo" : "tour.settings.example");
+    return `<div class="identity">
+      <span class="hp-logo"><img class="logo" src="static/logo-64.png" width="43" height="43" alt="${name}" title="${name}" tabindex="0" role="button"></span>
+      <div><strong>${name}</strong><small title="${commit}">${build}</small></div></div>
+      <p class="intro">${text("body")}</p>
+      <section>
+        ${SITO_PUBBLICO.docs ? link("book","docs","https://mzcommons.github.io/mzlab/docs/") : ""}
+        <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>
+        ${window.MZLAB_DESKTOP ? "" : link("download","download",repo+"/releases/latest")}
+        <details class="hp-contact"><summary class="ir">${ico("chat")}${text("contact")}${ico("down")}</summary>
+          <div class="answers">
+            ${link("chat","community",repo+"/discussions","public")}
+            <div class="hp-feedback">
+              ${C.bugRow(I18N.t("settings.g.bug"), I18N.t("settings.g.bug.tip"))}
+              ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
+            </div>
+            <div id="uip-bug" hidden></div><div id="uip-sug" hidden></div>
+            ${link("mail","email","mailto:federico.cristaudo@unito.it?subject=mzLab%20research","research")}
+          </div>
+        </details>
+        <details class="hp-cite"><summary class="ir">${ico("quote")}${text("references")}${ico("down")}</summary>
+          <div class="hp-row">${["cite","bibtex"].map(k => `<button type="button" class="sec" data-cite="${k === "cite" ? "text" : k}" title="${C.esc(text(k+".tip"))}">${text(k)}</button>`).join("")}</div>
+        </details>
+      </section>
+      <div class="ifoot">${text("legal")}<div>${text("licence")} <span>·</span> <a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${text("legal.link")}</a></div></div>`;
+  }
   let cur = null;
-  const close = () => { pop.hidden = true; cur = null; };
+  const close = () => {
+    const restore = pop.contains(document.activeElement);
+    pop.hidden = true;
+    if (restore) cur?.focus({ preventScroll: true });
+    cur = null;
+  };
   // How to cite: the full reference (or BibTeX) with the version in use, copied in one click; the wording lives in the lang keys
   pop.addEventListener("click", async e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-cite]")); if (!b) return;
     try { await clipboardCopy({ "text/plain": I18N.t(b.dataset.cite === "bibtex" ? "help.header.bibtex.text" : "help.header.cite.text", { version: window.MZLAB_VERSION || "?", lb: "{", rb: "}" }) }); const t = b.textContent; b.textContent = I18N.t("help.header.copied"); setTimeout(() => { b.textContent = t; }, 1500); } catch (_) { /* no clipboard: nothing to say */ } });
   document.addEventListener("click", e => {
     const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-help]"));
-    if (!b) { if (!pop.contains(/** @type {Node} */ (e.target))) close(); return; }
+    if (!b) {
+      const target = /** @type {Element} */ (e.target);
+      if (!pop.contains(target) && !target.closest("#askdlg")) close();
+      return;
+    }
     e.preventDefault(); e.stopPropagation();
     if (cur === b) return close();
     const key = /** @type {string} */ (b.dataset.help), mk = /^modo-(full|ms2|mrm)$/.exec(key);
-    const h = mk && typeof QMODI !== "undefined" ? [QMODI.M[ESP.didattica(mk[1])].name, QMODI.html(ESP.didattica(mk[1]))] : HELP[key]; if (!h) return;
+    const h = mk && typeof QMODI !== "undefined" ? [QMODI.M[ESP.didattica(mk[1])].name, QMODI.html(ESP.didattica(mk[1]))] : key === "header" ? ["", about()] : HELP[key]; if (!h) return;
+    pop.classList.toggle("newinfo", key === "header");
     pop.classList.toggle("wide", !!mk); pop.classList.remove("guide"); pop.classList.toggle("nt", !h[0]);
     // no title for the "Informazioni" box (key header)
     pop.innerHTML = `<div class="hp-t"><b>${h[0]}</b><button class="x" title="${I18N.t("help.close")}" aria-label="${I18N.t("help.close")}">&times;</button></div><div>${h[1]}</div>`;
     pop.querySelector(".x").onclick = close; pop.setAttribute("aria-label", h[0] ? String(h[0]).replace(/<[^>]+>/g, "") : (b.getAttribute("aria-label") || b.title || ""));
     pop.hidden = false; cur = b; window.CLOSABLE?.add(pop, close, b);
+    if (key === "header") {
+      const C = window.IMPCOMP;
+      C.bugBind(pop, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
+      pop.querySelector("#uip-tour").addEventListener("click", () => {
+        close();
+        const files = typeof E !== "undefined" && E.files ? E.files : [];
+        const hrTour = !!(window.BANCO && BANCO.on());
+        if (window.TOUR && typeof S !== "undefined" && S.view === "draw") { TOUR.disegno(); return; }
+        const go = () => {
+          if (!window.TOUR) return;
+          if (hrTour) TOUR.hr();
+          else if (files.length) TOUR.inizia(1, 0);
+          else TOUR.caricaEsempio();
+        };
+        if (typeof S !== "undefined" && S.view !== "data" && typeof setView === "function") { setView("data"); setTimeout(go, 150); } else go();
+      });
+    }
     if (key === "header") loadScript("m:eggs.js").then(() => { if (cur === b) EGGS.about(pop); }).catch(() => {});      // EGGS: «Don't panic»
     const r = b.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
     let left = Math.min(innerWidth - w - 8, Math.max(8, r.left - 12)), top = r.bottom + 6;
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);
     pop.style.left = left + "px"; pop.style.top = top + "px";
+    if (key === "header") {
+      pop.scrollTop = 0;
+      pop.querySelector("button.x").focus({ preventScroll: true });
+    }
   }, true);
   document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!pop.hidden) e.preventDefault(); close(); });      // one Esc closes only the help box, not the notice that opened it
-  addEventListener("scroll", e => { if (!pop.contains(/** @type {Node} */ (e.target))) close(); }, true);
+  addEventListener("scroll", e => {
+    // The header stays fixed while charts and file lists scroll behind About.
+    if (!pop.classList.contains("newinfo") && !pop.contains(/** @type {Node} */ (e.target))) close();
+  }, true);
 })();
 // the download button under the drop zone is for the site: inside the desktop app it makes no sense
 { const rm = () => { if (window.MZLAB_DESKTOP) document.getElementById("dlrow")?.remove(); if (!SITO_PUBBLICO.docs) document.getElementById("docslink")?.remove(); }; if (document.readyState === "loading") addEventListener("DOMContentLoaded", rm); else rm(); }
