@@ -27,6 +27,23 @@
     ],
     "seen": 1797362224
   },
+  "CI-FEAT-BALANCE": {
+    "branch": "codex/ci-feat-balance",
+    "created": 1797362800,
+    "expires": 1797391600,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tools/moduli/grafo.toml",
+      "tools/moduli/hr.toml",
+      "tools/moduli/molkit.toml",
+      "tools/moduli/pack.toml",
+      "tools/moduli/parentcard.toml",
+      "tools/moduli/quantions.toml",
+      "tools/moduli/zip.toml"
+    ],
+    "seen": 1797362800
+  },
   "CI-MAIN-BASE": {
     "branch": "claude/ci-main-base",
     "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
