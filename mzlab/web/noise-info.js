@@ -8,7 +8,7 @@ const nzT = (k, p) => I18N.t(k, p);
 const nzFmt = (v) => (Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 0.01) ? v.toExponential(2) : String(+v.toPrecision(3)));
 /** The facts of the engine by record id (filled when the table of the card is computed). */
 const NZFACTS = new Map();
-const nzUnit = (p) => (p.kind === "pda" ? "mAU" : p.type === "xic" || p.type === "mrm" ? "cps" : "");   // the axis unit of the trace; none named for an analog trace
+const nzUnit = (p) => (p.kind === "pda" ? "mAU" : p.type !== "chrom" ? "cps" : "");   // the axis unit of the trace; none named for an analog trace
 const nzScope = (p, it) => (it.nz ? it.nz.scope : p.noise && p.noise[it.ion] ? "trace" : "file");
 const nzZone = (p, it) => (it.nz && it.nz.z) || (p.noise && p.noise[it.ion]) || it.noise || null;
 /** The words the engine's `noise_flag` uses, as texts. */
