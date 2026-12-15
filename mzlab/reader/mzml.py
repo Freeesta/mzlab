@@ -13,6 +13,7 @@ import os
 import re
 import time
 import zlib
+from xml.etree import ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -619,22 +620,45 @@ class Run:
         self.release()
         return out
 
+    @staticmethod
+    def _trace_arrays(chunk):
+        """Select the last declared intensity/pressure array, like the Rust decoder."""
+        time = signal = fallback = None
+        for match in re.finditer(rb"<binaryDataArray\b[^>]*>(.*?)</binaryDataArray>", chunk, re.S):
+            head, _, payload = match.group(1).partition(b"<binary>")
+            block = (head, payload)
+            for tag in re.finditer(rb"<cvParam\b[^>]*/>", head):
+                cv = ElementTree.fromstring(tag.group())
+                acc = cv.get("accession")
+                if acc == "MS:1000595":
+                    time = block
+                    break
+                if acc in ("MS:1000515", "MS:1000821"):
+                    signal = (block, cv.get("unitName", ""))
+                    break
+                if acc == "MS:1000514":
+                    break
+            else:
+                if fallback is None:
+                    fallback = block
+        y, unit = signal or (fallback, "")
+        return time, y, unit
+
     def chromatogram(self, i: int):
         """(rt in minutes, intensity) of chromatogram i."""
         d = self.chromatograms()[i]
         chunk = self._mm[d["start"]:d["end"]]
-        arrs = []
-        for blk in re.finditer(rb"<binaryDataArray .*?</binaryDataArray>", chunk, re.S):
-            t = blk.group(0)
-            k = t.find(b"<binary>")
-            head = t[:k].decode("utf-8", "replace")
-            raw = base64.b64decode(t[k + 8:t.find(b"</binary>")] or b"")
-            if raw and 'accession="MS:1000574"' in head:   # empty arrays (scans without peaks) carry the flag but no data
+        def decode(block):
+            if block is None:
+                return np.zeros(0)
+            head, payload = block
+            raw = base64.b64decode(payload.partition(b"</binary>")[0])
+            if raw and b'MS:1000574' in head:
                 raw = zlib.decompress(raw)
-            a = np.frombuffer(raw, dtype="<f4" if 'accession="MS:1000521"' in head else "<f8").astype(float)
-            arrs.append((("MS:1000595" in head), a))
-        t = next((a for is_t, a in arrs if is_t), np.zeros(0))
-        y = next((a for is_t, a in arrs if not is_t), np.zeros(0))
+            return np.frombuffer(raw, dtype="<f4" if b'MS:1000521' in head else "<f8").astype(float)
+
+        time, signal, _ = self._trace_arrays(chunk)
+        t, y = decode(time), decode(signal)
         n = min(len(t), len(y))
         if 'unitName="second"' in chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace") or b'name="time array" value="" unitCvRef="UO" unitAccession="UO:0000010"' in chunk:
             t = t / 60.0
@@ -645,18 +669,13 @@ class Run:
         (what our own mzML writer puts on every trace but the TIC), the unit kept in the userParam ``unit`` of the chromatogram; '' when there is none."""
         d = self.chromatograms()[i]
         chunk = bytes(self._mm[d["start"]:d["end"]])
-        unit = ""
-        for blk in re.finditer(rb"<binaryDataArray .*?</binaryDataArray>", chunk, re.S):
-            t = blk.group(0)
-            head = t[:t.find(b"<binary>")].decode("utf-8", "replace")
-            m = re.search(r'unitName="([^"]*)"', head)
-            if "MS:1000595" not in head and m:
-                unit = m.group(1)
-                break
+        _, _, unit = self._trace_arrays(chunk)
         if unit in ("", "number of detector counts"):
-            m = re.search(r'<userParam name="unit(?:\u00e0)?" value="([^"]*)"', chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace"))
-            if m:
-                return m.group(1).replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&amp;", "&")
+            header = chunk.partition(b"<binaryDataArrayList")[0]
+            for tag in re.finditer(rb"<userParam\b[^>]*/>", header):
+                param = ElementTree.fromstring(tag.group())
+                if param.get("name") in ("unit", "unità"):
+                    return param.get("value", "")
         return unit
 
     def metadata(self) -> dict:

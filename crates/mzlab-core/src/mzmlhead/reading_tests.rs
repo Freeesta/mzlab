@@ -153,7 +153,37 @@ fn srm_intensity_units_stay_with_their_trace() {
     assert_eq!(rows.arr().len(), 5);
     for (i, row) in rows.arr().iter().enumerate() {
         let unit = row.get("intensity_unit").and_then(|v| v.str());
-        assert_eq!(unit, Some(if i == 0 { "counts per second" } else { "" }));
+        assert_eq!(unit, (i == 0).then_some("counts per second"));
         assert!(row.get("unit").is_none(), "area unit must remain separate");
     }
+}
+
+#[test]
+fn srm_unit_comes_from_the_array_that_supplies_the_values() {
+    let last = format!(
+        r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000515" unitName="ions &amp; counts"/><binary>{}</binary></binaryDataArray>"#,
+        b64(&[4.0, 5.0])
+    );
+    let xml = String::from_utf8(mrm(1, 2, false))
+        .unwrap()
+        .replace(r#"List count="2""#, r#"List count="3""#)
+        .replace(
+            r#"accession="MS:1000515""#,
+            r#"accession="MS:1000515" unitName="counts""#,
+        )
+        .replace(
+            "</binaryDataArrayList>",
+            &format!("{last}</binaryDataArrayList>"),
+        );
+    let size = xml.len() as u64;
+    let mut m = Mzml::new(xml.into_bytes(), size);
+    let chroms = m.chromatograms(0).unwrap();
+    let raw = crate::fileroutes::mrm_transitions(&mut m, &chroms).unwrap();
+    let rows = crate::json::parse(raw.as_bytes()).unwrap();
+    let row = &rows.arr()[0];
+    assert_eq!(row.get("y").unwrap().arr()[0].f64(), Some(4.0));
+    assert_eq!(
+        row.get("intensity_unit").unwrap().str(),
+        Some("ions & counts")
+    );
 }
