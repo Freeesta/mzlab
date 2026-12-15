@@ -75,6 +75,7 @@ function buildList(layout, options) {
   const count = add(footer, "span");
   count.setAttribute("role", "status");
   const reference = add(footer, "span");
+  reference.className = "sr-only";      // what 100 % means (whole spectrum or the visible range): for screen readers, not a line of the footer
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
@@ -158,7 +159,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
       const th = add(headers, "th");
       th.scope = "col";
       if (candidate && i === names.length-1) th.dataset.candidate = "";
-      if (i < 2) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));
+      if (i < 3) button(th, name, () => reorder(i)).setAttribute("aria-description", t("sort"));      // m/z, Intensity and Rel. (%) (the same order as Intensity, but people try it)
       else th.textContent = name;
       if (i < 2) return;
       th.hidden = hidden.has(i);

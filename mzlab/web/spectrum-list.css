@@ -22,16 +22,18 @@
 .sl-list th[aria-sort="descending"] button::before {content:"↓ ";content:"↓ " / ""}
 .sl-list:not(.sl-plain) td:nth-child(3) {background:linear-gradient(to right,var(--sel) var(--relative),transparent var(--relative))}
 .sl-list tr:has([aria-pressed=true]) {outline:2px solid var(--accent);outline-offset:-2px}
-.sl-list [aria-pressed=true] {font-weight:bold;background:var(--sel);color:var(--accent)}
-.sl-list footer {justify-content:space-between;font-size:.92em;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line)}
+/* the Copy buttons in the middle, the row count at the right: one line, no explanatory text */
+.sl-list footer {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;font-size:.92em;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line)}
+.sl-list footer > .sl-commands {grid-column:2;grid-row:1;justify-content:center}
+.sl-list footer > [role=status]:first-child {grid-column:3;grid-row:1;justify-self:end;white-space:nowrap}
 .sl-options label {min-height:30px}
 :is(.sl-list,.sl-modes,.sl-options) :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 @media (pointer:coarse) {.sl-list button,.sl-modes button,.sl-options label {min-height:44px;min-width:44px}}
 @media (max-width:740px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
 .pnl.spec {container:spectrum / inline-size}
 @container spectrum (width < 720px) {[data-spectrum=both] {grid-template: minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr)}}
-@media (forced-colors:active) {.sl-list [aria-pressed=true],.sl-modes [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
-.sl-list .sl-commands {display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:100%}
+@media (forced-colors:active) {.sl-list tr:has([aria-pressed=true]),.sl-modes [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}}
+.sl-list .sl-commands {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .sl-list .sl-commands button,.sl-list .sl-manual button {width:auto;color:var(--accent);border-color:var(--line)}
 .sl-list .sl-commands button:disabled {color:var(--muted);cursor:default;border-color:transparent}
 .sl-manual {width:min(35rem,80vw);border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--panel)}

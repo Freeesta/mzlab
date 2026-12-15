@@ -1,5 +1,5 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
-# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js
+# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
@@ -145,6 +145,10 @@ def check_list(pg, table):
         return changes;
     }}""") == 0, "rendering peak labels moved the selected row"
     assert selected.get_attribute("aria-pressed") == "true"
+    assert selected.evaluate("""b => {
+        const row = b.closest("tr"), s = getComputedStyle(b);
+        return getComputedStyle(row).outlineStyle !== "none" && +s.fontWeight < 600 && s.backgroundColor === "rgba(0, 0, 0, 0)";
+    }"""), "the marked row is a box only, no fill or bold on its first cell"
     table.get_by_role("button", name="Intensity", exact=True).click()
     assert table.locator("thead th[aria-sort=ascending]").count() == 1
     y = pg.evaluate(f"({SNAPSHOT})({SPEC})")[-1]
@@ -155,6 +159,14 @@ def check_list(pg, table):
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='int'; p._spectrumList.sync()}}")
     assert table.locator('th[aria-sort="descending"]').count() == 1
     assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
+    pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
+    # Rel. (%) sorts too, in the order of Intensity
+    table.get_by_role("button", name="Rel. (%)", exact=True).click()
+    assert table.locator("thead th[aria-sort=ascending]").evaluate("th => th.textContent") == "Rel. (%)"
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in order]
+    table.get_by_role("button", name="Rel. (%)", exact=True).click()
+    assert table.locator("thead th[aria-sort=descending]").count() == 1
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in reversed(order)]
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
