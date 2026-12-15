@@ -70,5 +70,28 @@
       "tests_e2e/e2e_scorciatoie.py"
     ],
     "seen": 1797353283
+  },
+  "UI-OPENING": {
+    "branch": "codex/ui-opening",
+    "created": 1797353338,
+    "expires": 1797382138,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/index.html",
+      "mzlab/web/recent-list.js",
+      "tests_e2e/e2e_carico_pulizia.py",
+      "tests_e2e/e2e_drop_ovunque.py",
+      "tests_e2e/e2e_esempi.py",
+      "tests_e2e/e2e_inglese_caricamento.py",
+      "tests_e2e/e2e_isolamento.py",
+      "tests_e2e/e2e_tabella_demo.py",
+      "tests_e2e/misura_macchine.py"
+    ],
+    "seen": 1797353338
   }
 }
