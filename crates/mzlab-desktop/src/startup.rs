@@ -68,6 +68,7 @@ fn folders(app: &App) {
 }
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    crate::selfupdate_app::arm_first(app.handle());
     open::queue_command_line(app.handle());
     folders(app);
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first

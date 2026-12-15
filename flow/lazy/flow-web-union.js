@@ -22,7 +22,7 @@
   /** a series that is a CSV target list of the plan (`file:marked.csv`, the points marked on the map: `union::plain_csv`), from the texts the page holds, else null @param {any} x @param {any} inst @param {number} k */
   const listOf = async (x, inst, k) => {
     const ref = String(F.refs(inst, "table")[k] || ""), t = ref.startsWith("file:") && x.S.samplesJson && x.S.samplesJson[ref.slice(5)];
-    return typeof t === "string" ? { key: await J().sha(t), read: async () => enc(t), name: ref.slice(5) } : null;
+    return typeof t === "string" ? { key: await J().sha(ref.slice(5) + "\n" + t), read: async () => enc(t), name: ref.slice(5) } : null;
   };
   /** features.union @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {

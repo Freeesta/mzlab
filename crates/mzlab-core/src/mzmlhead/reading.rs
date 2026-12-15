@@ -4,6 +4,21 @@ use super::*;
 use crate::mzmlarray::Inflate;
 use crate::spechead::{self, Groups};
 
+/// `<binary>` or `<binary ...>`, not `<binaryDataArray`.
+fn has_binary_tag(chunk: &[u8]) -> bool {
+    let mut at = 0;
+    while let Some(p) = find(chunk, b"<binary", at) {
+        if matches!(
+            chunk.get(p + 7),
+            Some(b'>' | b' ' | b'\t' | b'\r' | b'\n' | b'/')
+        ) {
+            return true;
+        }
+        at = p + 7;
+    }
+    false
+}
+
 const GROUP_REF: &[u8] = b"referenceableParamGroupRef";
 
 /// What `in_spans` hands each chromatogram to: the entry, its bytes and the file's param groups.
@@ -56,9 +71,10 @@ impl<R: ReadAt> Mzml<R> {
         times_of(&chunk, c, &groups)
     }
 
-    /// The param groups of the file when `chunk` refers to one (read once from the header and kept), else none: a file without them costs no read.
+    /// The param groups of the file and its draft flag when `chunk` refers to a group or holds arrays (read once from the header and kept), else
+    /// none: a chunk with neither costs no read.
     pub(crate) fn groups_of(&mut self, chunk: &[u8]) -> Result<Groups> {
-        if find(chunk, GROUP_REF, 0).is_none() {
+        if find(chunk, GROUP_REF, 0).is_none() && !has_binary_tag(chunk) {
             return Ok(Groups::new());
         }
         if self.groups.is_none() {

@@ -9,34 +9,76 @@ export function ctxRow(/** @type {HTMLElement} */ m, /** @type {string} */ text,
   e.addEventListener("keydown", (/** @type {KeyboardEvent} */ k) => {
     const its = [...m.children].filter(x => x.getAttribute("role") === "menuitem"), i = its.indexOf(e), up = /** @type {any} */ (m)._up;
     if (k.key === "ArrowDown" || k.key === "ArrowUp") { k.preventDefault(); k.stopPropagation(); /** @type {HTMLElement} */ (its[(i + (k.key === "ArrowDown" ? 1 : -1) + its.length) % its.length]).focus(); }
+    else if (k.key === "Home" || k.key === "End") { k.preventDefault(); k.stopPropagation(); /** @type {HTMLElement} */ (its[k.key === "Home" ? 0 : its.length - 1]).focus(); }
+    else if (k.key === "ArrowRight" && e.getAttribute("aria-expanded") === "true") { k.preventDefault(); k.stopPropagation(); /** @type {HTMLElement | null} */ (e.nextElementSibling?.querySelector("[role=menuitem]:not([hidden]):not([data-back])"))?.focus(); }
     else if (k.key === "Enter" || k.key === " " || (k.key === "ArrowRight" && e.hasAttribute("aria-haspopup"))) { k.preventDefault(); k.stopPropagation(); e.click(); }
     else if (up && (k.key === "Escape" || k.key === "ArrowLeft")) { k.preventDefault(); k.stopPropagation(); up.close(true); }   // a submenu: back to its row
-    else if (k.key === "Escape") { m.hidden = true; const r = /** @type {any} */ (m)._ret; if (r && r.focus) r.focus(); }
+    else if (k.key === "Escape") { k.preventDefault(); k.stopPropagation(); m.hidden = true; const r = /** @type {any} */ (m)._ret; if (r && r.focus) r.focus(); }
   });
   m.appendChild(e);
   return e;
 }
 // A row that opens a submenu (ARIA menu button inside the menu): hover, click or tap, Enter / Space / Right arrow open it on its first row; Left arrow or Esc
 // come back to the row. The submenu sits beside the row (left of it when there is no room on the right) and its rows close the whole menu like any other.
-export function ctxSub(/** @type {HTMLElement} */ m, /** @type {string} */ text, /** @type {{ text: string, title?: string, id?: string, run?: () => void }[]} */ items, /** @type {() => void} */ done, /** @type {string | undefined} */ title = undefined) {
+export function ctxSub(/** @type {HTMLElement} */ m, /** @type {string} */ text, /** @type {{ text: string, title?: string, id?: string, heading?: string, run?: () => void }[]} */ items, /** @type {() => void} */ done, /** @type {string | undefined} */ title = undefined) {
   const sub = document.createElement("div"); sub.className = "ctx-sub"; sub.setAttribute("role", "menu"); sub.setAttribute("aria-label", text); sub.hidden = true;
   let t = 0;
+  // Touch synthesizes mouse events after a tap. Only an actual mouse may
+  // open on hover, and leaving must not dismiss a keyboard-owned submenu.
+  const compact = () => innerWidth < 520 || matchMedia("(pointer: coarse)").matches;
+  const back = ctxRow(sub, "‹ " + text, () => /** @type {any} */ (sub)._up.close(true));
+  back.addEventListener("click", ev => ev.stopPropagation());
+  back.dataset.back = "";
+  back.remove();
   const open = (/** @type {boolean} */ focus) => {
     clearTimeout(t); m.querySelectorAll(":scope > .ctx-sub").forEach(o => { if (o !== sub) /** @type {any} */ (o)._up.close(false); });
+    if (!m.isConnected || m.hidden) return;
     sub.hidden = false; row.setAttribute("aria-expanded", "true");
-    const r = row.getBoundingClientRect(), w = sub.offsetWidth, right = r.right + w <= innerWidth - 4;
-    sub.style.left = (right ? row.offsetLeft + row.offsetWidth - 2 : row.offsetLeft - w + 2) + "px";
-    sub.style.top = Math.max(-m.getBoundingClientRect().top + 4, Math.min(row.offsetTop - 3, innerHeight - m.getBoundingClientRect().top - sub.offsetHeight - 8)) + "px";
-    if (focus) { const f = sub.querySelector("[role=menuitem]"); if (f) /** @type {HTMLElement} */ (f).focus(); }
+    if (compact()) sub.prepend(back); else back.remove();
+    sub.style.maxHeight = "";
+    const r = row.getBoundingClientRect(), box = m.getBoundingClientRect(), w = sub.offsetWidth, h = sub.getBoundingClientRect().height;
+    if (compact()) {
+      // Cover the parent level. Keep the back row in the same scrolling menu.
+      for (const child of m.children) if (child !== sub) /** @type {HTMLElement} */ (child).style.visibility = "hidden";
+      sub.style.position = "fixed";
+      sub.style.left = Math.max(4, Math.min(box.left, innerWidth - w - 4)) + "px";
+      sub.style.top = Math.max(4, Math.min(box.top, innerHeight - h - 4)) + "px";
+      sub.style.maxHeight = "calc(100dvh - 8px)";
+      sub.style.overflowY = "auto";
+      sub.scrollTop = 0;
+      if (focus) /** @type {HTMLElement | null} */ (sub.querySelector("[role=menuitem]:not([data-back])"))?.focus();
+      return;
+    }
+    sub.style.position = "";
+    sub.style.overflowY = "";
+    const right = box.right + w <= innerWidth - 4, left = box.left >= w + 4;
+    const x = right ? box.right : left ? box.left - w : Math.min(r.left + 12, innerWidth - w - 4);
+    let y = r.top - 4;
+    if (!right && !left) {
+      const above = r.top - 4, below = innerHeight - r.bottom - 4;
+      sub.style.maxHeight = Math.max(above, below) + "px";
+      y = below >= above ? r.bottom : r.top - Math.min(h, above);
+    }
+    sub.style.left = Math.round(x - box.left - m.clientLeft) + "px";
+    sub.style.top = (Math.max(4, Math.min(y, innerHeight - sub.getBoundingClientRect().height - 4)) - box.top - m.clientTop) + "px";
+    if (focus) { const f = sub.querySelector("[role=menuitem]:not([hidden]):not([data-back])"); if (f) /** @type {HTMLElement} */ (f).focus(); }
   };
   const row = ctxRow(m, text, () => { if (sub.hidden) open(true); else /** @type {any} */ (sub)._up.close(true); }, title);
   row.setAttribute("aria-haspopup", "menu"); row.setAttribute("aria-expanded", "false"); row.classList.add("ctx-has");
   row.addEventListener("click", ev => ev.stopPropagation());       // the page closes #ctx on any click that reaches the document (explore.js)
-  /** @type {any} */ (sub)._up = { close: (/** @type {boolean} */ focus) => { clearTimeout(t); sub.hidden = true; row.setAttribute("aria-expanded", "false"); if (focus) row.focus(); } };
-  const later = () => { clearTimeout(t); t = window.setTimeout(() => /** @type {any} */ (sub)._up.close(false), 300); };
-  row.addEventListener("mouseenter", () => { clearTimeout(t); t = window.setTimeout(() => open(false), 120); });
+  /** @type {any} */ (sub)._up = { close: (/** @type {boolean} */ focus) => { clearTimeout(t);
+    if (sub.contains(back)) for (const child of m.children) /** @type {HTMLElement} */ (child).style.removeProperty("visibility");
+    sub.hidden = true; row.setAttribute("aria-expanded", "false"); if (focus) row.focus(); } };
+  const later = () => { clearTimeout(t); if (compact() || sub.contains(document.activeElement)) return; t = window.setTimeout(() => /** @type {any} */ (sub)._up.close(false), 300); };
+  row.addEventListener("pointerenter", ev => { if (ev.pointerType !== "mouse" || compact()) return; clearTimeout(t); t = window.setTimeout(() => open(false), 120); });
   row.addEventListener("mouseleave", later); sub.addEventListener("mouseenter", () => clearTimeout(t)); sub.addEventListener("mouseleave", later);
-  for (const it of items) { const e = ctxRow(sub, it.text, () => { done(); if (it.run) it.run(); }, it.title); if (it.id) e.dataset.row = it.id; }
+  for (const it of items) {
+    if (it.heading) {
+      const h = document.createElement("span"); h.className = "ctx-heading"; h.textContent = it.heading; h.setAttribute("aria-hidden", "true"); sub.appendChild(h);
+    }
+    const e = ctxRow(sub, it.text, () => { done(); if (it.run) it.run(); }, it.title);
+    if (it.id) e.dataset.row = it.id;
+  }
   m.appendChild(sub);
   return row;
 }
@@ -46,7 +88,7 @@ export function ctxShow(/** @type {any} */ m, /** @type {number} */ x, /** @type
   // with a finger the menu opens beside it (above it when there is no room below): the finger never rests on a row
   const off = document.documentElement.classList.contains("touch") ? 16 : 0, h = m.offsetHeight;
   let top = y + off; if (off && top + h > innerHeight - 8) top = y - off - h;
-  m.style.left = Math.min(x + off, innerWidth - w) + "px"; m.style.top = Math.max(4, Math.min(top, innerHeight - h - 8)) + "px";
+  m.style.left = Math.max(4, Math.min(x + off, innerWidth - Math.max(w, m.offsetWidth + 4))) + "px"; m.style.top = Math.max(4, Math.min(top, innerHeight - h - 8)) + "px";
   if (kbd) { const f = m.querySelector("div[role=menuitem]"); if (f) f.focus(); }
 }
 // Copies to the clipboard and tells the truth: «Copied» only when the browser accepted it, otherwise «Copy failed» (never an unhandled rejection).
@@ -79,7 +121,7 @@ const txt = (/** @type {any} */ v, /** @type {any} */ c) => typeof v === "functi
 // A row that fails is left out: one module's error never takes the whole menu with it.
 /** fills the menu from the registry; false when a newer fill took over */
 export async function menuFill(/** @type {any} */ m, /** @type {any} */ c) {
-  m.innerHTML = ""; m.setAttribute("aria-label", c.whole ? I18N.t("draw.ctx.head.whole") : I18N.t("draw.ctx.head.sel", { n: c.atoms.size }));
+  m.hidden = true; m.innerHTML = ""; m.setAttribute("aria-label", c.whole ? I18N.t("draw.ctx.head.whole") : I18N.t("draw.ctx.head.sel", { n: c.atoms.size }));
   const gen = m._gen = (m._gen || 0) + 1;                                // a newer fill (a second right click) wins: the older one stops instead of adding its rows twice
   const done = () => { m.hidden = true; };
   for (const r of REG) {

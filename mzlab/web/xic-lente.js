@@ -145,7 +145,9 @@
     const win = isFull() ? null : XICDRAW.peakWindow(t, b, sr), zb = s.el.querySelector(".xl-z");
     if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b, sr); zb.title = T(isFull() ? "xiclens.zoom" : "xiclens.full"); }
     const note = s.uv ? "" : evidence(c, at), pinned = s.sticky || s.el === document.activeElement;
-    const r = XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, max: s.uv ? "" : T("xiclens.max"), line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label: true, cands: cs, note: pinned ? note : "" });
+    // the lens draws the measured trace and the line of the scan only: no tint, no baseline, no apex label (owner, 15 Dec: areas on flat and saturated peaks were nonsense);
+    // the candidates still choose the window and the S/N line
+    const r = XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, max: s.uv ? "" : T("xiclens.max"), line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label: false, cands: null, note: pinned ? note : "" });
     if (r && r.pick) s.cv.title = T("xiclens.rt");
     const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) }) + (note ? ". " + note : "");
     s.el.setAttribute("aria-label", msg + " " + T("xiclens.keys"));

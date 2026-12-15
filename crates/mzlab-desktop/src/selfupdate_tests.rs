@@ -257,6 +257,31 @@ fn a_trial_without_the_quit_field_reads_as_not_quit() {
 }
 
 #[test]
+fn only_an_install_at_close_is_guarded_and_once_per_start() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, _) = setup(tmp.path());
+    assert!(
+        guard_wanted(&dir).is_none(),
+        "an install the user started has its own watcher"
+    );
+    assert!(!dir.join(GUARD).exists());
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = quit_trial(tmp.path());
+    assert_eq!(guard_wanted(&dir), Some(t), "the first thing of a start");
+    assert!(
+        guard_wanted(&dir).is_none(),
+        "the call after the window exists finds the mark"
+    );
+    disarm_guard(&dir); // the guard did not start: the next request arms it again
+    assert!(guard_wanted(&dir).is_some());
+    let tmp = tempfile::tempdir().unwrap();
+    assert!(
+        guard_wanted(&tmp.path().join("none")).is_none(),
+        "no trial, no guard"
+    );
+}
+
+#[test]
 fn the_guard_keeps_a_new_version_that_confirms_and_never_launches_it() {
     let tmp = tempfile::tempdir().unwrap();
     let (dir, t) = quit_trial(tmp.path());
