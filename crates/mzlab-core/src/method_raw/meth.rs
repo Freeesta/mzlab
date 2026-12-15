@@ -72,3 +72,9 @@ fn document(blocks: &[String], src: &Source) -> String {
 #[cfg(test)]
 #[path = "meth_tests.rs"]
 mod tests;
+
+/// A small synthetic `.meth` for the tests of the readers that open it.
+#[cfg(test)]
+pub(crate) fn synthetic_for_tests() -> Vec<u8> {
+    tests::meth(tests::TSQ)
+}

@@ -8,10 +8,10 @@ use super::*;
 
 const END: u32 = 0xFFFF_FFFE;
 const NONE: u32 = 0xFFFF_FFFF;
-const TSQ: &str = "Experiment Type: SRM\nCycle Time (sec): 0.600\nCompound Name | Start Time (min) | End Time (min) | Polarity | Precursor (m/z) | Product (m/z) | Collision Energy (V) | RF Lens | \n  Alpha |            1.000 |          2.800 | Positive |         200.100 |        90.200 |               12.500 |      46.000 | \n";
+pub(crate) const TSQ: &str = "Experiment Type: SRM\nCycle Time (sec): 0.600\nCompound Name | Start Time (min) | End Time (min) | Polarity | Precursor (m/z) | Product (m/z) | Collision Energy (V) | RF Lens | \n  Alpha |            1.000 |          2.800 | Positive |         200.100 |        90.200 |               12.500 |      46.000 | \n";
 
 /// A synthetic OLE2 file with one device (`Dev`) and its stream `Text` of `text` (padded past the mini stream cutoff, so it is a big stream).
-fn meth(text: &str) -> Vec<u8> {
+pub(crate) fn meth(text: &str) -> Vec<u8> {
     let mut body = text.as_bytes().to_vec();
     body.resize(body.len().max(4096) + 3, b'\n');
     let sectors = body.len().div_ceil(512);

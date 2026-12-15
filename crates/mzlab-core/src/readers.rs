@@ -328,6 +328,8 @@ pub static LETTORI: &[ReaderEntry] = &[
     crate::wiff::reader::ENTRY,
     #[cfg(feature = "thermo")]
     crate::rawreader::ENTRY,
+    #[cfg(feature = "thermo")]
+    crate::methreader::ENTRY,
 ];
 
 /// The entry of `registro` that is surest of `fs` (the first among equals), `None` when none is at least `Forse`.
