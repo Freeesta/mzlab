@@ -372,7 +372,7 @@ I18N.add("en", {
   "meta.suggest.accept": "Accept",
   "meta.suggest.use": "→ {role} (word «{phrase}»)",
   "meta.suggest.ambiguous": "could be a blank, but the word is too short or too common: no role suggested",
-  "meta.suggest.review": "blank and QC words together: choose the role yourself",
+  "meta.suggest.review": "the words disagree (for example blank with QC): choose the role yourself",
   "meta.suggest.wash": "Wash (a blank)",
   "meta.suggest.found": "{n} names hold a blank, QC or wash word.",
   "meta.suggest.none": "No name holds a blank, QC or wash word.",

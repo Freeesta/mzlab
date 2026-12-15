@@ -19,7 +19,8 @@ let sugCand = false;
 // a wash is a blank of the table (the Data view does not edit `blank_kind`)
 const TABLE_ROLE = /** @type {Record<string, string>} */ ({ blank: "blank", qc: "qc", wash: "blank" });
 const sugLabel = (/** @type {string} */ r) => (r === "wash" ? t("meta.suggest.wash") : kindLabel(r));
-const fileOf = (/** @type {string} */ name) => E.files.find((/** @type {any} */ f) => !f.gone && f.file === name);
+// only the files the table can edit (SAMPLES.files: no MS2-only entries)
+const fileOf = (/** @type {string} */ name) => SAMPLES.files().find((/** @type {any} */ f) => f.file === name);
 /** the suggestion a click can write: a clear one, for a file whose role is still the default `sample` unless `force` (a click on one row) */
 const writable = (/** @type {NonNullable<typeof sug>[0]} */ u, /** @type {boolean} */ force) => { const f = fileOf(u.file); return !!(f && u.decision === "suggest" && u.role && (force || SAMPLES.kindOf(f) === "sample") && SAMPLES.kindOf(f) !== TABLE_ROLE[u.role]); };
 function suggestHtml() {
@@ -36,7 +37,8 @@ function suggestHtml() {
 }
 /** asks the engine for the suggestions of the open files' names @param {HTMLElement} box @param {(b: HTMLElement) => void} paint */
 async function suggest(box, paint) {
-  const names = E.files.filter((/** @type {any} */ f) => !f.gone).map((/** @type {any} */ f) => f.file);
+  save(box); // a word typed while the answer is pending is kept before the repaint
+  const names = SAMPLES.files().map((/** @type {any} */ f) => f.file);
   /** @type {any} */
   let a = null;
   try { a = await fetch("api/samples/role_suggest", { method: "POST", body: JSON.stringify({ names, candidates: sugCand }) }).then(r => r.json()); } catch (_) { /* no answer: said below */ }
