@@ -43,7 +43,7 @@ fn fixed(v: f64, dec: u32) -> String {
 
 /// The text `v` with three significant digits, like the page's `toExponential(2)` (by integer arithmetic: the float exponent formatter would grow the engine .wasm).
 fn exp2(v: f64) -> String {
-    if !(v > 0.0) || !v.is_finite() {
+    if v.is_nan() || v <= 0.0 || v.is_infinite() {
         return "0.00e+0".to_string();
     }
     let mut e = libm::floor(libm::log10(v)) as i32;
