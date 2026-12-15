@@ -133,27 +133,6 @@
       "tests_e2e/e2e_libreria_cartella.py"
     ]
   },
-  "MZML-SCAN-SUM": {
-    "branch": "claude/mzml-scan-sum",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "created": 1797320218,
-    "expires": 1797334618,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/mzmlwrite/head.rs",
-      "crates/mzlab-core/src/mzmlwrite/head_terms.rs",
-      "crates/mzlab-core/src/mzmlwrite/tests_head_terms.rs",
-      "crates/mzlab-core/src/spechead.rs",
-      "crates/mzlab-core/src/transport.rs",
-      "crates/mzlab-core/src/transport/extra.rs",
-      "crates/mzlab-core/src/transport/extra_tests.rs",
-      "crates/mzlab-lettori/src/open/mzml_header.rs",
-      "crates/mzlab-lettori/src/open/mzml_header_tests.rs"
-    ],
-    "seen": 1797320218
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
