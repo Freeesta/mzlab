@@ -70,6 +70,7 @@
   },
   "LIB-CANDIDATE-COPY": {
     "branch": "codex/lib-candidate-copy",
+    "checkout": "fa82d9c8213b42f2a3b151cee17d73b2",
     "created": 1797377097,
     "expires": 1797405897,
     "lease": 28800,
