@@ -1,0 +1,60 @@
+"""DDA-FLAGS-TOGGLE: the switch that shows or hides the MS2 flags is in the header of the Full Scan spectrum (always in view, not only in the shared bar),
+works as a toggle, and goes into the «⋯» menu when the panel is narrow."""
+# covers: mzlab/web/azioni-barra.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from lib_hr import synth, load
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_dda_flag_toggle.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+D = synth("ddatoggle")
+r = Run(port=8985, wd="/tmp/wdddatoggle")
+S1 = "E.panels.find(p=>p.type==='spec'&&p.duo!=null)"
+BTN = f"{S1}.el.querySelector('.hd [data-a=ms2mk]')"
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
+        wait_for_js(pg, f"(()=>{{const s={S1};return s&&s._a&&DDA.ready(s.k)&&s._a.markN!=null}})()", 60000); ready(pg)
+        def in_header():
+            wait_for_js(pg, f"(()=>{{const b={BTN};return !!b&&!b.hidden&&b.getAttribute('aria-pressed')==='true'}})()")
+            v = pg.evaluate(f"(()=>{{const b={BTN},s={S1};const r=b.getBoundingClientRect(),h=s.el.querySelector('.hd').getBoundingClientRect();return {{w:r.width,h:r.height,inside:r.right<=h.right+1&&r.left>=h.left,bar:!!document.querySelector('#pbar [data-a=ms2mk]')}}}})()")
+            assert v["w"] >= 24 and v["h"] >= 24 and v["inside"] and not v["bar"], v
+        step("the flags switch is in the spectrum header, on by default, 24 px, not repeated in the shared bar", in_header)
+        def toggles():
+            pg.evaluate(f"{S1}.el.scrollIntoView({{block:'center'}})"); pg.evaluate(f"{BTN}.click()")
+            wait_for_js(pg, f"(()=>{{const s={S1};return markOn(s)===false&&{BTN}.getAttribute('aria-pressed')==='false'}})()")
+            pg.evaluate(f"{BTN}.click()")
+            wait_for_js(pg, f"(()=>{{const s={S1};return markOn(s)===true&&{BTN}.getAttribute('aria-pressed')==='true'}})()")
+        step("a click hides the flags and a second click shows them again", toggles)
+        def narrow():
+            for w in (600, 420):
+                pg.set_viewport_size({"width": w, "height": 1400})
+                wait_for_js(pg, f"(()=>{{const b={BTN},hd={S1}.el.querySelector('.hd');return !!b&&hd.scrollWidth<=hd.clientWidth+1&&(!!b.closest('.hmore')||b.getBoundingClientRect().width>0)}})()")   # the header refits after a resize: wait until it has settled
+                v = pg.evaluate(f"(()=>{{const b={BTN},s={S1},hd=s.el.querySelector('.hd');return {{more:!!b.closest('.hmore'),over:hd.scrollWidth>hd.clientWidth+1,w:b.getBoundingClientRect().width,right:b.getBoundingClientRect().right,panel:s.el.getBoundingClientRect().right}}}})()")
+                assert not v["over"], (w, v)
+                if v["more"]:          # in the «⋯» menu: it is there, and visible once the menu is open
+                    pg.evaluate(f"{S1}.el.querySelector('.hd [data-a=more]').click()")
+                    wait_for_js(pg, f"(()=>{{const b={BTN};return b.getBoundingClientRect().width>=24&&!b.closest('.hmore').hidden}})()")
+                    pg.evaluate(f"{S1}.el.querySelector('.hd [data-a=more]').click()")
+                else: assert v["w"] >= 24 and v["right"] <= v["panel"] + 1, (w, v)
+        step("at 600 and 420 px the header does not overflow: the switch stays visible or is visible in the open «⋯» menu", narrow)
+        def space():
+            pg.set_viewport_size({"width": 1500, "height": 2200})
+            wait_for_js(pg, f"(()=>{{const b={BTN};return !!b&&b.getBoundingClientRect().width>=24&&!b.closest('.hmore')}})()")
+            on = bool(pg.evaluate(f"!!markOn({S1})"))
+            pg.evaluate(f"{BTN}.focus()")
+            assert pg.evaluate(f"document.activeElement==={BTN}"), "the switch did not take focus"
+            pg.keyboard.press("Space")
+            wait_for_js(pg, f"!!markOn({S1})==={'false' if on else 'true'}")
+        step("Space on the focused switch toggles it (it does not start the scan playback)", space)
+    r.close()
+except Exception as e:
+    steps.append(("run", "FAIL " + str(e)[:300]))
+    try: r.close()
+    except Exception: pass
+for n, s in steps: print(s.split(" ")[0].upper(), n, s if s != "ok" else "")
+r.report()

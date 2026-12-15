@@ -58,6 +58,9 @@ def test_only_open_tasks_are_actionable_and_their_ids_are_exact():
     assert d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #13")], queue) == []        # a closed issue counts too
     assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #999")], queue)[0]      # no such issue
     assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #16")], queue)[0]       # #16 is a pull request
+    for example in ("<!--\nRefs #13\n-->", "```\nRefs #13\n```", "~~~\nCloses #13\n~~~", "<!-- Refs #13 -->"):      # an example is no link
+        assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\n" + example)], queue)[0], example
+    assert d.findings([pr(9, "Queue IDs: NEW-ID\n```\nx\n```\nRefs #13")], queue) == []      # a real link after an example still counts
     assert "closure" in d.findings([pr(10, "Closes #11", False)], queue)[0]
 
 

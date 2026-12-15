@@ -35,6 +35,13 @@ try:
             d = pg.evaluate("(async()=>{const f=E.files.find(x=>x.dda);const j=await (await fetch('api/dda?k='+f.k)).json();return {lev:j.lev.slice(0,3),z:'z' in j,n:j.sid.length}})()"); print(d)
             assert d["lev"] and all(x >= 2 for x in d["lev"]) and d["z"], d
         step("the tree button of a DDA file opens on «Experiments», with the columns of the brief and /api/dda carrying lev and z", opens)
+        def fit():
+            open_list()
+            cut = pg.evaluate("[...document.querySelectorAll('#mt-pexp .msnl-r > span')].filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent)")
+            assert not cut, ("a cell is cut", cut[:8])
+            w = pg.evaluate("(() => { const g = document.querySelector('#mt-pexp .msnl-g'); return [...g.children].map(c => Math.round(c.getBoundingClientRect().width)); })()")
+            assert w[1] >= 90 and w[3] <= 240, ("RT column holds «44.38–50.12», the precursor column does not take the free space", w)
+        step("the list: no cell is cut (RT range whole), the free width goes to Activation, not to the numeric columns", fit)
         def sort_filter():
             pg.click("#mt-pexp [data-c=prec] button")
             m = pg.evaluate("[...document.querySelectorAll('#mt-pexp .msnl-g')].map(r=>+r.children[3].textContent)")

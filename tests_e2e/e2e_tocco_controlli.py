@@ -94,7 +94,9 @@ try:
             pg.keyboard.press("Escape"); frames(pg, 6)
         step("a long press on a file group header opens its menu", group_menu)
         def map_label():
-            pg.click("#np-map"); ready(pg); frames(pg, 20)
+            if pg.is_visible("#np-add-panel"): pg.click("#np-add-panel"); pg.click("#stmenu [data-cmd=map]")      # the add buttons fold into one menu when the bar is narrow
+            else: pg.click("#np-map")
+            ready(pg); frames(pg, 20)
             pg.evaluate(MP + ".el.scrollIntoView({block:'center'})"); pg.evaluate(MP + ".cv.focus()"); pg.keyboard.press("f"); wait(900); ready(pg)
             c = pg.evaluate(f"(() => {{ const r = {MP}.cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()")
             pg.mouse.move(c[0], c[1]); wait(500); ready(pg); wait(300)                     # the mouse picks the scan of the side spectrum

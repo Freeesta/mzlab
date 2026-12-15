@@ -67,6 +67,15 @@ try:
             wait_for_js(pg, "document.querySelector('#manint [data-batch]')", timeout=10000)
             records = "JSON.stringify(E.panels.map(p => p.ints))"
             before = pg.evaluate(records)
+            pg.locator("#manint [data-batch]").first.click(timeout=8000)
+            pg.wait_for_selector("#batch-preview tbody tr", timeout=10000)
+            units = pg.evaluate("[...document.querySelectorAll('#batch-preview tbody tr')].map(r => r.cells[2].textContent)")
+            need(units == ["number of detector counts"] * 3, units)      # the unit the WIFF reader reports now
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector("#batch-preview", state="detached")
+            # the reader now reports the detector-count unit of a WIFF (INT-BATCH-UNIT): drop it from the loaded transitions to keep the
+            # «unit absent» case this step guards
+            pg.evaluate("""async () => { for (const f of E.files) for (const t of await getMrm(f.k)) delete t.intensity_unit; }""")
             for width, height in [(1280, 800), (820, 1180)]:
                 pg.set_viewport_size({"width": width, "height": height})
                 pg.locator("#manint [data-batch]").first.click(timeout=8000)
