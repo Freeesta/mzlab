@@ -202,8 +202,8 @@ pub(super) fn position_unknown(mf: &str) -> bool {
 
 /// The bond line `t` of a variable attachment as a plain bond from its substituent to the first end point, and the star atom it replaces.
 /// The star atom must be one of `stars`, the end points real atoms of `ids`, the count right and `ATTACH=ANY` stated.
-fn endpts_bond<'a>(
-    t: &[&'a str],
+fn endpts_bond(
+    t: &[&str],
     l: &str,
     ids: &[usize],
     stars: &[usize],
