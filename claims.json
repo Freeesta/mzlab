@@ -246,16 +246,5 @@
       "tools/moduli/chem.toml"
     ],
     "seen": 1797334528
-  },
-  "UI-POLARITY-OVERFLOW": {
-    "branch": "codex/ui-polarity-overflow",
-    "checkout": "ef122394ce144ca9bf082055cd4f4395",
-    "expires": 1797303049,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/lista-file.js",
-      "tests_e2e/e2e_polarita.py"
-    ]
   }
 }
