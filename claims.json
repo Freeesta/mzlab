@@ -126,19 +126,6 @@
     ],
     "seen": 1797370520
   },
-  "SAMPLE-TIME-AUTO": {
-    "branch": "claude/sample-time-auto",
-    "checkout": "29279d5a11d34361943f802ed4f2dccf",
-    "created": 1797371289,
-    "expires": 1797382089,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/time_token.rs",
-      "crates/mzlab-core/tests/samples_time.rs"
-    ],
-    "seen": 1797371289
-  },
   "SEC-DRAW-FRAME-ORIGIN": {
     "branch": "claude/draw-frame-csp",
     "checkout": "1aaed14685d94dd5bbfb332603ad8e8a",
