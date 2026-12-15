@@ -95,6 +95,30 @@
     ],
     "seen": 1797331035
   },
+  "LIB-QUERY-CHECKS": {
+    "branch": "claude/lib-query-checks",
+    "created": 1797343467,
+    "expires": 1797372267,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/related_rows.rs",
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_checks.rs",
+      "crates/mzlab-core/src/rawms2_checks_tests.rs",
+      "crates/mzlab-desktop/tests/parity_routes/raw_ms2.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/manual/cli/ref-raw.md",
+      "docs/schemi/raw-ms2-1.json",
+      "tests/test_raw_ms2_wasm.py"
+    ],
+    "seen": 1797343467
+  },
   "METH-FUSION-PARITY": {
     "branch": "claude/meth-fusion-parity",
     "checkout": "4601254010fd449f93f5d6e3f935c470",
