@@ -99,7 +99,7 @@ function installAddStrip() {
     // Folded buttons are display:none and cannot be measured: keep the last width seen while they were shown.
     const folded = group.classList.contains("deck");
     if (!folded) full = buttons.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + gap * (buttons.length - 1);
-    const deck = folded ? full > room + 40 : full > room;
+    const deck = folded ? full + 40 > room : full > room;   // 40 px of spare room before it unfolds, so it does not flicker
     const focus = document.activeElement;
     if (add.hidden === deck) {
       const restore = !deck && add.getAttribute("aria-expanded") === "true";
