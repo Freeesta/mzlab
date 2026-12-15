@@ -18,6 +18,17 @@
     ],
     "seen": 1797349037
   },
+  "BPC-HOVER-MZ-UI": {
+    "branch": "claude/bpc-hover-mz-ui",
+    "created": 1797349402,
+    "expires": 1797353002,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/cli/ref-trace.md"
+    ],
+    "seen": 1797349402
+  },
   "BUTTON-TIP-KEYS-3": {
     "branch": "claude/button-tip-keys-3",
     "checkout": "e2650743c7d34c68aacf86f7ed0bc118",
