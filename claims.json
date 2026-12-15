@@ -96,6 +96,7 @@
   },
   "UI-FIGURE-RACE": {
     "branch": "codex/ui-figure-race",
+    "checkout": "11c3303fda8b437093119038cf0aafba",
     "created": 1797355841,
     "expires": 1797384641,
     "lease": 28800,
