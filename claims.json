@@ -105,6 +105,18 @@
     ],
     "seen": 1797342248
   },
+  "METH-MEM-PARITY": {
+    "branch": "claude/meth-mem-parity",
+    "created": 1797343215,
+    "expires": 1797372015,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_lettori_parita.py",
+      "tools/meth_sintetico.py"
+    ],
+    "seen": 1797343215
+  },
   "RAW-SCAN-PROFILE": {
     "branch": "ag/raw-scan-profile",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
