@@ -153,3 +153,31 @@ def test_merged_needs_a_merge_after_the_claim(monkeypatch):
     assert c.merged_tasks(claims) == {"a"}  # old claim without created time is never judged
     claims["a"]["created"] = 2 ** 40  # claim made after that merge: not evidence
     assert c.merged_tasks(claims) == set()
+
+
+def test_transact_rereads_and_reapplies_after_a_lost_race(monkeypatch):
+    seen, pushes = [], []
+
+    def fake_read():
+        seen.append(1)
+        return {}, {}
+
+    def fake_publish(heads, claims):
+        pushes.append(dict(claims))
+        if len(pushes) == 1:
+            raise subprocess.CalledProcessError(1, "git push", "", "! [rejected] (fetch first)")
+
+    monkeypatch.setattr(c, "read", fake_read)
+    monkeypatch.setattr(c, "publish", fake_publish)
+    monkeypatch.setattr(c.time, "sleep", lambda s: None)
+    c.transact(lambda claims: claims.update(x=1) or True)
+    assert len(seen) == 2 and pushes == [{"x": 1}, {"x": 1}]  # second try re-applied on a fresh read
+
+
+def test_transact_does_not_retry_other_push_errors(monkeypatch):
+    monkeypatch.setattr(c, "read", lambda: ({}, {}))
+    def denied(heads, claims):
+        raise subprocess.CalledProcessError(1, "git push", "", "permission denied")
+    monkeypatch.setattr(c, "publish", denied)
+    with pytest.raises(subprocess.CalledProcessError):
+        c.transact(lambda claims: True)

@@ -176,26 +176,51 @@ def main():
     parser.add_argument("--apply", action="store_true", help="prune: really delete; without it prune only lists what it would remove")
     parser.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     a = parser.parse_args()
-    head, claims = read()
+    transact(lambda claims: act(a, parser, claims))
+    if a.action == "prune":
+        print(*a.removed, sep="\n")  # after the publish, so the list never overstates
+
+
+def stale_push(e):
+    return "non-fast-forward" in (e.stderr or "") or "fetch first" in (e.stderr or "")
+
+
+def transact(apply, tries=4):
+    """Read, apply, publish. A push that loses a race re-reads the stores and applies again (never forces)."""
+    for attempt in range(tries):
+        head, claims = read()
+        if not apply(claims):
+            return
+        try:
+            publish(head, claims)
+            return
+        except subprocess.CalledProcessError as e:
+            if not stale_push(e) or attempt + 1 == tries:
+                raise
+            time.sleep(0.2 * (attempt + 1))
+
+
+def act(a, parser, claims):
+    """Run one action on the claims. Returns True when they changed and must be published."""
     if a.action == "list":
         for task, c in claims.items():
             state = "expired" if time.time() >= c["expires"] else "active" if c.get("checkout") else "reserved"
             print(task, c["owner"], c["branch"], state, *c["paths"])
-        return
+        return False
     if a.action == "prune":
+        legacy = [t for t, c in claims.items() if not c.get("created")]
+        if legacy:
+            print("Not judged (no creation time, release by task ID): " + " ".join(legacy), file=sys.stderr)
         gone = prune(claims, merged_tasks(claims))
-        print(*gone, sep="\n")
-        if gone and a.apply:
-            publish(head, claims)
-        return
+        a.removed = gone
+        return bool(gone and a.apply)
     if a.action == "release" and a.branch and not a.task:
         found = [t for t, c in claims.items() if c["branch"] == a.branch]
         if len(found) != 1:
             parser.error("Expected exactly one claim for this branch; release by task ID")
         for t in found:
             del claims[t]
-        publish(head, claims)
-        return
+        return True
     if not a.task:
         parser.error("task required")
     if a.action == "reserve":
@@ -222,8 +247,10 @@ def main():
             c.setdefault("checkout", worker)
             check(claims, branch, [], worker, required=True)
             if already:
-                return
-    publish(head, claims)
+                return False
+    return True
+
+
 
 
 if __name__ == "__main__":
