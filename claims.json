@@ -1,4 +1,32 @@
 {
+  "APP-RESUME-SESSION": {
+    "branch": "claude/app-resume-session",
+    "created": 1797365740,
+    "expires": 1797380140,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "crates/mzlab-desktop/prepare.py",
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/shim/session-last.js",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/recent_cmd.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/src/session_cmd.rs",
+      "crates/mzlab-desktop/src/session_last.rs",
+      "crates/mzlab-desktop/src/session_last_tests.rs",
+      "crates/mzlab-desktop/src/store.rs",
+      "crates/mzlab-desktop/tests/e2e_shim_session.py",
+      "crates/mzlab-desktop/tests/fake_tauri.js",
+      "crates/mzlab-desktop/tests/session_last_run.rs",
+      "docs/agenti/reset.md",
+      "mzlab/web/lang/contesto/recent.json",
+      "mzlab/web/lang/en/recent.js"
+    ],
+    "seen": 1797365740
+  },
   "AXIS-DBLCLICK-RESET": {
     "branch": "claude/axis-dblclick-reset",
     "checkout": "81e815c0a1834397bee96bb7d88c2af4",
