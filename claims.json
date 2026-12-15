@@ -205,6 +205,7 @@
   },
   "STARTUP-CAP-GRACE": {
     "branch": "claude/startup-cap-tolerance",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797339858,
     "expires": 1797354258,
     "lease": 14400,
