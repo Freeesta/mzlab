@@ -86,7 +86,7 @@ with sync_playwright() as p:
 
     def keep():
         example_tour(pg)
-        assert pg.evaluate("localStorage.getItem('mzlab.opening.imported')") == "1"
+        wait_for_js(pg, "localStorage.getItem('mzlab.opening.imported') === '1'")
         to_the_end(pg)
         pg.click("#tour-btn-fine")
         asked(pg)

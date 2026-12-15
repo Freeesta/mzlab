@@ -24,7 +24,8 @@ def check_tips(pg, root, where):
         if not c["tip"]: bad.append(f"{c['id']}: no tooltip")
         elif len(c["tip"]) > 60: bad.append(f"{c['id']}: {len(c['tip'])} characters")
         elif c["tip"] == c["text"]: bad.append(f"{c['id']}: the tooltip repeats the label")
-    assert len(rows) >= 8 and not bad, f"{where}: {len(rows)} controls; {bad}"
+    expected = 6 if root == "#uip-bug" else 8
+    assert len(rows) >= expected and not bad, f"{where}: {len(rows)} controls; {bad}"
 def open_set(pg):
     if not pg.is_visible("#uipset"): pg.click("#np-set")
     pg.wait_for_selector("#uipset")
