@@ -10,6 +10,7 @@ mod names;
 pub mod read;
 mod request;
 mod row;
+mod scanfile;
 mod series;
 mod spectrum;
 
@@ -319,6 +320,9 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         out.groups = table_rows(q, out.hr, &Ask::Id(id), "");
         return Ok((Kind::Word, out));
     }
+    if CALC && scanfile::scan_rows(q, &mut out) {
+        return Ok((Kind::Jump, out));
+    }
     if CALC && calc::answer(q, &mut out)? {
         return Ok((Kind::Calc, out));
     }
@@ -344,6 +348,9 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
         Kind::Formula => formula::for_formula(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
+    if CALC && matches!(kind, Kind::Word | Kind::Formula) {
+        scanfile::file_rows(q, &mut out);
+    }
     if let Some(x) = out.mz.filter(|_| CALC) {
         spectrum::rows(q, x, out.hr, &mut out);
     }
@@ -367,7 +374,7 @@ pub fn route_light(req: &str) -> Result<String> {
 fn route_with<const CALC: bool>(req: &str) -> Result<String> {
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
-    if !CALC && (calc::looks_like(&q.text) || q.spectrum.is_some()) {
+    if !CALC && (calc::looks_like(&q.text) || q.spectrum.is_some() || scanfile::wanted(&q)) {
         return Ok(DELEGATE_CALC.to_string());
     }
     let (kind, a) = answer_with::<CALC>(&q)?;
@@ -426,6 +433,8 @@ fn route_with<const CALC: bool>(req: &str) -> Result<String> {
 mod calc_tests;
 #[cfg(test)]
 mod names_tests;
+#[cfg(test)]
+mod scanfile_tests;
 #[cfg(test)]
 mod spectrum_tests;
 #[cfg(test)]
