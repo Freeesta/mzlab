@@ -45,20 +45,6 @@
     ],
     "seen": 1797355543
   },
-  "FIGURE-SVG-PAINT": {
-    "branch": "codex/figure-svg-paint",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797354275,
-    "expires": 1797383075,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/picchi.js",
-      "tests_e2e/e2e_figure_scene.py"
-    ],
-    "seen": 1797354275
-  },
   "FIGURE-TIFF-CORE": {
     "branch": "codex/figure-tiff-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
