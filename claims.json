@@ -149,22 +149,6 @@
     ],
     "seen": 1797377242
   },
-  "MS2-ANNOTATION-UI": {
-    "branch": "codex/ms2-annotation-ui",
-    "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
-    "created": 1797374189,
-    "expires": 1797402989,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/panel-menu.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_ms2_annotations.py"
-    ],
-    "seen": 1797374189
-  },
   "SEMIQUANT-ENGINE": {
     "branch": "claude/semiquant-engine",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
