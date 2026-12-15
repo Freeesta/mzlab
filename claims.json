@@ -1,6 +1,7 @@
 {
   "APP-JOB-SIGNAL-GAPS": {
     "branch": "claude/app-job-signal-gaps",
+    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
     "created": 1797376786,
     "expires": 1797391186,
     "lease": 14400,
