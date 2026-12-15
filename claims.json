@@ -147,6 +147,7 @@
   },
   "METH-FUSION-SETTINGS": {
     "branch": "claude/meth-fusion-settings",
+    "checkout": "4601254010fd449f93f5d6e3f935c470",
     "created": 1797333498,
     "expires": 1797347898,
     "lease": 14400,
