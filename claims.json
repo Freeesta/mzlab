@@ -15,6 +15,21 @@
     ],
     "seen": 1797367431
   },
+  "LIB-DLDE": {
+    "branch": "claude/lib-dlde",
+    "created": 1797369168,
+    "expires": 1797397968,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "LEGAL.md",
+      "docs/agenti/libraries.md",
+      "tests/test_librerie_pacchetti.py",
+      "tools/librerie_catalogo.json",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1797369168
+  },
   "RAW-CUT-FIRST-ERROR": {
     "branch": "claude/project-thread-9tj7fg",
     "checkout": "88223812413c4fb09281c173ab072ba9",
