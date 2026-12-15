@@ -134,5 +134,17 @@
       "mzlab/web/libreria-tutti.js"
     ],
     "seen": 1797371044
+  },
+  "SAMPLE-TIME-AUTO": {
+    "branch": "claude/sample-time-auto",
+    "created": 1797371289,
+    "expires": 1797382089,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/time_token.rs",
+      "crates/mzlab-core/tests/samples_time.rs"
+    ],
+    "seen": 1797371289
   }
 }
