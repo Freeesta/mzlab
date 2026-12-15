@@ -61,6 +61,39 @@ def check_list(pg, table):
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
+def check_stacked(pg, table):
+    pg.emulate_media(forced_colors="active")
+    pg.mouse.move(1, 1)
+    defaults = pg.evaluate(f"""() => {{
+        const p = {SPEC}, {{thr, max}} = p._tp;
+        p.el.style.maxWidth = "500px";
+        Object.assign(p._tp, {{thr:0, max:5000}});
+        p._spectrumList.sync();
+        return {{thr, max}};
+    }}""")
+    wait_for_js(pg, f"{SPEC}.cv.clientWidth > 0 && {SPEC}.cv.clientWidth <= 500")
+    assert table.evaluate("l => l.getBoundingClientRect().top >= l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1")
+    rows = table.locator("tbody tr")
+    assert rows.count() > 50
+    rows.first.get_by_role("button").focus()
+    for key, row in (("End", rows.last), ("Home", rows.first), ("ArrowDown", rows.nth(1))):
+        pg.keyboard.press(key)
+        assert row.get_by_role("button").evaluate("""b => {
+            const rect = b.getBoundingClientRect(), scroll = b.closest(".sl-scroll");
+            return b.matches(":focus-visible") && b.getAttribute("aria-pressed") === "true"
+                && getComputedStyle(b).outlineStyle !== "none"
+                && rect.top >= scroll.querySelector("thead").getBoundingClientRect().bottom - 1
+                && rect.bottom <= scroll.getBoundingClientRect().bottom + 1;
+        }"""), key
+    pg.emulate_media(forced_colors="none")
+    pg.evaluate(f"""defaults => {{
+        const p = {SPEC};
+        p.el.style.removeProperty("max-width");
+        Object.assign(p._tp, defaults);
+        p._spectrumList.sync();
+    }}""", defaults)
+
+
 def check_all(pg, table, snapshot):
     mz, intensity = snapshot[-2:]
     peaks = sorted(((m, y) for m, y in zip(mz, intensity) if y > 0), key=lambda pair: (pair[0], -pair[1]))
@@ -125,10 +158,7 @@ try:
         listing = page.locator(".sl-list:visible")
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_list(page, listing)
-        page.evaluate(f"{SPEC}.el.style.maxWidth = '480px'")
-        wait_for_js(page, f"{SPEC}.cv.clientWidth > 0 && {SPEC}.cv.clientWidth <= 480")
-        assert listing.evaluate("l => l.getBoundingClientRect().top >= l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1")
-        page.evaluate(f"{SPEC}.el.style.removeProperty('max-width')")
+        check_stacked(page, listing)
         switch(page, "List")
         assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)

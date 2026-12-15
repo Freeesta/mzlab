@@ -192,7 +192,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
   return {update, restore};
 }
 
-function bindSelection(p, state, {list, body}) {
+function bindSelection(p, state, {list, body, scroll, headers}) {
   const {rows} = state;
   function select(source, j, reveal = true) {
     if (state.mode === "plot") return;
@@ -226,14 +226,18 @@ function bindSelection(p, state, {list, body}) {
     if (state.anchor) state.anchor.tabIndex = -1;
     state.anchor = e.target;
     state.anchor.tabIndex = 0;
-    mark(state.anchor.closest("tr"));
+    const row = state.anchor.closest("tr");
+    // In a stacked view the available space can be just one row below the sticky header.
+    scroll.style.scrollPaddingTop = headers.offsetHeight + "px";
+    row.scrollIntoView({block:"nearest",inline:"nearest"});
+    mark(row);
   });
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tr = e.target.closest("tr");
     const next = {ArrowDown:tr.nextElementSibling,ArrowUp:tr.previousElementSibling,
       Home:body.firstElementChild,End:body.lastElementChild}[e.key];
-    if (next) { e.preventDefault(); next.querySelector("button").focus(); }
+    if (next) { e.preventDefault(); next.querySelector("button").focus({preventScroll:true}); }
   };
   return select;
 }
