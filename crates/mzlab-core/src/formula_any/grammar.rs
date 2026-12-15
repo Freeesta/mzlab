@@ -35,7 +35,7 @@ impl Adduct {
 /// `count` digits at the start of `s`: the value and the rest (`None` without digits or on overflow).
 fn digits(s: &str) -> Option<(u64, &str)> {
     let n = s.bytes().take_while(u8::is_ascii_digit).count();
-    Some((s[..n].parse().ok()?, &s[n..])).filter(|_| n > 0)
+    (n > 0).then_some((s[..n].parse().ok()?, &s[n..]))
 }
 
 /// Hydrates: «CuSO4·5H2O», «CuSO4.5H2O», «CuSO4*5H2O» as the sum of their parts, each part times its count. `None` when the text has no dot.
@@ -99,16 +99,12 @@ fn term_mass(t: &str) -> Option<f64> {
 
 /// The charge written after an adduct: `+`, `2+`, `-`, `3-`: the signed charge.
 fn charge(s: &str) -> Option<i8> {
-    let (n, sign) = match s.strip_suffix(['+', '-']) {
-        Some(d) => (
-            if d.is_empty() {
-                1
-            } else {
-                d.parse::<i8>().ok()?
-            },
-            s.chars().last()?,
-        ),
-        None => return None,
+    let d = s.strip_suffix(['+', '-'])?;
+    let sign = s.chars().last()?;
+    let n = if d.is_empty() {
+        1
+    } else {
+        d.parse::<i8>().ok()?
     };
     (n > 0).then_some(if sign == '+' { n } else { -n })
 }
