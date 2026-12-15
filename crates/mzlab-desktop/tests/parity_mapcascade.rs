@@ -7,7 +7,8 @@ use std::path::Path;
 use std::process::Command;
 
 // (the query of the route, the `--set` arguments of the CLI)
-const CASES: [(&str, &[&str]); 4] = [
+// A query with `fig=svg` is the figure: the CLI writes it with `--figure` and the file holds the route text as it is.
+const CASES: [(&str, &[&str]); 5] = [
     ("", &[]),
     ("&n=5&bg=0", &["n=5", "bg=0"]),
     ("&n=3", &["n=3"]),
@@ -17,6 +18,7 @@ const CASES: [(&str, &[&str]); 4] = [
             "rt0=2", "rt1=10", "mz0=120", "mz1=260", "nrt=64", "nmz=140", "n=6",
         ],
     ),
+    ("&n=5&fig=svg", &["n=5"]),
 ];
 
 #[test]
@@ -84,6 +86,22 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
         ];
         for s in CASES[k - 1].1 {
             args.extend(["--set".to_string(), s.to_string()]);
+        }
+        if CASES[k - 1].0.contains("fig=svg") {
+            assert!(
+                app.starts_with("<svg") || app.starts_with("<?xml"),
+                "{app:.60}"
+            );
+            let out = dir.path().join("cascade.svg");
+            args.extend(["--figure".to_string(), out.to_string_lossy().into_owned()]);
+            let cli = mzlab_cli::execute(&args);
+            assert_eq!(cli.code, 0, "{}", cli.stderr);
+            assert_eq!(
+                std::fs::read(&out).unwrap(),
+                app.as_bytes(),
+                "step {k}: cli figure and app"
+            );
+            continue;
         }
         let cli = mzlab_cli::execute(&args);
         assert_eq!(cli.code, 0, "{}", cli.stderr);

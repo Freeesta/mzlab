@@ -28,6 +28,14 @@ try:
             assert pg.evaluate("atob(__casc.last.sampled).length === __casc.last.nrt")
             wait_for_js(pg, INK + " > 200"); pg.screenshot(path=SH + "cascade_lr.png")
         step("«Cascade» opens, the channels come lowest m/z first and the canvas draws", opens)
+        def svg():
+            with pg.expect_download() as d:
+                pg.locator("dialog.casc [data-c=svg]").click()
+            t = open(d.value.path(), encoding="utf-8").read()
+            assert d.value.suggested_filename.endswith("_cascade.svg"), d.value.suggested_filename
+            assert t.startswith("<svg") or t.startswith("<?xml"), t[:60]
+            assert "Retention time (min)" in t and t.count("<polyline") + t.count("<path") >= len(pg.evaluate("window.__casc.last.channels")), "one line per channel"
+        step("the SVG button saves the engine's figure (the bytes of the app and the CLI)", svg)
         def apex():
             y = pg.evaluate("""() => {
                 const cv = document.createElement('canvas'), g = cv.getContext('2d'), ys = [];
