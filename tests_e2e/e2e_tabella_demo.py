@@ -14,7 +14,8 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_viewport_size({"width": 1400, "height": 900})
-        pg.click("#demobtn"); pg.click("#demochoice [data-demo=full]")
+        if not pg.is_visible("#demochoice"): pg.click("#demobtn")
+        pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=60000)
         pg.click("text=Load data"); ready(pg)
         def table():

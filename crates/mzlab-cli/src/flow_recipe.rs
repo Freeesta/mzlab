@@ -73,7 +73,10 @@ pub(super) fn noted(
     peaks: Vec<std::path::PathBuf>,
     mut made: crate::flow::Made,
 ) -> Result<crate::flow::Made> {
-    made.file = run::meta::lobes_note(&mut super::Files(peaks.clone()), recipe)?;
+    let (file, warnings) =
+        run::meta::series_note(&mut super::Files(peaks.clone()), recipe, r.budget.job_mb())?;
+    made.file = file;
+    made.warnings.extend(warnings);
     made.mem = super::mem_of(r, recipe, peaks);
     Ok(made)
 }
