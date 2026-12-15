@@ -69,7 +69,7 @@ const provOf = (/** @type {any} */ l) => { const r = S.res && S.res.libraries &&
 /** What the last search says of the retention times of a library: comparable with this file or why not (empty before a search). */
 const RT_WHY = /** @type {Record<string, string>} */ ({ comparable: "bn.idn.rt.comparable", different: "bn.idn.rt.different", library_unstated: "bn.idn.rt.libUnstated", query_unstated: "bn.idn.rt.queryUnstated" });
 /** The chromatography of the file, typed by the user: the retention hint needs it to match the one a library states. */
-const chromRow = () => h`<div class="idn-row sm"><label for="idn-chrom" class="muted" title="${I18N.t("bn.idn.chromTip")}">${I18N.t("bn.idn.chrom")}</label><input type="text" id="idn-chrom" maxlength="80" value="${S.chrom}" placeholder="${I18N.t("bn.idn.chromPh")}" title="${I18N.t("bn.idn.chromTip")}" autocomplete="off"></div>`;
+const chromRow = () => h`<div class="idn-row sm"><label for="idn-chrom" class="muted" title="${I18N.t("bn.idn.chromTip")}">${I18N.t("bn.idn.chrom")}</label><input type="text" id="idn-chrom" maxlength="200" value="${S.chrom}" placeholder="${I18N.t("bn.idn.chromPh")}" title="${I18N.t("bn.idn.chromTip")}" autocomplete="off"></div>`;
 const rtTip = (/** @type {any} */ l) => { const r = S.res && S.res.libraries && S.res.libraries.find((/** @type {any} */ x) => x.name === l.name); return r && r.rt_hint && S.chrom ? ` · ${I18N.t(RT_WHY[r.rt_hint] || RT_WHY.query_unstated)}` : ""; };
 // the retention hint: the signed difference when the library states the chromatography given above; «unavailable» only once one was given
 const rtOf = (/** @type {any} */ r) => (r.drt != null ? I18N.t("bn.idn.drt", { d: (r.drt >= 0 ? "+" : "") + r.drt.toFixed(2) }) : S.chrom ? I18N.t("bn.idn.drtNA") : "");
@@ -124,9 +124,13 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
   if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; }
 }
 
+/** The chromatography typed belongs to the file it was typed for: another file starts empty, another scan of the same file keeps it. */
+const CF = { id: "" };
+function fileChrom(/** @type {any} */ q) { const id = q && q.f ? idOf(q.f) : ""; if (q && CF.id !== id) { if (CF.id) S.chrom = ""; CF.id = id; } }
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
-  const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null;
+  const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null; fileChrom(q);
   const prof = q ? LIBS.profOf(q.f) : { hr: false, v: 0.5, unit: "Da" };
   let libs = [];
   try { libs = (await LIBS.call("list")).libs || []; } catch (e) { libs = []; }
