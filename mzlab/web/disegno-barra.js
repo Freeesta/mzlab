@@ -22,6 +22,11 @@ export const GROUPS = [
   // one item = a plain toggle button, no menu
   { id: "variable", tool: null, tip: "draw.bar.variable", cols: 1, hide: [], items: [
     { id: "variable", tip: "draw.bar.variable", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5l6.9 4v8L11 20.5l-6.9-4v-8z"/><path d="M11 12.5l5.9-9.8"/></svg>' }] },
+  // the brackets with a Δ (disegno-parziali.js) on the selected atoms: the student chooses the kind; the formula and m/z of the label follow
+  { id: "brackets", tool: null, tip: "draw.bar.brackets", cols: 3, hide: [], items: [
+    { id: "brackets-square", tip: "draw.brk.square", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5.5v16H9M15 4h3.5v16H15"/></svg>' },
+    { id: "brackets-round", tip: "draw.brk.round", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4Q4 12 9 20M15 4q5 8 0 16"/></svg>' },
+    { id: "brackets-curly", tip: "draw.brk.curly", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4Q7 4 7 7v2q0 3-2.5 3Q7 12 7 15v2q0 3 3 3M14 4q3 0 3 3v2q0 3 2.5 3-2.5 0-2.5 3v2q0 3-3 3"/></svg>' }] },
 ];
 
 const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#ecedf0);--tpb-focus:#0b57d0}

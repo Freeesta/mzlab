@@ -52,7 +52,8 @@
               "table",
               "xicname",
               "formula",
-              "inspec"
+              "inspec",
+              "files"
             ]
           },
           "title_key": {

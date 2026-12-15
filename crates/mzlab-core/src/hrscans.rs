@@ -167,6 +167,15 @@ impl<R: ReadAt> Routes<R> {
                 o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
             }
         }
+        // extra per-peak arrays (charge, signal-to-noise, named), only for a scan that has them: `extra` = [{cv, name, values}]
+        let extra = mzml.extra_arrays(s)?;
+        if !extra.is_empty() {
+            o.raw(",\"extra\":[");
+            for (k, e) in extra.iter().enumerate() {
+                o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" }).str(&e.cv).raw(",\"name\":").str(&e.name).raw(",\"values\":").floats(&e.values).raw("}");
+            }
+            o.raw("]");
+        }
         o.raw("}");
         Ok(Some(o.0))
     }

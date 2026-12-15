@@ -85,6 +85,7 @@ pub(crate) fn run(p: &Parsed, file: PathBuf, at: At, level: Option<u8>) -> Outco
             "--id",
             "--fill-ms",
             "--precursor",
+            "--mz-offset",
         ] {
             if p.get(f).is_some() {
                 return Err(format!(

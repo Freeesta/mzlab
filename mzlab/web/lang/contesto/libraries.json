@@ -61,6 +61,11 @@
   "lib.what.nl": "Under the mirror plot; {list} = masses of the common neutral losses, already formatted.",
   "lib.what.cosVis": "Additional evidence: {lo} = lower limit of the file's MS2 scan window, {cos} = cosine already formatted.",
   "lib.what.attr": "Under the mirror plot; authors, accession and license of the library entry (texts from the library files).",
+  "lib.cont.count": "Number of ions of a contaminant list in the Libraries window; {n} = ions.",
+  "lib.cont.link.note": "Note after a link to a published table of contaminants that is only linked; {license} = its licence.",
+  "lib.cont.tip.license": "Tooltip line of a contaminant list; {license} = its licence.",
+  "lib.cont.tip.source": "Tooltip line of a contaminant list; {source} = where it comes from.",
+  "lib.cont.tip.version": "Tooltip line of a contaminant list; {version} = its version and date.",
   "lib.avail.tip": "Tooltip of a downloadable library row; {n} = spectra, {mb} = size in MB, {v} = version.",
   "lib.web.get": "Tooltip of a web library link: the exact file to download; {file} = its name."
 }

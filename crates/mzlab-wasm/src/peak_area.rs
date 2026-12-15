@@ -1,4 +1,4 @@
-//! `peak_area`, `window_end`, `lr_auto_integrate`, `noise_floor`, `lr_click`, `hr_click` of the engine: wasm-bindgen wrappers of
+//! `peak_area`, `window_end`, `lr_auto_integrate`, `noise_floor`, `trace_candidates`, `lr_click`, `hr_click` of the engine: wasm-bindgen wrappers of
 //! `mzlab_core::peakq::page_kernels_text` (one body with the app's `rpc` op `peaks`; the bytes of `mzlab-cli peak area`, `peak window`, `peak auto-lr`,
 //! `peak noise`, `peak edges --set click=1`, `peak auto --set click=1`), reached by the page through `peaks-worker.js` (`QUALITA`).
 
@@ -44,6 +44,13 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, params: &[f64]
 #[wasm_bindgen]
 pub fn noise_floor(rt: &[f64], y: &[f64], ask: &[f64], params: &[f64]) -> String {
     k::noise_floor(rt, y, ask, params)
+}
+
+/// The chromatographic candidates of a small XIC (lens of the spectrum, XIC of the 2D map): `params` = [min_sn, min_points, max_gap], the JSON
+/// `trace-candidates/1`, the bytes `mzlab-cli peak candidates` prints.
+#[wasm_bindgen]
+pub fn trace_candidates(rt: &[f64], y: &[f64], params: &[f64]) -> String {
+    k::trace_candidates(rt, y, params)
 }
 
 /// `api/manauto`: every peak of every channel of every sample, found by the engine and grouped by time (`manint::auto_text`): `{"windows","log","groups",

@@ -66,6 +66,47 @@ def check_follow(page, folder):
     return shifts, reference
 
 
+def check_identity(page, folder):
+    ion = dict(id=7, q1=121, q3=80, ce=10, dwell=3, intensity_unit="counts per second")
+    sim = dict(id=9, q1=121, q3=None, intensity_unit="number of detector counts")
+    files = [
+        dict(polarity="positive", transitions=[ion, sim]),
+        dict(polarity="positive", transitions=[sim, dict(ion, id=8, name="renamed")]),
+        dict(polarity="negative", transitions=[dict(ion, ce=11)]),
+        dict(polarity="positive", transitions=[ion, dict(ion, id=8, polarity="unknown")]),
+        dict(polarity="positive", transitions=[ion, dict(sim, id=7)]),
+        dict(polarity="mixed", transitions=[dict(ion, polarity="+")]),
+        dict(transitions=[ion]),
+    ]
+    for patch in [dict(q1=0), dict(q3=-1), dict(polarity="-"), dict(dwell="3"),
+                  dict(intensity_unit="", unit="counts"), dict(intensity_unit="unknown")]:
+        files.append(dict(polarity="positive", transitions=[dict(ion, **patch)]))
+    window = {"batch_identity": True}
+    traces, bounds = folder / "traces.json", folder / "windows.json"
+    traces.write_text(json.dumps(files))
+    bounds.write_text(json.dumps([window]))
+    # Compare the engine bytes directly, without the terminal's trailing newline.
+    output = folder / "identity.json"
+    subprocess.check_call(cli_command() + [
+        "peak", "table", "--traces", str(traces), "--windows", str(bounds), "--shifts", "--out", str(output)])
+    native = output.read_bytes()
+    wasm = page.evaluate("""async ([files, window]) => {
+        const {load} = await import('./static/rust-msngrafo.js');
+        return (await load('rotte')).manual_follow(files, window);
+    }""", [traces.read_text(), json.dumps(window)])
+    assert wasm.encode() == native, (wasm, native)
+    rows = json.loads(wasm)
+    assert [(r["file"], r["tr"]) for r in rows] == [
+        (i, j) for i, f in enumerate(files) for j in range(len(f["transitions"]))]
+    mrm, single, moved, renamed, changed, *invalid = [r["identity"] for r in rows]
+    assert mrm == renamed == dict(channel="MRM", transition='["121>80",10,3]',
+                                  polarity="+", unit="counts per second")
+    assert single == moved == dict(channel="SIM", transition='["121",null,null]',
+                                   polarity="+", unit="number of detector counts")
+    assert changed == dict(mrm, polarity="-", transition='["121>80",11,3]')
+    assert all(v is None for v in invalid), invalid
+
+
 def check_noise(page, folder):
     counts = [0.1] * 7 + [11, 9, 10, 9, 11, 0, 50, 100, 50, 0]
     files = [{"name": "peak.mzML", "transitions": [{"q1": 100.1, "rt": list(range(17)), "y": counts}]}]
@@ -210,6 +251,7 @@ with TemporaryDirectory() as tmp:
         with sync_playwright() as pw:
             page = server.page(pw)
             shifts, reference = check_follow(page, Path(tmp))
+            check_identity(page, Path(tmp))
             check_noise(page, Path(tmp))
             check_preview(page, shifts, reference)
             check_preview_guards(page)
