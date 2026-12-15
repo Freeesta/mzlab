@@ -115,6 +115,7 @@
   },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
+    "checkout": "2330007fde6b45a8a34949aa478013f2",
     "expires": 1797310895,
     "owner": "Codex",
     "paths": [
