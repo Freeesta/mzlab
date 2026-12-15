@@ -81,18 +81,6 @@
     ],
     "seen": 1797350290
   },
-  "INT-ORIGINAL-RELOAD": {
-    "branch": "codex/int-original-reload",
-    "checkout": "5aad6f3165bb4157961f381bdc5ed628",
-    "created": 1797349303,
-    "expires": 1797363703,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_integra_tutti.py"
-    ],
-    "seen": 1797349303
-  },
   "LETTORI-ZSTD-MODULE": {
     "branch": "claude/lettori-zstd-module",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
