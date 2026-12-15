@@ -1,17 +1,4 @@
 {
-  "APP-A11Y-OS-FOLLOWUP": {
-    "branch": "claude/a11y-os-follow-up",
-    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
-    "created": 1797373130,
-    "expires": 1797387530,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim_a11y.py",
-      "mzlab/web/settings.js"
-    ],
-    "seen": 1797373130
-  },
   "CI-CARGO-SOUND": {
     "branch": "claude/ci-cargo-sound-lists",
     "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
