@@ -55,6 +55,7 @@
   },
   "FIGURE-SVG": {
     "branch": "codex/figure-vector-ui",
+    "checkout": "a654774094f148c9b2eb4a89fc90779e",
     "created": 1797376988,
     "expires": 1797405788,
     "lease": 28800,
