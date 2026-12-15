@@ -149,5 +149,22 @@
       "crates/mzlab-core/tests/samples_time.rs"
     ],
     "seen": 1797371289
+  },
+  "SITE-CANCEL-REST": {
+    "branch": "claude/site-cancel-rest",
+    "created": 1797371776,
+    "expires": 1797393376,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-live-jobs.js",
+      "flow/lazy/flow-live.js",
+      "flow/lazy/flow-web-run.js",
+      "mzlab/web/rust-centroidi.js",
+      "mzlab/web/rust-nativo-pagina.js",
+      "tests/site_cancel_rest_node.mjs",
+      "tests/test_site_cancel_rest.py"
+    ],
+    "seen": 1797371776
   }
 }
