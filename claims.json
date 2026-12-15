@@ -122,6 +122,24 @@
     ],
     "seen": 1797361682
   },
+  "UI-LANDING-FORMATS": {
+    "branch": "codex/ui-landing-formats",
+    "created": 1797365529,
+    "expires": 1797394329,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_carico_pulizia.py",
+      "tests_e2e/e2e_drop_ovunque.py",
+      "tests_e2e/e2e_inglese_caricamento.py"
+    ],
+    "seen": 1797365529
+  },
   "XIC-LENS-QUIET": {
     "branch": "claude/project-thread-wjr1sy",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
