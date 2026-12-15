@@ -30,9 +30,9 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey:
     if (!LIB.isHr(c.p) && s2) {
       const sid = q.D.sid[q.j];
       if (!(await DDA.selectMs2(s2, sid))) return;
-      const ready = () => !!(s2._a && s2._a.data && s2._a.data[0] && s2._a.data[0].d && s2._a.data[0].d.sid === sid);
+      const ready = () => !!(s2._a && s2._a.data && s2._a.data[0] && s2._a.data[0].d && s2._a.data[0].d.sid === sid && (!s2._a.data[0].f || s2._a.data[0].f.k === f2.k));
       for (let t = 0; t < 60 && !ready(); t++) await new Promise(r => setTimeout(r, 50));
-      if (!ready()) return;      // the scan did not arrive: no search on the previous peaks      // wait for that scan's peaks, not the previous ones
+      if (!ready()) { if (typeof toast === "function") toast(I18N.t("dda.slow")); return; }      // the scan did not arrive: say so, no search on the previous peaks      // wait for that scan's peaks, not the previous ones
       return LIB.searchFrom(s2);
     }      // unit resolution: its own search (Da tolerances)
     if (!LIB.isHr(c.p)) return;
