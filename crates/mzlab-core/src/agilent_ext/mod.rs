@@ -148,7 +148,7 @@ impl AgilentD {
             (0, 0)
         };
         let cause = if bad > 0 { AGILENT_DAMAGED } else { TRUNCATED };
-        Losses::of(n + cut + bad, n, cause)
+        Losses::of(n.saturating_add(cut).saturating_add(bad), n, cause)
     }
 
     /// +1 / -1 / 0 (not said). Code 0 is "positive" in the three runs (the tree says "Positive" for it); code 1 as negative is the vendor convention

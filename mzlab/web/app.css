@@ -331,7 +331,7 @@ html .clh[hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.clh{transition:box-shadow .12s}}
 .pnl.flash{animation:pflash 1s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 4px transparent}}.pnl .rd{min-width:17em;text-align:right;white-space:nowrap}
 .pnl .xr-msg{position:absolute;z-index:4;left:8px;max-width:calc(100% - 16px);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:calc(12px*var(--tz,1));color:var(--ink)}.pnl .xr-msg.xr-in{position:static;margin-top:4px;max-width:none}.campo-msg{display:inline-block;margin:2px 6px;padding:2px 8px;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:6px;background:var(--panel);color:var(--ink);font-size:calc(12px*var(--tz,1))}.campo-msg[hidden]{display:none}.pnl .xr-msg[hidden]{display:none}
-.pnl .tip{position:absolute;z-index:6;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 10px rgba(40,30,10,.18);padding:4px 8px;font-size:calc(12px*var(--tz,1));white-space:nowrap;color:var(--ink)}.tip div{display:flex;gap:5px;align-items:center}.tip i:empty{width:10px;height:3px;display:inline-block}
+.pnl .tip{position:absolute;z-index:6;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 10px rgba(40,30,10,.18);padding:4px 8px;font-size:calc(12px*var(--tz,1));white-space:nowrap;color:var(--ink)}.tip div{display:flex;gap:5px;align-items:center}.tip{font-variant-numeric:tabular-nums}.tip .tip1{display:inline-flex;gap:.5ch;white-space:nowrap}.tip i:empty{width:10px;height:3px;display:inline-block}
 .leg .tg{cursor:pointer}.leg .tg.off,.leg .tr.off{opacity:.38;text-decoration:line-through}.cbar{width:90px;height:9px;border-radius:2px;border:1px solid var(--line)}.cbar.div{position:relative}.cbar.div::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}.leg i.sq{width:9px;height:9px;border-radius:2px}.leg .dl{font-weight:600}
 .pnl canvas{flex:1 1 0;min-height:110px;width:100%;cursor:crosshair}
 .leg{flex:none;max-height:58px;overflow:auto;display:flex;gap:10px;flex-wrap:wrap;margin-top:var(--sp-1);color:var(--muted)}.leg span{display:inline-flex;gap:4px;align-items:center}.leg i:empty{width:14px;height:3px;display:inline-block}
@@ -746,6 +746,14 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 5px,transparent 5.5px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
+/* first paint, before toolbar-groups.js adds .adaptive: same one-row geometry, so the bar does not shrink from several rows to one when the script folds the Add buttons into the + menu */
+#tools:has(>#g-add:not(.adaptive):not([hidden])){flex-wrap:nowrap;column-gap:4px}
+#tools>#g-add:not(.adaptive){flex:1 1 36rem;min-width:46px;flex-wrap:nowrap;overflow:hidden;visibility:hidden;animation:add-show 0s 3s forwards}   /* hidden, not removed: the script then adds the icons and may fold the buttons, and a hidden node cannot shift; the animation shows them if the script never runs */
+@keyframes add-show{to{visibility:visible}}
+@container tools (width < 800px){
+ #tools>#g-add:not(.adaptive){flex-basis:0}
+ #tools>#g-add:not(.adaptive):not([hidden])~.sp{flex:none;width:0}
+}
 #tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
 #tools>#g-add.adaptive button{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;padding-inline:5px;min-width:var(--target);white-space:nowrap}
@@ -886,7 +894,7 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
 /* «Open folder» sits in a right-aligned row just above the drop zone (over it, a layout check flags the overlap); the three landing buttons share one hover */
-#dropwrap{display:flex;flex-direction:column}#droplink{order:-1;justify-content:flex-end;margin:0 0 var(--s2)}#droplink .cartpick.linkbtn{min-width:0;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:6px}#droplink .cartpick.linkbtn:hover,#demobtn.sec:hover{background:var(--sel)}
+#dropwrap{display:flex;flex-direction:column;border:2px dashed var(--line);border-radius:10px;background:var(--panel)}#start #dropwrap{border-color:var(--accent);background:var(--sel)}#dropwrap #drop,#dropwrap #drop.over,#start #dropwrap #drop.over{border:0;background:transparent;box-shadow:none;border-radius:8px 8px 0 0;flex:1}#dropwrap:has(#drop.over){border-style:solid;border-color:var(--accent);background:var(--sel);box-shadow:inset 0 0 0 3px var(--accent)}#droplink{order:0;justify-content:center;margin:0;padding:0 0 var(--s3)}#droplink .cartpick.linkbtn{min-width:0;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:6px}#droplink .cartpick.linkbtn:hover,#demobtn.sec:hover{background:var(--sel)}
 .al-pend{visibility:hidden}
 #al-ctl{min-height:calc(34px*var(--z,1))}
 #recent{max-width:520px;margin:10px auto 0}#recent[hidden]{display:none}.recent-head{display:flex;justify-content:space-between;align-items:baseline}#recent ul{list-style:none;margin:4px 0 0;padding:0}#recent li{display:flex;align-items:baseline;gap:8px;padding:2px 0}.recent-open{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-open:disabled{color:var(--muted);text-decoration:none;cursor:default}.recent-note{font-size:.9em}.recent-x{margin-left:auto}

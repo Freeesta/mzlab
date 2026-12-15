@@ -389,10 +389,21 @@ fn experiments_of(
         .filter(|b| script::classify(b) == Block::Text)
         .map(String::as_str)
         .collect();
-    let settings = settings::parse(&texts);
+    let mut settings = settings::parse(&texts);
     let mut exps = settings::refine(script::experiments(items), &settings);
     if exps.is_empty() {
         exps = summary::experiments(&texts);
+    }
+    let (global, cut) = summary::global_settings(&texts, &settings);
+    settings.extend(global);
+    if cut {
+        warn.push(obj(vec![
+            ("key", Some(V::s("meta.notDecoded"))),
+            (
+                "place",
+                Some(V::s("Method MS: global settings cut (text stays in raw)")),
+            ),
+        ]));
     }
     tsq_experiment(blocks, &mut exps, warn);
     inclusion_list(&texts, &mut exps);

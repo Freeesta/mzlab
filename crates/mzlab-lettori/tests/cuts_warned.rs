@@ -118,3 +118,27 @@ fn a_shimadzu_file_that_lost_only_a_side_stream_says_so() {
     }
     assert!(told > 0, "no cut lost only a side stream");
 }
+
+/// A copy that lost only `Spectrum Index` (written last) opens with every record it holds, found by walking the raw stream; the cut ones are counted. A scan never differs from the whole file's.
+#[test]
+fn a_shimadzu_file_that_lost_its_index_is_walked_from_its_records() {
+    let file = common::shimadzu::qgd_index_last(8);
+    let (whole, _) = read("x.qgd", &file).unwrap();
+    let mut walked = 0;
+    for cut in (0..file.len()).step_by(8) {
+        let Ok((have, missing)) = read("x.qgd", &file[..cut]) else {
+            continue;
+        };
+        assert!(
+            have.iter()
+                .zip(&whole)
+                .all(|(a, b)| a.id == b.id && a.mz == b.mz && a.intensity == b.intensity),
+            "cut at {cut}: a scan differs"
+        );
+        if have.len() == whole.len() && cut < file.len() {
+            walked += 1;
+            assert_eq!(missing, 0, "cut at {cut}");
+        }
+    }
+    assert!(walked > 0, "no cut opened with every record and no index");
+}

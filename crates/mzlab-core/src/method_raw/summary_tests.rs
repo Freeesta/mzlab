@@ -31,3 +31,45 @@ fn a_text_that_is_not_a_summary_or_has_no_scan_gives_none() {
     assert!(experiments(&["Experiment Type: SRM\nCompound Name | x"]).is_empty());
     assert!(experiments(&["Some Method Summary\n\tGlobal Settings\n\tA = 1"]).is_empty());
 }
+
+#[test]
+fn global_settings_become_settings_with_units_and_lists() {
+    let t = "Orbitrap Fusion Method Summary\r\n\r\nGlobal Settings\r\n\tMethod Duration (min) = 30\r\n\tUse Lock Masses = Off\r\n\tStepped Energies = 20, 35, 60\r\n\r\nExperiment 1\r\n\tOther Thing = 7\r\n";
+    let (s, cut) = global_settings(&[t], &[]);
+    assert!(!cut);
+    let by = |id: &str| s.iter().find(|x| x.id == id).cloned();
+    let d = by("method_duration").unwrap();
+    assert_eq!((d.numbers, d.unit.as_str()), (vec![30.0], "min"));
+    assert_eq!(d.label, "Method Duration (min)");
+    assert_eq!(by("use_lock_masses").unwrap().text, "Off");
+    assert_eq!(
+        by("stepped_energies").unwrap().numbers,
+        vec![20.0, 35.0, 60.0]
+    );
+    // nothing after the first experiment, and no repeat of a known id
+    assert!(by("other_thing").is_none());
+    assert!(global_settings(&[t], &s).0.is_empty());
+    assert!(
+        global_settings(&["Plain text\nGlobal Settings\n\tA = 1"], &[])
+            .0
+            .is_empty()
+    );
+}
+
+#[test]
+fn too_many_or_too_long_settings_are_cut_and_told() {
+    let mut t = String::from("X Method Summary\nGlobal Settings\n");
+    for i in 0..70 {
+        t += &format!("\tSetting {i} = {i}\n");
+    }
+    t += &format!("\tLong One = {}\n", "a".repeat(300));
+    let (s, cut) = global_settings(&[t.as_str()], &[]);
+    assert!(cut && s.len() == 64);
+    // a label with a huge unit is cut too
+    let big = format!(
+        "X Method Summary\nGlobal Settings\n\tA ({}) = 1\n",
+        "u".repeat(600_000)
+    );
+    let (s, cut) = global_settings(&[big.as_str()], &[]);
+    assert!(cut && s.is_empty());
+}
