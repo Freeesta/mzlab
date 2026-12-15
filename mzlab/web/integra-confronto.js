@@ -42,7 +42,7 @@ export function cancel(p) {
   const it = find(p); if (!it) return close(p);
   if (intClash(p, it.key, p._cmp.prior.a, p._cmp.prior.b, it)) { nearMsg(T("int.clash")); return; }   // a neighbour took the freed interval
   for (const k of KEYS) delete it[k];
-  Object.assign(it, p._cmp.prior); it.st = E.seq++; close(p);
+  Object.assign(it, p._cmp.prior); close(p);                    // the prior `st` stays: a cancelled edit leaves the peak as it was
   uiSave();
 }
 
@@ -75,7 +75,7 @@ function paint(p, g, X, Y, U, s, it) {
 /** Keep the bar in step with every drawing (called from integra-estremi.js sync). */
 export function sync(p) {
   const c = p._cmp, it = find(p); let bar = p.el.querySelector(".icmp");
-  if (!c || !it) { bar?.remove(); if (c) p._cmp = null; return; }
+  if (!c || !it) { bar?.remove(); if (c) { p._cmp = null; p._cmpEpoch = (p._cmpEpoch || 0) + 1; } return; }   // Undo ended it: late moves are dropped
   if (!bar) {
     bar = document.createElement("div"); bar.className = "icmp"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", T("int.cmp.name"));
     bar.innerHTML = '<span class="icmp-t" role="status" aria-live="polite"></span><button type="button" class="icmp-ok"></button><button type="button" class="icmp-no"></button>';
