@@ -62,6 +62,7 @@
   },
   "INT-BATCH-ENTRY": {
     "branch": "codex/int-batch-entry",
+    "checkout": "0354ebeec152463b8588f93b1e01f96a",
     "created": 1797349263,
     "expires": 1797363663,
     "lease": 14400,
