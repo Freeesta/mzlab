@@ -199,4 +199,37 @@ def test_describe_has_stable_keys_and_states():
     rows = {r["task"]: r for r in c.describe(claims)}
     assert rows["a"]["state"] == "expired" and rows["a"]["expires_in"] < 0
     assert rows["b"]["state"] == "active" and rows["b"]["age"] >= 0
-    assert set(rows["a"]) == {"task", "owner", "branch", "state", "paths", "store", "age", "expires_in"}
+    assert set(rows["a"]) == {"task", "owner", "branch", "state", "paths", "store", "age", "seen_ago", "stale", "expires_in"}
+
+
+def test_stale_means_not_renewed_for_half_the_lease():
+    claims = {}
+    c.reserve(claims, "a", "a", "Codex", ["a"], 2, {})
+    now = claims["a"]["seen"]
+    row = lambda t: c.describe(claims, now=t)[0]
+    assert not row(now + 3600)["stale"]  # exactly half
+    assert row(now + 3601)["stale"]
+    claims["a"]["seen"] = now + 3600  # a renewal resets the clock
+    assert not row(now + 3601)["stale"]
+    claims["a"]["expires"] = 0
+    assert not row(now + 9999)["stale"] and row(now + 9999)["expires_in"] < 0
+    assert c.describe({"a": dict(branch="a", owner="x", paths=[], expires=100)}, now=100.25)[0]["expires_in"] == -1
+
+
+def test_renew_by_branch_is_a_heartbeat(monkeypatch):
+    import argparse
+    claims = {}
+    c.reserve(claims, "a", "work", "Codex", ["a"], 1, {})
+    claims["a"]["seen"] -= 100
+    claims["a"]["checkout"] = "me"
+    monkeypatch.setattr(c, "checkout_id", lambda: "me")
+    parser = argparse.ArgumentParser()
+    ns = lambda **kw: argparse.Namespace(**{"action": "renew", "task": None, "branch": "work", "hours": 4, **kw})
+    assert c.act(ns(), parser, claims) is True
+    assert claims["a"]["seen"] >= claims["a"]["created"] and claims["a"]["expires"] > claims["a"]["created"] + 3600
+    monkeypatch.setattr(c, "checkout_id", lambda: "other")
+    with pytest.raises(SystemExit):
+        c.act(ns(), parser, claims)  # a foreign clone cannot keep the lease alive
+    assert c.act(ns(task="a"), parser, claims) is True  # the coordinator renews by task ID from any clone
+    with pytest.raises(SystemExit):
+        c.act(ns(branch="nowhere"), parser, claims)
