@@ -258,37 +258,6 @@
     ],
     "seen": 1797374189
   },
-  "NAME-PREVIEW-ENGINE": {
-    "branch": "claude/name-preview",
-    "checkout": "29279d5a11d34361943f802ed4f2dccf",
-    "created": 1797376379,
-    "expires": 1797387179,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/samples_cmd.rs",
-      "crates/mzlab-cli/src/samples_table.rs",
-      "crates/mzlab-cli/src/samples_table_out_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/name_preview.rs",
-      "crates/mzlab-core/src/samples/role_words.rs",
-      "crates/mzlab-core/tests/samples_name_preview.rs",
-      "crates/mzlab-rolewords-wasm/src/lib.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/agenti/role-lexicon.md",
-      "docs/manual/cli/ref-sample.md",
-      "docs/manual/cli/reference.md",
-      "mzlab/web/rust-rolewords.js",
-      "tests/rolewords_wasm_node.js",
-      "tests/test_rolewords_wasm.py"
-    ],
-    "seen": 1797376379
-  },
   "SCAN-HEADER-TABLE": {
     "branch": "claude/scan-header-table",
     "checkout": "ea9a0660d19d41b4ab230e8a1027c21d",
