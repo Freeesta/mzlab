@@ -146,6 +146,7 @@
   },
   "METH-FUSION-PARITY": {
     "branch": "claude/meth-fusion-parity",
+    "checkout": "4601254010fd449f93f5d6e3f935c470",
     "created": 1797335293,
     "expires": 1797349693,
     "lease": 14400,
