@@ -74,6 +74,17 @@
     ],
     "seen": 1797331035
   },
+  "METH-FUSION-PARITY": {
+    "branch": "claude/meth-fusion-parity",
+    "created": 1797342248,
+    "expires": 1797356648,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/meth_tests.rs"
+    ],
+    "seen": 1797342248
+  },
   "RAW-SCAN-PROFILE": {
     "branch": "ag/raw-scan-profile",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
