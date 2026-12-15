@@ -52,6 +52,21 @@
     ],
     "seen": 1797367984
   },
+  "SPECTRUM-VIEW-TOGGLES": {
+    "branch": "claude/project-thread-3k36gb",
+    "created": 1797368153,
+    "expires": 1797378953,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/spectrum-list.js",
+      "mzlab/web/peak-info.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1797368153
+  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
