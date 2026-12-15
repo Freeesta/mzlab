@@ -1,1 +1,17 @@
-{}
+{
+  "NIGHT-ADD-BAR": {
+    "branch": "claude/night-add-bar",
+    "created": 1797371506,
+    "expires": 1797382306,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/startup.md",
+      "mzlab/web/app.css",
+      "mzlab/web/avvio-progressivo.js",
+      "mzlab/web/index.html",
+      "mzlab/web/toolbar-groups.js"
+    ],
+    "seen": 1797371506
+  }
+}
