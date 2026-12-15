@@ -4,7 +4,7 @@
 // browser `beforeunload` prompt while any area is dirty. Quit with one dirty area asks that area's own question; with two or more, one question lists them.
 // Areas that autosave to the notebook never register. Page only: no CLI route, nothing in the engine.
 
-/** @typedef {{ id: string, label: string, refresh: () => Promise<boolean>, save: () => Promise<boolean>, confirm: (why: "close") => Promise<boolean> }} Area */
+/** @typedef {{ id: string, label: string, refresh: () => Promise<boolean>, save: () => Promise<boolean>, confirm?: (why: "close") => Promise<boolean> }} Area */  // `confirm` = the area's own question for a quit with only this area dirty; without it the shared question lists the one area
 /** @type {Map<string, Area & { dirty: boolean }>} */ const areas = new Map();
 let armed = false, mounted = false;
 
@@ -35,7 +35,7 @@ async function askMany(list) {
   const names = list.map(a => a.label).join(", ");
   const key = await choiceBox({
     id: "quit-areas", title: t("quit.areas.title"), text: t("quit.areas.text", { areas: names }), cancel: "cancel",
-    buttons: [{ key: "save", label: t("quit.areas.save"), run: async () => { for (const a of list) if (!(await a.save())) return a.label; return true; } },
+    buttons: [{ key: "save", label: t("quit.areas.save"), run: async () => { for (const a of list) if (!(await a.save())) return t("quit.areas.failed", { area: a.label }); return true; } },
       { key: "drop", label: t("quit.areas.drop") }, { key: "cancel", label: t("quit.areas.cancel") }],
   });
   return key !== "cancel";
@@ -46,7 +46,7 @@ export async function leave(many = askMany) {
   for (const a of areas.values()) a.dirty = await a.refresh().catch(() => a.dirty);
   const list = [...areas.values()].filter(a => a.dirty);
   if (!list.length) return true;
-  return list.length === 1 ? list[0].confirm("close") : many(list);
+  return list.length === 1 && list[0].confirm ? list[0].confirm("close") : many(list);
 }
 
 /** @param {any} tau window.__TAURI__ @param {(list: Area[]) => Promise<boolean>} [many] once per page: the close button, Cmd+Q and the menu all end in `leave`, «go on» lets the exit through (`quit_guard.rs`) */
