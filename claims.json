@@ -169,19 +169,6 @@
     ],
     "seen": 1797370520
   },
-  "MAIN-GREEN-E2E": {
-    "branch": "claude/main-green-e2e-ui",
-    "checkout": "6c60dd47db2f4472a2c1454ccddaddb1",
-    "created": 1797373492,
-    "expires": 1797395092,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_manint_layout.py",
-      "tests_e2e/e2e_tocco_controlli.py"
-    ],
-    "seen": 1797373492
-  },
   "MS-CHANNEL-TREE-LOG": {
     "branch": "claude/4757-log",
     "checkout": "d7dac9c9eb0440f1b523d522316067ac",
