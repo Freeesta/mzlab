@@ -28,7 +28,7 @@ fn the_figure_is_deterministic_and_names_every_channel() {
     let t = [0.0, 1.0, 9.0, 3.0, 0.0];
     let a = demo(&t);
     assert_eq!(a, demo(&t));
-    assert!(a.starts_with("<svg") || a.starts_with("<?xml"));
+    assert!(a.starts_with("<svg"));
     for needle in [
         "150.0",
         "200.5",

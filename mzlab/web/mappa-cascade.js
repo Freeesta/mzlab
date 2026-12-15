@@ -53,14 +53,14 @@ export function open(p, opener) {
   const f = a.f, lv = f.lv || 1, hr = !!(window.HR && HR.isHr(f, lv)), st = { n: 15, bg: true };
   const dlg = document.createElement("dialog"); dlg.className = "casc"; dlg.setAttribute("aria-label", T("casc.title"));
   dlg.innerHTML = h`<div class="casc-bar"><b>${T("casc.title")}</b><label>${T("casc.n")} <input data-c="n" class="mzf" type="number" min="1" max="100" value="${st.n}" aria-label="${T("casc.n")}"></label>` +
-    h`<label><input type="checkbox" data-c="bg"${raw(st.bg ? " checked" : "")}> ${T("casc.bg")}</label><button data-c="png">PNG</button><button data-c="svg">SVG</button><button data-c="close">${T("m3d.close")} (Esc)</button></div>` +
+    h`<label><input type="checkbox" data-c="bg"${raw(st.bg ? " checked" : "")}> ${T("casc.bg")}</label><button data-c="png">PNG</button><button data-c="close">${T("m3d.close")} (Esc)</button></div>` +
     h`<div class="casc-msg muted" role="status"></div><canvas class="casc-cv" aria-label="${T("casc.canvas")}"></canvas>`;
   document.body.appendChild(dlg);
   const Q = (/** @type {string} */ k) => /** @type {any} */ (dlg.querySelector(`[data-c="${k}"]`)), cv = /** @type {HTMLCanvasElement} */ (dlg.querySelector(".casc-cv")), msg = /** @type {HTMLElement} */ (dlg.querySelector(".casc-msg"));
-  /** @type {Record<string, any> | null} */ let last = null; let gen = 0, lastQ = "";
+  /** @type {Record<string, any> | null} */ let last = null; let gen = 0;
   const redraw = () => { if (last) paint(cv, last, cv.clientWidth, cv.clientHeight); };
   function exportsEnabled(/** @type {boolean} */ on) {
-    Q("png").disabled = !on; Q("svg").disabled = !on;
+    Q("png").disabled = !on;
     const table = dlg.querySelector("button.tdbtn");
     if (table instanceof HTMLButtonElement) table.disabled = !on;
   }
@@ -68,14 +68,12 @@ export function open(p, opener) {
     last = null; exportsEnabled(false); cv.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
     const my = ++gen; msg.textContent = T("m3d.loading");
     const q = `api/mapcascade?k=${f.k}&level=${lv}&rt0=${a.x0}&rt1=${a.x1}&mz0=${a.y0}&mz1=${a.y1}&nrt=600&sampled=1&nmz=${hr ? 1024 : Math.max(2, Math.ceil(a.y1 - a.y0))}&mzscale=${hr ? "log" : "lin"}&n=${st.n}&bg=${st.bg ? 1 : 0}`;
-    try { const j = await J(q); if (my !== gen) return; last = j; lastQ = q; msg.textContent = j.channels.length ? T("casc.found", { n: j.channels.length }) : T("casc.none"); redraw(); exportsEnabled(true); }
+    try { const j = await J(q); if (my !== gen) return; last = j; msg.textContent = j.channels.length ? T("casc.found", { n: j.channels.length }) : T("casc.none"); redraw(); exportsEnabled(true); }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (my === gen) msg.textContent = e && e.message ? e.message : T("m3d.err.load"); }
   }
   Q("n").addEventListener("change", () => { const v = Math.round(+Q("n").value); st.n = Math.min(100, Math.max(1, v || 15)); Q("n").value = st.n; load(); });
   Q("bg").addEventListener("change", () => { st.bg = Q("bg").checked; load(); });
   Q("close").addEventListener("click", () => dlg.close());
-  // the SVG is drawn by the engine (`fig=svg` of the same route): the bytes of the app and of `trace cascade --figure`
-  Q("svg").addEventListener("click", async () => { try { const r = await fetch(`${lastQ}&fig=svg`); if (!r.ok) throw new Error(await r.text()); saveBlob(new Blob([await r.text()], { type: "image/svg+xml" }), `${f.label}_cascade.svg`); } catch (e_) { const e = /** @type {Lanciato} */ (e_); msg.textContent = e && e.message ? e.message : T("m3d.err.load"); } });
   Q("png").addEventListener("click", () => cv.toBlob(b => { if (b) saveBlob(b, `${f.label}_cascade.png`); }, "image/png"));
   // the same numbers as a table («Dati», tdati.js): m/z, RT of the apex, height
   if (window.TDATI) TDATI.addButton(cv, () => last && { title: T("casc.canvas"), head: ["m/z", T("tdati.col.rt"), T("tdati.col.int")], rows: last.channels.map((/** @type {Record<string, number>} */ c) => [TDATI.num(c.mz, hr ? 4 : 1), TDATI.num(c.rt_apex, 3), TDATI.num(c.height, 1)]), note: T("casc.found", { n: last.channels.length }) });

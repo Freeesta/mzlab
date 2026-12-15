@@ -2,6 +2,7 @@
 //! RT, column = m/z cell) the columns with real signal, the highest first. Pure: the route in `maproute.rs` builds the grid and writes the answer.
 //! `figure` draws the chosen channels as one SVG (`fig=svg`), the same bytes everywhere.
 
+#[cfg(feature = "cascade-figure")]
 pub mod figure;
 
 /// One chosen column: its index, the height of its highest row and that row.

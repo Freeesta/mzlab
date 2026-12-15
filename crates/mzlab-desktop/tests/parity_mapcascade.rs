@@ -60,7 +60,14 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
     for (q, _) in CASES {
         plan.push(json!({"op": "map", "path": "/api/mapcascade", "items": items, "query": format!("k=0&level=1{q}")}));
     }
-    let wasm = wasm_answers(dir.path(), &file, &plan);
+    // the engine .wasm has no figure (size limit, core feature `cascade-figure`): its plan asks the plain answer for that case
+    let mut wasm_plan = plan.clone();
+    for step in &mut wasm_plan {
+        if let Some(q) = step["query"].as_str().filter(|q| q.contains("fig=svg")) {
+            step["query"] = json!(q.replace("&fig=svg", ""));
+        }
+    }
+    let wasm = wasm_answers(dir.path(), &file, &wasm_plan);
     for (k, step) in plan.iter().enumerate() {
         let mut p = step.clone();
         p["fid"] = json!(fid);
@@ -76,7 +83,8 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
             let whole: Value = serde_json::from_str(&app).unwrap();
             assert!(!whole["channels"].as_array().unwrap().is_empty());
         }
-        if let Some(w) = &wasm {
+        let fig = CASES[k - 1].0.contains("fig=svg");
+        if let (Some(w), false) = (&wasm, fig) {
             assert_eq!(
                 w[k]["s"].as_str(),
                 Some(app.as_str()),
@@ -91,7 +99,7 @@ fn the_cascade_is_the_same_in_the_app_the_wasm_and_the_cli() {
         for s in CASES[k - 1].1 {
             args.extend(["--set".to_string(), s.to_string()]);
         }
-        if CASES[k - 1].0.contains("fig=svg") {
+        if fig {
             assert!(
                 app.starts_with("<svg") || app.starts_with("<?xml"),
                 "{app:.60}"
