@@ -53,6 +53,7 @@
   },
   "IMPORT-DROP-ANYWHERE": {
     "branch": "claude/drop-anywhere",
+    "checkout": "0ec0215b45224f4a88ee84ca576ce727",
     "created": 1797335910,
     "expires": 1797350310,
     "lease": 14400,
