@@ -109,6 +109,7 @@
   },
   "UI-SPECTRUM-RESET": {
     "branch": "codex/ui-spectrum-reset",
+    "checkout": "26138580c86e4dcb807ab4983931b165",
     "created": 1797359274,
     "expires": 1797388074,
     "lease": 28800,
