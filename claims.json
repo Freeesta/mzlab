@@ -17,20 +17,6 @@
     ],
     "seen": 1797360050
   },
-  "CI-LIMIT-TOLERANCE": {
-    "branch": "claude/ci-limit-tolerance",
-    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
-    "created": 1797359863,
-    "expires": 1797374263,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_manual.py",
-      "tests_e2e/e2e_attributio_pipeline.py",
-      "tests_e2e/e2e_docs_search.py"
-    ],
-    "seen": 1797359863
-  },
   "FBMN-BUNDLE": {
     "branch": "claude/fbmn-bundle",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
