@@ -35,6 +35,9 @@ try:
             assert pg.is_visible("#uip-bugbtn") and pg.is_visible("#uip-sugbtn")
             assert pg.get_attribute(".hp-contact a[href^=mailto]", "href").startswith("mailto:")
             assert pg.get_attribute(".hp-contact a[href$=discussions]", "href") == repo + "/discussions"
+            offer = pg.locator(".hp-contact a[href*='offer-files']")
+            assert offer.get_attribute("href") == repo + "/discussions/new?category=offer-files"
+            assert "Offer a file" in offer.inner_text() and "No attachments" in offer.inner_text()
             pg.click(".hp-cite > summary")
             assert pg.inner_text("#helppop [data-cite=text]") == "How to cite" and pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
             for kind, start in (("text", "Cristaudo, F. mzLab: free LC-MS analysis software"), ("bibtex", "@software{")):   # the copied text is the full reference (not only the DOI) and names the version in use

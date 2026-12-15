@@ -55,9 +55,6 @@ const passiVisibili = lista => lista.filter(st => !st.opt || (el => !!el && el.o
 
 const TOUR = (() => {
   const STORAGE_KEY = NOMI.KEY("tour.lr");
-  /** @returns {HTMLButtonElement | null} */
-  function infoButton() { return document.querySelector("button.hq[data-help=header]"); }
-
   const STEPS_CAP1 = [
     {
       id: "file",
@@ -199,6 +196,9 @@ const TOUR = (() => {
   // A name, not the file objects: a later upload rebuilds E.files
   /** @type {string | null} */ let exampleName = null;
   const exampleLive = () => exampleName ? E.files.filter(f => !f.gone && (f.file || "").split("#")[0] === exampleName) : [];
+
+  /** @returns {HTMLButtonElement | null} */
+  function infoButton() { return document.querySelector("button.hq[data-help=header]"); }
 
   // the file list is a drawer of the toolbar: the tour opens it for the steps about the list and closes it again when the step ends
   function openFileDrawer() {

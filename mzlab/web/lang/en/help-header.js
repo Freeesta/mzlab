@@ -16,8 +16,10 @@ I18N.add("en", {
   "help.header.body": "A free, open-source LC-MS tool. Files are processed locally on your device.",
   "help.header.contact": "Help & contact",
   "help.header.public": "GitHub Discussions · Public",
+  "help.header.offer": "Offer a file",
+  "help.header.offerNote": "Public · No attachments",
   "help.header.email": "Email Federico",
-  "help.header.research": "Research enquiries & collaborations",
+  "help.header.research": "Research & collaborations",
   "help.header.references": "Cite mzLab",
   "help.header.licence": "MIT licence"
 });

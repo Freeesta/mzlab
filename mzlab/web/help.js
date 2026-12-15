@@ -36,6 +36,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     const name = C.esc(window.APP_NAME || "mzLab");
     const text = (/** @type {string} */ k) => I18N.t("help.header." + k);
     const icons = {
+      file: "M14 3H7Q4 3 4 6V18Q4 21 7 21H17Q20 21 20 18V9L14 3V7Q14 9 16 9H20M12 12V18M9 15H15",
       book: "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20",
       download: "M12 3V15M7 10L12 15L17 10M3 15V18Q3 21 6 21H18Q21 21 21 18V15",
       chat: "M7 18L3 21V8Q3 4 7 4H17Q21 4 21 8V14Q21 18 17 18Z M8 10H16M8 13H13",
@@ -62,6 +63,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
         <details class="hp-contact"><summary class="ir">${ico("chat")}${text("contact")}${ico("down")}</summary>
           <div class="answers">
             ${link("chat","community",repo+"/discussions","public")}
+            ${link("file","offer",repo+"/discussions/new?category=offer-files","offerNote")}
             ${C.bugRow(I18N.t("settings.g.bug"), I18N.t("settings.g.bug.tip"))}
             <div id="uip-bug" hidden></div>
             ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
