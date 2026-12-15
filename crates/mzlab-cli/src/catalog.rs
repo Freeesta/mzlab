@@ -82,6 +82,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--rules", "use the rules"),
     ("--roles", "JSON file roles"),
     ("--role", "role name words"),
+    ("--names", "file of names, one per line"),
+    ("--candidates", "add unvalidated phrases"),
     ("--name", "answer name; convert: file/sample"),
     ("--text", "plain table, not JSON"),
     ("--match", "also list compatible"),
