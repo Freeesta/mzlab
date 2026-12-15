@@ -268,7 +268,7 @@
       "additionalProperties": {
         "type": "string"
       },
-      "description": "the help of every flag used by two or more commands; a flag object with no help takes it from here"
+      "description": "help indexed by flag name, including flags used by a single command. A flag with no local help takes it from here"
     }
   }
 }
