@@ -1,9 +1,5 @@
-"""A small reader for mzML files (ProteoWizard / msconvert output, indexed or not).
-
-The file is memory-mapped. One pass finds every <spectrum> and reads the header values (MS level,
-retention time, polarity, precursor, collision energy, filter string). The m/z and intensity arrays
-(base64, zlib or none, 32 or 64 bit) are decoded when needed. Chromatograms (MRM traces) are
-counted but not read: this tool works on full-scan and product-ion scans.
+"""Memory-mapped mzML reader for spectra and chromatograms, indexed or not.
+Scan headers are indexed once. Binary arrays are decoded on demand.
 """
 from __future__ import annotations
 
@@ -21,6 +17,28 @@ import numpy as np
 
 from ..i18n import UserError
 from .profile import analyzer_from_components, mass_profile
+
+# Same primary array terms and time scales as mzml::mobility_of and spechead::RtUnit.
+_MOBILITY = {
+    "MS:1002815", "MS:1003006", "MS:1003008", "MS:1003155",
+    "MS:1002476", "MS:1002477", "MS:1003153", "MS:1003156",
+    "MS:1002816", "MS:1003007", "MS:1003154", "MS:1002893",
+}
+
+
+def _minutes(cv):
+    for accession, name, scale in (("UO:0000031", "minute", 1), ("UO:0000010", "second", 1 / 60),
+                                   ("UO:0000028", "millisecond", 1 / 60000), ("UO:0000032", "hour", 60)):
+        if cv.get("unitAccession") == accession or cv.get("unitName") == name:
+            return scale
+    return 1
+
+
+def _params(header, name):
+    # Read only the attributes, for both paired and self-closing XML tags.
+    for tag in re.finditer(rb"<" + name + rb"""\b(?:[^>"']|"[^"]*"|'[^']*')*>""", header):
+        yield ElementTree.fromstring(tag.group()[:-1].rstrip(b"/") + b"/>")
+
 
 _CV = {}
 _ANALYZERS = ("FTMS", "ITMS", "TOFMS", "TQMS", "SQMS")      # first token of a Thermo filter string
@@ -624,25 +642,27 @@ class Run:
     def _trace_arrays(chunk):
         """Select the last declared intensity/pressure array, like the Rust decoder."""
         time = signal = fallback = None
+        minutes = 1
         for match in re.finditer(rb"<binaryDataArray\b[^>]*>(.*?)</binaryDataArray>", chunk, re.S):
             head, _, payload = match.group(1).partition(b"<binary>")
             block = (head, payload)
-            for tag in re.finditer(rb"<cvParam\b[^>]*/>", head):
-                cv = ElementTree.fromstring(tag.group())
+            unit = ""
+            for cv in _params(head, b"cvParam"):
+                unit = unit or cv.get("unitName", "")
                 acc = cv.get("accession")
                 if acc == "MS:1000595":
-                    time = block
+                    time, minutes = block, _minutes(cv)
                     break
                 if acc in ("MS:1000515", "MS:1000821"):
                     signal = (block, cv.get("unitName", ""))
                     break
-                if acc == "MS:1000514":
+                if acc == "MS:1000514" or acc in _MOBILITY:
                     break
             else:
                 if fallback is None:
-                    fallback = block
-        y, unit = signal or (fallback, "")
-        return time, y, unit
+                    fallback = (block, unit)
+        y, unit = signal or fallback or (None, "")
+        return time, minutes, y, unit
 
     def chromatogram(self, i: int):
         """(rt in minutes, intensity) of chromatogram i."""
@@ -657,25 +677,24 @@ class Run:
                 raw = zlib.decompress(raw)
             return np.frombuffer(raw, dtype="<f4" if b'MS:1000521' in head else "<f8").astype(float)
 
-        time, signal, _ = self._trace_arrays(chunk)
+        time, minutes, signal, _ = self._trace_arrays(chunk)
         t, y = decode(time), decode(signal)
         n = min(len(t), len(y))
-        if 'unitName="second"' in chunk[:chunk.find(b"<binaryDataArrayList")].decode("utf-8", "replace") or b'name="time array" value="" unitCvRef="UO" unitAccession="UO:0000010"' in chunk:
-            t = t / 60.0
+        if minutes != 1:
+            t *= minutes
         return t[:n], y[:n]
 
     def chromatogram_unit(self, i: int) -> str:
-        """The unit of chromatogram i: the unitName of its intensity array or, when that is missing or only the generic ``number of detector counts``
-        (what our own mzML writer puts on every trace but the TIC), the unit kept in the userParam ``unit`` of the chromatogram; '' when there is none."""
+        """Read the selected signal unit, preferring the writer's override for generic counts."""
         d = self.chromatograms()[i]
         chunk = bytes(self._mm[d["start"]:d["end"]])
-        _, _, unit = self._trace_arrays(chunk)
+        _, _, _, unit = self._trace_arrays(chunk)
         if unit in ("", "number of detector counts"):
             header = chunk.partition(b"<binaryDataArrayList")[0]
-            for tag in re.finditer(rb"<userParam\b[^>]*/>", header):
-                param = ElementTree.fromstring(tag.group())
-                if param.get("name") in ("unit", "unità"):
-                    return param.get("value", "")
+            params = {}
+            for param in _params(header, b"userParam"):
+                params.setdefault(param.get("name"), param.get("value", ""))
+            return params.get("unit", params.get("unità", unit))
         return unit
 
     def metadata(self) -> dict:

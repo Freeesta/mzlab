@@ -187,3 +187,30 @@ fn srm_unit_comes_from_the_array_that_supplies_the_values() {
         Some("ions & counts")
     );
 }
+
+#[test]
+fn first_fallback_array_supplies_both_values_and_unit() {
+    let last = format!(
+        r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="MS:1000786" value="other" unitName="kelvin"/><binary>{}</binary></binaryDataArray>"#,
+        b64(&[290.0, 291.0])
+    );
+    for unit in ["degree Celsius", ""] {
+        let xml = String::from_utf8(mrm(1, 2, false))
+            .unwrap()
+            .replace("SRM SIC Q1=100.0 Q3=50.0", "Temperature")
+            .replace(r#"List count="2""#, r#"List count="3""#)
+            .replace(
+                r#"accession="MS:1000515""#,
+                &format!(r#"accession="MS:1000786" value="temperature" unitName="{unit}""#),
+            )
+            .replace(
+                "</binaryDataArrayList>",
+                &format!("{last}</binaryDataArrayList>"),
+            );
+        let size = xml.len() as u64;
+        let mut m = Mzml::new(xml.into_bytes(), size);
+        let chroms = m.chromatograms(0).unwrap();
+        assert_eq!(m.chromatogram(&chroms[0]).unwrap().1, vec![0.0, 7.0]);
+        assert_eq!(m.chromatogram_unit(&chroms[0]).unwrap(), unit);
+    }
+}

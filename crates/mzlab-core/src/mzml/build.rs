@@ -201,30 +201,34 @@ pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
     rest[..end].parse().ok()
 }
 
-/// The unit of a chromatogram: the one on its intensity (or pressure) array or, when that is missing or only the generic counts (what our own writer
-/// puts on every trace but the TIC), the real one the writer keeps in the userParam `unit`.
+/// Follow trace_points_raw: last intensity/pressure array, otherwise first Other/Extra.
+/// The writer stores the real unit in a userParam when the array has only generic counts.
 pub(crate) fn unit_of(h: &Head) -> String {
-    // trace_points_raw keeps the last intensity array. As in array(), the
-    // first primary term determines each array's kind, even if its unit is empty.
-    let unit = h
-        .arrays
-        .iter()
-        .rev()
-        .find_map(|a| {
-            for term in &a.terms.0 {
-                match term.acc.as_str() {
-                    "MS:1000515" | "MS:1000821" => return Some(term.unit_name.clone()),
-                    "MS:1000514" | "MS:1000595" => return None,
-                    acc if mobility_of(acc).is_some() => return None,
-                    _ => {}
+    let mut fallback = "";
+    let mut unit = None;
+    'arrays: for a in h.arrays.iter().rev() {
+        for term in &a.terms.0 {
+            match term.acc.as_str() {
+                "MS:1000515" | "MS:1000821" => {
+                    unit = Some(term.unit_name.as_str());
+                    break 'arrays;
                 }
+                "MS:1000514" | "MS:1000595" => continue 'arrays,
+                acc if mobility_of(acc).is_some() => continue 'arrays,
+                _ => {}
             }
-            None
-        })
-        .unwrap_or_default();
+        }
+        fallback = a
+            .terms
+            .0
+            .iter()
+            .find(|t| !t.unit_name.is_empty())
+            .map_or("", |t| t.unit_name.as_str());
+    }
+    let unit = unit.unwrap_or(fallback);
     match h.terms.user("unit").or_else(|| h.terms.user("unit\u{e0}")) {
         Some(u) if unit.is_empty() || unit == "number of detector counts" => u.to_string(),
-        _ => unit,
+        _ => unit.to_string(),
     }
 }
 
