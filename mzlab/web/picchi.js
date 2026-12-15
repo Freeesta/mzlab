@@ -453,6 +453,7 @@ async function drawSpec(p, snapped) {
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
   if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
+  p._a.figureToken = tok;  // Only completed renders can supply the pixels for a scan caption.
 }
 
 // Known contaminants on a high-resolution spectrum: a small diamond over the peaks whose m/z is COMPATIBLE with an entry of the lists (a sign, not a verdict).

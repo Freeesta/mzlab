@@ -1,0 +1,40 @@
+/* Figure-only controls share the panel palette. Native size keeps both axes scrollable.
+   Checkerboard is a preview cue only and never enters the PNG. */
+dialog.figure-preview {
+  box-sizing:border-box; width:min(1020px,96vw); max-width:96vw; max-height:94dvh;
+  overscroll-behavior:contain; overflow:auto; padding:0; color:var(--ink);
+  background:var(--panel); border:1px solid var(--line); border-radius:12px;
+  font:14px system-ui;
+}
+.figure-preview::backdrop {background:rgb(8 19 34 / 42%)}
+.figure-preview :is(header,footer,.figure-options,.figure-fields) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 20px; padding:10px 18px;
+}
+.figure-preview h2 {margin:0; font-size:17px}
+.figure-preview output {margin-inline-start:auto; color:var(--muted); font-variant-numeric:tabular-nums}
+.figure-preview .figure-paper {overflow:auto; max-height:52dvh; padding:12px; background:var(--bg)}
+.figure-preview .alpha img {
+  background:repeating-conic-gradient(var(--soft) 0% 25%,var(--panel) 0% 50%) 0 0/16px 16px;
+}
+.figure-preview img:not([hidden]) {display:block; max-width:100%; height:auto; margin:auto}
+.figure-preview .actual img {max-width:none}
+.figure-preview .figure-advanced {border-top:1px solid var(--line); padding-inline:18px}
+.figure-preview .figure-advanced summary {display:list-item; padding-block:10px; min-height:36px; cursor:pointer; font-weight:600}
+.figure-preview .figure-advanced small:not(:empty) {margin-inline-start:12px; color:var(--accent); font-size:inherit; font-weight:500}
+.figure-preview .figure-fields {padding:0 0 10px}
+.figure-preview .figure-fields:empty {display:none}
+.figure-preview label {display:flex; align-items:center; gap:7px; min-height:36px}
+.figure-preview input {margin:0; width:17px; height:17px; accent-color:var(--accent)}
+.figure-preview :is(select,button) {
+  color:inherit; font:inherit; background:var(--panel); border:1px solid var(--line);
+  padding:0 12px; border-radius:var(--r-ctl); min-height:36px;
+}
+.figure-preview footer {justify-content:flex-end; gap:10px; border-top:1px solid var(--line)}
+.figure-preview button[type=button] {background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+.figure-preview button:disabled {opacity:.55}
+.figure-preview :focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+.figure-preview .figure-paper:focus-visible {outline-offset:-3px}
+@media (pointer:coarse) {
+  .figure-preview :is(label,button,select,summary) {min-height:44px}
+  .figure-preview select {font-size:16px}
+}

@@ -1,0 +1,230 @@
+"""Export a live demo spectrum twice. Check the downloaded PNG against its preview
+and verify that Advanced, Escape and saving leave the analysis untouched."""
+# covers: mzlab/web/pannelli.js, mzlab/web/figure-preview.js, mzlab/web/figure-preview.css, mzlab/web/lang/en/figure-preview.js
+import hashlib
+import struct
+
+from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
+from lib_hr import load
+
+
+STATE = """() => {
+    const p = E.panels.find(q => q.type === 'spec' && q._a?.data?.[0]?.d?.mz?.length);
+    const d = p._a.data[0].d;
+    return JSON.stringify([E.cur, E.tab, EXPORTING, UIP, p.id, p.k, p.level, p.prec, p._a.dec,
+        p._tp?.thr, p._tp?.max, p._tp?.sort, p._tp?.lab, p._exp, p.cv.width, p.cv.height,
+        E.panels.map(q => [q.id, q.type, q.link, q.src, q.zoom, q.cur, q.r0, q.r1]),
+        Array.from(d.mz), Array.from(d.y0 || d.y)]);
+}"""
+
+def open_from_menu(pg, touch):
+    trigger = pg.locator('.pnl.spec:visible [data-a="dl"]:visible').first
+    trigger.tap() if touch else trigger.press("Enter")
+    menu = pg.locator("#ctx")
+    assert menu.get_by_role("menuitem", name="Image (PNG)", exact=True).is_visible()
+    preview = menu.get_by_role("menuitem", name="Export figure", exact=True)
+    preview.tap() if touch else preview.press("Enter")
+
+
+def save_png(pg, dialog, include_ids, identifiers):
+    image = dialog.locator("img")
+    image.wait_for()
+    width, height, digest = image.evaluate("""async img => {
+        const bytes = await (await fetch(img.src)).arrayBuffer();
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        return [img.naturalWidth, img.naturalHeight, Array.from(hash)];
+    }""")
+    assert dialog.locator("output").inner_text() == f"{width} × {height} px"
+    with pg.expect_download() as download:
+        dialog.get_by_role("button", name="Save PNG").click()
+    assert download.value.suggested_filename == "figure.png"
+    data = download.value.path().read_bytes()
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert struct.unpack(">II", data[16:24]) == (width, height)
+    assert hashlib.sha256(data).digest() == bytes(digest), "Preview and download differ"
+    for token in identifiers:
+        assert (token.encode() in data) == include_ids, token
+
+
+def check_privacy(pg):
+    assert pg.evaluate("""async () => {
+        const {snapshotPanel, renderFigure} = await import('/static/figure-preview.js');
+        const p = E.panels.find(q => q.type === 'spec' && q._a?.data?.[0]?.d?.mz?.length);
+        const ann = {text: 'sample-identifier'};
+        for (const fields of [{anns: [ann]}, {_a: {lbls: [{ann}]}}]) {
+            try { snapshotPanel({cv: p.cv, ...fields}); return false; }
+            catch (e) { if (e.message !== I18N.t('figure.annotated')) throw e; }
+        }
+        async function pixels(id, file = false) {
+            const snap = snapshotPanel(p, {file: id, sample: id});
+            try {
+                const {blob} = await renderFigure(snap, {file});
+                const bmp = await createImageBitmap(blob);
+                const c = document.createElement('canvas');
+                c.width = bmp.width; c.height = bmp.height;
+                const g = c.getContext('2d');
+                g.drawImage(bmp, 0, 0);
+                bmp.close();
+                const data = g.getImageData(0, 0, c.width, c.height).data;
+                return new Uint8Array(await crypto.subtle.digest('SHA-256', data)).join(',');
+            } finally { snap.release(); }
+        }
+        if (await pixels('Run  A.mzML', true) === await pixels('Run A.mzML', true))
+            throw new Error("Distinct file names produced identical captions");
+        return await pixels('sample-A') === await pixels('sample-B');
+    }"""), "Hidden identifiers changed exported pixels or annotations were accepted"
+
+
+def check_plot_edges(pg, theme):
+    # Test the exported pixels, independent of chart layout and font rasterisation.
+    pg.evaluate("""async theme => {
+        const {snapshotPanel, renderFigure} = await import('/static/figure-preview.js');
+        const root = document.documentElement, old = root.dataset.theme;
+        const cv = document.createElement('canvas');
+        cv.width = 160; cv.height = 80;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#3478ba';
+        g.fillRect(0, 40, 160, 1);
+        g.fillRect(0, 0, 2, 40);
+        g.fillRect(158, 40, 2, 40);
+        let snap;
+        try {
+            root.dataset.theme = theme;
+            snap = snapshotPanel({cv}, {file: 'W'.repeat(90) + '.mzML'});
+        } finally {
+            if (old === undefined) delete root.dataset.theme;
+            else root.dataset.theme = old;
+        }
+        try {
+            g.clearRect(0, 0, 160, 80);
+            const {blob} = await renderFigure(snap, {file: true});
+            const bmp = await createImageBitmap(blob);
+            cv.height = bmp.height;
+            g.drawImage(bmp, 0, 0);
+            bmp.close();
+            const top = cv.height - 80;
+            const rgb = (x,y) => g.getImageData(x,y,1,1).data.slice(0,3).join();
+            if (top < 66 || rgb(0,top) !== '52,120,186' || rgb(159,cv.height-1) !== '52,120,186')
+                throw new Error('Caption or signed plot clipped');
+            const paper = rgb(0,0);
+            if ((Number(paper.split(',')[0]) < 128) !== (theme === 'dark'))
+                throw new Error('Wrong export theme');
+            const pixels = g.getImageData(0,0,160,top).data;
+            let ink = 0;
+            for (let i = 0; i < pixels.length; i += 4) {
+                if (pixels[i] === pixels[0]) continue;
+                const x = (i / 4) % 160;
+                if (x < 6 || x >= 154) throw new Error('Caption reached the edge');
+                ink++;
+            }
+            if (!ink) throw new Error('Missing caption');
+        } finally { snap.release(); }
+    }""", theme)
+
+
+def check_scan_details(pg):
+    # The canvas can still show the preceding scan while a new request is pending or has failed.
+    assert pg.evaluate("""async () => {
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const cv = document.createElement('canvas');
+        const data = [{f: {}, d: {scans: 1, i0: 0}}];
+        try {
+            const dialog = openSpectrumFigure({cv, level: 1, si: 1, _tok: 2,
+                _a: {data, figureToken: 1}}, () => {}, 0.01);
+            dialog.close();
+            return false;
+        } catch (error) { return error.message === I18N.t('panel.dl.nodata'); }
+    }"""), "New scan caption accepted on a stale spectrum"
+    # One MS2 scan has one isolation window. An overlay must not inherit the first trace's window.
+    for count in (1, 2):
+        pg.evaluate("""async count => {
+            const {openSpectrumFigure} = await import('/static/figure-preview.js');
+            const cv = document.createElement('canvas');
+            const trace = {f: {}, d: {scans: 1, i0: 0}, prec: 391.2843};
+            openSpectrumFigure({cv, level: 2, _tok: 1, _a: {figureToken: 1, data: Array(count).fill(trace)},
+                _win: {lo: 390.8, hi: 391.8}, _nCont: 2}, () => {}, 0.01);
+        }""", count)
+        dialog = pg.locator("dialog.figure-preview")
+        image = dialog.locator("img")
+        image.wait_for()
+        caption = image.get_attribute("alt")
+        assert ("precursor 391.2843" in caption) == (count == 1), caption
+        assert ("isolation 390.8–391.8" in caption) == (count == 1), caption
+        assert "2 contaminant peaks removed" in caption, caption
+        pg.keyboard.press("Escape")
+        dialog.wait_for(state="detached")
+
+
+def exercise(pg, touch):
+    dialog = pg.locator("dialog.figure-preview")
+    advanced = dialog.locator(".figure-advanced")
+    summary = advanced.locator("summary")
+    identifiers = pg.evaluate("""() => {
+        const p = E.panels.find(q => q.type === 'spec' && q._a?.data?.[0]?.d?.mz?.length);
+        const f = p._a.data[0].f;
+        return [f.file.split('#')[0], f.label];
+    }""")
+    assert all(identifiers)
+    before = pg.evaluate(STATE)
+    for action in ("cancel", "identified", "anonymous"):
+        open_from_menu(pg, touch)
+        dialog.locator("img").wait_for()
+        assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
+        assert not advanced.evaluate("d => d.open")
+        for field in ("file", "sample"):
+            assert not advanced.locator(f"[name={field}]").is_checked()
+        if action != "anonymous":
+            summary.tap() if touch else summary.press("Enter")
+            assert advanced.evaluate("d => d.open")
+            for field in ("file", "sample"):
+                advanced.locator(f"[name={field}]").check()
+            dialog.locator("img").wait_for()
+            summary.click()
+            assert not advanced.evaluate("d => d.open")
+            assert "File name" in summary.inner_text() and "Sample ID" in summary.inner_text()
+        if action == "identified":
+            image = dialog.locator("img")
+            width = image.evaluate("img => img.naturalWidth")
+            dialog.locator("[name=scale]").select_option("2")
+            dialog.locator("[name=background]").select_option("transparent")
+            image.wait_for()
+            # The caption margin must be transparent, without the preview checkerboard.
+            assert image.evaluate("""img => {
+                const c = document.createElement("canvas");
+                const g = c.getContext("2d");
+                g.drawImage(img, 0, 0);
+                return [img.naturalWidth, g.getImageData(0, 0, 1, 1).data[3]];
+            }""") == [2 * width, 0]
+        if action == "cancel":
+            pg.keyboard.press("Escape")
+        else:
+            save_png(pg, dialog, action == "identified", identifiers)
+        dialog.wait_for(state="detached")
+        frames(pg, 2)
+        if not touch:
+            assert pg.evaluate("""document.activeElement.matches('.pnl.spec [data-a="dl"]')""")
+        assert pg.evaluate(STATE) == before, f"Live state changed after {action}"
+
+
+def run_case(pw, width, kind, touch):
+    r = Run(port=free_port(), wd="/tmp/wd_figure_preview")
+    try:
+        pg = r.page(pw, flow_hidden=True, touch=touch, viewport={"width": width, "height": 920})
+        load(pg, [ROOT / "mzlab/web/esempi" / f"{kind}-0min.mzML"], wait=1600, n=1)
+        ready(pg)
+        wait_for_js(pg, "E.panels.some(p => p.type === 'spec' && p._a?.data?.[0]?.d?.mz?.length)")
+        frames(pg, 5)
+        exercise(pg, touch)
+        check_privacy(pg)
+        check_scan_details(pg)
+        check_plot_edges(pg, "dark" if touch else "light")
+        errors = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
+        assert not errors, errors
+        print("OK", kind, width, "figure PNG parity, identifiers and live state")
+    finally:
+        r.close()
+
+
+with sync_playwright() as pw:
+    run_case(pw, 1440, "FullScan", False)
+    run_case(pw, 1024, "HRMS", True)
