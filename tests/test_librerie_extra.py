@@ -123,3 +123,14 @@ def test_the_log_counts_how_many_records_give_a_key_an_inchi_or_a_smiles(tmp_pat
     assert (f["kept"], f["with_key"], f["with_inchi"], f["with_smiles"]) == (3, 1, 1, 1)
     assert f["fields"]["INCHI"] == 3
     assert "with an InChIKey 1, an InChI 1, a SMILES 1" in capsys.readouterr().out
+
+
+def test_a_single_byte_character_in_a_name_is_kept_not_replaced(tmp_path):
+    """Old GNPS exports write «²» as the byte 0xB2: it is read as Windows-1252, never turned into U+FFFD."""
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_bytes(mgf(NAME="ring[7.6.1.0²]", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1").encode("latin-1"))
+    outs = {"pos": open(tmp_path / "p.mgf", "w", encoding="utf-8"), "neg": open(tmp_path / "n.mgf", "w", encoding="utf-8")}
+    ex.filter_file(p, outs, lambda f, rec: True, "CC0-1.0", None, {})
+    for o in outs.values():
+        o.close()
+    assert "NAME=ring[7.6.1.0²]" in (tmp_path / "p.mgf").read_text(encoding="utf-8")

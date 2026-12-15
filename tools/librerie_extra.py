@@ -50,6 +50,14 @@ LICENCE_URLS = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
                 "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/"}
 
 
+def decode_line(raw: bytes) -> str:
+    """A line as UTF-8, or else as Windows-1252: old GNPS exports write «²» as one byte, which «replace» would turn into U+FFFD."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252", "replace")
+
+
 def records(lines):
     """MGF records as lists of lines (BEGIN IONS ... END IONS), whatever comes between them is skipped."""
     rec = None
@@ -127,8 +135,8 @@ def write(out, rec: list[str], licence: str) -> None:
 def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, counts: dict) -> int:
     """Appends the kept records of `src` to `outs[pol]` (polarity of the file name, else of the record); returns how many were kept."""
     n = 0
-    with open(src, encoding="utf-8", errors="replace") as fh:
-        for rec in records(fh):
+    with open(src, "rb") as fh:
+        for rec in records(decode_line(raw) for raw in fh):
             f = fields(rec)
             p = pol or polarity(f)
             if p not in outs or not keep(f, rec):
