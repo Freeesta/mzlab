@@ -383,9 +383,16 @@ fn the_result_records_source_version_and_sha256_of_each_library() {
     let silent = open(&[sp("Alpha", KA, 200.1, &MZ_A, &IT_A)], None);
     let set = LibSet::new(vec![stated, silent]).unwrap();
     let q = Query::new(200.1, 1, &MZ_A, &IT_A).unwrap();
-    let v: Value = serde_json::from_str(&match_query(&set, &q, &params(0b11)).unwrap().to_json()).unwrap();
+    let v: Value =
+        serde_json::from_str(&match_query(&set, &q, &params(0b11)).unwrap().to_json()).unwrap();
     let l = &v["libraries"];
-    assert_eq!((l[0]["source"].as_str(), l[0]["version"].as_str()), (Some("massbank"), Some("2026.11")));
+    assert_eq!(
+        (l[0]["source"].as_str(), l[0]["version"].as_str()),
+        (Some("massbank"), Some("2026.11"))
+    );
     assert_eq!(l[0]["sha256"].as_str().map(str::len), Some(64));
-    assert_eq!((l[1]["version"].as_str(), l[1]["sha256"].as_str()), (Some(""), Some("")));
+    assert_eq!(
+        (l[1]["version"].as_str(), l[1]["sha256"].as_str()),
+        (Some(""), Some(""))
+    );
 }
