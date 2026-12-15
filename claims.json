@@ -42,6 +42,19 @@
     ],
     "seen": 1797367431
   },
+  "DRAW-CUT-UI": {
+    "branch": "codex/draw-cut-ui",
+    "created": 1797371896,
+    "expires": 1797400696,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-taglio.js",
+      "tests_e2e/e2e_taglio.py"
+    ],
+    "seen": 1797371896
+  },
   "DRAW-PRECISION-UI": {
     "branch": "codex/draw-precision-ui",
     "checkout": "7a894c777f9c41288853649d2b7860ce",
