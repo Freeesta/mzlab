@@ -47,10 +47,13 @@ fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
         Row::new("calc", "pal.calc.kmdplot").v("unit", fm).act(
             "",
             "open_tab",
-            // the unit goes with the tab: the Kendrick panel opens on it (the page keeps the units it knows)
+            // the unit and typed point go with the tab: the Kendrick panel opens on that unit and marks the typed m/z
             &format!(
-                "{{\"tab\":\"stat\",\"unit\":{}}}",
-                crate::json::Out::default().str(fm).0.clone()
+                "{{\"tab\":\"stat\",\"unit\":{},\"mz\":{},\"km\":{},\"kmd\":{}}}",
+                crate::json::Out::default().str(fm).0,
+                jn(x),
+                jn(km),
+                jn(d)
             ),
         ),
     ]
