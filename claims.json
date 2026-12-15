@@ -16,6 +16,7 @@
   },
   "CI-CARGO-2": {
     "branch": "claude/ci-cargo-name-packages",
+    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
     "created": 1797352845,
     "expires": 1797360045,
     "lease": 7200,
