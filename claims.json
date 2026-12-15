@@ -16,6 +16,7 @@
   },
   "APP-JOB-DONE-SIGNAL": {
     "branch": "claude/app-job-done-signal",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797349940,
     "expires": 1797364340,
     "lease": 14400,
