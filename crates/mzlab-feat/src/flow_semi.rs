@@ -246,18 +246,18 @@ fn rows_csv(
     let model = if f.line { "rt-line" } else { "median" };
     let mut csv = String::from("id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n");
     let mut no_area = 0usize;
-    for r in 0..t.len() {
+    for (r, area) in areas.iter().enumerate() {
         let id = t.id(r);
         let head = format!(
             "{},{},{},{}",
             id,
             crate::export::fix(t.mz[r], 5),
             crate::export::fix(t.rt[r], 4),
-            areas[r].map_or(String::new(), sig8)
+            area.map_or(String::new(), sig8)
         );
         if std_ids.contains(&id) {
             let _ = writeln!(csv, "{head},,,,,standard,,{unit}");
-        } else if let Some(a) = areas[r] {
+        } else if let Some(a) = *area {
             let (est, hw) = predict(f, a, t.rt[r]);
             let domain = if (rt_lo..=rt_hi).contains(&t.rt[r]) {
                 "inside"
