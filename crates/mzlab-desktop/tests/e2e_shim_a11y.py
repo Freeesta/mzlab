@@ -82,7 +82,7 @@ try:
         step("in forced colours the window buttons keep a border", forced)
         def big_text():           # 200 % text (Windows text scaling) at half a laptop screen: the header keeps the window buttons inside the window
             pg.set_viewport_size({"width": 640, "height": 800})
-            fs = "parseFloat(getComputedStyle(document.querySelector('header button, header a, header select, header span, header')).fontSize)"
+            fs = "parseFloat(getComputedStyle(document.querySelector('header button, header a, header select, header span')).fontSize)"
             pg.evaluate("QA11Y.write({})"); base = pg.evaluate(fs)
             pg.evaluate("document.documentElement.style.setProperty('--tz', String(2 * window.QTZ))"); lib.frames(pg, 5)      # the page's own text scale (--tz) doubled, as Windows text scaling at 200 % does
             assert abs(pg.evaluate(fs) / base - 2) < 0.15, (base, pg.evaluate(fs))

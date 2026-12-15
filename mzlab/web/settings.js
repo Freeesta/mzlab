@@ -11,7 +11,7 @@ const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { retur
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
 loadScript("pbar.js");   // the shared panel bar: always on
 let a11yMem = /** @type {any} */ (null);          // the choices of this page session: a storage that refuses writes must not undo them at the next media event
-function a11yRead() { return a11yMem || lsObj(NOMI.KEY("a11y")); }
+function a11yRead() { return a11yMem ? { ...a11yMem } : lsObj(NOMI.KEY("a11y")); }  // a copy: callers mutate it before COMMANDS.run takes its snapshot
 /** @param {any} o the saved a11y choices @returns {boolean} high contrast: the app's own switch when it was touched, else the system's «more contrast» / forced colours */
 function a11yHighContrast(o) {
   if (o.bg === "hc") return true;
