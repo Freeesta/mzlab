@@ -1,6 +1,7 @@
 {
   "DDA-TOGGLE-FIXES": {
     "branch": "claude/dda-toggle-fixes",
+    "checkout": "c771735c74084388b2e1d8391bab3780",
     "created": 1797376701,
     "expires": 1797391101,
     "lease": 14400,
