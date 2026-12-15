@@ -42,6 +42,17 @@
       "tests/test_integra_originale.py"
     ]
   },
+  "LIB-MARGIN-ANON": {
+    "branch": "claude/lib-margin-anon",
+    "expires": 1797315188,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_level/margin_tests.rs",
+      "crates/mzlab-feat/src/flow_level/mod.rs",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/livelli.js"
+    ]
+  },
   "LIBS-DIALOG-SIMPLE": {
     "branch": "claude/libs-dialog-simple",
     "checkout": "aa02a61c384349359d5acd3fa1ea5bc1",
