@@ -179,6 +179,10 @@ pub fn peak_area_json(rt: &[f64], y: &[f64], a: f64, b: f64, base: Baseline) -> 
         return None;
     }
     let cut = clamped_removed(&rt[..rt.len().min(y.len())], a, b, base);
+    // The removed baseline can overflow even when the measured area is finite.
+    if !cut.is_finite() {
+        return None;
+    }
     let clamped = if cut > 0.0 {
         format!(",\"clamped\":{cut}")
     } else {

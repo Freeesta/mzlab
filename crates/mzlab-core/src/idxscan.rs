@@ -31,3 +31,15 @@ pub(crate) fn key_prefix(f: &str) -> Option<(&str, char)> {
         None
     }
 }
+
+/// The FAIMS compensation voltage a filter names (`cv=-45.00`), as written: a channel of its own, like a polarity.
+pub(crate) fn faims_cv(f: &str) -> Option<&str> {
+    let at = f.find("cv=")?;
+    if at > 0 && !f[..at].ends_with(char::is_whitespace) {
+        return None;
+    }
+    let v = f[at + 3..]
+        .split(|c: char| c.is_whitespace() || c == ']')
+        .next()?;
+    (!v.is_empty() && v.parse::<f64>().is_ok()).then_some(v)
+}

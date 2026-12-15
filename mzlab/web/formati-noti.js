@@ -8,6 +8,7 @@
 /** @type {Formato[]} */
 export const FORMATI = [
   { re: /\.raw$/i, ext: ".raw", vendors: ["Thermo", "Waters"], fmt: ".raw", st: "read" },
+  { re: /\.meth$/i, ext: ".meth", vendors: ["Thermo"], fmt: ".meth", st: "read" },
   { re: /\.wiff\.scan$/i, ext: ".wiff.scan", vendors: ["SCIEX"], fmt: ".wiff.scan", st: "read" },
   { re: /\.wiff$/i, ext: ".wiff", vendors: ["SCIEX"], fmt: ".wiff", st: "read" },
   // encrypted, no public specification (docs/studies/ROSINA.md)
