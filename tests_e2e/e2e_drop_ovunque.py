@@ -32,12 +32,13 @@ try:
             for w, h in ((1280, 800), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h})
                 g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
-                    return { inside: b.top >= d.top && b.bottom <= d.bottom && b.left >= d.left && b.right <= d.right, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth, above: b.bottom <= d.top } }""")
-                assert g["inside"] and not g["nested"] and not g["over"] and not g["above"], (w, g)
+                    const w = document.querySelector('#dropwrap').getBoundingClientRect();
+                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, apart: b.top >= d.bottom - 1, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
+                assert g["inside"] and g["apart"] and not g["nested"] and not g["over"], (w, g)
             pg.set_viewport_size({"width": 1300, "height": 900})
             pg.focus("#drop"); pg.keyboard.press("Tab")
             assert pg.evaluate("document.activeElement.id") == "cartpick"
-        step("Open folder is inside the drop area, not nested, no row above, keyboard order drop then folder", layout)
+        step("Open folder is inside the drop frame under the drop button, no overlap, no row above, keyboard order drop then folder", layout)
         def cold():
             # Keep the overlay unresolved while the browser grants access to the data, then empty the drag store.
             pg.evaluate("setView('draw')")
