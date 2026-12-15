@@ -237,23 +237,27 @@
   // ---------------------------------------------------------------- hooks used by the classic scripts
   /** the first state of a spectrum panel; the clicks and the Space key of the buttons are the actions xicb / xicl (azioni-barra.js) @param {any} p */
   function wire(p) { refresh(p); }
-  /** the lens preference from the button of any spectrum panel (the Settings switch is the other place) @param {boolean} on */
+  /** every spectrum panel shows the current lens state again */
+  function syncFull() { E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); }); }
+  /** a preference change from the panel buttons is one undoable step, like the Settings switches were @param {() => void} f */
+  const pref = f => { if (typeof uipDo === "function") uipDo(f); else f(); uipSave(); };
+  /** the lens preference from the button of any spectrum panel @param {boolean} on */
   function setLens(on) {
-    UIP.xicLens = on; uipSave();
+    pref(() => { UIP.xicLens = on; });
     if (!on && window.XICLENS) XICLENS.closeAll();
-    E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); });
+    syncFull();
   }
   /** the chromatogram lens of the UV spectra, from the button of any spectrum panel @param {boolean} on */
   function setUvLens(on) {
-    UIP.uvLens = on; uipSave();
+    pref(() => { UIP.uvLens = on; });
     if (!on && window.XICLENS) XICLENS.closeAll();
-    E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); });
+    syncFull();
   }
   /** the scope of the XIC lens, whole run or window on the peak, from the button of any spectrum panel @param {boolean} on */
   function setFull(on) {
-    UIP.xicFull = on; uipSave();
+    pref(() => { UIP.xicFull = on; });
     if (window.XICLENS) XICLENS.resetFull();
-    E.panels.forEach((/** @type {any} */ q) => { if (q.type === "spec" && q.el) refresh(q); });
+    syncFull();
   }
   /** the m/z of the peak a pixel means: the nearest peak label within 34 px, otherwise the peak the mouse box highlights (null: none) @param {any} p @param {number} px @returns {number | null} */
   function target(p, px) {
@@ -316,6 +320,6 @@
     } catch (e) { /* draw() asks again */ }
   }
 
-  /** @type {any} */ (window).XICBTN = { ui, wire, press, openPop, prefetch, setLens, setUvLens, setFull, lens, click, target, lensArgs, commit, mark, sync, chosen: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.sel ? s.sel.m : null; }, pending: (/** @type {any} */ p) => { const s = ST.get(p); return !!(s && s.pend); } };
+  /** @type {any} */ (window).XICBTN = { ui, wire, press, openPop, prefetch, setLens, setUvLens, setFull, syncFull, lens, click, target, lensArgs, commit, mark, sync, chosen: (/** @type {any} */ p) => { const s = ST.get(p); return s && s.sel ? s.sel.m : null; }, pending: (/** @type {any} */ p) => { const s = ST.get(p); return !!(s && s.pend); } };
   E.panels.forEach((/** @type {any} */ p) => { if (p.type === "spec" && p.el) wire(p); });
 })();
