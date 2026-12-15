@@ -24,6 +24,7 @@ mod molfile_stereo;
 mod molfile_v2000;
 mod molfile_v3000;
 mod molfile_write;
+mod molfile_write_var;
 mod pieces;
 pub use molfile::{drawn_hydrogens, DrawnAtom};
 pub use molfile_v2000::stated_hydrogens;
@@ -49,7 +50,7 @@ pub use drawing::{allowed_valences, has_valence_rules, Drawing, WedgeMark};
 pub use elements::{atomic_number, is_element};
 pub use model::{
     Atom, Bond, Cfg, Coords, GroupKind, Ids, Mol, Parity, Prop, Region, RegionKind, Status, Stereo,
-    StereoGroup, FORMAT,
+    StereoGroup, Variable, FORMAT,
 };
 pub use query::{read_target, AtomTest, BondTest, SubQuery};
 pub use sites::{Site, SitesOver};

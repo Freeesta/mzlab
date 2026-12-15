@@ -6,6 +6,7 @@
 use crate::model::{Mol, Parity, Status, Stereo};
 use crate::molfile::{Draft, DraftAtom, DraftBond, Wedge};
 use crate::molfile_stereo::{adjacency, parity};
+use crate::molfile_write_var::endpts_line;
 use crate::valence::shortfall;
 
 /// Elements whose hydrogens the reader computes (the others get none, whatever the file says).
@@ -43,7 +44,11 @@ impl Mol {
             "2D"
         };
         let mut s = format!("{title}\n  mzLab             {dim}\n\n");
-        if self.atoms.len() > V2000_MAX || bonds.len() > V2000_MAX || !self.groups.is_empty() {
+        if self.atoms.len() > V2000_MAX
+            || bonds.len() > V2000_MAX
+            || !self.groups.is_empty()
+            || !self.variable.is_empty()
+        {
             self.v3000(&mut s, &xyz, &bonds, &valence);
         } else {
             self.v2000(&mut s, &xyz, &bonds, &valence);
@@ -181,6 +186,7 @@ impl Mol {
             bonds: Vec::new(),
             collections: Vec::new(),
             stated_h: Vec::new(),
+            variable: Vec::new(),
         };
         for (i, a) in self.atoms.iter().enumerate() {
             d.atoms.push(DraftAtom {
@@ -277,7 +283,12 @@ impl Mol {
         s.push_str("  0  0  0     0  0            999 V3000\n");
         let mut v = |line: String| v30(s, &line);
         v("BEGIN CTAB".into());
-        v(format!("COUNTS {} {} 0 0 0", self.atoms.len(), bonds.len()));
+        let stars = self.star_positions(xyz);
+        v(format!(
+            "COUNTS {} {} 0 0 0",
+            self.atoms.len() + stars.len(),
+            bonds.len()
+        ));
         v("BEGIN ATOM".into());
         for (i, a) in self.atoms.iter().enumerate() {
             let (p, val) = (xyz[i], &valence[i]);
@@ -297,6 +308,10 @@ impl Mol {
             }
             v(l);
         }
+        for (k, p) in stars.iter().enumerate() {
+            let (x, y, z) = (fixed(p[0], 6), fixed(p[1], 6), fixed(p[2], 6));
+            v(format!("{} * {x} {y} {z} 0", self.atoms.len() + k + 1));
+        }
         v("END ATOM".into());
         if !bonds.is_empty() {
             v("BEGIN BOND".into());
@@ -307,6 +322,14 @@ impl Mol {
                     Wedge::Either => " CFG=2",
                     Wedge::None => "",
                 };
+                if let Some((k, var)) = self.variable_of_bond(b.a, b.b) {
+                    v(format!(
+                        "{} {}",
+                        i + 1,
+                        endpts_line(b.o, self.atoms.len() + k + 1, var)
+                    ));
+                    continue;
+                }
                 v(format!("{} {} {} {}{cfg}", i + 1, b.o, b.a + 1, b.b + 1));
             }
             v("END BOND".into());

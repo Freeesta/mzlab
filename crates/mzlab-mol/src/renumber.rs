@@ -2,7 +2,7 @@
 //! and the per-atom layers rewritten so that every rule of the format still holds. The writers and, later, the canonical ordering use it.
 
 use crate::codec::MolError;
-use crate::model::{Bond, Cfg, Coords, Mol, Parity, Prop, Region, Stereo, StereoGroup};
+use crate::model::{Bond, Cfg, Coords, Mol, Parity, Prop, Region, Stereo, StereoGroup, Variable};
 use crate::sortm::SortM;
 
 impl Mol {
@@ -91,6 +91,14 @@ impl Mol {
                 let mut atoms: Vec<u32> = r.atoms.iter().map(|&a| map(a)).collect();
                 atoms.sortm();
                 Region { atoms, ..r.clone() }
+            })
+            .collect();
+        m.variable = self
+            .variable
+            .iter()
+            .map(|v| Variable {
+                sub: map(v.sub),
+                ends: v.ends.iter().map(|&a| map(a)).collect(),
             })
             .collect();
     }

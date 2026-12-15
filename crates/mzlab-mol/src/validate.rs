@@ -238,6 +238,23 @@ impl Mol {
                 ));
             }
         }
+        for (i, v) in self.variable.iter().enumerate() {
+            let bonded = v.ends.first().is_some_and(|&e| {
+                self.bonds
+                    .iter()
+                    .any(|b| (b.a, b.b) == (v.sub.min(e), v.sub.max(e)))
+            });
+            if v.ends.len() < 2
+                || v.ends.contains(&v.sub)
+                || v.sub as usize >= n
+                || v.ends.iter().any(|&a| a as usize >= n)
+                || !bonded
+            {
+                return bad(format!(
+                    "variable[{i}] needs two or more end points in range and a bond to the first"
+                ));
+            }
+        }
         Ok(())
     }
 }

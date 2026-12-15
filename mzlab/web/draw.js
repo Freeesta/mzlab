@@ -721,7 +721,6 @@ async function doExport(/** @type {string} */ kind) {
     await start();
     if (K.editor.struct().isBlank()) { exwarn(I18N.t("draw.export.empty")); return false; }
     if (kind === "ket") { saveBlob(new Blob([await K.getKet()], { type: "application/json" }), exportName("ket")); if (window.toast) toast(I18N.t("draw.export.saved")); await Pulito.markSaved(); return true; }
-    if ((kind === "mol" || kind === "sdf") && variablesOf(K).length) { exwarn(I18N.t("draw.var.export")); return false; }   // a molfile holds one position; the .ket keeps the variable bond
     if (kind === "mol" || kind === "sdf") { await (await import("./disegno-esporta.js")).save(K, kind, Q("#ex-ion").value, exportName(kind), saveBlob); await Pulito.markSaved(); return true; }   // written by the Rust engine
     const clear = Q("#ex-nobg").checked && (kind === "png" || kind === "svg"), blob = await image(kind);
     if (!blob || !blob.size) throw new Error(I18N.t("draw.export.emptyImage"));
@@ -733,9 +732,6 @@ async function doExport(/** @type {string} */ kind) {
 // ONE «Export…» button opens a dialog: format (default .ket), then only the options that format has, the file name and Save
 const HINT = /** @type {Record<string, string>} */ ({ ket: "draw.export.ket.title", mol: "draw.export.mol.title", sdf: "draw.export.sdf.title" });
 function syncFmt() {
-  const vb = !!K && !!K.editor && variablesOf(K).length > 0;                   // MOL / SDF hold one position: grey, with the reason, while a variable bond is drawn
-  for (const o of /** @type {HTMLOptionElement[]} */ ([...Q("#ex-fmt").options])) if (o.value === "mol" || o.value === "sdf") { o.disabled = vb; o.title = vb ? I18N.t("draw.var.export") : ""; }
-  if (vb && Q("#ex-fmt").selectedOptions[0]?.disabled) Q("#ex-fmt").value = "ket";
   const f = Q("#ex-fmt").value; Q("#ex-bgrow").hidden = !(f === "png" || f === "svg"); Q("#ex-ionrow").hidden = f !== "sdf";   // Transparent: PNG and SVG only; the adduct of the SDF m/z
   Q("#ex-hint").textContent = HINT[f] ? I18N.t(HINT[f]) : ""; Q("#ex-hint").hidden = !HINT[f];
 }

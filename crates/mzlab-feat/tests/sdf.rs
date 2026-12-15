@@ -159,3 +159,52 @@ fn formula_and_mass_are_the_etich_ones_and_the_adducts_the_engine_ones() {
         assert!((mine - shift).abs() < 1e-6, "{name}: {mine} {shift}");
     }
 }
+
+/// A methyl on a `*` atom that may sit on ring atoms 1, 3 or 5 (V3000 `ENDPTS ... ATTACH=ANY`), invented coordinates.
+const VARIABLE: &str = "
+  v
+
+  0  0  0     0  0            999 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 8 7 0 0 0
+M  V30 BEGIN ATOM
+M  V30 1 C 0 1 0 0
+M  V30 2 C 0.9 0.5 0 0
+M  V30 3 C 0.9 -0.5 0 0
+M  V30 4 C 0 -1 0 0
+M  V30 5 C -0.9 -0.5 0 0
+M  V30 6 C -0.9 0.5 0 0
+M  V30 7 C 3 0 0 0
+M  V30 8 * 1.4 0 0 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 1 1 2
+M  V30 2 2 2 3
+M  V30 3 1 3 4
+M  V30 4 2 4 5
+M  V30 5 1 5 6
+M  V30 6 2 6 1
+M  V30 7 1 8 7 ENDPTS=(3 1 3 5) ATTACH=ANY
+M  V30 END BOND
+M  V30 END CTAB
+M  END
+";
+
+#[test]
+fn a_variable_attachment_is_written_back_as_endpts_in_a_mol_and_an_sdf() {
+    for format in ["mol", "sdf"] {
+        let req = format!(
+            "{{\"molfile\":{},\"format\":\"{format}\",\"ion\":\"none\",\"name\":\"v\"}}",
+            serde_json::to_string(VARIABLE).unwrap()
+        );
+        let out = sdf_json(&req).unwrap();
+        let text = out.as_str();
+        assert!(
+            text.contains("ENDPTS=(3 1 3 5) ATTACH=ANY"),
+            "{format}: {text}"
+        );
+        if format == "sdf" {
+            assert_eq!(item(text, "MZLAB_FORMULA"), Some("C7H8"), "{text}");
+        }
+    }
+}
