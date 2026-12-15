@@ -208,6 +208,7 @@
   },
   "UI-DIAG-GROUPS": {
     "branch": "claude/diag-groups",
+    "checkout": "8f886416c8a348abaea8b0fd77e2a312",
     "created": 1797376216,
     "expires": 1797390616,
     "lease": 14400,
