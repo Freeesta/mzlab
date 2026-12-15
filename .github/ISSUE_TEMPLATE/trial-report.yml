@@ -1,0 +1,66 @@
+name: Trial report
+description: You tried the one-page trial for QTRAP labs. Tell us what worked and what did not.
+title: "[Trial] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying mzLab. The task is in the [trial page](https://github.com/mzCommons/mzlab/blob/main/docs/users/trial.md).
+
+        **This page is public. Do not attach files, sample names or lab data.**
+  - type: input
+    id: instrument
+    attributes:
+      label: Instrument
+      description: Maker and model, for example "3200 QTRAP".
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mzLab version
+      description: Shown under the «i» button at the top. Also say if you used the site or the desktop app, and the browser.
+    validations:
+      required: true
+  - type: input
+    id: filetype
+    attributes:
+      label: File type
+      description: For example ".wiff with .wiff.scan", or mzML converted by another program.
+    validations:
+      required: true
+  - type: checkboxes
+    id: steps
+    attributes:
+      label: Steps you finished
+      options:
+        - label: 1. Opened the site or the app
+        - label: 2. Loaded my file
+        - label: 3. Found my MRM transition
+        - label: 4. Integrated a peak and saved the table
+        - label: 5. Compared the area with my own software
+  - type: input
+    id: difference
+    attributes:
+      label: Difference between the two areas
+      description: In percent, for example "1.8 %". Leave empty if you did not compare. Do not write the areas themselves.
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened
+      description: What worked, and how long it took.
+  - type: textarea
+    id: problems
+    attributes:
+      label: Problems
+      description: Anything that was slow, unclear, wrong or missing. The message from mzLab, if there was one.
+  - type: input
+    id: name
+    attributes:
+      label: Name and affiliation (optional)
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Naming
+      options:
+        - label: You may name me and my lab in the thanks page and in the paper.
