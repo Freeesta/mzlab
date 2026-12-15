@@ -55,6 +55,22 @@
     ],
     "seen": 1797345342
   },
+  "INT-BATCH-ENTRY": {
+    "branch": "codex/int-batch-entry",
+    "created": 1797348026,
+    "expires": 1797362426,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-entry.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_manint_layout.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797348026
+  },
   "OPENING-PHYSICS": {
     "branch": "codex/opening-physics",
     "checkout": "11c3303fda8b437093119038cf0aafba",
