@@ -131,6 +131,19 @@
     ],
     "seen": 1797349276
   },
+  "RUN-REPORT-SPECTRUM-TYPE": {
+    "branch": "claude/run-report-spectrum-type",
+    "created": 1797351394,
+    "expires": 1797365794,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/schemi/flowrun-1.json",
+      "docs/schemi/run-report-2.json",
+      "tests/test_run_report_schema.py"
+    ],
+    "seen": 1797351394
+  },
   "UI-E-RESTORE-LINKS": {
     "branch": "codex/ui-e-restore-links",
     "checkout": "26138580c86e4dcb807ab4983931b165",
