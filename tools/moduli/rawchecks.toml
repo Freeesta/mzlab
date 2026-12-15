@@ -3,6 +3,6 @@ pacchetto = "mzlab-rawchecks-wasm"
 chiavi = { rawchecks = 60 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 368640
-misura = 367998
-nota = "api/rawchecks (`raw ms2 checks`: the purity of a precursor in its isolation window and the isotope fit of ion formulas, over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first checks request; a module of its own because it is rarely used and links the formula reader (LIB-QUERY-CHECKS); 367,998 B after wasm-opt when it sat inside rawiso (CI size step, +61,058 B over 306,940 B), cap 368,640 = the smallest 4 KiB step above it, to be set from the CI line of this module"
+tetto = 212992
+misura = 208323
+nota = "api/rawchecks (`raw ms2 checks`: the purity of a precursor in its isolation window and the isotope fit of ion formulas, over the .mzidx in OPFS); lazy, loaded by rust-raw.js at the first checks request; a module of its own because it is rarely used and links the formula reader (LIB-QUERY-CHECKS); 208,323 B after wasm-opt (CI size step, 7157808), cap 212,992 = the smallest 4 KiB step above it"
