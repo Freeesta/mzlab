@@ -34,7 +34,6 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
   function about() {
     const C = window.IMPCOMP;
     const name = C.esc(window.APP_NAME || "mzLab");
-    const text = (/** @type {string} */ k) => I18N.t("help.header." + k);
     const icons = {
       file: "M14 3H7Q4 3 4 6V18Q4 21 7 21H17Q20 21 20 18V9L14 3V7Q14 9 16 9H20M12 12V18M9 15H15",
       book: "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20",
@@ -49,34 +48,37 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     const repo = "https://github.com/mzCommons/mzlab";
     /** @param {keyof typeof icons} icon @param {string} label @param {string} href */
     const link = (icon, label, href, note = "") =>
-      `<a class="ir" href="${href}" ${icon === "mail" ? "" : 'target="_blank" rel="noopener"'} ${icon === "book" ? "data-docs" : ""}>${ico(icon)}<span>${text(label)}${note ? `<small>${text(note)}</small>` : ""}</span>${ico("go")}</a>`;
+      `<a class="ir" href="${href}" ${icon === "mail" ? "" : 'target="_blank" rel="noopener"'} ${icon === "book" ? "data-docs" : ""}>${ico(icon)}<span>${label}${note ? `<small>${note}</small>` : ""}</span>${ico("go")}</a>`;
     const build = I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" });
     const commit = I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) });
     const tour = I18N.t(typeof E !== "undefined" && E.files?.length ? "tour.settings.redo" : "tour.settings.example");
     return `<div class="identity">
       <span class="hp-logo"><img class="logo" src="static/logo-64.png" width="43" height="43" alt="${name}" title="${name}" tabindex="0" role="button"></span>
       <div><strong>${name}</strong><small title="${commit}">${build}</small></div></div>
-      <p class="intro">${text("body")}</p>
+      <p class="intro">${I18N.t("help.header.body")}</p>
       <section>
         <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>
-        ${SITO_PUBBLICO.docs ? link("book","docs","https://mzcommons.github.io/mzlab/docs/") : ""}
-        <details class="hp-contact"><summary class="ir">${ico("chat")}${text("contact")}${ico("down")}</summary>
+        ${SITO_PUBBLICO.docs ? link("book", I18N.t("help.header.docs"), "https://mzcommons.github.io/mzlab/docs/") : ""}
+        <details class="hp-contact"><summary class="ir">${ico("chat")}${I18N.t("help.header.contact")}${ico("down")}</summary>
           <div class="answers">
-            ${link("chat","community",repo+"/discussions","public")}
-            ${link("file","offer",repo+"/discussions/new?category=offer-files","offerNote")}
+            ${link("chat", I18N.t("help.header.community"), repo+"/discussions", I18N.t("help.header.public"))}
+            ${link("file", I18N.t("help.header.offer"), repo+"/discussions/new?category=offer-files", I18N.t("help.header.offerNote"))}
             ${C.bugRow(I18N.t("settings.g.bug"), I18N.t("settings.g.bug.tip"))}
             <div id="uip-bug" hidden></div>
             ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
             <div id="uip-sug" hidden></div>
-            ${link("mail","email","mailto:federico.cristaudo@unito.it?subject=mzLab%20research","research")}
+            ${link("mail", I18N.t("help.header.email"), "mailto:federico.cristaudo@unito.it?subject=mzLab%20research", I18N.t("help.header.research"))}
           </div>
         </details>
-        <details class="hp-cite"><summary class="ir">${ico("quote")}${text("references")}${ico("down")}</summary>
-          <div class="hp-row">${["cite","bibtex"].map(k => `<button type="button" class="sec" data-cite="${k === "cite" ? "text" : k}" title="${C.esc(text(k+".tip"))}">${text(k)}</button>`).join("")}</div>
+        <details class="hp-cite"><summary class="ir">${ico("quote")}${I18N.t("help.header.references")}${ico("down")}</summary>
+          <div class="hp-row">
+            <button type="button" class="sec" data-cite="text" title="${C.esc(I18N.t("help.header.cite.tip"))}">${I18N.t("help.header.cite")}</button>
+            <button type="button" class="sec" data-cite="bibtex" title="${C.esc(I18N.t("help.header.bibtex.tip"))}">${I18N.t("help.header.bibtex")}</button>
+          </div>
         </details>
-        ${window.MZLAB_DESKTOP ? "" : link("download","download",repo+"/releases/latest")}
+        ${window.MZLAB_DESKTOP ? "" : link("download", I18N.t("help.header.download"), repo+"/releases/latest")}
       </section>
-      <div class="ifoot">${text("legal")}<div>${text("licence")} <span>·</span> <a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${text("legal.link")}</a></div></div>`;
+      <div class="ifoot">${I18N.t("help.header.legal")}<div>${I18N.t("help.header.licence")} <span>·</span> <a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></div></div>`;
   }
   let cur = null;
   const close = () => {
@@ -108,7 +110,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     if (key === "header") {
       const C = window.IMPCOMP;
       C.bugBind(pop, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
-      pop.querySelector("#uip-tour").addEventListener("click", () => {
+      pop.querySelector("#uip-tour")?.addEventListener("click", () => {
         close();
         const files = typeof E !== "undefined" && E.files ? E.files : [];
         const hrTour = !!(window.BANCO && BANCO.on());
@@ -129,7 +131,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     pop.style.left = left + "px"; pop.style.top = top + "px";
     if (key === "header") {
       pop.scrollTop = 0;
-      pop.querySelector("button.x").focus({ preventScroll: true });
+      pop.querySelector("button")?.focus({ preventScroll: true });
     }
   }, true);
   document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!pop.hidden) e.preventDefault(); close(); });      // one Esc closes only the help box, not the notice that opened it
