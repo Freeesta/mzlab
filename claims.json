@@ -44,6 +44,7 @@
   },
   "DRAW-PRECISION-UI": {
     "branch": "codex/draw-precision-ui",
+    "checkout": "7a894c777f9c41288853649d2b7860ce",
     "created": 1797371720,
     "expires": 1797400520,
     "lease": 28800,
