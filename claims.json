@@ -21,6 +21,17 @@
       "mzlab/web/tables.js"
     ]
   },
+  "DRAW-KEEP-VIEW": {
+    "branch": "claude/keep-view-draw",
+    "expires": 1797307446,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-meccanismo.js",
+      "mzlab/web/disegno-radicale.js",
+      "mzlab/web/disegno-taglio.js",
+      "tests_e2e/e2e_draw_keep_view.py"
+    ]
+  },
   "DRAW-VARIABLE-POLISH": {
     "branch": "claude/variable-bond-polish",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
