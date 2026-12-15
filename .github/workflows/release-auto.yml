@@ -46,7 +46,7 @@ jobs:
         name: Decide
         run: |
           set -uo pipefail
-          python3 tools/release_auto.py --json > verdict.json; rc=$?
+          python3 tools/release_auto.py --json > verdict.json && rc=0 || rc=$?   # bash -e: a bare "; rc=$?" would stop the step on exit 3
           cat verdict.json
           [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
           python3 -c 'import json; v=json.load(open("verdict.json")); print("## Nightly release\n\n" + ("release " + v["version"] + ": " if v["release"] else "no release tonight: ") + v["reason"])' >> "$GITHUB_STEP_SUMMARY"
