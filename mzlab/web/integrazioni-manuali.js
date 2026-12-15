@@ -132,10 +132,10 @@ const colorOfSample = name => { const f = (typeof E !== "undefined" ? E.files : 
 /** A noise zone is set but the engine gives no S/N (fewer than 5 scans, constant, non-finite): «n/a», never 0 or infinity. @param {number} i */
 const zoneMemo = { key: /** @type {string | null} */ (null), flags: /** @type {boolean[]} */ ([]) };
 const hasZone = (/** @type {number} */ i) => {
-  if (zoneMemo.key !== st.sig + st.csv) {      // once per table, not once per cell
+  if (zoneMemo.key !== st.sig + st.csv + "|" + (st.byShape ? 1 : 0)) {      // once per table, not once per cell
     const head = rows(st.csv)[0] || [];
     zoneMemo.flags = rowsOf().map(r => { const rec = recOf(r, head); return !!rec && !!noiseOf(rec.p, rec.it).noise; });
-    zoneMemo.key = st.sig + st.csv;
+    zoneMemo.key = st.sig + st.csv + "|" + (st.byShape ? 1 : 0);
   }
   return !!zoneMemo.flags[i];
 };

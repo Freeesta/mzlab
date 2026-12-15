@@ -9,7 +9,7 @@ const nzFmt = (v) => (Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 0.01) ? v.
 /** The facts of the engine by record id (filled when the table of the card is computed). */
 const NZFACTS = new Map();
 const nzUnit = (p) => (p.kind === "pda" ? "mAU" : p.type !== "chrom" ? "cps" : "");   // the axis unit of the trace; none named for an analog trace
-const nzScope = (p, it) => (it.nz ? it.nz.scope : p.noise && p.noise[it.ion] ? "trace" : "file");
+const nzScope = (it) => (it.nz ? it.nz.scope : "trace");   // a record without its own pick has the legacy trace region
 const nzZone = (p, it) => (it.nz && it.nz.z) || (p.noise && p.noise[it.ion]) || it.noise || null;
 /** The words the engine's `noise_flag` uses, as texts. */
 const nzFlagText = (w) => ({ few_scans: nzT("noise.w.few", { min: 5 }), constant: nzT("noise.w.flat"), nonfinite: nzT("noise.w.nonfinite"), spike: nzT("noise.w.spike"), gaps: nzT("noise.w.gaps") }[w] || w);
@@ -17,7 +17,7 @@ const nzFlagText = (w) => ({ few_scans: nzT("noise.w.few", { min: 5 }), constant
 /** One line: interval, scans, scope, SD with units and the warnings; without the engine's answer yet only interval and scope. */
 function nzLine(p, it) {
   const z = nzZone(p, it); if (!z) return "";
-  const lo = Math.min(z[0], z[1]), hi = Math.max(z[0], z[1]), f = NZFACTS.get(it.id), sc = nzScope(p, it) === "trace" ? nzT("noise.scope.trace") : nzT("noise.scope.file");
+  const lo = Math.min(z[0], z[1]), hi = Math.max(z[0], z[1]), f = NZFACTS.get(it.id), sc = nzScope(it) === "trace" ? nzT("noise.scope.trace") : nzT("noise.scope.file");
   if (!f) return nzT("noise.pending", { a: nzFmt(lo), b: nzFmt(hi), scope: sc });
   const val = f.sd == null ? nzT("noise.undef") : nzT("noise.sd", { v: nzFmt(f.sd), u: nzUnit(p) }).trim();
   return [nzT("noise.line", { a: nzFmt(lo), b: nzFmt(hi), n: f.n, scope: sc }), val, ...f.flags.map(nzFlagText)].join(" · ");

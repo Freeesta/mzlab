@@ -85,3 +85,15 @@ fn the_cells_are_empty_without_a_region() {
     let c = cells(&ts(10), &[1.0; 10], Some([1.0, 1.4]));
     assert_eq!(c, ",9,,constant");
 }
+
+#[test]
+fn gaps_and_spikes_are_reported_even_when_the_sd_is_zero_or_the_scale_is_zero() {
+    let x = [0.0, 1.0, 2.0, 3.0, 20.0, 21.0];
+    assert_eq!(region(&x, &[7.0; 6], 0.0, 21.0).flags, ["constant", "gaps"]);
+    let xs: Vec<f64> = (0..21).map(f64::from).collect();
+    let mut y = vec![1000.0; 21];
+    y[9] = 1100.0;
+    y[10] = 800.0;
+    y[11] = 1100.0;
+    assert_eq!(region(&xs, &y, 0.0, 20.0).flags, ["spike"]);
+}

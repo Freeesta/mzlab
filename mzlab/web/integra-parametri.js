@@ -18,8 +18,9 @@ export function open() {
     const rdv = () => document.querySelectorAll("#bigbody [data-pk]").forEach(i => { i.value = String(PK[i.dataset.pk]); });
     // what the engine would find on the active trace with the values typed: the same call as «Integrate every peak shown», nothing stored
     Q("#pk-prev").onclick = async () => {
-      const out = Q("#pk-prevout"), p = E.active, a = p && p._a, s = a && a.sr && a.sr.find(q => !isHid(p, q));
+      const out = Q("#pk-prevout"), p = E.active, a = p && p._a, s = a && a.sr && (p.intf && p.intf !== "all" ? a.sr.find(q => q.key === p.intf) : a.sr.find(q => !isHid(p, q)));
       if (!s || !window.QUALITA) { out.textContent = I18N.t("pk.preview.none"); return; }
+      if (hrTrace(s)) { out.textContent = I18N.t("pk.preview.hr"); return; }
       const v = { ...PK }; document.querySelectorAll("#bigbody [data-pk]").forEach(i => { const n = numIt(i.value); if (n >= 0) v[i.dataset.pk] = n; });
       v.lrSmooth = v.lrSmooth ? Math.max(3, Math.round(v.lrSmooth) | 1) : 0;
       const { engineParams } = await import("./integra-tutti.js"), txt = await QUALITA.lrAuto(s.x, s.y, a.x0, a.x1, engineParams(v));

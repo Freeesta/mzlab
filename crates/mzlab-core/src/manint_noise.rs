@@ -40,11 +40,20 @@ pub fn region(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Region {
     }
     r.flags.dedup();
     r.scans = px.len();
+    let mut dt: Vec<f64> = px.windows(2).map(|w| w[1] - w[0]).collect();
+    crate::sortc::slice_by(&mut dt, |a, b| a.total_cmp(b));
+    let gaps = !dt.is_empty() && dt[dt.len() - 1] > 3.0 * dt[dt.len() / 2];
     if !r.flags.is_empty() {
+        if gaps {
+            r.flags.push("gaps");
+        }
         return r;
     }
     if r.scans < MIN_SCANS {
         r.flags.push("few_scans");
+        if gaps {
+            r.flags.push("gaps");
+        }
         return r;
     }
     let Some(sd) = noise_sd(xs, ys, lo, hi).filter(|v| v.is_finite()) else {
@@ -53,6 +62,9 @@ pub fn region(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Region {
     };
     if sd == 0.0 {
         r.flags.push("constant");
+        if gaps {
+            r.flags.push("gaps");
+        }
         return r;
     }
     r.sd = Some(sd);
@@ -75,12 +87,10 @@ pub fn region(xs: &[f64], ys: &[f64], a: f64, b: f64) -> Region {
         .collect();
     crate::sortc::slice_by(&mut res, |a, b| a.total_cmp(b));
     let mad = 1.4826 * res[res.len() / 2];
-    if mad > 0.0 && res[res.len() - 1] > 6.0 * mad {
+    if res[res.len() - 1] > 6.0 * mad {
         r.flags.push("spike");
     }
-    let mut dt: Vec<f64> = px.windows(2).map(|w| w[1] - w[0]).collect();
-    crate::sortc::slice_by(&mut dt, |a, b| a.total_cmp(b));
-    if dt[dt.len() - 1] > 3.0 * dt[dt.len() / 2] {
+    if gaps {
         r.flags.push("gaps");
     }
     r
