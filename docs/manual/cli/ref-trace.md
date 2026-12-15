@@ -26,6 +26,7 @@ mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format js
 | `--out` | path | output file |
 | `--whole` | bool | every point, no cap |
 | `--background` | string | background SPEC |
+| `--with-mz` | bool | bpc: base-peak m/z per point |
 
 Output: JSON, schema `trace/1`.
 

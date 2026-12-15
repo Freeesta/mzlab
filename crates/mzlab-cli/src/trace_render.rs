@@ -1,0 +1,132 @@
+//! The document or CSV of a `trace chrom` / `trace xic` answer: the points inside the window, the opt-in array beside them (`ions`, `mz`), the `--n` thinning and its evidence.
+
+use mzlab_core::error::{Error, Result};
+
+use super::cap::Cap;
+use super::{tail, Answer};
+use crate::extract::{self, Sample};
+
+/// What `--n` did to the points of the window: (max points per extreme, points before, points kept).
+pub(crate) type Thinning = (usize, usize, usize);
+
+/// The document or CSV of `a` inside `win`, with the ion-scale tokens of the trace (`trace xic --ions`, the `ions` of `/api/xicions`, one per point of the answer): they are cut by the
+/// same window as the points and written as the `ions` member after `points`, or as a third CSV column. With `thin` it keeps the points `reduce_minmax` keeps
+/// (the route's tokens, unchanged) and logs it in the evidence.
+pub(crate) fn render_thin(
+    a: Answer,
+    s: &Sample,
+    win: Option<(f64, f64)>,
+    csv: bool,
+    id: &str,
+    ions: Option<&[&str]>,
+    cap: Cap,
+) -> Result<(String, Option<Thinning>, usize)> {
+    render_named(a, s, win, csv, id, ions.map(|i| ("ions", i)), cap)
+}
+
+/// `render_thin` with the name of the opt-in array: `ions` (`trace xic --ions`) or `mz` (`trace chrom --with-mz`); the name is also the JSON member and the CSV column.
+pub(crate) fn render_named(
+    a: Answer,
+    s: &Sample,
+    win: Option<(f64, f64)>,
+    csv: bool,
+    id: &str,
+    named: Option<(&str, &[&str])>,
+    cap: Cap,
+) -> Result<(String, Option<Thinning>, usize)> {
+    let ions = named.map(|n| n.1);
+    let lane = named.map_or("ions", |n| n.0);
+    if a.schema == "uvband/1" {
+        if csv {
+            // the band is a document of its own (uvband/1): no rt,intensity table to print
+            return Err(Error::new("err.cli.format.csvNotUvAuto"));
+        }
+        let doc = format!(
+            "{{\"schema\":\"uvband/1\",\"id\":{},{},{},{}}}",
+            extract::jstr(id),
+            tail(&s.name, s),
+            format_args!("\"evidence\":{{{}}}", a.evidence),
+            &a.text[1..a.text.len() - 1]
+        );
+        return Ok((doc, None, 0));
+    }
+    let bad = || Error::new("error.badIndex");
+    let x = extract::tokens(&a.text, "rt")
+        .or_else(|| extract::tokens(&a.text, "t"))
+        .ok_or_else(bad)?;
+    let y = extract::tokens(&a.text, "y").ok_or_else(bad)?;
+    let mut pts = extract::pairs(&x, &y, win);
+    let mut cut: Vec<&str> = match ions {
+        // a trace and its ions are one question: a length that differs is a broken answer, not a trace to print
+        Some(i) if i.len() != x.len() => return Err(bad()),
+        Some(i) => extract::pairs(&x, i, win).iter().map(|p| p.1).collect(),
+        None => Vec::new(),
+    };
+    let before = pts.len();
+    let mut thinning = cap.n().map(|n| thin_points(&mut pts, &mut cut, n));
+    // the default cap says nothing about a trace it left whole
+    if cap.quiet_if_whole() && thinning.is_some_and(|(_, b, k)| b == k) {
+        thinning = None;
+    }
+    if csv {
+        let doc = csv_text(&pts, ions.map(|_| cut.as_slice()), lane);
+        return Ok((doc, thinning, before));
+    }
+    let head = format!(
+        "\"id\":{},{},\"x_unit\":\"min\",\"y_unit\":{}",
+        extract::jstr(id),
+        tail(&s.name, s),
+        extract::jstr(&a.y_unit)
+    );
+    let window = win.map_or("null".to_string(), |(l, h)| {
+        format!("[{},{}]", extract::jnum(l), extract::jnum(h))
+    });
+    // the thinning member exists when --n was given or the default cap dropped points, so a whole trace keeps its bytes
+    let thinned = thinning.map_or(String::new(), |(n, b, k)| {
+        let by = if cap == Cap::Default { ",\"cap\":\"default\"" } else { "" };
+        format!(",\"thinning\":{{\"max_points_per_extreme\":{n},\"points_before\":{b},\"points_kept\":{k},\"points_dropped\":{}{by}}}", b - k)
+    });
+    let ev = format!(
+        "\"evidence\":{{{},\"points_in_source\":{},\"rt_window_min\":{window}{thinned}}}",
+        a.evidence,
+        x.len()
+    );
+    // the ions array follows the points; it goes in the tail, so a trace without the opt-in keeps its bytes
+    let tail = if ions.is_some() {
+        format!("\"{lane}\":[{}],{ev}", cut.join(","))
+    } else {
+        ev
+    };
+    Ok((
+        extract::points_doc(a.schema, &head, &pts, &tail),
+        thinning,
+        before,
+    ))
+}
+
+/// Keeps the points (and their ions, when there are any) that `reduce_minmax` keeps out of `pts`: the route's tokens, unchanged.
+fn thin_points(pts: &mut Vec<(&str, &str)>, cut: &mut Vec<&str>, n: usize) -> Thinning {
+    let before = pts.len();
+    let yv: Vec<f64> = pts
+        .iter()
+        .map(|p| p.1.parse().unwrap_or(f64::NAN))
+        .collect();
+    let keep = mzlab_core::analog::reduce_minmax_indices(before, &yv, n);
+    if !cut.is_empty() {
+        *cut = keep.iter().map(|&k| cut[k]).collect();
+    }
+    *pts = keep.iter().map(|&k| pts[k]).collect();
+    (n, before, pts.len())
+}
+
+/// The CSV of a trace: `rt_min,intensity`, plus `ions` with the ion-scale tokens.
+fn csv_text(pts: &[(&str, &str)], ions: Option<&[&str]>, lane: &str) -> String {
+    let Some(cut) = ions else {
+        return extract::points_csv("rt_min", "intensity", pts);
+    };
+    let mut t = format!("rt_min,intensity,{lane}\n");
+    for (p, i) in pts.iter().zip(cut) {
+        t += &format!("{},{},{i}\n", p.0, p.1);
+    }
+    t
+}

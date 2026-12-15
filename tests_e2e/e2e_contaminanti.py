@@ -1,6 +1,6 @@
 """WP-H11 + Binario B: reference lists and contaminants engine.
 - High resolution: known contaminants only in the box that opens on a peak (same pixels with switch on and off), series of a polymer, laboratory contaminants, user suspect lists (CSV with semicolon and decimal comma).
-- Header button: #np-liste opens the lists dialog.
+- Libraries menu: the Known contaminants row opens the lists panel (no button of its own).
 - Low resolution (unit resolution): NO automatic annotations on spectra or on hover; right-click context menu has «Search contaminant lists…» which opens filtered on nominal m/z (±0.5 Da) ordered by proximity; educational introductory text.
 """
 # covers: mzlab/web/liste.js, mzlab/web/barra.js, mzlab/web/picchi.js
@@ -36,7 +36,7 @@ try:
             h = hov(pg, 279.1591); assert h and "contaminant" not in h, "no contaminant line in peak hover"
             # Open Reference lists panel
             pg.evaluate("BARRA.close(false)")
-            pg.click("#np-liste"); pg.wait_for_selector("#sb-panel-lists #lst-cont-signs", timeout=5000)
+            click_lists(pg); pg.wait_for_selector("#sb-panel-lists #lst-cont-signs", timeout=5000)
             assert not pg.is_checked("#lst-cont-signs"), "checkbox in Reference lists is unchecked by default"
             # Check the box: signs appear
             pg.check("#lst-cont-signs")
@@ -54,7 +54,7 @@ try:
             assert pg.evaluate("LISTE.isOn()") is True
             assert pg.evaluate(f"{SP}._a.cmarks.length") >= 1, "signs persist after reload"
             pg.evaluate("BARRA.close(false)")
-            pg.click("#np-liste"); pg.wait_for_selector("#sb-panel-lists #lst-cont-signs", timeout=5000)
+            click_lists(pg); pg.wait_for_selector("#sb-panel-lists #lst-cont-signs", timeout=5000)
             assert pg.is_checked("#lst-cont-signs"), "checkbox remains checked after reload"
             pg.evaluate("BARRA.close(false)")
         step("default off: unchecked in Reference lists, no diamonds; checked adds diamonds; persists on reload", default_off)
@@ -108,7 +108,7 @@ try:
             pg.evaluate(f"LISTE.exclSet('cls', {json.dumps(ck)}, true)"); wait_for_js(pg, f"{SP}._a.cont.state(391.2843).hid===true")
             assert pg.evaluate(f"{SP}._a.cont.state(391.2843).hid") is True
             assert json.loads(pg.evaluate("localStorage.getItem('mzlab.contaminants.excluded')"))["classi"] == [ck]
-            pg.click("#np-liste"); pg.wait_for_selector("#lst-excl", timeout=5000)
+            click_lists(pg); pg.wait_for_selector("#lst-excl", timeout=5000)
             assert pg.is_visible("#lst-excl-reset"); pg.click("#lst-excl-reset"); wait_for_js(pg, "LISTE.exclItems().length==0")
             assert pg.evaluate("LISTE.exclItems().length") == 0
         step("exclude a class; list in the panel; Restore all", excl_cls)
@@ -198,12 +198,12 @@ try:
 
         def header_btn():
             pg.evaluate("BARRA.close(false)")                      # an earlier step may have left the panel docked: the button would hide it
-            pg.click("#np-liste"); pg.wait_for_selector("#sb-panel-lists", timeout=5000)
+            click_lists(pg); pg.wait_for_selector("#sb-panel-lists", timeout=5000)
             assert pg.is_visible("#sb-panel-lists") and pg.evaluate("BARRA.curTab") == "lists"
             assert not pg.is_visible("#sb-help"), "no question mark on the Lists panel"
             # Close dialog
             pg.evaluate("BARRA.close(false)"); shut(pg, "#refx"); frames(pg, 2)
-        step("header button: #np-liste opens the Lists tab of the sidebar", header_btn)
+        step("Libraries menu: Known contaminants opens the Lists tab of the sidebar", header_btn)
 
         def user_csv():
             # CSV with 5 compounds, semicolon and decimal comma, matching one observed peak
@@ -214,7 +214,7 @@ try:
             h = hov(pg, 279.1591)
             assert h and "Sospetto Acque" in h, h
             # Open lists dialog and verify the user list is listed
-            pg.click("#np-liste"); pg.wait_for_selector("#sb-panel-lists", timeout=5000)
+            click_lists(pg); pg.wait_for_selector("#sb-panel-lists", timeout=5000)
             txt = pg.inner_text("#sb-panel-lists")
             assert "sospetti_acque" in txt or "Sospetto Acque" in txt
             shut(pg, "#refx"); frames(pg, 2)

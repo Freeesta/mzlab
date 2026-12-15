@@ -6,7 +6,7 @@ use crate::minimize::lbfgs;
 use crate::mol3d::Mol3d;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::sortc::SortC;
-use sci_form::graph::{Atom, Bond, BondOrder, BondStereo, Hybridization, Molecule};
+use sci_form_core::graph::{Atom, Bond, BondOrder, BondStereo, Hybridization, Molecule};
 
 /// Conformers computed by default; the number is a parameter of `embed`.
 pub const DEFAULT_CONFORMERS: usize = 4;
@@ -23,7 +23,8 @@ pub fn embed(m: &Mol3d, seed: u64, n: usize) -> Result<Vec<Conf>> {
     let mut out = Vec::new();
     let mut last = String::from("no attempt");
     for k in 0..n.max(1) as u64 {
-        match sci_form::conformer::generate_3d_conformer(&sf, seed.wrapping_add(k * 997)) {
+        match sci_form_conformer::conformer::generate_3d_conformer(&sf, seed.wrapping_add(k * 997))
+        {
             Ok(c) => {
                 let flat: Vec<f64> = (0..m.len())
                     .flat_map(|i| (0..3).map(move |j| (i, j)))
@@ -81,7 +82,7 @@ const ANCHOR_K: f64 = 1.0;
 
 /// UFF single-point energy of a geometry, used only to rank the conformers (the geometry itself is not refined).
 fn rank_energy(sf: &Molecule, flat: &[f64]) -> f64 {
-    let ff = sci_form::forcefield::builder::build_uff_force_field(sf);
+    let ff = sci_form_ff::forcefield::builder::build_uff_force_field(sf);
     let mut grad = vec![0.0; flat.len()];
     ff.compute_system_energy_and_gradients(flat, &mut grad)
 }

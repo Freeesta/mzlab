@@ -8,7 +8,7 @@
   const nav = id => ({ bonly: 1, run: (/** @type {Ctx} */ c) => MAPPA.runCmd(id, MAPPA.ad2(c.p, null)) });
   const navIc = (/** @type {string} */ id) => () => MAPPA.SV(MAPPA.ICO[/** @type {any} */ (AZIONI.get(id)).ic]);
   const ic = (/** @type {string} */ w, /** @type {string} */ d) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true" focusable="false">${d}</svg>`;
-  const IC_LENS = ic("1.5", '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'), IC_TAB = ic("1.4", '<rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/>');
+  const IC_LENS = ic("1.5", '<circle cx="8" cy="8" r="4.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'), IC_FULLRUN = ic("1.5", '<path d="M1.5 12.5h13"/><path d="M2.5 11c1.5 0 2-1.5 3-5s2-3.5 3 1 2 4 5 4" stroke-linecap="round"/>'), IC_TAB = ic("1.4", '<rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/><path d="M1.5 6h13M1.5 9.7h13M6 6v7.5"/>');
   const IC_PAR = ic("1.5", '<path d="M2.5 5h11M2.5 11h11" stroke-linecap="round"/><path d="M6 3v4M10 9v4" stroke-linecap="round"/>');   // sliders: the settings of the spectrum
   const IC_MK = ic("1.5", '<path d="M2 13.5h12M8 13.5V7"/><path d="M5.2 2.2h5.6L8 6z" fill="currentColor"/>');      // a flag (triangle) over a peak
   const shift = (/** @type {Ctx} */ c) => !!(c.e && c.e.shiftKey), uv = (/** @type {Ctx} */ c) => !!c.p.uv, xw = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.press(c.p, shift(c))), lens = (/** @type {Ctx} */ c) => !!window.XICBTN && XICBTN.lens.ok(c.p);
@@ -53,7 +53,8 @@
     ["xic", ["chrom", "xic", "map"], "x", "ctx.chrom.xic", "", c => c.p.kind === "pda" ? "XWC" : "XIC", "bt", { available: c => !MS(c), needs: c => (c.p.kind === "pda" ? "" : "scans"), gone: c => c.p.kind === "pda" && c.p._xwHas === false, ti0: c => T(c.p.kind === "pda" ? "panel.wl.title" : MS(c) ? "panel.xic.off" : "ctx.chrom.xic"), run: c => c.p.kind === "pda" ? xw(c) : AZIONI.run("data.xic", { ...c, view: "data" }) }],
     ["xwcl", ["chrom"], "x", "xwc.pop.open", "=", "▾", "bt xbl", { pop: 1, at: B + P, gone: c => !c.p._xwHas, run: pop }],
     ["ticbg", ["chrom"], "tb", "ctl.ticbg.on", "=", "", "bt tgl", { pop: 1, toggle: 1, at: B + P, available: c => W("TICBG")?.applies(c.p), checked: c => !!W("TICBG")?.on(c.p), tip: c => T(W("TICBG")?.on(c.p) ? "ctl.ticbg.off" : "ctl.ticbg.on"), tx: () => W("TICBG")?.icon || "", bind: (c, b) => W("TICBG")?.wire(c.p, b), run: c => W("TICBG").press(c.p) }],
-    ["xicp", ["spec"], "e", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => !!UIP.xicLens && lens(c), available: lens, run: () => XICBTN.setLens(!UIP.xicLens) }],      // in the spectrum header, not in the shared bar (owner, 11 Dec)
+    ["xicp", ["spec"], "e", "xiclens.toggle", "=", IC_LENS, "bt xbp", { toggle: 1, checked: c => uv(c) ? !!UIP.uvLens : !!UIP.xicLens && lens(c), available: c => uv(c) || lens(c), tip: c => T(uv(c) ? "xiclens.uvtoggle" : "xiclens.toggle"), run: c => uv(c) ? XICBTN.setUvLens(!UIP.uvLens) : XICBTN.setLens(!UIP.xicLens) }],      // in the spectrum header, not in the shared bar (owner, 11 Dec); on a UV spectrum it is the chromatogram lens
+    ["xicf", ["spec"], "e", "xiclens.fullrun", "=", IC_FULLRUN, "bt xbp", { toggle: 1, visible: c => !uv(c), checked: c => window.XICLENS ? XICLENS.isFull() : !!UIP.xicFull, available: lens, run: () => XICBTN.setFull(!(window.XICLENS ? XICLENS.isFull() : UIP.xicFull)) }],      // peak window / whole run of the lens, reachable while the lens is off
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     ["more", ALL, "e", "panel.more.title", "=", () => typeof AZIONI_ICONE === "undefined" ? "⋯" : AZIONI_ICONE.svg("gear"), "bt hmb", { at: B + ' hidden aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
     ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
@@ -122,5 +123,6 @@
     }
     if (ch) bar.paint(p);
   };
-  setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); }, 1000);      // «Amplify region…» of the spectrum menu (amplifica.js)
+  const lazy = () => setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); }, 1000);      // only after the load event: asked earlier, the scripts race the start-up (red e2e_menu_coerenti, #5056)
+  if (typeof document === "undefined" || document.readyState === "complete" || !window.addEventListener) lazy(); else window.addEventListener("load", lazy, { once: true });      // «Amplify region…» of the spectrum menu (amplifica.js)
 })();

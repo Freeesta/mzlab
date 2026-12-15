@@ -20,8 +20,9 @@ function surface(width, height) {
   return g;
 }
 
+/** @typedef {{color:string, label:string, file?:string, sample?:string}} TraceKey */
 /** @param {{cv:HTMLCanvasElement, anns?:unknown[], _a?:{lbls?:{ann?:unknown}[]}}} panel
- * @param {{details?:string, legend?:string, annotation?:string, file?:string, sample?:string}} [fields] */
+ * @param {{details?:string, legend?:string, annotation?:string, file?:string, sample?:string, keys?:TraceKey[]}} [fields] */
 export function snapshotPanel({ cv, anns, _a }, fields = {}) {
   // Captions cannot redact text already painted into the pixels, including a stale frame.
   if (anns?.length || _a?.lbls?.some(label => label.ann)) throw new Error(t("annotated"));
@@ -31,7 +32,7 @@ export function snapshotPanel({ cv, anns, _a }, fields = {}) {
   const css = getComputedStyle(document.documentElement);
   const captions = Object.freeze({ details, legend, annotation, file, sample });
   return Object.freeze({
-    fields: captions, ink: css.getPropertyValue("--ink"), paper: css.getPropertyValue("--panel"),
+    fields: captions, keys: fields.keys?.map(key => Object.freeze({...key})), ink: css.getPropertyValue("--ink"), paper: css.getPropertyValue("--panel"),
     ratio: Math.max(1, cv.width / (cv.clientWidth || cv.width)),
     width: cv.width, height: cv.height,
     paint(/** @type {CanvasRenderingContext2D} */ target, /** @type {number} */ y) { target.drawImage(g.canvas, 0, y); },
@@ -68,15 +69,24 @@ function captionLines(g, text, width) {
  * @param {{scale?:number, transparent?:boolean} & Record<string, number|boolean>} [options] */
 export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}) {
   if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
-  const text = Object.entries(snap.fields).filter(([k, v]) => include[k] && v).map(([, v]) => v).join("  ·  ");
+  const keys = include.legend ? snap.keys : undefined;
+  const header = Object.entries(snap.fields).filter(([k, v]) =>
+    include[k] && v && !(keys && ["legend", "file", "sample"].includes(k))).map(([, v]) => v).join("  ·  ");
+  const labels = keys?.map(key => [key.label, include.file && key.file, include.sample && key.sample]
+    .filter(Boolean).join(" · ")) || [];
+  const text = [header, ...labels].filter(Boolean).join("  ·  ");
   const font = Math.round(14 * snap.ratio);
   const pad = Math.round(12 * snap.ratio);
   const g = surface(1, 1);
   const face = "500 " + font + "px system-ui";
   g.font = face;
-  const lines = captionLines(g, text, snap.width - 2 * pad);
+  const available = snap.width - 2 * pad;
+  const lines = captionLines(g, header, available);
+  const indent = 2 * font;
+  const legend = labels.map(label => captionLines(g, label, available - indent));
   const step = Math.ceil(font * 1.5);
-  const top = lines.length ? lines.length * step + pad * 2 : 0;
+  const count = legend.reduce((n, entry) => n + entry.length, lines.length);
+  const top = count ? count * step + pad * 2 : 0;
   const width = snap.width * scale, height = (snap.height + top) * scale;
   if (width * height > areaLimit) throw new RangeError(t("limit"));
   const c = g.canvas;
@@ -92,6 +102,16 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
     g.fillStyle = snap.ink;
     g.textBaseline = "middle";
     lines.forEach((s, i) => g.fillText(s, pad, pad + step * (i + 0.5)));
+    let y = pad + step * (lines.length + 0.5);
+    keys?.forEach((key, i) => {
+      g.fillStyle = key.color;
+      g.fillRect(pad, y - font / 4, font * 1.5, font / 2);
+      g.fillStyle = snap.ink;
+      for (const line of legend[i]) {
+        g.fillText(line, pad + indent, y);
+        y += step;
+      }
+    });
     snap.paint(g, top);
     const raw = await new Promise(resolve => c.toBlob(resolve, "image/png"));
     if (!raw) throw new Error(t("error"));
@@ -114,7 +134,7 @@ function control(parent, name, items) {
     label.append(t(name), input);
   } else if (input instanceof HTMLInputElement) {
     input.type = "checkbox";
-    input.checked = ["details", "legend", "annotation"].includes(name);
+    input.checked = ["details", "annotation"].includes(name);
     label.append(input, t(name));
   }
   parent.append(label);
@@ -147,12 +167,34 @@ function figureDialog(snap) {
   const actual = control(options, "actual");
   for (const [k, v] of Object.entries(snap.fields)) if (v) control(fields, k);
 
+  const note = document.createElement("textarea");
+  if (!snap.fields.annotation) {
+    const label = document.createElement("label");
+    note.name = "annotation";
+    note.maxLength = 160;
+    note.rows = 2;
+    note.cols = 18;
+    note.autocomplete = "off";
+    note.spellcheck = false;
+    label.append(t("annotation"), note);
+    fields.append(label);
+  }
+
   const advanced = el(".figure-advanced");
   advanced.hidden = !fields.childElementCount;
   el("summary span").textContent = t("advanced");
   const disclosure = el("summary small");
   const output = el("output");
-  return { d, save, img, paper, fields, scale, bg, actual, disclosure, output };
+  return { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note };
+}
+
+// A DIA window or an averaged DDA result cannot identify one selected precursor.
+/** @param {{f:{acq?:string|string[]}, d:{scans?:number, scan?:{prec?:unknown}}, prec?:unknown}} trace */
+function tracePrecursor({ f, d, prec }) {
+  if (f.acq?.includes("DIA")) return null;
+  const value = d.scan ? (d.scans === 1 ? d.scan.prec : null) : prec;
+  const mz = typeof value === "string" ? Number(value) : value;
+  return typeof mz === "number" && Number.isFinite(mz) && mz > 0 ? mz : null;
 }
 
 // Only numeric acquisition fields are automatic. The panel title and legends can contain names.
@@ -180,10 +222,9 @@ export function openSpectrumFigure(p, saveBlob, step) {
       parts.push(I18N.t("spec.scanLine.one", { i: i + 1, of: Number.isInteger(d.n) ? "/" + d.n : "" }));
     } else if (Number.isInteger(d.scans) && d.scans > 1) parts.push(I18N.t("spec.scanLine.avg", { n: d.scans }));
     if (p.level > 1) {
-      const value = d.scan ? (traces[0].f.acq?.includes("DIA") ? null : scan?.prec) : traces[0].prec;
+      const prec = tracePrecursor(traces[0]);
       const win = d.scan ? scan : p._win;
-      const prec = typeof value === "string" ? Number(value) : value;
-      if (Number.isFinite(prec) && prec > 0) parts.push(I18N.t("dda.kid.prec", { prec }));
+      if (prec !== null) parts.push(I18N.t("dda.kid.prec", { prec }));
       if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
         parts.push(I18N.t("spec.scanLine.win", { lo: win.lo, hi: win.hi }));
       }
@@ -192,12 +233,28 @@ export function openSpectrumFigure(p, saveBlob, step) {
   let details = parts.join(" · ");
   if (Number.isInteger(p._nCont) && p._nCont > 0) details += I18N.t("spec.contRemoved", { n: p._nCont });
   const names = new Set(), samples = new Set();
-  for (const { f } of traces) {
+  // Only an overlay with the colours recorded by this exact draw has a key.
+  // Never infer its colours from editable file settings or copy legend HTML.
+  const colors = p._a.figureColors;
+  const showKey = traces.length > 1 && colors?.length === traces.length;
+  /** @type {TraceKey[]} */
+  const keys = [];
+  for (const trace of traces) {
+    const { f } = trace;
     const basename = f.file?.split("#")[0].split(/[\\/]/).pop();
     if (basename) names.add(basename);
     if (f.label) samples.add(f.label);
+    if (showKey) {
+      const i = keys.length;
+      const prec = p.level > 1 ? tracePrecursor(trace) : null;
+      const label = "#" + (i + 1) + (prec !== null ? " · m/z " + prec : "");
+      keys.push({color: colors[i], label, file: basename, sample: f.label});
+    }
   }
-  return openFigure({cv: p.cv, anns: p.anns, _a: p._a}, {details, file: [...names].join(", "), sample: [...samples].join(", ")}, saveBlob);
+  return openFigure({cv: p.cv, anns: p.anns, _a: p._a}, {
+    details, file: [...names].join(", "), sample: [...samples].join(", "),
+    legend: showKey ? t("legend") : undefined, keys: showKey ? keys : undefined
+  }, saveBlob);
 }
 
 /** @param {Parameters<typeof snapshotPanel>[0]} panel
@@ -205,10 +262,11 @@ export function openSpectrumFigure(p, saveBlob, step) {
  * @param {(blob:Blob, name:string)=>void} saveBlob */
 export function openFigure(panel, labels, saveBlob) {
   const snap = snapshotPanel(panel, labels);
-  const { d, save, img, paper, fields, scale, bg, actual, disclosure, output } = figureDialog(snap);
-  let version = 0, url = "";
+  const { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note } = figureDialog(snap);
+  let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
   async function update() {
+    clearTimeout(timer);
     const request = ++version;
     save.disabled = true;
     img.hidden = true;
@@ -216,9 +274,13 @@ export function openFigure(panel, labels, saveBlob) {
     if (url) URL.revokeObjectURL(url);
     try {
       const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
+      // Keep the text in this export only. Never copy a panel annotation into this field.
+      const annotation = note.value.slice(0, note.maxLength).replace(/[\r\n]+/g, " ").trim();
+      const view = annotation ? { ...snap, fields: { ...snap.fields, annotation } } : snap;
+      if (annotation) flags.annotation = true;
       // Keep included identifiers visible even after collapsing the disclosure.
-      disclosure.textContent = ["file", "sample"].filter(k => flags[k]).map(k => t(k)).join(" · ");
-      const result = await renderFigure(snap, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" });
+      disclosure.textContent = ["file", "sample", "annotation"].filter(k => flags[k]).map(k => t(k)).join(" · ");
+      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" });
       if (request !== version || !d.open) return;
       url = URL.createObjectURL(result.blob);
       img.src = url;
@@ -234,7 +296,15 @@ export function openFigure(panel, labels, saveBlob) {
       if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : "error");
     }
   }
+  // Invalidate any in-flight PNG immediately, but avoid re-encoding on every keystroke.
+  note.oninput = () => {
+    version++;
+    save.disabled = true;
+    clearTimeout(timer);
+    timer = window.setTimeout(update, 220);
+  };
   d.onchange = event => {
+    if (event.target === note) return;
     if (event.target === actual && actual instanceof HTMLInputElement) paper.classList.toggle("actual", actual.checked);
     else update();
   };
@@ -244,6 +314,7 @@ export function openFigure(panel, labels, saveBlob) {
     d.close();
   };
   d.onclose = () => {
+    clearTimeout(timer);
     version++;
     if (url) URL.revokeObjectURL(url);
     snap.release();

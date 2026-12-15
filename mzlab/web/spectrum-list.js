@@ -132,7 +132,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
     box.type = "checkbox";
     box.checked = value;
     label.append(name);
-    box.onchange = () => update(box.checked);
+    box.onchange = () => { update(box.checked); remember(p,state,list); };
     return label;
   }
   function reorder(col, restore = false) {
@@ -192,7 +192,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
   return {update, restore};
 }
 
-function bindSelection(p, state, {list, body}) {
+function bindSelection(p, state, {list, body, scroll, headers}) {
   const {rows} = state;
   function select(source, j, reveal = true) {
     if (state.mode === "plot") return;
@@ -226,14 +226,18 @@ function bindSelection(p, state, {list, body}) {
     if (state.anchor) state.anchor.tabIndex = -1;
     state.anchor = e.target;
     state.anchor.tabIndex = 0;
-    mark(state.anchor.closest("tr"));
+    const row = state.anchor.closest("tr");
+    // In a stacked view the available space can be just one row below the sticky header.
+    scroll.style.scrollPaddingTop = headers.offsetHeight + "px";
+    row.scrollIntoView({block:"nearest",inline:"nearest"});
+    mark(row);
   });
   body.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tr = e.target.closest("tr");
     const next = {ArrowDown:tr.nextElementSibling,ArrowUp:tr.previousElementSibling,
       Home:body.firstElementChild,End:body.lastElementChild}[e.key];
-    if (next) { e.preventDefault(); next.querySelector("button").focus(); }
+    if (next) { e.preventDefault(); next.querySelector("button").focus({preventScroll:true}); }
   };
   return select;
 }
@@ -270,6 +274,24 @@ function listInputs(p, x) {
     s?.thr, s?.max, s?.lab, s?.sort, s?.lab && a?.lbls];
 }
 
+// Save display choices only. Never serialize rows, live DOM controls or a selected peak.
+function listChoices(p, list) {
+  const saved = p.spectrumView;
+  const hidden = new Set();
+  if (saved?.relative === false) hidden.add(2);
+  if (saved?.delta !== true) hidden.add(3);
+  if (saved?.loss !== true) hidden.add(4);
+  list.classList.toggle("sl-plain", saved?.bars === false);
+  return { hidden, comma:saved?.comma === true };
+}
+function remember(p, {mode, hidden, comma}, list) {
+  p.spectrumView = {
+    mode, bars:!list.classList.contains("sl-plain"), comma,
+    relative:!hidden.has(2), delta:!hidden.has(3), loss:!hidden.has(4)
+  };
+  NBP.rememberSpectrum(p, "view");
+}
+
 export function spectrumList(p, {toolbar, layout, plot, options, candidate = null, onMode}) {
   const views = add(toolbar, "div");
   views.className = "sl-modes";
@@ -280,7 +302,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   const ui = buildList(layout, options);
   const {body, scroll, count, reference, cols, list} = ui;
   const state = {
-    candidate, rows:new Map(), hidden:new Set([3,4]), comma:false,
+    candidate, rows:new Map(), ...listChoices(p,list),
     data: /** @type {{mz:ArrayLike<number>, y:ArrayLike<number>, y0?:ArrayLike<number>} | null} */ (null),
     mode:null, active: /** @type {HTMLTableRowElement | null} */ (null),
     anchor: /** @type {HTMLButtonElement | null} */ (null)
@@ -321,7 +343,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     if (key !== null) select(state.data,key);
     if (focused) (state.anchor || scroll).focus();
   }
-  function setMode(next) {
+  function setMode(next, save = true) {
     if (!modes.includes(next) || state.mode === next) return;
     state.mode = next;
     layout.dataset.spectrum = state.mode;
@@ -330,9 +352,11 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(modes[i] === next)));
     PEAKINFO.stick(p,null);
     sync();
+    if (save) remember(p,state,list);
     onMode?.(state.mode);
   }
-  setMode("plot");
+  const mode = p.spectrumView?.mode;
+  setMode(modes.includes(mode) ? mode : "plot", false);
   return {sync,select,setMode,copy,options:cols,get mode(){return state.mode;}};
 }
 
@@ -356,8 +380,9 @@ export function mountSpectrumList(p) {
   fitHdSoon(p);
   const refresh = view.sync;
   view.sync = () => {
-    const off = !!p._a && !supported();
-    if (off) view.setMode("plot");
+    const off = p._a ? !supported() : toolbar.hidden;
+    if (off) view.setMode("plot", false);
+    else if (toolbar.hidden) view.setMode(p.spectrumView?.mode, false);
     if (toolbar.hidden !== off) { toolbar.hidden = off; fitHdSoon(p); }
     refresh();
   };
