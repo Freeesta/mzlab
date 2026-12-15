@@ -120,9 +120,11 @@ fn a_names_file_is_checked_past_its_first_block_and_through_args() {
     // a short XML names file at an absolute path: only the guard stops it
     let xml = s.root.join("names.xml");
     std::fs::write(&xml, "<mzML/>").unwrap();
+    // backslashes of a Windows path are escaped for the JSON text
+    let abs = xml.display().to_string().replace('\\', "\\\\");
     for word in [
-        format!(r#"["--names","{}"]"#, xml.display()),
-        format!(r#"["--names={}"]"#, xml.display()),
+        format!(r#"["--names","{abs}"]"#),
+        format!(r#"["--names={abs}"]"#),
     ] {
         let r = call(&mut s, "sample_vars", &format!(r#"{{"args":{word}}}"#));
         assert_eq!(r.get("isError").unwrap().bool(), Some(true));
@@ -135,10 +137,8 @@ fn a_names_file_is_checked_past_its_first_block_and_through_args() {
 fn a_names_path_that_is_not_a_regular_file_is_refused_without_opening_it() {
     let mut s = server("guard_names_fifo", Share::Summary);
     let fifo = s.root.join("names.fifo");
-    let ok = std::process::Command::new("mkfifo").arg(&fifo).status();
-    if !ok.is_ok_and(|st| st.success()) {
-        return;
-    }
+    let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+    assert!(made.is_ok_and(|st| st.success()), "mkfifo failed");
     // no writer: an open would block here forever
     let args = r#"{"flags":{"names":"names.fifo"}}"#;
     let r = call(&mut s, "sample_vars", args);
@@ -147,6 +147,16 @@ fn a_names_path_that_is_not_a_regular_file_is_refused_without_opening_it() {
         "{}",
         text_of(&r)
     );
-    let r = call(&mut s, "sample_vars", r#"{"flags":{"names":"."}}"#);
-    assert!(text_of(&r).contains("err.mcp.names.kind"));
+}
+
+#[test]
+fn a_names_path_that_is_a_folder_is_refused() {
+    let mut s = server("guard_names_dir", Share::Summary);
+    std::fs::create_dir_all(s.root.join("a_folder")).unwrap();
+    let r = call(&mut s, "sample_vars", r#"{"flags":{"names":"a_folder"}}"#);
+    assert!(
+        text_of(&r).contains("err.mcp.names.kind"),
+        "{}",
+        text_of(&r)
+    );
 }
