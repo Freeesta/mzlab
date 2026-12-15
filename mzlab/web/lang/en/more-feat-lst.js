@@ -168,7 +168,7 @@ I18N.add("en", {
   "int.base.pt": "Point {n} of the baseline: {rt} min, {y}. Arrows: move",
   "noise.line": "Noise {a}–{b} min · {n} scans · {scope}",
   "noise.sd": "SD about the fitted line {v} {u}", "noise.pending": "Noise {a}–{b} min · {scope}",
-  "noise.undef": "S/N not defined here", "noise.na": "n/a", "noise.h.scans": "Noise scans", "noise.h.sd": "Noise SD", "noise.h.flag": "Noise flag",
+  "noise.undef": "S/N not defined here", "noise.na": "n/a", "noise.follow.none": "Choose the noise region on the sample that owns this window: this row follows it", "noise.h.scans": "Noise scans", "noise.h.sd": "Noise SD", "noise.h.flag": "Noise flag",
   "noise.undef.title": "S/N not defined: under 5 scans, a constant signal or non-finite values",
   "noise.scope.file": "this file only", "noise.scope.trace": "every file of the trace",
   "noise.w.few": "fewer than {min} scans",

@@ -36,7 +36,7 @@ function build() {
       const panel = ptitle(p.title), label = String(it.ion || it.name || ""), tk = `${panel}|${it.key}`;
       let ti = e.idx.get(tk);
       if (ti == null) { ti = e.trs.length; e.idx.set(tk, ti); e.trs.push({ panel, label, unit: p.kind === "pda" ? UV : "", s }); }
-      wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it) });
+      wins.push({ file: e.i, tr: ti, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b), ...baseOf(it), ...(it.corr ? { corr: it.corr } : {}), ...noiseOf(p, it), ...(it.nz && it.nz.scope === "file" ? { noise_scope: "file" } : {}) });
       recs.push({ p, it, panel, label, sample: sampleOf(e.name) });
     }
   }
@@ -141,6 +141,7 @@ function bind(el) {
   });
   el.querySelectorAll("tr[data-xgo] [data-xnz]").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation(); const rec = recAt(b.closest("tr")); if (!rec) return;
+    if (rec.fol) { nearMsg(t("noise.follow.none")); return; }
     rec.p._pickNoise = rec.it; G.reveal(rec.p); G.stepMsg(rec.p, t("int.pickNoise.msg"), true);
   }));
   el.querySelectorAll("[data-xdel]").forEach(b => b.addEventListener("click", () => { const rec = recAt(b); if (rec) G.delInts(rec.p, [rec.it]); }));
