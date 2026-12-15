@@ -32,7 +32,7 @@ try:
             wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2._scan&&t.s2._scan.lo!=null&&t.s2._a})()")
             # the instrument ion two Da below the isolated peak, as the trailer of an Orbitrap reports it for an M+2 isolation
             pg.evaluate("(()=>{const t=" + TRIO + ",D=DDA.ready(t.s1.k),i=D.idx.get(t.s2.sid);t.s2.zoom=[D.tgt[i]-6,D.tgt[i]+6];D.prec[i]=D.tgt[i]-2;t.s2._scan.prec=D.prec[i]})()")
-            pg.evaluate(SPY); pg.wait_for_timeout(2500)          # the drawing is asynchronous: keep the spy until it is done
+            pg.evaluate(SPY); wait_for_js(pg, "(()=>window._dash.length>0&&window._txt.includes('m/z'))()")          # the drawing is asynchronous: keep the spy until the mark and the axis title are drawn
             res = pg.evaluate("(()=>{const P=CanvasRenderingContext2D.prototype;[P.moveTo,P.fillText]=window._orig;const t=" + TRIO + ",D=DDA.ready(t.s1.k),i=D.idx.get(t.s2.sid),a=t.s2._a;const X=m=>M.l+(m-a.x0)/(a.x1-a.x0)*(a.W-M.l-M.r);return {dash:window._dash,txt:window._txt,at:X(D.tgt[i]),off:X(D.prec[i])}})()")
             print(res)
             assert any(abs(x - res["at"]) < 0.6 for x in res["dash"]), res
