@@ -34,9 +34,8 @@ fn who(h: &Head, n: usize) -> String {
     super::name_of(&h.id, h.index.unwrap_or(n))
 }
 
-/// The array of `a`: its kind (the first m/z, intensity, time or mobility term), number type, zlib flag and the minutes per time unit.
-fn array(a: ArrayHead, item: &str) -> Result<Array> {
-    let t = &a.terms;
+/// The kind of an array from its terms (the first m/z, intensity, time or mobility term), the mobility unit and the name of an extra array.
+fn kind_of(t: &spechead::Terms) -> (ArrayKind, &'static str, String) {
     let mut kind = ArrayKind::Other;
     let mut mobility = "";
     let mut name = String::new();
@@ -77,6 +76,13 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         kind = ArrayKind::Extra;
         name = n;
     }
+    (kind, mobility, name)
+}
+
+/// The array of `a`: its kind (the first m/z, intensity, time or mobility term), number type, zlib flag and the minutes per time unit.
+fn array(a: ArrayHead, item: &str) -> Result<Array> {
+    let t = &a.terms;
+    let (mut kind, mobility, name) = kind_of(t);
     // numpress alone and followed by zlib: read as plain floats, a zlib variant gives garbage or an infinity
     if t.0
         .iter()
@@ -105,15 +111,24 @@ fn array(a: ArrayHead, item: &str) -> Result<Array> {
         }
         None => Num::F64,
     };
+    // a pre-1.0 draft stores big-endian values: one byte swap here, and the decoders read little-endian as for any file
+    let (zlib, text) = if a.big_endian && has_data {
+        (
+            false,
+            crate::mzmlarray::big_to_little(num, t.has("MS:1000574"), &a.text)?,
+        )
+    } else {
+        (t.has("MS:1000574"), a.text)
+    };
     let minutes = t.get("MS:1000595").map_or(1.0, |x| RtUnit::of(x).minutes());
     Ok(Array {
         kind,
         num,
-        zlib: t.has("MS:1000574"),
+        zlib,
         minutes,
         mobility,
         name,
-        text: a.text,
+        text,
     })
 }
 

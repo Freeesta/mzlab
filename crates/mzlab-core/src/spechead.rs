@@ -142,6 +142,8 @@ pub struct ArrayHead {
     pub terms: Terms,
     pub length: Option<usize>,
     pub text: String,
+    /// The file is a pre-1.0 draft: its arrays are big-endian (`legacy::big_endian`).
+    pub big_endian: bool,
 }
 
 /// The header of one spectrum or chromatogram.
@@ -255,6 +257,7 @@ pub struct Reader<'g> {
     stack: Vec<Ctx>,
     cur: Option<Head>,
     group: Option<(String, Vec<Term>)>,
+    big: bool,
 }
 
 impl<'g> Reader<'g> {
@@ -271,6 +274,10 @@ impl<'g> Reader<'g> {
         let get = |k: &str| attrs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.as_ref());
         let top = self.stack.last().copied();
         let ctx = match name {
+            "mzML" => {
+                self.big = legacy::big_endian(get("version"));
+                Ctx::Other
+            }
             "spectrum" | "chromatogram" => {
                 let mut h = Head {
                     chromatogram: name == "chromatogram",
@@ -361,6 +368,7 @@ impl<'g> Reader<'g> {
                 let h = self.cur.as_mut().expect("in an item");
                 h.arrays.push(ArrayHead {
                     length: get("arrayLength").and_then(|v| v.trim().parse().ok()),
+                    big_endian: self.big,
                     ..ArrayHead::default()
                 });
                 Ctx::Array
