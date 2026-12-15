@@ -32,6 +32,17 @@
     ],
     "seen": 1797331310
   },
+  "DOCS-STAT-STALE": {
+    "branch": "claude/docs-stat-stale-2",
+    "created": 1797331809,
+    "expires": 1797346209,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/stat.md"
+    ],
+    "seen": 1797331809
+  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
