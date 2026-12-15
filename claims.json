@@ -48,6 +48,7 @@
   },
   "SAMPLE-TIME-AUTO": {
     "branch": "claude/sample-time-auto",
+    "checkout": "29279d5a11d34361943f802ed4f2dccf",
     "created": 1797369899,
     "expires": 1797391499,
     "lease": 21600,
