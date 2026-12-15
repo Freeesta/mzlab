@@ -133,22 +133,6 @@
       "tests_e2e/e2e_libreria_cartella.py"
     ]
   },
-  "MZML-FAIMS-SPLIT": {
-    "branch": "claude/mzml-faims-split",
-    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
-    "created": 1797319543,
-    "expires": 1797333943,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels/groups.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxscan.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/tests/mzml_faims.rs"
-    ],
-    "seen": 1797319543
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
