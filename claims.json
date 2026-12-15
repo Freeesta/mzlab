@@ -1,19 +1,4 @@
 {
-  "APP-RESUME-FOLLOWUPS": {
-    "branch": "claude/app-resume-followups",
-    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
-    "created": 1797377366,
-    "expires": 1797391766,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_last_tests.rs",
-      "crates/mzlab-desktop/src/store.rs",
-      "crates/mzlab-desktop/src/zip_pick.rs"
-    ],
-    "seen": 1797377366
-  },
   "DETECTOR-SYNC": {
     "branch": "codex/detector-sync",
     "checkout": "db22f50bada345119dc3b5a7bdc4387c",
