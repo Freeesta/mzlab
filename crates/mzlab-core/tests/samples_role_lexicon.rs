@@ -84,3 +84,25 @@ fn the_route_gives_stable_keys_and_leaves_the_current_role_beside() {
         r#"{"suggestions":[{"current":"blank","decision":"suggest","end":15,"file":"Bianco solvente_1.mzML","lang":"it","level":null,"phrase":"Bianco solvente","pooled":false,"reason":null,"role":"blank","start":0,"status":"validated","subtype":"solvent"},{"current":"sample","decision":"none","end":0,"file":"Smp_1","lang":null,"level":null,"phrase":null,"pooled":false,"reason":null,"role":null,"start":0,"status":"validated","subtype":null}]}"#
     );
 }
+
+#[test]
+fn review_findings_stay_fixed() {
+    // another Latin letter does not cut a word: `QCa` is no `QC`
+    for n in ["QC\u{103}.mzML", "blank\u{103}", "QCa\u{306}"] {
+        assert_eq!(suggest_role(n, false).decision, "none", "{n}");
+    }
+    // a definitive word beside an ambiguous one decides, in either order
+    for n in ["B_blank.mzML", "blank_B.mzML"] {
+        let s = suggest_role(n, false);
+        assert_eq!(
+            (s.decision, s.role.as_deref()),
+            ("suggest", Some("blank")),
+            "{n}"
+        );
+    }
+    assert_eq!(suggest_role("B_01", false).decision, "ambiguous");
+    // pooled is read from any QC hit
+    for n in ["QC_pool_QC.mzML", "pool_QC_QC.mzML"] {
+        assert!(suggest_role(n, false).pooled, "{n}");
+    }
+}

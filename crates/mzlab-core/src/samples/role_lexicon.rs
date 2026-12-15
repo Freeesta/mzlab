@@ -84,6 +84,10 @@ fn fold(c: char) -> Option<(Class, String)> {
         'ù'..='ü' | 'ū' | 'ů' => latin("u"),
         'ý' | 'ÿ' => latin("y"),
         'ź' | 'ż' | 'ž' => latin("z"),
+        // any other Latin letter stays a letter of its word (`ă` must not cut `QCă` into `QC`)
+        '\u{00C0}'..='\u{024F}' | '\u{1E00}'..='\u{1EFF}' if low.is_alphabetic() => {
+            latin(&low.to_string())
+        }
         'ё' => Some((Class::Cyrillic, "е".to_string())),
         '\u{0400}'..='\u{04FF}' => Some((Class::Cyrillic, low.to_string())),
         '\u{4E00}'..='\u{9FFF}' | '\u{3400}'..='\u{4DBF}' => Some((Class::Han, low.to_string())),
@@ -235,6 +239,35 @@ fn find_hits(toks: &[Tok], with_candidates: bool) -> Vec<Hit> {
     hits
 }
 
+/// An ambiguous word (`BL`, `blanco`) alone is a note; with a corroborating token (`pos`, `campione`) it is a suggestion; among other words
+/// of the name it is nothing (`Blanco_sample` may be a surname). A single letter is never corroborated: it is a replicate mark as often as a blank.
+fn settle_ambiguous(out: &mut RoleSuggestion, toks: &[Tok], h: &Hit) {
+    let others: Vec<&Tok> = toks
+        .iter()
+        .enumerate()
+        .filter(|(i, t)| (*i < h.first || *i >= h.last) && t.class != Class::Digit)
+        .map(|(_, t)| t)
+        .collect();
+    let single = toks[h.first].text.chars().count() == 1;
+    if !single
+        && others
+            .iter()
+            .any(|t| lexicon().corroborate.contains(&t.text))
+    {
+        return;
+    }
+    if others.is_empty() {
+        out.decision = "ambiguous";
+        out.reason = Some("needs-corroboration");
+    } else {
+        *out = RoleSuggestion {
+            file: std::mem::take(&mut out.file),
+            decision: "none",
+            ..Default::default()
+        };
+    }
+}
+
 /// The suggestion for one name; `with_candidates` adds the phrases not validated yet.
 pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
     let chars: Vec<char> = name.chars().collect();
@@ -245,7 +278,11 @@ pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
         decision: "none",
         ..Default::default()
     };
-    let hits = find_hits(&toks, with_candidates);
+    let mut hits = find_hits(&toks, with_candidates);
+    // a definitive word decides: an ambiguous one beside it (`B_blank`) is only a mark
+    if hits.iter().any(|h| !h.entry.ambiguous) {
+        hits.retain(|h| !h.entry.ambiguous);
+    }
     let Some(h) = hits.first() else {
         return out;
     };
@@ -277,37 +314,18 @@ pub fn suggest(name: &str, with_candidates: bool) -> RoleSuggestion {
         out.reason = Some("conflicting-kinds");
         return out;
     }
-    if h.entry.role == "qc" && h.first > 0 && lex.pooled.contains(&toks[h.first - 1].text) {
+    // pooled evidence from any QC hit (`QC_pool_QC`), with the span of that phrase
+    let pooled = hits.iter().find(|x| {
+        x.entry.role == "qc" && x.first > 0 && lex.pooled.contains(&toks[x.first - 1].text)
+    });
+    if let Some(x) = pooled {
         out.pooled = true;
-        out.start = toks[h.first - 1].start;
-        out.phrase = Some(chars[out.start..end].iter().collect());
+        (out.start, out.end) = (toks[x.first - 1].start, toks[x.last - 1].end);
+        out.phrase = Some(chars[out.start..out.end].iter().collect());
     }
     out.decision = "suggest";
     if h.entry.ambiguous {
-        let others: Vec<&Tok> = toks
-            .iter()
-            .enumerate()
-            .filter(|(i, t)| (*i < h.first || *i >= h.last) && t.class != Class::Digit)
-            .map(|(_, t)| t)
-            .collect();
-        // a single letter is a replicate or a group mark as often as a blank: never corroborated
-        let single = toks[h.first].text.chars().count() == 1;
-        if !single && others.iter().any(|t| lex.corroborate.contains(&t.text)) {
-            return out;
-        }
-        out.decision = if others.is_empty() {
-            "ambiguous"
-        } else {
-            "none"
-        };
-        out.reason = (out.decision == "ambiguous").then_some("needs-corroboration");
-        if out.decision == "none" {
-            out = RoleSuggestion {
-                file: name.to_string(),
-                decision: "none",
-                ..Default::default()
-            };
-        }
+        settle_ambiguous(&mut out, &toks, h);
     }
     out
 }

@@ -10,7 +10,11 @@ import { load } from "./rust-msngrafo.js";
  * @param {string} body @param {string} [cop] */
 export async function roleWords(body, cop = "model") {
   if (cop === "pair") return (await load("samplepair")).samples_pair(body);
-  return cop === "role_suggest" ? (await load("rolewords")).samples_suggest(body) : (await load("rolewords")).samples_model(body);
+  const m = await load("rolewords");
+  if (cop !== "role_suggest") return m.samples_model(body);
+  // an older module without the export gives a request-scoped error, never a worker fault
+  if (typeof m.samples_suggest !== "function") throw JSON.stringify({ error_key: "error.unavailable", params: [] });
+  return m.samples_suggest(body);
 }
 
 /** Whether a samples request goes to a lazy module: the `model` op with a `roles` key (`rolewords`), `role_suggest` (`rolewords`), or `pair` (`samplepair`). @param {string} cop @param {string} body */
