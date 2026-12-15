@@ -87,12 +87,15 @@ export function ketIndex(/** @type {any} */ j, /** @type {any} */ st, /** @type 
   return out;
 }
 
+/** Ketcher's setMolecule otherwise rescales, fits the zoom and centres the drawing again: every edit of ours would zoom the canvas out */
+export const KEEP_VIEW = { preserveCanvasPosition: true };
+
 /** changes the .ket of the drawing with `fn` (true = changed) and loads it back: the S-groups have no other door in Ketcher's API */
 async function editKet(/** @type {any} */ K, /** @type {number[]} */ ids, /** @type {(mol: any, idx: number[]) => boolean} */ fn) {
   const j = JSON.parse(await K.getKet()), at = ketIndex(j, K.editor.struct(), ids);
   if (!at || new Set(at.map(a => a.mol)).size !== 1) return false;
   if (!fn(j[at[0].mol], at.map(a => a.idx))) return false;
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 

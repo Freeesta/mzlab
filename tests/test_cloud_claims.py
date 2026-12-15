@@ -102,3 +102,33 @@ def test_own_branch_pr_is_skipped(monkeypatch):
     rows = [{"number": 1, "head": {"ref": "mine"}}, {"number": 2, "head": {"ref": "other"}}]
     monkeypatch.setattr(c.pr_queue, "pages", lambda url: rows if url.startswith("pulls?state") else [{"filename": "f" + url.split("/")[1]}])
     assert set(c.pr_queue.open_files("mine")) == {2}
+
+
+def test_session_that_may_push_only_claude_branches_uses_the_second_store(tmp_path, monkeypatch):
+    remote = tmp_path / "remote"
+    subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text('#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/agent-claims ] && { echo denied >&2; exit 1; }; done\nexit 0\n')
+    hook.chmod(0o755)
+    work = tmp_path / "w"
+    work.mkdir()
+    monkeypatch.setattr(c, "ROOT", work)
+    c.git("init", "-q")
+    c.git("config", "user.name", "Test")
+    c.git("config", "user.email", "test@example.org")
+    c.git("remote", "add", "origin", str(remote))
+    claims = {}
+    c.reserve(claims, "X", "claude/x", "Claude", ["src/a"], 4, {})
+    c.publish(None, claims)
+    heads, got = c.read()
+    assert list(heads) == ["refs/heads/claude/agent-claims"] and got["X"]["_store"] == "refs/heads/claude/agent-claims"
+    # the claim can be started and released in its own store, and its files stay reserved for others
+    with pytest.raises(SystemExit):
+        c.reserve(got, "Y", "y", "Codex", ["src/a/b"], 4, {})
+    got["X"]["checkout"] = c.checkout_id()
+    c.publish(heads, got)
+    heads, got = c.read()
+    assert got["X"]["checkout"] == c.checkout_id()
+    del got["X"]
+    c.publish(heads, got)
+    assert c.read()[1] == {}

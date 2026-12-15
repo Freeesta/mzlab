@@ -13,7 +13,7 @@ fn err(line: usize, key: &'static str, detail: impl Into<String>) -> RowError {
     }
 }
 
-/// The fields of a line; a field in double quotes may hold the delimiter, `""` is a quote.
+/// The fields of a line (the `'` that mzLab's writers put before a formula-like name is taken off); a field in double quotes may hold the delimiter, `""` is a quote.
 pub(crate) fn split(line: &str, d: char) -> Vec<String> {
     let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
     let mut it = line.chars().peekable();
@@ -25,11 +25,13 @@ pub(crate) fn split(line: &str, d: char) -> Vec<String> {
             }
             // a quote opens a field only at its start, and closes it
             '"' if quoted || cur.is_empty() => quoted = !quoted,
-            c if c == d && !quoted => out.push(std::mem::take(&mut cur).trim().to_string()),
+            c if c == d && !quoted => out.push(
+                mzlab_core::csv_safe::strip_guard(std::mem::take(&mut cur).trim()).to_string(),
+            ),
             c => cur.push(c),
         }
     }
-    out.push(cur.trim().to_string());
+    out.push(mzlab_core::csv_safe::strip_guard(cur.trim()).to_string());
     out
 }
 

@@ -5,6 +5,8 @@ pub mod mzml_gz;
 mod mzml_gz_spill;
 mod mzml_header;
 pub mod mzml_numpress;
+#[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
+pub mod mzml_wrapped;
 pub mod mzxml;
 mod mzxml_entry;
 mod mzxml_header;

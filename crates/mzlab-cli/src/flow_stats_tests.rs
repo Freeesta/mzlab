@@ -122,6 +122,7 @@ fn engine(pseudo: Option<f64>) -> String {
         group_of: vec![None, Some(0), Some(0), Some(0), Some(1), Some(1), Some(1)],
         blank: vec![true, false, false, false, false, false, false],
         reference: Some(0),
+        left_out: Vec::new(),
     };
     let opts = StatsOpts {
         pseudo,
