@@ -123,5 +123,6 @@
     }
     if (ch) bar.paint(p);
   };
-  setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); }, 1000);      // «Amplify region…» of the spectrum menu (amplifica.js)
+  const lazy = () => setTimeout(() => { loadScript("panel-menu.js"); loadScript("m:amplifica.js"); }, 1000);      // only after the load event: asked earlier, the scripts race the start-up (red e2e_menu_coerenti, #5056)
+  if (typeof document === "undefined" || document.readyState === "complete" || !window.addEventListener) lazy(); else window.addEventListener("load", lazy, { once: true });      // «Amplify region…» of the spectrum menu (amplifica.js)
 })();
