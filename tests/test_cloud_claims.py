@@ -199,7 +199,7 @@ def test_describe_has_stable_keys_and_states():
     rows = {r["task"]: r for r in c.describe(claims)}
     assert rows["a"]["state"] == "expired" and rows["a"]["expires_in"] < 0
     assert rows["b"]["state"] == "active" and rows["b"]["age"] >= 0
-    assert set(rows["a"]) == {"task", "owner", "branch", "state", "paths", "store", "age", "seen_ago", "stale", "expires_in"}
+    assert set(rows["a"]) == {"task", "owner", "branch", "state", "paths", "store", "age", "seen_ago", "stale", "expires_in", "notes", "handoff_to"}
 
 
 def test_stale_means_not_renewed_for_half_the_lease():
@@ -233,3 +233,38 @@ def test_renew_by_branch_is_a_heartbeat(monkeypatch):
     assert c.act(ns(task="a"), parser, claims) is True  # the coordinator renews by task ID from any clone
     with pytest.raises(SystemExit):
         c.act(ns(branch="nowhere"), parser, claims)
+    del claims["a"]["checkout"]
+    monkeypatch.setattr(c, "checkout_id", lambda: "me")
+    with pytest.raises(SystemExit):
+        c.act(ns(), parser, claims)  # an unstarted claim has no clone to heartbeat from
+
+
+def test_notes_are_short_single_line_and_capped():
+    cl = dict(branch="b", owner="x", paths=[])
+    c.add_note(cl, "  tests\n pass  ", "Claude")
+    assert cl["notes"][0]["text"] == "tests pass"
+    for i in range(8):
+        c.add_note(cl, f"n{i}", "Claude")
+    assert len(cl["notes"]) == c.NOTES_KEPT and cl["notes"][-1]["text"] == "n7"
+    for bad in ("", "x" * (c.NOTE_MAX + 1)):
+        with pytest.raises(SystemExit):
+            c.add_note(cl, bad, "Claude")
+
+
+def test_handoff_offer_accept():
+    import argparse
+    claims = {}
+    c.reserve(claims, "a", "work", "Codex", ["a"], 1, {})
+    claims["a"]["checkout"] = "w"
+    parser = argparse.ArgumentParser()
+    ns = lambda action, **kw: argparse.Namespace(**{"action": action, "task": "a", "paths": [], "owner": None, "to": None, "hours": 4, **kw})
+    assert c.act(ns("note", paths=["next:", "tests"], owner="Codex"), parser, claims)
+    with pytest.raises(SystemExit):
+        c.act(ns("handoff", owner="Claude", to="Claude"), parser, claims)  # only the current owner offers
+    c.act(ns("handoff", owner="Codex", to="Claude"), parser, claims)
+    assert c.describe(claims)[0]["handoff_to"] == "Claude"
+    with pytest.raises(SystemExit):
+        c.act(ns("accept", owner="Antigravity"), parser, claims)  # only the named owner accepts
+    c.act(ns("accept", owner="Claude"), parser, claims)
+    assert claims["a"]["owner"] == "Claude" and "checkout" not in claims["a"] and "handoff" not in claims["a"]
+    assert c.describe(claims)[0]["state"] == "reserved" and c.describe(claims)[0]["notes"] == ["next: tests"]
