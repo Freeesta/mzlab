@@ -27,7 +27,7 @@ try:
             pg.click("#np-add-panel")
             pg.click("#stmenu [data-cmd=map]")
         else:
-            pg.click("#np-map")
+            add_map(pg)
         ready(pg); wait_for_js(pg, M + "._a")
         pg.evaluate(M + ".el.scrollIntoView({block:'start'})"); frames(pg, 3)
         items = lambda t: pg.evaluate("(t)=>{const p=E.panels.find(q=>q.type===t); return [...p.el.querySelectorAll('.corrm .corri')].map(b=>[b.dataset.c, b.getAttribute('aria-label')||b.querySelector('b').textContent, (b.querySelector('.sm')||b).title||b.querySelector('.sm').textContent])}", t)

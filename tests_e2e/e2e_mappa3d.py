@@ -208,7 +208,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg)
+        add_map(pg); ready(pg)
         viewer(pg, "lr", False)
         def diff():
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click()

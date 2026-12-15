@@ -21,7 +21,7 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_selector("#pick", state="attached")
         pg.set_input_files("#pick", [str(D / "P_FullMass-t15.mzML")])
-        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg)
+        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg)
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); ready(pg)
         c = pg.evaluate(f"(()=>{{const c={M}.cv.getBoundingClientRect();return [c.left,c.top,c.width,c.height]}})()")

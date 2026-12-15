@@ -30,7 +30,7 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.querySelector('#pick')")
         pg.set_input_files("#pick", [str(f) for f in files])
-        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
+        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
         shown = lambda: (ready(pg), wait_for_js(pg, f"!!{M}._a && {M}._a.f.k==={M}.k"))
         def axis():
             shown(); a = pg.evaluate(f"({M}._a.y0)"), pg.evaluate(f"({M}._a.y1)")

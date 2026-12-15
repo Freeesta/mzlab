@@ -19,7 +19,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.querySelector('#pick')")
         fl = lambda n, f: {"name": n, "mimeType": "application/xml", "buffer": (EX / f).read_bytes()}      # paths and buffers cannot be mixed
         pg.set_input_files("#pick", [fl("FullScan-0min.mzML", "FullScan-0min.mzML"), fl("FullScan-5min.mzML", "FullScan-0min.mzML"), fl("FullScan-30min.mzML", "FullScan-30min.mzML")])
-        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
+        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         lab = lambda: pg.evaluate("E.files[E.cur].label")           # one file shown: the map follows the bar
         prev, nxt = ".pnl.map [data-a=mapnav][data-d='-1']", ".pnl.map [data-a=mapnav][data-d='1']"

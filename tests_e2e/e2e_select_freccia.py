@@ -24,7 +24,7 @@ try:
             pg.goto(f"http://127.0.0.1:{r.port}/?telefono=0"); pg.wait_for_timeout(800)
             pg.evaluate(f"document.documentElement.dataset.theme='{theme}'")
             pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); pg.wait_for_timeout(800)
-            pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); pg.wait_for_timeout(500)
+            pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); pg.wait_for_timeout(500)
             pg.evaluate("(l) => { E.files.forEach(f => { f.label = l + '_' + f.k; }); E.panels.forEach(q => { if (q.el && typeof ctl === 'function') ctl(q); }); if (typeof renderFileList === 'function') renderFileList(); }", LONG)
             pg.wait_for_timeout(400)
             check(pg, f"{w}px {theme}")

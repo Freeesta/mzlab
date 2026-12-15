@@ -17,7 +17,7 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "typeof E !== 'undefined'")
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
-        pg.click("#opbtn"); ready(pg); pg.click("#np-chrom"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, M + "._a && " + C + ".el")
+        pg.click("#opbtn"); ready(pg); pg.click("#np-chrom"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, M + "._a && " + C + ".el")
         box = lambda P: pg.evaluate(f"(()=>{{const r={P}.el.getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height].map(Math.round)}})()")
         expand = lambda P: (bar(pg, f".pnl.{P}", "max"), wait_for_js(pg, f"document.querySelector('.pnl.{P}').classList.contains('max')"), ready(pg))
         collapse = lambda P: (bar(pg, f".pnl.{P}", "max"), wait_for_js(pg, f"!document.querySelector('.pnl.{P}').classList.contains('max')"), ready(pg))

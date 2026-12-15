@@ -17,7 +17,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 700})
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg); frames(pg, 37)
+        add_map(pg); ready(pg); frames(pg, 37)
         box = lambda: pg.evaluate(f"(()=>{{const c={M}.cv.getBoundingClientRect();return [c.left,c.top,c.width,c.height]}})()")
         at = lambda fx, fy: (lambda c: (c[0] + c[2] * fx, c[1] + c[3] * fy))(box())
         z = lambda: pg.evaluate(f"[{M}.zoom,{M}.zoomY]")

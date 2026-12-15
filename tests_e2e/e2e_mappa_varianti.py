@@ -27,7 +27,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         pg.set_input_files("#pick", [str(f) for f in FILES]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg)
+        add_map(pg); ready(pg)
         pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
         txt = lambda sel: pg.evaluate(f"(document.querySelector('.pnl.map {sel}')||{{}}).textContent||''")

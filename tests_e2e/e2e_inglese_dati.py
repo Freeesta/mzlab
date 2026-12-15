@@ -56,7 +56,7 @@ try:
         step("XIC window", xic)
         def menus():
             pg.click("#np-spec"); frames(pg, 3)
-            pg.click("#np-map"); wait_for_js(pg, "E.panels.some(p => p.type === 'map')"); frames(pg, 3)
+            add_map(pg); wait_for_js(pg, "E.panels.some(p => p.type === 'map')"); frames(pg, 3)
             it = italian(pg); assert not it, it
             for i in range(pg.locator(".pnl canvas").count()):
                 box = pg.locator(".pnl canvas").nth(i).bounding_box()

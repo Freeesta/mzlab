@@ -22,7 +22,7 @@ def session(p, init):
         pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); pg.wait_for_timeout(800)
-        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); pg.wait_for_timeout(700)
+        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); pg.wait_for_timeout(700)
         pg.evaluate(M + ".el.scrollIntoView({block:'start'})"); pg.wait_for_timeout(300)
         return r, b, pg
     except Exception:

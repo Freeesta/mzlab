@@ -35,7 +35,7 @@ try:
         pg.set_input_files("#pick", [str(D / "uv.wiff"), str(D / "uv.wiff.scan")])
         pg.click("text=Load data"); ready(pg)
         def map_dbl():
-            pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
+            add_map(pg); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
             pg.select_option("body select[data-o=mapKind]", "pda"); ready(pg)
             wait_for_js(pg, "E.panels.find(q=>q.type==='map')._a && E.panels.find(q=>q.type==='map')._a.pda")
             dbl(pg, "E.panels.find(q=>q.type==='map')", 1.0)
