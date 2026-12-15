@@ -51,25 +51,6 @@
     ],
     "seen": 1797332050
   },
-  "INT-BATCH-UNIT": {
-    "branch": "codex/int-batch-unit",
-    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
-    "created": 1797331035,
-    "expires": 1797345435,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/fileroutes.rs",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzmlhead/reading.rs",
-      "crates/mzlab-core/src/mzmlhead/reading_tests.rs",
-      "crates/mzlab-core/tests/readers_routes/mod.rs",
-      "mzlab/explore.py",
-      "mzlab/reader/mzml.py",
-      "tests/test_mrm_intensity_unit.py"
-    ],
-    "seen": 1797331035
-  },
   "LIB-QUERY-CHECKS": {
     "branch": "claude/lib-query-checks",
     "checkout": "fa67de64a18e4d1086eb576c11b376bc",
