@@ -10,7 +10,7 @@
       "tests/test_cloud_claims.py",
       "tools/cloud_claims.py"
     ],
-    "seen": 1797313513
+    "seen": 1797313519
   },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
