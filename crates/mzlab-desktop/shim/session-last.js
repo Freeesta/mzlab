@@ -19,7 +19,7 @@ export function mount(tau, toFile, give) {
     /** @type {{ n: number, missing: string[] }} */ let v = { n: 0, missing: [] };
     try { v = await tau.core.invoke("session_last"); } catch (_) { /* no session: no button */ }
     box.replaceChildren();
-    const open = document.querySelectorAll("#flst > *").length > 0;          // files already open: nothing to reopen
+    const open = document.querySelectorAll("#flst > :not(#fl-up)").length > 0;          // files already open: nothing to reopen
     box.hidden = !v.n || open;
     if (!v.n || open) return;
     const b = document.createElement("button");
@@ -36,6 +36,7 @@ export function mount(tau, toFile, give) {
     box.append(b);
   }
   draw();
+  setTimeout(draw, 3000);                  // the engine writes the snapshot of the run that ended while it starts: ask again once it is surely done
   addEventListener("focus", draw);          // a file moved or removed meanwhile
   return draw;
 }

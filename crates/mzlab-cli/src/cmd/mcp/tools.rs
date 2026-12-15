@@ -13,7 +13,8 @@ use crate::catalog::usage_of;
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
 /// Commands that are no generic tool. `mcp` itself; `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`);
-/// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client).
+/// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client); `sample roles` until the names file
+/// has a file-kind rule (#5154: `--names FILE` would return the lines of any readable text file).
 pub(crate) const NOT_TOOLS: &[&str] = &[
     "mcp",
     "flow run",
@@ -31,6 +32,7 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "raw profile",
     "raw ms2",
     "dad spectrum",
+    "sample roles",
 ];
 
 /// What a call answers: the text, whether it is a failure and the exit code of the command (0 when it ran as it should).
@@ -197,6 +199,10 @@ fn inside(root: &Path, s: &str) -> Result<String, Error> {
 /// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
 fn names_list(path: &str) -> Result<(), Error> {
     let kind = || Error::new("err.mcp.names.kind").with("path", path);
+    // a FIFO or a device with no writer would block the stdio loop at the open
+    if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
+        return Err(kind());
+    }
     let mut f = std::fs::File::open(path).map_err(|_| kind())?;
     let mut buf = vec![0u8; 64 * 1024];
     let mut first = true;
@@ -241,7 +247,7 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
         let s = text_of(a).ok_or_else(|| bad("args holds strings"))?;
         // an option written as a positional word would skip the checks of the flags
         if s.starts_with("--names") {
-            return Err(bad("pass --names as a flag, not in args"));
+            return Err(Error::new("err.mcp.names.positional"));
         }
         let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
         // the arguments of `commands` and `schema` are command and schema names

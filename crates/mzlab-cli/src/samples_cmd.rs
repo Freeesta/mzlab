@@ -15,16 +15,18 @@ pub const HELP: &str = "mzlab-cli sample: the samples of a set of files from the
 usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] [--has a,b [--substring]]
        mzlab-cli sample group NAME...
        mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates] [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
        mzlab-cli sample select FILE (--sample LIST | --default [--budget-mb N]) [--json]   (sample select --help)
        mzlab-cli sample design propose|validate|canonical ...   the experimental design (design/1)   (sample design --help)
 
-  --names FILE|-  one file name per line (default: the NAMEs given, else the standard input)
+  --names FILE|-  one file name per line (default for vars: the NAMEs given, else the standard input; roles needs one of the two)
   --pos N         also the manual variable of the N-th token (1 = first, -1 = last), cut at --sep (default \"_-. \")
   --has a,b       also the manual variable of terms: a file goes to the first term equal to one of its tokens
   --substring     with --has: the term may be inside a token (O2 then catches H2O2)
+  roles           a blank, QC or wash suggested by a word of a file name in many languages, with the phrase, its place and `decision` (suggest, ambiguous, review, none); never written into the table; `--candidates` adds the phrases not validated yet
   group           the name of a group made of NAMEs: their common tokens in order, empty when none
   FILE...         with table: real files, named by their file name and hashed (SHA-256), so `flow record` can match the roles
   table           the sample table the names propose (samples/1): role (`kind`, and `blank_kind` for a wash), time point (`time`, `time_unit`, `time_min`), series, replicate, concentration
@@ -37,7 +39,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
   A short mark that could be a role but is not read as one (`dk`, `dc`, a lone `d`, `bk`) is a `short: NAME \"dk\" at 4-6 could be dark (role kept: sample)` line; pick the role with --role or in the samples/1.
 example: mzlab-cli sample table s/*.mzML > samples.json, then the `samples` input of tp.dig_lr or tp.link (a file the samples lack takes the role of its name, logged).";
 
-fn list(names: &[String]) -> String {
+pub(crate) fn list(names: &[String]) -> String {
     let mut o = Out::default();
     o.raw("[");
     for (i, n) in names.iter().enumerate() {
@@ -469,6 +471,10 @@ pub fn run(args: Vec<String>) -> Outcome {
         Some("vars") => ("variables", variables_args(it.collect())),
         Some("table") => return crate::samples_table::run(it.collect()),
         Some(w @ ("import" | "pair")) => return crate::samples_pair::route(w, it.collect()),
+        Some("roles") => (
+            "role_suggest",
+            crate::samples_table::roles_args(it.collect()),
+        ),
         Some("group") => {
             let n: Vec<String> = it.filter(|a| a != "--json").collect();
             if let Err(e) = crate::argv::no_options(&n) {
@@ -483,7 +489,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Some(c) => return Outcome::fail(&format!("unknown samples operation {c}")),
     };
     match body.and_then(|b| {
-        mzlab_core::samples::route_all(op, &b).map_err(|e| format!("{} {:?}", e.key, e.params))
+        mzlab_core::samples::route_app(op, &b).map_err(|e| format!("{} {:?}", e.key, e.params))
     }) {
         Ok(t) => Outcome::ok((t + "\n").into_bytes()),
         Err(e) => Outcome::fail(&e),

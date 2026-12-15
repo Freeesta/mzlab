@@ -166,10 +166,10 @@ function ricOpenXicWindow(/** @type {any} */ a) {
 function ricSpectrumAt(/** @type {any} */ a) {
   const p = ricChrom(), k = p && p._sk != null ? p._sk : E.cur;
   if (!p || !p._a) return;
-  const mid = (a.rt0 + a.rt1) / 2, d = a.rt1 > a.rt0 ? 0 : 0.0005, r0 = a.rt0 - d, r1 = a.rt1 + d;
+  const average = a.rt1 > a.rt0, mid = (a.rt0 + a.rt1) / 2, d = average ? 0 : 0.0005, r0 = a.rt0 - d, r1 = a.rt1 + d;
   ricGoRt(mid, p);
-  if (E.panels.some((/** @type {any} */ q) => q.type === "spec" && q.link === p.id)) pushLinked(p, r0, r1, k, true, {});
-  else if (typeof newSpec === "function") reveal(newSpec(p, r0, r1, k));
+  if (E.panels.some((/** @type {any} */ q) => q.type === "spec" && q.link === p.id)) pushLinked(p, r0, r1, k, true, { average });
+  else if (typeof newSpec === "function") reveal(newSpec(p, r0, r1, k, p.id, { averageWindow: average ? [r0, r1] : undefined }));
 }
 /** `map 250-400`: a new RT x m/z map of the first visible scan file, zoomed on that m/z range. */
 function ricOpenMap(/** @type {any} */ a) {

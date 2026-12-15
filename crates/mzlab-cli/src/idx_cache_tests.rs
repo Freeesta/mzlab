@@ -389,3 +389,32 @@ fn global_flags_before_the_command_give_the_same_answer_as_after_it() {
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A hash the caller took at the start of its call is handed back by `sha_of` without a read; outside that call the file is read again, and a
+/// different file is never answered with it.
+#[test]
+fn a_hash_taken_at_the_start_of_the_call_is_not_taken_again() {
+    let (dir, f) = scratch("taken");
+    let other = dir.join("o.mzML");
+    std::fs::write(&other, crate::tests::mzml(3.0)).unwrap();
+    let reads = |p: &Path| {
+        crate::flow_set::READS
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|r| r.as_path() == p)
+            .count()
+    };
+    let real = sha_of(&f).unwrap();
+    let before = reads(&f);
+    assert_eq!(before, 1);
+    let inside = with_taken(&f, "taken".into(), || {
+        (sha_of(&f).unwrap(), sha_of(&other).unwrap())
+    });
+    assert_eq!(inside.0, "taken");
+    assert_ne!(inside.1, "taken", "another file is hashed");
+    assert_eq!(reads(&f), before, "no read of the file inside the call");
+    assert_eq!(sha_of(&f).unwrap(), real, "after the call it is read again");
+    assert_eq!(reads(&f), before + 1);
+    let _ = std::fs::remove_dir_all(dir);
+}

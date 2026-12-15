@@ -138,14 +138,16 @@
     const cv = /** @type {HTMLCanvasElement} */ (s.cv), g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")), dpr = cv.width / s.w;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // the candidates are asked once per trace; a stale answer (the lens moved to another ion) is kept for its trace and not drawn
-    const c = s.uv ? null : XICCANDS.of(t, () => { if (s.tr === t && cur === p) paint(p, s); }), cs = XICCANDS.list(c), sr = scanRt(p);
+    const c = s.uv ? null : XICCANDS.of(t, () => { if (s.tr === t && cur === p) paint(p, s); }), cs = XICCANDS.list(c, t), sr = scanRt(p);
     const at = XICCANDS.under(cs, sr), lab = XICCANDS.labelled(cs, sr), b = lab ? lab.i[0] : apex(t);
     s.cv.title = "";
     if (!t.rt.length) { g.clearRect(0, 0, s.w, s.h); g.fillStyle = ecss("--muted"); g.font = "10px sans-serif"; g.fillText(T("xiclens.empty"), 6, s.h / 2); return; }
     const win = isFull() ? null : XICDRAW.peakWindow(t, b, sr), zb = s.el.querySelector(".xl-z");
     if (zb) { zb.hidden = !XICDRAW.peakWindow(t, b, sr); zb.title = T(isFull() ? "xiclens.zoom" : "xiclens.full"); }
     const note = s.uv ? "" : evidence(c, at), pinned = s.sticky || s.el === document.activeElement;
-    const r = XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, max: s.uv ? "" : T("xiclens.max"), line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label: true, cands: cs, note: pinned ? note : "" });
+    // the lens draws the measured trace and the line of the scan only: no tint, no baseline, no apex label (owner, 15 Dec: areas on flat and saturated peaks were nonsense);
+    // the candidates still choose the window and the S/N line
+    const r = XICDRAW.draw(g, s.w, s.h - 2, t, { win, title: s.text, max: s.uv ? "" : T("xiclens.max"), line: ecss("--line"), ink: ecss("--ink"), muted: ecss("--muted"), accent: s.color || ecss("--accent"), scanRt: sr, label: false, cands: null, note: pinned ? note : "" });
     if (r && r.pick) s.cv.title = T("xiclens.rt");
     const msg = T("xiclens.say", { ion: withFile(s), rt: t.rt[b].toFixed(2), y: fmt(t.y[b]) }) + (note ? ". " + note : "");
     s.el.setAttribute("aria-label", msg + " " + T("xiclens.keys"));

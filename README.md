@@ -55,7 +55,7 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 
 - Ketcher 3.18.0 (EPAM Systems), Apache-2.0: `mzlab/web/vendor/ketcher/`, https://github.com/epam/ketcher
 - OpenChemLib JS 9.25.1 (Zakodium / Actelion), BSD-3-Clause: `mzlab/web/vendor/openchemlib.js`, https://github.com/cheminfo/openchemlib-js
-- Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
+- Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0; the GC example `GC-EI.mzML` is a cut of Zenodo record 10.5281/zenodo.8312045, CC BY 4.0 (see `THIRD-PARTY-LICENSES.md`).
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
 
 ## How to cite
@@ -64,7 +64,7 @@ Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citat
 
 If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
 
-> Cristaudo, F. *mzLab: free LC-MS analysis software for triple-quadrupole and high-resolution non-targeted screening data*. https://mzcommons.github.io/mzlab/ (code: https://github.com/mzCommons/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
+> Cristaudo, F. *mzLab: an open-source platform for mass spectrometry data analysis*. https://mzcommons.github.io/mzlab/ (code: https://github.com/mzCommons/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
 
 ## Known limits
 

@@ -128,6 +128,27 @@ fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
     Ok(Routes::new(crate::open(&idx)?))
 }
 
+/// A file the reader opens is read once for its SHA-256 and SHA-1 together: the reader keeps the SHA-1 for the mzML header, the cache names its entry by the SHA-256.
+fn taken_sha(file: &Path, mzml: bool) -> Result<Option<String>> {
+    if mzml && crate::flow_pace::reads_as_mzml(file) {
+        return Ok(None);
+    }
+    Ok(Some(crate::flow_set::digest_for(file, true)?.1))
+}
+
+/// `sample_routes` with the SHA-256 already taken (none: the cache hashes the file itself).
+fn routes_taken(
+    file: &Path,
+    label: &str,
+    tmp: &Path,
+    taken: Option<String>,
+) -> Result<Routes<File>> {
+    match taken {
+        Some(sha) => crate::idx_cache::with_taken(file, sha, || sample_routes(file, label, tmp)),
+        None => sample_routes(file, label, tmp),
+    }
+}
+
 /// Sample `sample` of `file` (the first when `None`), its index built in `tmp`. An id the file does not have is `err.sample.unknown` (exit 5).
 pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Result<Sample> {
     let name = file
@@ -137,6 +158,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
     // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
+    let taken = taken_sha(file, mzml)?;
     let l = match mzml && crate::flow_pace::reads_as_mzml(file) {
         true => None,
         false => Some(mzlab_lettori::open_sample(
@@ -166,7 +188,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     if let Some(id) = sample {
         mzlab_core::readers::selection::resolve(&ids, &[id])?;
     }
-    let mut routes = sample_routes(file, &label, tmp)?;
+    let mut routes = routes_taken(file, &label, tmp, taken)?;
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let reads = l.is_some();
     let (mut m, k) = open_mzml(file, l, &label, &ids)?;

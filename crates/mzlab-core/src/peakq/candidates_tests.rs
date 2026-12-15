@@ -85,6 +85,21 @@ fn a_peak_on_a_zero_baseline_is_kept_with_a_finite_sn() {
 }
 
 #[test]
+fn noise_of_one_or_two_scans_on_a_zero_baseline_marks_nothing() {
+    // single-ion noise: zeros with bumps of one or two scans (some flat on top); the zero baseline gives a tiny noise, so only the scan count tells them from peaks
+    let rt = grid();
+    let mut y = vec![0.0; 400];
+    for (at, h) in [(60, 90.0), (140, 120.0), (210, 80.0), (300, 150.0)] {
+        y[at - 1] = h / 3.0;
+        y[at] = h;
+        y[at + 1] = if at % 2 == 0 { h } else { h / 4.0 };
+        y[at + 2] = h / 5.0;
+    }
+    let c = run(&rt, &y);
+    assert!(c.found.is_empty(), "{c:?}");
+}
+
+#[test]
 fn a_trace_without_change_has_no_noise_and_no_sn() {
     let rt = grid();
     let c = run(&rt, &vec![7.0; 400]);
@@ -142,16 +157,16 @@ fn sparse(sigma: f64) -> (Vec<f64>, Vec<f64>) {
 }
 
 #[test]
-fn a_sparse_peak_with_two_scans_at_half_height_is_kept() {
+fn a_sparse_peak_with_three_scans_at_half_height_is_kept() {
     let (rt, y) = sparse(0.12);
     let c = run(&rt, &y);
     assert_eq!(c.found.len(), 1, "{c:?}");
-    assert!(c.found[0].scans >= 2);
+    assert!(c.found[0].scans >= 3);
 }
 
 #[test]
 fn a_peak_narrower_than_the_sampling_reads_as_a_spike() {
-    // the documented limit: one scan above half height cannot be told from an electronic spike
+    // the documented limit: one or two scans above half height cannot be told from an electronic spike
     let (rt, y) = sparse(0.08);
     let c = run(&rt, &y);
     assert!(c.found.is_empty(), "{c:?}");

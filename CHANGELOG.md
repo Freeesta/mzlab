@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Changed
+- the official title of mzLab is now «mzLab: an open-source platform for mass spectrometry data analysis» in the citation (`CITATION.cff`, BibTeX, the About box, the manual and the Zenodo metadata). The concept DOI 10.5281/zenodo.24946752 does not change.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
