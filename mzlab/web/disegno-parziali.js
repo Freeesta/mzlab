@@ -219,7 +219,19 @@ function variable(/** @type {Element} */ g, /** @type {any} */ st, /** @type {Mu
   const labelled = a && (a.label !== "C" || deg <= 1 || a.charge || a.radical);       // a terminal C shows as «CH3»: the bond starts after its text
   const k = bondStroke(g);
   // every free position = no marks, as ChemDraw; only a subset of the ring gets a small circle on each candidate
-  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, ...k });
+  drawMulticenter(g, at(m.sub), v.ends.map(at), { order: st.bonds.get(m.bond)?.type, centre: { x: v.end.x * sc + off.x, y: v.end.y * sc + off.y }, r: sc * 0.1, circles: !v.full, gap: labelled ? sc * 0.32 : 0, halo: backdrop(g), pad: sc * 0.09, ...k });
+}
+
+/** the colour behind the drawing (the editor's canvas on screen, the white rectangle of an exported image): the first opaque background up the tree */
+function backdrop(/** @type {Element} */ g) {
+  const svg = g.closest("svg"), r = svg && [...svg.querySelectorAll("rect")].find(q => !q.closest("defs, #mz-parziali") && q.getAttribute("fill") && q.getAttribute("fill") !== "none");
+  if (r && !g.isConnected) return r.getAttribute("fill") || "#fff";
+  const w = g.ownerDocument.defaultView;
+  for (let e = /** @type {Element | null} */ (g); e && w; e = e.parentElement) {
+    const c = w.getComputedStyle(e).backgroundColor;
+    if (c && !/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/.test(c)) return c;
+  }
+  return "#ffffff";
 }
 
 /** colour and width of the editor's own bonds: the most common stroke among its paths (a selection or hover path is never the most common) */

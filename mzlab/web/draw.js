@@ -682,6 +682,7 @@ function padSvg(/** @type {string} */ svgText, /** @type {number} */ px) {
 // transparent export: drop the white background rectangle that Ketcher draws behind the structures
 function noBackground(/** @type {string} */ svgText) {
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  doc.querySelectorAll(".mz-halo").forEach(q => q.remove());                          // the margin of a variable bond is the background colour: not on a clear image
   doc.querySelectorAll("rect").forEach(q => { if (!q.closest("defs") && /^(rgb\(100%,\s*100%,\s*100%\)|#fff(fff)?|white)$/i.test(q.getAttribute("fill") || "")) q.remove(); });
   return new XMLSerializer().serializeToString(doc);
 }

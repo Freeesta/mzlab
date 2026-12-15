@@ -46,7 +46,7 @@ export function drawBrackets(/** @type {Element} */ g, /** @type {Pt[]} */ pts, 
  * nothing with fewer than two candidates.
  * @returns {SVGGElement | null}
  */
-export function drawMulticenter(/** @type {Element} */ g, /** @type {Pt} */ sub, /** @type {Pt[]} */ ends, /** @type {{ color?: string, r?: number, centre?: Pt, circles?: boolean, gap?: number, width?: number, order?: number }} */ o = {}) {
+export function drawMulticenter(/** @type {Element} */ g, /** @type {Pt} */ sub, /** @type {Pt[]} */ ends, /** @type {{ color?: string, r?: number, centre?: Pt, circles?: boolean, gap?: number, width?: number, order?: number, halo?: string, pad?: number }} */ o = {}) {
   if (ends.length < 2) return null;
   const doc = g.ownerDocument, color = o.color || "#3b3b3b", r = o.r || 4, f = (/** @type {number} */ v) => v.toFixed(1);
   const c = o.centre || { x: ends.reduce((s, p) => s + p.x, 0) / ends.length, y: ends.reduce((s, p) => s + p.y, 0) / ends.length };
@@ -56,6 +56,8 @@ export function drawMulticenter(/** @type {Element} */ g, /** @type {Pt} */ sub,
   const add = (/** @type {string} */ tag, /** @type {Record<string, string>} */ at) => { const e = doc.createElementNS(NS, tag); for (const [k2, v] of Object.entries(at)) e.setAttribute(k2, v); grp.appendChild(e); };
   // a double bond (=O on a variable bond) is two lines, as the editor draws it
   const sh = (o.order === 2 ? [-1, 1] : [0]).map(t => t * (o.width || 1.4) * 1.8), nx = -(c.y - sub.y) / l, ny = (c.x - sub.x) / l;
+  // a margin in the background colour under the bond, where it crosses the ring bond: the substituent reads clearly (class mz-halo: a transparent export drops it)
+  if (o.halo) add("line", { class: "mz-halo", x1: f(s0.x), y1: f(s0.y), x2: f(c.x), y2: f(c.y), stroke: o.halo, "stroke-width": f((o.width || 1.4) * (o.order === 2 ? 4.6 : 1) + 2 * (o.pad ?? 2.4)), "stroke-linecap": "butt" });
   for (const t of sh) add("line", { x1: f(s0.x + nx * t), y1: f(s0.y + ny * t), x2: f(c.x + nx * t), y2: f(c.y + ny * t), "stroke-linecap": "round" });
   if (o.circles !== false) for (const p of ends) add("circle", { cx: f(p.x), cy: f(p.y), r: String(r) });
   g.appendChild(grp);

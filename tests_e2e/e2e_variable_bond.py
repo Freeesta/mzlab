@@ -10,6 +10,7 @@ Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it.""
 # covers: mzlab/web/disegno-variabile.js, mzlab/web/disegno-parziali.js, mzlab/web/parentesi.js, mzlab/web/disegno-barra.js, mzlab/web/disegno-menu.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+import re
 if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "static", "wasm-feat", "manifest.json")):
     print("SKIP site/static/wasm-feat is missing (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 steps = []
@@ -73,6 +74,8 @@ try:
               const G=l.parentNode;return {{len:Math.hypot(s.x-e.x,s.y-e.y)/Math.hypot(r[0].x-r[1].x,r[0].y-r[1].y),bond:[p.getAttribute('stroke'),p.getAttribute('stroke-width')],line:[G.getAttribute('stroke'),G.getAttribute('stroke-width')],near,inR:Math.hypot(e.x-x,e.y-y),R:Math.hypot(r[0].x-x,r[0].y-y)}}}})()""")
             assert k["line"] == k["bond"], k                                                       # same colour and width as the ring's own bonds
             assert 0.25 < k["near"] < 0.5 and k["inR"] < k["R"] * 0.8, k                           # the end crosses a ring bond and stops well inside, toward the centre (not at the bond)
+            h = pg.evaluate(f"(()=>{{const l={FD}.querySelector('#mz-parziali .mz-halo');return l&&[l.getAttribute('stroke'),+l.getAttribute('stroke-width'),getComputedStyle({FD}.body).backgroundColor]}})()")
+            assert h and h[1] > float(k["line"][1]) + 2, h                                         # a margin in the background colour under the bond, wider than the bond
             assert k["len"] < 1.3, k                                                               # short: it sticks out little beyond the ring bond it crosses
             pg.evaluate(f"{KJ}.editor.selection({{atoms:[0,1,2,3,4,5,6,7]}})")
             wait_for_js(pg, f"{SHOWN}.length === 0", timeout=5000)                               # no S-group box or label after select-all
@@ -121,6 +124,14 @@ try:
             assert pg.evaluate("[...document.querySelectorAll('#ex-fmt option')].filter(o=>o.disabled).map(o=>o.value).sort().join()") == "mol,sdf"
             pg.click("#ex-cancel")
         step("MOL and SDF are grey in the export dialog", export)
+        def export_halo():                                                # the image keeps the margin (white on the white image); a transparent image drops it
+            from lib_export import export_click
+            for nobg, want in ((False, True), (True, False)):
+                with pg.expect_download(timeout=60000) as d: export_click(pg, "svg", nobg=nobg)
+                t = open(d.value.path(), encoding="utf-8").read()
+                assert ('class="mz-halo"' in t) == want, (nobg, want)
+                if want: assert re.search(r'class="mz-halo"[^>]*stroke="(rgb\(100%, ?100%, ?100%\)|#fff(fff)?)"', t), "the margin is the colour of the white image"
+        step("the exported SVG has the margin under the variable bond; a transparent one has none", export_halo)
         def partial():
             o = pg.evaluate("TPDraw.partial()")
             assert o["positionUnknown"] is True and o["level"] == 3 and "ENDPTS=(5 " in o["molfile"] and "ATTACH=ANY" in o["molfile"], o
