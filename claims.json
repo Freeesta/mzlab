@@ -1,6 +1,7 @@
 {
   "FIGURE-PDF-PARITY": {
     "branch": "codex/figure-pdf-parity",
+    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
     "created": 1797356860,
     "expires": 1797385660,
     "lease": 28800,
