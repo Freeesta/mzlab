@@ -159,7 +159,7 @@ function closePanel(/** @type {Pannello} */ p) {
 const holdsFocus = list => { const a = document.activeElement; return !!a && a !== document.body && (list.some(q => q.el && q.el.contains(a)) || !!a.closest("#tools")); };
 function focusAfterClose(/** @type {boolean} */ had) {
   const a = document.activeElement, t = E.panels[E.panels.length - 1]?.el?.querySelector("button:not(:disabled)") || document.getElementById("drop");
-  if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) t.focus({ preventScroll: true });
+  if (had && (!a || a === document.body || !a.isConnected) && t instanceof HTMLElement && t.offsetParent) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: "nearest" }); }
 }
 
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */

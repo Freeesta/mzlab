@@ -33,9 +33,8 @@ try:
         step("closing the panels from the keyboard leaves the focus on a control", focus_kept)
         pg.close()
 finally:
-    pass
+    r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n, "" if s == "ok" else s)
 errs = [e for e in r.errs if e[0] in ("pageerror",)]
 if errs: print("PAGE ERRORS", errs[:3])
-r.close()
 sys.exit(1 if any(s != "ok" for _, s in steps) or errs else 0)
