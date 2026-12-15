@@ -32,6 +32,10 @@ ALLOWED = {
     "tests_e2e/fixtures/msngrafo_esempio_vista.json": "stored graph, `motore` is read by no test",
     "tests_e2e/fixtures/msngrafo_grande.json": "stored graph, `motore` is read by no test",
     "tests_e2e/fixtures/msngrafo_grande.py": "builder of the stored graph",
+    "crates/mzlab-desktop/src/selfupdate_tests.rs": "invented versions for the self-update notice",
+    "crates/mzlab-lettori/tests/rosina/sintetico.mzML": "schema location of the mzML standard, which is also 1.1.0",
+    "tools/mzml_msconvert_synthetic.py": "schema location of the mzML standard, which is also 1.1.0",
+    "tests/test_bump_rehearsal.py": "names the mzML standard version 1.1.0 in STANDARD",
 }
 ALLOWED_PREFIXES = ("docs/", "mzlab/web/vendor/", "mzlab/web/esempi/", "crates/mzlab-core/vendor/", "vendor/")
 
@@ -58,6 +62,10 @@ def test_the_version_files_are_the_ones_listed():
         assert v.encode() in (ROOT / f).read_bytes(), f"{f} does not say {v}: update VERSION_FILES in this test"
 
 
+# The mzML schema is also 1.1.0: its namespace/version attribute and file names are the standard's, not the build's.
+STANDARD = re.compile(rb"ms/mzml\\?\"?\s+version=\\?\"1\.1\.0|mzML1\.1\.0|ms/mzml\\?\"[^>]{0,60}?version=\\?\"1\.1\.0")
+
+
 def test_no_fixture_holds_the_current_version():
     v = versione.versioni()["Cargo.toml"]
     pat = re.compile(rb"(?<![\d.])" + re.escape(v.encode()) + rb"(?![\d])")
@@ -66,7 +74,7 @@ def test_no_fixture_holds_the_current_version():
         if f in VERSION_FILES or f in ALLOWED or f.startswith(ALLOWED_PREFIXES):
             continue
         p = ROOT / f
-        if p.is_file() and not p.is_symlink() and pat.search(p.read_bytes()):
+        if p.is_file() and not p.is_symlink() and pat.search(STANDARD.sub(b"", p.read_bytes())):
             found.append(f)
     assert not found, (
         f"these files name the version {v}, so a bump would need them regenerated: {found}. Compare with the version taken out "
