@@ -44,3 +44,5 @@ mzlab-lettori-wasm/early_tic.rs::early_first
 mzlab-lettori-wasm/early_tic.rs::early_warm_scan
 # the .xlsx workbook of one isotope comparison is a few KB, built in one pass and downloaded at once
 mzlab-isofit-wasm/lib.rs::iso_fit_bytes
+# the zstd decoder module returns the unpacked array of one mzML spectrum (bounded by the cap given), once per array
+mzlab-lettori-wasm/zstd_decoder.rs::zstd_decode

@@ -3,6 +3,7 @@
 //! The page, the app and `mzlab-cli search` send the same request and get the same bytes; the tolerances are request parameters, echoed in `params`.
 
 mod calc;
+mod cmdargs;
 mod convert;
 mod formula;
 pub mod frag;
@@ -323,6 +324,9 @@ fn answer_with<const CALC: bool>(q: &Req) -> Result<(Kind, Answer)> {
     if CALC && scanfile::scan_rows(q, &mut out) {
         return Ok((Kind::Jump, out));
     }
+    if CALC && cmdargs::answer(q, &mut out) {
+        return Ok((Kind::Jump, out));
+    }
     if CALC && calc::answer(q, &mut out)? {
         return Ok((Kind::Calc, out));
     }
@@ -431,6 +435,8 @@ fn route_with<const CALC: bool>(req: &str) -> Result<String> {
 
 #[cfg(test)]
 mod calc_tests;
+#[cfg(test)]
+mod cmdargs_tests;
 #[cfg(test)]
 mod names_tests;
 #[cfg(test)]

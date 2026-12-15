@@ -2,7 +2,7 @@
 // «Libraries» tab of the information bar (banco.js, BODY.idn): the MS2 spectrum of the active cell, «Search» (only with a spectrum and at least one library on)
 // and «Libraries ▾» (download from the catalog of ident-catalogo.js, open file, open folder), one switch per loaded library (the compatible ones are on by
 // themselves), the candidates with entropy and cosine (sorted by entropy, Li 2021) and the mirror of the chosen one. After a search the list folds into one line.
-// The search itself is the engine's (LIB.call("search", {ids})); JS only chooses the libraries and draws. Loaded by banco.js on first use.
+// The search itself is the engine's (LIB.call("match", {ids}): one libmatch/1 document, compounds with their spectra); JS only chooses the libraries and draws. Loaded by banco.js on first use.
 import { menu as catalogMenu } from "./ident-catalogo.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
@@ -41,11 +41,26 @@ function rowState(/** @type {any} */ l, /** @type {any} */ q) {
 }
 const isOn = (/** @type {any} */ l, /** @type {any} */ q) => rowState(l, q).on;
 
+/** The engine's answer (libmatch/1, mzlab_lib::libmatch_req) as the rows the tab draws: one row per spectrum, the compounds of the document as the groups (best spectrum first, the engine's order).
+ * `dprec` is the library precursor minus the query's, in the unit of the tolerance; the pairs are the indexes of the query and library peaks the mirror plot joins. */
+function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} */ unit) {
+  const none = { libs: got.libs || 0, results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
+  if (!got.libs || !got.text) return none;
+  const doc = JSON.parse(got.text), qm = /** @type {number[]} */ (doc.query.mz), at = (/** @type {number[]} */ a, /** @type {number} */ m) => a.indexOf(m);
+  none.query = doc.query;
+  for (const c of doc.compounds) {
+    const g = /** @type {number[]} */ ([]);
+    for (const s of c.spectra) {
+      const d = -s.delta_mz, pairs = /** @type {number[][]} */ (s.pairs.map((/** @type {any} */ p) => [at(qm, p.query_mz), at(s.library_mz, p.library_mz), p.kind === "shifted" ? 1 : 0]).filter((/** @type {number[]} */ p) => p[0] >= 0 && p[1] >= 0));
+      g.push(none.results.push({ name: c.name, ik: s.inchikey || c.inchikey14, formula: c.formula, smiles: c.smiles, type: s.adduct, lib: doc.libraries[s.library]?.name || "", inst: s.instrument, ce: s.ce, accession: s.accession,
+        ent: s.entropy, cos: s.cosine, shared: s.matched, dprec: unit === "ppm" ? d / q.prec * 1e6 : d, prec: s.library_prec, pairs, mz: s.library_mz, it: s.library_it }) - 1);
+    }
+    none.groups.push(g);
+  }
+  return none;
+}
 /** The key of a group (its first entry): the first block of the InChIKey, else the name. */
 const keyOf = (/** @type {any} */ r) => String(r.ik || "").slice(0, 14).toUpperCase() || "n:" + String(r.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-/** The indexes of the results grouped by compound (LIVELLI.same: InChIKey block or name without adduct, whatever the library: MassBank, GNPS and
- * the others repeat the same molecule at several energies), in the engine's order (best entropy first, so the first of a group is its best). */
-function groupsOf(/** @type {any[]} */ rs) { return /** @type {number[][]} */ (LIVELLI.groupOf(rs.map((r, i) => ({ ...r, _i: i }))).map((/** @type {any[]} */ g) => g.map(r => r._i))); }
 /** A library name without the adduct some sources append («… [M+H]+»). */
 const bare = (/** @type {string} */ n) => { const w = String(n || "").trim().split(/\s+/); if (w.length > 1 && /^\[?M[+-]/i.test(w[w.length - 1])) w.pop(); return w.join(" "); };
 /** Links to PubChem and CompTox by InChIKey (opened in a new tab; nothing is fetched from the page). */
@@ -62,12 +77,12 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
   // the head of a group names its libraries' count when they are several: the same compound found in more than one library
   const sub = (/** @type {any} */ r, /** @type {number[]} */ g) => { const libs = [...new Set(g.map(i => res.results[i].lib))]; return [r.formula, r.type, libs.length > 1 ? I18N.t("bn.idn.libsN", { n: libs.length }) : r.lib].filter(Boolean).join(" · "); };
   const subOf = (/** @type {any} */ r) => [r.lib, r.inst, r.ce ? `CE ${r.ce}` : ""].filter(Boolean).join(" · ");
-  const groups = groupsOf(res.results).slice(0, 15);
+  const groups = res.groups.slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
     return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), `Δ ${dp(r.dprec)} ${unit}`].filter(Boolean).join(" · ")}</span></th><td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
-  return h`<div class="sec">${I18N.t("bn.idn.resN", { n: groupsOf(res.results).length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th><th scope="col" class="num" title="${I18N.t("bn.idn.entTip")}">${I18N.t("lib.col.entropy")}&nbsp;▾</th><th scope="col" class="num" title="${I18N.t("bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>`;
+  return h`<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th><th scope="col" class="num" title="${I18N.t("bn.idn.entTip")}">${I18N.t("lib.col.entropy")}&nbsp;▾</th><th scope="col" class="num" title="${I18N.t("bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>`;
 }
 
 /** The library switches; after a search they fold into one line that names the libraries on. */
@@ -156,9 +171,10 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   async function run(/** @type {boolean} */ user) {
     if (!q) return;
     const use = ids(); if (!use.length) { say(I18N.t("bn.idn.noSel")); return; }
+    if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
     S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
-    try { S.res = await LIBS.call("search", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use }); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0; }
+    try { S.res = adapt(await LIBS.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15 }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0; }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
     S.busy = false; S.key = key;
     if (!stale()) draw();

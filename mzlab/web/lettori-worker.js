@@ -1,7 +1,7 @@
 // @ts-check
 // @ts-strict
 // The worker of the readers modules (crates/mzlab-lettori-wasm, wasm-lettori/<family>/): opens the files of a family that the engine does not read and writes their mzML into OPFS (rust-opfs.js rawSink).
-// The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
+// An mzML with zstd arrays makes `aperti` load the module `zstd` (the decoder alone). The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
 import { rawSink } from "./rust-opfs.js";
 import { loadModulo as load, forgetIfTrapped } from "./carica-modulo.js";
 
@@ -41,7 +41,16 @@ async function run(m) {
   } catch (e) {
     if (sink) await sink.abort().catch(() => {});
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
-    post({ error: errOf(e, m.fam) });
+    const err = errOf(e, m.fam);
+    // an mzML with zstd arrays: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
+    if (m.fam === "aperti" && !(/** @type {any} */ (self)).mzlabZstd && err.error_key === "error.zstdModule") {
+      try {
+        const z = await load("zstd");
+        /** @type {any} */ (self).mzlabZstd = (/** @type {Uint8Array} */ b, /** @type {number} */ cap) => z.zstd_decode(b, cap);
+        return run(m);
+      } catch (e2) { post({ error: errOf(e2, "zstd") }); return; }
+    }
+    post({ error: err });
   }
 }
 

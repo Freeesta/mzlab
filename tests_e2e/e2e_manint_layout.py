@@ -53,6 +53,62 @@ try:
             if SHOTS: Path(SHOTS).mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(Path(SHOTS) / f"manint_{tag}.png"), full_page=True)
         need = lambda cond, m: cond or throw(m)
         geo = {}
+        def preview():
+            grow(1)
+            pg.evaluate("""() => {
+                E.files.forEach(f => { f.vis = true; });
+                draw(E.panels.find(q => q.type === 'mrm'));
+            }""")
+            wait_for_js(pg, "document.querySelector('#manint [data-batch]')", timeout=10000)
+            records = "JSON.stringify(E.panels.map(p => p.ints))"
+            before = pg.evaluate(records)
+            for width, height in [(1280, 800), (820, 1180)]:
+                pg.set_viewport_size({"width": width, "height": height})
+                pg.locator("#manint [data-batch]").first.click(timeout=8000)
+                pg.wait_for_selector("#batch-preview tbody tr", timeout=10000)
+                result = pg.evaluate("""() => {
+                    const d = document.getElementById('batch-preview');
+                    return [d.scrollWidth <= d.clientWidth + 1, [...d.querySelectorAll('tbody tr')].map(r =>
+                        [...r.cells].map(c => c.textContent))];
+                }""")
+                need(result[0] and len(result[1]) == 3, result)
+                need(all(row[3:5] == ["–","–"] and row[-1] == "Missing intensity unit" for row in result[1]), result)
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#batch-preview", state="detached")
+            pg.evaluate("""() => {
+                const original = window.fetch;
+                window.fetch = (url, init) => {
+                    if (url !== "api/mantraces") return original(url, init);
+                    window.fetch = original;
+                    return Promise.resolve(new Response("", {status: 400}));
+                };
+            }""")
+            pg.locator("#manint [data-batch]").first.click(timeout=8000)
+            pg.wait_for_selector('#batch-preview:has-text("Preview unavailable")', timeout=8000)
+            pg.locator("#batch-preview button").click()
+            pg.wait_for_selector("#batch-preview", state="detached")
+            pg.evaluate("""() => {
+                const original = window.fetch;
+                window.fetch = (url, init) => {
+                    if (url !== "api/mantraces") return original(url, init);
+                    window.fetch = original;
+                    window.previewSignal = init.signal;
+                    return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+                };
+            }""")
+            pg.locator("#manint [data-batch]").first.click(timeout=8000)
+            wait_for_js(pg, "!!window.previewSignal", timeout=8000)
+            pg.keyboard.press("Escape")
+            wait_for_js(pg, "window.previewSignal.aborted && !document.getElementById('batch-preview')", timeout=8000)
+            need(before == pg.evaluate(records), "preview saved integrations")
+            pg.evaluate("""() => {
+                E.files.forEach(f => f.vis = f.label === 'Sample_A' || f.file.startsWith('Sample_A.'));
+                draw(E.panels.find(q => q.type === 'mrm'));
+            }""")
+            wait_for_js(pg, SHOWN % 1, timeout=10000)
+            pg.set_viewport_size({"width": 1500, "height": 2200})
+            ready(pg)
+        step("preview keeps WIFF windows read-only when intensity units are absent", preview)
         def rows_grow():
             for n in (1, 5, 30):
                 grow(n); g = geo[n] = pg.evaluate(GEO); shot(f"{n}rows")
