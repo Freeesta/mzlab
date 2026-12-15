@@ -117,29 +117,6 @@
     ],
     "seen": 1797359209
   },
-  "SEARCH-ION-ANSWERS": {
-    "branch": "claude/search-ion-answers",
-    "checkout": "5fa8b8a2da2848128e2388b00dca21a5",
-    "created": 1797362062,
-    "expires": 1797390862,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/formula_any/grammar.rs",
-      "crates/mzlab-core/src/formula_any/grammar_tests.rs",
-      "crates/mzlab-core/src/search_box.rs",
-      "crates/mzlab-core/src/search_box/formula.rs",
-      "crates/mzlab-core/src/search_box/read.rs",
-      "crates/mzlab-core/src/search_box/smiles.rs",
-      "crates/mzlab-core/src/search_box/smiles_tests.rs",
-      "crates/mzlab-desktop/tests/parity_search.rs",
-      "docs/agenti/data-bar.md",
-      "docs/agenti/text-read.md",
-      "mzlab/web/lang/contesto/palette.json",
-      "mzlab/web/lang/en/palette.js"
-    ],
-    "seen": 1797362062
-  },
   "UI-AVERAGE-PALETTE": {
     "branch": "codex/ui-average-palette",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
