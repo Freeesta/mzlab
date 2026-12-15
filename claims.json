@@ -40,6 +40,20 @@
     ],
     "seen": 1797350336
   },
+  "INT-NOISE-HARDEN": {
+    "branch": "claude/int-noise-harden",
+    "created": 1797356806,
+    "expires": 1797367606,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/integra-parametri.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "mzlab/web/noise-info.js"
+    ],
+    "seen": 1797356806
+  },
   "INT-SELECT": {
     "branch": "claude/int-select",
     "checkout": "529fe704cbee4e66befd46b0e0aeb346",
