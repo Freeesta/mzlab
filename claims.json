@@ -173,17 +173,6 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
-  "SMOOTH-CHIP-OFF": {
-    "branch": "claude/smooth-chip-off",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797310605,
-    "expires": 1797325005,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-tools.md",
-      "mzlab/web/pbar.js"
-    ]
-  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
