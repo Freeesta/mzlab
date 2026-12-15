@@ -111,6 +111,13 @@ try:
             pg.evaluate("(() => { const p = E.panels.find(x => x.type === 'chrom'); E.active = p; p.zoom = [p._a.x0 + 1, p._a.x1 - 1]; draw(p); p.cv.focus(); })()")
             wait_for_js(pg, "() => { const b = document.querySelector('#pbar [data-a=fit]'); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' }")
             key_tip(pg, '#pbar [data-a="fit"]', exp)
+            # a selected integration takes Backspace: no key on the button then
+            pg.evaluate("(() => { const p = E.active; p.ints = [{ id: 7 }]; p.isel = 7; })()")
+            pg.mouse.move(2, 2); pg.hover('#pbar [data-a="fit"]')
+            wait_for_js(pg, "() => document.querySelector('#pbar [data-a=fit]').matches(':hover') && !document.getElementById('qtip').hidden", 4000)
+            assert pg.locator("#qtip kbd").count() == 0, pg.inner_text("#qtip")
+            pg.keyboard.press("Escape")
+            pg.evaluate("(() => { const p = E.active; p.ints = []; p.isel = null; })()")
         step("the whole-view button shows its key when the chart is zoomed", whole_view_tip)
         step("live hints on global and focused chart controls", tips)
         def nothing_in_a_field():

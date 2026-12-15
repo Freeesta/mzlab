@@ -34,6 +34,8 @@
       if (!a || !a.shortcut) continue;
       const p = a.shortcut.where === "chart" ? AZIONI.panelOf(document.activeElement) : E.active;
       if (a.shortcut.where === "chart" && !(p?.el.contains(t) || (p && p === E.active && t.closest("#pbar")))) continue;      // the shared bar (#pbar) is outside the panel but belongs to the active one
+      // «whole view» is the key of the active panel, and while one of its integrations is selected Backspace deletes that instead
+      if (id === "chart.intera" && E.active && (!(E.active.el.contains(t) || t.closest("#pbar")) || E.active.ints?.some((/** @type {any} */ i) => i.id === E.active.isel))) continue;
       if (!a.shortcut.mod && !a.shortcut.alt && AZIONI.inTextField(document.activeElement)) return;
       const c = { view: a.shortcut.where === "chart" ? p.type : S.view, p };
       if (AZIONI.shown(a, c) && AZIONI.ready(a, c)) return a.shortcut;
