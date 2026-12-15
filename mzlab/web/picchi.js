@@ -427,8 +427,6 @@ async function drawSpec(p, snapped) {
   const pinned = window.PEAKINFO ? PEAKINFO.pinned(p, pk, d0, x0, x1, ymin, ymax) : []; pk.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   /** @type {{ x: number, w: number }[]} */ const used = [];
   g.fillStyle = ecss("--ink"); g.textAlign = "center"; g.font = fpx(12);
-  // The axis functions consult shared margins. The theme and export palette
-  // can also change while this completed frame is still on the canvas.
   const figurePaint = { l:M.l, r:M.r, t:M.t, b:M.b, ink:g.fillStyle, size:parseFloat(g.font) };
   /** @type {Bag[]} */ const lbls = []; p._a.lbls = lbls;                      // clickable labels: hover draws a small box, right click opens the menu
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) { const px = X(m), t = m.toFixed(DEC), w = g.measureText(t).width, pin = pinned.some((/** @type {number[]} */ v) => v[0] === m); if (!pin && (used.length - pinned.length >= NL || used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue; used.push({ x: px, w }); const fo = p.fm && p.fm.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4), up = fo ? 13 * fz() : 0;   // a formula applied to the peak (candidate, italic) sits between the m/z and the bar
@@ -460,8 +458,7 @@ async function drawSpec(p, snapped) {
   p.leg.title = p.leg.textContent;
   if (p.corrbar) p.corrbar.innerHTML = "";
   if (window.SUBREF && p.bg !== "w") SUBREF.chip(p);
-  const multiFiles = scanFiles(tabFiles(p.tab)).length > 1;
-  const showLabel = data.length > 1 || multiFiles;
+  const showLabel = data.length > 1 || scanFiles(tabFiles(p.tab)).length > 1;
   if (p.leg2) p.leg2.innerHTML = (showLabel ? data.map(x => {
     const lab = x.f.label.length > 25 ? x.f.label.slice(0, 24) + "…" : x.f.label;
     const color = specColor(x);
