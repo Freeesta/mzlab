@@ -1,0 +1,4 @@
+# Python packages of the desktop shim e2e job only (axe for e2e_shim_a11y.py), on top of the pinned set of requirements-ci.txt: the installer and release jobs never install them.
+# Regenerate the hashed file: uv pip compile --universal --generate-hashes --python-version 3.13 tools/requirements-e2e.in -o tools/requirements-e2e.txt
+-c requirements-ci.txt
+axe-playwright-python==0.1.9
