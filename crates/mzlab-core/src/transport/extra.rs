@@ -143,6 +143,12 @@ impl In<'_> {
         }
         Ok(n)
     }
+    /// A little-endian `u32` that is a value, not a length: no bound by the bytes left.
+    fn scalar(&mut self) -> Result<usize> {
+        let mut w = [0u8; 4];
+        w.copy_from_slice(self.take(4)?);
+        Ok(u32::from_le_bytes(w) as usize)
+    }
     fn number(&mut self) -> Result<Option<f64>> {
         let there = self.take(1)?.first() == Some(&1);
         let mut w = [0u8; 8];
@@ -162,10 +168,30 @@ impl In<'_> {
             .map(|_| Ok((self.text()?, self.text()?)))
             .collect()
     }
+    /// Step over the base peak and the three lists of a build with `precursori` (the build without it keeps none of them).
+    #[cfg(not(feature = "precursori"))]
+    fn skip_precursor_block(&mut self) -> Result<()> {
+        self.pair()?;
+        for _ in 0..self.count()? {
+            (0..6).try_for_each(|_| self.number().map(drop))?;
+            self.texts()?;
+            self.texts()?;
+            self.number()?;
+            self.texts()?;
+            self.number()?;
+        }
+        for _ in 0..2 {
+            for _ in 0..self.count()? {
+                (0..3).try_for_each(|_| self.text().map(drop))?;
+                self.texts()?;
+            }
+        }
+        Ok(())
+    }
     fn arrays(&mut self) -> Result<Vec<crate::mzml::Extra>> {
         (0..self.count()?)
             .map(|_| {
-                let index = self.count()?;
+                let index = self.scalar()?;
                 let (cv, name) = (self.text()?, self.text()?);
                 let n = self.count()?;
                 // a value is eight bytes: a count past the block is a broken answer, not an allocation
@@ -249,6 +275,8 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         e.scan_params = i.terms()?;
         e.cv_params = i.terms()?;
     }
+    #[cfg(not(feature = "precursori"))]
+    i.skip_precursor_block()?;
     e.arrays = i.arrays()?;
     Ok(e)
 }

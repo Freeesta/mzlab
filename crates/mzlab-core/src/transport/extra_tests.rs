@@ -76,3 +76,18 @@ fn a_cut_or_swollen_block_is_a_broken_answer() {
     big[at..].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(decode_extra(&big).is_err());
 }
+
+#[test]
+fn an_array_of_a_late_scan_crosses_whole() {
+    // the scan index is a value, not a length: it may be larger than the bytes left in the block
+    let e = SpectrumExtra {
+        arrays: vec![crate::mzml::Extra {
+            index: 100_000,
+            cv: "MS:1000517".into(),
+            name: "signal to noise array".into(),
+            values: vec![4.0],
+        }],
+        ..SpectrumExtra::default()
+    };
+    assert_eq!(decode_extra(&encode_extra(&e)).unwrap().arrays, e.arrays);
+}
