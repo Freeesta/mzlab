@@ -93,6 +93,7 @@
   },
   "LEAF-SHADOW-STAY": {
     "branch": "claude/drop-shadow-fade",
+    "checkout": "0ec0215b45224f4a88ee84ca576ce727",
     "created": 1797345689,
     "expires": 1797352889,
     "lease": 7200,
