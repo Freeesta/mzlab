@@ -5,9 +5,9 @@
 //   ticks(x0, x1)      round, equidistant, equally-decimal tick values for an RT axis (at least 4 when the range allows it)
 // XICPIECES: the pieces both drawings share.
 //   axis(g, X, x0, x1, o) the RT axis ticks and numbers; trace(g, t, X, Y, base, pw, color) the measured trace, a thin line (every pixel column keeps its highest and lowest point);
-//   apexLabel(...) the number on an apex; XICCANDS.cands(g, t, cs, X, Y, color) the fill of the peaks a real elution supports (trace-candidates/1 of the engine)
+//   apexLabel(...) the number on an apex; XICCANDS.cands(g, t, cs, X, Y, color) the faint tint and baseline of the peaks a real elution supports (trace-candidates/1 of the engine)
 //   draw(g, w, h, t, o) all of them for the lens; the small XIC under the 2D map (mappa.js) draws with the same axis, trace, cands and apexLabel.
-//   A lone spike stays a line: no fill, no label (#4766).
+//   A lone spike, a bump of one or two scans or a speck too small to see stays a line: no tint, no label (#4766).
 /** @typedef {{ apex: number, from: number, to: number, base: number[], height: number, sn: number | null, scans: number, points: number }} Cand a candidate of trace-candidates/1 */
 const XICPIECES = (() => {
   const STEPS = [100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001];
@@ -68,13 +68,14 @@ const XICPIECES = (() => {
 // XICCANDS: the peaks a real elution supports (#4766), shared by the lens and the map. of(t, done) asks the engine once per trace object (QUALITA.candidates with the
 // click guard PK of picchi.js) and calls done when the answer comes, so the caller redraws only if it still shows t; never called from a pointer handler.
 const XICCANDS = (() => {
+  const MIN_FRAC = .05;
   /** The candidate whose stretch holds the time `at` (the line of the scan), else null: a cursor on background inherits no peak.
    * @param {Cand[] | null | undefined} cs @param {number | null | undefined} at @returns {Cand | null} */
   const under = (cs, at) => (at == null || !cs ? null : cs.find(c => at >= c.from && at <= c.to) || null);
   /** The candidate worth the apex label: the one under the scan, else the tallest. @param {Cand[] | null | undefined} cs @param {number | null | undefined} at */
   const labelled = (cs, at) => under(cs, at) || (cs && cs.length ? cs.reduce((a, c) => (c.height > a.height ? c : a)) : null);
-  /** Each candidate in view filled at 30 % down to its baseline (the line between its two edges, not zero) and its top stroked 2 px: colour and stroke tell it
-   * from the plain line. Times, not indices, so a slice of the trace draws the same. Returns the candidates drawn.
+  /** Each candidate in view as a quiet integration, like the areas of the XIC panel: a faint tint under the trace, down to the line between its two edges (its baseline,
+   * not zero), and that baseline as a thin line. The measured trace is not drawn over: it stays the plain thin line. Times, not indices, so a slice of the trace draws the same. Returns the candidates drawn.
    * @param {CanvasRenderingContext2D} g @param {{ rt: number[], y: number[] }} t @param {Cand[] | null | undefined} cs @param {(v: number) => number} X @param {(v: number) => number} Y @param {string} color */
   function cands(g, t, cs, X, Y, color) {
     const out = [];
@@ -84,12 +85,11 @@ const XICCANDS = (() => {
       const bl = (/** @type {number} */ r) => c.base[0] + (c.base[1] - c.base[0]) * (c.to > c.from ? (r - c.from) / (c.to - c.from) : 0);
       const r0 = t.rt[pts[0]], r1 = t.rt[pts[pts.length - 1]];
       g.beginPath(); g.moveTo(X(r0), Y(bl(r0)));
-      for (const i of pts) g.lineTo(X(t.rt[i]), Y(t.y[i]));
+      for (const i of pts) g.lineTo(X(t.rt[i]), Y(Math.max(t.y[i], bl(t.rt[i]))));
       g.lineTo(X(r1), Y(bl(r1))); g.closePath();
-      const al = g.globalAlpha; g.globalAlpha = al * .3; g.fillStyle = color; g.fill(); g.globalAlpha = al;
-      g.strokeStyle = color; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
-      pts.forEach((i, k) => { if (k) g.lineTo(X(t.rt[i]), Y(t.y[i])); else g.moveTo(X(t.rt[i]), Y(t.y[i])); });
-      g.stroke(); g.lineWidth = 1; out.push(c);
+      const al = g.globalAlpha; g.globalAlpha = al * .22; g.fillStyle = color; g.fill();
+      g.globalAlpha = al * .8; g.strokeStyle = color; g.lineWidth = 1; g.beginPath(); g.moveTo(X(r0), Y(bl(r0))); g.lineTo(X(r1), Y(bl(r1))); g.stroke();
+      g.globalAlpha = al; out.push(c);
     }
     return out;
   }
@@ -103,8 +103,13 @@ const XICCANDS = (() => {
     Q.candidates(t.rt, t.y, PK.minSn, PK.minPts).then((/** @type {any} */ r) => { ASKED.set(t, r || NONE); done(); }, () => ASKED.set(t, NONE));
     return null;
   }
-  /** the candidates of an answer that judged the trace, else null (a line only) @param {any} c */
-  const list = c => (c && c.state === "ok" ? c.candidates : null);
+  /** The candidates of an answer that judged the trace `t`, else null (a line only). A candidate under MIN_FRAC of the highest point is a speck of a few pixels: left out here,
+   * so the label, the window, the screen-reader text and the drawing all use the same set. @param {any} c @param {{ y: number[] }} t */
+  const list = (c, t) => {
+    if (!c || c.state !== "ok") return null;
+    let ym = 0; for (const v of t.y) if (v > ym) ym = v;
+    return c.candidates.filter((/** @type {Cand} */ k) => k.height >= MIN_FRAC * ym);
+  };
   return { under, labelled, cands, of, list, peek: (/** @type {object} */ t) => { const c = ASKED.get(t); return c === PENDING ? null : c || null; } };
 })();
 const XICDRAW = (() => {
