@@ -45,7 +45,7 @@ export async function run(p) {
   if (!G.QUALITA) { nearMsg(T("int.autoOff")); return; }
   const shown = p.intf && p.intf !== "all" ? a.sr.filter((/** @type {Bag} */ s) => s.key === p.intf) : a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s));
   const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = a.x0, x1 = a.x1, ep = engineParams(PK);
-  const files = E.files;
+  const files = E.files, order = files.slice();
   for (const s of shown) if (hrTrace(s)) await autoAll(p, s);
   if (!lr.length) return;
   /** @type {Bag[]} */ const add = [];
@@ -54,9 +54,11 @@ export async function run(p) {
     const txt = await QUALITA.lrAuto(s.x, s.y, x0, x1, ep);
     if (txt == null || txt[0] === "E") { nearMsg(txt ? engErr(txt) : T("int.autoOff")); return; }
     const r = JSON.parse(txt); last = r.params;
-    if (files !== E.files) return; // A file index may now name another source.
+    if (files !== E.files || files[s.k] !== order[s.k]) return; // A file index may now name another source.
     records(p, s, r, [x0, x1]).forEach((/** @type {Bag} */ it) => { if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it); });
   }
+  // Earlier results are still staged while later traces run. A reorder can invalidate any of them.
+  if (order.length !== files.length || order.some((/** @type {Bag} */ f, /** @type {number} */ k) => files[k] !== f)) return;
   if (!add.length) { nearMsg(T(skip ? "int.clash" : "int.autoNone")); return; }
   pushIh(p);
   p.ints.push(...add);
