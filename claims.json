@@ -1,17 +1,4 @@
 {
-  "AMPLIFY-REVIEW-NOTES": {
-    "branch": "claude/4787",
-    "checkout": "d7dac9c9eb0440f1b523d522316067ac",
-    "created": 1797370815,
-    "expires": 1797381615,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/amplifica.js",
-      "tests_e2e/e2e_amplifica.py"
-    ],
-    "seen": 1797370815
-  },
   "CI-CARGO-NAME-PACKAGES": {
     "branch": "claude/ci-cargo-literal-names",
     "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
