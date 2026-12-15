@@ -400,7 +400,7 @@ def launch(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", default=str(ROOT / "site"))
-    ap.add_argument("--upstream", default="https://freeesta.github.io/mzlab/")
+    ap.add_argument("--upstream", default="https://mzcommons.github.io/mzlab/")
     ap.add_argument("--prime", action="store_true", help="visit once with the live site as fallback so the engine .wasm files land in --site")
     ap.add_argument("--profiles", default="none,fast4g,slow4g")
     ap.add_argument("--cpus", default="1,4")

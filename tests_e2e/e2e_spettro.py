@@ -110,8 +110,8 @@ try:
         step("G6: caption = scan i/N and the automatic merge note", caption)
         def ms2():
             open_kind(pg, "ms2")          # at the first load only the first file is open: the MS2 file opens with a click in the list
-            wait_for_js(pg, "(()=>{const p=E.panels.find(q=>q.tab==='ms2'&&q.type==='spec'&&q.cv);return !!p&&!!p._a&&p.cv.parentElement.querySelector('.leg').textContent.length>0})()")
-            s = pg.evaluate("(()=>{const p=E.panels.find(q=>q.tab==='ms2'&&q.type==='spec');return {rel:specRel(p),ymax:p._a&&p._a.ymax,lock:!!p.lock,t:p.cv.parentElement.querySelector('.leg').textContent}})()"); print(s)
+            wait_for_js(pg, "(()=>{const p=E.panels.find(q=>q.tab==='ms2'&&q.type==='spec'&&q.cv);return !!p&&!!p._a&&p.el.querySelector('.leg').textContent.length>0})()")
+            s = pg.evaluate("(()=>{const p=E.panels.find(q=>q.tab==='ms2'&&q.type==='spec');return {rel:specRel(p),ymax:p._a&&p._a.ymax,lock:!!p.lock,t:p.el.querySelector('.leg').textContent}})()"); print(s)
             assert s["rel"] is True and not s["lock"], s                       # % of the base peak by default for MSn (the «%» button switches)
             assert "precursor" not in s["t"] and "CE" in s["t"] and "scan" in s["t"], s    # the title names the precursor, the line only the scan and the energy
             assert pg.evaluate("document.querySelector('.pnl.spec:not([style*=\"display: none\"]) canvas')") is not None

@@ -22,7 +22,7 @@ fn the_apps_own_addresses_stay_in_the_window() {
 #[test]
 fn web_and_mail_links_go_to_the_system() {
     for u in [
-        "https://github.com/Freeesta/mzlab/releases/latest",
+        "https://github.com/mzCommons/mzlab/releases/latest",
         "http://example.org",
         "HTTPS://doi.org/10.5281/zenodo.24946752",
         "https://pubchem.ncbi.nlm.nih.gov/#query=C6H6",

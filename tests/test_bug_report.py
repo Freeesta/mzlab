@@ -84,7 +84,7 @@ def test_suggestion_has_minimal_fields_and_fixed_headings():
 def test_issue_links_never_carry_report_data():
     for kind, template, label in [('bug', 'bug', 'bug'), ('suggestion', 'suggestion', 'suggestion'), ('crash', 'bug', 'bug')]:
         u = node("B.urlIssue({kind:'" + kind + "',title:'private',body:'à€😀'.repeat(3000),ambiente:'UA',cut:'CUT'})")
-        assert u == {"url": f"https://github.com/Freeesta/mzlab/issues/new?template={template}.yml&labels={label}", "truncated": False}
+        assert u == {"url": f"https://github.com/mzCommons/mzlab/issues/new?template={template}.yml&labels={label}", "truncated": False}
 
 
 def test_title():
