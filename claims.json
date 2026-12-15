@@ -1,1 +1,14 @@
-{}
+{
+  "HR-WASM-UNDER-CAP": {
+    "branch": "claude/hr-wasm-measure",
+    "created": 1797370521,
+    "expires": 1797384921,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/hr.toml"
+    ],
+    "seen": 1797370521
+  }
+}
