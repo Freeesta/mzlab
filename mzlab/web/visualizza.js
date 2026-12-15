@@ -112,31 +112,32 @@ const DISP = (() => {
     if (window.BARRA) BARRA.setTab("disp");
     if (window.BANCO) BANCO.renderInfo();
   }
-  // the actions of the spectrum menu (registry actions/1, the high-resolution bench): peak marks, contaminants hidden, the display options
-  if (typeof AZIONI !== "undefined") {
-    const bench = () => !!window.BANCO && BANCO.on(), T = I18N.t.bind(I18N);
-    AZIONI.register({ id: "spec.marker", group: "gen", order: 3, views: ["spec"], menu: false, visible: c => !!c.a?.hrp && bench(), checked: c => markOn(c.p), name: () => T("ctx.spec.marker"), aria: () => T("ctx.spec.marker.aria"),
-      run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.mk = !markOn(c.p); }); draw(c.p); uiSave(); } });
-    AZIONI.register({ id: "spec.noCont", group: "gen", order: 4, views: ["spec"], menu: false, visible: c => !!c.a?.hrp && bench(), checked: c => !!c.p.noCont, name: () => T("ctx.spec.noCont"), aria: () => T("ctx.spec.noCont.aria"),
-      run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.noCont = !c.p.noCont; }); draw(c.p); uiSave(); } });
-    AZIONI.register({ id: "spec.disp", group: "gen", scope: "panel", order: 5, views: ["spec"],
-      visible: c => bench() || (!c.p?.uv && !!c.p?._a?.data?.length),
-      name: () => T("disp.menu"), aria: () => T("disp.menu.aria"),
-      run: c => {
-        if (bench()) return open(c.p);
-        const p = c.p;
-        setActive(p);
-        const button = AZIONI.btn(p, "par");
-        AZIONI.run("panel.par", { ...c, b: button?.offsetWidth ? button : p.el.querySelector(".hd") });
-        const popup = p.el.querySelector(".sp-pop");
-        if (!popup) return;
-        popup.querySelector('[data-s="thr"]')?.focus({ preventScroll: true });
-        popup.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
-          if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) p.cv.focus({ preventScroll: true });
-        });
-      } });
-    AZIONI.register({ id: "chrom.disp", group: "gen", scope: "panel", order: 5, views: ["chrom", "xic"], visible: bench, name: () => T("disp.menu"), run: c => open(c.p) });
-  }
   return { register, panel, open, items, typeOf, pdaShift, pdaHere: p => !!dfile(p), pdaDelayValue: p => { const m = measured(p); return p.pdaDelay != null ? p.pdaDelay : m ? m.delay : 0; } };
 })();
 window.DISP = DISP;
+
+/** Use the existing panel controls and return keyboard focus to the spectrum. @param {any} c */
+function openUnitSpectrumOptions(c) {
+  const p = c.p;
+  setActive(p);
+  const button = AZIONI.btn(p, "par");
+  AZIONI.run("panel.par", { ...c, b: button?.offsetWidth ? button : p.el.querySelector(".hd") });
+  const popup = p.el.querySelector(".sp-pop");
+  if (!popup) return;
+  popup.querySelector('[data-s="thr"]')?.focus({ preventScroll: true });
+  popup.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+    if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) p.cv.focus({ preventScroll: true });
+  });
+}
+
+// Reuse the same display action in both layouts. The marker and contaminant switches stay on the bench.
+if (typeof AZIONI !== "undefined") {
+  const bench = () => !!window.BANCO && BANCO.on(), T = I18N.t.bind(I18N);
+  AZIONI.register({ id: "spec.marker", group: "gen", order: 3, views: ["spec"], menu: false, visible: c => !!c.a?.hrp && bench(), checked: c => markOn(c.p), name: () => T("ctx.spec.marker"), aria: () => T("ctx.spec.marker.aria"),
+    run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.mk = !markOn(c.p); }); draw(c.p); uiSave(); } });
+  AZIONI.register({ id: "spec.noCont", group: "gen", order: 4, views: ["spec"], menu: false, visible: c => !!c.a?.hrp && bench(), checked: c => !!c.p.noCont, name: () => T("ctx.spec.noCont"), aria: () => T("ctx.spec.noCont.aria"),
+    run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.noCont = !c.p.noCont; }); draw(c.p); uiSave(); } });
+  AZIONI.register({ id: "spec.disp", group: "gen", scope: "panel", order: 5, views: ["spec"], visible: c => bench() || (!c.p?.uv && !!c.p?._a?.data?.length),
+    name: () => T("disp.menu"), aria: () => T("disp.menu.aria"), run: c => bench() ? DISP.open(c.p) : openUnitSpectrumOptions(c) });
+  AZIONI.register({ id: "chrom.disp", group: "gen", scope: "panel", order: 5, views: ["chrom", "xic"], visible: bench, name: () => T("disp.menu"), run: c => DISP.open(c.p) });
+}
