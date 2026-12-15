@@ -3,7 +3,7 @@
 // Arrows and lone pairs are data S-groups of Ketcher (fieldName MZLAB_MECH / MZLAB_LP), so they travel in the .ket; they are drawn over the canvas and
 // in the exported image here. The Rust engine (`mech` of the grafo .wasm, `mechanism/1`) says whether each arrow is well formed, never which mechanism is right.
 import { loadWasm } from "./disegno-frammenti.js";
-import { ketIndex } from "./disegno-parziali.js";
+import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";
 import { atomAt } from "./disegno-radicale.js";
 
 export const KEY_ARROW = "MZLAB_MECH", KEY_LP = "MZLAB_LP";
@@ -56,7 +56,7 @@ async function editKet(/** @type {any} */ K, /** @type {number[]} */ ids, /** @t
   const j = JSON.parse(await K.getKet()), at = ketIndex(j, K.editor.struct(), ids);
   if (!at || new Set(at.map(a => a.mol)).size !== 1) return false;
   fn(j[at[0].mol], at.map(a => a.idx));
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 
@@ -84,7 +84,7 @@ export async function cycleLonePairs(/** @type {any} */ K, /** @type {number[]} 
     const m = j[mol]; m.sgroups = (m.sgroups || []).filter((/** @type {any} */ s) => !(s.type === "DAT" && s.fieldName === KEY_LP && s.atoms.length === 1 && s.atoms[0] === idx));
     if (n) m.sgroups.push({ type: "DAT", atoms: [idx], context: "Fragment", fieldName: KEY_LP, fieldData: `lp ${n}` });
   }
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 
@@ -98,7 +98,7 @@ export async function toggleRadicalCation(/** @type {any} */ K, /** @type {numbe
     if (clear) { delete a.charge; delete a.radical; } else { a.charge = 1; a.radical = 2; }
     delete a.implicitHCount;
   }
-  await K.setMolecule(JSON.stringify(j));
+  await K.setMolecule(JSON.stringify(j), KEEP_VIEW);
   return true;
 }
 

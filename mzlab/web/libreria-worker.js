@@ -58,7 +58,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
   function withAlt(/** @type {LibHit[]} */ cands) {
     const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
-    const a = l.find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
+    const a = l.slice(1).find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
   }
   // A local winner can match the global winner by key and a third hit by name.
   // Compare all shortlisted hits directly with the global winner, including that third hit.

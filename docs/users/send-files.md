@@ -33,7 +33,7 @@ Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is 
 
 ## How to offer a file
 
-1. Open the [«Offer a file» form](https://github.com/Freeesta/mzlab/issues/new?template=file-offer.yml). In mzLab, the «Donate this file» link next to a read error opens it with the format, size, version and error already filled in. It never puts in the file name or a path.
+1. Open the [«Offer a file» form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). In mzLab, the «Donate this file» link next to a read error opens it with the format, size, version and error already filled in. It never puts in the file name or a path.
 2. Describe the file. **Do not attach it**: the issue is public.
 3. We answer on the issue with a private way to send it, for example a link you control (a cloud drive folder) or a private upload.
 

@@ -397,7 +397,7 @@ async function drawLines(p) {
     g.font = fpx(12);
   } else for (const s of sr) {
     const V = (/** @type {number} */ val) => Y(U(s, val));
-    const { v, thin } = p.smooth ? { v: DC.polyline(s.x, s.ys, x0, x1, X, V), thin: false } : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed, four vertices per pixel column; raw and dense, one per column, 1 px
+    const { v, thin } = p.smooth ? DC.smoothLine(s.x, s.ys, x0, x1, X, V, 1.5, !logy) : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed: one vertex per point, or the peak of each column when dense; raw: four vertices per pixel column, or the peak of each column when dense
     const lit = !EXPORTING && p._hl != null && sr.some(q => q.tk === p._hl || q.tf === p._hl), faded = lit && s.tk !== p._hl && s.tf !== p._hl;      // a row of a list under the mouse: the others fade (the line width never changes)
     if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]);

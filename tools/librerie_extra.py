@@ -42,7 +42,7 @@ Spectra: {spectra}
 
 {attribution}
 
-This package was converted and merged by mzLab (https://github.com/Freeesta/mzlab, doi:10.5281/zenodo.24946752) from the source above.
+This package was converted and merged by mzLab (https://github.com/mzCommons/mzlab, doi:10.5281/zenodo.24946752) from the source above.
 The original records, authors and accessions stay with the source; each spectrum keeps its accession and licence in its metadata.
 """
 LICENCE_NAMES = {"CC0-1.0": "CC0 1.0", "CC-BY-4.0": "CC BY 4.0", "CC-BY-SA-4.0": "CC BY-SA 4.0"}

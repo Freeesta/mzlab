@@ -14,8 +14,8 @@ use mzlab_core::readers::Member;
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
 /// The inflated bytes on disk; the file goes away with the value.
-struct Spill {
-    file: File,
+pub(super) struct Spill {
+    pub(super) file: File,
     path: PathBuf,
 }
 
@@ -32,7 +32,7 @@ impl Drop for Spill {
 }
 
 /// Beside the index cache when `MZLAB_CACHE` names an existing folder, else the system temp folder.
-fn spill_dir() -> PathBuf {
+pub(super) fn dir() -> PathBuf {
     match std::env::var_os("MZLAB_CACHE").map(PathBuf::from) {
         Some(d) if d.is_dir() => d,
         _ => std::env::temp_dir(),
@@ -74,6 +74,15 @@ fn isize_hint(m: &mut Member) -> u64 {
 /// `m` inflated into a file of `dir`, as a `ReadAt` and its size.
 pub(super) fn inflate_in(mut m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, u64)> {
     let need = isize_hint(&mut m).max(m.dim);
+    let mut src = Members::new(std::io::BufReader::with_capacity(
+        1 << 16,
+        super::mzml_gz::Stream::new(m),
+    ));
+    spill_in(&mut src, need, dir)
+}
+
+/// An empty temp file of `dir` for `need` bytes: `err.file.diskFull` when the volume lacks the room.
+pub(super) fn create(need: u64, dir: &Path) -> Result<Spill> {
     if let Some(free) = free_bytes(dir).filter(|f| need > *f) {
         return Err(disk_full(format!(
             "{} MB needed, {} MB free",
@@ -92,12 +101,17 @@ pub(super) fn inflate_in(mut m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, 
         .create_new(true)
         .open(&path)
         .map_err(disk_full)?;
+    Ok(Spill { file, path })
+}
+
+/// What `src` yields, written into a temp file of `dir` (`need` bytes asked of the disk); a cut stream keeps what it gave.
+pub(super) fn spill_in(
+    src: &mut dyn Read,
+    need: u64,
+    dir: &Path,
+) -> Result<(Box<dyn ReadAt>, u64)> {
     // from here the guard removes the file on every exit
-    let mut spill = Spill { file, path };
-    let mut src = Members::new(std::io::BufReader::with_capacity(
-        1 << 16,
-        super::mzml_gz::Stream::new(m),
-    ));
+    let mut spill = create(need, dir)?;
     let mut block = vec![0u8; 1 << 20];
     let mut total = 0u64;
     loop {
@@ -120,7 +134,7 @@ pub(super) fn inflate_in(mut m: Member, dir: &Path) -> Result<(Box<dyn ReadAt>, 
 }
 
 pub(super) fn inflate(m: Member) -> Result<(Box<dyn ReadAt>, u64)> {
-    inflate_in(m, &spill_dir())
+    inflate_in(m, &dir())
 }
 
 #[cfg(test)]

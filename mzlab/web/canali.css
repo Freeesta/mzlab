@@ -1,21 +1,24 @@
 /* Channel picker of the chromatogram (what to plot: channels of scans, detectors, log) and MRM panels (canali.js): a button and a popover with grouped rows; colours only from the page variables. */
-.can{position:relative;display:inline-flex}
+/* Anchor the absolute picker to the panel header, outside the controls measured for overflow. */
+.can{display:inline-flex}
 .can-pop{min-width:min(520px,96vw);max-width:min(720px,96vw);max-height:60vh;overflow:auto;padding:6px 8px;gap:2px}
-.can-hd,.can-row{display:grid;grid-template-columns:minmax(190px,1fr) 88px 56px 84px;gap:6px;align-items:center}.can-hd>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.can-pop:has(.can-fl) .can-hd,.can-pop:has(.can-fl) .can-row{grid-template-columns:minmax(190px,1fr) 88px 56px 84px 32px}
+.can-hd,.can-row{display:grid;grid-template-columns:minmax(155px,1fr) var(--can-cols, );gap:6px;align-items:center}
+.can-hd>span{min-width:0;white-space:normal}
+.can-row[data-kind]{grid-template-columns:1fr}
+.can-detail{margin-inline-start:auto;color:var(--muted);overflow-wrap:anywhere;white-space:normal;text-align:end}
 .can-hd{color:var(--muted);font-size:calc(11px*var(--tz,1));border-bottom:1px solid var(--line);padding:0 4px 3px}
 .can-row{min-height:28px;padding:2px 4px;border-radius:5px;cursor:pointer;font-size:calc(12px*var(--tz,1))}
 .can-row:hover{background:var(--hover,var(--line))}
 .can-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .can-row[aria-selected=true]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .can-in{display:flex;align-items:center;gap:6px;min-width:0}
-.can-car{width:16px;text-align:center;color:var(--muted);flex:none}
+.can-car{display:grid;place-items:center;min-width:24px;min-height:24px;color:var(--muted);flex:none}
 .can-ck{width:14px;height:14px;border:1.5px solid var(--muted);border-radius:3px;flex:none;display:inline-block;position:relative}
 .can-row[aria-selected=true] .can-ck{background:var(--accent);border-color:var(--accent)}
 .can-row[aria-selected=true] .can-ck::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid var(--panel);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .can-et{min-width:0;white-space:normal;overflow-wrap:anywhere}/* the full name wraps: the precursor and the energy stay readable */
 .can-sg,.can-n,.can-rt,.can-fl{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.can-n,.can-fl{text-align:right}
+.can-n,.can-fl{text-align:end}.can-n{padding-inline-end:10px}
 @media(pointer:coarse){.can-row{min-height:40px}}
 /* .pnl .bt.canb: above app.css .pnl .bt:not(.cparl), or the button shrinks to its text; the height stays below the touch rule */
 .pnl .hd .bt.canb,.pnl .bt.canb,.canb{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-width:10em;max-width:16em}

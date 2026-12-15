@@ -54,9 +54,10 @@ try:
         def list_unit():
             pg.click("text=Load data"); ready(pg)
             t = pg.evaluate("E.files.map(f=>f.time)"); assert sorted(t)[:2] == [30, 30] or 30 in t, t
-            sub = pg.evaluate("Array.from(document.querySelectorAll('#filelist .fl small, .fl small')).map(s=>s.textContent)")
-            assert any(x.endswith(" h") for x in sub), sub
-        step("the file list shows the chosen unit", list_unit)
+            assert pg.input_value("#tunit") == "h"
+            meta = pg.locator("#flst .fl[data-k] .fmeta").all_text_contents()
+            assert meta and not any(x.strip().endswith((" h", " min", " d")) for x in meta), meta
+        step("the table keeps hours without repeating times beside the file names", list_unit)
         r2 = Run(port=8922, wd="/tmp/wd_ordine2"); pg2 = r2.page(p)
         def nolabel():
             import lib; lib.AUTO_TIMES = False       # the test is about names with no time: nothing is written for it

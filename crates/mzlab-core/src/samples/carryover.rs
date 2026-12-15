@@ -369,6 +369,7 @@ fn area(o: &mut Out, key: &str, a: &Option<Area>) {
 
 /// A CSV cell, quoted when it holds a comma, a quote or a line break.
 fn q(s: &str) -> String {
+    let s = &*crate::csv_safe::safe_cell(s);
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

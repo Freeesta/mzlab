@@ -69,7 +69,11 @@ try:
             assert rows().get("spec.isoView") == "Mirror isotope pattern", rows()
             pg.evaluate("AZIONI.run('spec.isoView', __c)"); ready(pg)
             assert pg.evaluate(SPEC + ".iso.view") == "mirror" and pg.evaluate(SPEC + "._a.ymin") < 0
-            y0 = pg.evaluate(f"{SPEC}._a.Y(0)"); assert all(l["y"] >= y0 for l in pg.evaluate(SPEC + "._a.isoLbls")), "labels under the axis"
+            labels = pg.evaluate(SPEC + "._a.isoLbls")
+            expected = {s["off"] for s in pg.evaluate(FIT)["sticks"] if s["rel_theo"] >= 1}
+            assert {l["off"] for l in labels} == expected, labels
+            y0 = pg.evaluate(f"{SPEC}._a.Y(0)")
+            assert all(l["y"] >= y0 for l in labels), "labels under the axis"
             pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(SPEC + ".iso.view") != "mirror" and pg.evaluate(SPEC + "._a.ymin") == 0
         step("mirror view from the menu: pattern under the axis, one undo step back", mirror)
         def esc_undo():
