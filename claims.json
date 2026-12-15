@@ -1,16 +1,1 @@
-{
-  "XIC-LENS-QUIET": {
-    "branch": "claude/xic-lens-trace-only-17973717056831",
-    "checkout": "43e46518a8794eb5b2b90cca3380d230",
-    "created": 1797372197,
-    "expires": 1797382997,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/fast-viewer.md",
-      "mzlab/web/xic-lente.js",
-      "tests_e2e/e2e_xic_lente.py"
-    ],
-    "seen": 1797372197
-  }
-}
+{}
