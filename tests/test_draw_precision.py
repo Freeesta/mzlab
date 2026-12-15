@@ -9,6 +9,7 @@ def run_node(body):
     script = r"""
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+globalThis.ESP = Object.freeze({ms2:"ms2"});
 const module = readFileSync(process.argv[1], "utf8");
 const { drawPrecision, readPrecision, savePrecision, formatDrawMass } =
   await import("data:text/javascript," + encodeURIComponent(module));

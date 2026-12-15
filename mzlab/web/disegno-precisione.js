@@ -19,7 +19,7 @@ function drawSource(/** @type {State} */ state) {
   else if (traces?.length === 1) index = traces[0].k;
   const file = files[index];
   if (!file || file.gone) return { index: null, level: null, profile: undefined };
-  const level = (spectrum ? panel.level : panel?.flv) || file.lv || (file.kind === "ms2" ? 2 : 1);
+  const level = (spectrum ? panel.level : panel?.flv) || file.lv || (file.kind === ESP.ms2 ? 2 : 1);
   return { index, level, profile: level > 1 ? file.prof2 : file.prof1 };
 }
 
