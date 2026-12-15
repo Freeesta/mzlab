@@ -245,3 +245,39 @@ fn the_automatic_columns_and_their_summary() {
     );
     assert!(v["auto_summary"]["median_abs_diff_pct"].as_f64().unwrap() > 50.0);
 }
+
+#[test]
+fn damaged_samples_never_become_zero_or_shift_a_later_channel() {
+    let dir = std::env::temp_dir().join(format!("mzlab_invalid_trace_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (tp, wp) = (dir.join("traces.json"), dir.join("windows.json"));
+    std::fs::write(&wp, r#"[{"file":0,"tr":0,"a":0,"b":2,"baseline":"zero"}]"#).unwrap();
+    let good = r#"{"rt":[0,1,2],"y":[0,1,0]}"#;
+    for bad in [
+        r#"{}"#,
+        r#"{"rt":[0,1,2]}"#,
+        r#"{"y":[0,1,0]}"#,
+        r#"{"rt":null,"y":null}"#,
+        r#"{"rt":[0,null,2],"y":[0,1,0]}"#,
+        r#"{"rt":[0,1,2],"y":[0,null,0]}"#,
+        r#"{"rt":[0,1,2],"y":[0,"1",0]}"#,
+        r#"{"rt":[0,1,2],"y":[0,NaN,0]}"#,
+        r#"{"rt":[0,1e999,2],"y":[0,1,0]}"#,
+        r#"{"rt":[0,1,2],"y":[0,1]}"#,
+        r#"{"rt":[0,1],"y":[0,1,0]}"#,
+    ] {
+        let files = format!(r#"[{{"transitions":[{good},{bad},{good}]}}]"#);
+        std::fs::write(&tp, files).unwrap();
+        let o = run(&[
+            "--traces",
+            tp.to_str().unwrap(),
+            "--windows",
+            wp.to_str().unwrap(),
+            "--json",
+        ]);
+        assert_ne!(o.code, 0, "{bad}");
+        let error = String::from_utf8(o.stdout).unwrap();
+        assert!(error.contains("err.manint.channel"), "{bad}: {error}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
