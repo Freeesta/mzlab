@@ -20,6 +20,9 @@
 .sl-list th[aria-sort="descending"] button::before {content:"↓ ";content:"↓ " / ""}
 .sl-list:not(.sl-plain) td:nth-child(3) {background:linear-gradient(to right,var(--sel) var(--relative),transparent var(--relative))}
 .sl-list tr:has([aria-pressed=true]) {outline:2px solid var(--accent);outline-offset:-2px}
+/* the first cell is sticky and paints over the row's outline: it draws its own top, bottom and left edges, so the box has no gap */
+.sl-list tr:has([aria-pressed=true]) > th {box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent),inset 2px 0 0 var(--accent)}
+.sl-list tbody th button:hover {background:transparent}
 /* the Copy buttons in the middle, the row count at the right: one line, no explanatory text */
 .sl-list footer {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;font-size:.92em;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line)}
 .sl-list footer > .sl-commands {grid-column:2;grid-row:1;justify-content:center}

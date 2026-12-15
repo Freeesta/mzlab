@@ -221,9 +221,20 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
     const tr = e.target.closest("tr");
     if (tr && !tr.contains(e.relatedTarget)) mark(tr);
   };
+  // A click also copies what it hit, as a click on a peak of the chart does: a number cell its value, the m/z cell the whole row (tab-separated, for Excel).
+  function copyHit(e, tr) {
+    const cell = e.target.closest("th,td");
+    if (!cell || !window.AREACOPY) return;
+    const wanted = Array.from(headers.cells).filter(h => !h.hidden);
+    const text = n => sheetCell(tr.cells[n].textContent, state.comma, headers.cells[n].hasAttribute("data-candidate"));
+    const r = cell.getBoundingClientRect();
+    AREACOPY.put(cell.tagName === "TH" ? wanted.map(h => text(h.cellIndex)).join("\t") : text(cell.cellIndex), r.left + r.width / 2, r.bottom);
+  }
   body.onclick = e => {
     const tr = e.target.closest("tr");
-    if (tr) mark(tr);
+    if (!tr) return;
+    mark(tr);
+    copyHit(e, tr);
   };
   body.addEventListener("focusin", e => {
     if (state.anchor) state.anchor.tabIndex = -1;
@@ -258,6 +269,7 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
     const b = button(th,line[0],null);
     b.tabIndex = -1;
     b.setAttribute("aria-pressed","false");
+    b.title = t("rowTip");
     if (candidate) line.push(candidate(x,j) ?? "");
     for (let c=1; c<line.length; c++) {
       const td = add(tr,"td",line[c]);

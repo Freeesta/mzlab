@@ -170,6 +170,21 @@ def check_list(pg, table):
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
+def check_copy_click(pg, table):
+    """A click on a value copies it, a click on the m/z copies the whole row for Excel, both with «Copied!»."""
+    switch(pg, "both")
+    row = table.locator("tbody tr").nth(2)
+    cells = row.evaluate("r => [...r.cells].filter(c => !c.hidden).map(c => c.textContent)")
+    assert len(cells) == 3, cells
+    assert row.get_by_role("button").get_attribute("title")
+    row.locator("td").nth(0).click()
+    wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {cells[1]!r})")
+    wait_for_js(pg, "!!document.querySelector('.areacopied.show')")
+    row.locator("th").click()
+    wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {chr(9).join(cells)!r}".replace("\t", "\\t") + ")")
+    pg.mouse.move(1, 1)
+
+
 def check_stacked(pg, table):
     pg.emulate_media(forced_colors="active")
     pg.mouse.move(1, 1)
@@ -373,6 +388,7 @@ try:
         check_list(page, listing)
         check_stacked(page, listing)
         check_link(page, listing)
+        check_copy_click(page, listing)
         switch(page, "list")
         assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)
