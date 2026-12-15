@@ -104,7 +104,7 @@ try:
             mac = pg.evaluate("/Mac|iPhone|iPad/.test(navigator.platform)")
             # timeline for diag(): what hides or shows the tooltip in this step (only read when the step fails)
             pg.evaluate("""() => { const t0 = performance.now(), L = window.__tl = [], q = document.getElementById('qtip');
-              const add = (k, e) => L.push(Math.round(performance.now() - t0) + 'ms ' + k + ' ' + ((e && e.target && (e.target.id || e.target.tagName)) || ''));
+              const add = (k, e) => L.push(Math.round(performance.now() - t0) + 'ms ' + k + ' ' + ((e && e.target && (e.target.id || e.target.tagName)) || '') + (e && e.key ? ' key=' + e.key : ''));
               ['scroll', 'keydown', 'mousedown', 'wheel', 'focusin', 'focusout', 'mouseout'].forEach(k => document.addEventListener(k, e => add(k, e), true));
               new MutationObserver(() => add('qtip.hidden=' + q.hidden + ' text=' + q.textContent.slice(0, 30))).observe(q, { attributes: true, childList: true, characterData: true, subtree: true }); }""")
             pg.focus("#fnext")
