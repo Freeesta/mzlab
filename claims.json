@@ -293,19 +293,6 @@
     ],
     "seen": 1797373702
   },
-  "SITE-CANCEL-FOLLOWUP": {
-    "branch": "claude/site-cancel-followup",
-    "checkout": "fe4f322ead434b789579ab88e87c6309",
-    "created": 1797374636,
-    "expires": 1797389036,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-live.js",
-      "tests/site_cancel_rest_node.mjs"
-    ],
-    "seen": 1797374636
-  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
