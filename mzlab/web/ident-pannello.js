@@ -125,7 +125,7 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
 }
 
 /** The chromatography typed belongs to the file it was typed for: another file starts empty, another scan of the same file keeps it. */
-const CF = { id: "" };
+const CF = { id: /** @type {string | number} */ ("") };
 function fileChrom(/** @type {any} */ q) { const id = q && q.f ? idOf(q.f) : ""; if (q && CF.id !== id) { if (CF.id) S.chrom = ""; CF.id = id; } }
 
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale) {
