@@ -15,6 +15,7 @@
   "quit.areas.save": "Button: save the work of every listed area, then quit.",
   "quit.areas.drop": "Button: quit without saving the listed areas.",
   "quit.areas.cancel": "Button (the safe default): do not quit.",
+  "quit.areas.failed": "Message in the unsaved-work question when one area could not be saved. {area} = its name.",
   "selfupdate.busy": "Update box text when the app is converting, indexing or running something. {n} = number of jobs, {what} = their kinds, such as '2 conversions, 1 flow run'.",
   "selfupdate.busy.wait": "Button: keep the jobs running and install the new version by itself when the last one ends.",
   "selfupdate.busy.now": "Button: install at once and stop the running jobs. {n} = number of jobs.",

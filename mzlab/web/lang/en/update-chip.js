@@ -15,6 +15,7 @@ I18N.add("en", {
   "quit.areas.save": "Save all",
   "quit.areas.drop": "Don't save",
   "quit.areas.cancel": "Cancel",
+  "quit.areas.failed": "{area} could not be saved. Finish its form, or choose Don't save.",
   "selfupdate.busy": "{n} jobs are running ({what}). Installing now stops them.",
   "selfupdate.busy.wait": "Wait and install when done",
   "selfupdate.busy.now": "Install now (stops {n} jobs)",
