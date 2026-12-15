@@ -19,18 +19,6 @@ const NBP = (() => {
   function read(/** @type {string} */ name) {
     try { return JSON.parse(localStorage.getItem(name) || "null"); } catch (_) { return null; }
   }
-  // Only scan when a new key appears. Retain both groups for the last 128 panels.
-  function trim() {
-    const keys = Object.keys(localStorage).filter(k => k.startsWith(prefix));
-    if (keys.length <= 128) return;
-    const latest = new Map();
-    for (const k of keys) {
-      const id = k.slice(prefix.length, prefix.length + 32);
-      latest.set(id, Math.max(latest.get(id) || 0, Number(read(k)?.at) || 0));
-    }
-    const drop = new Set([...latest].sort((a,b) => b[1] - a[1]).slice(128).map(([id]) => id));
-    for (const k of keys) if (drop.has(k.slice(prefix.length, prefix.length + 32))) localStorage.removeItem(k);
-  }
   return {
     slot,
     adoptEpoch() { try { epoch = localStorage.getItem(epochKey); } catch (_) { /* private mode */ } },
@@ -52,7 +40,7 @@ const NBP = (() => {
         const fresh = localStorage.getItem(name) === null;
         const value = group === "view" ? p.spectrumView : p.spectrumFilter;
         localStorage.setItem(name, JSON.stringify({at:Date.now(), epoch, value}));
-        if (fresh) trim();
+        if (fresh) trimSpectrumPrefs(prefix, read);
       } catch (_) {
         if (!warned && typeof toast === "function") toast(I18N.t("error.generic", {detail:I18N.t("tabp.title")}));
         warned = true;
@@ -88,3 +76,16 @@ const NBP = (() => {
     },
   };
 })();
+
+// Only scan when a new key appears. Retain both groups for the last 128 panels.
+function trimSpectrumPrefs(/** @type {string} */ prefix, /** @type {(name:string) => any} */ read) {
+  const keys = Object.keys(localStorage).filter(k => k.startsWith(prefix));
+  if (keys.length <= 128) return;
+  const latest = new Map();
+  for (const k of keys) {
+    const id = k.slice(prefix.length, prefix.length + 32);
+    latest.set(id, Math.max(latest.get(id) || 0, Number(read(k)?.at) || 0));
+  }
+  const drop = new Set([...latest].sort((a,b) => b[1] - a[1]).slice(128).map(([id]) => id));
+  for (const k of keys) if (drop.has(k.slice(prefix.length, prefix.length + 32))) localStorage.removeItem(k);
+}
