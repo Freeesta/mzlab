@@ -71,8 +71,15 @@ def fondi(root: Path = ROOT, generati: dict[str, list[str]] = GENERATI, out=prin
         for f in umani:
             out("  " + f)
         return 1
-    for f in conflicts:
-        git(root, "checkout", "--theirs", "--", f)
+    # a generator writes every file it owns, also the ones that did not conflict: none may be a link or leave the checkout (a branch could carry a link to a file elsewhere)
+    outside = [f for f in generati if (root / f).is_symlink() or not (root / f).resolve().is_relative_to(root.resolve())]
+    if outside:
+        out("refused: generated files that are links or leave the checkout (merge left open): " + ", ".join(sorted(outside)))
+        return 1
+    # a page changed here and deleted on main has no "theirs" side: stop before touching any file
+    if any(git(root, "checkout", "--theirs", "--", f, check=False).returncode for f in conflicts):
+        out("a generated file was deleted on main or has no main side: resolve it by hand (merge left open)")
+        return 1
     for cmd in {tuple(generati[f]) for f in conflicts}:
         out("regenerating: " + " ".join(cmd))
         subprocess.run(cmd, cwd=root, check=True)

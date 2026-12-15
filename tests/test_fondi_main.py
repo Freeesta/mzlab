@@ -85,3 +85,34 @@ def test_the_cli_reference_pages_are_regenerated_but_the_help_snapshot_is_merged
     assert "docs/manual/cli/reference.md" in pages and "docs/manual/cli/ref-file.md" in pages
     assert {tuple(f.GENERATI[k]) for k in pages} == {(f.PY, "tools/manual_cli.py")}
     assert all((Path(f.ROOT) / k).is_file() for k in pages)
+
+
+def test_a_generated_file_that_is_a_link_outside_the_checkout_is_never_written(tmp_path):
+    clone = prepare(tmp_path, "gen.json")
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("keep\n")
+    (clone / "other.json").symlink_to(target)
+    gen = {"gen.json": [sys.executable, "-c", "open('other.json','w').write('hacked\\n')"], "other.json": ["true"]}
+    rows = []
+    assert f.fondi(clone, gen, rows.append) == 1
+    assert target.read_text() == "keep\n" and any("other.json" in r for r in rows)
+    assert "gen.json" in sh(clone, "diff", "--name-only", "--diff-filter=U")
+
+
+def test_a_generated_page_deleted_on_main_stops_before_any_file_changes(tmp_path):
+    origin, clone = tmp_path / "o.git", tmp_path / "c"
+    sh(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    sh(tmp_path, "clone", "-q", str(origin), str(clone))
+    write(clone, "gen.json", "base\n", "base")
+    sh(clone, "push", "-q", "origin", "HEAD:main")
+    sh(clone, "checkout", "-q", "-b", "claude/x")
+    write(clone, "gen.json", "ramo\n", "ramo")
+    sh(clone, "checkout", "-q", "main")
+    sh(clone, "rm", "-q", "gen.json")
+    sh(clone, "commit", "-qm", "main removes it")
+    sh(clone, "push", "-q", "origin", "HEAD:main")
+    sh(clone, "checkout", "-q", "claude/x")
+    rows = []
+    assert f.fondi(clone, {"gen.json": ["true"]}, rows.append) == 1
+    assert any("deleted on main" in r for r in rows)
+    assert "gen.json" in sh(clone, "diff", "--name-only", "--diff-filter=U")
