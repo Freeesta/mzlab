@@ -63,7 +63,9 @@ fn csv_row(t: &mut Out, row: &[Cell]) {
                 t.raw(s);
             }
             Cell::Text(s) => {
-                t.raw("\"").raw(&s.replace('"', "\"\"")).raw("\"");
+                t.raw("\"")
+                    .raw(&crate::csv_safe::safe_cell(s).replace('"', "\"\""))
+                    .raw("\"");
             }
         }
     }

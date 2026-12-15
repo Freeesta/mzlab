@@ -31,7 +31,7 @@ Site = the live site copied into a local mirror with GitHub-Pages headers; the l
 ```
 python3 tests_e2e/misura_avvio_sw.py --mirror DIR --runs 5 --rtt 0,40,150 --cpu 1,4 --scenarios warm,warm-restarted,cold,trace-warm,trace-restarted --out run.json   # DIR is filled from --url on the first run
 python3 tests_e2e/misura_avvio_sw.py --mirror DIR --runs 5 --cpu 1 --scenarios trace-warm,trace-restarted --trace-reloads 6                                                 # 6th reload
-python3 tests_e2e/misura_avvio_sw.py --url https://freeesta.github.io/mzlab/ --runs 5 --rtt 0 --cpu 1 --scenarios warm,warm-restarted,cold                                  # live rows
+python3 tests_e2e/misura_avvio_sw.py --url https://mzcommons.github.io/mzlab/ --runs 5 --rtt 0 --cpu 1 --scenarios warm,warm-restarted,cold                                  # live rows
 ```
 
 Scenarios. `warm`: first visit, wait for `.fill-done` in the app cache, 6 s for the idle work of the page (prefetch at +3 s, mzFinder package; with 1.5 s the page is still busy and `warm` looks 200 ms slower than it is), then reload, SW running. `warm-restarted`: the same, but

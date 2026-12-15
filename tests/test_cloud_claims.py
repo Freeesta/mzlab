@@ -102,3 +102,54 @@ def test_own_branch_pr_is_skipped(monkeypatch):
     rows = [{"number": 1, "head": {"ref": "mine"}}, {"number": 2, "head": {"ref": "other"}}]
     monkeypatch.setattr(c.pr_queue, "pages", lambda url: rows if url.startswith("pulls?state") else [{"filename": "f" + url.split("/")[1]}])
     assert set(c.pr_queue.open_files("mine")) == {2}
+
+
+def test_session_that_may_push_only_claude_branches_uses_the_second_store(tmp_path, monkeypatch):
+    remote = tmp_path / "remote"
+    subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text('#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/agent-claims ] && { echo denied >&2; exit 1; }; done\nexit 0\n')
+    hook.chmod(0o755)
+    work = tmp_path / "w"
+    work.mkdir()
+    monkeypatch.setattr(c, "ROOT", work)
+    c.git("init", "-q")
+    c.git("config", "user.name", "Test")
+    c.git("config", "user.email", "test@example.org")
+    c.git("remote", "add", "origin", str(remote))
+    claims = {}
+    c.reserve(claims, "X", "claude/x", "Claude", ["src/a"], 4, {})
+    c.publish(None, claims)
+    heads, got = c.read()
+    assert list(heads) == ["refs/heads/claude/agent-claims"] and got["X"]["_store"] == "refs/heads/claude/agent-claims"
+    # the claim can be started and released in its own store, and its files stay reserved for others
+    with pytest.raises(SystemExit):
+        c.reserve(got, "Y", "y", "Codex", ["src/a/b"], 4, {})
+    got["X"]["checkout"] = c.checkout_id()
+    c.publish(heads, got)
+    heads, got = c.read()
+    assert got["X"]["checkout"] == c.checkout_id()
+    del got["X"]
+    c.publish(heads, got)
+    assert c.read()[1] == {}
+
+
+def test_prune_frees_only_merged_claims():
+    claims = {}
+    for t in "abc":
+        c.reserve(claims, t, t, "Codex", [t], 1, {})
+    claims["a"]["expires"] = 0  # expired alone keeps its path hold
+    assert c.prune(claims, merged={"b"}) == ["b"]
+    assert sorted(claims) == ["a", "c"]
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "x", "x", "Codex", ["a"], 1, {})
+    c.reserve(claims, "b", "b", "Codex", ["b"], 1, {})  # merged: path and slot are free
+
+
+def test_merged_needs_a_merge_after_the_claim(monkeypatch):
+    claims = {"a": dict(branch="a", created=1000), "old": dict(branch="old")}
+    rows = {"a": [dict(state="closed", merged_at="2026-01-01T00:00:00Z")]}
+    monkeypatch.setattr(c.pr_queue, "pages", lambda q: rows["a"] if "%3Aa" in q else [])
+    assert c.merged_tasks(claims) == {"a"}  # old claim without created time is never judged
+    claims["a"]["created"] = 2 ** 40  # claim made after that merge: not evidence
+    assert c.merged_tasks(claims) == set()

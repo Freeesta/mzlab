@@ -127,6 +127,11 @@ pub(crate) fn spectrum_head_into(
     if let (true, Some(p)) = (plain, sp.precursor) {
         plain_precursor_into(s, p, extra);
     }
+    if let Some(q3) = extra.product {
+        s.push_str("<productList count=\"1\"><product><isolationWindow>");
+        mz_cv_into(s, "MS:1000827", "isolation window target m/z", q3);
+        s.push_str("</isolationWindow></product></productList>");
+    }
 }
 
 /// The target of an isolation window and its offsets, the half-width each side.

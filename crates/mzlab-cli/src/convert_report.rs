@@ -199,6 +199,7 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                         .and_then(|d| d.get("unit").and_then(|u| u.str().map(str::to_string)))
                     {
                         Some(u) if u == "cycles" => "MRM cycles",
+                        Some(u) if u == "streams" => "streams of the container",
                         _ => "scans",
                     };
                     format!(

@@ -1,6 +1,6 @@
 ---
 name: github-status
-description: Checks the state of PRs, CI and Pages deploys of Freeesta/mzlab (and Freeesta/mzlab-dati) on GitHub and reports a short summary; for a red job it reads only the log tail.
+description: Checks the state of PRs, CI and Pages deploys of mzCommons/mzlab (and Freeesta/mzlab-dati) on GitHub and reports a short summary; for a red job it reads only the log tail.
 tools: Bash, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__github__actions_list, mcp__github__get_job_logs, mcp__github__list_branches
 model: haiku
 effort: low

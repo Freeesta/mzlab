@@ -15,6 +15,11 @@ const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
 const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
 const BMODES = ["zero", "edges", "line"];
+// the line of the tooltip for the peak that holds the dot of the ion chosen for the XIC (xic-spettro.js); nothing for any other peak
+function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
+  const c = /** @type {any} */ (window).XICBTN?.chosen?.(p);
+  return typeof c === "number" && Math.abs(c - m) < 0.3 ? `<div class="sm">${I18N.t("tip.xicion")}</div>` : "";
+}
 function pkSave() { try { localStorage.setItem(NOMI.KEY("peaks"), JSON.stringify(PK)); } catch (e) { /* no storage */ } }
 // Automatic peak edges. Savitzky-Golay smoothing (quadratic polynomial fitted in a sliding window: keeps height and width of the peak, unlike a
 // moving average) and its first derivative (slope of the same polynomial). The window follows the peak: about 60% of its width at half height
@@ -190,10 +195,9 @@ COMMANDS.handler("peaks.settings", {
 });
 
 // ------------------------------------------------------------------ spettri
-// Triangles of the scans/precursors on a spectrum (dda.js): shown with the «Marker» switch (p.mk), by default only up to MARK_N of them; otherwise the
-// triangle of the peak under the mouse or the finger (p._mk).
-const MARK_N = 20;
-const markOn = (/** @type {Bag} */ p) => (p.mk != null ? !!p.mk : !p._a || (p._a.markN || 0) <= MARK_N);
+// Triangles of the scans/precursors on a spectrum (dda.js): on by default, off with the «Marker» switch (p.mk); with the switch off, the triangle
+// of the peak under the mouse or the finger (p._mk) still shows.
+const markOn = (/** @type {Bag} */ p) => (p.mk != null ? !!p.mk : true);
 // the spectrum a palette command acts on: the active one if it is a spectrum, else the first of the tab; pred tests its drawing state
 const specHere = (/** @type {(a: Bag) => unknown} */ pred) => { const l = [E.active, ...E.panels].filter(q => q && q.type === "spec" && q._a && pred(q._a)); return l[0] || null; };
 // the chromatogram a palette command acts on: the active one, else the first of the tab, that satisfies pred
@@ -227,13 +231,13 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
   return (/** @type {number} */ px, /** @type {number} */ t = 14) => {                                      // the peak nearest to a pixel (within t px): the top bin around it and the centroid (intensity weighted) of that peak tol = t;
     if (isDiff) {                                          // a difference: the nearest line, up or down, as it is
       /** @type {any} */ let b = null;
-      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] === 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd)) b = { dd, m, y: x.d.y[j], f: x.f, multi: x.multi, prec: x.prec }; } }
-      return b && { m: b.m, y: b.y, y0: b.y, f: b.f, multi: b.multi, prec: b.prec };
+      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] === 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd)) b = { dd, m, source: x.d, j, y: x.d.y[j], f: x.f, multi: x.multi, prec: x.prec }; } }
+      return b && { source: b.source, j: b.j, m: b.m, y: b.y, y0: b.y, f: b.f, multi: b.multi, prec: b.prec };
     }
     if (hrp) {                                             // high resolution: the nearest centroid itself (never an average of neighbours); on a tie the taller one
       /** @type {any} */ let b = null;
-      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd - 0.5 || (Math.abs(dd - b.dd) <= 0.5 && x.d.y[j] > b.y))) b = { dd, m, y: x.d.y[j], y0: (x.d.y0 || x.d.y)[j], f: x.f, multi: x.multi, prec: x.prec }; } }
-      return b && { m: b.m, y: b.y, y0: b.y0, f: b.f, multi: b.multi, prec: b.prec };
+      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd - 0.5 || (Math.abs(dd - b.dd) <= 0.5 && x.d.y[j] > b.y))) b = { dd, m, source: x.d, j, y: x.d.y[j], y0: (x.d.y0 || x.d.y)[j], f: x.f, multi: x.multi, prec: x.prec }; } }
+      return b && { source: b.source, j: b.j, m: b.m, y: b.y, y0: b.y0, f: b.f, multi: b.multi, prec: b.prec };
     }
     /** @type {any} */ let best = null;
     for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!best || dd < best.dd)) best = { dd, m, j, x }; } }
@@ -243,14 +247,22 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
     for (let j = c0; j < c1; j++) if (Math.abs(mz[j] - best.m) <= 0.35 && y[j] > y[jb]) jb = j;
     const [e0, e1] = spanOf(mz, mz[jb] - 0.5 - 1e-6, mz[jb] + 0.5 + 1e-6);
     let sw = 0, sm = 0; for (let j = e0; j < e1; j++) if (Math.abs(mz[j] - mz[jb]) <= 0.5 && y[j] > 0) { sw += y[j]; sm += mz[j] * y[j]; }
-    return { m: sw > 0 ? sm / sw : mz[jb], y: y[jb], y0: (best.x.d.y0 || y)[jb], f: best.x.f, multi: best.x.multi, prec: best.x.prec };
+    return { source: best.x.d, j: jb, m: sw > 0 ? sm / sw : mz[jb], y: y[jb], y0: (best.x.d.y0 || y)[jb], f: best.x.f, multi: best.x.multi, prec: best.x.prec };
   };
+}
+
+// Hover selects a row. Painting the labels only reads their tooltip text.
+/** @param {Pannello} p @param {number} px */
+function spectrumPeakTip(p, px, followPointer = false) {
+  const b = p._a.snap(px, window.PEAKINFO ? PEAKINFO.tol(false) : 14);
+  if (followPointer) p._spectrumList?.select(b?.source, b?.j);
+  return b ? p._a.tipOf(b) : null;
 }
 
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
   const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
-  const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
+  const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; window.TABPICCHI?.sync(p); p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
   if (!isDda && !p.all && p.level === 1 && E.files[/** @type {number} */ (p.k)] && !E.files[/** @type {number} */ (p.k)].vis) { const v = shownFor(p).find((/** @type {Bag} */ x) => scanFiles([x]).length); if (v) { p.k = v.k; p.kSet = false; ctl(p); } }      // the file of the spectrum was unticked: the first ticked one
   const targetK = p.link ? /** @type {number} */ (p.k) : (E.browse && (!p.tab || p.tab === E.tab) ? E.cur : /** @type {number} */ (p.k));
@@ -358,9 +370,9 @@ async function drawSpec(p, snapped) {
   const hidOf = (/** @type {Bag} */ x) => { const f = cst(x), t1 = 0.01 * maxOf(x.d.y, 1e-9); return (/** @type {number} */ j) => !p.showHid && x.d.y[j] >= t1 && !!(f(j) && f(j).hid); };
   p._a.tipOf = (/** @type {Bag} */ b) => {                                       // the box of a peak: the mouse (hov) and the arrow keys (peak-info.js) show the same
     const rf = p.meas && p.meas.ref != null ? `<div>Δ<i>m/z</i> <b>${Math.abs(b.m - p.meas.ref).toFixed(hrp ? DECP : 1)}</b> <span class="sm">from ${p.meas.ref.toFixed(hrp ? DECP : 1)}</span>${hrp ? ` <span class="sm">(${((b.m - p.meas.ref) * 1000).toFixed(1)} mDa)</span>` : ""}</div>` : "";
-    return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y * AK(b.m), ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}` };
+    return { px: X(b.m), stick: { y0: Y(0), y1: Y(Math.min(b.y * AK(b.m), ymax)) }, html: I18N.t("tip.peak", { mz: b.m.toFixed(hrp ? DECP : 2), y: relY ? b.y.toFixed(1) + " %" : isDiff ? (b.y < 0 ? "−" : "+") + fmt(Math.abs(b.y)) + " " + I18N.t(b.y < 0 ? "spec.diff.down" : "spec.diff.up") : fmt(b.y), abs: rel ? ` <span class="sm">(${fmt(b.y0)} cps)</span>` : isDiff || !window.PEAKINFO ? "" : PEAKINFO.relOf(p, b) }) + `${data.length > 1 ? `<div class="sm">${EH(b.f.label)}${b.multi ? ` (${I18N.t("ctl.prec.one", { v: b.prec })})` : ""}</div>` : ""}${rf}${window.PEAKINFO ? PEAKINFO.extra(p, b) : ""}${cont ? cont.tip(b.m) : ""}${xicIon(p, b.m)}` };
   };
-  p._a.hov = (/** @type {number} */ px) => { const b = p._a.snap(px, window.PEAKINFO ? PEAKINFO.tol(false) : 14); return b ? p._a.tipOf(b) : null; };       // peak nearest to the mouse
+  p._a.hov = (/** @type {number} */ px) => spectrumPeakTip(p, px, true);
   g.save(); g.beginPath(); g.rect(M.l, M.t - 1, W - M.l - M.r, H - M.t - M.b + 1); g.clip();     // bars taller than the (magnified) graph end at the top edge
   // «Amplify region…» (amplifica.js): only the drawn height changes; a panel restored with amplified stretches is drawn again once the module is in
   if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p)); const AK = (/** @type {number} */ m) => (window.AMPLI ? AMPLI.k(p, m) : 1);
@@ -413,7 +425,7 @@ async function drawSpec(p, snapped) {
     if (y >= 0) { g.save(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(t, px, ly); g.restore(); }   // halo: keeps the digits legible where a trace passes near
     g.fillText(t, px, ly);
     if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.fillText(subText(fo.text), px, yb - 4); g.restore(); }
-    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + 12 * fz(), tip: (p._a.hov(px) || { html: "" }).html }); }
+    lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + 12 * fz(), tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
   g.font = fpx(12);
   contMarks(p, g, X, Y, W, data, cst, hidOf, x0, x1, ymax);
   if (window.XICBTN) XICBTN.mark(p, g, X, Y, W, d0);   // the peak chosen for the XIC button

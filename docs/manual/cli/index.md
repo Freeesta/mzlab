@@ -2,7 +2,7 @@
 
 `mzlab-cli` runs every function of mzLab from a terminal, with the same engine and the same results as the site and the app. It is made for scripts and for AI agents as much as for people.
 
-Download it from the [latest release](https://github.com/Freeesta/mzlab/releases/latest) (`mzlab-cli-<system>`). The desktop app carries the same program: `mzlab cli <command>` runs it with no window.
+Download it from the [latest release](https://github.com/mzCommons/mzlab/releases/latest) (`mzlab-cli-<system>`). The desktop app carries the same program: `mzlab cli <command>` runs it with no window.
 
 ## The contract
 

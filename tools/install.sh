@@ -1,15 +1,15 @@
 #!/bin/sh
-# Installs mzlab-cli from a GitHub release of Freeesta/mzlab: picks the binary of this OS and CPU, checks it
+# Installs mzlab-cli from a GitHub release of mzCommons/mzlab: picks the binary of this OS and CPU, checks it
 # against the release's SHA256SUMS and copies it into a user-writable folder (no sudo). No telemetry: the only
 # requests are the binary and SHA256SUMS. POSIX sh; tested by tests/test_install_sh.py against a local server.
-#   curl -fsSL https://raw.githubusercontent.com/Freeesta/mzlab/main/tools/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh
 #   sh install.sh [--version X.Y.Z] [--dir DIR] [--dry-run]
 # Exit codes: 0 installed, 2 wrong usage, 3 unsupported platform, 4 no curl/wget or no SHA-256 tool,
 # 5 the release has no asset for this platform, 6 download failed, 7 checksum missing or different, 8 install failed.
 
 set -eu
 
-REPO="Freeesta/mzlab"
+REPO="mzCommons/mzlab"
 FALLBACK="build from source instead: git clone https://github.com/$REPO && cd mzlab && cargo build --profile cli -p mzlab-cli (binary in target/cli/mzlab-cli)"
 
 say() { printf 'mzlab install: %s\n' "$*" >&2; }

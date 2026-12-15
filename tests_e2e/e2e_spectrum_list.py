@@ -1,0 +1,122 @@
+"""Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
+# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js
+from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js
+
+SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
+SNAPSHOT = """p => {
+    const d = p._a.data[0].d;
+    return [p.k, p.level, p.si, p.zoom, Array.from(d.mz), Array.from(d.y0 || d.y)];
+}"""
+
+
+def switch(pg, name):
+    control = pg.locator(".sl-modes:visible").get_by_role("button", name=name, exact=True)
+    control.click()
+    assert control.get_attribute("aria-pressed") == "true", name
+    ready(pg)
+
+
+def clipboard(pg, table, action, count):
+    table.get_by_role("button", name=action, exact=True).click()
+    wait_for_js(pg, rf"navigator.clipboard.readText().then(s => s.split('\n').length === {count + 1})")
+    return [line.split("\t") for line in pg.evaluate("navigator.clipboard.readText()").splitlines()]
+
+
+def check_list(pg, table):
+    expected = pg.evaluate(f"TABPICCHI.indexedRows({SPEC})")
+    rows = table.locator("tbody tr")
+    assert rows.count() == len(expected["ix"]) > 1
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == expected["ix"]
+    assert rows.evaluate_all("rs => rs.map(r => [...r.cells].map(c => c.textContent))") == expected["body"]
+    first = rows.first.get_by_role("button")
+    first.click()
+    first.press("ArrowDown")
+    selected = rows.nth(1).get_by_role("button")
+    assert selected.evaluate("b => b === document.activeElement")
+    assert selected.get_attribute("tabindex") == "0" and first.get_attribute("tabindex") == "-1"
+    assert selected.get_attribute("aria-pressed") == "true"
+    assert pg.evaluate(f"""() => {{
+        const p = {SPEC}, j = {expected['ix'][1]}, mark = p._pkhi;
+        return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;
+    }}""")
+    # Drawing labels must not act like pointing at each peak in turn.
+    assert pg.evaluate(f"""async () => {{
+        const p = {SPEC}, list = p._spectrumList, select = list.select;
+        let changes = 0;
+        list.select = (...args) => {{ changes++; select(...args); }};
+        try {{ await draw(p); }} finally {{ list.select = select; }}
+        return changes;
+    }}""") == 0, "rendering peak labels moved the selected row"
+    assert selected.get_attribute("aria-pressed") == "true"
+    table.get_by_role("button", name="Intensity", exact=True).click()
+    assert table.locator("thead th[aria-sort=ascending]").count() == 1
+    y = pg.evaluate(f"({SNAPSHOT})({SPEC})")[-1]
+    order = sorted(range(rows.count()), key=lambda i: y[expected["ix"][i]])
+    pasted = clipboard(pg, table, "Copy list", rows.count())
+    assert pasted[0] == ["m/z", "Intensity", "Rel. (%)"]
+    assert pasted[1:] == [expected["body"][i] for i in order]
+    pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='int'; p._spectrumList.sync()}}")
+    assert table.locator('th[aria-sort="descending"]').count() == 1
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
+    pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
+
+
+def check_all(pg, table, snapshot):
+    mz, intensity = snapshot[-2:]
+    peaks = sorted(((m, y) for m, y in zip(mz, intensity) if y > 0), key=lambda pair: (pair[0], -pair[1]))
+    assert len(peaks) > table.locator("tbody tr").count()
+    pasted = clipboard(pg, table, "Copy all peaks", len(peaks))
+    assert pasted[0] == ["m/z", "Intensity", "Rel. (%)"]
+    assert len(pasted) == len(peaks) + 1
+    assert [float(row[0]) for row in pasted[1:]] == sorted(float(row[0]) for row in pasted[1:])
+    assert max(float(row[2]) for row in pasted[1:]) == 100
+    expected = pg.evaluate("peaks => peaks.map(([m, y]) => [I18N.num(m, 2), I18N.sciE(y, 5)])", peaks)
+    assert [row[:2] for row in pasted[1:]] == expected
+
+
+run = Run(port=9273, wd="/tmp/wd9273")
+try:
+    with sync_playwright() as pw:
+        page = run.page(pw, flow_hidden=True, viewport={"width": 1440, "height": 920})
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        stage(page, [ROOT / "mzlab/web/esempi/FullScan-0min.mzML"])
+        page.click("text=Load data")
+        ready(page)
+        wait_for_js(page, f"{SPEC}?._a?.data?.[0]?.d?.mz?.length")
+        page.evaluate(f"setActive({SPEC})")
+        before = page.evaluate(f"({SNAPSHOT})({SPEC})")
+        switch(page, "Both")
+        listing = page.locator(".sl-list:visible")
+        assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
+        check_list(page, listing)
+        page.evaluate(f"{SPEC}.el.style.maxWidth = '480px'")
+        wait_for_js(page, f"{SPEC}.cv.clientWidth > 0 && {SPEC}.cv.clientWidth <= 480")
+        assert listing.evaluate("l => l.getBoundingClientRect().top >= l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1")
+        page.evaluate(f"{SPEC}.el.style.removeProperty('max-width')")
+        switch(page, "List")
+        assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
+        check_all(page, listing, before)
+        switch(page, "Plot")
+        assert not listing.count() and page.evaluate(f"{SPEC}.cv.clientWidth > 0")
+        assert page.evaluate(f"({SNAPSHOT})({SPEC})") == before
+        switch(page, "List")
+        first_row = listing.locator("tbody tr").first.element_handle()
+        page.evaluate(f"TABPICCHI.sync({SPEC})")
+        assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
+        switch(page, "Both")
+        page.mouse.move(1, 1)  # Avoid hovering a new row when the scan changes.
+        listing.locator("tbody tr").first.get_by_role("button").focus()
+        listing.get_by_role("button", name="Copy list", exact=True).focus()
+        assert page.evaluate(f"!{SPEC}._pkhi.hidden")
+        initial_scan = page.evaluate(f"{SPEC}._a.data[0].d.i0")
+        assert page.evaluate(f"stepScan(E.panels.find(q => q.id === {SPEC}.link), 1)")
+        wait_for_js(page, f"{SPEC}._a?.data?.[0]?.d?.i0 === {SPEC}.si && {SPEC}.si !== {initial_scan}")
+        ready(page)
+        assert page.evaluate(f"{SPEC}._pkhi.hidden"), "stale peak marker from previous scan"
+        expected = page.evaluate(f"TABPICCHI.indexedRows({SPEC})")
+        current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
+        assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
+        assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
+        print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
+finally:
+    run.close()

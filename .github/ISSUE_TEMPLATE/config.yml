@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/Freeesta/mzlab/security/advisories/new
+    url: https://github.com/mzCommons/mzlab/security/advisories/new
     about: Private report, not a public issue.
   - name: Questions and ideas
-    url: https://github.com/Freeesta/mzlab/discussions
+    url: https://github.com/mzCommons/mzlab/discussions
     about: Ask or suggest in GitHub Discussions. To offer an instrument file, use «Offer a file» above.

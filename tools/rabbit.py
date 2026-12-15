@@ -6,7 +6,7 @@ import subprocess
 
 QUERY = """
 query($number:Int!, $endCursor:String) {
-  repository(owner:"Freeesta", name:"mzlab") {
+  repository(owner:"mzCommons", name:"mzlab") {
     pullRequest(number:$number) {
       reviewThreads(first:100, after:$endCursor) {
         pageInfo { hasNextPage endCursor }

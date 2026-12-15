@@ -309,7 +309,7 @@ fn cell(v: Option<&Value>) -> String {
     let t = match v {
         None | Some(Value::Null) => return String::new(),
         Some(v) => match v.str() {
-            Some(s) => s.to_string(),
+            Some(s) => mzlab_core::csv_safe::safe_cell(s).into_owned(),
             None => {
                 let mut o = Out::default();
                 mzlab_core::json::write_value(&mut o, v);

@@ -158,6 +158,8 @@ pub struct Header {
     pub centroided: bool,
     /// Steps of a workflow that changed the spectra after the conversion, one `processingMethod` each (written in order).
     pub steps: Vec<ProcStep>,
+    /// `contact` and `scanSettingsList` of the original, carried as they are.
+    pub opaque: opaque::Opaque,
 }
 
 /// One workflow step as an mzML `processingMethod`: a PSI-MS term, the program that ran it and its parameters.
@@ -216,6 +218,8 @@ pub struct SpectrumExtra {
     pub iso_half: Option<f64>,
     /// No `<isolationWindow>` in that `<precursor>`, only the selected ion: a neutral-loss scan, whose selected ion is its loss, as ProteoWizard writes it.
     pub no_window: bool,
+    /// Target m/z of the product isolation window (the Q3 of an SRM transition kept by a spectrum): written as a `<productList>` after the precursors.
+    pub product: Option<f64>,
     /// userParams of the spectrum: (name, value).
     pub params: Vec<(String, String)>,
     /// The precursors, in order (the chain of an MSn scan is one per level, outermost first). Empty: `Spectrum::precursor` is written as target and selected ion.
@@ -247,13 +251,13 @@ fn head_text(h: &Header, indexed: bool) -> String {
     s += &format!("<cvList count=\"2\"><cv id=\"MS\" fullName=\"Proteomics Standards Initiative Mass Spectrometry Ontology\" version=\"{CV_VERSION}\" URI=\"https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo\"/><cv id=\"UO\" fullName=\"Unit Ontology\" version=\"09:04:2014\" URI=\"https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/master/unit.obo\"/></cvList>\n");
     let ms1 = if h.no_ms1 { String::new() } else { cv("MS:1000579", "MS1 spectrum", "") };
     let content = ms1 + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
-    s += &format!("<fileDescription><fileContent>{content}</fileContent>{}</fileDescription>\n", source_list(h));
+    s += &format!("<fileDescription><fileContent>{content}</fileContent>{}{}</fileDescription>\n", source_list(h), h.opaque.contact_text());
     if let Some((id, name)) = &h.sample {
         s += &format!("<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n", xml_id(id), esc(name));
     }
     s += &format!("<softwareList count=\"{}\"><software id=\"mzlab\" version=\"{}\">{}</software>{}</softwareList>\n", 1 + h.centroided as usize + h.extra_software.len() + h.steps.len(), esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", esc(&h.software.0)),
         h.extra_software.iter().enumerate().map(|(i, (a, n, v))| format!("<software id=\"acq{}\" version=\"{}\">{}</software>", i + 1, esc(v), header_term(a, n))).collect::<String>() + &if h.centroided { format!("<software id=\"mzlab-centroids\" version=\"{}\">{}</software>", esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", "mzLab centroids")) } else { String::new() } + &step_software(&h.steps));
-    s += "<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\">";
+    s += &format!("{}<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\">", h.opaque.settings_text());
     s += &instrument_terms(h);
     s += &component_list(h);
     s += "<softwareRef ref=\"mzlab\"/></instrumentConfiguration></instrumentConfigurationList>\n";
@@ -432,6 +436,7 @@ fn source_list(h: &Header) -> String {
 }
 
 mod encoding;
+pub mod opaque;
 mod source_terms;
 mod compression;
 pub use compression::compression_options;

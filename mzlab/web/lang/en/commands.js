@@ -267,6 +267,7 @@ I18N.add("en", {
   "why.ms2": "No MS2 scans in the open files",
   "why.msn": "This file has no MS2 or MSn scans",
   "why.infOne": "Only with one MSn infusion file open alone",
+  "why.lib": "No library is loaded: open Libraries and load one",
   "why.ms2f": "This file has no MS2 scans",
   "why.grad": "No gradient in the open files",
   "why.press": "No pressure trace in the open files",
@@ -274,7 +275,7 @@ I18N.add("en", {
   "why.pressHere": "No pressure trace for the files of this chart",
   "why.hr": "Only with high-resolution files",
   "cmd.libs.lab": "Libraries",
-  "cmd.libs.name": "Spectral libraries: load and manage",
+  "cmd.libs.name": "Spectral libraries",
   "cmd.libs.tip": "Load, download and choose the MS2 libraries",
   "cmd.libs.kw": "library libraries spectral msp mgf load download manage"
 });
