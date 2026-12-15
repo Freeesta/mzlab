@@ -15,6 +15,7 @@
   },
   "LIB-PANEL-ENGINE": {
     "branch": "claude/lib-panel-engine",
+    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
     "created": 1797344722,
     "expires": 1797387922,
     "lease": 43200,
