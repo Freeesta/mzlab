@@ -23,6 +23,7 @@
   },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
+    "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
     "expires": 1797307446,
     "owner": "Claude",
     "paths": [
