@@ -63,19 +63,6 @@
     ],
     "seen": 1797361682
   },
-  "UI-ROUND-ACCENTS": {
-    "branch": "codex/ui-round-accents",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797366284,
-    "expires": 1797395084,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app.css",
-      "tests_e2e/e2e_pannello_barra.py"
-    ],
-    "seen": 1797366284
-  },
   "XIC-LENS-QUIET": {
     "branch": "claude/project-thread-wjr1sy",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
