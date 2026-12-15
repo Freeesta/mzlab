@@ -233,6 +233,10 @@ pub struct SpectrumExtra {
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
+    pub combination: Option<u16>,
+    /// Start time (minutes) of the last scan of a combined spectrum: the end of its time range, written as a second `<scan>`. `Spectrum::rt` is the start.
+    pub rt_end: Option<f64>,
     /// cvParams of `<scan>` (ion injection time, FAIMS voltage, ...) and of `<spectrum>` (any other term with an accession).
     #[cfg(feature = "precursori")]
     pub scan_params: Vec<CvPar>,
@@ -460,6 +464,16 @@ mod spectrum;
 pub use spectrum::{activation_from_name, CvPar, Precursore};
 #[cfg(feature = "precursori")]
 use spectrum::{params_into, precursor_list_into};
+
+/// The name of a combination term by its number (`MS:1000<n>`): the ones of the CV that say how scans were put together.
+pub fn combination_name(n: u16) -> Option<&'static str> {
+    match n {
+        571 => Some("sum of spectra"),
+        573 => Some("median of spectra"),
+        575 => Some("mean of spectra"),
+        _ => None,
+    }
+}
 
 /// Appends the cvParams of `<scan>` the reader gives besides the start time and the filter.
 fn scan_into(s: &mut String, extra: &SpectrumExtra) {

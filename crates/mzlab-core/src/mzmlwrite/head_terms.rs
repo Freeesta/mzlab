@@ -106,7 +106,13 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
         }
         t.push(term("", k, v, None));
     }
-    t.push(term("MS:1000795", "no combination", "", None));
+    match extra
+        .combination
+        .and_then(|n| Some((n, combination_name(n)?)))
+    {
+        Some((n, name)) => t.push(term(&format!("MS:1000{n}"), name, "", None)),
+        None => t.push(term("MS:1000795", "no combination", "", None)),
+    }
     let minute = ("UO:0000031", "minute");
     t.push(term("MS:1000016", "scan start time", sp.rt, Some(minute)));
     if !sp.filter.is_empty() {
@@ -121,6 +127,9 @@ fn item_terms(sp: &Spectrum, extra: &SpectrumExtra) -> Vec<Term> {
     if let Some((lo, hi)) = extra.window {
         t.push(term("MS:1000501", "scan window lower limit", lo, Some(MZ)));
         t.push(term("MS:1000500", "scan window upper limit", hi, Some(MZ)));
+    }
+    if let Some(e) = extra.rt_end.filter(|_| extra.combination.is_some()) {
+        t.push(term("MS:1000016", "scan start time", e, Some(minute)));
     }
     t
 }
@@ -223,7 +232,7 @@ pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra)
         index: Some(index),
         length: Some(sp.mz.len()),
         terms: crate::spechead::Terms(item_terms(sp, extra)),
-        scans: 1,
+        scans: 1 + usize::from(extra.rt_end.is_some() && extra.combination.is_some()),
         precursors,
         ..Head::default()
     })
