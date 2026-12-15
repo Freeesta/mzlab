@@ -1,4 +1,20 @@
 {
+  "APP-SAVE-FEEDBACK": {
+    "branch": "claude/app-save-feedback",
+    "created": 1797353263,
+    "expires": 1797367663,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/export-saved.js",
+      "crates/mzlab-desktop/src/export_saved.rs",
+      "crates/mzlab-desktop/src/export_saved_app.rs",
+      "crates/mzlab-desktop/src/export_saved_tests.rs",
+      "tests/export_saved_node.mjs",
+      "tests/test_export_saved.py"
+    ],
+    "seen": 1797353263
+  },
   "FIGURE-PDF-CORE": {
     "branch": "codex/figure-pdf-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
