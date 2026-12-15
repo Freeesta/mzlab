@@ -184,6 +184,17 @@
     ],
     "seen": 1797339858
   },
+  "TSC-LENS-JSDOC": {
+    "branch": "claude/tsc-fix",
+    "created": 1797343376,
+    "expires": 1797357776,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/xic-lente-disegno.js"
+    ],
+    "seen": 1797343376
+  },
   "UI-E-VERIFY": {
     "branch": "codex/ui-e-verify",
     "checkout": "26138580c86e4dcb807ab4983931b165",
