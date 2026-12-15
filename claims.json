@@ -1,6 +1,7 @@
 {
   "AMPLIFY-REVIEW-NOTES": {
     "branch": "claude/4787",
+    "checkout": "d7dac9c9eb0440f1b523d522316067ac",
     "created": 1797369429,
     "expires": 1797383829,
     "lease": 14400,
