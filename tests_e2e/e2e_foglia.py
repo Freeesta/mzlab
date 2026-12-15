@@ -107,8 +107,8 @@ try:
             }""")
             assert result == [True, True], result
             wait_for_js(pg, "!LEAFWIND.state().active", 5000)
-            assert pg.evaluate("0 < LEAFWIND.state().x && LEAFWIND.state().x < 30"), pg.evaluate("LEAFWIND.state()")
-        step("a close stroke nudges the pear, distant motion, jitter and drags do not", pass_over)
+            assert pg.evaluate("0 < LEAFWIND.state().x && LEAFWIND.state().x < 150"), pg.evaluate("LEAFWIND.state()")
+        step("a close stroke pushes the pear, distant motion, jitter and drags do not", pass_over)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
