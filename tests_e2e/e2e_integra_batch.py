@@ -1,7 +1,7 @@
 """Compare followed WASM peaks with an independent native integration.
 Check the noise reference separately so a correct area cannot mask a spurious S/N.
 """
-# covers: mzlab/web/rust-bridge-info.js, crates/mzlab-core/src/manint_follow.rs, crates/mzlab-core/src/manint_fig.rs, crates/mzlab-core/src/peakq_lr.rs
+# covers: mzlab/web/integra-batch.js, mzlab/web/rust-bridge-info.js, crates/mzlab-core/src/manint_follow.rs, crates/mzlab-core/src/manint_fig.rs, crates/mzlab-core/src/peakq_lr.rs
 import csv
 import json
 import math
@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from cli_cmd import cli_command
-from lib import Run, free_port, sync_playwright
+from lib import ROOT, Run, free_port, sync_playwright
 
 
 def table(page, files, windows):
@@ -42,6 +42,12 @@ def check_follow(page, folder):
         "peak", "table", "--traces", str(traces), "--windows", str(bounds)], text=True)
     reference, = csv.DictReader(result.splitlines())
     assert reference["origin"] == "manual" and float(reference["area"]) > 0, reference
+    # Request indices differ from the live order used below. The native response must
+    # map to the same target and bounds as its independent single-file integration.
+    traces.write_text(json.dumps([target, blank, source]))
+    bounds.write_text(json.dumps([dict(file=2, tr=0, a=2.8, b=3.2, baseline="zero")]))
+    shifts = json.loads(subprocess.check_output(cli_command() + [
+        "peak", "table", "--traces", str(traces), "--windows", str(bounds), "--shifts"]))
     for files in ([source, target, blank], [blank, target, source], [target, source], [source, blank]):
         windows = [dict(file=files.index(source), tr=0, a=2.8, b=3.2, baseline="zero", follow=True)]
         rows = list(csv.DictReader(table(page, files, windows).splitlines()))
@@ -57,6 +63,7 @@ def check_follow(page, folder):
         for key in ("start_min", "end_min", "apex_rt_min", "area", "height", "snr", "baseline"):
             assert row[key] == reference[key], (key, row, reference)
         assert row["area"] != by_name["source"]["area"], rows
+    return shifts, reference
 
 
 def check_noise(page, folder):
@@ -79,12 +86,125 @@ def check_noise(page, folder):
         assert float(row["area"]) == 12000 and float(row["height"]) == 100, row
 
 
+def check_preview(page, shifts, reference):
+    page.route("http://localhost/", lambda r: r.fulfill(body="<html></html>", content_type="text/html"))
+    page.route("http://localhost/plan.js", lambda r: r.fulfill(
+        path=str(ROOT / "mzlab/web/integra-batch.js"), content_type="text/javascript"))
+    page.goto("http://localhost/")
+    plan = page.evaluate("""async shifts => {
+        const {prepareBatch} = await import('/plan.js');
+        const source = {fileId:'source', file:2, tr:0, channel:'SIM', transition:'180.1',
+            polarity:'+', unit:'counts', revision:1};
+        const target = {...source, fileId:'target', file:0};
+        const blank = {...source, fileId:'blank', file:1};
+        return prepareBatch(source, [target, blank])(shifts, {...source, file:0},
+            [blank, {...target, file:2}]);
+    }""", shifts)
+    hit, empty = plan
+    assert hit["fileId"] == "target" and hit["status"] == "ready" and hit["origin"] == "shifted", hit
+    for key, column in (("a", "start_min"), ("b", "end_min")):
+        assert math.isclose(hit[key], float(reference[column]), abs_tol=1e-9), hit
+    assert empty["fileId"] == "blank" and empty["status"] == "no_peak", empty
+    assert "a" not in empty and "b" not in empty, empty
+    page.evaluate("""async () => {
+        const {prepareBatch} = await import('/plan.js');
+        const a = Object.freeze({fileId:'A', file:0, tr:2, channel:'MRM', transition:'120>80',
+            polarity:'+', unit:'counts', revision:1});
+        const source = {...a, fileId:'source', file:2};
+        const previewBatch = (targets, replies, live) => prepareBatch(source, targets)(replies, source, live);
+        const b = {...a, fileId:'B', file:1};
+        const w = Object.freeze({file:0, tr:2, origin:'applied', a:1, b:2, area:99, sn:12});
+        const moved = {...w, file:1, a:1.2, b:2.2, origin:'shifted'};
+        const plan = previewBatch([a,b], [moved,w], [{...b,file:0}, {...a,file:1}]);
+        if (!Object.isFrozen(plan) || !plan.every(Object.isFrozen) ||
+            plan[0].a !== 1 || plan[1].a !== 1.2 || plan[1].origin !== 'shifted' ||
+            plan.some(r => r.status !== 'ready' || 'area' in r || 'sn' in r || 'file' in r))
+            throw Error('Lost identity or copied measurements');
+        function check(expected, current, replies = [w], targets = [a]) {
+            for (const row of previewBatch(targets, replies, current)) {
+                if (row.status !== expected || 'a' in row || 'b' in row)
+                    throw Error(expected + ': ' + JSON.stringify(row));
+            }
+        }
+        for (const patch of [{polarity:'-'}, {transition:'121>80'}, {channel:'SIM'}, {unit:'mAU'}]) {
+            const other = {...a, ...patch};
+            check('incompatible', [other], [w], [other]);
+        }
+        check('invalid', [source], [w], [source]);
+        // A late worker response must never revive a cancelled preview.
+        const controller = new AbortController();
+        const pending = prepareBatch(source, [a,b], controller.signal);
+        const reason = new DOMException('Closed', 'AbortError');
+        controller.abort(reason);
+        for (const action of [() => prepareBatch(source, [a,b], controller.signal),
+                              () => pending([w,moved], source, [a,b])]) {
+            try { action(); throw Error('Cancelled batch accepted'); }
+            catch (e) { if (e !== reason) throw e; }
+        }
+        if (previewBatch([a], [w], [a])[0].status !== 'ready') throw Error('Cancellation leaked');
+        const mutable = [{...a}, {...b}];
+        const finish = prepareBatch(source, mutable);
+        mutable.reverse();
+        mutable[0].file = 0;
+        mutable[1].file = 1;
+        const reordered = finish([w,moved], source, mutable);
+        if (reordered[0].fileId !== 'A' || reordered[0].a !== 1 || reordered[1].a !== 1.2)
+            throw Error('In-place reorder changed request addresses');
+        for (const changed of [null, {...source,tr:-1}, {...source,fileId:'other'}, {...source,revision:2}]) {
+            if (!finish([w,moved], changed, mutable).every(r => r.status === 'stale' && !('a' in r)))
+                throw Error('Stale source accepted');
+        }
+        // A manual source is the intended starting point. A disabled source cannot propagate.
+        const manual = {...source, manual:true};
+        if (prepareBatch(manual, [a])([w], manual, [a])[0].status !== 'ready')
+            throw Error('Manual source rejected');
+        for (const flag of ['excluded','conflict']) {
+            const blocked = {...manual, [flag]:true};
+            for (const [initial, live] of [[blocked,manual], [manual,blocked]]) {
+                const rows = prepareBatch(initial, [a,b])([w,moved], live, [a,b]);
+                if (!rows.every(r => r.status === flag && !('a' in r) && !('b' in r)))
+                    throw Error('Blocked source propagated: ' + flag);
+            }
+        }
+        // Validate live addresses too. Reindexing is safe only when each slot is unique.
+        const b3 = {...b, tr:3}, collision = {...b3, file:0};
+        check('ambiguous', [a,collision], [w,{...moved,tr:3}], [a,b3]);
+        check('ambiguous', [a,b3], [w,{...moved,file:0,tr:3}], [a,collision]);
+        check('ambiguous', [a,{...a,file:1,tr:3,transition:'other'}]);
+        check('ambiguous', [a,{...source,file:1,tr:3}]);
+        check('invalid', [{...a, tr:-1}]);
+        check('invalid', [{...a, file:NaN}]);
+        check('ambiguous', [a,{...b,file:0}]);
+        check('ambiguous', [{...a,file:source.file}]);
+        check('missing', []);
+        check('missing', [a], []);
+        for (const field of ['fileId','transition','polarity','channel'])
+            check('missing', [{...a,[field]:'other'}]);
+        check('stale', [{...a,revision:2}]);
+        check('incompatible', [{...a,unit:'mAU'}]);
+        for (const flag of ['manual','excluded','conflict']) {
+            check(flag, [{...a,[flag]:true}]);
+            check(flag, [a], [w], [{...a,[flag]:true}]);
+        }
+        check('ambiguous', [a,a]);
+        check('ambiguous', [a], [w,w]);
+        check('ambiguous', [a,b], [w], [a,{...b,file:0}]);
+        check('ambiguous', [a], [w], [a,{...a,file:1}]);
+        for (const origin of ['no_peak','too_far']) check(origin, [a], [{...w,origin}]);
+        for (const patch of [{a:NaN},{b:Infinity},{a:2},{a:3},{origin:'manual'}])
+            check('invalid', [a], [{...w,...patch}]);
+        check('invalid', [a], [w], [{...a,transition:''}]);
+    }""")
+    print("OK batch preview identity, protection, invalid windows and no copied measurements")
+
+
 with TemporaryDirectory() as tmp:
     server = Run(port=free_port(), wd=str(Path(tmp) / "wd"))
     try:
         with sync_playwright() as pw:
             page = server.page(pw)
-            check_follow(page, Path(tmp))
+            shifts, reference = check_follow(page, Path(tmp))
             check_noise(page, Path(tmp))
+            check_preview(page, shifts, reference)
     finally:
         server.close()
