@@ -238,6 +238,7 @@
   },
   "MAIN-GREEN-E2E": {
     "branch": "claude/main-green-e2e-ui",
+    "checkout": "6c60dd47db2f4472a2c1454ccddaddb1",
     "created": 1797373492,
     "expires": 1797395092,
     "lease": 21600,
