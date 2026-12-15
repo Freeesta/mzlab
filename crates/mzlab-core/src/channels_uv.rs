@@ -68,15 +68,24 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
         } else {
             format!(" ({})", a.unit)
         };
+        let is_uv = a.kind == "pda";
         v.push(Channel {
             id: format!("an:{}", a.i),
-            famiglia: Famiglia::Analog,
+            famiglia: if is_uv {
+                Famiglia::Uv
+            } else {
+                Famiglia::Analog
+            },
             parent: None,
             livello: 0,
             pol: 0,
-            sigla: None,
+            sigla: is_uv.then_some("UV"),
             label: format!("{}{unit}", a.id),
-            group: format!("an|{}|{}", a.kind, fmt_g(a.t1 - a.t0)),
+            group: if is_uv {
+                format!("uv|{}", fmt_g(a.t1 - a.t0))
+            } else {
+                format!("an|{}|{}", a.kind, fmt_g(a.t1 - a.t0))
+            },
             n: a.n.max(0) as u32,
             rt: (a.t0, a.t1),
             spettri: false,
