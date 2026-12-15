@@ -108,6 +108,7 @@
   },
   "ORG-MOVE-REST": {
     "branch": "claude/org-move-rest",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "expires": 1797309153,
     "owner": "Claude",
     "paths": [
