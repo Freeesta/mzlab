@@ -109,16 +109,6 @@
     ],
     "seen": 1797331035
   },
-  "INT-LR-ORDER": {
-    "branch": "codex/int-lr-order",
-    "checkout": "310f424ef71d40a09d571f7dc59b0eee",
-    "expires": 1797315957,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-tutti.js",
-      "tests/test_integra_originale.py"
-    ]
-  },
   "METH-FUSION-PARITY": {
     "branch": "claude/meth-fusion-parity",
     "checkout": "4601254010fd449f93f5d6e3f935c470",
