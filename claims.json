@@ -86,6 +86,26 @@
     ],
     "seen": 1797354257
   },
+  "KMD-TYPED-POINT": {
+    "branch": "ag/kmd-mark-typed-point",
+    "created": 1797355764,
+    "expires": 1797384564,
+    "lease": 28800,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/search_box/calc_tests.rs",
+      "crates/mzlab-core/src/search_box/series.rs",
+      "mzlab/web/kmd-nuvola.js",
+      "mzlab/web/kmd-vista.js",
+      "mzlab/web/kmd.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/ricerca.js",
+      "tests/test_search_calc.py",
+      "tests_e2e/e2e_kmd.py"
+    ],
+    "seen": 1797355764
+  },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
