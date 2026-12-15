@@ -1,1 +1,17 @@
-{}
+{
+  "UI-OPENING-TOUCH": {
+    "branch": "codex/ui-opening-touch",
+    "created": 1797360032,
+    "expires": 1797388832,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app.css",
+      "tests_e2e/e2e_drop_ovunque.py",
+      "tests_e2e/e2e_impaginazione.py",
+      "tests_e2e/e2e_manint_layout.py",
+      "tests_e2e/e2e_tocco.py"
+    ],
+    "seen": 1797360032
+  }
+}
