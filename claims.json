@@ -86,6 +86,7 @@
   },
   "UI-ROUND-ACCENTS": {
     "branch": "codex/ui-round-accents",
+    "checkout": "0354ebeec152463b8588f93b1e01f96a",
     "created": 1797366284,
     "expires": 1797395084,
     "lease": 28800,
