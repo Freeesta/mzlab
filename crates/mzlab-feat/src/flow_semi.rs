@@ -221,6 +221,94 @@ fn leave_one_out(s: &[Std]) -> Option<(usize, f64, f64)> {
     Some((m, med, inside as f64 / m as f64))
 }
 
+/// The mean area of each row over the files that measured it, without overflowing the sum.
+fn row_areas(t: &crate::aligned::Aligned) -> Vec<Option<f64>> {
+    (0..t.len())
+        .map(|r| {
+            let v: Vec<f64> = (0..t.n_files)
+                .filter_map(|k| crate::norm::measured(t, r, k))
+                .collect();
+            let n = v.len() as f64;
+            (!v.is_empty()).then(|| v.iter().map(|a| a / n).sum::<f64>())
+        })
+        .collect()
+}
+
+/// The CSV of the estimates and the number of rows that had no peak.
+fn rows_csv(
+    t: &crate::aligned::Aligned,
+    areas: &[Option<f64>],
+    std_ids: &[u32],
+    f: &Fit,
+    (rt_lo, rt_hi): (f64, f64),
+    unit: &str,
+) -> (String, usize) {
+    let model = if f.line { "rt-line" } else { "median" };
+    let mut csv = String::from("id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n");
+    let mut no_area = 0usize;
+    for r in 0..t.len() {
+        let id = t.id(r);
+        let head = format!(
+            "{},{},{},{}",
+            id,
+            crate::export::fix(t.mz[r], 5),
+            crate::export::fix(t.rt[r], 4),
+            areas[r].map_or(String::new(), sig8)
+        );
+        if std_ids.contains(&id) {
+            let _ = writeln!(csv, "{head},,,,,standard,,{unit}");
+        } else if let Some(a) = areas[r] {
+            let (est, hw) = predict(f, a, t.rt[r]);
+            let domain = if (rt_lo..=rt_hi).contains(&t.rt[r]) {
+                "inside"
+            } else {
+                "outside"
+            };
+            let _ = writeln!(
+                csv,
+                "{head},{},{},{},{},{model},{domain},{unit}",
+                sig8(est),
+                sig8(est / libm::exp(hw)),
+                sig8(est * libm::exp(hw)),
+                sig8(libm::exp(hw))
+            );
+        } else {
+            no_area += 1;
+            let _ = writeln!(csv, "{head},,,,,,,{unit}");
+        }
+    }
+    (csv, no_area)
+}
+
+/// `semiquant/1`: the model, its spread and the leave-one-out check.
+fn model_json(f: &Fit, unit: &str, (rt_lo, rt_hi): (f64, f64), std: &[Std]) -> String {
+    let model = if f.line { "rt-line" } else { "median" };
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"semiquant/1\",\"tier\":2,\"model\":")
+        .str(model);
+    o.raw(",\"unit\":").str(unit);
+    o.raw(",\"standards\":").int(f.n as i64);
+    o.raw(",\"intercept\":").num(f.a);
+    o.raw(",\"slope_per_min\":").num(f.b);
+    o.raw(",\"sigma\":").num(f.sigma);
+    o.raw(",\"df\":").int(f.df as i64);
+    o.raw(",\"level\":0.9,\"rt_min\":").num(rt_lo);
+    o.raw(",\"rt_max\":").num(rt_hi);
+    match leave_one_out(std) {
+        Some((n, med, cov)) => {
+            o.raw(",\"leave_one_out\":{\"n\":").int(n as i64);
+            o.raw(",\"median_fold_error\":").num(med);
+            o.raw(",\"coverage\":").num(cov);
+            o.raw("}");
+        }
+        None => {
+            o.raw(",\"leave_one_out\":null");
+        }
+    }
+    o.raw("}");
+    o.0
+}
+
 /// The estimates for `table` (the bytes of a `.mzfeat`) from `standards` (CSV `id,conc`: the row of the table that is the standard and its concentration).
 /// `params` is empty or `{"unit": text}`, only a label for the output.
 pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
@@ -231,16 +319,7 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
     if cells != Some(t.area.len()) || cells != Some(t.state.len()) || t.rt.len() != t.len() {
         return Err(Error::new(ERR_TABLE));
     }
-    let areas: Vec<Option<f64>> = (0..t.len())
-        .map(|r| {
-            let v: Vec<f64> = (0..t.n_files)
-                .filter_map(|k| crate::norm::measured(&t, r, k))
-                .filter(|a| a.is_finite() && *a > 0.0)
-                .collect();
-            let n = v.len() as f64;
-            (!v.is_empty()).then(|| v.iter().map(|a| a / n).sum::<f64>())
-        })
-        .collect();
+    let areas = row_areas(&t);
     let row_of: HashMap<u32, usize> = (0..t.len()).map(|r| (t.id(r), r)).collect();
     let (mut std, mut std_ids, mut left_out) = (Vec::new(), Vec::new(), 0usize);
     for (id, conc) in &listed {
@@ -263,63 +342,8 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
     let (rt_lo, rt_hi) = std.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| {
         (lo.min(p.rt), hi.max(p.rt))
     });
-    let model = if f.line { "rt-line" } else { "median" };
-    let mut csv = String::from("id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit\n");
-    let mut no_area = 0usize;
-    for r in 0..t.len() {
-        let id = t.id(r);
-        let head = format!(
-            "{},{},{},{}",
-            id,
-            crate::export::fix(t.mz[r], 5),
-            crate::export::fix(t.rt[r], 4),
-            areas[r].map_or(String::new(), sig8)
-        );
-        if std_ids.contains(&id) {
-            let _ = writeln!(csv, "{head},,,,,standard,,{unit}");
-        } else if let Some(a) = areas[r] {
-            let (est, hw) = predict(&f, a, t.rt[r]);
-            let domain = if (rt_lo..=rt_hi).contains(&t.rt[r]) {
-                "inside"
-            } else {
-                "outside"
-            };
-            let _ = writeln!(
-                csv,
-                "{head},{},{},{},{},{model},{domain},{unit}",
-                sig8(est),
-                sig8(est / libm::exp(hw)),
-                sig8(est * libm::exp(hw)),
-                sig8(libm::exp(hw))
-            );
-        } else {
-            no_area += 1;
-            let _ = writeln!(csv, "{head},,,,,,,{unit}");
-        }
-    }
-    let mut o = Out::default();
-    o.raw("{\"schema\":\"semiquant/1\",\"tier\":2,\"model\":")
-        .str(model);
-    o.raw(",\"unit\":").str(&unit);
-    o.raw(",\"standards\":").int(f.n as i64);
-    o.raw(",\"intercept\":").num(f.a);
-    o.raw(",\"slope_per_min\":").num(f.b);
-    o.raw(",\"sigma\":").num(f.sigma);
-    o.raw(",\"df\":").int(f.df as i64);
-    o.raw(",\"level\":0.9,\"rt_min\":").num(rt_lo);
-    o.raw(",\"rt_max\":").num(rt_hi);
-    match leave_one_out(&std) {
-        Some((n, med, cov)) => {
-            o.raw(",\"leave_one_out\":{\"n\":").int(n as i64);
-            o.raw(",\"median_fold_error\":").num(med);
-            o.raw(",\"coverage\":").num(cov);
-            o.raw("}");
-        }
-        None => {
-            o.raw(",\"leave_one_out\":null");
-        }
-    }
-    o.raw("}");
+    let (csv, no_area) = rows_csv(&t, &areas, &std_ids, &f, (rt_lo, rt_hi), &unit);
+    let model_text = model_json(&f, &unit, (rt_lo, rt_hi), &std);
     let mut warnings = Vec::new();
     if left_out > 0 {
         warnings.push(WARN_LEFT_OUT);
@@ -332,7 +356,7 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
     }
     Ok(Made {
         csv,
-        model: o.0,
+        model: model_text,
         warnings,
     })
 }
