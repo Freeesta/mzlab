@@ -105,6 +105,7 @@
   },
   "LIB-CE-ENVELOPE": {
     "branch": "claude/lib-ce-env",
+    "checkout": "5ee4506dfc404f59a050519f6b156ae7",
     "created": 1797363680,
     "expires": 1797374480,
     "lease": 10800,
