@@ -1,15 +1,4 @@
 {
-  "CODEQL-SMALL": {
-    "branch": "claude/codeql-small-fixes",
-    "checkout": "af5cf99e91fc46a69440ddcdba7220f3",
-    "expires": 1797293068,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/lazy/groups-view.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/tables.js"
-    ]
-  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
