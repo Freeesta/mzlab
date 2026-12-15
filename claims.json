@@ -292,6 +292,24 @@
     ],
     "seen": 1797376553
   },
+  "UI-DIAG-GROUPS": {
+    "branch": "claude/project-thread-4w1iwo",
+    "created": 1797376677,
+    "expires": 1797391077,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/header.md",
+      "mzlab/web/app.css",
+      "mzlab/web/bug-report-testo.js",
+      "mzlab/web/bug-report.js",
+      "mzlab/web/lang/en/settings.js",
+      "tests/test_bug_report.py",
+      "tests_e2e/e2e_bug_report.py",
+      "tests_e2e/e2e_esempi.py"
+    ],
+    "seen": 1797376677
+  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "created": 1797376653,
