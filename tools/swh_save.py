@@ -17,7 +17,7 @@ import time
 import urllib.error
 import urllib.request
 
-REPO = "https://github.com/Freeesta/mzlab"
+REPO = "https://github.com/mzCommons/mzlab"
 API = "https://archive.softwareheritage.org/api/1/origin/save/git/url/{}/"
 EXIT_OK, EXIT_USAGE, EXIT_NET, EXIT_REFUSED = 0, 1, 4, 6
 

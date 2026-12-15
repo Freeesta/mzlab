@@ -104,7 +104,7 @@ try:
         def link():
             pg.fill("#bug-what", "The chart " + SECRET + " does not open")      # the send steps above empty the field: this step writes its own text
             a = pg.locator("#bug-go"); href = a.get_attribute("href"); u = urlparse(href); q = parse_qs(u.query)
-            assert u.netloc == "github.com" and u.path == "/Freeesta/mzlab/issues/new" and q["template"] == ["bug.yml"] and q["labels"] == ["bug"], href
+            assert u.netloc == "github.com" and u.path == "/mzCommons/mzlab/issues/new" and q["template"] == ["bug.yml"] and q["labels"] == ["bug"], href
             assert set(q) == {"template", "labels"}
             assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and a.inner_text() == "GitHub"
             pg.fill("#bug-what", "x" * 20000); assert pg.get_attribute("#bug-go", "href") == href
@@ -169,7 +169,7 @@ try:
         step("the suggestion has fixed headings and minimal diagnostics only (version, view, language)", sug_text)
         def sug_link():
             a = pg.locator("#sug-go"); href = a.get_attribute("href"); u = urlparse(href); q = parse_qs(u.query)
-            assert u.netloc == "github.com" and u.path == "/Freeesta/mzlab/issues/new" and q["template"] == ["suggestion.yml"] and q["labels"] == ["suggestion"], href
+            assert u.netloc == "github.com" and u.path == "/mzCommons/mzlab/issues/new" and q["template"] == ["suggestion.yml"] and q["labels"] == ["suggestion"], href
             assert set(q) == {"template", "labels"}
             assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and a.inner_text() == "GitHub"
             pg.fill("#sug-what", "x" * 20000); assert pg.get_attribute("#sug-go", "href") == href

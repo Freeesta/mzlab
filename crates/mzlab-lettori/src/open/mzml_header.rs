@@ -144,6 +144,16 @@ pub(super) fn param_list(spectrum: &[u8]) -> Vec<Parameter> {
         .collect()
 }
 
+/// The target m/z of the first product isolation window of a spectrum, if it has one.
+fn product_target(t: &str) -> Option<f64> {
+    let a = t.find("<productList")?;
+    let b = t[a..].find("</productList>").map_or(t.len(), |b| a + b);
+    tag_di(&t[a..b])
+        .into_iter()
+        .find(|g| !g.closing && g.name == "cvParam" && g.get("accession") == "MS:1000827")
+        .and_then(|g| g.get("value").parse().ok())
+}
+
 /// What goes into the converted spectrum besides the fields of `Spectrum`: the scan window and, as userParams, every other cvParam with a value (collision energy, isolation width, injection time…).
 pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
     let mut e = SpectrumExtra::default();
@@ -159,6 +169,7 @@ pub(super) fn extra_di(spectrum: &[u8]) -> SpectrumExtra {
         }
     }
     e.window = lo.zip(hi);
+    e.product = product_target(&String::from_utf8_lossy(spectrum));
     e
 }
 

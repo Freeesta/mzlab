@@ -315,3 +315,20 @@ fn a_line_dragged_under_zero_never_counts_area_under_it() {
         peak_area(&rt, &y, lo, hi, Baseline::Zero)
     );
 }
+
+#[test]
+fn a_missing_intensity_gives_no_json_never_a_nan() {
+    let rt = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+    let y = [0.0, 0.0, f64::NAN, 0.0, 0.0, 0.0, 0.0];
+    assert!(super::peak_area_json(&rt, &y, 0.0, 6.0, Baseline::Zero).is_none());
+    let ok = [0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0];
+    let json = super::peak_area_json(&rt, &ok, 0.0, 6.0, Baseline::Zero).unwrap();
+    assert!(!json.contains("NaN") && !json.contains("inf"), "{json}");
+}
+
+#[test]
+fn empty_edges_input_is_unavailable_not_a_panic() {
+    let pk = crate::peakq_lr::LrParams::default();
+    assert!(crate::peakq_lr::lr_edges_detail(&[], &[], 1.0, 0.0, false, &pk).is_none());
+    assert!(crate::peakq_lr::lr_edges_detail(&[1.0], &[], 1.0, 0.0, false, &pk).is_none());
+}

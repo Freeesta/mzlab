@@ -35,7 +35,7 @@ pub const SITE_OLD: &str = "https://freeesta.github.io/mzlab/";
 /// The sites the program talks to, in the order it tries them (the first that answers is kept for the whole update).
 pub const SITES: [&str; 2] = [SITE_NEW, SITE_OLD];
 /// The address shown to the user and opened by Help; one of `SITES`.
-pub const SITE: &str = SITE_OLD;
+pub const SITE: &str = SITE_NEW;
 /// Manifest path, relative to the site root.
 pub const MANIFEST: &str = "static/manifest.json";
 /// Where the installers of the native part are found.

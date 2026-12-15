@@ -4,7 +4,7 @@
 // Privacy rule: the diagnostics hold only counts, formats and size classes of the loaded files, never a file name, a sample label or a path; every string of a field goes through
 // `anonimizza` (names of the loaded files and file-like words become «<file>»). The user's own description is the only free text. Run by node in tests/test_bug_report.py.
 
-export const REPO = "https://github.com/Freeesta/mzlab";
+export const REPO = "https://github.com/mzCommons/mzlab";
 /** the form endpoint (tools/feedback-worker/worker.js): one POST, only when the user presses «Send». Empty = no Send button. Same host as `connect-src` in index.html (tools/csp_hash.py) */
 export const FEEDBACK_URL = "https://mzlab-feedback.fedecrista.workers.dev";
 /** the Worker takes at most this many characters of body */
