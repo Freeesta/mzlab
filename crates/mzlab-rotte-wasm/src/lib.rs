@@ -152,3 +152,11 @@ pub fn manual_valleys(files: &str, window: &str, depth: f64) -> String {
         Err(e) => format!("E{}", e.to_json()),
     }
 }
+
+/// A frozen figure request, with identical PDF bytes and error keys in the CLI.
+#[wasm_bindgen]
+pub fn figure_pdf(input: &str) -> Result<Vec<u8>, JsValue> {
+    mzlab_core::figure_scene::input::encode_pdf(input)
+        .map(|export| export.bytes)
+        .map_err(|e| error_json(&e))
+}

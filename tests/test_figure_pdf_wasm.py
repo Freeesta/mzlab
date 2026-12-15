@@ -1,0 +1,72 @@
+"""Compare the CLI file with the lazy rotte module on the same frozen scenes.
+The Rust input test checks the shared native adapter against a typed scene.
+"""
+import json
+import subprocess
+
+import pytest
+
+from cargo_util import cli_argv, run, wasm_leg, wasm_module
+
+pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
+
+NODE = """
+const [pkg, input, output] = process.argv.slice(1);
+const fs = require('fs'), mod = require(pkg);
+try {
+    fs.writeFileSync(output, mod.figure_pdf(fs.readFileSync(input, 'utf8')));
+} catch (error) {
+    process.stdout.write(JSON.stringify(JSON.parse(String(error))));
+}
+"""
+
+
+@pytest.fixture(scope="module")
+def module(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("figure_pdf")
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rotte-wasm")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(folder), str(wasm))
+    return str(folder / "mzlab_rotte_wasm.js")
+
+
+def request(dpi, label, points):
+    axes = {"Polyline": {"color": [0, 0, 0], "points": [[40, 50], [40, 290], [685, 290]], "width": 2}}
+    line = {"Polyline": {"color": [0, 114, 178], "points": points, "width": 2}}
+    text = {"Label": {"at": [40, 30], "text": label, "size": 18, "color": [0, 0, 0]}}
+    return {"dpi": dpi, "scene": {"width": 720, "height": 360, "background": None,
+                                  "primitives": [axes, line, text]}}
+
+
+def render(module, tmp_path, doc):
+    src, native, wasm = (tmp_path / name for name in ("scene.json", "native.pdf", "wasm.pdf"))
+    src.write_text(json.dumps(doc), encoding="utf-8")
+    cmd = cli_argv("file", "figure", str(src), "--format", "pdf", "--out", str(native), "--json")
+    cli = subprocess.run(cmd, capture_output=True, text=True)
+    result = run("node", "-e", NODE, module, str(src), str(wasm))
+    return cli, result, native, wasm
+
+
+@pytest.mark.parametrize("dpi,label,points", [
+    (72, "m/z 184.0733", [[40, 290], [183, 290], [183, 85], [183, 290],
+                          [470, 290], [470, 315], [470, 290], [660, 290]]),
+    (300, "RT 3.125 min", [[40, 290], [130, 308], [240, 290], [315, 70], [380, 290], [660, 290]]),
+])
+def test_same_bytes(module, tmp_path, dpi, label, points):
+    cli, result, native, wasm = render(module, tmp_path, request(dpi, label, points))
+    assert cli.returncode == 0, (cli.stdout, cli.stderr)
+    assert not result.stdout, result.stdout
+    data = native.read_bytes()
+    assert data.startswith(b"%PDF-1.4") and data == wasm.read_bytes()
+    assert json.loads(cli.stdout) == {"schema": "figure-export/1", "format": "pdf",
+                                      "width": 720, "height": 360, "dpi": dpi, "bytes": len(data)}
+
+
+@pytest.mark.parametrize("dpi,label,reason", [(0, "m/z", "page_size"), (72, "µg", "unsupported_text")])
+def test_same_error_without_output(module, tmp_path, dpi, label, reason):
+    cli, result, native, wasm = render(module, tmp_path, request(dpi, label, [[0, 1], [2, 3]]))
+    assert cli.returncode == 1, (cli.stdout, cli.stderr)
+    assert not native.exists() and not wasm.exists()
+    error = json.loads(cli.stdout)
+    other = json.loads(result.stdout)
+    assert error["error_key"] == other["error_key"] == "err.export.invalid"
+    assert error["params"]["reason"] == other["params"]["reason"] == reason
