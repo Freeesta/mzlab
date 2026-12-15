@@ -78,32 +78,6 @@
     ],
     "seen": 1797354257
   },
-  "UI-OPENING": {
-    "branch": "codex/ui-opening",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797353699,
-    "expires": 1797382499,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "mzlab/web/app.css",
-      "mzlab/web/area-lavoro.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/index.html",
-      "mzlab/web/recent-list.js",
-      "tests_e2e/e2e_carico_pulizia.py",
-      "tests_e2e/e2e_drop_ovunque.py",
-      "tests_e2e/e2e_esempi.py",
-      "tests_e2e/e2e_inglese_caricamento.py",
-      "tests_e2e/e2e_isolamento.py",
-      "tests_e2e/e2e_landing_stretto.py",
-      "tests_e2e/e2e_tabella_demo.py",
-      "tests_e2e/misura_macchine.py"
-    ],
-    "seen": 1797353699
-  },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
