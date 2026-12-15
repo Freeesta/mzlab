@@ -101,6 +101,25 @@
     ],
     "seen": 1797358836
   },
+  "SAMPLE-ROLE-CLI": {
+    "branch": "claude/sample-role-lexicon-2",
+    "created": 1797358864,
+    "expires": 1797387664,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/samples_table.rs",
+      "crates/mzlab-cli/src/samples_table_out_tests.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/role-lexicon.md",
+      "docs/manual/cli/ref-sample.md"
+    ],
+    "seen": 1797358864
+  },
   "UI-AVERAGE-EMPTY": {
     "branch": "codex/ui-average-empty",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
