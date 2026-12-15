@@ -55,7 +55,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   };
   // for the tests: which engine answers, and a way to kill it
   const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } } };
-  const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t));
+  const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c] || c));
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
   const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(720px,96vw)}#libdlg .lib-lead{margin:4px 0 10px}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:8px 0}#libdlg .lib-card{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft);display:flex;flex-direction:column;gap:4px}#libdlg .lib-card h4{margin:0;font-size:calc(14px*var(--tz,1))}#libdlg .drop{border:2px dashed var(--line);text-align:center;align-items:center}#libdlg .drop.over{border-color:var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-reg>legend+div{display:none}#libdlg .lib-web{list-style:none;margin:4px 0;padding:0}#libdlg .lib-web-it{padding:4px 0;border-bottom:1px solid var(--line)}#libdlg .lib-web-it a{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}#libdlg .lib-best{border:1px solid var(--ok);color:var(--ok);border-radius:6px;padding:0 6px;font-size:calc(11px*var(--tz,1))}#libdlg .lib-web-intro{margin:2px 0}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -269,16 +269,25 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
     await refresh();
   }
+  /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
   async function addFiles(/** @type {File[]} */ files) {
-    const d = /** @type {any} */ (document.getElementById("libdlg")), st = d.querySelector("#lib-st");
+    // the progress line of the open window, looked up at each write: the user can close the window meanwhile
+    const win = () => { const d = /** @type {any} */ (document.getElementById("libdlg")); return d && d.open ? d.querySelector("#lib-st") : null; };
+    const show = (/** @type {string} */ html) => { const st = win(); if (st) st.innerHTML = html; return !!st; };
+    /** @type {string[]} */ const ok = [], bad = [];
     for (const f of files) {
-      st.innerHTML = `<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`;
+      show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`);
       try {
-        const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { st.innerHTML = `<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`; });
-        st.innerHTML = doneLine(f.name, r.info);
-      } catch (e_) { const e = /** @type {Lanciato} */ (e_); st.innerHTML = `<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`; }
+        const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`); });
+        show(doneLine(f.name, r.info));
+        ok.push(f.name);
+      } catch (e_) {
+        const e = /** @type {Lanciato} */ (e_); bad.push(f.name);
+        if (!show(`<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`)) window.toast(`${f.name}: ${e.message}`);
+      }
       await refresh();
     }
+    return { ok, bad };
   }
 
   // ------------------------------------------------------------ the query: the MS2 spectrum shown in a panel

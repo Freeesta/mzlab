@@ -251,7 +251,10 @@ function cleanupOrphanPanels() {
 /** a chromatogram of the MS2 scans @param {Pannello | Bag} p */
 const ms2Chrom = p => p.type === "chrom" && (p.tab || E.tab) === ESP.ms2 && !/^(pda|press|reg|an:)/.test(p.kind);
 /** «+» panel tab: the active one if it shows a file, else the first ticked file's (no MRM if `scan`) @param {boolean} [scan] */
-const tabNuovo = (scan = false) => tabFiles().some((/** @type {MzFile} */ f) => f.vis) ? E.tab : (E.files.find((/** @type {MzFile} */ f) => f.vis && !f.gone && ESP.ids.includes(f.kind) && !(scan && f.kind === "mrm")) || { kind: E.tab }).kind;
+const tabNuovo = (scan = false) => {
+  const files = /** @type {MzFile[]} */ (E.files).filter(f => !f.gone && ESP.ids.includes(f.kind) && (!scan || ESP.voce(f.kind)?.spettri));
+  return (files.find(f => f.vis && f.kind === E.tab) || files.find(f => f.vis) || { kind: E.tab }).kind;
+};
 /** @param {string} t */
 const suTab = t => { if (t !== E.tab) window.setTab?.(t, true, "new-panel"); return t; };
 /** @param {string} type @param {Bag} o @param {Pannello} [after] */

@@ -1,0 +1,28 @@
+// @ts-check
+"use strict";
+// Library files dropped anywhere in the window (lazy, loaded by drop-unico.js at the first page-wide drop): they go to the spectral libraries, the rest to the data list.
+window.DROPLIB = (() => {
+  /** a library file is known by its content, not only by its name: MSP «Name:» with «Num Peaks:», MGF «BEGIN IONS», a JSON with a «peaks» list (the formats of the library reader) */
+  const isLibrary = async (/** @type {File} */ f) => {
+    // .mzlib stays with the explicit Libraries import until its writer validates before it replaces a stored library (issue MZLIB-SAFE-ADD)
+    if (/\.mzlib$/i.test(f.name)) return false;
+    if (/\.(msp|mgf|jsonl|ndjson)$/i.test(f.name)) return true;
+    if (!/\.(json|txt)$/i.test(f.name)) return false;
+    const t = (await f.slice(0, 4096).text()).replace(/^\uFEFF/, "");
+    if (/"schema"\s*:\s*"msn-graph\//.test(t)) return false;     // a saved fragmentation graph has «peaks» too: it opens through its own reader
+    return /^\s*BEGIN IONS/im.test(t) || (/^\s*name\s*:/im.test(t) && /^\s*num[ _-]?peaks\s*:/im.test(t)) || (/^\s*[[{]/.test(t) && /"(peaks|peaks_?json|spectrum)"/i.test(t));
+  };
+  const split = async (/** @type {File[]} */ files) => {
+    /** @type {File[]} */ const libs = [], rest = [];
+    for (const f of files) ((await isLibrary(f).catch(() => false)) ? libs : rest).push(f);
+    return { libs, rest };
+  };
+  const add = async (/** @type {File[]} */ libs) => {
+    window.toast(I18N.t("drop.lib.loading"));
+    try {
+      const r = await window.LIB.addFiles(libs);
+      if (r.ok.length) window.toast(I18N.t("drop.lib.loaded"));
+    } catch (e) { window.toast(String(/** @type {Error} */ (e).message || e)); }
+  };
+  return { split, add, isLibrary };
+})();

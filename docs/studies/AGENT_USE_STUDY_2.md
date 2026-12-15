@@ -118,7 +118,7 @@ Today `release.yml` builds `mzLab-X.Y.Z-cli-Linux-x86_64`, `-Linux-aarch64` (sta
 
 Plan, owner-only steps marked:
 1. **Owner**: publish the draft release; decide on Apple signing and notarization (until then the docs say how an unsigned binary fetched by `curl` runs).
-2. **Opus review (`.github`)**: also upload version-free names (`mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64`, `mzlab-cli-macos-aarch64`, `SHA256SUMS`) so `https://github.com/Freeesta/mzlab/releases/latest/download/<name>` is a fixed URL; optionally add `x86_64-apple-darwin` and `x86_64-pc-windows-msvc` CLI builds if users need them.
+2. **Opus review (`.github`)**: also upload version-free names (`mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64`, `mzlab-cli-macos-aarch64`, `SHA256SUMS`) so `https://github.com/mzCommons/mzlab/releases/latest/download/<name>` is a fixed URL; optionally add `x86_64-apple-darwin` and `x86_64-pc-windows-msvc` CLI builds if users need them.
 3. **Worker**: `tools/install.sh` (POSIX sh, no other dependency than `curl` or `wget` and `sha256sum` or `shasum`): detects OS and arch, downloads binary and `SHA256SUMS` from the fixed URL or a given `--version`, refuses on a checksum mismatch, installs into `~/.local/bin` (or `--prefix`), prints `mzlab-cli --version`; a smoke test runs it against a local folder of fake assets. Fix the install text of `for-agents.md` (it lists Linux only).
 4. **Worker**: `mzlab-cli --version --json` already gives the commit; the install script checks it equals the tag.
 

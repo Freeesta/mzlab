@@ -381,3 +381,6 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     o.raw("]}");
     Ok(o.0)
 }
+
+#[cfg(test)]
+mod dda_tests;

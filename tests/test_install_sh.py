@@ -252,7 +252,7 @@ def test_curl_is_https_only_toward_github(tmp_path, server, mirror):
         assert "--proto" not in args and args[-1].startswith("http://127.0.0.1:")
     else:
         assert args[args.index("--proto") + 1] == "=https" and args[args.index("--proto-redir") + 1] == "=https"
-        assert args[-1] == "https://github.com/Freeesta/mzlab/releases/latest/download/mzlab-cli-linux-x86_64"
+        assert args[-1] == "https://github.com/mzCommons/mzlab/releases/latest/download/mzlab-cli-linux-x86_64"
 
 
 def test_dry_run_downloads_nothing_and_names_the_urls(tmp_path, server):
@@ -260,7 +260,7 @@ def test_dry_run_downloads_nothing_and_names_the_urls(tmp_path, server):
     r = run(tmp_path, server, "--dry-run", "--version", "v1.2.3", "--dir", px(tmp_path / "d"), env={"MZLAB_BASE_URL": ""})
     assert r.returncode == 0, r.stderr
     kv = dict(line.split("=", 1) for line in r.stdout.splitlines())
-    assert kv["url"] == "https://github.com/Freeesta/mzlab/releases/download/v1.2.3/mzlab-cli-linux-x86_64"
+    assert kv["url"] == "https://github.com/mzCommons/mzlab/releases/download/v1.2.3/mzlab-cli-linux-x86_64"
     assert kv["sums"].endswith("/v1.2.3/SHA256SUMS") and kv["target"] == px(tmp_path / "d" / "mzlab-cli")
     assert server.requests == [] and not (tmp_path / "d").exists()
 
@@ -268,7 +268,7 @@ def test_dry_run_downloads_nothing_and_names_the_urls(tmp_path, server):
 def test_default_url_is_the_latest_release(tmp_path, server):
     r = run(tmp_path, server, "--dry-run", env={"MZLAB_BASE_URL": ""})
     kv = dict(line.split("=", 1) for line in r.stdout.splitlines())
-    assert kv["url"] == "https://github.com/Freeesta/mzlab/releases/latest/download/mzlab-cli-linux-x86_64"
+    assert kv["url"] == "https://github.com/mzCommons/mzlab/releases/latest/download/mzlab-cli-linux-x86_64"
     assert kv["target"] == px(tmp_path / "home" / ".local" / "bin" / "mzlab-cli")
 
 

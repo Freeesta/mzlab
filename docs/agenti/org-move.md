@@ -45,7 +45,11 @@ Owner steps first, each with its link. Our steps follow in the same order.
 14. Our step: check that `git clone https://github.com/Freeesta/mzlab` still redirects, and `mzlab-dati` access of the workflows (token of the private repo must also cover the new owner).
 
 **After the move (same night, one PR)**
-15. Change the strings to the new owner: `SITE` in `update.rs` and `menu_table.rs` to `SITE_NEW`; `CITATION.cff`, `.zenodo.json`, `codemeta.json`, `README.md`, `AGENTS.md`, `docs/`, `mzlab/web/*.js` (REPO in `bug-report-testo.js`, `aggiorna.js`, `diagnosi.js`, `png-meta.js`, `avviso-capacita.js`, `help` texts), `release.yml` version greps, `tools/` that name the repo, tests that cite `Freeesta`. The DOI stays. Keep `SITE_OLD`, `API` and the old endpoint as fallbacks.
+15. Our step: merge the strings PR (branch `claude/org-move-strings`) once the transfer is done.
+    - It switches `SITE` (app, Help menu), `CITATION.cff`, `.zenodo.json`, `codemeta.json`, `docs/biotools.json`, README, AGENTS, DOWNLOAD and SECURITY to the new owner. The DOI stays.
+    - `SITE_OLD`, `API`, the old updater endpoint and the app id `io.github.freeesta.mzlab` stay: changing the id would lose the data of installed apps.
+    - Links `github.com/Freeesta/mzlab/...` in the code and the site keep working through the GitHub redirect; replace them later in a normal cleanup.
+    - Generated help and golden text with the repo URL (`citation.rs`, `cite.rs`) change then too, with their tools.
 16. Our step: update the project settings (repository list) of the Claude project and `tools/dati_percorsi.py` if it names the owner.
 17. Our step: unblock merges, resume nightly releases, tell the coordinator.
 

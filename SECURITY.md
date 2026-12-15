@@ -6,7 +6,7 @@ mzLab runs entirely in the browser (or in the desktop app): your files never lea
 
 Please **do not open a public issue** for a security problem. Use the private form of GitHub instead:
 
-1. Open <https://github.com/Freeesta/mzlab/security/advisories/new> (tab *Security* → *Report a vulnerability*).
+1. Open <https://github.com/mzCommons/mzlab/security/advisories/new> (tab *Security* → *Report a vulnerability*).
 2. Describe what you found, how to reproduce it and which version or page address is affected.
 3. Never attach real laboratory or personal data: a synthetic file or a description is enough.
 
@@ -14,7 +14,7 @@ This project is maintained on a best-effort basis: we read every report and aim 
 
 ## Supported versions
 
-Only the latest release of the desktop app and the version of the site published at <https://freeesta.github.io/mzlab/> receive security fixes.
+Only the latest release of the desktop app and the version of the site published at <https://mzcommons.github.io/mzlab/> receive security fixes.
 
 ## What the project already does
 

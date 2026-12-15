@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP_NAME = re.search(r'APP_NAME\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "web" / "appname.js").read_text(encoding="utf-8")).group(1)
 
 # Address of the published site (GitHub Pages): link previews (WhatsApp, Telegram, Slack...) need ABSOLUTE addresses for the page and the picture
-SITE_URL = "https://freeesta.github.io/mzlab/"
+SITE_URL = "https://mzcommons.github.io/mzlab/"
 TAGLINE = "MS Analysis"        # tagline of the link previews
 TITLE_TAG = "MS Analysis"      # tagline of the static <title>; same as index.html and as the catalog key app.title in English
 DESCRIPTION = "Explore chromatograms, spectra, XIC and MRM of your LC-MS/MS files in the browser. Nothing to install: your data stay on your computer."

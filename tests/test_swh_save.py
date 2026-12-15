@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import swh_save as s  # noqa: E402
 
 # shape of an anonymous "save code now" answer (invented id and date)
-ACCEPTED = {"id": 4242, "origin_url": "https://github.com/Freeesta/mzlab", "visit_type": "git", "save_request_date": "2026-12-11T10:00:00+00:00",
+ACCEPTED = {"id": 4242, "origin_url": "https://github.com/mzCommons/mzlab", "visit_type": "git", "save_request_date": "2026-12-11T10:00:00+00:00",
             "save_request_status": "accepted", "save_task_status": "not yet scheduled", "visit_date": None, "note": None}
 
 
@@ -26,7 +26,7 @@ def replay(*answers):
 def test_accepted_once():
     send, calls = replay((200, ACCEPTED))
     code, out = s.save(s.REPO, send=send, sleep=lambda _: None)
-    assert code == 0 and calls == ["https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/Freeesta/mzlab/"]
+    assert code == 0 and calls == ["https://archive.softwareheritage.org/api/1/origin/save/git/url/https://github.com/mzCommons/mzlab/"]
     assert out == {"status": "accepted", "request_id": 4242, "task_status": "not yet scheduled", "url": calls[0], "http": 200}
 
 
@@ -55,6 +55,6 @@ def test_network_down_is_exit_4():
 def test_dry_run_and_usage(capsys):
     assert s.main(["--dry-run", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "dry-run" and out["url"].endswith("/url/https://github.com/Freeesta/mzlab/")
+    assert out["status"] == "dry-run" and out["url"].endswith("/url/https://github.com/mzCommons/mzlab/")
     assert sorted(out) == ["http", "request_id", "status", "task_status", "url"]
     assert s.main(["--url", "http://x"]) == 1

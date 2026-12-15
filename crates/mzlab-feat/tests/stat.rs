@@ -179,6 +179,7 @@ fn layout(groups: &[Option<usize>], names: &[&str]) -> Layout {
         group_of: groups.to_vec(),
         blank: vec![false; groups.len()],
         reference: Some(0),
+        left_out: Vec::new(),
     }
 }
 

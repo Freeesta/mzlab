@@ -30,6 +30,8 @@ static ENTRY_MZML_GZ: ReaderEntry = open::mzml_gz::ENTRY;
 // the page gunzips an mzXML.gz itself (OPFS): only the app and the CLI carry this voice, so the module `aperti` keeps its size
 #[cfg(feature = "tutte")]
 static ENTRY_MZXML_GZ: ReaderEntry = open::mzml_gz::ENTRY_MZXML;
+#[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
+static ENTRY_MZML_WRAPPED: ReaderEntry = open::mzml_wrapped::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -83,6 +85,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZML_GZ),
         #[cfg(feature = "tutte")]
         Some(&ENTRY_MZXML_GZ),
+        #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
+        Some(&ENTRY_MZML_WRAPPED),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "agilent", feature = "tutte"))]

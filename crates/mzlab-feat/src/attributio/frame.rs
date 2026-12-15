@@ -291,6 +291,7 @@ fn quoted(text: &str, mut pos: usize) -> (String, usize) {
 
 /// A field as `DataFrame.to_csv` writes it (minimal quoting).
 pub fn csv_field(v: &str, sep: char) -> String {
+    let v = &*mzlab_core::csv_safe::safe_cell(v);
     if v.contains(sep) || v.contains('"') || v.contains('\n') || v.contains('\r') {
         format!("\"{}\"", v.replace('"', "\"\""))
     } else {
