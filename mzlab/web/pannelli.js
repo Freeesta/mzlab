@@ -674,7 +674,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
         try {
           if (p.type === "chrom") return (await import("./figure-chrom.js")).openChromFigure(p, axes, saveBlob);
           const { openSpectrumFigure } = await import("./figure-preview.js");
-          if (!p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
+          if (p.type !== "spec" || !p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
           openSpectrumFigure(p, saveBlob, scanStep());
         } catch (error) { info(error instanceof Error ? error.message : I18N.t("figure.error")); }
       }
