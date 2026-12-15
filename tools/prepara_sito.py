@@ -19,7 +19,7 @@ import ci_toolchain
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
-ROUTES = ("rotte", "flowcal", "ticfondo", "isofit", "pack", "raw", "rawxic", "rawscan", "rawms2", "rawiso", "rawchecks", "rawcomp", "specpeak", "filemethod", "methodview", "rolewords", "samplepair", "textread", "zip", "search", "cmdfuzzy", "calc", "specdeconv")
+ROUTES = ("rotte", "flowcal", "ticfondo", "isofit", "pack", "raw", "rawxic", "rawscan", "rawms2", "rawiso", "rawchecks", "rawcomp", "specpeak", "filemethod", "methodview", "rolewords", "samplepair", "textread", "zip", "search", "cmdfuzzy", "calc", "ion", "specdeconv")
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
