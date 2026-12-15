@@ -41,27 +41,6 @@
     ],
     "seen": 1797345342
   },
-  "INT-NOISE": {
-    "branch": "claude/int-noise",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797346028,
-    "expires": 1797374828,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/commands.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/integrazioni-tracce.js",
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/noise-info.js",
-      "tests/test_noise_info.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797346028
-  },
   "LIB-PANEL-ENGINE": {
     "branch": "claude/lib-panel-engine",
     "checkout": "5ee4506dfc404f59a050519f6b156ae7",
