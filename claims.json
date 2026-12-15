@@ -58,6 +58,19 @@
     ],
     "seen": 1797369917
   },
+  "INDEX-PAR-BUDGET": {
+    "branch": "claude/project-thread-9tj7fg",
+    "created": 1797371521,
+    "expires": 1797400321,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/examples/index_threads.rs",
+      "crates/mzlab-core/tests/mzidx_par.rs",
+      "docs/agenti/measurements-speed-raw.md"
+    ],
+    "seen": 1797371521
+  },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-generic",
     "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
