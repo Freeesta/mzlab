@@ -106,6 +106,7 @@
   },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
+    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
     "created": 1797353817,
     "expires": 1797368217,
     "lease": 14400,
