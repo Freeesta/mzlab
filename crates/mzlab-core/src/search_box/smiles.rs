@@ -27,6 +27,9 @@ fn bump(f: &mut Formula, el: &str, n: u64) {
     }
 }
 
+/// An open ring: its digit, the atom that opened it and the bond typed before the digit.
+type Ring = (String, usize, u32);
+
 struct Atom {
     el: String,
     aromatic: bool,
@@ -80,7 +83,11 @@ fn counted(atoms: &[Atom]) -> String {
         let h = match a.bracket_h {
             Some(h) => h,
             None => {
-                let used = a.bonds + u32::from(a.aromatic && !matches!(a.el.as_str(), "O" | "S"));
+                // an aromatic atom has one more bond (its double bond), but not O, S nor a three-neighbour N or P (pyrrole type)
+                let more = a.aromatic
+                    && !matches!(a.el.as_str(), "O" | "S")
+                    && !(matches!(a.el.as_str(), "N" | "P") && a.bonds >= 3);
+                let used = a.bonds + u32::from(more);
                 valences(&a.el)
                     .iter()
                     .find(|v| **v >= used)
@@ -114,14 +121,12 @@ fn organic(c: &[char], i: &mut usize) -> Atom {
 pub(super) fn formula_of(t: &str) -> Option<String> {
     let c: Vec<char> = t.chars().collect();
     let mut atoms: Vec<Atom> = Vec::new();
-    let (mut prev, mut stack, mut rings): (
-        Option<usize>,
-        Vec<Option<usize>>,
-        Vec<(String, usize, u32)>,
-    ) = (None, vec![], vec![]);
+    let mut prev: Option<usize> = None;
+    let mut stack: Vec<Option<usize>> = Vec::new();
+    let mut rings: Vec<Ring> = Vec::new();
     let mut order = 0u32; // a bond typed before the next atom (0 = default)
     let mut i = 0;
-    let mut link = |atoms: &mut Vec<Atom>, a: usize, b: usize, o: u32| {
+    let link = |atoms: &mut Vec<Atom>, a: usize, b: usize, o: u32| {
         let w = if o == 0 { 1 } else { o };
         atoms[a].bonds += w;
         atoms[b].bonds += w;
@@ -154,6 +159,7 @@ pub(super) fn formula_of(t: &str) -> Option<String> {
                 '=' => order = 2,
                 '#' => order = 3,
                 '(' => stack.push(Some(prev?)),
+                ')' | '.' if order != 0 => return None, // a bond with no atom after it
                 ')' => prev = stack.pop()?,
                 '.' => prev = None,
                 '0'..='9' | '%' => {
@@ -178,7 +184,7 @@ pub(super) fn formula_of(t: &str) -> Option<String> {
         }
         i += 1;
     }
-    if !rings.is_empty() || !stack.is_empty() || atoms.is_empty() {
+    if !rings.is_empty() || !stack.is_empty() || atoms.is_empty() || order != 0 {
         return None;
     }
     Some(counted(&atoms))
@@ -199,7 +205,9 @@ fn shaped(t: &str) -> bool {
     let t = t.trim();
     t.len() > 2
         && !t.contains(char::is_whitespace)
-        && t.contains(['=', '#', '(', '1', '2', '3'])
+        && t.contains([
+            '=', '#', '(', '-', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+        ])
         && t.contains(|c: char| c.is_ascii_alphabetic())
         && t.chars()
             .all(|c| c.is_ascii_alphanumeric() || "=#()[]@+-/\\%.:".contains(c))

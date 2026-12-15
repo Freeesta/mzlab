@@ -1,4 +1,5 @@
 //! A SMILES typed in the search box and a free adduct written after a formula: invented and public compounds.
+use super::smiles::{formula_of, wanted};
 use super::*;
 
 fn ask(text: &str) -> Value {
@@ -84,4 +85,14 @@ fn a_free_adduct_after_a_formula_is_an_ion_row() {
         assert_eq!(vals.get("adduct").and_then(Value::str), Some(ad), "{t}");
         assert_eq!(vals.get("mz").and_then(Value::str), Some(mz), "{t}");
     }
+}
+
+#[test]
+fn bonds_hydrogens_and_dispatch_follow_the_reader() {
+    assert!(formula_of("C(=O)=").is_none());
+    assert_eq!(formula_of("CC(=O)n1cccc1").as_deref(), Some("C6H7NO"));
+    assert_eq!(formula_of("c1ccncc1").as_deref(), Some("C5H5N"));
+    assert_eq!(formula_of("C4CCCCC4").as_deref(), Some("C6H12"));
+    assert!(wanted("C4CCCCC4") && wanted("C-C"));
+    assert!(!wanted("C6H12O6") && !wanted("CuSO4") && !wanted("H2O"));
 }

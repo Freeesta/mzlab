@@ -338,6 +338,9 @@ fn answer_with<const M: u8>(q: &Req) -> Result<(Kind, Answer)> {
     if calc_on && calc::answer(q, &mut out)? {
         return Ok((Kind::Calc, out));
     }
+    // a SMILES is tried before the formula reading (`c1ccccc1` would read as C6); no SMILES leaves the old readings alone
+    let smiles_done =
+        ion_on && matches!(kind, Kind::Word | Kind::Formula) && smiles::rows(q, &mut out);
     match kind {
         Kind::Number => {
             let x = read::number(&q.text).unwrap_or(0.0).abs();
@@ -356,11 +359,8 @@ fn answer_with<const M: u8>(q: &Req) -> Result<(Kind, Answer)> {
             };
             out.groups.extend(table_rows(q, out.hr, &ask, ""));
         }
-        Kind::Word => {
-            if !(ion_on && smiles::rows(q, &mut out)) {
-                names::for_word(q, &mut out)?
-            }
-        }
+        _ if smiles_done => {}
+        Kind::Word => names::for_word(q, &mut out)?,
         Kind::Formula => formula::for_formula::<M>(q, &mut out),
         Kind::Empty | Kind::Calc => {}
     }
