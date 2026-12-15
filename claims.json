@@ -1,4 +1,16 @@
 {
+  "AXIS-DBLCLICK-TOUCH": {
+    "branch": "claude/axis-dblclick-reset",
+    "created": 1797367111,
+    "expires": 1797381511,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/mappa.js",
+      "tests_e2e/e2e_doppio_clic.py"
+    ],
+    "seen": 1797367111
+  },
   "RAW-INFO-HEADER-ONLY": {
     "branch": "claude/project-thread-9tj7fg",
     "checkout": "88223812413c4fb09281c173ab072ba9",
