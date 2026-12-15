@@ -55,6 +55,16 @@ pub fn qgd(n: usize) -> Vec<u8> {
 
 /// `qgd` with the raw stream written after the index streams (`raw_last`): a copy cut inside the raw stream keeps its index.
 pub fn qgd_with(n: usize, raw_last: bool) -> Vec<u8> {
+    qgd_order(n, if raw_last { 2 } else { 0 })
+}
+
+/// `qgd` with `Spectrum Index` written after the raw stream, the times and the TIC (`index_last`): a copy cut inside it keeps every record.
+pub fn qgd_index_last(n: usize) -> Vec<u8> {
+    qgd_order(n, 1)
+}
+
+/// The layout: 0 raw before the index streams, 1 index after all others, 2 raw after the index streams.
+fn qgd_order(n: usize, layout: u8) -> Vec<u8> {
     let sim: &[(u16, u64)] = &[(1000, 10), (1500, 20), (2000, 30)];
     let spec: Vec<Vec<(u16, u64)>> = (0..n)
         .map(|i| {
@@ -88,8 +98,17 @@ pub fn qgd_with(n: usize, raw_last: bool) -> Vec<u8> {
         ),
         ("GCMS Raw Data/TIC Data", u64s(&tic)),
     ];
-    let at = if raw_last { streams.len() } else { 2 };
+    let at = if layout == 2 { streams.len() } else { 2 };
     streams.insert(at, ("GCMS Raw Data/MS Raw Data", raw));
+    if layout == 1 {
+        let i = streams.remove(
+            streams
+                .iter()
+                .position(|s| s.0.ends_with("Spectrum Index"))
+                .unwrap(),
+        );
+        streams.push(i);
+    }
     ole(&streams)
 }
 

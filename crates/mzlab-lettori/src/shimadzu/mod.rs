@@ -111,10 +111,14 @@ fn cut_before(m: &mut mzlab_core::readers::Member) -> Option<Error> {
 fn index_whole(ole: &Ole, fam: Fam, need: u64, m: &mzlab_core::readers::Member) -> Result<()> {
     let g = fam.storage();
     let lost = |n: &str| ole.is_lost(&format!("{g}/{n}"));
-    if ["Spectrum Index", "Retention Time", "TIC Data"]
-        .iter()
-        .any(|n| lost(n))
-    {
+    // the index of the records is rebuilt from the records (`rec::rebuild`) for `.qgd` and `Mass Raw Data`; the times and the TIC cannot be, and `TLM Raw Data` needs its index
+    let rebuilt = fam != Fam::Tlm;
+    let needs: &[&str] = if rebuilt {
+        &["Retention Time", "TIC Data"]
+    } else {
+        &["Spectrum Index", "Retention Time", "TIC Data"]
+    };
+    if needs.iter().any(|n| lost(n)) {
         return Err(Error::new("err.file.cutShort")
             .with("name", &m.name)
             .with("size", m.dim)
