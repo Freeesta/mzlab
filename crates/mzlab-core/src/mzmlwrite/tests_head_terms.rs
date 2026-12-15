@@ -220,3 +220,10 @@ fn a_combined_spectrum_keeps_its_term_and_its_time_range() {
     assert_eq!((h.combination(), h.rt_end_minutes()), (None, None));
     assert_eq!(spectrum_terms(0, &sp, &plain).expect("plain"), h);
 }
+
+#[test]
+fn a_header_with_an_untimed_scan_gives_no_end_time() {
+    let xml = "<spectrum id=\"s\"><scanList count=\"2\"><scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"1\" unitName=\"minute\"/></scan><scan/></scanList>";
+    let h = spechead::parse(xml, &Groups::new()).expect("a header");
+    assert_eq!(h.rt_end_minutes(), None);
+}

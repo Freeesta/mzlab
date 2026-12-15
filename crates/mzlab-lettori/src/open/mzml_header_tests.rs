@@ -154,3 +154,27 @@ fn a_summed_spectrum_keeps_its_combination_and_its_time_range() {
     let e = super::extra_di(one);
     assert_eq!((e.combination, e.rt_end), (None, None));
 }
+
+#[test]
+fn the_end_of_a_combined_spectrum_is_the_last_scans_own_time() {
+    let scan = |t: &str| {
+        format!(
+            r#"<scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{t}" unitCvRef="UO" unitAccession="UO:0000010" unitName=""/></scan>"#
+        )
+    };
+    let wrap = |body: String| {
+        format!(
+            r#"<spectrum id="s"><scanList count="9"><cvParam cvRef="MS" accession="MS:1000575" name="mean of spectra"/>{body}</scanList></spectrum>"#
+        )
+    };
+    // the unit by its accession alone: seconds
+    let e = super::extra_di(wrap(scan("60") + &scan("120")).as_bytes());
+    assert_eq!((e.combination, e.rt_end), (Some(575), Some(2.0)));
+    // more scans than the parameter list keeps: still the last one
+    let many: String = (1..=80).map(|k| scan(&(k * 60).to_string())).collect();
+    assert_eq!(super::extra_di(wrap(many).as_bytes()).rt_end, Some(80.0));
+    // a last scan without a time gives no end, never an earlier scan's time
+    let open = r#"<scan><cvParam cvRef="MS" accession="MS:1000512" name="filter string" value="x"/></scan>"#;
+    let e = super::extra_di(wrap(scan("60") + &scan("120") + open).as_bytes());
+    assert_eq!(e.rt_end, None);
+}

@@ -196,12 +196,19 @@ impl Head {
     }
     /// The start time (minutes) of the last scan of a spectrum with several scans: where its time range ends.
     pub fn rt_end_minutes(&self) -> Option<f64> {
+        // every scan has its time, so the last one is the last scan's own
+        let n = self
+            .terms
+            .0
+            .iter()
+            .filter(|t| t.acc == "MS:1000016")
+            .count();
         let t = self
             .terms
             .0
             .iter()
             .rfind(|t| t.acc == "MS:1000016")
-            .filter(|_| self.scans > 1)?;
+            .filter(|_| self.scans > 1 && n == self.scans)?;
         Some(t.float().unwrap_or(0.0) * RtUnit::of(t).minutes())
     }
     /// The retention time in minutes (0 when absent).
