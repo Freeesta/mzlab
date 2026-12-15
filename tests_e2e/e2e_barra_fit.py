@@ -41,7 +41,7 @@ try:
                 ids = pg.locator("#stbar button:visible").evaluate_all("""bs => bs
                     .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
                     .map(b => b.dataset.cmd)""")
-                wide = ["file", "libraries", "addloss", "lists", "ptable", "search"]
+                wide = ["file", "libraries", "addloss", "ptable", "search"]
                 compact = ["file", "libraries", "chemistry", "search"]
                 assert ids[:2] == ["file", "libraries"] and ids[-1] == "search", (w, ids)
                 assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"]), (w, ids)
