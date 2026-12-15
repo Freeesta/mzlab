@@ -68,12 +68,19 @@ pub fn streams<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> Option<Ve
 
 /// The text streams of an open container, in its order (the container of a standalone `.meth` is the whole file).
 pub fn streams_of(ole: &Ole) -> Vec<Stream> {
+    // entries of a hostile container may share one sector chain: the decoded texts are kept within `MAX` in all, the rest is left out
+    let mut kept = 0u64;
     ole.paths_list()
         .filter(|p| NAMES.contains(&p.rsplit('/').next().unwrap_or("")))
         .filter_map(|p| {
+            if kept >= MAX {
+                return None;
+            }
+            let text = decode(&ole.read(p)?)?;
+            kept += text.len() as u64;
             Some(Stream {
                 path: p.to_string(),
-                text: decode(&ole.read(p)?)?,
+                text,
             })
         })
         .collect()

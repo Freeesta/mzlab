@@ -53,7 +53,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     if m.dim > limits.byte {
         return Err(Error::memory_budget());
     }
-    let mut bytes = vec![0u8; usize::try_from(m.dim).unwrap_or(usize::MAX)];
+    let len = usize::try_from(m.dim).map_err(|_| Error::memory_budget())?;
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(len)
+        .map_err(|_| Error::memory_budget())?;
+    bytes.resize(len, 0);
     m.data
         .read_at(0, &mut bytes)
         .map_err(|_| Error::new("err.file.notMeth").with("name", &name))?;
