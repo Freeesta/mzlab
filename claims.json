@@ -78,18 +78,6 @@
     ],
     "seen": 1797333498
   },
-  "NIGHT-MENU-GOTO": {
-    "branch": "claude/menu-test-load",
-    "checkout": "939ed2192b194040911a6ec6cf8c98ed",
-    "created": 1797334895,
-    "expires": 1797349295,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1797334895
-  },
   "RAW-SCAN-PROFILE": {
     "branch": "ag/raw-scan-profile",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
