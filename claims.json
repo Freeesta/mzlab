@@ -185,6 +185,7 @@
   },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
+    "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
     "created": 1797373847,
     "expires": 1797402647,
     "lease": 28800,
