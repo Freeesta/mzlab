@@ -1,21 +1,4 @@
 {
-  "CI-SHARED-FILES": {
-    "branch": "claude/ci-generated-split",
-    "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
-    "created": 1797362082,
-    "expires": 1797372882,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/pr-queue.md",
-      "tests/test_cloud_claims.py",
-      "tests/test_fondi_main.py",
-      "tools/agent_checkpoint.py",
-      "tools/fondi_main.py",
-      "tools/pr_queue.py"
-    ],
-    "seen": 1797362082
-  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
