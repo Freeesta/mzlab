@@ -3,10 +3,10 @@
 //! Everything else is the reader's.
 
 use crate::centroids::{self, Buf, Params};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
-use crate::readers::{ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
+use crate::readers::{damages_one, ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
 
 pub struct Centroidato {
     l: Box<dyn Reader>,
@@ -51,27 +51,79 @@ impl Centroidato {
     }
 }
 
-/// The estimate of the peak picking of sample `c` on at most 64 equally spaced scans of its index (`peaks` 0: the width is the fallback).
-pub(crate) fn stima(l: &mut dyn Reader, c: usize) -> Result<centroids::Estimate> {
-    let len = l.index(c)?.len();
-    let n = len.min(64);
-    let mut scans = Vec::new();
-    for i in 0..n {
-        // the estimate is made on the points it will reduce: the profile, not the maker's centroids of a reader that keeps both
-        let s = match crate::readers_mzml::profile_of(l, c, i * len / n)? {
-            Some(s) => s,
-            None => l.scan(c, i * len / n)?,
-        };
-        let y = s
-            .wide
-            .unwrap_or_else(|| s.intensity.iter().map(|&v| f64::from(v)).collect());
-        scans.push((s.mz, y));
+#[derive(Default)]
+struct Probe {
+    scans: Vec<(Vec<f64>, Vec<f64>)>,
+    any_ok: bool,
+    first_err: Option<Error>,
+}
+
+fn probe_scan(l: &mut dyn Reader, c: usize, k: usize, st: &mut Probe) -> Result<bool> {
+    match crate::readers_mzml::profile_of(l, c, k) {
+        Ok(Some(s)) => {
+            st.any_ok = true;
+            let y = s
+                .wide
+                .unwrap_or_else(|| s.intensity.iter().map(|&v| f64::from(v)).collect());
+            st.scans.push((s.mz, y));
+            Ok(true)
+        }
+        Ok(None) => {
+            st.any_ok = true;
+            Ok(false)
+        }
+        Err(e) if damages_one(&e) => {
+            st.first_err.get_or_insert(e);
+            Ok(false)
+        }
+        Err(e) => Err(e),
     }
-    let refs: Vec<(&[f64], &[f64])> = scans
+}
+
+/// Profile peak-picking estimate for `c`, falling back across all scans if the spaced probe finds none; `None` when all readable scans lack profile.
+pub(crate) fn stima_profile(l: &mut dyn Reader, c: usize) -> Result<Option<centroids::Estimate>> {
+    let len = l.index_without_tic(c)?.len();
+    if len == 0 {
+        return Ok(None);
+    }
+    let n = len.min(64);
+    let mut st = Probe::default();
+    for i in 0..n {
+        let _ = probe_scan(l, c, i * len / n, &mut st)?;
+    }
+    if st.scans.is_empty() && len > n {
+        let mut p = 0usize;
+        for k in 0..len {
+            while p < n && p * len / n < k {
+                p += 1;
+            }
+            if p < n && p * len / n == k {
+                continue;
+            }
+            if probe_scan(l, c, k, &mut st)? {
+                break;
+            }
+        }
+    }
+    if st.scans.is_empty() {
+        if !st.any_ok
+            && let Some(e) = st.first_err
+        {
+            return Err(e);
+        }
+        return Ok(None);
+    }
+    let refs: Vec<(&[f64], &[f64])> = st
+        .scans
         .iter()
         .map(|(a, b)| (a.as_slice(), b.as_slice()))
         .collect();
-    Ok(centroids::estimate(&refs, 0.7))
+    Ok(Some(centroids::estimate(&refs, 0.7)))
+}
+
+/// The estimate of the peak picking of sample `c` on at most 64 equally spaced profile scans of its index (`peaks` 0: the width is the fallback).
+pub(crate) fn stima(l: &mut dyn Reader, c: usize) -> Result<centroids::Estimate> {
+    Ok(stima_profile(l, c)?.unwrap_or_else(|| centroids::estimate(&[], 0.7)))
 }
 
 /// `s` as centroids when it is a profile scan, with the parameters `p`; a scan already centroided stays as it is. Gives its centroids flagged

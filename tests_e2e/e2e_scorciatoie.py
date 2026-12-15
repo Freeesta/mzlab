@@ -97,6 +97,14 @@ try:
             key_tip(pg, "#sb-toggle", "⇧H" if mac else "Shift+H")
             pg.evaluate("E.panels[0].cv.focus()")
             key_tip(pg, '[data-a="max"]', "F")
+            pg.mouse.move(2, 2)
+            # a customised binding shows as it is now
+            pg.evaluate("window.oldF = AZIONI.get('view.fullscreen').shortcut; AZIONI.get('view.fullscreen').shortcut = { ...window.oldF, key: 'g' }")
+            try:
+                pg.evaluate("E.panels[0].cv.focus()")
+                key_tip(pg, '[data-a="max"]', "G")
+            finally:
+                pg.evaluate("AZIONI.get('view.fullscreen').shortcut = window.oldF")
         step("live hints on global and focused chart controls", tips)
         def nothing_in_a_field():
             pg.evaluate("(()=>{const i=document.createElement('input');i.id='tmpin';document.body.appendChild(i);i.focus()})()")
