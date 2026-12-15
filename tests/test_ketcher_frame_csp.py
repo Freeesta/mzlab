@@ -19,9 +19,24 @@ def test_frame_policy_is_the_one_of_the_desktop_window():
     assert m and m.group(1) == meta_csp()
 
 
+ALLOWED = {
+    "default-src": {"'self'"},
+    "script-src": {"'self'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:"},
+    "worker-src": {"'self'", "blob:"},
+    "style-src": {"'self'", "'unsafe-inline'"},
+    "img-src": {"'self'", "data:", "blob:"},
+    "font-src": {"'self'", "data:"},
+    "connect-src": {"'self'", "data:", "blob:"},
+    "object-src": {"'none'"},
+    "base-uri": {"'none'"},
+}
+
+
 def test_frame_policy_blocks_inline_script_and_outside_hosts():
-    csp = dict(d.strip().split(" ", 1) for d in meta_csp().split(";"))
-    assert "'unsafe-inline'" not in csp["script-src"]
-    for k in ("default-src", "script-src", "worker-src", "connect-src", "img-src", "font-src"):
-        assert not re.search(r"https?:|\*", csp[k]), k
-    assert csp["object-src"] == "'none'" and csp["base-uri"] == "'none'"
+    csp = {}
+    for d in meta_csp().split(";"):
+        name, *tokens = d.split()
+        csp[name] = set(tokens)
+    assert set(csp) == set(ALLOWED), "a directive was added or dropped"
+    for name, tokens in csp.items():
+        assert tokens <= ALLOWED[name], f"{name}: {sorted(tokens - ALLOWED[name])} is not an allowed source"
