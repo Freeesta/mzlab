@@ -172,19 +172,6 @@
     ],
     "seen": 1797359209
   },
-  "UI-TABLE-TOUCH": {
-    "branch": "codex/ui-table-touch",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797360510,
-    "expires": 1797389310,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app.css",
-      "tests_e2e/e2e_columns_samples.py"
-    ],
-    "seen": 1797360510
-  },
   "WASM-SEARCH-CALC-CDYLIB": {
     "branch": "claude/search-wasm-split",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
