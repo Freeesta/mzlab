@@ -107,25 +107,6 @@
     ],
     "seen": 1797342248
   },
-  "RAW-SCAN-PROFILE": {
-    "branch": "ag/raw-scan-profile",
-    "checkout": "7d238308b386478f9ccc4050c1a6084b",
-    "created": 1797332829,
-    "expires": 1797347229,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/tests/raw_scan_profile_cli.rs",
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/readers_centroids.rs",
-      "crates/mzlab-core/src/readers_mzml.rs",
-      "crates/mzlab-core/tests/raw_reader.rs",
-      "crates/mzlab-core/tests/readers_mzml_peaks.rs",
-      "crates/mzlab-lettori/tests/thermo_scan_profile.rs",
-      "crates/mzlab-lettori/tests/thermo_synthetic_hr.rs"
-    ],
-    "seen": 1797332829
-  },
   "RAW-TRUNC-EVENT-SLOT": {
     "branch": "ag/raw-truncated-event-slot",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
