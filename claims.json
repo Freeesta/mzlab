@@ -16,6 +16,19 @@
     ],
     "seen": 1797350818
   },
+  "CI-CARGO-NAME-PACKAGES": {
+    "branch": "claude/ci-cargo-name-packages",
+    "created": 1797351020,
+    "expires": 1797361820,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_pytest_aree.py",
+      "tools/ci_pytest_aree.py"
+    ],
+    "seen": 1797351020
+  },
   "FIGURE-TIFF-CORE": {
     "branch": "codex/figure-tiff-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
