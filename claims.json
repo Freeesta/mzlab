@@ -60,6 +60,25 @@
     ],
     "seen": 1797371896
   },
+  "LIB-DEFAULT-FIXES": {
+    "branch": "claude/lib-default-fixes",
+    "created": 1797375842,
+    "expires": 1797404642,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/lib_default_cmd.rs",
+      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-lib/src/pick.rs",
+      "crates/mzlab-lib/src/pick_tests.rs",
+      "docs/agenti/lib-default.md",
+      "docs/manual/cli/ref-lib.md"
+    ],
+    "seen": 1797375842
+  },
   "LIB-HUB": {
     "branch": "codex/lib-hub",
     "checkout": "f778f58e3a9d4554a3dce89315382e2b",
