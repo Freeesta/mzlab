@@ -18,7 +18,7 @@ pub(super) fn decode_line(bytes: &[u8]) -> Cow<'_, str> {
             bytes
                 .iter()
                 .map(|&b| match b {
-                    0x80..=0x9f => C1[usize::from(b - 0x80)],
+                    0x80..=0x9f => C1.get(usize::from(b - 0x80)).copied().unwrap_or('\u{fffd}'),
                     _ => char::from(b),
                 })
                 .collect(),
