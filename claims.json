@@ -88,20 +88,6 @@
     ],
     "seen": 1797355764
   },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-report-core",
-    "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
-    "created": 1797356390,
-    "expires": 1797367190,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/report.rs",
-      "crates/mzlab-core/src/readers/report_tests.rs"
-    ],
-    "seen": 1797356390
-  },
   "TSC-PICCHI": {
     "branch": "claude/tsc-picchi",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
