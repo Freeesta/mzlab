@@ -155,6 +155,7 @@
   },
   "TIP5088": {
     "branch": "claude/button-tip-keys",
+    "checkout": "d5d8acc10ecd42cf8876d5c83eb3851d",
     "created": 1797345824,
     "expires": 1797356624,
     "lease": 10800,
