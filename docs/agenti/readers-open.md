@@ -43,7 +43,7 @@ Family `aperti` (`crates/mzlab-lettori/src/open/`, feature `aperti`, cap in `too
 - Not verified (no reference mzML next to the real files): m/z, intensity, RT, precursor and polarity against msconvert's mzML.
 
 ## mzML in UTF-16 or Latin (`open/mzml_enc.rs`)
-- `ENTRY` `id "mzml-enc"`, `.mzml`: `riconosci` wants a UTF-16 BOM (or `<` beside a zero byte) or a prolog `encoding=` of ISO-8859-1, windows-1252 or Latin-1, and an mzML root in the decoded first 64 KB. The engine reads UTF-8 bytes by offset, so `open` transcodes the whole file (temp file in the app and the CLI, memory up to `Limits::byte` on the page) and hands it to `mzml_numpress::open`; the prolog says UTF-8 afterwards. An index of the original bytes is ignored by the sound-index check.
+- `ENTRY` `id "mzml-enc"`, `.mzml`: `riconosci` wants a UTF-16 BOM (or `<` beside a zero byte) or a prolog `encoding=` of ISO-8859-1, windows-1252 or Latin-1, and an mzML root in the decoded first 64 KB. The engine reads UTF-8 bytes by offset, so `open` transcodes the whole file (temp file in the app and the CLI, memory up to `Limits::byte` on the page) and hands it to `mzml_numpress::open`. An index of the original bytes is ignored by the sound-index check.
 - Any other label (Shift_JIS, ...) is `err.file.xml` with `unsupported encoding LABEL`. The site routes by `variante` in `lettori-modulo.js`; the CLI by `flow_pace::is_numpress_mzml`.
 - Tests: `tests/open_enc.rs`, `open/mzml_enc_tests.rs`.
 

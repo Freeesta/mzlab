@@ -1,6 +1,6 @@
 //! An mzML saved in UTF-16 or in a Latin encoding (`encoding="ISO-8859-1"`, `windows-1252`) as a `Lettore`. The engine reads UTF-8 bytes by offset, so the
 //! whole file is transcoded first (app and CLI: to a temp file, `mzml_gz_spill`; the page: into memory, at most `Limits::byte`) and then read by the
-//! reader of `mzml_numpress`, which also reads plain arrays. The prolog says UTF-8 afterwards. Another label is refused with its name, never misread.
+//! reader of `mzml_numpress`, which also reads plain arrays. Another label is refused with its name, never misread.
 
 use std::io::Read;
 
@@ -63,24 +63,20 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
         return Fiducia::No;
     };
     let head = fs.testa(i, 64 << 10);
-    let text = match sniff(&head) {
+    match sniff(&head) {
         Ok(None) => return Fiducia::No,
-        // A Latin label over bytes that are all ASCII changes nothing: the plain reader keeps the file's own offsets (the official PSI samples say ISO-8859-1).
+        // a Latin label over ASCII bytes changes nothing: the plain reader keeps the file's own offsets (the official PSI samples say ISO-8859-1)
         Ok(Some(Enc::Latin)) if head.is_ascii() => return Fiducia::No,
-        Ok(Some(e)) => decode_all(&head, e),
-        Err(_) => String::from_utf8_lossy(&head).into_owned(),
-    };
+        _ => {}
+    }
+    // the root tag is ASCII in every encoding here: dropping the zero bytes of UTF-16 leaves it readable
+    let ascii: Vec<u8> = head.iter().copied().filter(|b| *b != 0).collect();
+    let text = String::from_utf8_lossy(&ascii);
     if text.contains("<mzML") || text.contains("<indexedmzML") {
         Fiducia::Si
     } else {
         Fiducia::No
     }
-}
-
-fn decode_all(bytes: &[u8], e: Enc) -> String {
-    let mut out = Vec::new();
-    let _ = Utf8Of::new(bytes, e).read_to_end(&mut out);
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// windows-1252 characters of 0x80..0x9F (0 where it has none: the C1 control of ISO-8859-1 is kept).
@@ -90,8 +86,7 @@ const C1: [u16; 32] = [
     0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178,
 ];
 
-/// The bytes of `inner` as UTF-8, whatever `Enc` the file has. A BOM is dropped; a lone surrogate becomes U+FFFD; the prolog's encoding label is
-/// replaced by `UTF-8` (one pass over the first decoded kilobyte).
+/// The bytes of `inner` as UTF-8, whatever `Enc` the file has. A BOM is dropped; a lone surrogate becomes U+FFFD; the prolog's label is left as it is (the reader ignores it).
 pub(super) struct Utf8Of<R: Read> {
     inner: R,
     enc: Enc,
@@ -179,22 +174,8 @@ impl<R: Read> Utf8Of<R> {
             }
         }
         self.raw = raw[i..].to_vec();
-        if self.first {
-            self.first = false;
-            self.relabel();
-        }
+        self.first = false;
         Ok(())
-    }
-
-    /// `<?xml ... encoding="X"?>` of the first decoded bytes says UTF-8 now.
-    fn relabel(&mut self) {
-        let head = self.out.len().min(300);
-        let Ok(s) = std::str::from_utf8(&self.out[..head]) else {
-            return;
-        };
-        if let Some((a, z)) = label_span(&s.to_ascii_lowercase()) {
-            self.out.splice(a..z, b"UTF-8".iter().copied());
-        }
     }
 }
 

@@ -26,11 +26,11 @@ fn a_lone_surrogate_and_an_odd_byte_become_the_replacement_character() {
 }
 
 #[test]
-fn latin_maps_windows_1252_and_the_prolog_says_utf8() {
+fn latin_maps_windows_1252() {
     let b = b"<?xml version=\"1.0\" encoding=\"windows-1252\"?><a>\xE9\x80</a>";
     assert_eq!(
         run(b, Enc::Latin),
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>é€</a>"
+        "<?xml version=\"1.0\" encoding=\"windows-1252\"?><a>é€</a>"
     );
 }
 
