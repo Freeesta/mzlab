@@ -67,25 +67,5 @@
       "tests_e2e/e2e_spectrum_list.py"
     ],
     "seen": 1797368153
-  },
-  "XIC-LENS-QUIET": {
-    "branch": "claude/project-thread-wjr1sy",
-    "checkout": "43e46518a8794eb5b2b90cca3380d230",
-    "created": 1797367846,
-    "expires": 1797378646,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/peak_candidates_cmd.rs",
-      "crates/mzlab-core/src/peakq/candidates.rs",
-      "crates/mzlab-core/src/peakq/candidates_tests.rs",
-      "docs/agenti/fast-viewer.md",
-      "docs/schemi/trace-candidates-1.json",
-      "mzlab/web/mappa.js",
-      "mzlab/web/xic-lente-disegno.js",
-      "mzlab/web/xic-lente.js",
-      "tests_e2e/e2e_xic_lente.py"
-    ],
-    "seen": 1797367846
   }
 }
