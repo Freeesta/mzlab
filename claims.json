@@ -137,6 +137,26 @@
       "tests_e2e/e2e_libreria_cartella.py"
     ]
   },
+  "MZML-SCAN-SUM": {
+    "branch": "claude/mzml-scan-sum",
+    "created": 1797321842,
+    "expires": 1797332642,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/head.rs",
+      "crates/mzlab-core/src/mzmlwrite/head_terms.rs",
+      "crates/mzlab-core/src/mzmlwrite/tests_head_terms.rs",
+      "crates/mzlab-core/src/spechead.rs",
+      "crates/mzlab-core/src/transport.rs",
+      "crates/mzlab-core/src/transport/extra.rs",
+      "crates/mzlab-core/src/transport/extra_tests.rs",
+      "crates/mzlab-lettori/src/open/mzml_header.rs",
+      "crates/mzlab-lettori/src/open/mzml_header_tests.rs"
+    ],
+    "seen": 1797321842
+  },
   "NIGHT-FIREFOX": {
     "branch": "claude/night-red-firefox",
     "checkout": "1ed0c9c3f3d44c16afc004962a65c91b",
