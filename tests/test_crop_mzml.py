@@ -50,3 +50,21 @@ def test_clip_and_precursor_filter():
 def test_plain_crop_keeps_everything_in_the_window():
     out = crop_mzml.crop(doc(), 0.0, 2.0, "r")
     assert out.count("<spectrum ") == 3 and 'defaultArrayLength="3"' in out
+
+
+def test_sample_name_and_provenance_records_are_removed():
+    head = ('<sampleList count="1"><sample id="_1" name="Real name"/></sampleList><run id="x">'
+            '<userParam name="mzLab method/1" value="{&quot;file&quot;:&quot;real.qgd&quot;}"/>\n'
+            '<userParam name="instrument model" value="Q1"/>\n<userParam name="mzLab conversion/1" value="{}"/>\n')
+    out = crop_mzml.crop(f'<mzML id="x">{head}<spectrumList count="1">\n' + spectrum(0, 1, 1.0, [150.0], [9.0]) + "</spectrumList></run></mzML>", 0.0, 2.0, "neutral")
+    assert 'name="neutral"' in out and "Real name" not in out and "real.qgd" not in out and "mzLab method/1" not in out and "mzLab conversion/1" not in out
+    assert 'name="instrument model" value="Q1"' in out
+
+
+def test_filter_string_keeps_only_that_scan_type():
+    def scan(i, rt, flt):
+        return spectrum(i, 1, rt, [100.0], [1.0]).replace('<scanList><scan>', f'<scanList><scan><cvParam name="filter string" value="{flt}"/>')
+    text = '<mzML id="x"><run id="x"><spectrumList count="3">\n' + scan(0, 1.0, "EI scan") + scan(1, 1.1, "EI SIM") + scan(2, 1.2, "EI scan") + "</spectrumList></run></mzML>"
+    out = crop_mzml.crop(text, 0.0, 2.0, "r", filter_string="EI scan")
+    assert out.count("<spectrum ") == 2 and "EI SIM" not in out
+    assert crop_mzml.crop(text, 0.0, 2.0, "r").count("<spectrum ") == 3
