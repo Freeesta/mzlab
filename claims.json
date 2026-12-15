@@ -1,6 +1,7 @@
 {
   "AGENTS-MAILBOX": {
     "branch": "claude/agents-read-mailbox",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797342903,
     "expires": 1797357303,
     "lease": 14400,
