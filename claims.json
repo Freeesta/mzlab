@@ -1,1 +1,15 @@
-{}
+{
+  "FIGURE-SVG-CAPTURE": {
+    "branch": "codex/figure-svg-capture",
+    "created": 1797350767,
+    "expires": 1797365167,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/figure-scene.js",
+      "tests_e2e/e2e_figure_scene.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797350767
+  }
+}
