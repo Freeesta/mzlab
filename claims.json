@@ -127,21 +127,6 @@
     ],
     "seen": 1797355841
   },
-  "UI-OPENING": {
-    "branch": "codex/ui-opening",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "created": 1797355907,
-    "expires": 1797384707,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "mzlab/web/barra.js",
-      "mzlab/web/recent-list.js",
-      "tests_e2e/e2e_landing_stretto.py"
-    ],
-    "seen": 1797355907
-  },
   "UI-SPECTRUM-CONTEXT": {
     "branch": "codex/ui-spectrum-context",
     "checkout": "26138580c86e4dcb807ab4983931b165",
