@@ -65,23 +65,6 @@
     ],
     "seen": 1797376988
   },
-  "FILES-AT-500-B": {
-    "branch": "claude/files-at-500-b",
-    "checkout": "0866e6d2887146a8a5e33f8863c55608",
-    "created": 1797376805,
-    "expires": 1797391205,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/extract.rs",
-      "crates/mzlab-cli/src/extract_text.rs",
-      "crates/mzlab-cli/src/flow_base.rs",
-      "crates/mzlab-cli/src/flow_run.rs",
-      "crates/mzlab-cli/src/flow_run_lines.rs",
-      "crates/mzlab-cli/src/flow_write.rs"
-    ],
-    "seen": 1797376805
-  },
   "LIB-CANDIDATE-COPY": {
     "branch": "codex/lib-candidate-copy",
     "created": 1797377314,
