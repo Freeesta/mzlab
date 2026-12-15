@@ -5,6 +5,9 @@ use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
 
+/// The `ms` section of the `method/1` of the synthetic file, fixed: a change of `summary.rs` that alters its bytes must fail here, not only move the three surfaces together.
+const MS: &str = r#""ms":{"settings":[{"id":"method_duration","label":"Method Duration (min)","values":[30],"unit":"min"},{"id":"use_lock_masses","label":"Use Lock Masses","value":"Off"},{"id":"stepped_energies","label":"Stepped Energies","values":[20,35,60]}],"periods":[{"experiments":[{"index":1,"type":"MasterScan","ms_level":1,"mz":[150,800],"resolution":60000,"polarity":"Positive","parameters":[{"id":"MSn Level","value":1},{"id":"Orbitrap Resolution","value":60000},{"id":"Maximum Injection Time","value":100,"unit":"ms"}]},{"index":2,"type":"ddMSnScan","ms_level":2,"resolution":22500,"isolation_mz":1.5,"nce":[20,35,60],"parameters":[{"id":"MSn Level","value":2},{"id":"Isolation Window","value":1.5,"unit":"m/z"},{"id":"Orbitrap Resolution","value":22500}]}]}]}"#;
+
 #[test]
 fn the_download_of_a_meth_is_the_mzml_of_the_cli() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -75,5 +78,10 @@ fn the_download_of_a_meth_is_the_mzml_of_the_cli() {
             w.len()
         );
     }
-    assert!(String::from_utf8_lossy(&want).contains("thermo-meth"));
+    let text = String::from_utf8_lossy(&want).replace("&quot;", "\"");
+    assert!(text.contains("thermo-meth"));
+    assert!(
+        text.contains(MS),
+        "the ms section of method/1 changed: {text}"
+    );
 }
