@@ -26,7 +26,7 @@ try:
                 try: wait_for_js(pg, f"(()=>{{const m=document.querySelector('#ctx');return !m.hidden&&m.getAttribute('aria-label')==={head!r}&&!!m.querySelector('[role=menuitem]')}})()", timeout=1500); return
                 except Exception: pass
             raise AssertionError("menu named %r did not open: %r" % (head, pg.inner_text("#ctx")))
-        # the outside lookups (submenu rows link-pubchem and link-other, order 17) come only with the grafo .wasm and are checked by e2e_menu_link: here they must sit between info and center
+        # the outside lookups (submenu link-search, order 17) come only with the grafo .wasm and are checked by e2e_menu_link: here they must sit between info and center
         def rows():
             rr = pg.evaluate("[...document.querySelectorAll('#ctx div[role=menuitem]')].map(d=>d.dataset.row)")
             ln = [i for i, x in enumerate(rr) if x.startswith("link-")]
