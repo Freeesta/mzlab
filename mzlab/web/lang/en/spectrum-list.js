@@ -5,6 +5,7 @@ I18N.add("en", {
   "slist.bars": "Relative bars",
   "slist.copy": "Copy list",
   "slist.copyAll": "Copy all peaks",
+  "slist.rowTip": "Click: copy this row for Excel. Click a value: copy that value.",
   "slist.copyTip": "Copy every listed row and visible column to Excel in the current order.",
   "slist.allTip": "Copy the full spectrum to Excel by m/z, without list filters, row limits or zoom.",
   "slist.comma": "Decimal comma for Excel",

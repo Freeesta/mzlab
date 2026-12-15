@@ -1,5 +1,5 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
-# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js
+# covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
@@ -145,6 +145,10 @@ def check_list(pg, table):
         return changes;
     }}""") == 0, "rendering peak labels moved the selected row"
     assert selected.get_attribute("aria-pressed") == "true"
+    assert selected.evaluate("""b => {
+        const row = b.closest("tr"), s = getComputedStyle(b);
+        return getComputedStyle(row).outlineStyle !== "none" && +s.fontWeight < 600 && s.backgroundColor === "rgba(0, 0, 0, 0)";
+    }"""), "the marked row is a box only, no fill or bold on its first cell"
     table.get_by_role("button", name="Intensity", exact=True).click()
     assert table.locator("thead th[aria-sort=ascending]").count() == 1
     y = pg.evaluate(f"({SNAPSHOT})({SPEC})")[-1]
@@ -156,6 +160,29 @@ def check_list(pg, table):
     assert table.locator('th[aria-sort="descending"]').count() == 1
     assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).ix")
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
+    # Rel. (%) sorts too, in the order of Intensity
+    table.get_by_role("button", name="Rel. (%)", exact=True).click()
+    assert table.locator("thead th[aria-sort=ascending]").evaluate("th => th.textContent") == "Rel. (%)"
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in order]
+    table.get_by_role("button", name="Rel. (%)", exact=True).click()
+    assert table.locator("thead th[aria-sort=descending]").count() == 1
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in reversed(order)]
+    pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
+
+
+def check_copy_click(pg, table):
+    """A click on a value copies it, a click on the m/z copies the whole row for Excel, both with «Copied!»."""
+    switch(pg, "both")
+    row = table.locator("tbody tr").nth(2)
+    cells = row.evaluate("r => [...r.cells].filter(c => !c.hidden).map(c => c.textContent)")
+    assert len(cells) == 3, cells
+    assert row.get_by_role("button").get_attribute("title")
+    row.locator("td").nth(0).click()
+    wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {cells[1]!r})")
+    wait_for_js(pg, "!!document.querySelector('.areacopied.show')")
+    row.locator("th").click()
+    wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {chr(9).join(cells)!r}".replace("\t", "\\t") + ")")
+    pg.mouse.move(1, 1)
 
 
 def check_stacked(pg, table):
@@ -361,6 +388,7 @@ try:
         check_list(page, listing)
         check_stacked(page, listing)
         check_link(page, listing)
+        check_copy_click(page, listing)
         switch(page, "list")
         assert page.evaluate(f"getComputedStyle({SPEC}.cv).visibility === 'hidden' && {SPEC}.cv.inert")
         check_all(page, listing, before)
