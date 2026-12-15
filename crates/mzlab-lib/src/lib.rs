@@ -26,6 +26,7 @@ pub mod matchres;
     clippy::cast_possible_truncation
 )]
 pub mod parse;
+pub mod pick;
 pub mod prep;
 pub mod preset;
 #[warn(

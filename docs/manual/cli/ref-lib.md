@@ -1,0 +1,26 @@
+# `lib`: command reference
+
+Spectral libraries: which packages to download for your files.
+
+Generated from `mzlab-cli commands --json lib`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
+
+## `lib default`
+
+Library packages to download for these files.
+
+```
+mzlab-cli lib default FILE... --catalog PATH|URL
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--catalog` | path | libraries catalogue: file or https |
+| `--out` | path | output file |
+
+Output: JSON, schema `lib-default/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
