@@ -13,12 +13,14 @@ R=target/wasm32-unknown-unknown/release
 . tools/wasm_paralleli.sh
 # one cargo build per module of the part; mzlab-feat-wasm is built several times with different features into the same cargo output, wasm_pack copies it at once
 build_parte() {
-  local n riga uscita pacchetto flags tetto opt
+  local n riga uscita pacchetto flags tetto opt cdylib
   for n in $(python3 tools/moduli.py --list "$1"); do
     riga=$(python3 tools/moduli.py --row "$n")
     IFS='|' read -r uscita pacchetto flags tetto opt <<<"$riga"
     # shellcheck disable=SC2086
-    tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags </dev/null
+    # chem is built as the cdylib alone, so LTO runs (with the rlib beside it cargo drops it: -49 kB, tools/cargo_wasm.sh)
+    cdylib=0; case "$uscita" in wasm-feat/chem) cdylib=1 ;; esac
+    MZLAB_WASM_CDYLIB=$cdylib tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags </dev/null
     wasm_pack "$static/$uscita" "$R/${pacchetto//-/_}.wasm" "$tetto" "$n" "$opt"
   done
 }

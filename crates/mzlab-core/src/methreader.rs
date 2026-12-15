@@ -62,7 +62,13 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     m.data
         .read_at(0, &mut bytes)
         .map_err(|_| Error::new("err.file.notMeth").with("name", &name))?;
-    let doc = crate::method_raw::meth::from_meth(bytes, &name, m.sha1.take())?;
+    // the file is in memory: its SHA-1 is taken here when the surface did not bring one, so the site, the app and the CLI write the same `method/1`
+    let sha1 = m
+        .sha1
+        .take()
+        .filter(|h| !h.is_empty())
+        .unwrap_or_else(|| method::sha1_hex_bytes(&bytes));
+    let doc = crate::method_raw::meth::from_meth(bytes, &name, Some(sha1))?;
     Ok(Box::new(MethReader {
         doc,
         name: name.clone(),

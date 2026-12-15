@@ -41,6 +41,36 @@ function soloFile(/** @type {any} */ f0) {
   STATO.file(f0.k, "file"); if (f0.kind !== E.tab) setTab(f0.kind, false, "file");
   cleanupOrphanPanels(); ensureLayout(); ms2Follow(f0); renderFileList(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f0.kind);
 }
+// Keep one snapshot per removal, including a batch: after its first file leaves,
+// a spectrum can temporarily move to a different file before it closes.
+function filePanelUndo() {
+  const before = E.panels.map(q => ({id:q.id, rec:panelRec(q)}));
+  const live = new Set(before.map(row => row.id));
+  let pending = 0;
+  return {
+    removed() {
+      pending++;
+      const current = new Set(E.panels.map(q => q.id));
+      for (const id of live) if (!current.has(id)) live.delete(id);
+    },
+    restore() {
+      if (--pending || live.size === before.length) return;
+      // panelRec stores relation targets as indices into the original panel order.
+      const current = new Map(E.panels.map(q => [q.id, q]));
+      const closed = before.filter(row => !live.has(row.id));
+      for (const {id, rec} of closed) current.set(id, reopenPanel(rec));
+      for (const {id, rec} of closed) {
+        const panel = current.get(id);
+        if (!panel) continue;
+        for (const key of /** @type {const} */ (["link", "src", "dda", "dock", "duo"])) {
+          const index = rec[key];
+          panel[key] = index == null ? null : current.get(before[index]?.id)?.id ?? null;
+        }
+      }
+      relayout(); fitHost();
+    }
+  };
+}
 // The three steps of taking one file out: take (hide it), back (undo) and free (release its copy in OPFS and its indexes, only in the browser, when the notice closes without an undo).
 function fileRemoval(/** @type {any} */ f) {
   // the panels and the current file are kept as objects, not indexes: a file freed meanwhile shifts the indexes (reindexAfterFree)
@@ -56,26 +86,24 @@ function fileRemoval(/** @type {any} */ f) {
     const r = ST.files.find((/** @type {any} */ x) => x.name === src(f));
     if (r) { r.use = E.files.some(g => !g.gone && src(g) === src(f)); if (!quiet) renderFiles(); }
   };
-  /** @type {any[]} */ let closed = [];
+  let panels = /** @type {ReturnType<typeof filePanelUndo> | null} */ (null);
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
-  const take = (quiet = false) => {
-    const before = E.panels.map(q => /** @type {[any, any]} */ ([q, panelRec(q)]));
+  const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
+    panels = batch.panels ??= filePanelUndo();
     f.gone = true; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
     E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = tabFiles(q.tab).find(x => x.k !== f.k); if (o) q.k = o.k; });
     if (E.cur === f.k) STATO.file((tabFiles()[0] || { k: 0 }).k, "file-removed");
     // a panel left with no file of its tab closes (the undo opens it again)
     cleanupOrphanPanels();
-    closed = before.filter(([q]) => !E.panels.includes(q)).map(([, rec]) => rec);
-    if (closed.length) { relayout(); fitHost(); }
+    panels.removed();
     if (!quiet) show();
   };
   const back = (quiet = false) => {
     f.gone = false; f.vis = was.vis; was.ps.forEach(q => { if (E.panels.includes(q)) q.k = f.k; });
     syncRow(quiet);
     if (was.cur) STATO.file(f.k, "file-restored");
-    closed.forEach(rec => reopenPanel(rec)); if (closed.length) { relayout(); fitHost(); }
-    closed = [];
+    panels?.restore(); panels = null;
     if (!quiet) show();
   };
   const free = (quiet = false) => {
@@ -151,14 +179,21 @@ function removeSourceRow(/** @type {FileRiga} */ r) {
 /** Removes every file of the list (or of `fs`, a user group named `what`) with ONE «Removed · Undo» entry that takes them all back (same mechanism as removeFile). The whole list also takes the rows read but not open (rowRemoval). */
 function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string | null} */ what = null) {
   const rows = fs ? [] : unopenedRows().map(rowRemoval);
-  const rs = rows.concat((fs || E.files.filter(f => !f.gone)).map(fileRemoval)); if (!rs.length) return;      // the rows first: the last step repaints
+  const files = (fs || E.files.filter(f => !f.gone)).map(fileRemoval);
+  const rs = rows.concat(files); if (!rs.length) return;      // the rows first: the last step repaints
   // the whole list: the summary of the loading goes too (its failed and cancelled lines have no row to remove)
   if (!fs) CONVROWS.clearDone();
-  rs.forEach((r, i) => r.take(i < rs.length - 1)); if (rows.length === rs.length) renderFiles();
+  const take = () => {
+    rows.forEach((r, i) => r.take(i < rs.length - 1));
+    const batch = {};
+    files.forEach((r, i) => r.take(i < files.length - 1, batch));
+    if (!files.length) renderFiles();
+  };
+  take();
   // removed from a hidden side bar (palette, shortcut): bring it back so the notice and the empty list are in view
   if (window.BARRA && BARRA.isDataView() && !BARRA.open) BARRA.show("file");
-  const all = (/** @type {"take" | "back"} */ k) => () => (k === "back" ? [...rs].reverse() : rs).forEach((r, i) => r[k](i < rs.length - 1));      // only the last step repaints
-  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo: all("back"), redo: all("take"), expires: window.MZLAB_BROWSER ? () => Promise.all(rs.map(r => r.free(true))).then(() => { renderFiles(); return reindexAfterFree(); }) : null });
+  const undo = () => [...rs].reverse().forEach((r, i) => r.back(i < rs.length - 1));      // only the last step repaints
+  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => Promise.all(rs.map(r => r.free(true))).then(() => { renderFiles(); return reindexAfterFree(); }) : null });
   else rs.forEach(r => r.free());
 }
 let _lastBox = /** @type {number | null} */ (null);

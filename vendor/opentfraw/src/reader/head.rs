@@ -17,10 +17,12 @@ pub struct ScanHead {
     pub(super) scan_index: Vec<ScanIndexEntry>,
     pub(super) damaged: Vec<u32>,
     pub(super) num_scans: u32,
+    pub(super) declared_scans: u32,
     pub(super) data_addr: u64,
     pub(super) flat_peaks: bool,
     pub(super) scan_format: crate::scan_format::ScanDataFormat,
     pub(super) scan_events: ScanEventTable,
+    pub(super) declared_events: u32,
     /// Where the reading stopped: [`RawFileReader::from_head`] goes on from there, as `open` does.
     pub(super) end_pos: u64,
 }
@@ -146,10 +148,12 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             scan_index: Vec::new(),
             damaged: Vec::new(),
             num_scans: 0,
+            declared_scans: 0,
             data_addr,
             flat_peaks: false,
             scan_format: crate::scan_format::ScanDataFormat::PacketHeader,
             scan_events: ScanEventTable::with_capacity(0),
+            declared_events: 0,
             end_pos: run_header_end,
         });
     }
@@ -163,6 +167,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             file_len,
         });
     }
+    let declared_scans = num_scans;
 
     // 7. Scan index. A file cut inside the index keeps the entries that are whole.
     let entry_size = ScanIndexEntry::min_size_for_version(version);
@@ -281,6 +286,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
             0
         }
     };
+    let declared_events = n_events;
     // For v66, compute per-event body sizes from the stream's address range.
     // The scan event stream spans [scan_trailer_addr+4 .. scan_params_addr).
     // Each event = preamble (136 bytes) + body.
@@ -349,10 +355,12 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         scan_index,
         damaged,
         num_scans,
+        declared_scans,
         data_addr,
         flat_peaks,
         scan_format,
         scan_events,
+        declared_events,
         end_pos: r.position(),
     })
 }
@@ -394,8 +402,8 @@ impl ScanHead {
     pub fn level(&self, idx: usize, srm_q1_named: bool) -> Option<u32> {
         let row = self.scan_index.get(idx)?;
         let slot = event_slot(
-            self.scan_events.len(),
-            self.scan_index.len(),
+            self.declared_events as usize,
+            self.declared_scans as usize,
             idx,
             row.scan_event,
         );

@@ -30,7 +30,7 @@ pub trait Scansioni {
 }
 
 /// An mzML read by offset: the row gives `start..end` of the `<spectrum>`. A reader that stands for a vendor file (`ReadAt::lettore`) gives, for a row
-/// of a vendor-file index, the peaks of its `Lettore` and the header fields the mzML of `readers_mzml::write` would have (`scan_text`).
+/// of a vendor-file index, the peaks and header fields directly from its `Lettore`.
 impl<M: ReadAt> Scansioni for M {
     fn spettro(&mut self, sc: &Scan) -> Result<(Vec<f64>, Vec<f64>)> {
         Ok(self.spettro_mobilita(sc)?.0)
@@ -74,8 +74,8 @@ impl<M: ReadAt> Scansioni for M {
     }
 
     fn scan_header(&mut self, sc: &Scan) -> Result<Vec<Field>> {
-        if sc.k.is_some() && self.reader().is_some() {
-            return Ok(crate::scaninfo::campi(&scan_text(self, sc)?));
+        if let (Some(_), Some((l, c))) = (sc.k, self.reader()) {
+            return ReaderSource { l, c }.scan_header(sc);
         }
         let head = crate::scaninfo::header(self, sc.start, sc.end)?;
         Ok(crate::scaninfo::campi(&head))

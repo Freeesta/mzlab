@@ -120,6 +120,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let win = win.build()?;
     crate::window_keep::start(&win, plan);
     crate::zoom_app::start(app, &win)?;
+    crate::awake_app::start(app.handle());
     after_build(app, &win)
 }
 

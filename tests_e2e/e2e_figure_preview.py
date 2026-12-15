@@ -26,7 +26,7 @@ def open_from_menu(pg, touch):
     preview.tap() if touch else preview.press("Enter")
 
 
-def save_png(pg, dialog, include_ids, identifiers):
+def save_png(pg, dialog, include_ids, identifiers, note):
     image = dialog.locator("img")
     image.wait_for()
     width, height, digest = image.evaluate("""async img => {
@@ -42,6 +42,8 @@ def save_png(pg, dialog, include_ids, identifiers):
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     assert struct.unpack(">II", data[16:24]) == (width, height)
     assert hashlib.sha256(data).digest() == bytes(digest), "Preview and download differ"
+    assert b"discard-this-note" not in data
+    assert (note.encode() in data) == include_ids
     for token in identifiers:
         assert (token.encode() in data) == include_ids, token
 
@@ -220,6 +222,56 @@ def check_scan_details(pg):
         dialog.wait_for(state="detached")
 
 
+def check_overlay_key(pg):
+    pg.evaluate("""async () => {
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const cv = document.createElement('canvas');
+        const data = ["411.1", 999, 998, 997, 996].map((prec, i) => ({
+            f: {file: 'secret-' + i, label: 'hidden-' + i, color: '#000000'}, d: {}, prec
+        }));
+        data[1].d = {scans: 1, scan: {prec: '422.2'}};
+        data[2].d = {scans: 1, scan: {prec: 995}};
+        data[2].f.acq = 'DIA';
+        data[3].d = {scans: 3, scan: {prec: 994}};
+        data[4].f.acq = 'DIA';
+        const figureColors = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00'];
+        openSpectrumFigure({cv, level: 2, _tok: 7, _a: {figureToken: 7, figureSelection: {}, data, figureColors}},
+            () => {}, 0.01);
+        figureColors.reverse();
+    }""")
+    dialog = pg.locator("dialog.figure-preview")
+    img = dialog.locator("img")
+    img.wait_for()
+    dialog.locator("summary").click()
+    key = dialog.locator("[name=legend]")
+    assert not key.is_checked()
+    assert "#1" not in img.get_attribute("alt") and "m/z" not in img.get_attribute("alt")
+    key.check()
+    img.wait_for()
+    caption = img.get_attribute("alt")
+    assert "#1 · m/z 411.1" in caption and "#2 · m/z 422.2" in caption, caption
+    assert caption.count("m/z") == 2 and "#5" in caption, caption
+    assert img.evaluate("""async img => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const rgb = y => g.getImageData(15, y, 1, 1).data.slice(0, 3).join();
+        const raw = await (await fetch(img.src)).blob();
+        return rgb(43) === '0,114,178' && rgb(64) === '213,94,0' && !/secret-|hidden-/.test(await raw.text());
+    }""")
+    key.uncheck()
+    img.wait_for()
+    assert "#1" not in img.get_attribute("alt")
+    key.check()
+    dialog.locator("[name=sample]").check()
+    img.wait_for()
+    caption = img.get_attribute("alt")
+    assert "#1 · m/z 411.1 · hidden-0" in caption and "secret-" not in caption
+    pg.keyboard.press("Escape")
+    dialog.wait_for(state="detached")
+
+
 def exercise(pg, touch):
     dialog = pg.locator("dialog.figure-preview")
     advanced = dialog.locator(".figure-advanced")
@@ -230,12 +282,15 @@ def exercise(pg, touch):
         return [f.file.split('#')[0], f.label];
     }""")
     assert all(identifiers)
+    note = "<img src=x onerror=alert(1)> " + "X" * 131
+    assert len(note) == 160
     before = pg.evaluate(STATE)
     for action in ("cancel", "identified", "anonymous"):
         open_from_menu(pg, touch)
         dialog.locator("img").wait_for()
         assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
         assert not advanced.evaluate("d => d.open")
+        assert advanced.locator("textarea[name=annotation]").input_value() == ""
         if touch:
             assert summary.evaluate("e => e.getBoundingClientRect().height >= 44")
         for field in ("file", "sample"):
@@ -243,6 +298,19 @@ def exercise(pg, touch):
         if action != "anonymous":
             summary.tap() if touch else summary.press("Enter")
             assert advanced.evaluate("d => d.open")
+            editor = advanced.get_by_role("textbox", name="Annotation")
+            editor.focus()
+            editor.evaluate("""el => el.addEventListener('input', () => {
+                el.dataset.blocked = String(el.form.querySelector('button[type=button]').disabled);
+            }, {once: true})""")
+            pg.keyboard.insert_text("discard-this-note" if action == "cancel" else note + "EXCESS")
+            assert editor.get_attribute("data-blocked") == "true"
+            if action == "identified":
+                assert editor.input_value() == note
+                wait_for_js(pg, "document.querySelector('.figure-preview img').alt.includes('onerror=alert')")
+                assert note in dialog.locator("img").get_attribute("alt")
+                assert dialog.locator("img").count() == 1
+                assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
             for field in ("file", "sample"):
                 advanced.locator(f"[name={field}]").check()
             dialog.locator("img").wait_for()
@@ -265,7 +333,7 @@ def exercise(pg, touch):
         if action == "cancel":
             pg.keyboard.press("Escape")
         else:
-            save_png(pg, dialog, action == "identified", identifiers)
+            save_png(pg, dialog, action == "identified", identifiers, note)
         dialog.wait_for(state="detached")
         frames(pg, 2)
         if not touch:
@@ -284,6 +352,7 @@ def run_case(pw, width, kind, touch):
         exercise(pg, touch)
         check_privacy(pg)
         check_scan_details(pg)
+        check_overlay_key(pg)
         check_direct_png(pg)
         check_plot_edges(pg, "dark" if touch else "light")
         errors = [e for e in r.errs if e[0] in ("pageerror", "console.error")]

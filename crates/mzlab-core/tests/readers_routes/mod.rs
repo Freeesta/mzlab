@@ -111,11 +111,32 @@ fn same_scans(
 ) {
     let n = ra.idx.scans.len();
     for sid in (0..n).step_by((n / 10).max(1)) {
+        let a = ra.scaninfo(sid, &mut ma.r).unwrap();
+        let b = rb.scaninfo(sid, &mut mb.r).unwrap();
+        let mut va = json::parse(a.as_bytes()).unwrap();
+        let mut vb = json::parse(b.as_bytes()).unwrap();
+        let (k, c) = (rb.idx.scans[sid].k.unwrap(), mb.r.c);
+        let want_pairs = mb.r.l.scan_header(c, k).unwrap();
+        let want_json = mzlab_core::scaninfo::scaninfo(
+            std::slice::from_ref(&rb.idx.scans[sid]),
+            0,
+            &mut mzlab_core::source::ReaderSource { l: &mut *mb.r.l, c },
+        )
+        .unwrap();
+        let want_v = json::parse(want_json.as_bytes()).unwrap();
         assert_eq!(
-            ra.scaninfo(sid, &mut ma.r).unwrap(),
-            rb.scaninfo(sid, &mut mb.r).unwrap(),
-            "{label}: scaninfo {sid}"
+            vb.get("pairs"),
+            want_v.get("pairs"),
+            "{label}: scaninfo pairs {sid} ({} fields)",
+            want_pairs.len()
         );
+        if let Value::Obj(ref mut o) = va {
+            o.retain(|(k, _)| k != "pairs");
+        }
+        if let Value::Obj(ref mut o) = vb {
+            o.retain(|(k, _)| k != "pairs");
+        }
+        assert_eq!(va, vb, "{label}: scaninfo scalars {sid}");
         let q = Query::parse(&format!("?sid={sid}"));
         assert_eq!(
             ra.mzml_route("/api/scan", &q, &mut ma.r).unwrap(),
