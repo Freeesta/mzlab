@@ -13,6 +13,24 @@
     ],
     "seen": 1797362737
   },
+  "CI-WASM-BALANCE": {
+    "branch": "claude/ci-pages-balance",
+    "created": 1797363168,
+    "expires": 1797377568,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/ci-selection.md",
+      "tools/moduli/grafo.toml",
+      "tools/moduli/molkit.toml",
+      "tools/moduli/msnfigura.toml",
+      "tools/moduli/msngrafo.toml",
+      "tools/moduli/normative.toml",
+      "tools/moduli/pack.toml",
+      "tools/moduli/parentcard.toml"
+    ],
+    "seen": 1797363168
+  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
