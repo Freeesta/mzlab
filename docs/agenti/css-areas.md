@@ -33,5 +33,5 @@ The app style sheet is split into one file per area, so two UI changes in differ
 ## Rules for a change
 - Reserve (`cloud_claims.py`) the part you edit, not the whole set. A rule belongs in the part of the area it styles.
 - A new area, or a part over 24,000 B: add `app-<area>.css`, link it in `index.html` before `app.css`, add a row here. A new part comes after the earlier parts and before `app.css`: its rules beat equal-specificity rules of the earlier parts, but not those of `app.css`. A rule that must beat `app.css` goes in `app.css` or needs a more specific selector.
-- Looking for a rule: `git grep -n 'selector' -- 'mzlab/web/app*.css'`.
-- If a merge of main conflicts because your branch still edits the old, whole `app.css`: list your edits with `git diff origin/main...<your-branch> -- mzlab/web/app.css`, take main's `app.css`, find each hunk's selector in the parts with the grep above and apply it there.
+- Looking for a rule: `git grep -Fn 'selector' -- 'mzlab/web/app*.css'` (`-F`: a selector such as `.x[hidden]` has brackets).
+- If a merge of main conflicts because your branch still edits the old, whole `app.css`: list your edits with `git diff origin/main...<your-branch> -- mzlab/web/app.css`, take main's `app.css`, find each hunk's selector in the parts with the grep above and apply it there. A selector your hunk adds is not in the parts yet: put it in the part of its area.
