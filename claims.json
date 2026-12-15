@@ -1,19 +1,4 @@
 {
-  "CI-CARGO-NAME-PACKAGES": {
-    "branch": "claude/ci-cargo-literal-names",
-    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
-    "created": 1797370608,
-    "expires": 1797377808,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/ci-selection.md",
-      "tests/test_ci_pytest_aree.py",
-      "tests/test_raw_profile_wasm.py",
-      "tools/ci_pytest_aree.py"
-    ],
-    "seen": 1797370608
-  },
   "DDA-FLAGS-CLARITY": {
     "branch": "claude/project-thread-fli9r4",
     "checkout": "c771735c74084388b2e1d8391bab3780",
