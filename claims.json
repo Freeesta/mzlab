@@ -1,4 +1,15 @@
 {
+  "DIAG5120B": {
+    "branch": "claude/e2e-diag-timeline",
+    "created": 1797351430,
+    "expires": 1797358630,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1797351430
+  },
   "FIGURE-TIFF-CORE": {
     "branch": "codex/figure-tiff-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
