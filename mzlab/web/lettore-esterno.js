@@ -77,8 +77,11 @@ export function createEsterno(native_external) {
       if (fam === "sciex" && mod === "sciex") variants.add(pairKey(names));
       if (!takes(fam, names)) return;
       if (!registered) { native_external(open); registered = true; }
+      // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
+      // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
+      if (fam === "aperti") await installZstd().catch(() => {});
       if (loaded.has(fam)) return;
-      try { loaded.set(fam, await loadModulo(fam)); if (fam === "aperti") await installZstd(); } catch (e) { throw loadError(fam, e); }   // `scan_parts` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand
+      try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },
     /** the function `fn` of the module that reads the dataset with these members, for the routes the module answers whole (`native_samples`, `sample_ranges` of a SCIEX variant: the listing
      * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
