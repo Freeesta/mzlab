@@ -913,7 +913,7 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 #sb-panel-file #recent:not([hidden]){margin:0 0 12px;padding:6px 6px 12px;border-bottom:1px solid var(--line)}
 @media(min-width:820px){#v-data.sb-first #start :is(#opening-options,#dlrow){display:none}}
 #v-workspace:has(#wtable:not([hidden])) #start:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,45%)),1fr));align-items:start;gap:8px}
-#v-workspace:has(#wtable:not([hidden])) #start>:not(#opening-options,#dlrow){grid-column:1/-1}
+#v-workspace:has(#wtable:not([hidden])) #start>:is(#backwork,#dropwrap,#avvio-drop-info,#cartbody,.method-row){grid-column:1/-1}
 #v-workspace:has(#wtable:not([hidden])) #start :is(#demo,#dlrow,#backwork){margin:0}
 #v-workspace:has(#wtable:not([hidden])) #backwork{justify-self:start}
 #v-workspace:has(#wtable:not([hidden])) #demo{justify-content:flex-start}
