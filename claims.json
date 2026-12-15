@@ -165,6 +165,26 @@
     ],
     "seen": 1797349276
   },
+  "SEARCH-JUMP-ANSWERS": {
+    "branch": "claude/search-cmd-args-2",
+    "created": 1797349371,
+    "expires": 1797378171,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/calc.rs",
+      "crates/mzlab-core/src/search_box/cmdargs.rs",
+      "crates/mzlab-core/src/search_box/cmdargs_tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "docs/agenti/data-bar.md",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ],
+    "seen": 1797349371
+  },
   "UI-E-RESTORE-LINKS": {
     "branch": "codex/ui-e-restore-links",
     "checkout": "26138580c86e4dcb807ab4983931b165",
