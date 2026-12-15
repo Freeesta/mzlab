@@ -56,6 +56,20 @@
     ],
     "seen": 1797347640
   },
+  "OPENING-PHYSICS": {
+    "branch": "codex/opening-physics",
+    "created": 1797347661,
+    "expires": 1797362061,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/leaf-guests.js",
+      "mzlab/web/leaf-wind.js",
+      "tests/test_foglia.py",
+      "tests_e2e/e2e_foglia.py"
+    ],
+    "seen": 1797347661
+  },
   "RAW-SCANINFO-HEADER": {
     "branch": "ag/raw-scaninfo-header",
     "created": 1797347255,
