@@ -2,7 +2,7 @@
 puts a radical mark on each cut atom and labels each piece with formula (radical dot) and exact mass, like the fragmentation tool of a drawing program;
 a charge put on a piece afterwards changes its label and gives an m/z; heterolytic asks which piece takes the +; one line across two bonds of a ring gives two pieces; undo brings the molecule back.
 Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
-# covers: mzlab/web/disegno-taglio.js, mzlab/web/draw.js
+# covers: mzlab/web/disegno-taglio.js, mzlab/web/disegno-barra.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "static", "wasm-feat", "manifest.json")):
@@ -32,6 +32,27 @@ try:
         def slash(pt):                                                    # a cut line across the bond: perpendicular, 60 px long
             x, y, dx, dy = pt; n = (dx * dx + dy * dy) ** 0.5; ux, uy = -dy / n * 30, dx / n * 30
             pg.mouse.move(x - ux, y - uy); pg.mouse.down(); pg.mouse.move(x, y, steps=4); pg.mouse.move(x + ux, y + uy, steps=4); pg.mouse.up()
+        def toolbar():
+            load("CCO", 3)
+            tool = pg.frame_locator("#kframe").get_by_role("button", name="Bond cuts", exact=True)
+            def active(on):
+                state = "true" if on else "false"
+                assert tool.get_attribute("aria-pressed") == pg.get_attribute("#cut-line", "aria-pressed") == state
+                assert pg.is_visible("#cut-layer") == on
+            tool.press("Enter"); active(True)
+            pg.keyboard.press("Escape"); active(False)
+            tool.click(); active(True); tool.click(); active(False)
+            tool.click()
+            pg.frame_locator("#kframe").locator('[class*="App-module_top"] [data-testid="hand"]:visible').first.click()
+            active(False)
+            assert pg.evaluate(f"{KJ}.editor.struct().bonds.size") == 2
+            tool.press("Space"); active(True)
+            slash(bond_pt("C", "O"))
+            wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 1")
+            pg.click("#cut-line"); active(False)
+            pg.evaluate("TPDraw.undo()")
+            wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 2")
+        step("the Bond cuts toolbar button and Cut line share one tool, including keyboard, Escape and undo", toolbar)
         def homolytic():
             load("CC(=O)Nc1ccc(F)cc1", 11)
             pg.click("#cut-line"); assert pg.get_attribute("#cut-line", "aria-pressed") == "true"

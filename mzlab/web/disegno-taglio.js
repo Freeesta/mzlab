@@ -98,12 +98,28 @@ export function mountCutLine(o) {
   host.appendChild(layer);
   const line = /** @type {SVGLineElement} */ (layer.querySelector("line"));
   /** @type {{ x: number, y: number } | null} */ let from = null;
+  const d = o.frame.contentDocument, tool = d?.querySelector('#tp-bar [data-tp="bond-cuts"]');
+  const fit = () => {
+    if (layer.hidden) return;
+    const f = o.frame.getBoundingClientRect(), hb = host.getBoundingClientRect();
+    // Keep the toolbars reachable without changing the origin used by page2obj.
+    const left = tool?.getBoundingClientRect().right || 0;
+    const top = d?.querySelector('[class*="App-module_top"]')?.getBoundingClientRect().bottom || 0;
+    const right = d?.querySelector('[class*="RightToolbar-module_root"]')?.getBoundingClientRect().width || 0;
+    Object.assign(layer.style, { left: f.left - hb.left + "px", top: f.top - hb.top + "px", width: f.width + "px", height: f.height + "px",
+      clipPath: `inset(${top}px ${right}px 0 ${left}px)` });
+  };
+  FRAME.ro(o.frame, fit);
   const set = (/** @type {boolean} */ on) => {
     layer.hidden = !on; o.button.setAttribute("aria-pressed", String(on)); from = null; line.setAttribute("visibility", "hidden");
-    if (on) { const f = o.frame.getBoundingClientRect(), hb = host.getBoundingClientRect(); Object.assign(layer.style, { left: f.left - hb.left + "px", top: f.top - hb.top + "px", width: f.width + "px", height: f.height + "px" }); }
+    tool?.setAttribute("aria-pressed", String(on)); tool?.classList.toggle("tp-sel", on);
+    if (on) fit();
   };
   const local = (/** @type {PointerEvent} */ e) => { const f = layer.getBoundingClientRect(); return { x: e.clientX - f.left, y: e.clientY - f.top }; };
-  o.button.addEventListener("click", () => set(layer.hidden));
+  const toggle = () => set(layer.hidden);
+  o.button.addEventListener("click", toggle);
+  tool?.addEventListener("click", toggle);
+  d?.addEventListener("click", e => { if (!layer.hidden && (!tool || !e.composedPath().includes(tool))) set(false); }, true);
   layer.addEventListener("pointerdown", e => { from = local(e); layer.setPointerCapture(e.pointerId); ["x1", "x2"].forEach(k => line.setAttribute(k, String(from && from.x))); ["y1", "y2"].forEach(k => line.setAttribute(k, String(from && from.y))); line.setAttribute("visibility", "visible"); e.preventDefault(); });
   layer.addEventListener("pointermove", e => { if (!from) return; const p = local(e); line.setAttribute("x2", String(p.x)); line.setAttribute("y2", String(p.y)); });
   layer.addEventListener("pointerup", e => {
@@ -114,6 +130,7 @@ export function mountCutLine(o) {
     if (bids.length) o.cut(bids, { x: e.clientX, y: e.clientY });
   });
   layer.addEventListener("click", e => e.stopPropagation());   // the click after a drag would close the menu the cut may open (heterolytic)
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !layer.hidden) set(false); });
+  const escape = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && !layer.hidden) set(false); };
+  document.addEventListener("keydown", escape); d?.addEventListener("keydown", escape, true);
   return { off: () => set(false), on: () => set(true) };
 }

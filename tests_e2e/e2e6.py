@@ -107,11 +107,12 @@ try:
         step("isotope overlay on the spectrum, with its score and the mass difference of M", overlay)
         pg.click("#nav button[data-v=draw]"); pg.wait_for_function("window.TPDraw && TPDraw.ready()", timeout=60000)
         def labels():
+            pg.select_option("#lb-dec", "nominal")
             pg.evaluate(KQ + ".setMolecule('CC(=O)Nc1ccc(O)cc1')"); lbl(["C8H9NO2", "nominal mass 151"])
             t = pg.evaluate(LBL); assert t == ["C8H9NO2", "nominal mass 151"], t            # one text per line: formula, then mass
             pg.select_option("#lb-dec", "4"); lbl(["C8H9NO2", "exact mass 151.0633"])
             assert pg.evaluate(LBL) == ["C8H9NO2", "exact mass 151.0633"], pg.evaluate(LBL)
-            pg.select_option("#lb-dec", "0"); lbl(["C8H9NO2", "nominal mass 151"])
+            pg.select_option("#lb-dec", "nominal"); lbl(["C8H9NO2", "nominal mass 151"])
         step("label under the molecule (formula, nominal mass)", labels)
         def ion():
             pg.evaluate(KQ + ".setMolecule('CC(=O)[NH2+]c1ccc(O)cc1')"); lbl(["C8H10NO2+", "m/z 152"])
