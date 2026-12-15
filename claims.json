@@ -101,6 +101,17 @@
     ],
     "seen": 1797351899
   },
+  "LANG-FILE-500": {
+    "branch": "claude/lang-file-500",
+    "created": 1797352535,
+    "expires": 1797359735,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/more-lv-defaults.js"
+    ],
+    "seen": 1797352535
+  },
   "LETTORI-ZSTD-MODULE": {
     "branch": "claude/lettori-zstd-module",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
