@@ -31,3 +31,21 @@ fn a_text_that_is_not_a_summary_or_has_no_scan_gives_none() {
     assert!(experiments(&["Experiment Type: SRM\nCompound Name | x"]).is_empty());
     assert!(experiments(&["Some Method Summary\n\tGlobal Settings\n\tA = 1"]).is_empty());
 }
+
+#[test]
+fn global_settings_become_settings_with_units_and_lists() {
+    let t = "Orbitrap Fusion Method Summary\r\n\r\nGlobal Settings\r\n\tMethod Duration (min) = 30\r\n\tUse Lock Masses = Off\r\n\tStepped Energies = 20, 35, 60\r\n\r\nExperiment 1\r\n\tOther Thing = 7\r\n";
+    let s = global_settings(&[t], &[]);
+    let by = |id: &str| s.iter().find(|x| x.id == id).cloned();
+    let d = by("method_duration").unwrap();
+    assert_eq!((d.numbers, d.unit.as_str()), (vec![30.0], "min"));
+    assert_eq!(by("use_lock_masses").unwrap().text, "Off");
+    assert_eq!(
+        by("stepped_energies").unwrap().numbers,
+        vec![20.0, 35.0, 60.0]
+    );
+    // nothing after the first experiment, and no repeat of a known id
+    assert!(by("other_thing").is_none());
+    assert!(global_settings(&[t], &s).is_empty());
+    assert!(global_settings(&["Plain text\nGlobal Settings\n\tA = 1"], &[]).is_empty());
+}
