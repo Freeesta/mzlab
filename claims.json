@@ -90,6 +90,7 @@
   },
   "LETTORI-ZSTD-MODULE": {
     "branch": "claude/lettori-zstd-module",
+    "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
     "created": 1797348502,
     "expires": 1797362902,
     "lease": 14400,
