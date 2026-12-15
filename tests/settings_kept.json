@@ -44,6 +44,7 @@
   "masscal": "setting",
   "migrated": "run",
   "nbpending": "run",
+  "opening.imported": "seen",
   "spectrumPrefs.": "run",
   "spectrumEpoch": "run",
   "pca": "setting",
