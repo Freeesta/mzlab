@@ -15,6 +15,24 @@
     ],
     "seen": 1797367431
   },
+  "LIB-MGF-INCHIKEY": {
+    "branch": "claude/lib-mgf-inchikey",
+    "created": 1797368573,
+    "expires": 1797397373,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/inchikey.rs",
+      "crates/mzlab-lib/src/inchikey_tests.rs",
+      "crates/mzlab-lib/src/lib.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/tests/parse_source_fields.rs",
+      "docs/agenti/libraries.md",
+      "tests/test_librerie_extra.py",
+      "tools/librerie_extra.py"
+    ],
+    "seen": 1797368573
+  },
   "MAP-CASCADE-FIGURE": {
     "branch": "claude/map-cascade-figure",
     "checkout": "42601e4103524bccae6d6f1eaa476f3c",
