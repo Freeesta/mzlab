@@ -202,14 +202,15 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
 }
 /** the box that Ketcher drew for the atoms `ids` (their labels: «H3C», «CH3» reach further than the atom point); null when none could be measured */
 function drawnBox(/** @type {any} */ K, /** @type {SVGSVGElement} */ svg, /** @type {number[]} */ ids) {
-  const rc = K.editor.render && K.editor.render.ctab && K.editor.render.ctab.atoms, ox = svg.getBoundingClientRect();
-  if (!rc) return null;
+  const rc = K.editor.render && K.editor.render.ctab && K.editor.render.ctab.atoms, ctm = svg.getScreenCTM();
+  if (!rc || !ctm) return null;
+  const inv = ctm.inverse();                                           // page pixels → the units of the svg, also after a pan or a zoom moved the viewBox
   let e = null;
   for (const i of ids) for (const p of (rc.get(i) && rc.get(i).visel && rc.get(i).visel.paths) || []) {
     const n = p && (p.node || p[0]); if (!n || !n.getBoundingClientRect) continue;
     const r = n.getBoundingClientRect(); if (!r.width && !r.height) continue;
-    const k = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width ? svg.viewBox.baseVal.width / ox.width : 1;          // page pixels → the units of the svg
-    const q = { x0: (r.left - ox.left) * k, y0: (r.top - ox.top) * k, x1: (r.right - ox.left) * k, y1: (r.bottom - ox.top) * k };
+    const a = new DOMPoint(r.left, r.top).matrixTransform(inv), c = new DOMPoint(r.right, r.bottom).matrixTransform(inv);
+    const q = { x0: Math.min(a.x, c.x), y0: Math.min(a.y, c.y), x1: Math.max(a.x, c.x), y1: Math.max(a.y, c.y) };
     e = e ? { x0: Math.min(e.x0, q.x0), y0: Math.min(e.y0, q.y0), x1: Math.max(e.x1, q.x1), y1: Math.max(e.y1, q.y1) } : q;
   }
   return e;
