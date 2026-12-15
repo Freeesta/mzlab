@@ -90,6 +90,7 @@
   },
   "MZML-PRODUCT-WIRE": {
     "branch": "claude/mzml-product-wire",
+    "checkout": "26d3107ece2740e1bf6bae87b86ea961",
     "created": 1797306686,
     "expires": 1797321086,
     "owner": "Claude",
