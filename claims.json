@@ -107,6 +107,20 @@
     ],
     "seen": 1797355841
   },
+  "UI-OPENING": {
+    "branch": "codex/ui-opening",
+    "created": 1797355907,
+    "expires": 1797384707,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_shim.py",
+      "mzlab/web/barra.js",
+      "mzlab/web/recent-list.js",
+      "tests_e2e/e2e_landing_stretto.py"
+    ],
+    "seen": 1797355907
+  },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
