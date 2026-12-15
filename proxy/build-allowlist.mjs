@@ -61,6 +61,9 @@ export async function buildAllowlist(rust, root = ROOT) {
   }
   // Accept the previous demo catalogs while open pages still send them (the re-injection setting
   // added a value to table.pca and table.stats). Limit compatibility to this exact chain, even if a future catalog changes again.
+  if (tools.includes("5f8ad26316a719ae341ba09db9865059acc6bcdfa47134aae25cf844dd1cee1c")) {
+    tools.push("fc44d2e449336357f2ca434e27d263d2abc6a56345511658eb5991b717523193");
+  }
   if (tools.includes("fc44d2e449336357f2ca434e27d263d2abc6a56345511658eb5991b717523193")) {
     tools.push("df8cde209ee2f9fef348824889182396d005979de73d252ff50f26e6f22dd2a7");
   }
