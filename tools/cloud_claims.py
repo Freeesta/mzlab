@@ -1,4 +1,5 @@
-"""Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch."""
+"""Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch.
+`prune` drops expired claims and claims of merged branches (--dry-run to preview); `release --branch B` frees a branch without its task ID."""
 import argparse
 import json
 import os
@@ -116,6 +117,25 @@ def reserve(claims, task, branch, owner, paths, hours, prs):
     claims[task] = dict(branch=branch, owner=owner, paths=sorted(paths), expires=int(time.time()) + hours * 3600)
 
 
+def merged_branches(branches):
+    """The subset of `branches` whose latest pull request is merged and none is open."""
+    done = set()
+    for b in branches:
+        rows = pr_queue.pages(f"pulls?state=all&per_page=100&head={pr_queue.REPO.split('/')[0]}:{b}")
+        if rows and not any(r["state"] == "open" for r in rows) and any(r.get("merged_at") for r in rows):
+            done.add(b)
+    return done
+
+
+def prune(claims, merged=(), now=None):
+    """Delete expired claims and claims of merged branches, so their slots and paths free up. Returns the task IDs removed."""
+    now = time.time() if now is None else now
+    gone = [t for t, c in claims.items() if c["expires"] <= now or c["branch"] in merged]
+    for t in gone:
+        del claims[t]
+    return gone
+
+
 def checkout_id():
     path = Path(git("rev-parse", "--absolute-git-dir")) / "mzlab-worker-id"
     if not path.exists():
@@ -143,11 +163,12 @@ def check(claims, branch, files, worker, *, required=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["list", "reserve", "start", "release", "renew"])
+    parser.add_argument("action", choices=["list", "reserve", "start", "release", "renew", "prune"])
     parser.add_argument("task", nargs="?")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--branch")
     parser.add_argument("--owner")
+    parser.add_argument("--dry-run", action="store_true", help="prune: print what would be removed, change nothing")
     parser.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     a = parser.parse_args()
     head, claims = read()
@@ -155,6 +176,20 @@ def main():
         for task, c in claims.items():
             state = "expired" if time.time() >= c["expires"] else "active" if c.get("checkout") else "reserved"
             print(task, c["owner"], c["branch"], state, *c["paths"])
+        return
+    if a.action == "prune":
+        gone = prune(claims, merged_branches({c["branch"] for c in claims.values() if c["expires"] > time.time()}))
+        print(*gone, sep="\n")
+        if gone and not a.dry_run:
+            publish(head, claims)
+        return
+    if a.action == "release" and a.branch and not a.task:
+        found = [t for t, c in claims.items() if c["branch"] == a.branch]
+        if not found:
+            parser.error("No claim for this branch")
+        for t in found:
+            del claims[t]
+        publish(head, claims)
         return
     if not a.task:
         parser.error("task required")

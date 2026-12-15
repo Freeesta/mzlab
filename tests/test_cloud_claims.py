@@ -132,3 +132,13 @@ def test_session_that_may_push_only_claude_branches_uses_the_second_store(tmp_pa
     del got["X"]
     c.publish(heads, got)
     assert c.read()[1] == {}
+
+
+def test_prune_frees_expired_and_merged_claims():
+    claims = {}
+    for t in "abc":
+        c.reserve(claims, t, t, "Codex", [t], 1, {})
+    claims["a"]["expires"] = 0
+    assert sorted(c.prune(claims, merged={"b"})) == ["a", "b"]
+    assert list(claims) == ["c"]
+    c.reserve(claims, "a", "a", "Codex", ["a"], 1, {})  # path and slot are free again
