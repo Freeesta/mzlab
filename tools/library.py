@@ -141,7 +141,7 @@ def release(create: bool = False) -> dict:
         return json.loads(r.stdout)
     if not create:
         raise Fail(f"no release {TAG} in {REPO} (or no access): {r.stderr.decode(errors='replace').strip()[:200]}", 3)
-    body = "Reference library of mzLab: vendor files and their conversions, unchanged. Read with tools/library.py of Freeesta/mzlab."
+    body = "Reference library of mzLab: vendor files and their conversions, unchanged. Read with tools/library.py of mzCommons/mzlab."
     return json.loads(gh("api", "-X", "POST", f"repos/{REPO}/releases", "-f", f"tag_name={TAG}", "-f", f"name={TAG}",
                          "-f", f"body={body}", "-F", "prerelease=true"))
 
