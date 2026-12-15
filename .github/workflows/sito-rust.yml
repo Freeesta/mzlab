@@ -437,6 +437,22 @@ jobs:
           path: |
             ~/.cargo/bin/wasm-bindgen
           key: ${{ steps.cache3.outputs.cache-primary-key }}
+  # Short summary of the three .wasm builds and their size gate (5% tolerance): it needs no e2e, so it ends minutes before `sito` and is stable enough to be a
+  # REQUIRED check of main (ruleset step in docs/agenti/ci-selection.md). Without it, auto-merge waits only for the checks of test.yml and rust.yml and a PR with a module over its cap is merged (#5156).
+  sito-wasm:
+    if: always()
+    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The three .wasm builds passed their caps (or were skipped because no path of the filter changed)
+        run: |
+          echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}"
+          test "${{ needs.sito-changes.result }}" = success
+          want=skipped
+          if [ "${{ needs.sito-changes.outputs.run }}" = true ]; then want=success; fi
+          for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}"; do test "$r" = "$want"; done
+
   sito:
     if: always()
     needs: [sito-changes, sito-e2e]
