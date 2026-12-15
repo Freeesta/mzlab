@@ -638,11 +638,27 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
   e.stopPropagation();  // else the click reaches the document and closes the menu at once
   menu(e, [
     { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
-      let cvs; p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
-      try { await draw(p); cvs = whiteCanvas(p.cv, plotCaption(p)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
+      let cvs, name, metadata;
+      const previous = p._a;
+      p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
+      try {
+        // draw() also resolves on cancellation. Only a fresh, completed spectrum owns the pixels.
+        const drawing = draw(p), token = p._tok;
+        await drawing;
+        if (p.type === "spec" && !p.uv) {
+          const selection = p._a?.figureSelection;
+          if (!p.el.isConnected || p._a === previous || !selection || p._tok !== token ||
+              p._a.figureToken !== token || Object.keys(selection).some(k => selection[k] !== p[k]))
+            return info(I18N.t("panel.dl.nodata"));
+        }
+        cvs = whiteCanvas(p.cv, plotCaption(p));
+        name = plotName(p) + ".png";
+        metadata = plotMeta(p);
+      } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
       cvs.toBlob(async b => {
-        let out = b; try { const M = await import("./png-meta.js"); out = await M.pngWithMeta(/** @type {Blob} */ (b), [...plotMeta(p), ...M.softwareFields()]); } catch (e) { }
-        saveBlob(out, plotName(p) + ".png");
+        if (!b) return info(I18N.t("panel.dl.nodata"));
+        let out = b; try { const M = await import("./png-meta.js"); out = await M.pngWithMeta(b, [...metadata, ...M.softwareFields()]); } catch (e) { }
+        saveBlob(out, name);
       });
     }},
     ...(p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list" ? [{

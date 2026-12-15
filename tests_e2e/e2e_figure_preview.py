@@ -122,6 +122,35 @@ def check_plot_edges(pg, theme):
     }""", theme)
 
 
+def check_direct_png(pg):
+    # A linked cursor changes while background data is pending. The old canvas must not be saved.
+    assert pg.evaluate("""async () => {
+        const p = E.panels.find(q => q.type === 'spec' && q._a?.data?.length);
+        const old = {menu, info, whiteCanvas, bg: FONDOSP.bgOf, r0: p.r0};
+        let png, copied = false, message;
+        try {
+            window.menu = (_, items) => { png = items.find(x => x.label === I18N.t('panel.dl.png')).fn; };
+            window.info = text => { message = text; p.r0 = old.r0; };
+            window.whiteCanvas = () => { copied = true; return {toBlob() {}}; };
+            FONDOSP.bgOf = async (...args) => {
+                if (p._exp) p.r0 = old.r0 + 0.1;
+                return old.bg(...args);
+            };
+            dlMenu(p, new MouseEvent('click'));
+            await png();
+            return !copied && message === I18N.t('panel.dl.nodata') && !p._exp && !EXPORTING;
+        } finally {
+            window.menu = old.menu; window.info = old.info; window.whiteCanvas = old.whiteCanvas;
+            FONDOSP.bgOf = old.bg; p.r0 = old.r0;
+        }
+    }"""), "Direct PNG accepted a cancelled spectrum draw"
+    wait_for_js(pg, "E.panels.some(p => p.type === 'spec' && p._a?.figureToken === p._tok && p._a?.data?.length)")
+    with pg.expect_download() as download:
+        pg.locator('.pnl.spec:visible [data-a="dl"]:visible').first.click()
+        pg.locator("#ctx").get_by_role("menuitem", name="Image (PNG)", exact=True).click()
+    assert download.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
 def check_scan_details(pg):
     # The canvas can still show the preceding scan while a new request is pending or has failed.
     assert pg.evaluate("""async () => {
@@ -255,6 +284,7 @@ def run_case(pw, width, kind, touch):
         exercise(pg, touch)
         check_privacy(pg)
         check_scan_details(pg)
+        check_direct_png(pg)
         check_plot_edges(pg, "dark" if touch else "light")
         errors = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
         assert not errors, errors

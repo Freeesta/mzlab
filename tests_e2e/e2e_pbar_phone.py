@@ -99,6 +99,7 @@ try:
             pg.click("#pbar .pbmore"); wait_for_js(pg, "document.querySelector('#pbar').dataset.more==='1'")
             # Wait for the backdrop to receive the pointer before clicking outside the sheet.
             backdrop = pg.locator("#pbar .pbscrim")
+            assert pg.evaluate("document.elementFromPoint(190, 10)?.matches('.pbscrim')"), "sticky header covers the backdrop"
             backdrop.click(position={"x": 190, "y": 100})
             backdrop.wait_for(state="hidden")
             assert pg.locator("#pbar").get_attribute("data-more") is None
