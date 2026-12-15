@@ -97,6 +97,27 @@
     ],
     "seen": 1797359209
   },
+  "SPEC-AMPLIFY-CHROM": {
+    "branch": "claude/amplify-chrom",
+    "created": 1797361438,
+    "expires": 1797383038,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/actions.md",
+      "docs/agenti/actions.md",
+      "mzlab/web/amplifica.js",
+      "mzlab/web/commands.js",
+      "mzlab/web/etichette-picchi.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/contesto/ctx.json",
+      "mzlab/web/lang/en/ctx.js",
+      "tests_e2e/e2e_amplifica.py"
+    ],
+    "seen": 1797361438
+  },
   "WASM-SEARCH-CALC-CDYLIB": {
     "branch": "claude/search-wasm-split",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
