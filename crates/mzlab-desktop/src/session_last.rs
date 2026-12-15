@@ -99,7 +99,15 @@ impl crate::engine::State {
         } else if p["scope"].as_str() != Some("files") {
             // a full reset forgets the last session too (it holds full local paths)
             if let Ok(dir) = st.data_dir() {
-                let _ = std::fs::remove_file(dir.join(FILE));
+                match std::fs::remove_file(dir.join(FILE)) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                        let _ = st.clear_scope(p); // the rest is cleared anyway, the failure is still told
+                        return Err(mzlab_core::Error::new("err.store.write")
+                            .with("name", FILE)
+                            .with("detail", e.to_string()));
+                    }
+                    _ => {}
+                }
             }
         }
         st.clear_scope(p)
