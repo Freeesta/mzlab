@@ -137,6 +137,7 @@
   },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-generic",
+    "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
     "created": 1797379186,
     "expires": 1797389986,
     "lease": 10800,
