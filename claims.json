@@ -1,18 +1,4 @@
 {
-  "CI-CARGO-SOUND": {
-    "branch": "claude/ci-cargo-sound-lists",
-    "checkout": "a7bb24c81b0e4abbb09811b4979bc504",
-    "created": 1797373453,
-    "expires": 1797380653,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/ci-selection.md",
-      "tests/test_ci_pytest_aree.py",
-      "tools/ci_pytest_aree.py"
-    ],
-    "seen": 1797373453
-  },
   "CSS-SPLIT-AREAS": {
     "branch": "claude/project-thread-1g60rq",
     "created": 1797372685,
