@@ -23,31 +23,6 @@
     ],
     "seen": 1797363628
   },
-  "FBMN-BUNDLE": {
-    "branch": "claude/fbmn-bundle",
-    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
-    "created": 1797363643,
-    "expires": 1797378043,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_cache.rs",
-      "crates/mzlab-cli/src/flow_fbmn.rs",
-      "crates/mzlab-cli/src/flow_fbmn_tests.rs",
-      "crates/mzlab-feat/src/flow_fbmn.rs",
-      "crates/mzlab-feat/src/flow_fbmn_tests.rs",
-      "crates/mzlab-feat/src/steps/table.rs",
-      "docs/schemi/steps-cli-1.json",
-      "flow/lazy/flow-live-jobs.js",
-      "flow/lazy/flow-ui.js",
-      "flow/lazy/flow-web-fbmn.js",
-      "flow/lazy/flow-web-ident.js",
-      "mzlab/web/lang/en/errors-flow.js",
-      "tests/data/assist/reg/fs_pos.jsonl",
-      "tests/test_flowtab_fbmn_wasm.py"
-    ],
-    "seen": 1797363643
-  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
