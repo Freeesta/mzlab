@@ -331,6 +331,11 @@ fn a_variable_attachment_is_the_substituent_on_its_first_end_point() {
         ethanol.get("positionUnknown").is_none(),
         "other answers keep their bytes"
     );
+    // a tab between the keywords is still a variable attachment
+    assert_eq!(
+        sel(&ok.replace(" ENDPTS=", "\tENDPTS="), false)["positionUnknown"],
+        serde_json::json!(true)
+    );
     // the end points are the same atoms in any order: same formula
     let swapped = ok.replace("ENDPTS=(2 1 2)", "ENDPTS=(2 2 1)");
     assert_eq!(
@@ -357,6 +362,18 @@ fn a_damaged_variable_attachment_is_refused_by_name() {
         (
             variable(star, "M  V30 2 1 1 3 ENDPTS=(2 1 2) ATTACH=ANY\n"),
             "star atom",
+        ),
+        // a short or keyworded star line
+        (
+            variable("M  V30 4 *\n", &bonds("ENDPTS=(2 1 2) ATTACH=ANY")),
+            "too short",
+        ),
+        (
+            variable(
+                "M  V30 4 * 0 0 0 0 RGROUPS=(1 2)\n",
+                &bonds("ENDPTS=(2 1 2) ATTACH=ANY"),
+            ),
+            "RGROUPS",
         ),
         // a star atom with no variable bond would vanish without a word
         (variable(star, "M  V30 2 1 1 3\n"), "star atom"),

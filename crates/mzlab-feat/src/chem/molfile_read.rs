@@ -197,7 +197,8 @@ pub(super) fn position_unknown(mf: &str) -> bool {
             .next()
             .unwrap_or("")
             .lines()
-            .any(|l| l.starts_with("M  V30") && l.contains(" ENDPTS="))
+            .take_while(|l| !l.starts_with("M  END"))
+            .any(|l| l.starts_with("M  V30") && tokens(l).iter().any(|t| t.starts_with("ENDPTS=")))
 }
 
 /// The bond line `t` of a variable attachment as a plain bond from its substituent to the first end point, and the star atom it replaces.
@@ -354,13 +355,24 @@ pub(super) fn v2000(mf: &str) -> Result<Cow<'_, str>> {
                 return Err(unsupported(&["the ", b.unwrap_or(""), " block"]));
             }
             (Some("END"), _) => block = "",
-            _ if block == "ATOM" && t.get(1) == Some(&"*") => stars.push(num(t[0])?),
+            _ if block == "ATOM" && t.get(1) == Some(&"*") => {
+                // a star atom is checked as an atom is: six fields, no keyword (a dropped property would be a silent loss)
+                if t.len() < 6 {
+                    return Err(bad(&["the star atom line \"", l, "\" is too short"]));
+                }
+                keywords(&t[6..], &[], "star atom")?;
+                stars.push(num(t[0])?);
+            }
             _ if block == "ATOM" => {
                 let (id, line) = atom_line(&t, l, atoms.len(), &mut props)?;
                 ids.push(id);
                 atoms.push(line);
             }
             _ if block == "BOND" && value(&t, "ENDPTS").is_some() => {
+                // two attachments can compete for one end point (and a formula then depends on the order): one is read
+                if !used.is_empty() {
+                    return Err(unsupported(&["more than one variable attachment"]));
+                }
                 let (own, star) = endpts_bond(&t, l, &ids, &stars)?;
                 used.push(star);
                 let own: Vec<&str> = own.iter().map(String::as_str).collect();
