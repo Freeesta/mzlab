@@ -1498,13 +1498,7 @@ impl RawFileReader {
         )
         .0;
         let supplemental = params.and_then(|p| p.supplemental_activation_energy());
-        // RawFileReader writes the m/z of a filter with 2 decimals on the LTQ family (checked on LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others.
-        use crate::device::DeviceFamily::{LtqFt, LtqIonTrap, LtqOrbitrap};
-        let mz_decimals = if matches!(self.device_family, LtqIonTrap | LtqFt | LtqOrbitrap) {
-            2
-        } else {
-            4
-        };
+        let mz_decimals = self.device_family.filter_decimals();
         Some(crate::scan_filter::build_filter_with(
             event,
             entry,
@@ -2069,8 +2063,8 @@ impl<'a> ScanParams<'a> {
     /// Orbitrap resolution setting (not measured, but requested).
     pub fn orbitrap_resolution(&self) -> Option<i32> {
         self.0
-            .get_i32("Orbitrap Resolution:")
-            .or_else(|| self.0.get_i32("FT Resolution:"))
+            .get_int("Orbitrap Resolution:")
+            .or_else(|| self.0.get_int("FT Resolution:"))
     }
 
     /// SPS (Synchronous Precursor Selection) mass for MS3 channel N (0-based index).
@@ -2150,8 +2144,8 @@ impl<'a> StatusLogEntry<'a> {
     /// Orbitrap / FT resolving power setting.
     pub fn ft_resolution(&self) -> Option<i32> {
         self.0
-            .get_i32("Orbitrap Resolution:")
-            .or_else(|| self.0.get_i32("FT Resolution:"))
+            .get_int("Orbitrap Resolution:")
+            .or_else(|| self.0.get_int("FT Resolution:"))
     }
 
     /// FAIMS compensation voltage (V).
@@ -2261,6 +2255,27 @@ fn trailer_records_fit(tail: u64, num_scans: u32, record_size: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_resolution_stored_unsigned_is_read_as_the_signed_ones_are() {
+        // an LTQ Orbitrap trailer stores `FT Resolution:` as a UInt32: it is the mass resolving power of the scan
+        let rec = |v| GenericRecord {
+            values: vec![(std::sync::Arc::from("FT Resolution:"), v)],
+            index: None,
+        };
+        for (value, want) in [
+            (GenericValue::UInt32(60000), Some(60000)),
+            (GenericValue::Int32(15000), Some(15000)),
+            (GenericValue::UInt16(7500), Some(7500)),
+            (GenericValue::UInt32(u32::MAX), None),
+            (GenericValue::Float64(60000.0), None),
+        ] {
+            let r = rec(value);
+            let p = ScanParams(std::borrow::Cow::Borrowed(&r));
+            assert_eq!(p.orbitrap_resolution(), want);
+            assert_eq!(StatusLogEntry(&r).ft_resolution(), want);
+        }
+    }
 
     #[test]
     fn the_known_labels_are_every_label_the_scan_params_read() {

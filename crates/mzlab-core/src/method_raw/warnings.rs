@@ -1,0 +1,133 @@
+//! The warnings of the `.raw` adapter: what the file or its method could not give (no trailer, skipped blocks, damaged scans, no status log).
+
+use super::detectors;
+use crate::method::{obj, V};
+use opentfraw::RawFileReader;
+
+/// The warning that the file has scans but no readable scan trailer.
+pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
+    let missing = raw.version >= 64 && raw.num_scans > 0 && raw.scan_parameters.is_empty();
+    missing
+        .then(|| {
+            obj(vec![
+                ("key", Some(V::s("meta.notDecoded"))),
+                ("place", Some(V::s("Scan trailer: records not found"))),
+            ])
+        })
+        .into_iter()
+        .collect()
+}
+
+/// What `RawFileReader::open` left out: a cut file, a structure that could not be read.
+pub(super) fn open_warnings(raw: &RawFileReader) -> Vec<Option<V>> {
+    skipped_warnings(&raw.warnings)
+}
+
+/// One `warnings` entry per warning of the reader (`RawFileReader::warnings`, the analog controllers left out by `analog_traces_counted`).
+pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>> {
+    warnings
+        .iter()
+        .map(|w| {
+            let key = match w {
+                opentfraw::Warning::Truncated { .. } => "meta.truncated",
+                opentfraw::Warning::Skipped { .. } => "meta.notDecoded",
+            };
+            obj(vec![
+                ("key", Some(V::s(key))),
+                ("place", Some(V::s(w.text()))),
+            ])
+        })
+        .collect()
+}
+
+/// What the scans themselves leave to a notice: trailer ions put aside for the isolation target, SRM transitions taken from the method's table, and what
+/// the reader passes on unverified (an MS order it does not decode, an event found by number in a cut table) or refuses (a profile it cannot calibrate).
+pub(super) fn scan_warnings(n: &crate::raw::ScanNotes) -> Vec<Option<V>> {
+    let note =
+        |key: &str, text: String| obj(vec![("key", Some(V::s(key))), ("place", Some(V::s(text)))]);
+    let mut out = Vec::new();
+    if n.order_unknown > 0 {
+        out.push(note("meta.notDecoded", format!(
+            "MS order of {} of {} scans (precursor-ion, neutral-loss or MS9 and above): their level is unknown, though their filter text says ms",
+            n.order_unknown, n.scans
+        )));
+    }
+    if n.event_by_class > 0 {
+        out.push(note("meta.notDecoded", format!(
+            "the own scan event of {} of {} scans: the event table is cut short, so each takes the event its number names, unchecked (level, polarity, filter)",
+            n.event_by_class, n.scans
+        )));
+    }
+    if n.calibration_unknown > 0 {
+        out.push(note("meta.notDecoded", format!(
+            "profile calibration of {} of {} scans (a count of coefficients no known conversion uses): their profile is refused, it would be in frequency units",
+            n.calibration_unknown, n.scans
+        )));
+    }
+    if n.ion_rejected > 0 {
+        out.push(obj(vec![
+            ("key", Some(V::s("meta.ionDiscarded"))),
+            (
+                "place",
+                Some(V::s(format!(
+                    "the trailer's monoisotopic m/z lies outside the isolation window in {} of {} scans",
+                    n.ion_rejected, n.scans
+                ))),
+            ),
+        ]));
+    }
+    if n.srm_from_table > 0 {
+        out.push(obj(vec![
+            ("key", Some(V::s("meta.fromTable"))),
+            (
+                "place",
+                Some(V::s(format!(
+                    "SRM Q1 and collision energy of {} of {} scans (the transition table; the scans have no scan event)",
+                    n.srm_from_table, n.scans
+                ))),
+            ),
+        ]));
+    }
+    out
+}
+
+/// Every warning the file itself raises: the open, the trailer, the status log and the notes of its scans.
+pub(super) fn file_warnings(raw: &RawFileReader, notes: &crate::raw::ScanNotes) -> Vec<Option<V>> {
+    let mut w = status_warning(raw);
+    w.extend(trailer_warning(raw));
+    w.extend(open_warnings(raw));
+    w.extend(scan_warnings(notes));
+    w
+}
+
+/// What the method blocks lack: the UV 3D field is not decoded, a file with no block has no method.
+pub(super) fn block_warnings(blocks: &[String]) -> Vec<Option<V>> {
+    let mut w = Vec::new();
+    if detectors::has_3d_field(blocks) {
+        w.push(obj(vec![
+            ("key", Some(V::s("meta.notDecoded"))),
+            ("place", Some(V::s("UV 3D field (PDA spectra)"))),
+        ]));
+    }
+    if blocks.is_empty() {
+        w.push(obj(vec![
+            ("key", Some(V::s("meta.missing"))),
+            ("place", Some(V::s("Method"))),
+        ]));
+    }
+    w
+}
+
+/// The warning that the status log is there and was not decoded.
+pub(super) fn status_warning(raw: &RawFileReader) -> Vec<Option<V>> {
+    let missing = raw.status_log.is_none() && raw.run_header.sample_info.inst_log_length > 0;
+    missing
+        .then(|| {
+            obj(vec![
+                ("key", Some(V::s("meta.notDecoded"))),
+                ("place", Some(V::s("Status log"))),
+            ])
+        })
+        .into_iter()
+        .collect()
+}
