@@ -1,1 +1,14 @@
-{}
+{
+  "APP-A11Y-OS-FOLLOWUP2": {
+    "branch": "claude/a11y-os-follow-up",
+    "created": 1797373946,
+    "expires": 1797388346,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_shim_a11y.py",
+      "mzlab/web/settings.js"
+    ],
+    "seen": 1797373946
+  }
+}
