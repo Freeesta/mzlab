@@ -168,11 +168,11 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
-      # test files that rust.yml runs on the same diff (rust-det; rust-wasm-guardie on main) are left out here (tools/ci_pytest_doppi.py); a push to main uses the previous head as base
+      # test files that rust.yml runs on the same diff (rust-det; rust-wasm-guardie on main) are left out here (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
       - id: doppi
         if: steps.solo.outputs.solo != 'true' && matrix.python == '3.11'
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE" || BASE=; fi
