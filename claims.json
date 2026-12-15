@@ -1,6 +1,7 @@
 {
   "APP-GUARD-RETRY": {
     "branch": "claude/guard-spawn-retry",
+    "checkout": "22d2ad0751cb45c1867f1e387a38827f",
     "created": 1797372670,
     "expires": 1797387070,
     "lease": 14400,
