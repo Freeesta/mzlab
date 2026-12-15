@@ -86,7 +86,17 @@ pub struct Routes<R: ReadAt> {
 
 impl<R: ReadAt> Routes<R> {
     pub fn new(idx: Index<R>) -> Self {
-        Routes { idx, maps: Vec::new(), steps: Vec::new(), tiles: Vec::new(), cells: Default::default(), sweep: None, pol: None, mz_off: 0.0, msn: Default::default() }
+        Routes {
+            idx,
+            maps: Vec::new(),
+            steps: Vec::new(),
+            tiles: Vec::new(),
+            cells: Default::default(),
+            sweep: None,
+            pol: None,
+            mz_off: 0.0,
+            msn: Default::default(),
+        }
     }
 
     /// True when the file has scans (an MRM file has only chromatograms: its routes are Python's).
@@ -96,10 +106,16 @@ impl<R: ReadAt> Routes<R> {
 
     /// Answer for a path such as `/api/filters` and its query; `None` = not answered here.
     pub fn handle(&mut self, path: &str, q: &Query) -> Result<Option<String>> {
-        if let Some(r) = self.route_channels(path, q) { return r; }
+        if let Some(r) = self.route_channels(path, q) {
+            return r;
+        }
         // the statistics of the scans, a source of the inspection of the assistant (docs/agenti/llm.md)
-        if path == "/api/scan_stats" { return Ok(Some(crate::scanstats::scan_stats_json(&self.idx.scans))); }
-        if !self.has_scans() { return Ok(crate::mrmroutes::no_scans(path, q)); }
+        if path == "/api/scan_stats" {
+            return Ok(Some(crate::scanstats::scan_stats_json(&self.idx.scans)));
+        }
+        if !self.has_scans() {
+            return Ok(crate::mrmroutes::no_scans(path, q));
+        }
         self.with_opts(q, |r| match path {
             "/api/chrom" => r.chrom(q),
             "/api/xic" | "/api/rtref" => r.rtref_route(path, q),
@@ -108,7 +124,9 @@ impl<R: ReadAt> Routes<R> {
             "/api/scanlist" => r.scanlist(q),
             "/api/nearest_scan" => r.nearest_scan(q),
             "/api/scan_axis" => r.scan_axis(q),
-            "/api/ms2tr" => r.ms2_transitions(q.get("level").and_then(|v| v.parse().ok()).unwrap_or(2)).map(Some),
+            "/api/ms2tr" => r
+                .ms2_transitions(q.get("level").and_then(|v| v.parse().ok()).unwrap_or(2))
+                .map(Some),
             "/api/spectrum" => r.spectrum(q),
             "/api/dda" => r.dda(q),
             "/api/dda_window" => r.dda_window(q),
@@ -151,12 +169,35 @@ impl<R: ReadAt> Routes<R> {
         if q.some("ref").is_some() {
             return Ok(None);
         }
+        // `withmz=1` on a base peak trace adds `"mz"`: the m/z of the base peak of each point, from the same scan and window as its intensity (`null` where the scan has none)
+        if q.some("withmz").is_some() && q.get("kind") == Some("bpc") {
+            return Ok(self.chrom_pairs(q, true)?.map(|(rt, y, mz)| {
+                let mut o = Out(trace(&rt, &y));
+                o.0.pop();
+                o.raw(",\"mz\":[");
+                for (i, &m) in mz.iter().enumerate() {
+                    o.raw(if i > 0 { "," } else { "" });
+                    o.opt((m.is_finite()).then(|| crate::json::round(m, 5)));
+                }
+                o.raw("]}");
+                o.0
+            }));
+        }
         Ok(self.chrom_raw(q)?.map(|(rt, y)| trace(&rt, &y)))
     }
 
     /// The TIC or base peak chromatogram of one file (the window, the scan type and the precursor `prec` within `ptol` of the query applied), not rounded;
     /// `None` = another kind of trace (Python's).
     pub fn chrom_raw(&mut self, q: &Query) -> Result<Option<(Vec<f64>, Vec<f64>)>> {
+        Ok(self.chrom_pairs(q, false)?.map(|(rt, y, _)| (rt, y)))
+    }
+
+    /// `chrom_raw` with, for a base peak trace when `want_mz`, the m/z of the base peak of every point (NaN where the scan has no peak in the window; empty otherwise).
+    fn chrom_pairs(
+        &mut self,
+        q: &Query,
+        want_mz: bool,
+    ) -> Result<Option<(Vec<f64>, Vec<f64>, Vec<f64>)>> {
         let kind = q.get("kind").unwrap_or("tic");
         if kind != "tic" && kind != "bpc" {
             return Ok(None);
@@ -165,8 +206,9 @@ impl<R: ReadAt> Routes<R> {
         let (mz0, mz1, prec) = (q.num("mz0")?, q.num("mz1")?, q.num("prec")?);
         let filt = q.some("filt");
         let Some(si) = self.idx.section_of(level, self.pol) else {
-            return Ok(Some((Vec::new(), Vec::new())));
+            return Ok(Some((Vec::new(), Vec::new(), Vec::new())));
         };
+        let mut mz = Vec::new();
         let y = if mz0.is_some() || mz1.is_some() {
             let a = match mz0 {
                 None => 0,
@@ -179,6 +221,10 @@ impl<R: ReadAt> Routes<R> {
             let b = b.max(a);
             if kind == "tic" {
                 self.idx.sum_window(si, a, b)?
+            } else if want_mz {
+                let (y, m) = self.idx.max_window_mz(si, a, b)?;
+                mz = m;
+                y
             } else {
                 self.idx.max_window(si, a, b)?
             }
@@ -187,11 +233,19 @@ impl<R: ReadAt> Routes<R> {
             if kind == "tic" {
                 ar.sumint.clone()
             } else {
+                if want_mz {
+                    mz = ar
+                        .bp_mz
+                        .iter()
+                        .zip(&ar.bp_inten)
+                        .map(|(&m, &y)| if y > 0.0 { m } else { f64::NAN })
+                        .collect();
+                }
                 ar.bp_inten.clone()
             }
         };
         if filt.is_none() && !(prec.is_some() && level > 1) {
-            return Ok(Some((self.idx.arrays(si)?.rt.clone(), y)));
+            return Ok(Some((self.idx.arrays(si)?.rt.clone(), y, mz)));
         }
         let (rt, ids) = {
             let ar = self.idx.arrays(si)?;
@@ -212,7 +266,11 @@ impl<R: ReadAt> Routes<R> {
                 }
             }
         }
-        Ok(Some((kept(&rt, &keep), kept(&y, &keep))))
+        Ok(Some((
+            kept(&rt, &keep),
+            kept(&y, &keep),
+            if mz.is_empty() { mz } else { kept(&mz, &keep) },
+        )))
     }
 
     pub fn filters(&mut self) -> Result<String> {
@@ -287,7 +345,11 @@ impl<R: ReadAt> Routes<R> {
         let fl = self.filtro(filt)?;
         let (ar, scans) = self.idx.arrays_scans(si)?;
         let sel: Vec<usize> = (0..ar.scan_ids.len())
-            .filter(|&j| fl.as_ref().is_none_or(|f| f.passes(ar.scan_ids[j] as usize, &scans[ar.scan_ids[j] as usize])))
+            .filter(|&j| {
+                fl.as_ref().is_none_or(|f| {
+                    f.passes(ar.scan_ids[j] as usize, &scans[ar.scan_ids[j] as usize])
+                })
+            })
             .collect();
         let sc = |j: usize| &scans[ar.scan_ids[j] as usize];
         o.raw("{\"level\":")
@@ -307,7 +369,17 @@ impl<R: ReadAt> Routes<R> {
         o.rounded(&sel.iter().map(|&j| sc(j).rt).collect::<Vec<_>>(), 4);
         o.raw(",\"tic\":");
         // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
-        o.floats(&sel.iter().map(|&j| if sc(j).tic == 0.0 { ar.sumint[j] } else { sc(j).tic }).collect::<Vec<_>>());
+        o.floats(
+            &sel.iter()
+                .map(|&j| {
+                    if sc(j).tic == 0.0 {
+                        ar.sumint[j]
+                    } else {
+                        sc(j).tic
+                    }
+                })
+                .collect::<Vec<_>>(),
+        );
         o.raw(",\"prec\":[");
         for (i, &j) in sel.iter().enumerate() {
             o.raw(if i > 0 { "," } else { "" });
@@ -386,24 +458,47 @@ pub(crate) fn next_tick() -> u64 {
 
 /// Total bytes of the cached maps of the files.
 pub fn map_cache_bytes<R: ReadAt>(files: &std::collections::HashMap<u32, Routes<R>>) -> usize {
-    files.values().flat_map(|r| r.maps.iter()).map(|m| m.1.len() * 4).sum()
+    files
+        .values()
+        .flat_map(|r| r.maps.iter())
+        .map(|m| m.1.len() * 4)
+        .sum()
 }
 
 /// Bytes of the whole cache of the engine: the maps plus the arrays and blocks of the indexes (one LRU, see `trim_cache`).
 pub fn cache_bytes<R: ReadAt>(files: &std::collections::HashMap<u32, Routes<R>>) -> usize {
-    map_cache_bytes(files) + tiles_cache_bytes(files) + crate::mapscan::cells_cache_bytes(files) + files.values().filter_map(|r| r.sweep.as_ref()).map(|m| m.bytes()).sum::<usize>() + files.values().map(|r| r.idx.cache_bytes()).sum::<usize>()
+    map_cache_bytes(files)
+        + tiles_cache_bytes(files)
+        + crate::mapscan::cells_cache_bytes(files)
+        + files
+            .values()
+            .filter_map(|r| r.sweep.as_ref())
+            .map(|m| m.bytes())
+            .sum::<usize>()
+        + files.values().map(|r| r.idx.cache_bytes()).sum::<usize>()
 }
 
 /// Bytes of the pyramids of map tiles (`maptiles`) of all the files; they go in the same LRU as the maps.
 pub fn tiles_cache_bytes<R: ReadAt>(files: &std::collections::HashMap<u32, Routes<R>>) -> usize {
-    files.values().flat_map(|r| r.tiles.iter()).filter_map(|t| t.1.as_ref()).map(|p| p.bytes()).sum()
+    files
+        .values()
+        .flat_map(|r| r.tiles.iter())
+        .filter_map(|t| t.1.as_ref())
+        .map(|p| p.bytes())
+        .sum()
 }
 
 /// Drops maps, oldest use first, until the maps hold at most `cap` bytes. Returns how many were dropped.
-pub fn trim_map_cache<R: ReadAt>(files: &mut std::collections::HashMap<u32, Routes<R>>, cap: usize) -> usize {
+pub fn trim_map_cache<R: ReadAt>(
+    files: &mut std::collections::HashMap<u32, Routes<R>>,
+    cap: usize,
+) -> usize {
     let mut dropped = 0;
     while map_cache_bytes(files) > cap {
-        let oldest = files.iter().flat_map(|(k, r)| r.maps.iter().enumerate().map(move |(i, m)| (m.2, *k, i))).min();
+        let oldest = files
+            .iter()
+            .flat_map(|(k, r)| r.maps.iter().enumerate().map(move |(i, m)| (m.2, *k, i)))
+            .min();
         let Some((_, k, i)) = oldest else { break };
         if let Some(r) = files.get_mut(&k) {
             r.maps.remove(i);
@@ -415,17 +510,52 @@ pub fn trim_map_cache<R: ReadAt>(files: &mut std::collections::HashMap<u32, Rout
 
 /// The one LRU of the engine: maps, per-scan arrays and cached blocks of ALL the files go, least recently used first, until the cache holds at most
 /// `cap` bytes (every entry is read again from the index when asked: the answers do not change). Returns how many entries were dropped.
-pub fn trim_cache<R: ReadAt>(files: &mut std::collections::HashMap<u32, Routes<R>>, cap: usize) -> usize {
+pub fn trim_cache<R: ReadAt>(
+    files: &mut std::collections::HashMap<u32, Routes<R>>,
+    cap: usize,
+) -> usize {
     // (clock, order in a tie: map, tile pyramid, scan cells, index block; file; index in its list)
     let mut dropped = 0;
     while cache_bytes(files) > cap {
-        let maps = files.iter().flat_map(|(k, r)| r.maps.iter().enumerate().map(move |(i, m)| (m.2, 0u8, *k, i)));
-        let tiles = files.iter().flat_map(|(k, r)| r.tiles.iter().enumerate().filter(|(_, t)| t.1.is_some()).map(move |(i, t)| (t.2, 1u8, *k, i)));
-        let cells = files.iter().flat_map(|(k, r)| r.cells.tables.iter().enumerate().map(move |(i, c)| (c.3, 2u8, *k, i)));
-        let blocks = files.iter().filter_map(|(k, r)| r.idx.oldest_tick().map(|t| (t, 3u8, *k, 0)));
-        let zooms = files.iter().filter_map(|(k, r)| r.cells.zoom.as_ref().map(|z| (z.tick, 4u8, *k, 0)));
-        let sweeps = files.iter().filter_map(|(k, r)| r.sweep.as_ref().map(|m| (m.2, 5u8, *k, 0)));
-        let Some((_, kind, k, i)) = maps.chain(tiles).chain(cells).chain(blocks).chain(zooms).chain(sweeps).min_by_key(|e| (e.0, e.1)) else { break };
+        let maps = files.iter().flat_map(|(k, r)| {
+            r.maps
+                .iter()
+                .enumerate()
+                .map(move |(i, m)| (m.2, 0u8, *k, i))
+        });
+        let tiles = files.iter().flat_map(|(k, r)| {
+            r.tiles
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.1.is_some())
+                .map(move |(i, t)| (t.2, 1u8, *k, i))
+        });
+        let cells = files.iter().flat_map(|(k, r)| {
+            r.cells
+                .tables
+                .iter()
+                .enumerate()
+                .map(move |(i, c)| (c.3, 2u8, *k, i))
+        });
+        let blocks = files
+            .iter()
+            .filter_map(|(k, r)| r.idx.oldest_tick().map(|t| (t, 3u8, *k, 0)));
+        let zooms = files
+            .iter()
+            .filter_map(|(k, r)| r.cells.zoom.as_ref().map(|z| (z.tick, 4u8, *k, 0)));
+        let sweeps = files
+            .iter()
+            .filter_map(|(k, r)| r.sweep.as_ref().map(|m| (m.2, 5u8, *k, 0)));
+        let Some((_, kind, k, i)) = maps
+            .chain(tiles)
+            .chain(cells)
+            .chain(blocks)
+            .chain(zooms)
+            .chain(sweeps)
+            .min_by_key(|e| (e.0, e.1))
+        else {
+            break;
+        };
         if let Some(r) = files.get_mut(&k) {
             match kind {
                 0 => drop(r.maps.remove(i)),

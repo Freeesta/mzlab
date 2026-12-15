@@ -227,3 +227,53 @@ fn a_transition_is_not_a_scan_route() {
         None
     );
 }
+
+#[test]
+fn base_peak_trace_gives_the_mz_of_the_peak_of_each_point_only_when_asked() {
+    let mut r = index(3, &[(1, FULL, None)]);
+    let plain = ask(&mut r, "/api/chrom", "k=0&kind=bpc");
+    assert!(!plain.contains("\"mz\""));
+    // without a window the base peak of the scan; the response keeps its other keys
+    let v =
+        crate::json::parse(ask(&mut r, "/api/chrom", "k=0&kind=bpc&withmz=1").as_bytes()).unwrap();
+    assert_eq!(
+        v.get("mz").unwrap().arr().len(),
+        v.get("rt").unwrap().arr().len()
+    );
+    assert!(v
+        .get("mz")
+        .unwrap()
+        .arr()
+        .iter()
+        .all(|m| m.f64() == Some(222.0)));
+    // a window that leaves out the global maximum has its own argmax, and the intensity matches the plain trace
+    let w = crate::json::parse(
+        ask(&mut r, "/api/chrom", "k=0&kind=bpc&withmz=1&mz0=90&mz1=160").as_bytes(),
+    )
+    .unwrap();
+    assert!(w
+        .get("mz")
+        .unwrap()
+        .arr()
+        .iter()
+        .all(|m| m.f64() == Some(150.0)));
+    assert!(w
+        .get("y")
+        .unwrap()
+        .arr()
+        .iter()
+        .all(|y| y.f64() == Some(2.0)));
+    // a window with no peak has no m/z, never 0
+    let e = crate::json::parse(
+        ask(
+            &mut r,
+            "/api/chrom",
+            "k=0&kind=bpc&withmz=1&mz0=300&mz1=400",
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    assert!(e.get("mz").unwrap().arr().iter().all(|m| m.is_null()));
+    // the TIC has no base peak
+    assert!(!ask(&mut r, "/api/chrom", "k=0&kind=tic&withmz=1").contains("\"mz\""));
+}
