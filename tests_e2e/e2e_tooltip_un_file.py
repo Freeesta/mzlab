@@ -44,6 +44,7 @@ try:
         step("one file loaded: no file name in the hover box of the TIC or the XIC, the ion label stays", one_file)
         def two_files():
             pg.set_input_files("#pick", [str(D / "un_b.mzML")]); wait_for_js(pg, "E.files.filter(f => !f.gone).length === 2", 60000); ready(pg)
+            pg.evaluate("E.files.forEach(f => { if (!f.gone) f.vis = true; })"); pg.evaluate("E.panels.forEach(p => draw(p))"); frames(pg, 3)      # both ticked: the box compares them, so it names them
             for kind in ("chrom", "xic"):
                 h = hover(pg, kind); assert not h["hidden"], (kind, "no hover box")
                 assert lab in h["text"], (kind, "the file name is missing with two files loaded", h["text"])
@@ -51,6 +52,13 @@ try:
         def leg_two():
             t = pg.evaluate("E.panels.filter(p=>p.type==='xic').map(p=>p.leg.innerText).join(' ')"); assert lab in t, ("file name missing in the legend with two files", t)
         step("two files loaded: the file name is in the XIC legend", leg_two)
+        def unticked():
+            # two files loaded, one unticked: the box follows the files the panel draws (no file name, one line, width never shrinks while the pointer moves)
+            pg.evaluate("E.files.filter(f => !f.gone)[1].vis = false"); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
+            sel = pg.evaluate("E.files.filter(f => !f.gone && f.vis).length"); assert sel == 1, ("one file ticked", sel)
+            h = hover(pg, "chrom"); assert not h["hidden"] and lab not in h["text"] and lab not in h["bar"] and h["rows"] == 0, ("one line, no file name, with one file drawn", h)
+            pg.evaluate("E.files.filter(f => !f.gone)[1].vis = true"); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
+        step("two files loaded, one unticked: no file name in the hover of the chromatogram", unticked)
         def back():
             pg.evaluate("E.files[E.files.length - 1].gone = true"); frames(pg, 2); pg.evaluate("draw(E.panels.find(p=>p.type==='chrom'))"); frames(pg, 3)
             h = hover(pg, "chrom"); assert h["hidden"] and lab not in h["bar"], ("the rule follows the loaded files: one left, no box, no file name", h["text"], h["bar"])
