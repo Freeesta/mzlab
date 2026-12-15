@@ -67,19 +67,6 @@
     ],
     "seen": 1797354257
   },
-  "INT-NOISE-TOL": {
-    "branch": "claude/int-noise-tolerance",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797354966,
-    "expires": 1797358566,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/manint_noise.rs",
-      "crates/mzlab-core/src/manint_noise_tests.rs"
-    ],
-    "seen": 1797354966
-  },
   "ZSTD-REVIEW-FIXES": {
     "branch": "claude/zstd-review-fixes",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
