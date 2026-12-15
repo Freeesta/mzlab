@@ -31,6 +31,18 @@
     ],
     "seen": 1797367431
   },
+  "DRAW-PRECISION": {
+    "branch": "codex/draw-precision",
+    "created": 1797370932,
+    "expires": 1797399732,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-precisione.js",
+      "tests/test_draw_precision.py"
+    ],
+    "seen": 1797370932
+  },
   "FUKUI-CORE": {
     "branch": "codex/fukui-core",
     "checkout": "70929d05b12d477680d3f7433d78e226",
