@@ -60,6 +60,7 @@
   },
   "METH-FUSION-TEXT": {
     "branch": "claude/meth-fusion-text",
+    "checkout": "6c494c4fea484ef7a74c429dc2233539",
     "expires": 1797311371,
     "owner": "Claude",
     "paths": [
