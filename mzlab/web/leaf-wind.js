@@ -174,7 +174,7 @@ function renderLeaf() {
     pose?.(1);
     sim.svg.style.transform = sim.x ? `translateX(${sim.x}px)` : "";
     sim.svg.style.opacity = "";
-    if (sim.sh) { sim.sh.style.opacity = "0"; sim.sh.style.transform = ""; }
+    if (sim.sh) { sim.sh.style.opacity = "0.12"; sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(1.1,1)`; }   // the shadow stays under the landed object, at its widest
     return;
   }
   pose?.(sim.y < 0 ? sim.y / 35 : contact);
@@ -187,12 +187,12 @@ function renderLeaf() {
   sim.svg.style.opacity = sim.opacity.toFixed(3);
   if (sim.sh) {
     const hr = clamp(-sim.y / DROP_H, 0, 1.3);
-    const settleFade = sim.regime === "fall" && sim.fallElapsed > sim.fallT ? clamp(1 - (sim.fallElapsed - sim.fallT) / SETTLE_S, 0, 1) : 1;
-    const op = sim.opacity * settleFade * 0.12 * (1 - 0.68 * clamp(hr, 0, 1));
-    const sx = 0.92 + 0.34 * hr;
-    const sy = 0.95 - 0.25 * clamp(hr, 0, 1);
+    const op = sim.opacity * 0.12 * (1 - 0.68 * clamp(hr, 0, 1));
+    const near = 1 - clamp(hr, 0, 1);   // 0 high up, 1 on the floor: the shadow grows a little as the object comes down
+    const sx = 0.8 + 0.3 * near;
+    const sy = 0.75 + 0.25 * near;
     sim.sh.style.opacity = op.toFixed(3);
-    sim.sh.style.transform = `translate3d(${(sim.x * 0.92).toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
   }
 }
 
