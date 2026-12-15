@@ -103,7 +103,7 @@ const XICCANDS = (() => {
     Q.candidates(t.rt, t.y, PK.minSn, PK.minPts).then((/** @type {any} */ r) => { ASKED.set(t, r || NONE); done(); }, () => ASKED.set(t, NONE));
     return null;
   }
-  /** The candidates of an answer that judged the trace `t`, else null (a line only). A candidate under MIN_FRAC of the highest point is a speck of a few pixels: left out here,
+  /** The candidates of an answer that judged the trace `t`, else null (a line only). A candidate under MIN_FRAC of the highest point of `t` (the part of the trace in view) is a speck of a few pixels: left out here,
    * so the label, the window, the screen-reader text and the drawing all use the same set. @param {any} c @param {{ y: number[] }} t */
   const list = (c, t) => {
     if (!c || c.state !== "ok") return null;
