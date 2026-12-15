@@ -1,6 +1,7 @@
 {
   "SCAN-HEADER-FIX": {
     "branch": "claude/scan-header-followup",
+    "checkout": "ea9a0660d19d41b4ab230e8a1027c21d",
     "created": 1797377628,
     "expires": 1797392028,
     "lease": 14400,
