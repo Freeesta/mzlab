@@ -108,6 +108,7 @@
   },
   "DRAW-VARIABLE-SELECT": {
     "branch": "codex/draw-variable-select",
+    "checkout": "8cd1a9802ef449829ffce2a9016b1c67",
     "created": 1797373884,
     "expires": 1797402684,
     "lease": 28800,
