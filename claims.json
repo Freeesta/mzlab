@@ -58,20 +58,6 @@
     ],
     "seen": 1797369917
   },
-  "LIB-FREE-AUDIT": {
-    "branch": "claude/lib-free-audit",
-    "checkout": "5c931240537b4a9388fa8882f86d4c16",
-    "created": 1797371180,
-    "expires": 1797399980,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/librerie-audit.yml",
-      "tests/test_librerie_audit.py",
-      "tools/librerie_audit.py"
-    ],
-    "seen": 1797371180
-  },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-generic",
     "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
