@@ -60,6 +60,19 @@
     ],
     "seen": 1797345305
   },
+  "INT-TRACE-VALIDATE": {
+    "branch": "codex/int-trace-validate",
+    "created": 1797349251,
+    "expires": 1797363651,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_traces_tests.rs",
+      "crates/mzlab-core/src/manint.rs",
+      "tests_e2e/e2e_integra_batch.py"
+    ],
+    "seen": 1797349251
+  },
   "LETTORI-ZSTD-MODULE": {
     "branch": "claude/lettori-zstd-module",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
