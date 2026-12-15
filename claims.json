@@ -89,22 +89,6 @@
     ],
     "seen": 1797358864
   },
-  "UI-FIGURE-CHROM": {
-    "branch": "codex/ui-figure-chrom",
-    "checkout": "0be4834a89fd436a9708a22eecadccb3",
-    "created": 1797358045,
-    "expires": 1797386845,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-chrom.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_figure_chrom.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797358045
-  },
   "UI-OPENING": {
     "branch": "codex/ui-opening",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
