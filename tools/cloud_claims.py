@@ -1,5 +1,5 @@
 """Cross-clone leases. Only the coordinator assigns/releases. Workers start on the assigned branch.
-`prune` drops claims whose branch merged after the claim was made (--dry-run to preview; expired claims keep their path hold); `release --branch B` frees a branch without its task ID."""
+`prune` drops claims whose branch merged after the claim was made (lists only; --apply deletes; expired claims keep their path hold); `release --branch B` frees a branch without its task ID."""
 import argparse
 from datetime import datetime
 import json
@@ -173,7 +173,7 @@ def main():
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--branch")
     parser.add_argument("--owner")
-    parser.add_argument("--dry-run", action="store_true", help="prune: print what would be removed, change nothing")
+    parser.add_argument("--apply", action="store_true", help="prune: really delete; without it prune only lists what it would remove")
     parser.add_argument("--hours", type=int, choices=range(1, 25), default=4)
     a = parser.parse_args()
     head, claims = read()
@@ -185,13 +185,13 @@ def main():
     if a.action == "prune":
         gone = prune(claims, merged_tasks(claims))
         print(*gone, sep="\n")
-        if gone and not a.dry_run:
+        if gone and a.apply:
             publish(head, claims)
         return
     if a.action == "release" and a.branch and not a.task:
         found = [t for t, c in claims.items() if c["branch"] == a.branch]
-        if not found:
-            parser.error("No claim for this branch")
+        if len(found) != 1:
+            parser.error("Expected exactly one claim for this branch; release by task ID")
         for t in found:
             del claims[t]
         publish(head, claims)
