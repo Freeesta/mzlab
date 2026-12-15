@@ -103,7 +103,7 @@ const LIB = (() => {
   /** @type {Promise<Bag> | null} */ let loading = null;
   /** @type {number | null} */ let nLibs = null;          // libraries loaded, as the last `list` of the engine said; null = not asked yet
   /** The grey-with-reason test of «Search libraries» on an MS1 peak: false only once the engine said that no library is loaded (the first right click asks). */
-  const hasLib = () => { if (!nLibs) fwd("call")("list").then((/** @type {Bag} */ r) => { nLibs = (r.libs || []).length; }, () => {}); return nLibs !== 0; };      // asks again while none was seen: the next menu knows a library loaded since
+  const hasLib = () => { fwd("call")("list").then((/** @type {Bag} */ r) => { nLibs = (r.libs || []).length; }, () => {}); return nLibs !== 0; };      // asks every time (cheap): the next menu knows what was loaded or removed since
   const body = () => loading || (loading = loadScript("libreria-corpo.js").then(() => /** @type {Bag} */ (window).LIBCORE({ queryOf, profOf, mirror, whatIs })).catch((/** @type {unknown} */ e) => { loading = null; throw e; }));
   /** @type {Bag} */ let core = /** @type {any} */ (null);
   const fwd = (/** @type {string} */ name) => async (/** @type {unknown[]} */ ...a) => { core = core || await body(); return core[name](...a); };
