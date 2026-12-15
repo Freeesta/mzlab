@@ -41,23 +41,6 @@
     ],
     "seen": 1797350290
   },
-  "INT-TRACE-VALIDATE": {
-    "branch": "codex/int-trace-validate",
-    "checkout": "26138580c86e4dcb807ab4983931b165",
-    "created": 1797351899,
-    "expires": 1797380699,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/manual_table_traces_tests.rs",
-      "crates/mzlab-cli/src/traces_in.rs",
-      "crates/mzlab-core/src/manint.rs",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "tests_e2e/e2e_integra_batch.py"
-    ],
-    "seen": 1797351899
-  },
   "LETTORI-ZSTD-MODULE": {
     "branch": "claude/lettori-zstd-module",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
