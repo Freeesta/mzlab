@@ -3,6 +3,7 @@
 //! of the group only; it changes no score and no order.
 
 use crate::matchres::{Compound, SpectrumMatch};
+use mzlab_picchi::sortc::SortC;
 
 /// The envelope: fragments by m/z with their lowest and highest intensity (maximum 1; a spectrum without the fragment counts as 0), and the energies used.
 #[derive(Debug, Clone, PartialEq)]
@@ -37,7 +38,7 @@ pub fn envelope(c: &Compound, tol: f64) -> Option<Envelope> {
             peaks.push((*m, *i, k));
         }
     }
-    peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    peaks.sortc_by(|a, b| a.0.total_cmp(&b.0));
     let mut out = Envelope {
         mz: Vec::new(),
         min: Vec::new(),
