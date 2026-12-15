@@ -120,4 +120,4 @@ if (typeof INTBASE !== "undefined" && !INTBASE._cmp) {
   const orig = INTBASE.paint; INTBASE._cmp = true;
   INTBASE.paint = (g, X, Y, U, s, it, chosen) => { orig(g, X, Y, U, s, it, chosen); const p = panelOf(it); if (p) paint(p, g, X, Y, U, s, it); };
 }
-G.INTCMP = { begin, cancel, apply, sync, restore, committed };
+window.INTCMP = { begin, cancel, apply, sync, restore, committed };
