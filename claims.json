@@ -167,6 +167,7 @@
   },
   "SEARCH-JUMP-ANSWERS": {
     "branch": "claude/search-cmd-args-2",
+    "checkout": "5fa8b8a2da2848128e2388b00dca21a5",
     "created": 1797349371,
     "expires": 1797378171,
     "lease": 28800,
