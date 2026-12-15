@@ -31,7 +31,7 @@ const BARRA = (() => {
   let _lastView = "";          // the page of the last applyLayout: a change of page never animates the work area
   let _away = /** @type {{ open: boolean, top: number } | null} */ (null);       // state of the side panel when the student left Dati (Disegno, loading)
   let _restore = false;             // hidden by the narrow window, not by the user: it comes back when the window widens
-  let _forced = false;              // the user opened it in a narrow window: it stays until the window widens
+  let _forced = false;              // opened explicitly on the landing or in a narrow workspace
   let _side = "left", _w = 260;
   // false = the width follows the longest file name (never wider than the default); true = set by hand
   let _wUser = false, _appliedW = 0, _namesW = 0;
@@ -211,7 +211,7 @@ const BARRA = (() => {
   // the narrow window hides the panel before anything else; widening gives it back (the saved state never changes)
   function autoNarrow() {
     if (window.innerWidth < (landing() ? sheetWidth() : AUTO_W)) { if (_open && !_forced) { _open = false; _restore = true; } }
-    else { _forced = false; if (_restore) { _open = true; _restore = false; } }
+    else { if (!landing()) _forced = false; if (_restore) { _open = true; _restore = false; } }
   }
 
   function saveState() {
@@ -284,7 +284,7 @@ const BARRA = (() => {
     // A dock shown automatically on an empty tablet must not turn into a full-screen sheet on import.
     if (_open && sheet() && wasDockedEmpty) { _open = false; _restore = true; }
     const shown = _open && (inDataOrOpening() || landing());
-    wasDockedEmpty = shown && !sheet() && landing();
+    wasDockedEmpty = shown && !_forced && !sheet() && landing();
     const was = v.classList.contains("sb-open");
     const moved = shown && was && (_side === "right") !== v.classList.contains("sb-right");
     const change = shown !== was || shown && sheet() !== v.classList.contains("sb-sheet") || moved;
@@ -460,7 +460,7 @@ const BARRA = (() => {
     if (wasOpen && _tab !== id && validTab(_tab)) _prev = _tab;
     _tab = id;
     if (landing()) _landOpen = true;
-    _open = true; _restore = false; _forced = innerWidth < AUTO_W;
+    _open = true; _restore = false; _forced = landing() || innerWidth < AUTO_W;
     if (!_opener || !wasOpen) _opener = opt.opener || openerFor(id);
     renderPane(id, opt);
     applyLayout();
@@ -512,7 +512,7 @@ const BARRA = (() => {
   function toggleDrawer() {
     if (typeof S !== "undefined" && S.view === "draw") { const sd = Q1("#side-toggle"); if (sd) sd.click(); return; }      // Drawing: the same header button shows or hides its panels column
     if (_open && (inDataOrOpening() || landing())) { _opener = Q1("#sb-toggle"); close(true); }      // the focus stays on the button that was pressed
-    else if (landing() && !inData()) { _open = true; _landOpen = true; applyLayout(); updateButtons(); saveState(); }
+    else if (landing() && !inData()) { _open = _landOpen = _forced = true; _restore = false; applyLayout(); updateButtons(); saveState(); }
     else show(validTab(_tab) ? _tab : "file", { opener: Q1("#sb-toggle") });
   }
 

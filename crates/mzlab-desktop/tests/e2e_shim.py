@@ -45,10 +45,8 @@ def step(name, fn):
     except Exception as e:
         fails.append(name); print("  ", (name, "FAIL " + (str(e) or repr(e))[:600]))
         if os.environ.get("SHIM_DEBUG"): import traceback; traceback.print_exc()
-
 if not (DIST / "index.html").exists() or not all(f.exists() for f in LR_FILES + HR_FILES):
     print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
-
 subprocess.run(["cargo", "build", "-q", "-p", "mzlab-desktop", "--example", "serve"], cwd=ROOT, check=True)
 LIBDIR = Path(tempfile.mkdtemp(prefix="mzlab-libs-")) / "Librerie"      # the native folder of the libraries (does not exist yet: the app creates it)
 DATA = Path(tempfile.mkdtemp(prefix="mzlab-data-"))                    # the folder of the app: files.json, kv.json, the indexes
@@ -64,7 +62,6 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
 threading.Thread(target=page.serve_forever, daemon=True).start()
-
 FAKE_TAURI = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", json.dumps(LR_PICK))   # the stand-in for window.__TAURI__
 def native(route):                    # mzlab.localhost -> the engine over HTTP (what the window does with the custom protocol)
     u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT}")
@@ -73,7 +70,6 @@ def native(route):                    # mzlab.localhost -> the engine over HTTP 
         with urllib.request.urlopen(urllib.request.Request(u, data=data, method=route.request.method)) as r: status, body, ctype = r.status, r.read(), r.headers["Content-Type"]
     except urllib.error.HTTPError as e: status, body, ctype = e.code, e.read(), e.headers["Content-Type"]
     route.fulfill(status=status, body=body, headers={"Content-Type": ctype, "Access-Control-Allow-Origin": "*"})
-
 JSON = """async u => { const r = await fetch(u); return { status: r.status, eng: r.headers.get("X-Engine"), j: await r.json() }; }"""
 def json_close(a, b, tol=1e-9, path=""):
     if isinstance(a, dict) and isinstance(b, dict):
@@ -86,7 +82,6 @@ def json_close(a, b, tol=1e-9, path=""):
         assert abs(a - b) <= tol * max(1.0, abs(a), abs(b)), f"{path}: {a} against {b}"
     else: assert a == b, f"{path}: {a!r} against {b!r}"
 ctx_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-
 try:
     with sync_playwright() as p:
         import os; b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None)
@@ -193,10 +188,15 @@ try:
         step("a drop on the window after loading opens the files in the Data view", dropped_anywhere)
         def demo():                                              # «Try example files»: the page fetches the demo mzML from its own bundle and sends them to the app as bytes
             c3 = b.new_context(user_agent=ctx_ua); c3.add_init_script(FAKE_TAURI); c3.route(re.compile(r"http://mzlab\.localhost/.*"), native)
+            c3.add_init_script("window.__RECENT = new Promise(done => window.releaseRecent = () => done([{i:0,name:'run.mzML',n:1,kind:'file',opened:1}]))")
             pg3 = c3.new_page(); pg3.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
             pg3.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); pg3.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true", timeout=120000)
             pg3.evaluate("fetch('api/new', { method: 'POST', body: JSON.stringify({ fresh: true }) })"); pg3.reload(); pg3.wait_for_selector("#demobtn", timeout=120000)
-            if not pg3.is_visible("#demochoice"): pg3.click("#demobtn")
+            pg3.wait_for_function("window.__CALLS?.includes('recent_list') && !!document.querySelector('#demobtn').onclick")
+            if pg3.is_visible("#demochoice"): pg3.click("#demobtn")
+            pg3.press("#demobtn", "Enter"); pg3.evaluate("releaseRecent()")
+            pg3.wait_for_selector("#recent li")
+            assert pg3.is_visible("#demochoice"), "Late recents closed examples opened by keyboard"
             pg3.click("[data-demo=mrm]")
             pg3.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 4", timeout=120000)
             assert not pg3.evaluate("window.MZLAB_LR_MISS || []")

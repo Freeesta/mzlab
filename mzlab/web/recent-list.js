@@ -18,6 +18,9 @@ export function mount(tau, toFile, give) {
   const anchor = document.getElementById("demo");
   if (!anchor || !anchor.parentNode) return;
   anchor.before(box);
+  const demo = document.getElementById("demobtn");
+  // The landing may expand examples programmatically. Only a user choice owns the disclosure.
+  demo?.addEventListener("click", e => { if (e.isTrusted) box.dataset.seen = "1"; });
   const el = (/** @type {string} */ tag, /** @type {string} */ text = "", /** @type {string} */ cls = "") => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   const btn = (/** @type {string} */ text, /** @type {string} */ cls) => { const e = document.createElement("button"); e.type = "button"; e.textContent = text; e.className = cls; return e; };
   // the texts of the list are not in the first part of the catalog: wait for the rest (I18N.rest is empty once it is in) so no key is asked for too early
@@ -31,7 +34,6 @@ export function mount(tau, toFile, give) {
     if (!list.length) return;
     if (!box.dataset.seen) {
       box.dataset.seen = "1";
-      const demo = document.getElementById("demobtn");
       if (demo?.getAttribute("aria-expanded") === "true") demo.click();
     }
     const head = el("div", "", "recent-head"), ul = el("ul");
