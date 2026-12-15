@@ -44,6 +44,7 @@ function ricHead(/** @type {string} */ q) {
     text: q, hr: fs.length && typeof window.TBL_HR === "function" ? !!window.TBL_HR() : null,
     pol: fs.some((/** @type {any} */ f) => f.polarity === "negative") && !fs.some((/** @type {any} */ f) => f.polarity === "positive") ? "-" : "+",
     scans: ricHasScans(), rt_range: c && c._a ? c._a.full : null,
+    files: fs.map((/** @type {any} */ f) => ({ k: f.k, name: f.label || f.name || "" })),
     table: tb ? tb.features.map((/** @type {any} */ f) => ({ id: String(f.id), mz: f.mz, rt: f.rt })) : null
   };
 }
@@ -103,6 +104,31 @@ function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
   if (p.zoom && (t < p.zoom[0] || t > p.zoom[1])) { const w = p.zoom[1] - p.zoom[0]; zoomTo(p, t - w / 2, t + w / 2); } else draw(p);      // zoomTo redraws
   pushLinked(p, t - s / 2, t + s / 2, p._sk != null ? p._sk : E.cur, true, {});
 }
+/** The scan N (the number of the file, any MS level) of a file: the cursor at its time and its spectrum in the linked spectrum panel (opened if none). */
+async function ricGoScan(/** @type {any} */ a) {
+  const p = ricChrom(), k = a.k != null ? a.k : (typeof E !== "undefined" ? E.cur : 0);
+  if (!p || !p._a || !E.files[k]) return;
+  let lo = Infinity, hi = 0;
+  for (let lv = 1; lv <= 4; lv++) {
+    const t = await fetch(`api/scanlist?k=${k}&level=${lv}`).then(r => r.json()).catch(() => null);
+    if (!t || !t.no) continue;
+    const i = t.no.indexOf(a.n);
+    if (i >= 0) { ricShowScan(p, t.rt[i], k); return; }
+    for (const n of t.no) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
+  }
+  if (typeof window.toast === "function") window.toast(hi ? ricT("pal.scan.range", { a: String(lo), b: String(hi) }) : ricT("pal.scan.none"));
+}
+function ricShowScan(/** @type {any} */ p, /** @type {number} */ rt, /** @type {number} */ k) {
+  ricGoRt(rt, p);
+  const d = 0.0005;
+  if (E.panels.some((/** @type {any} */ q) => q.type === "spec" && q.link === p.id)) pushLinked(p, rt - d, rt + d, k, true, {});
+  else if (typeof newSpec === "function") reveal(newSpec(p, rt - d, rt + d, k));
+}
+/** A file of the open ones: it becomes the active file and is shown, as a click on its row of the list does. */
+function ricPickFile(/** @type {number} */ k) {
+  const nm = document.querySelector(`#flst .fl .nm[data-k="${k}"]`);
+  if (nm) /** @type {HTMLElement} */ (nm).click();
+}
 /** The tab of the side panel: losses or lists with the number, the adducts with the formula typed in the calculator. */
 function ricOpenTab(/** @type {any} */ a, /** @type {boolean} */ hr) {
   if (a.tab === "lists") { if (window.LISTE) LISTE.open({ mz: a.mz, hr }); return; }
@@ -136,6 +162,8 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
     else if (act.verb === "mdf") ricOpenMdf(a);
     else if (act.verb === "peak") { const p = ricSpec(); if (p && a.mz != null && typeof measSet === "function") { setActive(p); measSet(p, a.mz); } }
     else if (act.verb === "go_rt") ricGoRt(a.rt);
+    else if (act.verb === "go_scan") ricGoScan(a);
+    else if (act.verb === "file_pick") ricPickFile(a.k);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);
     else if (act.verb === "link") { if (a.url) window.open(a.url, "_blank", "noopener"); else if (window.openBT) window.openBT(); }
@@ -143,7 +171,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
 }
 
 // ------------------------------------------------------------------ drawing the rows
-const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], where: ["xic", "pal.k.where"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
+const RIC_CHIP = /** @type {Record<string, [string, string]>} */ ({ loss: ["loss", "pal.k.loss"], adduct: ["adduct", "pal.k.adduct"], contaminant: ["cont", "pal.k.cont"], more: ["cont", "pal.k.cont"], xic: ["xic", "pal.k.xic"], file: ["xic", "pal.k.file"], where: ["xic", "pal.k.where"], calc: ["calc", "pal.k.calc"], go_rt: ["rt", "pal.k.go"], feature: ["feature", "pal.k.feat"], formula: ["formula", "pal.k.formula"], ion: ["formula", "pal.k.ion"], pattern: ["pattern", "pal.k.iso"], link: ["ext", "pal.k.link"] });
 const ricD = (/** @type {string} */ t) => ` <span class="pal-d">${t}</span>`;
 /** The isotope pattern as a small stick spectrum, one slot per mass step: sticks as high as the abundance, the % above, M, M+1, M+2… and the m/z below. */
 function ricSticks(/** @type {any} */ v) {

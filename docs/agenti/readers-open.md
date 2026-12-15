@@ -42,6 +42,11 @@ Family `aperti` (`crates/mzlab-lettori/src/open/`, feature `aperti`, cap in `too
 - **Input only**: mzXML is read and converted to mzML; mzLab does not write mzXML and will not have a writer (the only encoder is the tests' one, `crates/mzlab-lettori/tests/common/mzxml.rs`).
 - Not verified (no reference mzML next to the real files): m/z, intensity, RT, precursor and polarity against msconvert's mzML.
 
+## mzML in UTF-16 or Latin (`open/mzml_enc.rs`)
+- `ENTRY` `id "mzml-enc"`, `.mzml`: `riconosci` wants a UTF-16 BOM (or `<` beside a zero byte) or a prolog `encoding=` of ISO-8859-1, windows-1252 or Latin-1, and an mzML root in the decoded first 64 KB. The engine reads UTF-8 bytes by offset, so `open` transcodes the whole file (temp file in the app and the CLI, memory up to `Limits::byte` on the page) and hands it to `mzml_numpress::open`. An index of the original bytes is ignored by the sound-index check.
+- Any other label (Shift_JIS, ...) is `err.file.xml` with `unsupported encoding LABEL`. The site routes by `variante` in `lettori-modulo.js`; the CLI by `flow_pace::is_numpress_mzml`.
+- Tests: `tests/open_enc.rs`, `open/mzml_enc_tests.rs`.
+
 ## Wrapped mzML (`open/mzml_wrapped.rs`, MZML-WRAPPED, app and CLI)
 - `ENTRY` `id "mzml-wrapped"`, `.mzml.bz2`, `.mzml.zip`, `.mzml.gz.gz` and their mixes (feature `wrapped`, in `tutte`; not in the site's modules yet). `riconosci` peels gzip and bzip2 layers by magic bytes (depth 4) and wants `<mzML`/`<indexedmzML` in the first 4 KB; a `.zip` is `Si` when it holds exactly one file entry named `*.mzML` (several entries stay with the archive listing, `zipread`). A lone `.mzml.gz` keeps `mzml-gz`.
 - `open` writes the peeled bytes to a temp file (`mzml_gz_spill::spill_in`, removed with the reader, a cut stream keeps what it gave) and goes on as `mzml-numpress`. bzip2 is decoded by `bzip2-rs` (pure Rust, MIT/Apache-2.0).

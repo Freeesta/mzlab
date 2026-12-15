@@ -49,6 +49,7 @@ try:
             try: pg.wait_for_selector("#wtable:not([hidden])", timeout=5000); break
             except Exception: pass
         else: pg.wait_for_selector("#wtable:not([hidden])", timeout=5000)
+        pg.wait_for_selector("#advconv:not([data-off])", timeout=120000)      # the Advanced block is inert until a native pair is listed; the table is redrawn while it loads
         pg.locator("#advconv summary").click()
         def the_choice():
             sel = pg.get_by_role("combobox", name="Name files by")      # the visible label text is inside the accessible name

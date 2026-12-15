@@ -18,8 +18,8 @@ try:
         def reflists():
             pg.evaluate("document.querySelector('#refdlg').close()")
             pg.evaluate("LISTE.open({})"); pg.wait_for_timeout(1500)
-            # two built-in lists (known contaminants, pesticides): one switch each, titles without the reference
-            n = pg.evaluate("document.querySelectorAll('#lst-src-checks input[type=checkbox]').length"); assert n == 2, n
+            # four built-in lists (Keller, pesticides, additives, personal care): one switch each, titles without the reference
+            n = pg.evaluate("document.querySelectorAll('#lst-src-checks input[type=checkbox]').length"); assert n == 4, n
             t = pg.inner_text("#lst-src-checks"); assert "Known contaminants (Keller et al.)" in t and "Anal. Chim" not in t and "contaminants" in t.lower() and "pesticides" in t.lower(), t
             assert pg.locator("#lst-mode-seg").count() == 0 and pg.locator("#lst-view-seg").count() == 0, "no files: HR version, no mode switch, no tab bar (target screening is behind its flag)"
             assert pg.is_visible("#lst-q") and pg.is_visible("#lst-tol") and pg.is_visible("#lst-unit") and pg.locator("#lst-pol").count() == 0, "one search field, the shared tolerance (no polarity buttons)"
@@ -28,7 +28,7 @@ try:
             # a simulated user list adds its own switch
             pg.evaluate("LISTE.addUserListFromCsv('prova.csv','mz,name,formula,polarity\\n100.1,Test,,1\\n')"); pg.wait_for_timeout(600)
             pg.evaluate("LISTE.open({})"); pg.wait_for_timeout(800)
-            n = pg.evaluate("document.querySelectorAll('#lst-src-checks input[type=checkbox]').length"); assert n == 3, n
+            n = pg.evaluate("document.querySelectorAll('#lst-src-checks input[type=checkbox]').length"); assert n == 5, n
         step("Reference lists: one switch per list, the user list adds one", reflists)
         def add_list():
             pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
@@ -41,9 +41,9 @@ try:
             # a CSV with a wrong row: its line number is shown, nothing is added until the valid rows are accepted
             csv = "mz,name,formula,polarity\n100.1,Good,,+\nbad,Bad row,,\n"
             pg.set_input_files("#lst-add-file", files=[{"name": "mine.csv", "mimeType": "text/csv", "buffer": csv.encode()}]); wait_for_js(pg, "!!document.querySelector('#lst-add-valid')")
-            assert "Line 3" in pg.inner_text("#lst-add-err") and pg.locator("#lst-src-checks input[type=checkbox]").count() == 3
-            pg.click("#lst-add-valid"); wait_for_js(pg, "document.querySelectorAll('#lst-src-checks input[type=checkbox]').length==4")
-            n = pg.locator("#lst-src-checks input[type=checkbox]").count(); assert n == 4, n
+            assert "Line 3" in pg.inner_text("#lst-add-err") and pg.locator("#lst-src-checks input[type=checkbox]").count() == 5
+            pg.click("#lst-add-valid"); wait_for_js(pg, "document.querySelectorAll('#lst-src-checks input[type=checkbox]').length==6")
+            n = pg.locator("#lst-src-checks input[type=checkbox]").count(); assert n == 6, n
             # rename, then remove
             pg.evaluate("document.querySelector('#lst-about').open=true")
             pg.click("[data-ren]"); pg.fill(".lst-ren", "Renamed list"); pg.keyboard.press("Enter"); wait_for_js(pg, "document.querySelector('#lst-src-checks').innerText.includes('Renamed list')")

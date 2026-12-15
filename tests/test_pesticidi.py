@@ -75,7 +75,7 @@ def test_the_ions_carry_the_engine_masses():
 
 
 def test_the_list_sits_next_to_keller():
-    assert [x["id"] for x in lists()] == ["keller", "pesticides"]
+    assert [x["id"] for x in lists()][:2] == ["keller", "pesticides"]
     assert lists()[0].get("background", True)
 
 

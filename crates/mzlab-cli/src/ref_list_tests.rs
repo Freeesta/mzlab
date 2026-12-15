@@ -61,3 +61,54 @@ fn usage_and_unreadable_file() {
     assert_eq!(run(&["db", "ref-list"]).code, 2);
     assert_eq!(run(&["db", "ref-list", "/nonexistent/x.csv"]).code, 4);
 }
+
+#[test]
+fn builtin_lists_say_their_source_and_licence_and_the_ions_of_one() {
+    let o = run(&["db", "ref-list", "--builtin"]);
+    assert_eq!(o.code, 0);
+    let v = mzlab_core::json::parse(&o.stdout).unwrap();
+    assert_eq!(
+        v.get("schema").and_then(|s| s.str()),
+        Some("reflist-builtin/1")
+    );
+    let lists = v.get("lists").unwrap().arr();
+    let ids: Vec<&str> = lists
+        .iter()
+        .filter_map(|l| l.get("id").and_then(|s| s.str()))
+        .collect();
+    assert_eq!(ids, ["keller", "pesticides", "additives", "environment"]);
+    assert!(lists.iter().all(|l| !l
+        .get("license")
+        .and_then(|s| s.str())
+        .unwrap_or("")
+        .is_empty()));
+    let cal: Vec<bool> = lists
+        .iter()
+        .filter_map(|l| l.get("calibration").and_then(|b| b.bool()))
+        .collect();
+    assert_eq!(cal, [true, false, false, false]);
+    assert!(!v.get("links").unwrap().arr().is_empty());
+    let one = run(&["db", "ref-list", "--builtin", "--list", "additives"]);
+    assert_eq!(one.code, 0);
+    let l = mzlab_core::json::parse(&one.stdout).unwrap();
+    assert!(!l
+        .get("list")
+        .unwrap()
+        .get("items")
+        .unwrap()
+        .arr()
+        .is_empty());
+    assert_eq!(
+        run(&["db", "ref-list", "--builtin", "--list", "nope"]).code,
+        2
+    );
+}
+
+#[test]
+fn builtin_is_a_mode_only_where_it_is_not_the_value_of_another_option() {
+    let w = |a: &[&str]| super::wants_builtin(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    assert!(w(&["--builtin"]) && w(&["--builtin", "--list", "additives"]));
+    assert!(w(&["--out", "--name", "--builtin"]));
+    assert!(!w(&["x.csv", "--name", "--builtin"]));
+    assert!(!w(&["x.csv", "--out", "--builtin"]));
+}

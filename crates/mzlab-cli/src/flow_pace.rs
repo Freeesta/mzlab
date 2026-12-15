@@ -175,12 +175,14 @@ fn prepare_unknown(
     }
 }
 
-/// An mzML with MS-Numpress arrays: the scan table of the core reader refuses it, so it goes through the reader `mzml-numpress` of the registry, the one the
+/// An mzML with MS-Numpress arrays or in UTF-16 or Latin (`mzml-enc`): the scan table of the core reader refuses it, so it goes through the reader `mzml-numpress` of the registry, the one the
 /// site's module and the app use.
 fn is_numpress_mzml(path: &Path) -> bool {
     flow_set::file_set(path)
         .ok()
-        .and_then(|mut fs| mzlab_lettori::riconosci(&mut fs).map(|v| v.id == "mzml-numpress"))
+        .and_then(|mut fs| {
+            mzlab_lettori::riconosci(&mut fs).map(|v| matches!(v.id, "mzml-numpress" | "mzml-enc"))
+        })
         .unwrap_or(false)
 }
 

@@ -80,6 +80,7 @@ pub(crate) fn run(p: &Value) -> Result<Answer> {
         }
         "lr_auto_integrate" => return text(t::lr_auto_integrate(&f(0), &f(1), n(2), n(3), &f(4))),
         "noise_floor" => return text(t::noise_floor(&f(0), &f(1), &f(2), &f(3))),
+        "trace_candidates" => return text(t::trace_candidates(&f(0), &f(1), &f(2))),
         "lr_click" => return text(t::lr_click(&f(0), &f(1), n(2), b(3), &f(4), &f(5))),
         "hr_click" => return text(t::hr_click(&f(0), &f(1), n(2), n(3), &f(4), &f(5))),
         other => return Err(Error::new("rpc.unknown").with("op", other)),

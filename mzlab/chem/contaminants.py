@@ -96,6 +96,28 @@ def pesticides() -> dict:
     return {"id": meta["id"], "name": meta["name"], "source": meta["source"], "license": meta["license"], "builtin": True, "background": False, "info": info(meta, items), "items": items}
 
 
+MORE = Path(__file__).with_name("contaminants_more.json")        # the other background lists (additives, personal care) and the link-only tables
+
+
+@lru_cache(maxsize=1)
+def _more() -> dict:
+    return json.loads(MORE.read_text(encoding="utf-8"))
+
+
+def more() -> list[dict]:
+    """The background lists compiled for this program. `calibration` is false: the mass-accuracy check keeps its own reference ions (Keller 2008)."""
+    out = []
+    for d in _more()["lists"]:
+        items = [i for e in d["entries"] for i in expand(e, d["id"])]
+        out.append({"id": d["id"], "name": d["name"], "source": d["source"], "license": d["license"], "builtin": True, "calibration": False, "info": info(d, items), "items": items})
+    return out
+
+
+def links() -> list[dict]:
+    """Published tables of contaminants that cannot be reproduced (no licence): shown as links, never read."""
+    return _more()["links"]
+
+
 def lists() -> list[dict]:
     """Every built-in list, in the order the page shows them."""
-    return [builtin(), pesticides()]
+    return [builtin(), pesticides(), *more()]

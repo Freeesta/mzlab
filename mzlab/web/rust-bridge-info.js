@@ -85,7 +85,17 @@ async function summaryRoute({ rpc, stats, t0 }, init) {
  * @param {{rpc: (m: any) => Promise<any>, stats: any, t0: number}} env  @param {any} init the init of the fetch */
 async function tracesRoute({ rpc, stats, t0 }, init) {
   /** @type {any} */ let b = null; try { b = JSON.parse(String(init && init.body)); } catch (_) { return null; }
-  if (!b || typeof b.files !== "string" || typeof b.windows !== "string") return null;
+  if (!b || typeof b.files !== "string") return null;
+  // Metadata only. The Rust worker decides which channels are unambiguous.
+  if (b.batch_identity === true) {
+    const answer = await rpc({ op: "follow", files: b.files, window: '{"batch_identity":true}' });
+    if (answer.dead || answer.error || !answer.info) return null;
+    stats.rust++;
+    const bad = answer.info[0] === "E";
+    return { status: bad ? 400 : 200, text: bad ? answer.info.slice(1) : answer.info,
+      type: "application/json", ms: performance.now() - t0 };
+  }
+  if (typeof b.windows !== "string") return null;
   // `ions` (a JSON text, see rust-manions.js) asks for the ion scale: the columns after the others (peak table --ions); `choices: true` answers what it told the engine per sample
   const ions = typeof b.ions === "string" ? b.ions : "";
   // `rtref` (MZ@RT[:SPAN], peak table --rt-ref) moves each sample's windows by its reference's shift and adds the column rt_shift_min
