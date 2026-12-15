@@ -214,6 +214,15 @@ function carryBtn() {
 }
 // a role changed in the sample table: only the carry-over button follows (its state and reason)
 document.addEventListener("filelist", () => { const b = document.querySelector("#manint [data-carry]"); if (b) b.outerHTML = carryBtn(); const n = document.querySelector("#manint [data-carry]"); if (n && n !== b) n.addEventListener("click", carryOpen); });
+/** Unique drawn source, never nearest time. @param {string[]} row @param {string[]} head */
+function batchSource(row, head) {
+  const id = row[col(head, "sample_id")], k = id ? st.ks[Number(id)] : undefined;
+  if (k == null || row[col(head, "origin")] !== "manual") return null;
+  const matches = st.recs.filter(r => !r.fol && r.k === k && r.label === row[0] && !r.it.splits?.length &&
+    +Math.min(r.it.a, r.it.b).toFixed(3) === +row[col(head, "start_min")] &&
+    +Math.max(r.it.a, r.it.b).toFixed(3) === +row[col(head, "end_min")]);
+  return matches.length === 1 ? live(matches[0]) : null;
+}
 function draw() {
   const el = card(); if (!el) return;
   const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = ordered(all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""), head);
@@ -227,11 +236,12 @@ function draw() {
   const ths = cols.map(c => head[c] === "shape" ? h`<th scope="col" class="num" aria-sort="${st.byShape ? "ascending" : "none"}"><button type="button" class="manint-sort" data-shsort title="${tips.shape}">${H.shape}</button></th>`
     : h`<th scope="col"${raw(clsAttr(head[c]))}${raw(tips[head[c]] ? h` title="${tips[head[c]]}"` : "")}>${H[head[c]] || head[c]}</th>`).join("");
   const trs = body.map((r, i) => {
-    const rec = recOf(r, head), who = { ch: chShown(r[0]), s: r[iS] };
+    const rec = recOf(r, head), src = batchSource(r, head), who = { ch: chShown(r[0]), s: r[iS] };
+    const preview = src && src.p._a?.sr?.some(s => s.k !== src.k) ? h`<button type="button" data-batch="${i}" aria-haspopup="dialog" aria-label="${t("canali.batch.aria", who)}">${t("canali.batch.open")}</button>` : "";
     const act = rec && !rec.fol ? h`<button type="button" class="manint-x" data-del="${i}" aria-label="${t("canali.manint.del.aria", who)}" title="${t("canali.manint.del")}">×</button>` : "";
     const gate = rec && rec.it && rec.it.gate;      // a peak a shape gate forced (integra-tutti.js): «forced» after its origin, the failed checks as its tip
     const tds = cols.slice(1).map(c => h`<td${raw(clsAttr(head[c]))}${raw(head[c] === "origin" && gate ? h` title="${gate.why}"` : head[c] === "origin" && r[c] === "unmatched" ? h` title="${t("canali.manint.unmatched.tip")}"` : "")}>${raw(head[c] === "label" && !rec ? h`${r[c]}` : cell(r[c], head[c], i))}${head[c] === "origin" && gate ? " · " + t("int.gate.tag") : ""}</td>`).join("");
-    return h`<tr data-org="${r[iO]}"${raw(gate ? ' data-gate="forced"' : "")}${raw(rec ? h` class="manint-go" data-go="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}"` : "")}><th scope="row">${chShown(r[cols[0]])}</th>${raw(tds)}<td>${raw(act)}</td></tr>`;
+    return h`<tr data-org="${r[iO]}"${raw(gate ? ' data-gate="forced"' : "")}${raw(rec ? h` class="manint-go" data-go="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}"` : "")}><th scope="row">${chShown(r[cols[0]])}</th>${raw(tds)}<td>${raw(preview)}${raw(act)}</td></tr>`;
   }).join("");
   el.innerHTML = h`<div class="manint-head"><h3><button type="button" class="manint-tg" id="manint-h" aria-expanded="${open ? "true" : "false"}" aria-controls="manint-b" aria-describedby="manint-d" title="${t("canali.manint.note")}"><svg class="manint-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>${t("canali.manint.title", { n: total })}</button></h3>
 <button type="button" class="manint-ic" data-dl aria-label="${t("canali.manint.csv")}" title="${t("canali.manint.csv")}">${raw(ICON.dl)}</button><button type="button" class="manint-ic" data-copy aria-label="${t("canali.manint.copy")}" title="${t("canali.manint.copy")}">${raw(ICON.copy)}</button><button type="button" class="manint-ic manint-xl" data-xlsx aria-label="${t("canali.manint.xlsx")}" title="${t("canali.manint.xlsx")}">${raw(ICON.dl)}<span aria-hidden="true">xlsx</span></button>${raw(carryBtn())}${raw(optsHtml())}<span id="manint-d" class="sr-only">${t("canali.manint.note")}</span><span id="manint-live" class="sr-only" role="status" aria-live="polite"></span></div>
@@ -280,6 +290,11 @@ function draw() {
     inp.addEventListener("blur", () => { const rec = at(); if (rec) rename(rec, inp.value); });
   });
   if (X) X.bind(el);
+  el.querySelectorAll("[data-batch]").forEach(b => b.addEventListener("click", () => {
+    const src = batchSource(body[Number(b.getAttribute("data-batch"))], head);
+    if (src) void import("./integra-batch-entry.js").then(m => m.openBatch(src, followKey, baseOf, chShown(src.label)))
+      .catch(() => G.toast(t("canali.batch.error")));
+  }));
   el.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
     const rec = recOf(body[Number(/** @type {HTMLElement} */ (b).dataset.del)], head); if (rec) G.delInts(rec.p, [rec.it]);
   }));

@@ -1,0 +1,103 @@
+// @ts-check
+import { previewLiveBatch } from "./integra-batch-live.js";
+
+const t = (/** @type {string} */ key, /** @type {Record<string,string>} */ args = {}) => I18N.t(key, args);
+/** @typedef {{ks:number[], files:any[], view:()=>boolean, tr:number, key:string, label:string,
+ * window:{file:number,tr:number,a:number,b:number}, protectedKey:(key:string)=>boolean}} Context */
+
+/** @param {{p:any, it:any, k:number, tr:number}} rec
+ * @param {(it:any) => string} followKey @param {(it:any) => any} baseOf @param {string} label */
+export async function openBatch({p, it, k, tr}, followKey, baseOf, label) {
+  const shown = () => new Set(/** @type {number[]} */ ((p._a?.sr || []).map(s => s.k)));
+  const keys = shown();
+  if (!keys.delete(k) || !keys.size) return;
+  const ks = [k, ...keys], files = ks.map(i => E.files[i]), sig = followKey(it);
+  const view = () => {
+    const current = shown();
+    return E.panels.includes(p) && p.ints?.includes(it) && followKey(it) === sig &&
+      current.size === ks.length && files.every((f, i) => f && !f.gone && E.files[ks[i]] === f && current.has(ks[i]));
+  };
+  if (view()) await showPreview({ks, files, view, tr, key:it.key, label,
+    window:{file:0, tr, a:Math.min(it.a,it.b), b:Math.max(it.a,it.b), ...baseOf(it)},
+    protectedKey:key => E.panels.some(panel => panel?.ints?.some(i => i.key === key && i !== it))});
+}
+
+/** Let manfollow select the target transition in each file. Its address is only
+ * a candidate: the identity worker independently validates all siblings.
+ * @param {Context} ctx @param {AbortSignal} signal */
+async function preview(ctx, signal) {
+  const {ks, files, view, tr, key} = ctx;
+  const lists = await Promise.all(ks.map(k => getMrm(k)));
+  signal.throwIfAborted();
+  if (!view() || key !== `m|${ks[0]}|${lists[0][tr]?.id}`) throw new Error("Stale source");
+  const response = await fetch(`api/manfollow?k=${ks.join(",")}&w=${encodeURIComponent(JSON.stringify(ctx.window))}`, {signal});
+  if (!response.ok) throw new Error("Window lookup failed");
+  const replies = await response.json();
+  signal.throwIfAborted();
+  if (!view() || !Array.isArray(replies)) throw new Error("Stale preview");
+  const indices = [tr];
+  for (const row of replies) {
+    if (!Number.isInteger(row.file) || row.file <= 0 || row.file >= files.length ||
+        !Number.isInteger(row.tr) || !lists[row.file][row.tr] || indices[row.file] != null)
+      throw new Error("Invalid window address");
+    indices[row.file] = row.tr;
+  }
+  const read = () => {
+    if (!view()) throw new Error("Stale selection");
+    return files.map((sample, i) => ({
+      sample, transitions:lists[i], tr:indices[i] ?? -1, revision:0, conflict:false,
+      manual:i > 0 && ctx.protectedKey(`m|${ks[i]}|${lists[i][indices[i]]?.id}`), excluded:!!sample.excluded,
+    }));
+  };
+  const rows = await previewLiveBatch(read, async () => replies, signal);
+  if (!view()) throw new Error("Stale preview");
+  const sourceUnit = lists[0][tr].intensity_unit, labels = reasons();
+  return rows.map((row, j) => {
+    const i = j + 1, target = lists[i][indices[i]];
+    const status = !target ? "missing" : !sourceUnit || !target.intensity_unit ? "unknown" :
+      row.status === "ready" && "origin" in row && row.origin === "shifted" ? "shift" : row.status;
+    const bounds = row.status === "ready" && "a" in row && "b" in row ? [row.a.toFixed(3),row.b.toFixed(3)] : ["–","–"];
+    return [files[i].label || files[i].file, row.channel ? row.channel + " " + row.polarity : "–", row.unit || "–",
+      ...bounds, labels[status] || t("canali.batch.invalid")];
+  });
+}
+
+const reasons = () => /** @type {Record<string,string>} */ ({
+  missing:t("canali.batch.missing"), unknown:t("canali.batch.unknown"), manual:t("canali.batch.manual"),
+  incompatible:t("canali.batch.incompatible"), stale:t("canali.batch.stale"), conflict:t("canali.batch.conflict"),
+  ambiguous:t("canali.batch.ambiguous"), excluded:t("canali.batch.excluded"), ready:t("canali.batch.ready"),
+  shift:t("canali.batch.shift"), no_peak:t("canali.manint.org.nopeak"), too_far:t("canali.manint.org.toofar"),
+});
+
+/** @param {Context} ctx */
+async function showPreview(ctx) {
+  if (document.getElementById("batch-preview")) return;
+  const d = document.createElement("dialog"), title = document.createElement("h3"), content = document.createElement("div");
+  const close = document.createElement("button"), header = document.createElement("div"), abort = new AbortController();
+  d.id = "batch-preview"; d.className = "tdati"; d.setAttribute("aria-labelledby","batch-heading");
+  title.id = "batch-heading"; title.textContent = t("canali.batch.title", {ch:ctx.label, s:ctx.files[0].label || ctx.files[0].file});
+  close.type = "button"; close.className = "x"; close.textContent = "×"; close.setAttribute("aria-label", t("common.close"));
+  close.onclick = () => d.close();
+  header.className = "td-hd"; header.append(title,close);
+  content.setAttribute("aria-live","polite"); content.textContent = t("canali.batch.loading");
+  d.append(header,content); document.body.append(d);
+  d.onclose = () => { abort.abort(); d.remove(); };
+  d.oncancel = () => abort.abort();
+  d.showModal();
+  try {
+    const rows = await preview(ctx, abort.signal);
+    if (!d.open) return;
+    const table = document.createElement("table"), head = table.createTHead().insertRow(), body = table.createTBody();
+    for (const label of [t("canali.manint.h.sample"),t("canali.manint.h.channel"),t("canali.batch.unit"),
+      t("canali.manint.h.start"),t("canali.manint.h.end"),t("canali.batch.status")]) {
+      const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.append(th);
+    }
+    for (const fields of rows) {
+      const row = body.insertRow();
+      for (const field of fields) row.insertCell().textContent = field;
+    }
+    content.className = "td-sc"; content.tabIndex = 0; content.replaceChildren(table);
+  } catch {
+    if (d.open) content.textContent = t("canali.batch.error");
+  }
+}
