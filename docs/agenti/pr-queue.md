@@ -42,5 +42,14 @@ A session that may push only to `claude/*` branches writes the second store, `cl
    PRs and unsaved work before `python3 tools/cloud_claims.py release TASK`. A replacement checkout
    needs a fresh assignment. Release any local mirror separately.
 
+Visibility and handoff:
+- `list --json` and `status --json` give every agent the same rows: owner, state, `stale`, `notes`, `handoff_to`.
+- `prune` lists claims whose branch merged; `prune --apply` frees them. `release --branch B` frees a branch without its task ID.
+- A worker keeps its lease with `renew` (no task ID), from the clone that started the task.
+- `note TASK TEXT` leaves a short hint, never a secret.
+- `handoff TASK --owner A --to B` offers a claim; `accept TASK --owner B --branch BRANCH` takes it.
+  The new owner starts it again from its own clone and still needs a branch it may push to.
+- `python3 tools/claims_mcp.py` serves the same view and the worker actions over stdio MCP (no reserve, release or prune).
+
 Reservations coordinate cooperating agents. They do not authenticate users or replace GitHub protection.
 For local-only work use the SQLite protocol above. Never assume that file is shared between clouds.
