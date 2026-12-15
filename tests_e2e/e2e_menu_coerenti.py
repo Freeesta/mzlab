@@ -33,8 +33,14 @@ try:
             wait_for_js(pg, "Date.now()-window.__lt>1600")
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
             pg.mouse.click(b[0] + x, b[1] + y, button="right"); wait_for_js(pg, OPEN)
+        def add_map():
+            if pg.is_visible("#np-add-panel"):
+                pg.click("#np-add-panel")
+                pg.click("#stmenu [data-cmd=map]")
+            else:
+                pg.click("#np-map")
         def map2d():
-            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a")
+            open_kind(pg, "full"); ready(pg); add_map(); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a")
             want = pg.evaluate(f"AZIONI.forContext(MAPPA.ad2({MAP},null)).filter(i=>i!=='-').map(i=>i.id)")
             assert "mapxic" in want and "maphelp" in want and "map3top" not in want, want
             keyboard(MAP); kb = pg.evaluate(IDS)
@@ -176,7 +182,7 @@ try:
         for kind, P in (("spectrum", SP), ("chromatogram", "E.panels.find(q=>q.type==='chrom'&&q.tab==='full')"), ("XIC", "E.panels.find(q=>q.type==='xic')"), ("MRM", "E.panels.find(q=>q.type==='mrm')")):
             step(f"{kind}: point actions, separator, panel actions with their key, the bar's commands, at most 12 rows; a long press = right click", lambda P=P, kind=kind: kind_step(P, kind))
         def map_scope():
-            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a"); pg.evaluate(f"{MAP}.cv.scrollIntoView({{block:'center'}})")
+            open_kind(pg, "full"); ready(pg); add_map(); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a"); pg.evaluate(f"{MAP}.cv.scrollIntoView({{block:'center'}})")
             r_ = shape(MAP); assert r_["top"] <= 12 and not r_["bad"] and r_["panel"] and r_["sep"] and not r_["keyless"] and not r_["badKey"], r_
             w = pg.evaluate(f"(()=>{{const r={MAP}.cv.getBoundingClientRect();return [r.width,r.height]}})()")
             right_at(MAP, w[0] * 0.5, w[1] * 0.5); rc = pg.evaluate(LABELS); close()
