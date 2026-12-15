@@ -2,6 +2,10 @@
 //! allow readers to load the document without repairing its cross-reference.
 
 use super::{encode, PdfError};
+use crate::figure_scene::{
+    input::{encode_pdf, MAX_INPUT_BYTES},
+    MAX_LABEL_BYTES, MAX_POINTS,
+};
 use crate::figure_scene::{Primitive, Scene, SceneError};
 
 fn plot(text: &str, points: &[(f64, f64)], dpi: u32) -> Result<Vec<u8>, PdfError> {
@@ -125,4 +129,82 @@ fn refuse_invalid_or_unrepresentable_input() {
     let pdf = String::from_utf8(plot(") Tj ET /Launch (", CHROM, 72).unwrap()).unwrap();
     assert!(!pdf.contains("/Launch"));
     assert_eq!(pdf.matches(" Tj ET").count(), 1);
+}
+
+const PLOT: &str = r#"{"scene":{"height":360,"width":720,"background":null,"primitives":[
+    {"Polyline":{"width":2,"color":[0,114,178],"points":[[40,290],[183,85],[470,315]]}},
+    {"Label":{"at":[40,30],"text":"m/z 184.0733","color":[0,0,0],"size":18}}
+]},"dpi":72}"#;
+
+#[test]
+fn request_matches_native_scene() {
+    let items = [
+        Primitive::Polyline {
+            points: &[(40., 290.), (183., 85.), (470., 315.)],
+            width: 2.,
+            color: [0, 114, 178],
+        },
+        Primitive::Label {
+            at: (40., 30.),
+            text: "m/z 184.0733",
+            size: 18.,
+            color: [0; 3],
+        },
+    ];
+    let scene = Scene {
+        width: 720,
+        height: 360,
+        background: None,
+        primitives: &items,
+    };
+    let expected = encode(&scene, 72).unwrap();
+    assert_eq!(encode_pdf(PLOT).unwrap().bytes, expected);
+    assert_eq!(
+        encode_pdf(&PLOT.replace("m/z", r#"m\/\u007a"#))
+            .unwrap()
+            .bytes,
+        expected
+    );
+}
+
+#[test]
+fn reject_incomplete_or_ambiguous_scenes() {
+    for (from, to) in [
+        ("height", "width"),
+        ("dpi", "unknown"),
+        ("72}", "72, \"dpi\":72}"),
+        ("Polyline", "Image"),
+        ("114", "256"),
+        ("114", "1.5"),
+        ("114", "-1"),
+        ("183", "1e400"),
+        ("183", "0183"),
+        ("183", "183."),
+        ("183", "NaN"),
+        ("183", "721"),
+        ("width\":2", "width\":0"),
+        ("m/z", r#"m\qz"#),
+        ("184.0733", "µg"),
+        ("72}", "0}"),
+        ("72}", "72} trailing"),
+    ] {
+        let err = encode_pdf(&PLOT.replace(from, to)).unwrap_err();
+        assert_eq!(err.key, "err.export.invalid", "{from} -> {to}");
+    }
+}
+
+#[test]
+fn bounds_apply_across_primitives() {
+    let reason = |s: &str| encode_pdf(s).unwrap_err().params[0].1.clone();
+    assert_eq!(reason(&" ".repeat(MAX_INPUT_BYTES + 1)), "input_limit");
+    assert_eq!(
+        reason(&PLOT.replace("m/z", &"x".repeat(MAX_LABEL_BYTES))),
+        "text_limit"
+    );
+    let line = format!(
+        r#"{{"Polyline":{{"width":1,"color":[0,0,0],"points":[{}[0,0]]}}}},"#,
+        "[0,0],".repeat(MAX_POINTS - 1)
+    );
+    let many = PLOT.replacen("\"primitives\":[", &format!("\"primitives\":[{line}"), 1);
+    assert_eq!(reason(&many), "scene_limit");
 }
