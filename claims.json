@@ -120,6 +120,7 @@
   },
   "TSC-PICCHI": {
     "branch": "claude/tsc-picchi",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797356365,
     "expires": 1797363565,
     "lease": 7200,
