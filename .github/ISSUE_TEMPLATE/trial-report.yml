@@ -1,6 +1,7 @@
 name: Trial report
 description: You tried the one-page trial for QTRAP labs. Tell us what worked and what did not.
 title: "[Trial] "
+labels: ["trial"]
 body:
   - type: markdown
     attributes:
