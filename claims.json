@@ -12,6 +12,27 @@
     ],
     "seen": 1797350336
   },
+  "FORMULA-GRAMMAR": {
+    "branch": "claude/formula-grammar",
+    "created": 1797350784,
+    "expires": 1797379584,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/elements.rs",
+      "crates/mzlab-core/src/formula_any",
+      "crates/mzlab-core/src/formula_any.rs",
+      "crates/mzlab-core/src/formula_any/grammar.rs",
+      "crates/mzlab-core/src/formula_any/grammar_tests.rs",
+      "crates/mzlab-core/src/textread/formula.rs",
+      "crates/mzlab-core/src/textread/tests.rs",
+      "crates/mzlab-desktop/tests/parity_read.rs",
+      "crates/mzlab-desktop/tests/parity_routes.rs",
+      "docs/agenti/text-read.md",
+      "tests/dati/text_read.json"
+    ],
+    "seen": 1797350784
+  },
   "INT-EDIT-2": {
     "branch": "claude/int-edit-2",
     "created": 1797350290,
