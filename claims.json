@@ -73,6 +73,7 @@
   },
   "KMD-TYPED-POINT": {
     "branch": "ag/kmd-mark-typed-point",
+    "checkout": "7d238308b386478f9ccc4050c1a6084b",
     "created": 1797355764,
     "expires": 1797384564,
     "lease": 28800,
