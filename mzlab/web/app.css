@@ -746,6 +746,14 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #fsel option{--dot:radial-gradient(circle at 10px 50%,var(--fc,transparent) 0 5px,transparent 5.5px);background-image:var(--dot);background-repeat:no-repeat;padding-left:22px}
 #tools>#g-add{flex:0 6 auto;min-width:min(100%,7.5rem);overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 8px;margin:-3px -3px -3px 0}
 #tools>#g-add::-webkit-scrollbar{display:none}
+/* first paint, before toolbar-groups.js adds .adaptive: same one-row geometry, so the bar does not shrink from several rows to one when the script folds the Add buttons into the + menu */
+#tools:has(>#g-add:not(.adaptive):not([hidden])){flex-wrap:nowrap;column-gap:4px}
+#tools>#g-add:not(.adaptive){flex:1 1 36rem;min-width:46px;flex-wrap:nowrap;overflow:hidden;visibility:hidden;animation:add-show 0s 3s forwards}   /* hidden, not removed: the script then adds the icons and may fold the buttons, and a hidden node cannot shift; the animation shows them if the script never runs */
+@keyframes add-show{to{visibility:visible}}
+@container tools (width < 800px){
+ #tools>#g-add:not(.adaptive){flex-basis:0}
+ #tools>#g-add:not(.adaptive):not([hidden])~.sp{flex:none;width:0}
+}
 #tools:has(>#g-add.adaptive:not([hidden])){flex-wrap:nowrap;column-gap:4px}
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
 #tools>#g-add.adaptive button{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;padding-inline:5px;min-width:var(--target);white-space:nowrap}
