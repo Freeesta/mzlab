@@ -30,6 +30,7 @@
   },
   "FIGURE-FORMATS": {
     "branch": "codex/figure-formats",
+    "checkout": "11c3303fda8b437093119038cf0aafba",
     "created": 1797343015,
     "expires": 1797357415,
     "lease": 14400,
