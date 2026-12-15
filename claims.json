@@ -271,6 +271,7 @@
   },
   "SEMIQUANT-ENGINE": {
     "branch": "claude/semiquant-engine",
+    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
     "created": 1797373702,
     "expires": 1797388102,
     "lease": 14400,
