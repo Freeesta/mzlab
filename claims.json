@@ -60,21 +60,6 @@
     ],
     "seen": 1797371896
   },
-  "LIB-HUB": {
-    "branch": "codex/lib-hub",
-    "checkout": "f778f58e3a9d4554a3dce89315382e2b",
-    "created": 1797375189,
-    "expires": 1797403989,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_libreria_hub.py"
-    ],
-    "seen": 1797375189
-  },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-generic",
     "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
