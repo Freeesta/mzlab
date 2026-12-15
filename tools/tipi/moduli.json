@@ -101,6 +101,7 @@
     "../../mzlab/web/conversione-carta.js",
     "../../mzlab/web/conv-names.js",
     "../../mzlab/web/conv-dad.js",
+    "../../mzlab/web/libreria-copia.js",
     "../../mzlab/web/libreria-finestra.js",
     "../../mzlab/web/libreria-tutti.js",
     "../../mzlab/web/spettro-confronto.js",
