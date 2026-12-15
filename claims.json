@@ -126,18 +126,6 @@
     ],
     "seen": 1797347661
   },
-  "SEMIQUANT-STUDY": {
-    "branch": "claude/semiquant-study",
-    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
-    "created": 1797349089,
-    "expires": 1797363489,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/studies/SEMIQUANT_STUDY.md"
-    ],
-    "seen": 1797349089
-  },
   "UI-E-RESTORE-LINKS": {
     "branch": "codex/ui-e-restore-links",
     "checkout": "26138580c86e4dcb807ab4983931b165",
