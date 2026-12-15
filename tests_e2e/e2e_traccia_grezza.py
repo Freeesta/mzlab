@@ -40,12 +40,12 @@ try:
         step("a noisy 90 000-point raw trace: fewer than 35% of the columns are solid, 1 px, one vertex per column", band)
         P = "E.panels.find(q=>q.tab==='full'&&q.type==='chrom')"
         def routing():
-            n = pg.evaluate(f"""(async () => {{ const DC = window.DECIMA, c = {{raw: 0, poly: 0}};       // a module namespace is read-only: the panels read window.DECIMA, so a wrapper replaces it
-              window.DECIMA = {{...DC, rawLine: (...a) => (c.raw++, DC.rawLine(...a)), polyline: (...a) => (c.poly++, DC.polyline(...a))}}; const p = {P};
-              p.smooth = false; await draw(p); const off = {{...c}}; c.raw = c.poly = 0; p.smooth = true; await draw(p); const on = {{...c}};
+            n = pg.evaluate(f"""(async () => {{ const DC = window.DECIMA, c = {{raw: 0, poly: 0, sm: 0}};       // a module namespace is read-only: the panels read window.DECIMA, so a wrapper replaces it
+              window.DECIMA = {{...DC, rawLine: (...a) => (c.raw++, DC.rawLine(...a)), polyline: (...a) => (c.poly++, DC.polyline(...a)), smoothLine: (...a) => (c.sm++, DC.smoothLine(...a))}}; const p = {P};
+              p.smooth = false; await draw(p); const off = {{...c}}; c.raw = c.poly = c.sm = 0; p.smooth = true; await draw(p); const on = {{...c}};
               window.DECIMA = DC; return {{off, on}}; }})()""")
-            assert n["off"]["raw"] >= 1 and n["off"]["poly"] == 0 and n["on"]["poly"] >= 1 and n["on"]["raw"] == 0, n
-        step("every panel reaches the one helper: raw traces use rawLine, smoothed ones keep polyline", routing)
+            assert n["off"]["raw"] >= 1 and n["off"]["sm"] == 0 and n["on"]["sm"] >= 1 and n["on"]["raw"] == 0, n
+        step("every panel reaches the one helper: raw traces use rawLine, smoothed ones use smoothLine", routing)
         def zoom():
             v = pg.evaluate("""(() => { const DC = window.DECIMA, n = 400, x = Float64Array.from({length: n}, (_, i) => i), y = Float64Array.from({length: n}, (_, i) => i % 7);
               const a = DC.rawLine(x, y, 0, n - 1, t => t * 2, v => -v), b = DC.rawLine(x, y, 100, 120, t => (t - 100) * 40, v => -v); return [a.thin, b.thin, b.v.length / 2]; })()""")
