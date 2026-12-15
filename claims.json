@@ -76,6 +76,7 @@
   },
   "MZML-SCANSETTINGS": {
     "branch": "claude/mzml-scansettings",
+    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
     "expires": 1797316645,
     "owner": "Claude",
     "paths": [
