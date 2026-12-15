@@ -23,6 +23,7 @@ import manual_search  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "manual"
+SUMMARY = "mzLab is free LC-MS analysis software for triple-quadrupole and high-resolution data. It runs in the browser and as a desktop and command-line app, and your files stay on your computer."      # the one-line summary of the site, the docs and llms.txt (tests/test_ai_findable.py)
 SITE = "https://mzcommons.github.io/mzlab/"
 REPO = "https://github.com/mzCommons/mzlab"
 # Never in the public documentation: the hidden Flow interface, refused or private names, comparisons with other software.
@@ -85,6 +86,7 @@ def page_html(page: str, title: str, body: str, heads, sections, order: list[tup
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{SUMMARY}">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{html.escape(head_title)}</title>
 <link rel="stylesheet" href="{rel(page, 'manual.css')}">

@@ -189,7 +189,6 @@ fn zstd_block<'a>(
     expected: usize,
     limits: &Limits,
 ) -> Result<Cow<'a, str>> {
-    use std::io::Read;
     if acc != "MS:1003780" {
         return Err(Error::new("err.file.mzmlCompression").with("term", acc));
     }
@@ -216,16 +215,7 @@ fn zstd_block<'a>(
         text.split_ascii_whitespace().collect::<String>(),
     )
     .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
-    let mut dec = ruzstd::decoding::StreamingDecoder::new(&packed[..])
-        .map_err(|e| Error::new("err.file.zstd").with("detail", e))?;
-    let mut raw = Vec::new();
-    (&mut dec)
-        .take(cap + 1)
-        .read_to_end(&mut raw)
-        .map_err(|e| Error::new("err.file.zstd").with("detail", e))?;
-    if raw.len() as u64 > cap {
-        return Err(Error::fixed_limit("zstd array", cap));
-    }
+    let raw = crate::zstd_hook::unpack(&packed, cap)?;
     let plain = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw);
     Ok(Cow::Owned(swap_compression(b, cv, i, bin_f, &plain)))
 }
