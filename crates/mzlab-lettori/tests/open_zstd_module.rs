@@ -1,5 +1,5 @@
 //! The `aperti` build without the zstd decoder (the site's module `aperti`): an mzML with plain-zstd arrays gives the error that sends the page to the module `zstd`
-//! (`err.file.zstd` with the detail "zstd module", read by lettori-worker.js), and the other zstd terms are still named, never read as plain bytes.
+//! (`error.zstdModule`, read by lettori-worker.js), and the other zstd terms are still named, never read as plain bytes.
 #![cfg(all(feature = "aperti", not(feature = "zstd")))]
 
 mod common;
@@ -16,8 +16,8 @@ fn first_scan(b: Vec<u8>) -> (String, String) {
 #[test]
 fn plain_zstd_asks_for_the_zstd_module() {
     let (key, params) = first_scan(mzml_di(&scans(), Cod::Zstd, None));
-    assert_eq!(key, "err.file.zstd");
-    assert!(params.contains("zstd module"), "{params}");
+    assert_eq!(key, "error.zstdModule");
+    assert!(params.is_empty() || !params.contains("damaged"), "{params}");
 }
 
 #[test]

@@ -20,6 +20,6 @@ Family `aperti` (`crates/mzlab-lettori/src/open/`, feature `aperti`, cap in `too
 - Known limits: the spectrum cvParams that the rewrite does not know become userParam "ACC name" in the rewritten mzML; `dataProcessing`, `referenceableParamGroup` and `scanSettings` do not pass (`raw-not-extracted.md`).
 
 ## zstd arrays: the module `zstd` (`zstd_hook.rs`, issue 5108)
-- Unpacking is `zstd_hook::unpack`: with the feature `zstd` of `mzlab-lettori` (app, CLI, tests, `bruker`) ruzstd does it; the `aperti` module is built without it and calls `globalThis.mzlabZstd(packed, cap)` (`mzlab-lettori-wasm/src/zstd_call.rs`). With no such function it raises `err.file.zstd` with the detail `zstd module`.
+- Unpacking is `zstd_hook::unpack`: with the feature `zstd` of `mzlab-lettori` (app, CLI, tests, `bruker`) ruzstd does it; the `aperti` module is built without it and calls `globalThis.mzlabZstd(packed, cap)` (`mzlab-lettori-wasm/src/zstd_call.rs`). With no such function it raises `error.zstdModule`.
 - The module `zstd` (`tools/moduli/lettori-zstd.toml`, feature `zstd` of `mzlab-lettori-wasm`) holds the decoder alone (`zstd_decode`, which throws "limit" above the cap). `lettori-worker.js` loads it on that mark, sets `mzlabZstd` and reads the file again with the `aperti` it already has: a file with no zstd array never downloads it.
 - Tests: `tests/test_lettori_parita.py` (`aperti` + `zstd` write the values of the file; `aperti` alone stops with the mark), `tests/open_zstd.rs` (with the decoder), `tests/open_zstd_module.rs` (without it).

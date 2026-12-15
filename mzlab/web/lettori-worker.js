@@ -43,7 +43,7 @@ async function run(m) {
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
     const err = errOf(e, m.fam);
     // an mzML with zstd arrays: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
-    if (m.fam === "aperti" && !(/** @type {any} */ (self)).mzlabZstd && err.error_key === "err.file.zstd" && err.params && err.params.detail === "zstd module") {
+    if (m.fam === "aperti" && !(/** @type {any} */ (self)).mzlabZstd && err.error_key === "error.zstdModule") {
       try {
         const z = await load("zstd");
         /** @type {any} */ (self).mzlabZstd = (/** @type {Uint8Array} */ b, /** @type {number} */ cap) => z.zstd_decode(b, cap);

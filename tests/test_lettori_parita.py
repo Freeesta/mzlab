@@ -134,9 +134,9 @@ def zstd_raw(b: bytes) -> bytes:
     return head + struct.pack("<I", 1 | (n << 3))[:3] + b
 
 
-def mzml_zstd(path: Path, n=6, pts=40, zstd=True):
+def mzml_zstd(path: Path, n=6, pts=40, zstd=True, mixed=False):
     """n MS1 scans whose m/z (64-bit) and intensity (32-bit) arrays are plain zstd (MS:1003780), as a zstd mzML of any writer; `zstd=False`: the same values with no compression."""
-    def arr(vals, fmt, acc, name, kind, kname):
+    def arr(vals, fmt, acc, name, kind, kname, zstd=zstd):
         z = b"".join(struct.pack(fmt, v) for v in vals)
         if zstd:
             z = zstd_raw(z)
@@ -151,7 +151,7 @@ def mzml_zstd(path: Path, n=6, pts=40, zstd=True):
         t += ('<spectrum index="%d" id="scan=%d" defaultArrayLength="%d"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum" value=""/>'
               '<cvParam cvRef="MS" accession="MS:1000130" name="positive scan" value=""/><scanList count="1"><cvParam cvRef="MS" accession="MS:1000795" name="no combination" value=""/><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="%.1f" unitCvRef="UO" unitAccession="UO:0000010" unitName="second"/></scan></scanList>'
               '<binaryDataArrayList count="2">%s%s</binaryDataArrayList></spectrum>' % (k, k + 1, pts, 3.0 * k,
-              arr(mz, "<d", "MS:1000523", "64-bit float", "MS:1000514", "m/z array"), arr(it, "<f", "MS:1000521", "32-bit float", "MS:1000515", "intensity array")))
+              arr(mz, "<d", "MS:1000523", "64-bit float", "MS:1000514", "m/z array", zstd and not (mixed and k % 2)), arr(it, "<f", "MS:1000521", "32-bit float", "MS:1000515", "intensity array", zstd and not (mixed and k % 2))))
     t += "</spectrumList></run></mzML>\n"
     path.write_text(t, encoding="utf-8")
     return path
@@ -220,7 +220,22 @@ def test_a_zstd_mzml_is_read_by_aperti_with_the_module_zstd_with_the_values_of_t
     piano = tools["tmp"] / "piano_aperti_zstd.json"
     piano.write_text(json.dumps({"members": [{"name": "run.mzML", "path": str(ds)}], "out": str(tools["tmp"] / "x.mzML")}))
     r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, "aperti")), str(piano)])
-    assert r.returncode == 1 and "err.file.zstd" in r.stderr and "zstd module" in r.stderr, r.stderr[-800:]
+    assert r.returncode == 1 and "error.zstdModule" in r.stderr, r.stderr[-800:]
+
+
+def test_a_mixed_zstd_mzml_is_not_written_with_empty_spectra_when_the_module_zstd_is_missing(tools):
+    """A spectrum that needs the decoder stops the read (it is not a damaged spectrum left out), so `aperti` alone never writes a file with the zstd spectra empty; with the module `zstd` all three have their points."""
+    (tools["tmp"] / "mixed").mkdir(exist_ok=True)
+    ds = mzml_zstd(tools["tmp"] / "mixed" / "run.mzML", n=3, pts=40, mixed=True)
+    piano = tools["tmp"] / "piano_mixed.json"
+    piano.write_text(json.dumps({"members": [{"name": "run.mzML", "path": str(ds)}], "out": str(tools["tmp"] / "mixed.mzML")}))
+    node = ["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, "aperti")), str(piano)]
+    alone = run(node)
+    assert alone.returncode == 1 and "error.zstdModule" in alone.stderr, alone.stderr[-800:]
+    both = run(node + [str(package(tools, "zstd"))])
+    assert both.returncode == 0, both.stderr[-800:]
+    out = (tools["tmp"] / "mixed.mzML").read_text()
+    assert out.count("<spectrum ") == 3 and "warn.file.damaged" not in out and all(len(zlib.decompress(base64.b64decode(t))) in (320, 160) for t in re.findall(r"<binary>([^<]+)</binary>", out))
 
 
 def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_writes_it(tools):

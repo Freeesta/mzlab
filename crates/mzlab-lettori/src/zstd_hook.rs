@@ -1,6 +1,6 @@
 //! The plain-zstd arrays of an mzML (MS:1003780) are unpacked here. With the feature `zstd` (the app, the CLI, the tests) by ruzstd; without it (the module `aperti` of the page,
 //! 59 KB lighter) by a function the bridge installs (`set_hook`), which calls the decoder-only module `zstd` that the page loads when a file needs it; with no function, the
-//! error `err.file.zstd` with the detail `zstd module` is the mark that sends the page to load it (lettori-worker.js).
+//! error `error.zstdModule` (not an `err.file.*`: a damaged spectrum is left out of a read, this one stops it) is the mark that sends the page to load it (lettori-worker.js).
 use mzlab_core::error::{Error, Result};
 
 /// `packed` unpacked, at most `cap` bytes (`error.fixedLimit` above that).
@@ -35,6 +35,6 @@ pub fn set_hook(h: Hook) {
 pub fn unpack(packed: &[u8], cap: u64) -> Result<Vec<u8>> {
     match HOOK.get() {
         Some(h) => h(packed, cap),
-        None => Err(Error::new("err.file.zstd").with("detail", "zstd module")),
+        None => Err(Error::new("error.zstdModule")),
     }
 }
