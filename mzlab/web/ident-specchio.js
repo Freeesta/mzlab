@@ -20,17 +20,23 @@ function lossesOf(/** @type {any} */ m) {
   for (const p of m.r.pairs || []) { const i = p[0]; if (seen.has(i)) continue; seen.add(i); const d = m.q.prec - m.q.mz[i]; if (d > 0.5) out.push({ i, loss: d }); }
   return out;
 }
-/** Formulas already asked of the engine, by loss in tenths of a mDa (null = none found). */
+/** Formulas already asked of the engine, by loss in tenths of a mDa (null = the engine found none). A failed request is not kept: `FAILED` lets the next switch-on ask again. */
 const FORMULAS = /** @type {Map<number, string | null>} */ (new Map());
+const PENDING = /** @type {Map<number, Promise<void>>} */ (new Map());
+const FAILED = /** @type {Set<number>} */ (new Set());
 const keyOf = (/** @type {number} */ d) => Math.round(d * 1e4);
-/** The simplest formula the engine finds for a loss within 3 mDa (high resolution only), as a string with subscripts; null when there is none. */
+/** The simplest formula the engine finds for a loss within 3 mDa (high resolution only), as a string with subscripts; null when there is none; throws when the request fails. */
 async function formulaOf(/** @type {number} */ loss) {
-  try {
-    const j = await J(`api/composition?mz=${loss - 0.000548579909}&ion=${encodeURIComponent("M+.")}&tol=3&unit=mda&max=30&elements=${encodeURIComponent(ELEMENTS)}`);
-    const atoms = (/** @type {string} */ f) => [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)].reduce((n, x) => n + (+x[2] || 1), 0);
-    const best = j.results.map((/** @type {any} */ r) => [atoms(r.formula), r.formula]).sort((/** @type {any} */ a, /** @type {any} */ b) => a[0] - b[0])[0];
-    return best ? String(best[1]).replace(/\d/g, d => SUB[+d]) : null;
-  } catch (_) { return null; }
+  const j = await J(`api/composition?mz=${loss - 0.000548579909}&ion=${encodeURIComponent("M+.")}&tol=3&unit=mda&max=30&elements=${encodeURIComponent(ELEMENTS)}`);
+  const atoms = (/** @type {string} */ f) => [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)].reduce((n, x) => n + (+x[2] || 1), 0);
+  const best = j.results.map((/** @type {any} */ r) => [atoms(r.formula), r.formula]).sort((/** @type {any} */ a, /** @type {any} */ b) => a[0] - b[0])[0];
+  return best ? String(best[1]).replace(/\d/g, d => SUB[+d]) : null;
+}
+/** One request per loss, shared by every canvas that waits for it. */
+function ask(/** @type {number} */ loss) {
+  const k = keyOf(loss), p = PENDING.get(k); if (p) return p;
+  const q = formulaOf(loss).then(f => { FORMULAS.set(k, f); }, () => { FAILED.add(k); }).finally(() => { PENDING.delete(k); });
+  PENDING.set(k, q); return q;
 }
 const labelOf = (/** @type {number} */ loss, /** @type {boolean} */ hr) => { const f = hr ? FORMULAS.get(keyOf(loss)) : null; return `−${loss.toFixed(hr ? 4 : 1)}${f ? " " + f : ""}`; };
 
@@ -49,15 +55,18 @@ function labelsAt(/** @type {any} */ m) {
 }
 
 /** Writes the loss on every matched peak of the mirror `cv`. In high resolution the formulas the engine finds arrive later: `again()` redraws the mirror once they are in. */
+/** Forgets the formulas that could not be asked, so switching the labels on again retries them. */
+export function retryFormulas() { FAILED.clear(); }
+
 export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => void} */ again) {
   const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"), rows = labelsAt(m); if (!g || !rows.length) return;
   const hr = !!m.q.hr; cv.dataset.loss = JSON.stringify(rows.map(r => labelOf(r.loss, hr)));
-  g.save(); g.font = typeof W.fpx === "function" ? W.fpx(11) : "11px system-ui"; g.fillStyle = getComputedStyle(cv).getPropertyValue("--ink") || "#222"; g.textAlign = "center";
+  g.save(); g.font = typeof fpx === "function" ? fpx(11) : "11px system-ui"; g.fillStyle = getComputedStyle(cv).getPropertyValue("--ink") || "#222"; g.textAlign = "center";
   for (const r of rows) g.fillText(labelOf(r.loss, hr), r.x, r.y);
   g.restore();
   if (!hr) return;
-  const todo = rows.filter(r => !FORMULAS.has(keyOf(r.loss)));
-  if (todo.length) Promise.all(todo.map(async r => { FORMULAS.set(keyOf(r.loss), null); FORMULAS.set(keyOf(r.loss), await formulaOf(r.loss)); })).then(() => { if (cv.isConnected) again(); });
+  const todo = rows.filter(r => !FORMULAS.has(keyOf(r.loss)) && !FAILED.has(keyOf(r.loss)));
+  if (todo.length) Promise.all(todo.map(r => ask(r.loss))).then(() => { if (cv.isConnected) again(); });
 }
 
 const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} */ unit, /** @type {string} */ bare) => {
@@ -117,11 +126,13 @@ function rowOf(/** @type {any} */ r, /** @type {number} */ nq, /** @type {string
 /** Wires the buttons of `toolsHtml` inside `b`. `get()` gives the chosen candidate and the unit; `redraw` repaints the mirror; `enlarge` opens the «What is it?» window. */
 export function wireTools(/** @type {HTMLElement} */ b, /** @type {{ lossOn: () => boolean, setLoss: (on: boolean) => void, pick: () => { r: any, unit: string, nq: number, bare: string } | null, redraw: () => void, enlarge: () => void, sp: any }} */ o) {
   const q = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (b.querySelector(s)), cv = () => /** @type {HTMLCanvasElement | null} */ (b.querySelector("#idn-mir"));
-  const sw = /** @type {HTMLInputElement | null} */ (q("#idn-loss")); if (sw) sw.onchange = () => { o.setLoss(sw.checked); o.redraw(); };
+  const sw = /** @type {HTMLInputElement | null} */ (q("#idn-loss")); if (sw) sw.onchange = () => { if (sw.checked) retryFormulas(); o.setLoss(sw.checked); o.redraw(); };
   const big = q("#idn-big"); if (big) big.onclick = () => o.enlarge();
   for (const kind of /** @type {const} */ (["png", "svg"])) { const el = q(`#idn-${kind}`); if (el) el.onclick = () => { const c = cv(), p = o.pick(); if (c && p) saveFigure(c, kind, p.r, p.unit, p.bare, o.lossOn()); }; }
   const row = q("#idn-row"); if (row) row.onclick = async () => {
     const p = o.pick(); if (!p) return; const txt = rowOf(p.r, p.nq, p.unit, p.bare);
-    try { await W.clipboardCopy({ "text/plain": W.PROV ? W.PROV.tsv(txt, { p: o.sp, table: "library-mirror" }) : txt }); W.toast?.(t("bn.idn.mx.copied")); } catch (_) { W.toast?.(t("bn.idn.mx.noCopy")); }
+    // the provenance line is added by the engine; the shared formatter gives the bare row back when it cannot, and the toast says which one was copied
+    const tsv = typeof PROV !== "undefined" ? PROV.tsv(txt, { p: o.sp, table: "library-mirror" }) : Promise.resolve(txt);
+    try { await W.clipboardCopy({ "text/plain": tsv }); W.toast?.(t((await tsv) === txt ? "bn.idn.mx.copiedBare" : "bn.idn.mx.copied")); } catch (_) { W.toast?.(t("bn.idn.mx.noCopy")); }
   };
 }

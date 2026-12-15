@@ -115,7 +115,7 @@ function drawMirror(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @typ
   if (!cv || !r || !q || !S.res.query || !S.res.query.mz.length) return;
   if (sp) mirrorTools(b, sp, q, prof, LIBS);
   LIBS.mirror(cv, { ...S.res.query, prec: q.prec, frag: prof.hr ? 0.01 : 0.5, hr: prof.hr, loss: S.loss }, r);
-  paintEnvelope(cv, r.env); if (S.loss) paintLoss(cv, () => drawMirror(b, q, prof, LIBS)); else delete cv.dataset.loss; const note = b.querySelector("#idn-env"); if (note) note.textContent = envelopeNote(r.env);
+  paintEnvelope(cv, r.env); if (S.loss && S.res.key === keyOfQ(q)) paintLoss(cv, () => drawMirror(b, q, prof, LIBS)); else delete cv.dataset.loss; const note = b.querySelector("#idn-env"); if (note) note.textContent = envelopeNote(r.env);
   const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"); if (!m || !g || !(q.prec > 0)) return;
   const x = m.X(q.prec), y = m.mid; g.fillStyle = getComputedStyle(cv).getPropertyValue("--accent"); g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.closePath(); g.fill();
   cv.dataset.prec = String(q.prec);
@@ -132,9 +132,11 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
 /** The buttons under the mirror: the switch redraws it, «Enlarge» opens the «What is it?» window of the same spectrum. */
 function mirrorTools(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {any} */ q, /** @type {any} */ prof, /** @type {any} */ LIBS) {
   wireTools(b, { sp, lossOn: () => S.loss, setLoss: on => { S.loss = on; }, redraw: () => drawMirror(b, q, prof, LIBS), enlarge: () => LIBS.whatIs(sp),
-    pick: () => { const r = S.res && S.res.results[S.pick]; return r ? { r, unit: prof.unit, nq: S.res.query.mz.length, bare: bare(r.name) } : null; } });
+    pick: () => { const r = S.res && S.res.key === keyOfQ(q) && S.res.results[S.pick]; return r ? { r, unit: prof.unit, nq: S.res.query.mz.length, bare: bare(r.name) } : null; } });
 }
 
+/** The key of a spectrum: a result carries the key of the spectrum it was searched for. */
+const keyOfQ = (/** @type {any} */ q) => (q ? `${q.f && q.f.k}|${q.prec}|${q.rt}|${q.peaks.length}` : "");
 /** The chromatography typed belongs to the file it was typed for: another file starts empty, another scan of the same file keeps it. */
 const CF = { id: /** @type {string | number} */ ("") };
 function fileChrom(/** @type {any} */ q) { const id = q && q.f ? idOf(q.f) : ""; if (q && CF.id !== id) { if (CF.id) S.chrom = ""; CF.id = id; } }
@@ -146,7 +148,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   let libs = [];
   try { libs = (await LIBS.call("list")).libs || []; } catch (e) { libs = []; }
   if (stale()) return;
-  const key = q ? `${q.f && q.f.k}|${q.prec}|${q.rt}|${q.peaks.length}` : "";
+  const key = keyOfQ(q);
   const ids = () => libs.filter((/** @type {any} */ l) => q && isOn(l, q)).map((/** @type {any} */ l) => l.id);
   const draw = () => {
     const on = libs.filter((/** @type {any} */ l) => isOn(l, q)), why = !q ? "bn.idn.goNoSpec" : !on.length ? "bn.idn.goNoLib" : "bn.idn.goTip";
@@ -208,7 +210,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
     const cu = S.chrom; S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
-    try { S.res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
+    try { S.res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); S.res.key = key; S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
       const res = S.res; if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
     catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
     S.busy = false; S.key = key; if (S.chrom !== cu && !stale()) return run(false);
