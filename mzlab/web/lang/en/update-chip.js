@@ -1,6 +1,10 @@
 I18N.add("en", {
   "selfupdate.chip": "New version available",
   "selfupdate.chip.aria": "New version available: open the update box",
+  "export.saved": "Saved {name} in {folder}",
+  "export.saved.show": "Show in folder",
+  "err.export.failed": "Could not save {name}: {reason}",
+  "err.export.failed.why": "the Downloads folder could not be written (disk full or no permission)",
   "quit.jobs.title": "A job is still running",
   "quit.jobs.text": "Still running: {what}. Quit now and lose the work in progress?",
   "quit.jobs.keep": "Keep working",
