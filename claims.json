@@ -44,6 +44,7 @@
   },
   "DRAW-CUT-UI": {
     "branch": "codex/draw-cut-ui",
+    "checkout": "fbc9a23f88cd44f5a539b31c1cb34a5d",
     "created": 1797371896,
     "expires": 1797400696,
     "lease": 28800,
