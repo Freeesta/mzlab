@@ -321,6 +321,18 @@ fn abundance(v: usize) -> f64 {
     ((v & 0x3fff) << (3 * (v >> 14))) as f64
 }
 
+/// The `dataSim.ms` of a run: one that cannot be read leaves the scans of the main file, is named in `notes` and its declared scans are counted lost.
+fn read_sim(f: &Files, notes: &mut Vec<String>) -> (Option<DataMs>, usize) {
+    match f.data_sim.map(parse) {
+        Some(Ok(s)) => (Some(s), 0),
+        Some(Err(e)) => {
+            notes.push(format!("{SIM_FILE}: could not be read ({})", e.key));
+            (None, f.data_sim.map_or(0, declared_lost))
+        }
+        None => (None, 0),
+    }
+}
+
 impl AgilentD {
     /// A run that has only ChemStation files (and the side files): the scans of `data.ms` (`MSD1.MS` of an LC/MSD) and of `dataSim.ms`, the SIM half of a
     /// Scan/SIM run, in time order, with the m/z in twentieths as the files hold them. A scan is SIM when its record says so or the method is SIM.
@@ -332,14 +344,7 @@ impl AgilentD {
         // a `dataSim.ms` that cannot be read leaves the scans of the main file, and is named
         let mut notes = Vec::new();
         let mut main_lost = 0;
-        let sim = match f.data_sim.map(parse) {
-            Some(Ok(s)) => Some(s),
-            Some(Err(e)) => {
-                notes.push(format!("{SIM_FILE}: could not be read ({})", e.key));
-                None
-            }
-            None => None,
-        };
+        let (sim, sim_lost) = read_sim(f, &mut notes);
         // the main file is read on its own too: a damaged one leaves the SIM scans (and is named); the run is refused only when neither file reads
         let d = match parse(bytes) {
             Ok(d) => Some(d),
@@ -398,7 +403,9 @@ impl AgilentD {
             file_sha1: hashes(f),
             inline: Some(inline),
             missing: d.as_ref().map_or(0, |m| m.cut) + sim_cut,
-            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged + main_lost,
+            damaged: [sim_damaged, main_lost, sim_lost]
+                .into_iter()
+                .fold(d.as_ref().map_or(0, |m| m.damaged), usize::saturating_add),
             calibration: Default::default(),
             lcm: None,
             devices_all: Vec::new(),
