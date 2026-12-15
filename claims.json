@@ -1,6 +1,7 @@
 {
   "APP-BUSY-AWAKE": {
     "branch": "claude/app-busy-awake",
+    "checkout": "78ffc696be7644d3bde339b3d4331ef1",
     "created": 1797345026,
     "expires": 1797373826,
     "lease": 28800,
