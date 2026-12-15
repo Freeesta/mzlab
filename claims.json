@@ -45,21 +45,6 @@
     ],
     "seen": 1797347885
   },
-  "FIGURE-SVG-CORE": {
-    "branch": "codex/figure-svg-core",
-    "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
-    "created": 1797345305,
-    "expires": 1797359705,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/figure_scene.rs",
-      "crates/mzlab-core/src/figure_svg.rs",
-      "crates/mzlab-core/src/figure_svg_tests.rs",
-      "crates/mzlab-core/src/lib.rs"
-    ],
-    "seen": 1797345305
-  },
   "INT-BATCH-ENTRY": {
     "branch": "codex/int-batch-entry",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
@@ -112,21 +97,6 @@
       "tools/moduli/lettori-zstd.toml"
     ],
     "seen": 1797348502
-  },
-  "OPENING-PHYSICS": {
-    "branch": "codex/opening-physics",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797347661,
-    "expires": 1797362061,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/leaf-guests.js",
-      "mzlab/web/leaf-wind.js",
-      "tests/test_foglia.py",
-      "tests_e2e/e2e_foglia.py"
-    ],
-    "seen": 1797347661
   },
   "RAW-MULTI-UV-NON-MS": {
     "branch": "ag/raw-multi-uv-non-ms",
