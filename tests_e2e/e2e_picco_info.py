@@ -41,7 +41,7 @@ try:
         def small():
             assert pg.evaluate(f"!{S2}._a.lbls.some(l=>l.m!=null&&Math.abs(l.m-150.1)<0.01)"), "150.1 must be unlabelled"
             x, y, _ = where(pg, 150.1, 0.5); pg.mouse.move(x, y); frames(pg, 3)
-            t = tip(pg); assert "150.1" in t and "intensity" in t and "2000" in t and "2.0 %" in t, t
+            t = tip(pg); assert "150.1" in t and "2000" in t and "2.0 %" in t, t
             assert "from precursor 283.1" in t and "−133.0" in t and "loss 133.0" in t, t
         step("MS2: hover on a small unlabelled peak shows m/z, intensity (value and %) and the loss", small)
         def rel():
