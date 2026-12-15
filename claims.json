@@ -203,6 +203,23 @@
     ],
     "seen": 1797372702
   },
+  "LIB-MIRROR-TOOLS": {
+    "branch": "claude/project-thread-pn6aok",
+    "created": 1797373160,
+    "expires": 1797401960,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/ident-specchio.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_ident_librerie.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797373160
+  },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-generic",
     "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
