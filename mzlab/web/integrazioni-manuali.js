@@ -386,10 +386,11 @@ function follow(p, src, k, sr) {
 }
 /** @param {any} p @param {any} src @param {number} a @param {number} b @param {number[]} ks @param {any} c */
 async function askFollow(p, src, a, b, ks, c) {
-  const m = /^m\|(\d+)\|(.+)$/.exec(src.key || ""); if (!m || +m[1] !== src.k) return;
   const all = [src.k, ...ks], files = all.map(k => E.files[k]);
   const current = () => FW.get(src) === c && E.files[src.k] === c.source && !c.source.gone && followKey(src) === c.sig;
+  let settled = false;
   try {
+    const m = /^m\|(\d+)\|(.+)$/.exec(src.key || ""); if (!m || +m[1] !== src.k) return;
     const list = await getMrm(src.k), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]);
     if (tr < 0 || !current()) return;
     const r = await fetch(`api/manfollow?k=${all.join(",")}&w=${encodeURIComponent(JSON.stringify({ file: 0, tr, a, b, ...baseOf(src) }))}`);
@@ -403,8 +404,17 @@ async function askFollow(p, src, a, b, ks, c) {
       c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
       changed = true;
     }
+    settled = true;
     if (changed) G.draw(p);
   } catch (_) { /* the window stays where the source put it */ }
+  finally {
+    // Undo can restore the same object. Retry discarded requests, but keep
+    // valid no-match results and never clear a replacement's pending request.
+    for (let i = 1; i < files.length; i++) {
+      const f = files[i];
+      if (!settled || f.gone || E.files[all[i]] !== f) c.ask.delete(f);
+    }
+  }
 }
 
 let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);

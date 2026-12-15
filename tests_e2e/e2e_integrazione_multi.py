@@ -149,6 +149,10 @@ try:
                     if (follow()?.a !== 10) throw Error('Replacement did not get a fresh result');
                     E.files[k] = {...file};
                     if (follow()) throw Error('Reused a cached result for a different sample');
+                    E.files[k] = file;
+                    if (follow()) throw Error('Applied a discarded response after undo');
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (follow()?.a !== 10) throw Error('Restored sample never retried');
                 } finally {
                     E.files[k] = file;
                     window.fetch = original;
