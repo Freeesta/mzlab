@@ -332,9 +332,12 @@ impl AgilentD {
         // a `dataSim.ms` that cannot be read leaves the scans of the main file, and is named
         let mut notes = Vec::new();
         let mut main_lost = 0;
+        let mut sim_lost = 0;
         let sim = match f.data_sim.map(parse) {
             Some(Ok(s)) => Some(s),
             Some(Err(e)) => {
+                // the scans the unreadable SIM file declared are counted too
+                sim_lost = f.data_sim.map_or(0, declared_lost);
                 notes.push(format!("{SIM_FILE}: could not be read ({})", e.key));
                 None
             }
@@ -398,7 +401,7 @@ impl AgilentD {
             file_sha1: hashes(f),
             inline: Some(inline),
             missing: d.as_ref().map_or(0, |m| m.cut) + sim_cut,
-            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged + main_lost,
+            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged + main_lost + sim_lost,
             calibration: Default::default(),
             lcm: None,
             devices_all: Vec::new(),
