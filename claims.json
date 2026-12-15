@@ -30,6 +30,7 @@
   },
   "DRAW-COPY": {
     "branch": "codex/draw-copy",
+    "checkout": "f293321843f44e20af179b64a9878836",
     "created": 1797374655,
     "expires": 1797403455,
     "lease": 28800,
