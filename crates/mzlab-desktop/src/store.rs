@@ -56,7 +56,7 @@ impl Store {
             Err(e) if e.key == "err.store.damaged" => (self.files_notice = Some(e), Default::default()).1, // set aside: the next put starts a new file, the user is told once
             Err(e) => (self.files_blocked = Some(e), Default::default()).1, // unreadable for now: a save would replace what is there, so none is made
         };
-        for (name, e) in m {
+        for (name, e) in { let mut v: Vec<_> = m.into_iter().collect(); v.sort_by_key(|(_, e)| e["seq"].as_u64().unwrap_or(0)); v } { // registration order survives a restart
             let path = PathBuf::from(e["path"].as_str().unwrap_or(""));
             if path.as_os_str().is_empty() {
                 continue;
@@ -91,7 +91,7 @@ impl Store {
             .files
             .iter()
             .map(|(n, e)| {
-                let mut v = json!({ "path": e.path.to_string_lossy(), "size": e.size, "mtime": e.mtime });
+                let mut v = json!({ "path": e.path.to_string_lossy(), "size": e.size, "mtime": e.mtime, "seq": e.seq });
                 if let Some(nat) = &e.nat {
                     v["nat"] = nat.to_json();
                 }
