@@ -43,6 +43,19 @@
     ],
     "seen": 1797362710
   },
+  "CI-PAGES-LIB": {
+    "branch": "codex/ci-pages-lib",
+    "created": 1797362737,
+    "expires": 1797391537,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      ".github/workflows/pages.yml",
+      "tests/test_ci_pages_lib.py",
+      "tools/ci_pages_lib.py"
+    ],
+    "seen": 1797362737
+  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
