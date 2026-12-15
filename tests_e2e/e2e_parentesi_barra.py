@@ -16,11 +16,11 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
-        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_timeout(800)
+        pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         KJ = "document.querySelector('#kframe').contentWindow.ketcher"
         FD = "document.querySelector('#kframe').contentDocument"
         LABELS = f"[...{FD}.querySelectorAll('svg g[id$=labels] text')].map(t=>t.textContent).join(' | ')"
-        pg.evaluate(f"{KJ}.setMolecule('c1ccccc1CCO')"); pg.wait_for_timeout(1000)
+        pg.evaluate(f"{KJ}.setMolecule('c1ccccc1CCO')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 9", timeout=10000)
         BTN = pg.frame_locator("#kframe").locator('#tp-bar button[data-tp=brackets]')
         KIND = lambda i: pg.frame_locator("#kframe").locator('#tp-bar [data-tp=brackets] ~ [role=menu] button').nth(i)
         def visible():
