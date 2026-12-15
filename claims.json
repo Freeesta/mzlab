@@ -15,6 +15,7 @@
   },
   "AXIS-DBLCLICK-TOUCH": {
     "branch": "claude/axis-dblclick-reset",
+    "checkout": "81e815c0a1834397bee96bb7d88c2af4",
     "created": 1797367720,
     "expires": 1797382120,
     "lease": 14400,
