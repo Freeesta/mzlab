@@ -83,7 +83,7 @@ export function prepareBatch(source, destinations, signal) {
  * @param {Target | null} liveSource */
 function previewBatch(src, targets, replies, current, liveSource) {
   const requested = unique(targets, identity), slots = unique(targets, address);
-  const live = unique(current, identity), windows = unique(replies, address);
+  const live = unique(current, identity), windows = unique(replies, reply => address(reply));
   const liveSlots = unique(current, address);
   const initial = fileConflicts(src, targets);
   const latest = fileConflicts(liveSource ?? src, current);
