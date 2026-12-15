@@ -1,4 +1,17 @@
 {
+  "CHROM-HOVER-STABLE": {
+    "branch": "claude/chrom-hover-stable",
+    "created": 1797332563,
+    "expires": 1797361363,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app.css",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_tooltip_un_file.py"
+    ],
+    "seen": 1797332563
+  },
   "DRAW-KEEP-VIEW": {
     "branch": "claude/keep-view-draw",
     "checkout": "5fe6ede161324b0cb53d8ab26110a8c9",
