@@ -3,6 +3,7 @@
   "err.file.wiffNoSource": "file verify called with fewer than two .wiff/.wiff.scan pairs (the file under test and at least one source). No parameters.",
   "err.file.wiffNoScan": "{name} = name of the .wiff file.",
   "err.file.wiffGrowing": "{name} = the member of the pair that changed size (.wiff or .wiff.scan); {from} and {to} = its size in bytes at the two readings; {ms} = milliseconds between the readings.",
+  "err.file.notMeth": "{name} = name of the file opened as an instrument method (.meth).",
   "err.file.wiffTruncated": "{name} = name of the .wiff file; {size} = file size in bytes; {needed} = bytes required by the file's sector table.",
   "err.file.gone": "Desktop app: a data file was cut short or its disk (USB, network share) disappeared while it was memory-mapped; the read was stopped instead of ending the app. {name} = file name.",
   "err.file.cutShort": "Truncated vendor file (interrupted copy). {name} = file name; {size} = file size in bytes; {needed} = bytes required by the file's internal table.",

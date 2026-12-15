@@ -238,6 +238,8 @@ pub struct SpectrumExtra {
     pub scan_params: Vec<CvPar>,
     #[cfg(feature = "precursori")]
     pub cv_params: Vec<CvPar>,
+    /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
+    pub arrays: Vec<crate::mzml::Extra>,
 }
 
 /// The start tag of an indexed file (PSI `mzML1.1.2_idx.xsd`), on its own line.

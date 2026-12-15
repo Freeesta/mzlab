@@ -129,16 +129,24 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     if count > 0 {
         w.open_spectra(count)?;
     }
+    let mut extras = Vec::new();
     mzml::parse(open()?, |item| {
         if failed.is_some() {
             return;
         }
         match item {
             Item::Spectrum(mut s) => {
-                if s.profile {
+                let was_profile = s.profile;
+                if was_profile {
                     reduce(&mut s, p, &mut buf, &mut flagged);
                 }
-                if let Err(e) = w.spectrum(&s) {
+                // the extra arrays follow their peaks: a reduced spectrum has other peaks, so they are left out then
+                let arrays = std::mem::take(&mut extras);
+                let extra = crate::mzmlwrite::SpectrumExtra {
+                    arrays: if was_profile { Vec::new() } else { arrays },
+                    ..Default::default()
+                };
+                if let Err(e) = w.spectrum_with(&s, &extra) {
                     failed = Some(e);
                 }
                 done += 1;
@@ -147,7 +155,8 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
                 }
             }
             Item::Chromatogram(c) => chroms.push(c),
-            Item::Analyzer(_) | Item::Mobility(_) | Item::Extra(_) | Item::Damaged { .. } => {}
+            Item::Extra(e) => extras.push(e),
+            Item::Analyzer(_) | Item::Mobility(_) | Item::Damaged { .. } => {}
         }
     })?;
     if let Some(e) = failed {

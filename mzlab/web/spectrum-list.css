@@ -42,4 +42,3 @@
 .pnl.spec:has([data-spectrum=list]) > :is(.leg,.leg2,.pkhi,.tip,.vl,.zbar,.xl) {visibility:hidden}
 .sl-host .sl-modes {flex-wrap:nowrap}
 .sl-host[hidden] {display:none!important}
-.pnl.spec .hd.hd-tight:has(.sl-host:not([hidden])) {flex-wrap:wrap;row-gap:2px}

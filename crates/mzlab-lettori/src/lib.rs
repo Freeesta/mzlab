@@ -44,6 +44,8 @@ static ENTRY_SCIEX: ReaderEntry = mzlab_core::wiff::reader::ENTRY;
 static ENTRY_SHIMADZU: ReaderEntry = shimadzu::ENTRY;
 #[cfg(any(feature = "thermo", feature = "tutte"))]
 static ENTRY_THERMO: ReaderEntry = mzlab_core::rawreader::ENTRY;
+#[cfg(any(feature = "thermo", feature = "tutte"))]
+static ENTRY_THERMO_METH: ReaderEntry = mzlab_core::methreader::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
@@ -101,6 +103,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_SHIMADZU),
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         Some(&ENTRY_THERMO),
+        #[cfg(any(feature = "thermo", feature = "tutte"))]
+        Some(&ENTRY_THERMO_METH),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TDF),
         #[cfg(any(feature = "bruker", feature = "tutte"))]

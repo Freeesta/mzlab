@@ -1,7 +1,7 @@
 {
  "schema": "ketcher-npm/1",
  "ketcher": "3.18.0",
- "bundle_sha256": "f2cba822508ea0511a701982aef17f1f69391d5ba54f3312fb89a53ce3ccb25c",
+ "bundle_sha256": "fcf754180fe838ca65a4ab546f89727781225cd718617b42ea0b1bb6ca00c0d2",
  "packages": [
   {
    "name": "@babel/code-frame",
