@@ -154,6 +154,18 @@
     ],
     "seen": 1797351542
   },
+  "TIP-SCROLL": {
+    "branch": "claude/e2e-diag-timeline",
+    "created": 1797352875,
+    "expires": 1797363675,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tooltip.js",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1797352875
+  },
   "UI-OPENING": {
     "branch": "codex/ui-opening",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
