@@ -277,3 +277,14 @@ fn base_peak_trace_gives_the_mz_of_the_peak_of_each_point_only_when_asked() {
     // the TIC has no base peak
     assert!(!ask(&mut r, "/api/chrom", "k=0&kind=tic&withmz=1").contains("\"mz\""));
 }
+
+#[test]
+fn base_peak_mz_survives_the_channel_and_all_levels_paths() {
+    let mut r = index(2, &[(1, FULL, None), (2, MS2_A, Some(222.1))]);
+    for q in ["k=0&kind=bpc&withmz=1&channel=bpc", "k=0&kind=bpc&withmz=1"] {
+        let v = crate::json::parse(ask(&mut r, "/api/chrom", q).as_bytes()).unwrap();
+        let (rt, mz) = (v.get("rt").unwrap().arr(), v.get("mz").unwrap().arr());
+        assert_eq!(rt.len(), mz.len(), "{q}");
+        assert!(mz.iter().all(|m| !m.is_null()), "{q}");
+    }
+}

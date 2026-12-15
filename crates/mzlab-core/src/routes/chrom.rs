@@ -2,6 +2,22 @@
 
 use super::*;
 
+/// `(rt, y, mz)` of a trace; `mz` is empty when it was not asked for.
+pub(crate) type Pairs = (Vec<f64>, Vec<f64>, Vec<f64>);
+
+/// The trace JSON with `"mz"` after `"y"`: `null` where the point has no base peak m/z.
+pub(crate) fn trace_mz(rt: &[f64], y: &[f64], mz: &[f64]) -> String {
+    let mut o = Out(trace(rt, y));
+    o.0.pop();
+    o.raw(",\"mz\":[");
+    for (i, &m) in mz.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        o.opt(m.is_finite().then(|| crate::json::round(m, 5)));
+    }
+    o.raw("]}");
+    o.0
+}
+
 impl<R: ReadAt> Routes<R> {
     pub(super) fn chrom(&mut self, q: &Query) -> Result<Option<String>> {
         if q.some("ref").is_some() {
@@ -9,17 +25,9 @@ impl<R: ReadAt> Routes<R> {
         }
         // `withmz=1` on a base peak trace adds `"mz"`: the m/z of the base peak of each point, from the same scan and window as its intensity (`null` where the scan has none)
         if q.some("withmz").is_some() && q.get("kind") == Some("bpc") {
-            return Ok(self.chrom_pairs(q, true)?.map(|(rt, y, mz)| {
-                let mut o = Out(trace(&rt, &y));
-                o.0.pop();
-                o.raw(",\"mz\":[");
-                for (i, &m) in mz.iter().enumerate() {
-                    o.raw(if i > 0 { "," } else { "" });
-                    o.opt((m.is_finite()).then(|| crate::json::round(m, 5)));
-                }
-                o.raw("]}");
-                o.0
-            }));
+            return Ok(self
+                .chrom_pairs(q, true)?
+                .map(|(rt, y, mz)| trace_mz(&rt, &y, &mz)));
         }
         Ok(self.chrom_raw(q)?.map(|(rt, y)| trace(&rt, &y)))
     }
@@ -31,11 +39,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `chrom_raw` with, for a base peak trace when `want_mz`, the m/z of the base peak of every point (NaN where the scan has no peak in the window; empty otherwise).
-    fn chrom_pairs(
-        &mut self,
-        q: &Query,
-        want_mz: bool,
-    ) -> Result<Option<(Vec<f64>, Vec<f64>, Vec<f64>)>> {
+    pub(crate) fn chrom_pairs(&mut self, q: &Query, want_mz: bool) -> Result<Option<Pairs>> {
         let kind = q.get("kind").unwrap_or("tic");
         if kind != "tic" && kind != "bpc" {
             return Ok(None);
@@ -76,7 +80,7 @@ impl<R: ReadAt> Routes<R> {
                         .bp_mz
                         .iter()
                         .zip(&ar.bp_inten)
-                        .map(|(&m, &y)| if y > 0.0 { m } else { f64::NAN })
+                        .map(|(&m, &y)| if m > 0.0 { m } else { f64::NAN })
                         .collect();
                 }
                 ar.bp_inten.clone()

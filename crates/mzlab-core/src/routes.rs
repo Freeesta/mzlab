@@ -6,7 +6,7 @@ use crate::error::{Error, Result};
 use crate::idxread::{Index, ReadAt};
 use crate::json::Out;
 
-mod chrom;
+pub(crate) mod chrom;
 
 /// `a=1&b=x%20y` as a list of pairs.
 #[derive(Debug, Default)]

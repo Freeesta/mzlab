@@ -149,7 +149,7 @@ impl<R: ReadAt> Index<R> {
         let n = self.sections[si].n_scans;
         let (mut out, mut at) = (vec![0.0; n], vec![f64::NAN; n]);
         self.each_peak(si, a, b, |p, m, y| {
-            if p < n && y > out[p] {
+            if p < n && (y > out[p] || at[p].is_nan()) {
                 out[p] = y;
                 at[p] = m;
             }
