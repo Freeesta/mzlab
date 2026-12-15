@@ -1,22 +1,4 @@
 {
-  "AI-FINDABLE-PAGES": {
-    "branch": "claude/ai-findable-pages",
-    "checkout": "137d496d08cb41ceb0ed5f42b1b4e421",
-    "created": 1797351521,
-    "expires": 1797358721,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "README.md",
-      "docs/community/ai-visibility.md",
-      "docs/questions.md",
-      "mzlab/web/index.html",
-      "tests/test_ai_findable.py",
-      "tools/build_manual.py",
-      "tools/build_site.py"
-    ],
-    "seen": 1797351521
-  },
   "APP-SAVE-FEEDBACK": {
     "branch": "claude/app-save-feedback",
     "checkout": "22d2ad0751cb45c1867f1e387a38827f",
