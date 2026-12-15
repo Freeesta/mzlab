@@ -66,23 +66,6 @@
     ],
     "seen": 1797350336
   },
-  "FORMULA-GRAMMAR": {
-    "branch": "claude/grammar-slim",
-    "checkout": "5fa8b8a2da2848128e2388b00dca21a5",
-    "created": 1797359379,
-    "expires": 1797388179,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/ion_mz_cmd.rs",
-      "crates/mzlab-core/src/elements.rs",
-      "crates/mzlab-core/src/formula_any/grammar.rs",
-      "crates/mzlab-core/src/formula_any/grammar_tests.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-wasm/src/lib.rs"
-    ],
-    "seen": 1797359379
-  },
   "KMD-TYPED-POINT": {
     "branch": "ag/kmd-mark-typed-point",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
