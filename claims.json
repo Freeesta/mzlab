@@ -61,6 +61,7 @@
   },
   "MZML-EXTRA-ARRAYS": {
     "branch": "claude/mzml-extra-writer",
+    "checkout": "8a95780cc89544b1be6723d7ac9a8b0d",
     "expires": 1797333873,
     "owner": "Claude",
     "paths": [
