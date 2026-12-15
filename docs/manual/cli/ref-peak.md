@@ -81,6 +81,28 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: `trace xic`, `raw xic`, [`peak table`](#peak-table).
 
+## `peak candidates`
+
+Peaks a real elution supports, spikes refused.
+
+```
+mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TRACE.csv` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+
+Output: JSON, schema `trace-candidates/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
+
+See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
+
 ## `peak edges`
 
 Peak limits; click=1: guarded click.

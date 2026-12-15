@@ -1,7 +1,7 @@
 """Sight of the RT x m/z map (mirino.js + mappa.js), low and high resolution: the pointer moves fast and the page asks the engine little and only for
 what the point needs (one request at a time, the newest point wins), a preview is drawn at once and the exact spectrum / XIC replace it, no exact
 data of another point is ever drawn, a scan already visited is not asked again, and the final answer is the same as /api/nearest_scan + /api/spectrum + /api/xic."""
-# covers: mzlab/web/mappa-render.js, mzlab/web/mappa-margini.js, mzlab/web/mappa.js, mzlab/web/mirino.js
+# covers: mzlab/web/mappa-render.js, mzlab/web/mappa-margini.js, mzlab/web/mappa.js, mzlab/web/mirino.js, mzlab/web/xic-lente-disegno.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, hr_variants
@@ -62,6 +62,18 @@ def case(pg, label):
         ox = pg.evaluate(f"fetch('api/xic?k={k}&mz=' + {xi['c']!r} + '&tol=' + {xi['tol']!r} + '&level={pg.evaluate(M + '._a.f.lv||1')}').then(r=>r.json())")
         assert xi["tr"] == ox["traces"], "XIC differs from /api/xic"
     step(f"{label}: the final spectrum and XIC are those of nearest_scan + spectrum + xic", same)
+    def cands():
+        # #4766: the supported peaks of the XIC are asked once per exact trace, never for the preview under the moving pointer (no request per frame)
+        pg.evaluate("(()=>{const q=QUALITA;if(!q.__o)q.__o=q.candidates;window.__cq=[];q.candidates=function(rt){__cq.push(rt.length);return q.__o.apply(this,arguments)}})()")
+        pg.evaluate("window.__rq.length=0")
+        for i in range(40): pg.mouse.move(c[0] + c[2] * (.3 + .01 * i), y0 + (i % 5) * 3)
+        ready(pg); wait_for_js(pg, "(s => !!s && !!s.xi)(" + M + "._mz.shown)"); frames(pg, 4)
+        n, nx = pg.evaluate("__cq.length"), pg.evaluate("__rq.filter(x=>x==='xic').length")
+        assert 1 <= n <= nx + 1, (n, nx)
+        pg.mouse.move(c[0] + c[2] * .69, y0 + 12); frames(pg, 2); ready(pg); m = pg.evaluate("__cq.length")
+        pg.mouse.move(c[0] + c[2] * .3, y0); ready(pg); pg.mouse.move(c[0] + c[2] * .69, y0 + 12); frames(pg, 2); ready(pg)
+        assert pg.evaluate("__cq.length") <= m + 1, ("the same XIC was judged again", m, pg.evaluate("__cq.length"))
+    step(f"{label}: candidates of the map XIC asked once per exact trace, never per preview frame", cands)
     def preview():
         pg.evaluate("window.__seen=false;setInterval(()=>{const s=" + M + "._mz.shown;if(s&&(!s.sp||!s.xi))window.__seen=true},4)")
         pg.mouse.move(c[0] + c[2] * .8, y0 - 60); pg.mouse.move(c[0] + c[2] * .35, y0 + 50); pg.mouse.move(c[0] + c[2] * .65, y0 - 20)

@@ -111,3 +111,15 @@ pub fn hr_click(rt: &[f64], y: &[f64], x0: f64, x1: f64, params: &[f64], guard: 
     let p = crate::peakq_auto::AutoParams::from_dialog(smooth.max(0.0) as usize, snr);
     crate::peakq_auto_click::hr_click(rt, y, x0, x1, p, &g).to_json()
 }
+
+/// The chromatographic candidates of a small XIC (`candidates::candidates`, the bytes `mzlab-cli peak candidates` prints): `params` =
+/// [min_sn, min_points, max_gap] (NaN or missing = default), the JSON `trace-candidates/1`.
+pub fn trace_candidates(rt: &[f64], y: &[f64], params: &[f64]) -> String {
+    let n = rt.len().min(y.len());
+    let c = super::candidates::candidates(
+        &rt[..n],
+        &y[..n],
+        super::candidates::CandParams::from_slice(params),
+    );
+    c.to_json(&rt[..n])
+}
