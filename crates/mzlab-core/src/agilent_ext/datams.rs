@@ -403,7 +403,9 @@ impl AgilentD {
             file_sha1: hashes(f),
             inline: Some(inline),
             missing: d.as_ref().map_or(0, |m| m.cut) + sim_cut,
-            damaged: d.as_ref().map_or(0, |m| m.damaged) + sim_damaged + main_lost + sim_lost,
+            damaged: [sim_damaged, main_lost, sim_lost]
+                .into_iter()
+                .fold(d.as_ref().map_or(0, |m| m.damaged), usize::saturating_add),
             calibration: Default::default(),
             lcm: None,
             devices_all: Vec::new(),
