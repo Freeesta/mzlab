@@ -444,7 +444,7 @@ mod compare_tests;
 mod extra_tests;
 #[cfg(test)]
 #[path = "spectrum_match_tests.rs"]
-mod match_tests;
+pub(crate) mod match_tests;
 #[cfg(test)]
 #[path = "spectrum_peak_tests.rs"]
 mod peak_tests;

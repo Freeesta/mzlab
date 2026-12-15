@@ -34,6 +34,17 @@ fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
     .unwrap();
 }
 
+/// A missing input is exit 4 (checked by `contract_tests`).
+pub(crate) const MISSING: &[&[&str]] = &[&[
+    "spectrum",
+    "match",
+    "/nonexistent/x.mzML",
+    "--rt",
+    "1",
+    "--lib",
+    "/nonexistent/lib.mzlib",
+]];
+
 const SET: &str = "tol=0.5,tol_unit=da,frag_da=0.5";
 
 #[test]
