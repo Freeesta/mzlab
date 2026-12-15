@@ -61,6 +61,21 @@
     ],
     "seen": 1797355764
   },
+  "RT-WARP-REPORT": {
+    "branch": "claude/rt-warp-report",
+    "created": 1797357472,
+    "expires": 1797371872,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_detect_algorithm_tests/lineage.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/src/flow_warp_tests.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs"
+    ],
+    "seen": 1797357472
+  },
   "UI-AVERAGE-EMPTY": {
     "branch": "codex/ui-average-empty",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
