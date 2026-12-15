@@ -263,6 +263,7 @@
   },
   "NAME-PREVIEW-ENGINE": {
     "branch": "claude/name-preview",
+    "checkout": "29279d5a11d34361943f802ed4f2dccf",
     "created": 1797376934,
     "expires": 1797387734,
     "lease": 10800,
