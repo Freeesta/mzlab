@@ -123,19 +123,6 @@
     ],
     "seen": 1797358045
   },
-  "UI-FIGURE-RACE": {
-    "branch": "codex/ui-figure-race",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797355841,
-    "expires": 1797384641,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-preview.js",
-      "tests_e2e/e2e_figure_preview_race.py"
-    ],
-    "seen": 1797355841
-  },
   "UI-OPENING": {
     "branch": "codex/ui-opening",
     "checkout": "0354ebeec152463b8588f93b1e01f96a",
