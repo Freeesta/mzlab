@@ -1,5 +1,5 @@
 //! `complete_index`: the export that gives a slim `.mzlib` (the site's download, without its Flash index) the two index sections; see `mzlab_lib::build::complete_index`.
-use super::{js_err, scratch, JsIo};
+use crate::{js_err, scratch, JsIo};
 use js_sys::Function;
 use mzlab_lib::read::{cache_budget, Library};
 use serde_json::json;
