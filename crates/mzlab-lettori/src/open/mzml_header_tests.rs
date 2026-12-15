@@ -32,3 +32,43 @@ fn only_the_first_instrument_configuration_makes_the_header() {
         ("r1", Some("2020-01-02T03:04:05Z"))
     );
 }
+
+const SETTINGS_HEAD: &str = r#"<mzML><fileDescription><fileContent><cvParam cvRef="MS" accession="MS:1000579" name="MS1 spectrum" value=""/></fileContent>
+<sourceFileList count="1"><sourceFile id="RAW1" name="a.raw" location="file:///x"/></sourceFileList>
+<contact><cvParam cvRef="MS" accession="MS:1000586" name="contact name" value="Ada &amp; Co"/></contact></fileDescription>
+<scanSettingsList count="1"><scanSettings id="SS1"><sourceFileRefList count="1"><sourceFileRef ref="RAW1"/></sourceFileRefList>
+<targetList count="1"><target><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="500.25"/></target></targetList></scanSettings></scanSettingsList>
+<run id="r1">"#;
+
+#[test]
+fn contact_and_scan_settings_go_to_the_written_header_unchanged() {
+    use mzlab_core::mzmlwrite::MzmlWriter;
+    let h = header_from(SETTINGS_HEAD, "a.mzML", &Limits::sito()).unwrap();
+    assert_eq!(h.opaque.contacts.len(), 1);
+    let w = MzmlWriter::new(Vec::new(), &h).unwrap();
+    let text = String::from_utf8(w.finish().unwrap()).unwrap();
+    let contact = r#"<contact><cvParam cvRef="MS" accession="MS:1000586" name="contact name" value="Ada &amp; Co"/></contact>"#;
+    assert!(text.contains(&format!("</sourceFileList>{contact}</fileDescription>")));
+    let at = text.find("<scanSettingsList").unwrap();
+    assert!(at > text.find("</softwareList>").unwrap());
+    assert!(at < text.find("<instrumentConfigurationList").unwrap());
+    // the source of the original is named as the writer names it
+    assert!(text.contains(r#"<sourceFileRef ref="SRC1"/>"#));
+    assert!(text.contains(r#"value="500.25""#));
+}
+
+#[test]
+fn a_block_that_is_not_well_formed_or_cites_an_unknown_source_is_left_out() {
+    let torn = SETTINGS_HEAD.replace("</target>", "");
+    assert!(header_from(&torn, "a.mzML", &Limits::sito())
+        .unwrap()
+        .opaque
+        .scan_settings
+        .is_none());
+    let other = SETTINGS_HEAD.replace(r#"ref="RAW1""#, r#"ref="NOPE""#);
+    assert!(header_from(&other, "a.mzML", &Limits::sito())
+        .unwrap()
+        .opaque
+        .scan_settings
+        .is_none());
+}

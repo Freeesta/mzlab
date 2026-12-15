@@ -251,6 +251,7 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
     };
     let mut stack: Vec<String> = Vec::new();
     let mut st = State::default();
+    let mut source_ids: Vec<String> = Vec::new();
     for g in tag_di(head) {
         if g.closing {
             if stack.pop().as_deref() == Some("software") {
@@ -265,7 +266,10 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
         match g.name.as_str() {
             "referenceableParamGroup" => st.gruppi.push((g.get("id").to_string(), Vec::new())),
             "instrumentConfiguration" => st.ic_seen += 1,
-            "sourceFile" => h.sources.push(g.get("name").to_string()),
+            "sourceFile" => {
+                h.sources.push(g.get("name").to_string());
+                source_ids.push(g.get("id").to_string());
+            }
             "sample" if h.sample.is_none() => {
                 h.sample = Some((g.get("id").to_string(), g.get("name").to_string()))
             }
@@ -294,6 +298,7 @@ pub(super) fn header_from(head: &str, name: &str, limits: &Limits) -> Result<Hea
             stack.push(g.name);
         }
     }
+    h.opaque = super::mzml_opaque::opaque_of(head, &source_ids);
     Ok(h)
 }
 
