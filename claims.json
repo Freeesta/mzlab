@@ -186,6 +186,21 @@
     ],
     "seen": 1797370520
   },
+  "SCAN-HEADER-TABLE": {
+    "branch": "claude/scan-header-table",
+    "created": 1797372855,
+    "expires": 1797401655,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco-file.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/msn-elenco.js",
+      "tests_e2e/e2e_banco_file.py",
+      "tests_e2e/e2e_hr_msnelenco.py"
+    ],
+    "seen": 1797372855
+  },
   "UI-INFO-CONTACT": {
     "branch": "codex/ui-info-contact",
     "checkout": "3f3c0fbfe4304593b597c4e497252570",
