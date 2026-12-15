@@ -65,6 +65,7 @@
   },
   "ENDPTS-READ": {
     "branch": "claude/endpts-read",
+    "checkout": "cda9caef71cc4bdc8dd327f9bcc5f988",
     "created": 1797333905,
     "expires": 1797348305,
     "lease": 14400,
