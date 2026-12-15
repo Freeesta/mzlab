@@ -27,6 +27,21 @@
     ],
     "seen": 1797362224
   },
+  "CI-MAIN-BASE": {
+    "branch": "claude/ci-main-base",
+    "created": 1797362710,
+    "expires": 1797377110,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      ".github/workflows/sito-rust.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_base.py",
+      "tools/ci_base.py"
+    ],
+    "seen": 1797362710
+  },
   "FIGURE-SVG-PARITY": {
     "branch": "codex/figure-svg-parity",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
