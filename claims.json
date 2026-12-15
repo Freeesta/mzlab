@@ -141,6 +141,7 @@
   },
   "SEMIQUANT-STUDY": {
     "branch": "claude/semiquant-study",
+    "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
     "created": 1797349089,
     "expires": 1797363489,
     "lease": 14400,
