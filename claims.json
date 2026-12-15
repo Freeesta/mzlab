@@ -1,4 +1,15 @@
 {
+  "CLI-PARTIAL-EXIT": {
+    "branch": "claude/cli-partial-exit",
+    "created": 1797356161,
+    "expires": 1797384961,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/raw_truncated_events_cli.rs"
+    ],
+    "seen": 1797356161
+  },
   "E2E-ORDINE-TIME": {
     "branch": "claude/e2e-ordine-time",
     "checkout": "5ee4506dfc404f59a050519f6b156ae7",
