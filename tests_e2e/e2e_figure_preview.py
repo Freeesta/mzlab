@@ -26,7 +26,7 @@ def open_from_menu(pg, touch):
     preview.tap() if touch else preview.press("Enter")
 
 
-def save_png(pg, dialog, include_ids, identifiers):
+def save_png(pg, dialog, include_ids, identifiers, note):
     image = dialog.locator("img")
     image.wait_for()
     width, height, digest = image.evaluate("""async img => {
@@ -42,6 +42,8 @@ def save_png(pg, dialog, include_ids, identifiers):
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     assert struct.unpack(">II", data[16:24]) == (width, height)
     assert hashlib.sha256(data).digest() == bytes(digest), "Preview and download differ"
+    assert b"discard-this-note" not in data
+    assert (note.encode() in data) == include_ids
     for token in identifiers:
         assert (token.encode() in data) == include_ids, token
 
@@ -270,12 +272,15 @@ def exercise(pg, touch):
         return [f.file.split('#')[0], f.label];
     }""")
     assert all(identifiers)
+    note = "<img src=x onerror=alert(1)> " + "X" * 131
+    assert len(note) == 160
     before = pg.evaluate(STATE)
     for action in ("cancel", "identified", "anonymous"):
         open_from_menu(pg, touch)
         dialog.locator("img").wait_for()
         assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
         assert not advanced.evaluate("d => d.open")
+        assert advanced.locator("textarea[name=annotation]").input_value() == ""
         if touch:
             assert summary.evaluate("e => e.getBoundingClientRect().height >= 44")
         for field in ("file", "sample"):
@@ -283,6 +288,19 @@ def exercise(pg, touch):
         if action != "anonymous":
             summary.tap() if touch else summary.press("Enter")
             assert advanced.evaluate("d => d.open")
+            editor = advanced.get_by_role("textbox", name="Annotation")
+            editor.focus()
+            editor.evaluate("""el => el.addEventListener('input', () => {
+                el.dataset.blocked = String(el.form.querySelector('button[type=button]').disabled);
+            }, {once: true})""")
+            pg.keyboard.insert_text("discard-this-note" if action == "cancel" else note + "EXCESS")
+            assert editor.get_attribute("data-blocked") == "true"
+            if action == "identified":
+                assert editor.input_value() == note
+                wait_for_js(pg, "document.querySelector('.figure-preview img').alt.includes('onerror=alert')")
+                assert note in dialog.locator("img").get_attribute("alt")
+                assert dialog.locator("img").count() == 1
+                assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
             for field in ("file", "sample"):
                 advanced.locator(f"[name={field}]").check()
             dialog.locator("img").wait_for()
@@ -305,7 +323,7 @@ def exercise(pg, touch):
         if action == "cancel":
             pg.keyboard.press("Escape")
         else:
-            save_png(pg, dialog, action == "identified", identifiers)
+            save_png(pg, dialog, action == "identified", identifiers, note)
         dialog.wait_for(state="detached")
         frames(pg, 2)
         if not touch:

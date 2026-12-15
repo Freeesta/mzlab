@@ -167,12 +167,25 @@ function figureDialog(snap) {
   const actual = control(options, "actual");
   for (const [k, v] of Object.entries(snap.fields)) if (v) control(fields, k);
 
+  const note = document.createElement("textarea");
+  if (!snap.fields.annotation) {
+    const label = document.createElement("label");
+    note.name = "annotation";
+    note.maxLength = 160;
+    note.rows = 2;
+    note.cols = 18;
+    note.autocomplete = "off";
+    note.spellcheck = false;
+    label.append(t("annotation"), note);
+    fields.append(label);
+  }
+
   const advanced = el(".figure-advanced");
   advanced.hidden = !fields.childElementCount;
   el("summary span").textContent = t("advanced");
   const disclosure = el("summary small");
   const output = el("output");
-  return { d, save, img, paper, fields, scale, bg, actual, disclosure, output };
+  return { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note };
 }
 
 // Only numeric acquisition fields are automatic. The panel title and legends can contain names.
@@ -239,10 +252,11 @@ export function openSpectrumFigure(p, saveBlob, step) {
  * @param {(blob:Blob, name:string)=>void} saveBlob */
 export function openFigure(panel, labels, saveBlob) {
   const snap = snapshotPanel(panel, labels);
-  const { d, save, img, paper, fields, scale, bg, actual, disclosure, output } = figureDialog(snap);
-  let version = 0, url = "";
+  const { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note } = figureDialog(snap);
+  let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
   async function update() {
+    clearTimeout(timer);
     const request = ++version;
     save.disabled = true;
     img.hidden = true;
@@ -250,9 +264,13 @@ export function openFigure(panel, labels, saveBlob) {
     if (url) URL.revokeObjectURL(url);
     try {
       const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
+      // Keep the text in this export only. Never copy a panel annotation into this field.
+      const annotation = note.value.slice(0, note.maxLength).replace(/[\r\n]+/g, " ").trim();
+      const view = annotation ? { ...snap, fields: { ...snap.fields, annotation } } : snap;
+      if (annotation) flags.annotation = true;
       // Keep included identifiers visible even after collapsing the disclosure.
-      disclosure.textContent = ["file", "sample"].filter(k => flags[k]).map(k => t(k)).join(" · ");
-      const result = await renderFigure(snap, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" });
+      disclosure.textContent = ["file", "sample", "annotation"].filter(k => flags[k]).map(k => t(k)).join(" · ");
+      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" });
       if (request !== version || !d.open) return;
       url = URL.createObjectURL(result.blob);
       img.src = url;
@@ -268,7 +286,15 @@ export function openFigure(panel, labels, saveBlob) {
       if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : "error");
     }
   }
+  // Invalidate any in-flight PNG immediately, but avoid re-encoding on every keystroke.
+  note.oninput = () => {
+    version++;
+    save.disabled = true;
+    clearTimeout(timer);
+    timer = window.setTimeout(update, 220);
+  };
   d.onchange = event => {
+    if (event.target === note) return;
     if (event.target === actual && actual instanceof HTMLInputElement) paper.classList.toggle("actual", actual.checked);
     else update();
   };
@@ -278,6 +304,7 @@ export function openFigure(panel, labels, saveBlob) {
     d.close();
   };
   d.onclose = () => {
+    clearTimeout(timer);
     version++;
     if (url) URL.revokeObjectURL(url);
     snap.release();
