@@ -104,6 +104,7 @@
   },
   "MZML-EXTRA-ARRAYS-3C": {
     "branch": "claude/mzml-extra-arrays",
+    "checkout": "ae22914299f3440f9336c0788410d2a7",
     "created": 1797337754,
     "expires": 1797352154,
     "lease": 14400,
