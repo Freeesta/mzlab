@@ -1,18 +1,4 @@
 {
-  "CI-PAGES-LIB": {
-    "branch": "codex/ci-pages-lib",
-    "checkout": "11c3303fda8b437093119038cf0aafba",
-    "created": 1797362737,
-    "expires": 1797391537,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      ".github/workflows/pages.yml",
-      "tests/test_ci_pages_lib.py",
-      "tools/ci_pages_lib.py"
-    ],
-    "seen": 1797362737
-  },
   "CI-WASM-BALANCE": {
     "branch": "claude/ci-pages-balance",
     "checkout": "62cb2795436e4334b8ffa1ea9162aabd",
