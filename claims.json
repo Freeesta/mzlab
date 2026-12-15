@@ -88,21 +88,6 @@
       "mzlab/web/lettori-famiglie.js"
     ]
   },
-  "MZML-PRODUCT-WIRE": {
-    "branch": "claude/mzml-product-wire",
-    "checkout": "26d3107ece2740e1bf6bae87b86ea961",
-    "created": 1797306686,
-    "expires": 1797321086,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/transport.rs",
-      "crates/mzlab-core/src/transport/extra.rs",
-      "crates/mzlab-core/src/transport/extra_tests.rs",
-      "crates/mzlab-lettori/src/open/mzml_header.rs",
-      "crates/mzlab-lettori/src/open/mzml_header_tests.rs",
-      "docs/agenti/readers-module.md"
-    ]
-  },
   "NOISE-EXPORT": {
     "branch": "codex/noise-export",
     "checkout": "2330007fde6b45a8a34949aa478013f2",
