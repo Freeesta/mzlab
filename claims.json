@@ -83,27 +83,6 @@
       "crates/mzlab-core/src/manint_fig_tests.rs"
     ]
   },
-  "UI-FIGURE-PREVIEW": {
-    "branch": "codex/ui-figure-preview",
-    "checkout": "0354ebeec152463b8588f93b1e01f96a",
-    "expires": 1797319411,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-preview.css",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/figure-preview.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/spectrum-list.css",
-      "tests_e2e/e2e_figure_preview.py",
-      "tests_e2e/e2e_intestazione_cromato.py",
-      "tests_e2e/e2e_intestazioni.py",
-      "tools/tipi/moduli.json"
-    ]
-  },
   "UI-POLARITY-OVERFLOW": {
     "branch": "codex/ui-polarity-overflow",
     "checkout": "ef122394ce144ca9bf082055cd4f4395",
