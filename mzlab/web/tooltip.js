@@ -18,6 +18,7 @@
     if (!named && t.matches("button, a[href], input, select, textarea, iframe, [role]:not([role=none]):not([role=presentation]):not([role=generic])")) t.setAttribute("aria-label", v); else if (!t.hasAttribute("aria-description")) t.setAttribute("aria-description", v);
   };
   let byKey = false;   // the last input was the keyboard
+  let focusAt = -1e9;   // when a keyboard focus last asked for a tooltip
   const hide = () => { clearTimeout(timer); timer = null; tip.hidden = true; cur = null; };
   // Resolve only when shown. The action registry owns both readiness and platform formatting.
   const buttons = new Map([["drop", "app.apri"], ["sb-toggle", "app.pannelli"], ["fprev", "app.filePrec"], ["fnext", "app.fileSucc"]]);
@@ -84,7 +85,7 @@
     hide();
     // the title stays: it is the accessible name of icon-only buttons, and the browser's own tooltip shows only on hover
     if (!t.dataset.tip && !t.dataset.tiph && !t.getAttribute("title")) return;
-    cur = t; timer = setTimeout(() => show(t), TIP_DELAY);
+    cur = t; focusAt = performance.now(); timer = setTimeout(() => show(t), TIP_DELAY);
   });
   document.addEventListener("focusout", e => { if (cur && cur.contains(/** @type {Node} */ (e.target)) && !(e.relatedTarget && cur.contains(/** @type {Node} */ (e.relatedTarget)))) hide(); });
   // touch has no hover: a 0.6 s long press shows the tooltip; the click after release is swallowed. Graphs and file rows keep long press = right click (touch.js)
@@ -104,5 +105,6 @@
   document.addEventListener("pointermove", e => { if (lpT && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) lpStop(); }, true);
   ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { lpStop(); if (lpUp) { lpDone = Date.now(); lpUp = false; } }, true));
   document.addEventListener("click", e => { if (Date.now() - lpDone < 700) { e.stopPropagation(); e.preventDefault(); lpDone = 0; } }, true);
-  addEventListener("scroll", hide, true);
+  // the scroll that focusing a control brings into view must not cancel the tooltip that focus just asked for
+  addEventListener("scroll", () => { if (!(byKey && performance.now() - focusAt < 200)) hide(); }, true);
 })();

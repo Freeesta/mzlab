@@ -4,7 +4,7 @@
 // The index crosses as one Uint8Array and a scan as its head and views of its columns, read by the engine (`transport.rs`); the engine refuses a module whose `protocollo()` is not its own (err.file.wiffLoad).
 // `native_external(open)` of the engine takes `open(names, sizes, read)` -> the object of a session of the module, or null for a dataset no module reads. The module is loaded BEFORE the engine asks
 // (`prepara`, async): the engine cannot wait for a download.
-import { loadModulo, trapGuard } from "./carica-modulo.js";
+import { loadModulo, trapGuard, installZstd } from "./carica-modulo.js";
 
 /** the family whose module reads a dataset, by the name of its members (the same rule as `LETTORI_FAM` in lettori-famiglie.js, for the families the engine reads through a module); "" when none does */
 export function famigliaEsterna(/** @type {string[]} */ names) {
@@ -77,6 +77,9 @@ export function createEsterno(native_external) {
       if (fam === "sciex" && mod === "sciex") variants.add(pairKey(names));
       if (!takes(fam, names)) return;
       if (!registered) { native_external(open); registered = true; }
+      // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
+      // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
+      if (fam === "aperti") await Promise.race([installZstd().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // a stalled download waits 4 s at most
       if (loaded.has(fam)) return;
       try { loaded.set(fam, await loadModulo(fam)); } catch (e) { throw loadError(fam, e); }
     },

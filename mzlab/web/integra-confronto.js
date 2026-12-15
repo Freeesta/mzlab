@@ -31,12 +31,18 @@ export function begin(p, it, snap) {
 const find = p => p._cmp && p.ints.find(i => i === p._cmp.ref);   // Undo or Restore replacing the record ends the comparison
 function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
 
+/** The integrations as they stand without the open edit: its record shows the prior window and baseline. Used by undo snapshots, so a draft never enters one before Apply. */
+export function committed(p) {
+  const c = p._cmp; if (!c) return p.ints;
+  return p.ints.map(i => { if (i !== c.ref) return i; const o = { ...i }; for (const k of KEYS) delete o[k]; return Object.assign(o, c.prior); });
+}
+
 /** Esc / Cancel: the window and baseline as they were; no undo entry. */
 export function cancel(p) {
   const it = find(p); if (!it) return close(p);
   if (intClash(p, it.key, p._cmp.prior.a, p._cmp.prior.b, it)) { nearMsg(T("int.clash")); return; }   // a neighbour took the freed interval
   for (const k of KEYS) delete it[k];
-  Object.assign(it, p._cmp.prior); it.st = E.seq++; close(p);
+  Object.assign(it, p._cmp.prior); close(p);                    // the prior `st` stays: a cancelled edit leaves the peak as it was
   uiSave();
 }
 
@@ -49,7 +55,7 @@ export async function apply(p) {
   if (p._cmp !== c || find(p) !== it) return;                   // cancelled or replaced while the module loaded
   const area = live(p, it); if (area == null) { c.busy = false; return; }   // the series was hidden or is being measured again: still pending
   const draft = { ...it, area };
-  pushIh(p, c.snap);
+  pushIh(p, intSnap(p));                                        // the panel as committed now (the draft excluded): Undo keeps what was added meanwhile
   try {
     const rec = G.INTORIGINAL.commitEdit(c.hist ? { ...it, peakHistory: c.hist } : { ...it, ...c.prior }, draft, src(it), { gesture: "handle" });
     it.peakHistory = rec.peakHistory; for (const k of ["auto", "click", "gate", "sn"]) delete it[k];
@@ -69,7 +75,7 @@ function paint(p, g, X, Y, U, s, it) {
 /** Keep the bar in step with every drawing (called from integra-estremi.js sync). */
 export function sync(p) {
   const c = p._cmp, it = find(p); let bar = p.el.querySelector(".icmp");
-  if (!c || !it) { bar?.remove(); if (c) p._cmp = null; return; }
+  if (!c || !it) { bar?.remove(); if (c) { p._cmp = null; p._cmpEpoch = (p._cmpEpoch || 0) + 1; } return; }   // Undo ended it: late moves are dropped
   if (!bar) {
     bar = document.createElement("div"); bar.className = "icmp"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", T("int.cmp.name"));
     bar.innerHTML = '<span class="icmp-t" role="status" aria-live="polite"></span><button type="button" class="icmp-ok"></button><button type="button" class="icmp-no"></button>';
@@ -114,4 +120,4 @@ if (typeof INTBASE !== "undefined" && !INTBASE._cmp) {
   const orig = INTBASE.paint; INTBASE._cmp = true;
   INTBASE.paint = (g, X, Y, U, s, it, chosen) => { orig(g, X, Y, U, s, it, chosen); const p = panelOf(it); if (p) paint(p, g, X, Y, U, s, it); };
 }
-G.INTCMP = { begin, cancel, apply, sync, restore };
+window.INTCMP = { begin, cancel, apply, sync, restore, committed };

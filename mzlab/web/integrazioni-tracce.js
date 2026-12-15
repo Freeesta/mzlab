@@ -148,4 +148,6 @@ function bind(el) {
 }
 /** The labels of the columns, for the sheet of the Excel file. */
 const labels = () => Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, t(v)]));
-G.MANTR = { sync, html, bind, count, labels, csv: () => st.csv, state: () => ({ csv: st.csv }) };
+/** The rows of a table of this card with their records, for the noise readout (integrazioni-manuali.js `noiseFacts`). */
+const factRows = all => all.slice(1).map(row => ({ row, rec: recOf(row, n => all[0].indexOf(n)) }));
+G.MANTR = { sync, html, bind, count, labels, factRows, csv: () => st.csv, state: () => ({ csv: st.csv }) };

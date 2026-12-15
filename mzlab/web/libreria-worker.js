@@ -136,26 +136,23 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     else await idbDo("readwrite", s => s.put({ info, mzlib: /** @type {LibMem} */ (out).blob() }, id));
   }
   // reads `file` (a File, or a file of the native folder) into a .mzlib: scratch space and output in OPFS, or in memory where the browser has no synchronous handles
-  /**
-   * @param {any} w the wasm-bindgen module
-   * @param {File} file
-   * @param {unknown} reqId
-   * @param {(v: Uint8Array) => void} [onChunk]
-   */
-  async function runImport(w, file, reqId, onChunk) {
+  /** @param {any} w the wasm-bindgen module @param {File} file @param {unknown} reqId @param {string} [version] declared by the user; empty when none */
+  async function runImport(w, file, reqId, version) {
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), id = "lib" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), opfs = await probeOpfs();
     const scratch = opfs ? await openSyncFile(id + ".tmp") : memFile(); let out;
     try { out = opfs ? await openSyncFile(id + ".mzlib") : memFile(); } catch (e) { await scratch.close(true); throw e; }
     let imp = null;
     try {
       imp = new w.Importer(file.name, head, scratch.read, scratch.write);
-      const rd = file.stream().getReader(); let read = 0, last = 0;
+      const rd = file.stream().getReader(), sha = new CARTELLA.Sha256(); let read = 0, last = 0;
       for (;;) {
         const { done, value } = await rd.read(); if (done) break;
-        read += value.length; imp.push(value); if (onChunk) onChunk(value);
+        read += value.length; imp.push(value); sha.update(value);
         if (Date.now() - last > 150) { last = Date.now(); postMessage({ type: "progress", reqId, read, total: file.size, n: imp.count() }); }
       }
-      const r = JSON.parse(imp.finish(out.write)); imp.free(); imp = null;
+      const digest = sha.hex();      // once: hex() closes the hash
+      imp.setSource(file.name, version || "", digest);      // the SHA-256 of the file as imported; a plain text file states no version, only the user can
+      const r = JSON.parse(imp.finish(out.write)); imp.free(); imp = null; r.sha256 = digest;
       await scratch.close(true); await out.close(false);
       return { r, id, out, opfs };
     } catch (e) {
@@ -164,9 +161,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       throw e;
     }
   }
-  const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r) => ({ id, name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
-  async function addLibraryWasm(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId) {
-    const { r, id, out } = await runImport(w, file, reqId), info = infoOfImport(id, file, r);
+  const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r, /** @type {string} */ version = "") => ({ id, version, name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, sha256: r.sha256, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
+  async function addLibraryWasm(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {string} */ version) {
+    const { r, id, out } = await runImport(w, file, reqId, version), info = infoOfImport(id, file, r, version);
     try { await saveMzlib(id, info, out); } catch (e) { if (opfsOk) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e2) { /* not there */ } } throw e; }
     return info;
   }
@@ -203,8 +200,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   }
   const foldName = () => (FOLD.dir ? FOLD.dir.name || "" : "");
   // index a file (of the folder or imported) into `.mzlab/` of the folder: the index first, the meta file last (it marks the entry as done)
-  async function foldAdd(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId) {
-    const key = file.name, sha = new CARTELLA.Sha256(), M = CARTELLA.META;
+  async function foldAdd(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {string} */ version = "") {
+    const key = file.name, M = CARTELLA.META;
     if (/\.mzlib$/i.test(key)) {
       // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
       const bad = () => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what: "header" } });
@@ -219,12 +216,12 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       if (!v || v.stato === "danneggiata") throw bad();
       return { id, name: CARTELLA.stem(key), n: v.info ? v.info.n : 0, dropped: 0 };
     }
-    const { r, id, out, opfs } = await runImport(w, file, reqId, v => sha.update(v));
+    const { r, id, out, opfs } = await runImport(w, file, reqId, version);
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {
       await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await FOLD.dir.replace(M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib");
-      const info = infoOfImport(CARTELLA.idOf(key), file, r);
-      await FOLD.dir.write(M + "/" + key + ".idx.json", JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, sha.hex(), info, blob.size)));
+      const info = infoOfImport(CARTELLA.idOf(key), file, r, version);
+      await FOLD.dir.write(M + "/" + key + ".idx.json", JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, r.sha256, info, blob.size)));
       await foldRefresh();
       return info;
     } finally { if (opfs) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e) { /* not there */ } } }
@@ -278,9 +275,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const w = WLIBS.get(id); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
     await foldRefresh();
   }
-  async function addLibrary(/** @type {File} */ file, /** @type {unknown} */ reqId) {
+  async function addLibrary(/** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {string} */ version = "") {
     const w = await wasm();
-    if (w) { if (!FOLD.tried) await setFolder({ mode: "opfs" }); if (FOLD.dir) return foldAdd(w, file, reqId); return addLibraryWasm(w, file, reqId); }
+    if (w) { if (!FOLD.tried) await setFolder({ mode: "opfs" }); if (FOLD.dir) return foldAdd(w, file, reqId, version); return addLibraryWasm(w, file, reqId, version); }
     throw needWasm();
   }
   // an old MZL1 archive (top 100 peaks as Float32 pairs) becomes a .mzlib once; then the old files go
@@ -387,7 +384,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     download: (m, reqId) => downloadCmd(m, reqId),
     cancel: () => { if (DL.abort) DL.abort.abort(); return {}; },
     list: listCmd,
-    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId)) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
+    add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, typeof m.version === "string" ? m.version : "")) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,
     remove: async m => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; },
     search: m => runSearch(m),

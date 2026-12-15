@@ -158,6 +158,10 @@ impl<R: ReadAt> Routes<R> {
             None => o.raw("null"),
         };
         o.raw(",\"filter\":").str(&s.filter).raw(",\"profile\":").raw(if s.profile { "true" } else { "false" });
+        // a combined spectrum (sum, median or mean of scans) says where its time range ends
+        if let Some(e) = s.rt_end() {
+            o.raw(",\"rt_end\":").num(round(e, 4));
+        }
         // ion mobility, only for a scan that has it: `mob` per peak (when the file gives an array as long as the peaks), `mob_scan` for the whole scan
         if let Some(m) = mobility {
             if let Some(v) = m.values.as_ref().filter(|v| v.len() == mz.len()) {

@@ -104,3 +104,13 @@ fn rounding_error_of_a_straight_baseline_is_not_a_spike() {
     let ys: Vec<f64> = xs.iter().map(|x| 100.0 + 0.1 * x).collect();
     assert!(!region(&xs, &ys, 0.0, 39.0).flags.contains(&"spike"));
 }
+
+#[test]
+fn a_small_spike_on_a_large_baseline_is_still_flagged() {
+    let xs: Vec<f64> = (0..21).map(f64::from).collect();
+    let mut ys: Vec<f64> = (0..21)
+        .map(|i| 1e6 + if i % 2 == 0 { 1e-5 } else { -1e-5 })
+        .collect();
+    ys[10] += 2e-4;
+    assert!(region(&xs, &ys, 0.0, 20.0).flags.contains(&"spike"));
+}

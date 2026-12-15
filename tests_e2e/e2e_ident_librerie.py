@@ -36,7 +36,7 @@ try:
             assert "MS² · RT 5.25 min · m/z 300.1000 · +" in " ".join(body().split()), body()
             ck = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].map(c => [c.getAttribute('aria-label'), c.checked, c.closest('tr').title])")
             d = {n: (c, t) for n, c, t in ck}; assert d["pos"][0] and not d["neg"][0], ck
-            assert d["neg"][1] == "neg: 1 spectra · off, other polarity than the spectrum · msp" and d["pos"][1] == "pos: 1 spectra · searched for this spectrum · msp", ck
+            assert d["neg"][1].startswith("neg: 1 spectra · off, other polarity than the spectrum · msp") and d["pos"][1].startswith("pos: 1 spectra · searched for this spectrum · msp"), ck
             assert pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].every(c => c.getAttribute('role') === 'switch')")
             assert "1 of 2 on" in body() and pg.get_attribute("#idn-go", "aria-disabled") == "false", body()
         step("two libraries (positive, negative): the compatible one is ticked by itself, with the reason as tooltip", autoselect)
@@ -85,6 +85,17 @@ try:
             assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links
             assert pg.evaluate("document.querySelector('#idn-mir').dataset.prec") == "300.1"
         step("one row per compound (first InChIKey block, or the name without adduct and case, from any library) with ×N, its spectra by energy, PubChem/CompTox links, precursor mark", grouped)
+        def provenance():
+            import hashlib, json
+            text = msp("Entry V", "Positive"); sha = hashlib.sha256(text.encode()).hexdigest()
+            pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'ver.msp'), version: '2026.1'}) })(%s)" % json.dumps(text))
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            if pg.locator("#idn-fold[aria-expanded=false]").count(): pg.click("#idn-fold")
+            pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
+            tip = pg.evaluate("document.querySelector('#hri-body input[aria-label=ver]').title")
+            assert "v2026.1" in tip and ("SHA-256 " + sha[:12]) in tip, tip
+            nov = pg.evaluate("document.querySelector('#hri-body input[aria-label=grp]').title"); assert "SHA-256 " in nov and not __import__("re").search(r"· v\d", nov), nov
+        step("a library shows its declared version and the SHA-256 of the imported file in the tooltip; an import without version shows only the SHA-256", provenance)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")

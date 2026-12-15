@@ -402,10 +402,11 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
     let t = |proposed, reason| ExperimentType { proposed, reason };
     if scans.is_empty() {
         // SIM channels are MS data: a SIM file is never "UV only" or "empty"
-        return match (srm, sim, facts.pda) {
-            (true, _, _) => t("lc-mrm", "srm_only"),
-            (false, true, _) => t("lc-sim", "sim_only"),
-            (false, false, true) => t("uv-only", "uv_only"),
+        return match (srm, sim, facts.pda, !facts.analog.is_empty()) {
+            (true, ..) => t("lc-mrm", "srm_only"),
+            (false, true, ..) => t("lc-sim", "sim_only"),
+            (false, false, true, _) => t("uv-only", "uv_only"),
+            (false, false, false, true) => t("mixed", "analog_only"),
             _ => t("mixed", "empty"),
         };
     }

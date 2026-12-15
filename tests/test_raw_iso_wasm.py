@@ -5,6 +5,7 @@ desktop answers the same route (`crates/mzlab-desktop/tests/parity_routes.rs`). 
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { raw_isotopes } = require(dir + '/mzlab_rawiso_wasm.js'), fs = require('fs');
+const wasm = require(dir + '/mzlab_' + (process.env.MZLAB_MOD || 'rawiso') + '_wasm.js'), raw_isotopes = wasm[process.env.MZLAB_FN || 'raw_isotopes'], fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
 const out = queries.map(q => { try { return { s: raw_isotopes(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
@@ -63,18 +64,19 @@ def work(tmp_path_factory):
     run(sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(w / "wiff"))
     shutil.copy(w / "wiff" / "two.wiff", w / "two.wiff")
     shutil.copy(w / "wiff" / "two.wiff.scan", w / "two.wiff.scan")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawiso-wasm")))
+    for crate in ("mzlab-rawiso-wasm", "mzlab-rawchecks-wasm"):
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", crate)))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
 
 
-def answers(work, name, queries, pol=0, sample=None):
+def answers(work, name, queries, pol=0, sample=None, fn="raw_isotopes"):
     """The wasm's answers to `queries` over the index of `name` (of its sample `--sample`), with the polarity `pol` the engine's `set_polarity` takes."""
     f, cache = work / name, work / "cache"
     extra = ["--sample", sample] if sample else []
     key = json.loads(cli("raw", "cache", str(f), "--cache", str(cache), *extra).stdout)["files"][0]["key"]
-    return json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), str(pol), *queries], capture_output=True, encoding="utf-8", check=True).stdout)
+    return json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), str(pol), *queries], capture_output=True, encoding="utf-8", check=True, env={**os.environ, "MZLAB_FN": fn, "MZLAB_MOD": "rawchecks" if fn == "raw_checks" else "rawiso"}).stdout)
 
 
 def same_bytes(name, flags, query, got, doc):
@@ -166,3 +168,20 @@ def test_the_spillover_entry_is_in_the_wasm_answer_with_its_band_and_floor(work)
     assert plain["thresholds"]["spill_min"] == 0.5
     w = wide["result"]["spillover"]
     assert (w["spill_min"], w["spill_max"], w["min_corr"]) == (0.01, 0.3, 0.2)
+
+
+# `raw ms2 checks` is the route `/api/rawchecks`, answered by the lazy module `rawchecks` (`raw_checks`)
+CHECKS = [
+    (["--precursor", "229.1", "--rt", "6.5,7.5"], "precursor=229.1&rt=6.5,7.5"),
+    (["--precursor", "229.1", "--rt", "6.5,7.5", "--ppm", "5", "--formula", "C10H15N2O"], "precursor=229.1&rt=6.5,7.5&ppm=5&formula=C10H15N2O"),
+]
+
+
+def test_the_checks_route_gives_the_bytes_of_raw_ms2_checks(work):
+    for (flags, query), got in zip(CHECKS, answers(work, "MS2.mzML", [q for _, q in CHECKS], fn="raw_checks"), strict=True):
+        assert "s" in got, f"{query}: {got}"
+        doc = cli("raw", "ms2", "checks", str(work / "MS2.mzML"), *flags).stdout
+        route = got["s"]
+        rows = route[route.index('"rows":[') + 8:-2]
+        assert rows and rows.count('"n_ms2"') == doc.count('"n_ms2"'), f"{query}: row count differs\nwasm {route[:400]}\ncli {doc[:800]}"
+        assert route[1:route.index(',"summary":{')] in doc and rows[1:] in doc, f"{query}:\nwasm {route[:400]}\ncli {doc[:800]}"
