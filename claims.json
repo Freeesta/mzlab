@@ -154,19 +154,6 @@
     ],
     "seen": 1797356875
   },
-  "UI-SPECTRUM-CONTEXT": {
-    "branch": "codex/ui-spectrum-context",
-    "checkout": "26138580c86e4dcb807ab4983931b165",
-    "created": 1797355921,
-    "expires": 1797384721,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/visualizza.js",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1797355921
-  },
   "WASM-SEARCH-CALC-CDYLIB": {
     "branch": "claude/search-wasm-split",
     "checkout": "a82361cabeb5406a9a38b8b2a4eb0f09",
