@@ -70,36 +70,6 @@
     ],
     "seen": 1797347661
   },
-  "RAW-SCANINFO-HEADER": {
-    "branch": "ag/raw-scaninfo-header",
-    "checkout": "7d238308b386478f9ccc4050c1a6084b",
-    "created": 1797347255,
-    "expires": 1797361655,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_header.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-cli/tests/raw_scaninfo_cli.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/source.rs",
-      "crates/mzlab-core/tests/readers_routes/mod.rs",
-      "crates/mzlab-core/tests/scaninfo_native.rs",
-      "crates/mzlab-lettori/tests/external_scaninfo.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-spectrum.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/scaninfo-1.json"
-    ],
-    "seen": 1797347255
-  },
   "RELEASE-1-1-0": {
     "branch": "claude/release-1-1-0",
     "checkout": "d6156fc99113499fad80e2e82b5bfd21",
