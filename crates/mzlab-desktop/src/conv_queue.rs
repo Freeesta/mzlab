@@ -286,15 +286,16 @@ impl Queue {
 
     /// Stops what has not started (one page file's dataset with `name`, else everything queued); the running conversion ends and keeps its files.
     pub(crate) fn cancel(&self, name: Option<&str>) {
+        let mut q = lock(&self.inner);
         let mut any = false;
-        for j in lock(&self.inner).jobs.iter_mut().filter(|j| {
+        for j in q.jobs.iter_mut().filter(|j| {
             j.phase == Phase::Queued && name.is_none_or(|n| j.names.iter().any(|(m, _)| m == n))
         }) {
             j.phase = Phase::Cancelled;
             any = true;
         }
         if any {
-            crate::job_signal::note_cancel(); // only when something was really stopped
+            crate::job_signal::note_cancel(); // only when something was really stopped, before the lock is let go
         }
     }
 }
