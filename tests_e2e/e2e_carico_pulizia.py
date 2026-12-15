@@ -6,6 +6,16 @@ steps = []
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        if shots := os.environ.get("MZLAB_LANDING_SHOTS"):
+            os.makedirs(shots, exist_ok=True)
+            for width, height in ((1440, 900), (820, 1180)):
+                screen = r.page(p, touch=width == 820, viewport={"width": width, "height": height})
+                screen.wait_for_selector("#reader-formats")
+                screen.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
+                screen.evaluate("document.fonts.ready")
+                frames(screen, 3)
+                screen.screenshot(path=os.path.join(shots, f"landing-{width}.png"))
+                screen.close()
         for scheme in ("light", "dark"):
             for w in (1440, 400):
                 pg.emulate_media(color_scheme=scheme); pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_selector("#cartpick", state="visible")
@@ -21,6 +31,11 @@ try:
         height = pg.locator("#dropwrap").bounding_box()["height"]
         assert abs(height - pg.locator("#dfiles").bounding_box()["height"]) <= 2
         if not pg.is_visible("#demochoice"): pg.click("#demobtn")
+        assert pg.get_attribute("#demobtn", "aria-expanded") == "true"
+        assert pg.locator("#demochoice [data-demo]").count() == 4
+        title = pg.locator("#demobtn").bounding_box()
+        first = pg.locator("#demochoice [data-demo]").first.bounding_box()
+        assert first["x"] > title["x"] and first["y"] >= title["y"] + title["height"], (first, title)
         pg.click("#demochoice [data-demo=full]")
         pg.wait_for_function("document.querySelectorAll('#flist [data-k=time]').length===5", timeout=30000)
         pg.click("text=Load data"); ready(pg)
