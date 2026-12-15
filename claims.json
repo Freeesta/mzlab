@@ -105,23 +105,6 @@
     ],
     "seen": 1797370520
   },
-  "MS-CHANNEL-TREE": {
-    "branch": "claude/4757",
-    "checkout": "d7dac9c9eb0440f1b523d522316067ac",
-    "created": 1797371088,
-    "expires": 1797381888,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-channels.md",
-      "mzlab/web/canali.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js",
-      "tests_e2e/e2e_canali.py",
-      "tests_e2e/e2e_canali_selettore.py"
-    ],
-    "seen": 1797371088
-  },
   "SAMPLE-TIME-AUTO": {
     "branch": "claude/sample-time-auto",
     "checkout": "29279d5a11d34361943f802ed4f2dccf",
