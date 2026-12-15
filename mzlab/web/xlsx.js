@@ -90,12 +90,12 @@ async function dlx(name, sheets, prov = undefined) {
   dl(/\.xlsx$/i.test(name) ? name : name + ".xlsx", xlsxBuild(sheets), XLSX_MIME);
 }
 // CSV of the FIRST sheet (the data: the extra sheets, metadata and provenance, are not repeated): UTF-8 with BOM. `o` = {sep, dec}: "," and "." by default;
-// dlc() writes "," and "." (English convention). Numbers keep their full precision.
+// dlc() writes "," and "." (English convention). Numbers keep their full precision. A text cell that a spreadsheet would run as a formula (starts with = + - @ tab CR) gets a leading ' like csv_safe in the engine (#4920).
 /** @param {{ head?: any[], rows: any[][] }} sheet @param {{ sep?: string, dec?: string }} [o] */
 function csvBuild(sheet, o = {}) {
   const sep = o.sep || ",", dec = o.dec || ".";
   /** @param {any} v */
-  const cell = v => { if (v && typeof v === "object") v = v.v; let t = typeof v === "number" ? (isFinite(v) ? String(v) : "") : v == null ? "" : String(v); if (typeof v === "number" && dec !== ".") t = t.replace(".", dec); return t.includes(sep) || /["\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const cell = v => { if (v && typeof v === "object") v = v.v; let t = typeof v === "number" ? (isFinite(v) ? String(v) : "") : v == null ? "" : String(v); if (typeof v === "number" && dec !== ".") t = t.replace(".", dec); else if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t) && !/^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(t)) t = "'" + t; return t.includes(sep) || /["\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   return [...(sheet.head ? [sheet.head] : []), ...sheet.rows].map(r => r.map(cell).join(sep)).join("\n") + "\n";
 }
 /** download the first sheet as .csv (same name as the .xlsx). The header is always row 1: the provenance line (if any) closes the file as one quoted `# mzLab ...` row. @param {string} name @param {any[]} sheets @param {any} [prov] */

@@ -102,3 +102,169 @@ def test_own_branch_pr_is_skipped(monkeypatch):
     rows = [{"number": 1, "head": {"ref": "mine"}}, {"number": 2, "head": {"ref": "other"}}]
     monkeypatch.setattr(c.pr_queue, "pages", lambda url: rows if url.startswith("pulls?state") else [{"filename": "f" + url.split("/")[1]}])
     assert set(c.pr_queue.open_files("mine")) == {2}
+
+
+def test_session_that_may_push_only_claude_branches_uses_the_second_store(tmp_path, monkeypatch):
+    remote = tmp_path / "remote"
+    subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text('#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/agent-claims ] && { echo denied >&2; exit 1; }; done\nexit 0\n')
+    hook.chmod(0o755)
+    work = tmp_path / "w"
+    work.mkdir()
+    monkeypatch.setattr(c, "ROOT", work)
+    c.git("init", "-q")
+    c.git("config", "user.name", "Test")
+    c.git("config", "user.email", "test@example.org")
+    c.git("remote", "add", "origin", str(remote))
+    claims = {}
+    c.reserve(claims, "X", "claude/x", "Claude", ["src/a"], 4, {})
+    c.publish(None, claims)
+    heads, got = c.read()
+    assert list(heads) == ["refs/heads/claude/agent-claims"] and got["X"]["_store"] == "refs/heads/claude/agent-claims"
+    # the claim can be started and released in its own store, and its files stay reserved for others
+    with pytest.raises(SystemExit):
+        c.reserve(got, "Y", "y", "Codex", ["src/a/b"], 4, {})
+    got["X"]["checkout"] = c.checkout_id()
+    c.publish(heads, got)
+    heads, got = c.read()
+    assert got["X"]["checkout"] == c.checkout_id()
+    del got["X"]
+    c.publish(heads, got)
+    assert c.read()[1] == {}
+
+
+def test_prune_frees_only_merged_claims():
+    claims = {}
+    for t in "abc":
+        c.reserve(claims, t, t, "Codex", [t], 1, {})
+    claims["a"]["expires"] = 0  # expired alone keeps its path hold
+    assert c.prune(claims, merged={"b"}) == ["b"]
+    assert sorted(claims) == ["a", "c"]
+    with pytest.raises(SystemExit):
+        c.reserve(claims, "x", "x", "Codex", ["a"], 1, {})
+    c.reserve(claims, "b", "b", "Codex", ["b"], 1, {})  # merged: path and slot are free
+
+
+def test_merged_needs_a_merge_after_the_claim(monkeypatch):
+    claims = {"a": dict(branch="a", created=1000), "old": dict(branch="old")}
+    rows = {"a": [dict(state="closed", merged_at="2026-01-01T00:00:00Z")]}
+    monkeypatch.setattr(c.pr_queue, "pages", lambda q: rows["a"] if "%3Aa" in q else [])
+    assert c.merged_tasks(claims) == {"a"}  # old claim without created time is never judged
+    claims["a"]["created"] = 2 ** 40  # claim made after that merge: not evidence
+    assert c.merged_tasks(claims) == set()
+
+
+def test_transact_rereads_and_reapplies_after_a_lost_race(monkeypatch):
+    seen, pushes = [], []
+
+    def fake_read():
+        seen.append(1)
+        return {}, {}
+
+    def fake_publish(heads, claims):
+        pushes.append(dict(claims))
+        if len(pushes) == 1:
+            raise subprocess.CalledProcessError(1, "git push", "", "! [rejected] (fetch first)")
+
+    monkeypatch.setattr(c, "read", fake_read)
+    monkeypatch.setattr(c, "publish", fake_publish)
+    monkeypatch.setattr(c.time, "sleep", lambda s: None)
+    c.transact(lambda claims: claims.update(x=1) or True)
+    assert len(seen) == 2 and pushes == [{"x": 1}, {"x": 1}]  # second try re-applied on a fresh read
+
+
+def test_transact_does_not_retry_other_push_errors(monkeypatch):
+    monkeypatch.setattr(c, "read", lambda: ({}, {}))
+    def denied(heads, claims):
+        raise subprocess.CalledProcessError(1, "git push", "", "permission denied")
+    monkeypatch.setattr(c, "publish", denied)
+    with pytest.raises(subprocess.CalledProcessError):
+        c.transact(lambda claims: True)
+
+
+def test_stale_push_covers_server_side_ref_races():
+    err = lambda text: subprocess.CalledProcessError(1, "git push", "", text)
+    assert c.stale_push(err("! [remote rejected] x (cannot lock ref 'refs/heads/a': incorrect old value provided)"))
+    assert c.stale_push(err("! [rejected] x (fetch first)"))
+    assert not c.stale_push(err("permission denied"))
+
+
+def test_describe_has_stable_keys_and_states():
+    claims = {}
+    c.reserve(claims, "a", "a", "Codex", ["a"], 1, {})
+    c.reserve(claims, "b", "b", "Claude", ["b"], 1, {})
+    claims["b"]["checkout"] = "w"
+    claims["a"]["expires"] = 0
+    rows = {r["task"]: r for r in c.describe(claims)}
+    assert rows["a"]["state"] == "expired" and rows["a"]["expires_in"] < 0
+    assert rows["b"]["state"] == "active" and rows["b"]["age"] >= 0
+    assert set(rows["a"]) == {"task", "owner", "branch", "state", "paths", "store", "age", "seen_ago", "stale", "expires_in", "notes", "handoff_to"}
+
+
+def test_stale_means_not_renewed_for_half_the_lease():
+    claims = {}
+    c.reserve(claims, "a", "a", "Codex", ["a"], 2, {})
+    now = claims["a"]["seen"]
+    row = lambda t: c.describe(claims, now=t)[0]
+    assert not row(now + 3600)["stale"]  # exactly half
+    assert row(now + 3601)["stale"]
+    claims["a"]["seen"] = now + 3600  # a renewal resets the clock
+    assert not row(now + 3601)["stale"]
+    claims["a"]["expires"] = 0
+    assert not row(now + 9999)["stale"] and row(now + 9999)["expires_in"] < 0
+    assert c.describe({"a": dict(branch="a", owner="x", paths=[], expires=100)}, now=100.25)[0]["expires_in"] == -1
+
+
+def test_renew_by_branch_is_a_heartbeat(monkeypatch):
+    import argparse
+    claims = {}
+    c.reserve(claims, "a", "work", "Codex", ["a"], 1, {})
+    claims["a"]["seen"] -= 100
+    claims["a"]["checkout"] = "me"
+    monkeypatch.setattr(c, "checkout_id", lambda: "me")
+    parser = argparse.ArgumentParser()
+    ns = lambda **kw: argparse.Namespace(**{"action": "renew", "task": None, "branch": "work", "hours": 4, **kw})
+    assert c.act(ns(), parser, claims) is True
+    assert claims["a"]["seen"] >= claims["a"]["created"] and claims["a"]["expires"] > claims["a"]["created"] + 3600
+    monkeypatch.setattr(c, "checkout_id", lambda: "other")
+    with pytest.raises(SystemExit):
+        c.act(ns(), parser, claims)  # a foreign clone cannot keep the lease alive
+    assert c.act(ns(task="a"), parser, claims) is True  # the coordinator renews by task ID from any clone
+    with pytest.raises(SystemExit):
+        c.act(ns(branch="nowhere"), parser, claims)
+    del claims["a"]["checkout"]
+    monkeypatch.setattr(c, "checkout_id", lambda: "me")
+    with pytest.raises(SystemExit):
+        c.act(ns(), parser, claims)  # an unstarted claim has no clone to heartbeat from
+
+
+def test_notes_are_short_single_line_and_capped():
+    cl = dict(branch="b", owner="x", paths=[])
+    c.add_note(cl, "  tests\n pass  ", "Claude")
+    assert cl["notes"][0]["text"] == "tests pass"
+    for i in range(8):
+        c.add_note(cl, f"n{i}", "Claude")
+    assert len(cl["notes"]) == c.NOTES_KEPT and cl["notes"][-1]["text"] == "n7"
+    for bad in ("", "x" * (c.NOTE_MAX + 1)):
+        with pytest.raises(SystemExit):
+            c.add_note(cl, bad, "Claude")
+
+
+def test_handoff_offer_accept():
+    import argparse
+    claims = {}
+    c.reserve(claims, "a", "work", "Codex", ["a"], 1, {})
+    claims["a"]["checkout"] = "w"
+    parser = argparse.ArgumentParser()
+    ns = lambda action, **kw: argparse.Namespace(**{"action": action, "task": "a", "paths": [], "owner": None, "to": None, "hours": 4, **kw})
+    assert c.act(ns("note", paths=["next:", "tests"], owner="Codex"), parser, claims)
+    with pytest.raises(SystemExit):
+        c.act(ns("handoff", owner="Claude", to="Claude"), parser, claims)  # only the current owner offers
+    c.act(ns("handoff", owner="Codex", to="Claude"), parser, claims)
+    assert c.describe(claims)[0]["handoff_to"] == "Claude"
+    with pytest.raises(SystemExit):
+        c.act(ns("accept", owner="Antigravity"), parser, claims)  # only the named owner accepts
+    c.act(ns("accept", owner="Claude"), parser, claims)
+    assert claims["a"]["owner"] == "Claude" and "checkout" not in claims["a"] and "handoff" not in claims["a"]
+    assert c.describe(claims)[0]["state"] == "reserved" and c.describe(claims)[0]["notes"] == ["next: tests"]

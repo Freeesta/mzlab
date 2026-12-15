@@ -251,7 +251,10 @@ function cleanupOrphanPanels() {
 /** a chromatogram of the MS2 scans @param {Pannello | Bag} p */
 const ms2Chrom = p => p.type === "chrom" && (p.tab || E.tab) === ESP.ms2 && !/^(pda|press|reg|an:)/.test(p.kind);
 /** «+» panel tab: the active one if it shows a file, else the first ticked file's (no MRM if `scan`) @param {boolean} [scan] */
-const tabNuovo = (scan = false) => tabFiles().some((/** @type {MzFile} */ f) => f.vis) ? E.tab : (E.files.find((/** @type {MzFile} */ f) => f.vis && !f.gone && ESP.ids.includes(f.kind) && !(scan && f.kind === "mrm")) || { kind: E.tab }).kind;
+const tabNuovo = (scan = false) => {
+  const files = /** @type {MzFile[]} */ (E.files).filter(f => !f.gone && ESP.ids.includes(f.kind) && (!scan || ESP.voce(f.kind)?.spettri));
+  return (files.find(f => f.vis && f.kind === E.tab) || files.find(f => f.vis) || { kind: E.tab }).kind;
+};
 /** @param {string} t */
 const suTab = t => { if (t !== E.tab) window.setTab?.(t, true, "new-panel"); return t; };
 /** @param {string} type @param {Bag} o @param {Pannello} [after] */
@@ -260,9 +263,9 @@ function addPanel(type, o, after) {
   const p = /** @type {Pannello} */ (/** @type {unknown} */ ({ id: E.seq++, type, anns: [], ints: [], ...o }));
   if (!p.tab) { p.tab = type === "mrm" || (E.tab === "mrm" && /^(pda|press|an:)/.test(o.kind)) ? "mrm" : E.tab === "mrm" ? (tabFiles("full").length || !tabFiles("ms2").length ? "full" : "ms2") : E.tab; if (p.tab !== E.tab && window.setTab) window.setTab(p.tab, true, "new-panel"); }
   const lv0 = (E.files[o?.k ?? 0] || {}).lv || 1;
-  if (type === "chrom") Object.assign(p, { prec: o.prec ?? null, ks: o.ks ?? null, ptol: o.ptol ?? null, kind: o.kind || "tic", sel: null, cur: null, smooth: o.smooth ?? true, zoom: o.zoom || null, title: ptNorm(o.title) || PT.chrom });
+  if (type === "chrom") Object.assign(p, { prec: o.prec ?? null, ks: o.ks ?? null, ptol: o.ptol ?? null, kind: o.kind || "tic", sel: null, cur: null, smooth: o.smooth ?? false, zoom: o.zoom || null, title: ptNorm(o.title) || PT.chrom });
   if (type === "spec") Object.assign(p, { k: o.k ?? 0, all: !!o.all, r0: o.r0 ?? null, r1: o.r1 ?? null, level: o.level ?? lv0, prec: o.prec ?? null, zoom: o.zoom || null, title: ptNorm(o.title) || PT.spec });
-  if (type === "xic") Object.assign(p, { traces: o.traces || [], tol: o.tol ?? TOL0, smooth: o.smooth ?? true, sel: null, cur: null, zoom: o.zoom || null, title: ptNorm(o.title) || PT.xic });
+  if (type === "xic") Object.assign(p, { traces: o.traces || [], tol: o.tol ?? TOL0, smooth: o.smooth ?? false, sel: null, cur: null, zoom: o.zoom || null, title: ptNorm(o.title) || PT.xic });
   if (type === "mrm") Object.assign(p, { tr: o.tr ?? "", smooth: false, sel: null, cur: null, zoom: o.zoom || null, title: ptNorm(o.title) || (window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm), area: o.area ?? true, _trs: [] });
   if (type === "map") Object.assign(p, { k: o.k ?? 0, scale: o.scale || "lin", gamma: o.gamma, ref: o.ref ?? "", norm: o.norm || "abs", corr: o.corr, bgr: o.bgr || null, zoom: o.zoom || null, zoomY: o.zoomY || null, sel: null, cur: null, title: ptNorm(o.title) || PT.map });
   if (type !== "map") p.zoomY = Array.isArray(o.zoomY) && o.zoomY.length === 2 ? o.zoomY : null;   // y zoom of the plot (an old notebook's "yz" is simply ignored)
@@ -635,13 +638,39 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
   e.stopPropagation();  // else the click reaches the document and closes the menu at once
   menu(e, [
     { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
-      let cvs; p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
-      try { await draw(p); cvs = whiteCanvas(p.cv, plotCaption(p)); } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
+      let cvs, name, metadata;
+      const previous = p._a;
+      p._exp = true; EXPORTING = true; paintFiles();  // light palette for the image, whatever the theme
+      try {
+        // draw() also resolves on cancellation. Only a fresh, completed spectrum owns the pixels.
+        const drawing = draw(p), token = p._tok;
+        await drawing;
+        if (p.type === "spec" && !p.uv) {
+          const selection = p._a?.figureSelection;
+          if (!p.el.isConnected || p._a === previous || !selection || p._tok !== token ||
+              p._a.figureToken !== token || Object.keys(selection).some(k => selection[k] !== p[k]))
+            return info(I18N.t("panel.dl.nodata"));
+        }
+        cvs = whiteCanvas(p.cv, plotCaption(p));
+        name = plotName(p) + ".png";
+        metadata = plotMeta(p);
+      } finally { p._exp = false; EXPORTING = false; paintFiles(); draw(p); }
       cvs.toBlob(async b => {
-        let out = b; try { const M = await import("./png-meta.js"); out = await M.pngWithMeta(/** @type {Blob} */ (b), [...plotMeta(p), ...M.softwareFields()]); } catch (e) { }
-        saveBlob(out, plotName(p) + ".png");
+        if (!b) return info(I18N.t("panel.dl.nodata"));
+        let out = b; try { const M = await import("./png-meta.js"); out = await M.pngWithMeta(b, [...metadata, ...M.softwareFields()]); } catch (e) { }
+        saveBlob(out, name);
       });
     }},
+    ...(p.type === "spec" && !p.uv && !p.iso?.only && p._a?.data?.length && p._spectrumList?.mode !== "list" ? [{
+      label: I18N.t("figure.title"), icon: IC_DL, fn: async () => {
+        const axes = p._a;
+        try {
+          const { openSpectrumFigure } = await import("./figure-preview.js");
+          if (!p.el.isConnected || p._a !== axes || !axes?.data?.length) return info(I18N.t("panel.dl.nodata"));
+          openSpectrumFigure(p, saveBlob, scanStep());
+        } catch (error) { info(error instanceof Error ? error.message : I18N.t("figure.error")); }
+      }
+    }] : []),
     ...(p.type === "map" ? [] : [{ label: I18N.t("panel.dl.excel"), icon: IC_DL, fn: () => {
       const t = plotSheets(p); if (t) dlx(plotName(p) + ".xlsx", t, { p, table: "plot" }); else info(I18N.t("panel.dl.nodata"));
     }}]),
@@ -831,7 +860,7 @@ function fitHd(/** @type {Pannello} */ p) {
     // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
     // not on a header that wraps (phone, app.css): there the X has its own row and the first control must stay in reach
     const wraps = getComputedStyle(hd).flexWrap === "wrap";
-    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav")])) {
+    for (const n of /** @type {any[]} */ ([c?.children[0], hd.querySelector(":scope > .ddanav"), hd.querySelector(":scope > .sl-host")])) {
       if (wraps || !over()) break;
       if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
     }

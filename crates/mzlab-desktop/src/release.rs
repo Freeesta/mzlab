@@ -8,11 +8,11 @@ use std::time::Duration;
 use serde::Deserialize;
 
 /// Public API: the latest release that is neither a draft nor a prerelease.
-pub const API: &str = "https://api.github.com/repos/Freeesta/mzlab/releases/latest";
+pub const API: &str = "https://api.github.com/repos/mzCommons/mzlab/releases/latest";
 /// The same after the move to the mzCommons organization (the old one answers with a redirect that is not followed).
 pub const API_NEW: &str = "https://api.github.com/repos/mzCommons/mzlab/releases/latest";
 /// Page where the installers of the latest release are found.
-pub const PAGE: &str = "https://github.com/Freeesta/mzlab/releases/latest";
+pub const PAGE: &str = "https://github.com/mzCommons/mzlab/releases/latest";
 
 #[derive(Deserialize)]
 struct Latest {
@@ -99,9 +99,9 @@ pub fn check_any(urls: &[&str], current: &str) -> String {
 
 /// Tiny asset that app-main.yml attaches to `app-prebuilt` (name fixed in `tools/note_app_main.py`): `{"commit", "date"}`.
 pub const BUILD_API: &str =
-    "https://github.com/Freeesta/mzlab/releases/download/app-prebuilt/mzLab-latest-build.json";
+    "https://github.com/mzCommons/mzlab/releases/download/app-prebuilt/mzLab-latest-build.json";
 /// Page of the rolling pre-release with the installers of the newest main.
-pub const BUILD_PAGE: &str = "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt";
+pub const BUILD_PAGE: &str = "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt";
 
 #[derive(Deserialize)]
 struct Build {

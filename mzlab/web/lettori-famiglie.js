@@ -10,7 +10,7 @@
 const LETTORI_FAM = {
   aperti: { ext: [".mzml", ".mzml.gz", ".mzxml"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml"] },
   andi: { ext: [".cdf", ".nc"], membri: [], errori: [], soloModulo: [".cdf", ".nc"] },
-  thermo: { ext: [".raw"], membri: [], errori: [], soloModulo: [] },
+  thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
   bruker: { ext: [], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep"], errori: [], soloModulo: [] },
   agilent: { ext: [".d"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [] },

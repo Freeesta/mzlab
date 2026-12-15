@@ -2,7 +2,7 @@
 //! site, in the app and from the CLI (the feature card), so the three print the same line. `DOI` here and `doi` in `CITATION.cff` are the same concept DOI.
 
 /// The repository the software is cited by.
-pub const URL: &str = "https://github.com/Freeesta/mzlab";
+pub const URL: &str = "https://github.com/mzCommons/mzlab";
 /// The concept DOI on Zenodo: it always resolves to the newest release (never invent a DOI).
 pub const DOI: Option<&str> = Some("10.5281/zenodo.24946752");
 /// The version of this build (the workspace version, the same in every crate).
@@ -19,7 +19,7 @@ pub fn build_version(commit: Option<&str>, release: bool) -> String {
     }
 }
 
-/// `mzLab 1.2.3, https://github.com/Freeesta/mzlab, DOI: 10.5281/zenodo.24946752` for the plain version of this build.
+/// `mzLab 1.2.3, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752` for the plain version of this build.
 pub fn text() -> String {
     text_for(VERSION)
 }

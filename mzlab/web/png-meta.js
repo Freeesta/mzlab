@@ -21,7 +21,7 @@ export function softwareFields() {
   const w = /** @type {Record<string, string>} */ (/** @type {unknown} */ (window));
   /** @type {string[][]} */ const f = [["Software", w.APP_NAME], ["Version", w.MZLAB_VERSION || "?"], ["Commit", (w.MZLAB_COMMIT || "dev").slice(0, 12)]];
   if (w.MZLAB_DOI) f.push(["DOI", w.MZLAB_DOI]);
-  f.push(["Source code", "https://github.com/Freeesta/mzlab"], ["Creation Time", new Date().toISOString()]);
+  f.push(["Source code", "https://github.com/mzCommons/mzlab"], ["Creation Time", new Date().toISOString()]);
   return f;
 }
 const xe = (/** @type {string} */ t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

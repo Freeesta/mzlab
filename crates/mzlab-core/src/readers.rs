@@ -226,7 +226,7 @@ pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
 pub use outcome::{
     cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, BRUKER_CUT_BIN,
     BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED, MEMBER_MISSING, RAW_DAMAGED,
-    RECORD_WIDTH, TRUNCATED, WATERS_DAMAGED,
+    RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
@@ -328,6 +328,8 @@ pub static LETTORI: &[ReaderEntry] = &[
     crate::wiff::reader::ENTRY,
     #[cfg(feature = "thermo")]
     crate::rawreader::ENTRY,
+    #[cfg(feature = "thermo")]
+    crate::methreader::ENTRY,
 ];
 
 /// The entry of `registro` that is surest of `fs` (the first among equals), `None` when none is at least `Forse`.

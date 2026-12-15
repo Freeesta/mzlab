@@ -1,5 +1,5 @@
 """The sample table and the side-panel file list stay in sync (synthetic files, built site with the Rust engine): add, remove, rename, reorder, role, group, time,
-selection, undo/redo and resuming a saved session, with every edit made in either place showing in the other without a reload.
+selection, undo/redo and resuming a saved session, with times kept in the table and file metadata.
 Run from the repo root: python3 tests_e2e/e2e_samples_sync.py"""
 # covers: mzlab/web/shell.js, mzlab/web/explore.js, mzlab/web/samples.js, mzlab/web/samples-table.js, mzlab/web/samples-doc.js, mzlab/web/lista-file.js, mzlab/web/lista-file-menu.js
 import sys, os, shutil, tempfile
@@ -22,24 +22,24 @@ more = [os.path.join(extra, "s_t60.mzML")]; synth.write_full(more[0], 60, seed=9
 # what the table says per row and what the side list shows per row, read from the DOM (never from the model)
 TABLE = """() => [...document.querySelectorAll('#flist tbody tr[data-nm]')].map(tr => ({ name: tr.dataset.nm.replace(/\\.mzML$/, ''),
     use: tr.querySelector('input[data-k=use]').checked, role: tr.querySelector('select[data-k=type]').value, time: tr.querySelector('input[data-k=time]').value }))"""
-PANEL = """() => [...document.querySelectorAll('#flst .fl[data-k]:not(.pr)')].map(e => ({ label: e.querySelector('.nm').textContent, name: E.files[+e.dataset.k].file.replace(/\\.mzML$/, ''), tag: e.querySelector('small').textContent.trim(),
+PANEL = """() => [...document.querySelectorAll('#flst .fl[data-k]:not(.pr)')].map(e => ({ label: e.querySelector('.nm').textContent, name: E.files[+e.dataset.k].file.replace(/\\.mzML$/, ''), tag: e.querySelector('.ftag')?.textContent.trim() || '',
     cur: e.classList.contains('cur') }))"""
-def tag_of(role, time):
-    if role in ("blank", "standard"): return {"blank": "blk", "standard": "std"}[role]
-    # the list reads an exact multiple of 60 min in hours (60 -> "1 h"), any other time in minutes
-    return f"{int(time) // 60} h" if time and time.isdigit() and int(time) > 0 and int(time) % 60 == 0 else (time or "?") + " min"
+def time_changed(pg):
+    wait_for_js(pg, "E.files.some(f => f.file === 's_t30.mzML' && f.time === 45)")
+    assert row(pg, "s_t30").locator("input[data-k=time]").input_value() == "45"
+    assert "45 min" not in pane(pg, "s_t30").inner_text()
 
 r = Run(port=8873, wd=os.path.join(tmp, "wd"))
 def both(pg, want=None):
     """Table and side list hold the same files (the table is sorted by role and time, the side list keeps the injection order: only the sets are compared),
-    and the tag of every panel row follows the role and time of its table row."""
+    and the tag of every panel row follows the role of its table row."""
     t, p = pg.evaluate(TABLE), pg.evaluate(PANEL)
     # a removed file keeps its row in the table, unticked («Removed · Undo» ticks it again): the ticked rows are the files of the side list
     t = [x for x in t if x["use"]]
     assert sorted(x["name"] for x in t) == sorted(x["name"] for x in p), ("files", [x["name"] for x in t], [x["name"] for x in p])
     by = {x["name"]: x for x in p}
     for a in t:
-        if a["role"] in ("sample", "blank", "standard"): assert by[a["name"]]["tag"] == tag_of(a["role"], a["time"]), (a, by[a["name"]])
+        if a["role"] in ("sample", "blank", "standard"): assert by[a["name"]]["tag"] == {"blank":"blk", "standard":"std", "sample":""}[a["role"]], (a, by[a["name"]])
     if want is not None: assert sorted(x["name"] for x in t) == sorted(want), [x["name"] for x in t]
     return t, p
 def wait_both(pg, want=None, timeout=15000):
@@ -66,16 +66,16 @@ try:
         show_table(pg); drawer(pg, "file")
         install(pg)
         base = ["s_t0", "s_t10", "s_t30", "blank", "std_5ppm"]
-        step("the table and the side list start with the same files, roles and times", lambda: wait_both(pg, base))
+        step("the table and the side list start with the same files and roles", lambda: wait_both(pg, base))
         def role_from_table():
             row(pg, "s_t10").locator("select[data-k=type]").select_option("blank")
             wait_both(pg); assert {x["name"]: x["tag"] for x in pg.evaluate(PANEL)}["s_t10"] == "blk", pg.evaluate(PANEL)
         step("a role changed in the table shows in the side list", role_from_table)
         def time_from_table():
             i = row(pg, "s_t30").locator("input[data-k=time]"); i.fill("45"); i.press("Enter")
-            wait_for_js(pg, "[...document.querySelectorAll('#flst .fl')].some(e => e.textContent.includes('45 min'))")
+            time_changed(pg)
             wait_both(pg)
-        step("a time typed in the table shows in the side list", time_from_table)
+        step("sample time updates without adding a time badge", time_from_table)
         def undo_redo():
             undo(pg); wait_both(pg)
             assert row(pg, "s_t30").locator("input[data-k=time]").input_value() == "30", "undo of the time"
@@ -146,7 +146,7 @@ try:
             table_view(pg)
             row(pg, "s_t10").locator("select[data-k=type]").select_option("blank")
             i = row(pg, "s_t30").locator("input[data-k=time]"); i.fill("45"); i.press("Enter")
-            wait_for_js(pg, "[...document.querySelectorAll('#flst .fl')].some(e => e.textContent.includes('45 min'))")
+            time_changed(pg)
             pane(pg, "s_t60").click(button="right"); pg.click("text=Move to group")
             pg.click("#ctx .ctxsub >> text=New group…"); pg.wait_for_selector("#askdlg[open]"); pg.fill("#askdlg input", "Series B"); pg.click("#askok")
             wait_for_js(pg, "E.files.some(f => f.ugrp === 'Series B')")
@@ -161,9 +161,9 @@ try:
             assert sorted(map(str, t)) == sorted(map(str, before)), ("table after the reload", t, before)
             by = {x["name"]: x for x in t}
             assert by["s_t10"]["role"] == "blank" and by["s_t30"]["time"] == "45", by
-            assert {x["name"]: x["tag"] for x in p}["s_t30"] == "45 min", p
+            time_changed(pg)
             wait_for_js(pg, "E.files.filter(f => f.ugrp === 'Series B').length === 2 && ST.files.filter(f => f.ugrp === 'Series B').length === 2")
-        step("a resumed session keeps the role, the time and the group in the table and in the side list", resume)
+        step("a resumed session keeps the role, sample time and group without adding a time badge", resume)
 finally:
     r.close(); r.report(); shutil.rmtree(tmp, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

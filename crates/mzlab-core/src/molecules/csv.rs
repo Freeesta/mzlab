@@ -305,6 +305,7 @@ pub fn from_csv(
 }
 
 fn quote(s: &str) -> String {
+    let s = &*crate::csv_safe::safe_cell(s);
     if s.contains([';', '"', '\n', '\r']) || s.starts_with('#') {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

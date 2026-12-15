@@ -84,7 +84,7 @@ try:
         step("errors on download show only Close", apply_error)
         def newapp():
             run({"status": "newapp", "min": "9.9"}, False)
-            a = pg.query_selector("#updbox a"); assert a and "github.com/Freeesta/mzlab" in a.get_attribute("href") and a.get_attribute("rel") == "noopener noreferrer"
+            a = pg.query_selector("#updbox a"); assert a and "github.com/mzCommons/mzlab" in a.get_attribute("href") and a.get_attribute("rel") == "noopener noreferrer"
             assert "9.9" in box()
         step("a newer app is needed: link to the releases", newapp)
         def newapp_no_link():
@@ -127,7 +127,7 @@ try:
             rel("throw"); pg.wait_for_function("__calls.includes('release_check')"); assert pg.query_selector("#relbox") is None
             rel({"status": "newer", "version": "9.9.9"}); pg.wait_for_selector("#relbox")
             t = pg.inner_text("#relbox"); assert "9.9.9" in t, t
-            a = pg.query_selector("#relbox a"); assert a.get_attribute("href") == "https://github.com/Freeesta/mzlab/releases/latest" and a.get_attribute("rel") == "noopener noreferrer"
+            a = pg.query_selector("#relbox a"); assert a.get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/latest" and a.get_attribute("rel") == "noopener noreferrer"
         step("a newer release shows a notice with the link; none or an error shows nothing", release_notice)
         def release_seen():
             pg.click("#relbox button"); assert pg.query_selector("#relbox") is None
@@ -153,7 +153,7 @@ try:
             su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}); pg.wait_for_selector("#relbox")
             assert "release_check" not in pg.evaluate("__calls"), "the app can install it: no second question"
             bs = pg.query_selector_all("#relbox button"); assert len(bs) == 2 and bs[0].inner_text() == "Install and relaunch", [b.inner_text() for b in bs]
-            assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/Freeesta/mzlab/releases/latest"
+            assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/latest"
             bs[0].click(); pg.wait_for_function("document.getElementById('relbox').innerText.includes('opens again by itself')")
             assert "selfupdate_install" in pg.evaluate("__calls")
         step("where the app can update itself the notice installs the new version and says it restarts", self_install)
@@ -270,7 +270,7 @@ try:
             pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox")
             assert pg.evaluate("localStorage.getItem('mzlab.build.on')") == "1"
             t = pg.inner_text("#buildbox"); assert C1 in t and "2026-12-05" in t, t
-            a = pg.query_selector("#buildbox a"); assert a.get_attribute("href") == "https://github.com/Freeesta/mzlab/releases/tag/app-prebuilt" and a.get_attribute("rel") == "noopener noreferrer"
+            a = pg.query_selector("#buildbox a"); assert a.get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt" and a.get_attribute("rel") == "noopener noreferrer"
             pg.click("#fake-set #uip-build")
             assert pg.evaluate("localStorage.getItem('mzlab.build.on')") is None and pg.query_selector("#buildbox") is None
             pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox"); pg.evaluate("document.getElementById('fake-set').remove()")

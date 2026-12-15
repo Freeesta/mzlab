@@ -30,6 +30,8 @@ static ENTRY_MZML_GZ: ReaderEntry = open::mzml_gz::ENTRY;
 // the page gunzips an mzXML.gz itself (OPFS): only the app and the CLI carry this voice, so the module `aperti` keeps its size
 #[cfg(feature = "tutte")]
 static ENTRY_MZXML_GZ: ReaderEntry = open::mzml_gz::ENTRY_MZXML;
+#[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
+static ENTRY_MZML_WRAPPED: ReaderEntry = open::mzml_wrapped::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -40,6 +42,8 @@ static ENTRY_SCIEX: ReaderEntry = mzlab_core::wiff::reader::ENTRY;
 static ENTRY_SHIMADZU: ReaderEntry = shimadzu::ENTRY;
 #[cfg(any(feature = "thermo", feature = "tutte"))]
 static ENTRY_THERMO: ReaderEntry = mzlab_core::rawreader::ENTRY;
+#[cfg(any(feature = "thermo", feature = "tutte"))]
+static ENTRY_THERMO_METH: ReaderEntry = mzlab_core::methreader::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
@@ -83,6 +87,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZML_GZ),
         #[cfg(feature = "tutte")]
         Some(&ENTRY_MZXML_GZ),
+        #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
+        Some(&ENTRY_MZML_WRAPPED),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -93,6 +99,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_SHIMADZU),
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         Some(&ENTRY_THERMO),
+        #[cfg(any(feature = "thermo", feature = "tutte"))]
+        Some(&ENTRY_THERMO_METH),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TDF),
         #[cfg(any(feature = "bruker", feature = "tutte"))]

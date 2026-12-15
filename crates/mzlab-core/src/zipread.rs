@@ -185,6 +185,7 @@ const KNOWN: &[&str] = &[
     ".mzml.gz",
     ".mzxml.gz",
     ".raw",
+    ".meth",
     ".wiff",
     ".wiff.scan",
     ".cdf",

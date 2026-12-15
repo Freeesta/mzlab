@@ -282,3 +282,37 @@ fn a_run_named_like_a_file_validates() {
         validate(&indexed_header(h).1);
     }
 }
+
+/// An SRM transition kept by a spectrum: its Q3 window is written as a `<productList>` after the `<precursorList>` and the file validates.
+#[test]
+fn a_spectrum_keeps_its_product_window_and_validates() {
+    let h = Header {
+        run: "x".into(),
+        ..Default::default()
+    };
+    let mut w = MzmlWriter::indicizzato(Vec::new(), &h, Options::default()).unwrap();
+    w.open_spectra(1).unwrap();
+    let sp = Spectrum {
+        id: "scan=1".into(),
+        level: 2,
+        rt: 0.5,
+        polarity: 1,
+        precursor: Some(301.25),
+        mz: vec![100.5],
+        intensity: vec![10.0],
+        ..Default::default()
+    };
+    let extra = SpectrumExtra {
+        product: Some(123.5),
+        ..Default::default()
+    };
+    w.spectrum_with(&sp, &extra).unwrap();
+    w.close_spectra().unwrap();
+    let out = w.finish().unwrap();
+    let text = String::from_utf8_lossy(&out);
+    let a = text
+        .find("</precursorList><productList count=\"1\">")
+        .expect("productList after precursorList");
+    assert!(text[a..].contains("value=\"123.5\""));
+    validate(&out);
+}
