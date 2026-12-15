@@ -452,11 +452,13 @@ mod direct;
 
 /// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
 /// scan range, so the scan key (and so the channel) tells the voltages apart. Only the table sees it; the mzML a scan is written to keeps its own header.
-fn faims_filter(filter: &str, cv: Option<&str>) -> String {
+pub(super) fn faims_filter(filter: &str, cv: Option<&str>) -> String {
+    // one text per voltage: `-45` and `-45.0` are the same channel
     let v = cv
-        .map(str::trim)
-        .filter(|v| !v.is_empty() && v.parse::<f64>().is_ok());
-    let Some(v) = v.filter(|_| !filter.contains("cv=")) else {
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .map(|v| v.to_string());
+    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
         return filter.to_string();
     };
     let t = filter.trim_end();

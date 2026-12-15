@@ -15,7 +15,13 @@ impl Rows {
             return false;
         }
         let native = esc(&sp.id);
-        let filt = esc(&sp.filter);
+        // a reader that keeps the voltage as a plain parameter: the same filter the header text gives
+        let cv = extra
+            .params
+            .iter()
+            .find(|(k, _)| k.starts_with("MS:1001581 ") || k == "cv:MS:1001581")
+            .map(|(_, v)| v.as_str());
+        let filt = rows::faims_filter(&esc(&sp.filter), cv);
         let filt = filt.as_str();
         let level = sp.level;
         let polarity = match sp.polarity {
