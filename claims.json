@@ -108,6 +108,7 @@
   },
   "MENU-CONTAMINANTS-ONCE": {
     "branch": "claude/menu-contaminants-once",
+    "checkout": "6d337686a7264118a870b9976e2d1f08",
     "created": 1797346007,
     "expires": 1797360407,
     "lease": 14400,
