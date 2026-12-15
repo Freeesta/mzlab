@@ -2,7 +2,7 @@
 """Notes and file names of the rolling pre-release `app-prebuilt` (app-main.yml): the commit and the dates on top, then the steps of docs/download-app.md.
 The one place that names the files, so the workflow and the notes cannot drift apart.
 
-    python3 tools/note_app_main.py --repo Freeesta/mzlab --sha <40 hex> --commit-date 2026-11-26 --built 2026-11-26T10:00Z > NOTES.md
+    python3 tools/note_app_main.py --repo mzCommons/mzlab --sha <40 hex> --commit-date 2026-11-26 --built 2026-11-26T10:00Z > NOTES.md
     python3 tools/note_app_main.py --names     # one "<artifact>|<glob>|<final name>" per line, for the workflow
     python3 tools/note_app_main.py --build-json --sha <40 hex> --commit-date 2026-11-26   # the tiny asset BUILD_ASSET (the app's opt-in build notice)
     python3 tools/note_app_main.py --plan --event schedule --head <sha> --last <published sha|none>   # prints build=true|false

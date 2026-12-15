@@ -216,6 +216,8 @@ pub struct SpectrumExtra {
     pub iso_half: Option<f64>,
     /// No `<isolationWindow>` in that `<precursor>`, only the selected ion: a neutral-loss scan, whose selected ion is its loss, as ProteoWizard writes it.
     pub no_window: bool,
+    /// Target m/z of the product isolation window (the Q3 of an SRM transition kept by a spectrum): written as a `<productList>` after the precursors.
+    pub product: Option<f64>,
     /// userParams of the spectrum: (name, value).
     pub params: Vec<(String, String)>,
     /// The precursors, in order (the chain of an MSn scan is one per level, outermost first). Empty: `Spectrum::precursor` is written as target and selected ion.

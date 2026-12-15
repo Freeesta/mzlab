@@ -13,7 +13,7 @@ pub struct Losses {
     pub read: usize,
     /// Catalogue key of why items are missing (`warn.file.truncated`); empty when the read is complete.
     pub cause: &'static str,
-    /// What is counted: spectra (empty), or `CYCLES` for an MRM sample, which has no spectra.
+    /// What is counted: spectra (empty), `CYCLES` for an MRM sample, which has no spectra, or `STREAMS` of a cut container.
     pub unit: &'static str,
     /// Chromatograms of an mzML whose own data were damaged (`with_damaged`): kept with no points or with the finite points; 0 for any other read.
     pub traces: usize,
@@ -86,9 +86,18 @@ impl Losses {
             ..self
         }
     }
+    /// The same counts, of the streams of a container (a `.wiff` copy cut short that lost some; its spectra are all read).
+    pub fn in_streams(self) -> Losses {
+        Losses {
+            unit: STREAMS,
+            ..self
+        }
+    }
     /// The word of the unit in a line of text.
     pub fn unit_word(&self) -> &'static str {
-        if !self.unit.is_empty() {
+        if self.unit == STREAMS {
+            "streams of the container"
+        } else if !self.unit.is_empty() {
             "MRM cycles"
         } else {
             "spectra"
@@ -146,6 +155,9 @@ pub struct ReadOutcome<T> {
 
 /// `Losses::unit` of an MRM sample: its blocks are cycles of transitions, not spectra.
 pub const CYCLES: &str = "cycles";
+
+/// `Losses::unit` of a container cut short that lost streams while every scan was read.
+pub const STREAMS: &str = "streams";
 
 /// Cause of the scans an index lists beyond the end of its data file (`Reader::missing`).
 pub const TRUNCATED: &str = "warn.file.truncated";

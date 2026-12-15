@@ -15,7 +15,7 @@ All readers are written in Rust for mzLab. They run in the browser and in the de
 
 ## What has been checked
 
-Reading a file is not yet proof that every number is right. The project keeps a public table of every instrument and acquisition tried on public files, and of which ones were compared with an independent converter: [reader coverage](https://github.com/Freeesta/mzlab/blob/main/docs/reader-coverage.md). Many files have been opened but not yet compared. Check your own results against the instrument software.
+Reading a file is not yet proof that every number is right. The project keeps a public table of every instrument and acquisition tried on public files, and of which ones were compared with an independent converter: [reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md). Many files have been opened but not yet compared. Check your own results against the instrument software.
 
 ## Methods
 

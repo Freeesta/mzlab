@@ -44,7 +44,8 @@ export async function ask(s, x, force) {
 function mark(p, s) {
   if (s.tk == null) return;
   p._hl = s.tk; draw(p);
-  setTimeout(() => { if (p._hl === s.tk) { p._hl = null; draw(p); } }, 2500);
+  clearTimeout(p._intMarkTimer);
+  p._intMarkTimer = setTimeout(() => { if (p._hl === s.tk) { p._hl = null; draw(p); } }, 2500);
 }
 
 const WHY = { no_peak: "int.why.noPeak", no_edges: "int.why.noEdges", points: "int.why.points", area: "int.why.area", sn: "int.why.sn" };      // the engine's refusal codes (peakq_click.rs)
