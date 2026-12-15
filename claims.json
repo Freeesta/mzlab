@@ -41,6 +41,34 @@
     ],
     "seen": 1797345342
   },
+  "INT-NOISE-2": {
+    "branch": "claude/int-noise-2",
+    "created": 1797346688,
+    "expires": 1797375488,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-cli/tests/peak_noise_columns_cli.rs",
+      "crates/mzlab-core/src/manint_fig.rs",
+      "crates/mzlab-core/src/manint_fig_tests.rs",
+      "crates/mzlab-core/src/manint_noise.rs",
+      "crates/mzlab-core/src/manint_noise_tests.rs",
+      "docs/agenti/transitions.md",
+      "mzlab/web/eventi.js",
+      "mzlab/web/integra-parametri.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lang/en/more-lv-defaults.js",
+      "mzlab/web/noise-info.js",
+      "tests/test_noise_info.py"
+    ],
+    "seen": 1797346688
+  },
   "RAW-TRUNC-EVENT-SLOT": {
     "branch": "ag/raw-truncated-event-slot",
     "checkout": "7d238308b386478f9ccc4050c1a6084b",
