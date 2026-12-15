@@ -28,22 +28,6 @@
     ],
     "seen": 1797365740
   },
-  "AXIS-DBLCLICK-RESET": {
-    "branch": "claude/axis-dblclick-reset",
-    "checkout": "81e815c0a1834397bee96bb7d88c2af4",
-    "created": 1797365656,
-    "expires": 1797380056,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/data/spectra.md",
-      "mzlab/web/asse.js",
-      "mzlab/web/commands.js",
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_doppio_clic.py"
-    ],
-    "seen": 1797365656
-  },
   "FBMN-BUNDLE": {
     "branch": "claude/fbmn-bundle",
     "checkout": "929c361e413c4e6fb587ffd3d8dfb834",
