@@ -194,6 +194,25 @@ fn inside(root: &Path, s: &str) -> Result<String, Error> {
     Ok(p.to_string_lossy().into_owned())
 }
 
+/// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.
+fn names_list(path: &str) -> Result<(), Error> {
+    let kind = || Error::new("err.mcp.names.kind").with("path", path);
+    let mut head = vec![0u8; 4096];
+    let n = std::fs::File::open(path)
+        .and_then(|mut f| std::io::Read::read(&mut f, &mut head))
+        .map_err(|_| kind())?;
+    head.truncate(n);
+    let text = String::from_utf8_lossy(&head);
+    let xml = text
+        .trim_start_matches('\u{feff}')
+        .trim_start()
+        .starts_with('<');
+    if xml || head.contains(&0) {
+        return Err(kind());
+    }
+    Ok(())
+}
+
 /// A value of a flag the usage line does not declare is a path when it looks like one.
 fn looks_like_path(s: &str) -> bool {
     s.contains(['/', '\\']) || s.starts_with(['~', '.'])
@@ -236,10 +255,16 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
                     let s = text_of(other).ok_or_else(|| bad("a flag value is a string"))?;
                     let path = match declared {
                         Some(k) => k == "path",
-                        None => flag == "--cache" || looks_like_path(&s),
+                        None => {
+                            matches!(flag.as_str(), "--cache" | "--names") || looks_like_path(&s)
+                        }
                     };
                     v.push(flag.clone());
-                    v.push(if path { inside(root, &s)? } else { plain(&s)? });
+                    let value = if path { inside(root, &s)? } else { plain(&s)? };
+                    if path && flag == "--names" {
+                        names_list(&value)?;
+                    }
+                    v.push(value);
                 }
             }
         }

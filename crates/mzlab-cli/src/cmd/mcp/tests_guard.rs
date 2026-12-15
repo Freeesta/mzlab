@@ -82,3 +82,23 @@ fn a_symlink_in_an_input_folder_that_leaves_the_root_is_refused() {
         text_of(&r)
     );
 }
+
+#[test]
+fn a_names_file_that_is_xml_or_binary_is_refused() {
+    let mut s = server("guard_names", Share::Summary);
+    std::fs::write(
+        s.root.join("run.mzML"),
+        "<?xml version=\"1.0\"?>\n<mzML/>\n",
+    )
+    .unwrap();
+    std::fs::write(s.root.join("bin.dat"), b"ab\0cd\n").unwrap();
+    std::fs::write(s.root.join("ok.txt"), "A_1\nB_2\n").unwrap();
+    for f in ["run.mzML", "bin.dat"] {
+        let args = format!(r#"{{"flags":{{"names":"{f}"}}}}"#);
+        let r = call(&mut s, "sample_vars", &args);
+        assert_eq!(r.get("isError").unwrap().bool(), Some(true), "{f}");
+        assert!(text_of(&r).contains("err.mcp.names.kind"), "{f}");
+    }
+    let r = call(&mut s, "sample_vars", r#"{"flags":{"names":"ok.txt"}}"#);
+    assert!(!text_of(&r).contains("err.mcp.names.kind"));
+}
