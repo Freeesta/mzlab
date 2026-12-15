@@ -78,7 +78,7 @@ pub struct LibInfo {
 
 impl LibInfo {
     pub fn to_json(&self) -> Vec<u8> {
-        let v = json!({
+        let mut v = json!({
             "kind": self.kind.map(Kind::as_str),
             "tech": self.tech.map(Tech::as_str),
             "pol": { "pos": self.pos, "neg": self.neg, "unknown": self.unknown_pol },
@@ -86,8 +86,11 @@ impl LibInfo {
             "source": self.source,
             "version": self.version,
             "sha256": self.sha256,
-            "chrom": self.chrom,
         });
+        // Written only when stated, so a library without it keeps the bytes it always had.
+        if !self.chrom.is_empty() {
+            v["chrom"] = json!(self.chrom);
+        }
         v.to_string().into_bytes()
     }
 
