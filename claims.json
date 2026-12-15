@@ -114,6 +114,7 @@
   },
   "TOOLTIP-SHORT": {
     "branch": "claude/project-thread-ql7yla",
+    "checkout": "6c49b155314d47228153879ec25c0e4a",
     "created": 1797363335,
     "expires": 1797377735,
     "lease": 14400,
