@@ -1,4 +1,21 @@
 {
+  "APP-QUIT-RESULTS": {
+    "branch": "claude/quit-registry",
+    "created": 1797355634,
+    "expires": 1797370034,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dirty-registry.js",
+      "mzlab/web/disegno-pulito.js",
+      "mzlab/web/lang/contesto/update-chip.json",
+      "mzlab/web/lang/en/update-chip.js",
+      "tests/dirty_registry_node.mjs",
+      "tests/test_dirty_registry.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797355634
+  },
   "FIGURE-PDF-CORE": {
     "branch": "codex/figure-pdf-core",
     "checkout": "4e69a6fe797e46adb1d6cb2ec1b334cb",
