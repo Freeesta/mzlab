@@ -46,6 +46,18 @@
     ],
     "seen": 1797367431
   },
+  "SAMPLE-TIME-AUTO": {
+    "branch": "claude/sample-time-auto",
+    "created": 1797369899,
+    "expires": 1797391499,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/time_token.rs",
+      "crates/mzlab-core/tests/samples_time.rs"
+    ],
+    "seen": 1797369899
+  },
   "SPECTRUM-VIEW-TOGGLES": {
     "branch": "claude/spectrum-list-followup-1797368497",
     "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
