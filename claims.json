@@ -44,6 +44,20 @@
     ],
     "seen": 1797370932
   },
+  "EXAMPLES-GC-DATA": {
+    "branch": "claude/example-files-lc-gc",
+    "created": 1797371271,
+    "expires": 1797400071,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/esempi/GC-EI.mzML",
+      "mzlab/web/esempi/LEGGIMI.txt",
+      "tests/test_crop_mzml.py",
+      "tools/crop_mzml.py"
+    ],
+    "seen": 1797371271
+  },
   "FUKUI-CORE": {
     "branch": "codex/fukui-core",
     "checkout": "70929d05b12d477680d3f7433d78e226",
