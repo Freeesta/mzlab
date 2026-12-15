@@ -127,5 +127,7 @@
   "map.sub.w.nmStep": "Warning of a DAD difference; steps in nm.",
   "map.sub.w.shift": "Warning of a DAD difference.",
   "map.sub.w.scaled": "Warning of a DAD difference.",
-  "map.sub.fail": "Shown on a DAD map when the difference fails; the plain map is drawn; {file} escaped, {why} escaped reason."
+  "map.sub.fail": "Shown on a DAD map when the difference fails; the plain map is drawn; {file} escaped, {why} escaped reason.",
+  "pk.preview.hr": "Shown in the integration settings when the active trace is high resolution; its detector has its own settings, so no preview is given.",
+  "pk.preview.out": "Result line of the preview in the integration settings; {n} = peaks the engine finds on the active trace with the values typed, {rts} = their retention times (min), {noise} = the engine's noise figure."
 }

@@ -149,3 +149,68 @@ fn changing_the_noise_zone_only_changes_manual_snr() {
         assert_eq!(unavailable, "", "{zone}");
     }
 }
+
+#[test]
+fn the_noise_group_adds_three_cells_and_never_changes_an_area() {
+    let w = win(",\"noise\":[0.5,1.5]");
+    let (h0, r0) = cells(&format!("{{\"windows\":[{w}],\"columns\":[\"sn\"]}}"));
+    let (h1, r1) = cells(&format!(
+        "{{\"windows\":[{w}],\"columns\":[\"sn\",\"noise\"]}}"
+    ));
+    assert_eq!(h1.len(), h0.len() + 3);
+    assert_eq!(&h1[h0.len()..], ["noise_scans", "noise_sd", "noise_flag"]);
+    assert_eq!(
+        &r1[..h0.len()],
+        &r0[..],
+        "the columns before it keep their bytes"
+    );
+    let w2 = win(",\"noise\":[2.0,2.9]");
+    let (_, r2) = cells(&format!("{{\"windows\":[{w2}],\"columns\":[\"noise\"]}}"));
+    let ia = h0.iter().position(|c| c == "area").unwrap();
+    assert_eq!(
+        r2[ia], r0[ia],
+        "another noise region leaves the area as it is"
+    );
+    let (_, r3) = cells(&format!(
+        "{{\"windows\":[{}],\"columns\":[\"noise\"]}}",
+        win("")
+    ));
+    assert_eq!(&r3[r3.len() - 3..], ["", "", ""], "no region: empty cells");
+}
+
+#[test]
+fn a_file_only_noise_region_is_not_measured_on_the_samples_that_follow_the_window() {
+    let one = crate::manint::tests::trace(Some(237.1), None, "A", &[(3.0, 8e4)]);
+    let f = |n: &str| format!("{{\"name\":\"{n}\",\"transitions\":[{one}]}}");
+    let files = format!("[{},{}]", f("s1.mzML"), f("s2.mzML"));
+    let doc = |scope: &str| {
+        format!("{{\"windows\":[{{\"file\":0,\"tr\":0,\"a\":2.5,\"b\":3.5,\"baseline\":\"edges\",\"follow\":true,\"noise\":[0.5,1.5]{scope}}}],\"columns\":[\"sn\",\"noise\"]}}")
+    };
+    let rows = |d: &str| -> Vec<Vec<String>> {
+        let t = table_text(&files, d, false).unwrap();
+        t.lines()
+            .skip(1)
+            .map(|l| l.split(',').map(str::to_string).collect())
+            .collect()
+    };
+    let head: Vec<String> = table_text(&files, &doc(""), false)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap()
+        .split(',')
+        .map(str::to_string)
+        .collect();
+    let i = head.iter().position(|c| c == "noise_scans").unwrap();
+    let shared = rows(&doc(""));
+    assert!(
+        shared.iter().all(|r| !r[i].is_empty()),
+        "legacy: every sample measures the region"
+    );
+    let own = rows(&doc(",\"noise_scope\":\"file\""));
+    assert_eq!(own.len(), 2);
+    assert!(
+        !own[0][i].is_empty() && own[1][i].is_empty(),
+        "only the window's own sample: {own:?}"
+    );
+}
