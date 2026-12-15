@@ -41,6 +41,23 @@
     ],
     "seen": 1797345342
   },
+  "INT-EDIT": {
+    "branch": "claude/int-edit",
+    "created": 1797346978,
+    "expires": 1797361378,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/integra-confronto.js",
+      "mzlab/web/integra-estremi.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_integra_estremi.py",
+      "tests_e2e/e2e_sim_wiff.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797346978
+  },
   "INT-NOISE-2": {
     "branch": "claude/int-noise-2",
     "checkout": "42601e4103524bccae6d6f1eaa476f3c",
