@@ -61,6 +61,8 @@
   "load.cols.up": "Button label to move a custom column left; {name} = column name.",
   "load.cols.down": "Button label to move a custom column right; {name} = column name.",
   "load.cols.remove": "Button label to remove a custom column; {name} = column name.",
+  "load.cols.hide": "Accessible name and tooltip of the × in a column header of the sample table: hides the column from the view only; {name} = column name.",
+  "load.cols.hidden": "Short notice after a column is hidden from the sample table; {name} = column name.",
   "load.samples.head": "Count line of the sample table toolbar in the work area; {n} = files (samples) in the table.",
   "load.table.removeAll": "Toolbar button of the sample table that removes every file from the table (asks first).",
   "load.table.removeAll.ask": "Question before «Remove all files»; {n} = files in the table.",

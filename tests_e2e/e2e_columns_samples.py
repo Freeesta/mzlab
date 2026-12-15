@@ -28,7 +28,7 @@ try:
             pg.check("#colsdlg [data-cc=dil]")
             pg.fill("#colsnew", "Pump"); pg.select_option("#colstype", "number"); pg.fill("#colsunit", "bar"); pg.click("#colsadd")
             pg.click("#colsclose")
-            heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.trim())")
+            heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
             dil = pg.evaluate("I18N.t('load.cols.p.dil')")
             assert dil in heads and "Pump (bar)" in heads, heads
         step("a preset and a custom column are added", add)
@@ -54,6 +54,21 @@ try:
             assert pg.evaluate("JSON.stringify(NB.sampleCols.on.length)") == "2"
             assert pg.evaluate("NB.sampleEx['X_t000min.mzML'] && Object.keys(NB.sampleEx['X_t000min.mzML']).length") == 2
         step("a reload keeps the definitions and the values", reload)
+        def hide():
+            lib.show_table(pg); pg.wait_for_selector("[data-colhide]", timeout=15000)
+            btn = pg.query_selector("[data-colhide]:below(:text('Pump'))") or pg.query_selector("th:has-text('Pump') [data-colhide]")
+            assert btn and "Pump" in (btn.get_attribute("aria-label") or ""), "the × of the Pump header has a named label"
+            btn.click()
+            assert pg.evaluate("NB.sampleCols.on.length") == 1 and pg.evaluate("NB.sampleCols.custom.length") == 1, "hidden from the view, the definition stays"
+            assert pg.evaluate("Object.keys(NB.sampleEx['X_t000min.mzML']).length") == 2, "the values stay"
+            assert not pg.query_selector("th:has-text('Pump')"), "the column is gone from the table"
+            assert pg.evaluate("document.activeElement && document.activeElement.id") == "colsplus", "the focus moves to +"
+            pg.click("#colsplus"); pg.wait_for_selector("#colsdlg[open]")
+            pg.check("#colsdlg li [data-cc]")
+            pg.click("#colsclose")
+            assert pg.query_selector("th:has-text('Pump')"), "+ shows it again"
+            assert pg.evaluate("Object.keys(NB.sampleEx['X_t000min.mzML']).length") == 2, "its values come back"
+        step("× hides a column from the view and + brings it back with its values", hide)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]
