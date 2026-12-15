@@ -1,0 +1,93 @@
+"""Centroid layer against the completed MS1 draw and the PNG of that exact frame."""
+# covers: mzlab/web/figure-scene.js
+from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
+from lib_hr import load
+
+
+CHECK = """async zoom => {
+    const {captureCentroidLayer: capture} = await import('/static/figure-scene.js');
+    const {snapshotPanel, renderFigure} = await import('/static/figure-preview.js');
+    const p = E.panels.find(q => q.type === 'spec'), cv = p.cv;
+    if (zoom) p.zoom = [180, 230];
+    // Observe the actual canvas commands, independent of the hit box conversion.
+    const g = cv.getContext('2d'), paths = [], text = [];
+    let start;
+    const methods = ['moveTo', 'lineTo', 'fillText'];
+    for (const name of methods) {
+        const original = g[name];
+        g[name] = function(x, y, baseline) {
+            const s = this.getTransform().a;
+            if (name === 'moveTo') start = [x*s, y*s];
+            if (name === 'lineTo' && start && Math.abs(this.lineWidth - 1.4) < 1e-5 &&
+                start[0] === x*s && start[1] > y*s) paths.push([...start, x*s, y*s]);
+            if (name === 'fillText' && this.textAlign === 'center') {
+                text.push([x, (y - this.measureText(x).width / 2)*s, baseline*s]);
+            }
+            return original.apply(this, arguments);
+        };
+    }
+    try { await draw(p); } finally { for (const name of methods) delete g[name]; }
+    const a = p._a, trace = a.data[0], d = trace.d;
+    const state = () => JSON.stringify([p.zoom, p.link, p.thr, p.dec, p._tok, d.mz, d.y, cv.toDataURL()]);
+    const before = state(), scene = capture(p);
+    if (!scene || !Object.isFrozen(scene.primitives)) throw Error('missing centroid scene');
+    const lines = scene.primitives.filter(o => o.Polyline).map(o => o.Polyline);
+    const labels = scene.primitives.filter(o => o.Label).map(o => o.Label);
+    if (!lines.length || paths.length !== lines.length || !labels.length || labels.length !== a.lbls.length)
+        throw Error('primitive count ' + [paths.length, lines.length, labels.length, a.lbls.length]);
+    lines.forEach(({points},i) => {
+        if (points.flat().some((v,j) => Math.abs(v-paths[i][j]) > 0.001)) throw Error('stick position');
+    });
+    for (const label of labels) {
+        if (!text.some(([v,x,y]) => v === label.text && Math.abs(x-label.at[0]) < 0.001 &&
+            Math.abs(y-label.at[1]) < 0.001)) throw Error('m/z precision or baseline');
+    }
+    const snap = snapshotPanel(p);
+    try {
+        const {blob} = await renderFigure(snap, {transparent:true});
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        if (scene.width !== c.width || scene.height !== c.height) throw Error('PNG dimensions');
+        const ctx = c.getContext('2d');
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close();
+        const tallest = lines.reduce((u,v) => u.points[1][1] < v.points[1][1] ? u : v);
+        const [x,y] = tallest.points[1];
+        const rgba = ctx.getImageData(Math.floor(x)-1, Math.ceil(y)+1, 3, 4).data;
+        if (!rgba.some((v,i) => i%4 === 3 && v > 100 &&
+            tallest.color.every((ch,j) => Math.abs(rgba[i-3+j]-ch) <= 3))) throw Error('peak not in PNG');
+    } finally { snap.release(); }
+    const dirty = {...p, title:'secret-name', _a:{...a, data:[{...trace, f:{...trace.f,
+        label:'secret-sample', file:'private.mzML'}}], lbls:a.lbls.map(l => ({...l, tip:'<script>unsafe</script>'}))}};
+    if (JSON.stringify(capture(dirty)) !== JSON.stringify(scene)) throw Error('identifier leak');
+    for (const bad of [{anns:[{}]}, {level:2}, {_tok:p._tok+1}, {dots:true}, {iso:{}}, {amp:[{}]},
+        {k:p.k+1}, {zoom:[0,1]}, {_a:{...a,data:[trace,trace]}}, {_a:{...a,lbls:[{...a.lbls[0],ann:{}}]}},
+        {_a:{...a,lbls:Array(4096).fill(a.lbls[0])}}, {_a:{...a,lbls:[{...a.lbls[0],m:NaN}]}}]) {
+        if (capture({...p,...bad}) !== null) throw Error('unsupported panel accepted');
+    }
+    for (const fields of [{diff:true}, {pmz:[200]}, {y:[NaN],mz:[200]}, {y:[a.ymax*2],mz:[200]}]) {
+        if (capture({...p,_a:{...a,data:[{...trace,d:{...d,...fields}}]}}) !== null)
+            throw Error('unsupported signal accepted');
+    }
+    if (before !== state()) throw Error('live panel changed');
+    return [lines.length, labels.length];
+}"""
+
+
+with sync_playwright() as pw:
+    for width, touch in ((1440, False), (820, True)):
+        run = Run(port=free_port(), wd="/tmp/wd_figure_scene")
+        try:
+            page = run.page(pw, flow_hidden=True, touch=touch, viewport={"width": width, "height": 1024})
+            load(page, [ROOT / "mzlab/web/esempi/FullScan-0min.mzML"], wait=0, n=1)
+            ready(page)
+            wait_for_js(page, "E.panels.some(p => p.type === 'spec' && p._a?.figureSelection)")
+            frames(page, 3)
+            full = page.evaluate(CHECK, False)
+            zoomed = page.evaluate(CHECK, True)
+            assert full[0] > zoomed[0] > 0, (full, zoomed)
+            assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
+            print("OK centroid scene", width, full, zoomed)
+        finally:
+            run.close()
