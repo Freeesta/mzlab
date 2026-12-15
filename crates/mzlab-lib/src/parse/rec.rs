@@ -231,11 +231,18 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         c.get(&[K::PrecursorMz, K::Precursor, K::PrecursorSlash, K::PepMass])
             .unwrap_or(""),
     );
-    if prec.is_nan() || prec <= 0.0 {
+    let (ri, ei) = (ri_of(c), is_ei(c));
+    // electron ionisation has no precursor: an EI record (or one with a retention index) is kept with precursor 0, meaning «none»
+    let none_ok = ei || ri.is_some();
+    let prec = if prec.is_finite() && prec > 0.0 {
+        prec
+    } else if none_ok {
+        0.0
+    } else {
         stats.dropped += 1;
         stats.no_prec += 1;
         return None;
-    }
+    };
     if c.mz.is_empty() {
         stats.dropped += 1;
         stats.no_peaks += 1;
@@ -277,7 +284,6 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         license: g(&[K::License, K::Licence]),
     };
     let rt = rt_minutes(c);
-    let (ri, ei) = (ri_of(c), is_ei(c));
     stats.read += 1;
     stats.cut += c.extra_peaks as u64;
     Some(Spectrum {
@@ -288,6 +294,6 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         meta,
         rt,
         ri,
-        ei,
+        ei: ei || (prec == 0.0 && ri.is_some()),
     })
 }
