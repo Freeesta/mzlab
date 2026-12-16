@@ -83,6 +83,7 @@
   },
   "LIB-LICENCE-GUARD": {
     "branch": "claude/lib-licence-guard",
+    "checkout": "d0c1ae3567404175a6158ce925261dde",
     "created": 1797387785,
     "expires": 1797402185,
     "lease": 14400,
