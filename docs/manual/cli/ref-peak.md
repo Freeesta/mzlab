@@ -83,7 +83,7 @@ See also: `trace xic`, `raw xic`, [`peak table`](#peak-table).
 
 ## `peak candidates`
 
-Peaks a real elution supports, spikes refused.
+Peaks a real elution supports.
 
 ```
 mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
@@ -105,7 +105,7 @@ See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
 ## `peak edges`
 
-Peak limits; click=1: guarded click.
+Peak limits; click=1 guarded.
 
 ```
 mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]
@@ -156,7 +156,7 @@ See also: [`peak table`](#peak-table).
 
 ## `peak window`
 
-Where a dragged window end goes.
+Dragged window end.
 
 ```
 mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
@@ -200,7 +200,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--split` | string | split rule |
 | `--file` | string | MS2 file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
-| `--depth` | string | valley depth, fraction of lower peak |
+| `--depth` | string | valley depth, fraction of lower |
 | `--label` | string | the name of the window (column 4, label, of the table) |
 | `--out` | path | output file |
 
