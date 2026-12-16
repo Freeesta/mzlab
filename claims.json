@@ -138,23 +138,6 @@
     ],
     "seen": 1797413417
   },
-  "ORIGIN-UI": {
-    "branch": "codex/origin-ui",
-    "created": 1797415083,
-    "expires": 1797443883,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/banco-file.js",
-      "mzlab/web/lang/contesto/method.json",
-      "mzlab/web/lang/en/method.js",
-      "mzlab/web/metodo-doc.js",
-      "mzlab/web/metodo-file.js",
-      "tests_e2e/e2e_banco_info.py",
-      "tests_e2e/e2e_metodo_file.py"
-    ],
-    "seen": 1797415083
-  },
   "UI-PHONE-LANDSCAPE": {
     "branch": "codex/phone-landscape",
     "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
