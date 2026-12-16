@@ -22,6 +22,18 @@
     ],
     "seen": 1797440874
   },
+  "FIGURE-SVG-FALLBACK": {
+    "branch": "codex/figure-svg-fallback",
+    "created": 1797441012,
+    "expires": 1797469812,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-formats.md",
+      "tests_e2e/e2e_figure_scene.py"
+    ],
+    "seen": 1797441012
+  },
   "INT-EXCLUSION-STATE": {
     "branch": "codex/int-exclusion-state",
     "created": 1797441000,
