@@ -189,17 +189,6 @@
     ],
     "seen": 1797415083
   },
-  "RAW-OPEN-AUDIT": {
-    "branch": "claude/raw-open-audit",
-    "created": 1797413238,
-    "expires": 1797427638,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/measurements-speed-raw.md"
-    ],
-    "seen": 1797413238
-  },
   "UI-PHONE-LANDSCAPE": {
     "branch": "codex/phone-landscape",
     "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
