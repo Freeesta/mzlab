@@ -68,6 +68,7 @@
   },
   "INT-RECALC-LR": {
     "branch": "codex/int-recalc-lr",
+    "checkout": "4ca65de606e24766890dfa1094afbe6b",
     "created": 1797442962,
     "expires": 1797471762,
     "lease": 28800,
