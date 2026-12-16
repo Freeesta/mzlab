@@ -34,6 +34,7 @@ try:
                 if not head["nl"]: continue
                 first.setdefault(pid, head)
                 assert head["lefts"] == first[pid]["lefts"], f"panel {pid}: controls moved {first[pid]['lefts']} -> {head['lefts']} at {spec['rtl']} / {spec['nl']}"
+        assert page.evaluate("() => [...document.querySelectorAll('.pnl .bnl, .pnl .rtl')].every(e => getComputedStyle(e).fontVariantNumeric === 'tabular-nums')"), "the digits of the header numbers are tabular"
         assert len({t for t, _ in seen}) > 2 and len({n for _, n in seen}) > 2, f"the cursor did not change the numbers: {seen}"
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK header controls stay put while time and NL change")

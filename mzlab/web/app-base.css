@@ -29,7 +29,7 @@ section[id^="v-"]:not([hidden]){animation:tabFade 160ms ease-out}
 canvas{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){section[id^="v-"],.pnl:not(.flash):not(.pn-hit){animation:none!important}}
 :root[data-a11y-reduce] section[id^="v-"],:root[data-a11y-reduce] .pnl:not(.flash):not(.pn-hit){animation:none!important}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--tz,1))/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--tz,1))/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline;font-family:inherit;font-weight:inherit}
 sub{bottom:-0.22em}
 sup{top:-0.45em}
