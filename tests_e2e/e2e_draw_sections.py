@@ -1,9 +1,16 @@
 """Draw sections, including canvas entry points and keyboard and touch navigation."""
 # covers: mzlab/web/disegno-riquadri.js, mzlab/web/app-data-toolbar.css
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from lib import Run, free_port, sync_playwright, wait_for_js
+
+
+def has_graph_engine():
+    """The molecule part needs the .wasm grafo (tools/build_feat_wasm.sh); the e2e site of a pull request does not have it, the full site does."""
+    manifest = Path(__file__).resolve().parents[1] / "site" / "static" / "wasm-feat" / "manifest.json"
+    return manifest.exists() and "grafo" in json.loads(manifest.read_text(encoding="utf-8"))
 
 
 def selected(page, name):
@@ -57,7 +64,8 @@ def exercise(page, touch):
         assert page.locator("#v-draw aside").bounding_box()["x"] < page.locator("#kframe").bounding_box()["x"]
         assert page.locator("#ex-smi").bounding_box()["width"] >= 130
     if page.viewport_size["width"] == 1440:
-        molecule(page)
+        if has_graph_engine(): molecule(page)
+        else: print("SKIP molecule summary: site/static/wasm-feat has no grafo module")
 
 
 def molecule(page):
