@@ -73,6 +73,7 @@
   },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-vendor-row",
+    "checkout": "3f845c4f5fdd4788b57beb51f4292eab",
     "created": 1797403451,
     "expires": 1797432251,
     "lease": 28800,
