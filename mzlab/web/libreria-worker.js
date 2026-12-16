@@ -255,7 +255,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
         if (!pkg) { failed.push({ id, key: "lib.dl.err.catalog", params: { detail: id } }); continue; }
         try {
-          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }),
+          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
             beforeReplace: async () => { const w = WLIBS.get(CARTELLA.idOf(id + ".mzlib")); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(CARTELLA.idOf(id + ".mzlib")); rebalance(); } } });
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);
@@ -320,14 +320,16 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { ids, wIds, pending, byId } = await selection(m);
     if (!wIds.length && !pending) return { results: /** @type {LibHit[]} */ ([]), libs: 0, query: { mz: [], it: [] } };
     const w = await wasm(); if (!w) throw needWasm();
-    const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null);
+    const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50));
+      // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
     }
     out.sort((a, b) => b.ent - a.ent || b.cos - a.cos);
-    return { results: out.slice(0, 50), libs: ids.length, query: query || { mz: [], it: [] } };
+    return { results: out.slice(0, 50), massOnly, libs: ids.length, query: query || { mz: [], it: [] } };
   }
   async function runAnalogs(/** @type {LibMsg} */ m) {
     const { ids, wIds, pending, byId } = await selection(m);

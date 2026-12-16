@@ -1,0 +1,3 @@
+/* Example files menu: the three groups (LC low resolution, LC high resolution, GC) and their quiet titles. */
+#sb-panel-file #demochoice .demo-grp{display:flex;flex-direction:column;gap:2px;min-width:0}#sb-panel-file #demochoice .demo-grp+.demo-grp{margin-top:6px}
+#sb-panel-file #demochoice .demo-gt{padding:6px 6px 2px;font-size:calc(11px * var(--tz,1));font-weight:600;color:var(--muted)}

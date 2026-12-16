@@ -113,6 +113,7 @@
   "error.msngrafo.tooBig": "A saved graph (g.json) larger than the page's cap is not opened; {file} = file name, {mb} = its size in MB, {max} = cap in MB.",
   "meta.notDecoded": "Entry of method/1.warnings (Method window, note of the CLI convert): a part of the file that the reader does not decode. {place} = the part, English text from the reader.",
   "meta.truncated": "Entry of method/1.warnings: the file ends before its declared end. {place} = where, text from the reader.",
+  "meta.versionGuessed": "Entry of method/1.warnings: the file writes a format version no real file verified and was read with the nearest known layout. {place} = what was assumed and checked, text from the reader.",
   "err.transitions.table": "Engine error message; {row} = row, key and text of the first error in the table.",
   "err.transitions.param": "chrom.transitions shape gate out of range; {param} = min_half, max_fwhm or max_asym, {value} = the value given.",
   "err.msn.cells": "Engine error message; {n} = number.",

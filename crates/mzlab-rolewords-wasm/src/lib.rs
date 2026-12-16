@@ -35,3 +35,9 @@ pub fn samples_model(input: &str) -> Result<String, JsValue> {
 pub fn samples_suggest(input: &str) -> Result<String, JsValue> {
     mzlab_core::samples::role_suggest_route(input).map_err(|e| JsValue::from_str(&e.to_json()))
 }
+
+/// `{"names":[...]}` → the fields read from each name with their spans, rules and status (`mzlab_core::samples::name_preview_route`).
+#[wasm_bindgen]
+pub fn samples_preview(input: &str) -> Result<String, JsValue> {
+    mzlab_core::samples::name_preview_route(input).map_err(|e| JsValue::from_str(&e.to_json()))
+}

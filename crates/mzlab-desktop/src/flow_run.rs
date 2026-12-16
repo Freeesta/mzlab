@@ -39,6 +39,12 @@ impl State {
     /// `{plan: "<mzflow/2 text>", fresh?: bool, files?: {name: text}}` (`files`: inputs the page holds as text, the sample lists, which need no registering; `llm`: `{log_sha256, turn, provider, model, level}` when the assistant launched the run) -> `{prov: "<prov/1 text>", dir: "<folder of the outputs>"}`; the steps of the last runs whose key is
     /// unchanged are taken again (`cached` in `prov/1`) unless `fresh`. A file the plan names that is not registered is `err.flow.input.missing`.
     pub(crate) fn flow_run(&self, p: &Value) -> Result<Answer> {
+        let r = self.flow_run_job(p);
+        crate::job_signal::note_result(&r);
+        r
+    }
+
+    fn flow_run_job(&self, p: &Value) -> Result<Answer> {
         let _busy = crate::busy::hold(crate::busy::Kind::Flow);
         let plan_text = p["plan"]
             .as_str()
@@ -66,7 +72,7 @@ impl State {
         let fresh = p["fresh"].as_bool().unwrap_or(false);
         let workers = mzlab_core::budget_auto::native_threads();
         let done = crate::flow_progress::start();
-        let (_, prov) = mzlab_cli::flow::run_plan_notify(
+        let (run, prov) = mzlab_cli::flow::run_plan_notify(
             plan_text.as_bytes(),
             &inputs,
             &work,
@@ -75,6 +81,14 @@ impl State {
             Some(fresh),
             Some(done),
         )?;
+        // a step that failed inside the run still returns Ok: the signal must hear of it
+        if run.activities.iter().any(|a| {
+            a.error
+                .as_ref()
+                .is_some_and(|e| e.error_key != "err.load.cancelled")
+        }) {
+            crate::job_signal::note_failure();
+        }
         // a run launched by the assistant carries `llm` in its `prov/1`
         let prov = match llm_ref(&p["llm"]) {
             Some(l) => mzlab_core::flow::prov_with_llm(&prov, &l),

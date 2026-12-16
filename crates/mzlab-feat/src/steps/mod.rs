@@ -24,6 +24,7 @@ mod recipe_algo;
 mod recipe_iso;
 pub mod recipe_map;
 pub mod records;
+mod semi;
 mod table_algo;
 pub use qcreport::{methods, run_order};
 mod stats;
@@ -50,6 +51,11 @@ pub fn attributio() -> Vec<Step> {
 /// `export.annotations`, exported with the steps of `mzlab-cli` (`steps-cli-1.json`) like `qc.run_order`.
 pub fn export_annotations() -> Step {
     table::export_annotations()
+}
+
+/// `quant.semi_estimate`, exported with the steps of `mzlab-cli` like `export.annotations`.
+pub fn quant_semi_estimate() -> Step {
+    semi::quant_semi_estimate()
 }
 
 /// `export.fbmn_bundle`, exported with the steps of `mzlab-cli` like `export.annotations`.
