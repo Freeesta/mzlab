@@ -36,14 +36,9 @@ I18N.add("en", {
   "lib.st.newer": "version {v}",
   "lib.st.damagedHint": "Index this library again (or download it again)",
   "lib.avail": "Download a library",
-<<<<<<< HEAD
-  "lib.avail.intro": "Click Download next to a library to add it.",
-=======
   "lib.about": "Built from free public libraries. Each spectrum keeps its source and its licence.",
   "lib.about.link": "How these libraries are built",
-  "lib.avail.intro": "Download a library directly or select several to download together.",
-  "lib.avail.tick": "Tick the libraries to download first",
->>>>>>> origin/main
+  "lib.avail.intro": "Click Download next to a library to add it.",
   "lib.avail.go": "Download",
   "lib.avail.cancel": "Cancel",
   "lib.avail.st.new": "Not downloaded",

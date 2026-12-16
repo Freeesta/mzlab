@@ -305,7 +305,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
       if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
       else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
-      b.onclick = () => downloadTicked([id]);
+      b.onclick = () => downloadTicked([id || ""]);
     });
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
