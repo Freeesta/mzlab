@@ -1,5 +1,6 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
+from cli_cmd import cli_command
 from spectrum_list_csv import check_csv
 from spectrum_list_filters import check_filtered_marker, check_normalization, check_tied_cutoff
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js, frames
@@ -448,7 +449,7 @@ try:
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_switches(page)
         switch(page, "both")
-        check_csv(page, SPEC, before)
+        check_csv(page, SPEC, before, cli_command())
         check_list(page, listing)
         check_stacked(page, listing)
         check_link(page, listing)

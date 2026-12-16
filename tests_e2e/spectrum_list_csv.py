@@ -2,19 +2,18 @@
 import csv
 import subprocess
 
-from cli_cmd import cli_command
 from lib import ROOT
 
 
-def check_csv(page, spec, snapshot):
+def check_csv(page, spec, snapshot, cli):
     # The CLI exports the whole scan in acquisition precision. The panel adds
     # a relative column, selects the strongest peaks and formats for display.
     _, level, index, zoom, *_ = snapshot
     assert level == 1 and zoom is None and index is not None, snapshot[:4]
     file = ROOT / "mzlab/web/esempi/FullScan-0min.mzML"
-    cli = subprocess.check_output([*cli_command(), "spectrum", "get", str(file),
+    output = subprocess.check_output([*cli, "spectrum", "get", str(file),
                                    "--scan", str(index + 1), "--format", "csv"], cwd=ROOT)
-    rows = csv.DictReader(cli.decode().splitlines())
+    rows = csv.DictReader(output.decode().splitlines())
     peaks = [(float(r["mz"]), float(r["intensity"])) for r in rows]
     top = max(y for _, y in peaks)
     selected = sorted(((m, y) for m, y in peaks if y / top * 100 >= 2), key=lambda pair: -pair[1])[:10]
