@@ -256,6 +256,15 @@ pub fn scan_metadata_with(
                 params.as_ref().and_then(|p| p.isolation_target_mz()),
             );
             let iw = params.as_ref().and_then(|p| p.isolation_width_mz());
+            let in_reaction = raw.version >= 66;
+            // version 66 and later: the width of a plain MS2 is in the reaction record (ion traps have none in the trailer)
+            let single = event
+                .is_some_and(|e| e.reactions.iter().filter(|r| r.precursor_mz > 0.0).count() == 1);
+            let iw_shown = iw.or_else(|| {
+                reaction
+                    .map(|r| r.unknown_double)
+                    .filter(|&w| in_reaction && single && w > 0.0 && w.is_finite())
+            });
             let ch = params
                 .as_ref()
                 .and_then(|p| p.charge_state())
@@ -291,6 +300,7 @@ pub fn scan_metadata_with(
                     e,
                     &crate::reaction::FinalReaction {
                         isolation_width: iw,
+                        width_in_reaction: in_reaction,
                         energy: ae_from_params,
                         energy_is_nce: ae_is_nce,
                         energy_steps: params
@@ -324,7 +334,7 @@ pub fn scan_metadata_with(
             PrecursorInfo {
                 target_mz: tm,
                 selected_mz: sm,
-                isolation_width: iw,
+                isolation_width: iw_shown,
                 charge: final_charge,
                 collision_energy: ae,
                 ce_is_nce: ae_is_nce,
