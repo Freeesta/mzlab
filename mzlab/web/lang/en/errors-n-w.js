@@ -178,6 +178,7 @@ I18N.add("en", {
   "error.msngrafo.tooBig": "{file} is a saved fragmentation graph of {mb} MB: this page opens saved graphs up to {max} MB, so it was not opened. To see it, open the raw data it was made from: the «Fragmentation graph» tab builds it again.",
   "meta.notDecoded": "Not decoded by this program: {place}. The rest of the file is read.",
   "meta.truncated": "The file is cut short: {place}. What comes before the cut is read.",
+  "meta.versionGuessed": "Unverified format version: {place}.",
   "err.msn.cells": "The spectrum has more than {n} cells to draw: narrow the m/z range or the time window.",
   "err.msn.node": "The node {id} does not exist in this tree.",
   "err.msn.tol": "The tolerance ({tol}) is not valid: use a positive number in Da or ppm.",
