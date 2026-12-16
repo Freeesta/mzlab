@@ -99,7 +99,7 @@ export function prepare(p) {
   let s = list.find(r => r.file === f && r.key === key);
   const charges = d.scan?.extra?.find((/** @type {Bag} */ x) => x.cv === "MS:1000516")?.values;
   if (s && (!same(s.peaks, d.mz, y) || s.charges?.length !== charges?.length ||
-      charges?.some((/** @type {number} */ z, /** @type {number} */ i) => z !== s.charges[i]))) s = undefined;
+      charges?.some((/** @type {number} */ z, /** @type {number} */ i) => z !== s?.charges[i]))) s = undefined;
   if (!s) {
     const precursor = d.scan?.prec ?? d.prec ?? prec;
     s = { key, file: f, precursor, res: a.hrp ? "hr" : "lr",
@@ -224,7 +224,7 @@ function edit(p, s, losses = false) {
 }
 
 /** Menu entries go through the same registry as the existing formula and ruler commands.
- * @param {CtxSpec} c @param {string} id */
+ * @param {{p: Pannello, a: Bag, m: number}} c @param {string} id */
 export function commands(c, id) {
   const { p, a } = c, s = a?.ms2, result = s?.result, formulas = id === "spec.ms2Formulas";
   if (!s) return formulas && a?.ms2Reason ? [{ name: T("ctx.ms2.setup"), dim: true, info: true, tip: a.ms2Reason, run() {} }] : [];
